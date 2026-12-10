@@ -49,35 +49,53 @@ whole Forgejo build/publish fleet) unaffected.
    mirror (sources + generated in one commit). The "GitHub learns the bumps
    via main-sync" chart story stays true untouched.
 
-## PR-2 — dynamic-push-destinations (design, lands as its own branch)
+## PR-2 — mirror-push-destinations (REWORKED per owner ruling 2026-12-09)
 
-Per-destination disable switches for the two publish lanes, mirror-push
-enumeration law as the model but WITHOUT full pair-driven dynamism: the
-destination sets stay the known fixed pairs (each destination's credential
-is a fixed per-lane secret; only ENABLE/DISABLE becomes env-driven — full
-mirror-style dynamism would mean secret-name derivation and buys nothing
-for 2-3 destinations, stated tradeoff).
+The first attempt (`dynamic-push-destinations`, PR #210, fixed
+`PUSH_<DEST>_DISABLED` vars) was REJECTED: the owner ruled for FULL
+mirror-style dynamism — destinations as DATA enumerated from a variable
+namespace exactly the way `push-mirrors.yaml` enumerates
+`MIRROR_PUSH_<NAME>_*`, per-destination TOKEN secrets included. PR #210 is
+superseded by PR #212 (branch `mirror-push-destinations`); its fixed-name
+grammar is dead.
 
-- Grammar: repo-scoped Actions VARIABLES `PUSH_GHCR_DISABLED`,
-  `PUSH_FORGE_DISABLED`, `PUSH_GITHUB_DISABLED`; bare `true` disables,
-  anything else (including unset) = enabled. Unknown words do not disable.
-- build-containers `build-release`: a disabled destination skips its login,
-  its collision-belt walk, and its pushes; the union-max N and the
-  ledger-mint law re-read as SUCCESS-set = ENABLED destinations; the mint
-  still rides green pushes of everything enabled. ZERO enabled destinations:
-  the cell goes RED before any build (a build nobody received must earn no
-  ledger credit — the recovery law). `ghcr first` order stays, scoped to the
-  enabled set; with ghcr disabled the forge leg is the whole push set and
-  the half-failure gap moves to ghcr's side (documented).
-- build-charts publisher: same three-way (GitHub Releases+index leg vs
-  instance-registry leg); zero enabled -> publisher RED loudly (a chart
-  credited by its cells but published nowhere must re-cover — never a
-  silent skip).
-- `build-pr` (dev-role PR lane) is OUT of scope: its forge push is the
-  dev lane's transport, not a release destination (documented).
-- No vars set = byte-identical behavior, pinned by executed stub-env legs
-  (push-matrix assertions for ghcr-disabled / forge-disabled / both /
-  neither) in the two suites.
+- The bridge (byte-shape copied from `push-mirrors.yaml:131-164`): a filter
+  step receives `${{ toJSON(vars) }}` + `${{ toJSON(secrets) }}`, ONE regex
+  selects the lane family (`CONTAINER_PUSH_(.+)_(REGISTRY|USER|TOKEN|AUTH|
+  DISABLED)$` / `CHART_PUSH_(.+)_(TYPE|REGISTRY|OWNER|REPO|NAMESPACE|HOST|
+  TOKEN|DISABLED)$`) into a `chmod 0o600` flat pairs file under RUNNER_TEMP;
+  only the key count echoes; downstream steps receive only the file path.
+- The fan-out lives in `scripts/container-push-fleet.sh` /
+  `scripts/chart-push-fleet.sh` (mirror-push.sh law: segment regex
+  `^[A-Z0-9](_?[A-Z0-9])*$`, display = `tr 'A-Z_' 'a-z-'`, collect-all
+  violations -> one aggregate die, attempt-ALL + aggregate exit, per-leg
+  `dest=… result=…` audit + summary line, scrub() before echoing failures,
+  `set -f`). `<NAME>_DISABLED` = bare `true` only.
+- Two-form REGISTRY (mirror law): scheme-less registry base (or an absolute
+  https:// URL for the chart helm legs) or the keyword `forge` = this
+  instance's `<host>/curatedforest` resolved from the runner-injected
+  server URL — never a repo literal.
+- Bootstrap: ZERO names configured => the lanes' BUILT-IN pair runs
+  byte-identically (containers: ghcr.io/ownyourio + <host>/curatedforest on
+  PUSH_TOKEN_GH/FORGE_PUSH_TOKEN; charts: GitHub Releases+gh-pages on
+  PUSH_URL_GH/CR_TOKEN + the instance registry on FORGE_PUSH_TOKEN). Once
+  ANY name is configured the enumeration IS the destination set, legs in
+  delivered (alphabetical) order; zero ENABLED destinations with real work
+  dies RED (containers: at resolve, before the build; charts: at Derive,
+  over the credited set — the publisher alone cannot know what was credited).
+- Order doctrine: built-in keeps ghcr-first (the half-failure gap stays on
+  the unpinned forge line); an enumerated fleet runs alphabetical NAME order
+  — the gap lands on the last-pushed destination; naming IS ordering.
+- `build-pr` (dev-role PR lane) stays OUT of scope: its forge push is the
+  dev lane's transport, not a release destination.
+- Suites: NEW t28 (containers) and t63 (charts) execute the enumerators
+  against fixture pairs files (zero/one/many/disabled/bare-true/half-config
+  matrix/malformed/token-leak checks); era-scanned legs re-aimed to the
+  fleet script (t7 containment -> the BUILTIN_* step-env channel, t8 per-
+  fleet-base trio, t11 belt laws in the script, r2 verb order, r3 fleet
+  order; charts t8/t14/t15/t17/t19/t36/t45/t46/t59/t60). t45 recount:
+  charts 13->15, containers 14->15, TOTAL 46->49; the two fleet scripts join
+  the script-line inventory. push-argocd EVENT_SHA cite 148->177.
 
 ## Validation (PR-1)
 
@@ -92,3 +110,22 @@ origin/main worktree). Pre-existing reds identical before/after:
 cf178-pr-lane P9 (branch-name context), forgejo-lfs t11 (fork-base drift,
 fence scope = charts/services only — the .github move is out of scope),
 audio-ad-detection t25-t28 (unvendored app-template subchart).
+
+## Validation (PR-2, mirror-push-destinations)
+
+Full services sweep on this branch, compared with the same sweep in the
+pristine main checkout: forgejo-build-containers 55 ok (54 + t28),
+forgejo-build-charts 61 ok (60 + t63), forgejo-main-sync 24 ok,
+forgejo-ci-surface 10 ok, forgejo-push-argocd / forgejo-push-mirrors /
+forgejo-tag-state / forgejo-packages / amd-gpu-naming / actual-budget /
+cf140-drift / cf178-checklist-law / renovate forgejo-move-config all green,
+agent-board-coord agents-md + rulesync-surface rc0. Reds identical on
+pristine main (pre-existing, not branch-caused): audit-trail /
+forgejo-ssh-audit-trail / forgejo-ssh-gateway t1 (storm-runs/ at repo
+root), dev-forgejo-runner t17 + dev-mcp-fleet t7 (live-state drift),
+forgejo-builder-bootstrap b3/b9, forgejo-renovate t8, llama-cutover c4,
+radiance-relocation p8; media-slskd-conflict / media-lidarr-betanin-mount
+are dirty-tree/branch-shape artifacts by design; gpu-forgejo-runner g7 +
+hivetools d4 red ONLY against the stale LOCAL main branch (33-behind
+checkout), green against origin/main — environment, verified. cf178-pr-lane
+P9 and the gate t17 SHELL13 drift stay exactly as recorded for PR-1.

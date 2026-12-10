@@ -70,6 +70,35 @@
 # and the instance index's skip-if-in-index guard keep an in-place re-run
 # of the same credited fan churn-free.
 #
+# PUSH DESTINATIONS — a DYNAMIC FLEET (owner ruling 2026-12-09, mirror
+# parity): the destinations are DATA, enumerated at runtime from the
+# CHART_PUSH_<NAME>_* namespace exactly the way push-mirrors.yaml enumerates
+# MIRROR_PUSH_<NAME>_* — a filter step receives ${{ toJSON(vars) }} +
+# ${{ toJSON(secrets) }} (the bridge that makes per-destination TOKEN
+# SECRETS enumerable with zero per-name YAML), selects the family into a
+# 0600 pairs file, and scripts/chart-push-fleet.sh owns the enumeration,
+# the collect-all validation, the per-leg announcements and the attempt-ALL
+# aggregate exits. Each name declares TYPE=github (Releases + gh-pages
+# index via cr: OWNER+REPO+TOKEN, optional HOST) or TYPE=helm (the
+# Forgejo-family package API: REGISTRY in mirror's two forms — an absolute
+# https:// URL or the keyword 'forge' resolved from the runner context —
+# optional NAMESPACE default curatedforest, REPO default charts, TOKEN);
+# the TYPE exists because those two protocols genuinely differ and the
+# parser never guesses one. <NAME>_DISABLED with the bare word true skips
+# a destination (anything else reads enabled), the legs run in delivered
+# (alphabetical) order, and ZERO names delivered leaves the lane on its
+# BUILT-IN pair — GitHub on the proven PUSH_URL/CR_TOKEN channel, then the
+# instance registry on FORGE_PUSH_TOKEN — byte-identical to the pre-ruling
+# publisher, same order, same containment (each credential still binds
+# only its own legs' steps; the built-in channel keeps the D22 posture
+# inside the merged job). Once ANY name is configured the enumeration IS
+# the set. Packaging stays destination-neutral (ONE cr package cycle feeds
+# every leg). A credited set over ZERO enabled destinations dies LOUD at
+# the Derive step — credited-but-published-nowhere never leaves quietly;
+# the recovery is enable-or-configure, then re-dispatch the credited
+# charts with select= (standing recovery law). Adding a second Helm
+# registry tomorrow is four vars + one secret, zero YAML edits.
+#
 # Both instances receive the synced copy, so EVERY job guards on the
 # instance-side repo variable ROLE — the repo-scoped comma-list membership
 # variable of the AGENTS.md Hard rule (Forge Actions guards are ROLE
@@ -716,30 +745,78 @@ jobs:
           else
             git fetch --tags -q
           fi
-      - name: Fetch the gh-pages branch
+      - name: resolve chart pairs
+        # The push-mirrors filter byte-shape (push-mirrors.yaml:131-164, the
+        # D42(7) serializer with the family swapped): the whole vars+secrets
+        # contexts arrive as toJSON dumps, ONE regex selects the
+        # CHART_PUSH_* family into a 0600 flat pairs file under RUNNER_TEMP,
+        # and the count is all that echoes — values never reach any later
+        # run body or argv, and the dumps stop at this step. The secrets
+        # loop runs second so a same-name collision resolves to the secret.
+        # Zero family keys delivered is the BUILT-IN fleet, decided by the
+        # script, not an error here.
+        env:
+          VARS_JSON: ${{ toJSON(vars) }}
+          SECRETS_JSON: ${{ toJSON(secrets) }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP"
+          python3 -c '
+          import json, os, re
+          sel = re.compile("^CHART_PUSH_(.+)_(TYPE|REGISTRY|OWNER|REPO|NAMESPACE|HOST|TOKEN|DISABLED)$")
+          pairs = {}
+          for key, value in json.loads(os.environ.get("VARS_JSON") or "{}").items():
+              if sel.match(key):
+                  pairs[key] = value
+          for key, value in json.loads(os.environ.get("SECRETS_JSON") or "{}").items():
+              if sel.match(key):
+                  pairs[key] = value
+          path = os.path.join(os.environ["RUNNER_TEMP"], "chart-pairs.json")
+          with open(path, "w") as f:
+              json.dump(pairs, f, sort_keys=True)
+          os.chmod(path, 0o600)
+          print("filter: %d keys selected" % len(pairs))
+          '
+      - name: Resolve push destinations
+        env:
+          CHART_PUSH_PAIRS_FILE: ${{ runner.temp }}/chart-pairs.json
+          CHART_PUSH_FLEET_FILE: ${{ runner.temp }}/chart-fleet.json
+        # The fleet decision (owner ruling 2026-12-09): enumerate, collect-
+        # all validate, announce per leg + the mode, write the fleet file.
+        # Zero enabled is NOT decided red here — only the Derive step knows
+        # whether anything was credited (an empty credited set over an empty
+        # fleet stays the D52 green nothing-to-publish). No step timeout:
+        # this file keeps its single step-bound on the build leg guard.
+        run: |
+          set -euo pipefail
+          bash scripts/chart-push-fleet.sh resolve
+      - name: Prepare the GitHub destination remotes
         env:
           # Step-level GitHub-side credential binding (owner ruling
           # 2026-12-06: the merged publisher supersedes D22's separate-jobs
           # split for this lane; inside the job each token binds ONLY on its
           # destination's steps, never at job level, so the instance PAT is
-          # absent from every GitHub step env and vice versa).
+          # absent from every GitHub step env and vice versa). CR_TOKEN +
+          # PUSH_URL are the BUILT-IN github leg's channels; enumerated legs
+          # read their token from the pairs file inside the script.
           CR_TOKEN: ${{ secrets.PUSH_TOKEN_GH }}
           PUSH_URL: ${{ vars.PUSH_URL_GH }}
+          CHART_PUSH_PAIRS_FILE: ${{ runner.temp }}/chart-pairs.json
+          CHART_PUSH_FLEET_FILE: ${{ runner.temp }}/chart-fleet.json
         run: |
           set -euo pipefail
           # cr's pages worktree is built from the LOCAL remote-tracking ref
-          # and cr never fetches, so gh-pages rides a named remote: cr's
-          # default remote is origin, the Forgejo checkout here, and
-          # publishing the index there would be silently wrong. The fetch
-          # sits in setup, ahead of the lock check and the package legs —
-          # a credential or PUSH_URL misconfiguration then dies in seconds
-          # instead of after the publish tail (the family run 556 died in).
+          # and cr never fetches, so gh-pages rides a named remote per
+          # github destination (the built-in keeps the proven 'publish' name
+          # and PUSH_URL slot; enumerated legs compose
+          # https://<host>/<owner>/<repo>.git — mirror's two-form law, the
+          # parser never guesses). The prep sits ahead of the lock check and
+          # the package legs — a credential or URL misconfiguration dies in
+          # seconds instead of after the publish tail (run 556 died in).
           # --no-tags: the branch ref is the whole payload; auto-followed
           # tags are the ~800-ref enumeration the LOGSPAM law bars (run 556
           # paid it) and cr reads none of them.
-          rest="${PUSH_URL#https://}"
-          git remote add publish "https://x-access-token:${CR_TOKEN}@${rest}"
-          git fetch publish refs/heads/gh-pages:refs/remotes/publish/gh-pages --no-tags
+          bash scripts/chart-push-fleet.sh prep
       - name: Add repositories
         run: |
           set -euo pipefail
@@ -763,6 +840,7 @@ jobs:
         id: credited
         env:
           EVENT_SHA: ${{ forgejo.sha }}
+          CHART_PUSH_FLEET_FILE: ${{ runner.temp }}/chart-fleet.json
         run: |
           set -euo pipefail
           # The publish set is CREDIT, not the event's changed set: every
@@ -779,6 +857,18 @@ jobs:
               RESULT=$(echo "$RESULT" | jq -c --arg c "$c" '. + [$c]')
             fi
           done
+          # Owner ruling 2026-12-09 (header: PUSH DESTINATIONS): a credited
+          # set over a fleet with ZERO enabled destinations dies LOUD here —
+          # the charts are already bumped and tagged (credit precedes
+          # publish), so silence would ship them nowhere with a green fan.
+          # The fleet file is the resolve step's truth; an unresolvable file
+          # reads enabled=0, the loud side. Zero credited over zero enabled
+          # destinations stays the D52 green below — nothing was due.
+          enabled_dests=$(jq '[.[]] | length' "${CHART_PUSH_FLEET_FILE:-none}" 2>/dev/null || echo 0)
+          if [ "$RESULT" != '[]' ] && [ "${enabled_dests:-0}" -eq 0 ]; then
+            echo "build-charts: credited set $RESULT but the destination fleet has ZERO enabled destinations — dying LOUD, a credited chart published nowhere never leaves quietly; configure CHART_PUSH_<NAME>_* destinations (or re-enable one), then re-dispatch these charts with select= (recovery law)" >&2
+            exit 1
+          fi
           if [ "$RESULT" = '[]' ]; then
             echo 'HAS_CREDITED=false' >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
             echo 'credited set empty — nothing to publish (green, D52)'
@@ -792,8 +882,12 @@ jobs:
         env:
           CREDITED_JSON: ${{ steps.credited.outputs.CREDITED }}
           # GitHub-side credential, step-level (owner ruling 2026-12-06,
-          # D22 contained inside the merged publisher — see the fetch step).
+          # D22 contained inside the merged publisher — see the prep step;
+          # 2026-12-09: this is the BUILT-IN github leg's channel, an
+          # enumerated leg's token stays in the pairs file).
           CR_TOKEN: ${{ secrets.PUSH_TOKEN_GH }}
+          CHART_PUSH_PAIRS_FILE: ${{ runner.temp }}/chart-pairs.json
+          CHART_PUSH_FLEET_FILE: ${{ runner.temp }}/chart-fleet.json
         run: |
           set -euo pipefail
           # Check-on-demand lock care (D47.1, re-homed by the owner rulings
@@ -929,8 +1023,6 @@ jobs:
             for c in $(echo "$CREDITED_JSON" | jq -r '.[]'); do
               cr package "charts/$c"
             done
-            cr upload --owner OwnYourIO --git-repo SpencersLab --package-path .cr-release-packages --skip-existing --token "$CR_TOKEN"
-            cr index --owner OwnYourIO --git-repo SpencersLab --package-path .cr-release-packages --push --remote publish --token "$CR_TOKEN"
           else
             n_pkg=0
             n_retry=0
@@ -956,80 +1048,51 @@ jobs:
               cat cr-pkg.log >> cr-release.log
               n_pkg=$((n_pkg + 1))
             done
-            if ! cr upload --owner OwnYourIO --git-repo SpencersLab --package-path .cr-release-packages --skip-existing --token "$CR_TOKEN" >> cr-release.log 2>&1; then
-              printf 'release: the upload leg FAILED — the captured tail follows; a captured death must reach the job log\n' >&2
-              tail -n 20 cr-release.log >&2
-              exit 1
-            fi
-            # Run 556 died on this leg at exit 1, within a second of its
-            # last visible line: the error text rode only the captured log.
-            # The tail is what makes the next such death self-evidencing.
-            if ! cr index --owner OwnYourIO --git-repo SpencersLab --package-path .cr-release-packages --push --remote publish --token "$CR_TOKEN" >> cr-release.log 2>&1; then
-              printf 'release: the index leg FAILED — the captured tail follows; a captured death must reach the job log (run 556 died here with no evidence)\n' >&2
-              tail -n 20 cr-release.log >&2
-              exit 1
-            fi
-            echo "release: packaged $n_pkg chart(s) ($n_retry lock-retried); upload ok; index pushed (verbose: cr-release.log)"
+            echo "release: packaged $n_pkg chart(s) ($n_retry lock-retried)"
           fi
+          # The github legs are the fleet fan-out (owner ruling 2026-12-09,
+          # header: PUSH DESTINATIONS): scripts/chart-push-fleet.sh github
+          # walks the ENABLED github destinations — the built-in leg replays
+          # the proven OwnYourIO/SpencersLab/publish trio on this step's
+          # CR_TOKEN channel byte-equal to the retired inline block, an
+          # enumerated leg ships its own owner/repo/remote/token — with
+          # attempt-ALL then aggregate-red and dest=/result= audit lines.
+          # Run 556's lesson stands inside the script: a captured death
+          # echoes its tail. Same .cr-release-packages the package loop just
+          # wrote; --skip-existing keeps re-runs churn-free (unchanged law).
+          bash scripts/chart-push-fleet.sh github
       - name: Push packages to the instance Helm registry
         if: steps.credited.outputs.HAS_CREDITED == 'true'
         env:
           # Instance-side credential, step-level (owner ruling 2026-12-06:
-          # D22 contained inside the merged publisher — see the fetch step;
-          # the GitHub PAT is absent from this step's env).
+          # D22 contained inside the merged publisher — see the prep step;
+          # the GitHub PAT is absent from this step's env. Since 2026-12-09
+          # this is the BUILT-IN helm leg's channel; an enumerated helm leg's
+          # token stays in the pairs file and never enters a step env).
           # The Actions job token's package permission check is unimplemented
           # upstream — the same fact build-containers.yaml already pays with
           # FORGE_PUSH_TOKEN (a human-minted, non-admin write:package PAT on
           # the account owning the curatedforest namespace). The username
           # half of the basic-auth pair is cosmetic — the same
           # identity-from-the-password fact cf-6's docker login states — so
-          # the curls below pair the literal "forge" with the token.
+          # the curls inside the script pair the literal "forge" with the
+          # token.
           FORGE_PKG_TOKEN: ${{ secrets.FORGE_PUSH_TOKEN }}
+          CHART_PUSH_PAIRS_FILE: ${{ runner.temp }}/chart-pairs.json
+          CHART_PUSH_FLEET_FILE: ${{ runner.temp }}/chart-fleet.json
         run: |
           set -euo pipefail
-          # REUSES the .cr-release-packages tarballs the GitHub block's
-          # packaging loop produced — the credited set is packaged ONCE per
-          # fan and both destinations read the same directory (owner ruling
-          # 2026-12-06; the packaging is offline, a Chart.lock build +
-          # helm package). The skip-if-in-index guard below narrows
-          # naturally: an uncredited chart costs nothing and a retry never
-          # churns a published version.
-          # Location from runner-injected env at runtime, credential from the
-          # PAT: no instance URL literal enters the synced file (D14's
-          # portable half). The owner is the literal lowercase curatedforest
-          # namespace — registry names are lowercase-only, the law cf-6's
-          # container pushes already carry with this same literal; the
-          # repository context's capitalized owner string is not a valid
-          # package namespace, so no derivation is attempted.
-          pkg_api="${GITHUB_SERVER_URL}/api/packages/curatedforest/helm/api/charts"
-          index_url="${GITHUB_SERVER_URL}/api/packages/curatedforest/helm/index.yaml"
-          # Authenticated index read — private orgs serve no anonymous index
-          # reads (V-3 [41]); a failure simply means nothing is published
-          # on this instance yet.
-          if curl -fsSL --user "forge:${FORGE_PKG_TOKEN}" "$index_url" -o /tmp/instance-helm-index.yaml; then
-            published=1
-          else
-            published=0
-          fi
-          # A re-push of an existing version overwrites on chartmuseum-style
-          # registries (RESEARCH B4, unverified on Forgejo) — skip versions
-          # already in the instance index so a retry never churns. Name and
-          # version must pair at the SAME INDENTATION: an entry's inline
-          # dependencies pins would otherwise satisfy the lookup.
-          for pkg in .cr-release-packages/*.tgz; do
-            base="$(basename "$pkg" .tgz)"
-            chart="${base%-*}"
-            version="${base##*-}"
-            if [ "$published" = 1 ] && awk -v c="$chart" -v v="$version" '
-              $1 == "name:" { found = ($2 == c); match($0, /^ */); nind = RLENGTH }
-              $1 == "version:" && found { match($0, /^ */); if (RLENGTH == nind && $2 == v) ok = 1 }
-              END { exit ok ? 0 : 1 }
-            ' /tmp/instance-helm-index.yaml; then
-              echo "$chart $version already in the instance registry — skipping"
-              continue
-            fi
-            curl -f -X POST --user "forge:${FORGE_PKG_TOKEN}" --upload-file "$pkg" "$pkg_api"
-          done
+          # The registry legs are the fleet fan-out (owner ruling 2026-12-09,
+          # header: PUSH DESTINATIONS): scripts/chart-push-fleet.sh registry
+          # walks the ENABLED helm destinations — the built-in leg is the
+          # proven instance-registry pass byte-equal (authenticated index
+          # read, same-indent name+version skip guard, per-tarball POST), an
+          # enumerated leg speaks the same Forgejo-family package API against
+          # its own REGISTRY (two forms: absolute https URL or 'forge') +
+          # NAMESPACE + REPO. attempt-ALL then aggregate-red, per-leg audit
+          # lines, no force-shaped call anywhere. The step consumes, never
+          # re-packages: the shared .cr-release-packages cycle is the lane law.
+          bash scripts/chart-push-fleet.sh registry
 
   lane-complete:
     # D49 (run #430): the unclosable call wrapper — a called job cannot close

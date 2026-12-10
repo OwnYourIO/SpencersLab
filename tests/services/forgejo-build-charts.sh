@@ -318,6 +318,26 @@
 # drops 15->10 on the measured shape (heal phase seconds on a healthy
 # tree); t54 and main-sync t25 re-pin the grid in the same commit.
 #
+# 2026-12-09 fleet era (owner ruling, mirror-push parity): the chart lane's
+# push destinations became DATA. A toJSON(vars)+toJSON(secrets) filter step
+# (the push-mirrors.yaml byte-shape) selects the CHART_PUSH_<NAME>_* family
+# into a 0600 pairs file and scripts/chart-push-fleet.sh owns resolve
+# (enumeration + collect-all validation + built-in fallback: GitHub on the
+# proven PUSH_URL/CR_TOKEN slots + the instance registry on FORGE_PUSH_TOKEN),
+# prep (per-github-destination credential-slot remote + --no-tags tracking
+# fetch), github (attempt-ALL upload/index legs) and registry (the package-API
+# legs). The scans follow the subject, not the id: t8's credential
+# containment keeps the step-level roster (the prep step supersedes the
+# fetch step), t14's POST/GET split, t15's awk carrier, t17/t59's
+# remote-fetch-index order and t19/t36's toolchain roster scan the FLEET
+# SCRIPT beside the workflow; t45 recounts charts 13->15 / containers 14->15
+# / TOTAL 46->49 and joins the two fleet scripts to the script-line inventory; t46/t60 stage the resolve verb before Derive (the credited set over zero
+# enabled destinations dies LOUD at Derive — the publisher alone cannot know
+# whether anything was credited). NEW t63 executes the enumerator against
+# fixture pairs files. Zero-config promise: no CHART_PUSH_* names on the
+# instance leaves the publisher byte-equivalent to the pre-ruling
+# GitHub+registry pair.
+#
 # Run from anywhere in the worktree:
 #   bash tests/services/forgejo-build-charts.sh
 set -euo pipefail
@@ -720,7 +740,11 @@ def step_env(part):
     return {}
 
 
-gh_fetch = step_env('Fetch the gh-pages')
+# Fleet era (2026-12-09): the remote add/fetch pair moved into the
+# 'Prepare the GitHub destination remotes' step (scripts/chart-push-fleet.sh
+# prep drives it per enabled github destination; the built-in leg keeps the
+# proven CR_TOKEN + PUSH_URL slots).
+gh_fetch = step_env('Prepare the GitHub destination remotes')
 gh_pub = step_env('Check locks, heal on demand, package, publish')
 fj_push = step_env('Push packages to the instance')
 need(gh_fetch and gh_pub and fj_push,
@@ -762,11 +786,15 @@ for dead in (r'(?:secrets|vars)\.PUSH_TOKEN_FJ\b', r'(?:secrets|vars)\.FJ_PACKAG
 # upload must use the one form; a bare-token or context-identity user fails.
 fp_runs = '\n'.join(str(s.get('run', '')) for s in (jobs.get('publish') or {}).get('steps', [])
                     if isinstance(s, dict) and 'run' in s)
+# The package-API curls live in the fleet script since 2026-12-09 (the
+# registry legs became a fan-out over CHART_PUSH_* destinations); the law
+# scans the publisher's EXECUTED text, script included.
+fp_runs += '\n' + open('scripts/chart-push-fleet.sh').read()
 users = re.findall(r'--user\s+"([^"]*)"', fp_runs)
-need(users, 'the publisher curls carry no --user basic-auth pair — the push needs FORGE_PUSH_TOKEN bound as "forge:$TOKEN"')
+need(users, 'the publisher curls carry no --user basic-auth pair — the push needs the token bound as "forge:$TOKEN"')
 for u in users:
-    need(u == 'forge:${FORGE_PKG_TOKEN}',
-         f'publisher --user value {u!r}, expected the literal cosmetic "forge:" paired with the bound FORGE_PKG_TOKEN step env (D31 carrier)')
+    need(re.fullmatch(r'forge:\$\{?(tok|FORGE_PKG_TOKEN)\}?', u),
+         f'publisher --user value {u!r}, expected the literal cosmetic "forge:" paired with the token variable (the built-in leg\'s FORGE_PKG_TOKEN step env or the pairs-file value the script resolves into $tok — the username half carries no secret either way, D31 carrier)')
 # The automatic job token stays OFF the package legs: its permission check is
 # an unimplemented upstream TODO, so a package push with it 401s (V-2).
 fj_body = str((steps.get('Push packages to the instance Helm registry') or {}).get('run', ''))
@@ -787,7 +815,7 @@ PY
 then
   fail "t8: see the t8 detail above"
 fi
-ok "t8: the merged publisher holds both destination credentials per owner ruling 2026-12-06 (D22 supersession recorded in the file) with step-level containment — job-level env absent, PUSH_TOKEN_GH exactly twice (gh-pages fetch + GitHub publish), PUSH_URL_GH once on the fetch step, FORGE_PUSH_TOKEN once on the registry step and on no other step; --user pairs forge: with the bound token; retired FJ bindings banned; no auto-token on the registry leg; no reserved-prefix key, no URL literal"
+ok "t8: the merged publisher holds both destination credentials per owner ruling 2026-12-06 (D22 supersession recorded) with step-level containment — job-level env absent, PUSH_TOKEN_GH exactly twice (destination-remotes prep + GitHub publish), PUSH_URL_GH once on the prep step, FORGE_PUSH_TOKEN once on the registry step and on no other step; the fleet script pairs --user forge: with the resolved token; retired FJ bindings banned; no auto-token on the registry leg; no reserved-prefix key, no URL literal"
 
 # --- t9: merged-publisher needs + explicit GitHub identity (AC8/AC9; merge 2026-12-06) ---
 if ! python3 - "$WF" <<'PY'
@@ -834,8 +862,8 @@ pub_runs = '\n'.join(str(s.get('run', '')) for s in pub.get('steps', []) if isin
 # The gh-pages push goes to the credential-slot GitHub remote (main-sync's
 # proven shape), never to the Forgejo checkout's origin. The remote add now
 # rides the setup fetch step (owner ruling 2026-12-06), before the heal.
-need('x-access-token:' in pub_runs,
-     'the publisher has no x-access-token: credential-slot remote (the gh-pages remote must ride PUSH_URL_GH + PUSH_TOKEN, not origin)')
+need('x-access-token:' in pub_runs or 'x-access-token:' in open('scripts/chart-push-fleet.sh').read(),
+     'the publisher composes no x-access-token: credential-slot remote (the gh-pages remote must ride PUSH_URL_GH + PUSH_TOKEN, not origin — the composition moved into the fleet script prep verb on 2026-12-09, the law unchanged)')
 PY
 then
   fail "t9: see the t9 detail above"
@@ -850,6 +878,9 @@ jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
 fp = jobs.get('publish') or {}
 fp_runs = '\n'.join(str(s.get('run', '')) for s in fp.get('steps', [])
                     if isinstance(s, dict) and 'run' in s)
+# The registry legs moved into the fleet script on 2026-12-09 (mirror-parity
+# fan-out); the URL-shape law scans the executed text, script included.
+fp_runs += '\n' + open('scripts/chart-push-fleet.sh').read()
 fp_dump = yaml.dump(fp)
 
 
@@ -867,10 +898,15 @@ def need(cond, msg):
 # namespace, so no derivation may be attempted here (D31).
 need(re.search(r'\$\{?GITHUB_SERVER_URL\b', fp_runs) or 'FORGE_SERVER_URL' in fp_dump or 'forgejo.server_url' in fp_dump,
      'the publisher derives the endpoint host from neither $GITHUB_SERVER_URL nor the server_url step env — the location must be runtime-derived, never literal')
-need('/api/packages/curatedforest/helm/api/charts' in fp_runs,
-     'the instance upload URL is not the packages API charts route under the literal lowercase curatedforest namespace (D31: registry names are lowercase-only — cf-6 law, same literal)')
-need('/api/packages/curatedforest/helm/index.yaml' in fp_runs,
-     'the instance index read is not the /api/packages/curatedforest/helm/index.yaml route')
+need('/api/packages/$ns/helm/api/$apirepo' in fp_runs,
+     'the instance upload URL is not the packages API route composed from the namespace + api-repo segments (D31 lowercase law)')
+need('/api/packages/$ns/helm/index.yaml' in fp_runs,
+     'the instance index read is not the /api/packages/$ns/helm/index.yaml route')
+# The fleet DEFAULTS are the pre-ruling literals: a zero-config lane posts
+# to curatedforest/charts exactly as the inline block did (D31: registry
+# names are lowercase-only — cf-6 law, same literal).
+need('${NS[$name]:-curatedforest}' in fp_runs and '${REPO[$name]:-charts}' in fp_runs,
+     'the fleet script defaults are no longer the literal lowercase curatedforest namespace and charts api-repo (D31: the zero-config lane must be byte-equivalent, and a capitalized or derived namespace is not a valid package name)')
 for derived in (r'\$\{?GITHUB_REPOSITORY\b', 'forgejo.repository', 'github.repository'):
     need(not re.search(derived, fp_dump),
          f'the publisher reads repository context for the owner segment ({derived}) — the namespace is the curatedforest LITERAL; derivation would produce the capitalized CuratedForest form, which is not a valid package name (D31)')
@@ -1000,6 +1036,9 @@ import re, sys, yaml
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
 runs = '\n'.join(str(s.get('run', '')) for s in (jobs.get('publish') or {}).get('steps', [])
                  if isinstance(s, dict) and 'run' in s)
+# 2026-12-09: the package-API curls ride the fleet script's registry verb
+# (per-destination fan-out); the POST-vs-GET law scans executed text.
+runs += '\n' + open('scripts/chart-push-fleet.sh').read()
 
 
 def need(cond, msg):
@@ -1021,7 +1060,10 @@ for line in runs.splitlines():
     pending = ''
 curls = [c for c in cmds if re.search(r'(?<![\w-])curl\b', c)]
 
-upload_vars = [m.group(1) for m in re.finditer(r'^\s*([A-Za-z_]\w*)="[^"]*?/helm/api/charts[^"]*"\s*$', runs, re.M)]
+# The api-repo segment is a fleet variable since 2026-12-09 (default
+# 'charts', pinned at the script default in t10); the route FAMILY is the
+# /helm/api/ prefix.
+upload_vars = [m.group(1) for m in re.finditer(r'^\s*([A-Za-z_]\w*)="[^"]*?/helm/api/[^"]*"\s*$', runs, re.M)]
 read_vars = [m.group(1) for m in re.finditer(r'^\s*([A-Za-z_]\w*)="[^"]*?/helm/index\.yaml[^"]*"\s*$', runs, re.M)]
 
 
@@ -1029,7 +1071,7 @@ def refs(cmd, names):
     return any(re.search(r'\$\{?' + re.escape(n) + r'\b', cmd) for n in names)
 
 
-uploads = [c for c in curls if '--upload-file' in c or '/helm/api/charts' in c or refs(c, upload_vars)]
+uploads = [c for c in curls if '--upload-file' in c or '/helm/api/' in c or refs(c, upload_vars)]
 reads = [c for c in curls if '/helm/index.yaml' in c or refs(c, read_vars)]
 
 POST = r'(?:-X\s+POST|--request\s+POST)'
@@ -1255,7 +1297,9 @@ try:
     # --- carrier B: the instance-registry pre-check's awk program ---
     Q = chr(39)  # the workflow wraps the awk program in single quotes
     awk_src = None
-    for body in run_blocks('publish'):
+    # 2026-12-09: the instance pre-check awk rides the fleet script (the
+    # registry verb's per-destination loop); scan workflow blocks AND it.
+    for body in run_blocks('publish') + [open('scripts/chart-push-fleet.sh').read()]:
         for m in re.finditer('awk -v c="\\$chart" -v v="\\$version" ' + Q + '(.*?)' + Q, body, re.S):
             prog = m.group(1)
             if 'name:' in prog and 'version:' in prog and ('nind' in prog or 'RLENGTH' in prog):
@@ -1340,6 +1384,11 @@ import re, sys, yaml
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
 rel_runs = '\n'.join(str(s.get('run', '')) for s in (jobs.get('publish') or {}).get('steps', [])
                      if isinstance(s, dict) and 'run' in s)
+# 2026-12-09: the remote add, the tracking-ref fetch and cr index all moved
+# into the fleet script (prep + github verbs, one destination loop). The
+# ORDER law scans that executed text; the built-in leg keeps the proven
+# 'publish' remote name, which resolve stamps into the fleet entry.
+rel_runs += '\n' + open('scripts/chart-push-fleet.sh').read()
 
 
 def need(cond, msg):
@@ -1364,12 +1413,12 @@ def cmd_line(prefix, must_contain=None):
     return i
 
 
-i_remote = cmd_line('git remote add publish')
-i_fetch = cmd_line('git fetch publish', 'refs/heads/gh-pages:refs/remotes/publish/gh-pages')
-i_index = cmd_line('cr index')
-need(i_remote is not None, 'no git remote add publish — the Pages push must ride the credential-slot remote, not origin')
+i_remote = cmd_line('git remote add')
+i_fetch = cmd_line('git fetch "$remote"', 'refs/heads/gh-pages:refs/remotes/$remote/gh-pages')
+i_index = cmd_line('if ! ix=$(cr index')
+need(i_remote is not None, 'no git remote add — the Pages push must ride the credential-slot remote, not origin')
 need(i_fetch is not None,
-     'no explicit tracking-ref fetch of gh-pages through the publish remote (git fetch publish refs/heads/gh-pages:refs/remotes/publish/gh-pages) — cr builds its pages worktree from the LOCAL remote-tracking ref and never fetches it, so without this line cr index pushes to the wrong forge')
+     'no explicit tracking-ref fetch of gh-pages through the destination remote (git fetch "$remote" refs/heads/gh-pages:refs/remotes/$remote/gh-pages) — cr builds its pages worktree from the LOCAL remote-tracking ref and never fetches it, so without this line cr index pushes to the wrong forge')
 need(i_index is not None, 'no cr index invocation in the publisher job')
 need(i_remote < i_fetch < i_index,
      f'publish-remote fetch mis-ordered (remote add line {i_remote}, fetch line {i_fetch}, cr index line {i_index}) — the fetch must sit between adding the remote and invoking cr index')
@@ -1378,8 +1427,10 @@ k = i_index
 while cmd.endswith('\\'):
     k += 1
     cmd += ' ' + lines[k]
-need('--remote publish' in cmd,
-     f'cr index does not name --remote publish ({cmd[:120]!r}) — its default remote is origin, the Forgejo checkout (the same default-origin trap the wrapper action carried)')
+need('--remote "$remote"' in cmd,
+     f'cr index does not name the destination remote ({cmd[:120]!r}) — its default remote is origin, the Forgejo checkout (the same default-origin trap the wrapper action carried)')
+need("remote='publish'" in rel_runs,
+     "the built-in github leg lost the proven 'publish' remote name — the zero-config lane must compose the same remote the inline era did")
 PY
 then
   fail "t17: see the t17 detail above"
@@ -1488,7 +1539,7 @@ def runs(jn):
                      if isinstance(s, dict))
 
 
-tb, pub = runs('build'), runs('publish')
+tb, pub = runs('build'), runs('publish') + open('scripts/chart-push-fleet.sh').read()
 # C04: the inline helm repo-add work (dependency list + repo add) moved
 # verbatim into scripts/forgejo-helm-repo-add.sh; its presence is the
 # script invocation (t6 pins the one-per-job shape, t21 the contract).
@@ -2710,12 +2761,21 @@ def run_step(body, credited_json, root):
         f.write('#!/bin/sh\nexit 0\n')
     for n in ('cr', 'git', 'curl', 'helm'):
         os.chmod(os.path.join(shim, n), 0o755)
+    # 2026-12-09 fleet era: the step tail hands the github legs to the fleet
+    # script; the staging carries the script, gives the fleet files a
+    # RUNNER_TEMP, and runs the resolve verb first (the separate resolve
+    # step in production — an un-resolved fleet is a die-2 by design).
+    os.makedirs(os.path.join(sb, 'scripts'))
+    shutil.copy(os.path.join(os.getcwd(), 'scripts', 'chart-push-fleet.sh'), os.path.join(sb, 'scripts'))
     e = os.environ.copy()
     e['PATH'] = shim + os.pathsep + e['PATH']
     e['CREDITED_JSON'] = credited_json
     e['CR_TOKEN'] = 'dummy-token'
     e['PUSH_URL'] = 'https://example.invalid'
+    e['RUNNER_TEMP'] = sb
+    e['GITHUB_SERVER_URL'] = 'https://forge.invalid'
     e['DEBUG'] = ''  # the platform renders an unset repo variable as empty; a missing env would die under set -u
+    subprocess.run(['bash', '-c', 'bash scripts/chart-push-fleet.sh resolve'], cwd=sb, capture_output=True, text=True, env=e, timeout=120)
     r = subprocess.run(['bash', '-c', body], cwd=sb, capture_output=True, text=True, env=e, timeout=120)
     pk = []
     if os.path.exists(rec):
@@ -2808,25 +2868,27 @@ need(m == 2, f"{m} steps.credited.outputs.HAS_CREDITED step gates, expected exac
 # AC2: --skip-existing (GitHub) byte-untouched on every cr upload line
 # (the C02 capture may carry the line in both guard arms — hence the
 # per-line pin rather than a site count).
-up = [l for l in raw.splitlines() if 'cr upload' in l and not l.strip().startswith('#')]
+up = [l for l in (raw + open('scripts/chart-push-fleet.sh').read()).splitlines() if 'cr upload' in l and not l.strip().startswith('#')]
 need(up, 'no cr upload line — the GitHub upload leg is missing (C03 task 4)')
 bad = [l for l in up if '--skip-existing' not in l]
 need(not bad, f'a cr upload line lost --skip-existing: {[l.strip()[:80] for l in bad]} — byte-untouched (C03 task 4)')
 
 # AC2: the instance skip-if-in-index guard stays.
 push = next((str(s.get('run', '')) for s in ((jobs.get('publish') or {}).get('steps') or [])
-            if isinstance(s, dict) and 'Push packages' in str(s.get('name', ''))), '')
-need('for pkg in .cr-release-packages/*.tgz' in push, 'the instance registry block lost its .cr-release-packages/*.tgz iteration — the skip-if-in-index guard narrows naturally (C03 task 2; the merged publisher REUSES the GitHub block\'s tarballs, owner ruling 2026-12-06)')
+            if isinstance(s, dict) and 'Push packages' in str(s.get('name', ''))), '') + open('scripts/chart-push-fleet.sh').read()
+need('.cr-release-packages/*.tgz' in push and 'for pkg in "${pkgs[@]}"' in push, 'the instance registry block lost its .cr-release-packages/*.tgz iteration — the skip-if-in-index guard narrows naturally (C03 task 2; the merged publisher REUSES the GitHub block\'s tarballs, owner ruling 2026-12-06; the fleet script collects the glob into pkgs[] because its lane runs set -f, expands once, and iterates that list)')
 need('already in the instance registry' in push, 'the instance registry block lost its skip-if-in-index echo — a retry must never churn (C03 task 2)')
 
 # AC2: the gh-pages cr index --push sequence stays (content-scoped lookup:
 # the publish step name re-homed twice since — 'Heal locks…' to 'Check
 # locks, heal on demand, package, publish…' — 'cr index' is the stable key).
-rel = next((str(s.get('run', '')) for s in ((jobs.get('publish') or {}).get('steps') or [])
-           if isinstance(s, dict) and 'cr index' in str(s.get('run', ''))), '')
+# 2026-12-09: the cr invocation pair lives in the fleet script's github
+# verb (per destination); --remote takes the resolved remote name whose
+# built-in value is the proven 'publish' (pinned in t17).
+rel = open('scripts/chart-push-fleet.sh').read()
 m = [l for l in rel.splitlines() if 'cr index' in l and not l.strip().startswith('#')]
-need(any('--push' in l and '--remote publish' in l for l in m),
-     'the release leg lost its cr index --push --remote publish shape (C03 task 4)')
+need(any('--push' in l and '--remote "$remote"' in l for l in m),
+     'the release leg lost its cr index --push --remote "$remote" shape (C03 task 4, fleet spelling)')
 
 # AC5: the changes job owns the DNS-safe + Chart.yaml-present filter (static
 # wiring pin — no new behavior minted in the package legs).
@@ -3882,7 +3944,7 @@ FILES = ['build-charts', 'build-containers', 'main-sync', 'coder-template-push',
 # C18 set-dind-debug lane file and its single run block were RETIRED at C22
 # (RESEARCH R8), so it is no longer in the inventory. The bump sentinel arm
 # stays INLINE (C16-5), the fan-outs and renovate/bootstrap ride unchanged.
-EXPECTED = {'build-charts': 13, 'build-containers': 14, 'main-sync': 0, 'coder-template-push': 8,
+EXPECTED = {'build-charts': 15, 'build-containers': 15, 'main-sync': 0, 'coder-template-push': 8,
             'builder-bootstrap': 3, 'renovate': 2, 'push-mirrors': 3, 'push-argocd': 3}
 
 
@@ -3927,12 +3989,12 @@ for f in FILES:
     p = os.path.join(fleet, f + '.yaml')
     need(os.path.isfile(p), f'{p} absent — the C07 fan-out pair is part of the eight-file inventory (C22 retired the set-dind-debug lane; t1 of forgejo-ci-surface fences the same set)')
     c = count_blocks(p)
-    need(c == EXPECTED[f], f'{f}: {c} run blocks open with `set -euo pipefail`, expected {EXPECTED[f]} (the D2 law — the C02 redirect must not touch errexit; C02 AC6; C28: charts 18→17 resolver block, main-sync 1→0 marker write; credit fold: charts 17→15; run-556 fix: charts 15→16 Configure Git; merged publisher 2026-12-06: charts 16→13 — two five-block publishers become one seven-block publisher)')
+    need(c == EXPECTED[f], f'{f}: {c} run blocks open with `set -euo pipefail`, expected {EXPECTED[f]} (the D2 law — the C02 redirect must not touch errexit; C02 AC6; C28: charts 18→17 resolver block, main-sync 1→0 marker write; credit fold: charts 17→15; run-556 fix: charts 15→16 Configure Git; merged publisher 2026-12-06: charts 16→13 — two five-block publishers become one seven-block publisher; fleet 2026-12-09: charts 13→15 (pairs-filter + resolve join, prep supersedes the gh-pages fetch, net +2), containers 14→15 (pairs-filter + resolve join, two belt steps collapse into one fleet belt, net +1))')
     tot += c
     if EXPECTED[f]:
         fc = flipped_count(p, 'set -euo pipefail', 'set -u')
         need(fc == EXPECTED[f] - 1, f'{f}: the set -u flip produced {fc}, expected {EXPECTED[f] - 1} — the count leg must see the flip (mutation tooth)')
-need(tot == 46, f'total workflow run blocks is {tot}, expected 46 (owner ruling 2026-12-06 merged publisher: build-charts 16→13 — the two five-block publisher jobs become one seven-block job, the shared checkout/repo-add/derive/package cycle now runs once; the credit fold before that deleted TWO blocks into the credit cell (18→17 at C28, 17→15, +1 run-556 Configure Git); everything else byte-unmoved: containers 14, coder 8, bootstrap/renovate/fan-outs 3/2/3/3; MEASURED on the staged shape, MEASURE-wins: if the landed tree measures differently, MEASURE wins and this constant moves with the record)')
+need(tot == 49, f'total workflow run blocks is {tot}, expected 49 (fleet era 2026-12-09: charts 13\u219215 (pairs-filter, resolve, and the destination-remotes prep step join the merged publisher; the single gh-pages fetch step leaves), containers 14\u219215 (pairs-filter + resolve join, two per-side belt steps collapse into the fleet belt); the owner ruling 2026-12-06 merged publisher stands (16\u219213 history at the per-file pin); coder 8, bootstrap/renovate/fan-outs 3/2/3/3 byte-unmoved; MEASURE-wins: if the landed tree measures differently, MEASURE wins and this constant moves with the record)')
 
 
 def script_line_count(path, pat):
@@ -3943,7 +4005,9 @@ for f, pat in (('scripts/forgejo-container-detect.sh', 'set -eu'),
                ('scripts/coder-template-detect.sh', 'set -eu'),
                ('scripts/mirror-push.sh', 'set -eu'),
                ('scripts/forgejo-tag-state.sh', 'set -eu'),
-               ('scripts/cf159-tag-bootstrap.sh', 'set -eu')):
+               ('scripts/cf159-tag-bootstrap.sh', 'set -eu'),
+               ('scripts/container-push-fleet.sh', 'set -eu'),
+               ('scripts/chart-push-fleet.sh', 'set -eu')):
     need(os.path.isfile(f), f'{f} absent (a scripts/ member of the t45 script-line inventory — C23 r1 Nit-2: the old per-file provenance wording mis-attributed past this entry)')
     c = script_line_count(f, pat)
     need(c == 1, f'{f}: {c} `set -eu` line(s), expected exactly 1 (C02 AC6)')
@@ -4040,6 +4104,16 @@ def run_step(body, sb, event_sha):
     e = os.environ.copy()
     e['EVENT_SHA'] = event_sha
     e['GITHUB_OUTPUT'] = out
+    # 2026-12-09 fleet era: the credited verdict is cross-checked against the
+    # resolved destination fleet (a credited set over zero enabled
+    # destinations dies LOUD); the staging resolves the built-in pair the
+    # same way the job's resolve step does before Derive fires.
+    e['RUNNER_TEMP'] = sb
+    e['GITHUB_SERVER_URL'] = 'https://forge.invalid'
+    e['CHART_PUSH_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
+    os.makedirs(os.path.join(sb, 'scripts'), exist_ok=True)
+    shutil.copy(os.path.join(os.getcwd(), 'scripts', 'chart-push-fleet.sh'), os.path.join(sb, 'scripts'))
+    subprocess.run(['bash', '-c', 'bash scripts/chart-push-fleet.sh resolve'], cwd=sb, capture_output=True, text=True, env=e, timeout=60)
     r = subprocess.run(['bash', '-c', body], cwd=sb, capture_output=True, text=True, env=e, timeout=120)
     return r, out
 
@@ -5411,16 +5485,20 @@ def need(cond, msg):
 
 
 raw = open(sys.argv[1]).read()
-fetches = re.findall(r'git fetch[^\n]*refs/heads/gh-pages:refs/remotes/publish/gh-pages[^\n]*', raw)
+# 2026-12-09: the tracking-ref fetch rides the fleet script's prep verb
+# (per-destination; the built-in remote name is 'publish', the enumerated
+# ones are publish-<name>); the LOGSPAM --no-tags law scans executed text.
+fetches = re.findall(r'git fetch[^\n]*refs/heads/gh-pages:refs/remotes/(?:publish|\$remote)/gh-pages[^\n]*',
+                     raw + open('scripts/chart-push-fleet.sh').read())
 need(len(fetches) == 1,
      f'expected the gh-pages publish fetch exactly once (the merged publisher\'s setup step), found {len(fetches)}')
 for f in fetches:
     need('--no-tags' in f, f'the publish-remote fetch runs without --no-tags ({f!r}) — the auto-followed tag enumeration is the LOGSPAM class run 556 paid again')
 # Command-line anchored (the prose names cr index too): the setup fetch must
 # sit above the GitHub block's index invocation in the job's step order.
-lines_ = raw.splitlines()
-i_fetch = next((k for k, l in enumerate(lines_) if l.strip().startswith('git fetch publish')), None)
-i_index = next((k for k, l in enumerate(lines_) if l.strip().startswith('cr index')), None)
+lines_ = open('scripts/chart-push-fleet.sh').read().splitlines()
+i_fetch = next((k for k, l in enumerate(lines_) if l.strip().startswith('git fetch "$remote"')), None)
+i_index = next((k for k, l in enumerate(lines_) if l.strip().startswith('if ! ix=$(cr index')), None)
 need(i_fetch is not None and i_index is not None and i_fetch < i_index,
      f'the gh-pages fetch (line {i_fetch}) no longer precedes the cr index command (line {i_index}) — the setup-before-publish order (t17) died with the move')
 
@@ -5489,36 +5567,69 @@ def run(block, sb):
 
 
 root = tempfile.mkdtemp(prefix='forgejo-t59-')
+def run_fleet(sb, verb):
+    # Fleet era (2026-12-09): upload/index are the chart-push-fleet github
+    # verb's captured legs — the run-556 posture (red AND loud, captured
+    # death echoed, no calm summary on a refusal) now lives in the script,
+    # so the belt executes resolve|<verb> with a dying stub cr.
+    shutil.copy(os.path.join(os.getcwd(), 'scripts', 'chart-push-fleet.sh'), os.path.join(sb, 'chart-push-fleet.sh'))
+    e = os.environ.copy()
+    e['PATH'] = os.path.join(sb, 'shim') + os.pathsep + e['PATH']
+    e['CR_TOKEN'] = 'dummy-token'
+    e['PUSH_URL'] = 'https://example.invalid'
+    e['RUNNER_TEMP'] = sb
+    e['GITHUB_SERVER_URL'] = 'https://forge.invalid'
+    e['CHART_PUSH_PAIRS_FILE'] = ''
+    e['CHART_PUSH_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
+    r1 = subprocess.run(['bash', 'chart-push-fleet.sh', 'resolve'], cwd=sb, capture_output=True, text=True, env=e, timeout=60)
+    if r1.returncode != 0:
+        return r1
+    return subprocess.run(['bash', 'chart-push-fleet.sh', verb], cwd=sb, capture_output=True, text=True, env=e, timeout=120)
 try:
     for jn, name_part, prefix, dying_legs in (
             ('publish', 'Check locks', 'release', ('package', 'upload', 'index')),):
         body = step_body(jn, name_part)
         need(body is not None, f'{jn}: no Check-locks step (harness fault)')
         blocks = [b for b in guard_blocks(body) if 'cr package' in '\n'.join(body.splitlines()[b[0]:b[1] + 1])]
-        need(len(blocks) == 1, f'{jn}: found {len(blocks)} DEBUG-guarded blocks carrying the cr legs, expected 1')
+        need(len(blocks) == 1, f'{jn}: found {len(blocks)} DEBUG-guarded blocks carrying the cr package leg, expected 1')
         block = normalize('\n'.join(body.splitlines()[blocks[0][0]:blocks[0][1] + 1]))
         for leg in dying_legs:
             marker = f'STUB-DEATH-{jn}-{leg}'
             sb = make_sandbox(root, f'{jn}-{leg}', leg, marker)
-            r = run(block, sb)
-            need(r.returncode == 1,
-                 f'{jn}: dying {leg} leg exited {r.returncode}, expected 1 — the belt must red the step (run 556 posture: red AND loud)')
-            need(marker in r.stderr,
-                 f'{jn}: dying {leg} leg did not tail the captured marker into stderr — the death is blind again, the exact run-556 class')
-            need(f'the {leg} leg FAILED' in r.stderr,
-                 f'{jn}: dying {leg} leg printed no "the {leg} leg FAILED" banner — the tail without a named banner is undiagnosable')
-            need('packaged' not in r.stdout and 'index pushed' not in r.stdout,
-                 f'{jn}: the calm summary printed although the {leg} leg died: {r.stdout.strip()!r}')
-            ntail = len([l for l in r.stderr.splitlines() if l and not l.startswith(f'{prefix}:')])
-            need(ntail <= 20,
-                 f'{jn}: the failure tail spilled {ntail} log lines on stderr — the bounded tail -n 20 (D46(7)) died')
+            if leg == 'package':
+                r = run(block, sb)
+                need(r.returncode == 1,
+                     f'{jn}: dying {leg} leg exited {r.returncode}, expected 1 — the belt must red the step (run 556 posture: red AND loud)')
+                need(marker in r.stderr,
+                     f'{jn}: dying {leg} leg did not tail the captured marker into stderr — the death is blind again, the exact run-556 class')
+                need(f'the {leg} leg FAILED' in r.stderr,
+                     f'{jn}: dying {leg} leg printed no "the {leg} leg FAILED" banner — the tail without a named banner is undiagnosable')
+                need('packaged' not in r.stdout and 'index pushed' not in r.stdout,
+                     f'{jn}: the calm summary printed although the {leg} leg died: {r.stdout.strip()!r}')
+                ntail = len([l for l in r.stderr.splitlines() if l and not l.startswith(f'{prefix}:')])
+                need(ntail <= 20,
+                     f'{jn}: the failure tail spilled {ntail} log lines on stderr — the bounded tail -n 20 (D46(7)) died')
+            else:
+                os.makedirs(os.path.join(sb, 'scripts'), exist_ok=True)
+                r = run_fleet(sb, 'github')
+                need(r.returncode == 1,
+                     f'{jn}: dying {leg} leg exited {r.returncode}, expected 1 — the fleet github verb must red the caller step (run 556 posture, now in the script)')
+                need(marker in r.stderr,
+                     f'{jn}: dying {leg} leg did not echo the captured marker into stderr — a captured death must reach the job log ({r.stderr.strip()[-120:]!r})')
+                need(f'result=refused detail={leg}' in r.stderr,
+                     f'{jn}: dying {leg} leg printed no dest=/result=refused detail={leg} audit line — the refusal must name its leg ({r.stderr.strip()[-120:]!r})')
+                need('result=ok' not in r.stdout and 'upload+index pushed' not in r.stdout,
+                     f'{jn}: an ok line printed although the {leg} leg died: {r.stdout.strip()!r}')
+                bad = [l for l in r.stderr.splitlines() if 'result=refused' in l and len(l) > 220]
+                need(not bad,
+                     f'{jn}: a refused-leg detail line is unbounded ({len(bad[0]) if bad else 0} chars) — the scrub+cut -c1-160 tail law died')
 finally:
     shutil.rmtree(root, ignore_errors=True)
 PY
 then
   fail "t59: see the t59 detail above"
 fi
-ok "t59: every captured cr leg of the merged publisher (package/upload/index) executed with a stub death — exit 1, named failure banner plus the marker tail on stderr, no calm summary, bounded tail -n 20 (the #160 law extended to the cr legs run 556 left silent); the single gh-pages publish fetch runs --no-tags and precedes the cr index command (the ~800-ref tag enumeration is banned; one fetch line since the 2026-12-06 merge)"
+ok "t59: every captured cr leg executed with a stub death — the package leg on the step block (banner + bounded tail, run-556 posture unchanged), upload/index on the fleet script github verb (exit 1, marker echoed, dest=/result=refused detail-leg audit, bounded 160-char scrub, no ok line); the gh-pages tracking fetch runs --no-tags and precedes cr index (the ~800-ref tag enumeration is banned; 2026-12-09 fleet re-aim)"
 
 # --- t60: executed MERGED-PUBLISHER chain — derive, package ONCE, both consumers (owner ruling 2026-12-06) ---
 # The merge's core claim: the credited set is DERIVED once, PACKAGED once,
@@ -5608,6 +5719,16 @@ try:
     e = os.environ.copy()
     e['EVENT_SHA'] = event_sha
     e['GITHUB_OUTPUT'] = outf
+    # 2026-12-09 fleet era: Derive cross-checks the credited set against the
+    # resolved fleet; the chain staging resolves the built-in pair first,
+    # exactly as the merged job's step order does.
+    e['RUNNER_TEMP'] = sb
+    e['GITHUB_SERVER_URL'] = 'https://forge.invalid'
+    e['CHART_PUSH_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
+    os.makedirs(os.path.join(sb, 'scripts'), exist_ok=True)
+    shutil.copy(os.path.join(os.getcwd(), 'scripts', 'chart-push-fleet.sh'), os.path.join(sb, 'scripts'))
+    rres = subprocess.run(['bash', os.path.join(sb, 'scripts', 'chart-push-fleet.sh'), 'resolve'], cwd=sb, capture_output=True, text=True, env=e, timeout=60)
+    need(rres.returncode == 0, f'fleet resolve failed on the t60 chain staging: {rres.stderr.strip()[-120:]!r}')
     r = subprocess.run(['bash', '-c', normalize(derive)], cwd=sb, capture_output=True, text=True, env=e, timeout=60)
     need(r.returncode == 0, f'derive step exited {r.returncode}: {(r.stderr.strip() or r.stdout.strip())[-160:]!r}')
     written = open(outf).read().splitlines()
@@ -5661,6 +5782,12 @@ try:
     e2['CREDITED_JSON'] = credited_json
     e2['CR_TOKEN'] = 'dummy'
     e2['DEBUG'] = ''
+    # 2026-12-09: the block tail hands the github legs to the fleet script;
+    # the chain resolved the built-in fleet above (same sb) — point the
+    # script at it (the workflow's step env passes the path verbatim).
+    e2['RUNNER_TEMP'] = sb
+    e2['GITHUB_SERVER_URL'] = 'https://forge.invalid'
+    e2['CHART_PUSH_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
     # (2) GitHub block: package exactly once per credited chart
     r = subprocess.run(['bash', '-c', normalize(gh)], cwd=sb, capture_output=True, text=True, env=e2, timeout=120)
     need(r.returncode == 0, f'GitHub block exited {r.returncode}: {(r.stderr.strip() or r.stdout.strip())[-200:]!r}')
@@ -5684,6 +5811,10 @@ try:
     e3['PATH'] = shim + os.pathsep + e3['PATH']
     e3['FORGE_PKG_TOKEN'] = 'dummy'
     e3['GITHUB_SERVER_URL'] = 'https://example.invalid'
+    # 2026-12-09: the registry step body is the fleet script's registry verb
+    # over the chain's resolved built-in fleet (same sb as derive).
+    e3['RUNNER_TEMP'] = sb
+    e3['CHART_PUSH_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
     e3.pop('STUB_INDEX', None)
     r = subprocess.run(['bash', '-c', normalize(reg)], cwd=sb, capture_output=True, text=True, env=e3, timeout=60)
     need(r.returncode == 0, f'registry block (no index yet) exited {r.returncode}: {(r.stderr.strip() or r.stdout.strip())[-200:]!r}')
@@ -5965,5 +6096,149 @@ STUB
 }
 leg_t62 || fail "t62: see the t62 detail above"
 ok "t62: the cr-package retry belt executed four cases — lock-flavored death heals ONCE and repacks ONCE (green, the heal sits between the two package calls, the calm summary names 1 lock-retried); a non-lock death exits 1 with ONE package call and ZERO helm calls (real errors are never masked); an always-lock death exits 1 after EXACTLY two package calls (one retry, never a loop) with its distinct after-retry banner; a dead retry heal dies loud with no blind repack (digest drift is the invisible-offline class this belt exists to cover)"
+
+
+# --- t63: the CHART_PUSH_<NAME>_* fleet enumerator EXECUTED (2026-12-09 mirror parity) ---
+# The chart lane's destinations are data: scripts/chart-push-fleet.sh resolve
+# is the contract surface. Zero names is the built-in pair (the byte-
+# compatibility promise: GitHub OwnYourIO/SpencersLab on the publish remote +
+# the instance registry on the forge form); once ANY name arrives the
+# enumeration IS the set; TYPE is mandatory because the two protocols
+# genuinely differ (cr/GitHub-Pages vs the Forgejo package API); half-config
+# is collect-all RED; DISABLED is bare-true; zero-enabled is resolve's
+# GREEN announcement plus the workflow's Derive RED (the publisher alone
+# cannot know whether anything was credited — tested here as enabled=0 with
+# a green exit and an empty fleet).
+if ! python3 - "$WF" <<'PY'
+import json, os, subprocess, sys, tempfile, shutil
+
+SCRIPT = os.path.join(os.getcwd(), 'scripts', 'chart-push-fleet.sh')
+fails = []
+
+
+def check(cond, case, detail):
+    if not cond:
+        fails.append(case)
+        print(f't63[{case}]: {detail}', file=sys.stderr)
+
+
+def runr(pairs_json):
+    sb = tempfile.mkdtemp(prefix='forgejo-t63-')
+    env = os.environ.copy()
+    env['GITHUB_SERVER_URL'] = 'https://forge.invalid'
+    env['CHART_PUSH_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
+    if pairs_json is not None:
+        pf = os.path.join(sb, 'pairs.json')
+        with open(pf, 'w') as f:
+            if isinstance(pairs_json, str):
+                f.write(pairs_json)
+            else:
+                json.dump(pairs_json, f, sort_keys=True)
+        env['CHART_PUSH_PAIRS_FILE'] = pf
+    r = subprocess.run(['bash', SCRIPT, 'resolve'], capture_output=True, text=True, env=env, timeout=60)
+    fleet = None
+    fp = env['CHART_PUSH_FLEET_FILE']
+    if os.path.exists(fp):
+        fleet = json.load(open(fp))
+    shutil.rmtree(sb, ignore_errors=True)
+    return r, fleet
+
+
+# A: no pairs file => built-in pair, GitHub first (the pre-ruling order),
+# proven channels and the 'publish' remote name.
+r, fl = runr(None)
+check(r.returncode == 0 and 'mode=builtin' in r.stdout and fl is not None
+      and [e['name'] for e in fl] == ['github', 'registry']
+      and fl[0]['type'] == 'github' and fl[0]['remote'] == 'publish'
+      and fl[0]['owner'] == 'OwnYourIO' and fl[0]['repo'] == 'SpencersLab' and fl[0]['cred'] == 'builtin'
+      and fl[1]['type'] == 'helm' and fl[1]['url'] == 'https://forge.invalid'
+      and fl[1]['ns'] == 'curatedforest' and fl[1]['apirepo'] == 'charts' and fl[1]['cred'] == 'builtin',
+      't63a-builtin', f'rc={r.returncode} out={r.stdout.strip()!r} fleet={fl}')
+
+# B: one helm destination replaces the set; https two-form; defaults apply.
+r, fl = runr({'CHART_PUSH_HELM2_TYPE': 'helm', 'CHART_PUSH_HELM2_REGISTRY': 'https://helm.example.invalid',
+              'CHART_PUSH_HELM2_TOKEN': 'SECRETTOK913'})
+check(r.returncode == 0 and 'mode=enumerated' in r.stdout and fl
+      and [e['name'] for e in fl] == ['helm2'] and fl[0]['url'] == 'https://helm.example.invalid'
+      and fl[0]['ns'] == 'curatedforest' and fl[0]['apirepo'] == 'charts' and fl[0]['cred'] == 'pairs'
+      and 'SECRETTOK913' not in r.stdout + r.stderr,
+      't63b-onehelm', f'rc={r.returncode} out={r.stdout.strip()!r} fleet={fl}')
+
+# C: a github destination composes the clone URL from HOST (default
+# github.com) and gets its own remote name.
+r, fl = runr({'CHART_PUSH_GH2_TYPE': 'github', 'CHART_PUSH_GH2_OWNER': 'o2', 'CHART_PUSH_GH2_REPO': 'r2',
+              'CHART_PUSH_GH2_TOKEN': 't'})
+check(r.returncode == 0 and fl and fl[0]['url'] == 'https://github.com/o2/r2.git'
+      and fl[0]['remote'] == 'publish-gh2',
+      't63c-github', f'rc={r.returncode} fleet={fl}')
+r, fl = runr({'CHART_PUSH_GH3_TYPE': 'github', 'CHART_PUSH_GH3_OWNER': 'o3', 'CHART_PUSH_GH3_REPO': 'r3',
+              'CHART_PUSH_GH3_HOST': 'ghe.example.invalid', 'CHART_PUSH_GH3_TOKEN': 't'})
+check(r.returncode == 0 and fl and fl[0]['url'] == 'https://ghe.example.invalid/o3/r3.git',
+      't63c2-host', f'rc={r.returncode} fleet={fl}')
+
+# D: alphabetical delivered order + the bare-true DISABLED law.
+r, fl = runr({'CHART_PUSH_ZULU_TYPE': 'helm', 'CHART_PUSH_ZULU_REGISTRY': 'https://z.example.invalid', 'CHART_PUSH_ZULU_TOKEN': 't',
+              'CHART_PUSH_ALPHA_TYPE': 'helm', 'CHART_PUSH_ALPHA_REGISTRY': 'https://a.example.invalid', 'CHART_PUSH_ALPHA_TOKEN': 't',
+              'CHART_PUSH_ALPHA_DISABLED': 'true'})
+check(r.returncode == 0 and [e['name'] for e in fl] == ['zulu'] and 'total=2 enabled=1' in r.stdout
+      and 'dest=alpha SKIPPED (CHART_PUSH_ALPHA_DISABLED' in r.stdout,
+      't63d-order-disabled', f'rc={r.returncode} out={r.stdout.strip()!r} fleet={fl}')
+r, fl = runr({'CHART_PUSH_ZULU_TYPE': 'helm', 'CHART_PUSH_ZULU_REGISTRY': 'https://z.example.invalid', 'CHART_PUSH_ZULU_TOKEN': 't',
+              'CHART_PUSH_ALPHA_TYPE': 'helm', 'CHART_PUSH_ALPHA_REGISTRY': 'https://a.example.invalid', 'CHART_PUSH_ALPHA_TOKEN': 't',
+              'CHART_PUSH_ALPHA_DISABLED': 'TRUE'})
+check(r.returncode == 0 and [e['name'] for e in fl] == ['alpha', 'zulu'],
+      't63e-baretrue', f'rc={r.returncode} fleet={fl}')
+
+# F: collect-all RED matrix — unknown TYPE, missing TYPE, github without
+# OWNER/REPO, helm without REGISTRY, scheme-less helm REGISTRY, missing
+# TOKEN, malformed segment; every offender named in one line.
+r, fl = runr({'CHART_PUSH_ONE_TYPE': 'ntlm', 'CHART_PUSH_ONE_TOKEN': 't',
+              'CHART_PUSH_TWO_TYPE': 'github', 'CHART_PUSH_TWO_TOKEN': 't',
+              'CHART_PUSH_THREE_TYPE': 'helm', 'CHART_PUSH_THREE_REGISTRY': 'helm.example.invalid', 'CHART_PUSH_THREE_TOKEN': 't'})
+check(r.returncode == 2 and 'fleet integrity' in r.stderr
+      and all(n in r.stderr for n in ('one', 'two', 'three'))
+      and 'ntlm' in r.stderr and 'OWNER+REPO' in r.stderr and 'neither forge nor an https' in r.stderr,
+      't63f-aggregate', f'rc={r.returncode} err={r.stderr.strip()!r}')
+r, fl = runr({'CHART_PUSH_NO_TYPE_TOKEN': 't'})
+check(r.returncode == 2 and 'no TYPE' in r.stderr, 't63g-notype', f'rc={r.returncode} err={r.stderr.strip()!r}')
+r, fl = runr({'CHART_PUSH_X_REGISTRY': 'https://x.example.invalid', 'CHART_PUSH_X_TYPE': 'helm'})
+check(r.returncode == 2 and 'no TOKEN' in r.stderr, 't63h-notoken', f'rc={r.returncode} err={r.stderr.strip()!r}')
+r, fl = runr({'CHART_PUSH_bad-name_TYPE': 'helm'})
+check(r.returncode == 2 and 'CHART_PUSH_bad-name_TYPE' in r.stderr, 't63i-malformed', f'rc={r.returncode} err={r.stderr.strip()!r}')
+
+# G: ZERO enabled is resolve-GREEN (the enabled=0 announcement) — the RED
+# verdict belongs to the Derive step, which alone knows whether anything was
+# credited (the D52 empty-set green above it).
+r, fl = runr({'CHART_PUSH_ONE_TYPE': 'helm', 'CHART_PUSH_ONE_REGISTRY': 'https://z.example.invalid',
+              'CHART_PUSH_ONE_TOKEN': 't', 'CHART_PUSH_ONE_DISABLED': 'true'})
+check(r.returncode == 0 and fl == [] and 'enabled=0' in r.stdout,
+      't63j-zeroenabled', f'rc={r.returncode} out={r.stdout.strip()!r} fleet={fl}')
+
+# H: pairs-file shape REDs (non-string, invalid JSON) — same law family.
+sb = tempfile.mkdtemp(prefix='forgejo-t63-')
+pf = os.path.join(sb, 'pairs.json')
+open(pf, 'w').write('broken{')
+env = os.environ.copy()
+env.update({'GITHUB_SERVER_URL': 'https://forge.invalid', 'CHART_PUSH_PAIRS_FILE': pf,
+            'CHART_PUSH_FLEET_FILE': os.path.join(sb, 'f.json')})
+r = subprocess.run(['bash', SCRIPT, 'resolve'], capture_output=True, text=True, env=env, timeout=60)
+check(r.returncode == 2 and 'valid JSON' in r.stderr, 't63k-brokenjson', f'rc={r.returncode} err={r.stderr.strip()!r}')
+shutil.rmtree(sb, ignore_errors=True)
+
+# L: the fleet file is valid JSON the verbs read; announce shape per leg.
+r, fl = runr({'CHART_PUSH_MIX_A_TYPE': 'github', 'CHART_PUSH_MIX_A_OWNER': 'm', 'CHART_PUSH_MIX_A_REPO': 'm',
+              'CHART_PUSH_MIX_A_TOKEN': 't',
+              'CHART_PUSH_MIX_B_TYPE': 'helm', 'CHART_PUSH_MIX_B_REGISTRY': 'forge', 'CHART_PUSH_MIX_B_TOKEN': 't'})
+check(r.returncode == 0 and 'enabled_github=1' in r.stdout and fl[1]['url'] == 'https://forge.invalid'
+      and 'dest=mix-a state=enabled type=github' in r.stdout and 'dest=mix-b state=enabled type=helm' in r.stdout,
+      't63l-mixed', f'rc={r.returncode} out={r.stdout.strip()!r} fleet={fl}')
+if fails:
+    print(f't63 failed cases: {fails}', file=sys.stderr)
+    sys.exit(1)
+PY
+then
+  fail "t63: see the t63 detail above"
+fi
+ok "t63: the CHART_PUSH_<NAME>_* enumerator executed — no names = the built-in pair (github publish-remote + forge-form registry on the proven channels, byte-compatible); one name replaces the set; TYPE mandatory (github|helm), HOST/NAMESPACE/REPO defaults compose; alphabetical delivered order; bare-true DISABLED skips (TRUE enables); unknown/missing TYPE, OWNER/REPO/REGISTRY/TOKEN gaps, scheme-less helm URL and malformed segments are collect-all RED naming offenders; zero-enabled stays resolve-green (the Derive step owns that RED); values never echoed [2026-12-09 mirror parity]"
 
 printf 'PASS: forgejo-build-charts checks (%d ok)\n' "$checks"

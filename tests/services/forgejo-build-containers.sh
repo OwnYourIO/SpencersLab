@@ -310,6 +310,26 @@
 #   bash tests/services/forgejo-build-containers.sh x            # C03 gate — 5 ok
 #   bash tests/services/forgejo-build-containers.sh c02          # run -1's t d r alias, not a run -2 gate
 #   bash tests/services/forgejo-build-containers.sh t16 t26 d24  # per-leg
+# 2026-12-09 fleet era (owner ruling, mirror-push parity): the push
+# destinations became DATA. A toJSON(vars)+toJSON(secrets) filter step (the
+# push-mirrors.yaml byte-shape) selects the CONTAINER_PUSH_<NAME>_* family
+# into a 0600 pairs file and scripts/container-push-fleet.sh owns resolve
+# (enumeration + collect-all validation + built-in fallback), belt (the
+# per-destination collision walk) and push (attempt-ALL aggregate). The
+# static-era legs follow the subject, not the id: t7 re-aims from PAT-in-
+# login-line to the contained BUILTIN_* step-env channel (zero run-body
+# interpolation); t8 pins the trio ASSEMBLED PER FLEET BASE (workflow build
+# args + script push) with the ghcr.io/ownyourio + <host>/curatedforest
+# literals moved into the script's built-in fleet; t11 reads the belt laws
+# from the script (same 50/404/fatal/token-dance tolerance set); r2 orders
+# the verbs resolve<belt<push<mint and bars belt reads in the push verb;
+# r3 moves the RD8 arm order onto the fleet list (built-in names=(ghcr
+# forge), enumerated alphabetical via sort_keys) and extends the || true
+# ban to the fleet lines. NEW leg t28 executes the enumerator against
+# fixture pairs files (built-in/one/many/disabled/bare-true/half-config
+# matrix/all-disabled/malformed/leak checks). Zero-config promise: no
+# CONTAINER_PUSH_* names on the instance leaves the lane byte-equivalent to
+# the pre-ruling ghcr+forge pair.
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
@@ -327,7 +347,7 @@ TMP=$(mktemp -d /tmp/opencode/forgejo-build-containers-test.XXXXXX) || { echo 'h
 trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
-group_t() { for i in 1 2 3 4 5 5b 6 7 8 9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27; do WANT["t$i"]=1; done; }
+group_t() { for i in 1 2 3 4 5 5b 6 7 8 9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 28; do WANT["t$i"]=1; done; }
 group_d() { for i in 1 2 3 4 5 6 8 9 10 12 14 15 22 23 24 25; do WANT["d$i"]=1; done; }
 group_x() { for i in 1 2 3 4 5; do WANT["x$i"]=1; done; }
 group_r() { for i in 1 2 3 4 5; do WANT["r$i"]=1; done; }
@@ -347,8 +367,8 @@ else
       d7) printf 'FAIL: d7 is RETIRED at cf-159 C26 — the next-n verb died with the registry N-derivation (D66 ruling 3, C26-D5); the id stays retired, never renumbered. Ledger-era replacements: t20-t23.\n' >&2; exit 2 ;;
       d11|d13|d16|d17|d18|d19|d20|d21) printf 'FAIL: %s is RETIRED at cf-159 C27 — its subject died with the marker (the tip-only announce, the payload-range 128, base=marker, marker==sha, the marker-empty parity, the garbage-marker 128, the call marker arm, the no-marker tip-only); the id stays retired, never renumbered. Ledger-era replacements: t25-t27 and the re-aimed d-series.\n' "$lc" >&2; exit 2 ;;
       t17) printf 'FAIL: t17 is RETIRED at cf-159 C27 — the resolver exec battery died with its subject (the resolver step is deleted at the detect cutover); the id stays retired, never renumbered.\n' "$lc" >&2; exit 2 ;;
-      t5b|t2[0-7]|t1[0-9]|t[1-9]|d2[0-5]|d1[0-9]|d[1-9]|x[1-5]|r[1-5]|g1) WANT["$lc"]=1 ;;
-      *) printf 'FAIL: unknown check id %s (expected t1..t27 + t5b minus retired t17, d1..d25 minus retired d7/d11/d13/d16-d21, x1..x5, r1..r5, g1, or groups t d x r g c02)\n' "$a" >&2; exit 2 ;;
+      t5b|t2[0-8]|t1[0-9]|t[1-9]|d2[0-5]|d1[0-9]|d[1-9]|x[1-5]|r[1-5]|g1) WANT["$lc"]=1 ;;
+      *) printf 'FAIL: unknown check id %s (expected t1..t28 + t5b minus retired t17, d1..d25 minus retired d7/d11/d13/d16-d21, x1..x5, r1..r5, g1, or groups t d x r g c02)\n' "$a" >&2; exit 2 ;;
     esac
   done
 fi
@@ -620,7 +640,7 @@ PR_STEP_IF = ("forgejo.event_name == 'pull_request' && (vars.ROLE == null || con
               " && needs.detect-changes.outputs.changed-containers != '[\"none\"]'")
 
 for job_id, want_if, want_count, capture, leg_word in (
-        ('build-release', RELEASE_STEP_IF, 6, 'changed-containers', 'build-release leg'),
+        ('build-release', RELEASE_STEP_IF, 7, 'changed-containers', 'build-release leg'),
         ('build-pr', PR_STEP_IF, 4, 'changed-containers', 'build-pr leg')):
     steps = (jobs.get(job_id) or {}).get('steps') or []
     # The leg guard is the job's FIRST step: C18 removed C17's leading toggle
@@ -748,24 +768,59 @@ need(ghcr == 1,
 need(raw.count('GHCR_PUSH_PAT') == 0,
      f'GHCR_PUSH_PAT occurs {raw.count("GHCR_PUSH_PAT")} time(s) file-wide, comments included, expected zero (the aligned ghcr login is secrets.PUSH_TOKEN_GH — the established GitHub-side PAT main-sync and release already push with)')
 need(forge == 2,
-     f'secrets.FORGE_PUSH_TOKEN occurs {forge} times file-wide, expected twice — exactly one login per login-bearing job (build-release, build-pr), the dual-registry push credential (AC4)')
-rel_text, pr_text = runs_of('build-release'), runs_of('build-pr')
-need(hits(rel_text, 'PUSH_TOKEN_GH') == 1,
-     'the single PUSH_TOKEN_GH reference is not inside build-release run steps')
-need(hits(rel_text, 'FORGE_PUSH_TOKEN') == 1,
-     f'build-release carries {hits(rel_text, "FORGE_PUSH_TOKEN")} forge-PAT references, expected exactly one login')
+     f'secrets.FORGE_PUSH_TOKEN occurs {forge} times file-wide, expected twice — exactly one binding per login-bearing job (build-release, build-pr), the dual-registry push credential (AC4)')
+
+
+def step_env_refs(job):
+    """(count_of_push_pat_env_refs, set_of_env_keys_binding_them) for a job."""
+    n, keys = 0, set()
+    for s in (jobs.get(job) or {}).get('steps') or []:
+        if not isinstance(s, dict):
+            continue
+        for k, v in (s.get('env') or {}).items():
+            cnt = hits(str(v), 'PUSH_TOKEN_GH') + hits(str(v), 'FORGE_PUSH_TOKEN')
+            if cnt:
+                n += cnt
+                keys.add(k)
+    return n, keys
+
+
+# Fleet era (owner ruling 2026-12-09): the release job's PATs no longer sit
+# inline in a docker-login line — the logins live in the fleet script, and
+# the credentials reach it ONLY through step-level env bindings named
+# BUILTIN_* on the belt step (the step whose body calls
+# container-push-fleet.sh belt). The containment intent is stricter than the
+# retired line check: zero secret interpolation reaches any run body of the
+# job (values never enter argv), and no other step of the job sees them.
+rel_n, rel_keys = step_env_refs('build-release')
+need(rel_n == 2 and rel_keys == {'BUILTIN_GH_TOKEN', 'BUILTIN_FG_TOKEN'},
+     f'build-release binds push PATs on {rel_n} env key(s) {sorted(rel_keys)}, expected exactly BUILTIN_GH_TOKEN + BUILTIN_FG_TOKEN (the built-in fleet channel; an enumerated destination reads its token from the pairs file, never a step env)')
+belt_steps = [s for s in (jobs.get('build-release') or {}).get('steps') or []
+              if isinstance(s, dict) and 'container-push-fleet.sh belt' in str(s.get('run') or '')]
+need(len(belt_steps) == 1,
+     f'{len(belt_steps)} steps call container-push-fleet.sh belt, expected exactly one (the login carrier holds the BUILTIN channel)')
+for s in belt_steps:
+    need({'BUILTIN_GH_TOKEN', 'BUILTIN_FG_TOKEN'} <= set((s.get('env') or {})),
+         'the belt step does not bind both BUILTIN_* credential channels')
+need(hits(runs_of('build-release'), 'secrets.') == 0,
+     'a secrets.* interpolation sits in a build-release run body — the fleet script reads credentials from the env channel and the pairs file only; interpolation into a body (argv/stdin literal) is retired')
+pr_text = runs_of('build-pr')
 need(hits(pr_text, 'FORGE_PUSH_TOKEN') == 1,
-     f'build-pr carries {hits(pr_text, "FORGE_PUSH_TOKEN")} forge-PAT references, expected exactly one login')
-outside = sum(hits(runs_of(j), 'FORGE_PUSH_TOKEN') for j in jobs if j not in ('build-release', 'build-pr'))
-need(outside == 0, f'{outside} FORGE_PUSH_TOKEN reference(s) under jobs other than build-release/build-pr')
-# Each PAT sits in a docker login statement; YAML block scalars keep run lines
-# verbatim, so a line-level scan of the raw file is exact here.
-for key in ('PUSH_TOKEN_GH', 'FORGE_PUSH_TOKEN'):
-    for m in re.finditer(re.escape('secrets.' + key) + r'(?![0-9A-Za-z_])', raw):
-        line_end = raw.find('\n', m.start())
-        stmt = raw[raw.rfind('\n', 0, m.start()) + 1:len(raw) if line_end == -1 else line_end]
-        need('docker login' in stmt,
-             f'a push-PAT reference ({key}) sits outside a docker login statement: {stmt.strip()!r} (PATs are referenced in login steps only)')
+     f'build-pr carries {hits(pr_text, "FORGE_PUSH_TOKEN")} forge-PAT references, expected exactly one login (the PR leg stays inline: one destination, no fleet)')
+outside = sum(step_env_refs(j)[0] for j in jobs if j not in ('build-release', 'build-pr'))
+need(outside == 0, f'{outside} push-PAT reference(s) bound in env of jobs other than build-release/build-pr (AC4 containment)')
+# build-pr is the inline era's survivor: its PAT must sit on a docker login
+# statement line; YAML block scalars keep run lines verbatim.
+for m in re.finditer(re.escape('secrets.FORGE_PUSH_TOKEN') + r'(?![0-9A-Za-z_])', pr_text):
+    line_end = pr_text.find('\n', m.start())
+    stmt = pr_text[pr_text.rfind('\n', 0, m.start()) + 1:len(pr_text) if line_end == -1 else line_end]
+    need('docker login' in stmt,
+         f'the build-pr push-PAT reference sits outside a docker login statement: {stmt.strip()!r}')
+# The script side of the never-echo law: the login pipes the credential on
+# stdin (no -p argv leak).
+fleet_script = open('scripts/container-push-fleet.sh').read()
+need('--password-stdin' in fleet_script and not re.search(r'docker login [^\n]*[ ]-p\b', fleet_script),
+     'the fleet script does not pipe its docker login credential on stdin (mirror-push scrub law: values are piped, never argv)')
 for tok in ('GITHUB_TOKEN', 'FORGEJO_TOKEN'):
     need(tok not in raw,
          f'the automatic per-run token {tok} is referenced; registry pushes are source-closed for it (the job-token permission check is a TODO upstream) — the human-minted FORGE_PUSH_TOKEN is the only forge credential')
@@ -773,7 +828,7 @@ PY
   then
     return 1
   fi
-  ok "t7: PUSH_TOKEN_GH once in the build-release login, retired GHCR_PUSH_PAT nowhere in the file; FORGE_PUSH_TOKEN once per login job and only in docker login steps; automatic tokens absent [C02 AC4]"
+  ok "t7: PUSH_TOKEN_GH once (belt-step BUILTIN channel), retired GHCR_PUSH_PAT nowhere; FORGE_PUSH_TOKEN once per login job — release contained in the env channel with zero run-body interpolation, PR on its docker-login line; script pipes credentials on stdin; automatic tokens absent [C02 AC4, 2026-12-09 fleet re-aim]"
 }
 
 leg_t8() {
@@ -782,6 +837,7 @@ leg_t8() {
 import re, sys, yaml
 
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
+fleet = open('scripts/container-push-fleet.sh').read()
 
 
 def need(cond, msg):
@@ -795,13 +851,18 @@ def runs_of(job):
                      if isinstance(s, dict) and 'run' in s)
 
 
-# C02 AC5: the tag arms are STATIC SHAPE per job — build-release owns the
-# three-tag mirror on BOTH registries (OQ-6), build-pr owns the disposable
-# pr- tag on the forge registry only. The job split IS the disjointness.
+# C02 AC5, fleet re-aim (owner ruling 2026-12-09): the release tag arms are
+# the trio ASSEMBLED PER DESTINATION — the workflow composes image refs from
+# the fleet file's `.base` values, and the script's push verb replays the
+# same trio for every enabled destination. The per-side static-prefix and
+# push-chain-attribution machinery (ghcr.io/ownyourio + curatedforest
+# literals in the workflow body) dies with the fleet: those two bases are
+# the BUILT-IN fleet now and are pinned in the script below. What survives
+# at workflow level is the trio vocabulary, the ledger-N law and the verbs.
 rel = runs_of('build-release')
 need(rel, 'no build-release job with run steps — the release tag arms are unpinnable (C02 splits build-and-push into build-release + build-pr)')
-need('latest' in rel, 'build-release never tags latest (D4: main builds repoint :latest on both registries)')
-need(re.search(r'\bmain\b', rel), 'build-release never tags main (D4/OQ-6: :main mirrors to the forge registry too)')
+need('latest' in rel, 'build-release never tags latest (D4: main builds repoint :latest on every destination)')
+need(re.search(r'\bmain\b', rel), 'build-release never tags main (D4/OQ-6: :main mirrors to every destination)')
 need('%y.%m' not in rel, 'build-release still computes a calendar month (a `%y.%m` byte survives) — the registry month derives from the nmap ledger entry (lossless 20yy reformat, C26-D3); a clock read here re-opens the midnight-straddle split-month class the one-date law closed')
 need('next-n' not in rel,
       'build-release still runs `next-n` — the registry-derived calendar N died at C26 (D66 ruling 3, C26-D5): N derives from the containers/<name>/* ledger and arrives via needs.detect-changes.outputs.nmap')
@@ -809,91 +870,34 @@ need('nmap' in rel.lower(),
       'no build-release statement reads the nmap output — the per-cell calendar N is ledger-derived and shallow-checkout build jobs cannot read the ledger (C26-D1: the t12 wall is exactly why the detect job resolves it once)')
 need('forgejo-tag-state' in rel,
       'build-release never calls the tag-state helper — the containers lane mints its own immutable containers/<name>/<20yy.M.N> tag through the ONE helper (D68 extraction law, D70 mint posture)')
-need('ghcr.io/ownyourio/' in rel, 'build-release assembles no ghcr.io/ownyourio/ image reference')
 need('curatedforest' in rel,
-     'build-release assembles no curatedforest/<image> forge reference (OQ-6 mirror: the same three tags land on the instance registry, lowercase owner segment per RD6)')
-# C02 AC5 / OQ-6 mirror, static form, per registry SIDE: (a) each side's own
-# statements must name its calendar/latest/main tag variables, and (b) the
-# PUSH CHAIN of each side — the `docker push` statements attributed to it,
-# their enclosing for: lists, and the variables those reach transitively —
-# must carry the registry's image prefix AND all three tags. Attribution
-# follows r3's rule (registry token in the push line or its enclosing for:
-# list). Assembled-but-never-pushed tags and tag strings never qualified with
-# an image reference are the two shapes that silently lose a mirror arm (the
-# superseded RD9 forge arm pushed a subset; a per-step co-presence check let
-# it through), and neither is visible without following the chain to the push
-# (header pin: per-side naming plus push-chain iteration).
-steps_rel = [str(s.get('run', '')) for s in ((jobs.get('build-release') or {}).get('steps') or [])
-             if isinstance(s, dict) and 'run' in s]
-rel_statements = []
-for r in steps_rel:
-    buf = ''
-    for ln in r.splitlines():
-        st = ln.strip()
-        if st.endswith('\\'):
-            buf = (buf + ' ' + st[:-1].strip()).strip()
-            continue
-        if st or buf:
-            rel_statements.append((buf + ' ' + st).strip())
-        buf = ''
-
-
-def has_cal(text, token):
-    return ('%y.%m' in text or '$month' in text
-            or bool(re.search(token + r'\w*(cal|calendar|release|ver)', text, re.IGNORECASE)))
-
-
-PREFIX = {'ghcr': 'ghcr.io/ownyourio/', 'forge': 'curatedforest'}
-push_lines = {'ghcr': [], 'forge': []}
-push_lists = {'ghcr': [], 'forge': []}
-stack = []
-for s in rel_statements:
-    if s.startswith('#'):
-        continue
-    m = re.match(r'^for\b.*\bin\b(.*)$', s)
-    if m:
-        stack.append(re.sub(r';\s*do\s*$', '', m.group(1)).strip())
-    elif re.match(r'^done\b', s) and stack:
-        stack.pop()
-    if 'docker push' in s:
-        low = (s + ' ' + (stack[-1] if stack else '')).lower()
-        for tok in ('ghcr', 'forge'):
-            if tok in low:
-                push_lines[tok].append(s)
-                if stack:
-                    push_lists[tok].append(stack[-1])
-
-assignments = {}
-for s in rel_statements:
-    if '=' in s and not s.startswith('#'):
-        assignments.setdefault(s.split('=', 1)[0].strip(), s)
-
-for token in ('ghcr', 'forge'):
-    stmts = [s for s in rel_statements if token in s.lower() and not s.startswith('#')]
-    need(stmts, f'no {token}-named statement in build-release — per-side variables carry the registry token (header pin)')
-    need(any('latest' in s for s in stmts),
-         f'no {token}-side statement tags latest — the three-tag trio must be assembled for EACH registry (OQ-6 mirror, AC5)')
-    need(any(re.search(r'\bmain\b', s) for s in stmts),
-         f'no {token}-side statement tags main — the three-tag trio must be assembled for EACH registry (OQ-6 mirror, AC5)')
-    need(any(has_cal(s, token) for s in stmts),
-         f'no {token}-side statement carries the calendar tag — the three-tag trio must be assembled for EACH registry (OQ-6 mirror, AC5)')
-    need(push_lines[token],
-         f'no {token}-attributed docker push in build-release — the release must publish the trio to {token}; name the registry token in the push line or its enclosing for: list (header pin, r3)')
-    chain = push_lines[token] + push_lists[token]
-    seen = set()
-    for _ in range(3):
-        names = {v for text in chain for v in re.findall(r'\{?(\w+)\}?', text)} - seen
-        seen |= names
-        chain += [assignments[v] for v in names if v in assignments]
-    blob = '\n'.join(chain)
-    need(PREFIX[token] in blob,
-         f'the {token} push chain builds no image-qualified reference ({PREFIX[token]}<image>:<tag>) — a bare tag string is not a push target (OQ-6, RD6: the forge owner segment is lowercase curatedforest)')
-    need('latest' in blob,
-         f'the {token} push chain never reaches a latest tag — iterate the per-side tag variables on the for: line (or a {token} tag-list variable assembled with all three); a tag no push chain reaches is never pushed (OQ-6, AC5)')
-    need(re.search(r'\bmain\b', blob),
-         f'the {token} push chain never reaches the main tag — iterate the per-side tag variables on the for: line (or a {token} tag-list variable assembled with all three); a tag no push chain reaches is never pushed (OQ-6, AC5)')
-    need(has_cal(blob, token),
-         f'the {token} push chain never reaches the calendar tag — the registry-derived N is one of the three tags (D3/OQ-6); a tag no push chain reaches is never pushed')
+      'no curatedforest reference in build-release — the inline-cache probe names the instance-registry destination (lowercase owner segment, RD6)')
+# The fleet trio, static shape: calendar/latest/main composed from the
+# destination base, the bases walked from the fleet file (a destination
+# added by instance config is tagged by construction — the six-tag mirror
+# is the two-destination case of this loop).
+need('$base/$CELL:$month.$n' in rel,
+     'the release build args do not assemble the calendar trio member from the destination base — the fleet trio law (a bare tag with no image reference is not a push target, OQ-6)')
+need('-t "$base/$CELL:latest"' in rel and '-t "$base/$CELL:main"' in rel,
+     'the release build args do not assemble the rolling pair from the destination base — a destination the trio never reaches is a destination that never receives :latest/:main (the superseded RD9 forge arm pushed a subset; per-destination assembly is what makes the omission unexpressible)')
+need("jq -r '.[].base'" in rel,
+     'the release build args do not walk the fleet file bases — the trio must be assembled per destination by construction (a statically listed destination is the pre-fleet shape the 2026-12-09 ruling retired)')
+for verb in ('resolve', 'belt', 'push'):
+    need(f'container-push-fleet.sh {verb}' in rel,
+         f'the release leg never drives the fleet {verb} verb — the fan-out lives in the script (mirror-push D18/cf-139 R6), the workflow carries only the verb calls')
+need('CONTAINER_PUSH_FREE_FILE' in rel and 'jq' in rel,
+     'the release leg does not union the per-destination free-N map the belt step wrote — D69 belt-then-union-max must see every destination before the first push')
+# Script side: the BUILT-IN fleet is the pre-ruling pair, byte-equivalent —
+# both bases, the trio, and a push that iterates them.
+need('ghcr.io/ownyourio' in fleet,
+     'the fleet script built-in fleet carries no ghcr base (ghcr.io/ownyourio) — the zero-config promise is that a lane with no CONTAINER_PUSH_* names publishes exactly what it published before the ruling')
+need('/curatedforest' in fleet,
+     'the fleet script built-in fleet derives no forge base from the runner server URL with the lowercase curatedforest namespace (OQ-6/RD6; mirror two-form law)')
+need(re.search(r'\$base/\$CELL:\$month\.\$n', fleet),
+     'the script push verb composes no calendar trio member — the belt, build and push must all read the same pair (t22 executes this trio; this is its static twin)')
+need(re.search(r'\$base/\$CELL:latest', fleet) and re.search(r'\$base/\$CELL:main', fleet),
+     'the script push verb composes no rolling pair per destination — a destination receiving only the calendar tag silently loses the rolling mirror (AC5)')
+need('docker push' in fleet, 'the fleet script never pushes — the release leg dead-ends at the build')
 pr = runs_of('build-pr')
 need(pr, 'no build-pr job with run steps — the PR tag arm is unpinnable (NOTE 2: pull_request publishes pr-<branch>-<sha> to the local registry only)')
 need('pr-' in pr, 'the build-pr job assembles no pr- prefixed tag (D5)')
@@ -914,7 +918,7 @@ PY
   then
     return 1
   fi
-  ok "t8: build-release mirrors calendar+latest+main on ghcr AND the forge ref, reads the ledger N from the nmap output and mints its per-object tag via the shared helper; build-pr is a forge-only pr- tag with sanitize+short-sha, no ghcr/rolling token and NO mint verb [C02 AC5; C26-D1/D4 re-aim]"
+  ok "t8: build-release assembles the calendar+latest+main trio per destination from the fleet bases (build args + script push), reads the ledger N from nmap and mints via the shared helper; the built-in fleet keeps ghcr.io/ownyourio + <host>/curatedforest; build-pr is a forge-only pr- tag with sanitize+short-sha, no ghcr/rolling token and NO mint verb [C02 AC5; C26-D1/D4; 2026-12-09 fleet]"
 }
 
 leg_t9() {
@@ -1029,6 +1033,12 @@ leg_t11() {
 import re, shlex, sys, yaml
 
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
+fleet = open('scripts/container-push-fleet.sh').read()
+# The fleet era (owner ruling 2026-12-09) moved the belt from two per-side
+# inline step bodies into the ONE fleet script (the belt verb walks every
+# enabled destination). The laws are unchanged; their subject moved, so the
+# walk/tolerance/token statements are read from the script and the
+# dead-vocabulary bans sweep workflow run bodies AND the script together.
 steps_txt = [str(s.get('run', '')) for s in ((jobs.get('build-release') or {}).get('steps') or [])
              if isinstance(s, dict) and 'run' in s]
 
@@ -1039,45 +1049,28 @@ def need(cond, msg):
         sys.exit(1)
 
 
-# C26 re-aim (C26-D2, D66 ruling 3, D69): the registries STOP BEING THE SOURCE
-# of N. The per-side tags/list reads, the next-n max-derivation and the
-# union-max vocabulary all DIE; what SURVIVES is the per-side manifest
-# existence WALK as the collision belt against a ledger lagging a registry
-# (the publish-green/mint-red race): bounded 50, 404-expectation, an
-# unexpected code stays fatal. The ghcr pull-token read survives too — the
-# belt's ghcr walk wears a bearer because the manifest endpoint answers 401
-# to every anonymous request — keeping its 401/403/404 tolerance and its
-# empty-token fail-loud guard. Statements carry the ghcr/forge naming token
-# (header pin) so the two registry arms stay distinguishable statically.
-need(steps_txt,
-     'no build-release job with run steps — t11 pins its belt reads (C26 keeps the belt, kills the source)')
+joined_all = '\n'.join(steps_txt) + '\n' + fleet
+for tok, why in (
+        ('tags/list',
+         'a tags/list read survives in the lane — the registry tag list WAS the union-max source; D66 ruling 3 makes the registries checked, not read (C26-D2)'),
+        ('next-n',
+         'next-n survives in the lane — the verb and every call site died at C26 (C26-D5, dead-vocabulary law)')):
+    need(tok not in joined_all, why)
+need(not re.search(r'(?m)^\s*n_(ghcr|forge)\s*=', joined_all),
+     'an n_ghcr/n_forge per-side counter survives the fold — the union-max vocabulary died with the shared counter (D69): the single N is the nmap entry, which the belt may only advance')
 
-statements = []
-for text in steps_txt:
-    buf = ''
+
+def statements(text):
+    out, buf = [], ''
     for ln in text.splitlines():
         st = ln.strip()
         if st.endswith('\\'):
             buf = (buf + ' ' + st[:-1].strip()).strip()
             continue
         if st or buf:
-            statements.append((buf + ' ' + st).strip())
+            out.append((buf + ' ' + st).strip())
         buf = ''
-
-# Dead-path bans (mutation tooth M1): any of these re-opens the union-max
-# counter the per-object ledger just retired.
-joined_all = '\n'.join(steps_txt)
-for tok, why in (
-        ('tags/list',
-         'a tags/list read is still in build-release — the registry tag list WAS the union-max source; D66 ruling 3 makes the registries checked, not read (C26-D2)'),
-        ('next-n',
-         'next-n is still invoked — the verb and every call site died at C26 (C26-D5, dead-vocabulary law)')):
-    need(tok not in joined_all, why)
-need(not re.search(r'(?m)^\s*n_(ghcr|forge)\s*=', joined_all),
-     'an n_ghcr/n_forge per-side counter is still assigned — the union-max vocabulary died with the shared counter (D69): the single N is the nmap entry, which the belt may only advance')
-
-reads = [s for s in statements if 'curl' in s and ('manifests/' in s or 'ghcr.io/token' in s)]
-need(reads, 'no curl belt read of a registry endpoint (token / manifests) in build-release run steps')
+    return out
 
 
 def fail_flag(call):
@@ -1093,69 +1086,53 @@ def fail_flag(call):
     return None
 
 
+# The surviving belt reads: the manifest HEAD and the bearer token fetch,
+# both in the script. Both capture the HTTP code; neither may carry a
+# fail-flag — the terminal 404 must arrive as an answer, not a transport
+# abort (major-2 law, unchanged).
+reads = [s for s in statements(fleet)
+         if 'curl' in s and ('manifests/' in s or '/token' in s)]
+need(len(reads) >= 2, f'only {len(reads)} belt reads found in the fleet script (token + manifests walk expected)')
 for c in reads:
     bad = fail_flag(c)
-    need(bad is None, f'the belt read {c.strip()!r} carries {bad} — absence must arrive as an HTTP status, never a transport abort (major-2 law survives the fold)')
+    need(bad is None, f'the belt read {c.strip()!r} carries {bad} — absence must arrive as an HTTP status, never a transport abort')
     need('%{http_code}' in c, f'the belt read {c.strip()!r} does not capture the HTTP code — the 404 that ends the walk must be observable')
 
-need(any('ghcr.io/token' in s for s in reads),
-     'the ghcr pull-token fetch is gone — the belt ghcr walk needs it: the manifest endpoint answers 401 anonymous, so its 200/404 semantics hold only for a read-authenticated check (run-0 shape, kept)')
+# The ghcr-class token dance survives host-derived (the built-in ghcr entry
+# rides auth=bearer with the token URL composed from the registry host —
+# https://ghcr.io/token for ghcr, per-host by construction for any future
+# bearer registry; the parser never hardcodes a token URL).
+need('https://$host/token' in fleet,
+     'the bearer token URL is not derived from the destination host — the token endpoint must compose from the REGISTRY (the pre-fleet https://ghcr.io/token literal is the same answer for ghcr, pinned at the built-in auth=bearer below)')
+need('401|403|404' in fleet,
+     'the token-side 401/403/404 tolerance is gone — a never-pushed image answers DENIED on the token endpoint and that side must fall through un-walked, while any other code stays fatal')
+need('unexpected HTTP' in fleet,
+     'an unexpected token-endpoint code no longer dies — a credential or visibility problem must fail loud, never fall through as no-walkable-line')
+token_fetch_i = fleet.index('/token')
+empty_guard = re.search(r'\[ -n "\$btok" \] \|\| die', fleet)
+need(empty_guard and empty_guard.start() > token_fetch_i,
+     'the bearer empty-token fail-loud guard died — a 200 with no token makes every belt read answer 401, the tolerated code, publishing at the ledger N with a belt that silently never walks (run-0 shape)')
 
-lines = joined_all.splitlines()
-
-
-def if_block(pred):
-    """(start, end) line indices of the first if-block whose header matches pred,
-    end excluded; end is the elif/else/fi line closing the block at header indent."""
-    for i, ln in enumerate(lines):
-        if re.match(r'^[ \t]*if\b', ln) and pred(ln):
-            ind = len(ln) - len(ln.lstrip())
-            j = i + 1
-            while j < len(lines):
-                s = lines[j]
-                if len(s) - len(s.lstrip()) <= ind and s.strip().startswith(('elif', 'else', 'fi')):
-                    break
-                j += 1
-            return i, j
-    return None
-
-
-token_blk = if_block(lambda ln: 'token' in ln.lower() and '200' in ln and 'forge' not in ln.lower())
-need(token_blk, 'no ghcr `if [ "$<token>_code" = 200 ]` branch — the ghcr reads and belt walk may run only under a pull token')
-token_body = '\n'.join(lines[token_blk[0] + 1:token_blk[1]])
-need(re.search(r'\[\s*-z\b', token_body) and 'exit 1' in token_body,
-     'the ghcr pull-token branch lost its empty-token fail-loud guard — a 200 with no token makes every belt read answer 401, the tolerated code, publishing at the ledger N with no working belt (run-0 shape, generalization keeps it)')
-
-# The surviving belt, per side: a while-loop walking manifests/ with the
-# 404-expectation, the bounded (50) advance and the fatal unexpected code.
-for want in ('ghcr', 'forge'):
-    walk_steps = [t for t in steps_txt
-                  if want in t.lower() and re.search(r'(?m)^[ \t]*while\b', t) and 'manifests' in t]
-    need(walk_steps,
-         f'no {want}-side manifest existence walk (a while-loop over manifests/) — the belt against a ledger lagging a registry SURVIVES C26 (C26-D2): bounded 50, 404-expectation, both walks finish before the first push')
-    wt = '\n'.join(walk_steps)
-    need('404' in wt and re.search(r'\b50\b', wt) and 'exit 1' in wt,
-         f'the {want} belt lost a law: the 404-expectation, the bounded (50) advance and the fatal unexpected code must all stay in the walk (C26-D2 tolerance-codes law)')
-
-# A per-step shell cannot pass its token to the next step: every step that
-# runs the ghcr belt walk must fetch the pull token in the SAME body (or the
-# manifests read runs anonymous — 401, the tolerated code — and the belt
-# silently never walks).
-for t in [t for t in steps_txt if 'ghcr' in t.lower() and re.search(r'(?m)^[ \t]*while\b', t) and 'manifests' in t]:
-    need('ghcr.io/token' in t,
-         'the ghcr belt walk shares no step body with the pull-token fetch — the token is a per-step local; the walk would read manifests anonymously and answer the tolerated 401 forever')
-
-# Surviving tolerance law: the ghcr token endpoint answers 401/403/404 for a
-# never-pushed image; those must fall through (that side simply cannot walk)
-# while any other code stays fatal.
-tol = [ln for ln in lines
-       if 'token' in ln.lower() and all(code in ln for code in ('401', '403', '404'))]
-need(tol, 'no ghcr token-side 401/403/404 tolerance branch — a never-pushed image answers DENIED on the token endpoint and that side must fall through un-walked, while any other code stays fatal (major-2, re-aimed at the surviving reads)')
+# The walk: 404-expectation, bounded 50, unexpected code fatal — and the
+# walk shares the belt body with the token fetch (a per-step shell passes no
+# locals: within the script, belt() must hold token fetch AND walk).
+belt_body = fleet[fleet.index('belt() {'):fleet.index('push() {')]
+need('404' in belt_body and re.search(r'\b50\b', belt_body) and 'die' in belt_body,
+     'the belt walk lost a law: the 404-expectation, the bounded (50) advance and the fatal unexpected code must all stay in the walk (C26-D2)')
+need('/token' in belt_body and 'while' in belt_body,
+     'the manifest walk and the token fetch no longer share one body — the bearer would be lost between them and the walk would read anonymously, answering the tolerated 401 forever')
+# The built-in pair keeps the pre-ruling auth shapes: ghcr bearer (the 401-
+# anonymous manifest endpoint), forge basic (the instance registry answers
+# -u user:token HEADs directly).
+need(re.search(r'ghcr\).*AUTH\[\$n\]="bearer"', fleet, re.S),
+     'the built-in ghcr entry lost auth=bearer — its manifest endpoint answers 401 anonymous, the belt needs the token dance (run-0 fact)')
+need(re.search(r'forge\).*AUTH\[\$n\]="basic"', fleet, re.S),
+     'the built-in forge entry lost auth=basic — the instance registry walks with the PAT pair (the cf-6 login fact)')
 PY
   then
     return 1
   fi
-  ok "t11: ledger-era belt law — tags/list/next-n/union-max vocabulary is BANNED in build-release; the surviving reads (ghcr token, per-side manifests walks) capture the HTTP code and carry no fail-flag; each belt keeps the 404-expectation, the bounded 50 and the fatal unexpected code; the ghcr pull-token nesting and empty-token guard stand [C02 AC5 re-aim; C26-D2]"
+  ok "t11: the belt laws live in the fleet script — no tags/list/next-n/union-max vocabulary anywhere in the lane; token + manifest reads capture the HTTP code, carry no fail-flag; the walk keeps 404-expectation, bound 50 and fatal unexpected codes; the host-derived token URL, its 401/403/404 tolerance and empty-token guard stand; built-in auth shapes ghcr=bearer forge=basic [C02 AC5; C26-D2; 2026-12-09 fleet]"
 }
 
 # --- Run -2 C01 pins (t12-t15): depth, accessors, echo, loud-failure ---------
@@ -1834,8 +1811,7 @@ leg_r2() {
 import re, sys, yaml
 
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
-steps_txt = [str(s.get('run', '')) for s in ((jobs.get('build-release') or {}).get('steps') or [])
-             if isinstance(s, dict) and 'run' in s]
+fleet = open('scripts/container-push-fleet.sh').read()
 
 
 def need(cond, msg):
@@ -1844,41 +1820,42 @@ def need(cond, msg):
         sys.exit(1)
 
 
-# C26-RE-AIMED ORDER LAW (C26-D2, chunk order rule: changed-set resolve ->
-# build matrix -> push order -> mint AFTER the green publish): the ledger read
-# happened ONCE in detect (the nmap output is this job's INPUT — the t12 wall),
-# so at build-release level the law reads: both belt walks COMPLETE before the
-# first docker push (no arm publishes at an N the registries have not been
-# checked against), and the tag mint runs only AFTER every push (a half-
-# published cell earns no tag). The dead union-max vocabulary stays banned
-# here as an independent tooth (t11 carries the same ban from the read side).
-need(steps_txt, 'no build-release job with run steps (C02 owns the dual-arm release job; C26 keeps the belt, kills the source)')
+# The C26 order law, fleet shape: resolve -> belt (every destination walked)
+# -> build+push (fleet verb) -> mint. The walks and pushes now live in the
+# script, so the law pins as (a) the VERB CALL order across the job's run
+# steps, (b) the script's push verb contains no belt read — a push step that
+# walked would walk after other destinations had already published — and
+# (c) the mint closes the leg after the push call.
+steps = [str(s.get('run', '')) for s in ((jobs.get('build-release') or {}).get('steps') or [])
+         if isinstance(s, dict) and 'run' in s]
+need(steps, 'no build-release job with run steps (C02 owns the dual-arm release job; C26 keeps the belt, kills the source)')
 
-statements = []
-for text in steps_txt:
-    buf = ''
-    for ln in text.splitlines():
-        st = ln.strip()
-        if st.endswith('\\'):
-            buf = (buf + ' ' + st[:-1].strip()).strip()
-            continue
-        if st or buf:
-            statements.append((buf + ' ' + st).strip())
-        buf = ''
 
-push_i = [i for i, s in enumerate(statements) if 'docker push' in s]
-read_i = [i for i, s in enumerate(statements)
-          if 'curl' in s and ('manifests/' in s or 'ghcr.io/token' in s)]
-mint_i = [i for i, s in enumerate(statements) if 'forgejo-tag-state' in s]
-need(push_i, 'no docker push in build-release — the release arms must publish the three-tag mirror')
-need(read_i, 'no belt reads (token / manifests walk) in build-release run steps — the collision belt survives C26 (C26-D2): both sides are walked before anything publishes')
-need(max(read_i) < min(push_i),
-     'a belt read or walk sits at or after the first docker push — the ledger-derived N must be advanced past EVERY manifest either registry already holds before the first push (r2\'s law, re-aimed from \"both lists read\" to \"ledger read + both walks\": the registries are checked, not read)')
-need(mint_i, 'no forgejo-tag-state call in build-release — the per-cell mint closes the release leg (C26-D4, D70: tag mint joins the lane after both registry pushes)')
-need(min(mint_i) > max(push_i),
-     'the tag mint statement precedes (or interleaves) a docker push — mint-after-green-publish is the order law: a cell that did not finish publishing earns no ledger credit, and a tag under a half-push would bank a version the registries do not both carry')
+def first_step(needle):
+    for i, t in enumerate(steps):
+        if needle in t:
+            return i
+    return None
 
-joined = '\n'.join(steps_txt)
+
+resolve_i = first_step('container-push-fleet.sh resolve')
+belt_i = first_step('container-push-fleet.sh belt')
+push_i = first_step('container-push-fleet.sh push')
+mint_i = first_step('forgejo-tag-state')
+need(resolve_i is not None and belt_i is not None and push_i is not None and mint_i is not None,
+     f'fleet verb order unpinnable (resolve={resolve_i} belt={belt_i} push={push_i} mint={mint_i}) — the leg must drive resolve, belt, push and the mint closes it')
+need(resolve_i < belt_i < push_i,
+     'the fleet verbs are out of order — resolve writes the fleet file, belt walks every destination before the first push (the union-max reads the free-N map), push ships; a belt after a push is the r2 violation re-cast at verb level')
+need(push_i < mint_i,
+     'the tag mint precedes (or interleaves) the fleet push — mint-after-green-publish is the order law: a cell that did not finish publishing earns no ledger credit, and a tag under a half-push banks a version the registries do not all carry')
+# The script's push verb never walks: belt reads (token, manifests) appear
+# only above the push function; the push body reads its trio and ships.
+push_body = fleet[fleet.index('push() {'):]
+need('manifests/' not in push_body and '/token' not in push_body,
+     'the script push verb performs a belt read — every walk must finish in the belt verb before the first push (the ledger N must be advanced past EVERY manifest every destination already holds)')
+need('docker push' in push_body and 'while' in fleet[:fleet.index('push() {')],
+     'no docker push in the fleet script, or no walk loop above it — the release arms must publish the trio and the belt must walk before that')
+joined = '\n'.join(steps) + fleet
 for tok, why in (
         ('tags/list', 'the registry tag-list read is back — it was the union-max source and died with it (D66 ruling 3)'),
         ('next-n', 'next-n is back — dead verb since C26 (C26-D5)')):
@@ -1889,7 +1866,7 @@ PY
   then
     return 1
   fi
-  ok "r2: the C26 order law — both belt walks finish before the first docker push and the forgejo-tag-state mint follows every push; the ledger N arrives via nmap and the tags/list/next-n/union-max vocabulary stays banned [C02 AC5 re-aim; RD8; C26-D2/D4]"
+  ok "r2: the C26 order law at fleet level — resolve < belt < fleet push < tag mint across the run steps; the push verb performs no belt read; the ledger N arrives via nmap and the tags/list/next-n/union-max vocabulary stays banned [C02 AC5; RD8; C26-D2/D4; 2026-12-09 fleet]"
 }
 
 leg_r3() {
@@ -1898,6 +1875,8 @@ leg_r3() {
 import re, sys, yaml
 
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
+raw = open(sys.argv[1]).read()
+fleet = open('scripts/container-push-fleet.sh').read()
 
 
 def need(cond, msg):
@@ -1906,9 +1885,7 @@ def need(cond, msg):
         sys.exit(1)
 
 
-def statements_of(job):
-    text = '\n'.join(str(s.get('run', '')) for s in ((jobs.get(job) or {}).get('steps') or [])
-                     if isinstance(s, dict) and 'run' in s)
+def statements(text):
     out, buf = [], ''
     for ln in text.splitlines():
         st = ln.strip()
@@ -1921,68 +1898,49 @@ def statements_of(job):
     return out
 
 
-def side(stmt):
-    low = stmt.lower()
-    if 'ghcr' in low:
-        return 'ghcr'
-    if 'forge' in low:
-        return 'forge'
-    return None
+# RD8 arm order in the fleet era. The per-line ghcr/forge attribution
+# machinery dies with the static legs (owner ruling 2026-12-09): the push
+# iterates the FLEET ORDER, so the order law is now a property of the fleet
+# list, not of the push lines. Built-in: names=(ghcr forge) — ghcr first,
+# the half-failure gap stays on the forge side (the newer line the pins have
+# not adopted; ghcr stays authoritative for Renovate). Enumerated: the
+# filter writes the pairs file sort_keys=True and resolve iterates jq keys
+# (sorted), so legs run in alphabetical NAME order — the header's naming-
+# is-ordering doctrine. The push verb iterates the fleet file verbatim.
+need(re.search(r'names=\(ghcr forge\)', fleet),
+     'the built-in fleet order is not ghcr-first — RD8: any half-failed run must leave the gap on the forge side, never ghcr (the zero-config lane is exactly the pre-ruling order)')
+need('json.dump(pairs, f, sort_keys=True)' in raw,
+     'the container pairs filter does not sort keys — the delivered NAME order (alphabetical) IS the leg order; a hash-order leak makes the gap side non-deterministic (mirror emit law)')
+need("jq -r 'keys[]'" in fleet,
+     'resolve does not iterate the pairs keys sorted — enumeration order must equal the delivered (sorted) order, not JSON insertion order')
+push_body = fleet[fleet.index('push() {'):]
+need("jq -c '.[]' \"$fleet_file\"" in push_body,
+     'the push verb does not iterate the fleet file in order — fleet order IS leg order; sorting or reversing here breaks both the RD8 built-in law and the alphabetical delivered law')
+# attempt-ALL then aggregate-red: a refused destination marks the run but
+# the loop keeps walking; the aggregate exit carries the red to the mint
+# gate (mint is a separate step that then never fires).
+need('refused=1' in push_body and 'exit "$refused"' in push_body,
+     'the push verb lost the attempt-ALL + aggregate-exit posture — one dead destination must not strand the others ship, and any refusal must still exit red (mirror posture: attempt everything, report, exit once)')
 
-
-# RD8 arm order: ghcr pushes strictly before forge pushes, so any half-failed
-# run leaves the GAP on the forge side — the newer line the fleet's pins have
-# not adopted (ghcr stays authoritative for Renovate). Attribution rides the
-# registry token in the push line or its enclosing for: list (header pin);
-# an unattributable push cannot be ordered and fails the leg.
-steps_rel = statements_of('build-release')
-need(steps_rel, 'no build-release job with run steps (C02 owns the dual-arm release job)')
-
-arms = []
-unattributed = []
-stack = []
-for i, s in enumerate(steps_rel):
-    if s.startswith('#'):
-        continue
-    m = re.match(r'^for\b[^;]*\bin\b(.*)$', s)
-    if m:
-        stack.append(re.sub(r';\s*do\s*$', '', m.group(1)).strip())
-    elif re.match(r'^done\b', s):
-        if stack:
-            stack.pop()
-    if 'docker push' in s:
-        a = side(s) if side(s) else (side(stack[-1]) if stack else None)
-        if a is None:
-            unattributed.append(s)
-        else:
-            arms.append((i, a))
-
-if unattributed:
-    need(False,
-         f'{len(unattributed)} unattributable docker push statement(s) (e.g. {unattributed[0]!r}) — name the registry token (ghcr/forge) in the push line or its enclosing for: list so the arm order is pinnable')
-ghcr_i = [i for i, a in arms if a == 'ghcr']
-forge_i = [i for i, a in arms if a == 'forge']
-need(ghcr_i, 'no ghcr-attributed push in build-release — the release pushes the three-tag mirror to ghcr')
-need(forge_i, 'no forge-attributed push in build-release — the release mirrors the same three tags to the instance registry (OQ-6)')
-need(max(ghcr_i) < min(forge_i),
-     'a forge push precedes a ghcr push — RD8 orders the arms ghcr-then-forge so a half-failed run gaps the registry with no pinned consumers, never ghcr')
-
-# R2 invariant 4 (C26 re-aim): a registry-arm failure must arrive loud — || true
-# on a login/push/derivation/mint line would turn a rejected push or a refused
-# tag create into a green lie. The mint line joins the roster (a swallowed
-# tag-push red is a permanently zero-credit fan, the D76 class); next-n leaves
-# it dead with the verb. Diag-only || true holds (env | grep ACTIONS_, docker
-# buildx version) stay accepted; they are not login/push/derivation/mint lines.
-loud = re.compile(r'docker login|docker push|\bcurl\b|forgejo-tag-state')
+# R2 invariant 4 (C26 re-aim): a registry-arm failure must arrive loud —
+# || true on a login/push/derivation/mint line turns a rejected push or a
+# refused tag create into a green lie. The fleet verb calls join the loud
+# roster (a swallowed fleet exit is the half-push banking-credit class);
+# diag-only || true stays accepted.
+loud = re.compile(r'docker login|docker push|\bcurl\b|forgejo-tag-state|container-push-fleet\.sh')
 for jname, job in jobs.items():
-    for s in statements_of(jname):
+    for s in statements('\n'.join(str(x.get('run', '')) for x in ((job or {}).get('steps') or [])
+                                  if isinstance(x, dict))):
         if not s.startswith('#') and loud.search(s) and '|| true' in s:
-            need(False, f'{jname}: a login/push/derivation/mint line swallows its failure with || true: {s!r} (R2 invariant 4 — a rejected push or refused mint must fail the step; D76: mint posture is die-LOUD)')
+            need(False, f'{jname}: a login/push/derivation/mint/fleet line swallows its failure with || true: {s!r} (R2 invariant 4 — a rejected push or refused mint must fail the step; D76: mint posture is die-LOUD)')
+for s in statements(fleet):
+    if not s.startswith('#') and loud.search(s) and '|| true' in s:
+        need(False, f'fleet script: a login/push/curl line swallows its failure with || true: {s!r}')
 PY
   then
     return 1
   fi
-  ok "r3: every ghcr push precedes every forge push in build-release; no || true on any login/push/derivation/mint line file-wide (the C26 mint line joins the loud roster — D76 die-LOUD posture) [C02 AC5, RD8, R2 invariant 4; C26 re-aim]"
+  ok "r3: fleet order carries the RD8 law (built-in ghcr-first, enumerated alphabetical via sorted keys, push iterates the fleet list), the push keeps attempt-ALL + aggregate exit; no || true on any login/push/derivation/mint/fleet line in the workflow or the script [C02 AC5, RD8, R2 invariant 4; 2026-12-09 fleet]"
 }
 
 leg_r4() {
@@ -3244,6 +3202,132 @@ PY
   ok "t27: executed AC4 sim half through the SHIPPED step body over a seeded ledger — the fire answers exactly the touched set, the clean fan answers the '[\"none\"]' sentinel with the verified-empty info line and no warning (the D52 shape survives the new detect path) [C27; AC4]"
 }
 
+leg_t28() {
+  # Enumeration battery (owner ruling 2026-12-09, mirror parity): the
+  # CONTAINER_PUSH_<NAME>_* namespace is the lane's destination truth, so
+  # the contract is executed against scripts/container-push-fleet.sh
+  # resolve with fixture pairs files — the same flat full-key JSON the
+  # toJSON filter writes. Zero names is the built-in pair (the byte-
+  # compatibility promise); once ANY name arrives the enumeration IS the
+  # set; half-config is collect-all RED naming every offender; DISABLED
+  # follows the bare-true law; a fully-disabled fleet dies before the
+  # build; values never echo.
+  local scr="scripts/container-push-fleet.sh" fx="$TMP/t28-fx"
+  [ -f "$WF" ] || { printf 'FAIL: t28: %s does not exist\n' "$WF" >&2; return 1; }
+  [ -f "$scr" ] || { printf 'FAIL: t28: %s does not exist (the fleet fan-out home)\n' "$scr" >&2; return 1; }
+  mkdir -p "$fx" || return 1
+  local fails='' rc='' out='' fleet=''
+  mkpairs() { python3 -c 'import json,sys; json.dump(json.loads(sys.argv[1]), open(sys.argv[2],"w"), sort_keys=True)' "$1" "$2"; }
+  runr() {
+    local -a args=(env GITHUB_SERVER_URL=https://forge.invalid CONTAINER_PUSH_FLEET_FILE="$fx/fleet.json")
+    rm -f "$fx/pairs.json" "$fx/fleet.json"
+    if [ "$1" != NONE ]; then
+      if [ "${1:0:1}" = @ ]; then cp "${1:1}" "$fx/pairs.json"; else mkpairs "$1" "$fx/pairs.json"; fi
+      args+=(CONTAINER_PUSH_PAIRS_FILE="$fx/pairs.json")
+    fi
+    rc=0
+    out=$("${args[@]}" bash "$scr" resolve 2>&1) || rc=$?
+    fleet=$(jq -c '[.[] | {n: .name, b: .base, u: .user, a: .auth, c: .cred}]' "$fx/fleet.json" 2>/dev/null || echo NULL)
+  }
+  chk() { [ "$1" = 0 ] || { fails="$fails $2"; printf 't28[%s]: %s\n' "$2" "$3" >&2; }; }
+
+  # A: no pairs file at all => built-in pair, ghcr first, lane order kept.
+  runr NONE
+  local c=0
+  { [ "$rc" = 0 ] && printf '%s' "$out" | grep -q 'mode=builtin' \
+      && [ "$fleet" = '[{"n":"ghcr","b":"ghcr.io/ownyourio","u":"OwnYourIO","a":"bearer","c":"builtin"},{"n":"forge","b":"forge.invalid/curatedforest","u":"forge-push","a":"basic","c":"builtin"}]' ] ; } || c=1
+  chk $c t28a-builtin "rc=$rc fleet=$fleet out=$(printf '%s' "$out" | tr '\n' '|')"
+
+  # B: pairs file with only foreign keys => still built-in (foreign keys are
+  # not a destination declaration).
+  runr '{"FOO":"bar","MIRROR_PUSH_A_TARGET":"x"}'
+  c=0; { [ "$rc" = 0 ] && printf '%s' "$out" | grep -q 'mode=builtin'; } || c=1
+  chk $c t28b-foreign "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
+
+  # C: one destination => the enumeration IS the set (no built-in implied).
+  runr '{"CONTAINER_PUSH_QUAY_REGISTRY":"quay.io/acme","CONTAINER_PUSH_QUAY_TOKEN":"SECRETTOK913"}'
+  c=0
+  { [ "$rc" = 0 ] && printf '%s' "$out" | grep -q 'mode=enumerated' \
+      && [ "$fleet" = '[{"n":"quay","b":"quay.io/acme","u":"login","a":"basic","c":"pairs"}]' ] \
+      && ! printf '%s' "$out" | grep -q 'SECRETTOK913'; } || c=1
+  chk $c t28c-one "rc=$rc fleet=$fleet; token echoed: $(printf '%s' "$out" | grep -c SECRETTOK913)"
+
+  # D: the forge two-form keyword resolves from the runner server URL.
+  runr '{"CONTAINER_PUSH_FG2_REGISTRY":"forge","CONTAINER_PUSH_FG2_TOKEN":"t"}'
+  c=0; { [ "$rc" = 0 ] && printf '%s' "$fleet" | grep -q '"b":"forge.invalid/curatedforest"'; } || c=1
+  chk $c t28d-forgeform "rc=$rc fleet=$fleet"
+
+  # E: multi-word names display hyphenated, legs ordered by the sorted
+  # delivered keys (alphabetical = the mirror emit law).
+  runr '{"CONTAINER_PUSH_ZULU_REGISTRY":"z.example/r","CONTAINER_PUSH_ZULU_TOKEN":"t","CONTAINER_PUSH_ALPHA_REGISTRY":"a.example/r","CONTAINER_PUSH_ALPHA_TOKEN":"t","CONTAINER_PUSH_ACME_TEAMS_REGISTRY":"t.example/r","CONTAINER_PUSH_ACME_TEAMS_TOKEN":"t"}'
+  c=0; { [ "$rc" = 0 ] && [ "$(jq -c '[.[].n]' <<<"$fleet")" = '["acme-teams","alpha","zulu"]' ]; } || c=1
+  chk $c t28e-order "rc=$rc fleet=$fleet"
+
+  # F: a bare-true DISABLED skips, announced, with the key name shown.
+  runr '{"CONTAINER_PUSH_ALPHA_REGISTRY":"a.example/r","CONTAINER_PUSH_ALPHA_TOKEN":"t","CONTAINER_PUSH_BETA_REGISTRY":"b.example/r","CONTAINER_PUSH_BETA_TOKEN":"t","CONTAINER_PUSH_BETA_DISABLED":"true"}'
+  c=0
+  { [ "$rc" = 0 ] && [ "$(jq -c '[.[].n]' <<<"$fleet")" = '["alpha"]' ] \
+      && printf '%s' "$out" | grep -q 'dest=beta SKIPPED (CONTAINER_PUSH_BETA_DISABLED' \
+      && printf '%s' "$out" | grep -q 'total=2 enabled=1'; } || c=1
+  chk $c t28f-disabled "rc=$rc fleet=$fleet out=$(printf '%s' "$out" | tr '\n' '|')"
+
+  # G: the bare-true law — TRUE (any other spelling) reads ENABLED.
+  runr '{"CONTAINER_PUSH_ALPHA_REGISTRY":"a.example/r","CONTAINER_PUSH_ALPHA_TOKEN":"t","CONTAINER_PUSH_BETA_REGISTRY":"b.example/r","CONTAINER_PUSH_BETA_TOKEN":"t","CONTAINER_PUSH_BETA_DISABLED":"TRUE"}'
+  c=0; { [ "$rc" = 0 ] && [ "$(jq -c '[.[].n]' <<<"$fleet")" = '["alpha","beta"]' ]; } || c=1
+  chk $c t28g-baretrue "rc=$rc fleet=$fleet"
+
+  # H: half-config REDs, each naming the offender and the missing aspect.
+  runr '{"CONTAINER_PUSH_QUAY_REGISTRY":"quay.io/acme"}'
+  c=0; { [ "$rc" = 2 ] && printf '%s' "$out" | grep -q '"quay" has no TOKEN'; } || c=1
+  chk $c t28h-notoken "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
+  runr '{"CONTAINER_PUSH_QUAY_TOKEN":"t"}'
+  c=0; { [ "$rc" = 2 ] && printf '%s' "$out" | grep -q '"quay" has no REGISTRY'; } || c=1
+  chk $c t28i-noreg "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
+  runr '{"CONTAINER_PUSH_QUAY_REGISTRY":"https://quay.io/acme","CONTAINER_PUSH_QUAY_TOKEN":"t"}'
+  c=0; { [ "$rc" = 2 ] && printf '%s' "$out" | grep -q 'scheme'; } || c=1
+  chk $c t28j-scheme "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
+  runr '{"CONTAINER_PUSH_QUAY_REGISTRY":"quay.io/acme","CONTAINER_PUSH_QUAY_TOKEN":"t","CONTAINER_PUSH_QUAY_AUTH":"oauth"}'
+  c=0; { [ "$rc" = 2 ] && printf '%s' "$out" | grep -q 'AUTH {oauth}'; } || c=1
+  chk $c t28k-badauth "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
+
+  # L: collect-ALL — one RED line naming every offender, values withheld.
+  runr '{"CONTAINER_PUSH_ALPHA_REGISTRY":"a.example/r","CONTAINER_PUSH_ZULU_TOKEN":"t","CONTAINER_PUSH_GAMMA_REGISTRY":"g.example/r","CONTAINER_PUSH_GAMMA_TOKEN":"t","CONTAINER_PUSH_GAMMA_AUTH":"ntlm","SECRETTOK913":"leakcheck"}'
+  c=0
+  { [ "$rc" = 2 ] && printf '%s' "$out" | grep -q 'fleet integrity' \
+      && printf '%s' "$out" | grep -q 'alpha' && printf '%s' "$out" | grep -q 'zulu' \
+      && printf '%s' "$out" | grep -q 'gamma' && ! printf '%s' "$out" | grep -q 'a.example'; } || c=1
+  chk $c t28l-aggregate "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
+
+  # M: a delivered fleet with every destination disabled dies BEFORE the
+  # build — an unreceived build earns no ledger credit.
+  runr '{"CONTAINER_PUSH_ALPHA_REGISTRY":"a.example/r","CONTAINER_PUSH_ALPHA_TOKEN":"t","CONTAINER_PUSH_ALPHA_DISABLED":"true","CONTAINER_PUSH_BETA_REGISTRY":"b.example/r","CONTAINER_PUSH_BETA_TOKEN":"t","CONTAINER_PUSH_BETA_DISABLED":"true"}'
+  c=0; { [ "$rc" = 1 ] && printf '%s' "$out" | grep -q 'ZERO enabled'; } || c=1
+  chk $c t28m-zeroenabled "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
+
+  # N: a malformed segment WITH a value reddens naming the raw key (a
+  # typo'd enumeration row must never resolve a destination away).
+  runr '{"CONTAINER_PUSH_bad-name_REGISTRY":"a.example/r"}'
+  c=0; { [ "$rc" = 2 ] && printf '%s' "$out" | grep -q 'CONTAINER_PUSH_bad-name_REGISTRY'; } || c=1
+  chk $c t28n-malformed "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
+  # A malformed key WITHOUT a value is ignored (empty residue, mirror law).
+  printf '%s' '{"CONTAINER_PUSH_bad-name_REGISTRY":""}' > "$fx/emptybad.json"
+  runr "@$fx/emptybad.json"
+  c=0; { [ "$rc" = 0 ] && printf '%s' "$out" | grep -q 'mode=builtin'; } || c=1
+  chk $c t28o-emptyresidue "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
+
+  # P/Q: pairs-file shape REDs — non-string values, invalid JSON.
+  runr '{"CONTAINER_PUSH_X_REGISTRY":5,"CONTAINER_PUSH_X_TOKEN":"t"}'
+  c=0; { [ "$rc" = 2 ] && printf '%s' "$out" | grep -q 'strings'; } || c=1
+  chk $c t28p-nonstring "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
+  printf 'not json at all' > "$fx/broken.json"
+  runr "@$fx/broken.json"
+  c=0; { [ "$rc" = 2 ] && printf '%s' "$out" | grep -q 'valid JSON'; } || c=1
+  chk $c t28q-brokenjson "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
+
+  [ -z "$fails" ] || { printf 'FAIL: t28: failed cases:%s\n' "$fails" >&2; return 1; }
+  ok "t28: fleet enumeration executed — zero names = built-in ghcr+forge pair (bases, users, auth shapes byte-checked); one name replaces the set; forge two-form resolves from the runner URL; multi-word names hyphenate into alphabetical leg order; bare-true DISABLED skips (TRUE enables); half-config/scheme/AUTH/malformed/non-string/broken-JSON are collect-all RED naming offenders with values withheld; all-disabled dies before the build; tokens never echoed [2026-12-09 mirror parity]"
+}
+
 
 run_leg t1 leg_t1
 run_leg t2 leg_t2
@@ -3685,13 +3769,22 @@ STUB
 # name collision would be a workflow bug — the C26 lanes carry none).
 stage_c26_chain() {
   python3 - "$WF" "$@" <<'PY'
-import re, sys, yaml
+import os, re, sys, yaml
 wf, job, body_out, env_out, nmap, changed, cell, server, sha = sys.argv[1:10]
 jobs = (yaml.safe_load(open(wf)) or {}).get('jobs') or {}
+temp = os.path.join(os.path.dirname(os.path.abspath(body_out)), 'runner-temp')
+os.makedirs(temp, exist_ok=True)
+# Fleet era (owner ruling 2026-12-09): the working chain is the steps that
+# drive the fleet — resolve/belt/push are `container-push-fleet.sh` verb
+# calls whose docker/curl work lives in the script (copied into the staged
+# repo by every caller); the toJSON filter step stays OUT of the chain (the
+# harness writes the empty pairs file = the built-in fleet).
 chain = [s for s in (jobs.get(job) or {}).get('steps') or []
          if isinstance(s, dict)
-         and ('docker' in str(s.get('run') or '') or 'curl' in str(s.get('run') or ''))]
-if not any('docker push' in str(s.get('run') or '') for s in chain):
+         and ('docker' in str(s.get('run') or '') or 'curl' in str(s.get('run') or '')
+              or 'container-push-fleet.sh' in str(s.get('run') or ''))]
+if not any('container-push-fleet.sh push' in str(s.get('run') or '')
+           or 'docker push' in str(s.get('run') or '') for s in chain):
     print(f'stager: {job} has no docker-push step in its working chain — nothing to execute', file=sys.stderr)
     sys.exit(3)
 
@@ -3705,6 +3798,8 @@ def render(text):
             return changed
         if 'server_url' in expr:
             return server
+        if 'runner.temp' in expr:
+            return temp
         if 'matrix.container' in expr:
             return cell
         if 'secrets.' in expr:
@@ -3723,6 +3818,15 @@ env = {}
 for s in chain:
     for k, v in (s.get('env') or {}).items():
         env[k] = render(str(v))
+# The runner delivers these in production; the fleet script reads them from
+# the environment (mirror's derivation law), so the staging supplies them.
+# An EMPTY pairs file is the built-in fleet — the zero-config lane the
+# staging executes.
+env['RUNNER_TEMP'] = temp
+env['GITHUB_SERVER_URL'] = server.rstrip('/')
+for pair in ('container-pairs.json', 'chart-pairs.json'):
+    with open(os.path.join(temp, pair), 'w') as f:
+        f.write('{}')
 with open(env_out, 'w') as f:
     for k, v in env.items():
         f.write('%s=%s\n' % (k, v))
@@ -4068,6 +4172,7 @@ run_leg t24 leg_t24
 run_leg t25 leg_t25
 run_leg t26 leg_t26
 run_leg t27 leg_t27
+run_leg t28 leg_t28
 
 if [ "$FAILED" -eq 0 ]; then
   printf 'PASS: forgejo-build-containers checks (%d ok)\n' "$checks"

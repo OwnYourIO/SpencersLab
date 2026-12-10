@@ -54,6 +54,34 @@
 # to pr-.* — latest is code-protected, but main and the calendar line survive
 # only while that pattern stays narrow.
 #
+# Push destinations — a DYNAMIC FLEET (owner ruling 2026-12-09, mirror
+# parity). The destination set is DATA, enumerated at runtime from the
+# CONTAINER_PUSH_<NAME>_* variable/secret namespace exactly the way
+# push-mirrors.yaml enumerates MIRROR_PUSH_<NAME>_*: a filter step receives
+# the whole contexts as ${{ toJSON(vars) }} + ${{ toJSON(secrets) }} (the
+# bridge that makes per-destination TOKEN SECRETS enumerable without any
+# per-name YAML), selects the family keys into a 0600 pairs file under
+# RUNNER_TEMP, and scripts/container-push-fleet.sh owns the enumeration,
+# the collect-all validation, the per-leg announcements and the
+# attempt-ALL aggregate exit. Per NAME: _REGISTRY (two forms: an absolute
+# scheme-less registry base like ghcr.io/ownyourio, or the keyword 'forge'
+# = this instance's <host>/curatedforest resolved from the runner context —
+# mirror's two-form law, the parser never guesses), _TOKEN (secret,
+# mandatory), _USER (default login — the identity-from-the-password fact
+# above), _AUTH (basic default | bearer, the ghcr token-endpoint shape),
+# _DISABLED (bare `true` skips the destination; anything else reads
+# ENABLED, the skip announced). With ZERO names delivered the lane runs
+# its BUILT-IN fleet byte-identically: ghcr first (the gap law above),
+# then forge, credentials from the same PUSH_TOKEN_GH / FORGE_PUSH_TOKEN
+# channels named in the Credentials paragraph. Once ANY name is configured
+# the enumeration IS the destination set — no built-in is implied, resolve
+# announces mode=enumerated and legs run in alphabetical NAME order (the
+# delivered order, mirror's law: choose names so the order you want falls
+# out; the half-failure gap lands on the LAST-pushed destination). A
+# delivered fleet whose every name is _DISABLED dies RED at resolve before
+# any build: a build nobody receives earns no ledger credit (recovery law).
+# Adding quay.io tomorrow is three vars + one secret, zero YAML edits.
+#
 # Detection (C27/D66/D69). The aggregate state ref this lane once read is
 # retired; per object, the base is that object's own derived
 # latest: the newest containers/<name>/<20yy.M.N> tag whose peel is an
@@ -333,6 +361,39 @@ jobs:
           set -euo pipefail
           CHANGED='${{ needs.detect-changes.outputs.changed-containers }}'
           echo "build-release leg: event=${{ forgejo.event_name }} ROLE=[${{ vars.ROLE }}] changed=${CHANGED} — the steps below work the set only for a non-PR event on a role containing prod; nothing to build IS a success (D52)"
+      - name: resolve container pairs
+        # The push-mirrors filter byte-shape (push-mirrors.yaml:131-164, the
+        # D42(7) serializer with the family swapped): the whole vars+secrets
+        # contexts arrive as toJSON dumps, ONE regex selects the
+        # CONTAINER_PUSH_* family into a 0600 flat pairs file under
+        # RUNNER_TEMP, and the count is all that echoes — values never reach
+        # any later run body or argv, and the dumps stop at this step. The
+        # secrets loop runs second so a same-name collision resolves to the
+        # secret. Zero family keys delivered is the BUILT-IN fleet, decided
+        # by the script, not an error here.
+        if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
+        env:
+          VARS_JSON: ${{ toJSON(vars) }}
+          SECRETS_JSON: ${{ toJSON(secrets) }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP"
+          python3 -c '
+          import json, os, re
+          sel = re.compile("^CONTAINER_PUSH_(.+)_(REGISTRY|USER|TOKEN|AUTH|DISABLED)$")
+          pairs = {}
+          for key, value in json.loads(os.environ.get("VARS_JSON") or "{}").items():
+              if sel.match(key):
+                  pairs[key] = value
+          for key, value in json.loads(os.environ.get("SECRETS_JSON") or "{}").items():
+              if sel.match(key):
+                  pairs[key] = value
+          path = os.path.join(os.environ["RUNNER_TEMP"], "container-pairs.json")
+          with open(path, "w") as f:
+              json.dump(pairs, f, sort_keys=True)
+          os.chmod(path, 0o600)
+          print("filter: %d keys selected" % len(pairs))
+          '
       - uses: actions/checkout@v7
         if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
 
@@ -358,150 +419,68 @@ jobs:
             docker info
           fi
 
-      - name: log in to ghcr and walk its calendar line
+      - name: Resolve push destinations
         if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         env:
-          NMAP_JSON: ${{ needs.detect-changes.outputs.nmap }}
-          CELL: ${{ matrix.container }}
-          CHANGED: ${{ needs.detect-changes.outputs.changed-containers }}
-        # The ghcr arm of the collision belt (D69: the registries are CHECKED,
-        # not read — no tags/list anywhere): walk this cell's calendar line
-        # from its ledger N while manifests exist, bounded at 50 advances; an
-        # unexpected HTTP code is fatal, the terminal 404 is the free N. The
-        # walk rides the pull token because the manifest endpoint answers 401
-        # anonymously, and the token fetch shares this body (a per-step shell
-        # passes no locals to the next step).
+          CONTAINER_PUSH_PAIRS_FILE: ${{ runner.temp }}/container-pairs.json
+          CONTAINER_PUSH_FLEET_FILE: ${{ runner.temp }}/container-fleet.json
+        # The fleet decision (owner ruling 2026-12-09): the script enumerates
+        # CONTAINER_PUSH_<NAME>_* out of the filter's pairs file, validates
+        # the whole fleet collect-all BEFORE any work (half-config is RED
+        # naming every offender, mirror's law), announces each leg's
+        # enabled/disabled state and the mode, and dies RED on a delivered
+        # fleet with zero enabled destinations (an unreceived build earns no
+        # ledger credit). Zero names delivered => the BUILT-IN ghcr+forge
+        # pair, the lane byte-identical to the pre-ruling shape. The guard
+        # class rides the release fire set byte-equal to the other steps:
+        # a PR, dev-role or sentinel fire has no destinations to resolve.
         run: |
           set -euo pipefail
-          case "$CHANGED" in
-            '["none"]') echo 'build-release: nothing to build — nothing to walk (D52)'; exit 0 ;;
-          esac
-          entry=$(printf '%s' "$NMAP_JSON" | sed -n "s/.*\"$CELL\":\"\([^\"]*\)\".*/\1/p")
-          if [ -z "$entry" ]; then
-            echo "build-release: no nmap entry for $CELL — the ledger N is unresolved and dies LOUD at the cell, never N=1" >&2
-            exit 1
-          fi
-          month=${entry#20}
-          month=${month%.*}
-          n=${entry##*.}
-          printf '%s' '${{ secrets.PUSH_TOKEN_GH }}' | docker login ghcr.io -u OwnYourIO --password-stdin
-          ghcr_api="https://ghcr.io/v2/ownyourio/$CELL"
-          ghcr_token_resp=$(curl -sS -w '\n%{http_code}' "https://ghcr.io/token?scope=repository:ownyourio/$CELL:pull")
-          ghcr_token_code=${ghcr_token_resp##*$'\n'}
-          if [ "$ghcr_token_code" = 200 ]; then
-            ghcr_token=$(printf '%s' "${ghcr_token_resp%$'\n'*}" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
-            # A 200 whose body carries no token is a malfunction, not an
-            # absence: an empty bearer would make every walk read answer 401 —
-            # the tolerated code — and the belt would silently never walk.
-            if [ -z "$ghcr_token" ]; then
-              echo "ghcr token endpoint answered 200 without a token" >&2
-              exit 1
-            fi
-            ghcr_manifest_code() {
-              curl -s -o /dev/null -w '%{http_code}' -I \
-                -H "Authorization: Bearer $ghcr_token" \
-                -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
-                "$ghcr_api/manifests/$1"
-            }
-            ghcr_code=$(ghcr_manifest_code "$month.$n")
-            ghcr_advance=0
-            while [ "$ghcr_code" != 404 ]; do
-              if [ "$ghcr_code" != 200 ]; then
-                echo "unexpected HTTP $ghcr_code for $ghcr_api/manifests/$month.$n" >&2
-                exit 1
-              fi
-              ghcr_advance=$((ghcr_advance + 1))
-              if [ "$ghcr_advance" -gt 50 ]; then
-                echo "no free $month.N manifest on ghcr within 50 of the ledger N" >&2
-                exit 1
-              fi
-              n=$((n + 1))
-              ghcr_code=$(ghcr_manifest_code "$month.$n")
-            done
-          elif [ "$ghcr_token_code" = 401 ] || [ "$ghcr_token_code" = 403 ] || [ "$ghcr_token_code" = 404 ]; then
-            # A never-pushed image answers DENIED on the token endpoint: this
-            # side has no walkable line, the ledger N stands, and the publish
-            # itself still needs the write login above.
-            echo "ghcr token endpoint answered $ghcr_token_code — no walkable calendar line on this side"
-          else
-            echo "ghcr token endpoint answered unexpected HTTP $ghcr_token_code" >&2
-            exit 1
-          fi
-          echo "ghcr_free=$n" > ghcr-free.env
+          bash scripts/container-push-fleet.sh resolve
 
-      - name: log in to the forge registry and walk its calendar line
+      - name: Log in to the destination registries and walk their calendar lines
+        if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
+        env:
+          CONTAINER_PUSH_PAIRS_FILE: ${{ runner.temp }}/container-pairs.json
+          CONTAINER_PUSH_FLEET_FILE: ${{ runner.temp }}/container-fleet.json
+          CONTAINER_PUSH_FREE_FILE: ${{ runner.temp }}/container-free.json
+          BUILTIN_GH_TOKEN: ${{ secrets.PUSH_TOKEN_GH }}
+          BUILTIN_FG_TOKEN: ${{ secrets.FORGE_PUSH_TOKEN }}
+          NMAP_JSON: ${{ needs.detect-changes.outputs.nmap }}
+          CELL: ${{ matrix.container }}
+        # The collision belt (D69), now fleet-shaped: registries are CHECKED,
+        # not read — per ENABLED destination the script docker-logs-in and
+        # walks the calendar line from the ledger N while manifests exist,
+        # bounded at 50 advances, the terminal 404 the free N, an unexpected
+        # HTTP code fatal (a credential or visibility problem dies loud, never
+        # a belt that silently never walks). The ghcr-class bearer dance keeps
+        # its token-endpoint nesting and empty-token guard (auth=bearer); the
+        # forge-class leg walks with basic auth; both write no argv and echo
+        # no values. The per-destination free N lands in the free-N map the
+        # build step unions — every walk finishes before the first push.
+        run: |
+          set -euo pipefail
+          bash scripts/container-push-fleet.sh belt
+
+      - name: build and push ${{ matrix.container }} to the destination fleet
         if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         env:
           FORGE_SERVER_URL: ${{ forgejo.server_url }}
           NMAP_JSON: ${{ needs.detect-changes.outputs.nmap }}
           CELL: ${{ matrix.container }}
           CHANGED: ${{ needs.detect-changes.outputs.changed-containers }}
-        # The forge arm of the collision belt. The registry host derives from
-        # the env server_url, never from a literal; the server URL is stored
-        # with a trailing slash, and host//owner/img is an invalid reference,
-        # so every strip trims it. The /v2/ reads wear an explicit TLS scheme
-        # (curl defaults a scheme-less URL to http, and these reads carry the
-        # push PAT); docker login and the image refs stay bare hostnames.
-        run: |
-          set -euo pipefail
-          case "$CHANGED" in
-            '["none"]') echo 'build-release: nothing to build — nothing to walk (D52)'; exit 0 ;;
-          esac
-          entry=$(printf '%s' "$NMAP_JSON" | sed -n "s/.*\"$CELL\":\"\([^\"]*\)\".*/\1/p")
-          if [ -z "$entry" ]; then
-            echo "build-release: no nmap entry for $CELL — the ledger N is unresolved and dies LOUD at the cell, never N=1" >&2
-            exit 1
-          fi
-          month=${entry#20}
-          month=${month%.*}
-          n=${entry##*.}
-          forge_registry=${FORGE_SERVER_URL#https://}
-          forge_registry=${forge_registry%/}
-          forge_pat='${{ secrets.FORGE_PUSH_TOKEN }}' && printf '%s' "$forge_pat" | docker login "$forge_registry" -u forge-push --password-stdin
-          forge_api="https://$forge_registry/v2/curatedforest/$CELL"
-          forge_manifest_code() {
-            curl -s -o /dev/null -w '%{http_code}' -I \
-              -u "forge:$forge_pat" \
-              -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
-              "$forge_api/manifests/$1"
-          }
-          forge_code=$(forge_manifest_code "$month.$n")
-          forge_advance=0
-          while [ "$forge_code" != 404 ]; do
-            if [ "$forge_code" != 200 ]; then
-              echo "unexpected HTTP $forge_code for $forge_api/manifests/$month.$n" >&2
-              exit 1
-            fi
-            forge_advance=$((forge_advance + 1))
-            if [ "$forge_advance" -gt 50 ]; then
-              echo "no free $month.N manifest on the forge registry within 50 of the ledger N" >&2
-              exit 1
-            fi
-            n=$((n + 1))
-            forge_code=$(forge_manifest_code "$month.$n")
-          done
-          echo "forge_free=$n" > forge-free.env
-
-      - name: build and push ${{ matrix.container }} to both registries
-        if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
-        env:
-          FORGE_SERVER_URL: ${{ forgejo.server_url }}
-          NMAP_JSON: ${{ needs.detect-changes.outputs.nmap }}
-          CELL: ${{ matrix.container }}
-          CHANGED: ${{ needs.detect-changes.outputs.changed-containers }}
+          CONTAINER_PUSH_FLEET_FILE: ${{ runner.temp }}/container-fleet.json
         run: |
           set -euo pipefail
           case "$CHANGED" in
             '["none"]') echo 'build-release: nothing to build (sentinel cell) — the leg reports and exits green (D52)'; exit 0 ;;
           esac
-          forge_registry=${FORGE_SERVER_URL#https://}
-          forge_registry=${forge_registry%/}
           # The calendar pair comes from the nmap ledger entry for THIS cell
           # (a lossless 20yy reformat — this job reads no clock, C26-D3); the
-          # per-side belt answers only ever ADVANCE N past manifests a
-          # registry already holds (D69).
-          . ./ghcr-free.env
-          . ./forge-free.env
+          # per-destination belt answers only ever ADVANCE N past manifests
+          # a registry already holds (D69), union-maxed here from the free-N
+          # map the fleet belt wrote — a destination with no entry could not
+          # have walked, and the belt dies before that shape ships.
           entry=$(printf '%s' "$NMAP_JSON" | sed -n "s/.*\"$CELL\":\"\([^\"]*\)\".*/\1/p")
           if [ -z "$entry" ]; then
             echo "build-release: no nmap entry for $CELL — an unresolved ledger N dies LOUD before any publish" >&2
@@ -510,49 +489,54 @@ jobs:
           month=${entry#20}
           month=${month%.*}
           n=${entry##*.}
-          if [ "$ghcr_free" -gt "$n" ]; then n=$ghcr_free; fi
-          if [ "$forge_free" -gt "$n" ]; then n=$forge_free; fi
-          printf 'month=%s\nn=%s\n' "$month" "$n" > publish.env
-          ghcr_image="ghcr.io/ownyourio/${{ matrix.container }}"
-          forge_image="$forge_registry/curatedforest/${{ matrix.container }}"
-          ghcr_tags="$ghcr_image:$month.$n $ghcr_image:latest $ghcr_image:main"
-          forge_tags="$forge_image:$month.$n $forge_image:latest $forge_image:main"
-          build_args=()
-          for tag in $ghcr_tags $forge_tags; do
-            build_args+=(-t "$tag")
+          for f in $(jq -r '.[]' "${CONTAINER_PUSH_FREE_FILE:?}"); do
+            if [ "$f" -gt "$n" ]; then n=$f; fi
           done
-          # Inline layer cache, sourced from this cell's :main on the
-          # instance registry: the cache PULL rides the LAN instead of the
-          # constrained WAN uplink that made cold builds slow. The release
-          # publishes :main to both registries in the same step, so this
-          # side's tag exists whenever ghcr's does — a fresh image's probe
-          # miss keeps the plain-build path, and drift between the two
-          # :main tags costs hit-rate, never correctness. Cells spread
-          # across the release's pods and each pod's docker-data store
-          # starts empty; without a cache source every fan re-runs every
-          # RUN — apt mirror drift included — and re-uploads every blob,
-          # while with it unchanged instructions keep their published
-          # digests even on a cold pod and a single-pin fan uploads its
-          # one new layer, not the image. The manifest-inspect probe keeps
-          # a cell's first fan plain — a cache source that does not exist
-          # is a build error there, not a warning — and the inline export
-          # rides the pushed image's own config: no new registry tag, no
-          # cache image, no retention surface. The probe reads through the
-          # forge-push login this job's belt step already established.
+          printf 'month=%s\nn=%s\n' "$month" "$n" > publish.env
+          # The tag set per destination is the same trio everywhere —
+          # calendar pair, latest, main — so build args walk the FLEET and a
+          # third registry added by instance config is tagged by
+          # construction (the six-tag mirror is the two-destination case).
+          build_args=()
+          while IFS= read -r base; do
+            build_args+=(-t "$base/$CELL:$month.$n" -t "$base/$CELL:latest" -t "$base/$CELL:main")
+          done < <(jq -r '.[].base' "$CONTAINER_PUSH_FLEET_FILE")
+          # Inline layer cache, sourced from :main on the instance registry:
+          # the cache PULL rides the LAN instead of the constrained WAN
+          # uplink that made cold builds slow. The probe target is the
+          # fleet's instance-registry destination when one is configured
+          # (the forge-form base), else the first destination — a WAN probe
+          # miss keeps the plain-build path, and drift between :main tags
+          # costs hit-rate, never correctness. Cells spread across the
+          # release's pods and each pod's docker-data store starts empty;
+          # without a cache source every fan re-runs every RUN, apt mirror
+          # drift included, and re-uploads every blob, while with it
+          # unchanged instructions keep their published digests even on a
+          # cold pod. The manifest-inspect probe keeps a cell's first fan
+          # plain — a cache source that does not exist is a build error
+          # there, not a warning — and the inline export rides the pushed
+          # image's own config: no new registry tag, no cache image, no
+          # retention surface. The probe reads through the logins the belt
+          # step established.
+          inst_host=${FORGE_SERVER_URL#https://}
+          inst_host=${inst_host%/}
+          probe_base=$(jq -r --arg h "$inst_host" '([.[] | select(.base == $h + "/curatedforest")] | .[0] // .[0]).base' "$CONTAINER_PUSH_FLEET_FILE")
           cache_flags=()
-          if docker manifest inspect "$forge_image:main" >/dev/null 2>&1; then
-            cache_flags=(--cache-from "$forge_image:main" --build-arg BUILDKIT_INLINE_CACHE=1)
+          if [ -n "$probe_base" ] && [ "$probe_base" != "null" ] && docker manifest inspect "$probe_base/$CELL:main" >/dev/null 2>&1; then
+            cache_flags=(--cache-from "$probe_base/$CELL:main" --build-arg BUILDKIT_INLINE_CACHE=1)
           fi
           docker build "${cache_flags[@]}" "${build_args[@]}" "containers/${{ matrix.container }}"
-          # ghcr first: a half-failed run leaves the gap on the forge side,
-          # the newer line the fleet's pins have not adopted.
-          for tag in $ghcr_tags; do
-            docker push "$tag"
-          done
-          for tag in $forge_tags; do
-            docker push "$tag"
-          done
-
+          # The push is the fleet fan-out (owner ruling 2026-12-09): the
+          # script walks the ENABLED destinations in fleet order (built-in:
+          # ghcr first, the half-failure gap stays on the unpinned forge
+          # line; enumerated: alphabetical by name, the gap landing on the
+          # LAST destination), attempts every destination even after one
+          # refuses (attempt-ALL then aggregate-red, mirror's posture — a
+          # dead destination never strands the others' ship), announces
+          # dest=/result= per leg plus the summary line, and exits nonzero
+          # if any leg refused — so the mint below never runs on an
+          # unfinished publish (the ledger-credit law unchanged).
+          bash scripts/container-push-fleet.sh push
       - name: tag the release in the ledger
         if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         env:
