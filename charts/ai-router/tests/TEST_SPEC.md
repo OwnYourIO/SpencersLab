@@ -269,6 +269,31 @@ green across the whole ticket (byte-frozen surface, D14 — C02 AC9).
   addition) and test_d25_label_truth_allow_list_is_emitted_only (every
   offending group/family pair). Posture: 35 passed / 2 designed-failed; the
   config repair + golden re-capture flips them green.
+* **AM-9 (2026-12-10, C06 fix round fe2c80818 + C02 config repair dc6714ce8,
+  candidate /tmp/opencode/dashboards-reanchor-candidate.sh adjudicated):**
+  The AM-8 hist accept-plant died on its own shipped-text needle (the D25 fix
+  round correctly deleted every bare HIST reference — the plant's anchor was
+  the deleted shape; the pre-named re-anchor remedy fired, exactly the
+  friction the plants' needle-anchor design invited). Adjudication: the
+  candidate (queue `_sum`→`_count` accept plant) is functionally correct
+  today but keeps the failure class — a legitimate `_sum`→`_bucket` move
+  re-expires it. Applied an improved shape instead (teeth design is the test
+  session's): the HIST accept plant, a new bare-HIST REFUSE plant, and the
+  NIT-1 foreign plant now APPEND a synthetic harness panel carrying their own
+  exprs — zero dependence on which spellings the shipped panels use; the two
+  remaining substitution plants anchor only REQUIRED families whose presence
+  the coverage arm machine-guarantees every green run (a vanished anchor is
+  itself a red, never a silent no-op). The checker gained the last MAJOR-2
+  law: a BARE name on a HISTOGRAM family now REFUSES with UNKNOWN (a bare
+  histogram selector exports no series — the permanently-empty panel AC2
+  exists to refuse; the fix round shipped zero bare HIST refs so the law
+  bites only on regressions). Durability ladder applied: synthetic-append >
+  required-family substitution > optional-family substitution (retired) >
+  content-shape needle (retired). Bars after AM-9: dashboards 4 ok byte-stable;
+  ai-router pytest 37/36 GREEN (the two AM-8 designed-reds flipped with the
+  config repair — the D25 pin's compliant-overlay shape matches what shipped);
+  catalog kg c1..c5 all PASS; trio 7; contract 5 (checklist 15); pm 9+2;
+  llama-swap 530/9; agents-md 14/14; aislop clean.
 
 ## 6. Trace: AC → test
 

@@ -174,8 +174,13 @@ for e in exprs:
         used.add(base)
         if base not in whitelist:
             unknown.add(m)
-        elif base in HISTOGRAM_FAMILIES and m not in (base, f"{base}_bucket", f"{base}_sum", f"{base}_count"):
-            unknown.add(m)  # e.g. a _total counter spelling on a histogram family
+        elif base in HISTOGRAM_FAMILIES and m not in (f"{base}_bucket", f"{base}_sum", f"{base}_count"):
+            # D25 MAJOR-2 as law: a histogram exports _bucket/_sum/_count — the
+            # bare name AND any other spelling (a _total counter form) is the
+            # permanently-empty panel AC2 exists to refuse. The D25 fix round
+            # ships zero bare HIST refs, so this bites only on regressions;
+            # the synthetic plants prove both directions every run.
+            unknown.add(m)
 # NIT-1 (C06 review, AM-8): a metric selector that is NOT litellm_* sails
 # through the name regex above — this leg closes that lane. Selector shape:
 # an identifier immediately followed by `{` (label matchers) or `[` (range)
@@ -217,45 +222,70 @@ PY
     && fail "c2 teeth: the planted litellm_made_up_metric escaped the whitelist — vacuous"
   printf '%s' "$diag" | grep -q UNKNOWN-METRICS \
     || fail "c2 teeth: the plant reddened for the wrong reason: $diag"
-  # AM-8 (D25/NIT-1) teeth, three directions: (a) histogram form on a HISTOGRAM
-  # family ACCEPTS (the widening is real); (b) _bucket on a counter family
-  # REFUSES with UNKNOWN (the widening is surgical); (c) a foreign metric
-  # selector REFUSES with FOREIGN (NIT-1's vacuity lane closed).
-  python3 - "$VALS" "$WORK/vals-hist.yaml" "$WORK/vals-countsfx.yaml" "$WORK/vals-foreign.yaml" <<'PY' || fail "c2 teeth harness: could not build the AM-8 plants"
-import sys, yaml
-src, hist, cnt, foreign = sys.argv[1:5]
-d = yaml.safe_load(open(src))
-e = ((d.get("grafana") or {}).get("dashboards") or {}).get("inference", {}).get("litellm")
-j = e["json"]
-assert "litellm_llm_api_time_to_first_token_metric{" in j, "TTFT bare-name selector gone — re-anchor the hist plant"
-e["json"] = j.replace("litellm_llm_api_time_to_first_token_metric{",
-                      "litellm_llm_api_time_to_first_token_metric_bucket{", 1)
-yaml.safe_dump(d, open(hist, "w"))
-d = yaml.safe_load(open(src))
-e = ((d.get("grafana") or {}).get("dashboards") or {}).get("inference", {}).get("litellm")
-assert "litellm_proxy_total_requests_metric" in e["json"], "counter plant anchor missing"
-e["json"] = e["json"].replace("litellm_proxy_total_requests_metric", "litellm_proxy_total_requests_metric_bucket", 1)
-yaml.safe_dump(d, open(cnt, "w"))
-d = yaml.safe_load(open(src))
-e = ((d.get("grafana") or {}).get("dashboards") or {}).get("inference", {}).get("litellm")
-victim = next(v for v in ("litellm_total_tokens_metric", "litellm_in_flight_requests",
-                          "litellm_overhead_latency_metric", "litellm_deployment_failure_responses")
-              if v in e["json"])
-e["json"] = e["json"].replace(victim, "node_load1", 1)
-assert "node_load1" in e["json"], "foreign plant was a no-op"
-yaml.safe_dump(d, open(foreign, "w"))
+  # AM-9 (C06 fix round, candidate /tmp/opencode/dashboards-reanchor-candidate.sh
+  # adjudicated + improved): the AM-8 plants anchored SHIPPED-TEXT NEEDLES — the
+  # hist plant's TTFT bare-name anchor self-expired the moment the D25 fix round
+  # (correctly) removed bare HIST refs, and the candidate's queue _sum anchor is
+  # the same failure class (a legitimate move from _sum to _bucket re-expires
+  # it). Durable shape: the HIST plants APPEND a synthetic panel with their own
+  # exprs — zero dependence on which spellings the shipped panels use. The two
+  # substitution plants that remain anchor only REQUIRED families (the coverage
+  # arm machine-guarantees their presence in every green run). Both directions
+  # of the D25 MAJOR-2 law are proved every run: histogram forms ACCEPT, a bare
+  # HIST name REFUSES with UNKNOWN (a bare histogram selector is the
+  # permanently-empty panel AC2 forbids).
+  python3 - "$VALS" "$WORK/vals-hist-accept.yaml" "$WORK/vals-hist-bare.yaml" "$WORK/vals-foreign.yaml" <<'PY' || fail "c2 teeth harness: could not build the AM-9 synthetic plants"
+import json, sys, yaml
+src, accept, bare, foreign = sys.argv[1:5]
+def plant(dst, exprs):
+    d = yaml.safe_load(open(src))
+    e = ((d.get("grafana") or {}).get("dashboards") or {}).get("inference", {}).get("litellm")
+    assert e and "json" in e, "no litellm json entry to plant into"
+    dash = json.loads(e["json"])
+    dash.setdefault("panels", []).append({
+        "title": "AM-9 teeth plant (synthetic harness panel, never a real plot)",
+        "type": "timeseries",
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "targets": [{"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"},
+                     "expr": x} for x in exprs],
+    })
+    e["json"] = json.dumps(dash)
+    yaml.safe_dump(d, open(dst, "w"))
+plant(accept, [
+    'histogram_quantile(0.95, sum(rate(litellm_llm_api_time_to_first_token_metric_bucket[$__rate_interval])) by (le))',
+    'sum(rate(litellm_llm_api_time_to_first_token_metric_sum[$__rate_interval])) / sum(rate(litellm_llm_api_time_to_first_token_metric_count[$__rate_interval]))',
+    'sum(rate(litellm_request_queue_time_seconds_bucket{requested_model=~".*"}[$__rate_interval])) by (le)',
+    'avg_over_time(litellm_deployment_state[5m])',
+])
+plant(bare, ['avg(litellm_request_queue_time_seconds{requested_model=~".*"})'])
+plant(foreign, ['sum(rate(node_load5{job=~".*"}[5m]))'])
 PY
-  python3 "$WORK/check_metrics.py" "$WORK/vals-hist.yaml" "$WORK/whitelist.txt" >/dev/null 2>&1 \
-    || fail "c2 teeth: the TTFT _bucket plant reddened — the D25 histogram widening is not wired"
+  python3 "$WORK/check_metrics.py" "$WORK/vals-hist-accept.yaml" "$WORK/whitelist.txt" >/dev/null 2>&1 \
+    || fail "c2 teeth: the synthetic histogram-forms plant reddened — the D25 widening is not wired"
+  diag=$(python3 "$WORK/check_metrics.py" "$WORK/vals-hist-bare.yaml" "$WORK/whitelist.txt" 2>&1) \
+    && fail "c2 teeth: a bare-name histogram selector passed — MAJOR-2's permanently-empty panel is back in the accepted set"
+  printf '%s' "$diag" | grep -q UNKNOWN-METRICS \
+    || fail "c2 teeth: the bare-HIST plant reddened for the wrong reason: $diag"
+  diag=$(python3 "$WORK/check_metrics.py" "$WORK/vals-foreign.yaml" "$WORK/whitelist.txt" 2>&1) \
+    && fail "c2 teeth: the planted node_load5 selector escaped — the NIT-1 foreign-metric lane is open"
+  printf '%s' "$diag" | grep -q FOREIGN-METRICS \
+    || fail "c2 teeth: the foreign plant reddened for the wrong reason: $diag"
+  # Counter-suffix refusal stays substitution-based but anchors a REQUIRED
+  # family (coverage arm guarantees it): a _bucket on a counter must refuse.
+  python3 - "$VALS" "$WORK/vals-countsfx.yaml" <<'PY' || fail "c2 teeth harness: could not build the counter-suffix plant"
+import sys, yaml
+src, dst = sys.argv[1:3]
+d = yaml.safe_load(open(src))
+e = ((d.get("grafana") or {}).get("dashboards") or {}).get("inference", {}).get("litellm")
+assert "litellm_proxy_total_requests_metric" in e["json"], "required-family anchor missing (coverage arm is also red)"
+e["json"] = e["json"].replace("litellm_proxy_total_requests_metric", "litellm_proxy_total_requests_metric_bucket", 1)
+yaml.safe_dump(d, open(dst, "w"))
+PY
   diag=$(python3 "$WORK/check_metrics.py" "$WORK/vals-countsfx.yaml" "$WORK/whitelist.txt" 2>&1) \
     && fail "c2 teeth: a _bucket on a counter family passed — the widening swallowed the made-up refusal"
   printf '%s' "$diag" | grep -q UNKNOWN-METRICS \
     || fail "c2 teeth: the counter-suffix plant reddened for the wrong reason: $diag"
-  diag=$(python3 "$WORK/check_metrics.py" "$WORK/vals-foreign.yaml" "$WORK/whitelist.txt" 2>&1) \
-    && fail "c2 teeth: the planted node_load1 selector escaped — the NIT-1 foreign-metric lane is open"
-  printf '%s' "$diag" | grep -q FOREIGN-METRICS \
-    || fail "c2 teeth: the foreign plant reddened for the wrong reason: $diag"
-  ok "c2[AC2]: every PromQL metric name on the pinned-image whitelist (D25 histogram forms for TTFT/queue; _bucket on a counter still refuses) and the D15/req-3 families are all covered; the planted litellm_made_up_metric, the counter-suffix plant and the planted node_load1 (NIT-1) each redden with their own reason"
+  ok "c2[AC2]: every PromQL metric name on the pinned-image whitelist (D25 histogram forms for TTFT/queue; bare HIST names and counter-suffix forms refuse) and the D15/req-3 families are all covered; AM-9 synthetic plants prove accept/bare-refuse/foreign-refuse/counter-suffix-refuse every run — no shipped-text needles"
 fi
 
 # --- c3: preservation + no-renovate + provider list frozen (AC3/AC4) -----------------
