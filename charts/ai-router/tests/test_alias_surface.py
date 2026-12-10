@@ -294,32 +294,48 @@ def test_ac5_reasoning_effort_placement():
     assert any("outside litellm_params" in x for x in check_reasoning_placement(planted2)), "teeth vacuous"
 
 
+def check_budgets(aliases) -> list[str]:
+    """OQ-9 approved table + coord ruling 2026-12-09 (DECISIONS D21):
+    planning = high, research/explore = medium; code / runner / flash-local
+    carry NO injected effort param — D21 rules flash-local the lane default
+    (the kickoff combination route, outside the OQ-9 role-route table).
+    Suffix keys come from the separator-derived alias surface (OQ-8-safe)."""
+    errs = []
+    for suffix, effort in (("planning", "high"), ("research", "medium"), ("explore", "medium")):
+        e = aliases.get(suffix)
+        if e is None:
+            errs.append(f"route alias {suffix} missing")
+            continue
+        got = (e.get("litellm_params") or {}).get("reasoning_effort")
+        if got != effort:
+            errs.append(f"route:{suffix} reasoning_effort {got!r}, want {effort!r} (OQ-9)")
+    for suffix in ("code", "runner", "flash-local"):
+        e = aliases.get(suffix)
+        if e is None:
+            errs.append(f"route alias {suffix} missing")
+        elif "reasoning_effort" in (e.get("litellm_params") or {}):
+            errs.append(f"route:{suffix} injects reasoning_effort — the lane default stands "
+                        "(OQ-9 for code/runner; D21 coord ruling 2026-12-09 for flash-local)")
+    return errs
+
+
 def test_ac5_per_role_budgets():
-    """OQ-9 approved table: planning = high, research/explore = medium; code
-    and runner carry NO override (lane default). flash-local is NOT asserted
-    either way — the approved row for the Flash+Local combo is the kickoff
-    picker mapping, and the plan-internal sketches disagree (medium vs high),
-    so no approved literal exists to pin; the kickoff amendment leg is an
-    OQ for coord."""
     cfg = _cfg()
     aliases = A.route_alias_entries(cfg)
     assert aliases, "route alias surface absent (C02 not landed)"
-    want = {"planning": "high", "research": "medium", "explore": "medium"}
-    for suffix, effort in want.items():
-        e = aliases.get(suffix)
-        assert e, f"route alias {suffix} missing"
-        got = (e.get("litellm_params") or {}).get("reasoning_effort")
-        assert got == effort, f"route:{suffix} reasoning_effort {got!r}, want {effort!r} (OQ-9)"
-    for suffix in ("code", "runner"):
-        e = aliases.get(suffix)
-        assert e, f"route alias {suffix} missing"
-        assert "reasoning_effort" not in (e.get("litellm_params") or {}), (
-            f"route:{suffix} overrides reasoning_effort — OQ-9 keeps it at the lane default")
+    errs = check_budgets(aliases)
+    assert not errs, f"AC5/OQ-9/D21 budget-table failure: {errs}"
+    # teeth: an injected flash-local override and a flipped planning effort
+    # must each redden the same checker
+    assert "planning" in aliases and "flash-local" in aliases, "teeth impossible pre-C02 — main arm above is already red"
     planted = copy.deepcopy(cfg)
-    planted_aliases = A.route_alias_entries(planted)
-    assert "planning" in planted_aliases, "teeth impossible pre-C02"
-    planted_aliases["planning"]["litellm_params"]["reasoning_effort"] = "max"
-    assert planted_aliases["planning"]["litellm_params"]["reasoning_effort"] != "high", "teeth self-check broken"
+    pa = A.route_alias_entries(planted)
+    pa["flash-local"]["litellm_params"]["reasoning_effort"] = "medium"
+    assert any("flash-local" in e for e in check_budgets(pa)), "teeth: a planted flash-local override escaped (D21)"
+    planted2 = copy.deepcopy(cfg)
+    pb = A.route_alias_entries(planted2)
+    pb["planning"]["litellm_params"]["reasoning_effort"] = "max"
+    assert any("planning" in e for e in check_budgets(pb)), "teeth: a flipped planning effort escaped"
 
 
 def test_ac6_metrics_block():

@@ -24,7 +24,7 @@ bytes (toYaml drops comments — TEST_SPEC §1 law inherited from llama-swap).
 |---|---|---|
 | `airouter_testlib.py` | C01+C02 | render helpers, route-separator derivation (OQ-8), catalog reader (D16 source), pure checkers, live re-probe record |
 | `test_render.py` | C01 | AC1 lint+render, AC2 sentinel absence, AC3 dir-mount + reloader, AC4 image/port/probes/strategy + `gpu-ai-router` service naming, AC5 master-key secretKeyRef + ExternalSecret shape + no-UUID sweep, AC6 D-8 gate pair, AC7 security context, env-posture + starter master-key floor |
-| `test_alias_surface.py` | C02 | AC1 (≥8 lanes / host set derived from the gpu charts keys / wire ids = catalog / 7200 timeouts / global timeouts), AC3 (rungs vs catalog `limit.context`), AC5 (no `default_reasoning_effort`, effort only in `litellm_params`; OQ-9 budgets planning=high research/explore=medium, code/runner un-overridden), AC6 (metrics allow-list + posture), AC7 (class `extra_body.priority` at the catalog trio rungs — read live), passthrough group (catalog-derived vision rows + the seven chunk-named ids), compat aliases + wildcard ban. Every arm has an in-memory planted falsifier |
+| `test_alias_surface.py` | C02 | AC1 (≥8 lanes / host set derived from the gpu charts keys / wire ids = catalog / 7200 timeouts / global timeouts), AC3 (rungs vs catalog `limit.context`), AC5 (no `default_reasoning_effort`, effort only in `litellm_params`; OQ-9 budgets planning=high research/explore=medium; code/runner/flash-local carry NO override — D21), AC6 (metrics allow-list + posture), AC7 (class `extra_body.priority` at the catalog trio rungs — read live), passthrough group (catalog-derived vision rows + the seven chunk-named ids), compat aliases + wildcard ban. Every arm has an in-memory planted falsifier |
 | `test_uniqueness.py` | C02 AC2 | exposed-name uniqueness (model_name ∪ model_group_alias), `cf179-fabricated-shadow` dual-kind control, group-twin control, and a plant that round-trips through a real `helm` render |
 | `test_fallback_chain.py` | C02 AC4 | pre-call checks / both health flags / tuning keys, chain monotonicity + rung-adjacency + terminal 1048576 + full chat-group coverage + passthrough absence, falsifier trio (down-rung / flags-off / terminal-chain), router rest, tokenizer & salt stances, and the D15 doctrine/safety-net/terminal comments read from the values SOURCE (toYaml strips comments — the render cannot carry that arm) |
 | `test_config_golden.py` | C02 AC8 | golden presence (capture recipe in-file, red until C02 completion), normalized-YAML equality with path-level diffing, comparator self-proof |
@@ -53,12 +53,12 @@ green across the whole ticket (byte-frozen surface, D14 — C02 AC9).
 1. **C02 AC4's "comments present"** is checked against `charts/ai-router/values.yaml`
    text, not the render: Helm `toYaml` emits no comments, so the render can
    never carry that arm (same class as the llama-swap TEST_SPEC §5 notes).
-2. **`route:flash-local`'s budget is asserted by NEITHER arm** — the approved
-   record (OQ-9: planning/final-review high; explore/research medium;
-   code/runner lane default) does not enumerate the flash-local combo, and
-   the plan-internal sketches disagree; the kickoff table maps Qwen
-   Flash+Local to the PLANNING tier. Dev ships what it ships there without a
-   red; recorded as a test-session OQ below.
+2. **`route:flash-local`'s budget — PINNED as lane default (coord ruling
+   2026-12-09, DECISIONS D21):** the approved OQ-9 table covers the role
+   routes; flash-local is the kickoff combination route and carries NO
+   injected effort param, pinned by `check_budgets` beside code/runner.
+   (Interim state before the ruling: the arm was omitted pending confirmation;
+   the sim re-verified the pinned shape CLEAN in both OQ-8 spellings.)
 3. **Per-deployment 7200 pin scoped to lane deployments** + global router/
    request timeouts + "never set below 7200 anywhere" — the C02 task texts
    carry the per-deployment pair for lanes; passthrough entries stay free to

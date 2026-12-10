@@ -516,6 +516,14 @@ fi
 # join as exact/DIR paths. Scope only: the archive's CONTENT is pinned by
 # forgejo-ci-surface t2, the gate workflows by that suite's t1 and the
 # aislop-pin-parity test, the prose by t4/x3/x5.
+# cf-179 (2026-12-09, agent-test, coord-routed per the test-round ruling): the
+# running ticket's own plan folder joins the admit (cf-178/cf-106 own-folder
+# precedent, admitted ONCE for the whole ticket), and charts/ai-router/tests/*
+# joins as a directory admit — the ticket's C01/C02 pytest surface under the
+# new chart dir, the cf-86 charts/llama-swap/tests class (scope statements:
+# tests/** is every pipeline run's sanctioned edit surface, and a chart tests/
+# dir that the test session authored can never carry behaviour the c7
+# in-scope law is meant to catch).
 if want c7; then
   { git diff --name-only "$BASE" || true; git ls-files --others --exclude-standard; } | sort -u >"$TMP/changed.txt"
   while IFS= read -r p; do
@@ -569,7 +577,7 @@ if want c7; then
       .openchamber/project.json|\
       tests/openchamber-project/default-summary-instructions.txt|\
       .agents/plans/2026/2026-11-cf-143-feat-radiance-replaces-strata/*|\
-      charts/radiance/*|charts/amd-gpu/*|charts/vllm/tests/*|\
+      charts/radiance/*|charts/amd-gpu/*|charts/vllm/tests/*|charts/ai-router/tests/*|\
       .github/workflows/vllm-render-tests.yaml|.github/workflows/radiance-render-tests.yaml|\
       .github/workflows/amd-gpu-render-tests.yaml|\
       .agents/notes/vllm-on-target-acceptance.md|.agents/notes/radiance-on-target-acceptance.md|\
@@ -596,6 +604,7 @@ if want c7; then
       .agents/plans/2026/2026-11-cf-161-chore-update-radiance/*|\
       .agents/plans/2026/2026-12-cf-168-feat-cards-top-of-lists/*|\
       .agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/*|\
+      .agents/plans/2026/2026-12-cf-179-feat-implement-litellm/*|\
       services/proxy-local/prod/values.yaml|services/proxy-remote/prod/values.yaml|\
       .github/workflows/llama-swap-tools-tests.yaml|\
       .agents/notes/radiance-multi-instance-roster.md|\
@@ -605,7 +614,7 @@ if want c7; then
       .github_old/*|.forgejo/workflows/rulesync.yaml|.forgejo/workflows/aislop.yaml|\
       .rulesync/rules/00-comments-and-slop.md|skills/seaweedfs-debug/*|\
       .agents/plans/2026-12-09-chore-retire-github-actions.md) : ;;
-      *) fail "c7: path outside C04's in-scope set: $p (base: $BASE; cf-124 plan-folder + cf-143 radiance + cf-55 chart-half + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits and cf-161 plan-folder admit and cf-159 C28 push-argocd comment-only admit in the union and cf-178 plan-folder admit and cf-178 C04 templates/STATE.json admit and the 2026-12-09 GitHub-Actions-retirement admits)" ;;
+      *) fail "c7: path outside C04's in-scope set: $p (base: $BASE; cf-124 plan-folder + cf-143 radiance + cf-55 chart-half + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits and cf-161 plan-folder admit and cf-159 C28 push-argocd comment-only admit in the union and cf-178 plan-folder admit and cf-178 C04 templates/STATE.json admit and the 2026-12-09 GitHub-Actions-retirement admits and cf-179 plan-folder + charts/ai-router/tests admits)" ;;
     esac
   done <"$TMP/changed.txt"
   # cf-159 C28 era pin: the push-argocd.yaml admit is COMMENT-ONLY — the one
