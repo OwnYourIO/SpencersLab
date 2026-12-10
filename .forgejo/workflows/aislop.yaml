@@ -1,0 +1,77 @@
+# Quality gate for AI-assisted changes: aislop ci against .aislop/config.yml.
+#
+# Gate model (bootstrap): PRs gate only the files they change
+# (`--changes --base origin/main`), so legacy debt doesn't block adoption —
+# the score floor and error-severity rule apply to every touched file.
+# Full-repo debt is tracked by running `npx aislop@0.20.0 ci` locally.
+# The CLI version is pinned here and in .opencode/plugin/aislop-gate/index.ts
+# — bump both together; the parity is machine-guarded by
+# tests/opencode/aislop-pin-parity.test.ts.
+#
+# Migrated from .github/workflows/aislop.yaml (archived byte-identically in
+# .github_old/) by the owner ruling 2026-12-09 that retired GitHub Actions
+# runs on this repo: the GitHub budget was exhausted, and GitHub only
+# schedules from .github/workflows, so the rename is the whole stop. The
+# mirror-push and build lanes are Forgejo-only and unaffected.
+#
+# Runner: the plain lab job, no container: field. The act-24.04-family job
+# image behind the ubuntu-24.04 label (containers/forgejo-runner) inherits
+# the hosted inventory — git/git-lfs, jq, python3, node 20+24, yq, docker
+# CLI — so npx resolves without an image pull, and renovate.yaml stays the
+# family's only container: job (its justification is a tool with no lab fit;
+# this lane has one). The setup-node action is not used either: the actions
+# mirror carries no proven inventory beyond actions/checkout. The diag step's
+# plain node/npm calls are the toolchain check (the D43 posture): an
+# inventory regression fails there at command-not-found, loud and early.
+#
+# Trigger: pull_request only, mirroring the GitHub version. The gate belongs
+# on the PR (nothing reaches main without one here), and a PR run reads the
+# workflow file from the PR head, so a change to this file or to the CLI pin
+# is itself gated. No ROLE guard: the job only reads the checkout, so a fire
+# on either instance is harmless; guards gate the mutating lanes, not the
+# check lanes.
+#
+# Diff base: the GitHub job diffed against origin/main, which its fetch-depth: 0
+# checkout always provided. Forgejo's checkout carries the PR ref; the depth-0
+# fetch is kept AND the main ref is re-fetched explicitly before the scan (the
+# D4 never-bet-the-run-on-one-accessor posture) so `--base origin/main` always
+# resolves, on either instance, without depending on the checkout action's
+# refspec choice.
+
+name: aislop
+on:
+  pull_request:
+
+jobs:
+  quality-gate:
+    # Bounds the running job (full-history fetch + cold npx download + the
+    # scan of the changed files); queue wait is not what this measures.
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # aislop ci --changes walks git history for the changed-file set,
+          # so the scan needs the full graph, not the depth-1 default (the
+          # GitHub version's posture, kept).
+          fetch-depth: 0
+
+      - name: diag
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          node --version
+          npm --version
+
+      - name: make origin/main resolvable
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+
+      # Single-line run: on purpose — tests/opencode/aislop-pin-parity.test.ts
+      # P3 pins the `npx --yes aislop@<v> ci --changes` invocation form by
+      # that line's shape.
+      - name: Run aislop quality gate on changed files
+        run: npx --yes aislop@0.20.0 ci --changes --base origin/main --human

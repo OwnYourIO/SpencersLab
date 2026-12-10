@@ -62,7 +62,8 @@
 # controls: footer deleted / a headers key added / a leaked value / head moved /
 # an ask row deleted / an act line rewritten as "investigate" / one entry part
 # dropped / the envelope body drifted]
-# P10[D82's unrouted floor: no .github or .forgejo workflow runs `node --test` and
+# P10[D82's unrouted floor: no .forgejo workflow (and no archived .github_old
+# workflow) runs `node --test` and
 # package.json defines no test script, calibrated against a non-zero hit count in
 # the TypeScript lane it does not
 # route] P10 controls: workflow copy with a node --test step / a calibration set
@@ -1192,22 +1193,26 @@ print(f"p10-ok: {len(suites)} .test.ts suites unrouted, 0 'node --test' in {len(
       f"calibrated on {len(cal)} hits under {calib}")
 PY
   WF=()
-  for d in .github/workflows .forgejo/workflows; do
+  # The 2026-12-09 GitHub Actions retirement moved the GitHub fleet to the
+  # inert .github_old/ archive; both roots stay scanned — the live schedulable
+  # set (.forgejo) is the floor's subject, the archive belt-catches a restored
+  # or copied-in runner line before it can reach a schedulable dir.
+  for d in .github_old/workflows .forgejo/workflows; do
     for f in "$d"/*.yaml "$d"/*.yml; do
       [ -e "$f" ] && WF+=("$f")
     done
   done
   # An empty or tiny file list would make the zero meaningless (F27's false pass).
   [ "${#WF[@]}" -ge 10 ] \
-    || fail "P10: harness fault — only ${#WF[@]} workflow files found under .github/workflows and .forgejo/workflows; the arm would grade a near-empty set and report a false green"
+    || fail "P10: harness fault — only ${#WF[@]} workflow files found under .github_old/workflows and .forgejo/workflows; the arm would grade a near-empty set and report a false green"
   out10=$(P10_PKG=package.json python3 "$TMP/p10.py" "$TS_LANE" "${WF[@]}" 2>&1) \
-    || { printf '%s\n' "$out10" >&2; fail "P10[D82 unrouted floor]: STALE PIN, not a passing suite — a .github or .forgejo workflow now runs 'node --test', or package.json gained a test script, so the TypeScript lane has (or claims) a CI route. That is the fix D82 asked for, not damage: update this arm IN THE SAME COMMIT to pin which workflow runs the lane and to assert the lane is gated, and never delete the arm to silence it."; }
+    || { printf '%s\n' "$out10" >&2; fail "P10[D82 unrouted floor]: STALE PIN, not a passing suite — a .forgejo workflow (or an archived .github_old one) now runs 'node --test', or package.json gained a test script, so the TypeScript lane has (or claims) a CI route. That is the fix D82 asked for, not damage: update this arm IN THE SAME COMMIT to pin which workflow runs the lane and to assert the lane is gated, and never delete the arm to silence it."; }
   ok "P10[D82]: the TypeScript lane ($TS_LANE) has no CI route — ${out10}; a future red here prints the update this arm needs, it is never a dismissal"
   note "P10 live: ${out10}"
 
   # Control 1 — a workflow copy given a node --test step: the same checker bites.
   mkdir -p "$TMP/p10-wf"
-  python3 - .github/workflows/rulesync.yaml "$TMP/p10-wf/mutant.yaml" <<'PY'
+  python3 - .forgejo/workflows/rulesync.yaml "$TMP/p10-wf/mutant.yaml" <<'PY'
 import sys
 src, dst = sys.argv[1], sys.argv[2]
 t = open(src, encoding="utf8").read()

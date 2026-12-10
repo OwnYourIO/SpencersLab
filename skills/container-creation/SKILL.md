@@ -189,9 +189,12 @@ ONLY, walking that registry's calendar tags alone — a bare dispatch
 (owner ruling 2026-11-22, R-B + OQ-1=B). A recovery lane, not a second
 automatic publisher.
 
-`.github/workflows/docker-build.yaml` is a `workflow_dispatch`-only manual
+`.github_old/workflows/docker-build.yaml` is a `workflow_dispatch`-only manual
 rebuild fallback on the GitHub side — its automatic trigger blocks are kept
-commented in the file, so it fires on no push and no PR.
+commented in the file, so it fires on no push and no PR. The 2026-12-09
+GitHub Actions retirement archived it: GitHub discovers workflows only under
+`.github/workflows`, so a dispatch there no longer runs and the file is a
+preserved record.
 
 **There is no manual release process** — merging to `main` is the entire flow.
 There is nothing to bump and nothing to tag by hand.

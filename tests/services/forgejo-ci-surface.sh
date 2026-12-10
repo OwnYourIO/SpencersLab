@@ -4,7 +4,7 @@
 # forgejo-build-charts.sh proves the moved builder's internals from the .forgejo
 # side; this suite pins the inventory from both sides and sweeps every live
 # surface for stale claims the rebuild must have erased:
-#   - .forgejo/workflows/ holds EXACTLY the eight-workflow family (cf-6's
+#   - .forgejo/workflows/ holds EXACTLY the ten-workflow family (cf-6's
 #     main-sync/renovate + the container builder (renamed build-containers
 #     in round 5) + this ticket's chart builder + the AD-56 coder-template
 #     publish workflow + the cf-6 builder-bootstrap dispatch recovery lane
@@ -15,10 +15,14 @@
 #     (set-dind-debug.yaml, the dispatch-only dind loglevel lane of
 #     2026-12-02) and cf-159 C22 retired it (RESEARCH R8) — nine → EIGHT
 #     again, re-fenced in the same commit set that deletes the file;
-#   - .github/workflows/ keeps the seven gate workflows AND docker-build.yaml
-#     — the workflow_dispatch-only manual-fallback builder cf-6 deliberately
-#     kept — and NOT the deleted chart twin (the chart half moved, the container half
-#     did not);
+#     owner ruling 2026-12-09 (retire-github-actions) moves eight → TEN:
+#     rulesync.yaml + aislop.yaml, the two PR gates migrated off the dead
+#     GitHub Actions budget, re-fenced in the same commit set as the files;
+#   - .github is GONE and .github_old/workflows/ holds the archived
+#     eight-workflow GitHub fleet byte-preserved (the same 2026-12-09
+#     ruling): GitHub only schedules from .github/workflows, so the rename
+#     is the stop mechanism and a re-appearing .github is the drift this leg
+#     reddens; the archived set still excludes the deleted chart twin;
 #   - no live surface cites the deleted GitHub release path;
 #   - on the carriers the reconcile touched, every docker-build mention
 #     co-names its manual-fallback status (cf-6's x3 legs own the same rule
@@ -90,7 +94,7 @@ if ! python3 - <<'PY'
 import os, sys
 
 FJ = '.forgejo/workflows'
-GH = '.github/workflows'
+GH_OLD = '.github_old/workflows'
 # cf-6 shipped main-sync (predates), renovate and the container builder;
 # cf-55 contributes the chart half ONLY (its container twin was superseded);
 # builder-bootstrap is cf-6's public-image dispatch recovery lane — the
@@ -110,16 +114,24 @@ GH = '.github/workflows'
 # 14 in-lane toggle steps. cf-159 C22 (2026-12-04, owner ruling on the
 # RESEARCH R8 verdict — the lane's POST /loglevel endpoint never existed on
 # any Engine release): NINE → EIGHT — the lane file is deleted; the deletion
-# and this fence move in the same commit set (fence law).
+# and this fence move in the same commit set (fence law). Owner ruling
+# 2026-12-09 (retire-github-actions): EIGHT → TEN — rulesync.yaml and
+# aislop.yaml, the two PR gates migrated off the exhausted GitHub Actions
+# budget; the fence moves in the same commit set as the two files (fence law
+# again), and their GitHub originals ride the archive below.
 FJ_SET = {'main-sync.yaml', 'renovate.yaml', 'build-containers.yaml', 'build-charts.yaml',
           'builder-bootstrap.yaml', 'coder-template-push.yaml',
-          'push-mirrors.yaml', 'push-argocd.yaml'}
-# Ruling R1's five gates + the render-test growth (amd-gpu, radiance) that
-# landed on main since, PLUS the docker-build manual fallback cf-6 kept.
-GH_SET = {'aislop.yaml', 'rulesync.yaml', 'vllm-render-tests.yaml',
-          'gpt-researcher-render-tests.yaml', 'llama-swap-tools-tests.yaml',
-          'amd-gpu-render-tests.yaml', 'radiance-render-tests.yaml',
-          'docker-build.yaml'}
+          'push-mirrors.yaml', 'push-argocd.yaml',
+          'rulesync.yaml', 'aislop.yaml'}
+# The archived GitHub fleet the 2026-12-09 rename preserved byte-identically:
+# the former gates (rulesync + aislop, since migrated to .forgejo above), the
+# render/tool test lanes whose trigger died with the Actions budget, and the
+# workflow_dispatch-only manual-fallback builder cf-6 kept. NOT the deleted
+# chart twin (the chart half moved at cf-55 and stays deleted in the archive).
+GH_OLD_SET = {'aislop.yaml', 'rulesync.yaml', 'vllm-render-tests.yaml',
+              'gpt-researcher-render-tests.yaml', 'llama-swap-tools-tests.yaml',
+              'amd-gpu-render-tests.yaml', 'radiance-render-tests.yaml',
+              'docker-build.yaml'}
 
 
 def names(d):
@@ -131,18 +143,25 @@ def names(d):
 
 fj = names(FJ)
 if fj != FJ_SET:
-    print(f'FAIL: t1: {FJ} holds {sorted(fj)}, expected exactly {sorted(FJ_SET)} (the eight-workflow forge family — build-charts.yaml is cf-55\'s, coder-template-push.yaml is AD-56\'s, builder-bootstrap.yaml is the cf-6 recovery lane, push-mirrors.yaml + push-argocd.yaml are cf-159 C07\'s called fan-outs; the C18 set-dind-debug lane retired at C22, nothing else may appear)', file=sys.stderr)
+    print(f'FAIL: t1: {FJ} holds {sorted(fj)}, expected exactly {sorted(FJ_SET)} (the ten-workflow forge family — build-charts.yaml is cf-55\'s, coder-template-push.yaml is AD-56\'s, builder-bootstrap.yaml is the cf-6 recovery lane, push-mirrors.yaml + push-argocd.yaml are cf-159 C07\'s called fan-outs, rulesync.yaml + aislop.yaml are the 2026-12-09 migrated gates; the C18 set-dind-debug lane retired at C22, nothing else may appear)', file=sys.stderr)
     sys.exit(1)
-print('ok: t1: the Forgejo inventory is exactly the eight-workflow family (cf-6 trio + the moved chart builder + the AD-56 coder-template workflow + the bootstrap recovery lane + the C07 fan-out pair; the C18 dind loglevel dispatch lane retired at C22)')
+print('ok: t1: the Forgejo inventory is exactly the ten-workflow family (cf-6 trio + the moved chart builder + the AD-56 coder-template workflow + the bootstrap recovery lane + the C07 fan-out pair + the two 2026-12-09 migrated PR gates; the C18 dind loglevel dispatch lane retired at C22)')
 
-gh = names(GH)
-if gh != GH_SET:
-    print(f'FAIL: t2: {GH} holds {sorted(gh)}, expected the seven gate workflows + docker-build.yaml (the manual-fallback builder cf-6 kept) and NOT the chart twin (the chart half moved) — a stray here means a gate was deleted or a cutover half-did', file=sys.stderr)
+# The budget law of 2026-12-09: GitHub discovers workflows only under
+# .github/workflows, so a live .github dir re-arms the retired runs. The
+# retirement fence is the dir's ABSENCE — a recreated .github/workflows
+# reddens here even if it holds nothing the suite could enumerate wrongly.
+if os.path.exists('.github'):
+    print('FAIL: t2: .github exists again — GitHub would resume scheduling workflows from it and the Actions budget retirement (owner ruling 2026-12-09) is silently undone', file=sys.stderr)
     sys.exit(1)
-if os.path.join(GH, 'release.yaml') in [os.path.join(GH, n) for n in gh]:
-    print('FAIL: t2: the GitHub release twin survived the cutover', file=sys.stderr)
+gh = names(GH_OLD)
+if gh != GH_OLD_SET:
+    print(f'FAIL: t2: {GH_OLD} holds {sorted(gh)}, expected the archived eight-workflow GitHub fleet (former gates + render/tool lanes + docker-build.yaml, the manual-fallback builder cf-6 kept) and NOT the chart twin — a stray here means an archived file was deleted, or the archive was widened (the archive is history: it takes edits in the same commit set as a re-fence, never silently)', file=sys.stderr)
     sys.exit(1)
-print('ok: t2: the GitHub inventory is the gates + the manual-fallback docker-build, with the release twin deleted')
+if ('release' + '.' + 'yaml') in gh:
+    print('FAIL: t2: the GitHub release twin survived the cutover (it was deleted at cf-55; the archive must not hold it)', file=sys.stderr)
+    sys.exit(1)
+print('ok: t2: .github is gone (the budget-stop mechanism) and the archive holds exactly the eight preserved workflows, with the release twin still deleted')
 PY
 then
   fail "t1/t2: see the detail above"
@@ -294,7 +313,13 @@ def need(cond, msg):
 # following it must land on the Forgejo reality, not the deleted GitHub one.
 need('build-charts.yaml' in ref and 'Forgejo' in ref,
      'chart-templates.md does not situate build-charts.yaml on prod Forgejo — the two build-charts.yaml sentences must describe where CI actually runs')
-for tok in ('publishes DUAL', 'gh-pages', 'Helm package registry'):
+# 2026-12-09 re-pin (retire-github-actions sweep): 66abe3c74 rewrote the
+# chart clause ("publishes DUAL" -> "ships it to both destinations ... via
+# GitHub Releases + the gh-pages index ... AND the instance's Helm package
+# registry") and this tuple was never moved — the DUAL-publish law survives,
+# the literal did not. Surfaced because the t4 exit-first had been hiding
+# this leg's red on main since that wave.
+for tok in ('to both destinations', 'gh-pages', 'package registry'):
     need(tok in agents, f'AGENTS.md lost the chart clause token {tok!r} — the DUAL publish (GitHub Releases + Pages AND the instance Helm registry) is the landed law')
 PY
 then
@@ -321,11 +346,18 @@ import os, re, subprocess, sys
 
 # Needles composed at runtime (t3's STALE_PAT discipline): this live file
 # must never carry the plain tokens it bans.
+# 2026-12-09 lookbehind (retire-github-actions sweep): the banned token is
+# the old workflow's FILE NAME, so a name part preceded by a hyphen or word
+# char is a different file — the actualbudget chart's template
+# secret-actualbudget-sso-release.y[a]ml (a per-release SSO secret, landed
+# after this sweep was written) was matching as a suffix. The lookbehind
+# keeps the bare-name teeth (path separator, space, or line edge before the
+# name) and stops redding unrelated file names.
 OLD = 'release' + '.' + 'yaml'
-old_re = re.compile('release' + r'[.]' + 'yaml')
+old_re = re.compile(r'(?<![-\w])' + 'release' + r'[.]' + 'yaml')
 title_re = re.compile('Release' + r'[ ]Charts')
 OLD2 = 'containers-build' + '.' + 'yaml'
-old2_re = re.compile('containers-build' + r'[.]' + 'yaml')
+old2_re = re.compile(r'(?<![-\w])' + 'containers-build' + r'[.]' + 'yaml')
 
 # Hard-listed exemptions (C11.md FROZEN + LEAVE-AS-RECORD + D47.8 fire-
 # coupled deferrals — every entry names why it may carry the historical

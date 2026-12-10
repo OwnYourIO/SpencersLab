@@ -754,6 +754,12 @@ if want c8; then
 # (AC5, commit 2409fc751), so it is a changed path of this ticket. SCOPE admit
 # only, NOT a content exemption: this union says nothing about the file's bytes,
 # whose shape tests/cf178-model-routes R5 parses and pins.
+# GitHub-Actions retirement (2026-12-09, owner ruling, branch
+# retire-github-actions): the .github -> .github_old archive move, its two
+# migrated gate workflows (.forgejo/workflows/rulesync.yaml + aislop.yaml), the
+# rules/skill prose re-cites they force, and the owner-ruling plan file join as
+# DIR + exact paths. Scope only; content is pinned by forgejo-ci-surface t1/t2,
+# the aislop-pin-parity test and t4/x3/x5.
   c8_admits() {
     case "$1" in
       "$SKILL_SRC"|"$AGENT_SRC"|"$CMD_SRC"|"$PERM_SRC"|"$RULES_SRC"|\
@@ -834,7 +840,10 @@ if want c8; then
       .github/workflows/llama-swap-tools-tests.yaml|\
       .agents/notes/radiance-multi-instance-roster.md|\
       .agents/notes/radiance-q27-boot.md|.agents/notes/radiance-host-tuning.md|\
-      tests/openchamber-project/default-summary-instructions.txt) return 0 ;;
+      tests/openchamber-project/default-summary-instructions.txt|\
+      .github_old/*|.forgejo/workflows/rulesync.yaml|.forgejo/workflows/aislop.yaml|\
+      .rulesync/rules/00-comments-and-slop.md|skills/seaweedfs-debug/*|\
+      .agents/plans/2026-12-09-chore-retire-github-actions.md) return 0 ;;
       *) return 1 ;;
     esac
   }

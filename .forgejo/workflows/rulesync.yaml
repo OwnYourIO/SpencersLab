@@ -1,0 +1,58 @@
+# Drift check: the committed generated surfaces (AGENTS.md, .opencode/agents/,
+# .opencode/commands/, .opencode/skills/) must match the .rulesync/ sources.
+# Runs on every PR; failures mean someone hand-edited a generated file or
+# forgot to run `rulesync generate`.
+#
+# Migrated from .github/workflows/rulesync.yaml (archived byte-identically in
+# .github_old/) by the owner ruling 2026-12-09 that retired GitHub Actions
+# runs on this repo: the GitHub budget was exhausted, and GitHub only
+# schedules from .github/workflows, so the rename is the whole stop. The
+# mirror-push and build lanes are Forgejo-only and unaffected.
+#
+# Runner: the plain lab job, no container: field. The act-24.04-family job
+# image behind the ubuntu-24.04 label (containers/forgejo-runner) inherits
+# the hosted inventory — git/git-lfs, jq, python3, node 20+24, yq, docker
+# CLI — so npx resolves without an image pull, and renovate.yaml stays the
+# family's only container: job (its justification is a tool with no lab fit;
+# this lane has one). The setup-node action is not used either: the actions
+# mirror carries no proven inventory beyond actions/checkout. The diag step's
+# plain node/npm calls are the toolchain check (the D43 posture): an
+# inventory regression fails there at command-not-found, loud and early.
+#
+# Trigger: pull_request only, mirroring the GitHub version. The drift gate
+# belongs on the PR (drift can only reach main through a PR on this repo),
+# and a PR run reads the workflow file from the PR head, so a change to this
+# file or to the rulesync pin is itself gated. No ROLE guard: the job only
+# reads the checkout, so a fire on either instance is harmless; guards gate
+# the mutating lanes, not the check lanes.
+#
+# No concurrency: block on purpose — Forgejo's default cancels a superseded
+# in-flight run of the same workflow on a new PR event, which is the wanted
+# CI-checker shape (the queue-instead posture serves only the publish lanes,
+# where a cancelled run ships half a set).
+
+name: rulesync
+on:
+  pull_request:
+
+jobs:
+  drift:
+    # Bounds the running job (checkout + cold npx download + the check);
+    # queue wait on the capacity-1 pods is not what a job timeout measures.
+    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: diag
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          node --version
+          npm --version
+
+      # Pinned rulesync version — bump deliberately, read the release notes'
+      # "Behavior changes", then regenerate and review the diff.
+      - name: Check generated surfaces for drift
+        run: npx --yes rulesync@37.0.0 generate --check

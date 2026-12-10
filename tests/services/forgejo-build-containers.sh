@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Offline contract suite for the cf-6 Forgejo container-build pipeline: the
 # static invariants of .forgejo/workflows/build-containers.yaml +
-# scripts/forgejo-container-detect.sh, the GitHub fallback
-# .github/workflows/docker-build.yaml, the repo-wide guard sweep over
+# scripts/forgejo-container-detect.sh, the archived GitHub fallback
+# .github_old/workflows/docker-build.yaml (preserved by the 2026-12-09 GitHub
+# Actions retirement, no longer schedulable), the repo-wide guard sweep over
 # .forgejo/workflows/, and the detection-contract doc pins. Run -2 hardening
 # (2026/2026-11-cf-6-feat-forgejo-container-builds-2); run -5 marker teeth
 # (2026/2026-11-cf-6-debug-detect-rerun). Shape follows
@@ -316,7 +317,7 @@ cd "$(git rev-parse --show-toplevel)"
 WF="${BUILD_CONTAINERS_WF:-.forgejo/workflows/build-containers.yaml}"
 STATE="$PWD/scripts/forgejo-tag-state.sh"
 HELP="scripts/forgejo-container-detect.sh"
-GHB=".github/workflows/docker-build.yaml"
+GHB=".github_old/workflows/docker-build.yaml"
 HELP_ABS="$PWD/$HELP"
 
 checks=0
@@ -1412,7 +1413,8 @@ m = re.search(r'(?m)^[ \t]*([A-Za-z_][A-Za-z0-9_]*)=[ \t]*\$\(bash scripts/forge
 need(m, 'no standalone assignment of the detector output — the echo must read the assigned variable (t10 shape)')
 var = m.group(1)
 marker = [ln for ln in text.splitlines() if 'changed containers:' in ln]
-# Predecessor parity: main's .github/workflows/docker-build.yaml echoes
+# Predecessor parity: the docker-build.yaml fallback (archived under
+# .github_old/workflows/ by the 2026-12-09 GitHub Actions retirement) echoes
 # "Changed containers: $RESULT"; the forge port silently dropped it (EXPLORE
 # section 5), leaving a green run that built nothing indistinguishable from
 # one that found nothing. This leg exists so the echo cannot be dropped a
@@ -1720,7 +1722,7 @@ need(not hits,
 writers = set()
 readers = set()
 fleet_dir = os.path.dirname(path)
-roots = [fleet_dir, os.path.join(os.path.dirname(fleet_dir), '.github', 'workflows')]
+roots = [fleet_dir, os.path.join(os.path.dirname(fleet_dir), '.github_old', 'workflows')]
 for root in roots:
     for dirpath, _dn, filenames in os.walk(root):
         for name in sorted(filenames):
@@ -1738,7 +1740,7 @@ PY
   then
     return 1
   fi
-  ok "t16: no advance job, zero marker pushes AND zero marker reads in this file, AND zero marker-era vocabulary in the whole file (the C27 cutover inverts the reader clause and the w12-twin prose sweep buries the words); the C28/D81 re-key makes the fence absolute fleet-wide: no .forgejo or .github workflow file reads or pushes refs/heads/ci/last-built on an active line — the marker-push CARRIER SET IS EMPTY (the last writer, main-sync's advance-marker, is deleted; re-growing a writer or reader reddens this leg), and the only sanctioned mention left is main-sync's dated comment record, co-pinned by build-charts t38's census [C15 §D history; C27 re-key; C28/D81 re-aim; AC1]"
+  ok "t16: no advance job, zero marker pushes AND zero marker reads in this file, AND zero marker-era vocabulary in the whole file (the C27 cutover inverts the reader clause and the w12-twin prose sweep buries the words); the C28/D81 re-key makes the fence absolute fleet-wide: no .forgejo or .github_old workflow file reads or pushes refs/heads/ci/last-built on an active line — the marker-push CARRIER SET IS EMPTY (the last writer, main-sync's advance-marker, is deleted; re-growing a writer or reader reddens this leg), and the only sanctioned mention left is main-sync's dated comment record, co-pinned by build-charts t38's census [C15 §D history; C27 re-key; C28/D81 re-aim; AC1]"
 }
 
 
@@ -2872,16 +2874,19 @@ leg_x4() {
   # releases moved to .forgejo/workflows/release.yaml, since renamed build-charts.yaml). The fence guards the
   # .github sibling fleet at cutover, not release continuity across fleets —
   # the moved file and its deleted twin are pinned by forgejo-ci-surface.sh
-  # t1/t2 and the agent-board-coord twin-path bans.
+  # t1/t2 and the agent-board-coord twin-path bans. Since the 2026-12-09
+  # GitHub Actions retirement the sibling fleet lives in the .github_old
+  # archive (git mv, contents byte-identical): the same existence check now
+  # guards the same five files at their preserved path.
   local missing=() f
   for f in aislop.yaml gpt-researcher-render-tests.yaml llama-swap-tools-tests.yaml rulesync.yaml vllm-render-tests.yaml; do
-    [ -f ".github/workflows/$f" ] || missing+=("$f")
+    [ -f ".github_old/workflows/$f" ] || missing+=("$f")
   done
   if [ "${#missing[@]}" -gt 0 ]; then
-    printf 'FAIL: x4: .github/workflows/%s is gone — C02 narrows docker-build.yaml only; every other cutover sibling stays (C02 AC1 scope fence)\n' "${missing[0]}" >&2
+    printf 'FAIL: x4: .github_old/workflows/%s is gone — C02 narrows docker-build.yaml only; every other cutover sibling stays (C02 AC1 scope fence, re-pathed by the 2026-12-09 archive)\n' "${missing[0]}" >&2
     return 1
   fi
-  ok "x4: the five cutover sibling .github/workflows files are untouched (scope fence) [C02 AC1]"
+  ok "x4: the five cutover sibling .github_old/workflows files are untouched (scope fence on the archive) [C02 AC1]"
 }
 
 leg_x5() {

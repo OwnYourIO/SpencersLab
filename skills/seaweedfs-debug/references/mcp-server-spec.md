@@ -278,13 +278,22 @@ Mirror `containers/wekan-mcp` [T25][T26]:
 - onprem tier needs the `weed` binary: multi-stage
   `COPY --from=chrislusf/seaweedfs:<pin> /usr/bin/weed /usr/bin/weed`, pinned via ARG +
   datasource annotation so renovate tracks it (the container-creation skill's pattern).
-- CI: `.github/workflows/docker-build.yaml` tag law — push to `main`/`dev` touching
-  `containers/**` publishes `ghcr.io/ownyourio/seaweedfs-mcp:v<run_number>` (immutable) +
-  `:<branch>` (rolling); PRs build-only, never push; `workflow_dispatch` takes an explicit
-  container list [T26]. Deploy pins reference `:v<run>`; renovate's docker manager bumps
-  the pin (wekan-mcp's values comments are the annotation precedent).
+- CI: the forge `.forgejo/workflows/build-containers.yaml` tag law — a main
+  fan on a `prod`-role instance publishes
+  `ghcr.io/ownyourio/seaweedfs-mcp` + the instance-registry `curatedforest/`
+  twin, each as `yy.mm.N` + `:latest` + `:main`; dev-role PRs build
+  `pr-<branch>-<sha>` to the local registry only. The GitHub
+  `docker-build.yaml` is the `workflow_dispatch`-only manual fallback
+  (archived under `.github_old/workflows/` since the 2026-12-09 GitHub
+  Actions retirement, so no dispatch there runs either) and mints
+  `v<run_number>` + `<branch>` on a dispatch [T26 — pre-retirement era].
+  Deploy pins reference `:main` (+ `pullPolicy: Always`) or a `:yy.mm.N`
+  pin; renovate's docker manager bumps the pin (wekan-mcp's values comments
+  are the annotation precedent).
 - No docker daemon in agent sessions (Coder workspace): the container build gate is
-  CI-primary — the `docker-build.yaml` run on the pushed branch is authoritative and a
+  CI-primary — the forge `build-containers.yaml` run on the pushed branch is
+  authoritative (the GitHub `docker-build.yaml`, its `workflow_dispatch`-only
+  manual fallback, is archived and no longer schedulable) and a
   local `docker build => no-daemon, CI-deferred` line is the designed PASSING shape, not a
   deviation (AGENTS.md, cf-77 precedent).
 

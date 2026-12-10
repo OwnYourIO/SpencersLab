@@ -242,8 +242,10 @@ role × permission matrix is in the `agents-sync` skill references
   container chunk's `docker build` AC is CI-primary: the forge's
   `.forgejo/workflows/build-containers.yaml` on the pushed branch,
   publishing to ghcr and the instance's own Forgejo registry (the GitHub
-  `.github/workflows/docker-build.yaml` is a `workflow_dispatch`-only
-  manual rebuild fallback with its automatic triggers kept commented);
+  `.github_old/workflows/docker-build.yaml` is a `workflow_dispatch`-only
+  manual rebuild fallback, archived and unschedulable since the
+  2026-12-09 Actions retirement — GitHub reads only `.github/` — with its
+  automatic triggers already kept commented);
   locally, dev captures build-critical facts from
   the pinned base images' GHCR layer tar-listings and manifest digests and
   reports them honestly in `commands_run`. A `docker build => no-daemon,
@@ -614,8 +616,10 @@ change.
   surviving only as the collision belt that can advance `N`, never set it;
   on a `dev`-role instance a PR pushes `pr-<branch>-<sha>` to
   the local registry only; the GitHub builder
-  `.github/workflows/docker-build.yaml` is a `workflow_dispatch`-only manual
-  fallback (its automatic trigger blocks are kept commented); reference
+  `.github_old/workflows/docker-build.yaml` is a `workflow_dispatch`-only
+  manual fallback (archived and unschedulable since the 2026-12-09 Actions
+  retirement — GitHub reads only `.github/` — and its automatic trigger
+  blocks were already kept commented); reference
   `:main` (+ `pullPolicy: Always`) or a `:yy.mm.N` pin.
   `.forgejo/workflows/builder-bootstrap.yaml` is the dispatch-driven
   recovery lane for the same calendar tags: on a `prod`- or `dev`-role

@@ -4,7 +4,11 @@
 - When writing or editing comments/docstrings, or before handing back a change, apply the `comment-slop` skill (rulesync-managed, vendored from `dashed/claude-marketplace` — see `.rulesync/skills/comment-slop/VENDORED.md`). It auto-selects when comment work is in scope.
 - Before declaring a task done, run the `aislop` skill (`$aislop`; manual-only by design — it is hidden from auto-selection). Resolve every error and every fixable warning, or explain why a finding is a false positive.
 - The `aislop-gate` plugin (`.opencode/plugin/aislop-gate/index.ts`, hand-written — NOT rulesync-generated) may append "aislop findings" to edit/write tool results. Treat them as review comments on your own diff and fix them in the same turn.
-- CI runs `aislop ci --changes` on PRs (`.github/workflows/aislop.yaml`, gate config in `.aislop/config.yml`): every file a PR touches must clear the score floor and have no error-severity findings. A change that fails it is not done.
+- CI runs `aislop ci --changes` on PRs (`.forgejo/workflows/aislop.yaml` —
+  migrated from GitHub Actions on 2026-12-09, since GitHub only schedules
+  from `.github/` and that directory is retired; gate config in
+  `.aislop/config.yml`): every file a PR touches must clear the score floor
+  and have no error-severity findings. A change that fails it is not done.
 - The vendored skills are pinned: to update one, re-fetch at a new SHA, re-apply the aislop frontmatter patch (see its `VENDORED.md` note), diff, and bump the recorded SHA. `.rulesync/skills/.curated/` (rulesync fetch cache) stays out of git.
 
 # AGENTS.md — SpencersLab
@@ -244,8 +248,10 @@ role × permission matrix is in the `agents-sync` skill references
   container chunk's `docker build` AC is CI-primary: the forge's
   `.forgejo/workflows/build-containers.yaml` on the pushed branch,
   publishing to ghcr and the instance's own Forgejo registry (the GitHub
-  `.github/workflows/docker-build.yaml` is a `workflow_dispatch`-only
-  manual rebuild fallback with its automatic triggers kept commented);
+  `.github_old/workflows/docker-build.yaml` is a `workflow_dispatch`-only
+  manual rebuild fallback, archived and unschedulable since the
+  2026-12-09 Actions retirement — GitHub reads only `.github/` — with its
+  automatic triggers already kept commented);
   locally, dev captures build-critical facts from
   the pinned base images' GHCR layer tar-listings and manifest digests and
   reports them honestly in `commands_run`. A `docker build => no-daemon,
@@ -616,8 +622,10 @@ change.
   surviving only as the collision belt that can advance `N`, never set it;
   on a `dev`-role instance a PR pushes `pr-<branch>-<sha>` to
   the local registry only; the GitHub builder
-  `.github/workflows/docker-build.yaml` is a `workflow_dispatch`-only manual
-  fallback (its automatic trigger blocks are kept commented); reference
+  `.github_old/workflows/docker-build.yaml` is a `workflow_dispatch`-only
+  manual fallback (archived and unschedulable since the 2026-12-09 Actions
+  retirement — GitHub reads only `.github/` — and its automatic trigger
+  blocks were already kept commented); reference
   `:main` (+ `pullPolicy: Always`) or a `:yy.mm.N` pin.
   `.forgejo/workflows/builder-bootstrap.yaml` is the dispatch-driven
   recovery lane for the same calendar tags: on a `prod`- or `dev`-role

@@ -1,8 +1,10 @@
 // C01 acceptance checks (2026/2026-11-bug-pipeline-locks-tick-pin): the aislop
 // CLI version pin resolves to ONE value across its two hand-managed homes — the
 // gate plugin constant (AISLOP_VERSION, .opencode/plugin/aislop-gate/index.ts)
-// and the CI workflow pins (aislop@<v>, .github/workflows/aislop.yaml) — and
-// both invocations stay in the explicit pinned npx form. Covers chunks/C01.md
+// and the CI workflow pins (aislop@<v>, .forgejo/workflows/aislop.yaml since
+// the 2026-12-09 GitHub Actions retirement; .github/workflows/aislop.yaml
+// before it) — and both invocations stay in the explicit pinned npx form.
+// Covers chunks/C01.md
 // Tests P1-P3 and AC 3 (T-3 pin bumps) / AC 4 (the guard genuinely guards).
 // "Bump both together" is prose in the workflow header; P1 is what turns it
 // into a gate (DECISIONS 2026-11-02).
@@ -27,7 +29,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const GATE = ".opencode/plugin/aislop-gate/index.ts";
-const WORKFLOW = ".github/workflows/aislop.yaml";
+// The archived GitHub copy (.github_old/workflows/aislop.yaml) is history and
+// not read: the live CI gate is the Forgejo workflow (owner ruling 2026-12-09).
+const WORKFLOW = ".forgejo/workflows/aislop.yaml";
 const DECIDED_PIN = "0.20.0";
 const SENTINEL = "10.10.10"; // bump probe for the synthetic-bytes guard proof
 

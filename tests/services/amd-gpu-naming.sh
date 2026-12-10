@@ -63,7 +63,7 @@ SWAP_VALUES="${AMD_GPU_SWAP_VALUES:-charts/llama-swap/values.yaml}"
 AMD_GPU_VALUES="${AMD_GPU_VENDORED_VALUES:-charts/amd-gpu/values.yaml}"
 VENDORED="$AMD_GPU_VALUES"   # legacy alias: the file's path is stable across the C08 rewrite
 APPSET="${AMD_GPU_APPSET:-charts/base/templates/appset-charts.yaml}"
-WORKFLOW=".github/workflows/amd-gpu-render-tests.yaml"
+WORKFLOW=".github_old/workflows/amd-gpu-render-tests.yaml"
 
 # ---------------------------------------------------------------------------
 # GPU RESOURCE-NAME CONSTANTS — the C08 lane RULING LANDED mid-round (D24:
@@ -620,7 +620,12 @@ if want n4; then
   ok "n4: the chart's values ledger records 7551/C0->${R9700_CLAIM#amd.com/} (patched table), 1586->${APU_CLAIM#amd.com/} (carried rows), 7448/00->${W7900_CLAIM#amd.com/} (cf-161 C04 third card) and the fallback trap + WATCH (cross-chart join: charts/radiance/tests/test_resource_name_identity.py)"
 fi
 
-# --- n5: the render-CI deliverable (file scope: .github/workflows/...) -----------
+# --- n5: the render-CI deliverable (file scope: .github_old/workflows/...) ---------
+# The 2026-12-09 GitHub Actions retirement archived the whole .github tree to
+# .github_old (git mv, contents byte-identical), so this deliverable is now a
+# preserved record, not a live gate: GitHub only schedules from
+# .github/workflows. The leg keeps pinning the file's exact bytes — the
+# archived trigger paths still carry the flip-wave history.
 if want n5; then
   [ -f "$WORKFLOW" ] || fail "n5: $WORKFLOW missing — the clone-of-idiom render CI is a C07 deliverable"
   python3 - "$WORKFLOW" <<'PY' || fail "n5: the amd-gpu workflow diverges from the clone idiom (triggers/ladder)"
@@ -650,7 +655,7 @@ joined = "\n".join(runs)
 for step in ("helm lint charts/amd-gpu", "helm template", "charts/amd-gpu/tests"):
     assert step in joined, f"ladder missing {step!r}"
 PY
-  ok "n5: amd-gpu-render-tests.yaml triggers the flip-wave paths and runs lint + template + pytest charts/amd-gpu/tests (plan Commands CI-shape)"
+  ok "n5: the archived amd-gpu-render-tests.yaml holds the flip-wave trigger paths and the lint + template + pytest ladder (plan Commands CI-shape; preserved record since the 2026-12-09 .github retirement)"
 fi
 
 printf 'PASS: amd-gpu naming-wave contract checks (%d ok)\n' "$checks"

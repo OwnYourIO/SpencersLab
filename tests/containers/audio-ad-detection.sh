@@ -8,7 +8,7 @@
 # agent sessions, so the gate is a static contract + hadolint, and the build
 # leg reports the designed-passing shape "docker build => no-daemon,
 # CI-deferred" (ruled 2026-10-28, cf-77; AGENTS "Pipeline specifics in this
-# repo") — the merge fire's own containers-build.yaml run is the authoritative
+# repo") — the merge fire's own build-containers.yaml run is the authoritative
 # build test. Every test here passes or fails on file content alone: no
 # network, no docker build, no live broker.
 #
