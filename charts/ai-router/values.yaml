@@ -15,6 +15,48 @@ domain: OVERRIDE_VIA_APPSET
 bitwardenIds:
   litellm: OVERRIDE_VIA_CUSTOM_VALUES
 
+# LiteLLM's BUILT-IN MCP Gateway: the static Git-owned server list (owner
+# ruling 2026-12-10, cf-179 — capability plus the dev fleet and the wuulf
+# pair seed). The loader takes a MAP of name -> server config, straight off
+# config.yaml, unconditional on store_model_in_db (proxy_server.py v1.113.0
+# :7626 -> load_servers_from_config(dict[str, MCPServerConfig])); with the
+# flag false the file is fully authoritative (docs.litellm.ai/docs/proxy/
+# configs). Names carry NO hyphen: the tool-prefix separator defaults to "-"
+# (the github_mcp-tool idiom) and validate_mcp_server_name rejects it at
+# load — mcp_server/utils.py:549-568 — so the fleet names land underscored
+# (the docs' own "internal-db is rejected" example). Every seed is
+# auth_type none: the same credential-free posture the OpenCode clients of
+# these endpoints carry; upstream auth per server is a future card. The /mcp
+# endpoint needs no sibling setting (docs/mcp_deployment Central catalog);
+# per-key MCP filtering is DB-only, so until T2 every router key sees this
+# list — owner accepted. Renders via the ConfigMap into config.yaml's
+# top-level mcp_servers: key (templates/configmap-ai-router.yaml).
+mcpServers:
+  dev_playwright:
+    url: https://mcp.dev.scifi.farm/playwright/mcp
+    transport: http
+    auth_type: none
+  dev_renovate:
+    url: https://mcp.dev.scifi.farm/renovate/mcp
+    transport: http
+    auth_type: none
+  dev_searxng:
+    url: https://mcp.dev.scifi.farm/searxng/mcp
+    transport: http
+    auth_type: none
+  dev_boards:
+    url: https://mcp.dev.scifi.farm/boards/mcp
+    transport: http
+    auth_type: none
+  home_wuulf_budget:
+    url: https://mcp.home-lab.spencerslab.com/wuulf-budget/mcp
+    transport: http
+    auth_type: none
+  home_wuulf_budget_admin:
+    url: https://mcp.home-lab.spencerslab.com/wuulf-budget-admin/mcp
+    transport: http
+    auth_type: none
+
 # The full LiteLLM router config (C02). toYaml drops comments, so the doctrine
 # and tuning notes below are source-only (test_fallback_chain reads them here).
 #

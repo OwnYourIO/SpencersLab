@@ -63,6 +63,31 @@ litellm_settings:
   request_timeout: 7200
   require_auth_for_metrics_endpoint: false
   store_model_in_db: false
+mcp_servers:
+  dev_boards:
+    auth_type: none
+    transport: http
+    url: https://mcp.dev.scifi.farm/boards/mcp
+  dev_playwright:
+    auth_type: none
+    transport: http
+    url: https://mcp.dev.scifi.farm/playwright/mcp
+  dev_renovate:
+    auth_type: none
+    transport: http
+    url: https://mcp.dev.scifi.farm/renovate/mcp
+  dev_searxng:
+    auth_type: none
+    transport: http
+    url: https://mcp.dev.scifi.farm/searxng/mcp
+  home_wuulf_budget:
+    auth_type: none
+    transport: http
+    url: https://mcp.home-lab.spencerslab.com/wuulf-budget/mcp
+  home_wuulf_budget_admin:
+    auth_type: none
+    transport: http
+    url: https://mcp.home-lab.spencerslab.com/wuulf-budget-admin/mcp
 model_list:
 - litellm_params:
     api_base: http://gpu-radiance.default.svc.cluster.local:8000/v1
