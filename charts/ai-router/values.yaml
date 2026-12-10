@@ -15,30 +15,515 @@ domain: OVERRIDE_VIA_APPSET
 bitwardenIds:
   litellm: OVERRIDE_VIA_CUSTOM_VALUES
 
-# The LiteLLM declared config, rendered to ConfigMap data.config.yaml by
-# templates/configmap-ai-router.yaml. THIS IS C01's LINT/RENDER FLOOR ONLY:
-# one lane + the mandatory master-key ref. C02 replaces this block with the
-# full lane roster, route:* aliases, the D15 fallback chain and the metrics
-# posture — do not extend it here.
+# The full LiteLLM router config (C02). toYaml drops comments, so the doctrine
+# and tuning notes below are source-only (test_fallback_chain reads them here).
+#
+# D15 (owner ruling 2026-12-09): full context-window auto-routing. The loud-502
+# resting-lane law is REVOKED for this router path; behind the chain a scale-to-
+# zero lane is cooled/hidden and a big prompt steps up the rung ladder
+# 262144 -> 524288 -> 1048576 instead of failing loud. The llama-swap path keeps
+# the loud behavior verbatim until its retirement (dated, scoped to this host).
+# Safety net: if every deployment is unhealthy LiteLLM bypasses the health
+# filter, so a request still reaches a dead lane and fails through — loud by
+# exhaustion, never silently swallowed.
+# Terminal rung: 1048576 is terminal — it has no chain entry; an oversized prompt
+# there errors on overflow by design, and no lane/route below it skips a rung.
+# Tokenizer posture: local ids are not in the cost map, so pre-call checks count
+# with the built-in estimate; no custom_tokenizer is pinned in-run and the
+# counting cost is a C07 live-probe item. Salt (LITELLM_SALT_KEY) is omitted —
+# it matters only for DB-stored credentials (stage 2 / T2).
+# Priority: the client's own body.priority is consumed by the proxy (S9); class
+# is an alias property here — route:urgent/route:low re-inject the lane's own
+# catalog rung via extra_body.priority, radiance's higher-wins scale (D4/D16).
 config:
   general_settings:
-    # os.environ ref: the value itself arrives only via the pod's
-    # secretKeyRef-fed env (D8) — the proxy refuses to boot keyless.
     master_key: os.environ/LITELLM_MASTER_KEY
+  litellm_settings:
+    request_timeout: 7200
+    json_logs: true
+    request_correlation_in_logs: true
+    callbacks:
+    - prometheus
+    require_auth_for_metrics_endpoint: false
+    store_model_in_db: false
+    drop_params: true
+    prometheus_metrics_config:
+    - group: proxy_metrics
+      metrics:
+      - litellm_proxy_total_requests_metric
+      - litellm_proxy_failed_requests_metric
+      - litellm_requests_metric
+      include_labels:
+      - model_group
+      - requested_model
+      - model_id
+      - api_base
+      - status_code
+      - exception_class
+    - group: deployment_metrics
+      metrics:
+      - litellm_deployment_total_requests
+      - litellm_deployment_failure_responses
+      - litellm_deployment_successful_fallbacks
+      - litellm_deployment_failed_fallbacks
+      - litellm_deployment_state
+      include_labels:
+      - model_group
+      - requested_model
+      - model_id
+      - api_base
+      - status_code
+      - exception_class
+    - group: token_metrics
+      metrics:
+      - litellm_input_tokens_metric
+      - litellm_output_tokens_metric
+      - litellm_total_tokens_metric
+      include_labels:
+      - model_group
+      - requested_model
+      - model_id
+      - api_base
+  router_settings:
+    routing_strategy: simple-shuffle
+    timeout: 7200
+    stream_timeout: 7200
+    # Chain budget (D15): a context-window overflow fails the pre-call check
+    # before any generation, so a hop costs one connection attempt, not a full
+    # timeout. max_fallbacks=3 walks the two-hop 262144->524288->1048576 ladder
+    # with one spare; num_retries=2 + retry_after=2 absorb one cold-lane revive.
+    # The walk stays far inside the 2 h client budget even when a hop pays
+    # arena-pin time reviving a resting lane (the strata-row analogue).
+    num_retries: 2
+    retry_after: 2
+    max_fallbacks: 3
+    enable_pre_call_checks: true
+    context_window_fallbacks:
+    - lane-flash-next:
+      - lane-long-context
+    - lane-flash-next-tp1:
+      - lane-long-context
+    - lane-flash-next-i4r:
+      - lane-long-context
+    - lane-q27:
+      - lane-long-context
+    - lane-q27-tp2:
+      - lane-long-context
+    - lane-q27-i4r:
+      - lane-long-context
+    - route:dense-local:
+      - lane-long-context
+    - lane-long-context:
+      - route:large-context
+    - route:planning:
+      - route:large-context
+    - route:research:
+      - route:large-context
+    - route:explore:
+      - route:large-context
+    - route:code:
+      - route:large-context
+    - route:runner:
+      - route:large-context
+    - route:flash-local:
+      - route:large-context
+    - route:urgent:
+      - route:large-context
+    - route:low:
+      - route:large-context
+    # Health-check routing (S19) is REQUIRED so replicas-0 lanes cool and hide
+    # instead of stalling the chain on a resting lane. interval 300 / cooldown
+    # 15: a dead lane leaves rotation within a couple of probes; cooldown is
+    # raised from the 5 s default so a lane that just paid an arena pin to come
+    # back is not immediately re-cooled, while a re-dead lane is dropped again
+    # within one interval regardless.
+    background_health_checks: true
+    enable_health_check_routing: true
+    health_check_interval: 300
+    cooldown_time: 15
+    model_group_alias:
+      qwen3.8-flash-next-radiance: lane-flash-next
+      qwen3.8-flash-next-radiance-tp1: lane-flash-next-tp1
+      qwen3.8-flash-next-radiance-i4r: lane-flash-next-i4r
+      qwen3.8-27b-radiance: lane-q27
+      qwen3.8-27b-radiance-tp2: lane-q27-tp2
+      qwen3.8-27b-radiance-i4r: lane-q27-i4r
+      qwen3.8-flash-next-radiance-long-context: lane-long-context
+      qwen4-35b-radiance: lane-q435
   model_list:
-    - model_name: qwen3.8-flash-next-radiance-long-context
-      litellm_params:
-        model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
-        api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
-        api_key: "none"
-        # Fleet client budget is 2 h (headerTimeout 7200000); LiteLLM's own
-        # default request_timeout is 6000 s — below it (D10).
-        timeout: 7200
-        stream_timeout: 7200
-      model_info:
-        # Pre-call context checks and /v1/model/info need the window
-        # declared; local ids report null otherwise (RESEARCH S30).
-        max_input_tokens: 524288
+  - model_name: lane-flash-next
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance
+      api_base: http://gpu-radiance.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 262144
+      supports_reasoning: true
+  - model_name: lane-flash-next-tp1
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+      api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 262144
+      supports_reasoning: true
+  - model_name: lane-flash-next-i4r
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-i4r
+      api_base: http://gpu-radiance-i4r.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 262144
+      supports_reasoning: true
+  - model_name: lane-q27
+    litellm_params:
+      model: hosted_vllm/qwen3.8-27b-radiance
+      api_base: http://gpu-radiance-q27.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 262144
+      supports_reasoning: true
+  - model_name: lane-q27-tp2
+    litellm_params:
+      model: hosted_vllm/qwen3.8-27b-radiance-tp2
+      api_base: http://gpu-radiance-q27-tp2.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 262144
+      supports_reasoning: true
+  - model_name: lane-q27-i4r
+    litellm_params:
+      model: hosted_vllm/qwen3.8-27b-radiance-i4r
+      api_base: http://gpu-radiance-q27-i4r.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 262144
+      supports_reasoning: true
+  - model_name: lane-long-context
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: lane-q435
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:planning
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: high
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:research
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: medium
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:explore
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: medium
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:code
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:runner
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:flash-local
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:large-context
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:dense-local
+    litellm_params:
+      model: hosted_vllm/qwen3.8-27b-radiance
+      api_base: http://gpu-radiance-q27.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 262144
+      supports_reasoning: true
+  - model_name: route:urgent
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      extra_body:
+        priority: 3
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:low
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      extra_body:
+        priority: 0
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: whisper-large-v3
+    litellm_params:
+      model: custom_openai/whisper-large-v3
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3.8-flash-next-strata-q4
+    litellm_params:
+      model: custom_openai/qwen3.8-flash-next-strata-q4
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3.8-27b-q4
+    litellm_params:
+      model: custom_openai/qwen3.8-27b-q4
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3.8-27b-q6
+    litellm_params:
+      model: custom_openai/qwen3.8-27b-q6
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3.8-27b-q8
+    litellm_params:
+      model: custom_openai/qwen3.8-27b-q8
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3.8-27b-q8-1m
+    litellm_params:
+      model: custom_openai/qwen3.8-27b-q8-1m
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3.6-35b-a3b-q8
+    litellm_params:
+      model: custom_openai/qwen3.6-35b-a3b-q8
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-2b-bf16:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-2b-bf16:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-2b-bf16:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-2b-bf16:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-2b-q4:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-2b-q4:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-2b-q4:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-2b-q4:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-2b-q8:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-2b-q8:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-2b-q8:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-2b-q8:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-30b-a3b-bf16:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-30b-a3b-bf16:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-30b-a3b-bf16:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-30b-a3b-bf16:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-30b-a3b-q4:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-30b-a3b-q4:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-30b-a3b-q4:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-30b-a3b-q4:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-30b-a3b-q8:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-30b-a3b-q8:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-30b-a3b-q8:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-30b-a3b-q8:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-4b-bf16:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-4b-bf16:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-4b-bf16:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-4b-bf16:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-4b-q4:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-4b-q4:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-4b-q4:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-4b-q4:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-4b-q8:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-4b-q8:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-4b-q8:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-4b-q8:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-8b-bf16:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-8b-bf16:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-8b-bf16:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-8b-bf16:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-8b-q4:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-8b-q4:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-8b-q4:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-8b-q4:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-8b-q8:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-8b-q8:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-8b-q8:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-8b-q8:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
 
 app-template:
   # Gate for the k8s.grafana.com/* scrape pair in defaultPodOptions below
