@@ -336,10 +336,21 @@ proxy:
           - "kube-system-crowdsec@kubernetescrd"
           - "user-allowlist@file"
 
+    # ArgoCD hub host. Owner ruling 2026-12-10: OIDC-exempt, structural
+    # parity with proxy-remote's edge route and the seven per-cluster
+    # routes (the git/forms crowdsec-only precedent). ArgoCD answers 401
+    # unauthenticated and binds every token to its own deny-by-default
+    # RBAC (mcp-bot: get/sync); the hub keycloakopenid chain had 307'd
+    # bearer API clients before argocd-server (cf-139 runbook §5a). UI
+    # logins run through ArgoCD's own SSO instead of the hub cookie wall.
     cluster:
       clusterBase: true
       service: argocd-server
       port: 80
+      middlewares: "kube-system-crowdsec@kubernetescrd"
+      ingressRoute:
+        middlewares:
+          - "kube-system-crowdsec@kubernetescrd"
     traefik:
       clusterBase: true
       namespace: kube-system
