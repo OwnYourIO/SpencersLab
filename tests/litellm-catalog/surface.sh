@@ -424,6 +424,12 @@ if errs:
 print("c5-ok")
 PY
   # Teeth: plant a literal sk- apiKey into a copy -> the arms must redden.
+  # AM-6 teeth repair (C04 dev, adjudicated): the plant lands BEFORE the real
+  # `"apiKey": "{env:GPU_AI_API_KEY}"` row, so a PARSED-settings reader sees
+  # last-wins and the plant is shadowed — the mini-detector must mirror the
+  # main arm's SECRET-LITERAL rule (raw whole-text regex), which is the rule
+  # whose teeth these are. Both directions proven: plant fires the rule, the
+  # shipped file does not (no false positive).
   python3 - "$CAT" "$WORK/cat-secret.json" <<'PY' || fail "c5 teeth harness: could not write the planted copy"
 import sys
 src, dst = sys.argv[1:3]
@@ -433,20 +439,22 @@ t2 = t.replace('"baseURL": "https://llama.spencerslab.com/v1",',
 assert t2 != t, "no baseURL anchor to plant beside"
 open(dst, "w").write(t2)
 PY
-  if python3 - "$WORK/lib.py" "$WORK/cat-secret.json" <<'PY'
-import json, re, sys
-sys.path.insert(0, sys.argv[1].rsplit("/", 1)[0])
-import lib
-doc = lib.load_catalog(sys.argv[2])
-settings = (doc.get("providers") or doc.get("providerMetas") or {})["gpu-ai"].get("settings") or {}
-lit = any(not re.fullmatch(r"\{env:[A-Z0-9_]+\}", str(v)) and "sk-" in str(v) for v in settings.values())
-sys.exit(0 if lit else 1)
+  verdict=$(python3 - "$CAT" "$WORK/cat-secret.json" <<'PY'
+import re, sys
+planted = open(sys.argv[2]).read()
+if not re.search(r"sk-[A-Za-z0-9]", planted):
+    print("EMPTY"); raise SystemExit(0)   # the plant itself vanished — vacuous teeth
+if re.search(r"sk-[A-Za-z0-9]", open(sys.argv[1]).read()):
+    print("FALSE"); raise SystemExit(0)   # shipped file trips the rule — false positive
+print("CAUGHT")
 PY
-  then
-    ok "c5 teeth: the planted sk- literal is caught by the no-secret arm"
-  else
-    fail "c5 teeth: a planted sk- literal escaped — the AC5 no-secret arm is text-blind"
-  fi
+) || fail "c5 teeth harness: the planted-copy probe crashed"
+  case "$verdict" in
+    CAUGHT) ok "c5 teeth: the planted sk- literal fires the main arm's raw-text rule; the shipped file passes the same rule (both directions)" ;;
+    EMPTY)  fail "c5 teeth: the planted sk- literal did not appear in the planted copy — the plant is vacuous" ;;
+    FALSE)  fail "c5 teeth: the shipped catalog already trips the sk- rule — the no-secret detector false-positives" ;;
+    *)      fail "c5 teeth harness: unexpected verdict '$verdict'" ;;
+  esac
   ok "c5: no secret value anywhere in the catalog; any key source sits in the {env:NAME} shape beside ONLY the three preserved settings keys; baseURL is still https://llama.spencerslab.com/v1 (D8/D14, inert until T1)"
 }
 

@@ -164,6 +164,37 @@ green across the whole ticket (byte-frozen surface, D14 — C02 AC9).
   tooth widened the existing teeth line, no new ok count); contract static
   unchanged (c3 designed-red, C04 pending); checklist 14 items byte-stable;
   pytest 36/36; aislop clean on all three scripts.
+* **AM-6 (2026-12-09, C04 dev's three validation_at_fault items, adjudicated
+  independently then repaired):** (1) catalog c5 TEETH: the planted sk- row
+  lands BEFORE the real `"apiKey": "{env:GPU_AI_API_KEY}"`, so a
+  parsed-settings reader sees last-wins and the plant is shadowed — the
+  mini-detector false-reded ("escaped") while the MAIN arm (raw whole-text
+  `sk-[A-Za-z0-9]` rule) does catch it (dev's proof accepted, re-run here).
+  Teeth now mirror the main arm's actual rule and prove BOTH directions:
+  planted copy fires it, shipped file passes it (plus an EMPTY-verdict guard
+  against a vacuous plant). (2) llama-swap no-phantom law gained its FIFTH
+  serving authority — the ai-router render's route-alias surface (model_name
+  ∪ model_group_alias, OQ-8 separator-neutral), read LIVE through
+  airouter_testlib's canonical render (explicit sys.path reach for
+  per-directory runs), self-emptying per the suite's own doctrine (chart
+  absent / lib not loaded => empty => route rows fall back to phantom-red;
+  a present chart with a broken render fails LOUD); a parity assert (catalog
+  route rows == live alias surface, baseline-aware so control injections
+  still reach the phantom verdict) self-proves the wiring every pass; the
+  control arm gained direct teeth: route-shaped invention refused, surface
+  non-empty, census pinned. 530 passed / 9 skipped restored, zero new test
+  ids. (3) pipeline-models M8/M9 frozen delta re-frozen one step up per the
+  cf-161 D40 chain precedent (dev's validated candidate applied): the base
+  gains the ten route:* rows; the four stale "cf-161 D40 re-frozen base"
+  error strings now name the cf-179 C04 chain head (improvement over the
+  candidate — a future refusal cites the right base). Teeth re-proven: the
+  suite run against a planted-extra-row copy reddens M8 AND M9 (M9's delta
+  leg isolated via the extracted body: planted-add reddens, dropped route
+  row reddens, clean copy green). Bars after AM-6: catalog MATRIX
+  c1..c5 ALL PASS (default 9 ok rc 0, kg rc 0, byte-stable); llama-swap
+  530/9; pipeline-models bare 9 ok + M8 M9 2 ok; contract static 13 ok rc 0
+  (fully green — C04's landing flipped c3/c4); trio 7 ok; ai-router pytest
+  36/36; agents-md 14/14; aislop clean on all touched files.
 
 ## 6. Trace: AC → test
 

@@ -1134,17 +1134,25 @@ const D40_BASE_KEYS = C04_REWORK_BASE_KEYS.concat(
 // delta stays EMPTY added + the vllm trio removed, and a tenth trio still refuses.
 const D55_BASE_KEYS = D40_BASE_KEYS.concat(
     ["qwen4-35b-radiance-tp2", "qwen4-35b-radiance-tp2-urgent", "qwen4-35b-radiance-tp2-low"]);
+// cf-179 C04 RE-FREEZE (2026-12-09, same precedent, one step up ON TOP OF D55):
+// gains the ten provisioned route:* alias rows (D16 additive catalog,
+// chunks/C04.md), so the live delta stays EMPTY added + the vllm trio
+// removed, and an eleventh row still refuses. The pre-cf-179 rows never moved.
+const CF179_C04_BASE_KEYS = D55_BASE_KEYS.concat(
+    ["route:planning", "route:research", "route:explore", "route:code",
+     "route:runner", "route:flash-local", "route:urgent", "route:low",
+     "route:dense-local", "route:large-context"]);
 const liveKeys = Object.keys(models).sort();
-const added = liveKeys.filter(k => !D55_BASE_KEYS.includes(k));
-const removed = D55_BASE_KEYS.filter(k => !liveKeys.includes(k));
+const added = liveKeys.filter(k => !CF179_C04_BASE_KEYS.includes(k));
+const removed = CF179_C04_BASE_KEYS.filter(k => !liveKeys.includes(k));
 const wantAdded = [].sort();
 const wantRemoved = ['qwen3.8-27b-vllm', 'qwen3.8-27b-vllm-urgent', 'qwen3.8-27b-vllm-low'].sort();
 const deltaOk = (add, rem) =>
   JSON.stringify(add) === JSON.stringify(wantAdded) && JSON.stringify(rem) === JSON.stringify(wantRemoved);
 if (!deltaOk(added, removed))
-  errs.push(`live catalog rows added vs the cf-161 D55 re-frozen base are ${JSON.stringify(added)}, want NONE (the base carries the C05 six, the C04 six, the D40 trio and the D55 trio; the frozen delta bars an extra row as firmly as it bars a missing one; all nine trios live inside the re-frozen base)`);
+  errs.push(`live catalog rows added vs the cf-179 C04 re-frozen base are ${JSON.stringify(added)}, want NONE (the base carries the C05 six, the C04 six, the D40 trio, the D55 trio and the ten cf-179 route rows; the frozen delta bars an extra row as firmly as it bars a missing one; all nine trios live inside the re-frozen base)`);
 if (JSON.stringify(removed) !== JSON.stringify(wantRemoved))
-  errs.push(`live catalog rows removed vs the cf-161 D55 re-frozen base are ${JSON.stringify(removed)}, want exactly the vllm trio (the designed catalog-red window closed when the trios landed; every other row stays live, strata AND all nine radiance trios included)`);
+  errs.push(`live catalog rows removed vs the cf-179 C04 re-frozen base are ${JSON.stringify(removed)}, want exactly the vllm trio (the designed catalog-red window closed when the trios landed; every other row stays live, strata AND all nine radiance trios AND the ten route rows included)`);
 // Teeth (M9-A2's philosophy carried onto the freeze): the planted seventh row
 // MUST fail the equality. If a future edit loosens the gate to a superset
 // check, this arm reddens first — a delta that cannot refuse growth is a
@@ -1154,7 +1162,7 @@ if (deltaOk(added.concat(['qwen3.8-planted-seventh']).sort(), removed))
 if (errs.length) { console.log(errs.join('; ')); process.exit(1); }
 JS
   node "$TMP/rad-catalog.js" "$CAT" \
-    || fail "M8: the radiance catalog contract is violated (NINE trios under one ladder: fn 9/5/1 + q27 8/4/0 + flash-tp1 7/3/2 + q27-tp2 6/2/1 + q27-i4r 5/1/0 + i4r 4/0/0 + long-context 3/0/0 + q435 2/0/0 + q435-tp2 2/0/0 (the D55 ruled MIRROR of the q435 rung — the named qwen4 pair, not a ladder rung) via M9 — shared modelIDs, higher-wins un-inverted, ctx 262144 the owner's trained figure on seven lanes with the long-context trio the FIRST divergence at 524288 and the q435 trio the SECOND at 1048576, the served 200000 reconciled in prose (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure), input [text,image], tools true; frozen delta vs the cf-161 D55 re-frozen base (added == NONE, an extra row refuses) — chunks/C05.md Tests + chunks/C15.md T5 + M8 header)"
+    || fail "M8: the radiance catalog contract is violated (NINE trios under one ladder: fn 9/5/1 + q27 8/4/0 + flash-tp1 7/3/2 + q27-tp2 6/2/1 + q27-i4r 5/1/0 + i4r 4/0/0 + long-context 3/0/0 + q435 2/0/0 + q435-tp2 2/0/0 (the D55 ruled MIRROR of the q435 rung — the named qwen4 pair, not a ladder rung) via M9 — shared modelIDs, higher-wins un-inverted, ctx 262144 the owner's trained figure on seven lanes with the long-context trio the FIRST divergence at 524288 and the q435 trio the SECOND at 1048576, the served 200000 reconciled in prose (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure), input [text,image], tools true; frozen delta vs the cf-179 C04 re-frozen base (the cf-161 D55 trio inside it) (added == NONE, an extra row refuses) — chunks/C05.md Tests + chunks/C15.md T5 + M8 header)"
   # M8-B: the ctx axis, both ends + the documented divergence. The cf-143 leg
   # asserted catalog ctx == the shipped maxModelLen; the owner's 2026-11-22
   # catalog edit (b3d7fada8, D27) makes the two figures deliberately different,
@@ -2013,12 +2021,18 @@ base |= {"qwen4-35b-radiance", "qwen4-35b-radiance-urgent", "qwen4-35b-radiance-
 # lands WITH its lane, so the base carries it and the live delta stays EMPTY —
 # a tenth trio or a fourth vllm-class row still refuses the exact equality.
 base |= {"qwen4-35b-radiance-tp2", "qwen4-35b-radiance-tp2-urgent", "qwen4-35b-radiance-tp2-low"}
+# cf-179 C04 re-freeze (2026-12-09, same precedent, one step up on the D55 base):
+# gains the ten route:* alias rows (D16 additive catalog) and the live delta
+# stays EMPTY - an eleventh row still refuses the exact equality.
+base |= {"route:planning", "route:research", "route:explore", "route:code",
+         "route:runner", "route:flash-local", "route:urgent", "route:low",
+         "route:dense-local", "route:large-context"}
 want_removed = {"qwen3.8-27b-vllm", "qwen3.8-27b-vllm-urgent", "qwen3.8-27b-vllm-low"}
 added = set(live) - base
 removed = base - set(live)
-assert added == want_added, (f"rows added vs the cf-161 D55 re-frozen base: {sorted(added)} — want NONE "
-                             "(the base carries the C05 six, the C04 six, the D40 trio and the D55 trio; a row beyond them "
-                             "is a wave the test session did not author)")
+assert added == want_added, (f"rows added vs the cf-179 C04 re-frozen base: {sorted(added)} — want NONE "
+                             "(the base carries the C05 six, the C04 six, the D40 trio, the D55 trio and the "
+                             "ten cf-179 route rows; a row beyond them is a wave the test session did not author)")
 assert removed == want_removed, f"rows removed vs the frozen base: {sorted(removed)} — want only the cf-143 vllm disable"
 PY
   # M9-C: peers <-> evidence for the two new lanes, in law order, plus the KEEP
