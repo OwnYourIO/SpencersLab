@@ -33,7 +33,7 @@ verdicts — it sequences them).
    byte-identical to the recorded pre-chunk fingerprints; `llama.spencerslab.com`
    untouched (D14/D18). Check: c2.
 3. Catalog `.opencode/opencode.jsonc`: the ten `route:*` rows sit in one
-   contiguous dated block (lines 141–207) — PROVISIONED, NOT LAUNCHABLE: they
+   contiguous dated block (lines 141–208) — PROVISIONED, NOT LAUNCHABLE: they
    resolve only once the endpoint reaches ai-router. `baseURL` is still
    `https://llama.spencerslab.com/v1`; `apiKey` already rides
    `{env:GPU_AI_API_KEY}` (D8: env interpolation only, never a value in Git).
@@ -45,10 +45,13 @@ verdicts — it sequences them).
    Prometheus families under the D25/D26 per-family emitted-label law, image
    `ghcr.io/berriai/litellm:v1.113.0` pinned (D9). Check: c4 (delegates
    `test_fallback_chain.py`) + `charts/ai-router/tests` (37 passed).
-5. Key posture: BOTH D24 delivery legs commented
-   (`#litellm: OQ-2 UUID pending`, `custom-values/gpu/prod-values.yaml:13`) —
-   the keyless proxy boots LOUD on the new host only, which is what makes the
-   merge itself safe. Check: trio-suite c4 (pending posture accepted;
+5. Key posture: the shipped pre-mint state is ONE commented top-level
+   sentinel (`#litellm: OQ-2 UUID pending`,
+   `custom-values/gpu/prod-values.yaml:13`); the per-app `ai-router:` twin
+   block does not exist in the file yet — the owner ADDS it at UUID-mint time
+   (D24 names both legs, D27 states this shipped shape). The keyless proxy
+   boots LOUD on the new host only, which is what makes the merge itself
+   safe. Check: trio-suite c4 (pending posture accepted;
    both-homes + divergence teeth).
 6. Loop runner row keeps the served literal
    `gpu-ai/qwen3.8-flash-next-radiance-long-context`
@@ -64,15 +67,21 @@ verdicts — it sequences them).
 
 1. Owner merges; ArgoCD syncs `gpu-ai-router`. The pod crash-loops keyless —
    designed, new host only, zero llama-side impact.
-2. Owner leg 1 = checklist item 13, BOTH legs (D24): mint the Bitwarden item
-   `litellm` (custom field `api_key`, `sk-…`), land the UUID at the top-level
-   `bitwardenIds.litellm` twin AND the per-app `ai-router:` block — only the
-   per-app block reaches the release (appset element values, searxng
-   precedent). Verify with the greps the item names; let ArgoCD resync.
-3. Run the 15-item checklist. Order = list order with ONE exception: item 15
-   (the `/metrics` label census, the D25 boot-hazard receipt) must pass BEFORE
-   the item 14 GO. Items 1–4 re-probe the four `[live-unprobed]` EXPLORE facts
-   (FRICTION line 3; baselines recorded offline 2026-12-09,
+2. Owner leg 1 = checklist item 13, BOTH legs (D24; D27: only the top-level
+   sentinel ships pre-mint): mint the Bitwarden item `litellm` (custom field
+   `api_key`, `sk-…`), UNCOMMENT the top-level `bitwardenIds.litellm` leg at
+   `:13` with the UUID and ADD the per-app `ai-router:` block — it does not
+   exist until this leg, and only it reaches the release (appset element
+   values, searxng precedent). Verify with the greps the item names; let
+   ArgoCD resync.
+3. Run the 15-item checklist. Order = list order with TWO run-order
+   exceptions (the same law the printed RUN ORDER paragraph carries): item 13
+   lands first, immediately after the sync — items 5–12 and 15a need the key,
+   and a not-yet-keyed router answers them with misleading 401s (posture
+   artifacts, not contract failures) — and item 15 (the `/metrics` label
+   census, the D25 boot-hazard receipt) must pass BEFORE the item 14 GO.
+   Items 1–4 re-probe the four `[live-unprobed]` EXPLORE facts
+   (FRICTION line 9; baselines recorded offline 2026-12-09,
    `charts/ai-router/tests/airouter_testlib.py` header): (1) zero
    `llama_swap*`/`litellm_*` Prometheus series pre-sync → families appear for
    the `gpu-ai-router` pods post-sync (D-8 scrape green); (2) lane replicas
@@ -104,7 +113,7 @@ Offline-checkable legs inside the checklist, exercised on this tree at C07
 | item 10 render pre-check | `helm template gpu services/gpu/prod --set domain=spencerslab.com --set clusterName=gpu \| grep -B14 serverstransport \| grep -E 'name:\|serverstransport'` | `default-llama-timeouts@kubernetescrd` on EVERY clusterBase doc incl. `ai-router-gpu-ingress`; public docs (`llama-ingress`, `ai-router-ingress`) absent from the window — they carry no transport annotation, so the hop doc is where the 2 h verdict applies |
 | item 12 WHY line | `grep -n 'reasoning_effort_levels' charts/ai-router/values.yaml` | line 39 — deliberate non-declaration, the D23 receipt pointer |
 | item 5 comparison set | `bash tests/litellm-catalog/surface.sh c1` | `c1-ok 10 rows` — the exact set the live `/v1/models` list must equal |
-| item 13 pending posture | `grep -n 'litellm' custom-values/gpu/prod-values.yaml` | both legs commented with the `OQ-2 UUID pending` note |
+| item 13 pending posture | `grep -n 'litellm' custom-values/gpu/prod-values.yaml` | one commented sentinel line at `:13`; the per-app `ai-router:` twin is absent (owner ADDS it at mint, D27) |
 
 ## 3. Alias-flip mechanics (OQ-8, verdict = checklist item 5)
 
@@ -113,18 +122,29 @@ Offline-checkable legs inside the checklist, exercised on this tree at C07
 - Colon absent or refused ⇒ ONE mechanical hyphen sweep (`route:` → `route-`),
   contiguous by construction (C02 review judgement 5; C04 prepend deviation —
   the block placement exists precisely so the sweep is a single pass):
-  1. `charts/ai-router/values.yaml` `config:` block — ten `model_name:` entries
-     + the `context_window_fallbacks` keys/targets (29 sites);
+  1. `charts/ai-router/values.yaml` `config:` block — ten `model_name:`
+     entries + the `context_window_fallbacks` keys/targets (28 sites: 10 + 9
+     keys + 9 targets — `route:large-context` is terminal and carries no key);
   2. the golden re-capture (in-file recipe in `test_config_golden.py`) — the
      golden follows the config, it is never hand-edited;
   3. the `.opencode/opencode.jsonc` cf-179 alias block — 20 sites (10 keys +
-     10 `modelID`s), one contiguous block at lines 141–207;
+     10 `modelID`s), one contiguous block at lines 141–208;
   4. the C05 prose needles (`pipeline-models` table keys + provision note, in
-     the `.rulesync/` source, then `npx rulesync generate`).
-- Zero test edits either way: `route_sep()` derives the separator from the
-  rendered surface, a mixed spelling reads red, and catalog parity
-  set-compares the DERIVED names (`charts/ai-router/tests/TEST_SPEC.md` §3).
-  Re-run the full battery after a sweep to prove it.
+     the `.rulesync/` source, then `npx rulesync generate`);
+  5. test-lane re-pins of the colon-LITERAL agent-context suites — the
+     derived-separator law covers the chart suites and the catalog parity
+     arm, but these read the spelling verbatim and go red mid-sweep:
+     `tests/pipeline-models/surface.sh:377,380,384,495,717,740`,
+     `tests/cf179-router-doctrine/surface.sh:98,101`,
+     `tests/cf178-model-routes/surface.sh:94,209`, and the H6 route-row
+     grammar `tests/cf178-hop/surface.sh:528-529`. They ride T1's pins carry
+     (§4 step 4) and the §6 era-pin replacement — mid-sweep reds there are
+     expected, not a broken sweep.
+- Zero chart-side test edits either way — the TEST_SPEC §3 law, scoped to the
+  chart suites and the catalog parity arm: `route_sep()` derives the separator
+  from the rendered surface, a mixed spelling reads red, and parity
+  set-compares the DERIVED names. Re-run the full battery after the sweep with
+  step 5's re-pins landed to prove it.
 
 ## 4. T1 move sequence, per consumer
 
@@ -136,7 +156,7 @@ step 8 (§7). Actor `agent` = the T1 card's pipeline lane; `owner` = human-only.
 | 1 | T1 card lane | branch off fresh `main`; scope = D19-T1 + this runbook | agent | item 14 GO recorded in the ticket |
 | 2 | project `.opencode/opencode.jsonc`, gpu-ai `settings.baseURL` | `https://llama.spencerslab.com/v1` → `https://ai-router.spencerslab.com/v1` (one line; the `{env:GPU_AI_API_KEY}` row shipped in C04) | agent | item 5 settled the spelling; the workspace exports `GPU_AI_API_KEY` (key delivery stays outside git, D8) |
 | 3 | machine-local `~/.config/opencode/opencode.json` gpu-ai row + coder-workspace envs; `gpu-moe` disposition U-5 | same endpoint + key leg, machine-local; the AGENTS.md fleet-table record rides the same change | **owner only** (U-5 class — no agent edits machine-local config) | step 2 verified for at least one workspace |
-| 4 | `pipeline-models` routes table + pins + loud-502 prose (`.rulesync/` sources → rulesync regen) | resolution targets flip from raw served ids to the `route:*` alias ids; the test lane re-pins (M8/M9 chain head, `cf178-model-routes`); loud-502 prose retires path-wide scoped + dated (D15); C05's MINOR-1/NIT-1 stale phrases land here | agent (pins: test-lane carry) | steps 2–3 green per consuming workspace: discovery lists the aliases and one completion rides the item-6 header shape |
+| 4 | `pipeline-models` routes table + pins + loud-502 prose (`.rulesync/` sources → rulesync regen) | resolution targets flip from raw served ids to the `route:*` alias ids; the test lane re-pins (M8/M9 chain head, `cf178-model-routes`; a hyphen verdict adds the §3 step-5 colon-literal sites); loud-502 prose retires path-wide scoped + dated (D15); C05's MINOR-1/NIT-1 stale phrases land here | agent (pins: test-lane carry) | steps 2–3 green per consuming workspace: discovery lists the aliases and one completion rides the item-6 header shape |
 | 5 | Open WebUI `services/gpu/prod/values.yaml:960` | `openaiBaseApiUrl` → `http://gpu-ai-router.default.svc.cluster.local:4000/v1`; auth via the D18 in-cluster `secretKeyRef` to Secret `litellm` key `LITELLM_MASTER_KEY` (ExternalSecret `litellm` renders it in namespace `default`, `charts/ai-router/templates/secret-litellm.yaml` — no second Bitwarden item) | agent (ArgoCD syncs) | item 13 landed (the Secret exists); the contract-c2 `openaiBaseApiUrl` arm re-pins with this commit (test lane) |
 | 6 | Pictaria in-app LLM config | re-point endpoint + master key (not repo state) | owner | step 5 green (same key, same host shape) |
 | 7 | `.agents/loops/card-reconcile.md:5` `model:` | served literal → `gpu-ai/route:runner`; the dated owner ruling of 2026-12-09 (D17) is the sole authority; loop files stay byte-frozen until this step; scheduler toggle + fingerprint stay owner-owned | agent edits, owner approves the row | `route:runner` resolves at discovery on the new endpoint (steps 2–4) |
@@ -162,10 +182,12 @@ cf-179 C04-era GRAMMAR pin: the `$BASE` diff must remove nothing and every
 added line must match the route-row grammar. T1's catalog work — trio
 deletions, or a hyphen sweep editing pre-C04 bytes — reddens that pin BY
 DESIGN; its own error text: "a catalog edit of another class needs its own era
-ruling". The AM-11 note rules the disposition: **T1 replaces the grammar pin**
-— the test lane retires or re-eras it (era-pin idiom, cf-159 C28 precedent) as
-the T1 catalog commit lands. Never by widening the protected set, never by
-per-ticket base re-scoping.
+ruling". AM-11 recorded the pin's mechanics only; the disposition is ruled by
+coord D27 (DECISIONS, 2026-12-10): **when T1 lands the trio deletions /
+endpoint move, the H6 catalog leg is replaced by a T1-era pin (or the base is
+re-frozen to the T1 branch reality) by T1's own planning round** — the grammar
+pin failing loud until then is the designed gate. Never by widening the
+protected set, never by per-ticket base re-scoping.
 
 ## 7. Rollback posture
 
@@ -200,26 +222,34 @@ per-ticket base re-scoping.
 
 ## 8. Residuals routed out of C07 (recorded so the carries land in one place)
 
-- `charts/ai-router/values.yaml:60` "rides only" phrase (C06 residual) — the
-  config lane's carry; not a C07-declared file.
-- Contract checklist text, routed to the test lane (the suite is its
-  immutable artifact): item 15c "the ten metrics" — the shipped enabled census
-  is twelve since D26; item 15d model_group wording (per D25 the
-  deployment-total family carries it; among the queried histograms only TTFT
-  emits it, queue does not); item 8a's `model_group=<route>` filter — the
-  fallback families emit `requested_model`/`fallback_model` (D25), so the
-  chain-fire check filters on `requested_model`; item 15a `kubectl -n
-  gpu-ai-router` — the release sits in namespace `default`
-  (`services/gpu/prod/values.yaml:113`); plus the one un-prefixed header cite
-  (C06 NIT).
+- `charts/ai-router/values.yaml:60` — LANDED `a4b5f919a`: model_group rides
+  the deployment families and TTFT only (never proxy/token/fallback or
+  deployment_state) — the correction §8's item-15d truth now matches.
+- Contract checklist text, the test lane's artifact — the truths it carries
+  (the runbook half of the review's routed findings): `model_group` emits on
+  exactly THREE families per the `D25_EMITTED` table
+  (`charts/ai-router/tests/test_alias_surface.py:172-173,180`) —
+  `litellm_deployment_total_requests`, `litellm_deployment_failure_responses`
+  and TTFT — NEVER on queue, lane_state or the proxy/token/fallback families;
+  the deployment pair ride the `deployment_metrics` group
+  (`charts/ai-router/values.yaml:80-88`), the same truth `a4b5f919a` carries
+  at `values.yaml:60`. Item 8a filters the chain-fire on `requested_model`
+  (the alias arrives AS `requested_model`; the fallback families never carry
+  `model_group`); item 15a reads namespace `default`
+  (`services/gpu/prod/values.yaml:113`); item 15c's enabled census is twelve
+  (post-D26). AM-12 landed with `cf03cb26e`; AM-13 (in the tree with the test
+  lane's carry) fixes item 15d's emitter set to the THREE-family table and
+  adds the two-exception RUN ORDER paragraph to the printed checklist; one
+  sentence stays routed there — item 13's "both legs stay commented":
+  pre-mint only the top-level sentinel exists, the per-app twin is ADDED by
+  the owner at mint (D27).
 - `pipeline-models` routes-table stale phrases (C05 MINOR-1/NIT-1) — T1 prose
   pass, §4 step 4.
-- Scope bookkeeping for the test lane: this note is a C07-declared artifact on
-  a new path (`.agents/notes/` — the dev-writable surface; the ticket folder
-  and `tests/**` are DENY for the dev role), so `agents-md.sh` c7 needs its
-  one-line per-ticket admit exactly like the cf-179 plan-folder /
-  custom-values / services-monitoring admits before it (FRICTION line 13
-  class).
+- Scope bookkeeping: this note is a C07-declared artifact on a new path
+  (`.agents/notes/` — the dev-writable surface; the ticket folder and
+  `tests/**` are DENY for the dev role). The `agents-md.sh` c7 per-ticket
+  admit landed with `cf03cb26e` (era comment + case line + verdict unions;
+  14 ok), closing the FRICTION-line-13 loop for C07.
 
 Follow-on cards (minted 2026-12-09, STATE `follow_on_cards`): T1 transition
 `pCWPF8AXwMu22mhS8` — this file is its runbook; T2 LiteLLM stage 2
@@ -227,8 +257,9 @@ Follow-on cards (minted 2026-12-09, STATE `follow_on_cards`): T1 transition
 D14 UI deferral); T3 llama-swap lane retirement `xavCA6TypZhpZZ4rK` (after T1
 soaks).
 
-Sources: `chunks/C07.md`; DECISIONS D14/D16/D17/D18/D19/D24/D25/D26; plan
-"Follow-on cards" + "Owner legs"; `tests/services/ai-router-contract.sh`
-(static arms, 15-item checklist, T1 footer); `charts/ai-router/tests/TEST_SPEC.md`
-§3 + AM-3…AM-11; EXPLORE §6; RESEARCH S9/S42/S52, Q5/Q7; FRICTION lines 3, 9,
-13.
+Sources: `chunks/C07.md` + its round-1 Review notes; DECISIONS
+D14/D16/D17/D18/D19/D24/D25/D26/D27; plan "Follow-on cards" + "Owner legs";
+`tests/services/ai-router-contract.sh` (static arms, 15-item checklist, T1
+footer); `charts/ai-router/tests/TEST_SPEC.md` §3 + AM-3…AM-13 and
+`test_alias_surface.py` `D25_EMITTED`; EXPLORE §6; RESEARCH S9/S42/S52,
+Q5/Q7; FRICTION lines 9, 13.
