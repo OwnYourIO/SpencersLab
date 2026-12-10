@@ -52,6 +52,13 @@ litellm_settings:
     - litellm_input_tokens_metric
     - litellm_output_tokens_metric
     - litellm_total_tokens_metric
+  - group: latency_metrics
+    include_labels:
+    - requested_model
+    - model_id
+    metrics:
+    - litellm_llm_api_time_to_first_token_metric
+    - litellm_request_queue_time_seconds
   request_correlation_in_logs: true
   request_timeout: 7200
   require_auth_for_metrics_endpoint: false

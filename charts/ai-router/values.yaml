@@ -109,6 +109,22 @@ config:
       include_labels:
       - requested_model
       - model_id
+    # D26 (C06 review MAJOR-3): this list doubles as the ENABLED set — LiteLLM
+    # builds enabled_metrics only from a group's metrics and gates every other
+    # family to NoOpMetric through each factory (litellm/integrations/prometheus.py
+    # :1353-1362, :1625-1638), so an omitted family is a dead panel, not merely a
+    # dropped label. TTFT + queue are histograms (only their _bucket/_sum/_count
+    # forms are non-empty) and the dashboard's latency row reads them;
+    # requested_model/model_id are the labels both families emit (litellm/types/
+    # integrations/prometheus.py:452-465, :1043-1049) — their intersection, so
+    # check_label_truth stays green.
+    - group: latency_metrics
+      metrics:
+      - litellm_llm_api_time_to_first_token_metric
+      - litellm_request_queue_time_seconds
+      include_labels:
+      - requested_model
+      - model_id
   router_settings:
     routing_strategy: simple-shuffle
     timeout: 7200
