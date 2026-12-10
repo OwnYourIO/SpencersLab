@@ -51,42 +51,64 @@ config:
     require_auth_for_metrics_endpoint: false
     store_model_in_db: false
     drop_params: true
+    # D25 (C06 review; v1.113.0 types/integrations/prometheus.py label tables +
+    # integrations/prometheus.py:1369-72,:1456-65): LiteLLM validates every
+    # include_label against the label table of EACH metric it ships and RAISES
+    # ValueError at PrometheusLogger init on a non-emitted label — a deploy-time
+    # boot crash the offline golden cannot see. So every group's include_labels is
+    # the intersection of what its own members emit; families that diverge are
+    # SPLIT, never unioned: model_group rides only the deployment_total_requests
+    # family (proxy/token/fallback do not carry it), status_code only proxy_total,
+    # exception_class only the failure/fallback families, and fallback_model — the
+    # D15 chain view — rides the fallback family, not deployment_state, which is
+    # its own group. client_ip/user_agent stay out (D11 cardinality guard).
     prometheus_metrics_config:
     - group: proxy_metrics
       metrics:
       - litellm_proxy_total_requests_metric
-      - litellm_proxy_failed_requests_metric
       include_labels:
-      - model_group
       - requested_model
       - model_id
-      - api_base
       - status_code
+    - group: proxy_failures
+      metrics:
+      - litellm_proxy_failed_requests_metric
+      include_labels:
+      - requested_model
+      - model_id
       - exception_class
     - group: deployment_metrics
       metrics:
       - litellm_deployment_total_requests
       - litellm_deployment_failure_responses
-      - litellm_deployment_successful_fallbacks
-      - litellm_deployment_failed_fallbacks
-      - litellm_deployment_state
       include_labels:
       - model_group
       - requested_model
       - model_id
       - api_base
-      - status_code
+    - group: chain_view
+      metrics:
+      - litellm_deployment_successful_fallbacks
+      - litellm_deployment_failed_fallbacks
+      include_labels:
+      - requested_model
+      - model_id
       - exception_class
+      - fallback_model
+    - group: lane_state
+      metrics:
+      - litellm_deployment_state
+      include_labels:
+      - model_id
+      - api_base
     - group: token_metrics
       metrics:
       - litellm_input_tokens_metric
       - litellm_output_tokens_metric
       - litellm_total_tokens_metric
       include_labels:
-      - model_group
       - requested_model
       - model_id
-      - api_base
   router_settings:
     routing_strategy: simple-shuffle
     timeout: 7200

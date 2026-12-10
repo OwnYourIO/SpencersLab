@@ -8,14 +8,17 @@ litellm_settings:
   prometheus_metrics_config:
   - group: proxy_metrics
     include_labels:
-    - model_group
     - requested_model
     - model_id
-    - api_base
     - status_code
-    - exception_class
     metrics:
     - litellm_proxy_total_requests_metric
+  - group: proxy_failures
+    include_labels:
+    - requested_model
+    - model_id
+    - exception_class
+    metrics:
     - litellm_proxy_failed_requests_metric
   - group: deployment_metrics
     include_labels:
@@ -23,20 +26,28 @@ litellm_settings:
     - requested_model
     - model_id
     - api_base
-    - status_code
-    - exception_class
     metrics:
     - litellm_deployment_total_requests
     - litellm_deployment_failure_responses
+  - group: chain_view
+    include_labels:
+    - requested_model
+    - model_id
+    - exception_class
+    - fallback_model
+    metrics:
     - litellm_deployment_successful_fallbacks
     - litellm_deployment_failed_fallbacks
+  - group: lane_state
+    include_labels:
+    - model_id
+    - api_base
+    metrics:
     - litellm_deployment_state
   - group: token_metrics
     include_labels:
-    - model_group
     - requested_model
     - model_id
-    - api_base
     metrics:
     - litellm_input_tokens_metric
     - litellm_output_tokens_metric
