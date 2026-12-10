@@ -1778,6 +1778,786 @@ grafana:
             "title": "radiance fleet (lab aggregate)",
             "uid": "radiance-fleet"
           }
+      litellm:
+        # Inline json: - the radiance-fleet escape hatch (D12): no official LiteLLM dashboard
+        # exists on grafana.com (the 24965 entry is third-party), so this fleet panel set ships
+        # from git and the chart mounts json: entries file-by-file at the inference provider
+        # path. An inline entry carries no renovate-style annotation row - the annotation law on
+        # the gnetId/raw-URL pins does not reach it (C06 AC4).
+        # METRIC CONTRACT: LiteLLM v1.113.0's /metrics surface (RESEARCH Q4 [S10][S46]), the
+        # same tag the ai-router image pin holds (D9). Names re-check against upstream's
+        # CI-tested dashboard JSON at that tag:
+        # litellm/integrations/prometheus_helpers/grafana_dashboards/dashboard_{all_metrics,v2}/grafana_dashboard.json.
+        # LABELS: only the ones the router's prometheus_metrics_config allow-list keeps (D11,
+        # charts/ai-router/values.yaml) - model_group/requested_model/model_id/api_base/
+        # status_code/exception_class, with client_ip/user_agent dropped as the cardinality guard.
+        # Live-instance sync check of this file is owner leg 4 (EXPLORE section 7, same posture
+        # as the radiance-fleet row).
+        json: |-
+          {
+            "annotations": {
+              "list": []
+            },
+            "description": "LiteLLM proxy (ai-router) request/token/routing view - card req 3 on the router path: which alias (model_group) a client asked for, which deployment (model_id/api_base) it resolved to, token counts, and the D15 context-window fallback chain as designed traffic. Metric names are the LiteLLM v1.113.0 /metrics contract (RESEARCH Q4, pinned by tests/services/litellm-dashboards.sh); labels are only those the router's prometheus_metrics_config allow-list keeps (D11). Live-instance value readback is owner leg 4, the same posture as radiance-fleet.",
+            "editable": true,
+            "graphTooltip": 1,
+            "links": [],
+            "panels": [
+              {
+                "collapsed": false,
+                "gridPos": {
+                  "h": 1,
+                  "w": 24,
+                  "x": 0,
+                  "y": 0
+                },
+                "id": 1,
+                "panels": [],
+                "title": "REQUESTS AND FAILURES",
+                "type": "row"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "description": "Per-alias request rate. Aliases are model GROUPS, so an alias request reports the requested name as its model_group (RESEARCH Q4): route:* are the per-agent aliases, lane-* the lane groups, bare ids the passthrough surface. client_ip/user_agent are dropped by the D11 allow-list, which is what keeps this per-IP-free.",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "fillOpacity": 5,
+                      "lineWidth": 1,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "none"
+                      }
+                    },
+                    "unit": "reqps"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 12,
+                  "x": 0,
+                  "y": 1
+                },
+                "id": 2,
+                "options": {
+                  "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "prometheus"
+                    },
+                    "expr": "sum by (model_group) (rate(litellm_proxy_total_requests_metric_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "instant": false,
+                    "legendFormat": "{{model_group}}",
+                    "range": true,
+                    "refId": "A"
+                  }
+                ],
+                "title": "Request rate by alias (model_group)",
+                "type": "timeseries"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "description": "The id the client actually sent. It mirrors the alias panel while every client sends alias names and splits the moment one sends a bare id or a model_group_alias compat name resolves.",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "fillOpacity": 5,
+                      "lineWidth": 1,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "none"
+                      }
+                    },
+                    "unit": "reqps"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 12,
+                  "x": 12,
+                  "y": 1
+                },
+                "id": 3,
+                "options": {
+                  "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "prometheus"
+                    },
+                    "expr": "sum by (requested_model) (rate(litellm_proxy_total_requests_metric_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "instant": false,
+                    "legendFormat": "{{requested_model}}",
+                    "range": true,
+                    "refId": "A"
+                  }
+                ],
+                "title": "Request rate by requested_model (client-facing id)",
+                "type": "timeseries"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "description": "Failure causes, grouped by exception_class exactly as the upstream v2 dashboard does (RESEARCH Q4 label set). exception_status is also allow-listed for drill-down; this panel stays per-class so the legend cannot explode into alias x status.",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "fillOpacity": 5,
+                      "lineWidth": 1,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "none"
+                      }
+                    },
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 24,
+                  "x": 0,
+                  "y": 9
+                },
+                "id": 4,
+                "options": {
+                  "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "prometheus"
+                    },
+                    "expr": "sum by (exception_class) (rate(litellm_proxy_failed_requests_metric_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "instant": false,
+                    "legendFormat": "{{exception_class}}",
+                    "range": true,
+                    "refId": "A"
+                  }
+                ],
+                "title": "Failures by exception_class",
+                "type": "timeseries"
+              },
+              {
+                "collapsed": false,
+                "gridPos": {
+                  "h": 1,
+                  "w": 24,
+                  "x": 0,
+                  "y": 17
+                },
+                "id": 5,
+                "panels": [],
+                "title": "TOKENS",
+                "type": "row"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "description": "Input (prefill), output (decode) and the combined token counter per alias. Spend is deliberately NOT charted: local ids price at $0, so tokens are the number (RESEARCH Q4).",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "fillOpacity": 5,
+                      "lineWidth": 1,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "none"
+                      }
+                    },
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 12,
+                  "x": 0,
+                  "y": 18
+                },
+                "id": 6,
+                "options": {
+                  "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "prometheus"
+                    },
+                    "expr": "sum by (model_group) (rate(litellm_input_tokens_metric_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "instant": false,
+                    "legendFormat": "in {{model_group}}",
+                    "range": true,
+                    "refId": "A"
+                  },
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "prometheus"
+                    },
+                    "expr": "sum by (model_group) (rate(litellm_output_tokens_metric_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "instant": false,
+                    "legendFormat": "out {{model_group}}",
+                    "range": true,
+                    "refId": "B"
+                  },
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "prometheus"
+                    },
+                    "expr": "sum by (model_group) (rate(litellm_total_tokens_metric_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "instant": false,
+                    "legendFormat": "total {{model_group}}",
+                    "range": true,
+                    "refId": "C"
+                  }
+                ],
+                "title": "Token flow by alias (model_group)",
+                "type": "timeseries"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "description": "The same counters split by RESOLVED backend - the per-lane capacity read. A hop up the D15 chain shows here as tokens arriving on the bigger-window lane.",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "fillOpacity": 5,
+                      "lineWidth": 1,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "none"
+                      }
+                    },
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 12,
+                  "x": 12,
+                  "y": 18
+                },
+                "id": 7,
+                "options": {
+                  "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "prometheus"
+                    },
+                    "expr": "sum by (model_id) (rate(litellm_input_tokens_metric_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "instant": false,
+                    "legendFormat": "in {{model_id}}",
+                    "range": true,
+                    "refId": "A"
+                  },
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "prometheus"
+                    },
+                    "expr": "sum by (model_id) (rate(litellm_output_tokens_metric_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "instant": false,
+                    "legendFormat": "out {{model_id}}",
+                    "range": true,
+                    "refId": "B"
+                  }
+                ],
+                "title": "Token flow by resolved backend (model_id)",
+                "type": "timeseries"
+              },
+              {
+                "collapsed": false,
+                "gridPos": {
+                  "h": 1,
+                  "w": 24,
+                  "x": 0,
+                  "y": 26
+                },
+                "id": 8,
+                "panels": [],
+                "title": "ALIAS -> DEPLOYMENT (CARD REQ 3)",
+                "type": "row"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "description": "The requirement-3 split itself: which deployment served each alias. Name is litellm_deployment_total_requests_total - the _total suffix is Prometheus counter truth at the pinned tag (upstream's own CI-tested dashboard emits this spelling). api_base (the lane Service host) is held off the legend to keep series count sane.",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "fillOpacity": 5,
+                      "lineWidth": 1,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "none"
+                      }
+                    },
+                    "unit": "reqps"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 24,
+                  "x": 0,
+                  "y": 27
+                },
+                "id": 9,
+                "options": {
+                  "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "prometheus"
+                    },
+                    "expr": "sum by (model_group, model_id) (rate(litellm_deployment_total_requests_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "instant": false,
+                    "legendFormat": "{{model_group}} -> {{model_id}}",
+                    "range": true,
+                    "refId": "A"
+                  }
+                ],
+                "title": "Alias -> deployment split (model_group x model_id)",
+                "type": "timeseries"
+              },
+              {
+                "collapsed": false,
+                "gridPos": {
+                  "h": 1,
+                  "w": 24,
+                  "x": 0,
+                  "y": 35
+                },
+                "id": 10,
+                "panels": [],
+                "title": "FALLBACK CHAIN (D15 - EXPECTED TRAFFIC)",
+                "type": "row"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "description": "Under D15 a successful fallback is EXPECTED traffic, not an error: the pre-call context check catches an overflow and the walk hops up a rung. The FAILED series (whole walk exhausted, num_retries=2 x max_fallbacks=3) is the one to alert on later - never the ok series.",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "fillOpacity": 5,
+                      "lineWidth": 1,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "none"
+                      }
+                    },
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 12,
+                  "x": 0,
+                  "y": 36
+                },
+                "id": 11,
+                "options": {
+                  "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "prometheus"
+                    },
+                    "expr": "sum by (model_group) (rate(litellm_deployment_successful_fallbacks_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "instant": false,
+                    "legendFormat": "ok {{model_group}}",
+                    "range": true,
+                    "refId": "A"
+                  },
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "prometheus"
+                    },
+                    "expr": "sum by (model_group) (rate(litellm_deployment_failed_fallbacks_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "instant": false,
+                    "legendFormat": "FAILED {{model_group}}",
+                    "range": true,
+                    "refId": "B"
+                  }
+                ],
+                "title": "Fallback events by alias (successful vs failed)",
+                "type": "timeseries"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "description": "The D15 ladder 262144 -> 524288 -> 1048576 as observed: each series reads source alias -> target lane api_base (262k-rung groups hop to lane-long-context, 524k groups to the 1M q435 lane via route:large-context; the 1M rung is terminal so its overflow errors and never appears here). Upstream splits the same family by requested_model/fallback_model - a label pair the D11 allow-list drops - so api_base carries the target here.",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "fillOpacity": 5,
+                      "lineWidth": 1,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "none"
+                      }
+                    },
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 12,
+                  "x": 12,
+                  "y": 36
+                },
+                "id": 12,
+                "options": {
+                  "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "prometheus"
+                    },
+                    "expr": "sum by (model_group, api_base) (rate(litellm_deployment_successful_fallbacks_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "instant": false,
+                    "legendFormat": "{{model_group}} -> {{api_base}}",
+                    "range": true,
+                    "refId": "A"
+                  }
+                ],
+                "title": "Context-window chain hops (source alias -> target lane)",
+                "type": "timeseries"
+              },
+              {
+                "collapsed": false,
+                "gridPos": {
+                  "h": 1,
+                  "w": 24,
+                  "x": 0,
+                  "y": 44
+                },
+                "id": 13,
+                "panels": [],
+                "title": "LANE STATE (D15 HEALTH-CHECK ROUTING)",
+                "type": "row"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "description": "Per-deployment health gauge - the dashboard face of D15 health-check routing: replicas-0 lanes cool out of rotation and hidden here, and a cooled lane re-enters only when the next health_check_interval probe passes (the chain never stalls on a resting lane). Grouped by model_id x api_base, RESEARCH Q4's labels as kept by the D11 allow-list; the numeric value meanings are read back live at owner leg 4 rather than invented here.",
+                "gridPos": {
+                  "h": 10,
+                  "w": 24,
+                  "x": 0,
+                  "y": 45
+                },
+                "id": 14,
+                "options": {
+                  "showHeader": true
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "prometheus"
+                    },
+                    "expr": "max by (model_id, api_base) (litellm_deployment_state)",
+                    "format": "table",
+                    "instant": true,
+                    "legendFormat": "",
+                    "range": false,
+                    "refId": "A"
+                  }
+                ],
+                "title": "Deployment state per lane (live / cooled / resting)",
+                "type": "table"
+              },
+              {
+                "collapsed": false,
+                "gridPos": {
+                  "h": 1,
+                  "w": 24,
+                  "x": 0,
+                  "y": 55
+                },
+                "id": 15,
+                "panels": [],
+                "title": "LATENCY",
+                "type": "row"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "description": "TTFT per alias. Upstream's CI-tested dashboards read this family as a histogram (histogram_quantile over the *_bucket suffix), which the suite's v1.113.0 whitelist deliberately excludes - so the panel carries the bare family name exactly as RESEARCH Q4 pins it. An empty panel at live sync is the histogram posture confirmed: owner leg 4 readback, whitelist re-derivation rides the test session.",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "fillOpacity": 5,
+                      "lineWidth": 1,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "none"
+                      }
+                    },
+                    "unit": "s"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 12,
+                  "x": 0,
+                  "y": 56
+                },
+                "id": 16,
+                "options": {
+                  "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "prometheus"
+                    },
+                    "expr": "avg by (model_group) (litellm_llm_api_time_to_first_token_metric{model_group=~\"$model_group\"})",
+                    "instant": false,
+                    "legendFormat": "{{model_group}}",
+                    "range": true,
+                    "refId": "A"
+                  }
+                ],
+                "title": "Time to first token by alias",
+                "type": "timeseries"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "description": "Seconds spent waiting for dispatch - the surface the class ladder now lives on: RESEARCH Q3 showed LiteLLM priority orders the queue rather than preempting, so queue time is the visible cost of a busy lane (the D-8 priority rungs ride extra_body, not this metric). Same whitelist posture as the TTFT panel (owner leg 4 readback).",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "fillOpacity": 5,
+                      "lineWidth": 1,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "none"
+                      }
+                    },
+                    "unit": "s"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 12,
+                  "x": 12,
+                  "y": 56
+                },
+                "id": 17,
+                "options": {
+                  "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "prometheus"
+                    },
+                    "expr": "avg by (model_group) (litellm_request_queue_time_seconds{model_group=~\"$model_group\"})",
+                    "instant": false,
+                    "legendFormat": "{{model_group}}",
+                    "range": true,
+                    "refId": "A"
+                  }
+                ],
+                "title": "Queue time by alias (router admission wait)",
+                "type": "timeseries"
+              }
+            ],
+            "refresh": "15s",
+            "schemaVersion": 42,
+            "tags": [
+              "llm",
+              "litellm",
+              "ai-router"
+            ],
+            "templating": {
+              "list": [
+                {
+                  "current": {},
+                  "datasource": {
+                    "type": "prometheus",
+                    "uid": "prometheus"
+                  },
+                  "definition": "label_values(litellm_proxy_total_requests_metric_total, model_group)",
+                  "hide": 0,
+                  "includeAll": true,
+                  "label": "Alias (model_group)",
+                  "multi": true,
+                  "name": "model_group",
+                  "options": [],
+                  "query": "label_values(litellm_proxy_total_requests_metric_total, model_group)",
+                  "refresh": 2,
+                  "regex": "",
+                  "skipUrlSync": false,
+                  "sort": 1,
+                  "type": "query"
+                }
+              ]
+            },
+            "time": {
+              "from": "now-6h",
+              "to": "now"
+            },
+            "timezone": "",
+            "title": "LiteLLM — Alias Front",
+            "uid": "litellm-alias-front"
+          }
   sidecar:
     dashboards:
       enabled: true
