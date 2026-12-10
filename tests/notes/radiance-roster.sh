@@ -77,7 +77,11 @@
 # binds to the PARKED-AT-LANDING 0 — "that scale=0"), and T5's TP2 tuple (six 2/2
 # claimants on the two-card R9700 pool now; the at-most-one-UP arithmetic runs on the
 # claim and the pairing law is unchanged, just deeper). Every EIGHT-claimant phrase
-# below is now era record, nine is the fleet.
+# below is now era record, nine is the fleet. The D55 pair cell above is superseded
+# the same day's series: cf-161 D57 (owner ruling 2026-12-10) moves the tp2 cell to
+# 40Gi/60Gi — "The TP2 lane actually took a little more ram than it was limited to,
+# so you'll need to increase that." — the booted pod exceeded the 40Gi limit; the
+# q27 trio's true 20Gi/40Gi cells are untouched.
 #
 # cf-161 C04 adds T5 (claim-math parity): the seven-lane claim table bound to
 # THREE surfaces — values-derived per-lane GPU claims (TP1×2 -> the W7900 pool
@@ -171,8 +175,13 @@ Q9_PAIRS=("radiance=110Gi/110Gi" "radiance-q27=20Gi/40Gi"
           "radiance-q435=24Gi/40Gi"
           # [2026-12-10 cf-161 D55 owner ruling, dated: the ninth cell — the q435
           # TP2 sibling's 20Gi/40Gi class pair (the q27 TP2 band), twin of the
-          # python Q9_PAIR_TABLE row and the relocation p4 cell.]
-          "radiance-q435-tp2=20Gi/40Gi")
+          # python Q9_PAIR_TABLE row and the relocation p4 cell.
+          # [2026-12-10 cf-161 D57 owner ruling, dated — the pair MOVED with the
+          # boot: "The TP2 lane actually took a little more ram than it was limited
+          # to, so you'll need to increase that." 40Gi/60Gi now; the class-band
+          # sentence above is the D55-day record, the q27 trio keeps its true
+          # 20/40 cells.]]
+          "radiance-q435-tp2=40Gi/60Gi")
 PREMISE_TERMS=("139.7" "137.5" "112.5")
 
 checks=0
@@ -274,8 +283,15 @@ Q9 = {"radiance": ("110Gi", "110Gi"), "radiance-q27": ("20Gi", "40Gi"),
       # sibling takes the q27 TP2 CLASS band: 20Gi requests fund the 16 GiB
       # parking tier inside the cgroup, 40Gi limits keep the PIN-law slack (the
       # disk-placed ~38 GiB bf16 table is no addend). The bash Q9_PAIRS twin
-      # above and the relocation p4 cell carry the same pair.]
-      "radiance-q435-tp2": ("20Gi", "40Gi")}
+      # above and the relocation p4 cell carry the same pair.
+      # [2026-12-10 cf-161 D57 owner ruling, dated: the booted pod EXCEEDED the
+      # 40Gi limit — "The TP2 lane actually took a little more ram than it was
+      # limited to, so you'll need to increase that." — so this cell rises to
+      # 40Gi/60Gi and leaves the CLASS band (the trio's true 20/40 rows above
+      # are untouched); reservation face 40 + 24 + 22.60 = 86.60 of 172.65,
+      # limits face 60 + 40 + 22.60 = 122.60 inside the guest. The D55 sentence
+      # above is era record.]]
+      "radiance-q435-tp2": ("40Gi", "60Gi")}
 
 def lane(tree, key):
     cont = ((tree.get(key) or {}).get("app-template") or {}).get("controllers", {}) \

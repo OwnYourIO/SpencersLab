@@ -629,19 +629,24 @@ Q9_PAIR_TABLE = {
     # binds this row to those constants. The claim pair stays EQUAL 1/1.]
     "radiance-q435": ("24Gi", "40Gi"),
     # [2026-12-10 cf-161 D55 owner rulings, dated: the ninth lane — the q435 TP2
-    # sibling — takes the q27 TP2 CLASS band (20Gi requests / 40Gi limits): the
-    # 16 GiB parking tier lands inside the cgroup and the disk-placed n-gram table
+    # sibling — took the q27 TP2 CLASS band (20Gi requests / 40Gi limits) at landing:
+    # the 16 GiB parking tier lands inside the cgroup and the disk-placed n-gram table
     # is no addend of either face (D55 said ~38.14 GiB bf16 for the iq5r pack;
     # [2026-12-10 cf-161 D55a, dated: the pack reverted to the q435 file, so the
     # streamed table is the e4m3 ~19.07 GiB one — same law, smaller table, still
-    # disk-placed]); the schedulability sum 20 + 24 (q435) +
-    # 22.60 = 66.60 of 172.65 is never the binding face at this claim shape (the
-    # r9700 pair claim is). The literals mirror Q435_TP2_MEMORY_REQUEST /
+    # disk-placed]). [2026-12-10 cf-161 D57 owner ruling, dated — THE PAIR MOVED with
+    # the boot: "The TP2 lane actually took a little more ram than it was limited to,
+    # so you'll need to increase that." The booted pod EXCEEDED the 40Gi limit, so
+    # this row rises to 40Gi/60Gi and NO LONGER rides the q27 CLASS band — the 27B
+    # trio genuinely runs 20/40 and stays there; the reservation face is now
+    # 40 + 24 (q435) + 22.60 = 86.60 of 172.65 and the limits face 60 + 40 + 22.60 =
+    # 122.60 inside the guest, and neither is the binding face at this claim shape
+    # (the r9700 pair claim is).] The literals mirror Q435_TP2_MEMORY_REQUEST /
     # Q435_TP2_MEMORY_LIMIT in the constant block below (the D40 row's idiom —
     # the table sits above the block); the receipt gate's _HELD_BAND import
     # cross-check binds this row to those constants, a one-sided edit dies at
     # import.]
-    "radiance-q435-tp2": ("20Gi", "40Gi"),
+    "radiance-q435-tp2": ("40Gi", "60Gi"),
 }
 Q27_CATALOG_PRIOS = {   # OQ-16 approved: each STRICTLY below fn's 9/5/1,
     "urgent": 8,        # higher-wins polarity NOT inverted, fn rows
@@ -1559,10 +1564,18 @@ Q435_TP2_TEMP = "0.7"                        # the D49 fallback set, the TP1 sib
 Q435_TP2_TOP_P = "0.8"                       # model, same quantized-pack loop experiment
 Q435_TP2_TOP_K = "20"                        # already run; this lane does not re-run it
 Q435_TP2_MIN_P = "0.05"
-Q435_TP2_MEMORY_REQUEST = "20Gi"             # the q27 TP2 class band at this claim shape
-#                        # (the 16 GiB parking tier + slot store + anon working set)
-Q435_TP2_MEMORY_LIMIT = "40Gi"               # the cgroup ceiling; the ~38 GiB table is NOT
-#                        # an addend (disk placement streams it)
+Q435_TP2_MEMORY_REQUEST = "40Gi"             # [2026-12-10 cf-161 D57 owner ruling,
+#                        # dated: "The TP2 lane actually took a little more ram than it
+#                        # was limited to, so you'll need to increase that." — the booted
+#                        # pod EXCEEDED the D55 40Gi LIMIT, so the q27 TP2 CLASS pair
+#                        # (20Gi/40Gi) is superseded FOR THIS LANE: requests 40Gi fund
+#                        # the working set the boot proved (park tier 16 + slot store +
+#                        # anon), limits 60Gi restore the >= 4 GiB PIN-law slack above
+#                        # the proven peak. Burstable by design; the next boot print
+#                        # adjudicates (a print materially under 40 makes the REQUEST a
+#                        # re-tune-DOWN candidate — owner read, no repo byte rides it)]
+Q435_TP2_MEMORY_LIMIT = "60Gi"               # the raised cgroup ceiling; the ~19.07 GiB
+#                        # e4m3 table is still NOT an addend (disk placement streams it)
 Q435_TP2_REPLICAS = 0                        # the D55 park: PARKED AT LANDING, the owner's
 #                        # "that scale=0"; boots only by hand-scale, sync re-applies the 0
 Q435_TP2_PEER_FLOOR = 0                      # the ruled trio's default rung (named 2/0/0,

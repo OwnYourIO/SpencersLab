@@ -281,7 +281,12 @@ TABLE = {
     # one ledger, two claimants, shared marker, ZERO fetch ever — the "pack no
     # sibling shares" sentence above is the D55-day record). The lfsSha ledger
     # machinery the D55 teeth round armed keeps its bite on the new prefix.]
-    "radiance-q435-tp2": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("20Gi", "40Gi"),
+    # [2026-12-10 cf-161 D57 owner ruling, dated — the memory pair MOVED with the
+    # boot: "The TP2 lane actually took a little more ram than it was limited to, so
+    # you'll need to increase that." The pod exceeded the 40Gi limit; the cell rises
+    # to 40Gi/60Gi (the Q9_PAIR_TABLE twin re-pinned the same round; the tp/claim/
+    # replicas/pack cells are untouched by the ruling).]
+    "radiance-q435-tp2": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("40Gi", "60Gi"),
                           "pack": "qwen4-35b-a3b-iq4r-v4-df2.rad", "lfs": "22a77600"},
 }
 POOL = "amd.com/gpu-r9700"

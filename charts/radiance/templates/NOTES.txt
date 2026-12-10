@@ -349,8 +349,12 @@ default any more, so read the lane you installed:
                      not a family rule. Claims 2 of 2 on amd.com/gpu-r9700, so a boot
                      here needs the pair free — one of the six pair claimants DOWN
                      first, and today that is radiance-long-context, the default-boot
-                     lane. Its host band is 20Gi/40Gi, the q27 TP2 class, and the
-                     table is not an addend of it because the disk placement keeps
+                     lane. Its host band is 40Gi/60Gi [2026-12-10 cf-161 D57 owner
+                     ruling, dated: raised from the D55 20Gi/40Gi q27 TP2 class
+                     after the booted pod passed the 40 GiB ceiling — Burstable,
+                     request 40 GiB reserves the working set, limit 60 GiB the tier
+                     copy spikes], and the table is not an addend of it because the
+                     disk placement keeps
                      the table out of the cgroup. Receipts this lane owes at its
                      first hand-scale boot: the placement line naming the bf16 table
                      read from disk, the drafter band resolving at q_len 4 instead of
@@ -439,8 +443,9 @@ byte: SEVEN lanes author 16384 (fn, radiance-i4r, the q27 trio, radiance-q435 an
 now radiance-q435-tp2), radiance-long-context still stands alone at 30720, and
 radiance-flash-tp1 still authors no tier byte — seven plus one plus one is the
 nine-lane count. The new lane takes the family figure like its TP1 sibling, and
-the q27 TP2 pair is the band precedent it lands in: 16 GiB of tier inside a
-20Gi/40Gi pair, the boot print adjudicating.]
+the q27 TP2 pair is the class it landed in at D55 (20Gi/40Gi, still the trio's own
+band); this lane then rose to 40Gi/60Gi the same day under D57 once its boot passed
+the 40 GiB ceiling — the boot print adjudicating.]
 [2026-12-05 cf-161 D33 + D34 owner rulings, dated — the fold's VALUE-LEAF
 SET after two waves: D33 authored the lane's own RADIANCE_NGRAM_PLACEMENT
 (ram), a value leaf joining; D34 then RETIRED the lane's seqs env (the
@@ -608,10 +613,12 @@ never co-schedule, so this lane UP means one of the other two REST. Inside its
 own ceiling the 40 GiB leaves room over what the lane pins; the boot print
 adjudicates that figure, as it adjudicates every figure on this page.]
 [2026-12-10 cf-161 D55 owner rulings, dated — the row this lane adds to that face
-is the one the claim law makes trivial: radiance-q435-tp2 requests 20 GiB in the
-q27 TP2 band, and as a 2/2 claimant it can only ever be booted beside a W7900 lane
+is the one the claim law makes trivial: radiance-q435-tp2 requests 40 GiB in the
+q27-TP2-class band it landed in [2026-12-10 cf-161 D57, dated: raised from the 20 GiB
+this bracket shipped at D55 after the boot passed the 40 GiB ceiling; the limit rose
+to 60 GiB], and as a 2/2 claimant it can only ever be booted beside a W7900 lane
 (the other five pair claimants are blocked on the card, not the RAM). The widest
-such row is 20 + 24 (q435) + 22.60 standing = 66.60 of 172.65 allocatable. What
+such row is 40 + 24 (q435) + 22.60 standing = 86.60 of 172.65 allocatable. What
 the pair exclusivity DOES price is the boot order: with radiance-long-context up
 at 120 GiB, this lane cannot arrive at all until that pod is down, so the sum that
 matters for this lane is the one it lands into, not the sum it adds to.]

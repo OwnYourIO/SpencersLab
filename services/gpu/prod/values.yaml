@@ -4934,31 +4934,40 @@ radiance-q435-tp2:
               - name: RADIANCE_MIN_P
                 value: "0.05"
             resources:
-              # cpu 8 with 20 GiB requested and 40 GiB allowed, and the R9700 claim
-              # EQUAL at "2" in both maps (kubelet rejects requests != limits for an
-              # extended resource, and an unquoted claim number PENDINGs the pod
-              # forever). The band is the q27 TP2 class the same fleet already runs
-              # at this claim shape — 20 GiB reserving this lane's own class (the
-              # 16 GiB parking tier inside the cgroup plus the engine-auto slot store
-              # plus the anon working set) and the 40 GiB ceiling keeping the
-              # printed-pin-vs-ceiling slack law green with room. The ~38.14 GiB
-              # n-gram table is NOT an addend of either figure because the disk
-              # placement streams it through the bounded row cache; if it ever moved
-              # to ram this pair would be a different lane's pair, not this one
-              # edited. SCHEDULABILITY binds on the reservation face and it is not
-              # close: the only co-boot available to a 2/2 claimant is a W7900 lane,
-              # so 20 + 24 (q435) + 22.60 of standing co-tenant requests = 66.60 of
-              # the node's 172.65 allocatable — the exclusivity that decides this
-              # lane's boots is the card claim, never the memory row. cpu 8 is
-              # fleet-uniform and written because nothing is inherited (the chart
-              # ships no resources map at all).
+              # cpu 8 and the R9700 claim stay EQUAL at "2" in both maps, UNCHANGED
+              # here (kubelet rejects requests != limits for an extended resource,
+              # and an unquoted claim number PENDINGs the pod forever); only the
+              # memory band moves, and it moves to a SPLIT pair — request != limit,
+              # Burstable BY DESIGN, the shape the q27 trio already rules, not a
+              # slip. [2026-12-10 cf-161 D57 owner ruling, post-deploy — "The TP2
+              # lane actually took a little more ram than it was limited to, so
+              # you'll need to increase that": the booted pod EXCEEDED the 40 GiB
+              # ceiling it shipped with at D55, so the band rises 20Gi/40Gi ->
+              # 40Gi/60Gi. What 40 GiB reserves (the reservation face): the
+              # checkpoint-slots auto class (320 slots) pins ~19.8 GiB at two ranks
+              # (docs/GUIDE.md:212, RESEARCH ROUND 19 [S167]); over it ride the
+              # replicated PLE projections (~63 MiB/rank), the bounded row cache,
+              # the host gather buffers and the engine's own anon — order 40 GiB.
+              # The 60 GiB ceiling leaves headroom for the tier copy spikes. The
+              # disk-placed n-gram table is no addend — it streams through the row
+              # cache and never enters host RSS (D55a reverted this lane to the
+              # e4m3 iq4r-v4-df2 file, so the table is the ~19.07 GiB rung).
+              # SCHEDULABILITY binds on the reservation face and it is not close:
+              # this lane UP means the other five R9700 claimants go DOWN by pool
+              # law (the 120 GiB long-context included), so the only co-boot a 2/2
+              # claimant has is a W7900 lane — 40 + 24 (q435) + 22.60 of standing
+              # co-tenant requests = 86.60 of the node's 172.65 allocatable; the
+              # limits face 60 + 40 + 22.60 stays well inside the guest. PRINT
+              # ADJUDICATES: this lane's first hand-scale boot owes the VmLck/RSS
+              # line — a print materially under 40 makes the request a re-tune
+              # candidate, the ceiling's slack the boot-owed receipt either way.]
               requests:
                 cpu: "8"
-                memory: "20Gi"
+                memory: "40Gi"
                 amd.com/gpu-r9700: "2"
               limits:
                 cpu: "8"
-                memory: "40Gi"
+                memory: "60Gi"
                 amd.com/gpu-r9700: "2"
         # No initContainers here (D35): the staging init is chart mechanism — the
         # pinned curl image, the hash budget, the stage posture and the fetch

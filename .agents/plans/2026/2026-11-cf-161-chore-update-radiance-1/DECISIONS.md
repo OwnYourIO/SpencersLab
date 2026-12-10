@@ -1766,3 +1766,67 @@ MemAvailable >~100) + six-point PRE-LEG read.
   main did not yet carry tp2); the lane's STATE-line-313-invalid alarm did NOT reproduce
   (json.load OK, 33 chunks — transient reader artifact, recorded so the next reader doesn't chase
   it); D47-name collision noted: the pipeline-docs 'D47' is a different 2026-11-23 ruling.
+
+## D57 (2026-12-10) — owner boot: tp2 RAM band 20Gi/40Gi -> 40Gi/60Gi; weights provenance CLOSED
+
+- **THE OWNER WORDS (verbatim, tp2 first real boot):** "took a little more ram than it was limited
+  to". Loki tells the whole story: the FIRST tp2 ReplicaSet (86bb8fc485, 15:58Z) printed
+  `E startup stopped: out of memory` x3; a second RS (6b6556fc5, 15:59Z — template amended between
+  RSes, the owner's own act) loaded HEALTHY in 12.2 s holding 25.36 GiB a card, listening; then the
+  owner parked it back to replicas 0. The 40 GiB limit was the binding ceiling; git now formalizes
+  the owner's fix instead of leaving it as live drift.
+- **THE BYTES (two value lines, tp2 lane only):** requests.memory 20Gi -> 40Gi, limits.memory
+  40Gi -> 60Gi. cpu 8/8 and the amd.com/gpu-r9700 2/2 claim untouched; the q27 trio's TRUE 20Gi/40Gi
+  rows untouched (different class, same numbers — a real collision, recorded at D55). Rider math
+  dev-verified at source: the 320 default checkpoint-slots alone pin ~19.8 GiB at TP2
+  (docs/GUIDE.md:212, RESEARCH R19 [S167]); plus replicated PLE ~63 MiB/rank (rad_block_ple.h:182)
+  and gather buffers; node co-boot worst case 40 + 24 + 22.60 = 86.60 <= 172.65, and tp2 by ruling
+  boots only while long-context is down. Live tp2 Deployment still reads 20Gi/40Gi until the owner's
+  next manual sync (no automated syncPolicy). tp2 VmLck/RSS receipt vs the 60Gi ceiling stays the
+  owner's read at the next scale-up.
+- **WEIGHTS PROVENANCE CLOSED, cryptographic close-out done.** The OpenRouter audit + the live-
+  evidence supplement + the owner-run face check agree end to end: (1) Loki staging receipt
+  15:19Z fetch -> 15:34Z `radiance staging: complete` — that line prints ONLY after the full-file
+  sha256 equals 22a77600...; 12 q435 boots + both tp2 boots since = skip, zero fetches; 30-day sweep
+  zero MISMATCH / curl-failed. (2) The OWNER-RUN independent check (curlimages/curl:8.23.0 throwaway
+  pod on the llama-swap PVC — the engine image carries NO coreutils, sha256sum/wc absent, which is
+  why the earlier exec attempts failed): on-disk sha256 = 22a77600f3848e6697bef8ca68754bc30a5f8e51a
+  539c4a38ae07a61c35d2c43, size exactly 43,512,446,976 B; the upstream HF tree API lists the same
+  oid + size. Ledger == upstream == disk. (3) Engine geometry corroborates independently (19.07 GiB
+  e4m3 PLE = iq4r; the barred iq5r file is 38.14 GiB bf16-PLE). (4) Every face file's mtime matches
+  its Loki staging receipt — the post-staging-mutation hole has NOT materialized. THE LOOP therefore
+  continues on non-weights axes only: bf16 KV is the last untested rung (i8 and i4r both looped),
+  the probe-wave caller-naming (ps auxww inside llama-swap) stays owner-side, and NOTES.txt:289-291
+  itself makes first-turn loop behavior a D52 receipt item now due on the i4r-KV/seqs-12 boot.
+- **FACE FINDINGS (new; census prose is WRONG in both directions).** (a) PHANTOM: q27's
+  qwen3.8-27b-iq4r-l-v4.rad has NO staging receipt in 30 days and is absent from the owner's ls —
+  it was never fetched (q27 has not booted since the D43 pack move); the D43 census prose claiming
+  "the face now also carries that 17.42 GiB file" was ahead of reality, and q27's next scale-up
+  pays a real 17.42 GiB fetch (runbook-correct, fail-closed). (b) FORGOTTEN: the retired pre-2.x
+  pack qwen3.8-next-flash-fp8-iq4r-moe.rad (113.60 GiB, 2.x-REFUSED block-FP8 bytes) is still on
+  the face — re-fetched during the cf-160 move, never counted by any census since. Actual face =
+  323.78 GiB written vs the documented 227.60; served-only actual 182.60; dead weight 141.18
+  (fp8-moe + stranded iq8r-v4). PVC llama-swap = 300Gi NOMINAL on local-path, which does not
+  enforce — the face already exceeds nominal; the binding constraint is the node disk (1599 GiB
+  total, 340 GiB avail). U-3 EXTENDED (owner leg, never an agent write): prune BOTH dead files +
+  their .staged markers -> face lands at 182.60 GiB all-served. A dated annotate-never-rewrite
+  census correction (values.yaml :4174-4181 + :4703-4704, NOTES :117) is a candidate follow-up
+  wave. (c) Markers were invisible to the first `ls -ln` only because dotfiles; `ls -lan` shows them.
+- **FETCH HARDENING (recommended, unruled): H1 + H3.** H1 = size-gate on the skip path (one line:
+  `wc -c` vs the authored size, stat-only, zero boot cost; catches truncation/substitution under a
+  standing marker). H3 = curl stall timeouts (`--connect-timeout 30 --speed-limit 1024 --speed-time
+  60`; turns an indefinite Init:0/1 hang into a loud retry). H2 (re-hash every boot) NOT recommended:
+  adds 2-14 min to every init, overturns the D35 boot-cost law. The audit's residual gap is exactly
+  H1's class: the skip law never re-reads bytes mutated after verified staging.
+- **LANES.** Dev slice 8cf451ef6 on FRESH branch cf-161-chore-update-radiance-15 (off f9448e5d1;
+  the slice pushed because the branch is new — the landing lane opens the PR, which IS its remit
+  under pipeline-push-pr + owner routing; state-detect CASE #1 verified #213 merged, 7 tp2 hits on
+  main). TEST micro re-pinned the four band authorities: testlib gains Q435_TP2_MEMORY_REQUEST/LIMIT
+  single-source constants (own-pair idiom, like the q435 pair) + Q9_PAIR_TABLE literal co-move;
+  receipt_gate shell held literal -> |60| (LIMIT face, _HELD_BAND law) co-moved the SAME round per
+  the import cross-check; roster guard bash+python twins; relocation p4 cell. Battery: radiance
+  EXACTLY 10F/435P (both dev-added reds closed; #208 survivors unmoved), llama-swap 2F/528P/9S,
+  roster rc 0, relocation rc 0 8-ok, receipt rc0 / rc1-DESIGNED-NINE, aislop 0e/0w, bracket census
+  net-0. TEETH: planting tp2 requests 20Gi reddens d10 + c05-pair + roster + relocation NAMING the
+  lane; md5-restore verified. Landing: coord commits test x4 + ledger (grant floor — the -pr lane
+  cannot touch tests/** or .agents/plans/*/*), agent-dev-pr pushes ff + opens the PR + card comment.
