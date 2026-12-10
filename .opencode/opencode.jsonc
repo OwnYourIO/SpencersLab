@@ -131,6 +131,14 @@
       "package": "aisdk:@ai-sdk/openai-compatible",
       "settings": {
         "baseURL": "https://llama.spencerslab.com/v1",
+        // cf-179 D8/OQ-2 (2026-12-09): bearer key source for the ai-router
+        // front — env interpolation only, never a value in Git. INERT against
+        // today's keyless llama-swap front; REQUIRED once the endpoint reaches
+        // ai-router (master-key auth: the proxy refuses to start keyless).
+        // baseURL stays on llama.spencerslab.com until the transition card T1
+        // moves it (D14); the key's Bitwarden item + UUID leg and the
+        // machine-local ~/.config/opencode row are owner legs (D8/D24/U-5).
+        "apiKey": "{env:GPU_AI_API_KEY}",
         // Deep-context prefills exceed OpenCode's 300s default
         // headerTimeout (llama-server sends no headers until prefill
         // ends; 60k+ tokens takes ~5min at ~220 t/s -> 499 aborts).
@@ -143,6 +151,74 @@
         "chunkTimeout": 7200000
       },
       "models": {
+        // ===== cf-179 alias block (additive 2026-12-09; nothing deleted) =====
+        // One row per ai-router LiteLLM route alias (charts/ai-router config,
+        // D3 colon names). PROVISIONED, NOT YET LAUNCHABLE: these ids resolve
+        // only once the gpu-ai endpoint reaches ai-router (transition card
+        // T1). Until then the llama-swap /v1/models the baseURL still points
+        // at does not list them, so launching one fails discovery and
+        // discovery-first skips/inherits (pipeline-models law, D16).
+        // The row set is BUILT FROM the rendered config: modelID == key,
+        // limit.context == the alias's declared max_input_tokens rung
+        // (262144 dense / 524288 long-context / 1048576 large-context
+        // terminal, D5/D15). tests/litellm-catalog/surface.sh (c1/c2) is the
+        // parity arbiter. Colon spelling rides the OQ-8 probe (C07 checklist
+        // item 5): a hyphen verdict sweeps THIS contiguous block plus the
+        // chart config, nothing else. Inertness window (D16): the 8
+        // body.priority trios below stay live and byte-unchanged - every
+        // client still rides llama-swap; behind ai-router a client-sent
+        // priority is consumed, not forwarded (RESEARCH S9), and trio
+        // deletion is T1 scope once clients move to these aliases.
+        "route:planning": {
+          "modelID": "route:planning",
+          "name": "Planning route - high thinking budget (LiteLLM alias)",
+          "limit": { "context": 524288 }
+        },
+        "route:research": {
+          "modelID": "route:research",
+          "name": "Research route - medium thinking budget (LiteLLM alias)",
+          "limit": { "context": 524288 }
+        },
+        "route:explore": {
+          "modelID": "route:explore",
+          "name": "Explore route - medium thinking budget (LiteLLM alias)",
+          "limit": { "context": 524288 }
+        },
+        "route:code": {
+          "modelID": "route:code",
+          "name": "Code route - lane default budget (LiteLLM alias)",
+          "limit": { "context": 524288 }
+        },
+        "route:runner": {
+          "modelID": "route:runner",
+          "name": "Runner route - lane default budget (LiteLLM alias)",
+          "limit": { "context": 524288 }
+        },
+        "route:flash-local": {
+          "modelID": "route:flash-local",
+          "name": "Flash + Local kickoff route - lane default budget (LiteLLM alias)",
+          "limit": { "context": 524288 }
+        },
+        "route:urgent": {
+          "modelID": "route:urgent",
+          "name": "Urgent class route - engine rung 3 (LiteLLM alias)",
+          "limit": { "context": 524288 }
+        },
+        "route:low": {
+          "modelID": "route:low",
+          "name": "Low class route - engine rung 0 (LiteLLM alias)",
+          "limit": { "context": 524288 }
+        },
+        "route:dense-local": {
+          "modelID": "route:dense-local",
+          "name": "Dense 27B local route - 262144 rung (LiteLLM alias)",
+          "limit": { "context": 262144 }
+        },
+        "route:large-context": {
+          "modelID": "route:large-context",
+          "name": "Large-context route - 1048576 terminal rung (LiteLLM alias)",
+          "limit": { "context": 1048576 }
+        },
         "home-3b-v3": {
           "modelID": "home-3b-v3",
           "name": "Home 3B v3 (Q4_K_M) - CPU",
