@@ -1588,6 +1588,60 @@ MemAvailable >~100) + six-point PRE-LEG read.
   byte + NOTES + roster + prose-guard header trio; TEST lane re-pins Q435_KV_DTYPE (one constant
   clears all six legs, 413P/6F -> 419P/0F) + receipt_gate/evidence riders; coord books this row.
 
+## D53 (2026-12-09) — owner: stable instance label at the collector (rider: vendored dashboard legends by instance)
+
+- **THE ASK, verbatim (owner 2026-12-09).** "The dashboard fix I'm looking for actually not in the
+  dashboard itself, but in the metrics collector. I think THERE we can add a rule to relabel something
+  to be better named." The vendored `radiance` engine dashboard (services/monitoring/prod/values.yaml
+  :684-701, url-provisioned from the engine repo tag v2.7.0 per the tag-coupling law) legends its
+  panels `decode {{instance}}` etc. and filters `instance=~"$instance"`; autodiscovery leaves
+  `instance` at the ephemeral pod IP (`10.42.0.216:8000`), so every panel legend churns per run. The
+  fix rides the collector with ZERO dashboard edits and ZERO query edits.
+- **STEP 0 — the scrape mechanism, grounded live.** Job `radiance` has NO PodMonitor, no
+  MetricsInstance, no extraScrapeConfigs anywhere in the tree (grep: the only PodMonitor hits are the
+  three CNPG `enablePodMonitor` flags). It is k8s-monitoring 4.5.5 `annotationAutodiscovery`
+  (charts/k8s-monitoring/values.yaml :162, umbrella; charts/radiance/values.yaml pod-annotation pair is
+  the discovery trigger). In the chart's generated `discovery.relabel "annotation_autodiscovery_pods"`
+  (charts/feature-annotation-autodiscovery/templates/_pods.alloy.tpl) the `job` label is filled from
+  the `app.kubernetes.io/name` pod label (:86-89 — hence job=radiance) and `instance` is taken from the
+  `k8s.grafana.com/instance` annotation, which the lanes deliberately do not carry (exactly-two-keys
+  D-8 law) — so it stays absent and the scrape defaults `instance` to the target address.
+  `extraDiscoveryRules` (:217) is the sanctioned hook: raw Alloy `rule` blocks appended last inside
+  both discovery.relabel components (pods AND services roles).
+- **THE SOURCE LABEL, verified live.** Both gpu-cluster pods read (readonly-gpu-kubernetes,
+  2026-12-09): `app.kubernetes.io/instance` = `gpu-radiance-long-context` / `gpu-radiance-q435` — the
+  bjw-s app-template release name, lane-static across pod turnover. No fallback regex-extract needed.
+- **THE RULE, as landed** in charts/k8s-monitoring/values.yaml under `annotationAutodiscovery`:
+  `source_labels = ["job", "__meta_kubernetes_pod_label_app_kubernetes_io_instance"]`,
+  `regex = "radiance;(.+)"`, `action = "replace"`, `replacement = "$1"`, `target_label = "instance"`.
+  The two-label join is what scopes it to job radiance: relabel regexes fullmatch, so every other
+  joined value fails `^radiance;(.+)$` and its instance label is untouched. It runs AFTER the chart's
+  own job and instance rules (injected last), and the `pod` label (built-in, :70-72) survives, so a
+  TP2 lane's two pods stay unique series while `sum by (instance)` now merges them into one lane row.
+- **BLAST RADIUS, measured.** `helm template` of the wrapper before vs after: the 79k-line render diff
+  is exactly the two injected rule blocks — cadvisor/kubelet/apiServer/kube-state-metrics/
+  hostMetrics/prometheusOperatorObjects/integrations all byte-identical. The services-role copy is
+  inert: service-role targets carry no pod-label meta, the join reads `radiance;`, `(.+)` fails. No
+  umbrella in services/ sets `annotationAutodiscovery` (grep), so no per-cluster override shadows it.
+- **PLACEMENT vs D16.** The rule ships in the SHARED charts/k8s-monitoring/values.yaml because
+  services/gpu/prod/values.yaml (the gpu umbrella home) is D52's file this wave and the per-cluster
+  non-secret lever lives nowhere else. Unlike the D16-rejected shared CADENCE change (which quadrupled
+  sample rates cluster-wide), a never-matching relabel rule costs one anchored regex per annotation
+  target on clusters with no radiance lane — zero ingest, zero cadence change. If a later wave frees
+  the gpu umbrella, the block can move there verbatim; behavior is identical wherever it renders.
+- **CONSEQUENCES.** (1) Legends become `decode gpu-radiance-q435` — the stable lane name the owner
+  asked for. (2) The dashboard's Instance dropdown (`label_values(radiance:engine_steps_total,
+  instance)`) starts offering lane names — the win, not a break. (3) Nothing alerts on the old IP-form
+  instance: the repo carries NO alert rules at all (grep `PrometheusRule`/`alert:` over charts/ and
+  services/ — zero hits), so no rule keys on job=radiance or an IP instance. (4) At 15s scrape (gpu
+  umbrella, D16/D18) a pod turnover shows old-IP and new-lane series side-by-side for ≤1 interval; no
+  panel takes the difference of instance-keyed series, rate() handles it — acceptable, recorded.
+- **U-62 (owner leg, observation only, NOT chased by this wave).** The lab-owned `radiance-fleet`
+  inline dashboard is PRESENT IN GIT (services/monitoring/prod/values.yaml :702+) but ABSENT FROM
+  LIVE GRAFANA: the coord's same-hour datasource search returned only `radiance` and `radiance Copy`.
+  Likely a monitoring-app sync gap or a grafana-sidecar json-entry issue; owner read-back of the
+  monitoring app (sync + sidecar `providers.json` presence) decides.
+
 ## D54 (2026-12-09) — owner: q435 authors max-num-seqs 12 ("12 lanes" = concurrent sessions)
 
 - **THE RULING, verbatim:** owner asks "increase the number of lanes to 12 ... I may go down to

@@ -163,6 +163,26 @@ k8s-monitoring:
     enabled: true
     destinations: ["prometheus"]
     collector: alloy-metrics
+    # cf-161 D53 (owner 2026-12-09): the vendored radiance engine dashboard
+    # (services/monitoring/prod/values.yaml, tag-pinned upstream json) legends
+    # its panels by `instance`, which annotation autodiscovery otherwise leaves
+    # at the ephemeral pod IP. Rewrite it to the lane-static
+    # app.kubernetes.io/instance label (the Helm release name, e.g.
+    # gpu-radiance-q435) so legends survive pod turnover. The rule fires only
+    # when the joined sources match exactly "radiance;<lane>": every other
+    # job fails the anchored regex and keeps the default address instance.
+    # This lives in the shared chart, not the gpu umbrella, because the rule
+    # is dead weight-free elsewhere (one never-matching rule per cluster) —
+    # unlike the D16-rejected shared cadence change, it costs nothing on
+    # clusters without radiance lanes.
+    extraDiscoveryRules: |
+      rule {
+        source_labels = ["job", "__meta_kubernetes_pod_label_app_kubernetes_io_instance"]
+        regex = "radiance;(.+)"
+        action = "replace"
+        replacement = "$1"
+        target_label = "instance"
+      }
     metricsTuning:
       excludeMetrics:
         - "go_*"

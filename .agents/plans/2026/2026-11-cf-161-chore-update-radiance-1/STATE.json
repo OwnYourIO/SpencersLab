@@ -540,6 +540,24 @@
       ],
       "test_session_note": "TEST dispatch by role floor (dev-pr grant denies test paths, D50 law pre-split at dispatch); moves are mechanical truth-aligns of existing kv authorities; no leg skipped, narrowed, deleted or added; count unmoved at 419."
     },
+    "D53-WAVE": {
+    "status": "awaiting-review",
+    "wave": 30,
+    "depends_on": [
+      "D51-CORRECTION"
+    ],
+    "dev_rounds": 1,
+    "review_rounds": 0,
+    "review_verdict": "none \u2014 collector-side relabel wave, review on request (owner brief 2026-12-09)",
+    "review_record": "",
+    "review_pointer": "",
+    "last_verdict": "OWNER ASK 2026-12-09 (DECISIONS D53): stable instance label at the collector for the vendored radiance dashboard. ONE file \u2014 charts/k8s-monitoring/values.yaml gains annotationAutodiscovery.extraDiscoveryRules: one Alloy rule rewriting the job=radiance scrape series' instance label to the lane-static app.kubernetes.io/instance pod label (the Helm release name, e.g. gpu-radiance-q435). STEP 0: the job 'radiance' has NO PodMonitor/MetricsInstance \u2014 it is k8s-monitoring 4.5.5 annotationAutodiscovery (pod annotation k8s.grafana.com/scrape); job name rides app.kubernetes.io/name=radiance, instance otherwise defaults to podIP:8000 at scrape. The rule regex is anchored \"radiance;(.+)\" \u2014 every other job fails the fullmatch, and the whole-chart render diff vs base is exactly the two injected rule blocks (pods + services roles; services-role half is inert: service-role targets carry no pod-label meta). Parallel to D52, files DISJOINT: services/gpu/prod/values.yaml is NOT in this diff (D52's home) and charts/k8s-monitoring/values.yaml is not in D52's. Both waves ride the ticket; owner merges in any order; main-side text collision expected ONLY in this folder's append regions (DECISIONS/STATE). U-62 filed: the radiance-fleet inline dashboard is present in git but ABSENT from live Grafana (observation for the owner, not chased).",
+    "handoffs": [
+      "DEV round 1 (DONE, fresh subagent on the D53 brief; ABSOLUTE paths, PATH law, rc own lines). STEP 0 grounded live: both radiance pods read app.kubernetes.io/instance=gpu-radiance-long-context / gpu-radiance-q435 via readonly-gpu-kubernetes. Render proofs: helm lint charts/k8s-monitoring rc0; helm template rc0; base-vs-head 79k-line render diff = only the two rule blocks. Battery: charts/radiance/tests 419P/0F rc0 UNMOVED (git diff touches none of it), charts/llama-swap/tests 530P/9S rc0, guards radiance-relocation rc0 / radiance-roster rc0 / vllm-dashboards rc0 (grep: none reads the touched file), npx aislop ci --changes 0e/0w, fresh-tree helm dependency build for charts/base+radiance+llama-swap per FRICTION line 68. Push + PR owner-authorized by the D53 brief mandate."
+    ],
+    "test_rounds": 0,
+    "test_session_note": "no TEST dispatch this wave: no test in the repo reads charts/k8s-monitoring/values.yaml (the three suites mentioning k8s-monitoring read the gpu umbrella in services/gpu/prod/values.yaml, a prose comment, and build-detection fixture names respectively)."
+    },
     "D54-WAVE": {
       "status": "awaiting-review",
       "wave": 31,
