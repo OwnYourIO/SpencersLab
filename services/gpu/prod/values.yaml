@@ -4167,6 +4167,9 @@ radiance-q435:
     # minute class, scaled from fn's measured 113.6-GiB bound; the boot prints
     # the truth. The pack's own floor is radiance 2.6.0 or newer and the chart
     # pin IS 2.6.0 (D39-A), so the image precondition is met at the first sync.
+    # [2026-12-10 cf-161 D58, dated — that sentence is the D39-A-day reading:
+    # the fleet pin moved 2.6.0 -> 2.7.0 at D44 and 2.7.0 -> 2.9.0 at this
+    # wave, so the floor precondition remains met, with wider margin.]
     # SHARED-CLAIM FACE: the 300 GiB llama-swap claim then carries the flash
     # pack 113.32 GiB, both 27B files (the 28.76 GiB iq8r-dflash pack, still the
     # live pack of radiance-q27-tp2 and radiance-q27-i4r — this ruling moves only
@@ -4258,6 +4261,12 @@ radiance-q435:
             # channels), and the one engine process env. "FOURTEEN" and "eight
             # OPTIONAL leaves" above are the landing-era record; the render owns
             # the live count.]
+            # [2026-12-10 cf-161 D58, dated — the count returns to FOURTEEN: the
+            # engine process env retires at the 2.9.0 pin (the rider on its env
+            # site carries the ruling and the evidence), leaving the five REQUIRED
+            # inputs and the NINE OPTIONAL leaves with NO engine process env.
+            # "FIFTEEN" above is the D54-era record; the render owns the live
+            # count.]
             #
             # ABSENCES stay contract, env-shaped — the radiance-q27 block owns
             # the dense-family version of this list and each entry below is a
@@ -4281,6 +4290,12 @@ radiance-q435:
             # process environment, not from the config the FORM renders, so here an
             # absent line is not an inert omission — absent is the 2.7.0 default,
             # the fused pair, and the fused pair is what faults on this card.
+            # [2026-12-10 cf-161 D58, dated — that paragraph is the D46-era
+            # record: the key has been RETIRED at the 2.9.0 pin (the rider at the
+            # env site carries the ruling and the evidence). Absent is this
+            # lane's shape again, and absent on 2.9.0 is the fused pair WITH its
+            # libr3d bf16 device row — not the host-only fault this paragraph
+            # priced; the boot print adjudicates, per its rider.]
             #
             # NO SEQS LINE, BY OWNER RULING (D40): the value the owner chose IS
             # the FORM's shipped fallback, and under the ENV_DEFAULTED/D-20 law
@@ -4475,6 +4490,17 @@ radiance-q435:
               # 2.7.1 tag carrying the attn_decode/attn_prefill h128 gqa8w i8
               # rows and move this byte 0 -> 7. U-58 is that watch; the
               # maintainer closed #989 promising the fix in the next update.
+              # [2026-12-10 cf-161 D58, dated — U-58 RE-SCOPED at the 2.9.0
+              # pin, this byte STAYS 0: the (h128, gqa 8, i8) windowed drafter
+              # row the paragraph above waits on registers in NEITHER v2.8.0
+              # NOR v2.9.0, so depth 0 remains the only depth whose drafter is
+              # never declared on this card — authoring 3 here is the crash-
+              # boot the D45 receipt priced. The bump half of the pair above
+              # has now spent (the pin is 2.9.0), so the restoration reduces
+              # to this byte moving 0 -> 7 the wave upstream registers the
+              # row; U-58 stays open as that watch. The owner's "go up to 3"
+              # reads to the tp2 lane, which authors 3 on libr4d's windowed
+              # rows and is byte-untouched by this ruling.]
               - name: RADIANCE_NUM_SPECULATIVE_TOKENS
                 value: "0"
               # THE FUSED HYPER-CONNECTION PAIR, OFF (cf-161 D46, owner ruling
@@ -4510,8 +4536,20 @@ radiance-q435:
               # RESEARCH ROUND 13 is the chain. Retirement condition: the same
               # 2.7.1 tag U-58 watches needs the libr3d `hc_write_read_bf16` row
               # beside the h128-gqa8 attention rows, and then this byte goes.]
-              - name: RADIANCE_HC_WRITE_READ
-                value: "0"
+              # [2026-12-10 cf-161 D58, dated — RETIRED AT THE 2.9.0 PIN, the
+              # entry deleted, annotate never rewrite: the owner ruling ("retire
+              # a patch of ours, I think go up to 3 with mtp, and update to
+              # 2.8.0, may be others") asked for exactly this byte's end, and
+              # the evidence picked the tag — the libr3d hc_write_read_bf16 row
+              # #1038 merged is source-ABSENT at v2.8.0 and source-PRESENT at
+              # v2.9.0 (r3d_rows.cpp:3247), so 2.9.0 is the first pin where the
+              # fused pair has a device row and the mapped-tier widening fault
+              # the D46 bracket priced cannot recur. RUNTIME UNPROVEN: no 2.9.0
+              # boot exists on this gfx1100 card yet — the boot receipt gates
+              # the retirement (the hc band resolves ON DEVICE and no mapped-
+              # tier line prints; a refusal re-opens D46). REVERT = one env
+              # entry restored here, no other byte. This lane now authors
+              # FOURTEEN env entries — the fifteen of D54 minus this one.]
               # THE VENDOR SAMPLING SET (cf-161 D48, owner ruling 2026-12-09: "just
               # build the vendor coding set into 198"). Four bytes, the numbers Qwen
               # publishes for Qwen/Qwen4-35B-A3B — the base model this pack declares
@@ -4677,6 +4715,10 @@ radiance-q435-tp2:
     # bound at the init's single-core budget; the fetch FORM's marker-skip law makes
     # every later boot a no-download. The pack's floor is radiance 2.6.0 or newer
     # and the chart pin is 2.7.0, so the image precondition is met at the first sync.
+    # [2026-12-10 cf-161 D58, dated: the fleet pin is 2.9.0 — this tp2 block was
+    # authored against 2.7.0 and its boot receipts (spec 3 on libr4d) PRE-DATE
+    # the bump; tp2's first boot on 2.9.0 re-adjudicates (the AQL escapes
+    # #1009-1011 now exist; the runbook ledger is anchored at 2.9.0).]
     # [2026-12-10 cf-161 D55a owner ruling, dated — the pack reverted the same day
     # this lane landed: "Ok, I don't want ANY i5 or i6 or 8", scoped the same day by
     # "Sorry, just meant for 435, leave i8 in q27 and fn." So this is the ruling's

@@ -123,6 +123,17 @@ TP1 lanes co-boot, read it as the one-pool era.]
   sibling it was defined against. Also unmoved: every context figure, the seqs
   census (four authors), the tier census (seven at 16384), the pair-claim law, and
   the drafting byte on the tp2 lane.]
+ [2026-12-10 cf-161 D58 owner ruling, dated — the fleet image pin moved
+  2.7.0 -> 2.9.0 and the fleet's ONE authored engine process env RETIRES:
+  radiance-q435 no longer authors RADIANCE_HC_WRITE_READ (env back to FOURTEEN
+  entries on that lane) because the libr3d hc_write_read_bf16 row #1038 merged
+  is present only at v2.9.0, source-absent at v2.8.0 — the evidence overrode
+  the ruling's 2.8.0 target. That lane's spec byte STAYS 0: the (h128, gqa 8,
+  i8) windowed drafter row registers in NEITHER tag, so authoring 3 there is
+  still the crash-boot the D45 receipt priced (the tp2 lane already authors 3;
+  untouched). Every count this marker family names — nine releases, the two
+  default boots, the claims, contexts, seqs and tiers — is unmoved by the wave;
+  the wave carries ZERO boot receipts, so every lane's print gates the pin.]
 
 Radiance (2026-11-feat-radiance-multi-instance C03) is ONE ENGINE SHELL with
 several releases, not one pod. The chart ships the MECHANISM — the pinned
@@ -238,6 +249,19 @@ default any more, so read the lane you installed:
                       rows: the library needs its bf16 fused row beside the
                       h128/gqa8 attention rows, and then this line retires with
                       the depth byte moving 0 -> 7 (U-58).]
+                     [2026-12-10 cf-161 D58 owner ruling, dated — THE PATCH IS
+                     RETIRED: the chart pin moved 2.7.0 -> 2.9.0 and the libr3d
+                     hc_write_read_bf16 row #1038 merged is present there
+                     (r3d_rows.cpp:3247) and source-absent at v2.8.0, so the
+                     fused pair has a device row on this card and this lane's
+                     RADIANCE_HC_WRITE_READ entry is deleted — env back to
+                     FOURTEEN. The drafter row did NOT land: neither tag
+                     registers (h128, gqa 8, i8) windowed attention, so the
+                     depth byte stays 0 and U-58 keeps that watch — the
+                     restoration from here is one byte when the row appears.
+                     The boot print gates both halves: the hc band resolves on
+                     device and no mapped-tier line prints; a refusal re-opens
+                     D46, and the revert is one env entry.]
                      Its 19.07 GiB n-gram table is read from disk through
                      a bounded cache, so the table asks the node for no host
                      memory; the lane requests 24 GiB and may use 40. It claims

@@ -497,7 +497,7 @@ app-template:
           image:
             repository: docker.io/stilldeadcode/radiance
             # renovate: datasource=docker depName=docker.io/stilldeadcode/radiance
-            tag: "2.7.0"
+            tag: "2.9.0"
             pullPolicy: IfNotPresent
             # DIGEST LEDGER (D2 — tag pin + digests-in-comment, NO digest
             # field: the repo has no image.digest precedent). Which is which
@@ -508,11 +508,11 @@ app-template:
             # beside a live tag is the exact ambiguity a labeled ledger exists
             # to kill):
             #   amd64 IMAGE MANIFEST:
-            #     sha256:f5f8d668324d6c36366ebe2a0664a303711ace06fe5e38bdeb68cceb6951a890
-            #   tag INDEX (manifest-list wrapper — what `radiance:2.7.0`
+            #     sha256:e89e74c1905f7ec25c75a37af7921d4cc0859ee003ac391edb5cb974c5e6df13
+            #   tag INDEX (manifest-list wrapper — what `radiance:2.9.0`
             #   itself resolves to; a digest pin rides the manifest form as
-            #   2.7.0@sha256:f5f8d66...):
-            #     sha256:bb04d773ddae7dd2ad0f4d66b82f8140be32bc5331b3533747ad7cbcc28c4a14
+            #   2.9.0@sha256:e89e74c...):
+            #     sha256:cd312e7a25a0b4f2d1e7a56c3a456d9eab5ba96baf088077af081227213c58ca
             # Tag-rebuild caution (the unified-vulkan-262 precedent: a tag
             # CAN be rebuilt in place upstream, silently changing bytes under
             # a held pin) — this ledger is the forensic anchor for exactly
@@ -552,6 +552,37 @@ app-template:
             # pair (faa9d6fd/b613c282) is CLOSED provenance, retired from these
             # bytes by the ledger law above. U-58 closes at this bump; it
             # re-opens only on a new refusal class at the q435 boot print.]
+            # [2026-12-10 cf-161 D58, dated: owner ruling ("retire a patch of
+            # ours, I think go up to 3 with mtp, and update to 2.8.0, may be
+            # others") moved this pin 2.7.0 -> 2.9.0 fleet-wide. Same single
+            # composing site (the D39-A law): one byte moves all nine releases
+            # (the q435-tp2 ninth joined at D55). EVIDENCE OVERRODE THE 2.8.0
+            # TARGET: the #1038 libr3d hc_write_read_bf16 row that "retire a
+            # patch of ours" waits on is source-ABSENT at v2.8.0 and
+            # source-PRESENT at v2.9.0 (r3d_rows.cpp:3247), so the retirement
+            # only lands on 2.9.0; and no (h128, gqa 8, i8) windowed drafter
+            # row exists in EITHER tag, so the q435 spec byte STAYS 0 —
+            # authoring 3 there is the crash-boot the D45 receipt priced (the
+            # tp2 lane already authors 3 on libr4d's rows; tp2 is byte-untouched
+            # by this ruling). TRIGGER (AUDIT-949): #949 is a confirmed
+            # stock-2.7.0 decode/prefill logit split on the reporter's RX 7900
+            # XTX — this fleet's exact q435 card class — fixed at 2.8.0 and
+            # measured there back-to-back then chain-forward; #1038 merged the
+            # libr3d bf16 hyper-connection row, and the q435 lane retires its
+            # RADIANCE_HC_WRITE_READ "0" at this pin (the lane rider carries
+            # the ruling); #1009-1011 fixed
+            # the #1008 tp2 chained-launch decode deadlock (the fleet's SIX tp2
+            # lanes ride the fix; its RADIANCE_AQL_HOST_KARGS escape ships as
+            # the belt); rad_kv_i4r.h changed at 2.8.0 (i4r NaN guard — three
+            # lanes run i4r KV). CAVEAT: zero boot receipts exist for 2.9.0 on
+            # any fleet card — every lane's boot print gates this pin, and the
+            # q435 hc band resolving on device with NO mapped-tier line is the
+            # retirement receipt. REVERT LAW: one line — this tag back to 2.7.0 —
+            # plus the q435 env entry restored. The pair above was read off the
+            # Docker Hub API 2026-12-10 (amd64 manifest e89e74c1, index
+            # cd312e7a, tag pushed 16:35:48Z); the 2.7.0 pair (f5f8d668/
+            # bb04d773) is CLOSED provenance, retired from these bytes by the
+            # ledger law above.]
           # INVOCATION ONLY (D43, mirroring the D35 init law): the serve
           # argv composes in the mounted FORM above, so the container names
           # the file it runs and `args` stays absent — whatever rendered here

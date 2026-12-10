@@ -19,7 +19,10 @@
 # [2026-12-08 cf-161 D44, dated: owner ruling moved the trio 2.6.0 -> 2.7.0 so
 # the parked q435 lane can boot (RESEARCH round 10: 2.7.0 closes both gfx1100
 # kernel gaps); manifest f5f8d668…, index bb04d773… re-read live off the Docker
-# Hub API 2026-12-08; the 2.6.0 pair joined the ban needles.] The
+# Hub API 2026-12-08; the 2.6.0 pair joined the ban needles.]
+# [2026-12-10 cf-161 D58, dated: owner ruling moved the trio 2.7.0 -> 2.9.0;
+# manifest e89e74c1…, index cd312e7a… re-read live off the Docker Hub API
+# 2026-12-10 (tag pushed 16:35:48Z); the 2.7.0 pair joined the ban needles.] The
 # pack ledger moves with the Q3 pack swap (IQR-V4 flash, IQ8R-DFlash q27 —
 # registry-grounded bytes/LFS).
 #
@@ -120,7 +123,7 @@ def test_both_digests_ledgered_and_labeled():
     assert not retired, (
         f"cf-161 C02 AC3: the retired digests {retired} still ride the ledger — a stale "
         f"digest next to the live {R.IMAGE_TAG} tag is exactly the ambiguity the labeled "
-        "ledger exists to kill (the ban set grows with every pin move: 1.17.0, then [2026-12-07 D39-A] 2.4.1, then [2026-12-08 D44] 2.6.0)"
+        "ledger exists to kill (the ban set grows with every pin move: 1.17.0, then [2026-12-07 D39-A] 2.4.1, then [2026-12-08 D44] 2.6.0, then [2026-12-10 D58] 2.7.0)"
     )
     flat = " ".join(text.split())
     assert re.search(r"(?i)(amd64|image[- ]?manifest)", flat) and re.search(r"(?i)index", flat), (

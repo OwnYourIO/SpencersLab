@@ -521,32 +521,37 @@ def test_c03_rendered_env_is_the_single_sizing_authority(name):
 
 @helm_skip
 def test_c03_engine_process_env_is_env_only():
-    """D46 engine process env, proven by render: the q435 lane authors
-    RADIANCE_HC_WRITE_READ "0" in its container env and the radiance.yaml the
-    shipped FORM composes carries NO hc leaf. The engine reads that name with
-    getenv and 2.7.0 ships no --hc-* flag, so a FORM arm would render a channel
-    the engine does not accept and a config leaf would mean the chart invented
-    one. The class stays scoped: no other lane renders the name, and the contract
-    map agrees with what the render shows."""
+    """D58 retirement receipt (owner ruling 2026-12-10, dated; the D46 entry this
+    leg proved is retired): NO lane authors RADIANCE_HC_WRITE_READ any more, and
+    the name still never reaches the composed radiance.yaml. At 2.7.0 the q435
+    lane authored "0" because the fused hyper-connection pair resolved host-only
+    and parked the lane at LOAD (RESEARCH ROUND 13); the 2.9.0 boot receipt is the
+    band resolving ON DEVICE with no mapped-tier line, so the engine default runs
+    and q435's rendered env is FOURTEEN. The channel law stays load-bearing and
+    this leg keeps both teeth: the name must not appear in the render (a restored
+    "0" without its LANE_ENV_PASSTHROUGH ruling is the unmapped-env red the
+    env-authority leg charges beside this one), and the shipped FORM — which has
+    no --hc-* arm — must compose no hc leaf, so a leaf here can only mean the
+    chart invented a channel the engine does not read."""
     hc = R.ENV_HC_WRITE_READ
     rendered = R.lane_rendered_config(R.Q435_APP_NAME)
-    assert rendered["comp"]["env"].get(hc) == R.Q435_HC_WRITE_READ, (
-        f"D46: the q435 render carries {hc} {rendered['comp']['env'].get(hc)!r}, want the ruled "
-        f"{R.Q435_HC_WRITE_READ!r} — absent here means the fused hyper-connection pair is back "
-        "on, and this card refuses that at LOAD (RESEARCH ROUND 13)"
+    assert rendered["comp"]["env"].get(hc) is None, (
+        f"D58: the q435 render still carries {hc} {rendered['comp']['env'].get(hc)!r} — the "
+        "2.9.0 boot receipt retires the D46 workaround (the hc band resolves ON DEVICE); a "
+        "restored byte is a fresh ruling that must join LANE_ENV_PASSTHROUGH first"
     )
     leaves, _ = R.config_walk(rendered["cfg"])
     hc_keys = sorted(k for k in leaves if "hc" in k.lower())
     assert not hc_keys and hc.lower() not in rendered["raw"].lower(), (
-        f"D46: the composed config carries hyper-connection keys {hc_keys} — this name is process "
-        "env only (no --hc-* flag exists in 2.7.0), so a leaf here is a channel the engine ignores"
+        f"D46/D58: the composed config carries hyper-connection keys {hc_keys} — this name is "
+        "process env only (the FORM ships no --hc-* arm), so a leaf here is a channel the "
+        "engine never reads"
     )
     for name in sorted(R.COMPOSITION_LANES):
-        if name == R.Q435_APP_NAME:
-            continue
         assert hc not in R.lane_composition(name)["env"], (
-            f"D46: {name} renders {hc} — an engine process env is authored only by the lane whose "
-            "ruling carries it (LANE_ENV_PASSTHROUGH), never picked up by a sibling"
+            f"D58: {name} renders {hc} — no lane authors an engine process env since the q435 "
+            "retirement; an unmapped RADIANCE_* name is the second-channel red the "
+            "env-authority leg charges"
         )
     assert set(R.LANE_ENV_PASSTHROUGH) <= set(R.COMPOSITION_LANES), (
         "D46: LANE_ENV_PASSTHROUGH names a lane the composition roster does not carry"

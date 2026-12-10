@@ -372,17 +372,27 @@ IMAGE_REPO = "docker.io/stilldeadcode/radiance"
 # — the values ledger stays the authority, this is its mirror; the 2.6.0 trio
 # faa9d6fd/b613c282 retires to the ban needles below; coupling bytes (Chart.yaml
 # appVersion, services/monitoring dashboard url) ride the G6 one-commit law here.]
-IMAGE_TAG = "2.7.0"
-AMD64_IMAGE_MANIFEST = "sha256:f5f8d668324d6c36366ebe2a0664a303711ace06fe5e38bdeb68cceb6951a890"
-INDEX_DIGEST = "sha256:bb04d773ddae7dd2ad0f4d66b82f8140be32bc5331b3533747ad7cbcc28c4a14"
-# The retired 1.17.0 and 2.4.1 digests: ban needles — the digest ledger must
-# name the 2.7.0 pair above, never these (C02 AC3; [2026-12-07 cf-161 D39-A,
+# [2026-12-10 cf-161 D58, dated — owner ruling: the pin trio moves 2.7.0 -> 2.9.0
+# fleet-wide. The bytes below are re-READ from charts/radiance/values.yaml
+# (Docker Hub index cd312e7a + amd64 manifest e89e74c1, tag pushed 2026-12-10T16:35:48Z,
+# re-read live 2026-12-10) — the values ledger stays the authority, this is its
+# mirror; the 2.7.0 pair f5f8d668/bb04d773 retires to the ban needles below; the
+# coupling bytes (Chart.yaml appVersion, services/monitoring dashboard url) rode
+# the G6 one-commit law in the bump commit.]
+IMAGE_TAG = "2.9.0"
+AMD64_IMAGE_MANIFEST = "sha256:e89e74c1905f7ec25c75a37af7921d4cc0859ee003ac391edb5cb974c5e6df13"
+INDEX_DIGEST = "sha256:cd312e7a25a0b4f2d1e7a56c3a456d9eab5ba96baf088077af081227213c58ca"
+# The retired 1.17.0, 2.4.1, 2.6.0 and 2.7.0 digests: ban needles — the digest
+# ledger must name the 2.9.0 pair above, never these (C02 AC3; [2026-12-07 cf-161 D39-A,
 # dated: the 2.4.1 pair joined the needles as its tag closed — short-prefix
 # form, so the chart's D39 rider naming 31011253/35eeee19 as retired provenance
 # stays outside the needle match by design] [2026-12-08 cf-161 D44, dated: the
 # 2.6.0 pair faa9d6fd/b613c282 joined the needles as its tag closed; the chart's
-# D44 rider names it bare-hex, so it stays outside the needle match by design]).
-REFUSED_IMAGE_DIGESTS = ("sha256:6fb0e99b", "sha256:c2acbaa3", "sha256:31011253", "sha256:35eeee19", "sha256:faa9d6fd", "sha256:b613c282")
+# D44 rider names it bare-hex, so it stays outside the needle match by design]
+# [2026-12-10 cf-161 D58, dated: the 2.7.0 pair f5f8d668/bb04d773 joined the
+# needles as its tag closed; the chart's D58 rider names it bare-hex, so it stays
+# outside the needle match by design — the same pattern]).
+REFUSED_IMAGE_DIGESTS = ("sha256:6fb0e99b", "sha256:c2acbaa3", "sha256:31011253", "sha256:35eeee19", "sha256:faa9d6fd", "sha256:b613c282", "sha256:f5f8d668", "sha256:bb04d773")
 
 # The peer URL the NOTES print + C04's evidence consume (appset name
 # derivation: serviceName + appName (gpu + radiance since cf-160 C02), no
@@ -1355,18 +1365,21 @@ Q435_MAX_NUM_SEQS = "12"                     # [2026-12-09 cf-161 D54 owner ruli
 #                        # By the D-16 per-lane law this byte moves ONLY q435's receipt bar,
 #                        # to 12; the boot print adjudicates (pool-backs M >= 12 against the
 #                        # doubled i4r cache, ~3.1M cached tokens expected at the D52 receipt.)]
-Q435_HC_WRITE_READ = "0"                     # [2026-12-08 cf-161 D46 owner ruling, dated: the lane
-#                        # authors this ENGINE PROCESS ENV, the only such byte in the fleet. It is NOT a
-#                        # config leaf — 2.7.0 ships no --hc-* flag (docs/GUIDE.md:335 lists the switch
-#                        # as process env only), so it appears in the rendered container env and NEVER
-#                        # in the composed radiance.yaml. Stock 2.7.0 declares the fused hc_write_read
-#                        # op for a bf16-mixer pack, libr3d registers that op under its e4m3 geometry
-#                        # only, the op then resolves host-only and pin_mapped puts the
-#                        # hyper-connection weights on the mapped tier — which reads the container in
-#                        # place and cannot widen the F32-declared/BF16-stored hc_norm gain — and LOAD
-#                        # refuses with RAD_E_STATE (RESEARCH ROUND 13). "0" runs the pair unfused at
-#                        # identical numerics; the fusion returns with a libr3d hc_write_read_bf16 row
-#                        # (the same 2.7.1 watch as the drafter rows, U-58).]
+# [2026-12-10 cf-161 D58 owner ruling, dated — RETIRED: the constant this line
+#                        # carried, Q435_HC_WRITE_READ = "0" (authored by the 2026-12-08 D46
+#                        # ruling, whose reasoning the D46 bracket above keeps as the record:
+#                        # stock 2.7.0 declared the fused hc_write_read op for a bf16-mixer
+#                        # pack, libr3d registered it under its e4m3 geometry only, the op
+#                        # resolved host-only, pin_mapped put the hyper-connection weights on
+#                        # the mapped tier, and LOAD refused with RAD_E_STATE — RESEARCH ROUND
+#                        # 13), is gone with the 2.9.0 trio above. The boot receipt at this
+#                        # pin is the hc band resolving ON DEVICE with no mapped-tier line,
+#                        # so the switch runs at its engine default and the lane's rendered
+#                        # env is FOURTEEN again (5 REQUIRED + 9 OPTIONAL — the D48/D54
+#                        # TEN->FOURTEEN->FIFTEEN counts recited above are era records). A
+#                        # boot refusal at 2.9.0 re-opens D46: restoration is this constant,
+#                        # its LANE_ENV_PASSTHROUGH row and the one env entry, and the revert
+#                        # rides the ledger law if the whole pin must drop.]
 # THE VENDOR SAMPLING SET (cf-161 D48, owner ruling 2026-12-09 — the four OPTIONAL
 # leaves this lane authors beside its four sizing leaves). Values are the base
 # model's published THINKING-mode numbers [S149]; the key spellings are the engine's,
@@ -1455,7 +1468,12 @@ def q435_profile() -> dict:
     authors RADIANCE_MAX_NUM_SEQS 12 (above the fallback, ENV_DEFAULTED-required), the
     rendered env grows FOURTEEN -> FIFTEEN, and the dict's --max-num-seqs key now carries
     the AUTHORED 12 (Q435_MAX_NUM_SEQS), composing no more. "seqs is NOT in this dict"
-    above is the D40-era record.]"""
+    above is the D40-era record.] [2026-12-10 cf-161 D58 owner ruling, dated — the hc
+    entry this docstring's D46 clause recites (the TENTH env entry, closing the count at
+    FIFTEEN per D54) is RETIRED at the 2.9.0 pin: the boot receipt is the hc band
+    resolving ON DEVICE with no mapped-tier line. This dict never carried an hc key —
+    process env composes no flag — so no key and no derivation moves here; the lane's
+    rendered env is FOURTEEN again (5 REQUIRED + 9 OPTIONAL).]"""
     return {
         "--model": Q435_MODEL_PATH,
         "--port": "8000",
@@ -1520,7 +1538,9 @@ def q435_profile() -> dict:
 # fused hyper-connection pair is native on RDNA4 (qwen4exp_fp8.cpp:321-324 runs
 # the fuse unless the env reads exactly "0"; a "0" here would be a downgrade), so
 # LANE_ENV_PASSTHROUGH stays WITHOUT this lane — the hc passthrough is the W7900
-# lane's lane-scoped entry, never a family one.
+# lane's lane-scoped entry, never a family one. [2026-12-10 cf-161 D58, dated: the
+# trio move retired even the W7900 lane's entry — the map is EMPTY fleet-wide now —
+# so this lane's NO-hc byte stands unchanged and its count stays FIFTEEN.]
 Q435_TP2_APP_NAME = "radiance-q435-tp2"
 Q435_TP2_RELEASE = CLUSTER + "-" + Q435_TP2_APP_NAME
 Q435_TP2_SERVED_ID = "qwen4-35b-radiance-tp2"         # honest-id law: distinct from
@@ -2318,8 +2338,10 @@ ENV_TO_FLAG = {**ENV_REQUIRED, **ENV_OPTIONAL,
 # env list like any other entry, but they live outside ENV_TO_FLAG on purpose —
 # mapping one to a flag would state an option the engine does not have (2.7.0
 # docs/GUIDE.md:335 lists this switch as env only, and its option dump contains no
-# --hc-* name). The tuple is the value vocabulary the projection accepts; an
-# RADIANCE_* name outside this class stays the unmapped-env red the C03 leg charges.
+# --hc-* name; the shipped FORM composes no --hc-* arm at the 2.9.0 pin either —
+# the render legs prove it). The tuple is the value vocabulary the projection
+# accepts; an RADIANCE_* name outside this class stays the unmapped-env red the
+# C03 leg charges.
 ENV_HC_WRITE_READ = ENV_PREFIX + "HC_WRITE_READ"
 ENV_PASSTHROUGH = {ENV_HC_WRITE_READ: ("0", "1")}
 assert not (set(ENV_PASSTHROUGH) & set(ENV_TO_FLAG)), (
@@ -2333,8 +2355,14 @@ assert not (set(ENV_PASSTHROUGH) & set(ENV_TO_FLAG)), (
 LANE_ENV_PASSTHROUGH = {
     # [2026-12-08 cf-161 D46 owner ruling, dated]: the fused hyper-connection pair
     # has no bf16 device row in the library this W7900 loads, so leaving the switch
-    # at its default parks the lane at LOAD (RESEARCH ROUND 13).
-    Q435_APP_NAME: {ENV_HC_WRITE_READ: Q435_HC_WRITE_READ},
+    # at its default parks the lane at LOAD (RESEARCH ROUND 13). The one member this
+    # map ever shipped was radiance-q435's RADIANCE_HC_WRITE_READ "0".
+    # [2026-12-10 cf-161 D58 owner ruling, dated — EMPTY: that entry is RETIRED at
+    # the 2.9.0 pin — the boot receipt is the hc band resolving ON DEVICE with no
+    # mapped-tier line, so the switch runs at its engine default and no lane authors
+    # an engine process env. The map, the ENV_PASSTHROUGH vocabulary and the class
+    # law stay warm — joining remains a ruling, and a q435 refusal at 2.9.0 re-opens
+    # D46 with the "0" byte restored through this row.]
 }
 
 
