@@ -11,6 +11,16 @@ bitwardenIds:
   # (the appset values lane, the searxng precedent); this top-level leg is
   # the sentinel↔UUID 1:1 pairing the trio c4 arm checks.
   #litellm: OQ-2 UUID pending — owner leg 1 uncomments with the item id
+  # cf-179 D31 T2 groundwork: salt_key + database_url are FIELDS of the same
+  # `litellm` item — paste the SAME item UUID here (a third copy) at mint,
+  # or separate ids if separate items are minted. salt_key pins the
+  # credential-encryption salt before the first DB key lands (immutable
+  # after, docs.litellm.ai/docs/proxy/model_management); database_url is
+  # filled only when T2 provisions the Postgres — its env presence alone
+  # opens a real DB connection at proxy startup (v1.113.0 source), so the
+  # chart keeps that leg commented until then.
+  #litellm_salt_key: D31 UUID pending — same item, field salt_key
+  #litellm_database_url: T2 UUID pending — same item, field database_url
 
 # Coder and open-webui secrets are currently in the gpu service, so keep at that level.
 #coder:

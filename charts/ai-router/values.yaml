@@ -12,8 +12,23 @@ domain: OVERRIDE_VIA_APPSET
 
 # Bitwarden item `litellm` (custom field api_key), owner-minted (OQ-2/D8);
 # real UUID in custom-values/gpu/prod-values.yaml, never here.
+# cf-179 Postgres groundwork (owner ruling 2026-12-10, D31): the sextet —
+# salt_key and database_url join as FIELDS OF THE SAME minted item `litellm`
+# (fill all three with the same UUID unless separate items are minted).
+# salt_key: the key encrypting DB-stored credentials becomes IMMUTABLE the
+# moment the first virtual key lands in a DB (docs.litellm.ai/docs/proxy/
+# model_management, "never change it once models exist") — pin it BEFORE T2
+# flips store_model_in_db; inert meanwhile (salt applies only to DB-stored
+# objects, and no DB is connected while DATABASE_URL stays unset).
+# database_url: presence of the DATABASE_URL ENV alone starts a real Prisma
+# connection at startup, independent of store_model_in_db (v1.113.0
+# proxy_server.py:1905-1915 -> setup_prisma_client -> connect()); its env +
+# ExternalSecret legs therefore stay COMMENTED until T2 points them at a
+# live Postgres. Nothing here renders before the owner's mint.
 bitwardenIds:
   litellm: OVERRIDE_VIA_CUSTOM_VALUES
+  litellm_salt_key: OVERRIDE_VIA_CUSTOM_VALUES
+  litellm_database_url: OVERRIDE_VIA_CUSTOM_VALUES
 
 # LiteLLM's BUILT-IN MCP Gateway: the static Git-owned server list (owner
 # ruling 2026-12-10, cf-179 — capability plus the dev fleet and the wuulf
@@ -709,6 +724,25 @@ app-template:
             # Bundled cost map: no startup egress dependency; local ids
             # price at $0 either way (D9/S29).
             LITELLM_LOCAL_MODEL_COST_MAP: "true"
+            # T2 package (owner uncomments at mint/T2 as ONE package with the
+            # ExternalSecret data legs and the per-app twin — cf-179 D31).
+            # Salt pins the credential-encryption key BEFORE the first DB
+            # key lands (immutability law, docs/proxy/model_management);
+            # inert DB-less. DATABASE_URL is different: its mere presence
+            # opens a real DB connection at startup regardless of
+            # store_model_in_db (v1.113.0 proxy_server.py:1905-1915), so
+            # UNCOMMENT IT ONLY WITH A LIVE POSTGRES (T2) — boot fails loud
+            # against a dead DSN.
+            # LITELLM_SALT_KEY:
+            #   valueFrom:
+            #     secretKeyRef:
+            #       name: litellm
+            #       key: LITELLM_SALT_KEY
+            # DATABASE_URL:
+            #   valueFrom:
+            #     secretKeyRef:
+            #       name: litellm
+            #       key: DATABASE_URL
           ports:
             - name: http
               containerPort: 4000
