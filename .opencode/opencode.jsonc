@@ -122,6 +122,34 @@
           "catalog": 60000,
           "execution": 60000
         }
+      },
+      // LiteLLM's built-in MCP Gateway (cf-179, owner ruling 2026-12-10: wired
+      // client-side, live now) — the gateway IS the ai-router release, serving
+      // /mcp beside the model path. Unreachable until merge + Bitwarden mint +
+      // deploy, so the connection sits FAILED meanwhile; that failed state is
+      // the deploy reminder the owner ruled for, not a defect to fix. Even on a
+      // live host it serves ZERO tools until a chart-side mcp_servers: block
+      // lands (future card — the DB-less stage-1 config registers none).
+      // Auth is the documented gateway form: x-litellm-api-key with a Bearer-
+      // prefixed virtual key (docs.litellm.ai/docs/mcp_config_reference —
+      // preferred over Authorization on MCP traffic so that header stays free
+      // for OAuth/upstream tokens; LiteLLM accepts both). The key rides
+      // GPU_AI_API_KEY, the same leg as the provider apiKey below (D8 mint).
+      // oauth: false is the wuulf pair's explicit-disarm law: OpenCode arms
+      // OAuth by default on remote servers and a key-header server publishing
+      // no OAuth metadata 404-discovery-punishes an armed client.
+      "gpu-ai-mcp": {
+        "type": "remote",
+        "url": "https://ai-router.spencerslab.com/mcp",
+        "oauth": false,
+        "disabled": false,
+        "timeout": {
+          "catalog": 60000,
+          "execution": 60000
+        },
+        "headers": {
+          "x-litellm-api-key": "Bearer {env:GPU_AI_API_KEY}"
+        }
       }
     }
   },
