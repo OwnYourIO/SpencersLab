@@ -524,6 +524,13 @@ fi
 # tests/** is every pipeline run's sanctioned edit surface, and a chart tests/
 # dir that the test session authored can never carry behaviour the c7
 # in-scope law is meant to catch).
+# cf-179 C01 review round M1 (2026-12-09, agent-test, coord-routed): the admit
+# widens to the whole charts/ai-router/* tree — the new chart surface is the
+# ticket's declared scope end to end (the cf-143 charts/radiance/* new-chart
+# precedent), C01's changed-path set equals chunks/C01.md "Files in scope"
+# exactly, and the chart machinery's CONTENT stays owned by this suite's own
+# C01/C02 pytest contracts (the ledger grows by its documented step; a scope
+# statement, not a content exemption).
 if want c7; then
   { git diff --name-only "$BASE" || true; git ls-files --others --exclude-standard; } | sort -u >"$TMP/changed.txt"
   while IFS= read -r p; do
@@ -577,7 +584,7 @@ if want c7; then
       .openchamber/project.json|\
       tests/openchamber-project/default-summary-instructions.txt|\
       .agents/plans/2026/2026-11-cf-143-feat-radiance-replaces-strata/*|\
-      charts/radiance/*|charts/amd-gpu/*|charts/vllm/tests/*|charts/ai-router/tests/*|\
+      charts/radiance/*|charts/amd-gpu/*|charts/vllm/tests/*|charts/ai-router/*|\
       .github/workflows/vllm-render-tests.yaml|.github/workflows/radiance-render-tests.yaml|\
       .github/workflows/amd-gpu-render-tests.yaml|\
       .agents/notes/vllm-on-target-acceptance.md|.agents/notes/radiance-on-target-acceptance.md|\
@@ -614,7 +621,7 @@ if want c7; then
       .github_old/*|.forgejo/workflows/rulesync.yaml|.forgejo/workflows/aislop.yaml|\
       .rulesync/rules/00-comments-and-slop.md|skills/seaweedfs-debug/*|\
       .agents/plans/2026-12-09-chore-retire-github-actions.md) : ;;
-      *) fail "c7: path outside C04's in-scope set: $p (base: $BASE; cf-124 plan-folder + cf-143 radiance + cf-55 chart-half + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits and cf-161 plan-folder admit and cf-159 C28 push-argocd comment-only admit in the union and cf-178 plan-folder admit and cf-178 C04 templates/STATE.json admit and the 2026-12-09 GitHub-Actions-retirement admits and cf-179 plan-folder + charts/ai-router/tests admits)" ;;
+      *) fail "c7: path outside C04's in-scope set: $p (base: $BASE; cf-124 plan-folder + cf-143 radiance + cf-55 chart-half + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits and cf-161 plan-folder admit and cf-159 C28 push-argocd comment-only admit in the union and cf-178 plan-folder admit and cf-178 C04 templates/STATE.json admit and the 2026-12-09 GitHub-Actions-retirement admits and cf-179 plan-folder + charts/ai-router chart-tree admits (C01 review M1, cf-143 radiance precedent))" ;;
     esac
   done <"$TMP/changed.txt"
   # cf-159 C28 era pin: the push-argocd.yaml admit is COMMENT-ONLY — the one

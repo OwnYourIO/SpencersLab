@@ -140,7 +140,7 @@ def test_ac5_master_key_secret_shape():
     data = spec["data"]
     entry = next((d for d in data if d["sourceRef"]["storeRef"]["name"] == "bitwarden-fields"), None)
     assert entry, f"no bitwarden-fields data entry: {data}"
-    rr = entry["sourceRef"]["remoteRef"]
+    rr = entry["remoteRef"]  # item-level sibling of sourceRef (external-secrets v1; the nested path is CRD-pruned)
     assert rr["key"] == "test-uuid", f"remoteRef.key {rr['key']!r} is not .Values.bitwardenIds.litellm"
     assert rr.get("property") == "api_key", f"remoteRef.property is {rr.get('property')!r} (OQ-2 field)"
     rendered_secret_keys = {d.get("secretKey") for d in data} | set((spec["target"].get("template") or {}).get("data", {}))

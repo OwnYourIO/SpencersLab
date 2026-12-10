@@ -4,7 +4,7 @@
   "plan_approval": { "approved_by": "user", "at": "2026-12-09T19:47:00-07:00", "answer": "Approve — mint T1-T3, start Test Writing", "note": "plan presented after full batched-round absorption; zero residual open questions" },
   "coord_session": "ses_da4d541c0ffeetV3DU0kmzL5gf",
   "test_session": "ses_da2184c5fffeIskEemdYB2ljvT",
-  "current_wave": 1,
+  "current_wave": 2,
   "test_inventory": {
     "at": "2026-12-09T20:05:00-07:00",
     "author": "agent-test ses_da2184c5fffeIskEemdYB2ljvT (single test author; all test fixes route here)",
@@ -19,7 +19,8 @@
     },
     "baseline": "charts/ai-router pytest 35 failed/1 passed (designed implementation-missing reds); llama-swap 530 pass/9 skip; llama-cutover 5 ok; suite arms green where pre-conditioned (trio c5, catalog c3/c4, doctrine c2/c4, dashboards c3/c4, contract checklist)",
     "notes": "C02 golden is captured by DEV at C02 completion (in-file recipe) - green-only-after-capture is designed, not a fault. cf178-hop/surface.sh needs CHUNK_BASE=8555ec278 override (stale local main). flash-local budget = lane default per D21; flash-local arm re-added by test session.",
-    "coord_rulings": "c7 admit routed to test session; route:flash-local = lane default (no injected effort param); golden-capture timing accepted"
+    "coord_rulings": "c7 admit routed to test session; route:flash-local = lane default (no injected effort param); golden-capture timing accepted",
+    "round2": "2026-12-09T20:35:00-07:00 — test session landed both rulings: agents-md.sh c7 GREEN at CHUNK_BASE=8555ec278 with TWO admits (plan folder + charts/ai-router/tests/*, cf-86/cf-143 class, deviation adjudicated sound); D21 check_budgets restructure sim-verified in both spellings; committed a74a13ff3 (pathspec commit around the in-flight C01 dev). pytest baseline unchanged (35 designed reds / 1 green)."
   },
   "updated_at": "2026-12-09T20:05:00-07:00",
   "kickoff": {
@@ -101,7 +102,11 @@
     "coord_variant": "coord-pr (agent-board-coord-pr; pushes ticket branch + opens PR at the Deployment stage per pipeline-push-pr)"
   },
   "chunks": {
-    "C01": { "status": "pending", "wave": 1, "depends_on": [], "dev_rounds": 0, "review_rounds": 0, "last_verdict": null, "handoffs": [] },
+    "C01": { "status": "done", "wave": 1, "depends_on": [], "dev_session": "ses_da1e4c984ffe5N3Ud26qWDhGnP", "dev_rounds": 1, "review_rounds": 1, "last_verdict": "APPROVED (review round 1, fresh session ses_da1be97f9ffeHhHyVs4ENvR7e3; 8/8 ACs render-verified; minors M1/M2 mechanical test-side routed to test session; implementation commits db8115801 untouched by the repairs)", "handoffs": [
+      { "at": "2026-12-09T21:05:00-07:00", "role": "dev", "session": "ses_da1e4c984ffe5N3Ud26qWDhGnP", "status": "BLOCKED on one test-side validation_at_fault; implementation DONE", "commit": "db8115801 (feat(ai-router): C01 chart machinery; not pushed)", "files_changed": ["charts/ai-router/Chart.yaml", "charts/ai-router/Chart.lock", "charts/ai-router/values.yaml", "charts/ai-router/.helmignore", "charts/ai-router/templates/configmap-ai-router.yaml", "charts/ai-router/templates/secret-litellm.yaml", "charts/ai-router/templates/NOTES.txt"], "commands_run": ["helm dependency update => pass", "helm lint => pass", "helm template (both release names) => pass", "sentinel sweep => ok", "pytest charts/ai-router/tests => 17/19 red-of-designed (sole NON-designed red: test_render.py:143 test_ac5, proven test defect)", "aislop ci --changes => 0/0", "aislop scan charts/ai-router => 100", "llama-swap pytest => 530/9 baseline exact"], "fault": "test_render.py:143 nested sourceRef.remoteRef unsatisfiable under external-secrets v1 (item-level RemoteRef required; nested CRD-pruned); routed silently to test session per pipeline-gates 2.d - one-line fix entry['remoteRef']", "deviations": "rollingUpdate via app-template 5.0.1 shorthand (surge:1/unavailable:'0' STRING - Go-truthy gate drops bare 0); readOnlyRootFilesystem false (sanctioned); .helmignore added per llama-swap precedent; GHCR-image-config-settled args spelling" },
+      { "at": "2026-12-09T21:20:00-07:00", "role": "test-repair", "session": "ses_da2184c5fffeIskEemdYB2ljvT", "status": "DONE - AM-1 mechanical, adjudicated independently (CRD shape + qdrant idiom + arm self-inconsistency)", "result": "test_render 12/12 green on db8115801; falsifier (planted wrong item-level key) still reddens; TEST_SPEC 5bis ledger; 18 remaining reds all implementation-missing naming C02; deterministic", "files": ["charts/ai-router/tests/test_render.py", "charts/ai-router/tests/TEST_SPEC.md"] },
+      { "at": "2026-12-09T21:45:00-07:00", "role": "review", "session": "ses_da1be97f9ffeHhHyVs4ENvR7e3", "status": "APPROVED (round 1; no validation_at_fault; no nits beyond 2 minors)", "note": "first relaunch ses_da1c9915effeR0qj4WhNCPRtuo died on provider HTTP 403 (transient; relaunch-clean doctrine). All 8 ACs render-verified; house conventions clean (item-level remoteRef idiom, gpu-ai-router Service stable under 3 release shapes, v1.113.0 flags-only, D-8 gate both directions, llama-swap 530/9 baseline, aislop 100/0/0, trio c5 preservation green, pipeline-models 9 ok). Judgements 1-5 + AM-1 route all adjudicated SOUND. Minors: M1 agents-md c7 needs charts/ai-router/* admit (cf-143 precedent); M2 test_alias_surface.py:182 message-path KeyError (reads cfg['litellm_settings'] where guard already safely read it). Reviewer wrote nothing (launch 'never edit' overrode role-default chunk-file append) - full report lives here; see FRICTION process item.", "findings_routed": "M1+M2 -> test session (mechanical, in flight)" }
+    ] },
     "C02": { "status": "pending", "wave": 2, "depends_on": ["C01"], "dev_rounds": 0, "review_rounds": 0, "last_verdict": null, "handoffs": [] },
     "C03": { "status": "pending", "wave": 3, "depends_on": ["C01", "C02"], "dev_rounds": 0, "review_rounds": 0, "last_verdict": null, "handoffs": [] },
     "C04": { "status": "pending", "wave": 3, "depends_on": ["C02"], "dev_rounds": 0, "review_rounds": 0, "last_verdict": null, "handoffs": [] },

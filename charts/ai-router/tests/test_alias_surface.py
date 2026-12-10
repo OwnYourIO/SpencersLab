@@ -173,13 +173,14 @@ def check_timeouts_global(cfg) -> list[str]:
     7200 (the 6000 default is below the fleet budget, S17); any passthrough
     entry that sets an explicit timeout may never drop below it."""
     errs = []
+    ls_cfg = cfg.get("litellm_settings") or {}
     rs = cfg.get("router_settings") or {}
     if A.num(rs.get("timeout")) < LANE_TIMEOUT:
         errs.append(f"router_settings.timeout {rs.get('timeout')} < {LANE_TIMEOUT}")
     if A.num(rs.get("stream_timeout")) < LANE_TIMEOUT:
         errs.append(f"router_settings.stream_timeout {rs.get('stream_timeout')} < {LANE_TIMEOUT}")
-    if A.num((cfg.get("litellm_settings") or {}).get("request_timeout")) < LANE_TIMEOUT:
-        errs.append(f"litellm_settings.request_timeout {cfg['litellm_settings'].get('request_timeout')} < {LANE_TIMEOUT}")
+    if A.num(ls_cfg.get("request_timeout")) < LANE_TIMEOUT:
+        errs.append(f"litellm_settings.request_timeout {ls_cfg.get('request_timeout')} < {LANE_TIMEOUT}")
     for name, e in A.passthrough_entries(cfg).items():
         p = e.get("litellm_params") or {}
         for k in ("timeout", "stream_timeout"):

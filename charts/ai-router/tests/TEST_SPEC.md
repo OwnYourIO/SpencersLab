@@ -64,6 +64,37 @@ green across the whole ticket (byte-frozen surface, D14 — C02 AC9).
    carry the per-deployment pair for lanes; passthrough entries stay free to
    ride the global.
 
+## 5bis. Amendments (coord-routed validation_at_fault, applied by this session)
+
+* **AM-1 (2026-12-09, C01 dev db8115801):** `test_render.py::test_ac5_master_key_secret_shape`
+  read `entry["sourceRef"]["remoteRef"]` — TEST-FAULTY. external-secrets v1
+  `StoreSourceRef` carries only {storeRef, generatorRef}; `remoteRef` is the
+  data-ITEM-level sibling (all ~40 repo ExternalSecrets, the qdrant idiom
+  C01.md names, and the shipped chart agree; a nested copy is CRD-pruned →
+  live OutOfSync war). Amended to `entry["remoteRef"]`; the arm's INTENT is
+  unchanged bit-for-bit (bitwarden-fields store + remote key ==
+  `.Values.bitwardenIds.litellm` render value + property `api_key`). Verified
+  against the shipped render before AND after: the nested path KeyErrors on
+  it (the dev's red, reproduced), the sibling path passes, and a planted
+  wrong item-level `remoteRef.key` (out-of-tree chart copy) reddens the arm.
+  Post-fix bars: test_render 12/12 green, 18 C02-side reds unchanged in
+  message-class (implementation-missing, naming C02).
+* **AM-2 (2026-12-09, C01 review APPROVED round, two test-side minors):**
+  M1 — `tests/agent-board-coord/agents-md.sh` c7 admit widened
+  `charts/ai-router/tests/*` → `charts/ai-router/*` (cf-143
+  `charts/radiance/*` new-chart precedent): C01's changed-path set equals
+  its declared scope exactly (verified census: plan folder + chart tree +
+  tests/ only), and the chart CONTENT stays owned by this directory's C01
+  arms — a scope statement, not a content exemption. M2 —
+  `test_alias_surface.py::check_timeouts_global` failure message re-read
+  `cfg['litellm_settings']` unguarded (designed-red KeyErrors instead of
+  printing): now reads the guarded value. Both falsifier postures verified
+  intact post-fix (the M2 tooth plants through the same checker; c7's
+  push-argocd comment-only pin untouched).
+  Bars after AM-2: agents-md.sh 14/14 GREEN at CHUNK_BASE=8555ec278 incl.
+  c7 over db8115801; suite 18F/18P with ZERO KeyErrors — every designed red
+  prints its message; test_render 12/12.
+
 ## 6. Trace: AC → test
 
 C01-1→lint/render · C01-2→sentinel · C01-3→mount+reloader · C01-4→image/
