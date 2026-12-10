@@ -7,7 +7,7 @@
 #               pre-C05: the new ids and the ornith hygiene ladder are not in
 #               the catalog yet.
 #   NO-PHANTOM — every catalog key must be routable: a gpu-ai render model, a
-#               render alias, or one of the four explicit allow-list families
+#               render alias, or one of the five explicit allow-list families
 #               (workload `:tags`/`:caption` aliases; peers-routed Strata
 #               arenas, whose serving authority is the peers evidence file;
 #               vllm-peer-routed ids and their class aliases, whose serving
@@ -16,7 +16,9 @@
 #               set reads empty, the commented rows are out of the map);
 #               radiance-peer-routed ids + their -urgent/-low class aliases
 #               read from the rendered peers.radiance models list — cf-143
-#               C05, same wire-carrier pattern, cf-143 §12.4).
+#               C05, same wire-carrier pattern, cf-143 §12.4;
+#               route:* alias rows read from the litellm render's alias
+#               surface — cf-179 C04 AM-6, same self-emptying doctrine).
 #               RED pre-C05 because the 13 ruled-out REMOVED_IDS are still
 #               registered; stays RED if C05 pre-registers something that does
 #               not serve.
@@ -30,7 +32,9 @@
 
 from __future__ import annotations
 
+import functools
 import json
+import re
 
 import pytest
 
@@ -39,8 +43,13 @@ import strata_testlib as S
 
 OPENCODE_JSONC = S.REPO_ROOT / ".opencode" / "opencode.jsonc"
 PIPELINE_MODELS_SKILL = S.REPO_ROOT / ".rulesync" / "skills" / "pipeline-models" / "SKILL.md"
+AI_ROUTER_CHART = S.REPO_ROOT / "charts" / "litellm"  # AM-17 rename (was charts/ai-router)
 
 CTX = 262144
+
+# cf-179 D15/AM-6: the litellm render's route-alias names (OQ-8
+# separator-neutral: colon today, hyphen fallback must not need a test edit).
+_ROUTE_SHAPE_RE = re.compile(r"^route[:-][a-z0-9-]+$")
 
 # Ids cf-86 puts in the catalog: C01/C02/C06 Strata arenas (frozen ids), the
 # C03/C04 llama.cpp rungs, and C06's own appended entry. C05 must not register
@@ -118,6 +127,39 @@ def _render_surface() -> tuple[set, set]:
     models = set(L.all_models_of(cfg))
     aliases = {a for m in L.all_models_of(cfg).values() for a in (m.get("aliases") or [])}
     return models, aliases
+
+
+@functools.lru_cache(maxsize=None)
+def _airouter_alias_surface() -> frozenset:
+    """cf-179 C04 (AM-6, test-session re-freeze of the phantom law): the
+    route:* rows' serving authority is the litellm render (charts/litellm since
+    the AM-17 rename) — LiteLLM answers
+    those names from model_name ∪ router_settings.model_group_alias. Read
+    LIVE from helm template at test time, never a static list (the suite's
+    own doctrine: an allowlist cannot outlive a removed peer silently).
+    Self-emptying: with charts/litellm absent, or the airouter testlib not
+    loaded in this process, the set is empty and route rows fall back to
+    phantom-red; a present chart whose render breaks fails LOUD through
+    airouter_testlib's own assertions — a half-landed router surface is drift,
+    not an absence."""
+    if not (AI_ROUTER_CHART / "Chart.yaml").is_file():
+        return frozenset()
+    try:
+        # Per-directory pytest runs put only this suite's dir on sys.path;
+        # reach the litellm testlib by its own directory explicitly (its
+        # render helpers own the canonical helm invocation — the doctrine
+        # forbids this suite re-deriving the alias names any other way).
+        import sys
+        td = str(AI_ROUTER_CHART / "tests")
+        if td not in sys.path:
+            sys.path.insert(0, td)
+        import airouter_testlib as A
+    except ImportError:
+        return frozenset()
+    cfg = A.rendered_config()
+    names = {str(e.get("model_name")) for e in (cfg.get("model_list") or [])}
+    names |= {str(a) for a in ((cfg.get("router_settings") or {}).get("model_group_alias") or {})}
+    return frozenset(n for n in names if _ROUTE_SHAPE_RE.match(n))
 
 
 def _hygiene_ids() -> list:
@@ -202,7 +244,7 @@ def _d35_unroutable_ids() -> frozenset:
     return frozenset(record["models_allowed"]) - live
 
 
-def _phantom_rows(catalog: dict) -> list:
+def _phantom_rows(catalog: dict, parity_baseline: "dict | None" = None) -> list:
     """Catalog rows no serving authority can route (the strings name the reason).
 
     Serving authorities, all read live: the gpu-ai render's own models + aliases,
@@ -211,7 +253,17 @@ def _phantom_rows(catalog: dict) -> list:
     (D13 per-key single source) with the rendered list asserted equal to it — so
     an allowlist cannot outlive a removed peer silently: delete a hop and its
     rows fall back to phantom-red here. Extracted from the arm so the control arm
-    can inject a violation and prove the checker is not vacuous (F16)."""
+    can inject a violation and prove the checker is not vacuous (F16).
+    [2026-12-09 cf-179 C04, dated — AM-6, re-homed AM-17 (charts/ai-router
+    became charts/litellm)]: the FIFTH authority is the litellm
+    render's route-alias surface (self-emptying, read live, same doctrine); the
+    ten route:* rows LiteLLM serves are routed only while that render names
+    them.]
+
+    parity_baseline: the catalog whose route rows must equal the live alias
+    surface. Control arms inject into a COPY and must still reach the phantom
+    verdict, so they pass the shipped catalog here — the parity law grades the
+    real surface, the injection is caught by the scan itself."""
     served, aliases = _render_surface()
     peers_routed = set(S.strata_peers_evidence()["models_allowed"])
     # cf-105 C03: the vllm peer is a second serving authority. Its models
@@ -288,10 +340,29 @@ def _phantom_rows(catalog: dict) -> list:
         )
         resting_routed |= {k for k, e in catalog.items()
                            if k in lane_wire or (e or {}).get("modelID") in lane_wire}
+    # cf-179 C04 (AM-6): route rows ride the litellm render's alias surface —
+    # the same model_name ∪ model_group_alias arbiter C04.md AC1 names, read
+    # live through _airouter_alias_surface (self-emptying: the rows fall back
+    # to phantom-red the moment the router surface loses them). Parity between
+    # the catalog's route rows and the authority is asserted in the same pass
+    # (mirrors the hop legs' rendered-list equality asserts: a mis-derived
+    # authority fails loud here instead of silently phantoming the rows).
+    airouter_aliases = _airouter_alias_surface()
+    airouter_routed = {k for k, e in catalog.items()
+                       if k in airouter_aliases or (e or {}).get("modelID") in airouter_aliases}
+    parity_base = parity_baseline if parity_baseline is not None else catalog
+    catalog_route_rows = {k for k, e in parity_base.items()
+                          if str((e or {}).get("modelID", "")).startswith("route")}
+    assert catalog_route_rows == airouter_aliases, (
+        f"cf-179 AM-6 parity: catalog route rows {sorted(catalog_route_rows)} != the litellm "
+        f"render's alias surface {sorted(airouter_aliases)} — route rows are built FROM the config "
+        "(chunks/C04.md AC1); a drift here means the fifth authority mis-reads the render"
+    )
     phantoms = []
     for key in sorted(catalog):
         if (key in served or key in aliases or key in peers_routed or key in vllm_routed
-                or key in d35_rows or key in q27_routed or key in resting_routed):
+                or key in d35_rows or key in q27_routed or key in resting_routed
+                or key in airouter_routed):
             continue
         if key.endswith(WORKLOAD_ALIAS_SUFFIXES):
             continue
@@ -313,16 +384,20 @@ def test_c05_no_phantom_catalog_entries(catalog):
 
 
 def test_c05_control_injected_violations_are_flagged(catalog):
-    """F16 land-assert for the arm above, on both of its live halves.
+    """F16 land-assert for the arm above, on its live halves.
 
     (1) an invented catalog row no authority routes must come back flagged — the
     checker cannot be vacuous; (2) the dated D35 allowlist must refuse an id that
     silently loses its provider, proven by patching the retirement record in this
-    process only (the shipped file is never touched)."""
+    process only (the shipped file is never touched); (3) cf-179 AM-6: the fifth
+    authority is directly probed — non-empty, routes a real alias, refuses a
+    route-shaped invention, and the route-row census is pinned live (the
+    parity assert inside _phantom_rows runs on every pass, self-proving the
+    wiring)."""
     injected = "cf178-injected-phantom-id"
     fake = dict(catalog)
     fake[injected] = {"name": "cf178 injected", "modelID": injected, "limit": {"context": CTX}}
-    flagged = _phantom_rows(fake)
+    flagged = _phantom_rows(fake, parity_baseline=catalog)
     assert any(injected in row for row in flagged), (
         f"the invented unroutable row {injected!r} was not flagged ({flagged}) — the no-phantom "
         "checker is vacuous and AC2 protects nothing"
@@ -330,6 +405,29 @@ def test_c05_control_injected_violations_are_flagged(catalog):
     assert not any("cf-178" in row or "radiance" in row for row in flagged), (
         f"injecting one row also flagged the ruled radiance trio: {flagged}"
     )
+
+    # cf-179 AM-6 teeth for the fifth authority (F16, both directions):
+    airouter_aliases = _airouter_alias_surface()
+    fake_route = "route:cf179-injected"
+    fake2 = dict(catalog)
+    fake2[fake_route] = {"name": "AM-6 injected", "modelID": fake_route, "limit": {"context": CTX}}
+    flagged2 = _phantom_rows(fake2, parity_baseline=catalog)
+    assert any(fake_route in row for row in flagged2), (
+        f"the invented route row {fake_route!r} was routed by an authority that never "
+        f"named it ({flagged2}) — the fifth authority is a blanket allow"
+    )
+    if (AI_ROUTER_CHART / "Chart.yaml").is_file():
+        assert airouter_aliases, (
+            "charts/litellm is present but its alias surface reads EMPTY — the fifth "
+            "authority mis-derives (a silent empty authority would phantom-red the ten "
+            "route rows and read as C04-unlanded)"
+        )
+        route_rows = {k for k, e in catalog.items()
+                      if str((e or {}).get("modelID", "")).startswith("route")}
+        assert route_rows and route_rows == set(airouter_aliases), (
+            f"route-row census drifted from the live alias surface: {sorted(route_rows)} vs "
+            f"{sorted(airouter_aliases)}"
+        )
 
     import llama_swap_testlib as real_l
 

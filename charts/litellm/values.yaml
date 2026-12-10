@@ -1,0 +1,820 @@
+# charts/litellm — LiteLLM Proxy front for the gpu-ai fleet (cf-179, D14).
+# ANTI-HYBRID root split (the charts/llama-swap shape): chart-level aux values
+# (domain/bitwardenIds/config) at the root, the whole workload under
+# app-template:. The app-template subchart cannot see these root values, so
+# nothing here may be referenced from inside app-template: except via the
+# parent-side templates (configmap/secret).
+
+# Resolved by the ApplicationSet at deploy time (cluster annotations). Kept
+# sentinel-only: domain references never live in values (helm-chart-creation
+# rule); the D14 host is ai-router.<domain>, wired by C03's trio seats.
+domain: OVERRIDE_VIA_APPSET
+
+# THREE SEPARATE owner-minted Bitwarden LOGIN items (OQ-2/D8, re-scoped by
+# the owner's reopen #3 ruling 2026-12-10): each key below holds one item id
+# and the ExternalSecret reads that item's BUILT-IN PASSWORD field (property:
+# password on the bitwarden-login store — the searxng precedent; NOT a custom
+# field on one shared item). Real UUIDs in
+# custom-values/gpu/prod-values.yaml (both D24 homes), never here.
+# litellm: the master api-key item (mint as e.g. litellm-api-key).
+# cf-179 Postgres groundwork (owner ruling 2026-12-10, D31) adds the sextet's
+# other two keys:
+# litellm_salt_key: its OWN salt item (mint as e.g. litellm-salt, WITH the
+# key item as ONE mint package). The key encrypting DB-stored credentials
+# becomes IMMUTABLE the moment the first virtual key lands in a DB
+# (docs.litellm.ai/docs/proxy/model_management, "never change it once models
+# exist") — pin it BEFORE T2 flips store_model_in_db; inert meanwhile (salt
+# applies only to DB-stored objects, and no DB is connected while
+# DATABASE_URL stays unset).
+# litellm_database_url: the T2 DSN item. Presence of the DATABASE_URL ENV
+# alone starts a real Prisma connection at startup, independent of
+# store_model_in_db (v1.113.0 proxy_server.py:1905-1915 ->
+# setup_prisma_client -> connect()); its env + ExternalSecret legs therefore
+# stay COMMENTED until T2 points them at a live Postgres. Nothing here
+# renders before the owner's mint.
+bitwardenIds:
+  litellm: OVERRIDE_VIA_CUSTOM_VALUES
+  litellm_salt_key: OVERRIDE_VIA_CUSTOM_VALUES
+  litellm_database_url: OVERRIDE_VIA_CUSTOM_VALUES
+
+# LiteLLM's BUILT-IN MCP Gateway: the static Git-owned server list (owner
+# ruling 2026-12-10, cf-179 — capability plus the dev fleet and the wuulf
+# pair seed). The loader takes a MAP of name -> server config, straight off
+# config.yaml, unconditional on store_model_in_db (proxy_server.py v1.113.0
+# :7626 -> load_servers_from_config(dict[str, MCPServerConfig])); with the
+# flag false the file is fully authoritative (docs.litellm.ai/docs/proxy/
+# configs). Names carry NO hyphen: the tool-prefix separator defaults to "-"
+# (the github_mcp-tool idiom) and validate_mcp_server_name rejects it at
+# load — mcp_server/utils.py:549-568 — so the fleet names land underscored
+# (the docs' own "internal-db is rejected" example). Every seed is
+# auth_type none: the same credential-free posture the OpenCode clients of
+# these endpoints carry; upstream auth per server is a future card. The /mcp
+# endpoint needs no sibling setting (docs/mcp_deployment Central catalog);
+# per-key MCP filtering is DB-only, so until T2 every router key sees this
+# list — owner accepted. Renders via the ConfigMap into config.yaml's
+# top-level mcp_servers: key (templates/configmap-litellm.yaml).
+mcpServers:
+  dev_playwright:
+    url: https://mcp.dev.scifi.farm/playwright/mcp
+    transport: http
+    auth_type: none
+  dev_renovate:
+    url: https://mcp.dev.scifi.farm/renovate/mcp
+    transport: http
+    auth_type: none
+  dev_searxng:
+    url: https://mcp.dev.scifi.farm/searxng/mcp
+    transport: http
+    auth_type: none
+  dev_boards:
+    url: https://mcp.dev.scifi.farm/boards/mcp
+    transport: http
+    auth_type: none
+  home_wuulf_budget:
+    url: https://mcp.home-lab.spencerslab.com/wuulf-budget/mcp
+    transport: http
+    auth_type: none
+  home_wuulf_budget_admin:
+    url: https://mcp.home-lab.spencerslab.com/wuulf-budget-admin/mcp
+    transport: http
+    auth_type: none
+
+# The full LiteLLM router config (C02). toYaml drops comments, so the doctrine
+# and tuning notes below are source-only (test_fallback_chain reads them here).
+#
+# D15 (owner ruling 2026-12-09): full context-window auto-routing. The loud-502
+# resting-lane law is REVOKED for this router path; behind the chain a scale-to-
+# zero lane is cooled/hidden and a big prompt steps up the rung ladder
+# 262144 -> 524288 -> 1048576 instead of failing loud. The llama-swap path keeps
+# the loud behavior verbatim until its retirement (dated, scoped to this host).
+# Safety net: if every deployment is unhealthy LiteLLM bypasses the health
+# filter, so a request still reaches a dead lane and fails through — loud by
+# exhaustion, never silently swallowed.
+# Terminal rung: 1048576 is terminal — it has no chain entry; an oversized prompt
+# there errors on overflow by design, and no lane/route below it skips a rung.
+# Tokenizer posture: local ids are not in the cost map, so pre-call checks count
+# with the built-in estimate; no custom_tokenizer is pinned in-run and the
+# counting cost is a C07 live-probe item. Salt (LITELLM_SALT_KEY) is omitted —
+# it matters only for DB-stored credentials (stage 2 / T2).
+# Priority: the client's own body.priority is consumed by the proxy (S9); class
+# is an alias property here — route:urgent/route:low re-inject the lane's own
+# catalog rung via extra_body.priority, radiance's higher-wins scale (D4/D16).
+# Effort clamp (D23): the per-role reasoning_effort budgets above ride litellm_params
+# only; model_info.reasoning_effort_levels / rounding are deliberately NOT declared
+# — the radiance lane vocabulary is unconfirmed offline, so the clamp defers to the
+# C07 live probe rather than pinning an invented level set.
+config:
+  general_settings:
+    master_key: os.environ/LITELLM_MASTER_KEY
+  litellm_settings:
+    request_timeout: 7200
+    json_logs: true
+    request_correlation_in_logs: true
+    callbacks:
+    - prometheus
+    require_auth_for_metrics_endpoint: false
+    store_model_in_db: false
+    drop_params: true
+    # D25 (C06 review; v1.113.0 types/integrations/prometheus.py label tables +
+    # integrations/prometheus.py:1369-72,:1456-65): LiteLLM validates every
+    # include_label against the label table of EACH metric it ships and RAISES
+    # ValueError at PrometheusLogger init on a non-emitted label — a deploy-time
+    # boot crash the offline golden cannot see. So every group's include_labels is
+    # the intersection of what its own members emit; families that diverge are
+    # SPLIT, never unioned: model_group rides the deployment families and TTFT only
+    # (never proxy/token/fallback or deployment_state), status_code only proxy_total,
+    # exception_class only the failure/fallback families, and fallback_model — the
+    # D15 chain view — rides the fallback family, not deployment_state, which is
+    # its own group. client_ip/user_agent stay out (D11 cardinality guard).
+    prometheus_metrics_config:
+    - group: proxy_metrics
+      metrics:
+      - litellm_proxy_total_requests_metric
+      include_labels:
+      - requested_model
+      - model_id
+      - status_code
+    - group: proxy_failures
+      metrics:
+      - litellm_proxy_failed_requests_metric
+      include_labels:
+      - requested_model
+      - model_id
+      - exception_class
+    - group: deployment_metrics
+      metrics:
+      - litellm_deployment_total_requests
+      - litellm_deployment_failure_responses
+      include_labels:
+      - model_group
+      - requested_model
+      - model_id
+      - api_base
+    - group: chain_view
+      metrics:
+      - litellm_deployment_successful_fallbacks
+      - litellm_deployment_failed_fallbacks
+      include_labels:
+      - requested_model
+      - model_id
+      - exception_class
+      - fallback_model
+    - group: lane_state
+      metrics:
+      - litellm_deployment_state
+      include_labels:
+      - model_id
+      - api_base
+    - group: token_metrics
+      metrics:
+      - litellm_input_tokens_metric
+      - litellm_output_tokens_metric
+      - litellm_total_tokens_metric
+      include_labels:
+      - requested_model
+      - model_id
+    # D26 (C06 review MAJOR-3): this list doubles as the ENABLED set — LiteLLM
+    # builds enabled_metrics only from a group's metrics and gates every other
+    # family to NoOpMetric through each factory (litellm/integrations/prometheus.py
+    # :1353-1362, :1625-1638), so an omitted family is a dead panel, not merely a
+    # dropped label. TTFT + queue are histograms (only their _bucket/_sum/_count
+    # forms are non-empty) and the dashboard's latency row reads them;
+    # requested_model/model_id are the labels both families emit (litellm/types/
+    # integrations/prometheus.py:452-465, :1043-1049) — their intersection, so
+    # check_label_truth stays green.
+    - group: latency_metrics
+      metrics:
+      - litellm_llm_api_time_to_first_token_metric
+      - litellm_request_queue_time_seconds
+      include_labels:
+      - requested_model
+      - model_id
+  router_settings:
+    routing_strategy: simple-shuffle
+    timeout: 7200
+    stream_timeout: 7200
+    # Chain budget (D15): a context-window overflow fails the pre-call check
+    # before any generation, so a hop costs one connection attempt, not a full
+    # timeout. max_fallbacks=3 walks the two-hop 262144->524288->1048576 ladder
+    # with one spare; num_retries=2 + retry_after=2 absorb one cold-lane revive.
+    # The walk stays far inside the 2 h client budget even when a hop pays
+    # arena-pin time reviving a resting lane (the strata-row analogue).
+    num_retries: 2
+    retry_after: 2
+    max_fallbacks: 3
+    enable_pre_call_checks: true
+    context_window_fallbacks:
+    - lane-flash-next:
+      - lane-long-context
+    - lane-flash-next-tp1:
+      - lane-long-context
+    - lane-flash-next-i4r:
+      - lane-long-context
+    - lane-q27:
+      - lane-long-context
+    - lane-q27-tp2:
+      - lane-long-context
+    - lane-q27-i4r:
+      - lane-long-context
+    - lane-q435-tp2:
+      - lane-long-context
+    - route:dense-local:
+      - lane-long-context
+    - lane-long-context:
+      - route:large-context
+    - route:planning:
+      - route:large-context
+    - route:research:
+      - route:large-context
+    - route:explore:
+      - route:large-context
+    - route:code:
+      - route:large-context
+    - route:runner:
+      - route:large-context
+    - route:flash-local:
+      - route:large-context
+    - route:urgent:
+      - route:large-context
+    - route:low:
+      - route:large-context
+    # Health-check routing (S19) is REQUIRED so replicas-0 lanes cool and hide
+    # instead of stalling the chain on a resting lane. The roles are split: a
+    # failed lane is held OUT of rotation for cooldown_time, and only the next
+    # health_check_interval probe can re-admit it. cooldown is raised from the
+    # 5 s default so a lane that just paid an arena pin to return is not
+    # re-cooled on the very next miss; re-admission still waits one interval.
+    background_health_checks: true
+    enable_health_check_routing: true
+    health_check_interval: 300
+    cooldown_time: 15
+    model_group_alias:
+      qwen3.8-flash-next-radiance: lane-flash-next
+      qwen3.8-flash-next-radiance-tp1: lane-flash-next-tp1
+      qwen3.8-flash-next-radiance-i4r: lane-flash-next-i4r
+      qwen3.8-27b-radiance: lane-q27
+      qwen3.8-27b-radiance-tp2: lane-q27-tp2
+      qwen3.8-27b-radiance-i4r: lane-q27-i4r
+      qwen3.8-flash-next-radiance-long-context: lane-long-context
+      qwen4-35b-radiance: lane-q435
+      qwen4-35b-radiance-tp2: lane-q435-tp2
+  model_list:
+  - model_name: lane-flash-next
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance
+      api_base: http://gpu-radiance.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 262144
+      supports_reasoning: true
+  - model_name: lane-flash-next-tp1
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+      api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 262144
+      supports_reasoning: true
+  - model_name: lane-flash-next-i4r
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-i4r
+      api_base: http://gpu-radiance-i4r.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 262144
+      supports_reasoning: true
+  - model_name: lane-q27
+    litellm_params:
+      model: hosted_vllm/qwen3.8-27b-radiance
+      api_base: http://gpu-radiance-q27.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 262144
+      supports_reasoning: true
+  - model_name: lane-q27-tp2
+    litellm_params:
+      model: hosted_vllm/qwen3.8-27b-radiance-tp2
+      api_base: http://gpu-radiance-q27-tp2.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 262144
+      supports_reasoning: true
+  - model_name: lane-q27-i4r
+    litellm_params:
+      model: hosted_vllm/qwen3.8-27b-radiance-i4r
+      api_base: http://gpu-radiance-q27-i4r.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 262144
+      supports_reasoning: true
+  - model_name: lane-long-context
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: lane-q435
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  # The TP2 sibling (cf-161 D55 lane, #213) rides the FAMILY rung 262144, NOT
+  # the q435 TP1's 1048576: the TP2 geometry prices the window under the
+  # trained 1M — the rung is the live catalog trio's limit.context (AC3's
+  # source), not the name's prefix. Host derives from the gpu charts: key
+  # radiance-q435-tp2 through the appName law; chain target per D15/D23
+  # (every 262k group falls to the budget-neutral lane-long-context).
+  - model_name: lane-q435-tp2
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance-tp2
+      api_base: http://gpu-radiance-q435-tp2.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 262144
+      supports_reasoning: true
+  - model_name: route:planning
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: high
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:research
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: medium
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:explore
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: medium
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:code
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:runner
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:flash-local
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:large-context
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:dense-local
+    litellm_params:
+      model: hosted_vllm/qwen3.8-27b-radiance
+      api_base: http://gpu-radiance-q27.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 262144
+      supports_reasoning: true
+  - model_name: route:urgent
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      extra_body:
+        priority: 3
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:low
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      extra_body:
+        priority: 0
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: whisper-large-v3
+    litellm_params:
+      model: custom_openai/whisper-large-v3
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3.8-flash-next-strata-q4
+    litellm_params:
+      model: custom_openai/qwen3.8-flash-next-strata-q4
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3.8-27b-q4
+    litellm_params:
+      model: custom_openai/qwen3.8-27b-q4
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3.8-27b-q6
+    litellm_params:
+      model: custom_openai/qwen3.8-27b-q6
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3.8-27b-q8
+    litellm_params:
+      model: custom_openai/qwen3.8-27b-q8
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3.8-27b-q8-1m
+    litellm_params:
+      model: custom_openai/qwen3.8-27b-q8-1m
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3.6-35b-a3b-q8
+    litellm_params:
+      model: custom_openai/qwen3.6-35b-a3b-q8
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-2b-bf16:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-2b-bf16:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-2b-bf16:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-2b-bf16:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-2b-q4:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-2b-q4:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-2b-q4:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-2b-q4:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-2b-q8:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-2b-q8:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-2b-q8:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-2b-q8:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-30b-a3b-bf16:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-30b-a3b-bf16:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-30b-a3b-bf16:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-30b-a3b-bf16:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-30b-a3b-q4:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-30b-a3b-q4:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-30b-a3b-q4:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-30b-a3b-q4:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-30b-a3b-q8:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-30b-a3b-q8:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-30b-a3b-q8:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-30b-a3b-q8:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-4b-bf16:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-4b-bf16:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-4b-bf16:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-4b-bf16:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-4b-q4:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-4b-q4:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-4b-q4:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-4b-q4:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-4b-q8:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-4b-q8:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-4b-q8:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-4b-q8:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-8b-bf16:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-8b-bf16:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-8b-bf16:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-8b-bf16:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-8b-q4:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-8b-q4:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-8b-q4:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-8b-q4:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-8b-q8:caption
+    litellm_params:
+      model: custom_openai/qwen3-vl-8b-q8:caption
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+  - model_name: qwen3-vl-8b-q8:tags
+    litellm_params:
+      model: custom_openai/qwen3-vl-8b-q8:tags
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+    model_info: {}
+
+app-template:
+  # Gate for the k8s.grafana.com/* scrape pair in defaultPodOptions below
+  # (cf-145 D-8 idiom, charts/radiance layout). It MUST live inside this
+  # app-template subtree: the annotations map is tpl'd against the subchart
+  # values, so a top-level gate is unreachable from the render. Exactly two
+  # pair keys — 60 s is the k8s-monitoring v4 annotationAutodiscovery default.
+  monitoring:
+    annotations: true
+
+  global:
+    # Default naming identity is `litellm` (owner ruling, cf-179 review): a
+    # release named litellm renders Service litellm. At the gpu umbrella seat
+    # the release is the appset concatenation gpu-litellm (serviceName+appName
+    # of the charts key), and the ai-router ingress block routes the public
+    # ai-router host to that Service — the public host keeps the ai-router
+    # name, the workload objects follow the chart.
+    nameOverride: litellm
+    # The proxy never calls the K8s API (radiance/vllm tokenless precedent).
+    createDefaultServiceAccount: false
+
+  defaultPodOptions:
+    annotations:
+      # D2 swap path: Git -> ConfigMap -> kubelet sync -> reloader restarts
+      # the pod so it re-reads config.yaml. Pod-template placement per the
+      # C01 contract (stakater reloader reads the template annotation).
+      reloader.stakater.com/auto: "true"
+      # Gate-OFF keeps the keys with inert (empty) values — an empty value
+      # is what disables the scrape (charts/vllm/radiance semantics).
+      k8s.grafana.com/scrape: '{{ .Values.monitoring.annotations | ternary "true" "" }}'
+      k8s.grafana.com/metrics.portNumber: '{{ .Values.monitoring.annotations | ternary "4000" "" }}'
+
+  controllers:
+    litellm:
+      type: deployment
+      replicas: 1
+      # D2: a config-swap restart must never blank the front — the old pod
+      # keeps serving until the new one passes readiness. The upstream
+      # maxSurge/maxUnavailable key names need the common >= 5.1.0 the
+      # app-template pin bundles (5.0.x knew only the surge/unavailable
+      # shorthand). maxUnavailable stays unquoted: the class template gates
+      # on key presence (hasKey), not on Go truthiness.
+      strategy: RollingUpdate
+      rollingUpdate:
+        maxSurge: 1
+        maxUnavailable: 0
+      containers:
+        main:
+          image:
+            repository: ghcr.io/berriai/litellm
+            # renovate: datasource=docker depName=ghcr.io/berriai/litellm
+            # D9: the Prometheus-metrics fix landed exactly in 1.113.0
+            # (metrics broken v1.110.0-1.112.x). From v1.111.0 the standard
+            # image runs nonroot (uid 65532) by default.
+            tag: v1.113.0
+            pullPolicy: IfNotPresent
+          # The image entrypoint (/app/docker-entrypoint.sh) execs litellm
+          # with these args (verified from the v1.113.0 image config, GHCR
+          # blob, 2026-12-09) — flags only, no verb. num_workers 1 keeps the
+          # single-worker stance structural (no PROMETHEUS_MULTIPROC_DIR,
+          # RESEARCH Q4 note b).
+          args:
+            - "--config"
+            - "/app/config/config.yaml"
+            - "--port"
+            - "4000"
+            - "--num_workers"
+            - "1"
+          env:
+            # Master key arrives ONLY through the Secret rendered by
+            # templates/secret-litellm.yaml (D8 — never a plain value).
+            LITELLM_MASTER_KEY:
+              valueFrom:
+                secretKeyRef:
+                  name: litellm
+                  key: LITELLM_MASTER_KEY
+            # Docs/OpenAPI surfaces off on a public host (RESEARCH Q7).
+            NO_DOCS: "true"
+            NO_OPENAPI: "true"
+            # Bundled cost map: no startup egress dependency; local ids
+            # price at $0 either way (D9/S29).
+            LITELLM_LOCAL_MODEL_COST_MAP: "true"
+            # Mint package LANDED (cf-179 D34): LITELLM_SALT_KEY arrives via the
+            # same Secret (templates/secret-litellm.yaml) as the master key. The
+            # salt pins the credential-encryption key BEFORE the first DB key
+            # lands (D31 immutability law, docs/proxy/model_management); inert
+            # while store_model_in_db is false and DATABASE_URL unset.
+            # DATABASE_URL stays PARKED until T2 — its mere presence opens a
+            # real DB connection at startup regardless of store_model_in_db
+            # (v1.113.0 proxy_server.py:1905-1915), so UNCOMMENT IT ONLY WITH A
+            # LIVE POSTGRES; boot fails loud against a dead DSN.
+            LITELLM_SALT_KEY:
+              valueFrom:
+                secretKeyRef:
+                  name: litellm
+                  key: LITELLM_SALT_KEY
+            # DATABASE_URL:
+            #   valueFrom:
+            #     secretKeyRef:
+            #       name: litellm
+            #       key: DATABASE_URL
+          ports:
+            - name: http
+              containerPort: 4000
+              protocol: TCP
+          probes:
+            # NEVER /health as a probe: with D15 health-check routing on it
+            # fans per-lane checks into the proxy's own status (S19/S23).
+            # These two stay cheap and lane-independent; DB-less boot is
+            # fast, so the delays are modest (docs' 120 s is the DB case).
+            liveness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /health/liveness
+                  port: 4000
+                initialDelaySeconds: 30
+                periodSeconds: 15
+                timeoutSeconds: 5
+                failureThreshold: 3
+            readiness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /health/readiness
+                  port: 4000
+                initialDelaySeconds: 10
+                periodSeconds: 10
+                timeoutSeconds: 5
+                failureThreshold: 3
+          resources:
+            # Proxy tier (RESEARCH Q6 sizing note), tune from observed use.
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              cpu: 1
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            # uvicorn/LiteLLM write temp files; the image is nonroot-native
+            # (>= v1.111.0) and C01 ships no writable /tmp mount, so the
+            # root FS stays writable (the C01 task's sanctioned shape).
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop:
+                - ALL
+
+  service:
+    litellm:
+      controller: litellm
+      ports:
+        http:
+          port: 4000
+
+  persistence:
+    config:
+      # DIRECTORY mount, never subPath: subPath mounts silently never
+      # receive ConfigMap updates, killing the D2 swap path (EXPLORE
+      # gotcha 2, the 2026-10-17 llama-swap incident). advancedMounts (not
+      # globalMounts) naming the one controller+container explicitly.
+      type: configMap
+      name: litellm-config
+      advancedMounts:
+        litellm:
+          main:
+            - path: /app/config
+              readOnly: true

@@ -272,6 +272,14 @@ grafana:
           editable: true
           options:
             path: /var/lib/grafana/dashboards/inference
+        - name: litellm
+          orgId: 1
+          folder: Inference
+          type: file
+          disableDeletion: false
+          editable: true
+          options:
+            path: /var/lib/grafana/dashboards/litellm
   datasources:
     datasources.yaml:
       apiVersion: 1
@@ -1783,6 +1791,14 @@ grafana:
             "title": "radiance fleet (lab aggregate)",
             "uid": "radiance-fleet"
           }
+  # The LiteLLM router dashboard ships as the repo file
+  # dashboards/litellm.json (cf-179 owner review: dashboard JSON lives in a
+  # json file loaded through a ConfigMap, not inline here). The umbrella
+  # template templates/configmap-grafana-dashboards-litellm.yaml packages
+  # the file; the chart mounts this ConfigMap at the litellm provider path
+  # below, so the panel set still lands in the Inference folder.
+  dashboardsConfigMaps:
+    litellm: grafana-dashboards-litellm
   sidecar:
     dashboards:
       enabled: true

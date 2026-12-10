@@ -1,0 +1,33 @@
+# cf-179 owner review: the LiteLLM dashboard ships as the repo file
+# dashboards/litellm.json, loaded here and mounted into the grafana release
+# through grafana.dashboardsConfigMaps (provider litellm, folder Inference).
+# The chart's own per-provider dashboards ConfigMap only accepts inline json:
+# or chart-bundled files, so a repo-owned file needs this umbrella side.
+#
+# METRIC CONTRACT: LiteLLM v1.113.0's /metrics surface (RESEARCH Q4
+# [S10][S46]), the same tag the litellm image pin holds (D9). NAME spellings
+# and LABEL addressing follow the pinned-tag label truth (D25, the dated
+# erratum to RESEARCH Q4's label column): proxy/token/fallback families emit
+# requested_model (NOT model_group); the deployment families carry
+# model_group/api_base; the fallback pair is requested_model ->
+# fallback_model; TTFT and queue time are _histogram_factory families (read
+# via _bucket/_sum/_count only); litellm_deployment_state is 0=healthy/
+# 1=partial/2=complete outage (prometheus.py:1079-1083). Re-checkable against
+# upstream's CI-tested dashboard JSON at that tag:
+# litellm/integrations/prometheus_helpers/grafana_dashboards/dashboard_{all_metrics,v2}/grafana_dashboard.json.
+# LABELS: every selector/filter/group-by sits inside BOTH the family's
+# emitted labels (D25) and the charts/litellm prometheus_metrics_config
+# allow-list (D11+D25). The same config doubles as the ENABLED set: a family
+# outside the group list is created as NoOpMetric and exports nothing
+# (litellm/integrations/prometheus.py:1353-1362, :1625-1638), so the latency
+# row is backed by the D26 latency_metrics group.
+# Live-instance sync check is owner leg 4 and the /metrics label census is
+# C07 item 15 — the post-deploy double-gate on every row (same posture as
+# the radiance-fleet row). The metric NAMES ride the whitelist of
+# tests/services/litellm-dashboards.sh.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards-litellm
+data:
+{{- (.Files.Glob "dashboards/litellm.json").AsConfig | nindent 2 }}

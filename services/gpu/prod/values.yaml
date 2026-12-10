@@ -100,6 +100,21 @@ charts:
   llama-swap:
     namespace: default
     ServerSideApply: "false"
+  # 2026-12-09 cf-179 C03 (D14), renamed by the owner review round the same
+  # month (litellm): the LiteLLM front for the gpu-ai fleet on its OWN host.
+  # llama-swap above stays the serving public front and the internal
+  # supervisor until the owner's transition card (D19-T1) — merging this
+  # entry changes nothing for existing consumers. The base appset
+  # concatenates serviceName+appName into the Application gpu-litellm, and
+  # that name is the Service the ai-router ingress block below routes to, so
+  # a key drift here silently strands that host. The PUBLIC name stays
+  # ai-router (owner ruling: only the ingress carries it); the chart and
+  # workload follow the chart name.
+  # llama-swap-family shape (gotcha 6): key == chart name, no chart:
+  # override, versionless git-path source.
+  litellm:
+    namespace: default
+    ServerSideApply: "false"
   seaweedfs-csi-driver:
     #version: 0.2.9
     #repository: https://seaweedfs.github.io/seaweedfs-csi-driver/helm
@@ -333,6 +348,25 @@ ingress:
       service: gpu-llama-swap
       port: 8080
 
+    # 2026-12-09 cf-179 C03 (D14): the LiteLLM front's own host pair —
+    # public ai-router.<domain> + cluster hop ai-router.gpu.<domain>. Unique
+    # public name: the host-collision law holds with exactly one cluster
+    # rendering it (gpu-ai renders nothing for this name). The shared
+    # generic-ingress.yaml carries the 2 h default-llama-timeouts@
+    # kubernetescrd ServerTransport on the cluster-hop doc; no new transport
+    # template (EXPLORE §6 read, D10). API-only host: DB-less stage 1 ships
+    # no /ui surface, so crowdsec + user-allowlist + the bearer master key
+    # carry auth and there is no SSO redirect (the /ui split stays a
+    # stage-2 decision, D14/D19-T2). No homepage keys: an API host is not a
+    # homepage card (dashboardProvider gates on homepageEnabled, off here).
+    ai-router:
+      clusterBase: true
+      serviceName: ai-router
+      # The public host keeps the ai-router name (owner ruling); the backend
+      # Service follows the renamed chart's seat (charts key litellm).
+      service: gpu-litellm
+      port: 4000
+
     open-webui:
       serviceName: ai
       service: gpu-open-webui
@@ -422,6 +456,17 @@ ingress:
     #  namespace: kube-system
     #  service: traefik
     #  port: 8080
+
+# cf-179 D24/D34 owner-leg delivery (the per-app twin): appset-charts.yaml
+# merges ONLY the contents of this top-level <appName> key into the release
+# (the same lane forgejo-runner-gpu / llama-swap ride above), so the minted
+# LOGIN item ids reach gpu-litellm's ExternalSecret here. The litellm_database_url
+# leg is deliberately absent — it stays chart-parked until T2 (the
+# DATABASE_URL-at-boot law: a bare DSN env opens a Prisma connection at startup).
+litellm:
+  bitwardenIds:
+    litellm: 50d14f95-d25b-4c39-920a-b51c01622685
+    litellm_salt_key: dcfb0bee-d566-4c32-b7c3-b51c01625b73
 
 # appset-charts.yaml merges ONLY the contents of the top-level <appName>: key
 # into each release (nothing under charts.<appName> ever reaches it), so the

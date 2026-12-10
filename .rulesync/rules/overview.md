@@ -367,7 +367,11 @@ D35 record retired the 2026-11-22 public id because its deployment was
 repointed at a peer hop that matches the requested model by name; the
 catalog churns, so the literal moves only by a fresh user ruling; cf-126
 C04's gate fact LANDED — ruled, not pending — and cf-140 C17 deleted the
-dispatcher's file after cf-140 C01 flipped the row). Each tick
+dispatcher's file after cf-140 C01 flipped the row). One dated addendum
+(owner AD-179 batched round, 2026-12-09, cf-179 D17): the LiteLLM front
+`ai-router` is provisioned, and this row's move to `gpu-ai/route:runner` is
+ruled EFFECTIVE AT TRANSITION — until the owner's transition card lands, the
+live row keeps this served literal. Each tick
 either forwards its text to the live reconciler session (the proxy
 forward — end with the `delegated` marker) or the reconciler itself
 walks `Rework → Not Started → Low Priority`, pre-filters candidates by

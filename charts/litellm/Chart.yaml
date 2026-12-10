@@ -1,0 +1,13 @@
+apiVersion: v2
+name: litellm
+version: 2026.12.1
+appVersion: "1.113.0"
+dependencies:
+# The repo app-template idiom (charts/vllm/Chart.yaml note): the single dep
+# bundles the common chart internally, so the workload renders from this
+# chart's app-template: values with no parent-side loader and no second dep.
+# Chart version is the brand-new-chart stamp (AGENTS.md); the build lane owns
+# every bump after this one — never hand-touch it.
+- name: app-template
+  version: 5.4.0
+  repository: https://bjw-s-labs.github.io/helm-charts/

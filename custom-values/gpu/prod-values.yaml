@@ -1,6 +1,27 @@
 bitwardenIds:
   cert-manager-solver-token: 0f8504eb-1339-4a32-861b-af440002801e
   argocd-sso-secret: 6bc8ead2-faf6-4548-9831-b1a501646625
+  # 2026-12-09 cf-179 C03 (OQ-2/D8), re-scoped by the owner's reopen #3
+  # ruling 2026-12-10: each LiteLLM secret is its OWN Bitwarden LOGIN item
+  # and the ExternalSecret reads that item's built-in password (property:
+  # password on the bitwarden-login store, the searxng precedent) — never a
+  # custom field on one shared item. Charts read these ids as
+  # bitwardenIds.litellm / litellm_salt_key / litellm_database_url via
+  # charts/litellm/templates/secret-litellm.yaml. Owner leg 1 minted TWO
+  # LOGIN items as ONE package (D31/D34: the api-key item litellm-api-key and
+  # the salt item litellm-salt, each carrying its value as the item PASSWORD);
+  # both are delivered below. LITELLM_SALT_KEY is immutable once the first DB
+  # key lands (docs.litellm.ai/docs/proxy/model_management), so the salt is
+  # minted WITH the key now even though the DB itself is still a T2 concern.
+  # Delivery into the release rides the per-app `litellm:` block (the appset
+  # values lane, the searxng precedent); this top-level leg is the sentinel↔
+  # UUID 1:1 pairing the trio c4 arm checks.
+  litellm: 50d14f95-d25b-4c39-920a-b51c01622685
+  litellm_salt_key: dcfb0bee-d566-4c32-b7c3-b51c01625b73
+  #litellm_database_url: T2 UUID pending — DSN item only, minted when T2
+  #  provisions the Postgres; the env's bare presence opens a real DB
+  #  connection at proxy startup (v1.113.0 source), so the chart keeps that
+  #  leg commented until then
 
 # Coder and open-webui secrets are currently in the gpu service, so keep at that level.
 #coder:

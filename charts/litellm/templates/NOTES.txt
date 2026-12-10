@@ -1,0 +1,23 @@
+# Seat names: at the gpu umbrella the release is the appset
+# concatenation gpu-litellm (serviceName+appName), so the Service strings
+# below name that seat; a standalone release renders the chart's own name
+# (nameOverride litellm).
+litellm (LiteLLM Proxy, {{ .Chart.AppVersion }}) — alias front for the
+gpu-ai fleet. At the gpu umbrella seat the Cluster Service is
+gpu-litellm:4000. The public host ai-router.<domain> and its trio seats
+are C03's legs; until they land and the transition card moves consumers,
+no client path crosses through here.
+
+Boot precondition (D8): the proxy refuses to start without the master key.
+custom-values/gpu/prod-values.yaml must carry the real Bitwarden UUID for
+item `litellm` (field api_key); with the OVERRIDE sentinel unresolved the
+ExternalSecret yields no key and the pod fails loud on the new host only.
+
+Config authority is Git (D2): edit the root `config:` values (C02 owns the
+full alias surface); the reloader restarts the pod on ConfigMap change —
+in-flight streams die per swap, the maxSurge rollout keeps the front up.
+
+Debug access from outside the cluster (kubectl only — not a client path):
+
+  kubectl -n default port-forward svc/gpu-litellm 4000:4000
+  curl -s http://127.0.0.1:4000/health/readiness

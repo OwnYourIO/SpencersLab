@@ -1,0 +1,231 @@
+# C02 config-behaviour contract, part 3 — the D15 auto-routing chain
+# (chunks/C02.md AC4, superseding the D5 no-fallbacks shape): pre-call checks
+# ON, the 262144 -> 524288 -> 1048576 rung ladder strictly ascending, the
+# top rung terminal, health-check routing ON so replicas-0 lanes cool/hide
+# instead of stalling the chain (S19), passthrough groups outside the chain,
+# and the dated doctrine amendment + tuning recorded as comments in the
+# chart's values (comments never survive toYaml, so that arm reads the
+# SOURCE file, not the render — TEST_SPEC §1 normalized-YAML law).
+#
+# Firing proof (chain fires, cooled lane skipped, counting cost) is NOT
+# offline-checkable — those are the C07 live-checklist items 8a/8b/8c; do not
+# fake them here (chunk note). This suite pins the SHAPE.
+#
+# Live re-probes backing this ticket's contracts (lane replicas = the resting
+# shape item 8b will re-read): airouter_testlib.py header (agent-test,
+# 2026-12-09).
+
+from __future__ import annotations
+
+import copy
+
+import pytest
+
+import airouter_testlib as A
+
+_ok, _reason = A.helm_available()
+pytestmark = pytest.mark.skipif(not _ok, reason=_reason)
+
+LADDER = (262144, 524288, 1048576)  # the D15 rungs
+
+
+def _cfg():
+    A.require_chart("C02")
+    ready, why = A.deps_ready()
+    if not ready:
+        pytest.skip(why)
+    return A.rendered_config()
+
+
+def check_chain(cfg) -> list[str]:
+    errs = []
+    rs = cfg.get("router_settings") or {}
+    if rs.get("enable_pre_call_checks") is not True:
+        errs.append(f"enable_pre_call_checks is {rs.get('enable_pre_call_checks')!r}, want true (S14 — without it the chain is unenforced)")
+    if rs.get("background_health_checks") is not True:
+        errs.append(f"background_health_checks is {rs.get('background_health_checks')!r}, want true (S19)")
+    if rs.get("enable_health_check_routing") is not True:
+        errs.append("enable_health_check_routing is not true — the chain would stall on resting lanes (S19, D15)")
+    for key in ("health_check_interval", "cooldown_time"):
+        if A.num(rs.get(key), -1) <= 0:
+            errs.append(f"{key} absent/non-positive ({rs.get(key)!r}) — C02 tunes them deliberately (300/5 start)")
+    chain = A.normalize_fallbacks(rs)
+    if "__shape__" in chain:
+        return errs + [f"context_window_fallbacks shape: {chain['__shape__']}"]
+    if not chain:
+        return errs + ["context_window_fallbacks empty — the D15 ruling (card req 4) landed with the chain ON"]
+    groups = set(A.group_names(cfg))
+    passthrough = set(A.passthrough_entries(cfg))
+    for src, targets in chain.items():
+        rung = A.rung_of_group(cfg, src)
+        if src not in groups:
+            errs.append(f"chain source {src!r} is no model_name group")
+        if rung is None:
+            errs.append(f"chain source {src!r} declares no rung (pre-call checks cannot grade it, S14)")
+        if src in passthrough:
+            errs.append(f"passthrough group {src} sits in the chain — vision/audio shapes are not chat rungs (C02)")
+        if rung == LADDER[-1]:
+            errs.append(f"terminal rung {LADDER[-1]} group {src} must not fall back (overflow errors are the ruled shape)")
+        if not targets:
+            errs.append(f"chain source {src} has an empty target list")
+        for t in targets:
+            tr = A.rung_of_group(cfg, t)
+            if t not in groups:
+                errs.append(f"chain target {t!r} (of {src}) is no model_name group — exhausted chains error, silent miss (S14)")
+            elif t in passthrough:
+                errs.append(f"chain target {t} is a passthrough group")
+            elif rung is not None and tr is not None:
+                if tr <= rung:
+                    errs.append(f"non-monotonic hop {src}({rung}) -> {t}({tr}) — down-rung or same-rung entries are forbidden (AC4)")
+                elif rung in LADDER and LADDER.index(rung) + 1 < len(LADDER) and tr != LADDER[LADDER.index(rung) + 1]:
+                    errs.append(f"chain hop {src}({rung}) -> {t}({tr}) skips a rung — the ladder is 262144->524288->1048576")
+    # every chat group below the top rung must HAVE a chain entry (D15:
+    # every 262k group falls to 524k, every 524k group falls to large-context)
+    for name in groups:
+        if name in passthrough:
+            continue
+        rung = A.rung_of_group(cfg, name)
+        if rung in (LADDER[0], LADDER[1]) and name not in chain:
+            errs.append(f"chat group {name} at rung {rung} has no context_window_fallbacks entry (D15 covers every group)")
+    return errs
+
+
+def check_router_rest(cfg) -> list[str]:
+    """C02 router_settings rest: simple-shuffle; the retry budget completes
+    the two-hop chain inside the 2 h client window (max_fallbacks >= 2 so the
+    262k->524k->1M walk is not truncated; the rest of the budget arithmetic
+    is the dev-documented choice, presence pinned here)."""
+    rs = cfg.get("router_settings") or {}
+    errs = []
+    if rs.get("routing_strategy") != "simple-shuffle":
+        errs.append(f"routing_strategy is {rs.get('routing_strategy')!r}, want simple-shuffle (C02)")
+    if A.num(rs.get("max_fallbacks"), -1) < 2:
+        errs.append(f"max_fallbacks {rs.get('max_fallbacks')!r} < 2 — the two-hop rung chain would be truncated")
+    if A.num(rs.get("num_retries"), -1) < 1:
+        errs.append(f"num_retries {rs.get('num_retries')!r} absent/non-positive (D15 chain budget documented in C02)")
+    if A.num(rs.get("retry_after"), -1) <= 0:
+        errs.append(f"retry_after {rs.get('retry_after')!r} absent/non-positive (D15 chain budget documented in C02)")
+    if any(k in rs for k in ("redis_url", "cache_params")):
+        errs.append("Redis wiring present — C02 ships none")
+    return errs
+
+
+def check_tokenizer_stance(cfg) -> list[str]:
+    """D15 caveat / C02 task: no pinned custom_tokenizer in-run (the estimate
+    path — local ids are not in the cost map, S29/S30); the measurement is a
+    C07 live item. LITELLM_SALT_KEY belongs to the DB era (T2) — absent."""
+    errs = []
+    for path, key, value in A.walk_keys(cfg):
+        if key == "custom_tokenizer":
+            errs.append(f"custom_tokenizer pinned at {path} — explicitly NOT in-run (D15 tokenizer posture)")
+        if key == "LITELLM_SALT_KEY":
+            errs.append(f"salt material at {path} — DB-less stage 1 records the omission (C02)")
+        if key == "master_key" and "SALT" in str(value):
+            errs.append(f"master_key references salt material at {path} (C02 omission law)")
+    if "LITELLM_SALT_KEY" in str(cfg.get("general_settings") or {}):
+        errs.append("LITELLM_SALT_KEY referenced — salt matters only with DB-stored creds (C02)")
+    return errs
+
+
+def check_doctrine_comments() -> list[str]:
+    """AC4 documentation arms, read from charts/litellm/values.yaml SOURCE
+    (toYaml strips comments from the render, so this is the only site where
+    they exist): the dated loud-502 revocation for the router path, the
+    all-unhealthy safety net, and the terminal-rung overflow note."""
+    errs = []
+    try:
+        text = (A.CHART_DIR / "values.yaml").read_text()
+    except FileNotFoundError:
+        return ["charts/litellm/values.yaml absent (C01/C02 not landed)"]
+    comments = "\n".join(ln for ln in text.splitlines() if ln.lstrip().startswith("#"))
+    if not (re_search(comments, r"revok") and re_search(comments, r"loud") and re_search(comments, r"2026-12-09")):
+        errs.append("no dated revocation comment (loud-502 REVOKED for the router path, 2026-12-09, D15) in values.yaml")
+    if not re_search(comments, r"unhealthy"):
+        errs.append("no all-unhealthy safety-net comment (S19 bypass: requests then fail through — loud by exhaustion)")
+    if not re_search(comments, r"1048576[^#]*terminal|terminal[^#]*1048576"):
+        errs.append("no terminal-rung comment (1048576 is the top: overflow errors are the documented shape)")
+    return errs
+
+
+def re_search(text: str, pattern: str) -> bool:
+    import re
+    return re.search(pattern, text, re.I) is not None
+
+
+# ---------------------------------------------------------------------------
+# arms
+# ---------------------------------------------------------------------------
+
+
+def test_ac4_chain_shape():
+    cfg = _cfg()
+    errs = check_chain(cfg)
+    assert not errs, f"AC4 / D15 chain failure: {errs}"
+
+
+def test_ac4_falsifier_down_rung():
+    """Planted down-rung entry (524k -> 262k) must redden the checker."""
+    cfg = _cfg()
+    planted = copy.deepcopy(cfg)
+    rs = planted.setdefault("router_settings", {})
+    existing = A.normalize_fallbacks(rs)
+    assert existing and "__shape__" not in existing, "teeth impossible while the chain is absent/broken — the main arm is already red (C02)"
+    src = next(s for s in existing if A.rung_of_group(cfg, s) == 524288)
+    victim = next((g for g in A.group_names(planted)
+                   if A.rung_of_group(planted, g) == 262144 and g not in A.passthrough_entries(planted)), None)
+    assert victim, "no 262k chat group exists to plant against"
+    # rebuild in list-of-single-key-maps shape; REPLACE the source's entry (a
+    # duplicate source is itself a shape error the checker refuses, not the
+    # monotonicity finding this tooth proves)
+    rs["context_window_fallbacks"] = [{src: [victim]}] + [{k: v} for k, v in existing.items() if k != src]
+    errs = check_chain(planted)
+    assert any("non-monotonic" in e for e in errs), f"the planted down-rung entry escaped — vacuous chain checker: {errs}"
+
+
+def test_ac4_falsifier_health_routing_off():
+    cfg = _cfg()
+    planted = copy.deepcopy(cfg)
+    planted.setdefault("router_settings", {})["enable_health_check_routing"] = False
+    assert any("enable_health_check_routing" in e for e in check_chain(planted)), "flags-off plant escaped — resting lanes would stall the chain unguarded"
+
+
+def test_ac4_falsifier_terminal_chain():
+    """Planted 1048576 -> 524288 chain: the terminal rung falls to nothing."""
+    cfg = _cfg()
+    planted = copy.deepcopy(cfg)
+    rs = planted.setdefault("router_settings", {})
+    existing = A.normalize_fallbacks(rs)
+    assert existing and "__shape__" not in existing, "teeth impossible pre-C02 — main arm above is already red"
+    top = next((g for g in A.group_names(planted) if A.rung_of_group(planted, g) == LADDER[-1]), None)
+    assert top, "no terminal-rung group exists to plant against (C02)"
+    mid = next(g for g in A.group_names(planted) if A.rung_of_group(planted, g) == 524288)
+    rs["context_window_fallbacks"] = [{k: v} for k, v in existing.items()] + [{top: [mid]}]
+    errs = check_chain(planted)
+    assert any("terminal" in e or "non-monotonic" in e for e in errs), f"the terminal-chain plant escaped: {errs}"
+
+
+def test_ac4_passthrough_absent_from_chain():
+    cfg = _cfg()
+    chain = A.normalize_fallbacks(cfg.get("router_settings") or {})
+    ptt = set(A.passthrough_entries(cfg))
+    assert ptt, "no passthrough groups (C02 not landed — see test_alias_surface)"
+    assert "__shape__" not in chain, "chain shape broken (see test_ac4_chain_shape)"
+    touched = {n for src, ts in chain.items() for n in (src, *ts)} & ptt
+    assert not touched, f"passthrough groups inside the fallback chain: {sorted(touched)} (vision/audio are not chat rungs)"
+
+
+def test_router_settings_rest():
+    cfg = _cfg()
+    errs = check_router_rest(cfg)
+    assert not errs, f"C02 router_settings posture failure: {errs}"
+
+
+def test_tokenizer_and_salt_stance():
+    cfg = _cfg()
+    errs = check_tokenizer_stance(cfg)
+    assert not errs, f"D15 tokenizer posture / salt omission failure: {errs}"
+
+
+def test_doctrine_comments_in_values_source():
+    errs = check_doctrine_comments()
+    assert not errs, f"AC4 documentation failure (comments live in the values SOURCE): {errs}"

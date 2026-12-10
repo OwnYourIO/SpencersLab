@@ -322,6 +322,20 @@ proxy:
     # serves is the stranded shape the collapse prunes. The machine-local
     # gpu-moe provider row's disposition is the owner's (U-5, cf-143 D27).
 
+    # 2026-12-09 cf-179 C03 (D14): hub route for the ai-router LiteLLM
+    # front. target is the gpu cluster apex (external-dns follows, same as
+    # llama). Mirrors the llama entry's SECURITY shape — crowdsec +
+    # user-allowlist — but deliberately NO ssoRedirectPath/loginSubDomain:
+    # API-only host, no /ui surface while DB-less; the /ui-vs-/v1 split
+    # stays the dated TODO on llama and a stage-2 decision (D19-T2).
+    ai-router:
+      target: gpu
+      middlewares: "kube-system-crowdsec@kubernetescrd,user-allowlist-remote@file"
+      ingressRoute:
+        middlewares:
+          - "kube-system-crowdsec@kubernetescrd"
+          - "user-allowlist@file"
+
     cluster:
       clusterBase: true
       service: argocd-server

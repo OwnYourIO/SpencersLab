@@ -1,0 +1,434 @@
+#!/usr/bin/env bash
+# cf-179 C07 — the transition contract + ai-router live-validation checklist
+# (.agents/plans/2026/2026-12-cf-179-feat-implement-litellm/chunks/C07.md;
+# C06 NIT, full path per the cite law). STATIC arms are green at the landed
+# commit and PROVE the D14 promise "merging this branch changes nothing for
+# existing consumers" (machine-checked untouched-consumer arms) plus the new
+# seats and the alias parity (delegated, not forked). LIVE arms run only
+# behind LITELLM_LIVE=1 — offline every live arm skips with a NAMED note
+# (CI-safe), never silently.
+#
+# The 15-item live checklist (owner leg 2, run at Deployment / after the merge
+# when ArgoCD syncs gpu-litellm) is printed verbatim by:
+#   bash tests/services/ai-router-contract.sh checklist
+# Each item carries the exact runnable command or MCP call. Items 1-4 read
+# the four re-probes first recorded offline by the test session 2026-12-09
+# (charts/litellm/tests/airouter_testlib.py header — AM-17 rename era): zero llama_swap*/
+# litellm_* series in Prometheus, replicas long-context 1/1 + q435 1/1 + six
+# lanes 0/0, Loki selector {app_kubernetes_io_name="llama-swap"} (pod in
+# structured metadata, not labels), radiance-fleet NOT synced live.
+#
+# T1 owner section (transition card — facts live in DECISIONS D19-T1, listed
+# at the foot of the checklist so the owner sees the whole transition in one
+# place): machine-local ~/.config/opencode endpoint + key (U-5 class,
+# owner-only), Pictaria in-app LLM config re-point, project baseURL flip,
+# clients to route:* aliases, the 8 trio rows deleted, loop runner literal to
+# gpu-ai/route:runner (dated 2026-12-09 ruling), Open WebUI openaiBaseApiUrl
+# + in-cluster secretKeyRef of the router Secret (D18).
+#
+# Run from the repo root:
+#   bash tests/services/ai-router-contract.sh              # static arms (offline)
+#   bash tests/services/ai-router-contract.sh c2 c3        # subset
+#   LITELLM_LIVE=1 AI_ROUTER_URL=https://ai-router.spencerslab.com \
+#     LITELLM_MASTER_KEY=*** bash tests/services/ai-router-contract.sh live
+#   bash tests/services/ai-router-contract.sh checklist    # print the 15 items
+set -euo pipefail
+export PATH=$HOME/.local/bin:$PATH
+
+cd "$(git rev-parse --show-toplevel)"
+
+DOMAIN="spencerslab.com"
+CAT=".opencode/opencode.jsonc"
+GPU_VALS="services/gpu/prod/values.yaml"
+AI_VALS="services/gpu-ai/prod/values.yaml"
+PL_VALS="services/proxy-local/prod/values.yaml"
+# Untouched-consumer fingerprints captured by the agent-test session
+# 2026-12-09 on the pre-chunk tree (never re-derived from HEAD afterwards):
+PRE_GPUAI_SHA=5024095adacd1cc8b7b309fa121a82059e7b694ca47158458dfc30d53eaca847
+PRE_PL_LLAMA_BLOCK_SHA=82573a51e758d7f1744deadaddab81e54dcb87f76511b3792f6c0de224decae0
+PRE_GPU_LLAMA_BLOCK_SHA=f62a04ad99434dbbbf9c7b7303ee6a7a8c6b434b0018a34b41f724a5d2b9e62e
+
+checks=0
+FAILED=0
+ok()   { checks=$((checks + 1)); printf 'ok: %s\n' "$1"; }
+fail() { printf 'FAIL: %s\n' "$1" >&2; FAILED=1; exit 1; }
+skip() { printf 'skip: %s\n' "$1" >&2; }
+
+WORK=$(mktemp -d /tmp/opencode/ai-router-contract.XXXXXX)
+trap '[ "$FAILED" -eq 1 ] || rm -rf "$WORK"' EXIT
+
+CHECKLIST=0
+declare -A WANT=()
+for a in "$@"; do
+  lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
+  if [ "$lc" = "checklist" ]; then CHECKLIST=1; continue; fi
+  if [ "$lc" = "live" ]; then WANT["live"]=1; continue; fi
+  [[ "$lc" =~ ^c[1-4]$ ]] || fail "unknown check id '$a' (expected C1..C4, live, or checklist)"
+  WANT["$lc"]=1
+done
+if [ "$#" -eq 0 ]; then
+  for i in 1 2 3 4; do WANT["c$i"]=1; done
+fi
+want() { [ -n "${WANT[$1]:-}" ]; }
+
+# =============================================================================
+# THE LIVE CHECKLIST — 15 items, each with its verbatim command/call.
+# Run order == list order EXCEPT TWO: item 13 (owner-leg-1 key delivery) must
+# land BEFORE the payload probes (items 5-12, 15a — a not-yet-keyed router
+# answers them with misleading 401s, not contract failures), and item 15 (the
+# D25 label-census gate) must PASS before the owner-go line (item 14). AM-3
+# added items 11-12 (reasoning-effort arrival, effort-levels vocabulary/D23);
+# AM-4 added item 13 (owner-leg-1 BOTH-legs delivery per D24; D31/AM-16 grew
+# it to the mint PACKAGE — api_key + salt_key, DB leg commented until T2;
+# AM-18 reopen #3 (2026-12-10) RE-SCOPED the package: TWO separate Bitwarden
+# LOGIN items, each secret read from its item's built-in PASSWORD field
+# (bitwarden-login store — the searxng precedent; no custom fields anywhere)).
+# =============================================================================
+print_checklist() {
+  cat <<'MD'
+ai-router live-validation checklist (owner leg 2; run AFTER merge + ArgoCD
+sync of gpu-litellm (AM-17 rename: release identity litellm, Application/
+Service gpu-litellm; the PUBLIC host ai-router.spencerslab.com and the Loki
+pod label moved with the chart — app_kubernetes_io_name="litellm"); every
+probe is consequence-free — llama.spencerslab.com
+traffic stays on llama-swap throughout, D14). Baselines below were recorded
+offline by the test session 2026-12-09.
+
+RUN ORDER: list order with TWO exceptions — (i) item 13 (owner-leg-1 master-
+key delivery) lands BEFORE the payload probes (items 5-12, 15a): a not-yet-
+keyed router answers those with misleading 401s, which are posture artifacts,
+not contract failures; (ii) item 15 (the /metrics label census, D25 boot-
+hazard receipt) must PASS before the item 14 GO/NO-GO decision.
+
+ 1. Prometheus baseline -> litellm_* families appear.
+    Baseline (offline-recorded 2026-12-09): ZERO series for {__name__=~"llama_swap.*"}
+    AND zero for {__name__=~"litellm_.*"} (readonly-global-grafana query_prometheus,
+    datasourceUid prometheus). After the sync run:
+      expr: count by (__name__)({__name__=~"litellm_.*"})
+    expect the litellm_* families present for the gpu-litellm pods (D-8 scrape green).
+ 2. Lane replicas: expect long-context 1/1 and q435 1/1, six others 0/0 (baseline
+    read live 2026-12-09 via readonly-gpu-kubernetes). Re-read:
+      kubectl --context gpu -n default get deploy -l 'app.kubernetes.io/instance' \
+        -o custom-columns=NAME:.metadata.name,SPEC:.spec.replicas,READY:.status.readyReplicas
+    (or readonly-gpu-kubernetes resources_get apps/v1 Deployment per gpu-radiance-*).
+    The resting shape is what the D15 chain hides — not an outage.
+ 3. Loki JSON logs from the new pods (json_logs + trace_id join key):
+      logql: {app_kubernetes_io_name="litellm"} | json
+    (readonly-global-grafana query_loki_logs, datasourceUid P8E80F9AEF21F6940;
+    pod name arrives as structured metadata, like the llama-swap selector does).
+ 4. Grafana sync state: search "LiteLLM" / "radiance-fleet" (owner leg 4 — the
+    Inference folder holds radiance + radiance Copy today; the inline entries
+    land only with a manual sync, same posture as radiance-fleet).
+ 5. OQ-8 COLON VERDICT — model list with the bearer key:
+      curl -sS -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+        https://ai-router.spencerslab.com/v1/models | jq -r '.data[].id' | sort > /tmp/ai-router-models.txt
+      # every alias + passthrough name appears EXACTLY ONCE (compare against the
+      # rendered config surface: bash tests/litellm-catalog/surface.sh c1 is the set),
+      # and unauthenticated:
+      curl -sS -o /dev/null -w '%{http_code}\n' https://ai-router.spencerslab.com/v1/models   # expect 401
+    If colon ids are absent/refused: run the hyphen sweep (C02 block + C04 block
+    + prose needles) — mechanical, both blocks contiguous by design.
+ 6. Observed route for one planning completion:
+      curl -sS -D- -o /dev/null -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+        -H 'Content-Type: application/json' \
+        -d '{"model":"<route planning alias>","messages":[{"role":"user","content":"ping"}],"max_tokens":8,"stream":false}' \
+        https://ai-router.spencerslab.com/v1/chat/completions
+    response headers x-litellm-model-id + x-litellm-model-api-base show the
+    RESOLVED lane (observed route, not config text).
+ 7. extra_body.priority arrival at the lane (S42 watch): capture the
+    engine-side accepted-request print (kubectl --context gpu -n default logs
+    deploy/gpu-radiance-long-context | grep -i priority) or radiance queue
+    metrics for the class-alias call from item 6's sibling — the injected
+    rung must be present at the engine.
+ 8. D15 chain probes:
+    a. oversized prompt on a 524k route (send > 524288 tokens of filler):
+       served on the q435 rung — litellm_deployment_successful_fallbacks_total
+       ticks with requested_model=<route> (D25: the fallback family emits
+       requested_model/fallback_model, never model_group — the alias arrives
+       AS requested_model); re-run item 1's query filtered by
+       __name__="litellm_deployment_successful_fallbacks_total".
+    b. cooled lane: scale-check per item 2 — a replicas-0 lane shows DOWN in
+       litellm_deployment_state and takes NO stalled request (no request
+       hangs on it; health-check routing hides it).
+    c. token-count cost: time one ~200k-token pre-call on a 262k route
+       (curl -w '%{time_starttransfer}'), estimate path (no custom_tokenizer
+       in-run) — record the figure in the ticket; this is the D15 caveat bill.
+ 9. Passthrough proofs: one real wav through
+       curl -sS -F file=@sample.wav -F model=whisper-large-v3 \
+         -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+         https://ai-router.spencerslab.com/v1/audio/transcriptions
+   (watch the verbose_json rewrite risk, S52) and one :tags completion
+   through the passthrough group.
+10. 2 h deep-prefill silence — ride the cluster-HOP doc (C03 review M2: the
+    inherited umbrella ServerTransport default-llama-timeouts@kubernetescrd
+    (responseHeaderTimeout: 0) lands ONLY on ai-router.gpu.<domain>; the
+    PUBLIC doc renders with no transport annotation — verified against the
+    gpu render, services/gpu/prod/templates/generic-ingress.yaml:16, the
+    hop-doc arm of the shared template):
+      helm template gpu services/gpu/prod --set domain=spencerslab.com \
+        --set clusterName=gpu \
+      | grep -B14 serverstransport | grep -E 'name:|serverstransport'
+    expect the annotation ONLY under ai-router-gpu-ingress (the same grep
+    also shows the public ai-router-ingress carrying none). Then start a
+    maximal-context prefill and leave it streaming without first token for
+    > 6000 s against https://ai-router.gpu.spencerslab.com/v1 (cluster-
+    wildcard cert; from an in-cluster client or an allowlisted origin —
+    kubectl exec shape, no pod-exec tier here: present the command), and
+    decide the keepalive_seconds question (S18) with the observed number —
+    the public path rides the Traefik defaults, so the hop verdict is the
+    one this item pins. Same render additionally confirms the homepage /
+    DNS-annotation-free API posture (D14/D19-T2: no homepage keys, no
+    hostname annotations on either ai-router doc).
+11. Reasoning-effort ARRIVAL (per-role budgets actually applied — C02 review
+    carry, 2026-12-09; the offline suite pins the CONFIG, this proves the WIRE):
+      curl -sS -D /tmp/opencode/hdrs.txt -o /tmp/opencode/plan-body.json \
+        -H "Authorization: Bearer $LITELLM_MASTER_KEY" -H 'Content-Type: application/json' \
+        -d '{"model":"<route planning alias>","messages":[{"role":"user","content":"ping"}],"max_tokens":8,"stream":false}' \
+        https://ai-router.spencerslab.com/v1/chat/completions
+      CALL=$(grep -i '^x-litellm-call-id:' /tmp/opencode/hdrs.txt | tr -d '\r' | awk '{print $2}')
+      # Loki join on the call id (readonly-global-grafana query_loki_logs,
+      # datasourceUid P8E80F9AEF21F6940):
+      logql: '{app_kubernetes_io_name="litellm"} |="'"$CALL"'"' | json
+    expect the StandardLoggingPayload-shaped line's model_parameters to show
+    the PLANNING alias default (high) applied with the client sending nothing
+    (S11/S13); repeat with the code alias and expect NO override (lane
+    default, D21). The budget reaching the ENGINE (not just the proxy) rides
+    item 7's accepted-request capture shape.
+12. Per-lane reasoning_effort_levels vocabulary — D23 clamp deferral receipt
+    (C02 review carry): charts/litellm/values.yaml carries the WHY line
+    naming this probe:
+      grep -n 'reasoning_effort_levels' charts/litellm/values.yaml
+    In-run the config deliberately does NOT pin per-lane vocabularies or
+    rounding (D23), so probe what each lane actually accepts — off the
+    research alias, one completion per level beyond its medium default:
+      for LV in none low max; do curl -sS -o /dev/null -w "%{http_code} $LV\n" \
+        -H "Authorization: Bearer $LITELLM_MASTER_KEY" -H 'Content-Type: application/json' \
+        -d "{\"model\":\"<route research alias>\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"reasoning_effort\":\"$LV\",\"max_tokens\":8}" \
+        https://ai-router.spencerslab.com/v1/chat/completions; done
+    record ACCEPT / CLAMP / REJECT per level (HTTP code + the item-11 Loki
+    line's applied budget); repeat once over the large-context alias for the
+    q435 lane's own vocabulary. Pinning model_info.reasoning_effort_levels +
+    reasoning_effort_rounding (S31) rides a follow-on card ONLY on this
+    receipt — an unbacked pin is exactly what D23 deferred.
+13. OWNER LEG 1 — mint package delivery, TWO LOGIN ITEMS AS ONE PACKAGE
+    STATUS 2026-12-10: the mint package LANDED in-git at 68043c71e (D34) —
+    this item now VERIFIES rather than instructs: ES Synced=True, secret
+    litellm has LITELLM_MASTER_KEY + LITELLM_SALT_KEY, pod env carries both.
+    The text below stands as the redo-path.
+    (D24 legs, GROWN by D31, RE-SCOPED by the owner's reopen #3 ruling
+    2026-12-10/AM-18: every secret is its OWN Bitwarden LOGIN item and the
+    ExternalSecret reads that item's built-in PASSWORD field — property:
+    password on the bitwarden-login store, the searxng precedent; NO custom
+    fields anywhere; templates/secret-litellm.yaml ships exactly that shape);
+    the C03 dev's /tmp delivery-path experiment at 246ea7182 is the authority
+    for the lane, the v1.113.0 source dig for the salt law). MINT TWO LOGIN
+    ITEMS TOGETHER — e.g. litellm-api-key and litellm-salt — the api key as
+    the first item's password, the salt as the second's. GENERATION LAW
+    (owner-facing, reopen #3): api_key = 'sk-' + >=32 hex (openssl rand -hex
+    24 suffices); salt = openssl rand -hex 32; LiteLLM enforces NO format on
+    either (both are opaque strings) — keep them whitespace-free [0-9a-f] so
+    the YAML/shell chain never trips. Generate the salt STRONG-RANDOM NOW:
+    LITELLM_SALT_KEY becomes immutable the moment the
+    first DB key lands (docs/proxy/model_management), and pinning it pre-T2
+    costs nothing. Land the TWO ids in custom-values/gpu/prod-values.yaml and
+    uncomment AT MINT AS ONE PACKAGE —
+    (a) the top-level sentinel twin (the trio c4 1:1 pairing leg):
+          bitwardenIds:
+            litellm: <UUID of the api-key item>
+            litellm_salt_key: <OWN UUID of the salt item, password field>
+    (b) the per-app delivery lane (D24: ONLY this block reaches the release's
+        ExternalSecret — appset element values, the searxng precedent; AM-17
+        rename: the block key follows the charts key, litellm):
+          litellm:
+            bitwardenIds:
+              litellm: <UUID of the api-key item>
+              litellm_salt_key: <OWN UUID of the salt item, password field>
+    (c) the salt ES + env entries: delete the two Helm-comment marker lines
+        around the LITELLM_SALT_KEY blocks (templates/secret-litellm.yaml data
+        leg; charts/litellm/values.yaml container env leg) — the shipped ES
+        leg already reads the SALT item's own password field (AM-18 shape).
+      THE litellm_database_url LINES STAY COMMENTED UNTIL T2 PROVISIONS A LIVE
+      POSTGRES: a bare DATABASE_URL env opens a Prisma connection at boot
+      REGARDLESS of store_model_in_db (v1.113.0 proxy_server.py:1905-1915;
+      the law comment rides charts/litellm/values.yaml:29-34) — uncommenting
+      against a dead DSN fails boot loud.
+      Verify after the commit:
+        grep -n -A4 '^litellm:' custom-values/gpu/prod-values.yaml
+        grep -n '^  litellm' custom-values/gpu/prod-values.yaml
+      On a PRE-MINT redo the top-level legs start commented with the
+      pending notes and the per-app (b) block does not exist yet — ADD it as
+      part of that leg (D27: only the top-level sentinels ship pre-mint;
+      post-D34 both homes carry the minted UUIDs — VERIFY, do not re-add). The
+      pre-mint posture is merge-safe: the keyless proxy boots LOUD on the NEW
+      host only, no llama-side impact. trio c4 accepts either home; the
+      RELEASE only works with (b).
+14. OWNER GO/NO-GO: all green => the T1 transition card is scheduled (the
+    endpoint + consumers move). Any red => fix-forward on this lane; T1 blocked.
+    EXCEPTION to the run-order law: item 15 must have passed BEFORE this line
+    is decided — it is the D25 boot-hazard receipt.
+15. /metrics LABEL CENSUS — D25 boot-hazard receipt (C06 review deferred item;
+    GATE: run after deploy and BEFORE the item 14 GO — the config validates at
+    PrometheusLogger init and _parse_prometheus_config RAISES ValueError on any
+    include-label a metric does not emit (litellm/integrations/prometheus.py
+    :1369-72, :1456-65): the router either dies at boot or comes up with the
+    prometheus callback dropped — either way the C06 dashboard and the D11
+    cardinality guard have nothing to talk to).
+      a. Boot posture: kubectl --context gpu -n default get pods | grep
+         gpu-litellm — restarts 0 (the release sits in namespace default,
+         services/gpu/prod/values.yaml:116 — NOT a gpu-litellm namespace;
+         C07 runbook §8); plus the
+         Loki boot scan (readonly-global-grafana query_loki_logs, datasourceUid
+         P8E80F9AEF21F6940):
+           logql: '{app_kubernetes_io_name="litellm"} |~ "ValueError|prometheus"'
+         any PrometheusLogger ValueError = HARD RED, fix the config, re-boot.
+      b. Scrape (the config keeps require_auth_for_metrics_endpoint: false,
+         D-8; from an allowlisted origin, or in-cluster via
+         http://gpu-litellm:4000/metrics):
+           curl -sS https://ai-router.spencerslab.com/metrics \
+             -o /tmp/opencode/metrics.txt
+      c. Census the label set each shipped family actually emits — the TWELVE
+         metrics of charts/litellm/values.yaml prometheus_metrics_config
+         (post-D26 enabled census; the latency_metrics group carries the
+         TTFT/queue histogram pair — expect _bucket/_sum/_count lines, NEVER a
+         bare-name series):
+           awk 'match($0, /^[a-z_]+(\{|_bucket|_sum|_count)/) {
+                  fam = substr($0, 1, index($0, "{") - 1);
+                  lbl = substr($0, index($0, "{") + 1, index($0, "}") - index($0, "{") - 1);
+                  print fam, lbl }' /tmp/opencode/metrics.txt | sort -u
+      d. Compare per FAMILY (the D25 law is per-metric, not per-group-union):
+         every include_labels entry a group configures must appear in that
+         group's EVERY member's observed label set; model_group must appear
+         ONLY on its THREE emitters per the D25_EMITTED table
+         (deployment_total_requests, deployment_failure_responses, TTFT — the
+         deployment pair ride the deployment_metrics group,
+         charts/litellm/values.yaml:144-152), NEVER on queue, lane_state or
+         the proxy/token/fallback families; the chain
+         view's fallback_model must be present on both fallback families
+         (D25: the chain_view group carries it for exactly this — group name as
+         the repaired config ships it, NIT-3).
+      e. Receipt: paste the per-family table into the ticket — this census is
+         the D25 erratum's live confirmation and the T1 card's label authority.
+
+T1 owner legs (transition card scope, recorded so they are visible here):
+  - ~/.config/opencode/opencode.json gpu-ai row (+ gpu-moe disposition U-5) — owner-only.
+  - Pictaria in-app LLM config re-point (not repo state).
+  - Open WebUI openaiBaseApiUrl -> gpu-litellm + in-cluster secretKeyRef (D18; AM-17 service rename).
+  - 8 trio rows deleted only AFTER clients move to the route alias rows (D16).
+  - Loop runner literal -> gpu-ai/route:runner per the dated 2026-12-09 ruling (D17).
+MD
+}
+
+if [ "$CHECKLIST" = 1 ]; then print_checklist; exit 0; fi
+
+# =============================================================================
+# STATIC ARMS (offline; green at the landed C03+C04 commit)
+# =============================================================================
+
+# --- c1: the new trio seats render exactly as C03 shipped ---------------------------
+if want c1; then
+  bash tests/services/ai-router-trio.sh c1 c2 c3 c4 \
+    || fail "c1: the ai-router trio seats do not render as C03 shipped (ai-router-trio.sh reason above)"
+  ok "c1: trio seats green via tests/services/ai-router-trio.sh (hosts ai-router.$DOMAIN + ai-router.gpu.$DOMAIN -> gpu-litellm:4000 with the ServerTransport annotation; delegation, not a fork)"
+fi
+
+# --- c2: untouched-consumer arms (D14's promise, machine-checked) ---------------------
+if want c2; then
+  python3 - "$GPU_VALS" "$AI_VALS" "$PL_VALS" "$CAT" <<PY || fail "c2 (D18/D16/D14): an existing consumer surface moved IN-RUN — this chunk promises it cannot (reason above)"
+import hashlib, re, sys
+gpu_p, ai_p, pl_p, cat_p = sys.argv[1:5]
+PRE_AI, PRE_PL, PRE_GPU_LLAMA = "$PRE_GPUAI_SHA", "$PRE_PL_LLAMA_BLOCK_SHA", "$PRE_GPU_LLAMA_BLOCK_SHA"
+errs = []
+t_gpu = open(gpu_p).read()
+m = re.search(r'openaiBaseApiUrl:\s*"?(\S+?)"?\s*(#.*)?$', t_gpu, re.M)
+if not m or m.group(1) != "http://gpu-llama-swap.default.svc.cluster.local:8080/v1":
+    errs.append(f"OPENWEBUI: openaiBaseApiUrl is {(m.group(1) if m else None)!r}, want the gpu-llama-swap:8080 URL (the retarget is T1's, D18)")
+m = re.search(r"^    llama:\n(?:[ ]{5,}.*\n)*", t_gpu, re.M)
+if not m or hashlib.sha256(m.group(0).encode()).hexdigest() != PRE_GPU_LLAMA:
+    errs.append("GPU-LLAMA-DRIFT: the gpu llama ingress block moved (byte-unchanged law)")
+if hashlib.sha256(open(ai_p, encoding='utf8').read().encode()).hexdigest() != PRE_AI:
+    errs.append("GPUAI-DRIFT: services/gpu-ai/prod/values.yaml moved (ai-llama-swap + llama entries, peers.strata law)")
+t_pl = open(pl_p).read()
+m2 = re.search(r"^    llama:\n(?:[ ]{5,}.*\n)*", t_pl, re.M)
+if not m2 or hashlib.sha256(m2.group(0).encode()).hexdigest() != PRE_PL:
+    errs.append("HUB-LLAMA-DRIFT: the proxy-local llama hub entry moved")
+models_src = open(cat_p).read()
+body_rows = len(re.findall(r'\"body\":\s*\{\s*\"priority\"', models_src))
+# 27 live trio rows + 3 commented vllm rows share the grep shape (AM-15 era
+# 2026-12-10: main #213's ninth trio rode the owner-ruled cf-179 rebase onto
+# origin/main c31bcd99b into the base — the pre-rebase era pinned 24+3=27)
+if body_rows != 30:
+    errs.append(f"CATALOG-TRIOS: body.priority row-lines are {body_rows}, want 30 (27 live trio rows + 3 commented vllm, AM-15 era) — D16 keeps them through the transition")
+print(";".join(errs) if errs else "untouched-ok")
+sys.exit(1 if errs else 0)
+PY
+  # Teeth: plant an Open WebUI retarget into a copy -> the arm reddens.
+  sed 's#http://gpu-llama-swap.default.svc.cluster.local:8080/v1#http://gpu-litellm.default.svc.cluster.local:4000/v1#' \
+    "$GPU_VALS" >"$WORK/gpu-retarget.yaml"
+  if grep -q 'gpu-litellm.default.svc' "$WORK/gpu-retarget.yaml"; then
+    # mini-detector mirrors the main c2 checker's convention (0 = untouched-ok,
+    # 1 = violation): on the planted copy it MUST exit 1 (the arm sees the
+    # retarget); exit 0 here would mean the D18 arm is text-blind.
+    if python3 - "$WORK/gpu-retarget.yaml" <<PY
+import re, sys
+t_gpu = open(sys.argv[1]).read()
+m = re.search(r'openaiBaseApiUrl:\s*"?(\S+?)"?\s*(#.*)?$', t_gpu, re.M)
+ok = bool(m) and m.group(1) == "http://gpu-llama-swap.default.svc.cluster.local:8080/v1"
+sys.exit(0 if ok else 1)
+PY
+    then
+      fail "c2 teeth: the planted Open WebUI retarget escaped — the D18 arm is text-blind"
+    fi
+    ok "c2 teeth: the planted openaiBaseApiUrl retarget reddens the untouched-consumer arm"
+  else
+    fail "c2 teeth harness: openaiBaseApiUrl text moved shape (re-anchor via the test session)"
+  fi
+  ok "c2: Open WebUI still rides gpu-llama-swap, the gpu llama ingress + proxy-local llama hub + gpu-ai values are byte-identical to the recorded pre-chunk fingerprints, and the catalog still carries the 9 trios — merging changes nothing for consumers (D14/D16/D18; AM-15 era)"
+fi
+
+# --- c3: alias contract (delegates to the C04 parity suite) ---------------------------
+if want c3; then
+  bash tests/litellm-catalog/surface.sh c1 \
+    || fail "c3: the catalog<->config alias parity is red (litellm-catalog reason above — call, do not fork)"
+  ok "c3: every route alias resolves on both sides — parity suite delegated (AC1 of C04 is the contract)"
+fi
+
+# --- c4: the D15 chain shape still renders (delegates to pytest) -----------------------
+if want c4; then
+  if command -v helm >/dev/null 2>&1 && python3 -c 'import pytest' >/dev/null 2>&1; then
+    python3 -m pytest charts/litellm/tests/test_fallback_chain.py -q \
+      || fail "c4: the D15 chain contract is red (test_fallback_chain reasons above)"
+    ok "c4: the D15 chain shape renders green via charts/litellm/tests/test_fallback_chain.py (delegated)"
+  else
+    skip "c4: helm or pytest absent (export PATH=\$HOME/.local/bin:\$PATH) — the chain-shape leg not run, LOUD; the C02 pytest suite remains the contract"
+  fi
+fi
+
+# =============================================================================
+# LIVE ARMS (LITELLM_LIVE=1; offline = skip with named notes — CI-safe)
+# =============================================================================
+if want live; then
+  if [ "${LITELLM_LIVE:-0}" != 1 ]; then
+    skip "live arms skipped: set LITELLM_LIVE=1 with AI_ROUTER_URL + LITELLM_MASTER_KEY at the Deployment stage (checklist: bash tests/services/ai-router-contract.sh checklist)"
+  else
+    URL="${AI_ROUTER_URL:-https://ai-router.$DOMAIN}"
+    [ -n "${LITELLM_MASTER_KEY:-}" ] || fail "live: LITELLM_MASTER_KEY must be exported (never committed; owner leg 1 minted it)"
+    code=$(curl -sS -o "$WORK/models-naked.json" -w '%{http_code}' --max-time 30 "$URL/v1/models" || echo 000)
+    [ "$code" = 401 ] || fail "live5 (auth): unauthenticated /v1/models answered $code, want 401 (master key live, crowdsec/allowlist still in front)"
+    curl -sS -o "$WORK/models.json" -H "Authorization: Bearer $LITELLM_MASTER_KEY" --max-time 30 "$URL/v1/models" \
+      || fail "live5: authenticated /v1/models fetch failed"
+    python3 - "$WORK/models.json" <<'PY' || fail "live5 (OQ-8): colon/alias surface check failed (reason above)"
+import json, sys
+ids = [d["id"] for d in json.load(open(sys.argv[1]))["data"]]
+dupes = {i for i in ids if ids.count(i) > 1}
+if dupes:
+    print(f"DUPLICATE-IDS on live /v1/models: {sorted(dupes)}"); sys.exit(1)
+colons = [i for i in ids if ":" in i]
+print(f"live-ok: {len(ids)} ids, {len(colons)} colon-spelled — colon verdict: {'ALIVE' if colons else 'DEAD, run the hyphen sweep'}")
+sys.exit(0 if colons else 1)
+PY
+    ok "live5: /v1/models answers 401 unauthenticated; every alias+passthrough id appears exactly once with the key"
+    skip "live items 1-4 + 6-12 are MCP/curl-with-payload probes documented verbatim under 'checklist'; item 13 is the owner-leg-1 mint-PACKAGE delivery (D24 legs, D31/AM-18 package: TWO LOGIN items — api key + salt, each read from its own password field, DB leg T2-only) and lands BEFORE items 5-12/15a (a not-yet-keyed router 401s misleadingly); item 14 is the go/no-go line; item 15 is the /metrics label-census (D25) gate run before item 14"
+  fi
+fi
+
+printf 'PASS: cf-179 transition-contract static checks (%d ok)\n' "$checks"

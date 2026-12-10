@@ -1,0 +1,168 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-09T11:25:00-07:00, from get_card_details via ses_da4d541c0ffeetV3DU0kmzL5gf
+# writer: ses_da4d541c0ffeetV3DU0kmzL5gf   role: claimed card of this run
+id: Tmoqg6Cj62cbhNrs8
+card_number: 179
+title: Implement LiteLLM
+description: |
+  Replace llama-swap with LiteLLM Proxy as the front for the gpu-ai provider fleet (today: charts/llama-swap serves the radiance lanes on the gpu cluster since cf-160).
+
+  Owner intent (2026-12-06): the agent rules are written ONCE against stable aliases; LiteLLM is the layer under them that stays experimentable and tweakable. The owner is not using the llama.cpp engine today, which is what makes the swap attractive.
+
+  ## Requirements
+  1. Per-agent model configuration: each agent role gets its OWN LiteLLM model config/alias (e.g. explore and research should sit at medium-high thinking budget, not extra-high; planning/review tiers may want heavier). Agent configs point at aliases, never raw backend ids.
+  2. Dynamic swap: the model configurations must be swappable at runtime (reload/hot-swap path) - the owner tunes routing without redeploying the workspace stack.
+  3. Logging: request-level logging is important - which alias resolved to which model/deployment, token counts, thinking/reasoning budget applied, routing and fallback decisions. These should have graphs in Grafana.
+  4. RESEARCH, DO NOT PULL THE TRIGGER: automatic backend switch when the context size gets high (e.g. above a token threshold route to a long-context-capable backend). The owner wants to SEE the research (does LiteLLM support this natively? config shape? costs/tradeoffs?) before deciding.
+
+  ## Context for planning
+  - Served-fleet facts: radiance lanes behind one llama-swap router, per-pod priority classes (9/5/1 ladder, cf-143), peers seams; catalog churn is a live problem (cf-178 FRICTION F1: served ids drift, e.g. the -long-context suffix).
+  - Provider wiring: gpu-ai lives in the machine-local ~/.config/opencode config (owner-only leg) and the project-side .opencode/opencode.jsonc; AGENTS.md records fleet changes in the same change.
+  - Related tickets: cf-143 (radiance replaces strata), cf-160 (GPU move), cf-161 (radiance tuning), cf-178 (model-id discovery friction - this card's aliases are the structural fix).
+
+  ## Open questions to carry into planning
+  - How does the priority-class ladder map onto LiteLLM's routing/queueing?
+  - Auth/key handling for the proxy; endpoint URL changes for coder workspaces.
+  - Deployment shape: new chart under charts/ + ApplicationSet under services/gpu* (adding a service = chart + appset + proxy trio), and what retires in the llama-swap lane.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -3
+parent_id: null
+label_ids: [ezGduq, PnhFKk, F7DKSY]
+labels:
+  ezGduq: "Pipeline: AI"
+  PnhFKk: "Provider: Local"
+  F7DKSY: "Bucket: AI"
+custom_fields:
+  "slug": "[cf-179-feat-implement-litellm](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_da4d541c0ffeetV3DU0kmzL5gf)"
+  "Priority": null
+slug_stack: ["cf-179-feat-implement-litellm"]
+current_slug: "cf-179-feat-implement-litellm"
+checklists:
+  - id: aPpF9CyD8Ntf77fqH
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: true
+      - title: "Local (gpu-ai)"
+        finished: true
+  - id: FmSfGf6ecQZHmcQZ2
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: true
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: true
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: aGqjGXmhJMFNLbfb5
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: true
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: BvR3E2ccJQ3TYGTKu
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: true
+      - title: "Exploration"
+        finished: true
+      - title: "Agent Decides Research"
+        finished: true
+      - title: "Planning"
+        finished: true
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+      - title: "Pre Research"
+        finished: false
+      - title: "Post Research"
+        finished: false
+  - id: WhfnjQ3WNtDFPwquo
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+      - title: "Pre Research"
+        finished: false
+      - title: "Post Research"
+        finished: false
+dependencies: []

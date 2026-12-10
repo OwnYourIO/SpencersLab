@@ -1,0 +1,21 @@
+# The Git-owned LiteLLM config (D2 swap authority). Rendered from the root
+# `config:` values; mounted as a DIRECTORY at /app/config (values.persistence),
+# never via subPath. toYaml emits no comments — the golden parity law is
+# parsed-YAML equality (TEST_SPEC S1). The name is static and release-
+# independent: values.persistence names it literally.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: litellm-config
+  namespace: default
+data:
+  # The root mcpServers: map (cf-179 MCP Gateway ruling) rides INTO the
+  # config under LiteLLM's own top-level key name; the loader wants a map
+  # (dict[str, MCPServerConfig]) and an empty/absent override must render
+  # NO key at all, never an empty one.
+  config.yaml: |
+{{- $cfg := deepCopy .Values.config -}}
+{{- with .Values.mcpServers -}}
+{{-   $_ := set $cfg "mcp_servers" . -}}
+{{- end }}
+{{ $cfg | toYaml | nindent 4 }}
