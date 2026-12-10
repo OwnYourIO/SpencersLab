@@ -245,7 +245,8 @@ offline by the test session 2026-12-09.
          ONLY where the tag emits it (deployment_total_requests; TTFT/queue
          histograms), never on the proxy/token/fallback families; the chain
          view's fallback_model must be present on both fallback families
-         (D25: added to deployment_metrics for exactly this).
+         (D25: the chain_view group carries it for exactly this — group name as
+         the repaired config ships it, NIT-3).
       e. Receipt: paste the per-family table into the ticket — this census is
          the D25 erratum's live confirmation and the T1 card's label authority.
 

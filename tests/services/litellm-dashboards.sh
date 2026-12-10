@@ -3,17 +3,23 @@
 # vllm-dashboards.sh house shape): the `litellm` entry lands in the
 # `inference` provider family of services/monitoring/prod/values.yaml as
 # INLINE json: (D12 — no official gnetId exists; Grafana.com 24965 is
-# third-party, and the inline shape carries no renovate annotation by law),
-# panels grouped by model_group/model_id per RESEARCH Q4, and EVERY PromQL
-# metric name sits on the v1.113.0 metric whitelist (a made-up metric renders
-# an empty panel forever — the CI-tested-upstream analogue we cannot run
-# here, so the whitelist is the offline proof).
+# third-party, and the inline shape carries no renovate annotation by law).
+# D25/D26 truth (AM-9/AM-10 — SUPERSEDES the RESEARCH Q4 model_group grouping
+# this header once claimed): panels address the labels each family EMITS at
+# the pinned tag (alias views on requested_model, backend views on
+# model_id/api_base, the chain view requested_model→fallback_model,
+# model_group only on deployment_total_requests), TTFT/queue/latency read as
+# histograms, and every queried family must also be ENABLED in the router
+# config (c5). Names ride the pinned-image whitelist — a made-up or
+# never-exported metric renders an empty panel forever, and the whitelist +
+# cross-surface arms are the offline proof of what upstream's CI-tested
+# dashboard analogue would be for us.
 #
 # c3's existing-entries arm is a PRESERVATION arm (green now, must stay
 # green). c1/c2/c4-entry arms are designed-red until C06 lands.
 #
 # Run from the repo root:
-#   bash tests/services/litellm-dashboards.sh           # c1..c4
+#   bash tests/services/litellm-dashboards.sh           # c1..c5
 #   bash tests/services/litellm-dashboards.sh c1 c2     # subset
 set -euo pipefail
 export PATH=$HOME/.local/bin:$PATH
@@ -21,6 +27,9 @@ export PATH=$HOME/.local/bin:$PATH
 cd "$(git rev-parse --show-toplevel)"
 
 VALS="services/monitoring/prod/values.yaml"
+# D26 cross-surface law (c5): the router's own config is the second surface —
+# every family the dashboard queries must be enabled there.
+AI_VALS="charts/ai-router/values.yaml"
 # grafana.dashboards (whole map, canonical-JSON) captured by the agent-test
 # session 2026-12-09 pre-C06: every pre-existing entry must survive byte-true
 # once the litellm key is added (the minus-litellm recomputation happens in
@@ -35,11 +44,11 @@ skip() { printf 'skip: %s\n' "$1" >&2; }
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4; do WANT["c$i"]=1; done
+  for i in 1 2 3 4 5; do WANT["c$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^c[1-4]$ ]] || fail "unknown check id '$a' (expected C1..C4)"
+    [[ "$lc" =~ ^c[1-5]$ ]] || fail "unknown check id '$a' (expected C1..C5)"
     WANT["$lc"]=1
   done
 fi
@@ -49,9 +58,12 @@ WORK=$(mktemp -d /tmp/opencode/litellm-dashboards.XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
 
 # Metric whitelist — LiteLLM v1.113.0 families per RESEARCH Q4 [S10][S46]
-# (counters arrive with the _total suffix; the check strips it). Keep this
-# list = the prometheus contract of the PINNED image; a bump re-derives it
-# via the test session.
+# (counters arrive with the _total suffix; the check strips it; the five
+# histogram families below arrive as _bucket/_sum/_count). Keep this list =
+# the prometheus contract of the PINNED image; a bump re-derives it via the
+# test session. D26 round-2 review NIT-2: litellm_in_flight_requests is
+# DROPPED — the tag's source defines the metric but no code path ever creates
+# it, so a whitelist slot for it is a dead-panel invitation.
 cat >"$WORK/whitelist.txt" <<'TXT'
 litellm_proxy_total_requests_metric
 litellm_proxy_failed_requests_metric
@@ -66,7 +78,6 @@ litellm_deployment_failed_fallbacks
 litellm_deployment_state
 litellm_llm_api_time_to_first_token_metric
 litellm_request_queue_time_seconds
-litellm_in_flight_requests
 litellm_request_total_latency_metric
 litellm_llm_api_latency_metric
 litellm_overhead_latency_metric
@@ -133,15 +144,19 @@ cat >"$WORK/check_metrics.py" <<'PY'
 import json, re, sys, yaml
 path, wlpath = sys.argv[1:3]
 whitelist = {ln.strip() for ln in open(wlpath) if ln.strip()}
-# D25 (C06 review MAJOR-2, pinned-tag truth): at v1.113.0 TTFT and queue time
-# are _histogram_factory metrics (integrations/prometheus.py:755, :1043-1049)
-# — they export _bucket/_sum/_count and NEVER the bare name. The whitelist
-# accepts exactly those three spellings for these two families; a _bucket on
-# a counter family stays a refusal (the made-up-metric teeth stay real).
-# Re-derive (and widen, with review-note line cites) only when the pinned
-# image moves or the C06 dev's regroup starts using another histogram family.
+# D25 (C06 review MAJOR-2, pinned-tag truth) widened by D26 (round-2 review
+# NIT-2 verified all five against the tag): the whitelisted histogram families
+# are TTFT, queue time and the three latency metrics — _histogram_factory all,
+# exporting _bucket/_sum/_count and NEVER the bare name. The whitelist accepts
+# exactly those three spellings for these five families and refuses their
+# bare names (a bare histogram selector is the permanently-empty panel AC2
+# forbids); a histogram suffix on any counter family stays a refusal (the
+# made-up-metric teeth stay real). Re-derive only when the pinned image moves.
 HISTOGRAM_FAMILIES = {"litellm_llm_api_time_to_first_token_metric",
-                      "litellm_request_queue_time_seconds"}
+                      "litellm_request_queue_time_seconds",
+                      "litellm_request_total_latency_metric",
+                      "litellm_llm_api_latency_metric",
+                      "litellm_overhead_latency_metric"}
 d = yaml.safe_load(open(path))
 entry = ((d.get("grafana") or {}).get("dashboards") or {}).get("inference", {}).get("litellm")
 if not entry or "json" not in entry:
@@ -397,6 +412,89 @@ if want c4; then
       || fail "c4: the monitoring umbrella render failed with the C06 entry in place"
     ok "c4: helm lint + template of services/monitoring/prod pass with the litellm entry in place (zero-dependency umbrella: the tgz gate stands ready for a declared subchart)"
   fi
+fi
+
+# --- c5: cross-surface law — every queried family is config-enabled (D26) -----------
+# The dead-panel class killer: c2 proves the NAME is on the tag's whitelist, but
+# a whitelisted family the router config does not ENABLE exports no series at
+# all — the panel is empty forever and every arm above stays green. The enabled
+# set is the union of the prometheus_metrics_config groups' metrics lists in
+# charts/ai-router/values.yaml; queried families are DERIVED from the shipped
+# exprs (histogram suffixes and the counter _total stripped to the family) —
+# no second list to drift.
+cat >"$WORK/check_xsurface.py" <<'PY'
+import json, re, sys, yaml
+vals_path, cfg_path = sys.argv[1:3]
+d = yaml.safe_load(open(vals_path))
+entry = ((d.get("grafana") or {}).get("dashboards") or {}).get("inference", {}).get("litellm")
+if not entry or "json" not in entry:
+    print("ENTRY-ABSENT: no litellm inline json to read queries from (C06 not landed)")
+    sys.exit(1)
+cfg = yaml.safe_load(open(cfg_path))
+pmc = (((cfg or {}).get("config") or {}).get("litellm_settings") or {}).get("prometheus_metrics_config")
+if not isinstance(pmc, list) or not pmc:
+    print(f"CONFIG-ABSENT: {cfg_path} carries no prometheus_metrics_config (C02 not landed?) — cross-surface law has no enabled set")
+    sys.exit(1)
+enabled = {str(m) for grp in pmc for m in (grp.get("metrics") or [])}
+assert enabled, "prometheus_metrics_config groups carry no metrics — nothing would ever be exported"
+dash = json.loads(entry["json"])
+exprs = []
+def walk(o):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k == "expr" and isinstance(v, str):
+                exprs.append(v)
+            walk(v)
+    elif isinstance(o, list):
+        for v in o:
+            walk(v)
+walk(dash)
+assert exprs, "the dashboard has no expr strings — nothing would ever plot"
+def family(name):
+    for sfx in ("_bucket", "_sum", "_count"):
+        if name.endswith(sfx):
+            name = name[: -len(sfx)]
+            break
+    return name[: -len("_total")] if name.endswith("_total") else name
+queried = {family(m) for e in exprs for m in re.findall(r"\blitellm_[a-z0-9_]+", e)}
+dead = queried - enabled
+if dead:
+    print(f"DEAD-PANEL (D26): the dashboard queries {sorted(dead)} but the router config enables only "
+          f"{sorted(enabled)} — a family outside prometheus_metrics_config exports no series, so the panel "
+          "is empty forever (enable it in charts/ai-router/values.yaml or drop the query)")
+    sys.exit(1)
+print(f"xsurface-ok ({len(queried)} queried families inside the {len(enabled)}-family enabled set)")
+sys.exit(0)
+PY
+if want c5; then
+  out=$(python3 "$WORK/check_xsurface.py" "$VALS" "$AI_VALS" 2>&1) \
+    || fail "c5 (D26 cross-surface): $out"
+  # Teeth (AM-9 synthetic shape — no shipped-text needles): query a REAL tag
+  # family that is c2-whitelisted but config-DISABLED (litellm_spend_metric).
+  # Whitelisted-but-unenabled is what makes this a cross-surface-only bite: c2
+  # would sail it through green, and only the enabled-set law reddens it.
+  python3 - "$VALS" "$WORK/vals-deadpanel.yaml" <<'PY' || fail "c5 teeth harness: could not build the dead-panel plant"
+import json, sys, yaml
+src, dst = sys.argv[1:3]
+d = yaml.safe_load(open(src))
+e = ((d.get("grafana") or {}).get("dashboards") or {}).get("inference", {}).get("litellm")
+assert e and "json" in e, "no litellm json entry to plant into"
+dash = json.loads(e["json"])
+dash.setdefault("panels", []).append({
+    "title": "D26 teeth plant (synthetic harness panel, never a real plot)",
+    "type": "timeseries",
+    "datasource": {"type": "prometheus", "uid": "prometheus"},
+    "targets": [{"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"},
+                 "expr": 'sum by (requested_model)(rate(litellm_spend_metric_total{requested_model=~".*"}[$__rate_interval]))'}],
+})
+e["json"] = json.dumps(dash)
+yaml.safe_dump(d, open(dst, "w"))
+PY
+  diag=$(python3 "$WORK/check_xsurface.py" "$WORK/vals-deadpanel.yaml" "$AI_VALS" 2>&1) \
+    && fail "c5 teeth: the planted litellm_spend_metric query stayed green — the cross-surface arm is vacuous"
+  printf '%s' "$diag" | grep -q DEAD-PANEL \
+    || fail "c5 teeth: the dead-panel plant reddened for the wrong reason: $diag"
+  ok "c5[D26]: every dashboard-queried family is enabled in the router's prometheus_metrics_config (families derived from the queried spellings, hist/_total stripped); the planted c2-legal-but-disabled litellm_spend_metric query reddens DEAD-PANEL"
 fi
 
 printf 'PASS: cf-179 litellm dashboard checks (%d ok)\n' "$checks"

@@ -294,6 +294,32 @@ green across the whole ticket (byte-frozen surface, D14 — C02 AC9).
   config repair — the D25 pin's compliant-overlay shape matches what shipped);
   catalog kg c1..c5 all PASS; trio 7; contract 5 (checklist 15); pm 9+2;
   llama-swap 530/9; agents-md 14/14; aislop clean.
+* **AM-10 (2026-12-10, D26 test-lane batch — round-2 review structural
+  carries; config eb3c5f665, dashboard fe2c80818):** (1) NEW c5 CROSS-SURFACE
+  ARM in tests/services/litellm-dashboards.sh — the dead-panel class killer:
+  c2 grades NAMES against the tag whitelist, but a whitelisted family the
+  router config does not ENABLE exports nothing, and every prior arm stayed
+  green on such a panel. c5 derives the queried families from the shipped
+  exprs (histogram + _total suffixes stripped to the family — derived, never
+  a second list) and asserts queried ⊆ the prometheus_metrics_config enabled
+  set (charts/ai-router/values.yaml groups' metrics lists; currently 12).
+  File-based checker (AM-7 idiom) so the teeth run the same code; the plant
+  is an AM-9 synthetic panel querying litellm_spend_metric — REAL tag family,
+  c2-whitelisted, config-DISABLED — proven c2-GREEN + c5-RED(DEAD-PANEL) on
+  the same copy, which is exactly what makes the bite cross-surface-only.
+  Shipped passes: 11 queried ⊆ 12 enabled. (2) HISTOGRAM_FAMILIES widened to
+  the FIVE whitelisted histogram families (TTFT, queue, the three latency
+  metrics — NIT-2 verified at the tag; none queried today, the law bites on
+  regression); litellm_in_flight_requests DROPPED from the whitelist (defined
+  but never created at the tag — a slot for it invites a dead panel; the new
+  c5 arm is the structural guard against that whole class). (3) NIT-3 stale
+  texts: this suite's header grouping claim rewritten to the D25/D26 truth
+  (superseding the RESEARCH Q4 model_group claim it still carried), and the
+  contract item-15 chain-view reference now names chain_view, the group as
+  the repaired config ships it. Suite bar moved 4→5 ok; dispatch/usage widened
+  c1..c5. Bars after AM-10: dashboards 5 ok rc 0 byte-stable; pytest 37/37;
+  catalog kg c1..c5 all PASS; trio 7; contract 5 (checklist 15); pm 9+2;
+  llama-swap 530/9; agents-md 14/14; aislop clean.
 
 ## 6. Trace: AC → test
 
