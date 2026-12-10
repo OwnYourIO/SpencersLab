@@ -1782,23 +1782,30 @@ grafana:
         # Inline json: - the radiance-fleet escape hatch (D12): no official LiteLLM dashboard
         # exists on grafana.com (the 24965 entry is third-party), so this fleet panel set ships
         # from git and the chart mounts json: entries file-by-file at the inference provider
-        # path. An inline entry carries no renovate-style annotation row - the annotation law on
-        # the gnetId/raw-URL pins does not reach it (C06 AC4).
+        # path. An inline entry carries no annotation row: the annotation law on the
+        # gnetId/raw-URL pins does not reach it (C06 AC4).
         # METRIC CONTRACT: LiteLLM v1.113.0's /metrics surface (RESEARCH Q4 [S10][S46]), the
-        # same tag the ai-router image pin holds (D9). Names re-check against upstream's
-        # CI-tested dashboard JSON at that tag:
+        # same tag the ai-router image pin holds (D9). NAME spellings and LABEL addressing
+        # follow the pinned-tag label truth (D25, the dated erratum to RESEARCH Q4's label
+        # column): proxy/token/fallback families emit requested_model (NOT model_group); the
+        # deployment families carry model_group/api_base; the fallback pair is
+        # requested_model -> fallback_model; TTFT and queue time are _histogram_factory
+        # families (read via _bucket/_sum/_count only); litellm_deployment_state is
+        # 0=healthy/1=partial/2=complete outage (prometheus.py:1079-1083). Re-checkable
+        # against upstream's CI-tested dashboard JSON at that tag:
         # litellm/integrations/prometheus_helpers/grafana_dashboards/dashboard_{all_metrics,v2}/grafana_dashboard.json.
-        # LABELS: only the ones the router's prometheus_metrics_config allow-list keeps (D11,
-        # charts/ai-router/values.yaml) - model_group/requested_model/model_id/api_base/
-        # status_code/exception_class, with client_ip/user_agent dropped as the cardinality guard.
-        # Live-instance sync check of this file is owner leg 4 (EXPLORE section 7, same posture
-        # as the radiance-fleet row).
+        # LABELS: every selector/filter/group-by sits inside BOTH the family's emitted labels
+        # (D25) and the repaired charts/ai-router prometheus_metrics_config allow-list
+        # (D11+D25). The alias control is a requested_model variable because model_group
+        # exists only on the deployment families - documented in the dashboard description.
+        # Live-instance sync check of this file is owner leg 4 and the /metrics label census
+        # is C07 item 15 (same posture as the radiance-fleet row).
         json: |-
           {
             "annotations": {
               "list": []
             },
-            "description": "LiteLLM proxy (ai-router) request/token/routing view - card req 3 on the router path: which alias (model_group) a client asked for, which deployment (model_id/api_base) it resolved to, token counts, and the D15 context-window fallback chain as designed traffic. Metric names are the LiteLLM v1.113.0 /metrics contract (RESEARCH Q4, pinned by tests/services/litellm-dashboards.sh); labels are only those the router's prometheus_metrics_config allow-list keeps (D11). Live-instance value readback is owner leg 4, the same posture as radiance-fleet.",
+            "description": "LiteLLM proxy (ai-router) alias-front view - card req 3: which alias the client asked for (requested_model), which deployment served it (model_group x model_id on the deployment family), token counts, and the D15 context-window fallback chain as designed traffic. LABEL ADDRESSING follows the pinned v1.113.0 label truth (D25, the erratum to RESEARCH Q4): the alias filter is requested_model because the proxy/token/fallback families do not emit model_group; model_group appears only on the deployment families (split panel here, where the group x deployment view lives); the engine-side model label and the per-IP labels are not kept by the repaired prometheus_metrics_config allow-list (D11+D25), so they appear nowhere. TTFT and queue time are histogram families and are read through _bucket/_sum/_count, never the bare name. The state table maps litellm_deployment_state 0=healthy/1=partial/2=complete outage from the pinned source. Live value readback is owner leg 4 and the /metrics label census is C07 item 15; the metric NAMES ride the whitelist of tests/services/litellm-dashboards.sh.",
             "editable": true,
             "graphTooltip": 1,
             "links": [],
@@ -1821,7 +1828,7 @@ grafana:
                   "type": "prometheus",
                   "uid": "prometheus"
                 },
-                "description": "Per-alias request rate. Aliases are model GROUPS, so an alias request reports the requested name as its model_group (RESEARCH Q4): route:* are the per-agent aliases, lane-* the lane groups, bare ids the passthrough surface. client_ip/user_agent are dropped by the D11 allow-list, which is what keeps this per-IP-free.",
+                "description": "Per-alias request rate. At the pinned tag the client-requested name rides the requested_model label and the proxy family does NOT emit model_group (D25): an alias request carries the alias name here, a passthrough the bare id. client_ip/user_agent are dropped by the D11 cardinality guard.",
                 "fieldConfig": {
                   "defaults": {
                     "custom": {
@@ -1862,14 +1869,14 @@ grafana:
                       "type": "prometheus",
                       "uid": "prometheus"
                     },
-                    "expr": "sum by (model_group) (rate(litellm_proxy_total_requests_metric_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "expr": "sum by (requested_model) (rate(litellm_proxy_total_requests_metric_total{requested_model=~\"$requested_model\"}[$__rate_interval]))",
                     "instant": false,
-                    "legendFormat": "{{model_group}}",
+                    "legendFormat": "{{requested_model}}",
                     "range": true,
                     "refId": "A"
                   }
                 ],
-                "title": "Request rate by alias (model_group)",
+                "title": "Request rate by alias (requested_model)",
                 "type": "timeseries"
               },
               {
@@ -1877,7 +1884,7 @@ grafana:
                   "type": "prometheus",
                   "uid": "prometheus"
                 },
-                "description": "The id the client actually sent. It mirrors the alias panel while every client sends alias names and splits the moment one sends a bare id or a model_group_alias compat name resolves.",
+                "description": "The same counter split by status_code - a label pair (requested_model, status_code) the family emits and the proxy_metrics allow-list group keeps (D25). A healthy fleet reads as a flat 2xx series; growing 4xx/5xx means the fallback chain exhausted, cross-check the FAILED series of the chain row.",
                 "fieldConfig": {
                   "defaults": {
                     "custom": {
@@ -1918,14 +1925,14 @@ grafana:
                       "type": "prometheus",
                       "uid": "prometheus"
                     },
-                    "expr": "sum by (requested_model) (rate(litellm_proxy_total_requests_metric_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "expr": "sum by (status_code) (rate(litellm_proxy_total_requests_metric_total{requested_model=~\"$requested_model\"}[$__rate_interval]))",
                     "instant": false,
-                    "legendFormat": "{{requested_model}}",
+                    "legendFormat": "{{status_code}}",
                     "range": true,
                     "refId": "A"
                   }
                 ],
-                "title": "Request rate by requested_model (client-facing id)",
+                "title": "Request rate by status_code",
                 "type": "timeseries"
               },
               {
@@ -1933,7 +1940,7 @@ grafana:
                   "type": "prometheus",
                   "uid": "prometheus"
                 },
-                "description": "Failure causes, grouped by exception_class exactly as the upstream v2 dashboard does (RESEARCH Q4 label set). exception_status is also allow-listed for drill-down; this panel stays per-class so the legend cannot explode into alias x status.",
+                "description": "Failure causes by exception_class (emitted by the family and kept by the proxy_failures allow-list group, D25). The family also carries exception_status upstream, but the repaired allow-list does not keep it, so it can never show here.",
                 "fieldConfig": {
                   "defaults": {
                     "custom": {
@@ -1974,7 +1981,7 @@ grafana:
                       "type": "prometheus",
                       "uid": "prometheus"
                     },
-                    "expr": "sum by (exception_class) (rate(litellm_proxy_failed_requests_metric_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "expr": "sum by (exception_class) (rate(litellm_proxy_failed_requests_metric_total{requested_model=~\"$requested_model\"}[$__rate_interval]))",
                     "instant": false,
                     "legendFormat": "{{exception_class}}",
                     "range": true,
@@ -2002,7 +2009,7 @@ grafana:
                   "type": "prometheus",
                   "uid": "prometheus"
                 },
-                "description": "Input (prefill), output (decode) and the combined token counter per alias. Spend is deliberately NOT charted: local ids price at $0, so tokens are the number (RESEARCH Q4).",
+                "description": "Input (prefill), output (decode) and combined token counters per alias. The token family carries an engine-side model label at the pinned tag, but the token_metrics allow-list group keeps requested_model/model_id only, so the alias view is requested_model (D25). Spend is deliberately NOT charted: local ids price at $0 - tokens are the number (RESEARCH Q4).",
                 "fieldConfig": {
                   "defaults": {
                     "custom": {
@@ -2043,9 +2050,9 @@ grafana:
                       "type": "prometheus",
                       "uid": "prometheus"
                     },
-                    "expr": "sum by (model_group) (rate(litellm_input_tokens_metric_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "expr": "sum by (requested_model) (rate(litellm_input_tokens_metric_total{requested_model=~\"$requested_model\"}[$__rate_interval]))",
                     "instant": false,
-                    "legendFormat": "in {{model_group}}",
+                    "legendFormat": "in {{requested_model}}",
                     "range": true,
                     "refId": "A"
                   },
@@ -2054,9 +2061,9 @@ grafana:
                       "type": "prometheus",
                       "uid": "prometheus"
                     },
-                    "expr": "sum by (model_group) (rate(litellm_output_tokens_metric_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "expr": "sum by (requested_model) (rate(litellm_output_tokens_metric_total{requested_model=~\"$requested_model\"}[$__rate_interval]))",
                     "instant": false,
-                    "legendFormat": "out {{model_group}}",
+                    "legendFormat": "out {{requested_model}}",
                     "range": true,
                     "refId": "B"
                   },
@@ -2065,14 +2072,14 @@ grafana:
                       "type": "prometheus",
                       "uid": "prometheus"
                     },
-                    "expr": "sum by (model_group) (rate(litellm_total_tokens_metric_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "expr": "sum by (requested_model) (rate(litellm_total_tokens_metric_total{requested_model=~\"$requested_model\"}[$__rate_interval]))",
                     "instant": false,
-                    "legendFormat": "total {{model_group}}",
+                    "legendFormat": "total {{requested_model}}",
                     "range": true,
                     "refId": "C"
                   }
                 ],
-                "title": "Token flow by alias (model_group)",
+                "title": "Token flow by alias (requested_model)",
                 "type": "timeseries"
               },
               {
@@ -2121,7 +2128,7 @@ grafana:
                       "type": "prometheus",
                       "uid": "prometheus"
                     },
-                    "expr": "sum by (model_id) (rate(litellm_input_tokens_metric_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "expr": "sum by (model_id) (rate(litellm_input_tokens_metric_total{requested_model=~\"$requested_model\"}[$__rate_interval]))",
                     "instant": false,
                     "legendFormat": "in {{model_id}}",
                     "range": true,
@@ -2132,7 +2139,7 @@ grafana:
                       "type": "prometheus",
                       "uid": "prometheus"
                     },
-                    "expr": "sum by (model_id) (rate(litellm_output_tokens_metric_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "expr": "sum by (model_id) (rate(litellm_output_tokens_metric_total{requested_model=~\"$requested_model\"}[$__rate_interval]))",
                     "instant": false,
                     "legendFormat": "out {{model_id}}",
                     "range": true,
@@ -2160,7 +2167,7 @@ grafana:
                   "type": "prometheus",
                   "uid": "prometheus"
                 },
-                "description": "The requirement-3 split itself: which deployment served each alias. Name is litellm_deployment_total_requests_total - the _total suffix is Prometheus counter truth at the pinned tag (upstream's own CI-tested dashboard emits this spelling). api_base (the lane Service host) is held off the legend to keep series count sane.",
+                "description": "The requirement-3 split: model_group x model_id from the deployment family - the one family that emits model_group (D25). The alias filter still uses requested_model (also emitted here), so one control drives both alias and group views. api_base is the lane Service host - available on this family, held off the legend to keep series count sane.",
                 "fieldConfig": {
                   "defaults": {
                     "custom": {
@@ -2201,7 +2208,7 @@ grafana:
                       "type": "prometheus",
                       "uid": "prometheus"
                     },
-                    "expr": "sum by (model_group, model_id) (rate(litellm_deployment_total_requests_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "expr": "sum by (model_group, model_id) (rate(litellm_deployment_total_requests_total{requested_model=~\"$requested_model\"}[$__rate_interval]))",
                     "instant": false,
                     "legendFormat": "{{model_group}} -> {{model_id}}",
                     "range": true,
@@ -2270,9 +2277,9 @@ grafana:
                       "type": "prometheus",
                       "uid": "prometheus"
                     },
-                    "expr": "sum by (model_group) (rate(litellm_deployment_successful_fallbacks_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "expr": "sum by (requested_model) (rate(litellm_deployment_successful_fallbacks_total{requested_model=~\"$requested_model\"}[$__rate_interval]))",
                     "instant": false,
-                    "legendFormat": "ok {{model_group}}",
+                    "legendFormat": "ok {{requested_model}}",
                     "range": true,
                     "refId": "A"
                   },
@@ -2281,9 +2288,9 @@ grafana:
                       "type": "prometheus",
                       "uid": "prometheus"
                     },
-                    "expr": "sum by (model_group) (rate(litellm_deployment_failed_fallbacks_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "expr": "sum by (requested_model) (rate(litellm_deployment_failed_fallbacks_total{requested_model=~\"$requested_model\"}[$__rate_interval]))",
                     "instant": false,
-                    "legendFormat": "FAILED {{model_group}}",
+                    "legendFormat": "FAILED {{requested_model}}",
                     "range": true,
                     "refId": "B"
                   }
@@ -2296,7 +2303,7 @@ grafana:
                   "type": "prometheus",
                   "uid": "prometheus"
                 },
-                "description": "The D15 ladder 262144 -> 524288 -> 1048576 as observed: each series reads source alias -> target lane api_base (262k-rung groups hop to lane-long-context, 524k groups to the 1M q435 lane via route:large-context; the 1M rung is terminal so its overflow errors and never appears here). Upstream splits the same family by requested_model/fallback_model - a label pair the D11 allow-list drops - so api_base carries the target here.",
+                "description": "The D15 ladder 262144 -> 524288 -> 1048576 as observed: requested_model -> fallback_model, the true hop pair the fallback family emits (chain_view allow-list group; D25, prometheus.py:716-728). Each series reads source alias -> the alias that actually served: the 262k rungs (lane-flash-next*, lane-q27*, route:dense-local) hop to lane-long-context, the 524k groups (lane-long-context, route:* roles) hop to route:large-context (1M q435); the 1M rung is terminal so its overflow errors and never appears here. The fallback family does NOT emit api_base (D25) - the per-lane host join is the deployment family's job, on the two panels around this row.",
                 "fieldConfig": {
                   "defaults": {
                     "custom": {
@@ -2337,14 +2344,14 @@ grafana:
                       "type": "prometheus",
                       "uid": "prometheus"
                     },
-                    "expr": "sum by (model_group, api_base) (rate(litellm_deployment_successful_fallbacks_total{model_group=~\"$model_group\"}[$__rate_interval]))",
+                    "expr": "sum by (requested_model, fallback_model) (rate(litellm_deployment_successful_fallbacks_total{requested_model=~\"$requested_model\"}[$__rate_interval]))",
                     "instant": false,
-                    "legendFormat": "{{model_group}} -> {{api_base}}",
+                    "legendFormat": "{{requested_model}} -> {{fallback_model}}",
                     "range": true,
                     "refId": "A"
                   }
                 ],
-                "title": "Context-window chain hops (source alias -> target lane)",
+                "title": "Context-window chain hops (requested_model -> fallback_model)",
                 "type": "timeseries"
               },
               {
@@ -2365,7 +2372,43 @@ grafana:
                   "type": "prometheus",
                   "uid": "prometheus"
                 },
-                "description": "Per-deployment health gauge - the dashboard face of D15 health-check routing: replicas-0 lanes cool out of rotation and hidden here, and a cooled lane re-enters only when the next health_check_interval probe passes (the chain never stalls on a resting lane). Grouped by model_id x api_base, RESEARCH Q4's labels as kept by the D11 allow-list; the numeric value meanings are read back live at owner leg 4 rather than invented here.",
+                "description": "Per-deployment outage gauge, value semantics from the pinned tag (prometheus.py:1079-1083): 0 = healthy, 1 = partial outage, 2 = complete outage - mapped on the cells, not deferred to a readback. The dashboard face of the D15 health-check routing: a cooled lane surfaces as 1/2 at the next health_check_interval probe, and a replicas-0 lane only reports as freshly as its last probe. Grouped by model_id x api_base - exactly what the lane_state allow-list group keeps.",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "align": "auto",
+                      "cellOptions": {
+                        "type": "auto"
+                      }
+                    },
+                    "mappings": [
+                      {
+                        "options": {
+                          "0": {
+                            "color": "green",
+                            "id": 0,
+                            "index": 0,
+                            "text": "healthy"
+                          },
+                          "1": {
+                            "color": "orange",
+                            "id": 1,
+                            "index": 1,
+                            "text": "partial outage"
+                          },
+                          "2": {
+                            "color": "red",
+                            "id": 2,
+                            "index": 2,
+                            "text": "complete outage"
+                          }
+                        },
+                        "type": "value"
+                      }
+                    ]
+                  },
+                  "overrides": []
+                },
                 "gridPos": {
                   "h": 10,
                   "w": 24,
@@ -2390,7 +2433,7 @@ grafana:
                     "refId": "A"
                   }
                 ],
-                "title": "Deployment state per lane (live / cooled / resting)",
+                "title": "Deployment state per lane (0 healthy / 1 partial / 2 outage)",
                 "type": "table"
               },
               {
@@ -2411,7 +2454,7 @@ grafana:
                   "type": "prometheus",
                   "uid": "prometheus"
                 },
-                "description": "TTFT per alias. Upstream's CI-tested dashboards read this family as a histogram (histogram_quantile over the *_bucket suffix), which the suite's v1.113.0 whitelist deliberately excludes - so the panel carries the bare family name exactly as RESEARCH Q4 pins it. An empty panel at live sync is the histogram posture confirmed: owner leg 4 readback, whitelist re-derivation rides the test session.",
+                "description": "TTFT per alias. The family is a histogram at the pinned tag (_histogram_factory, prometheus.py:755): it exports _bucket/_sum/_count and NEVER the bare name, so the panel reads histogram_quantile over _bucket exactly as the upstream CI-tested dashboard at the tag does. requested_model is emitted on this family (D25). Live series-presence check rides C07 item 15 / owner leg 4.",
                 "fieldConfig": {
                   "defaults": {
                     "custom": {
@@ -2452,14 +2495,25 @@ grafana:
                       "type": "prometheus",
                       "uid": "prometheus"
                     },
-                    "expr": "avg by (model_group) (litellm_llm_api_time_to_first_token_metric{model_group=~\"$model_group\"})",
+                    "expr": "histogram_quantile(0.5, sum by (le, requested_model) (rate(litellm_llm_api_time_to_first_token_metric_bucket{requested_model=~\"$requested_model\"}[$__rate_interval])))",
                     "instant": false,
-                    "legendFormat": "{{model_group}}",
+                    "legendFormat": "p50 {{requested_model}}",
                     "range": true,
                     "refId": "A"
+                  },
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "prometheus"
+                    },
+                    "expr": "histogram_quantile(0.95, sum by (le, requested_model) (rate(litellm_llm_api_time_to_first_token_metric_bucket{requested_model=~\"$requested_model\"}[$__rate_interval])))",
+                    "instant": false,
+                    "legendFormat": "p95 {{requested_model}}",
+                    "range": true,
+                    "refId": "B"
                   }
                 ],
-                "title": "Time to first token by alias",
+                "title": "Time to first token by alias (p50 / p95)",
                 "type": "timeseries"
               },
               {
@@ -2467,7 +2521,7 @@ grafana:
                   "type": "prometheus",
                   "uid": "prometheus"
                 },
-                "description": "Seconds spent waiting for dispatch - the surface the class ladder now lives on: RESEARCH Q3 showed LiteLLM priority orders the queue rather than preempting, so queue time is the visible cost of a busy lane (the D-8 priority rungs ride extra_body, not this metric). Same whitelist posture as the TTFT panel (owner leg 4 readback).",
+                "description": "Seconds spent waiting for dispatch - the surface the class ladder now lives on: RESEARCH Q3 showed LiteLLM priority orders the queue rather than preempting, so queue time is the visible cost of a busy lane (the D-8 rungs ride extra_body, not this metric). Histogram family (prometheus.py:1043-1049): the mean is rate(_sum)/rate(_count). Grouped by requested_model - this family carries requested_model/model/model_id, no model_group (D25).",
                 "fieldConfig": {
                   "defaults": {
                     "custom": {
@@ -2508,14 +2562,14 @@ grafana:
                       "type": "prometheus",
                       "uid": "prometheus"
                     },
-                    "expr": "avg by (model_group) (litellm_request_queue_time_seconds{model_group=~\"$model_group\"})",
+                    "expr": "sum by (requested_model) (rate(litellm_request_queue_time_seconds_sum{requested_model=~\"$requested_model\"}[$__rate_interval])) / sum by (requested_model) (rate(litellm_request_queue_time_seconds_count{requested_model=~\"$requested_model\"}[$__rate_interval]))",
                     "instant": false,
-                    "legendFormat": "{{model_group}}",
+                    "legendFormat": "{{requested_model}}",
                     "range": true,
                     "refId": "A"
                   }
                 ],
-                "title": "Queue time by alias (router admission wait)",
+                "title": "Queue time by alias (mean)",
                 "type": "timeseries"
               }
             ],
@@ -2534,14 +2588,14 @@ grafana:
                     "type": "prometheus",
                     "uid": "prometheus"
                   },
-                  "definition": "label_values(litellm_proxy_total_requests_metric_total, model_group)",
+                  "definition": "label_values(litellm_proxy_total_requests_metric_total, requested_model)",
                   "hide": 0,
                   "includeAll": true,
-                  "label": "Alias (model_group)",
+                  "label": "Alias (requested_model)",
                   "multi": true,
-                  "name": "model_group",
+                  "name": "requested_model",
                   "options": [],
-                  "query": "label_values(litellm_proxy_total_requests_metric_total, model_group)",
+                  "query": "label_values(litellm_proxy_total_requests_metric_total, requested_model)",
                   "refresh": 2,
                   "regex": "",
                   "skipUrlSync": false,
