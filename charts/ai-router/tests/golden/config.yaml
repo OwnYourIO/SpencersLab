@@ -17,7 +17,6 @@ litellm_settings:
     metrics:
     - litellm_proxy_total_requests_metric
     - litellm_proxy_failed_requests_metric
-    - litellm_requests_metric
   - group: deployment_metrics
     include_labels:
     - model_group

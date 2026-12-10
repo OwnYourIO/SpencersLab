@@ -35,6 +35,10 @@ bitwardenIds:
 # Priority: the client's own body.priority is consumed by the proxy (S9); class
 # is an alias property here — route:urgent/route:low re-inject the lane's own
 # catalog rung via extra_body.priority, radiance's higher-wins scale (D4/D16).
+# Effort clamp (D23): the per-role reasoning_effort budgets above ride litellm_params
+# only; model_info.reasoning_effort_levels / rounding are deliberately NOT declared
+# — the radiance lane vocabulary is unconfirmed offline, so the clamp defers to the
+# C07 live probe rather than pinning an invented level set.
 config:
   general_settings:
     master_key: os.environ/LITELLM_MASTER_KEY
@@ -52,7 +56,6 @@ config:
       metrics:
       - litellm_proxy_total_requests_metric
       - litellm_proxy_failed_requests_metric
-      - litellm_requests_metric
       include_labels:
       - model_group
       - requested_model
@@ -132,11 +135,11 @@ config:
     - route:low:
       - route:large-context
     # Health-check routing (S19) is REQUIRED so replicas-0 lanes cool and hide
-    # instead of stalling the chain on a resting lane. interval 300 / cooldown
-    # 15: a dead lane leaves rotation within a couple of probes; cooldown is
-    # raised from the 5 s default so a lane that just paid an arena pin to come
-    # back is not immediately re-cooled, while a re-dead lane is dropped again
-    # within one interval regardless.
+    # instead of stalling the chain on a resting lane. The roles are split: a
+    # failed lane is held OUT of rotation for cooldown_time, and only the next
+    # health_check_interval probe can re-admit it. cooldown is raised from the
+    # 5 s default so a lane that just paid an arena pin to return is not
+    # re-cooled on the very next miss; re-admission still waits one interval.
     background_health_checks: true
     enable_health_check_routing: true
     health_check_interval: 300
