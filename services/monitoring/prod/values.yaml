@@ -1796,16 +1796,21 @@ grafana:
         # litellm/integrations/prometheus_helpers/grafana_dashboards/dashboard_{all_metrics,v2}/grafana_dashboard.json.
         # LABELS: every selector/filter/group-by sits inside BOTH the family's emitted labels
         # (D25) and the repaired charts/ai-router prometheus_metrics_config allow-list
-        # (D11+D25). The alias control is a requested_model variable because model_group
-        # exists only on the deployment families - documented in the dashboard description.
+        # (D11+D25). model_group NEVER appears on the proxy/token/fallback families - the
+        # alias control is a requested_model variable; the deployment families and the TTFT
+        # family are the ones that do emit it. The same config doubles as the ENABLED set:
+        # a family outside the group list is created as NoOpMetric and exports nothing
+        # (litellm/integrations/prometheus.py:1353-1362, :1625-1638), so the latency row is
+        # backed by the D26 latency_metrics group (eb3c5f665).
         # Live-instance sync check of this file is owner leg 4 and the /metrics label census
-        # is C07 item 15 (same posture as the radiance-fleet row).
+        # is C07 item 15 - the post-deploy double-gate on every row, not a caveat about
+        # panel emptiness (same posture as the radiance-fleet row).
         json: |-
           {
             "annotations": {
               "list": []
             },
-            "description": "LiteLLM proxy (ai-router) alias-front view - card req 3: which alias the client asked for (requested_model), which deployment served it (model_group x model_id on the deployment family), token counts, and the D15 context-window fallback chain as designed traffic. LABEL ADDRESSING follows the pinned v1.113.0 label truth (D25, the erratum to RESEARCH Q4): the alias filter is requested_model because the proxy/token/fallback families do not emit model_group; model_group appears only on the deployment families (split panel here, where the group x deployment view lives); the engine-side model label and the per-IP labels are not kept by the repaired prometheus_metrics_config allow-list (D11+D25), so they appear nowhere. TTFT and queue time are histogram families and are read through _bucket/_sum/_count, never the bare name. The state table maps litellm_deployment_state 0=healthy/1=partial/2=complete outage from the pinned source. Live value readback is owner leg 4 and the /metrics label census is C07 item 15; the metric NAMES ride the whitelist of tests/services/litellm-dashboards.sh.",
+            "description": "LiteLLM proxy (ai-router) alias-front view - card req 3: which alias the client asked for (requested_model), which deployment served it (model_group x model_id on the deployment family), token counts, and the D15 context-window fallback chain as designed traffic. LABEL ADDRESSING follows the pinned v1.113.0 label truth (D25, the dated erratum to RESEARCH Q4): model_group NEVER appears on the proxy/token/fallback families, so every alias view rides requested_model; the deployment families and the TTFT family are the emitters of model_group, and the group x deployment view lives on the split panel. The engine-side model label and the per-IP labels are not kept by the repaired prometheus_metrics_config allow-list (D11+D25), so they appear nowhere. TTFT and queue time are histogram families - read through _bucket/_sum/_count, never the bare name - and the config's latency_metrics group (D26) ENABLES both, so the latency row is backed, not pending. The state table maps litellm_deployment_state 0=healthy/1=partial/2=complete outage from the pinned source. The /metrics label census (C07 item 15) and the live-instance sync (owner leg 4) are the post-deploy double-gate on all of it; the metric NAMES ride the whitelist of tests/services/litellm-dashboards.sh.",
             "editable": true,
             "graphTooltip": 1,
             "links": [],
@@ -2167,7 +2172,7 @@ grafana:
                   "type": "prometheus",
                   "uid": "prometheus"
                 },
-                "description": "The requirement-3 split: model_group x model_id from the deployment family - the one family that emits model_group (D25). The alias filter still uses requested_model (also emitted here), so one control drives both alias and group views. api_base is the lane Service host - available on this family, held off the legend to keep series count sane.",
+                "description": "The requirement-3 split: model_group x model_id from the deployment family - model_group is this family's resolved-group label (emitted by the deployment families and by TTFT at the tag, never by the proxy/token/fallback families - D25/MINOR-3). The alias filter still uses requested_model (also emitted here), so one control drives both alias and group views. api_base is the lane Service host - available on this family, held off the legend to keep series count sane.",
                 "fieldConfig": {
                   "defaults": {
                     "custom": {
@@ -2303,7 +2308,7 @@ grafana:
                   "type": "prometheus",
                   "uid": "prometheus"
                 },
-                "description": "The D15 ladder 262144 -> 524288 -> 1048576 as observed: requested_model -> fallback_model, the true hop pair the fallback family emits (chain_view allow-list group; D25, prometheus.py:716-728). Each series reads source alias -> the alias that actually served: the 262k rungs (lane-flash-next*, lane-q27*, route:dense-local) hop to lane-long-context, the 524k groups (lane-long-context, route:* roles) hop to route:large-context (1M q435); the 1M rung is terminal so its overflow errors and never appears here. The fallback family does NOT emit api_base (D25) - the per-lane host join is the deployment family's job, on the two panels around this row.",
+                "description": "The D15 ladder 262144 -> 524288 -> 1048576 as observed: requested_model -> fallback_model, the true hop pair the fallback family emits (chain_view allow-list group; D25, types/integrations/prometheus.py:716-728). Each series reads source alias -> the alias that actually served: the 262k rungs (lane-flash-next*, lane-q27*, route:dense-local) hop to lane-long-context, the 524k groups (lane-long-context, route:* roles) hop to route:large-context (1M q435); the 1M rung is terminal so its overflow errors and never appears here. The fallback family does NOT emit api_base (D25) - the per-lane host join is the deployment family's job, on the two panels around this row.",
                 "fieldConfig": {
                   "defaults": {
                     "custom": {
@@ -2372,7 +2377,7 @@ grafana:
                   "type": "prometheus",
                   "uid": "prometheus"
                 },
-                "description": "Per-deployment outage gauge, value semantics from the pinned tag (prometheus.py:1079-1083): 0 = healthy, 1 = partial outage, 2 = complete outage - mapped on the cells, not deferred to a readback. The dashboard face of the D15 health-check routing: a cooled lane surfaces as 1/2 at the next health_check_interval probe, and a replicas-0 lane only reports as freshly as its last probe. Grouped by model_id x api_base - exactly what the lane_state allow-list group keeps.",
+                "description": "Per-deployment outage gauge, value semantics from the pinned tag (integrations/prometheus.py:1079-1083): 0 = healthy, 1 = partial outage, 2 = complete outage - mapped on the cells, not deferred to a readback. The dashboard face of the D15 health-check routing: a cooled lane surfaces as 1/2 at the next health_check_interval probe, and a replicas-0 lane only reports as freshly as its last probe. Grouped by model_id x api_base - exactly what the lane_state allow-list group keeps.",
                 "fieldConfig": {
                   "defaults": {
                     "custom": {
@@ -2454,7 +2459,7 @@ grafana:
                   "type": "prometheus",
                   "uid": "prometheus"
                 },
-                "description": "TTFT per alias. The family is a histogram at the pinned tag (_histogram_factory, prometheus.py:755): it exports _bucket/_sum/_count and NEVER the bare name, so the panel reads histogram_quantile over _bucket exactly as the upstream CI-tested dashboard at the tag does. requested_model is emitted on this family (D25). Live series-presence check rides C07 item 15 / owner leg 4.",
+                "description": "TTFT per alias. The family is a histogram at the pinned tag (_histogram_factory, integrations/prometheus.py:755): it exports _bucket/_sum/_count and NEVER the bare name, so the panel reads histogram_quantile over _bucket exactly as the upstream CI-tested dashboard at the tag does. The family is ENABLED in the router's latency_metrics group (D26, keeping requested_model/model_id), so this row is backed, not pending; the /metrics label census (C07 item 15) stays the post-deploy double-gate receipt.",
                 "fieldConfig": {
                   "defaults": {
                     "custom": {
@@ -2521,7 +2526,7 @@ grafana:
                   "type": "prometheus",
                   "uid": "prometheus"
                 },
-                "description": "Seconds spent waiting for dispatch - the surface the class ladder now lives on: RESEARCH Q3 showed LiteLLM priority orders the queue rather than preempting, so queue time is the visible cost of a busy lane (the D-8 rungs ride extra_body, not this metric). Histogram family (prometheus.py:1043-1049): the mean is rate(_sum)/rate(_count). Grouped by requested_model - this family carries requested_model/model/model_id, no model_group (D25).",
+                "description": "Seconds spent waiting for dispatch - the surface the class ladder now lives on: RESEARCH Q3 showed LiteLLM priority orders the queue rather than preempting, so queue time is the visible cost of a busy lane (the D-8 rungs ride extra_body, not this metric). Histogram family (integrations/prometheus.py:1043-1049), ENABLED by the same latency_metrics group (D26, labels requested_model/model_id): the mean is rate(_sum)/rate(_count). Grouped by requested_model - the family carries requested_model/model/model_id and no model_group (D25).",
                 "fieldConfig": {
                   "defaults": {
                     "custom": {
