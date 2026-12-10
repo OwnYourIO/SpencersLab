@@ -500,14 +500,58 @@ if want h6; then
   # The leg below still freezes every other byte under charts/radiance, so the
   # admit is one file wide, not a directory exemption.
   admitted="charts/radiance/tests/test_peers_stability.py"
-  dirty=$(git diff --name-only "$BASE" -- "${protected[@]}" | grep -v "^$admitted$" || true)
+  # cf-179 C04 era admit (2026-12-10, agent-test, routed from C05's
+  # validation_at_fault; precedent: the cf-159 C28 comment-only pin in
+  # tests/agent-board-coord/agents-md.sh). The catalog is the alias front's
+  # second surface: C04 (21e852ad4, reviewed+APPROVED, 76 insertions / 0
+  # deletions) added the ten route:* alias rows and the {env:GPU_AI_API_KEY}
+  # interpolation under D16's additive law. The file STAYS PROTECTED — the
+  # admit is a grammar pin, not an exemption: the delta vs $BASE must remove
+  # NOTHING (trio deletion is transition-card T1 scope) and every added line
+  # must ride the sanctioned class (route-row opens and their
+  # modelID/name/limit.context fields, the apiKey env-interp, comments,
+  # structural braces). Any removal or off-grammar addition is a scope escape
+  # and redden H6. Catalog CORRECTNESS remains owned by
+  # tests/litellm-catalog — this leg grades scope, not content.
+  catalog=".opencode/opencode.jsonc"
+  dirty=$(git diff --name-only "$BASE" -- "${protected[@]}" | grep -v "^$admitted$" | grep -v "^$catalog\$" || true)
   [ -z "$dirty" ] || { printf '%s\n' "$dirty" >&2; fail "H6[AC7]: a protected read-only surface moved since $BASE — the radiance lanes' RADIANCE_SERVED_IDs and the sibling chart/golden/evidence files are correct as they stand (the hop was the defect); nothing in this ticket edits them"; }
+  if git diff --name-only "$BASE" -- "$catalog" | grep -qxF "$catalog"; then
+    python3 - "$BASE" "$catalog" <<'PY' || fail "H6[AC7]: the $catalog delta escaped the cf-179 C04 era pin — route-catalog admits are add-only and grammar-bounded; a catalog edit of another class needs its own era ruling"
+import re, subprocess, sys
+base, path = sys.argv[1:3]
+diff = subprocess.run(["git", "diff", "-U0", base, "--", path],
+                      capture_output=True, text=True).stdout
+OK = [
+    re.compile(r"^\s*$"),
+    re.compile(r"^\s*//"),
+    re.compile(r'^\s*"route:[a-z0-9][a-z0-9-]*":\s*\{\s*$'),
+    re.compile(r'^\s*"modelID":\s*"route:[a-z0-9][a-z0-9-]*",?\s*$'),
+    re.compile(r'^\s*"name":\s*"[^"]*",?\s*$'),
+    re.compile(r'^\s*"limit":\s*\{\s*"context":\s*[0-9]+\s*\},?\s*$'),
+    re.compile(r'^\s*"apiKey":\s*"\{env:[A-Z0-9_]+\}",?\s*$'),
+    re.compile(r"^\s*[{}],?\s*$"),
+]
+added = [ln[1:] for ln in diff.splitlines() if ln.startswith("+") and not ln.startswith("+++")]
+bad = [ln for ln in added if not any(p.match(ln) for p in OK)]
+removed = [ln[1:] for ln in diff.splitlines() if ln.startswith("-") and not ln.startswith("---")]
+notes = []
+if removed:
+    notes.append(f"REMOVED {len(removed)} line(s), e.g. {removed[:2]!r} — the catalog freeze is add-only (deletions are T1 scope)")
+if bad:
+    notes.append(f"OFF-GRAMMAR {len(bad)} added line(s), e.g. {bad[:2]!r}")
+if notes:
+    print("; ".join(notes))
+    sys.exit(1)
+print(f"c04-pin-ok ({len(added)} added lines, 0 removed, all in-grammar)")
+PY
+  fi
   rad_extra=$(git diff --name-only "$BASE" -- charts/radiance/tests | grep -v "^$admitted$" || true)
   [ -z "$rad_extra" ] || { printf '%s\n' "$rad_extra" >&2; fail "H6[AC7]: charts/radiance/tests moved beyond the one admitted evidence-consumption arm ($admitted) — the radiance chart suite has no other reason to change in this ticket"; }
   [ -f "$admitted" ] || fail "H6[AC7]: the admitted arm $admitted no longer exists — the admit names a dead path and the freeze above would not catch its loss"
   touched=$(git diff --name-only "$BASE" -- "$VALUES" "$EVIDENCE" "$GOLDEN" | tr '\n' ' ')
   printf 'info: C03-owned paths already changed vs base: %s\n' "${touched:-none (chunk not run yet)}"
-  ok "H6[AC7]: charts/radiance (bar the one admitted evidence-consumption arm $admitted), services/gpu-ai, the hand-managed catalog, the chart values/templates, the gpu-ai golden and the sibling evidence files are byte-unchanged vs $BASE"
+  ok "H6[AC7]: charts/radiance (bar the one admitted evidence-consumption arm $admitted), services/gpu-ai, the chart values/templates, the gpu-ai golden and the sibling evidence files are byte-unchanged vs $BASE, and the hand-managed catalog delta (when present) rides the cf-179 C04 add-only route-grammar pin"
 fi
 
 # --- H7: the D26/D35 loader law — union, one present-tense id, and a marked retirement --

@@ -320,6 +320,30 @@ green across the whole ticket (byte-frozen surface, D14 — C02 AC9).
   c1..c5. Bars after AM-10: dashboards 5 ok rc 0 byte-stable; pytest 37/37;
   catalog kg c1..c5 all PASS; trio 7; contract 5 (checklist 15); pm 9+2;
   llama-swap 530/9; agents-md 14/14; aislop clean.
+* **AM-11 (2026-12-10, C05 validation_at_fault carry, cf178-hop H6 era-pin):**
+  `CHUNK_BASE=8555ec278 tests/cf178-hop/surface.sh` H6 reddened 15/16 —
+  attribution RE-VERIFIED before writing: the only protected path moved since
+  the base is `.opencode/opencode.jsonc`, touched by exactly one commit
+  (21e852ad4, C04, reviewed+APPROVED), diff 76 insertions / 0 deletions —
+  precisely the D16 additive route-rows + env-interp class. H6's intent is
+  freezing surfaces NO chunk owns; cf-179 legitimately owns the catalog now
+  (it is the alias front's second surface), so the blanket freeze was stale —
+  but the file stays protected: applied a cf-159-C28-style grammar pin (the
+  era-admit idiom, preferred over loosening the set or per-ticket base
+  scoping — the suite diffs one BASE by design and re-scoping would let each
+  era freeze itself). The pin admits the C04 delta class ONLY: zero removed
+  lines (any deletion of BASE-era content = T1 scope = red) and every added
+  line matching route-row/modelID/name/limit.context/apiKey-env-interp/
+  comment/brace shapes. Plant-proven in a throwaway worktree (main tree never
+  touched): off-grammar addition (homepageEnabled) RED; BASE-era row removal
+  (whisper) RED with the REMOVED leg; planted sk-shaped literal RED with
+  OFF-GRAMMAR; a charts/radiance Chart.yaml touch still reddens the BLANKET
+  leg (freeze intact for every other protected path); clean control green.
+  Deleting C04's OWN added lines stays H6-green by design (BASE-diff scope
+  cannot distinguish a smaller C04 delta) — that class is caught by the
+  catalog suite's c1 parity arbiter (alias without a catalog row =
+  CAT-INCOMPLETE), the intended layered defense. Bars after AM-11: hop 16 ok
+  at CHUNK_BASE=8555ec278 (c04-pin-ok 76/0), full battery unchanged-green.
 
 ## 6. Trace: AC → test
 
