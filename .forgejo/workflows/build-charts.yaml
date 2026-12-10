@@ -72,7 +72,7 @@
 #
 # PUSH DESTINATIONS — a DYNAMIC FLEET (owner ruling 2026-12-09, mirror
 # parity): the destinations are DATA, enumerated at runtime from the
-# CHART_PUSH_<NAME>_* namespace exactly the way push-mirrors.yaml enumerates
+# PUSH_CHART_<NAME>_* namespace exactly the way push-mirrors.yaml enumerates
 # MIRROR_PUSH_<NAME>_* — a filter step receives ${{ toJSON(vars) }} +
 # ${{ toJSON(secrets) }} (the bridge that makes per-destination TOKEN
 # SECRETS enumerable with zero per-name YAML), selects the family into a
@@ -749,7 +749,7 @@ jobs:
         # The push-mirrors filter byte-shape (push-mirrors.yaml:131-164, the
         # D42(7) serializer with the family swapped): the whole vars+secrets
         # contexts arrive as toJSON dumps, ONE regex selects the
-        # CHART_PUSH_* family into a 0600 flat pairs file under RUNNER_TEMP,
+        # PUSH_CHART_* family into a 0600 flat pairs file under RUNNER_TEMP,
         # and the count is all that echoes — values never reach any later
         # run body or argv, and the dumps stop at this step. The secrets
         # loop runs second so a same-name collision resolves to the secret.
@@ -763,7 +763,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP"
           python3 -c '
           import json, os, re
-          sel = re.compile("^CHART_PUSH_(.+)_(TYPE|REGISTRY|OWNER|REPO|NAMESPACE|HOST|TOKEN|DISABLED)$")
+          sel = re.compile("^PUSH_CHART_(.+)_(TYPE|REGISTRY|OWNER|REPO|NAMESPACE|HOST|TOKEN|DISABLED)$")
           pairs = {}
           for key, value in json.loads(os.environ.get("VARS_JSON") or "{}").items():
               if sel.match(key):
@@ -779,8 +779,8 @@ jobs:
           '
       - name: Resolve push destinations
         env:
-          CHART_PUSH_PAIRS_FILE: ${{ runner.temp }}/chart-pairs.json
-          CHART_PUSH_FLEET_FILE: ${{ runner.temp }}/chart-fleet.json
+          PUSH_CHART_PAIRS_FILE: ${{ runner.temp }}/chart-pairs.json
+          PUSH_CHART_FLEET_FILE: ${{ runner.temp }}/chart-fleet.json
         # The fleet decision (owner ruling 2026-12-09): enumerate, collect-
         # all validate, announce per leg + the mode, write the fleet file.
         # Zero enabled is NOT decided red here — only the Derive step knows
@@ -801,8 +801,8 @@ jobs:
           # read their token from the pairs file inside the script.
           CR_TOKEN: ${{ secrets.PUSH_TOKEN_GH }}
           PUSH_URL: ${{ vars.PUSH_URL_GH }}
-          CHART_PUSH_PAIRS_FILE: ${{ runner.temp }}/chart-pairs.json
-          CHART_PUSH_FLEET_FILE: ${{ runner.temp }}/chart-fleet.json
+          PUSH_CHART_PAIRS_FILE: ${{ runner.temp }}/chart-pairs.json
+          PUSH_CHART_FLEET_FILE: ${{ runner.temp }}/chart-fleet.json
         run: |
           set -euo pipefail
           # cr's pages worktree is built from the LOCAL remote-tracking ref
@@ -840,7 +840,7 @@ jobs:
         id: credited
         env:
           EVENT_SHA: ${{ forgejo.sha }}
-          CHART_PUSH_FLEET_FILE: ${{ runner.temp }}/chart-fleet.json
+          PUSH_CHART_FLEET_FILE: ${{ runner.temp }}/chart-fleet.json
         run: |
           set -euo pipefail
           # The publish set is CREDIT, not the event's changed set: every
@@ -864,9 +864,9 @@ jobs:
           # The fleet file is the resolve step's truth; an unresolvable file
           # reads enabled=0, the loud side. Zero credited over zero enabled
           # destinations stays the D52 green below — nothing was due.
-          enabled_dests=$(jq '[.[]] | length' "${CHART_PUSH_FLEET_FILE:-none}" 2>/dev/null || echo 0)
+          enabled_dests=$(jq '[.[]] | length' "${PUSH_CHART_FLEET_FILE:-none}" 2>/dev/null || echo 0)
           if [ "$RESULT" != '[]' ] && [ "${enabled_dests:-0}" -eq 0 ]; then
-            echo "build-charts: credited set $RESULT but the destination fleet has ZERO enabled destinations — dying LOUD, a credited chart published nowhere never leaves quietly; configure CHART_PUSH_<NAME>_* destinations (or re-enable one), then re-dispatch these charts with select= (recovery law)" >&2
+            echo "build-charts: credited set $RESULT but the destination fleet has ZERO enabled destinations — dying LOUD, a credited chart published nowhere never leaves quietly; configure PUSH_CHART_<NAME>_* destinations (or re-enable one), then re-dispatch these charts with select= (recovery law)" >&2
             exit 1
           fi
           if [ "$RESULT" = '[]' ]; then
@@ -886,8 +886,8 @@ jobs:
           # 2026-12-09: this is the BUILT-IN github leg's channel, an
           # enumerated leg's token stays in the pairs file).
           CR_TOKEN: ${{ secrets.PUSH_TOKEN_GH }}
-          CHART_PUSH_PAIRS_FILE: ${{ runner.temp }}/chart-pairs.json
-          CHART_PUSH_FLEET_FILE: ${{ runner.temp }}/chart-fleet.json
+          PUSH_CHART_PAIRS_FILE: ${{ runner.temp }}/chart-pairs.json
+          PUSH_CHART_FLEET_FILE: ${{ runner.temp }}/chart-fleet.json
         run: |
           set -euo pipefail
           # Check-on-demand lock care (D47.1, re-homed by the owner rulings
@@ -1078,8 +1078,8 @@ jobs:
           # the curls inside the script pair the literal "forge" with the
           # token.
           FORGE_PKG_TOKEN: ${{ secrets.FORGE_PUSH_TOKEN }}
-          CHART_PUSH_PAIRS_FILE: ${{ runner.temp }}/chart-pairs.json
-          CHART_PUSH_FLEET_FILE: ${{ runner.temp }}/chart-fleet.json
+          PUSH_CHART_PAIRS_FILE: ${{ runner.temp }}/chart-pairs.json
+          PUSH_CHART_FLEET_FILE: ${{ runner.temp }}/chart-fleet.json
         run: |
           set -euo pipefail
           # The registry legs are the fleet fan-out (owner ruling 2026-12-09,

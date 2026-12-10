@@ -320,7 +320,7 @@
 #
 # 2026-12-09 fleet era (owner ruling, mirror-push parity): the chart lane's
 # push destinations became DATA. A toJSON(vars)+toJSON(secrets) filter step
-# (the push-mirrors.yaml byte-shape) selects the CHART_PUSH_<NAME>_* family
+# (the push-mirrors.yaml byte-shape) selects the PUSH_CHART_<NAME>_* family
 # into a 0600 pairs file and scripts/chart-push-fleet.sh owns resolve
 # (enumeration + collect-all validation + built-in fallback: GitHub on the
 # proven PUSH_URL/CR_TOKEN slots + the instance registry on FORGE_PUSH_TOKEN),
@@ -334,7 +334,7 @@
 # / TOTAL 46->49 and joins the two fleet scripts to the script-line inventory; t46/t60 stage the resolve verb before Derive (the credited set over zero
 # enabled destinations dies LOUD at Derive — the publisher alone cannot know
 # whether anything was credited). NEW t63 executes the enumerator against
-# fixture pairs files. Zero-config promise: no CHART_PUSH_* names on the
+# fixture pairs files. Zero-config promise: no PUSH_CHART_* names on the
 # instance leaves the publisher byte-equivalent to the pre-ruling
 # GitHub+registry pair.
 #
@@ -787,7 +787,7 @@ for dead in (r'(?:secrets|vars)\.PUSH_TOKEN_FJ\b', r'(?:secrets|vars)\.FJ_PACKAG
 fp_runs = '\n'.join(str(s.get('run', '')) for s in (jobs.get('publish') or {}).get('steps', [])
                     if isinstance(s, dict) and 'run' in s)
 # The package-API curls live in the fleet script since 2026-12-09 (the
-# registry legs became a fan-out over CHART_PUSH_* destinations); the law
+# registry legs became a fan-out over PUSH_CHART_* destinations); the law
 # scans the publisher's EXECUTED text, script included.
 fp_runs += '\n' + open('scripts/chart-push-fleet.sh').read()
 users = re.findall(r'--user\s+"([^"]*)"', fp_runs)
@@ -4110,7 +4110,7 @@ def run_step(body, sb, event_sha):
     # same way the job's resolve step does before Derive fires.
     e['RUNNER_TEMP'] = sb
     e['GITHUB_SERVER_URL'] = 'https://forge.invalid'
-    e['CHART_PUSH_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
+    e['PUSH_CHART_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
     os.makedirs(os.path.join(sb, 'scripts'), exist_ok=True)
     shutil.copy(os.path.join(os.getcwd(), 'scripts', 'chart-push-fleet.sh'), os.path.join(sb, 'scripts'))
     subprocess.run(['bash', '-c', 'bash scripts/chart-push-fleet.sh resolve'], cwd=sb, capture_output=True, text=True, env=e, timeout=60)
@@ -5579,8 +5579,8 @@ def run_fleet(sb, verb):
     e['PUSH_URL'] = 'https://example.invalid'
     e['RUNNER_TEMP'] = sb
     e['GITHUB_SERVER_URL'] = 'https://forge.invalid'
-    e['CHART_PUSH_PAIRS_FILE'] = ''
-    e['CHART_PUSH_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
+    e['PUSH_CHART_PAIRS_FILE'] = ''
+    e['PUSH_CHART_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
     r1 = subprocess.run(['bash', 'chart-push-fleet.sh', 'resolve'], cwd=sb, capture_output=True, text=True, env=e, timeout=60)
     if r1.returncode != 0:
         return r1
@@ -5724,7 +5724,7 @@ try:
     # exactly as the merged job's step order does.
     e['RUNNER_TEMP'] = sb
     e['GITHUB_SERVER_URL'] = 'https://forge.invalid'
-    e['CHART_PUSH_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
+    e['PUSH_CHART_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
     os.makedirs(os.path.join(sb, 'scripts'), exist_ok=True)
     shutil.copy(os.path.join(os.getcwd(), 'scripts', 'chart-push-fleet.sh'), os.path.join(sb, 'scripts'))
     rres = subprocess.run(['bash', os.path.join(sb, 'scripts', 'chart-push-fleet.sh'), 'resolve'], cwd=sb, capture_output=True, text=True, env=e, timeout=60)
@@ -5787,7 +5787,7 @@ try:
     # script at it (the workflow's step env passes the path verbatim).
     e2['RUNNER_TEMP'] = sb
     e2['GITHUB_SERVER_URL'] = 'https://forge.invalid'
-    e2['CHART_PUSH_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
+    e2['PUSH_CHART_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
     # (2) GitHub block: package exactly once per credited chart
     r = subprocess.run(['bash', '-c', normalize(gh)], cwd=sb, capture_output=True, text=True, env=e2, timeout=120)
     need(r.returncode == 0, f'GitHub block exited {r.returncode}: {(r.stderr.strip() or r.stdout.strip())[-200:]!r}')
@@ -5814,7 +5814,7 @@ try:
     # 2026-12-09: the registry step body is the fleet script's registry verb
     # over the chain's resolved built-in fleet (same sb as derive).
     e3['RUNNER_TEMP'] = sb
-    e3['CHART_PUSH_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
+    e3['PUSH_CHART_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
     e3.pop('STUB_INDEX', None)
     r = subprocess.run(['bash', '-c', normalize(reg)], cwd=sb, capture_output=True, text=True, env=e3, timeout=60)
     need(r.returncode == 0, f'registry block (no index yet) exited {r.returncode}: {(r.stderr.strip() or r.stdout.strip())[-200:]!r}')
@@ -6098,7 +6098,7 @@ leg_t62 || fail "t62: see the t62 detail above"
 ok "t62: the cr-package retry belt executed four cases — lock-flavored death heals ONCE and repacks ONCE (green, the heal sits between the two package calls, the calm summary names 1 lock-retried); a non-lock death exits 1 with ONE package call and ZERO helm calls (real errors are never masked); an always-lock death exits 1 after EXACTLY two package calls (one retry, never a loop) with its distinct after-retry banner; a dead retry heal dies loud with no blind repack (digest drift is the invisible-offline class this belt exists to cover)"
 
 
-# --- t63: the CHART_PUSH_<NAME>_* fleet enumerator EXECUTED (2026-12-09 mirror parity) ---
+# --- t63: the PUSH_CHART_<NAME>_* fleet enumerator EXECUTED (2026-12-09 mirror parity) ---
 # The chart lane's destinations are data: scripts/chart-push-fleet.sh resolve
 # is the contract surface. Zero names is the built-in pair (the byte-
 # compatibility promise: GitHub OwnYourIO/SpencersLab on the publish remote +
@@ -6126,7 +6126,7 @@ def runr(pairs_json):
     sb = tempfile.mkdtemp(prefix='forgejo-t63-')
     env = os.environ.copy()
     env['GITHUB_SERVER_URL'] = 'https://forge.invalid'
-    env['CHART_PUSH_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
+    env['PUSH_CHART_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
     if pairs_json is not None:
         pf = os.path.join(sb, 'pairs.json')
         with open(pf, 'w') as f:
@@ -6134,10 +6134,10 @@ def runr(pairs_json):
                 f.write(pairs_json)
             else:
                 json.dump(pairs_json, f, sort_keys=True)
-        env['CHART_PUSH_PAIRS_FILE'] = pf
+        env['PUSH_CHART_PAIRS_FILE'] = pf
     r = subprocess.run(['bash', SCRIPT, 'resolve'], capture_output=True, text=True, env=env, timeout=60)
     fleet = None
-    fp = env['CHART_PUSH_FLEET_FILE']
+    fp = env['PUSH_CHART_FLEET_FILE']
     if os.path.exists(fp):
         fleet = json.load(open(fp))
     shutil.rmtree(sb, ignore_errors=True)
@@ -6156,8 +6156,8 @@ check(r.returncode == 0 and 'mode=builtin' in r.stdout and fl is not None
       't63a-builtin', f'rc={r.returncode} out={r.stdout.strip()!r} fleet={fl}')
 
 # B: one helm destination replaces the set; https two-form; defaults apply.
-r, fl = runr({'CHART_PUSH_HELM2_TYPE': 'helm', 'CHART_PUSH_HELM2_REGISTRY': 'https://helm.example.invalid',
-              'CHART_PUSH_HELM2_TOKEN': 'SECRETTOK913'})
+r, fl = runr({'PUSH_CHART_HELM2_TYPE': 'helm', 'PUSH_CHART_HELM2_REGISTRY': 'https://helm.example.invalid',
+              'PUSH_CHART_HELM2_TOKEN': 'SECRETTOK913'})
 check(r.returncode == 0 and 'mode=enumerated' in r.stdout and fl
       and [e['name'] for e in fl] == ['helm2'] and fl[0]['url'] == 'https://helm.example.invalid'
       and fl[0]['ns'] == 'curatedforest' and fl[0]['apirepo'] == 'charts' and fl[0]['cred'] == 'pairs'
@@ -6166,51 +6166,51 @@ check(r.returncode == 0 and 'mode=enumerated' in r.stdout and fl
 
 # C: a github destination composes the clone URL from HOST (default
 # github.com) and gets its own remote name.
-r, fl = runr({'CHART_PUSH_GH2_TYPE': 'github', 'CHART_PUSH_GH2_OWNER': 'o2', 'CHART_PUSH_GH2_REPO': 'r2',
-              'CHART_PUSH_GH2_TOKEN': 't'})
+r, fl = runr({'PUSH_CHART_GH2_TYPE': 'github', 'PUSH_CHART_GH2_OWNER': 'o2', 'PUSH_CHART_GH2_REPO': 'r2',
+              'PUSH_CHART_GH2_TOKEN': 't'})
 check(r.returncode == 0 and fl and fl[0]['url'] == 'https://github.com/o2/r2.git'
       and fl[0]['remote'] == 'publish-gh2',
       't63c-github', f'rc={r.returncode} fleet={fl}')
-r, fl = runr({'CHART_PUSH_GH3_TYPE': 'github', 'CHART_PUSH_GH3_OWNER': 'o3', 'CHART_PUSH_GH3_REPO': 'r3',
-              'CHART_PUSH_GH3_HOST': 'ghe.example.invalid', 'CHART_PUSH_GH3_TOKEN': 't'})
+r, fl = runr({'PUSH_CHART_GH3_TYPE': 'github', 'PUSH_CHART_GH3_OWNER': 'o3', 'PUSH_CHART_GH3_REPO': 'r3',
+              'PUSH_CHART_GH3_HOST': 'ghe.example.invalid', 'PUSH_CHART_GH3_TOKEN': 't'})
 check(r.returncode == 0 and fl and fl[0]['url'] == 'https://ghe.example.invalid/o3/r3.git',
       't63c2-host', f'rc={r.returncode} fleet={fl}')
 
 # D: alphabetical delivered order + the bare-true DISABLED law.
-r, fl = runr({'CHART_PUSH_ZULU_TYPE': 'helm', 'CHART_PUSH_ZULU_REGISTRY': 'https://z.example.invalid', 'CHART_PUSH_ZULU_TOKEN': 't',
-              'CHART_PUSH_ALPHA_TYPE': 'helm', 'CHART_PUSH_ALPHA_REGISTRY': 'https://a.example.invalid', 'CHART_PUSH_ALPHA_TOKEN': 't',
-              'CHART_PUSH_ALPHA_DISABLED': 'true'})
+r, fl = runr({'PUSH_CHART_ZULU_TYPE': 'helm', 'PUSH_CHART_ZULU_REGISTRY': 'https://z.example.invalid', 'PUSH_CHART_ZULU_TOKEN': 't',
+              'PUSH_CHART_ALPHA_TYPE': 'helm', 'PUSH_CHART_ALPHA_REGISTRY': 'https://a.example.invalid', 'PUSH_CHART_ALPHA_TOKEN': 't',
+              'PUSH_CHART_ALPHA_DISABLED': 'true'})
 check(r.returncode == 0 and [e['name'] for e in fl] == ['zulu'] and 'total=2 enabled=1' in r.stdout
-      and 'dest=alpha SKIPPED (CHART_PUSH_ALPHA_DISABLED' in r.stdout,
+      and 'dest=alpha SKIPPED (PUSH_CHART_ALPHA_DISABLED' in r.stdout,
       't63d-order-disabled', f'rc={r.returncode} out={r.stdout.strip()!r} fleet={fl}')
-r, fl = runr({'CHART_PUSH_ZULU_TYPE': 'helm', 'CHART_PUSH_ZULU_REGISTRY': 'https://z.example.invalid', 'CHART_PUSH_ZULU_TOKEN': 't',
-              'CHART_PUSH_ALPHA_TYPE': 'helm', 'CHART_PUSH_ALPHA_REGISTRY': 'https://a.example.invalid', 'CHART_PUSH_ALPHA_TOKEN': 't',
-              'CHART_PUSH_ALPHA_DISABLED': 'TRUE'})
+r, fl = runr({'PUSH_CHART_ZULU_TYPE': 'helm', 'PUSH_CHART_ZULU_REGISTRY': 'https://z.example.invalid', 'PUSH_CHART_ZULU_TOKEN': 't',
+              'PUSH_CHART_ALPHA_TYPE': 'helm', 'PUSH_CHART_ALPHA_REGISTRY': 'https://a.example.invalid', 'PUSH_CHART_ALPHA_TOKEN': 't',
+              'PUSH_CHART_ALPHA_DISABLED': 'TRUE'})
 check(r.returncode == 0 and [e['name'] for e in fl] == ['alpha', 'zulu'],
       't63e-baretrue', f'rc={r.returncode} fleet={fl}')
 
 # F: collect-all RED matrix — unknown TYPE, missing TYPE, github without
 # OWNER/REPO, helm without REGISTRY, scheme-less helm REGISTRY, missing
 # TOKEN, malformed segment; every offender named in one line.
-r, fl = runr({'CHART_PUSH_ONE_TYPE': 'ntlm', 'CHART_PUSH_ONE_TOKEN': 't',
-              'CHART_PUSH_TWO_TYPE': 'github', 'CHART_PUSH_TWO_TOKEN': 't',
-              'CHART_PUSH_THREE_TYPE': 'helm', 'CHART_PUSH_THREE_REGISTRY': 'helm.example.invalid', 'CHART_PUSH_THREE_TOKEN': 't'})
+r, fl = runr({'PUSH_CHART_ONE_TYPE': 'ntlm', 'PUSH_CHART_ONE_TOKEN': 't',
+              'PUSH_CHART_TWO_TYPE': 'github', 'PUSH_CHART_TWO_TOKEN': 't',
+              'PUSH_CHART_THREE_TYPE': 'helm', 'PUSH_CHART_THREE_REGISTRY': 'helm.example.invalid', 'PUSH_CHART_THREE_TOKEN': 't'})
 check(r.returncode == 2 and 'fleet integrity' in r.stderr
       and all(n in r.stderr for n in ('one', 'two', 'three'))
       and 'ntlm' in r.stderr and 'OWNER+REPO' in r.stderr and 'neither forge nor an https' in r.stderr,
       't63f-aggregate', f'rc={r.returncode} err={r.stderr.strip()!r}')
-r, fl = runr({'CHART_PUSH_NO_TYPE_TOKEN': 't'})
+r, fl = runr({'PUSH_CHART_NO_TYPE_TOKEN': 't'})
 check(r.returncode == 2 and 'no TYPE' in r.stderr, 't63g-notype', f'rc={r.returncode} err={r.stderr.strip()!r}')
-r, fl = runr({'CHART_PUSH_X_REGISTRY': 'https://x.example.invalid', 'CHART_PUSH_X_TYPE': 'helm'})
+r, fl = runr({'PUSH_CHART_X_REGISTRY': 'https://x.example.invalid', 'PUSH_CHART_X_TYPE': 'helm'})
 check(r.returncode == 2 and 'no TOKEN' in r.stderr, 't63h-notoken', f'rc={r.returncode} err={r.stderr.strip()!r}')
-r, fl = runr({'CHART_PUSH_bad-name_TYPE': 'helm'})
-check(r.returncode == 2 and 'CHART_PUSH_bad-name_TYPE' in r.stderr, 't63i-malformed', f'rc={r.returncode} err={r.stderr.strip()!r}')
+r, fl = runr({'PUSH_CHART_bad-name_TYPE': 'helm'})
+check(r.returncode == 2 and 'PUSH_CHART_bad-name_TYPE' in r.stderr, 't63i-malformed', f'rc={r.returncode} err={r.stderr.strip()!r}')
 
 # G: ZERO enabled is resolve-GREEN (the enabled=0 announcement) — the RED
 # verdict belongs to the Derive step, which alone knows whether anything was
 # credited (the D52 empty-set green above it).
-r, fl = runr({'CHART_PUSH_ONE_TYPE': 'helm', 'CHART_PUSH_ONE_REGISTRY': 'https://z.example.invalid',
-              'CHART_PUSH_ONE_TOKEN': 't', 'CHART_PUSH_ONE_DISABLED': 'true'})
+r, fl = runr({'PUSH_CHART_ONE_TYPE': 'helm', 'PUSH_CHART_ONE_REGISTRY': 'https://z.example.invalid',
+              'PUSH_CHART_ONE_TOKEN': 't', 'PUSH_CHART_ONE_DISABLED': 'true'})
 check(r.returncode == 0 and fl == [] and 'enabled=0' in r.stdout,
       't63j-zeroenabled', f'rc={r.returncode} out={r.stdout.strip()!r} fleet={fl}')
 
@@ -6219,16 +6219,16 @@ sb = tempfile.mkdtemp(prefix='forgejo-t63-')
 pf = os.path.join(sb, 'pairs.json')
 open(pf, 'w').write('broken{')
 env = os.environ.copy()
-env.update({'GITHUB_SERVER_URL': 'https://forge.invalid', 'CHART_PUSH_PAIRS_FILE': pf,
-            'CHART_PUSH_FLEET_FILE': os.path.join(sb, 'f.json')})
+env.update({'GITHUB_SERVER_URL': 'https://forge.invalid', 'PUSH_CHART_PAIRS_FILE': pf,
+            'PUSH_CHART_FLEET_FILE': os.path.join(sb, 'f.json')})
 r = subprocess.run(['bash', SCRIPT, 'resolve'], capture_output=True, text=True, env=env, timeout=60)
 check(r.returncode == 2 and 'valid JSON' in r.stderr, 't63k-brokenjson', f'rc={r.returncode} err={r.stderr.strip()!r}')
 shutil.rmtree(sb, ignore_errors=True)
 
 # L: the fleet file is valid JSON the verbs read; announce shape per leg.
-r, fl = runr({'CHART_PUSH_MIX_A_TYPE': 'github', 'CHART_PUSH_MIX_A_OWNER': 'm', 'CHART_PUSH_MIX_A_REPO': 'm',
-              'CHART_PUSH_MIX_A_TOKEN': 't',
-              'CHART_PUSH_MIX_B_TYPE': 'helm', 'CHART_PUSH_MIX_B_REGISTRY': 'forge', 'CHART_PUSH_MIX_B_TOKEN': 't'})
+r, fl = runr({'PUSH_CHART_MIX_A_TYPE': 'github', 'PUSH_CHART_MIX_A_OWNER': 'm', 'PUSH_CHART_MIX_A_REPO': 'm',
+              'PUSH_CHART_MIX_A_TOKEN': 't',
+              'PUSH_CHART_MIX_B_TYPE': 'helm', 'PUSH_CHART_MIX_B_REGISTRY': 'forge', 'PUSH_CHART_MIX_B_TOKEN': 't'})
 check(r.returncode == 0 and 'enabled_github=1' in r.stdout and fl[1]['url'] == 'https://forge.invalid'
       and 'dest=mix-a state=enabled type=github' in r.stdout and 'dest=mix-b state=enabled type=helm' in r.stdout,
       't63l-mixed', f'rc={r.returncode} out={r.stdout.strip()!r} fleet={fl}')
@@ -6239,6 +6239,6 @@ PY
 then
   fail "t63: see the t63 detail above"
 fi
-ok "t63: the CHART_PUSH_<NAME>_* enumerator executed — no names = the built-in pair (github publish-remote + forge-form registry on the proven channels, byte-compatible); one name replaces the set; TYPE mandatory (github|helm), HOST/NAMESPACE/REPO defaults compose; alphabetical delivered order; bare-true DISABLED skips (TRUE enables); unknown/missing TYPE, OWNER/REPO/REGISTRY/TOKEN gaps, scheme-less helm URL and malformed segments are collect-all RED naming offenders; zero-enabled stays resolve-green (the Derive step owns that RED); values never echoed [2026-12-09 mirror parity]"
+ok "t63: the PUSH_CHART_<NAME>_* enumerator executed — no names = the built-in pair (github publish-remote + forge-form registry on the proven channels, byte-compatible); one name replaces the set; TYPE mandatory (github|helm), HOST/NAMESPACE/REPO defaults compose; alphabetical delivered order; bare-true DISABLED skips (TRUE enables); unknown/missing TYPE, OWNER/REPO/REGISTRY/TOKEN gaps, scheme-less helm URL and malformed segments are collect-all RED naming offenders; zero-enabled stays resolve-green (the Derive step owns that RED); values never echoed [2026-12-09 mirror parity]"
 
 printf 'PASS: forgejo-build-charts checks (%d ok)\n' "$checks"

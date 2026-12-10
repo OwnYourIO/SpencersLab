@@ -56,7 +56,7 @@
 #
 # Push destinations — a DYNAMIC FLEET (owner ruling 2026-12-09, mirror
 # parity). The destination set is DATA, enumerated at runtime from the
-# CONTAINER_PUSH_<NAME>_* variable/secret namespace exactly the way
+# PUSH_CONTAINER_<NAME>_* variable/secret namespace exactly the way
 # push-mirrors.yaml enumerates MIRROR_PUSH_<NAME>_*: a filter step receives
 # the whole contexts as ${{ toJSON(vars) }} + ${{ toJSON(secrets) }} (the
 # bridge that makes per-destination TOKEN SECRETS enumerable without any
@@ -365,7 +365,7 @@ jobs:
         # The push-mirrors filter byte-shape (push-mirrors.yaml:131-164, the
         # D42(7) serializer with the family swapped): the whole vars+secrets
         # contexts arrive as toJSON dumps, ONE regex selects the
-        # CONTAINER_PUSH_* family into a 0600 flat pairs file under
+        # PUSH_CONTAINER_* family into a 0600 flat pairs file under
         # RUNNER_TEMP, and the count is all that echoes — values never reach
         # any later run body or argv, and the dumps stop at this step. The
         # secrets loop runs second so a same-name collision resolves to the
@@ -380,7 +380,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP"
           python3 -c '
           import json, os, re
-          sel = re.compile("^CONTAINER_PUSH_(.+)_(REGISTRY|USER|TOKEN|AUTH|DISABLED)$")
+          sel = re.compile("^PUSH_CONTAINER_(.+)_(REGISTRY|USER|TOKEN|AUTH|DISABLED)$")
           pairs = {}
           for key, value in json.loads(os.environ.get("VARS_JSON") or "{}").items():
               if sel.match(key):
@@ -422,10 +422,10 @@ jobs:
       - name: Resolve push destinations
         if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         env:
-          CONTAINER_PUSH_PAIRS_FILE: ${{ runner.temp }}/container-pairs.json
-          CONTAINER_PUSH_FLEET_FILE: ${{ runner.temp }}/container-fleet.json
+          PUSH_CONTAINER_PAIRS_FILE: ${{ runner.temp }}/container-pairs.json
+          PUSH_CONTAINER_FLEET_FILE: ${{ runner.temp }}/container-fleet.json
         # The fleet decision (owner ruling 2026-12-09): the script enumerates
-        # CONTAINER_PUSH_<NAME>_* out of the filter's pairs file, validates
+        # PUSH_CONTAINER_<NAME>_* out of the filter's pairs file, validates
         # the whole fleet collect-all BEFORE any work (half-config is RED
         # naming every offender, mirror's law), announces each leg's
         # enabled/disabled state and the mode, and dies RED on a delivered
@@ -441,9 +441,9 @@ jobs:
       - name: Log in to the destination registries and walk their calendar lines
         if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         env:
-          CONTAINER_PUSH_PAIRS_FILE: ${{ runner.temp }}/container-pairs.json
-          CONTAINER_PUSH_FLEET_FILE: ${{ runner.temp }}/container-fleet.json
-          CONTAINER_PUSH_FREE_FILE: ${{ runner.temp }}/container-free.json
+          PUSH_CONTAINER_PAIRS_FILE: ${{ runner.temp }}/container-pairs.json
+          PUSH_CONTAINER_FLEET_FILE: ${{ runner.temp }}/container-fleet.json
+          PUSH_CONTAINER_FREE_FILE: ${{ runner.temp }}/container-free.json
           BUILTIN_GH_TOKEN: ${{ secrets.PUSH_TOKEN_GH }}
           BUILTIN_FG_TOKEN: ${{ secrets.FORGE_PUSH_TOKEN }}
           NMAP_JSON: ${{ needs.detect-changes.outputs.nmap }}
@@ -469,7 +469,7 @@ jobs:
           NMAP_JSON: ${{ needs.detect-changes.outputs.nmap }}
           CELL: ${{ matrix.container }}
           CHANGED: ${{ needs.detect-changes.outputs.changed-containers }}
-          CONTAINER_PUSH_FLEET_FILE: ${{ runner.temp }}/container-fleet.json
+          PUSH_CONTAINER_FLEET_FILE: ${{ runner.temp }}/container-fleet.json
         run: |
           set -euo pipefail
           case "$CHANGED" in
@@ -489,7 +489,7 @@ jobs:
           month=${entry#20}
           month=${month%.*}
           n=${entry##*.}
-          for f in $(jq -r '.[]' "${CONTAINER_PUSH_FREE_FILE:?}"); do
+          for f in $(jq -r '.[]' "${PUSH_CONTAINER_FREE_FILE:?}"); do
             if [ "$f" -gt "$n" ]; then n=$f; fi
           done
           printf 'month=%s\nn=%s\n' "$month" "$n" > publish.env
@@ -500,7 +500,7 @@ jobs:
           build_args=()
           while IFS= read -r base; do
             build_args+=(-t "$base/$CELL:$month.$n" -t "$base/$CELL:latest" -t "$base/$CELL:main")
-          done < <(jq -r '.[].base' "$CONTAINER_PUSH_FLEET_FILE")
+          done < <(jq -r '.[].base' "$PUSH_CONTAINER_FLEET_FILE")
           # Inline layer cache, sourced from :main on the instance registry:
           # the cache PULL rides the LAN instead of the constrained WAN
           # uplink that made cold builds slow. The probe target is the
@@ -520,7 +520,7 @@ jobs:
           # step established.
           inst_host=${FORGE_SERVER_URL#https://}
           inst_host=${inst_host%/}
-          probe_base=$(jq -r --arg h "$inst_host" '([.[] | select(.base == $h + "/curatedforest")] | .[0] // .[0]).base' "$CONTAINER_PUSH_FLEET_FILE")
+          probe_base=$(jq -r --arg h "$inst_host" '([.[] | select(.base == $h + "/curatedforest")] | .[0] // .[0]).base' "$PUSH_CONTAINER_FLEET_FILE")
           cache_flags=()
           if [ -n "$probe_base" ] && [ "$probe_base" != "null" ] && docker manifest inspect "$probe_base/$CELL:main" >/dev/null 2>&1; then
             cache_flags=(--cache-from "$probe_base/$CELL:main" --build-arg BUILDKIT_INLINE_CACHE=1)

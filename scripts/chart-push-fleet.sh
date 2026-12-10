@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Destination-fleet resolver and publisher for the CHART_PUSH_<NAME>_*
+# Destination-fleet resolver and publisher for the PUSH_CHART_<NAME>_*
 # namespace, the fan-out home for .forgejo/workflows/build-charts.yaml's
 # merged publisher (owner ruling 2026-12-09, mirror-push parity per
 # D18/cf-139 R6: the fan-out logic lives HERE, not inline in the workflow —
 # scripts/mirror-push.sh is the mechanism copied, key family swapped;
 # scripts/container-push-fleet.sh is the lane twin).
 #
-#   config CHART_PUSH_PAIRS_FILE — the ONLY config input, the 0600 file the
+#   config PUSH_CHART_PAIRS_FILE — the ONLY config input, the 0600 file the
 #           publisher's "resolve chart pairs" filter step writes from the
 #           delivered vars+secrets context dumps (the toJSON bridge,
 #           push-mirrors.yaml's byte-shape). Flat JSON map, full keys:
-#           CHART_PUSH_<NAME>_TYPE — mandatory, which PROTOCOL the
+#           PUSH_CHART_<NAME>_TYPE — mandatory, which PROTOCOL the
 #           destination speaks. The chart lane's destinations are
 #           heterogeneous (GitHub Releases + the gh-pages index via cr is
 #           not the instance Helm registry's package-API POST), so the
@@ -32,7 +32,7 @@
 #           read + tarball POST); a registry of any other shape needs a
 #           new TYPE added here (a code change, by design — the parser
 #           never guesses a protocol).
-#           CHART_PUSH_<NAME>_DISABLED — optional; the bare word true
+#           PUSH_CHART_<NAME>_DISABLED — optional; the bare word true
 #           skips the destination (anything else, including TRUE/1/typos,
 #           reads ENABLED — the family bare-`true` law), the skip is
 #           announced per leg.
@@ -44,7 +44,7 @@
 #           always run the cr block before the registry block from ONE
 #           package cycle, and that cycle is unaffected by order (both
 #           legs read the same .cr-release-packages).
-#   bootstrap ZERO CHART_PUSH_* keys delivered => the BUILT-IN pair
+#   bootstrap ZERO PUSH_CHART_* keys delivered => the BUILT-IN pair
 #           (github OwnYourIO/SpencersLab on the proven PUSH_URL +
 #           CR_TOKEN channel; helm forge/curatedforest/charts on the
 #           FORGE_PKG_TOKEN channel) — the pre-ruling publisher
@@ -76,8 +76,8 @@
 set -eu
 set -f
 
-pairs="${CHART_PUSH_PAIRS_FILE:-}"
-fleet_file="${CHART_PUSH_FLEET_FILE:-${RUNNER_TEMP:-/tmp}/chart-fleet.json}"
+pairs="${PUSH_CHART_PAIRS_FILE:-}"
+fleet_file="${PUSH_CHART_FLEET_FILE:-${RUNNER_TEMP:-/tmp}/chart-fleet.json}"
 
 die() {
   printf 'chart-push-fleet: %s\n' "$1" >&2
@@ -98,7 +98,7 @@ token_for() {
   if [ "$cred" = builtin ]; then
     printf '%s' "${!envname:-}"
   else
-    jq -r --arg k "CHART_PUSH_${seg}_TOKEN" '.[$k] // ""' "$pairs"
+    jq -r --arg k "PUSH_CHART_${seg}_TOKEN" '.[$k] // ""' "$pairs"
   fi
 }
 
@@ -120,14 +120,14 @@ resolve() {
   if [ "$have_pairs" = 1 ]; then
     while IFS= read -r key; do
       case "$key" in
-        CHART_PUSH_*_TYPE)      seg="${key#CHART_PUSH_}"; seg="${seg%_TYPE}";      aspect=TYPE ;;
-        CHART_PUSH_*_REGISTRY)  seg="${key#CHART_PUSH_}"; seg="${seg%_REGISTRY}";  aspect=REGISTRY ;;
-        CHART_PUSH_*_OWNER)     seg="${key#CHART_PUSH_}"; seg="${seg%_OWNER}";     aspect=OWNER ;;
-        CHART_PUSH_*_REPO)      seg="${key#CHART_PUSH_}"; seg="${seg%_REPO}";      aspect=REPO ;;
-        CHART_PUSH_*_NAMESPACE) seg="${key#CHART_PUSH_}"; seg="${seg%_NAMESPACE}"; aspect=NAMESPACE ;;
-        CHART_PUSH_*_HOST)      seg="${key#CHART_PUSH_}"; seg="${seg%_HOST}";      aspect=HOST ;;
-        CHART_PUSH_*_TOKEN)     seg="${key#CHART_PUSH_}"; seg="${seg%_TOKEN}";     aspect=TOKEN ;;
-        CHART_PUSH_*_DISABLED)  seg="${key#CHART_PUSH_}"; seg="${seg%_DISABLED}";  aspect=DISABLED ;;
+        PUSH_CHART_*_TYPE)      seg="${key#PUSH_CHART_}"; seg="${seg%_TYPE}";      aspect=TYPE ;;
+        PUSH_CHART_*_REGISTRY)  seg="${key#PUSH_CHART_}"; seg="${seg%_REGISTRY}";  aspect=REGISTRY ;;
+        PUSH_CHART_*_OWNER)     seg="${key#PUSH_CHART_}"; seg="${seg%_OWNER}";     aspect=OWNER ;;
+        PUSH_CHART_*_REPO)      seg="${key#PUSH_CHART_}"; seg="${seg%_REPO}";      aspect=REPO ;;
+        PUSH_CHART_*_NAMESPACE) seg="${key#PUSH_CHART_}"; seg="${seg%_NAMESPACE}"; aspect=NAMESPACE ;;
+        PUSH_CHART_*_HOST)      seg="${key#PUSH_CHART_}"; seg="${seg%_HOST}";      aspect=HOST ;;
+        PUSH_CHART_*_TOKEN)     seg="${key#PUSH_CHART_}"; seg="${seg%_TOKEN}";     aspect=TOKEN ;;
+        PUSH_CHART_*_DISABLED)  seg="${key#PUSH_CHART_}"; seg="${seg%_DISABLED}";  aspect=DISABLED ;;
         *) continue ;;
       esac
       val=$(jq -r --arg k "$key" '.[$k] // ""' "$pairs")
@@ -154,7 +154,7 @@ resolve() {
     done < <(jq -r 'keys[]' "$pairs")
   fi
   if [ "${#malformed[@]}" -gt 0 ]; then
-    die "malformed CHART_PUSH_* keys carrying values: $(printf '%s\n' "${malformed[@]}" | sort | paste -sd ',' -) — expected CHART_PUSH_<NAME>_<TYPE|REGISTRY|OWNER|REPO|NAMESPACE|HOST|TOKEN|DISABLED> with an upper-snake NAME segment (values withheld)"
+    die "malformed PUSH_CHART_* keys carrying values: $(printf '%s\n' "${malformed[@]}" | sort | paste -sd ',' -) — expected PUSH_CHART_<NAME>_<TYPE|REGISTRY|OWNER|REPO|NAMESPACE|HOST|TOKEN|DISABLED> with an upper-snake NAME segment (values withheld)"
   fi
 
   entries=''
@@ -224,7 +224,7 @@ resolve() {
     fi
     printf 'chart-fleet: dest=%s state=%s type=%s\n' "$name" "$([ "$dis" = true ] && printf disabled || printf enabled)" "$t"
     if [ "$dis" = "true" ]; then
-      printf 'chart-fleet: dest=%s SKIPPED (CHART_PUSH_%s_DISABLED=true — bare true disables, anything else would enable)\n' "$name" "${SEGOF[$name]}"
+      printf 'chart-fleet: dest=%s SKIPPED (PUSH_CHART_%s_DISABLED=true — bare true disables, anything else would enable)\n' "$name" "${SEGOF[$name]}"
       continue
     fi
     enabled=$((enabled + 1))

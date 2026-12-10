@@ -57,12 +57,17 @@ mirror-style dynamism — destinations as DATA enumerated from a variable
 namespace exactly the way `push-mirrors.yaml` enumerates
 `MIRROR_PUSH_<NAME>_*`, per-destination TOKEN secrets included. PR #210 is
 superseded by PR #212 (branch `mirror-push-destinations`); its fixed-name
-grammar is dead.
+grammar is dead. PR #212 MERGED; owner ruling 2026-12-10 then renamed the
+two namespaces to `PUSH_CONTAINER_<NAME>_*` / `PUSH_CHART_<NAME>_*` (PUSH
+first, sibling of `MIRROR_PUSH_*`) — pure word-order rename, semantics
+byte-identical (grammar, alphabetical order with the ZFORGE-style caveat
+for keeping ghcr first, bootstrap rule, bare-true DISABLED law); rides as
+its own follow-up branch/PR.
 
 - The bridge (byte-shape copied from `push-mirrors.yaml:131-164`): a filter
   step receives `${{ toJSON(vars) }}` + `${{ toJSON(secrets) }}`, ONE regex
-  selects the lane family (`CONTAINER_PUSH_(.+)_(REGISTRY|USER|TOKEN|AUTH|
-  DISABLED)$` / `CHART_PUSH_(.+)_(TYPE|REGISTRY|OWNER|REPO|NAMESPACE|HOST|
+  selects the lane family (`PUSH_CONTAINER_(.+)_(REGISTRY|USER|TOKEN|AUTH|
+  DISABLED)$` / `PUSH_CHART_(.+)_(TYPE|REGISTRY|OWNER|REPO|NAMESPACE|HOST|
   TOKEN|DISABLED)$`) into a `chmod 0o600` flat pairs file under RUNNER_TEMP;
   only the key count echoes; downstream steps receive only the file path.
 - The fan-out lives in `scripts/container-push-fleet.sh` /

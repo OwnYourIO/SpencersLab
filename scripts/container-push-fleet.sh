@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Destination-fleet resolver and pusher for the CONTAINER_PUSH_<NAME>_*
+# Destination-fleet resolver and pusher for the PUSH_CONTAINER_<NAME>_*
 # namespace, the fan-out home for .forgejo/workflows/build-containers.yaml
 # build-release (owner ruling 2026-12-09, mirror-push parity per D18/cf-139
 # R6: the fan-out logic lives HERE, not inline in the workflow — scripts/
 # mirror-push.sh is the mechanism copied, key family swapped).
 #
-#   config CONTAINER_PUSH_PAIRS_FILE — the ONLY config input, the 0600 file
+#   config PUSH_CONTAINER_PAIRS_FILE — the ONLY config input, the 0600 file
 #           the build-release "resolve container pairs" filter step writes
 #           from the delivered vars+secrets context dumps (the toJSON
 #           bridge, push-mirrors.yaml's byte-shape). A flat JSON map of the
 #           FULL key names to string values, per destination:
-#           CONTAINER_PUSH_<NAME>_REGISTRY — the repository base, TWO FORMS
+#           PUSH_CONTAINER_<NAME>_REGISTRY — the repository base, TWO FORMS
 #           (mirror's two-form law): an absolute scheme-less registry base
 #           host[/path] (ghcr.io/ownyourio, quay.io/acme teams) or the
 #           keyword 'forge' = THIS instance's registry, resolved at runtime
@@ -19,19 +19,19 @@
 #           applies, with the lane's lowercase namespace literal). The
 #           image reference is <base>/<container>; a scheme in the value is
 #           ambiguous and RED, the parser never guesses.
-#           CONTAINER_PUSH_<NAME>_TOKEN — a SECRET bridged through the
+#           PUSH_CONTAINER_<NAME>_TOKEN — a SECRET bridged through the
 #           secrets dump (toJSON(secrets)), mandatory: no registry lane
 #           here rides a checkout credential (the Actions job token cannot
 #           write packages). Consumed only at login time, never echoed.
-#           CONTAINER_PUSH_<NAME>_USER — optional docker login user, default
+#           PUSH_CONTAINER_<NAME>_USER — optional docker login user, default
 #           'login' (the identity-from-the-password fact cf-6 states: -u is
 #           cosmetic on both registries; set it for registries that inspect
 #           the username half).
-#           CONTAINER_PUSH_<NAME>_AUTH — optional manifest-belt auth shape,
+#           PUSH_CONTAINER_<NAME>_AUTH — optional manifest-belt auth shape,
 #           basic (default: -u user:token manifest HEADs — today's forge
 #           leg) or bearer (the ghcr token-endpoint dance, token URL
 #           derived as https://<registry-host>/token). Unknown value RED.
-#           CONTAINER_PUSH_<NAME>_DISABLED — optional; the bare word true
+#           PUSH_CONTAINER_<NAME>_DISABLED — optional; the bare word true
 #           skips the destination (anything else, including TRUE/1/typos,
 #           reads ENABLED — the same bare-`true` law the family rules), the
 #           skip is announced per leg.
@@ -47,7 +47,7 @@
 #           gap lands on the LAST-pushed name — choose names with the order
 #           you want in mind (the mirror doctrine that ordering is naming
 #           stays in the owner's hands).
-#   bootstrap ZERO CONTAINER_PUSH_* keys delivered (no file, empty file, or
+#   bootstrap ZERO PUSH_CONTAINER_* keys delivered (no file, empty file, or
 #           only foreign keys) => the BUILT-IN fleet: ghcr (ghcr.io/
 #           ownyourio, user OwnYourIO, auth bearer, credential env
 #           PUSH_TOKEN_GH) then forge (this instance's curatedforest, user
@@ -75,9 +75,9 @@
 set -eu
 set -f
 
-pairs="${CONTAINER_PUSH_PAIRS_FILE:-}"
-fleet_file="${CONTAINER_PUSH_FLEET_FILE:-${RUNNER_TEMP:-/tmp}/container-fleet.json}"
-free_file="${CONTAINER_PUSH_FREE_FILE:-${RUNNER_TEMP:-/tmp}/container-free.json}"
+pairs="${PUSH_CONTAINER_PAIRS_FILE:-}"
+fleet_file="${PUSH_CONTAINER_FLEET_FILE:-${RUNNER_TEMP:-/tmp}/container-fleet.json}"
+free_file="${PUSH_CONTAINER_FREE_FILE:-${RUNNER_TEMP:-/tmp}/container-free.json}"
 
 die() {
   printf 'container-push-fleet: %s\n' "$1" >&2
@@ -120,11 +120,11 @@ resolve() {
   if [ "$have_pairs" = 1 ]; then
     while IFS= read -r key; do
       case "$key" in
-        CONTAINER_PUSH_*_REGISTRY) seg="${key#CONTAINER_PUSH_}"; seg="${seg%_REGISTRY}"; aspect=REGISTRY ;;
-        CONTAINER_PUSH_*_TOKEN)    seg="${key#CONTAINER_PUSH_}"; seg="${seg%_TOKEN}";    aspect=TOKEN ;;
-        CONTAINER_PUSH_*_USER)     seg="${key#CONTAINER_PUSH_}"; seg="${seg%_USER}";     aspect=USER ;;
-        CONTAINER_PUSH_*_AUTH)     seg="${key#CONTAINER_PUSH_}"; seg="${seg%_AUTH}";     aspect=AUTH ;;
-        CONTAINER_PUSH_*_DISABLED) seg="${key#CONTAINER_PUSH_}"; seg="${seg%_DISABLED}"; aspect=DISABLED ;;
+        PUSH_CONTAINER_*_REGISTRY) seg="${key#PUSH_CONTAINER_}"; seg="${seg%_REGISTRY}"; aspect=REGISTRY ;;
+        PUSH_CONTAINER_*_TOKEN)    seg="${key#PUSH_CONTAINER_}"; seg="${seg%_TOKEN}";    aspect=TOKEN ;;
+        PUSH_CONTAINER_*_USER)     seg="${key#PUSH_CONTAINER_}"; seg="${seg%_USER}";     aspect=USER ;;
+        PUSH_CONTAINER_*_AUTH)     seg="${key#PUSH_CONTAINER_}"; seg="${seg%_AUTH}";     aspect=AUTH ;;
+        PUSH_CONTAINER_*_DISABLED) seg="${key#PUSH_CONTAINER_}"; seg="${seg%_DISABLED}"; aspect=DISABLED ;;
         *) continue ;;
       esac
       val=$(jq -r --arg k "$key" '.[$k] // ""' "$pairs")
@@ -152,7 +152,7 @@ resolve() {
   fi
 
   if [ "${#malformed[@]}" -gt 0 ]; then
-    die "malformed CONTAINER_PUSH_* keys carrying values: $(printf '%s\n' "${malformed[@]}" | sort | paste -sd ',' -) — expected CONTAINER_PUSH_<NAME>_<REGISTRY|TOKEN|USER|AUTH|DISABLED> with an upper-snake NAME segment (values withheld)"
+    die "malformed PUSH_CONTAINER_* keys carrying values: $(printf '%s\n' "${malformed[@]}" | sort | paste -sd ',' -) — expected PUSH_CONTAINER_<NAME>_<REGISTRY|TOKEN|USER|AUTH|DISABLED> with an upper-snake NAME segment (values withheld)"
   fi
 
   entries=''
@@ -217,7 +217,7 @@ resolve() {
     printf 'container-fleet: dest=%s state=%s registry-class=%s auth=%s\n' "$name" "$state" \
       "$([ "$reg" = "$(inst_host 2>/dev/null)/curatedforest" ] && echo forge || echo registry)" "$auth"
     if [ "$state" = disabled ]; then
-      printf 'container-fleet: dest=%s SKIPPED (CONTAINER_PUSH_%s_DISABLED=true — bare true disables, anything else would enable)\n' "$name" "${SEGOF[$name]}"
+      printf 'container-fleet: dest=%s SKIPPED (PUSH_CONTAINER_%s_DISABLED=true — bare true disables, anything else would enable)\n' "$name" "${SEGOF[$name]}"
       continue
     fi
     enabled=$((enabled + 1))
@@ -258,7 +258,7 @@ token_for() {
       printf '%s' "$v"
       ;;
     pairs)
-      jq -r --arg k "CONTAINER_PUSH_${seg}_TOKEN" '.[$k] // ""' "$pairs"
+      jq -r --arg k "PUSH_CONTAINER_${seg}_TOKEN" '.[$k] // ""' "$pairs"
       ;;
   esac
 }

@@ -312,7 +312,7 @@
 #   bash tests/services/forgejo-build-containers.sh t16 t26 d24  # per-leg
 # 2026-12-09 fleet era (owner ruling, mirror-push parity): the push
 # destinations became DATA. A toJSON(vars)+toJSON(secrets) filter step (the
-# push-mirrors.yaml byte-shape) selects the CONTAINER_PUSH_<NAME>_* family
+# push-mirrors.yaml byte-shape) selects the PUSH_CONTAINER_<NAME>_* family
 # into a 0600 pairs file and scripts/container-push-fleet.sh owns resolve
 # (enumeration + collect-all validation + built-in fallback), belt (the
 # per-destination collision walk) and push (attempt-ALL aggregate). The
@@ -328,7 +328,7 @@
 # ban to the fleet lines. NEW leg t28 executes the enumerator against
 # fixture pairs files (built-in/one/many/disabled/bare-true/half-config
 # matrix/all-disabled/malformed/leak checks). Zero-config promise: no
-# CONTAINER_PUSH_* names on the instance leaves the lane byte-equivalent to
+# PUSH_CONTAINER_* names on the instance leaves the lane byte-equivalent to
 # the pre-ruling ghcr+forge pair.
 set -euo pipefail
 
@@ -885,12 +885,12 @@ need("jq -r '.[].base'" in rel,
 for verb in ('resolve', 'belt', 'push'):
     need(f'container-push-fleet.sh {verb}' in rel,
          f'the release leg never drives the fleet {verb} verb — the fan-out lives in the script (mirror-push D18/cf-139 R6), the workflow carries only the verb calls')
-need('CONTAINER_PUSH_FREE_FILE' in rel and 'jq' in rel,
+need('PUSH_CONTAINER_FREE_FILE' in rel and 'jq' in rel,
      'the release leg does not union the per-destination free-N map the belt step wrote — D69 belt-then-union-max must see every destination before the first push')
 # Script side: the BUILT-IN fleet is the pre-ruling pair, byte-equivalent —
 # both bases, the trio, and a push that iterates them.
 need('ghcr.io/ownyourio' in fleet,
-     'the fleet script built-in fleet carries no ghcr base (ghcr.io/ownyourio) — the zero-config promise is that a lane with no CONTAINER_PUSH_* names publishes exactly what it published before the ruling')
+     'the fleet script built-in fleet carries no ghcr base (ghcr.io/ownyourio) — the zero-config promise is that a lane with no PUSH_CONTAINER_* names publishes exactly what it published before the ruling')
 need('/curatedforest' in fleet,
      'the fleet script built-in fleet derives no forge base from the runner server URL with the lowercase curatedforest namespace (OQ-6/RD6; mirror two-form law)')
 need(re.search(r'\$base/\$CELL:\$month\.\$n', fleet),
@@ -3204,7 +3204,7 @@ PY
 
 leg_t28() {
   # Enumeration battery (owner ruling 2026-12-09, mirror parity): the
-  # CONTAINER_PUSH_<NAME>_* namespace is the lane's destination truth, so
+  # PUSH_CONTAINER_<NAME>_* namespace is the lane's destination truth, so
   # the contract is executed against scripts/container-push-fleet.sh
   # resolve with fixture pairs files — the same flat full-key JSON the
   # toJSON filter writes. Zero names is the built-in pair (the byte-
@@ -3219,11 +3219,11 @@ leg_t28() {
   local fails='' rc='' out='' fleet=''
   mkpairs() { python3 -c 'import json,sys; json.dump(json.loads(sys.argv[1]), open(sys.argv[2],"w"), sort_keys=True)' "$1" "$2"; }
   runr() {
-    local -a args=(env GITHUB_SERVER_URL=https://forge.invalid CONTAINER_PUSH_FLEET_FILE="$fx/fleet.json")
+    local -a args=(env GITHUB_SERVER_URL=https://forge.invalid PUSH_CONTAINER_FLEET_FILE="$fx/fleet.json")
     rm -f "$fx/pairs.json" "$fx/fleet.json"
     if [ "$1" != NONE ]; then
       if [ "${1:0:1}" = @ ]; then cp "${1:1}" "$fx/pairs.json"; else mkpairs "$1" "$fx/pairs.json"; fi
-      args+=(CONTAINER_PUSH_PAIRS_FILE="$fx/pairs.json")
+      args+=(PUSH_CONTAINER_PAIRS_FILE="$fx/pairs.json")
     fi
     rc=0
     out=$("${args[@]}" bash "$scr" resolve 2>&1) || rc=$?
@@ -3245,7 +3245,7 @@ leg_t28() {
   chk $c t28b-foreign "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
 
   # C: one destination => the enumeration IS the set (no built-in implied).
-  runr '{"CONTAINER_PUSH_QUAY_REGISTRY":"quay.io/acme","CONTAINER_PUSH_QUAY_TOKEN":"SECRETTOK913"}'
+  runr '{"PUSH_CONTAINER_QUAY_REGISTRY":"quay.io/acme","PUSH_CONTAINER_QUAY_TOKEN":"SECRETTOK913"}'
   c=0
   { [ "$rc" = 0 ] && printf '%s' "$out" | grep -q 'mode=enumerated' \
       && [ "$fleet" = '[{"n":"quay","b":"quay.io/acme","u":"login","a":"basic","c":"pairs"}]' ] \
@@ -3253,45 +3253,45 @@ leg_t28() {
   chk $c t28c-one "rc=$rc fleet=$fleet; token echoed: $(printf '%s' "$out" | grep -c SECRETTOK913)"
 
   # D: the forge two-form keyword resolves from the runner server URL.
-  runr '{"CONTAINER_PUSH_FG2_REGISTRY":"forge","CONTAINER_PUSH_FG2_TOKEN":"t"}'
+  runr '{"PUSH_CONTAINER_FG2_REGISTRY":"forge","PUSH_CONTAINER_FG2_TOKEN":"t"}'
   c=0; { [ "$rc" = 0 ] && printf '%s' "$fleet" | grep -q '"b":"forge.invalid/curatedforest"'; } || c=1
   chk $c t28d-forgeform "rc=$rc fleet=$fleet"
 
   # E: multi-word names display hyphenated, legs ordered by the sorted
   # delivered keys (alphabetical = the mirror emit law).
-  runr '{"CONTAINER_PUSH_ZULU_REGISTRY":"z.example/r","CONTAINER_PUSH_ZULU_TOKEN":"t","CONTAINER_PUSH_ALPHA_REGISTRY":"a.example/r","CONTAINER_PUSH_ALPHA_TOKEN":"t","CONTAINER_PUSH_ACME_TEAMS_REGISTRY":"t.example/r","CONTAINER_PUSH_ACME_TEAMS_TOKEN":"t"}'
+  runr '{"PUSH_CONTAINER_ZULU_REGISTRY":"z.example/r","PUSH_CONTAINER_ZULU_TOKEN":"t","PUSH_CONTAINER_ALPHA_REGISTRY":"a.example/r","PUSH_CONTAINER_ALPHA_TOKEN":"t","PUSH_CONTAINER_ACME_TEAMS_REGISTRY":"t.example/r","PUSH_CONTAINER_ACME_TEAMS_TOKEN":"t"}'
   c=0; { [ "$rc" = 0 ] && [ "$(jq -c '[.[].n]' <<<"$fleet")" = '["acme-teams","alpha","zulu"]' ]; } || c=1
   chk $c t28e-order "rc=$rc fleet=$fleet"
 
   # F: a bare-true DISABLED skips, announced, with the key name shown.
-  runr '{"CONTAINER_PUSH_ALPHA_REGISTRY":"a.example/r","CONTAINER_PUSH_ALPHA_TOKEN":"t","CONTAINER_PUSH_BETA_REGISTRY":"b.example/r","CONTAINER_PUSH_BETA_TOKEN":"t","CONTAINER_PUSH_BETA_DISABLED":"true"}'
+  runr '{"PUSH_CONTAINER_ALPHA_REGISTRY":"a.example/r","PUSH_CONTAINER_ALPHA_TOKEN":"t","PUSH_CONTAINER_BETA_REGISTRY":"b.example/r","PUSH_CONTAINER_BETA_TOKEN":"t","PUSH_CONTAINER_BETA_DISABLED":"true"}'
   c=0
   { [ "$rc" = 0 ] && [ "$(jq -c '[.[].n]' <<<"$fleet")" = '["alpha"]' ] \
-      && printf '%s' "$out" | grep -q 'dest=beta SKIPPED (CONTAINER_PUSH_BETA_DISABLED' \
+      && printf '%s' "$out" | grep -q 'dest=beta SKIPPED (PUSH_CONTAINER_BETA_DISABLED' \
       && printf '%s' "$out" | grep -q 'total=2 enabled=1'; } || c=1
   chk $c t28f-disabled "rc=$rc fleet=$fleet out=$(printf '%s' "$out" | tr '\n' '|')"
 
   # G: the bare-true law — TRUE (any other spelling) reads ENABLED.
-  runr '{"CONTAINER_PUSH_ALPHA_REGISTRY":"a.example/r","CONTAINER_PUSH_ALPHA_TOKEN":"t","CONTAINER_PUSH_BETA_REGISTRY":"b.example/r","CONTAINER_PUSH_BETA_TOKEN":"t","CONTAINER_PUSH_BETA_DISABLED":"TRUE"}'
+  runr '{"PUSH_CONTAINER_ALPHA_REGISTRY":"a.example/r","PUSH_CONTAINER_ALPHA_TOKEN":"t","PUSH_CONTAINER_BETA_REGISTRY":"b.example/r","PUSH_CONTAINER_BETA_TOKEN":"t","PUSH_CONTAINER_BETA_DISABLED":"TRUE"}'
   c=0; { [ "$rc" = 0 ] && [ "$(jq -c '[.[].n]' <<<"$fleet")" = '["alpha","beta"]' ]; } || c=1
   chk $c t28g-baretrue "rc=$rc fleet=$fleet"
 
   # H: half-config REDs, each naming the offender and the missing aspect.
-  runr '{"CONTAINER_PUSH_QUAY_REGISTRY":"quay.io/acme"}'
+  runr '{"PUSH_CONTAINER_QUAY_REGISTRY":"quay.io/acme"}'
   c=0; { [ "$rc" = 2 ] && printf '%s' "$out" | grep -q '"quay" has no TOKEN'; } || c=1
   chk $c t28h-notoken "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
-  runr '{"CONTAINER_PUSH_QUAY_TOKEN":"t"}'
+  runr '{"PUSH_CONTAINER_QUAY_TOKEN":"t"}'
   c=0; { [ "$rc" = 2 ] && printf '%s' "$out" | grep -q '"quay" has no REGISTRY'; } || c=1
   chk $c t28i-noreg "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
-  runr '{"CONTAINER_PUSH_QUAY_REGISTRY":"https://quay.io/acme","CONTAINER_PUSH_QUAY_TOKEN":"t"}'
+  runr '{"PUSH_CONTAINER_QUAY_REGISTRY":"https://quay.io/acme","PUSH_CONTAINER_QUAY_TOKEN":"t"}'
   c=0; { [ "$rc" = 2 ] && printf '%s' "$out" | grep -q 'scheme'; } || c=1
   chk $c t28j-scheme "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
-  runr '{"CONTAINER_PUSH_QUAY_REGISTRY":"quay.io/acme","CONTAINER_PUSH_QUAY_TOKEN":"t","CONTAINER_PUSH_QUAY_AUTH":"oauth"}'
+  runr '{"PUSH_CONTAINER_QUAY_REGISTRY":"quay.io/acme","PUSH_CONTAINER_QUAY_TOKEN":"t","PUSH_CONTAINER_QUAY_AUTH":"oauth"}'
   c=0; { [ "$rc" = 2 ] && printf '%s' "$out" | grep -q 'AUTH {oauth}'; } || c=1
   chk $c t28k-badauth "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
 
   # L: collect-ALL — one RED line naming every offender, values withheld.
-  runr '{"CONTAINER_PUSH_ALPHA_REGISTRY":"a.example/r","CONTAINER_PUSH_ZULU_TOKEN":"t","CONTAINER_PUSH_GAMMA_REGISTRY":"g.example/r","CONTAINER_PUSH_GAMMA_TOKEN":"t","CONTAINER_PUSH_GAMMA_AUTH":"ntlm","SECRETTOK913":"leakcheck"}'
+  runr '{"PUSH_CONTAINER_ALPHA_REGISTRY":"a.example/r","PUSH_CONTAINER_ZULU_TOKEN":"t","PUSH_CONTAINER_GAMMA_REGISTRY":"g.example/r","PUSH_CONTAINER_GAMMA_TOKEN":"t","PUSH_CONTAINER_GAMMA_AUTH":"ntlm","SECRETTOK913":"leakcheck"}'
   c=0
   { [ "$rc" = 2 ] && printf '%s' "$out" | grep -q 'fleet integrity' \
       && printf '%s' "$out" | grep -q 'alpha' && printf '%s' "$out" | grep -q 'zulu' \
@@ -3300,23 +3300,23 @@ leg_t28() {
 
   # M: a delivered fleet with every destination disabled dies BEFORE the
   # build — an unreceived build earns no ledger credit.
-  runr '{"CONTAINER_PUSH_ALPHA_REGISTRY":"a.example/r","CONTAINER_PUSH_ALPHA_TOKEN":"t","CONTAINER_PUSH_ALPHA_DISABLED":"true","CONTAINER_PUSH_BETA_REGISTRY":"b.example/r","CONTAINER_PUSH_BETA_TOKEN":"t","CONTAINER_PUSH_BETA_DISABLED":"true"}'
+  runr '{"PUSH_CONTAINER_ALPHA_REGISTRY":"a.example/r","PUSH_CONTAINER_ALPHA_TOKEN":"t","PUSH_CONTAINER_ALPHA_DISABLED":"true","PUSH_CONTAINER_BETA_REGISTRY":"b.example/r","PUSH_CONTAINER_BETA_TOKEN":"t","PUSH_CONTAINER_BETA_DISABLED":"true"}'
   c=0; { [ "$rc" = 1 ] && printf '%s' "$out" | grep -q 'ZERO enabled'; } || c=1
   chk $c t28m-zeroenabled "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
 
   # N: a malformed segment WITH a value reddens naming the raw key (a
   # typo'd enumeration row must never resolve a destination away).
-  runr '{"CONTAINER_PUSH_bad-name_REGISTRY":"a.example/r"}'
-  c=0; { [ "$rc" = 2 ] && printf '%s' "$out" | grep -q 'CONTAINER_PUSH_bad-name_REGISTRY'; } || c=1
+  runr '{"PUSH_CONTAINER_bad-name_REGISTRY":"a.example/r"}'
+  c=0; { [ "$rc" = 2 ] && printf '%s' "$out" | grep -q 'PUSH_CONTAINER_bad-name_REGISTRY'; } || c=1
   chk $c t28n-malformed "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
   # A malformed key WITHOUT a value is ignored (empty residue, mirror law).
-  printf '%s' '{"CONTAINER_PUSH_bad-name_REGISTRY":""}' > "$fx/emptybad.json"
+  printf '%s' '{"PUSH_CONTAINER_bad-name_REGISTRY":""}' > "$fx/emptybad.json"
   runr "@$fx/emptybad.json"
   c=0; { [ "$rc" = 0 ] && printf '%s' "$out" | grep -q 'mode=builtin'; } || c=1
   chk $c t28o-emptyresidue "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
 
   # P/Q: pairs-file shape REDs — non-string values, invalid JSON.
-  runr '{"CONTAINER_PUSH_X_REGISTRY":5,"CONTAINER_PUSH_X_TOKEN":"t"}'
+  runr '{"PUSH_CONTAINER_X_REGISTRY":5,"PUSH_CONTAINER_X_TOKEN":"t"}'
   c=0; { [ "$rc" = 2 ] && printf '%s' "$out" | grep -q 'strings'; } || c=1
   chk $c t28p-nonstring "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
   printf 'not json at all' > "$fx/broken.json"
