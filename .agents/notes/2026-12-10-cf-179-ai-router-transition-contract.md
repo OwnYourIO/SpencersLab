@@ -23,24 +23,25 @@ verdicts — it sequences them).
 
 1. New parallel host live at merge+sync: public `ai-router.spencerslab.com` +
    clusterBase `ai-router.gpu.spencerslab.com` → Service `gpu-ai-router:4000`
-   (gpu seats `services/gpu/prod/values.yaml:112-114` charts key + `:343-347`
+   (gpu seats `services/gpu/prod/values.yaml:112-114` charts key + `:360-364`
    subdomain block; proxy-local API-only hub entry `services/proxy-local/prod/
    values.yaml:331`, crowdsec + user-allowlist, no SSO per D14). Check: c1.
 2. No consumer moved: Open WebUI `openaiBaseApiUrl` still
    `http://gpu-llama-swap.default.svc.cluster.local:8080/v1`
-   (`services/gpu/prod/values.yaml:960`); the gpu `llama` ingress block, the
+   (`services/gpu/prod/values.yaml:1031`); the gpu `llama` ingress block, the
    proxy-local `llama` hub block and `services/gpu-ai/prod/values.yaml` are
    byte-identical to the recorded pre-chunk fingerprints; `llama.spencerslab.com`
    untouched (D14/D18). Check: c2.
 3. Catalog `.opencode/opencode.jsonc`: the ten `route:*` rows sit in one
-   contiguous dated block (lines 141–208) — PROVISIONED, NOT LAUNCHABLE: they
+   contiguous dated block (lines 182–249) — PROVISIONED, NOT LAUNCHABLE: they
    resolve only once the endpoint reaches ai-router. `baseURL` is still
    `https://llama.spencerslab.com/v1`; `apiKey` already rides
    `{env:GPU_AI_API_KEY}` (D8: env interpolation only, never a value in Git).
-   The eight `body.priority` trios (24 live rows; +3 commented vllm rows share
-   the grep shape — census 27) stay byte-unchanged (D16). Check: c2 census +
+   The nine `body.priority` trios (27 live rows; +3 commented vllm rows share
+   the grep shape — census 30; the ninth rode the owner-ruled rebase, AM-15)
+   stay byte-unchanged (D16). Check: c2 census +
    c3 (`tests/litellm-catalog/surface.sh` c1 → `c1-ok 10 rows`).
-4. Config `charts/ai-router/values.yaml`: ten `route:*` aliases + eight lane
+4. Config `charts/ai-router/values.yaml`: ten `route:*` aliases + nine lane
    groups + passthrough, the D15 chain 262144→524288→1048576, twelve enabled
    Prometheus families under the D25/D26 per-family emitted-label law, image
    `ghcr.io/berriai/litellm:v1.113.0` pinned (D9). Check: c4 (delegates
@@ -111,7 +112,7 @@ Offline-checkable legs inside the checklist, exercised on this tree at C07
 | leg | command | shipped shape observed 2026-12-10 |
 |---|---|---|
 | item 10 render pre-check | `helm template gpu services/gpu/prod --set domain=spencerslab.com --set clusterName=gpu \| grep -B14 serverstransport \| grep -E 'name:\|serverstransport'` | `default-llama-timeouts@kubernetescrd` on EVERY clusterBase doc incl. `ai-router-gpu-ingress`; public docs (`llama-ingress`, `ai-router-ingress`) absent from the window — they carry no transport annotation, so the hop doc is where the 2 h verdict applies |
-| item 12 WHY line | `grep -n 'reasoning_effort_levels' charts/ai-router/values.yaml` | line 39 — deliberate non-declaration, the D23 receipt pointer |
+| item 12 WHY line | `grep -n 'reasoning_effort_levels' charts/ai-router/values.yaml` | line 96 — deliberate non-declaration, the D23 receipt pointer |
 | item 5 comparison set | `bash tests/litellm-catalog/surface.sh c1` | `c1-ok 10 rows` — the exact set the live `/v1/models` list must equal |
 | item 13 pending posture | `grep -n 'litellm' custom-values/gpu/prod-values.yaml` | one commented sentinel line at `:13`; the per-app `ai-router:` twin is absent (owner ADDS it at mint, D27) |
 
@@ -128,16 +129,16 @@ Offline-checkable legs inside the checklist, exercised on this tree at C07
   2. the golden re-capture (in-file recipe in `test_config_golden.py`) — the
      golden follows the config, it is never hand-edited;
   3. the `.opencode/opencode.jsonc` cf-179 alias block — 20 sites (10 keys +
-     10 `modelID`s), one contiguous block at lines 141–208;
+     10 `modelID`s), one contiguous block at lines 182–249;
   4. the C05 prose needles (`pipeline-models` table keys + provision note, in
      the `.rulesync/` source, then `npx rulesync generate`);
   5. test-lane re-pins of the colon-LITERAL agent-context suites — the
      derived-separator law covers the chart suites and the catalog parity
      arm, but these read the spelling verbatim and go red mid-sweep:
-     `tests/pipeline-models/surface.sh:377,380,384,495,717,740`,
-     `tests/cf179-router-doctrine/surface.sh:98,101`,
-     `tests/cf178-model-routes/surface.sh:94,209`, and the H6 route-row
-     grammar `tests/cf178-hop/surface.sh:528-529`. They ride T1's pins carry
+     `tests/pipeline-models/surface.sh:368-388,495,717-741,1142-1144,2027-2029`,
+     `tests/cf179-router-doctrine/surface.sh:101,116-149`,
+     `tests/cf178-model-routes/surface.sh:209,252`, and the H6 route-row
+     grammar `tests/cf178-hop/surface.sh:535-536`. They ride T1's pins carry
      (§4 step 4) and the §6 era-pin replacement — mid-sweep reds there are
      expected, not a broken sweep.
 - Zero chart-side test edits either way — the TEST_SPEC §3 law, scoped to the
@@ -157,7 +158,7 @@ step 8 (§7). Actor `agent` = the T1 card's pipeline lane; `owner` = human-only.
 | 2 | project `.opencode/opencode.jsonc`, gpu-ai `settings.baseURL` | `https://llama.spencerslab.com/v1` → `https://ai-router.spencerslab.com/v1` (one line; the `{env:GPU_AI_API_KEY}` row shipped in C04) | agent | item 5 settled the spelling; the workspace exports `GPU_AI_API_KEY` (key delivery stays outside git, D8) |
 | 3 | machine-local `~/.config/opencode/opencode.json` gpu-ai row + coder-workspace envs; `gpu-moe` disposition U-5 | same endpoint + key leg, machine-local; the AGENTS.md fleet-table record rides the same change | **owner only** (U-5 class — no agent edits machine-local config) | step 2 verified for at least one workspace |
 | 4 | `pipeline-models` routes table + pins + loud-502 prose (`.rulesync/` sources → rulesync regen) | resolution targets flip from raw served ids to the `route:*` alias ids; the test lane re-pins (M8/M9 chain head, `cf178-model-routes`; a hyphen verdict adds the §3 step-5 colon-literal sites); loud-502 prose retires path-wide scoped + dated (D15); C05's MINOR-1/NIT-1 stale phrases land here | agent (pins: test-lane carry) | steps 2–3 green per consuming workspace: discovery lists the aliases and one completion rides the item-6 header shape |
-| 5 | Open WebUI `services/gpu/prod/values.yaml:960` | `openaiBaseApiUrl` → `http://gpu-ai-router.default.svc.cluster.local:4000/v1`; auth via the D18 in-cluster `secretKeyRef` to Secret `litellm` key `LITELLM_MASTER_KEY` (ExternalSecret `litellm` renders it in namespace `default`, `charts/ai-router/templates/secret-litellm.yaml` — no second Bitwarden item) | agent (ArgoCD syncs) | item 13 landed (the Secret exists); the contract-c2 `openaiBaseApiUrl` arm re-pins with this commit (test lane) |
+| 5 | Open WebUI `services/gpu/prod/values.yaml:1031` | `openaiBaseApiUrl` → `http://gpu-ai-router.default.svc.cluster.local:4000/v1`; auth via the D18 in-cluster `secretKeyRef` to Secret `litellm` key `LITELLM_MASTER_KEY` (ExternalSecret `litellm` renders it in namespace `default`, `charts/ai-router/templates/secret-litellm.yaml` — no second Bitwarden item) | agent (ArgoCD syncs) | item 13 landed (the Secret exists); the contract-c2 `openaiBaseApiUrl` arm re-pins with this commit (test lane) |
 | 6 | Pictaria in-app LLM config | re-point endpoint + master key (not repo state) | owner | step 5 green (same key, same host shape) |
 | 7 | `.agents/loops/card-reconcile.md:5` `model:` | served literal → `gpu-ai/route:runner`; the dated owner ruling of 2026-12-09 (D17) is the sole authority; loop files stay byte-frozen until this step; scheduler toggle + fingerprint stay owner-owned | agent edits, owner approves the row | `route:runner` resolves at discovery on the new endpoint (steps 2–4) |
 | 8 | catalog trios | delete the eight `body.priority` trios (§5) — LAST leg | agent (census re-pins: test lane) | every client rides aliases and has soaked |
@@ -168,10 +169,10 @@ step 8 (§7). Actor `agent` = the T1 card's pipeline lane; `owner` = human-only.
   (RESEARCH S9), so from step 2 the trios are inert-but-harmless; deletion is
   hygiene + grammar and goes LAST, after the soak — that ordering is what keeps
   every earlier step revertible.
-- Shape: 24 live rows (8 trios × urgent/base/low). The 3 commented vllm rows
+- Shape: 27 live rows (9 trios × urgent/base/low, AM-15 era). The 3 commented vllm rows
   share the grep shape and are NOT among the eight — post-T1 census is 3.
 - Machine checks that move with the deletion commit (all test-lane legs, run
-  as it lands): contract c2 census (27 → 3), the `litellm-catalog` census arm,
+  as it lands): contract c2 census (30 → 3), the `litellm-catalog` census arm,
   the trio-suite pre-chunk fingerprints that pin catalog bytes, and the H6 era
   pin (§6). None may be softened offline to pre-approve the deletion.
 
@@ -222,7 +223,8 @@ protected set, never by per-ticket base re-scoping.
 
 ## 8. Residuals routed out of C07 (recorded so the carries land in one place)
 
-- `charts/ai-router/values.yaml:60` — LANDED `a4b5f919a`: model_group rides
+- `charts/ai-router/values.yaml:117` (post-rebase line; :60 at landing) —
+  LANDED `a4b5f919a`: model_group rides
   the deployment families and TTFT only (never proxy/token/fallback or
   deployment_state) — the correction §8's item-15d truth now matches.
 - Contract checklist text, the test lane's artifact — the truths it carries
@@ -232,17 +234,22 @@ protected set, never by per-ticket base re-scoping.
   `litellm_deployment_total_requests`, `litellm_deployment_failure_responses`
   and TTFT — NEVER on queue, lane_state or the proxy/token/fallback families;
   the deployment pair ride the `deployment_metrics` group
-  (`charts/ai-router/values.yaml:80-88`), the same truth `a4b5f919a` carries
-  at `values.yaml:60`. Item 8a filters the chain-fire on `requested_model`
+  (`charts/ai-router/values.yaml:137-145`), the same truth `a4b5f919a` carries
+  at `values.yaml:117`. Item 8a filters the chain-fire on `requested_model`
   (the alias arrives AS `requested_model`; the fallback families never carry
   `model_group`); item 15a reads namespace `default`
   (`services/gpu/prod/values.yaml:113`); item 15c's enabled census is twelve
-  (post-D26). AM-12 landed with `cf03cb26e`; AM-13 (in the tree with the test
-  lane's carry) fixes item 15d's emitter set to the THREE-family table and
-  adds the two-exception RUN ORDER paragraph to the printed checklist; one
-  sentence stays routed there — item 13's "both legs stay commented":
-  pre-mint only the top-level sentinel exists, the per-app twin is ADDED by
-  the owner at mint (D27).
+  (post-D26). AM-12 landed with `cf03cb26e`; AM-13/AM-14 landed the
+  THREE-family 15d set, the two-exception RUN ORDER paragraph and item 13's
+  ONE-sentinel pre-mint truth. D31-era (AM-16, `250931b45`) item 13 is now
+  the SIXTET mint package: the Bitwarden item `litellm` carries FIELDS
+  `api_key` AND `salt_key` — the salt is pinned at mint (LITELLM_SALT_KEY
+  becomes immutable the first DB key lands) — uncommented AS ONE PACKAGE
+  (top-level sentinel + per-app twin + salt ES entry + salt env entry),
+  while the `litellm_database_url` lines STAY COMMENTED until T2 provisions
+  a live Postgres: a bare `DATABASE_URL` env opens a Prisma connection at
+  boot regardless of `store_model_in_db` (v1.113.0
+  `proxy_server.py:1905-1915`).
 - `pipeline-models` routes-table stale phrases (C05 MINOR-1/NIT-1) — T1 prose
   pass, §4 step 4.
 - Scope bookkeeping: this note is a C07-declared artifact on a new path
@@ -253,9 +260,17 @@ protected set, never by per-ticket base re-scoping.
 
 Follow-on cards (minted 2026-12-09, STATE `follow_on_cards`): T1 transition
 `pCWPF8AXwMu22mhS8` — this file is its runbook; T2 LiteLLM stage 2
-`DssTEgqFCXNnDbTuX` (Postgres, virtual keys, spend, `/ui` host split — the
-D14 UI deferral); T3 llama-swap lane retirement `xavCA6TypZhpZZ4rK` (after T1
-soaks).
+`DssTEgqFCXNnDbTuX` — SHRUNK by D31: salt/DSN groundwork landed in cf-179
+(`2dcbd77a1`); T2 = provision live Postgres, uncomment the database package,
+flip `store_model_in_db` (DATABASE_URL-at-boot law), plus virtual keys,
+spend, `/ui` host split (D14 UI deferral); T3 llama-swap lane retirement
+`xavCA6TypZhpZZ4rK` (after T1 soaks). MCP gateway surface (D31a, `89ae5dd4f`
++ client entry `68e21fe44`): `charts/ai-router/values.yaml` carries the
+static `mcp_servers:` map — six credential-free underscore-named seeds
+(`dev_playwright`, `dev_renovate`, `dev_searxng`, `dev_boards`,
+`home_wuulf_budget`, `home_wuulf_budget_admin`; LiteLLM rejects `-` in names
+at boot) — DB-less means every router key sees the list, per-key grants
+arrive with T2; client entry `gpu-ai-mcp` in `.opencode/opencode.jsonc`.
 
 Sources: `chunks/C07.md` + its round-1 Review notes; DECISIONS
 D14/D16/D17/D18/D19/D24/D25/D26/D27; plan "Follow-on cards" + "Owner legs";
