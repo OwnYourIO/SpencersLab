@@ -325,3 +325,151 @@ The full battery is green at HEAD with the two ruled main-side exclusions.
 Coord may proceed to the owner-confirmed force-push of the ticket branch;
 PR #218 becomes mergeable. Push/merge remain owner-gated and are NOT executed
 here.
+
+---
+
+## Reopen re-review (MCP + Postgres groundwork) — 2026-12-10
+
+Confined re-review (round 3 overall), fresh reviewer session, scope EXACTLY the
+three-commit delta `62d960cb0..250931b45` (89ae5dd4f MCP surface + 2dcbd77a1
+Postgres PREP + 250931b45 AM-16 tests) under the governing ruling D31. All
+commands re-run by this reviewer at HEAD `250931b45` (`PATH=$HOME/.local/bin`
+law, `CHUNK_BASE=c31bcd99b`, the 2 ruled KNOWN-EXCLUDED main-side
+llama-swap reds).
+
+### RR1. D31(a) — MCP Gateway surface (89ae5dd4f)
+
+- **Seed set = the owner ruling, exactly.** Rendered top-level `mcp_servers`
+  map: the six underscored names (`dev_playwright`, `dev_renovate`,
+  `dev_searxng`, `dev_boards`, `home_wuulf_budget`, `home_wuulf_budget_admin`)
+  with urls verbatim against AGENTS.md's own ingress records
+  (`mcp.dev.scifi.farm/<name>/mcp`; `mcp.home-lab.spencerslab.com/wuulf-budget{,-admin}/mcp`),
+  each `transport: http`, `auth_type: none`. No seventh entry, no foreign key
+  (own parse of the canonical render, both release names).
+- **with-gate truly closed on empty.** Own probes: `--set mcpServers=null`
+  renders ZERO `mcp_servers` occurrences (no key at all — the gate); shipped
+  values render the key once. The `mcpServers: {}` `-f` form cannot empty the
+  map (helm merges maps recursively — the documented repo gotcha), so the null
+  form is the only reachable emptying path and the suite tests exactly that.
+  `deepCopy` is the house idiom (4+ sibling templates; helm v3.16.4).
+- **Golden matches render.** Re-capture confined to the 6-server block,
+  toYaml-sorted; `test_config_golden` + the surface suite green on this tree
+  (39/39).
+- **D25/D26 surfaces untouched.** `values.yaml` delta = exactly three additive
+  hunks (`@@ -14,0 +15,13`, `@@ -16,0 +30,44`, `@@ -669,0 +727,19`); the
+  config/budgets/metrics sections carry zero modified lines. Dashboards 5 ok +
+  catalog all-PASS re-confirm.
+- **Zero new ingress objects; path passthrough holds.** Own gpu-umbrella
+  render: Ingress census unchanged (19, all pre-C03 names); `ai-router-ingress`
+  (public) and `ai-router-gpu-ingress` (clusterBase) both `path: '/'`,
+  `pathType: Prefix`, backend `gpu-ai-router:4000` — `/mcp` rides them; the
+  clusterBase leg keeps the ServerTransport annotation. services/** carries
+  zero bytes in the delta.
+
+### RR2. D31(b) — Postgres groundwork (2dcbd77a1)
+
+- **Sextet in the pre-mint posture**: 3 chart `OVERRIDE_VIA_CUSTOM_VALUES`
+  placeholders (`litellm`, `litellm_salt_key`, `litellm_database_url`) ↔ 3
+  commented custom-values sentinels; AM-16 asserts present-COMMENTED and
+  ABSENT-uncommented both ways; trio c4 green on the widened sextet.
+- **Helm-comment gating is the right layer.** Canonical render: ExternalSecret
+  `litellm` data = `[LITELLM_MASTER_KEY]` only; container env = the shipped
+  four; no unresolved placeholder can leak because bodies ride `{{- /* */ -}}`
+  (YAML-# would have rendered the templated `remoteRef.key` strings — the
+  shipped comment states exactly this and it is true). Commented env package
+  lines sit in values data (not templated) — correct second layer.
+- **`store_model_in_db` STAYS false** — source, golden, and render all false;
+  AM-16 pins it; D2 stands.
+- **The two load-bearing laws RE-VERIFIED by this reviewer at the pinned tag
+  v1.113.0 (own source fetches, not dig-trust):**
+  1. NO-HYPHEN: `mcp_server/utils.py:68` defaults `MCP_TOOL_PREFIX_SEPARATOR`
+     to `"-"`; `validate_mcp_server_name` at `:549-568` raises on any name
+     containing it; `mcp_server_manager.py:614-622` runs it over EVERY config
+     key inside `load_servers_from_config` before bodies are read — a hyphen
+     seed aborts the whole config load at boot. Names are underscored by law.
+     (Docs parity: `docs.litellm.ai/docs/mcp_deployment` — "the proxy rejects
+     `mcp_servers` keys like `internal-db` at startup".)
+  2. DATABASE_URL-BOOT: `proxy_server.py:1905-1915` — `# check if DATABASE_URL
+     in environment - load from there` feeds `setup_prisma_client` straight off
+     the env secret with NO `store_model_in_db` gate in the path. The
+     permanently-commented DSN leg is load-bearing, not belt-and-braces.
+  Also confirmed: `:7626` map loader unconditional (cited dig line);
+  `transport: http` / `auth_type: none` are valid literal members
+  (`types/mcp.py:63,85-99`) so the seeds validate; salt law docs sentence
+  ("never change it once models exist") is quoted VERBATIM in values.yaml
+  (docs.litellm.ai/docs/proxy/model_management fetched by this reviewer).
+
+### RR3. AM-16 (250931b45)
+
+- `test_mcp_surface.py` per its spec: 2 tests, pytest 37→**39** green ×own run;
+  the three falsifier plants (hyphen rename, dropped seed, planted `api_key`)
+  all provably redden the in-memory grader in-test (assert-any); empty-override
+  leg via `rendered_config(extra_sets=("mcpServers=null",))`; ES + env equality
+  legs and the sextet legs as specced. All helpers pre-existing in
+  `airouter_testlib` (no testlib drift).
+- Contract item 13 grew to the D31 MINT PACKAGE: (a) top-level twin, (b)
+  per-app twin, (c) the two Helm-comment marker deletions — six legs;
+  `database_url` lines stay commented until T2 with the source law cited;
+  verify-greps updated (`-A3`, `^  litellm`); header comment + offline skip
+  note synced (four-places discipline). Numbering 1–15 intact, RUN ORDER
+  paragraph unchanged, checklist md5-identical ×2 runs.
+- TEST_SPEC: AM-16 entry lands with accurate bars (all re-measured by this
+  reviewer) and NIT-D1 `REDDENENS`→`REDDENS` fixed.
+
+### RR4. Full battery at HEAD (all re-run here)
+
+| leg | result |
+|---|---|
+| `helm lint` / `helm template` (both release names) | 0 failed / pass / pass |
+| sentinel sweep | ok (zero leaks) |
+| `pytest charts/ai-router/tests -q` | **39 passed** |
+| `tests/services/ai-router-trio.sh` | **PASS 7 ok** (sextet accepted at c4) |
+| `tests/services/ai-router-contract.sh` (+`checklist` ×2) | **PASS 5 ok**; 15 items byte-stable |
+| `tests/services/litellm-dashboards.sh` | **PASS 5 ok** |
+| `tests/litellm-catalog/surface.sh --keep-going` | **MATRIX c1..c5 ALL PASS (9 ok)** |
+| `tests/cf179-router-doctrine/surface.sh` | **PASS 5 ok** (loops digests frozen) |
+| `tests/pipeline-models/surface.sh` / `M8 M9` | **9 ok / 2 ok** |
+| cf178 model-routes / loops / reconcile | **12 / 6 / 15 ok** |
+| `CHUNK_BASE=c31bcd99b tests/cf178-hop/surface.sh` | **PASS 16 ok** |
+| `CHUNK_BASE=c31bcd99b tests/agent-board-coord/agents-md.sh` | **PASS 14 ok** |
+| `tests/cf140-drift` / `tests/card-reconcile` | **5 / 6 pass** |
+| `tests/services/llama-cutover.sh` | **PASS 5 ok** |
+| `pytest charts/llama-swap/tests -q` | 528 passed, **2 failed = ruled KNOWN-EXCLUDED**, 9 skipped |
+| `npx rulesync generate --check` | up to date |
+| `npx aislop ci --changes` | **score 100, 0 errors / 0 warnings / 0 fixable** (171 files) |
+
+### RR5. Protected surfaces, whole delta
+
+Delta file census: exactly 8 files — `charts/ai-router/` ×5 (values, 2
+templates, golden+TEST_SPEC+new test), `custom-values/gpu/prod-values.yaml`,
+`tests/services/ai-router-contract.sh`. `.opencode/opencode.jsonc`: **zero
+bytes changed since 68e21fe44**; `.agents/loops/**`: zero; `charts/llama-swap/**`:
+zero self-authored; `services/**`: zero. The jsonc client entry from D29c now
+has the server side D31 promised, with no consumer-surface churn.
+
+### RR6. Findings
+
+None. No blockers, no majors, no minors. (Two adjudicated non-findings on
+record: the empty-`-f`-map form is unreachable by helm merge semantics, so the
+null-form test is the complete gate test; the mint-package prose "immutable the
+moment the first DB key lands" is conservative relative to the docs' literal
+"once models exist", with the verbatim docs quote shipped beside it — same
+owner action either way.)
+
+### RR7. Verdict
+
+**APPROVED.** The three-commit delta implements D31 exactly: the MCP surface is
+the owner-seeded six on a proven boot-law-safe, leak-law-safe, gate-closed
+merge; the Postgres groundwork stages the immutable-salt mint package while
+rendering nothing and keeping Git config authority; AM-16 lands per spec with
+re-proven teeth. The full battery is green at `250931b45` with the two ruled
+main-side exclusions, and every protected surface is byte-untouched.
+Coord may close the bookkeeping and hand the owner the final pinned-lease
+force-push command at the NEW tip `250931b45` (D32: force-push owner-only).
+Reviewer's `ls-remote` read at review time: the remote branch still sits at
+the PRE-REBASE ledger tip `8e824dda8` — no push of the rebased line has ever
+happened — so the pinned-lease shape is
+`git push --force-with-lease=cf-179-feat-implement-litellm:8e824dda8 origin cf-179-feat-implement-litellm`
+(coord re-verifies `ls-remote` at handoff; if the remote moved, the expected
+value rides the new read; agent lanes verify post-push with ls-remote + PR
+read-back, never push force).
