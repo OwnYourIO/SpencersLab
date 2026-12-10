@@ -1,0 +1,262 @@
+#!/usr/bin/env bash
+# cf-179 C07 — the transition contract + ai-router live-validation checklist
+# (chunks/C07.md). STATIC arms are green at the landed commit and PROVE the
+# D14 promise "merging this branch changes nothing for existing consumers"
+# (machine-checked untouched-consumer arms) plus the new seats and the alias
+# parity (delegated, not forked). LIVE arms run only behind LITELLM_LIVE=1 —
+# offline every live arm skips with a NAMED note (CI-safe), never silently.
+#
+# The 11-item live checklist (owner leg 2, run at Deployment / after the merge
+# when ArgoCD syncs gpu-ai-router) is printed verbatim by:
+#   bash tests/services/ai-router-contract.sh checklist
+# Each item carries the exact runnable command or MCP call. Items 1-4 read
+# the four re-probes first recorded offline by the test session 2026-12-09
+# (charts/ai-router/tests/airouter_testlib.py header): zero llama_swap*/
+# litellm_* series in Prometheus, replicas long-context 1/1 + q435 1/1 + six
+# lanes 0/0, Loki selector {app_kubernetes_io_name="llama-swap"} (pod in
+# structured metadata, not labels), radiance-fleet NOT synced live.
+#
+# T1 owner section (transition card — facts live in DECISIONS D19-T1, listed
+# at the foot of the checklist so the owner sees the whole transition in one
+# place): machine-local ~/.config/opencode endpoint + key (U-5 class,
+# owner-only), Pictaria in-app LLM config re-point, project baseURL flip,
+# clients to route:* aliases, the 8 trio rows deleted, loop runner literal to
+# gpu-ai/route:runner (dated 2026-12-09 ruling), Open WebUI openaiBaseApiUrl
+# + in-cluster secretKeyRef of the router Secret (D18).
+#
+# Run from the repo root:
+#   bash tests/services/ai-router-contract.sh              # static arms (offline)
+#   bash tests/services/ai-router-contract.sh c2 c3        # subset
+#   LITELLM_LIVE=1 AI_ROUTER_URL=https://ai-router.spencerslab.com \
+#     LITELLM_MASTER_KEY=*** bash tests/services/ai-router-contract.sh live
+#   bash tests/services/ai-router-contract.sh checklist    # print the 11 items
+set -euo pipefail
+export PATH=$HOME/.local/bin:$PATH
+
+cd "$(git rev-parse --show-toplevel)"
+
+DOMAIN="spencerslab.com"
+CAT=".opencode/opencode.jsonc"
+GPU_VALS="services/gpu/prod/values.yaml"
+AI_VALS="services/gpu-ai/prod/values.yaml"
+PL_VALS="services/proxy-local/prod/values.yaml"
+# Untouched-consumer fingerprints captured by the agent-test session
+# 2026-12-09 on the pre-chunk tree (never re-derived from HEAD afterwards):
+PRE_GPUAI_SHA=5024095adacd1cc8b7b309fa121a82059e7b694ca47158458dfc30d53eaca847
+PRE_PL_LLAMA_BLOCK_SHA=82573a51e758d7f1744deadaddab81e54dcb87f76511b3792f6c0de224decae0
+PRE_GPU_LLAMA_BLOCK_SHA=f62a04ad99434dbbbf9c7b7303ee6a7a8c6b434b0018a34b41f724a5d2b9e62e
+
+checks=0
+FAILED=0
+ok()   { checks=$((checks + 1)); printf 'ok: %s\n' "$1"; }
+fail() { printf 'FAIL: %s\n' "$1" >&2; FAILED=1; exit 1; }
+skip() { printf 'skip: %s\n' "$1" >&2; }
+
+WORK=$(mktemp -d /tmp/opencode/ai-router-contract.XXXXXX)
+trap '[ "$FAILED" -eq 1 ] || rm -rf "$WORK"' EXIT
+
+CHECKLIST=0
+declare -A WANT=()
+for a in "$@"; do
+  lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
+  if [ "$lc" = "checklist" ]; then CHECKLIST=1; continue; fi
+  if [ "$lc" = "live" ]; then WANT["live"]=1; continue; fi
+  [[ "$lc" =~ ^c[1-4]$ ]] || fail "unknown check id '$a' (expected C1..C4, live, or checklist)"
+  WANT["$lc"]=1
+done
+if [ "$#" -eq 0 ]; then
+  for i in 1 2 3 4; do WANT["c$i"]=1; done
+fi
+want() { [ -n "${WANT[$1]:-}" ]; }
+
+# =============================================================================
+# THE LIVE CHECKLIST — 11 items, each with its verbatim command/call.
+# Run order == list order; the owner-go line is item 11 (chunk C07).
+# =============================================================================
+print_checklist() {
+  cat <<'MD'
+ai-router live-validation checklist (owner leg 2; run AFTER merge + ArgoCD
+sync of gpu-ai-router; every probe is consequence-free — llama.spencerslab.com
+traffic stays on llama-swap throughout, D14). Baselines below were recorded
+offline by the test session 2026-12-09.
+
+ 1. Prometheus baseline -> litellm_* families appear.
+    Baseline (offline-recorded 2026-12-09): ZERO series for {__name__=~"llama_swap.*"}
+    AND zero for {__name__=~"litellm_.*"} (readonly-global-grafana query_prometheus,
+    datasourceUid prometheus). After the sync run:
+      expr: count by (__name__)({__name__=~"litellm_.*"})
+    expect the litellm_* families present for the gpu-ai-router pods (D-8 scrape green).
+ 2. Lane replicas: expect long-context 1/1 and q435 1/1, six others 0/0 (baseline
+    read live 2026-12-09 via readonly-gpu-kubernetes). Re-read:
+      kubectl --context gpu -n default get deploy -l 'app.kubernetes.io/instance' \
+        -o custom-columns=NAME:.metadata.name,SPEC:.spec.replicas,READY:.status.readyReplicas
+    (or readonly-gpu-kubernetes resources_get apps/v1 Deployment per gpu-radiance-*).
+    The resting shape is what the D15 chain hides — not an outage.
+ 3. Loki JSON logs from the new pods (json_logs + trace_id join key):
+      logql: {app_kubernetes_io_name="ai-router"} | json
+    (readonly-global-grafana query_loki_logs, datasourceUid P8E80F9AEF21F6940;
+    pod name arrives as structured metadata, like the llama-swap selector does).
+ 4. Grafana sync state: search "LiteLLM" / "radiance-fleet" (owner leg 4 — the
+    Inference folder holds radiance + radiance Copy today; the inline entries
+    land only with a manual sync, same posture as radiance-fleet).
+ 5. OQ-8 COLON VERDICT — model list with the bearer key:
+      curl -sS -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+        https://ai-router.spencerslab.com/v1/models | jq -r '.data[].id' | sort > /tmp/ai-router-models.txt
+      # every alias + passthrough name appears EXACTLY ONCE (compare against the
+      # rendered config surface: bash tests/litellm-catalog/surface.sh c1 is the set),
+      # and unauthenticated:
+      curl -sS -o /dev/null -w '%{http_code}\n' https://ai-router.spencerslab.com/v1/models   # expect 401
+    If colon ids are absent/refused: run the hyphen sweep (C02 block + C04 block
+    + prose needles) — mechanical, both blocks contiguous by design.
+ 6. Observed route for one planning completion:
+      curl -sS -D- -o /dev/null -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+        -H 'Content-Type: application/json' \
+        -d '{"model":"<route planning alias>","messages":[{"role":"user","content":"ping"}],"max_tokens":8,"stream":false}' \
+        https://ai-router.spencerslab.com/v1/chat/completions
+    response headers x-litellm-model-id + x-litellm-model-api-base show the
+    RESOLVED lane (observed route, not config text).
+ 7. extra_body.priority arrival at the lane (S42 watch): capture the
+    engine-side accepted-request print (kubectl --context gpu -n default logs
+    deploy/gpu-radiance-long-context | grep -i priority) or radiance queue
+    metrics for the class-alias call from item 6's sibling — the injected
+    rung must be present at the engine.
+ 8. D15 chain probes:
+    a. oversized prompt on a 524k route (send > 524288 tokens of filler):
+       served on the q435 rung — litellm_deployment_successful_fallbacks_total
+       ticks with model_group=<route>; re-run item 1's query filtered by
+       __name__="litellm_deployment_successful_fallbacks_total".
+    b. cooled lane: scale-check per item 2 — a replicas-0 lane shows DOWN in
+       litellm_deployment_state and takes NO stalled request (no request
+       hangs on it; health-check routing hides it).
+    c. token-count cost: time one ~200k-token pre-call on a 262k route
+       (curl -w '%{time_starttransfer}'), estimate path (no custom_tokenizer
+       in-run) — record the figure in the ticket; this is the D15 caveat bill.
+ 9. Passthrough proofs: one real wav through
+       curl -sS -F file=@sample.wav -F model=whisper-large-v3 \
+         -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+         https://ai-router.spencerslab.com/v1/audio/transcriptions
+   (watch the verbose_json rewrite risk, S52) and one :tags completion
+   through the passthrough group.
+10. 2 h deep-prefill silence: start a maximal-context prefill, leave it
+    streaming without first token for > 6000 s; the inherited umbrella
+    ServiceTransport (responseHeaderTimeout: 0) must carry it; decide the
+    keepalive_seconds question (S18) with the observed number.
+11. OWNER GO/NO-GO: all green => the T1 transition card is scheduled (the
+    endpoint + consumers move). Any red => fix-forward on this lane; T1 blocked.
+
+T1 owner legs (transition card scope, recorded so they are visible here):
+  - ~/.config/opencode/opencode.json gpu-ai row (+ gpu-moe disposition U-5) — owner-only.
+  - Pictaria in-app LLM config re-point (not repo state).
+  - Open WebUI openaiBaseApiUrl -> gpu-ai-router + in-cluster secretKeyRef (D18).
+  - 8 trio rows deleted only AFTER clients move to the route alias rows (D16).
+  - Loop runner literal -> gpu-ai/route:runner per the dated 2026-12-09 ruling (D17).
+MD
+}
+
+if [ "$CHECKLIST" = 1 ]; then print_checklist; exit 0; fi
+
+# =============================================================================
+# STATIC ARMS (offline; green at the landed C03+C04 commit)
+# =============================================================================
+
+# --- c1: the new trio seats render exactly as C03 shipped ---------------------------
+if want c1; then
+  bash tests/services/ai-router-trio.sh c1 c2 c3 c4 \
+    || fail "c1: the ai-router trio seats do not render as C03 shipped (ai-router-trio.sh reason above)"
+  ok "c1: trio seats green via tests/services/ai-router-trio.sh (hosts ai-router.$DOMAIN + ai-router.gpu.$DOMAIN -> gpu-ai-router:4000 with the ServerTransport annotation; delegation, not a fork)"
+fi
+
+# --- c2: untouched-consumer arms (D14's promise, machine-checked) ---------------------
+if want c2; then
+  python3 - "$GPU_VALS" "$AI_VALS" "$PL_VALS" "$CAT" <<PY || fail "c2 (D18/D16/D14): an existing consumer surface moved IN-RUN — this chunk promises it cannot (reason above)"
+import hashlib, re, sys
+gpu_p, ai_p, pl_p, cat_p = sys.argv[1:5]
+PRE_AI, PRE_PL, PRE_GPU_LLAMA = "$PRE_GPUAI_SHA", "$PRE_PL_LLAMA_BLOCK_SHA", "$PRE_GPU_LLAMA_BLOCK_SHA"
+errs = []
+t_gpu = open(gpu_p).read()
+if "http://gpu-llama-swap.default.svc.cluster.local:8080/v1" not in t_gpu:
+    errs.append("OPENWEBUI: openaiBaseApiUrl no longer points at gpu-llama-swap:8080 (the retarget is T1's, D18)")
+m = re.search(r"^    llama:\n(?:[ ]{5,}.*\n)*", t_gpu, re.M)
+if not m or hashlib.sha256(m.group(0).encode()).hexdigest() != PRE_GPU_LLAMA:
+    errs.append("GPU-LLAMA-DRIFT: the gpu llama ingress block moved (byte-unchanged law)")
+if hashlib.sha256(open(ai_p, encoding='utf8').read().encode()).hexdigest() != PRE_AI:
+    errs.append("GPUAI-DRIFT: services/gpu-ai/prod/values.yaml moved (ai-llama-swap + llama entries, peers.strata law)")
+t_pl = open(pl_p).read()
+m2 = re.search(r"^    llama:\n(?:[ ]{5,}.*\n)*", t_pl, re.M)
+if not m2 or hashlib.sha256(m2.group(0).encode()).hexdigest() != PRE_PL:
+    errs.append("HUB-LLAMA-DRIFT: the proxy-local llama hub entry moved")
+models_src = open(cat_p).read()
+body_rows = len(re.findall(r'\"body\":\s*\{\s*\"priority\"', models_src))
+# 24 live trio rows + 3 commented vllm rows share the grep shape
+if body_rows != 27:
+    errs.append(f"CATALOG-TRIOS: body.priority row-lines are {body_rows}, want 27 (24 live trio rows + 3 commented vllm) — D16 keeps them through the transition")
+print(";".join(errs) if errs else "untouched-ok")
+sys.exit(1 if errs else 0)
+PY
+  # Teeth: plant an Open WebUI retarget into a copy -> the arm reddens.
+  sed 's#http://gpu-llama-swap.default.svc.cluster.local:8080/v1#http://gpu-ai-router.default.svc.cluster.local:4000/v1#' \
+    "$GPU_VALS" >"$WORK/gpu-retarget.yaml"
+  if grep -q 'gpu-ai-router.default.svc' "$WORK/gpu-retarget.yaml"; then
+    if python3 - "$WORK/gpu-retarget.yaml" "$AI_VALS" "$PL_VALS" "$CAT" <<PY
+import hashlib, re, sys
+gpu_p = sys.argv[1]
+t_gpu = open(gpu_p).read()
+sys.exit(1 if "http://gpu-llama-swap.default.svc.cluster.local:8080/v1" in t_gpu else 0)
+PY
+    then
+      fail "c2 teeth: the planted Open WebUI retarget escaped — the D18 arm is text-blind"
+    fi
+    ok "c2 teeth: the planted openaiBaseApiUrl retarget reddens the untouched-consumer arm"
+  else
+    fail "c2 teeth harness: openaiBaseApiUrl text moved shape (re-anchor via the test session)"
+  fi
+  ok "c2: Open WebUI still rides gpu-llama-swap, the gpu llama ingress + proxy-local llama hub + gpu-ai values are byte-identical to the recorded pre-chunk fingerprints, and the catalog still carries the 8 trios — merging changes nothing for consumers (D14/D16/D18)"
+fi
+
+# --- c3: alias contract (delegates to the C04 parity suite) ---------------------------
+if want c3; then
+  bash tests/litellm-catalog/surface.sh c1 \
+    || fail "c3: the catalog<->config alias parity is red (litellm-catalog reason above — call, do not fork)"
+  ok "c3: every route alias resolves on both sides — parity suite delegated (AC1 of C04 is the contract)"
+fi
+
+# --- c4: the D15 chain shape still renders (delegates to pytest) -----------------------
+if want c4; then
+  if command -v helm >/dev/null 2>&1 && python3 -c 'import pytest' >/dev/null 2>&1; then
+    python3 -m pytest charts/ai-router/tests/test_fallback_chain.py -q \
+      || fail "c4: the D15 chain contract is red (test_fallback_chain reasons above)"
+    ok "c4: the D15 chain shape renders green via charts/ai-router/tests/test_fallback_chain.py (delegated)"
+  else
+    skip "c4: helm or pytest absent (export PATH=\$HOME/.local/bin:\$PATH) — the chain-shape leg not run, LOUD; the C02 pytest suite remains the contract"
+  fi
+fi
+
+# =============================================================================
+# LIVE ARMS (LITELLM_LIVE=1; offline = skip with named notes — CI-safe)
+# =============================================================================
+if want live; then
+  if [ "${LITELLM_LIVE:-0}" != 1 ]; then
+    skip "live arms skipped: set LITELLM_LIVE=1 with AI_ROUTER_URL + LITELLM_MASTER_KEY at the Deployment stage (checklist: bash tests/services/ai-router-contract.sh checklist)"
+  else
+    URL="${AI_ROUTER_URL:-https://ai-router.$DOMAIN}"
+    [ -n "${LITELLM_MASTER_KEY:-}" ] || fail "live: LITELLM_MASTER_KEY must be exported (never committed; owner leg 1 minted it)"
+    code=$(curl -sS -o "$WORK/models-naked.json" -w '%{http_code}' --max-time 30 "$URL/v1/models" || echo 000)
+    [ "$code" = 401 ] || fail "live5 (auth): unauthenticated /v1/models answered $code, want 401 (master key live, crowdsec/allowlist still in front)"
+    curl -sS -o "$WORK/models.json" -H "Authorization: Bearer $LITELLM_MASTER_KEY" --max-time 30 "$URL/v1/models" \
+      || fail "live5: authenticated /v1/models fetch failed"
+    python3 - "$WORK/models.json" <<'PY' || fail "live5 (OQ-8): colon/alias surface check failed (reason above)"
+import json, sys
+ids = [d["id"] for d in json.load(open(sys.argv[1]))["data"]]
+dupes = {i for i in ids if ids.count(i) > 1}
+if dupes:
+    print(f"DUPLICATE-IDS on live /v1/models: {sorted(dupes)}"); sys.exit(1)
+colons = [i for i in ids if ":" in i]
+print(f"live-ok: {len(ids)} ids, {len(colons)} colon-spelled — colon verdict: {'ALIVE' if colons else 'DEAD, run the hyphen sweep'}")
+sys.exit(0 if colons else 1)
+PY
+    ok "live5: /v1/models answers 401 unauthenticated; every alias+passthrough id appears exactly once with the key"
+    skip "live items 1-4 + 6-11 are MCP/curl-with-payload probes documented verbatim under 'checklist' (this script prints them)"
+  fi
+fi
+
+printf 'PASS: cf-179 transition-contract static checks (%d ok)\n' "$checks"

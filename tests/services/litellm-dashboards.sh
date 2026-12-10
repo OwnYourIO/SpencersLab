@@ -1,0 +1,233 @@
+#!/usr/bin/env bash
+# cf-179 C06 — LiteLLM inference dashboard (chunks/C06.md Tests, the
+# vllm-dashboards.sh house shape): the `litellm` entry lands in the
+# `inference` provider family of services/monitoring/prod/values.yaml as
+# INLINE json: (D12 — no official gnetId exists; Grafana.com 24965 is
+# third-party, and the inline shape carries no renovate annotation by law),
+# panels grouped by model_group/model_id per RESEARCH Q4, and EVERY PromQL
+# metric name sits on the v1.113.0 metric whitelist (a made-up metric renders
+# an empty panel forever — the CI-tested-upstream analogue we cannot run
+# here, so the whitelist is the offline proof).
+#
+# c3's existing-entries arm is a PRESERVATION arm (green now, must stay
+# green). c1/c2/c4-entry arms are designed-red until C06 lands.
+#
+# Run from the repo root:
+#   bash tests/services/litellm-dashboards.sh           # c1..c4
+#   bash tests/services/litellm-dashboards.sh c1 c2     # subset
+set -euo pipefail
+export PATH=$HOME/.local/bin:$PATH
+
+cd "$(git rev-parse --show-toplevel)"
+
+VALS="services/monitoring/prod/values.yaml"
+# grafana.dashboards (whole map, canonical-JSON) captured by the agent-test
+# session 2026-12-09 pre-C06: every pre-existing entry must survive byte-true
+# once the litellm key is added (the minus-litellm recomputation happens in
+# c3), and the provider list must not move at all.
+PRE_DASHBOARDS_SHA=b3425d3c7ed9e9779a646406e11db85210571ca9d5d284ee3e53f8db1ff772cd
+PRE_PROVIDERS_SHA=df365b2f20e702d93ebf229a711b57bb87b24d62ada347eb01e2de37201ac55a
+
+checks=0
+fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
+ok()   { checks=$((checks + 1)); printf 'ok: %s\n' "$1"; }
+skip() { printf 'skip: %s\n' "$1" >&2; }
+
+declare -A WANT=()
+if [ "$#" -eq 0 ]; then
+  for i in 1 2 3 4; do WANT["c$i"]=1; done
+else
+  for a in "$@"; do
+    lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
+    [[ "$lc" =~ ^c[1-4]$ ]] || fail "unknown check id '$a' (expected C1..C4)"
+    WANT["$lc"]=1
+  done
+fi
+want() { [ -n "${WANT[$1]:-}" ]; }
+
+WORK=$(mktemp -d /tmp/opencode/litellm-dashboards.XXXXXX)
+trap 'rm -rf "$WORK"' EXIT
+
+# Metric whitelist — LiteLLM v1.113.0 families per RESEARCH Q4 [S10][S46]
+# (counters arrive with the _total suffix; the check strips it). Keep this
+# list = the prometheus contract of the PINNED image; a bump re-derives it
+# via the test session.
+cat >"$WORK/whitelist.txt" <<'TXT'
+litellm_proxy_total_requests_metric
+litellm_proxy_failed_requests_metric
+litellm_deployment_total_requests
+litellm_deployment_failure_responses
+litellm_input_tokens_metric
+litellm_output_tokens_metric
+litellm_total_tokens_metric
+litellm_spend_metric
+litellm_deployment_successful_fallbacks
+litellm_deployment_failed_fallbacks
+litellm_deployment_state
+litellm_llm_api_time_to_first_token_metric
+litellm_request_queue_time_seconds
+litellm_in_flight_requests
+litellm_request_total_latency_metric
+litellm_llm_api_latency_metric
+litellm_overhead_latency_metric
+TXT
+
+# --- c1: entry shape (AC1) ----------------------------------------------------------
+cat >"$WORK/check_entry.py" <<'PY'
+import json, sys, yaml
+path = sys.argv[1]
+d = yaml.safe_load(open(path))
+entry = ((d.get("grafana") or {}).get("dashboards") or {}).get("inference", {}).get("litellm")
+errs = []
+if entry is None:
+    errs.append("ENTRY-ABSENT: grafana.dashboards.inference.litellm missing (C06 not landed)")
+else:
+    if "json" not in entry:
+        errs.append("no inline json: block (the radiance-fleet escape hatch — D12)")
+    else:
+        try:
+            dash = json.loads(entry["json"])
+        except Exception as ex:
+            dash = None
+            errs.append(f"embedded json does not parse: {ex}")
+        if dash:
+            if not dash.get("title"):
+                errs.append("dashboard json has no title")
+            if not dash.get("uid"):
+                errs.append("dashboard json has no uid")
+            panels = dash.get("panels") or []
+            if len(panels) < 7:
+                errs.append(f"only {len(panels)} panels, want >=7 (C06 panel set)")
+            def ds_ok(p):
+                ds = p.get("datasource")
+                return ds in (None, "prometheus") or (isinstance(ds, dict) and ds.get("uid") in (None, "prometheus"))
+            bad = [p.get("title") for p in panels if not ds_ok(p)]
+            if bad:
+                errs.append(f"panels off the prometheus datasource: {bad}")
+    if "gnetId" in entry:
+        errs.append("gnetId present — there is NO official LiteLLM dashboard (24965 is third-party; D12)")
+    if "url" in entry:
+        errs.append("url: present — C06 ships inline json, not a raw-URL pin")
+print(";".join(errs) if errs else "entry-ok")
+sys.exit(1 if errs else 0)
+PY
+if want c1; then
+  out=$(python3 "$WORK/check_entry.py" "$VALS" 2>&1) || fail "c1 (AC1) (C06 pending until green): $out"
+  # Teeth: strip the json block from a copy -> ENTRY-shape arm must redden.
+  python3 - "$VALS" "$WORK/vals-nojson.yaml" <<'PY' || fail "c1 teeth harness: could not strip the json block"
+import sys, yaml
+src, dst = sys.argv[1:3]
+d = yaml.safe_load(open(src))
+e = ((d.get("grafana") or {}).get("dashboards") or {}).get("inference", {}).get("litellm")
+assert e and "json" in e, "no litellm json entry to strip (main arm already red — C06)"
+del e["json"]
+yaml.safe_dump(d, open(dst, "w"))
+PY
+  python3 "$WORK/check_entry.py" "$WORK/vals-nojson.yaml" >/dev/null 2>&1 \
+    && fail "c1 teeth: the json-stripped copy still passed — the inline-shape arm is vacuous"
+  ok "c1[AC1]: the litellm entry parses inline (title + uid + >=7 prometheus-datasource panels, no gnetId/url); the json-stripped plant reddens"
+fi
+
+# --- c2: metric whitelist over every PromQL string (AC2) ----------------------------
+cat >"$WORK/check_metrics.py" <<'PY'
+import json, re, sys, yaml
+path, wlpath = sys.argv[1:3]
+whitelist = {ln.strip() for ln in open(wlpath) if ln.strip()}
+d = yaml.safe_load(open(path))
+entry = ((d.get("grafana") or {}).get("dashboards") or {}).get("inference", {}).get("litellm")
+if not entry or "json" not in entry:
+    print("ENTRY-ABSENT: no litellm inline json to read metrics from (C06 not landed)"); sys.exit(1)
+dash = json.loads(entry["json"])
+exprs = []
+def walk(o):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k == "expr" and isinstance(v, str):
+                exprs.append(v)
+            walk(v)
+    elif isinstance(o, list):
+        for v in o:
+            walk(v)
+walk(dash)
+assert exprs, "the dashboard has no expr strings — nothing would ever plot"
+unknown = set()
+used = set()
+for e in exprs:
+    for m in re.findall(r"\blitellm_[a-z0-9_]+", e):
+        base = m[:-6] if m.endswith("_total") else m
+        used.add(base)
+        if base not in whitelist:
+            unknown.add(m)
+errs = []
+if unknown:
+    errs.append(f"UNKNOWN-METRICS: {sorted(unknown)} are not in the v1.113.0 whitelist (RESEARCH Q4) — a made-up metric renders an empty panel forever")
+need_families = {"litellm_proxy_total_requests_metric", "litellm_proxy_failed_requests_metric",
+                 "litellm_input_tokens_metric", "litellm_output_tokens_metric",
+                 "litellm_deployment_successful_fallbacks", "litellm_deployment_state"}
+lost = need_families - used
+if lost:
+    errs.append(f"PANEL-COVERAGE: requirement-3/D15 families absent from every panel: {sorted(lost)}")
+print(";".join(errs) if errs else f"metrics-ok ({len(used)} families over {len(exprs)} exprs)")
+sys.exit(1 if errs else 0)
+PY
+if want c2; then
+  out=$(python3 "$WORK/check_metrics.py" "$VALS" "$WORK/whitelist.txt" 2>&1) || fail "c2 (AC2) (C06 pending until green): $out"
+  # Teeth: plant a made-up metric into a values copy -> whitelist bites.
+  python3 - "$VALS" "$WORK/vals-bogus.yaml" <<'PY' || fail "c2 teeth harness: could not plant the bogus metric"
+import sys, yaml
+src, dst = sys.argv[1:3]
+d = yaml.safe_load(open(src))
+e = ((d.get("grafana") or {}).get("dashboards") or {}).get("inference", {}).get("litellm")
+assert e and "json" in e, "no litellm json entry to plant into (main arm already red — C06)"
+e["json"] = e["json"].replace("litellm_proxy_total_requests_metric", "litellm_made_up_metric", 1)
+yaml.safe_dump(d, open(dst, "w"))
+PY
+  diag=$(python3 "$WORK/check_metrics.py" "$WORK/vals-bogus.yaml" "$WORK/whitelist.txt" 2>&1) \
+    && fail "c2 teeth: the planted litellm_made_up_metric escaped the whitelist — vacuous"
+  printf '%s' "$diag" | grep -q UNKNOWN-METRICS \
+    || fail "c2 teeth: the plant reddened for the wrong reason: $diag"
+  ok "c2[AC2]: every PromQL metric name on the pinned-image whitelist and the D15/req-3 families are all covered; the planted litellm_made_up_metric reddens"
+fi
+
+# --- c3: preservation + no-renovate + provider list frozen (AC3/AC4) -----------------
+if want c3; then
+  python3 - "$VALS" "$PRE_DASHBOARDS_SHA" "$PRE_PROVIDERS_SHA" <<'PY' || fail "c3 (AC3/AC4): a preserved monitoring surface moved or an annotation landed on the inline entry (reason above)"
+import hashlib, json, sys, yaml
+path, dash_sha, prov_sha = sys.argv[1:4]
+d = yaml.safe_load(open(path))
+g = d.get("grafana") or {}
+dashboards = g.get("dashboards") or {}
+rest = {p: {k: v for k, v in (entries or {}).items() if not (p == "inference" and k == "litellm")}
+        for p, entries in dashboards.items()}
+errs = []
+if hashlib.sha256(json.dumps(rest, sort_keys=True).encode()).hexdigest() != dash_sha:
+    errs.append("PRE-DRIFT: dashboard entries outside the new litellm key are not byte-identical to the pre-C06 fingerprint")
+if hashlib.sha256(json.dumps(g.get("dashboardProviders"), sort_keys=True).encode()).hexdigest() != prov_sha:
+    errs.append("PRE-DRIFT: grafana.dashboardProviders moved — C06 adds NO provider; the inference family already mounts at /var/lib/grafana/dashboards/inference")
+raw = open(path).read()
+import re
+m = re.search(r"^    litellm:\n(?:[ ]{6,}.*\n)*", raw, re.M)
+if m and "# renovate" in m.group(0):
+    errs.append("a # renovate annotation sits on the inline json: entry — annotations belong to gnetId/raw-URL rows only (AC4)")
+print(";".join(errs) if errs else "preserved-ok")
+sys.exit(1 if errs else 0)
+PY
+  ok "c3[AC3/AC4]: every pre-existing dashboard entry and the provider list equal their pre-C06 fingerprints, and the inline entry carries no renovate annotation"
+fi
+
+# --- c4: umbrella lint/template smoke (helm-guarded) ----------------------------------
+if want c4; then
+  if ! command -v helm >/dev/null 2>&1; then
+    skip "c4 needs helm (export PATH=\$HOME/.local/bin:\$PATH) — lint/template leg not run, LOUD"
+  else
+    ls services/monitoring/prod/charts/*.tgz >/dev/null 2>&1 \
+      || { skip "c4: monitoring umbrella subcharts missing (run: helm dependency build services/monitoring/prod) — LOUD skip, the values-level arms above still ran"; }
+    helm lint services/monitoring/prod --set domain=spencerslab.com --set clusterName=monitoring >/dev/null \
+      || fail "c4: helm lint services/monitoring/prod failed with the C06 entry in place"
+    helm template monitoring services/monitoring/prod --set domain=spencerslab.com --set clusterName=monitoring >/dev/null \
+      || fail "c4: the monitoring umbrella render failed with the C06 entry in place"
+    ok "c4: helm lint + template of services/monitoring/prod pass with the litellm entry in place"
+  fi
+fi
+
+printf 'PASS: cf-179 litellm dashboard checks (%d ok)\n' "$checks"

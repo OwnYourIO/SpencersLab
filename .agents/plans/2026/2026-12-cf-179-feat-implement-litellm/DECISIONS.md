@@ -24,6 +24,8 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
 - 2026-12-09 plan D12 **Dashboard = inline `json:` entry in `services/monitoring/prod/values.yaml`** (the `radiance-fleet` escape hatch): there is no official gnetId (Grafana.com 24965 is third-party); pinning a raw upstream URL is possible but the panel set is small and fleet-specific. Live-instance sync stays owner leg (EXPLORE §14).
 - 2026-12-09 plan D13 **Duplicate-name uniqueness is a mandatory AC** (cf-178 `test_peer_uniqueness.py` law, EXPLORE §9): every exposed `model_name` + alias in the rendered config is unique; a duplicate silently strands a bare id. Asserted by a new pytest suite, mirrored in the catalog⊆surface parity check (C04).
 
+- 2026-12-09 coord D21 **`route:flash-local` thinking budget = lane default (no injected effort param)**: the owner-approved OQ-9 table enumerates the ROLE routes (planning/final-review=high, exploration/research=medium, code/runner=lane default); flash-local is the kickoff combination route (Flash+Local → planning-tier literal), not a reasoning-role lane, so it inherits the lane default. Test session re-adds the pin arm per its deviation (3). Rejected: pinning it to high (double-purposes the alias and contradicts the approved table's silence).
+
 ## Deferred
 - OQ answers land after the batched round; the plan resumes against them, not re-plans (post-approval edits are DECISIONS-only unless the answer flips a decision above).
 - Postgres stage 2 (zero-restart tuning, virtual keys, spend tables, admin UI): follow-on card; the YAML-vs-API-key ownership trap (v1.103.0) is documented in RESEARCH Q2 for that day.
