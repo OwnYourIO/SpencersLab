@@ -813,7 +813,7 @@ def need(cond, msg):
 
 
 for jn, target in (('build-containers', 'build-containers.yaml'), ('build-charts', 'build-charts.yaml'),
-                   ('push-coder-templates', 'coder-template-push.yaml'),
+                   ('push-coder-templates', 'push-coder-template.yaml'),
                    ('push-mirrors', 'push-mirrors.yaml'), ('push-argocd', 'push-argocd.yaml')):
     job = jobs.get(jn)
     need(isinstance(job, dict), f'no {jn} job — main-sync does not yet call it (C07: the fan is five called workflows; authored-red until the orchestration lands)')
@@ -1188,7 +1188,7 @@ fi
 ok "t20: the guard-class partition exact over all five jobs — the two plain WORK jobs on the prod-or-dev contains() shape, the TWO armed callers on the C19 needs-scoped arm DERIVED from their own needs lists (house forms = the plain work guard, the guardless push, and one arm per armed caller; coverage legs prove a clause per own-need, no clause for a non-need, two .result tokens per need, the !cancelled() head and the GUARD_WORK tail byte-identical — C19-D1 one law by shape, D60 why, C28/D81 + the owner ruling 2026-12-05 who is armed), the ONE push job push-mirrors GUARDLESS (owner ruling 2026-12-04 supersedes D14 — role-agnostic fire, warn-green when unconfigured), one consistent idiom per class, no dev-only job, no ROLE == null widening (D13/D15/C19/C28; D14 superseded)"
 
 # --- t21: every main-sync line cite resolves (C12 fold, D44(7) anchor law) --------
-# The t18 discipline generalized: coder-template-push.yaml cites
+# The t18 discipline generalized: push-coder-template.yaml cites
 # the push-coder-templates fan-entry range (151-168 at C12, 174-202 after the
 # owner ruling 2026-12-05 grew the caller's comment block) — a ~22-line
 # deletion shifts it, and a stale-but-in-bounds cite is EXACTLY the class
@@ -1258,14 +1258,14 @@ for f in files:
                       + ', '.join(f'{n} {s}-{e}' for n, s, e, u in blocks if u) + ') — re-cite in the same commit (D44(7): a shifted cite is the staleness class t18 kills; partial overlap is exactly the ~22-line deletion drift)', file=sys.stderr)
                 sys.exit(1)
 if cites == 0:
-    print('FAIL: t21: no main-sync.yaml:<line> cites found in tracked non-plan files — either the anchor vanished (a re-pin event) or the sweep is blind; this leg fences coder-template-push.yaml\'s cite, which exists', file=sys.stderr)
+    print('FAIL: t21: no main-sync.yaml:<line> cites found in tracked non-plan files — either the anchor vanished (a re-pin event) or the sweep is blind; this leg fences push-coder-template.yaml\'s cite, which exists', file=sys.stderr)
     sys.exit(1)
 print(f'  ({cites} main-sync cite(s) verified against the live file)')
 PY
 then
   fail "t21: see the t21 detail above"
 fi
-ok "t21: every main-sync.yaml:<line-or-range> cite in tracked non-plan files (records exempt) resolves against the live $WF — workflow-to-workflow cites must overlap the job block whose uses: names the citing file, so the D43 line-shift cannot leave a stale fan-entry anchor red-free (D44(7), the coder-template-push.yaml:136 class fenced for good)"
+ok "t21: every main-sync.yaml:<line-or-range> cite in tracked non-plan files (records exempt) resolves against the live $WF — workflow-to-workflow cites must overlap the job block whose uses: names the citing file, so the D43 line-shift cannot leave a stale fan-entry anchor red-free (D44(7), the push-coder-template.yaml:136 class fenced for good)"
 
 # --- t22: push-argocd.yaml narration sweep (C14b: the callee's ONE sentence) ------
 # D47 folded the sync symmetry: push-argocd.yaml's caller-gate narration
@@ -1430,7 +1430,7 @@ for fname in sorted(callee_files):
         expr = (jd or {}).get('if')
         if expr is None:
             continue
-        per_file = {'build-containers.yaml': WIDE, 'coder-template-push.yaml': NARROW, 'build-charts.yaml': PROD}
+        per_file = {'build-containers.yaml': WIDE, 'push-coder-template.yaml': NARROW, 'build-charts.yaml': PROD}
         # 2026-12-08 graph-feed rider: build-charts' changes root carries the
         # WORK byte — the caller arms the call on dev too, and a skipped root
         # registers no outputs while Forgejo evaluates build's
@@ -1453,7 +1453,7 @@ for fname in sorted(callee_files):
     # ROLE contains dev or prod — unset/'' fire no caller at all, so they are
     # unconstrained. For every FIRING role (dev, prod, 'dev,prod') EVERY
     # declared job of the called file must materialize. PASS is expected of
-    # build-containers.yaml and coder-template-push.yaml for every role;
+    # build-containers.yaml and push-coder-template.yaml for every role;
     # build-charts.yaml passes for prod-containing roles; since the
     # 2026-12-08 graph-feed rider its changes root materializes on the
     # pure-dev role too (feeding build's eagerly-evaluated matrix), while
@@ -1546,7 +1546,7 @@ TIME = {'main-sync.yaml': {'push-mirrors': None, 'build-containers': None, 'buil
                                   'lane-complete': 10},
         'build-charts.yaml': {'changes': 10, 'build': 15, 'publish': 10,
                               'lane-complete': 10},
-        'coder-template-push.yaml': {'detect-changes': 10, 'push': 30, 'lane-complete': 10}}
+        'push-coder-template.yaml': {'detect-changes': 10, 'push': 30, 'lane-complete': 10}}
 # The step-3s as (file, lowercased step name) -> count: five diag + four
 # leg guards. The OWNER RULING 2026-12-05 credit fold deletes the charts
 # publish-tag leg guard (the job died with the batch graph) — charts leg
@@ -1554,7 +1554,7 @@ TIME = {'main-sync.yaml': {'push-mirrors': None, 'build-containers': None, 'buil
 # values are the nine (MEASURE-WINS re-pin rides the fold record).
 NINE = {('build-containers.yaml', 'diag'): 3, ('build-containers.yaml', 'leg guard'): 2,
         ('build-charts.yaml', 'leg guard'): 1,
-        ('coder-template-push.yaml', 'diag'): 2, ('coder-template-push.yaml', 'leg guard'): 1}
+        ('push-coder-template.yaml', 'diag'): 2, ('push-coder-template.yaml', 'leg guard'): 1}
 # The seven output-producing steps (never step-timeout-bearing, AC4). The
 # C26 containers ledger step (the nmap= writer) joins this class but is NOT
 # listed here by name — step names are dev's, the `nmap=` body token is the
@@ -1564,8 +1564,8 @@ OUT = {('build-containers.yaml', 'resolve last-built marker'),
        ('build-charts.yaml', 'resolve last-built marker'),
        ('build-charts.yaml', 'detect changed charts'),
        ('build-charts.yaml', 'bump changed charts and fast-forward main'),
-       ('coder-template-push.yaml', 'resolve last-pushed marker'),
-       ('coder-template-push.yaml', 'detect changed templates')}
+       ('push-coder-template.yaml', 'resolve last-pushed marker'),
+       ('push-coder-template.yaml', 'detect changed templates')}
 
 
 def need(cond, msg):
@@ -1770,8 +1770,8 @@ def need(cond, msg):
 job = jobs.get('push-coder-templates')
 need(isinstance(job, dict), 'no push-coder-templates job (the fan member cf-56 C04 added; the owner ruling 2026-12-05 armed it)')
 uses = str(job.get('uses') or '')
-need(re.fullmatch(r'\./(?:\./)?\.forgejo/workflows/coder-template-push\.yaml', uses),
-     f'uses is {uses!r}, expected the same-repo path onto .forgejo/workflows/coder-template-push.yaml (t14 discipline: exact relative path, no owner/repo@ref, no URL)')
+need(re.fullmatch(r'\./(?:\./)?\.forgejo/workflows/push-coder-template\.yaml', uses),
+     f'uses is {uses!r}, expected the same-repo path onto .forgejo/workflows/push-coder-template.yaml (t14 discipline: exact relative path, no owner/repo@ref, no URL)')
 need(job.get('secrets') == 'inherit', f'secrets is {job.get("secrets")!r}, expected inherit (the CODER_URL var + CODER_SESSION_TOKEN secret resolve through the call hop, the repo > owner order)')
 need(not job.get('with'), 'the caller passes with: inputs — D27 (ratified): no forwarding; the fan fire is today\'s detection')
 need('runs-on' not in job, 'the wrapper carries runs-on — the LEGACY-INLINE TRAP (D31: the server declines expansion while the caller names a label)')
@@ -1811,6 +1811,6 @@ PY
 then
   fail "t29: see the t29 detail above"
 fi
-ok "t29: the push-coder-templates CALLER byte-pinned (owner ruling 2026-12-05) — same-repo uses onto coder-template-push.yaml, secrets: inherit, no with:, no runs-on, needs BYTE-PINNED to the bare build-containers (the templates reference the images that lane publishes: build-charts and the mirror fan are not in the list), if BYTE-EQUAL the C19 needs-scoped arm derived from that one need (SKIPPED releases, FAILURE/CANCELLED holds, the GUARD_WORK tail byte-identical, two .result reads, no clause naming a non-need, parsed value equal to the raw line), and its region cites the ruling date and reason while keeping the still-true sentence that the fleet release does not hold over an external-service publish"
+ok "t29: the push-coder-templates CALLER byte-pinned (owner ruling 2026-12-05) — same-repo uses onto push-coder-template.yaml, secrets: inherit, no with:, no runs-on, needs BYTE-PINNED to the bare build-containers (the templates reference the images that lane publishes: build-charts and the mirror fan are not in the list), if BYTE-EQUAL the C19 needs-scoped arm derived from that one need (SKIPPED releases, FAILURE/CANCELLED holds, the GUARD_WORK tail byte-identical, two .result reads, no clause naming a non-need, parsed value equal to the raw line), and its region cites the ruling date and reason while keeping the still-true sentence that the fleet release does not hold over an external-service publish"
 
 printf 'PASS: forgejo-main-sync checks (%d ok)\n' "$checks"

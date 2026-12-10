@@ -2,7 +2,7 @@
 # C02 behavioral contract, C27-folded to the per-object tags ledger
 # (cf-159, D66 ruling 2 / D67 / D74 / D76). scripts/coder-template-detect.sh
 # is the changed-template detector the
-# .forgejo/workflows/coder-template-push.yaml detect job runs (the
+# .forgejo/workflows/push-coder-template.yaml detect job runs (the
 # scripts/forgejo-container-detect.sh house shape, adapted to
 # charts/coder/coder-templates/). C27 CUTS THE MARKER on this lane: the
 # base is per-object derive-latest over the templates/<name>/<20yy.M.N>

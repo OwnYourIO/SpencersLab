@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Changed-template detection for
-# .forgejo/workflows/coder-template-push.yaml. Pure shell + coreutils: the
+# .forgejo/workflows/push-coder-template.yaml. Pure shell + coreutils: the
 # workflow parses the stdout JSON textually.
 #
 #   detect    stdout a sorted JSON array of the

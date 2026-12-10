@@ -280,7 +280,7 @@ role × permission matrix is in the `agents-sync` skill references
   tags) and handed to each cell as its `nmap` output, and that same build
   mints the tag at its event sha only after every push
   succeeded (cf-159 D66/D70). The coder template lane
-  (`coder-template-push.yaml`) rides the same helper with its own
+  (`push-coder-template.yaml`) rides the same helper with its own
   repo-root-level `templates/<name>/<20yy.M.N>` state tags — state ONLY,
   the template VERSIONS stay sha-named (cf-159 D74) — minted by the push
   job's last step at the event sha, so a red coder leg mints nothing and

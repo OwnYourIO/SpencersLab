@@ -209,7 +209,7 @@ jobs:
     # publish live — the designed shape, not a C06 invention.
     needs: build-containers
     if: (!cancelled() && (needs.build-containers.result == 'success' || needs.build-containers.result == 'skipped')) && (contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'))
-    uses: ./.forgejo/workflows/coder-template-push.yaml
+    uses: ./.forgejo/workflows/push-coder-template.yaml
     secrets: inherit
 
   push-argocd:

@@ -13,8 +13,10 @@ postures in §9 are those answers, not open questions).
 
 ## 1. What this is / what it is not
 
-- **Is**: `.forgejo/workflows/coder-template-push.yaml` — the sixth
-  `.forgejo/workflows/` file — driving per-template `coder templates
+- **Is**: `.forgejo/workflows/push-coder-template.yaml` — the sixth
+  `.forgejo/workflows/` file (file renamed 2026-12-10 into the push-*
+  sidebar grouping; the lane, its scripts and its display name are
+  unchanged) — driving per-template `coder templates
   push` calls (`scripts/coder-template-push.sh`) for the changed template
   dirs under `charts/coder/coder-templates/` (the detect gate is
   `scripts/coder-template-detect.sh`), publishing a new active version to

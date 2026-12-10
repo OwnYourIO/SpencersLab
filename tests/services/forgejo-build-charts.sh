@@ -3005,7 +3005,7 @@ for f in fleet_files:
     if '!= push' in raw:
         print(f'FAIL: t38: {f} carries a `!= push` gate arm — the push belt is retired (D56; C04 unified on the workflow_call-only shape before ALL its readers died)', file=sys.stderr)
         sys.exit(1)
-for f in ('build-charts.yaml', 'build-containers.yaml', 'coder-template-push.yaml'):
+for f in ('build-charts.yaml', 'build-containers.yaml', 'push-coder-template.yaml'):
     raw = open(os.path.join(fleet, f)).read()
     n = sum(1 for l in raw.splitlines() if l.strip() == GATE)
     need(n == 0,
@@ -3928,7 +3928,7 @@ def need(cond, msg):
         sys.exit(1)
 
 
-FILES = ['build-charts', 'build-containers', 'main-sync', 'coder-template-push', 'builder-bootstrap', 'renovate',
+FILES = ['build-charts', 'build-containers', 'main-sync', 'push-coder-template', 'builder-bootstrap', 'renovate',
          'push-mirrors', 'push-argocd']
 # C22 recount (MEASURE-wins law stands): the four lane files carry one block
 # per step-bearing job (C18 shape), moved since by the credit fold and the
@@ -3944,7 +3944,7 @@ FILES = ['build-charts', 'build-containers', 'main-sync', 'coder-template-push',
 # C18 set-dind-debug lane file and its single run block were RETIRED at C22
 # (RESEARCH R8), so it is no longer in the inventory. The bump sentinel arm
 # stays INLINE (C16-5), the fan-outs and renovate/bootstrap ride unchanged.
-EXPECTED = {'build-charts': 15, 'build-containers': 15, 'main-sync': 0, 'coder-template-push': 8,
+EXPECTED = {'build-charts': 15, 'build-containers': 15, 'main-sync': 0, 'push-coder-template': 8,
             'builder-bootstrap': 3, 'renovate': 2, 'push-mirrors': 3, 'push-argocd': 3}
 
 

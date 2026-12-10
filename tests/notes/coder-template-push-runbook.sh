@@ -21,7 +21,7 @@
 #    ci/last-built names (the C27 inversion); the id: ledger step and the
 #    push job's mint step landed; EXACTLY three byte-true accessors);
 #    the main-sync.yaml fan entry byte-true (the push-coder-templates job
-#    calling coder-template-push.yaml with no inputs + NO advance-named job
+#    calling push-coder-template.yaml with no inputs + NO advance-named job
 #    and no needs carrier for it — C28/D81 deleted the aggregate, so the fan
 #    gates nothing on the coder lane any more; push-argocd's builder-wait
 #    pair deliberately excludes it); the 5-line re-fence (the runbook cites
@@ -90,7 +90,7 @@ set -euo pipefail
 cd "${CODER_RUNBOOK_ROOT:-$(git rev-parse --show-toplevel)}"
 
 RUNBOOK="${CODER_RUNBOOK:-.agents/notes/2026-11-25-coder-template-push.md}"
-WF="${CODER_WF:-.forgejo/workflows/coder-template-push.yaml}"
+WF="${CODER_WF:-.forgejo/workflows/push-coder-template.yaml}"
 DETECT="${CODER_DETECT:-scripts/coder-template-detect.sh}"
 PUSH="${CODER_PUSH:-scripts/coder-template-push.sh}"
 SYNC="${CODER_SYNC:-.forgejo/workflows/main-sync.yaml}"
@@ -305,8 +305,8 @@ sjobs = (yaml.safe_load(sync_src) or {}).get("jobs") or {}
 pc = sjobs.get("push-coder-templates")
 if not isinstance(pc, dict):
     bad("main-sync.yaml carries no push-coder-templates job — the fan entry the runbook documents (the OQ10 fan member)")
-if "coder-template-push.yaml" not in str(pc.get("uses", "")):
-    bad("push-coder-templates.uses is %r, expected to call .forgejo/workflows/coder-template-push.yaml (the fan entry the runbook documents)" % pc.get("uses"))
+if "push-coder-template.yaml" not in str(pc.get("uses", "")):
+    bad("push-coder-templates.uses is %r, expected to call .forgejo/workflows/push-coder-template.yaml (the fan entry the runbook documents)" % pc.get("uses"))
 if pc.get("with"):
     bad("push-coder-templates carries with: inputs — the called workflow needs none (its detection reads the event payload + the per-object state-tag ledger)")
 adv_jobs = [n for n in sjobs if "advance" in str(n).lower()]
@@ -324,10 +324,14 @@ if needs_carriers:
 # The 5-line re-fence (D24, the D50.3 pairing law): the runbook cites the
 # post-rename names, and the stale pre-rename tokens are gone doc-wide.
 # Tokens composed so this file never matches the ci-surface t8 sweep.
-for stale in ("release" + ".yaml", "containers-build" + ".yaml"):
+# Third armed rename (2026-12-10, the coder lane's file joining the push-*
+# sidebar grouping): the same D50.3 law, no spelled-out old token here.
+for stale in ("release" + ".yaml", "containers-build" + ".yaml",
+              "coder-template-push" + ".yaml"):
     if stale in doc:
         bad("the runbook still carries the stale token %r — the 5-line re-fence moves the citations to the post-rename names in the same commit set (the D50.3 pairing law)" % stale)
-for newtok in ("build-charts" + ".yaml", "build-containers" + ".yaml"):
+for newtok in ("build-charts" + ".yaml", "build-containers" + ".yaml",
+               "push-coder-template" + ".yaml"):
     if newtok not in doc:
         bad("the runbook never cites %r — the re-fenced citations (the guard fail-safe class, the merge fire, the sequencing legs) must name the post-rename chart" % newtok)
 

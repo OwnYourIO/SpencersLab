@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Per-template `coder templates push` driver for
-# .forgejo/workflows/coder-template-push.yaml, run at the checked-out repo
+# .forgejo/workflows/push-coder-template.yaml, run at the checked-out repo
 # root. Matrix cells are fed by scripts/coder-template-detect.sh.
 #
 #   scripts/coder-template-push.sh <template-name>

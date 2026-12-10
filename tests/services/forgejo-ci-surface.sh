@@ -102,8 +102,9 @@ GH_OLD = '.github_old/workflows'
 # fourth-file-only tree is a designed RED here, not a stale pin. Round 5
 # (C15 pin 3): the container builder is renamed — the member below names its
 # FINAL file; red until the rename commit lands (pairing law: docs + suite
-# move in the same commit). AD-56 adds the sixth member (coder-template-push.yaml,
-# the coder-template publish workflow) in its own ticket; the fence moves
+# move in the same commit). AD-56 adds the sixth member (the coder-template
+# publish workflow; its file was renamed 2026-12-10 to push-coder-template.yaml
+# for the push-* sidebar grouping) in its own ticket; the fence moves
 # five → six with it, in the same commit set as its re-fence (D50.3 pairing).
 # cf-159 C07 (D29h): six → EIGHT — push-mirrors.yaml + push-argocd.yaml, the
 # two called fan-out workflows, join in the same commit set as the re-fence
@@ -120,7 +121,7 @@ GH_OLD = '.github_old/workflows'
 # budget; the fence moves in the same commit set as the two files (fence law
 # again), and their GitHub originals ride the archive below.
 FJ_SET = {'main-sync.yaml', 'renovate.yaml', 'build-containers.yaml', 'build-charts.yaml',
-          'builder-bootstrap.yaml', 'coder-template-push.yaml',
+          'builder-bootstrap.yaml', 'push-coder-template.yaml',
           'push-mirrors.yaml', 'push-argocd.yaml',
           'rulesync.yaml', 'aislop.yaml'}
 # The archived GitHub fleet the 2026-12-09 rename preserved byte-identically:
@@ -143,7 +144,7 @@ def names(d):
 
 fj = names(FJ)
 if fj != FJ_SET:
-    print(f'FAIL: t1: {FJ} holds {sorted(fj)}, expected exactly {sorted(FJ_SET)} (the ten-workflow forge family — build-charts.yaml is cf-55\'s, coder-template-push.yaml is AD-56\'s, builder-bootstrap.yaml is the cf-6 recovery lane, push-mirrors.yaml + push-argocd.yaml are cf-159 C07\'s called fan-outs, rulesync.yaml + aislop.yaml are the 2026-12-09 migrated gates; the C18 set-dind-debug lane retired at C22, nothing else may appear)', file=sys.stderr)
+    print(f'FAIL: t1: {FJ} holds {sorted(fj)}, expected exactly {sorted(FJ_SET)} (the ten-workflow forge family — build-charts.yaml is cf-55\'s, push-coder-template.yaml is AD-56\'s (renamed 2026-12-10), builder-bootstrap.yaml is the cf-6 recovery lane, push-mirrors.yaml + push-argocd.yaml are cf-159 C07\'s called fan-outs, rulesync.yaml + aislop.yaml are the 2026-12-09 migrated gates; the C18 set-dind-debug lane retired at C22, nothing else may appear)', file=sys.stderr)
     sys.exit(1)
 print('ok: t1: the Forgejo inventory is exactly the ten-workflow family (cf-6 trio + the moved chart builder + the AD-56 coder-template workflow + the bootstrap recovery lane + the C07 fan-out pair + the two 2026-12-09 migrated PR gates; the C18 dind loglevel dispatch lane retired at C22)')
 
@@ -340,7 +341,10 @@ ok "t7: the chart-creation reference + AGENTS carry the chart clause (prod-Forge
 # (C15 §D): a second sweep, armed by the containers-build ->
 # build-containers.yaml rename, bans the bare old file token on live
 # surfaces; composed forms + FROZEN records + self-identifying dated
-# history exempt (D50.3).
+# history exempt (D50.3). The 2026-12-10 rename adds the third sweep, armed
+# by the coder lane's file move into the push-* sidebar grouping (the OLD3
+# needle below names the old file; the new file arms it): same law, same
+# history_free=1 exemption class.
 if ! python3 - <<'PY'
 import os, re, subprocess, sys
 
@@ -358,6 +362,8 @@ old_re = re.compile(r'(?<![-\w])' + 'release' + r'[.]' + 'yaml')
 title_re = re.compile('Release' + r'[ ]Charts')
 OLD2 = 'containers-build' + '.' + 'yaml'
 old2_re = re.compile(r'(?<![-\w])' + 'containers-build' + r'[.]' + 'yaml')
+OLD3 = 'coder-template-push' + '.' + 'yaml'
+old3_re = re.compile(r'(?<![-\w])' + 'coder-template-push' + r'[.]' + 'yaml')
 
 # Hard-listed exemptions (C11.md FROZEN + LEAVE-AS-RECORD + D47.8 fire-
 # coupled deferrals — every entry names why it may carry the historical
@@ -416,9 +422,11 @@ if os.path.exists(os.path.join('.forgejo', 'workflows', 'build-charts.yaml')):
     offenders += sweep(OLD, old_re, [title_re], 'release-rename', 0)
 if os.path.exists(os.path.join('.forgejo', 'workflows', 'build-containers.yaml')):
     offenders += sweep(OLD2, old2_re, [], 'containers-rename', 1)
+if os.path.exists(os.path.join('.forgejo', 'workflows', 'push-coder-template.yaml')):
+    offenders += sweep(OLD3, old3_re, [], 'coder-template-rename', 1)
 
 if offenders:
-    print('FAIL: t8: live surfaces still carry an old builder name/title after a rename — the git mv and the re-fence ride ONE commit set (C11 AC2; C15 widen):', file=sys.stderr)
+    print('FAIL: t8: live surfaces still carry an old workflow name/title after a rename — the git mv and the re-fence ride ONE commit set (C11 AC2; C15 widen; 2026-12-10 coder lane):', file=sys.stderr)
     for o in offenders:
         print('  ' + o, file=sys.stderr)
     sys.exit(1)
@@ -426,11 +434,11 @@ PY
 then
   fail "t8: see the t8 detail above"
 fi
-ok "t8: with each rename landed, zero bare old-name/old-title tokens survive on live surfaces (composed twin forms and the hard-listed records pass; each sweep vacuous-green until its own rename arms it — the containers-era sweep joins the release-era one)"
+ok "t8: with each rename landed, zero bare old-name/old-title tokens survive on live surfaces (composed twin forms and the hard-listed records pass; each sweep vacuous-green until its own rename arms it — the containers-era sweep joins the release-era one, the coder-template-era one joins both)"
 
 # --- t9: the select family grammar parity (C07 D26/D29e/D30) ----------------------
 # The family = workflows that own an ITEM SET (D29f): build-charts (charts),
-# build-containers (containers), coder-template-push (templates),
+# build-containers (containers), push-coder-template (templates),
 # push-mirrors (destinations), push-argocd (roster clusters). One name on
 # all five; the SAME grammar sentence everywhere (BLANK = today per event,
 # `all` = full set, comma list with trim). C25/D66 ruling 6 moved
@@ -447,7 +455,7 @@ import sys, yaml
 FAMILY = {
     'build-charts': {'call': True, 'dispatch': True},  # C25/D66 ruling 6
     'build-containers': {'call': True, 'dispatch': True},
-    'coder-template-push': {'call': True, 'dispatch': True},
+    'push-coder-template': {'call': True, 'dispatch': True},
     'push-mirrors': {'call': True, 'dispatch': True},
     'push-argocd': {'call': True, 'dispatch': True},
 }
@@ -500,15 +508,15 @@ def code_lines(text):
 
 
 bc = code_lines(open('.forgejo/workflows/build-containers.yaml').read())
-ct = code_lines(open('.forgejo/workflows/coder-template-push.yaml').read())
+ct = code_lines(open('.forgejo/workflows/push-coder-template.yaml').read())
 if 'MANUAL_CONTAINERS' in bc:
     bad('build-containers.yaml still maps MANUAL_CONTAINERS — the detect env unifies to SELECT (D21)')
 if 'MANUAL_TEMPLATES' in ct:
-    bad('coder-template-push.yaml still maps MANUAL_TEMPLATES — the detect env unifies to SELECT (D21)')
+    bad('push-coder-template.yaml still maps MANUAL_TEMPLATES — the detect env unifies to SELECT (D21)')
 if 'inputs.containers' in bc:
     bad('build-containers.yaml still reads event.inputs.containers — the dispatch input was RENAMED select')
 if 'inputs.templates' in ct:
-    bad('coder-template-push.yaml still reads event.inputs.templates — the dispatch input was RENAMED select')
+    bad('push-coder-template.yaml still reads event.inputs.templates — the dispatch input was RENAMED select')
 for path in ('scripts/forgejo-container-detect.sh', 'scripts/coder-template-detect.sh', 'scripts/mirror-push.sh'):
     try:
         src = open(path).read()

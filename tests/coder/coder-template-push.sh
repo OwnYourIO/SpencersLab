@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # C03 workflow static contract + the C04 called-run extension
 # (2026/2026-11-cf-56-feat-forgejo-coder-template-pipeline) for
-# .forgejo/workflows/coder-template-push.yaml — the sixth
+# .forgejo/workflows/push-coder-template.yaml — the sixth
 # .forgejo/workflows/ file, re-pinned to the C15 called-run shape under
 # the batched round 2 rulings (OQ10 fan member, OQ11 shared marker, OQ12
 # step-owned warning). AC trace (chunks/C03.md AC2-AC6 + chunks/C04.md):
@@ -157,7 +157,7 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
-WF="${CODER_WF:-.forgejo/workflows/coder-template-push.yaml}"
+WF="${CODER_WF:-.forgejo/workflows/push-coder-template.yaml}"
 DETECT="${CODER_DETECT:-scripts/coder-template-detect.sh}"
 STATE="${CODER_STATE:-scripts/forgejo-tag-state.sh}"
 PUSH="${CODER_PUSH:-scripts/coder-template-push.sh}"
@@ -1047,7 +1047,7 @@ if offenders:
         'the role-guard-only law [C16 review MAJOR-1 + MINOR/NIT-1]')
 
 # (c) C27 marker-vocabulary sweep, scoped to THIS file (the AC1 exact-
-# survivor census names coder-template-push.yaml a NON-survivor; the
+# survivor census names push-coder-template.yaml a NON-survivor; the
 # survivors — build-charts.yaml, main-sync.yaml — legitimately keep the
 # words, so the sweep must not widen to the fleet). Fragment-joined for
 # self-safety like the dead phrases above.
