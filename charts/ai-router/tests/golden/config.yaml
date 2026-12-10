@@ -145,6 +145,16 @@ model_list:
     supports_reasoning: true
   model_name: lane-q435
 - litellm_params:
+    api_base: http://gpu-radiance-q435-tp2.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/qwen4-35b-radiance-tp2
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 262144
+    supports_reasoning: true
+  model_name: lane-q435-tp2
+- litellm_params:
     api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
     api_key: none
     model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
@@ -452,6 +462,8 @@ router_settings:
     - lane-long-context
   - lane-q27-i4r:
     - lane-long-context
+  - lane-q435-tp2:
+    - lane-long-context
   - route:dense-local:
     - lane-long-context
   - lane-long-context:
@@ -486,6 +498,7 @@ router_settings:
     qwen3.8-flash-next-radiance-long-context: lane-long-context
     qwen3.8-flash-next-radiance-tp1: lane-flash-next-tp1
     qwen4-35b-radiance: lane-q435
+    qwen4-35b-radiance-tp2: lane-q435-tp2
   num_retries: 2
   retry_after: 2
   routing_strategy: simple-shuffle

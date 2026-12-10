@@ -152,6 +152,8 @@ config:
       - lane-long-context
     - lane-q27-i4r:
       - lane-long-context
+    - lane-q435-tp2:
+      - lane-long-context
     - route:dense-local:
       - lane-long-context
     - lane-long-context:
@@ -191,6 +193,7 @@ config:
       qwen3.8-27b-radiance-i4r: lane-q27-i4r
       qwen3.8-flash-next-radiance-long-context: lane-long-context
       qwen4-35b-radiance: lane-q435
+      qwen4-35b-radiance-tp2: lane-q435-tp2
   model_list:
   - model_name: lane-flash-next
     litellm_params:
@@ -271,6 +274,22 @@ config:
       stream_timeout: 7200
     model_info:
       max_input_tokens: 1048576
+      supports_reasoning: true
+  # The TP2 sibling (cf-161 D55 lane, #213) rides the FAMILY rung 262144, NOT
+  # the q435 TP1's 1048576: the TP2 geometry prices the window under the
+  # trained 1M — the rung is the live catalog trio's limit.context (AC3's
+  # source), not the name's prefix. Host derives from the gpu charts: key
+  # radiance-q435-tp2 through the appName law; chain target per D15/D23
+  # (every 262k group falls to the budget-neutral lane-long-context).
+  - model_name: lane-q435-tp2
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance-tp2
+      api_base: http://gpu-radiance-q435-tp2.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 262144
       supports_reasoning: true
   - model_name: route:planning
     litellm_params:
