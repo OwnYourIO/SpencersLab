@@ -5,7 +5,7 @@
   "coord_session": "ses_dd5c877d3ffe97yttRhOaRHd5j",
   "test_session": "ses_dd0d06721ffe7spT02ieL05OZ0",
   "current_wave": 5,
-  "updated_at": "2026-12-09T21:49:00Z",
+  "updated_at": "2026-12-10T00:37:57Z",
   "final_review": "APPROVED round 2, 2026-12-01 (solo per D21). Round 1 (tip 00196171f / tree 20d880bb9) verified the complete owner-ruled end state exact — seven lanes resting (fn 1), five-lane byte-identity (4 minus lines, all sanctioned comment prose), i4r 4/0/0 no-rope native, long-context 3/0/0 quoted yarn:2 at 524288 (the fleet's only rope byte and only ctx divergence), catalog 15->21 with both named no-cheap-queue lanes and all seven pairwise ties closed, memlock zero-pod-spec, scrape 15s umbrella mirroring gpu-ai verbatim, band record-only — and withheld the stamp for ONE blocker: q27-boot T2, the D21 TMPDIR fix's path-equality casualty. Round 2 verifies the repair: narrow dated canon in T2's flag_multiset (tempdir+radiance-serve-* prefix, --config only), full script 6-ok rc 0 solo, before-state reproduced exactly via a canon-neutralised copy, teeth green/red/green via RAD_Q27_NOTE (planted /elsewhere.yaml red quoting the plant, missing --config red, control green), note byte-untouched (zero diff, last commit pre-run), battery re-read 391P/0F + bash family rc 0 + M9 rc 0 + receipt rc 0/rc 1 seven + aislop 100/0e, quoted reds unchanged (amd-gpu 14F, cf160 p3, M8[C05]). Recorded accepted edge: the canon runs both-sided inside flag_multiset, so a note asserting a /tmp/radiance-serve-* path would canon-match — a harness-artifact path class no note can assert as serving truth; the real drift class reddens (planted-path tooth proven). plan_status: complete; landing (PR/merge) and the deferred[] owner legs stay owner-owned.",
   "pr_leg": {
     "pr": 157,
@@ -539,6 +539,22 @@
         "COORD: commit 1 = the three TEST files; commit 2 = ticket docs (DECISIONS D50/D51/D52, FRICTION restored ledger, STATE rows, RESEARCH ROUND 18 if the edit gate lands). Then fast-forward push via the -pr lane + PR #205 comment flipping the battery paragraph to green; owner merge unblocked after that."
       ],
       "test_session_note": "TEST dispatch by role floor (dev-pr grant denies test paths, D50 law pre-split at dispatch); moves are mechanical truth-aligns of existing kv authorities; no leg skipped, narrowed, deleted or added; count unmoved at 419."
+    },
+    "D54-WAVE": {
+      "status": "awaiting-review",
+      "wave": 31,
+      "depends_on": ["D52-WAVE"],
+      "dev_rounds": 1,
+      "test_rounds": 1,
+      "review_rounds": 0,
+      "review_verdict": "none — one env byte authored + mechanical seqs-authority truth-aligns; review on request",
+      "last_verdict": "OWNER RULING verbatim: 'on the 435 w7900 do 12 lanes' with 'lanes' = concurrent sessions (max-num-seqs; self-confirmed by the arithmetic 12 x 262144 ~ 3.1M = the D52 i4r cache window). q435 authors RADIANCE_MAX_NUM_SEQS 12 (new 15th env entry, placed after MAX_MODEL_LEN per sibling ordering law; D40 no-seqs bracket dated-superseded, ENV_DEFAULTED/D-20 COMMANDS authoring at 12 != fallback 8). Fleet seqs census: THREE authoring now (i4r 3, lc 3, q435 12), five compose 8. One-variable held (pack iq4r-v4-df2, kv i4r, spec 0, hc 0, ctx 1M, sampler, band byte-identical; seven sibling renders byte-identical). D34 thrash law recited: 12 bounded vs i4r window, print adjudicates. LANES: dev e1b1e1fed (8 designed reds enumerated + /tmp handoff), TEST re-pin 3 files to 419P/0F (testlib seqs authority/profile leaf, receipt_gate _DEFAULT_M 8->12, test_receipt_gate want_bar), coord ledger D54. Landing by the -pr lane (commit TEST files + docs, push, PR) under the owner-authorized pattern; coord shell outage this turn disclosed in DECISIONS D54 LANES line. SETUP GATE PASSED: main @ 76ca68488 verified kv i4r (D52 merged) + seqs-absent before edits.",
+      "handoffs": [
+        "DEV round 1 (DONE, agent-dev-pr): branch cf-161-chore-update-radiance-13 off main 76ca68488 (D52 merged verified at the gate), env entry + FIFTEEN-count prose + supersession riders at header/NO-SEQS bracket/NOTES ladder/roster row; renders 15 env entries + composed max-num-seqs 12; 8F/411P all in seqs-authority homes; 530P/9S unmoved; guards incl. gpu-coder-sso 15-ok rc 0; cf160 p3 pre-existing quoted; fresh-tree helm-dep law re-confirmed.",
+        "TEST round 1 (DONE, agent-test): three files dirty (testlib +21/-3, receipt_gate +1/-1, test_receipt_gate +19/-3) per /tmp/opencode/cf161-d54-followup-lanes.md; teeth planted per brief (fallback-equal 8 and off-value 13 both redden the q435 seqs authority).",
+        "COORD + LANDING: ledger committed (this row + DECISIONS D54); the -pr lane verifies the battery FIRST, commits the 3 TEST files + docs, pushes, opens the PR + card comment; merge order for the owner: #206 independent; #205 already merged; this PR next; D55 (tp2 lane) cuts from main only after this merges (shared testlib authorities)."
+      ],
+      "test_session_note": "TEST dispatch by role floor (dev-pr grant denies test paths); moves are mechanical truth-aligns of the seqs authorities to the authored 12; no leg skipped, narrowed or deleted; count unmoved at 419."
     }
   },
   "approval_gate": "ALL GATES RESOLVED as of 2026-12-01T01:13:17Z — final owner round, three rulings (DECISIONS D18), plan_status approved. (1) U-13 memlock: NODE DROP-IN NOW, owner-executed on node gpu (systemd LimitMEMLOCK=infinity on k3s.service + k3s restart; the restart ROLLS EVERY POD ON gpu, fn serving-included, and the owner owns that window); C06 is un-held, ships zero chart and zero node edits, its SPEC witnesses must still pass after the leg, U-9..U-12/U-14 become PRE-LEG baseline reads, and post-leg acceptance is the 8 MiB warning gone plus VmLck > 0. (2) The ladder SWAP: radiance-i4r 4/0/0 and radiance-long-context 3/0/0 (i4r is the concurrency lane with higher expected traffic), the named amendment naming BOTH lanes, and the tie set closed by FIVE new pairs (D19). (3) Scrape: gpu umbrella 15s CONFIRMED with the measured +7.4% ingest price accepted, and gpu-ai's existing 15s block STAYS with no repo change to it. All 7 chunks are launchable; the remaining owner legs (the drop-in, receipt runs, argocd diff, W7900 advertisement, tool-calling A/B) are Deployment/node-stage acts and gate no chunk.",

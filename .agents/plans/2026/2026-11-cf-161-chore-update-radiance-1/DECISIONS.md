@@ -1587,3 +1587,31 @@ MemAvailable >~100) + six-point PRE-LEG read.
   floor denied them a SECOND time (D50 law: pre-split at launch). Dev slice f257bcc4d: values
   byte + NOTES + roster + prose-guard header trio; TEST lane re-pins Q435_KV_DTYPE (one constant
   clears all six legs, 413P/6F -> 419P/0F) + receipt_gate/evidence riders; coord books this row.
+
+## D54 (2026-12-09) — owner: q435 authors max-num-seqs 12 ("12 lanes" = concurrent sessions)
+
+- **THE RULING, verbatim:** owner asks "increase the number of lanes to 12 ... I may go down to
+  262k and want to play with what things look like" and, when the coordinator read 'lanes' as
+  fleet releases and proposed four parked variants, ruled back: "on the 435 w7900 do 12 lanes, on
+  the R9700 tp 2 do 16 lanes" — the per-lane reading settled it: 'lanes' = CONCURRENT SESSIONS,
+  the engine max-num-seqs channel (the ticket's D34/D37 family name for exactly this knob).
+  Arithmetic self-confirms: 12 x 262144 ~ 3.1M tokens = the cached window the D52 i4r move just
+  bought on the W7900; 16 x 262144 ~ 4.2M rides the tp2 pair (D55). The parked-variant proposal
+  is VOID — the fleet stays 8 releases until D55 makes it 9.
+- **THE BYTE:** services/gpu/prod/values.yaml q435 gains env RADIANCE_MAX_NUM_SEQS "12" (placed
+  after MAX_MODEL_LEN per the i4r/lc sibling ordering law). ENV_DEFAULTED/D-20 now COMMANDS the
+  authoring (12 != fallback 8 — the D40 'seqs UNAUTHORED because 8 is the fallback' bracket stands
+  as the era record with a dated supersession pointer). Env count FOURTEEN -> FIFTEEN; the
+  ABSENCES paragraph's NO-SEQS line got the same dated treatment. Fleet seqs census moves from
+  TWO authoring (i4r 3, lc 3) to THREE (q435 12) — NOTES ladder and roster carry dated riders; the
+  roster row has no seqs cell (guard-bound cells verified intact). One-variable otherwise: pack
+  iq4r-v4-df2, kv i4r (D52, merged and re-verified at the setup gate), spec 0, hc 0, ctx 1048576,
+  replicas 1, sampler 0.7/0.8/20/0.05, band 24/40 — byte-identical; seven sibling renders identical.
+- **D34 SAFETY LAW RECITED AT THE AUTHORED VALUE:** 12 sessions is bounded against the i4r cache
+  window (print adjudicates); the seqs-20 KV-thrash class that drove D34's cap is two orders of
+  demand away at 262k x 12 on a doubled pool.
+- **LANES:** dev slice e1b1e1fed (values + NOTES + roster, render-proven max-num-seqs: 12, 8F/411P
+  all-eight-in-the-seqs-authority-homes, handoff at /tmp/opencode/cf161-d54-followup-lanes.md);
+  TEST re-pin three files (testlib seqs authority + q435_profile leaf + receipt_gate _DEFAULT_M
+  8->12 + test_receipt_gate want_bar) to 419P/0F; coord ledger; landing commit+push+PR by the
+  -pr lane under the owner-authorized pattern (coord shell outage this turn, disclosed).

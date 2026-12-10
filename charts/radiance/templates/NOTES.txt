@@ -249,6 +249,24 @@ default any more, so read the lane you installed:
                      hc/spec bytes, band and peers hop byte-untouched. Receipts this
                      boot owes: the kv-tiers line (expect near 2x the cached-token
                      figure) and the first turns' loop behavior.]
+                     [2026-12-09 cf-161 D54 owner ruling, dated: this lane now
+                     AUTHORS its session count — RADIANCE_MAX_NUM_SEQS "12", from
+                     "on the 435 w7900 do 12 lanes" (the owner's word "lanes" is
+                     concurrent sessions, the engine's max-num-seqs channel this
+                     ticket's D34/D37 chain reads per lane). 12 is above the
+                     shipped fallback 8, so the ENV_DEFAULTED/D-20 law commands
+                     the authoring — the D40 no-seqs law named at the lane block
+                     is the era record, superseded for this digit — and the
+                     receipt bar follows the env to 12 (D-16 per-lane law).
+                     Arithmetic, print-adjudicated: the doubled i4r cache (the
+                     D52 receipt, ~3.1M cached tokens expected where the i8 boot
+                     printed 1.57M) funds 12 sessions at a mean 262144 window;
+                     a longer tail parks on the host tier and the auto queue,
+                     the pool-backs line settling M against bar 12. The D34
+                     seqs-20 thrash class capped the TP2 pair below the
+                     fallback at 3; here 12 is bounded by the i4r window. Pack
+                     quad, sampler set, hc/spec bytes, band and peers hop stay
+                     byte-untouched.]
 
 The TP1 pair rides the node's 48 GB W7900 (cf-161 C04, Q5/Q6 compute-and-go:
 the 7448/00 patched-table row assumed, the node's first advertisement is the
@@ -610,3 +628,19 @@ fallback itself UNMOVED at 8 and each lane's receipt bar resolving from its own
 env, or from its absence. The same ruling set this lane's context at 1048576:
 the family's second divergence from 262144, and the one that needs no rotary
 override because the model is trained that long.]
+[2026-12-09 cf-161 D54 owner ruling, dated — the census gains a DIGIT: "on the
+435 w7900 do 12 lanes" (the owner's word "lanes" is concurrent sessions, the
+engine's max-num-seqs channel), so radiance-q435 AUTHORS RADIANCE_MAX_NUM_SEQS
+"12". 12 is above the fallback 8, so the same ENV_DEFAULTED/D-20 law that made
+the byte an omission at 8 REQUIRES it at 12 — the D40 rider above stands as
+that era's record, superseded for this lane's digit only. The live split reads
+FIVE lanes composing the fallback 8 (fn, radiance-q27, radiance-flash-tp1,
+radiance-q27-tp2, radiance-q27-i4r — flash-tp1 still authors no seqs byte, its
+streaming gate law unmoved) and THREE authoring: radiance-i4r 3,
+radiance-long-context 3, radiance-q435 12. The shipped fallback is UNMOVED at
+8; every bar resolves per lane (D-16). q435's 12 is window-bounded and
+print-adjudicated: the doubled i4r cache (~3.1M cached tokens expected at the
+D52 boot receipt) funds 12 sessions at a mean 262144 window, longer tails ride
+the host tier and the auto queue, the pool-backs line settles M against bar
+12 — the D34 seqs-20 thrash class is the cautionary bound, and it lives on the
+110-class TP2 pair's sub-fallback caps, not on this digit.]

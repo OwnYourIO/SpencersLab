@@ -125,7 +125,11 @@ HELD_GIB = {"radiance": "110", "radiance-q27": "24", "radiance-flash-tp1": "110"
 # the re-forged entries keep their "print AT the lane's own bar, integer
 # class" meaning at 3; the era chain is 12 -> 20 -> 8 -> 4 -> 3 and the five
 # no-env lanes keep the class default 8.]
-_DEFAULT_M: dict[str, str] = {"radiance-i4r": "3", "radiance-long-context": "3"}
+_DEFAULT_M: dict[str, str] = {"radiance-i4r": "3", "radiance-long-context": "3",
+                              "radiance-q435": "12"}  # [2026-12-09 cf-161 D54 owner ruling,
+# dated: q435 authors seqs 12 ("on the 435 w7900 do 12 lanes" — lanes = concurrent sessions);
+# the synthetic print keeps its "print AT the lane's own bar, integer class" meaning at 12.
+# The class default 8 now carries the five no-env lanes.]
 ROPE_MARKER = "rope: YaRN factor 2 over 262144 trained positions -- the rotary reaches 524288"
 
 
@@ -532,7 +536,11 @@ def test_gate_resolves_every_bar_to_the_chart_fallback_on_the_current_tree():
     same era list.] [2026-12-06 cf-161 D37, dated: the same derived want now
     reads 3 for the two capped lanes — the cap step moved both envs 4 -> 3 on
     the shipped values and the resolver follows (D-16), so the leg stays honest
-    across this move exactly the way the rider above says.]"""
+    across this move exactly the way the rider above says.] [2026-12-09 cf-161
+    D54 owner ruling, dated: the era chain gains a THIRD author — q435 at 12,
+    ABOVE the fallback (the two capped lanes sit below it); the want follows the
+    constant like the two riders above, and the all-8 census this leg shipped
+    with stays era.]"""
     chart_text, err = G._read_chart_text(G.chart_values_path())
     assert err is None, err
     services = G._read_services_doc(G.services_values_path())
@@ -542,11 +550,16 @@ def test_gate_resolves_every_bar_to_the_chart_fallback_on_the_current_tree():
     # honest across future moves; the D34 all-fallback era is record]
     want_bar[R.I4R_APP_NAME] = int(R.I4R_MAX_NUM_SEQS)
     want_bar[R.LONGCTX_APP_NAME] = int(R.LONGCTX_MAX_NUM_SEQS)
+    want_bar[R.Q435_APP_NAME] = int(R.Q435_MAX_NUM_SEQS)  # [2026-12-09 cf-161 D54 owner ruling,
+    # dated: the THIRD authoring lane — q435 at 12, ABOVE the fallback (the two D35-capped lanes
+    # sit below it). Fleet split: FIVE compose 8, THREE author (3, 3, 12). Derived from the
+    # constant so the leg stays honest, exactly as the riders above law.]
     got_bar = {lane: G.lane_max_num_seqs(lane, chart_text, services)[0] for lane in G.LANES}
     assert got_bar == want_bar, (
         f"per-lane bars {got_bar}, want the fallback 8 except the D35-capped lanes "
         f"({R.I4R_APP_NAME} at {R.I4R_MAX_NUM_SEQS}, {R.LONGCTX_APP_NAME} at "
-        f"{R.LONGCTX_MAX_NUM_SEQS}) — bars resolve from the shipped values (D-16)"
+        f"{R.LONGCTX_MAX_NUM_SEQS}) and the D54-authored lane ({R.Q435_APP_NAME} at "
+        f"{R.Q435_MAX_NUM_SEQS}) — bars resolve from the shipped values (D-16)"
     )
 
 

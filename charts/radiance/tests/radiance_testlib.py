@@ -1327,7 +1327,15 @@ Q435_NUM_SPECULATIVE_TOKENS = "0"           # [2026-12-08 cf-161 D42, dated: 2 -
 #                        # depth whose drafter is never declared (RESEARCH ROUND
 #                        # 12). The leaf is a genuine delta over fn from here —
 #                        # restoration is the 2.7.1 image byte plus 0 -> 7.]
-# NO seqs byte: RADIANCE_MAX_NUM_SEQS is UNAUTHORED because 8 IS the fallback.
+Q435_MAX_NUM_SEQS = "12"                     # [2026-12-09 cf-161 D54 owner ruling, dated:
+#                        # "on the 435 w7900 do 12 lanes" — the owner's "lanes" is CONCURRENT
+#                        # SESSIONS (the max-num-seqs channel). 12 differs from the FORM
+#                        # fallback 8, so the ENV_DEFAULTED/D-20 law REQUIRES the authored env
+#                        # line; the "UNAUTHORED because 8 IS the fallback" line this constant
+#                        # replaces was the D40-era record (fallback-equal authors nothing).
+#                        # By the D-16 per-lane law this byte moves ONLY q435's receipt bar,
+#                        # to 12; the boot print adjudicates (pool-backs M >= 12 against the
+#                        # doubled i4r cache, ~3.1M cached tokens expected at the D52 receipt.)]
 Q435_HC_WRITE_READ = "0"                     # [2026-12-08 cf-161 D46 owner ruling, dated: the lane
 #                        # authors this ENGINE PROCESS ENV, the only such byte in the fleet. It is NOT a
 #                        # config leaf — 2.7.0 ships no --hc-* flag (docs/GUIDE.md:335 lists the switch
@@ -1423,14 +1431,21 @@ def q435_profile() -> dict:
     the `model` default the engine's docs column names [S151].] [2026-12-09 cf-161 D49
     owner ruling, dated — the four leaves now carry the FALLBACK SET (the owner's real-use
     test looped under the vendor set on the quantized pack); only the constants moved and
-    this dict derives from them, so no key and no derivation law moves here.]"""
+    this dict derives from them, so no key and no derivation law moves here.] [2026-12-09
+    cf-161 D54 owner ruling, dated: seqs RE-FORMS as a genuine delta over fn — the lane
+    authors RADIANCE_MAX_NUM_SEQS 12 (above the fallback, ENV_DEFAULTED-required), the
+    rendered env grows FOURTEEN -> FIFTEEN, and the dict's --max-num-seqs key now carries
+    the AUTHORED 12 (Q435_MAX_NUM_SEQS), composing no more. "seqs is NOT in this dict"
+    above is the D40-era record.]"""
     return {
         "--model": Q435_MODEL_PATH,
         "--port": "8000",
         "--host": "::",
         "--tp": Q435_TP,
         "--max-model-len": str(Q435_CTX),
-        "--max-num-seqs": MAX_NUM_SEQS_DEFAULT,   # fallback 8, composed — no env authored
+        "--max-num-seqs": Q435_MAX_NUM_SEQS,      # [2026-12-09 cf-161 D54: authored 12 — above the
+                                                  # fallback, so ENV_DEFAULTED projects the env line;
+                                                  # the composed leaf and the bar both follow the byte]
         "--kv-cache-dtype": Q435_KV_DTYPE,
         "--prefix-cache-mib": Q435_PREFIX_CACHE_MIB,
         "--prefix-cache-ttl": Q435_PREFIX_CACHE_TTL,

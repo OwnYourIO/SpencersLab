@@ -4180,6 +4180,13 @@ radiance-q435:
             # env the FORM renders no flag for (RADIANCE_HC_WRITE_READ). The suite
             # drives THIS rendered env through the shipped FORM, so an extra entry
             # is as red as a drifted value.
+            # [2026-12-09 cf-161 D54 owner ruling, dated — the count moves: this
+            # wave authors the FIFTH sizing leaf, so the projection is FIFTEEN env
+            # entries — five REQUIRED inputs, NINE OPTIONAL leaves (five sizing:
+            # the seqs byte joins placement/tier/TTL/spec, then the four sampler
+            # channels), and the one engine process env. "FOURTEEN" and "eight
+            # OPTIONAL leaves" above are the landing-era record; the render owns
+            # the live count.]
             #
             # ABSENCES stay contract, env-shaped — the radiance-q27 block owns
             # the dense-family version of this list and each entry below is a
@@ -4216,6 +4223,28 @@ radiance-q435:
             # engine's own auto queue (eight per allowed session), so the lane
             # keeps queue depth and the print's pool-backs line adjudicates the
             # worst case rather than this paragraph.
+            # [2026-12-09 cf-161 D54 owner ruling, dated — SUPERSESSION of that
+            # bracket for this lane, annotate never rewrite: the owner moved the
+            # number — "on the 435 w7900 do 12 lanes" — and the word "lanes" here
+            # is CONCURRENT SESSIONS, the engine's max-num-seqs channel, which
+            # this ticket's whole D34/D37 era chain reads as per-lane concurrency.
+            # 12 is NOT the fallback 8, so the very ENV_DEFAULTED/D-20 law this
+            # bracket invoked now REQUIRES the authoring: a fallback-equal byte
+            # authors nothing (the re-override trap that made D40 a law, not a
+            # style), a NON-equal one must be authored, and the lane therefore
+            # authors RADIANCE_MAX_NUM_SEQS "12" at the entry after the window
+            # below — "rides that digit by omission" above is the D40-era record.
+            # What the bracket priced re-rates at the D52 cache, print-
+            # adjudicated: 12 sessions against the doubled i4r window (~3.1M
+            # cached tokens expected at the D52 boot receipt, where the i8 boot
+            # printed 1.57M) clear at a mean window near 262144 — twelve full
+            # native windows (12 x 1048576 = 12.6M) exceed the cache and fall to
+            # the host parking tier plus the engine's auto queue (eight per
+            # allowed session: 12 x 8 = 96 deep), the print's pool-backs line
+            # pricing the real mix against the bar 12 the env now sets. The D34
+            # saturation law in one line: the seqs-20 KV-thrash class is what
+            # capped the TP2 pair BELOW the fallback at 3; here 12 is bounded by
+            # the i4r window, not by that era's pool math.]
             env:
               - name: RADIANCE_MODEL_PATH
                 value: /models/radiance/qwen4-35b-a3b-iq4r-v4-df2.rad
@@ -4272,6 +4301,26 @@ radiance-q435:
               # number: a client budgets against what the lane serves.
               - name: RADIANCE_MAX_MODEL_LEN
                 value: "1048576"
+              # MAX-NUM-SEQS 12 — THE SESSION COUNT, BY OWNER RULING (cf-161
+              # D54, owner ruling 2026-12-09: "on the 435 w7900 do 12 lanes";
+              # the owner's "lanes" is CONCURRENT SESSIONS, the same knob the
+              # D34/D37 era chain calls seqs). Authored, not composed: 12
+              # differs from the FORM fallback 8, and under the
+              # ENV_DEFAULTED/D-20 law a value that differs from the fallback
+              # MUST carry the byte — the NO SEQS bracket above is the D40-era
+              # record, its law superseded by this digit move. Arithmetic the
+              # boot print adjudicates: the D52 doubled i4r cache expects ~3.1M
+              # cached tokens, so 12 sessions clear at a mean 262144 window
+              # (12 x 262144 = 3.1M) while twelve full native windows (12.6M)
+              # spill onto the host parking tier and the auto queue — the
+              # receipt's pool-backs line settles M against bar 12. The
+              # saturation guard: the D34 class (seqs-20 KV-thrash) capped the
+              # TP2 pair at 3 BELOW the fallback; 12 here is bounded by the
+              # i4r window, and the print decides, not this comment. The
+              # receipt bar follows the env to 12 by the D-16 per-lane law
+              # (the test authorities re-pin it in the test lane).
+              - name: RADIANCE_MAX_NUM_SEQS
+                value: "12"
               # THE N-GRAM (PLE) TABLE — disk, and this byte is a fact rather
               # than a left-alone default because the lane's whole sizing rests
               # on the read path behind it. The qwen4 table is 19.07 GiB, and at
