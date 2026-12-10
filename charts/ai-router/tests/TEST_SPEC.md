@@ -141,6 +141,29 @@ green across the whole ticket (byte-frozen surface, D14 — C02 AC9).
   contract static: c1 ok, c2 main+teeth ok, c3 designed-red via catalog
   delegation (C04 pending); checklist mode 14 items, byte-stable; pytest
   36/36 untouched and green; aislop clean on both scripts.
+* **AM-5 (2026-12-09, C03 review minors M1-M3, coord-routed):** (1)
+  `tests/agent-board-coord/agents-md.sh` c7 admits
+  `custom-values/gpu/prod-values.yaml` — C03's declared third leg
+  (chunks/C03.md "Files in scope"), the FRICTION-line-13 per-ticket admits
+  class, one-path form of the cf-55 custom-values/infra precedent; era note
+  + both verdict-string unions updated. Bar: 14/14 GREEN at
+  CHUNK_BASE=8555ec278 through c7 at 246ea7182 (was RED on the C03 commit).
+  (2) contract checklist item 10 re-worded (M2): the 2 h ServerTransport
+  lands ONLY on the cluster-HOP doc ai-router.gpu.<domain> — verified
+  against the gpu render (public ai-router-ingress carries no annotation,
+  hop doc carries default-llama-timeouts@kubernetescrd;
+  generic-ingress.yaml:16 hop arm) — the probe now names the hop URL,
+  embeds the render grep as its own pre-check, notes the public path rides
+  Traefik defaults, and folds in the homepage/DNS-annotation-free render
+  confirmation (reviewer suggestion). Numbering stable, 14 items.
+  (3) trio c4 gained the D24 divergent-pair law (M3): both homes present
+  with different UUIDs reddens (D24-LEG-DIVERGENCE); teeth now five probes
+  (four synthetic cv states): top-only/per-app-only/equal-pair GREEN,
+  planted-divergent/planted-absent RED (all re-proven, direct negative
+  controls run too). Bars after AM-5: agents-md 14/14; trio 7 ok PASS (the
+  tooth widened the existing teeth line, no new ok count); contract static
+  unchanged (c3 designed-red, C04 pending); checklist 14 items byte-stable;
+  pytest 36/36; aislop clean on all three scripts.
 
 ## 6. Trace: AC → test
 

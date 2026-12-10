@@ -139,10 +139,26 @@ offline by the test session 2026-12-09.
          https://ai-router.spencerslab.com/v1/audio/transcriptions
    (watch the verbose_json rewrite risk, S52) and one :tags completion
    through the passthrough group.
-10. 2 h deep-prefill silence: start a maximal-context prefill, leave it
-    streaming without first token for > 6000 s; the inherited umbrella
-    ServiceTransport (responseHeaderTimeout: 0) must carry it; decide the
-    keepalive_seconds question (S18) with the observed number.
+10. 2 h deep-prefill silence — ride the cluster-HOP doc (C03 review M2: the
+    inherited umbrella ServerTransport default-llama-timeouts@kubernetescrd
+    (responseHeaderTimeout: 0) lands ONLY on ai-router.gpu.<domain>; the
+    PUBLIC doc renders with no transport annotation — verified against the
+    gpu render, services/gpu/prod/templates/generic-ingress.yaml:16, the
+    hop-doc arm of the shared template):
+      helm template gpu services/gpu/prod --set domain=spencerslab.com \
+        --set clusterName=gpu \
+      | grep -B14 serverstransport | grep -E 'name:|serverstransport'
+    expect the annotation ONLY under ai-router-gpu-ingress (the same grep
+    also shows the public ai-router-ingress carrying none). Then start a
+    maximal-context prefill and leave it streaming without first token for
+    > 6000 s against https://ai-router.gpu.spencerslab.com/v1 (cluster-
+    wildcard cert; from an in-cluster client or an allowlisted origin —
+    kubectl exec shape, no pod-exec tier here: present the command), and
+    decide the keepalive_seconds question (S18) with the observed number —
+    the public path rides the Traefik defaults, so the hop verdict is the
+    one this item pins. Same render additionally confirms the homepage /
+    DNS-annotation-free API posture (D14/D19-T2: no homepage keys, no
+    hostname annotations on either ai-router doc).
 11. Reasoning-effort ARRIVAL (per-role budgets actually applied — C02 review
     carry, 2026-12-09; the offline suite pins the CONFIG, this proves the WIRE):
       curl -sS -D /tmp/opencode/hdrs.txt -o /tmp/opencode/plan-body.json \

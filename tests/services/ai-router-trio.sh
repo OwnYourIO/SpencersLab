@@ -171,6 +171,11 @@ per = ((cv.get("ai-router") or {}).get("bitwardenIds") or {}).get("litellm")
 for home, leg in (("bitwardenIds.litellm", top), ("ai-router.bitwardenIds.litellm", per)):
     if leg is not None and not uuid_re.match(str(leg)):
         errs.append(f"{home} {str(leg)[:12]!r}... is not a Bitwarden UUID — no secret values in git (only the item id)")
+# C03 review M3: both D24 homes live at once only until T1 retires the
+# top-level pairing leg; a divergent pair would deliver the per-app value
+# while the trio law graded the other — silently two different items.
+if top is not None and per is not None and str(top) != str(per):
+    errs.append(f"D24-LEG-DIVERGENCE: bitwardenIds.litellm {str(top)[:8]}... != ai-router.bitwardenIds.litellm {str(per)[:8]}... — the two homes must carry the same UUID")
 raw = open(cvpath).read()
 pending = re.search(r"^[ \t]*#[ \t]*litellm:.*OQ-2 UUID pending", raw, re.M)
 if top is None and per is None and not pending:
@@ -318,15 +323,22 @@ if want c4; then
   # 1:1 law, planted-absent (neither home, no pending note) reddens.
   printf 'bitwardenIds:\n  litellm: 11111111-2222-3333-4444-555555555555\n' >"$WORK/cv-top.yaml"
   printf 'bitwardenIds: {}\nai-router:\n  bitwardenIds:\n    litellm: 11111111-2222-3333-4444-555555555555\n' >"$WORK/cv-per.yaml"
+  printf 'bitwardenIds:\n  litellm: 11111111-2222-3333-4444-555555555555\nai-router:\n  bitwardenIds:\n    litellm: 11111111-2222-3333-4444-555555555555\n' >"$WORK/cv-both-equal.yaml"
+  printf 'bitwardenIds:\n  litellm: 11111111-2222-3333-4444-555555555555\nai-router:\n  bitwardenIds:\n    litellm: 99999999-8888-7777-6666-555555555555\n' >"$WORK/cv-divergent.yaml"
   printf 'bitwardenIds: {}\n' >"$WORK/cv-none.yaml"
   python3 "$WORK/check_sentinel.py" "$AI_CHART" "$WORK/cv-top.yaml" >/dev/null 2>&1 \
     || fail "c4 teeth: the top-level-only D24 home was refused — the widened checker lost the classic form"
   python3 "$WORK/check_sentinel.py" "$AI_CHART" "$WORK/cv-per.yaml" >/dev/null 2>&1 \
     || fail "c4 teeth: the per-app-only D24 home was refused — the delivery-lane form must satisfy the 1:1 law"
+  python3 "$WORK/check_sentinel.py" "$AI_CHART" "$WORK/cv-both-equal.yaml" >/dev/null 2>&1 \
+    || fail "c4 teeth: an equal D24 pair was refused — the M3 equality law must not fire on matching UUIDs"
+  if python3 "$WORK/check_sentinel.py" "$AI_CHART" "$WORK/cv-divergent.yaml" >/dev/null 2>&1; then
+    fail "c4 teeth: the planted divergent D24 pair passed — two homes may not carry different UUIDs (review M3)"
+  fi
   if python3 "$WORK/check_sentinel.py" "$AI_CHART" "$WORK/cv-none.yaml" >/dev/null 2>&1; then
     fail "c4 teeth: dropping BOTH D24 homes still passed — the 1:1 sentinel arm is vacuous"
   fi
-  ok "c4 teeth: top-only and per-app-only D24 homes each satisfy the 1:1 law; planted-absent (neither home) reddens"
+  ok "c4 teeth: top-only, per-app-only and equal-pair D24 homes each satisfy the 1:1 law; planted-absent (neither home) and the planted divergent pair both redden"
   ok "c4: the chart sentinel pairs 1:1 with the custom-values litellm UUID leg (or the documented pending posture); no secret value is committed (AC5)"
 fi
 
