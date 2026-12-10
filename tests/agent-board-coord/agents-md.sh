@@ -541,6 +541,13 @@ fi
 # in scope" (the litellm inline dashboard entry; its CONTENT is owned by
 # tests/services/litellm-dashboards.sh), same per-ticket class; the
 # dashboard-fingerprints arm there keeps the grafana surface honest.
+# cf-179 C07 carry round (2026-12-10, agent-test): .agents/notes/
+# 2026-12-10-cf-179-ai-router-transition-contract.md joins — the C07-declared
+# transition runbook on the dev-writable notes surface (the ticket folder and
+# tests/** are DENY for the dev role; the runbook's own §8 records the
+# host-drift fact: its session's floor denied .agents/plans while the roster
+# said allow, D22 class). One-file admit, same per-ticket class and the
+# individual-file idiom of the strata/radiance note admits above.
 if want c7; then
   { git diff --name-only "$BASE" || true; git ls-files --others --exclude-standard; } | sort -u >"$TMP/changed.txt"
   while IFS= read -r p; do
@@ -623,6 +630,7 @@ if want c7; then
       .agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/*|\
       .agents/plans/2026/2026-12-cf-179-feat-implement-litellm/*|\
       custom-values/gpu/prod-values.yaml|services/monitoring/prod/values.yaml|\
+      .agents/notes/2026-12-10-cf-179-ai-router-transition-contract.md|\
       services/proxy-local/prod/values.yaml|services/proxy-remote/prod/values.yaml|\
       .github/workflows/llama-swap-tools-tests.yaml|\
       .agents/notes/radiance-multi-instance-roster.md|\
@@ -632,7 +640,7 @@ if want c7; then
       .github_old/*|.forgejo/workflows/rulesync.yaml|.forgejo/workflows/aislop.yaml|\
       .rulesync/rules/00-comments-and-slop.md|skills/seaweedfs-debug/*|\
       .agents/plans/2026-12-09-chore-retire-github-actions.md) : ;;
-      *) fail "c7: path outside C04's in-scope set: $p (base: $BASE; cf-124 plan-folder + cf-143 radiance + cf-55 chart-half + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits and cf-161 plan-folder admit and cf-159 C28 push-argocd comment-only admit in the union and cf-178 plan-folder admit and cf-178 C04 templates/STATE.json admit and the 2026-12-09 GitHub-Actions-retirement admits and cf-179 plan-folder + charts/ai-router chart-tree admits (C01 review M1, cf-143 radiance precedent) and cf-179 C03 custom-values/gpu leg admit (C03 review M1, cf-55 precedent) and cf-179 C06 services/monitoring dashboard-entry admit (C06 hand-back))" ;;
+      *) fail "c7: path outside C04's in-scope set: $p (base: $BASE; cf-124 plan-folder + cf-143 radiance + cf-55 chart-half + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits and cf-161 plan-folder admit and cf-159 C28 push-argocd comment-only admit in the union and cf-178 plan-folder admit and cf-178 C04 templates/STATE.json admit and the 2026-12-09 GitHub-Actions-retirement admits and cf-179 plan-folder + charts/ai-router chart-tree admits (C01 review M1, cf-143 radiance precedent) and cf-179 C03 custom-values/gpu leg admit (C03 review M1, cf-55 precedent) and cf-179 C06 services/monitoring dashboard-entry admit (C06 hand-back) and cf-179 C07 transition-runbook note admit (C07 carry))" ;;
     esac
   done <"$TMP/changed.txt"
   # cf-159 C28 era pin: the push-argocd.yaml admit is COMMENT-ONLY — the one
@@ -647,7 +655,7 @@ if want c7; then
       fail "c7: the .forgejo/workflows/push-argocd.yaml delta is not comment-lines-only — the cf-159 C28 admit sanctioned only the build-charts.yaml re-cite (D81); a non-comment edit needs its own era admit (the needs-scoped C19 gate stays byte-frozen)"
     fi
   fi
-  ok "c7: changed paths limited to the in-scope files (C04 set + cf-50/cf-52 + tests-edit-perms D4/D9 + cf-58 agent-surface + cf-75 wekan-mcp/card-runner/plan-folder + cf-85/cf-72/board-tick-cleanup plan-folder widenings + cf-88 surface-grants root plan doc + cf-86 plan-folder/serving-files/docs/image-build-surface widenings + cf-96 plan-folder and C09 coder-template admits + cf-106 own-folder admit + cf-124 plan-folder admit + cf-126 own-folder + D37 artifact admits (.openchamber/project.json + canonical fixture) + cf-143 plan-folder/new-chart-trees/vllm-tests-era/workflows/docs admits + cf-55 own-folder + chart-half surface admits (Forgejo release builder, deleted GitHub twin, C04 infra values, helm-chart-creation skill, renovate-mcp comment truth) + cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + cf-123 own-folder admit (bug-board-preload-lean-consumer) + 2026-11-07 fan-out-dedup standalone root plan doc + cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) + cf-140 C20 admits (.gitignore, npm surface package.json + package-lock.json, tsconfig.opencode.json, scoped .opencode/plugin/package.json, pipeline-locks type-widening cast) + cf-159 C28 push-argocd comment-only admit (the build-charts.yaml re-cite; the post-loop pin reddens any non-comment delta of that file) + the 2026-12-09 GitHub-Actions-retirement admits (.github_old archive, migrated rulesync/aislop gate workflows, rules/skill truth re-cites, owner-ruling plan file) + cf-179 C03 custom-values/gpu/prod-values.yaml per-ticket leg admit (C03 review M1, cf-55 custom-values/infra precedent) + cf-179 C06 services/monitoring/prod/values.yaml per-ticket leg admit (C06 hand-back, the declared inline-dashboard-entry leg) ; base: $BASE)"
+  ok "c7: changed paths limited to the in-scope files (C04 set + cf-50/cf-52 + tests-edit-perms D4/D9 + cf-58 agent-surface + cf-75 wekan-mcp/card-runner/plan-folder + cf-85/cf-72/board-tick-cleanup plan-folder widenings + cf-88 surface-grants root plan doc + cf-86 plan-folder/serving-files/docs/image-build-surface widenings + cf-96 plan-folder and C09 coder-template admits + cf-106 own-folder admit + cf-124 plan-folder admit + cf-126 own-folder + D37 artifact admits (.openchamber/project.json + canonical fixture) + cf-143 plan-folder/new-chart-trees/vllm-tests-era/workflows/docs admits + cf-55 own-folder + chart-half surface admits (Forgejo release builder, deleted GitHub twin, C04 infra values, helm-chart-creation skill, renovate-mcp comment truth) + cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + cf-123 own-folder admit (bug-board-preload-lean-consumer) + 2026-11-07 fan-out-dedup standalone root plan doc + cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) + cf-140 C20 admits (.gitignore, npm surface package.json + package-lock.json, tsconfig.opencode.json, scoped .opencode/plugin/package.json, pipeline-locks type-widening cast) + cf-159 C28 push-argocd comment-only admit (the build-charts.yaml re-cite; the post-loop pin reddens any non-comment delta of that file) + the 2026-12-09 GitHub-Actions-retirement admits (.github_old archive, migrated rulesync/aislop gate workflows, rules/skill truth re-cites, owner-ruling plan file) + cf-179 C03 custom-values/gpu/prod-values.yaml per-ticket leg admit (C03 review M1, cf-55 custom-values/infra precedent) + cf-179 C06 services/monitoring/prod/values.yaml per-ticket leg admit (C06 hand-back, the declared inline-dashboard-entry leg) + cf-179 C07 .agents/notes transition-runbook per-file admit (C07 carry, the dev-writable notes surface) ; base: $BASE)"
 fi
 
 # --- c8: no other AGENTS.md section changed (C04 AC4) ---------------------------

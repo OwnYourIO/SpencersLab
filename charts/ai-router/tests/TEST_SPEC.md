@@ -344,6 +344,31 @@ green across the whole ticket (byte-frozen surface, D14 — C02 AC9).
   catalog suite's c1 parity arbiter (alias without a catalog row =
   CAT-INCOMPLETE), the intended layered defense. Bars after AM-11: hop 16 ok
   at CHUNK_BASE=8555ec278 (c04-pin-ok 76/0), full battery unchanged-green.
+* **AM-12 (2026-12-10, C07 carry round — runbook §8 routed texts):** (1)
+  agents-md c7 per-file admit for .agents/notes/2026-12-10-cf-179-ai-router-
+  transition-contract.md — the C07-declared transition runbook on the
+  dev-writable notes surface (ticket folder and tests/** are DENY for the dev
+  role; §8 records the host-drift fact: the runbook session's floor denied
+  .agents/plans while the roster said allow, D22 class); era comment + case
+  line + both verdict-union strings, the C03/C06 per-ticket form. Bar met:
+  14/14 at CHUNK_BASE=8555ec278 through HEAD 992c88131. (2) Five checklist
+  text corrections from the runbook §8, numbering/count fields stable (15
+  items): item 8a chain-fire filter model_group=<route> → requested_model=
+  <route> (D25: fallback families emit requested_model/fallback_model, never
+  model_group — the alias arrives AS requested_model); item 15a kubectl -n
+  gpu-ai-router → kubectl --context gpu -n default (the release namespace is
+  default per services/gpu/prod/values.yaml:113 — verified in-file before
+  editing; runbook §8); item 15c ten metrics → TWELVE (post-D26 enabled
+  census; latency_metrics group carries the TTFT/queue histogram pair); item
+  15d model_group wording to the D25 truth (deployment_total_requests, among
+  the latency row only TTFT — queue does NOT emit it — matching the
+  D25_EMITTED table in test_alias_surface.py); the header's chunks/C07.md
+  cite fully prefixed (C06 NIT). Bars after AM-12: agents-md 14/14; contract
+  static rc 0 5 ok (verdict-stable; only the delegated pytest's timing line
+  moves); checklist 15 items byte-stable; full battery unchanged-green
+  (dashboards 5, trio 7, kg all-PASS, doctrine 5, pm 9+2, model-routes 12,
+  loops 6, reconcile 15, hop 16, drift 5, card-reconcile 6, pytest 37/37,
+  llama-swap 530/9); aislop clean.
 
 ## 6. Trace: AC → test
 

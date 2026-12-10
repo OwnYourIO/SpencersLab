@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # cf-179 C07 — the transition contract + ai-router live-validation checklist
-# (chunks/C07.md). STATIC arms are green at the landed commit and PROVE the
-# D14 promise "merging this branch changes nothing for existing consumers"
-# (machine-checked untouched-consumer arms) plus the new seats and the alias
-# parity (delegated, not forked). LIVE arms run only behind LITELLM_LIVE=1 —
-# offline every live arm skips with a NAMED note (CI-safe), never silently.
+# (.agents/plans/2026/2026-12-cf-179-feat-implement-litellm/chunks/C07.md;
+# C06 NIT, full path per the cite law). STATIC arms are green at the landed
+# commit and PROVE the D14 promise "merging this branch changes nothing for
+# existing consumers" (machine-checked untouched-consumer arms) plus the new
+# seats and the alias parity (delegated, not forked). LIVE arms run only
+# behind LITELLM_LIVE=1 — offline every live arm skips with a NAMED note
+# (CI-safe), never silently.
 #
 # The 15-item live checklist (owner leg 2, run at Deployment / after the merge
 # when ArgoCD syncs gpu-ai-router) is printed verbatim by:
@@ -126,7 +128,9 @@ offline by the test session 2026-12-09.
  8. D15 chain probes:
     a. oversized prompt on a 524k route (send > 524288 tokens of filler):
        served on the q435 rung — litellm_deployment_successful_fallbacks_total
-       ticks with model_group=<route>; re-run item 1's query filtered by
+       ticks with requested_model=<route> (D25: the fallback family emits
+       requested_model/fallback_model, never model_group — the alias arrives
+       AS requested_model); re-run item 1's query filtered by
        __name__="litellm_deployment_successful_fallbacks_total".
     b. cooled lane: scale-check per item 2 — a replicas-0 lane shows DOWN in
        litellm_deployment_state and takes NO stalled request (no request
@@ -221,7 +225,10 @@ offline by the test session 2026-12-09.
     :1369-72, :1456-65): the router either dies at boot or comes up with the
     prometheus callback dropped — either way the C06 dashboard and the D11
     cardinality guard have nothing to talk to).
-      a. Boot posture: kubectl -n gpu-ai-router get pods — restarts 0; plus the
+      a. Boot posture: kubectl --context gpu -n default get pods | grep
+         gpu-ai-router — restarts 0 (the release sits in namespace default,
+         services/gpu/prod/values.yaml:113 — NOT a gpu-ai-router namespace;
+         C07 runbook §8); plus the
          Loki boot scan (readonly-global-grafana query_loki_logs, datasourceUid
          P8E80F9AEF21F6940):
            logql: '{app_kubernetes_io_name="ai-router"} |~ "ValueError|prometheus"'
@@ -231,9 +238,10 @@ offline by the test session 2026-12-09.
          http://gpu-ai-router:4000/metrics):
            curl -sS https://ai-router.spencerslab.com/metrics \
              -o /tmp/opencode/metrics.txt
-      c. Census the label set each shipped family actually emits — the ten
-         metrics of charts/ai-router/values.yaml prometheus_metrics_config plus
-         the TTFT/queue histograms (expect _bucket/_sum/_count lines, NEVER a
+      c. Census the label set each shipped family actually emits — the TWELVE
+         metrics of charts/ai-router/values.yaml prometheus_metrics_config
+         (post-D26 enabled census; the latency_metrics group carries the
+         TTFT/queue histogram pair — expect _bucket/_sum/_count lines, NEVER a
          bare-name series):
            awk 'match($0, /^[a-z_]+(\{|_bucket|_sum|_count)/) {
                   fam = substr($0, 1, index($0, "{") - 1);
@@ -242,8 +250,9 @@ offline by the test session 2026-12-09.
       d. Compare per FAMILY (the D25 law is per-metric, not per-group-union):
          every include_labels entry a group configures must appear in that
          group's EVERY member's observed label set; model_group must appear
-         ONLY where the tag emits it (deployment_total_requests; TTFT/queue
-         histograms), never on the proxy/token/fallback families; the chain
+         ONLY where the tag emits it (deployment_total_requests, and among the
+         latency row only TTFT — queue does NOT emit it; D25 truth), never on
+         the proxy/token/fallback families; the chain
          view's fallback_model must be present on both fallback families
          (D25: the chain_view group carries it for exactly this — group name as
          the repaired config ships it, NIT-3).
