@@ -409,6 +409,47 @@ green across the whole ticket (byte-frozen surface, D14 — C02 AC9).
   the byte-stability laws unchanged; bars after AM-14: contract static rc 0
   5 ok, checklist 15 items byte-stable x2 with the corrected sentence in the
   printed artifact, full battery unchanged-green.
+* **AM-15 (2026-12-10, era re-pins after the owner-ruled cf-179 rebase onto
+  origin/main c31bcd99b):** main #213's ninth radiance lane radiance-q435-tp2
+  (three catalog trio rows + the gpu charts: seat) rode the rebase into the
+  BASE; cf-179's 6ea268ccb mirrored the lane into the router config and
+  68e21fe44 (owner ruling, Deployment) added the gpu-ai-mcp remote-provider
+  block. Re-pins, all DATED, all teeth re-proven by planted copies in a
+  throwaway worktree (main tree untouched, tree removed after): (1) catalog
+  c3 census 24/8 -> 27/9 with the ninth SNAPSHOT trio (q435-tp2 2/0/0,
+  parked-TP2 shape read from the landed catalog) — extra-row plant REDDENED
+  (28/9 + reshape), the in-suite deleted-row tooth re-proven against 27;
+  (2) trio c2 charts-base fingerprint d7a62f38... -> dd882bc2... (25 keys
+  minus ai-router; radiance-q435-tp2 joins the vanished-enumeration, the
+  appset KEEP dict and the ok-line; "exactly ONE key" law UNCHANGED —
+  q435-tp2 rides the base, ai-router stays the only ticket addition) —
+  plants: removing charts.ai-router REDDENS CHARTS-ABSENT, removing the
+  pre-existing searxng seat REDDENENS CHARTS-DRIFT; (3) contract c2 catalog
+  census 27 -> 30 row-lines (27 live trio + 3 commented vllm) + "9 trios"
+  texts; (4) cf178-hop H6 catalog pin widened with the SECOND dated era class
+  (gpu-ai-mcp block line-shapes incl. the url literal — an era pin freezes
+  the shipped shape; a host move is its own era edit) — plants: homepageEnabled
+  addition REDDENED OFF-GRAMMAR against the widened grammar, whisper-row
+  removal REDDENED REMOVED; landed delta grades 'c04-pin-ok (104 added, 0
+  removed)'; (5) the suite-era base MOVES: CHUNK_BASE for hop/agents-md and
+  the other range suites is now the rebase base c31bcd99b — at the stale
+  8555ec278 override hop reddens on the BLANKET leg (main #213's own
+  charts/radiance files show as protected drift), which is correct behaviour
+  for a wrong base, not a pin fault (FRICTION line 2's recorded value belongs
+  to the coord's file; handed back in RESULT). Sweep proved no other tests/**
+  pin cites the 8-trio/24-row era or the old fingerprint (vision's 24 rows is
+  a different census, untouched). cf179-router-doctrine (llama-swap-era prose,
+  D17) and the loops digests verified still byte-green UNTOUCHED. pipeline-
+  models needed NO re-pin (main #213's own lane re-pinned M8/M9; green at
+  HEAD). Bars after AM-15 (all at era base c31bcd99b where base-sensitive):
+  catalog kg c1..c5 ALL PASS (c3 teeth ok), trio 7, contract static 5 +
+  checklist 15 byte-stable, hop 16, agents-md 14, dashboards 5, doctrine 5,
+  pm 9+2, model-routes 12, loops 6, reconcile 15, drift 5, card-reconcile 6,
+  llama-cutover 5, pytest ai-router 37/37; llama-swap 528P/2F — the two
+  KNOWN main-side reds (test_vllm_disable_contract reads
+  .github/workflows/vllm-render-tests.yaml, archived to .github_old/ by the
+  2026-12-09 Actions retirement; explicitly left to their lane, not cf-179
+  test-surface).
 
 ## 6. Trace: AC → test
 

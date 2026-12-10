@@ -315,9 +315,11 @@ if not m2 or hashlib.sha256(m2.group(0).encode()).hexdigest() != PRE_PL:
     errs.append("HUB-LLAMA-DRIFT: the proxy-local llama hub entry moved")
 models_src = open(cat_p).read()
 body_rows = len(re.findall(r'\"body\":\s*\{\s*\"priority\"', models_src))
-# 24 live trio rows + 3 commented vllm rows share the grep shape
-if body_rows != 27:
-    errs.append(f"CATALOG-TRIOS: body.priority row-lines are {body_rows}, want 27 (24 live trio rows + 3 commented vllm) — D16 keeps them through the transition")
+# 27 live trio rows + 3 commented vllm rows share the grep shape (AM-15 era
+# 2026-12-10: main #213's ninth trio rode the owner-ruled cf-179 rebase onto
+# origin/main c31bcd99b into the base — the pre-rebase era pinned 24+3=27)
+if body_rows != 30:
+    errs.append(f"CATALOG-TRIOS: body.priority row-lines are {body_rows}, want 30 (27 live trio rows + 3 commented vllm, AM-15 era) — D16 keeps them through the transition")
 print(";".join(errs) if errs else "untouched-ok")
 sys.exit(1 if errs else 0)
 PY
@@ -342,7 +344,7 @@ PY
   else
     fail "c2 teeth harness: openaiBaseApiUrl text moved shape (re-anchor via the test session)"
   fi
-  ok "c2: Open WebUI still rides gpu-llama-swap, the gpu llama ingress + proxy-local llama hub + gpu-ai values are byte-identical to the recorded pre-chunk fingerprints, and the catalog still carries the 8 trios — merging changes nothing for consumers (D14/D16/D18)"
+  ok "c2: Open WebUI still rides gpu-llama-swap, the gpu llama ingress + proxy-local llama hub + gpu-ai values are byte-identical to the recorded pre-chunk fingerprints, and the catalog still carries the 9 trios — merging changes nothing for consumers (D14/D16/D18; AM-15 era)"
 fi
 
 # --- c3: alias contract (delegates to the C04 parity suite) ---------------------------

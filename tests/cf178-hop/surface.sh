@@ -505,14 +505,21 @@ if want h6; then
   # tests/agent-board-coord/agents-md.sh). The catalog is the alias front's
   # second surface: C04 (21e852ad4, reviewed+APPROVED, 76 insertions / 0
   # deletions) added the ten route:* alias rows and the {env:GPU_AI_API_KEY}
-  # interpolation under D16's additive law. The file STAYS PROTECTED — the
-  # admit is a grammar pin, not an exemption: the delta vs $BASE must remove
-  # NOTHING (trio deletion is transition-card T1 scope) and every added line
-  # must ride the sanctioned class (route-row opens and their
-  # modelID/name/limit.context fields, the apiKey env-interp, comments,
-  # structural braces). Any removal or off-grammar addition is a scope escape
-  # and redden H6. Catalog CORRECTNESS remains owned by
-  # tests/litellm-catalog — this leg grades scope, not content.
+  # interpolation under D16's additive law. AM-15 (2026-12-10) adds the
+  # SECOND era class: the owner-ruled gpu-ai-mcp remote-provider block
+  # (68e21fe44, LiteLLM built-in MCP gateway wired client-side per the
+  # owner's 2026-12-10 Deployment ruling) and records the BASE MOVE — the
+  # owner-ruled rebase onto origin/main c31bcd99b makes that the branch base
+  # (main #213's q435-tp2 files legitimately ride the base now; the
+  # pre-rebase override 8555ec278 is stale for this suite). The file STAYS
+  # PROTECTED — the admit is a grammar pin, not an exemption: the delta vs
+  # $BASE must remove NOTHING (trio deletion is transition-card T1 scope)
+  # and every added line must ride a sanctioned class (route-row opens and
+  # their modelID/name/limit.context fields, the apiKey env-interp, the
+  # gpu-ai-mcp remote block's fields, comments, structural braces). Any
+  # removal or off-grammar addition is a scope escape and redden H6. Catalog
+  # CORRECTNESS remains owned by tests/litellm-catalog — this leg grades
+  # scope, not content.
   catalog=".opencode/opencode.jsonc"
   dirty=$(git diff --name-only "$BASE" -- "${protected[@]}" | grep -v "^$admitted$" | grep -v "^$catalog\$" || true)
   [ -z "$dirty" ] || { printf '%s\n' "$dirty" >&2; fail "H6[AC7]: a protected read-only surface moved since $BASE — the radiance lanes' RADIANCE_SERVED_IDs and the sibling chart/golden/evidence files are correct as they stand (the hop was the defect); nothing in this ticket edits them"; }
@@ -531,6 +538,19 @@ OK = [
     re.compile(r'^\s*"limit":\s*\{\s*"context":\s*[0-9]+\s*\},?\s*$'),
     re.compile(r'^\s*"apiKey":\s*"\{env:[A-Z0-9_]+\}",?\s*$'),
     re.compile(r"^\s*[{}],?\s*$"),
+    # AM-15 second era class: the owner-ruled gpu-ai-mcp remote-provider
+    # block (68e21fe44, LiteLLM MCP gateway, owner ruling 2026-12-10). The
+    # url literal is deliberate — an era pin freezes the shipped shape; a
+    # host move is its own dated era edit.
+    re.compile(r'^\s*"gpu-ai-mcp":\s*\{\s*$'),
+    re.compile(r'^\s*"type":\s*"remote",?\s*$'),
+    re.compile(r'^\s*"url":\s*"https://ai-router\.spencerslab\.com/mcp",?\s*$'),
+    re.compile(r'^\s*"oauth":\s*false,?\s*$'),
+    re.compile(r'^\s*"disabled":\s*false,?\s*$'),
+    re.compile(r'^\s*"headers":\s*\{\s*$'),
+    re.compile(r'^\s*"x-litellm-api-key":\s*"Bearer \{env:[A-Z0-9_]+\}",?\s*$'),
+    re.compile(r'^\s*"timeout":\s*\{\s*$'),
+    re.compile(r'^\s*"(catalog|execution)":\s*[0-9]+,?\s*$'),
 ]
 added = [ln[1:] for ln in diff.splitlines() if ln.startswith("+") and not ln.startswith("+++")]
 bad = [ln for ln in added if not any(p.match(ln) for p in OK)]

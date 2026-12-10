@@ -7,10 +7,14 @@
 # derived sets).
 #
 # Designed-red until C02+C04 land (c1/c2: no config surface / no alias rows).
-# c3/c4/c5 are the PRESERVATION arms — green now, must stay green (D16: the
-# 8 body.priority trios, the vision/whisper rows, the commented vllm trio and
-# the llama.spencerslab.com baseURL all survive this run; trio DELETION is
-# transition-card T1 scope).
+# c3/c4/c5 are the PRESERVATION arms — green now, must stay green (D16 + the
+# AM-15 era re-freeze 2026-12-10: the 9 body.priority trios — main #213's
+# ninth seat radiance-q435-tp2 entered the base via the owner-ruled cf-179
+# rebase onto origin/main c31bcd99b, and cf-179 mirrored the lane in
+# charts/ai-router at 6ea268ccb; the pre-rebase era pinned 8 trios / 24 rows,
+# the ADD-only law is unchanged), the vision/whisper rows, the commented vllm
+# trio and the llama.spencerslab.com baseURL all survive this run; trio
+# DELETION is transition-card T1 scope).
 #
 # Run from the repo root:
 #   bash tests/litellm-catalog/surface.sh              # c1..c5, fail-fast (default)
@@ -294,7 +298,11 @@ for k, p in body_rows.items():
     trios.setdefault(models[k]["modelID"], {})[k] = p
 # Ruled ladder snapshot (EXPLORE §4 read at test-write; the live catalog is
 # the source AC7 cross-checks against — keep the two in lockstep via the test
-# session, never a silent edit):
+# session, never a silent edit). AM-15 era re-freeze (2026-12-10): the ninth
+# trio qwen4-35b-radiance-tp2 (urgent 2 / base 0 / low 0 — the parked-TP2
+# shape, rungs read from the landed catalog) joined with main #213 through the
+# owner-ruled cf-179 rebase onto origin/main c31bcd99b; the router-config
+# mirror is cf-179's 6ea268ccb.
 SNAPSHOT = {
     "qwen3.8-flash-next-radiance":                {"base": 5, "urgent": 9, "low": 1},
     "qwen3.8-27b-radiance":                       {"base": 4, "urgent": 8, "low": 0},
@@ -304,10 +312,11 @@ SNAPSHOT = {
     "qwen3.8-flash-next-radiance-i4r":            {"base": 0, "urgent": 4, "low": 0},
     "qwen3.8-flash-next-radiance-long-context":   {"base": 0, "urgent": 3, "low": 0},
     "qwen4-35b-radiance":                         {"base": 0, "urgent": 2, "low": 0},
+    "qwen4-35b-radiance-tp2":                     {"base": 0, "urgent": 2, "low": 0},
 }
 errs = []
-if len(body_rows) != 24 or len(trios) != 8:
-    errs.append(f"body.priority census moved: {len(body_rows)} rows / {len(trios)} modelIDs, want 24/8 (D16 keeps the trios)")
+if len(body_rows) != 27 or len(trios) != 9:
+    errs.append(f"body.priority census moved: {len(body_rows)} rows / {len(trios)} modelIDs, want 27/9 (D16 keeps the trios; AM-15 era: nine trios since main #213 rode the cf-179 rebase)")
 for mid, snap in SNAPSHOT.items():
     rows = trios.get(mid)
     if rows is None:
@@ -350,16 +359,16 @@ import lib
 doc = lib.load_catalog(sys.argv[2])
 models = (doc.get("providers") or doc.get("providerMetas") or {})["gpu-ai"]["models"]
 body_rows = [v for v in models.values() if isinstance(v.get("body"), dict) and isinstance(v.get("body").get("priority"), int)]
-sys.exit(0 if len(body_rows) == 24 else 1)
+sys.exit(0 if len(body_rows) == 27 else 1)
 PY
     then
-      fail "c3 teeth: a deleted trio row still counted 24 — the D16 census is vacuous"
+      fail "c3 teeth: a deleted trio row still counted 27 — the D16 census is vacuous"
     fi
-    ok "c3 teeth: a deleted trio row reddens the 24-row census"
+    ok "c3 teeth: a deleted trio row reddens the 27-row census"
   else
     fail "c3 teeth harness: could not build the deleted-trio copy"
   fi
-  ok "c3: the 8 body.priority trios (24 rows at the ruled rungs), the 24 vision :caption/:tags rows, whisper-large-v3 and the commented vllm trio all survive byte-true (D16 additive law)"
+  ok "c3: the 9 body.priority trios (27 rows at the ruled rungs, AM-15 era), the 24 vision :caption/:tags rows, whisper-large-v3 and the commented vllm trio all survive byte-true (D16 additive law)"
 }
 
 arm_c4() {

@@ -17,8 +17,15 @@
 # tooth goes vacuous; these constants move only via the test session):
 #   gpu umbrella host/service pairs (14 pairs, "host\tsvc:port" sorted):
 #     74ed1e37d813d1f5266ada883de5b4ffaaa8cea0c5b7bf059054625827587bc2
-#   gpu charts: sorted key list (24 keys, JSON):
-#     d7a62f381bfce30ccabf91d0decec561df6feb64bc0f055c4a345d1d527f69e7
+#   gpu charts: sorted key list (25 keys, JSON):
+#     dd882bc24693689e43a815c849d4971eef7d6da7ab67ba5071b939ad1e47f185
+#     (AM-15 era re-freeze 2026-12-10: the owner-ruled cf-179 rebase onto
+#      origin/main c31bcd99b rode main #213's ninth seat radiance-q435-tp2
+#      into this base — the pre-rebase 24-key era pinned
+#      d7a62f381bfce30ccabf91d0decec561df6feb64bc0f055c4a345d1d527f69e7.
+#      The "exactly ONE key" law is unchanged: radiance-q435-tp2 now rides
+#      the BASE, ai-router remains the only key this ticket adds; cf-179
+#      mirrored the lane in the router config at 6ea268ccb.)
 #   services/gpu-ai/prod/values.yaml (whole file):
 #     5024095adacd1cc8b7b309fa121a82059e7b694ca47158458dfc30d53eaca847
 #   gpu `llama:` ingress block / proxy-local `llama:` hub block: the
@@ -42,7 +49,7 @@ AI_CHART="charts/ai-router"
 DOMAIN="spencerslab.com"
 
 PRE_HOSTPAIRS_SHA=74ed1e37d813d1f5266ada883de5b4ffaaa8cea0c5b7bf059054625827587bc2
-PRE_CHARTKEYS_SHA=d7a62f381bfce30ccabf91d0decec561df6feb64bc0f055c4a345d1d527f69e7
+PRE_CHARTKEYS_SHA=dd882bc24693689e43a815c849d4971eef7d6da7ab67ba5071b939ad1e47f185
 PRE_GPUAI_SHA=5024095adacd1cc8b7b309fa121a82059e7b694ca47158458dfc30d53eaca847
 PRE_GPU_LLAMA_BLOCK_SHA=f62a04ad99434dbbbf9c7b7303ee6a7a8c6b434b0018a34b41f724a5d2b9e62e
 PRE_PL_LLAMA_BLOCK_SHA=82573a51e758d7f1744deadaddab81e54dcb87f76511b3792f6c0de224decae0
@@ -242,9 +249,10 @@ else:
     if any(k in e for k in ("chart", "version", "repository")):
         errs.append("the new entry carries chart/version/repository overrides — key == chart name, versionless git-path lane (D14)")
     for fam in ("llama-swap", "radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2",
-                "radiance-q27-i4r", "radiance-i4r", "radiance-long-context", "radiance-q435"):
+                "radiance-q27-i4r", "radiance-i4r", "radiance-long-context", "radiance-q435",
+                "radiance-q435-tp2"):
         if fam not in charts:
-            errs.append(f"pre-existing charts entry {fam} vanished (llama-swap + the 8 radiance seats are untouched)")
+            errs.append(f"pre-existing charts entry {fam} vanished (llama-swap + the 9 radiance seats are untouched; AM-15 era: q435-tp2 rode main #213 into the base)")
 print(";".join(errs) if errs else "charts-ok")
 sys.exit(1 if errs else 0)
 PY
@@ -272,7 +280,8 @@ else:
     if e.get("serviceName") != "gpu":
         errs.append(f"element serviceName {e.get('serviceName')!r}, want gpu")
 KEEP = {f: ("default", "false") for f in ("llama-swap", "radiance", "radiance-q27", "radiance-flash-tp1",
-      "radiance-q27-tp2", "radiance-q27-i4r", "radiance-i4r", "radiance-long-context", "radiance-q435")}
+      "radiance-q27-tp2", "radiance-q27-i4r", "radiance-i4r", "radiance-long-context", "radiance-q435",
+      "radiance-q435-tp2")}
 for fam, wantv in KEEP.items():
     got = by.get(fam)
     if got is None:
@@ -282,7 +291,7 @@ for fam, wantv in KEEP.items():
 print(";".join(errs) if errs else "appset-ok")
 sys.exit(1 if errs else 0)
 PY
-      ok "c2: charts: gains exactly the ai-router key (llama-swap + 8 radiance seats byte-kept) and the base appset renders the gpu-ai-router element on serviceName gpu (AC3)"
+      ok "c2: charts: gains exactly the ai-router key (llama-swap + 9 radiance seats byte-kept, AM-15 era incl. main #213's q435-tp2) and the base appset renders the gpu-ai-router element on serviceName gpu (AC3)"
     fi
   fi
 fi
