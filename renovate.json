@@ -9,7 +9,7 @@
   "prHourlyLimit": 0,
   "prConcurrentLimit": 0,
   "semanticCommits": "disabled",
-  "constraints": {"helm": "3.22.1"},
+  "constraints": {"helm": "3.22.2"},
   "gitIgnoredAuthors": ["bot-and-reviewed@spencerslab.com"],
   "customManagers": [
     {
