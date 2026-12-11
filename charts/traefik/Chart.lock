@@ -1,9 +1,9 @@
 dependencies:
 - name: traefik
   repository: https://traefik.github.io/charts
-  version: 42.4.2
+  version: 42.4.3
 - name: crowdsec
   repository: https://crowdsecurity.github.io/helm-charts
   version: 0.24.3
-digest: sha256:a7f80f22ac86d85d44bcf3b61d84a72cfbd74d4d0739b043f0e6412373a0ef34
-generated: "2026-11-25T03:26:32.831622012Z"
+digest: sha256:792b0f272101567bdb6bfcc2055551d83dafda34783214881c28d72c0f9d1cb5
+generated: "2026-12-11T06:29:11.188251088Z"
