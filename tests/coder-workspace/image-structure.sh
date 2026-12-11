@@ -20,11 +20,14 @@
 # interpolation class; the executed fixtures catch the vacuity class — the
 # daemon-free detection this container never had.
 #
-# Posture: 52 pass / 1 fail expected once the fix lands — the 1 is the
-# PRE-EXISTING c2 debian-annotation red (cf-95 removed the dead comment;
-# owner ledger, not criterion 7's to fix). Against the unfixed layer the six
-# c7 legs are authored-red by design and the c7g historical-form control is
-# green by design.
+# Posture (measured 2026-12-11): 48 pass / 6 fail against the current
+# Dockerfile. All six are stale literals no bump re-pinned — the c2 debian
+# annotation (cf-95 deleted that comment) and five c3 pin values Renovate moved
+# in the Dockerfile — and none of them is a criterion-5 or criterion-7 leg. A
+# criterion-5 hash red is different in kind: it means a hash pin is back.
+#
+# Against the unfixed node layer the six c7 legs are authored-red by design and
+# the c7g historical-form control is green by design.
 #
 # Tests are the dev agent's contract: every pinned value below is taken from
 # chunks/C01.md + chunks/C02.md "Acceptance criteria" and DECISIONS.md.
@@ -41,7 +44,6 @@ STARTUP="$CONTAINER_DIR/workspace-startup.sh"
 
 # Pinned values (DECISIONS #1/#3; C01 acceptance criteria 2/3/5).
 BASE_IMAGE='debian:13-slim@sha256:62bd423aeee912639ca8ee681c2b762cb3e25137e0a92b20be455898a9f034ad'
-FJ_SHA256='6803c12eed17bfadb40ba95da2a6ab58f9b4a7dc10eabfe3512fce7e2fe6216f'
 
 declare -A PIN=(
   [NODE_VERSION]='26.12.1'
@@ -100,11 +102,9 @@ else
 fi
 
 # --- criterion 3: every tool version ARG pinned and comment-annotated -----
-# FJ_SHA256 is deliberately not in the loop: it is a checksum, not a version
-# pin, and C02 criterion 3 requires it to stay out of renovate extraction —
-# the custom manager pairs a renovate comment with the ARG directly below it,
-# so a comment above FJ_SHA256 would register a duplicate forgejo-cli dep.
-# It is asserted under criterion 5 instead.
+# Every ARG in the Dockerfile is a version pin: owner ruling 2026-12-11 removed
+# the last checksum ARG (FJ_SHA256), so a *_SHA256 ARG anywhere is a criterion-5
+# red and never a member of this loop.
 TOOL_ARGS='NODE_VERSION GO_VERSION HELM_VERSION KUBECTL_VERSION UV_VERSION FJ_VERSION OPENCODE_VERSION OPENCHAMBER_VERSION'
 
 report=$(awk -v want="$TOOL_ARGS" '
@@ -171,21 +171,26 @@ forbidden 'ENTRYPOINT'
 forbidden 'CMD '
 
 # --- criterion 5: checksums and version assertions -------------------------
-if grep -qE "^ARG FJ_SHA256=${FJ_SHA256}[[:space:]]*$" "$DOCKERFILE"; then
-  pass "c5: ARG FJ_SHA256 carries the pinned forgejo-cli hash"
+# Owner ruling 2026-12-11 takes static hash verification out of every build.
+# node/go/helm/kubectl/uv fetch the checksum from their vendor's own channel at
+# build time, so a version bump cannot strand the fetch on a stale value; fj's
+# release publishes no checksum asset at all, so its gate is its version assert.
+hasharg=$(grep -nE '^[[:space:]]*ARG[[:space:]]+([A-Za-z0-9_]*SHA256[A-Za-z0-9_]*=[^[:space:]]*|[A-Za-z0-9_]+=[[:space:]]*(sha256:)?[0-9a-fA-F]{64}[[:space:]]*$)' "$DOCKERFILE" || true)
+if [ -z "$hasharg" ]; then
+  pass "c5: no *_SHA256 ARG in the Dockerfile (a pinned hash is a second authority for the release the version ARG already names)"
 else
-  fail "c5: ARG FJ_SHA256 is not set to the pinned forgejo-cli hash ${FJ_SHA256}"
+  fail "c5: a hash ARG is present: $(printf '%s' "$hasharg" | tr '\n' ' ') — Renovate moves only the version, so the hash goes stale and strands the build (owner ruling 2026-12-11)"
 fi
 
-# The @sha256: line is the base-image digest pin, not a checksum; everything
-# else that is a 64-hex value is a hardcoded vendor checksum, and there must
-# be exactly one of them (fj, whose release publishes no checksum file).
+# The @sha256: line is the base-image digest pin, not a checksum; every other
+# 64-hex value on a code line is a hardcoded vendor checksum, and there must be
+# none of those left.
 hexes=$(code_lines "$DOCKERFILE" | grep -vE '@sha256:' | grep -oE '[0-9a-fA-F]{64}' | sort -u || true)
 hexcount=$(printf '%s\n' "$hexes" | grep -c . || true)
-if [ "$hexcount" = "1" ] && [ "$hexes" = "$FJ_SHA256" ]; then
-  pass "c5: exactly one hardcoded sha256 in the image (FJ_SHA256); node/go/helm/kubectl/uv verify vendor-published checksums"
+if [ "$hexcount" = "0" ]; then
+  pass "c5: no hardcoded sha256 in the image; node/go/helm/kubectl/uv verify vendor-published checksums"
 else
-  fail "c5: expected exactly one hardcoded sha256 (FJ_SHA256), found $hexcount distinct value(s): $(printf '%s' "$hexes" | tr '\n' ' ')"
+  fail "c5: expected no hardcoded sha256, found $hexcount distinct value(s): $(printf '%s' "$hexes" | tr '\n' ' ')"
 fi
 
 # The first RUN block referencing a tool's version ARG is that tool's install
@@ -225,6 +230,9 @@ declare -A TOOL_ERE=(
   [HELM]='(^|[^a-zA-Z0-9_-])helm([[:space:]]|$)'
   [KUBECTL]='(^|[^a-zA-Z0-9_-])kubectl([[:space:]]|$)'
   [UV]='(^|[^a-zA-Z0-9_-])uvx?([[:space:]]|$)'
+  # FJ rides the same assert shape but is checked outside the loop below: its
+  # release publishes no checksum asset, so its layer has no vendor checksum leg.
+  [FJ]='(^|[^a-zA-Z0-9_-])fj([[:space:]]|$)'
 )
 
 for tool in NODE GO HELM KUBECTL UV; do
@@ -247,10 +255,14 @@ for tool in NODE GO HELM KUBECTL UV; do
 done
 
 fjblock=$(layer_block FJ_VERSION)
-if [ -n "$fjblock" ] && printf '%s\n' "$fjblock" | grep -F -- '${FJ_SHA256}' | grep -Eq 'sha256sum[[:space:]]+-c'; then
-  pass "c5: fj layer verifies the tarball against \${FJ_SHA256}"
+if [ -z "$fjblock" ]; then
+  fail "c5: no RUN layer installs FJ (no RUN block references \${FJ_VERSION})"
+elif printf '%s\n' "$fjblock" | grep -Eq 'sha256sum'; then
+  fail "c5: the fj layer hash-verifies again — its pinned hash is gone (owner ruling 2026-12-11), so a sha256sum step here has no value to check against"
+elif assert_line "$fjblock" "${TOOL_ERE[FJ]}" FJ_VERSION; then
+  pass "c5: fj layer carries no hash step and asserts the installed version against \${FJ_VERSION}"
 else
-  fail "c5: fj layer does not verify the tarball against \${FJ_SHA256}"
+  fail "c5: fj layer has no live version assertion of \${FJ_VERSION} (test/grep, not '|| true')"
 fi
 
 # --- criterion 6: runtime shape -------------------------------------------

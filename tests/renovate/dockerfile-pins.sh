@@ -79,8 +79,6 @@ const GPT_FE = realPaths.find((p) => p.endsWith('containers/gpt-researcher-front
 // so a manager for the same file under a different pattern is still "missing".
 const NEW_MGR_PATTERN = '/(^|/)containers/[^/]+/Dockerfile$/';
 const NARROWED = 'node-version|golang-version|forgejo-releases|npm';
-const FJ_SHA256 = '6803c12eed17bfadb40ba95da2a6ab58f9b4a7dc10eabfe3512fce7e2fe6216f';
-const CODESERVER_SHA256 = '65bcd20b524d03eb1b5adb7f360244599ef0e5b74089a46a982d32c074b97a29';
 const GPTR_DIGEST = '5cdad9cb434754188b78bd998df18dd8d502cf7e';
 
 // Criterion 2, verbatim. registryUrl '' means the comment has no
@@ -337,18 +335,19 @@ if (!newMgr || !gitPin) {
 // "Tracked" = extracted as a currentValue from any regex custom manager over
 // this Dockerfile. The sha check runs over every manager, not just the two:
 // criterion 3 is about the file, not the two managers.
+//
+// The 64-hex leg below is the whole fence: owner ruling 2026-12-11 removed the
+// last build-time hash pin (ARG FJ_SHA256), so no manager has a hash value left
+// to extract, and the shape check catches a re-planted pin under any name.
 const allDeps = [];
 for (const m of managers) {
   if (m.customType !== 'regex') continue;
   const res = runManager(m, textCw);
   if (!res.error) allDeps.push(...res.deps);
 }
-const shaDeps = allDeps.filter((d) => d.currentValue === FJ_SHA256 || d.currentValue === CODESERVER_SHA256);
-if (shaDeps.length === 0) ok('c3: FJ_SHA256 and code-server sha256 are not tracked as a version');
-else bad(`c3: sha256 value(s) are tracked: ${shaDeps.map(key).join(' ; ')}`);
 
 const hexDeps = allDeps.filter((d) => /^[0-9a-f]{64}$/.test(d.currentValue));
-if (hexDeps.length === 0) ok('c3: no extracted currentValue is a 64-hex sha256');
+if (hexDeps.length === 0) ok('c3: no extracted currentValue is a 64-hex sha256 (no build-time hash pin exists to track)');
 else bad(`c3: 64-hex currentValue(s) extracted: ${hexDeps.map(key).join(' ; ')}`);
 
 // The gpt pins' 40-hex is the currentDigest of the git-refs legs, never a

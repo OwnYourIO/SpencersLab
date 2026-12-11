@@ -343,6 +343,12 @@ Supported `datasource` values for the ARG-pin pattern:
 - `github-releases` — tracks GitHub Releases
 - `git-refs` — tracks branch heads (use for projects without tags/releases)
 
+The version pin is the only pin. Prove a fetched artifact at build time with the
+TLS channel plus a version assert (`helm version --short | grep -q
+"^${HELM_VERSION}"`), or with a checksum pulled from the vendor's own channel in
+the same layer (`kubectl.sha256`, `SHASUMS256.txt`) — a fetched checksum moves
+with the version, so it cannot strand a bump.
+
 ### Apt deps for common Python extras
 
 When packaging a Python project, watch for these system libs:
@@ -364,6 +370,11 @@ to keep layers small.
 
 - ❌ Running as root (UID 0). Always create a non-root user.
 - ❌ `:latest` base images — pin to a specific minor at minimum.
+- ❌ A pinned hash ARG (`ARG FOO_SHA256=…` feeding `sha256sum -c`) — a second pin
+  for the release the version ARG above it already names. Renovate moves the
+  version, not the hash, so the build dies on the stale value until someone
+  recomputes it by hand (owner ruling 2026-12-11, after the forgejo-runner coder
+  arm failed that way).
 - ❌ Mutable `apt-get install` without `rm -rf /var/lib/apt/lists/*`.
 - ❌ Baking secrets into layers. Read from env / mounted secrets at runtime.
 - ❌ Copying the entire repo with `COPY . .` from the project root —

@@ -37,32 +37,35 @@ apt-getting, system-path-writing jobs that run today (D36).
 
 ## Baked tools
 
-Both tools arrive by `COPY --from` of a digest-pinned tool image, not by a
+All three tools arrive by `COPY --from` of a digest-pinned tool image, not by a
 download. Run -4 (2026-11-23, `cf-6-feat-builder-bootstrap-4`) made that
 change after three lane dispatches died identically on a filtered
 `get.helm.sh` fetch; the retry hardening of run -3 changed nothing because
-the path was never the fault — the host was.
+the path was never the fault — the host was. The coder CLI joined the bake on
+that same stage transport (cf-56, owner ruling OQ3, 2026-11-25).
 
-| Tool | Version pin | Arrives from | Anchored by |
+| Tool | Version pin | Arrives from | Build-time gate |
 |---|---|---|---|
-| helm | `v3.22.1` (`ARG HELM_VERSION`) | `docker.io/alpine/helm:3.22.1` stage (`AS helmtool`) | `ARG HELM_BIN_SHA256`, a manual pin that bumps with the version |
-| cr (chart-releaser) | `1.10.1` (`ARG CR_VERSION`) | `ghcr.io/helm/chart-releaser:v1.10.1-amd64` stage (`AS crtool`) | `ARG CR_BIN_SHA256`, a manual pin that bumps with the version |
+| helm | `v3.22.2` (`ARG HELM_VERSION`) | `docker.io/alpine/helm:3.22.2` stage (`AS helmtool`) | `helm version --short` greps `^${HELM_VERSION}` |
+| cr (chart-releaser) | `1.10.1` (`ARG CR_VERSION`) | `ghcr.io/helm/chart-releaser:v1.10.1-amd64` stage (`AS crtool`) | `cr version` greps `v${CR_VERSION}` — the SUBCOMMAND: 1.10.1 rejects `--version` outright |
+| coder | `2.40.1` (`ARG CODER_VERSION`) | `ghcr.io/coder/coder:v2.40.1` stage (`AS codertool`) | `coder version` greps `v${CODER_VERSION}` |
 
 The version ARGs carry the renovate `github-releases` annotations
-(`helm/helm`, `helm/chart-releaser`); the stage `FROM` lines need none,
-because renovate's built-in dockerfile manager tracks them. The anchors are
-deliberately unannotated: each is the sha256 of the **extracted binary**,
-measured 2026-11-23 byte-identical to the binary inside the official
-release tarball (helm `46aeab5e…`, cr `ca45e76c…`) — the archive hashes the
-retired `CR_SHA256` pin carried are different numbers, because a tarball and
-the file inside it never hash alike. A hash that auto-bumped with the
-version would remove the human step that makes the build the supply-chain
-gate. `alpine/helm` is a community image that rehosts the official binary
-rather than rebuilding it; the official helm-org image publishes cr.
+(`helm/helm`, `helm/chart-releaser`, `coder/coder`); the stage `FROM` lines need
+none, because renovate's built-in dockerfile manager tracks them. Nothing here
+is hash-pinned (owner ruling 2026-12-11): a binary digest ARG is a second pin
+for the release the version ARG already names, and Renovate moves only the
+version, so a stale hash strands the build — the coder anchor failed exactly
+that way. On the source side, `alpine/helm` is a community image that rehosts
+the official binary rather than rebuilding it, `helm/chart-releaser` is the
+helm-org image, and `coder/coder` is the Coder build itself (coderd and the CLI
+are one binary).
 
-Each build hashes the copied binaries against those anchors and asserts the
-version each tool reports, so a mis-baked tool fails the image build, not
-the next release fire. `tests/containers/forgejo-runner.sh`
+One RUN asserts the version all three tools report, so a mis-baked tool fails
+the image build, not the next release fire. The pair law is what that gate
+catches: Renovate tracks each version ARG and each stage tag as separate deps
+that can land in separate PRs, so a half-moved pair dies the build until its
+twin merges. `tests/containers/forgejo-runner.sh`
 is the static contract for this Dockerfile (pins included — a renovate
 version bump must re-pin the suite's literals in the same commit); the
 release-workflow suite contract (`tests/services/forgejo-build-charts.sh`)

@@ -18,18 +18,26 @@
 # legs carry over, the coder leg is the OQ3 owner ruling's bake): t1[AC1
 # exactly four FROM lines — helmtool + crtool + codertool stages with their
 # full digests, act-24.04 final; the coder stage tag paired with
-# CODER_VERSION] t2[AC2/AC3 the helm/cr annotation adjacency + the manual-pin
-# pair kept verbatim, CR_SHA256 banned; CODER_VERSION a stable release at or
-# above the chart's appVersion floor with its exact annotation;
-# CODER_BIN_SHA256 64-hex under its manual-pin + a provenance comment naming
-# the verified layer source] t3[AC1/AC3/AC4 helm stage unchanged] t4[AC4 cr
-# stage unchanged] t5[the D43 call surface: all three tools on the default
-# PATH] t6[AC4/AC5+D36 base-preserving: the COPY ban carves out the THIRD
-# stage transport, the other bans stand] t7[AC2 hadolint at the error
-# threshold, honest skip] t8[AC2 designed CI-deferred build shape] t9[AC1 the
-# OQ3 bake: coder by COPY --from from the digest-pinned codertool stage,
-# binary-anchored and version-asserted in the single anchor RUN covering all
-# three tools, no coder-release-download RUN operand].
+# CODER_VERSION] t2[AC2/AC3 the three version ARGs with their exact annotation
+# adjacency and the coder appVersion floor; every *_SHA256 ARG banned (owner
+# ruling 2026-12-11)] t3[AC1/AC3/AC4 helm stage transport + version assert]
+# t4[AC4 cr stage transport + version assert, cr --version banned] t5[the D43
+# call surface: all three tools on the default PATH] t6[AC4/AC5+D36
+# base-preserving: the COPY ban carves out the THIRD stage transport, the other
+# bans stand] t7[AC2 hadolint at the error threshold, honest skip] t8[AC2
+# designed CI-deferred build shape] t9[AC1 the OQ3 bake: coder by COPY --from
+# from the digest-pinned codertool stage; one version-assert RUN covering all
+# three tools, with no hash step and no coder-release-download RUN operand].
+#
+# Re-pin (owner ruling 2026-12-11 — static hash verification is out of the
+# build): the t2 binary-anchor arms and the t3/t4/t9 sha256sum legs are gone,
+# replaced by bans on any *_SHA256 ARG and on sha256sum anywhere in the file;
+# the version asserts are the gate. The helm literals moved too, because the
+# hash check had been hiding a half-moved pair: Renovate PR #171 bumped
+# HELM_VERSION to v3.22.2 while the stage stayed at alpine/helm 3.22.1, and the
+# 3.22.1 binary reports v3.22.1+gd6c1a0e (measured from the stage's own layer),
+# so the version assert would have failed the build the removed hash had been
+# failing earlier.
 #
 # Retirement note (the run -3 retry pins, 2026-11-23): t3/t4 pinned a
 # deterministic curl retry budget on the three bake fetches after lane
@@ -44,8 +52,8 @@
 # Dockerfile shape it describes land in the same commit.
 #
 # Authored-RED (run -4 posture, inverted vs run -3, plan F1/F6): t1, the t2
-# BIN arms, t3, t4 and t6 pin the family-A multi-stage form and measure RED
-# against BASE bc4b2a3fa (the curl-form Dockerfile) by design; GREEN only
+# annotation arms, t3, t4 and t6 pin the family-A multi-stage form and measure
+# RED against BASE bc4b2a3fa (the curl-form Dockerfile) by design; GREEN only
 # against the Dockerfile DEV lands in the same commit. t5/t7/t8 are green
 # against both forms — t5's destination-path pins match the COPY targets and
 # its .cr-bin/GITHUB_PATH ban stays clean because the stages are named
@@ -128,8 +136,8 @@ if want t1; then
   from2=$(grep -E '^FROM ' "$DF" | sed -n 2p)
   from3=$(grep -E '^FROM ' "$DF" | sed -n 3p)
   from4=$(grep -E '^FROM ' "$DF" | sed -n 4p)
-  printf '%s\n' "$from1" | grep -qE '^FROM docker\.io/alpine/helm:3\.22\.1@sha256:8191701ad1f82ee3695c87211fcbfe6d7b1bb7df92ac1c8de9ccdb0995a6a2c1 AS helmtool$' ||
-    fail "t1: the first FROM line is '$from1', expected the helm tool stage — alpine/helm:3.22.1 carrying the multi-arch INDEX digest that tag serves (plan F2; the amd64 manifest 83dd7afc... would be the wrong anchor class), named AS helmtool. The digest, not the rolling tag, is the authority"
+  printf '%s\n' "$from1" | grep -qE '^FROM docker\.io/alpine/helm:3\.22\.2@sha256:2dba0a1e8a094be67eeb5e816998dcf21d7ca3b717382f85a14263824bcc2cca AS helmtool$' ||
+    fail "t1: the first FROM line is '$from1', expected the helm tool stage — alpine/helm:3.22.2 carrying the multi-arch INDEX digest that tag serves (plan F2; an amd64 manifest digest would be the wrong anchor class), named AS helmtool. The digest, not the rolling tag, is the authority, and the tag pairs with ARG HELM_VERSION (the bump-recipe law)"
   printf '%s\n' "$from2" | grep -qE '^FROM ghcr\.io/helm/chart-releaser:v1\.10\.1-amd64@sha256:f04f886affa5ba55b004788591b56f35bfd79abca9f85f0cb2f61c2f90bbe84c AS crtool$' ||
     fail "t1: the second FROM line is '$from2', expected the official cr image stage — ghcr.io/helm/chart-releaser:v1.10.1-amd64 carrying the MANIFEST digest that per-arch tag serves (plan F3: pin what the tag serves — the v1.10.1 index 51758f90... would be the wrong anchor class), named AS crtool"
   printf '%s\n' "$from3" | grep -qE '^FROM ghcr\.io/coder/coder:[A-Za-z0-9][A-Za-z0-9.+-]*@sha256:[0-9a-f]{64} AS codertool$' ||
@@ -156,7 +164,7 @@ if want t1; then
   ok "t1: four FROM lines in order — helmtool + crtool + codertool stages with their full digests (the coder stage tag paired with CODER_VERSION), act-24.04 final with a 64-hex digest pin"
 fi
 
-# --- t2: ARG pins kept verbatim, binary anchors added, CR_SHA256 retired ---
+# --- t2: version ARG pins + annotations, and no hash ARG of any name --------
 if want t2; then
   # renovate's Dockerfile ARG manager binds an annotation to the line
   # DIRECTLY below it (renovate.json:117) — placement one line off is an inert
@@ -175,40 +183,17 @@ if want t2; then
       fail "t2: the line directly above ARG $1 is not the annotation $3 (adjacency is what makes the pin renovate-tracked — the manager regex at renovate.json:112-121 binds the comment to the ARG on its next line; placement one line off is an inert pin)"
     fi
   }
-  check_pin HELM_VERSION 'v3.22.1' '# renovate: datasource=github-releases depName=helm/helm' \
-    'D38 adopts the v3.22.1 line (the coder-workspace baked pin + the GitHub-hosted preinstall equivalent), not the first-fire v3.16.4'
+  check_pin HELM_VERSION 'v3.22.2' '# renovate: datasource=github-releases depName=helm/helm' \
+    'D38 keeps the bake on the helm v3 line (the coder-workspace baked pin + the GitHub-hosted preinstall equivalent); the bump recipe moves this ARG together with the helmtool stage tag'
   check_pin CR_VERSION '1.10.1' '# renovate: datasource=github-releases depName=helm/chart-releaser' \
     'D37 migrates the workflow-verified cr version pin into the Dockerfile'
-  # The binary anchors (AC3) replace the CR_SHA256 archive arm: a tarball
-  # hash is never the hash of the binary inside it (gzip+tar wrapper), and
-  # the build now verifies the COPIED binaries — plan F4 measured both byte-
-  # identical to the official release chain's extracted binaries.
-  bin_pin() { # $1 ARG name, $2 measured anchor value, $3 provenance label
-    local ln val prev prev_line window
-    ln=$(argln "$1")
-    [ -n "$ln" ] || fail "t2: no ARG $1 line — $3"
-    val=$(sed -n "${ln}p" "$DF" | cut -d= -f2-)
-    [ "$val" = "$2" ] ||
-      fail "t2: ARG $1 is '$val', expected the measured binary anchor $2 ($3)"
-    prev=$((ln - 1))
-    prev_line=$(sed -n "${prev}p" "$DF" | sed 's/[[:space:]]*$//')
-    case "$prev_line" in
-      '# renovate:'*)
-        fail "t2: ARG $1 sits directly under a renovate annotation ('$prev_line') — the binary anchors are manual by design (AC3): an annotation-tracked hash would auto-bump past the human re-anchor that makes the build's sha256sum -c the supply-chain gate" ;;
-    esac
-    window=$(sed -n "$((ln > 4 ? ln - 4 : 1)),$((ln - 1))p" "$DF")
-    printf '%s' "$window" | grep -q '# manual-pin:' ||
-      fail "t2: ARG $1 carries no '# manual-pin:' why-comment within 4 lines above it — the anchor rides OUTSIDE renovate deliberately (the retired CR_SHA256 precedent): it must bump with the version by hand, and a stale anchor has to fail the build loudly"
-    printf '%s' "$window" | grep -qiE 'bump|version' ||
-      fail "t2: the $1 manual-pin comment must state the bump-with-version law"
-  }
-  bin_pin HELM_BIN_SHA256 '46aeab5e043f62d01f7c168823b392cabc1cea3807b67906296290483791be43' \
-    'sha256 of the extracted linux-amd64 helm binary of the official v3.22.1 release, measured byte-identical to alpine/helm:3.22.1 (plan F4)'
-  bin_pin CR_BIN_SHA256 'ca45e76c0aa7a159425cd5b4b63269b8cb5ee481a2667c9f8ffcf092a33402fc' \
-    'sha256 of the extracted linux_amd64 cr binary of the official v1.10.1 release, measured byte-identical to the official ghcr image (plan F4)'
-  if grep -qE '^ARG CR_SHA256=' "$DF"; then
-    fail "t2: ARG CR_SHA256 still present — the archive digest anchored the fetch shape run -4 removed, and it can never equal the extracted binary hash (plan F4); the BIN anchors above replace it, the archive values surviving only as provenance in Dockerfile comments"
-  fi
+  # Owner ruling 2026-12-11 takes static hash verification out of the build.
+  # The ban keys on the name AND on a 64-hex value, so a re-planted pin under a
+  # fresh name (FJ_HASH, DIGEST_ARG, …) cannot reopen the failure the ruling
+  # closed: a version bump that leaves the hash behind strands the build.
+  hashargs=$(grep -nE '^[[:space:]]*ARG[[:space:]]+([A-Za-z0-9_]*SHA256[A-Za-z0-9_]*=[^[:space:]]*|[A-Za-z0-9_]+=[[:space:]]*(sha256:)?[0-9a-fA-F]{64}[[:space:]]*$)' "$DF" || true)
+  [ -z "$hashargs" ] ||
+    fail "t2: a hash ARG is present ($hashargs) — a pinned digest is a second authority for the release the version ARG already names, and Renovate moves only the version, so the hash goes stale and kills the build (owner ruling 2026-12-11)"
   # The coder pin (cf-56, OQ3 ruling): the floor is the deployed coderd
   # (charts/coder/Chart.yaml appVersion) — the CI CLI must not predate the
   # server it pushes to. The release choice above the floor is dev-measured
@@ -228,62 +213,35 @@ if want t2; then
   [ -n "$floor" ] || fail "t2: cannot read the appVersion floor from charts/coder/Chart.yaml"
   ver_ge "$v" "$floor" ||
     fail "t2: ARG CODER_VERSION '$v' is below the deployed coderd floor $floor (charts/coder/Chart.yaml appVersion) — a CLI older than the server it pushes to is the version-gap bug class"
-  # The coder binary anchor rides the helm/cr twin: 64 hex, manual by design
-  # (never renovate-tracked), under its manual-pin why-comment, with a
-  # provenance comment naming the verified layer source — the GHCR layer
-  # tar-listing the container-creation skill sanctions (no docker daemon).
-  ln=$(argln CODER_BIN_SHA256)
-  [ -n "$ln" ] || fail "t2: no ARG CODER_BIN_SHA256 line — the binary anchor is the supply-chain gate a bare COPY leaves open (the helm/cr twin)"
-  val=$(sed -n "${ln}p" "$DF" | cut -d= -f2-)
-  printf '%s' "$val" | grep -qE '^[0-9a-f]{64}$' ||
-    fail "t2: ARG CODER_BIN_SHA256 '$val' is not 64 hex characters — it anchors the EXTRACTED binary, whose hash is never the archive's (the bump-recipe law)"
-  prev=$((ln - 1))
-  prev_line=$(sed -n "${prev}p" "$DF" | sed 's/[[:space:]]*$//')
-  case "$prev_line" in
-    '# renovate:'*)
-      fail "t2: ARG CODER_BIN_SHA256 sits directly under a renovate annotation ('$prev_line') — the binary anchors are manual by design: an annotation-tracked hash would auto-bump past the human re-anchor that makes the build's sha256sum -c the supply-chain gate" ;;
-  esac
-  window=$(sed -n "$((ln > 4 ? ln - 4 : 1)),$((ln - 1))p" "$DF")
-  printf '%s' "$window" | grep -q '# manual-pin:' ||
-    fail "t2: ARG CODER_BIN_SHA256 carries no '# manual-pin:' why-comment within 4 lines above it — the anchor rides OUTSIDE renovate deliberately: it must bump with the version by hand, and a stale anchor has to fail the build loudly"
-  printf '%s' "$window" | grep -qiE 'bump|version' ||
-    fail "t2: the CODER_BIN_SHA256 manual-pin comment must state the bump-with-version law"
-  prov=$(grep -E '^#' "$DF" | grep -iE 'coder' | grep -iE 'layer' || true)
-  [ -n "$prov" ] ||
-    fail "t2: no comment block names the coder binary's verified layer source — the provenance comment (the stage digest + the GHCR layer the binary came from) is what makes the anchor verifiable offline (the container-creation skill's sanctioned check, no docker daemon)"
-  ok "t2: helm v3.22.1 + cr 1.10.1 pins with directly-adjacent renovate annotations; both binary anchors exact under their manual-pin why-comments; CR_SHA256 retired; CODER_VERSION stable at or above the chart appVersion floor under its exact annotation; CODER_BIN_SHA256 64-hex under its manual-pin with the provenance comment"
+  ok "t2: the three version ARGs sit directly under their exact renovate annotations (helm v3.22.2, cr 1.10.1, coder stable and at or above the chart appVersion floor); no *_SHA256 ARG of any name survives in the file"
 fi
 
-# --- t3: helm arrives by stage transport, anchored and asserted ----------
+# --- t3: helm arrives by stage transport and is version-asserted ----------
 if want t3; then
   # RUN lines wrap with trailing backslashes in the pinned shape; join them so
   # each logical command reads as one line (t5 idiom, forgejo-host-runner).
   flat=$(sed -e ':a' -e 'N' -e '$!ba' -e 's/\\\n[[:space:]]*/ /g' "$DF")
   runs=$(printf '%s\n' "$flat" | grep -E '^RUN' || true)
-  grep -qE '^FROM docker\.io/alpine/helm:3\.22\.1@sha256:8191701ad1f82ee3695c87211fcbfe6d7b1bb7df92ac1c8de9ccdb0995a6a2c1 AS helmtool$' "$DF" ||
-    fail "t3: the helm tool stage (alpine/helm:3.22.1 at its served index digest, plan F2, named AS helmtool) is not in the file — it is the bake's helm source now; t1 pins the same line as part of the three-FROM order law"
+  grep -qE '^FROM docker\.io/alpine/helm:3\.22\.2@sha256:2dba0a1e8a094be67eeb5e816998dcf21d7ca3b717382f85a14263824bcc2cca AS helmtool$' "$DF" ||
+    fail "t3: the helm tool stage (alpine/helm:3.22.2 at its served index digest, plan F2, named AS helmtool) is not in the file — it is the bake's helm source now; t1 pins the same line as part of the four-FROM order law, and its tag pairs with ARG HELM_VERSION"
   grep -qE '^COPY --from=helmtool /usr/bin/helm /usr/local/bin/helm$' "$DF" ||
     fail "t3: no COPY --from=helmtool transport of the stage's own /usr/bin/helm (the path alpine/helm ships, plan F2) to /usr/local/bin/helm — the default-PATH name plain workflow invocations resolve (t5)"
-  printf '%s' "$flat" | grep -qE 'HELM_BIN_SHA256[^;]*sha256sum -c' ||
-    fail "t3: the copied helm binary is not sha256sum -c verified against HELM_BIN_SHA256 — the binary anchor is the supply-chain gate that replaced the get.helm.sh sidecar: a stage digest serving bytes off the official release chain must die THIS build (plan F4)"
   printf '%s' "$flat" | grep -qE 'helm version[^;]*HELM_VERSION' ||
-    fail "t3: no build-time helm version assert against HELM_VERSION — a mis-baked tool must fail the BUILD, not the next release fire; the coder-workspace assert shape survives the transport change"
+    fail "t3: no build-time helm version assert against HELM_VERSION — a mis-baked tool must fail the BUILD, not the next release fire; since owner ruling 2026-12-11 the version assert is the only helm gate in the build, the byte-level anchor it replaced is banned by t2"
   if printf '%s' "$runs" | grep -qE 'get\.helm\.sh'; then
     fail "t3: a RUN line still names get.helm.sh — three lane dispatches died on that fetch class (curl TLS 35, STATE intake) and run -4 removed the source instead of hardening the path; only comments may name get.helm.sh as history"
   fi
-  ok "t3: helm arrives by COPY --from from the digest-pinned stage, binary-anchored and version-asserted; no get.helm.sh RUN operand"
+  ok "t3: helm arrives by COPY --from from the digest-pinned stage and is version-asserted against HELM_VERSION; no get.helm.sh RUN operand"
 fi
 
-# --- t4: cr arrives by stage transport, anchored and asserted (AC4) --------
+# --- t4: cr arrives by stage transport and is version-asserted (AC4) --------
 if want t4; then
   flat=$(sed -e ':a' -e 'N' -e '$!ba' -e 's/\\\n[[:space:]]*/ /g' "$DF")
   runs=$(printf '%s\n' "$flat" | grep -E '^RUN' || true)
   grep -qE '^FROM ghcr\.io/helm/chart-releaser:v1\.10\.1-amd64@sha256:f04f886affa5ba55b004788591b56f35bfd79abca9f85f0cb2f61c2f90bbe84c AS crtool$' "$DF" ||
-    fail "t4: the cr tool stage (ghcr.io/helm/chart-releaser:v1.10.1-amd64 at its served manifest digest, plan F3, named AS crtool) is not in the file — the official helm-org image is the bake's cr source now; t1 pins the same line as part of the three-FROM order law"
+    fail "t4: the cr tool stage (ghcr.io/helm/chart-releaser:v1.10.1-amd64 at its served manifest digest, plan F3, named AS crtool) is not in the file — the official helm-org image is the bake's cr source now; t1 pins the same line as part of the four-FROM order law"
   grep -qE '^COPY --from=crtool /usr/local/bin/cr /usr/local/bin/cr$' "$DF" ||
     fail "t4: no COPY --from=crtool transport of the stage's own /usr/local/bin/cr (the path the official image ships, plan F3) to /usr/local/bin/cr — the default-PATH name plain workflow invocations resolve (t5)"
-  printf '%s' "$flat" | grep -qE 'CR_BIN_SHA256[^;]*sha256sum -c' ||
-    fail "t4: the copied cr binary is not sha256sum -c verified against CR_BIN_SHA256 — a bare COPY would reopen the supply-chain question the old archive pin closed; the anchor ties the bytes to the official checksum chain (plan F4)"
   # The FLAG form is a measured build-killer: plan F5 ran the exact binary —
   # cr 1.10.1 answers --version with 'unknown flag' and a non-zero exit, so
   # an image built on it dies at this RUN. It never surfaced only because
@@ -297,7 +255,7 @@ if want t4; then
   if printf '%s' "$runs" | grep -qE 'releases/download'; then
     fail "t4: a RUN line still fetches a github.com release asset — the cr tarball fetch moved to the official-image transport with the source change (run -4); dispatch #215 never even executed that arm and it gets no revival, only comments may name the history"
   fi
-  ok "t4: cr arrives by COPY --from from the official digest-pinned stage, binary-anchored and 'cr version'-asserted; no releases/download RUN operand"
+  ok "t4: cr arrives by COPY --from from the official digest-pinned stage and is 'cr version'-asserted against CR_VERSION; no releases/download RUN operand"
 fi
 
 # --- t5: default-PATH binaries — the C07 call surface -------------------------
@@ -374,7 +332,7 @@ if want t8; then
   fi
 fi
 
-# --- t9: coder arrives by stage transport, anchored and asserted (cf-56) ----
+# --- t9: coder by stage transport; the single version-assert gate (cf-56) ----
 if want t9; then
   flat=$(sed -e ':a' -e 'N' -e '$!ba' -e 's/\\\n[[:space:]]*/ /g' "$DF")
   runs=$(printf '%s\n' "$flat" | grep -E '^RUN' || true)
@@ -382,24 +340,29 @@ if want t9; then
     fail "t9: the coder tool stage (ghcr.io/coder/coder at a full 64-hex digest, named AS codertool) is not in the file — the OQ3 owner ruling bakes the CLI into THIS image on the proven ghcr pull lane (no separate coder-cli image, no run-time fetch); t1 pins the same line as part of the four-FROM order law"
   grep -qE '^COPY --from=codertool [^ ]+ /usr/local/bin/coder$' "$DF" ||
     fail "t9: no COPY --from=codertool transport of the stage's coder binary to /usr/local/bin/coder — the default-PATH name plain workflow invocations resolve (t5); the source path is dev-verified from the pinned image's GHCR layer tar-listing (the container-creation skill's sanctioned offline check, no docker daemon)"
-  # One RUN covers the whole toolchain (the run-4 recipe shape): a single
-  # anchor RUN verifies all three binaries and asserts all three versions, so
-  # a wrong tool dies at build time instead of at the next pipeline fire.
-  anchor=$(printf '%s\n' "$runs" | grep -E 'HELM_BIN_SHA256' | grep -E 'CR_BIN_SHA256' | grep -E 'CODER_BIN_SHA256' || true)
-  [ -n "$anchor" ] ||
-    fail "t9: no single RUN line carries all three binary anchors (helm + cr + coder) — the recipe shape is ONE RUN covering the toolchain; splitting the anchor across RUNs re-plants the partial-verify class the run-4 shape removed"
-  printf '%s' "$anchor" | grep -q 'sha256sum -c' ||
-    fail "t9: the anchor RUN does not run sha256sum -c — the copied bytes must match the anchors, or a stage serving bytes off the official release chain sails past the build"
+  # The gate is ONE RUN covering the three tools (the run-4 recipe shape): a
+  # wrong tool dies at build time instead of at the next pipeline fire. Owner
+  # ruling 2026-12-11 leaves the version asserts as its whole content — the
+  # byte anchors it also carried are out of the build, and t2 bans their ARGs.
+  n_runs=$(printf '%s\n' "$runs" | grep -c '^RUN' || true)
+  [ "$n_runs" -eq 1 ] ||
+    fail "t9: found $n_runs RUN lines, expected exactly 1 — the toolchain gate is one RUN covering all three tools; splitting it re-plants the partial-verify class the run-4 shape removed"
+  assert=$(printf '%s\n' "$runs" | head -n 1)
   for tool in 'helm version' 'cr version' 'coder version'; do
-    printf '%s' "$anchor" | grep -qF "$tool" ||
-      fail "t9: the anchor RUN lacks the '$tool' assert — each of the three binaries must report its pinned version at build time, not at the first workflow fire"
+    printf '%s' "$assert" | grep -qF "$tool" ||
+      fail "t9: the gate RUN lacks the '$tool' assert — each of the three binaries must report its pinned version at build time, not at the first workflow fire"
   done
-  printf '%s' "$anchor" | grep -qF 'CODER_VERSION' ||
-    fail "t9: the coder version assert is not pinned against CODER_VERSION — the assert must grep the ARG so a tag/ARG drift dies the build (the cr subcommand lesson: the assert shape is measured, not assumed)"
+  for arg in HELM_VERSION CR_VERSION CODER_VERSION; do
+    printf '%s' "$assert" | grep -qF "\${$arg}" ||
+      fail "t9: the gate RUN does not compare against \$$arg — the asserts must grep the ARGs, not literals, so a stage/ARG drift dies the build (the cr subcommand lesson: the assert shape is measured, not assumed)"
+  done
+  if grep -q 'sha256sum' "$DF"; then
+    fail "t9: sha256sum is back in the build — a hash check needs a pinned hash ARG, and a pinned hash cannot follow a Renovate version bump (the coder anchor's 2026-12-11 build death); the version asserts above are the gate (owner ruling 2026-12-11)"
+  fi
   if printf '%s' "$runs" | grep -qE 'coder\.com|releases/download'; then
     fail "t9: a RUN line fetches a coder release at build time (a coder.com / releases/download operand) — the D33 egress class: run -4 changed the source, not the path, for helm and cr, and the coder stage rides the same transport; only comments may name the fetch history"
   fi
-  ok "t9: coder arrives by COPY --from from the digest-pinned codertool stage, binary-anchored and version-asserted in the single anchor RUN covering all three tools; no coder-release-download RUN operand"
+  ok "t9: coder arrives by COPY --from from the digest-pinned codertool stage and is version-asserted in the single gate RUN covering all three tools, with no hash step and no coder-release-download RUN operand"
 fi
 
 printf 'PASS: forgejo-runner container checks (%d ok)\n' "$checks"

@@ -69,12 +69,12 @@ ARG KUBECTL_VERSION=v1.36.5
 ARG UV_VERSION=0.13.14
 
 # forgejo-cli is the Forgejo-native client. Its release publishes binaries and
-# no checksum file, so this is the one hardcoded hash in the image and a
-# version bump fails the build until it is recomputed — deliberate: a silently
-# wrong binary is worse than a red build.
+# no checksum asset, so this layer has no vendor checksum to fetch and no hash
+# ARG of its own (owner ruling 2026-12-11): a pinned hash is a second pin for
+# the release FJ_VERSION already names, and Renovate moves only the version.
+# The gate is the `fj version` assert at the foot of the layer.
 # renovate: datasource=forgejo-releases registryUrl=https://codeberg.org depName=forgejo-contrib/forgejo-cli
 ARG FJ_VERSION=v0.7.0
-ARG FJ_SHA256=6803c12eed17bfadb40ba95da2a6ab58f9b4a7dc10eabfe3512fce7e2fe6216f
 
 # OpenCode (the agent) and OpenChamber (its web UI) are the workspace's IDE
 # pair, which the baked startup contract runs.
@@ -126,7 +126,6 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 RUN curl -fsSL -o /tmp/fj.tar.gz "https://codeberg.org/forgejo-contrib/forgejo-cli/releases/download/${FJ_VERSION}/forgejo-cli-x86_64-linux.tar.gz" \
- && echo "${FJ_SHA256}  /tmp/fj.tar.gz" | sha256sum -c - \
  && tar -xzf /tmp/fj.tar.gz -C /tmp fj \
  && install -m 0755 /tmp/fj /usr/local/bin/fj \
  && rm -f /tmp/fj.tar.gz /tmp/fj \
