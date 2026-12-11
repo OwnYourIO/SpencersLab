@@ -1357,3 +1357,235 @@ main-side exclusions; every protected surface holds. **Coord may arm the owner f
 (lease d11834b4c…) and the agent-dev-pr PR cut (alias+DB+SSO, one PR).** Post-merge the
 owner leg is checklist item 13's VERIFY + first SSO login; RESEARCH-SSO §5.3 hardening rides
 as owner decisions.
+
+## D40 group-claim role mapping (SSO role authority) — round 9, confined re-review
+
+2026-12-10T22:05-07:00 (workspace clock) · reviewer (fresh session, no history) · scope
+EXACTLY the delta `95cefc780..e33b6e7d3` (5 commits: `7001a2dad` RESEARCH-SSO §9 deliverable,
+`9e85f9f06` the 3 env rows + NOTES owner leg, `6478b2e32` runbook §1 addendum, `e33b6e7d3`
+AM-23, plus the coord's `efc8d4735` ledger/state arming at HEAD). Base law verified:
+`git merge-base origin/main HEAD` = `95cefc780` = origin/main (post-#230) = CHUNK_BASE for
+the era legs. Remote ticket tip `6fc27d34d`; tree clean at HEAD; governing D40 + RESEARCH-SSO
+§9 re-opened as the law. All grades commit-scoped.
+
+### C1. Three env rows vs §9.2 semantics — PASS (graded against the upstream tag, not the suite)
+
+Fetched `litellm/proxy/management_endpoints/ui_sso.py` at v1.113.0 fresh (5351 lines). The
+three names are byte-exact in the cited reads: :1554-1556 `os.getenv("GENERIC_ROLE_MAPPINGS_
+ROLES"/"_GROUP_CLAIM"/"_DEFAULT_ROLE")`. Semantics arms all source-verified at the tag: the
+ROLES string is parsed with `ast.literal_eval` (:1562-63) through `_DECODED_JSON = TypeAdapter
+(object)` (:260 — accepts the dict-of-list shape); the group claim is read via
+`get_nested_value(access_token_payload, group_claim)` (:1035, ACCESS TOKEN — `process_sso_jwt_
+access_token` defined :977, called unconditionally :1835) and accepts a JSON list (:1038-1044,
+the exact shape Keycloak's Group-Membership mapper emits); highest-privilege match wins with
+the hierarchy `(PROXY_ADMIN, PROXY_ADMIN_VIEW_ONLY, INTERNAL_USER, INTERNAL_USER_VIEW_ONLY)`
+(`management_endpoints/types.py`, loop :959-966); no-group-match AND no-groups-at-all both
+land on DEFAULT_ROLE (:1049-1050 `elif role_mappings.default_role` + :951-953/:968-974 — this
+is what makes the NOTES "users in no mapped group land on internal_user" claim TRUE even for
+zero-group users); absent-rows users fall to the hard-coded `INTERNAL_USER_VIEW_ONLY` at
+:3001-3002 exactly as §9.0 cites. Shipped render: `ast.literal_eval` round-trips to
+`{'proxy_admin': ['litellm-admins'], 'internal_user': ['litellm-user']}` (== D40 dict), GROUP_
+CLAIM `'groups'`, DEFAULT_ROLE `'internal_user'`.
+
+### C2. NOTES.txt owner recipe executable as written — PASS
+
+Type Group Membership (= `oidc-group-membership-mapper`) with claim name `groups`, Access
+Token target, Full-group-path OFF produces exactly `{"groups": ["litellm-admins", ...]}` with
+FLAT names — the claim source C1 grades, and full-path ON would emit `/name` strings that
+BYTE-MATCH can never hit (recipe forbids it). Step 1 group names byte-match the shipped dict
+(litellm-admins / litellm-user — the ruled singular, D40 verbatim). Step 3 (join litellm-admins,
+re-login, Users page reads proxy_admin) holds via the highest-privilege loop + the write path
+`_build_sso_user_update_data` gated by `_should_use_role_from_sso_response` (:2138/:2177/:2208
+— invalid/None roles silently ignored, §9.2's other cite). D40's claim that these keys escape
+the D39 UI-shadow law matches §9.2/S31: the three keys are env-only reads, not SSOConfig-row
+fields.
+
+### C3. AM-23 quality — PASS (re-proofed independently)
+
+My own `helm template gpu-litellm charts/litellm` render yields exactly TWELVE sorted env
+names, byte-equal to the test's pinned census (CENSUS-MATCHES-TEST True), envFrom unchanged
+(`secretRef litellm`). I re-implemented grade_mapping standalone and planted SIX drifts:
+claim-name drift→GROUP_CLAIM finding fired, realm-group singular mismatch→BYTE-MATCH fired,
+truncated dict→PARSE fired, dropped ROLES row→PARSE fired, deprecated DEFAULT_ROLE→
+DEFAULT_ROLE fired, full-path group names→BYTE-MATCH fired; shipped bytes graded CLEAN. The
+suite's own two plants are asserts inside test_taskb (green = both fired). Contract untouched
+is sound: mapping rows are plain env, no mint legs, item 13's VERIFY posture survives.
+
+### C4. Authority-law prose — PASS, one family
+
+Chart values comment, NOTES.txt, runbook §1 addendum, TEST_SPEC AM-23 + arm comment all state
+the same law: a valid claim REWRITES the DB role at every login; manual /user/update promotion
+of a mapped user is stomped BY DESIGN; keys escape the D39 shadow. Group-name census across
+the delta: eleven `litellm-user` spellings + one `litellm-users` — the lone plural is the
+pre-ruling §9.2 docs-example inside RESEARCH-SSO (research history, not owner-facing; every
+owner surface uses the ruled singular). No contradiction found at any of the four homes.
+
+### C5. Full battery at HEAD `efc8d4735` — PASS (all legs re-run by me; PATH law)
+
+pytest charts/litellm **41 passed** · trio **9 ok** · contract static **5 ok** + checklist
+**15 items cmp-clean ×2** · catalog `--keep-going` **9 ok, MATRIX c1–c5 ALL PASS** · dashboards
+**5 ok** · llama-cutover **5 ok** · doctrine **5 ok** · pipeline-models **9 ok** + explicit
+M8/M9 **2 ok** · cf178 model-routes **12** / loops **6** / reconcile **15** / hop **16 ok** at
+`CHUNK_BASE=95cefc780` · cf140-drift **5** · card-reconcile **6** · agents-md **14 ok** at the
+same base · helm lint charts/litellm + services/{gpu,proxy-local,monitoring}/prod lint+template
+**pass** · llama-swap pytest **528P/2F/9S** — the SAME ruled `.github_old` vllm_disable_contract
+pair, reproduced failing in a detached base worktree at `95cefc780` (2F there too, zero delta
+bytes in the path) · `npx rulesync generate --check` **up to date** · `npx aislop ci --changes`
+**score 100, 0 errors / 0 warnings / 0 fixable, 171 files**.
+
+### C6. Protected surfaces — PASS
+
+Golden `config.yaml` blob hash IDENTICAL base→delta (`f49196553…`) — env rows, not config,
+as declared. My render diff base→HEAD is EXACTLY 6 added / 0 removed lines in BOTH postures
+(default + `database.enabled=true`): the three name+value pairs, nothing else; ConfigMap objects
+byte-identical; gpu umbrella render byte-identical (chart-versioned delivery — the rows reach
+the cluster via the CI chart bump after merge, the designed lane). Delta file census = 8 ==
+the sanctioned set (4 ticket/note governance + NOTES.txt + values.yaml + 2 test files); ZERO
+delta at `.opencode`, `.rulesync`, `.agents/loops`, `.agents/skills`, `services/**`,
+`charts/llama-swap`, `charts/radiance`, `AGENTS.md`, `.github`, `.forgejo`, `scripts`,
+`containers`, `custom-values`. Secret sweep: zero secret-shaped additions in the delta.
+
+### C7. Findings (none blocking)
+
+- **NIT-R9-1** (`PR-body.json`, committed in `efc8d4735`): carries the ROUND-8 title/body
+  ("…(cf-179 round-8)", "#230-era legs") — the PR now being cut covers the D40 wave on top of
+  merged #230, so its title/body must be refreshed before the cut (coord/owner leg — the file
+  is coord-owned and the PR cut is human-owned; reviewer wrote nothing).
+
+### C8. Verdict
+
+**APPROVED.** The three env rows are §9.2 executed byte-exactly against the v1.113.0 source I
+re-fetched and read myself (names, literal_eval shape, access-token claim source, hierarchy,
+default-role paths, the deprecated-fallback motivation); the NOTES recipe is executable and
+byte-matches the mapping; AM-23's census is pinned from the real render (my render agrees) and
+every drift class — mine included, six plants — fires; the authority law is one story across
+chart/NOTES/runbook/TEST_SPEC with the D39-escape claim correct per S31; the whole battery is
+green at HEAD with only the two ruled main-side exclusions; golden untouched, render delta is
+exactly the three rows, zero other surfaces. **Coord may arm the owner push (remote tip
+`6fc27d34d`) and the PR cut for the D40 wave — with NIT-R9-1's PR-body refresh riding the cut.**
+Post-merge owner legs stand: NOTES step 1-3 (groups, mapper, self-promotion), then verify the
+next login row reads proxy_admin and a second login stays stable.
+
+## D41 scanner pull (reactive-only cooling) — round 10, confined re-review
+
+2026-12-11T07:39-07:00 (workspace clock) · reviewer (fresh session, no history) · scope EXACTLY
+the delta `19d680030..8148e9633` (4 commits: `47a3ca2f2` values pair-removal + comment truth-fix
++ golden re-capture, `20b810f1f` runbook D41, `abf2fddfa` AM-24, plus coord's `8148e9633` DECISIONS
+ledger at HEAD — +2 lines, record-only). Delta file census = 7 == sanctioned (2 ticket/note +
+values.yaml + golden + TEST_SPEC + test_fallback_chain + contract.sh). Base law re-verified:
+`git merge-base origin/main HEAD` = `origin/main` = `95cefc780` = CHUNK_BASE; remote ticket tip
+`6fc27d34d`; 10 unpushed commits (D40 6 + D41 4) = one stack; tree clean. Governing: D41 (owner
+prod report — the 300 s active probes crash llama.cpp/llama-swap engines), D36 law STANDS.
+
+### C1. Render truth — PASS (my own renders, both gate states)
+
+Canonical render (+ `database.enabled=true` twin) at both eras — base-era chart reconstructed at
+`/tmp/cf179-r10/old` (only values.yaml differs; Chart.yaml byte-identical, templates byte-identical,
+proved `git diff 19d680030..HEAD -- charts/litellm` touches values/tests/golden/TEST_SPEC only).
+NEW general_settings == EXACTLY `{master_key: os.environ/LITELLM_MASTER_KEY,
+store_model_in_db: false}` gate-off and `…store_model_in_db: true` gate-on — zero scanner keys in
+either posture. Full-manifest diff base→HEAD = exactly TWO deleted lines (the pair) in both gate
+states, nothing else. router_settings byte-identical base→HEAD: `enable_health_check_routing: true`
++ `cooldown_time: 15` + `enable_pre_call_checks: true` + 7200 timeouts present, no scanner keys
+there either. Golden blob: delta = the same two lines only; on-disk sha256 `27d54b0e6d58…` ==
+the sha D41/AM-24 record; my independent render parse equals it.
+
+### C2. Absence-as-off posture — PASS at the pinned tag (fresh source fetch, not suite-trust)
+
+Re-fetched `proxy_server.py` at v1.113.0 (23858 lines) and read every cite: `:7402`
+`use_background_health_checks = general_settings.get("background_health_checks", False)` (unset ⇒
+False), `:7405` interval read (same block), `:2130` the ONLY task-creation site
+(`if use_background_health_checks: asyncio.create_task(_run_background_health_check())` — global
+flow traced: module init None :3419, loader assign :7402 via :6758 unpack, gate :2130), `:4824`
+loop's own positive-int/`isinstance` return, `:7532-7534` router_settings RAISE (D36 law intact),
+`:7313` store_model_in_db (D36 landmine intact), `:7409` the enable_health_check_routing
+double-seat read the misplacement arm cites. Pair-absent ⇒ no task EVER created: the removal is
+the true prod-crash fix, not a config-level mute. `litellm_deployment_state` stays alive WITHOUT
+the scanner — prometheus.py `:4307` success→0 / `:3655`+`:4309-4339` failure→1/2 are request-time
+emits (this feeds C7's finding scope).
+
+### C3. D41 comment-law across the four named homes — PASS (one unlisted stale home: C7)
+
+values.yaml D41 block (pair-absent law + gates + reactive half + re-enable recipe: BOTH keys back
+in general_settings, engine-fix prerequisite, interval >= 600, router_settings named as the D36
+boot-crash class); router_settings comment (request-time cooldowns only, lapses self-heal,
+resting lane found by first arena-pin, pair not-a-Router-key); D15 header amendment now reads
+"cooled out of rotation (reactively since D41)" — no probe claim left standing; NOTES.txt
+ABSENCE verified (whole file: k8s probe + SSO live-probe prose only, zero scanner words, file
+untouched by the delta); runbook D41 addendum (keys REMOVED, D36 sentence marked historical,
+reactive-only, T1 first-request consequence, deploy-verify GAINS zero-engine-restarts — and
+correctly does NOT re-assert the unreachable INFO receipt); TEST_SPEC (suite row + AM-24 entry);
+contract 8b. The `>= 600` recipe appears byte-consistent at all five text homes.
+
+### C4. AM-24 teeth — PASS (suite 41/41 + ten INDEPENDENT plants of the shipped check_chain)
+
+`pytest charts/litellm` **41 passed** at HEAD. My plants (in-memory, shipped `check_chain`
+imported, repo untouched): gs pair→D41 REGRESSION; **interval-only** in gs→FIRES (presence law,
+not pair-completeness); flag-False-in-gs→FIRES (presence, value-agnostic — correct: any seat
+revives the boot path); rs pair→BOTH D36 findings + no D41; both-homes→3 findings;
+recipe-shape pair (>=600)→STILL fires (correct — re-enable needs an engine fix AND a test-era
+flip); cooldown-removed / routing-off / routing-into-gs arms all still live. Shipped plant is
+self-proving (pre-asserts the main arm's absence before planting — the AM-20 copy-OUT could not
+do this post-removal; the synthetic retarget is strictly stronger, commit prose honest about it).
+c4 delegates by rc (10 functions in the file, 10 passed under c4, suite-wide 41).
+
+### C5. Item 8b prose — PASS
+
+Reactive-only truth end to end: hidden ONLY after a real request hits and fails; FIRST request
+pays the arena-pin, slow first token named as the documented consequence, not a defect;
+cooldown_time 15 holds + deployment_state DOWN for the window; receipts = first-call latency
+figure + cooldown tick; re-enable recipe points at the values comment (single home). Matches
+C2's source mechanics exactly.
+
+### C6. Full battery at HEAD `8148e9633`, CHUNK_BASE=`95cefc780` — PASS (every leg re-run by me; PATH law)
+
+pytest charts/litellm **41P** · trio **9 ok** · contract static **5 ok** + checklist **15 items
+byte-stable ×2** (c4 delegated leg green) · catalog `--keep-going` **9 ok MATRIX c1–c5** ·
+dashboards **5 ok** · llama-cutover **5 ok** · doctrine **5 ok** · pipeline-models **9 ok** +
+explicit M8/M9 **2 ok** · cf178 model-routes **12** / loops **6** / hop **16** / reconcile **15**
+at `CHUNK_BASE=95cefc780` · cf140-drift **5** · card-reconcile **6** · agents-md **14 ok** ·
+helm lint charts/litellm + services/{gpu,proxy-local,monitoring}/prod lint **pass**, canonical
+renders rc=0 5 docs ×4 · llama-swap **528P/2F/9S** — the same ruled `.github_old` pair, its
+subject path `.github/workflows/vllm-render-tests.yaml` proven ZERO-delta `95cefc780..HEAD` ·
+rulesync `--check` up to date · `npx aislop ci --changes` **0/0/0**, 171 files.
+
+### C7. Protected surfaces — PASS
+
+Whole-stack `95cefc780..HEAD`: ZERO delta at `.opencode`, `.rulesync`, `.agents/loops`,
+`.agents/skills`, `AGENTS.md`, `.github`, `.forgejo`, `scripts`, `containers`,
+`charts/llama-swap`, `charts/radiance`, `services/**`, `custom-values/**`. Golden single-delta
+(C1). D41-delta secret sweep: zero secret-shaped additions. Remote tip `6fc27d34d` untouched —
+push posture intact (D32).
+
+### C8. Findings (none blocking)
+
+- **MINOR-R10-1** (`services/monitoring/prod/dashboards/litellm.json`, panel 14
+  "Deployment state per lane"): description still asserts the SCANNER era — "a cooled lane
+  surfaces as 1/2 at the next health_check_interval probe, and a replicas-0 lane only reports as
+  freshly as its last probe". Post-D41 no probe EVER runs; the gauge is request-driven (C2:
+  success→0, failure→1/2 at the tag), so the panel stays LIVE and only the prose is false. The
+  file is byte-frozen by the dashboards suite's drift arm, so the fix needs a test-lane re-pin —
+  route as AM-25 carry (or T1 docs sweep); reviewer wrote nothing outside `chunks/`. Suggested
+  text: "a cooled lane surfaces as 1/2 when a real request fails it (reactive-only since D41),
+  and a replicas-0 lane reports only as freshly as its last real request."
+- **NIT-R9-1 STILL OPEN** (`PR-body.json`): still round-8 title/body; the cut is now the COMBINED
+  D40+D41 stack (10 commits over main `95cefc780`) — refresh rides the owner PR cut (coord-owned
+  file, human-owned cut).
+- **NIT-R10-2** (comment cosmetics): values.yaml D41 block wraps mid-phrase ("…the REACTIVE
+  half in router_settings / below, so…"); runbook Sources footer now breaks `plan` onto its own
+  line after the D41 list. Both flow correctly as rendered/parsed text; re-home on any next
+  touch of those files.
+
+### C9. Verdict
+
+**APPROVED.** The removal is the real fix graded at the source (absence ⇒ the task is never
+created — my own tag fetch, every cite byte-verified), the config truth landed in both gate
+states with the router half byte-frozen, the golden delta is exactly the two keys at the recorded
+sha, AM-24's absence arms + retargeted synthetic plants fire under my own independent drift set
+(ten plants), item 8b and the four comment homes tell the single reactive-only story, the whole
+battery is green at HEAD with only the two ruled main-side exclusions, and every protected
+surface is zero. **Coord may arm the owner push (remote tip `6fc27d34d`, the 10-commit
+D40+D41 stack) and the combined PR cut** — with NIT-R9-1's PR-body refresh riding the cut and
+MINOR-R10-1 routed to the test lane (AM-25) or the T1 docs sweep. Post-deploy verify per the
+runbook: negative validator receipt + **zero llama.cpp engine restarts after sync**, and item 8b
+receipts (first-call latency figure, cooldown tick) at the owner's live round.

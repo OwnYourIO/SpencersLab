@@ -1,8 +1,12 @@
 # C02 config-behaviour contract, part 3 — the D15 auto-routing chain
 # (chunks/C02.md AC4, superseding the D5 no-fallbacks shape): pre-call checks
 # ON, the 262144 -> 524288 -> 1048576 rung ladder strictly ascending, the
-# top rung terminal, health-check routing ON so replicas-0 lanes cool/hide
-# instead of stalling the chain (S19), passthrough groups outside the chain,
+# top rung terminal, health-check routing ON so a lane that fails a REAL
+# request is held out of rotation for cooldown_time instead of stalling the
+# chain (S19; REACTIVE-ONLY since D41 — the active 300 s probe scanner is
+# removed because its synthetic requests crashed the llama.cpp engines, so a
+# resting lane is discovered by its first real request, never by a probe),
+# passthrough groups outside the chain,
 # and the dated doctrine amendment + tuning recorded as comments in the
 # chart's values (comments never survive toYaml, so that arm reads the
 # SOURCE file, not the render — TEST_SPEC §1 normalized-YAML law).
@@ -40,35 +44,46 @@ def _cfg():
 def check_chain(cfg) -> list[str]:
     errs = []
     rs = cfg.get("router_settings") or {}
-    # D36 PLACEMENT LAW (v1.113.0 read paths, hotfix d53796408): the probe
-    # pair lives in general_settings — the PROXY starts the background loop
-    # from there (load_config reads background_health_checks at
-    # proxy_server.py:7402, health_check_interval at :7405, loop gate :2130).
-    # router_settings is handed to Router.__init__ (ROUTER_INIT_ARGS,
-    # litellm/router_api.py:231-296) and neither pair key is in that tuple:
-    # health_check_interval there is a named-INVALID key whose boot path
-    # RAISES (proxy_server.py:7532-7535 — the live CrashLoop the hotfix
-    # cured), background_health_checks is warn-and-ignored (:7536-7538).
-    # enable_health_check_routing IS a Router arg and STAYS in router_settings.
+    # D41 REMOVAL LAW (owner prod observation 2026-12-10/11, commit 47a3ca2f2):
+    # the ACTIVE health scanner is GONE. general_settings holds ONLY
+    # master_key + store_model_in_db — the pair (background_health_checks,
+    # health_check_interval) staying UNSET IS the off posture: the loop task
+    # is never created (proxy_server.py:2130 gates it on
+    # use_background_health_checks, read from general_settings at :7402,
+    # false by default). WHY: each interval the loop fires one synthetic probe
+    # at every deployment and on this fleet those probes CRASH the llama.cpp
+    # engines behind llama-swap. What survives is REACTIVE-only:
+    # router_settings.enable_health_check_routing + cooldown_time — a lane
+    # leaves rotation when a REAL request fails (15 s hold), re-admitted by
+    # the next real request; no probe ever runs. The re-enable recipe (both
+    # keys back in general_settings, interval >= 600) lives in the shipped
+    # values comment — an engine fix is a prerequisite, not an option.
+    # D36's placement law STANDS as history and stays enforced on paper:
+    # router_settings remains the boot-crash class (health_check_interval
+    # there RAISES at :7532-7535; ROUTER_INIT_ARGS router_api.py:231-296),
+    # so no re-home may reintroduce the pair into the Router block either.
     gs = cfg.get("general_settings") or {}
     if rs.get("enable_pre_call_checks") is not True:
         errs.append(f"enable_pre_call_checks is {rs.get('enable_pre_call_checks')!r}, want true (S14 — without it the chain is unenforced)")
-    if gs.get("background_health_checks") is not True:
-        errs.append(f"general_settings.background_health_checks is {gs.get('background_health_checks')!r}, want true (S19; D36 read path :7402)")
+    if "background_health_checks" in gs or "health_check_interval" in gs:
+        present = sorted(k for k in ("background_health_checks", "health_check_interval") if k in gs)
+        errs.append(f"D41 REGRESSION: the active health-scanner pair reappeared in general_settings "
+                    f"({present}, values {[gs[k] for k in present]}) — the 300 s probes CRASHED the "
+                    "llama.cpp engines (owner prod report); the keys stay UNSET until an engine fix "
+                    "lands AND interval >= 600 (values.yaml recipe)")
     if "background_health_checks" in rs:
-        errs.append("background_health_checks in router_settings — not a Router.__init__ arg (router_api.py:231-296): warn-and-ignore, the loop never starts (D36 placement)")
-    if A.num(gs.get("health_check_interval"), -1) <= 0:
-        errs.append(f"general_settings.health_check_interval absent/non-positive ({gs.get('health_check_interval')!r}) — C02 tunes it deliberately (D36-era shipping: 300 s interval, 15 s cooldown)")
+        errs.append("background_health_checks in router_settings — not a Router.__init__ arg (router_api.py:231-296): warn-and-ignore (D36 placement, still enforced)")
     if "health_check_interval" in rs:
-        errs.append("health_check_interval in router_settings — named-INVALID key, the v1.113.0 boot path RAISES (proxy_server.py:7532-7535, the CrashLoop d53796408 fixed; D36 placement)")
+        errs.append("health_check_interval in router_settings — named-INVALID key, the v1.113.0 boot path RAISES (proxy_server.py:7532-7535, the CrashLoop d53796408 fixed; D36 placement, still enforced)")
     if rs.get("enable_health_check_routing") is not True:
-        errs.append("enable_health_check_routing is not true in router_settings — the chain would stall on resting lanes (S19, D15)")
+        errs.append("enable_health_check_routing is not true in router_settings — without REACTIVE routing even a failed lane keeps taking traffic (S19, D15, D41)")
     if "enable_health_check_routing" in gs:
         errs.append("enable_health_check_routing in general_settings — it IS a Router arg; it belongs in the Router "
                     "block; a general_settings seat double-seats it (:7409/:7439 also honour it) and the split seat "
                     "is the D36 class in embryo")
     if A.num(rs.get("cooldown_time"), -1) <= 0:
-        errs.append(f"router_settings.cooldown_time absent/non-positive ({rs.get('cooldown_time')!r}) — the failed-lane hold-out is deliberate (C02)")
+        errs.append(f"router_settings.cooldown_time absent/non-positive ({rs.get('cooldown_time')!r}) — post-D41 this is the "
+                    "ONLY cooling mechanism: the reactive 15 s hold-out after a real failure")
     chain = A.normalize_fallbacks(rs)
     if "__shape__" in chain:
         return errs + [f"context_window_fallbacks shape: {chain['__shape__']}"]
@@ -209,21 +224,34 @@ def test_ac4_falsifier_health_routing_off():
     assert any("enable_health_check_routing" in e for e in check_chain(planted)), "flags-off plant escaped — resting lanes would stall the chain unguarded"
 
 
-def test_ac4_falsifier_pair_moved_into_router_settings():
-    """D36 teeth, direction 1: re-moving the probe pair into router_settings
-    (the pre-hotfix shape) must redden BOTH findings — the interval is the
-    key whose boot path RAISES, the flag the warn-and-ignore one."""
+def test_ac4_falsifier_scanner_pair_reappears():
+    """D41 regression teeth (retargeted at AM-24 from the AM-20 direction-1
+    plant — the D41 removal deleted the source keys that plant popped, so the
+    copy-OUT shape was impossible; SYNTHETIC pair plants replace it, which is
+    also strictly stronger: it grades the EXACT prod-crash posture).
+    (a) the pair re-appearing in general_settings with the scanner ON must
+    redden the D41 REGRESSION arm; (b) the pair planted into router_settings
+    must still redden both D36 findings (the boot-crash class stays enforced
+    even while the pair is absent)."""
     cfg = _cfg()
     planted = copy.deepcopy(cfg)
     gs = planted.setdefault("general_settings", {})
-    rs = planted.setdefault("router_settings", {})
-    rs["background_health_checks"] = gs.pop("background_health_checks")
-    rs["health_check_interval"] = gs.pop("health_check_interval")
+    assert "background_health_checks" not in gs and "health_check_interval" not in gs, \
+        "main arm already violated — the D41 absence this plant regresses is ungraded"
+    gs["background_health_checks"] = True
+    gs["health_check_interval"] = 300
     errs = check_chain(planted)
-    assert any("health_check_interval in router_settings" in e for e in errs), \
-        f"the RAISE-path key planted in router_settings escaped: {errs}"
-    assert any("background_health_checks in router_settings" in e for e in errs), \
-        f"the warn-and-ignore key planted in router_settings escaped: {errs}"
+    assert any("D41 REGRESSION" in e for e in errs), \
+        f"the planted scanner-ON regression in general_settings escaped: {errs}"
+    planted2 = copy.deepcopy(cfg)
+    rs2 = planted2.setdefault("router_settings", {})
+    rs2["background_health_checks"] = True
+    rs2["health_check_interval"] = 300
+    errs2 = check_chain(planted2)
+    assert any("health_check_interval in router_settings" in e for e in errs2), \
+        f"the planted router_settings interval (boot-crash class) escaped: {errs2}"
+    assert any("background_health_checks in router_settings" in e for e in errs2), \
+        f"the planted router_settings flag (warn-and-ignore) escaped: {errs2}"
 
 
 def test_ac4_falsifier_routing_flag_misplaced():

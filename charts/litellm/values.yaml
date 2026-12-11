@@ -107,9 +107,10 @@ mcpServers:
 #
 # D15 (owner ruling 2026-12-09): full context-window auto-routing. The loud-502
 # resting-lane law is REVOKED for this router path; behind the chain a scale-to-
-# zero lane is cooled/hidden and a big prompt steps up the rung ladder
-# 262144 -> 524288 -> 1048576 instead of failing loud. The llama-swap path keeps
-# the loud behavior verbatim until its retirement (dated, scoped to this host).
+# zero lane is cooled out of rotation (reactively since D41) and a big prompt
+# steps up the rung ladder 262144 -> 524288 -> 1048576 instead of failing loud.
+# The llama-swap path keeps the loud behavior verbatim until its retirement
+# (dated, scoped to this host).
 # Safety net: if every deployment is unhealthy LiteLLM bypasses the health
 # filter, so a request still reaches a dead lane and fails through — loud by
 # exhaustion, never silently swallowed.
@@ -129,18 +130,22 @@ mcpServers:
 config:
   general_settings:
     master_key: os.environ/LITELLM_MASTER_KEY
-    # The health-check probe pair lives HERE, not in router_settings: at
-    # v1.113.0 the background check loop is a proxy feature started from this
-    # block (load_config reads background_health_checks at proxy_server.py:7402,
-    # health_check_interval at :7405; the loop sleeps on the interval at :5002).
-    # health_check_interval under router_settings is a named-invalid key whose
-    # boot path RAISES (proxy_server.py:7532-7535 — the live CrashLoop), and
-    # background_health_checks is not a Router.__init__ arg at all
-    # (litellm/router_api.py:231-296; warn-and-ignore, proxy_server.py:7536-7538).
-    # 300 s equals DEFAULT_HEALTH_CHECK_INTERVAL (constants.py:2099); stated
-    # explicitly so the S19 tuning surface is a visible knob.
-    background_health_checks: true
-    health_check_interval: 300
+    # D41 (owner prod observation 2026-12-10/11): NO active health scanner. The
+    # loop sends one synthetic probe request to every deployment each interval,
+    # and on this fleet those probes crash the llama.cpp engines that llama-swap
+    # fronts. Both keys stay UNSET, which IS the v1.113.0 off posture: the loop
+    # task is never created, because proxy_server.py:2130 gates it on
+    # use_background_health_checks, read from THIS block at :7402 and false by
+    # default. The loop's own gate (:4824) additionally returns unless
+    # health_check_interval is a positive int. What survives is the REACTIVE
+    # half in router_settings
+    # below, so a resting lane is discovered by the first real request, not by a
+    # probe. Re-enable ONLY if an engine fix lands: both keys back HERE
+    # (router_settings is the D36 boot-crash class — its health_check_interval
+    # RAISES, proxy_server.py:7532-7535), interval >= 600, one probe per lane
+    # per ten minutes. History: RESEARCH S19, D15 (the chain wants cooled lanes
+    # out of rotation), D36 (placement law), D41 (removal).
+    #
     # D36 LANDMINE LAW (v1.113.0): store_model_in_db is read ONLY from
     # general_settings (proxy_server.py:7313) — a litellm_settings copy is a
     # dead setattr and the flip SILENTLY NO-OPS (the D31-era copy sat inert
@@ -281,15 +286,17 @@ config:
       - route:large-context
     - route:low:
       - route:large-context
-    # Health-check routing (S19) is REQUIRED so replicas-0 lanes cool and hide
-    # instead of stalling the chain on a resting lane. The roles are split: a
-    # failed lane is held OUT of rotation for cooldown_time, and only the next
-    # health_check_interval probe can re-admit it. cooldown is raised from the
-    # 5 s default so a lane that just paid an arena pin to return is not
-    # re-cooled on the very next miss; re-admission still waits one interval.
-    # The probe pair that re-admits (background_health_checks + its interval)
-    # sits in general_settings above — the v1.113.0 validator grades every key
-    # here against Router.__init__'s arg list and these two are not in it.
+    # Health-check routing (S19) is REQUIRED so a lane that just failed a real
+    # request stays out of the chain instead of stalling every hop on it. Since
+    # D41 the probe feed is gone and this flag acts on the request-time
+    # cooldowns only: an entry lapses after cooldown_time, nothing re-probes the
+    # lane, and a replicas-0 resting lane is found by the first request that
+    # pays its arena pin. cooldown stays raised from the 5 s default so a lane
+    # that just paid that pin is not re-cooled on the very next miss. The
+    # active-probe pair (background_health_checks + its interval) is not a key
+    # of this block: v1.113.0 grades every key here against Router.__init__'s
+    # arg list and neither is in it (D36) — its only live home is
+    # general_settings, which D41 leaves unset.
     enable_health_check_routing: true
     cooldown_time: 15
     model_group_alias:
@@ -817,6 +824,36 @@ app-template:
             # login into a different person with separate keys/teams/spend —
             # the identity rides the immutable `sub` claim.
             GENERIC_USER_ID_ATTRIBUTE: "sub"
+            # ---- SSO role mapping (cf-179 D40, 2026-12-10 owner ruling —
+            # GROUP-BASED CLAIM MAPPING, the Admin UI stays open). Absent
+            # these rows a new SSO identity lands on the hard-coded
+            # internal_user_viewer fallback (§9.0 [S1:3001-3002]) — a role
+            # the upstream table marks DEPRECATED [S24]. ACCESS-TOKEN LAW
+            # (§9.2): the group claim is read off the decoded ACCESS TOKEN,
+            # never userinfo — Keycloak carries no group/role claims in the
+            # UserInfo response [S22 process_sso_jwt_access_token,
+            # S1:977-1012,1835-1837] — so the Keycloak mapper must target
+            # the Access Token (NOTES.txt owner leg). VALUE-SHAPE LAW:
+            # ast.literal_eval parses the roles dict string below, and every
+            # group value must byte-match what the mapper emits — realm
+            # groups named exactly litellm-admins / litellm-user, FLAT names
+            # (Full group path OFF). Highest-privilege match wins
+            # (LITELLM_USER_ROLE_HIERARCHY, §9.2 [S1:931-966]). PROMOTION
+            # TRAP (§9.1): a valid claim role rewrites the DB user row at
+            # EVERY login [S1:2177-2212] — for mapped users the mapping is
+            # the authority and a manual /user/update promotion dies on the
+            # next sign-in. No group matches → DEFAULT_ROLE, ruled
+            # internal_user (own-keys level) because the fallback it
+            # replaces is the deprecated viewer (§9.0/§9.2 default-role
+            # law, [S1:951-953,968-974]). These role keys are not
+            # LiteLLM_SSOConfig row fields — the D39 UI-shadow drift law
+            # does not reach them (§9.2 [S31]).
+            GENERIC_ROLE_MAPPINGS_ROLES: '{"proxy_admin": ["litellm-admins"], "internal_user": ["litellm-user"]}'
+            # Claim name on the access token holding the user's groups —
+            # this is the claim the Keycloak Group Membership mapper must be
+            # named to emit (NOTES.txt owner leg).
+            GENERIC_ROLE_MAPPINGS_GROUP_CLAIM: "groups"
+            GENERIC_ROLE_MAPPINGS_DEFAULT_ROLE: "internal_user"
           # D38/D39: DATABASE_URL and the composed SSO URL rows are not
           # static env rows — their values compose inside the Secret
           # (templates/secret-litellm.yaml) and arrive with the envFrom

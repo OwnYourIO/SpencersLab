@@ -583,3 +583,231 @@ All of these need the running pod + a Keycloak client; the offline lanes cannot 
   in-repo incidents `[R5]`). The **security-officer** perspective (why a public admin wall needs
   per-user auth + audit at all) was implicit rather than interviewed; the strongest unsampled
   6th angle would be an audit/compliance view on logging who did what in the UI.
+
+---
+
+# 9. 2026-12-10 follow-up micro-research — SSO works; why the identity lands low, and how to make it admin
+
+Owner status relayed through coord: **native generic OIDC sign-in against Keycloak WORKS** at
+v1.113.0 on this deployment (D39 Option A landed, DB landed per D38), but the new identity arrives as
+**viewer / internal_user**. Two questions answered from v1.113.0 source + docs; new sources **S22-S31**
+in §10. Nothing outside this file was touched.
+
+## 9.0 Root cause, in three lines
+
+1. A brand-new SSO user's row is written with `user_role` = whatever the IdP response yielded, and
+   **falls back to the hard-coded `LitellmUserRoles.INTERNAL_USER_VIEW_ONLY`** when the IdP gave no
+   valid role — `ui_sso.py:3001-3002`, again at `ui_sso.py:4145` `[S1]`. That insert also pins
+   `models=[]`, `max_budget=litellm.max_internal_user_budget`,
+   `budget_duration=litellm.internal_user_budget_duration` `[S1:2572-2579]`.
+2. LiteLLM looks for the role in the claim named by `GENERIC_USER_ROLE_ATTRIBUTE` (**default `role`**)
+   `[S1:1056,1314]` — Keycloak's default userinfo response carries no such claim, and LiteLLM's own
+   docstring says exactly that about Keycloak: role extraction has to come off the **access token**
+   because "some SSO providers (e.g., Keycloak) do not include role claims in the UserInfo endpoint
+   response" `[S22 process_sso_jwt_access_token, ui_sso.py:977-1012]`.
+3. `internal_user_viewer` is **DEPRECATED** in the docs' own role table ("Use team/org specific roles
+   instead") `[S24]` — so the default landing spot is the weakest, deprecated role, not a misconfig.
+
+## 9.1 Q1 — Manual promotion (master-key login, `/user/update`, Users page)
+
+**Is the master-key UI login still available with SSO enabled? YES — by default.**
+`_admin_credentials_match()` returns true whenever `general_settings.disable_env_credential_login` is
+not `True` and the entered username/password match the env credentials
+`[S23 login_utils.py:170-176]`, and `is_env_credential_login_enabled()` documents the only two ways
+that path dies: `disable_env_credential_login: true` unconditionally, or
+`disable_password_login_when_sso_enabled: true` **as a side effect when SSO is fully configured**
+`[S23 login_utils.py:185-198]`. Both default `false` `[S26]`; the login itself is `UI_USERNAME`
+(default `admin`) + `UI_PASSWORD`, and "If `UI_PASSWORD` is unset, the master key itself is accepted
+as the password. Anyone who signs in this way is a proxy admin" `[S25]`.
+**Sequencing consequence for this run:** do the promotion **before** applying
+`disable_env_credential_login: true` (which §5 step 3 recommends once a DB admin exists). After that
+flag, the only logins are DB users and SSO; the documented break-glass is a DB `proxy_admin` user with
+a password signing in at `/fallback/login` `[S25][S3]`.
+
+**`/user/update` shape (tag-verified).** `POST /user/update`, `dependencies=[Depends(user_api_key_auth)]`
++ `@management_endpoint_wrapper`, body `UpdateUserRequest`
+`[S23 internal_user_endpoints.py:2000-2006]`; the route's own curl example is exactly the promotion call
+`{"user_id": "…", "user_role": "proxy_admin_viewer"}` with `Authorization: Bearer $LITELLM_MASTER_KEY`
+`[S23:2011-2017]`; documented fields include `user_id`, `user_email`, `user_role`, `teams`,
+`max_budget`, `budget_duration`, `models`, `password`, `auto_create_key`, `user_alias`
+`[S23:2020-2046]`. A DB is mandatory (`prisma_client is None` → `Not connected to DB!`)
+`[S23 _update_single_user_helper]`, and the row is located by `user_id` first, else by `user_email`.
+Authorization, verbatim from the tag `[S23:1620-1645]`:
+* `user_role` in the payload ⇒ caller must be `proxy_admin`, else **403 "Only proxy admins can modify
+  user roles."** `[:1626-1627]` (same rule on `/user/bulk_update` `[:2238]`);
+* updating somebody else's row without being them ⇒ 403 `[:1629-1637]`;
+* unknown user + non-admin caller ⇒ 404 "Only PROXY_ADMIN can create users via /user/update; use
+  /user/new instead" `[:1638-1645]` (no silent create).
+The master key authenticates as proxy admin, so `curl -H "Authorization: Bearer $LITELLM_MASTER_KEY"
+-$PROXY_BASE_URL/user/update -d '{"user_id":"<sub>","user_role":"proxy_admin"}'` is the promotion call.
+
+**`user_id` semantics — it is the LiteLLM user row id, and for an SSO user that IS the IdP identity
+value, not the email.** Docs: "SSO users get their `user_id` from the identity provider. Copy the ID
+from the UI and set it as `PROXY_ADMIN_ID`" `[S27]`. With the §5-recommended
+`GENERIC_USER_ID_ATTRIBUTE=sub`, that id is the **Keycloak `sub` UUID**; the email is written into the
+same row as `user_email` `[S1:2196-2199]`, so `"user_email": "<keycloak email>"` is an acceptable
+alternative key for `/user/update` (email lookup). Note the docs' warning about the *email* being the
+login-match key for invite/break-glass users — "Give it an email that no account in your SSO provider
+uses, since an SSO sign-in with the same email is matched to this user and can change its role"
+`[S25]` — i.e. e-mail matching is real, so prefer `sub`.
+
+**Users-page role edit** is the same endpoint: "To change the admin later, update the user role through
+`/user/update` or the **Internal Users** page" `[S27]`, and the documented bootstrap is
+`Internal Users → + Invite User`, set role `proxy_admin` `[S25]`. The dropdown's contents come from
+`GET /user/available_roles`, which exposes exactly the four UI-assignable roles
+(`proxy_admin`, `proxy_admin_viewer`, `internal_user`, `internal_user_viewer`) `[S23]`.
+
+**Role values and who gets Admin UI access** (enum source `[S22 litellm/types/proxy/auth/user_roles.py:5-36]`
++ docs role table `[S24]`):
+
+| Value | Source enum | Grants |
+|---|---|---|
+| `proxy_admin` | `PROXY_ADMIN` | Everything: orgs, teams, **all users, role changes**, all keys, all spend `[S24]`. The only role that can call `/user/update` with `user_role` `[S23:1626]` |
+| `proxy_admin_viewer` | `PROXY_ADMIN_VIEW_ONLY` | Login, view all keys/spend; **cannot** create/delete keys or add users `[S24]` |
+| `internal_user` | `INTERNAL_USER` | Login, view/create/delete **own** keys, own spend; cannot add users `[S24]` |
+| `internal_user_viewer` | `INTERNAL_USER_VIEW_ONLY` | Login, read own keys/spend; **DEPRECATED** `[S24]`. ← the SSO default landing spot `[S1:3001-3002]` |
+| `org_admin` | `ORG_ADMIN` | Org-scoped admin, **Premium** feature; not in the UI dropdown `[S22][S23][S24]` |
+| `team`, `customer` | `TEAM`/`CUSTOMER` | JWT-scope / external-customer roles, not Admin UI admin roles `[S22]` |
+
+`general_settings.ui_access_mode: "admin_only"` narrows *who may sign in to the UI at all* to
+`proxy_admin` + `proxy_admin_viewer` (field `Literal["admin_only","all"]` default `all`
+`[S28 _types.py:2969]`, enforced at `[S1:4153-4156]`, docs `[S27]`).
+
+**⚠ Durability caveat the owner must know (this is the trap):** a manual promotion is **overwritten on
+the next SSO login whenever the IdP supplies a valid role**. `_build_sso_user_update_data` writes
+`user_role` into the existing row on every sign-in if `_should_use_role_from_sso_response()` passes —
+"if SSO provides valid role" in `upsert_sso_user`'s own docstring, `update_many(where={"user_id": …})`
+`[S1:2177-2212, 2138-2149, 3737-3763]`. So: with today's Keycloak claim set (no role claim) a manual
+promotion **sticks**; the moment §9.2's mapping is enabled for the same user, the mapping wins every
+login. Pick one mechanism per user.
+Side effect worth noting: setting `user_role: internal_user` via `/user/update` also resets
+`max_budget`/`budget_duration` to `max_internal_user_budget`/`internal_user_budget_duration`
+`[S23 _internal_user_role_defaults][S29]`.
+
+## 9.2 Q2 — Automatic claim mapping: the exact v1.113.0 keys, and where they live
+
+**There is no `GENERIC_ALLOWED_ROLE_IDS` and no `general_settings.default_user_role` at this tag** —
+negative results: neither appears in the generic SSO path's env reads `[S1 role-key sweep]` nor in the
+config-settings env reference `[S26]`. The whole generic role surface is these four env vars
+(presence column = where the value is read from at runtime):
+
+| Exact key (v1.113.0) | Lives in | Read at | Meaning |
+|---|---|---|---|
+| `GENERIC_USER_ROLE_ATTRIBUTE` | **env only** | `[S1:1056, 1314, 3990]` | Claim path whose value must be a LiteLLM role string (`proxy_admin`, …). Default `role`; **nested paths supported** (`attributes.litellm_role`) via `get_nested_value` `[S1:1057][S27]`. Values that aren't valid roles are silently ignored `[S1:2143-2148]` |
+| `GENERIC_ROLE_MAPPINGS_ROLES` | **env only** | `[S1:1554-1577]` | Python-dict string, parsed with `ast.literal_eval`: `{"proxy_admin": ["litellm-admins"], "internal_user": ["litellm-users"]}` `[S26]` |
+| `GENERIC_ROLE_MAPPINGS_GROUP_CLAIM` | **env only** | `[S1:1555, 1568]` | Claim **on the decoded access token** holding the user's groups (`get_nested_value(access_token_payload, group_claim)` `[S1:1035]`); accepts a list or a comma-separated string `[S1:1038-1044]` |
+| `GENERIC_ROLE_MAPPINGS_DEFAULT_ROLE` | **env only** | `[S1:1556, 1569]` | Role when no group matches — and it is also what `determine_role_from_groups` returns when `roles` is empty `[S1:951-953, 968-974]`. **This is the configurable answer to "what role does a new SSO user get"** |
+| `PROXY_ADMIN_ID` | **env only** | `[S1:2302-2315]`, called `[S1:4145-4149]` | If it equals the SSO user's `user_id`, LiteLLM itself writes `user_role = proxy_admin` into the DB row at login and returns admin — one-line answer for a single operator, no Keycloak mappers `[S27]` |
+
+Mechanics that decide the outcome:
+* Role-mapping construction: DB `role_mappings` are loaded first, then — **if `GENERIC_ROLE_MAPPINGS_ROLES`
+  is set — the env values build the `RoleMappings` object and the function returns immediately**
+  `[S1:1540-1577]`. Group matching picks the **highest-privilege** role in
+  `LITELLM_USER_ROLE_HIERARCHY` (`proxy_admin` > `proxy_admin_viewer` > `internal_user` >
+  `internal_user_viewer`) `[S1:931-966]`.
+* Group/role claims are read from the **access token**, not from userinfo, by
+  `process_sso_jwt_access_token` (unconditional call site `[S1:1835-1837]`), which decodes the JWT
+  without signature verification `[S1:1003-1012]`. **Consequence for Keycloak: the mapper must put the
+  roles/groups into the Access Token** (client scope / protocol mapper on the token), not only into
+  userinfo — otherwise LiteLLM never sees them.
+* `GENERIC_INCLUDE_TOKEN_CLAIMS=true` is a *different* knob (merge id-/access-token claims into the
+  user identity when userinfo is incomplete `[S1:1689, 1703-1711][S30]`); it is **not** what enables
+  role mapping, though it is the right extra switch if `GENERIC_USER_ID_ATTRIBUTE`/email must also come
+  from the token.
+
+**How the D39 shadowing rule applies — it is per-surface, and the polarity flips.** D39's drift law (the
+`LiteLLM_SSOConfig` DB row shadows Git-rendered env) is true for the **scalar** SSO fields, because the
+resolver "stored row first, then process env" `[S31 config_resolvers/sso.py resolve_sso_config; row name
+`LiteLLM_SSOConfig` from S4:221]` — that set is `GENERIC_CLIENT_ID/SECRET`, the three endpoints,
+`GENERIC_SCOPE`, `PROXY_*`, `GOOGLE_*`, `MICROSOFT_*`, `SAML_*`. The **role/team mappings are
+`_STRUCTURED_KEYS` on that same row** `[S31]` but are resolved the other way round — env wins over the
+DB copy `[S1:1557-1577]`. And the four role keys above are **not SSO-row fields at all**, so saving SSO
+in the Admin UI can never shadow them. Second, bigger drift surface: the `general_settings` keys used
+here (`ui_access_mode`, `disable_env_credential_login`,
+`disable_password_login_when_sso_enabled`) can also be DB-persisted — the source's own recovery note
+says "unset the setting in config.yaml (**or the DB-persisted general_settings**) and restart the
+proxy" `[S23 login_utils.py:260-268]`.
+
+### Recipes (pick one per person)
+
+| Goal | Do this |
+|---|---|
+| **One operator admin, zero Keycloak surgery** (recommended now) | `GENERIC_USER_ID_ATTRIBUTE=sub`; `PROXY_ADMIN_ID=<your Keycloak sub>` → login self-promotes `[S1:2302-2315][S27]`. Sign out/in once so the cached token picks the role up `[S27]` |
+| Group-driven roles (several admins/viewers) | Keycloak: realm/client role (e.g. `litellm_admin`) + a **token** mapper exposing it (e.g. `groups`, or `resource_access.<client>.roles`); then `GENERIC_ROLE_MAPPINGS_GROUP_CLAIM=groups`, `GENERIC_ROLE_MAPPINGS_ROLES='{"proxy_admin": ["litellm_admin"], "internal_user": ["litellm_user"]}'`, `GENERIC_ROLE_MAPPINGS_DEFAULT_ROLE=internal_user` `[S1:1554-1577][S26]` |
+| Role literally in a claim | `GENERIC_USER_ROLE_ATTRIBUTE=attributes.litellm_role` with the claim value exactly one of the four role strings `[S1:1056-1062][S27]` |
+| Nobody-but-admins can even reach the UI | `general_settings.ui_access_mode: "admin_only"` `[S28][S27]` — and keep a DB `proxy_admin` break-glass user, since `disable_password_login_when_sso_enabled` would block it too `[S4:3332-3337][S25]` |
+| One-time manual fix, no IdP change | `/user/update` with the master key (`user_id` = Keycloak `sub`, `user_role: proxy_admin`) `[S23]` — but it is re-written at each login **if** a mapping starts producing a role `[S1:2177-2212]` |
+
+Free-band reminder while mapping groups: automatic role mapping makes it easy to cross the
+**≤5-SSO-user non-premium cap** for user *creation* `[S9][S11]` — users beyond five will not be
+admitted without `LITELLM_LICENSE` (owner accepted that band in D39).
+
+### Verify live (4 probes)
+
+1. After login, `GET $PROXY_BASE_URL/user/available_roles` (master key) → the four assignable roles;
+   then the Users page row for the operator: `user_id` must equal the Keycloak `sub`,
+   `user_role` = expected `[S23][S27]`.
+2. Second login, then re-read the row: unchanged ⇒ no claim is producing a role (manual promotion is
+   safe); changed ⇒ the mapping owns the role `[S1:2177-2212]`.
+3. To see what the IdP actually put in the token, temporarily set `ENABLE_SSO_DEBUG=true` and register
+   the extra redirect `<PROXY_BASE_URL>/sso/debug/callback` — the debug routes 404 without that flag
+   `[S1:5201-5215][S30]`.
+4. Confirm `PROXY_ADMIN_ID` fired: the log/DB row flips to `proxy_admin` on login
+   `[S1:2304-2313]`.
+
+---
+
+## 10. Added sources for §9 (same numbering convention)
+
+Upstream v1.113.0 source (`https://raw.githubusercontent.com/BerriAI/litellm/v1.113.0/<path>`):
+
+- **S22** `litellm/types/proxy/auth/user_roles.py` — `LitellmUserRoles` enum :5-36
+  (`proxy_admin`, `proxy_admin_viewer`, `org_admin`, `internal_user`, `internal_user_viewer`, `team`,
+  `customer`) + descriptions; re-exported by `litellm/proxy/_types.py:202-204`.
+- **S23** `litellm/proxy/management_endpoints/internal_user_endpoints.py` — `/user/update` route +
+  docstring/curl/params :2000-2046; `_check_user_update_authz` :1620-1645 (403 role rule :1626-1627,
+  403 other-user :1629-1637, 404 silent-create guard :1638-1645); bulk-update role rule :2238;
+  `/user/available_roles` (four UI roles); `_internal_user_role_defaults`;
+  `_update_single_user_helper` (DB required, lookup by `user_id` then `user_email`).
+  Plus `litellm/proxy/auth/login_utils.py` — `_admin_credentials_match` :170-176,
+  `is_env_credential_login_enabled` :185-198, DB-persisted-general_settings recovery note :260-268.
+- **S24** LiteLLM docs — Role-based Access Controls `https://docs.litellm.ai/docs/proxy/access_control`
+  :24-44 global role table (`internal_user_viewer` **DEPRECATED**), :60-109 "What Can Each Role Do".
+- **S25** LiteLLM docs — Admin UI Quick Start `https://docs.litellm.ai/docs/proxy/ui` (:48 env login /
+  master key as password; :62-77 `Internal Users → + Invite User` with role `proxy_admin`,
+  `disable_env_credential_login`; :95-117 break-glass DB admin + `/fallback/login` + the
+  "email matched by SSO sign-in can change its role" warning).
+- **S26** LiteLLM docs — config reference `https://docs.litellm.ai/docs/proxy/config_settings`
+  `GENERIC_USER_ROLE_ATTRIBUTE` :1223, `GENERIC_ROLE_MAPPINGS_DEFAULT_ROLE` :1227,
+  `GENERIC_ROLE_MAPPINGS_GROUP_CLAIM` :1228, `GENERIC_ROLE_MAPPINGS_ROLES` :1229 (dict-string example),
+  `disable_env_credential_login` :320, `ui_access_mode` :434, `PROXY_ADMIN_ID` :1602,
+  `UI_PASSWORD`/`UI_USERNAME` :1708-1709.
+- **S27** LiteLLM docs — SSO Permissions
+  `https://docs.litellm.ai/docs/proxy/access_management/sso_permissions` (:28-34 `ui_access_mode:
+  admin_only`; :41-59 `PROXY_ADMIN_ID` = "SSO users get their user_id from the identity provider" +
+  role change via `/user/update` or the Internal Users page + re-login to refresh the cached token;
+  :100-108 generic OIDC role attribute incl. nested paths; :174 groups-claim-in-access-token note).
+- **S28** `litellm/proxy/_types.py` — `ui_access_mode: Literal["admin_only","all"] | None = Field("all")`
+  :2969 (and the dict form accepted at runtime `[S1:2395-2399, 3813-3832]`).
+- **S29** LiteLLM docs — Internal user budgets
+  `https://docs.litellm.ai/docs/proxy/internal_user_budgets` (`/user/update` setting
+  `user_role: internal_user` resets `max_budget`/`budget_duration`).
+- **S30** LiteLLM docs — OIDC SSO page `https://docs.litellm.ai/docs/proxy/admin_ui_sso`
+  (`GENERIC_INCLUDE_TOKEN_CLAIMS`, `/sso/debug/login` + `ENABLE_SSO_DEBUG`, additional debug redirect
+  URI).
+- **S31** `litellm/proxy/config_resolvers/sso.py` — `SSO_DESCRIPTORS` scalar set +
+  `_STRUCTURED_KEYS = ("role_mappings", "team_mappings")` + `resolve_sso_config` ("stored row first,
+  then process env"); table name `LiteLLM_SSOConfig` from `litellm/proxy/_types.py:221`.
+
+Repo context: **D38** (Postgres pulled forward — the DB that makes all of §9 reachable) and **D39**
+(Option A native generic OIDC + the drift law §9.2 refines) in `DECISIONS.md`, as ruled 2026-12-10.
+
+### Reliability note for §9
+
+High confidence (source-line-verified at the tag, not from docs alone): the enum values `[S22]`, the
+`/user/update` route + authz messages `[S23]`, the four role keys and their read sites, the
+access-token claim source, `PROXY_ADMIN_ID` self-promotion, and the hard `internal_user_viewer` default
+`[S1]`. Medium confidence: whether Keycloak's out-of-the-box client carries a `role` claim in *your*
+realm (realm-dependent — probe 3 decides) and the exact behaviour of the DB-persisted `general_settings`
+store for `ui_access_mode` (only documented indirectly by `[S23:260-268]`) — treat as drift-surface
+suspects, not as settled facts.

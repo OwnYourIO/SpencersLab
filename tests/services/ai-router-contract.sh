@@ -151,9 +151,18 @@ hazard receipt) must PASS before the item 14 GO/NO-GO decision.
        requested_model/fallback_model, never model_group — the alias arrives
        AS requested_model); re-run item 1's query filtered by
        __name__="litellm_deployment_successful_fallbacks_total".
-    b. cooled lane: scale-check per item 2 — a replicas-0 lane shows DOWN in
-       litellm_deployment_state and takes NO stalled request (no request
-       hangs on it; health-check routing hides it).
+    b. cooled lane — REACTIVE-ONLY since D41 (scale-check per item 2): the
+       active 300 s probe scanner was REMOVED (its synthetic probes crashed
+       the llama.cpp engines; the re-enable recipe — both keys back in
+       general_settings, engine fix first, interval >= 600 — lives in the
+       charts/litellm/values.yaml D41 comment). NO probe ever runs now: a
+       replicas-0 or failing lane is hidden ONLY AFTER a real request hits it
+       and fails — the FIRST request pays the arena-pin (a slow first token
+       there is the documented consequence, not a defect), then
+       cooldown_time (15 s) holds the lane out of rotation and
+       litellm_deployment_state shows it DOWN for that window. Receipt: the
+       first-call latency figure + the cooldown-window tick; no request
+       stalls on a dead lane either way.
     c. token-count cost: time one ~200k-token pre-call on a 262k route
        (curl -w '%{time_starttransfer}'), estimate path (no custom_tokenizer
        in-run) — record the figure in the ticket; this is the D15 caveat bill.

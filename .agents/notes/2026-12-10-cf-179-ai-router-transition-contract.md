@@ -102,6 +102,18 @@ SSO now ride the merge posture:
   `GET /sso/key/generate` answers 302; `LiteLLM_SSOConfig` rows == 0
   (non-zero means UI-saved shadow rows — D39 drift law, follow-on note).
 
+DATED 2026-12-10 (D40, `9e85f9f06`) — GROUP-CLAIM ROLE AUTHORITY: role
+truth for SSO identities is Keycloak GROUPS via the `groups` claim, read
+off the ACCESS TOKEN (never userinfo), full group path OFF; mapping
+`{"proxy_admin": ["litellm-admins"], "internal_user": ["litellm-user"]}`,
+default role `internal_user` (no more deprecated viewer landing). AUTHORITY
+LAW: a valid claim REWRITES the DB role at every SSO login — MANUAL
+promotions on a mapped user are overwritten every login BY DESIGN; manage
+admin-ness in Keycloak (realm groups `litellm-admins`/`litellm-user`,
+names byte-match the mapping). These keys ESCAPE the D39 UI-shadow law
+(RESEARCH-SSO §9.2, S31 — not SSOConfig-row fields). Owner mapper recipe:
+`charts/litellm/templates/NOTES.txt`, D40 section.
+
 ## 2. Deploy → probes → go/no-go (the T1 gate line)
 
 1. Owner merges; ArgoCD syncs `gpu-litellm`. The pod crash-loops keyless —
@@ -170,6 +182,23 @@ NEGATIVE receipt instead — Loki rows matching "is not a valid argument for
 Router" or "NOT a valid router_settings" must be ZERO (proved live: 5
 pre-fix, 0 post-fix). Logger-level law: verbose INFO receipts need
 `LITELLM_LOG=DEBUG` — never cite a bare INFO line as a deploy receipt.
+
+Dated 2026-12-11 (D41, `47a3ca2f2`) — the scanner was PULLED: the D36-fix
+loop’s ACTIVE 300 s synthetic probes crash the llama.cpp engines the
+llama-swap lanes front (owner prod observation), so both health keys are
+REMOVED — `general_settings` is now `master_key` + `store_model_in_db`
+only, the unset pair being the v1.113.0 OFF posture (loop gate `:2130`
+never fires). The D36 crash-class law STANDS; the statement above that the
+keys "now live in general_settings" is historical. Routing is
+REACTIVE-ONLY: `enable_health_check_routing` + `cooldown_time: 15` stay —
+a lane failing a REAL request is held out and re-admits after cooldown,
+nothing probes in between. T1 consequence: resting-lane discovery is now
+FIRST-REQUEST — the cold path pays the arena-pin latency (re-check the
+item-8c cost figure with this in mind; item-2’s resting 0/0 lanes stay
+normal). Deploy verify posture GAINS: **zero llama.cpp engine restarts
+after sync**, alongside the negative validator receipt above. Re-enable
+recipe (both keys back into `general_settings`, interval >= 600) rides the
+values comment for the day an engine fix lands; test-lane era flip: AM-24.
 
 Offline-checkable legs inside the checklist, exercised on this tree at C07
 (commands proven runnable; only their live subject awaits the deploy):
@@ -380,7 +409,8 @@ while initdb (~1–2 min) and the first-boot Prisma migrations converge
 Admin-UI-saved SSO config writes a `LiteLLM_SSOConfig` DB row that
 SHADOWS the Git-rendered env — mirror any such change back to Git or
 delete the row. WHAT REMAINS for T2 proper: virtual keys per consumer,
-spend tracking, admin role mapping, `/ui` host-split call, and the
+spend tracking, admin role mapping refinement (the D40 group-claim base
+LANDED — see §1 addendum), `/ui` host-split call, and the
 RESEARCH-SSO §5.3 hardening knobs as OWNER decisions: `ui_access_mode`,
 `ALLOWED_EMAIL_DOMAINS`, UI session duration / multiple-sessions,
 `trusted_proxy_ranges`, the PKCE set (`GENERIC_CLIENT_USE_PKCE`,
@@ -400,7 +430,8 @@ them possible, not yet delivered), so until then every router key sees the
 list; client entry `gpu-ai-mcp` in `.opencode/opencode.jsonc`.
 
 Sources: `chunks/C07.md` + its round-1 Review notes; DECISIONS
-D14/D16/D17/D18/D19/D24/D25/D26/D27/D31/D33/D34/D36/D37/D38/D39; plan
+D14/D16/D17/D18/D19/D24/D25/D26/D27/D31/D33/D34/D36/D37/D38/D39/D40/D41;
+plan
 "Follow-on
 cards" +
 "Owner legs"; `tests/services/ai-router-contract.sh` (static arms, 15-item

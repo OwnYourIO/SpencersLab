@@ -33,6 +33,25 @@ writes a LiteLLM_SSOConfig DB row that SHADOWS the env (RESEARCH-SSO §3.3
 drift law). Live post-merge probes: RESEARCH-SSO §7 (the /sso/key/generate
 302 to login.<domain> is the flip proof).
 
+SSO role mapping (cf-179 D40, 2026-12-10): env rows map Keycloak GROUPS to
+LiteLLM roles (values.yaml — the role keys escape the D39 drift law, they
+are not SSO-row fields, RESEARCH-SSO §9.2). Owner Keycloak leg, once, realm
+SpencersLab on the ai-router SSO client:
+  1. Create the realm groups litellm-admins and litellm-user (names must
+     byte-match the GENERIC_ROLE_MAPPINGS_ROLES values).
+  2. Add a client mapper of type Group Membership: claim name groups (= the
+     shipped GENERIC_ROLE_MAPPINGS_GROUP_CLAIM), Token Claim = Access Token
+     (LiteLLM reads groups off the access token, never userinfo), Full group
+     path OFF (the mapping values are flat group names).
+  3. Add YOURSELF to litellm-admins, then sign out and in: the Users page
+     row must read proxy_admin.
+From then on the mapping is the role authority: a valid claim rewrites the
+DB user role at every login (§9.1) — manual /user/update promotions of
+mapped users do not survive a sign-in. Users in no mapped group land on
+internal_user (own keys). The Admin UI stays open (§9.1's env-credential
+login stays available — no disable_env_credential_login flip in D40); the
+≤5-user free band is unchanged (D39).
+
 Debug access from outside the cluster (kubectl only — not a client path):
 
   kubectl -n default port-forward svc/gpu-litellm 4000:4000

@@ -132,7 +132,9 @@ def test_taskb_postgres_prep_is_inert():
     (its password) — the AM-18 grammar throughout. The SSO endpoint rows +
     PROXY_BASE_URL compose in the Secret template under mergePolicy Merge (the
     template ADDS rows; the direct legs survive); the pod env is the shipped
-    nine rows + envFrom; the D31-era commented '# DATABASE_URL:' env row is
+    twelve rows (D40 grew the nine with the three GENERIC_ROLE_MAPPINGS_*
+    rows, 9e85f9f06) + envFrom; the D31-era commented '# DATABASE_URL:' env
+    row is
     RETIRED (D38 composes the DSN from the litellm_pg password under the
     gate). custom-values carries FOUR uncommented pairwise-DISTINCT item UUIDs
     at both D24 homes; the litellm_database_url slot is retired with a dated
@@ -196,15 +198,62 @@ def test_taskb_postgres_prep_is_inert():
         "litellm_settings carries store_model_in_db again — the D36 landmine's inert copy")
 
     ctr = A.main_container(A.deployment(docs))
-    env_names = sorted(e["name"] for e in ctr["env"])
-    assert env_names == ["GENERIC_CLIENT_ID", "GENERIC_CLIENT_SECRET", "GENERIC_SCOPE",
-                         "GENERIC_USER_ID_ATTRIBUTE", "LITELLM_LOCAL_MODEL_COST_MAP",
-                         "LITELLM_MASTER_KEY", "LITELLM_SALT_KEY", "NO_DOCS", "NO_OPENAPI"], (
-        f"container env rows are {env_names} — the shipped nine; the composed rows (DSN + SSO "
-        "endpoints + PROXY_BASE_URL) arrive via envFrom, not rows (D38/D39 parent-side compose)")
+    env_rows = {e["name"]: e.get("value") for e in ctr["env"]}
+    assert sorted(env_rows) == ["GENERIC_CLIENT_ID", "GENERIC_CLIENT_SECRET",
+                                "GENERIC_ROLE_MAPPINGS_DEFAULT_ROLE",
+                                "GENERIC_ROLE_MAPPINGS_GROUP_CLAIM",
+                                "GENERIC_ROLE_MAPPINGS_ROLES", "GENERIC_SCOPE",
+                                "GENERIC_USER_ID_ATTRIBUTE", "LITELLM_LOCAL_MODEL_COST_MAP",
+                                "LITELLM_MASTER_KEY", "LITELLM_SALT_KEY", "NO_DOCS", "NO_OPENAPI"], (
+        f"container env rows are {sorted(env_rows)} — the shipped twelve (D40 grew the nine: the "
+        "three GENERIC_ROLE_MAPPINGS_* rows); the composed rows (DSN + SSO endpoints + "
+        "PROXY_BASE_URL) arrive via envFrom, not rows (D38/D39 parent-side compose)")
     assert ctr.get("envFrom") == [{"secretRef": {"name": "litellm"}}], (
         f"envFrom is {ctr.get('envFrom')} — must be the litellm Secret envFrom carrying the "
         "composed rows (an explicit row still wins on collision, the shipped values note)")
+
+    # D40 group-claim mapping (9e85f9f06): env rows are the role AUTHORITY —
+    # a valid claim rewrites the DB user role at EVERY login (RESEARCH-SSO
+    # §9.1; manual promotions of mapped users die on the next sign-in), so
+    # the exact strings below are owner-grammar, not taste: the roles dict
+    # parses via ast.literal_eval and every group value must BYTE-MATCH the
+    # realm groups (flat names, Full-group-path OFF), the claim rides the
+    # ACCESS TOKEN (Keycloak UserInfo carries no groups, §9.2), and no-match
+    # users land on DEFAULT_ROLE. Teeth plant the two drift classes.
+    def grade_mapping(rows: dict) -> list[str]:
+        import ast
+        errs = []
+        raw = rows.get("GENERIC_ROLE_MAPPINGS_ROLES")
+        want = {"proxy_admin": ["litellm-admins"], "internal_user": ["litellm-user"]}
+        try:
+            got = ast.literal_eval(raw)
+        except Exception as ex:
+            got = None
+            errs.append(f"ROLES row does not literal_eval ({ex!r}) — LiteLLM parses it with "
+                        "ast.literal_eval; an unparseable string drops the whole mapping (§9.2)")
+        if got is not None and got != want:
+            errs.append(f"ROLES mapping is {got!r}, want {want!r} — group values must BYTE-MATCH "
+                        "the realm groups (litellm-admins / litellm-user, flat names, D40)")
+        if rows.get("GENERIC_ROLE_MAPPINGS_GROUP_CLAIM") != "groups":
+            errs.append(f"GROUP_CLAIM is {rows.get('GENERIC_ROLE_MAPPINGS_GROUP_CLAIM')!r}, want "
+                        "'groups' — the Keycloak Group-Membership mapper emits exactly this claim "
+                        "on the ACCESS TOKEN (D40 access-token law)")
+        if rows.get("GENERIC_ROLE_MAPPINGS_DEFAULT_ROLE") != "internal_user":
+            errs.append(f"DEFAULT_ROLE is {rows.get('GENERIC_ROLE_MAPPINGS_DEFAULT_ROLE')!r}, want "
+                        "internal_user — no-match users get own-keys; the absent-rows fallback is "
+                        "the DEPRECATED internal_user_viewer (§9.0 [S1:3001-3002])")
+        return errs
+
+    errs = grade_mapping(env_rows)
+    assert not errs, f"D40 mapping drift: {errs}"
+    # Teeth (in-memory, same grader): claim-name drift and role-name mismatch.
+    drift = dict(env_rows, GENERIC_ROLE_MAPPINGS_GROUP_CLAIM="group_roles")
+    assert any("GROUP_CLAIM" in e for e in grade_mapping(drift)), \
+        "teeth: the planted claim-name drift would still PASS — the mapper/claim bond is ungraded"
+    mismatch = dict(env_rows,
+                    GENERIC_ROLE_MAPPINGS_ROLES='{"proxy_admin": ["litellm-admin"], "internal_user": ["litellm-user"]}')
+    assert any("BYTE-MATCH" in e for e in grade_mapping(mismatch)), \
+        "teeth: the planted realm-group mismatch would still PASS"
 
     vals_text = (A.CHART_DIR / "values.yaml").read_text()
     assert re.search(r"^[ \t]+LITELLM_SALT_KEY:", vals_text, re.M), (

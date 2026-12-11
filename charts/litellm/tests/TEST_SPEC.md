@@ -38,9 +38,9 @@ bytes (toYaml drops comments — TEST_SPEC §1 law inherited from llama-swap).
 | `test_render.py` | C01 | AC1 lint+render, AC2 sentinel absence, AC3 dir-mount + reloader, AC4 image/port/probes/strategy + `gpu-litellm` service naming (AM-17 rename era), AC5 master-key secretKeyRef + ExternalSecret shape + no-UUID sweep, AC6 D-8 gate pair, AC7 security context, env-posture + starter master-key floor |
 | `test_alias_surface.py` | C02 | AC1 (≥8 lanes / host set derived from the gpu charts keys / wire ids = catalog / 7200 timeouts / global timeouts), AC3 (rungs vs catalog `limit.context`), AC5 (no `default_reasoning_effort`, effort only in `litellm_params`; OQ-9 budgets planning=high research/explore=medium; code/runner/flash-local carry NO override — D21), AC6 (metrics allow-list + posture), AC7 (class `extra_body.priority` at the catalog trio rungs — read live), passthrough group (catalog-derived vision rows + the seven chunk-named ids), compat aliases + wildcard ban. Every arm has an in-memory planted falsifier |
 | `test_uniqueness.py` | C02 AC2 | exposed-name uniqueness (model_name ∪ model_group_alias), `cf179-fabricated-shadow` dual-kind control, group-twin control, and a plant that round-trips through a real `helm` render |
-| `test_fallback_chain.py` | C02 AC4 | pre-call checks / both health flags / tuning keys, chain monotonicity + rung-adjacency + terminal 1048576 + full chat-group coverage + passthrough absence, falsifier trio (down-rung / flags-off / terminal-chain), router rest, tokenizer & salt stances, and the D15 doctrine/safety-net/terminal comments read from the values SOURCE (toYaml strips comments — the render cannot carry that arm) |
+| `test_fallback_chain.py` | C02 AC4 (+D36/D41 eras) | pre-call checks / router health flags / tuning keys, chain monotonicity + rung-adjacency + terminal 1048576 + full chat-group coverage + passthrough absence, falsifier set (down-rung / flags-off / terminal-chain / routing-flag misplacement / D41 scanner-reappears synthetic plants), D41 REACTIVE-ONLY law (scanner pair ABSENT from general_settings by design — the probes crashed llama.cpp; routing+cooldown stay in router_settings), router rest, tokenizer & salt stances, and the D15 doctrine/safety-net/terminal comments read from the values SOURCE (toYaml strips comments — the render cannot carry that arm) |
 | `test_config_golden.py` | C02 AC8 | golden presence (capture recipe in-file, red until C02 completion), normalized-YAML equality with path-level diffing, comparator self-proof |
-| `test_mcp_surface.py` | D31/AM-16, re-pinned AM-19 (post-mint) | MCP Gateway surface (six seeds, NO-HYPHEN boot law, credential-free walk, mcpServers=null gate) + ExternalSecret POST-MINT posture per D34 (two entries MASTER+SALT both password-field, env five, DSN leg still commented, both D24 homes carry the UUID pair 1:1, re-comment/placeholder plants redden) |
+| `test_mcp_surface.py` | D31/AM-16, re-pinned AM-19/AM-22/AM-23 (DB+SSO+mapping era) | MCP Gateway surface (six seeds, NO-HYPHEN boot law, credential-free walk, mcpServers=null gate) + ExternalSecret era posture (gate-off four direct LOGIN legs — CLIENT_ID on the sso item's username — mergePolicy Merge + composed-row census, gate-on overlay adds pg_password + composed DSN + parent-side store_model_in_db flip, env twelve rows (D40) + envFrom, four D24 UUIDs pairwise-distinct at both homes, teeth: re-comment/placeholder/twin-paste/retired-slot/claim-drift/role-mismatch) |
 
 ## 3. Name-spelling law (OQ-8)
 
@@ -719,6 +719,64 @@ green across the whole ticket (byte-frozen surface, D14 — C02 AC9).
   34d0a2e56), drift 5, card-reconcile 6, agents-md 14 (base 34d0a2e56),
   llama-swap 528P/2F-known/9S, helm legs, rulesync generate --check, aislop
   ci --changes 0/0/0.
+* **AM-23 (2026-12-10, D40 group-mapping wave — base 95cefc780, mapping
+  commit 9e85f9f06):** SSO role mapping landed as three plain env rows:
+  GENERIC_ROLE_MAPPINGS_ROLES='{"proxy_admin": ["litellm-admins"],
+  "internal_user": ["litellm-user"]}' (ast.literal_eval-parsed; group values
+  must BYTE-MATCH the realm groups, flat names), GROUP_CLAIM=groups (read off
+  the ACCESS TOKEN — Keycloak UserInfo carries no groups, RESEARCH-SSO §9.2),
+  DEFAULT_ROLE=internal_user (the absent-rows fallback internal_user_viewer
+  is DEPRECATED, §9.0). AUTHORITY LAW recorded in the arm: a valid claim
+  rewrites the DB user role at EVERY login (§9.1) — for mapped users the
+  mapping, not manual /user/update, is the role authority. test_taskb: env
+  census nine -> TWELVE (sorted list pinned from the render) + a pure
+  grade_mapping over the three rows with teeth for BOTH drift classes
+  (claim-name drift, realm-group byte-mismatch). §2 table row for this suite
+  re-summarised to the era (it had drifted at AM-22). Contract untouched
+  (checklist item 13's verify posture survives — the mapping rows are env,
+  no new mint legs). BASE LAW unchanged in form: CHUNK_BASE=
+  $(git merge-base origin/main HEAD) = 95cefc780 at this carry (the release
+  bump rode main; hop H6's dated note carries the move habit). Bars after
+  AM-23: pytest 41/41, trio 9, catalog 9 ALL PASS, dashboards 5, contract
+  static 5 + checklist 15 byte-stable x2, cutover 5, doctrine 5, pm 9,
+  model-routes 12, loops 6, reconcile 15, hop 16 (base 95cefc780), drift 5,
+  card-reconcile 6, agents-md 14 (base 95cefc780), llama-swap
+  528P/2F-known/9S, helm legs, rulesync generate --check, aislop ci
+  --changes 0/0/0.
+* **AM-24 (2026-12-11, D41 — background health-check scanner REMOVED, commit
+  47a3ca2f2):** the owner prod report named the defect: the 300 s scanner
+  fires one synthetic probe at every deployment each interval and those
+  probes CRASH the llama.cpp engines llama-swap fronts. general_settings now
+  holds ONLY master_key + store_model_in_db; the pair (background_health_checks,
+  health_check_interval) staying UNSET IS the v1.113.0 off posture (the loop
+  task is never created — :2130 gates on use_background_health_checks read at
+  :7402, default false). REACTIVE-ONLY cooling: router_settings keeps
+  enable_health_check_routing + cooldown_time 15 — a lane exits rotation when
+  a REAL request fails and re-enters after the hold; a resting lane is
+  discovered by its first real request (arena-pin cost, documented in the
+  checklist item 8b rewrite). Test lane: check_chain's two pair arms FLIPPED
+  to absence assertions (D41 REGRESSION finding if the scanner reappears in
+  general_settings; the D36 router_settings boot-crash refusals stay enforced
+  on paper — the re-enable recipe is general_settings + interval >= 600,
+  never a re-home); direction-1 tooth RETARGETED (the copy-OUT plant lost its
+  source keys — synthetic plants are strictly stronger):
+  test_ac4_falsifier_scanner_pair_reappears plants scanner-ON into
+  general_settings (D41 REGRESSION reddens) AND the pair into
+  router_settings (both D36 findings redden); the routing-flag + cooldown
+  arms and direction-2 falsifiers untouched per carry (stayed green).
+  Header/PLACEMENT block/docstrings re-worded to D41; D36 stands as dated
+  history. GOLDEN re-captured by the dev commit and RATIFIED by independent
+  re-run — byte-identical, sha256 27d54b0e6d58… (prior era 9efe15d9…).
+  Contract: c4 delegates by rc (10 functions in the file, suite-wide 41/41
+  verified); item 8b rewritten to the reactive truth with the first-request
+  arena-pin as the documented consequence and the values.yaml re-enable
+  recipe cited. BASE unchanged: CHUNK_BASE=95cefc780 era (D41 rode the same
+  branch era; merge-base verified). Bars after AM-24: pytest 41/41, trio 9,
+  catalog 9 ALL PASS, dashboards 5, contract static 5 + checklist 15
+  byte-stable x2, cutover 5, doctrine 5, pm 9, model-routes 12, loops 6,
+  reconcile 15, hop 16 (base 95cefc780), drift 5, card-reconcile 6,
+  agents-md 14 (base 95cefc780), llama-swap 528P/2F-known/9S, helm legs,
+  rulesync generate --check, aislop ci --changes 0/0/0.
 
 ## 6. Trace: AC → test
 
