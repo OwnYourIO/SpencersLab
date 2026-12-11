@@ -1,0 +1,45 @@
+# Review-noise reduction, not a content transform. The paths marked below
+# are machine- or agent-written (rulesync output, lockfiles, agent pipeline
+# artifacts, validation suites), so a PR diff opens on the hunks a human
+# authored. Forgejo collapses linguist-generated=true paths by default in
+# diffs (language-detection docs, go-enry); GitHub linguist honors the same
+# marker, and go-enry also keeps Generated and Vendored paths out of the
+# language stats. Nothing is hidden: each collapsed file stays individually
+# expandable in the diff UI when one does need review.
+#
+# linguist-* are custom attributes: git itself assigns them no behavior, so
+# every checkout, CI clone and sync path stays byte-identical — zero
+# checkout/CI effect. Proof: `git check-attr linguist-generated -- <path>`
+# resolves true while `git status` after the marks renormalizes nothing.
+#
+# Deliberately absent here: filter= clean/smudge transforms and
+# export-ignore. A clean filter stores the shrunk form in every consumer
+# that lacks the driver (runner checkouts, the forge bare repo, mirror
+# clones) as a silent no-op passthru — gitattributes(5) — which is a broken
+# working tree for the suites, scripts and agents that read these paths.
+# export-ignore would strip content from downloaded archives for no measured
+# gain.
+
+# rulesync output (generated; never hand-edited). Collapses the twin-commit
+# diff noise when sources and generated files land in one change. The agent
+# and command definitions (.opencode/agents/ and .opencode/commands/) stay
+# unmarked for now: those two trees are read in expanded PR diffs.
+/.opencode/skills/** linguist-generated=true
+
+# Agent pipeline surface: plans, notes, loops, agent and command
+# definitions; agent-written artifacts ride most PRs.
+/.agents/** linguist-generated=true
+
+# Validation suites: written alongside the change they cover, so their
+# churn rides every PR diff.
+/tests/** linguist-generated=true
+
+# Machine-managed lockfiles.
+/skills-lock.json linguist-generated=true
+/package-lock.json linguist-generated=true
+
+# Third-party skills synced from their GitHub sources (provenance and
+# integrity hashes live in skills-lock.json), kept out of this repo's
+# language identity. Hand-written skills/ and .opencode/plugin/ stay
+# unmarked on purpose.
+/.agents/skills/** linguist-vendored
