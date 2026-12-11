@@ -84,7 +84,7 @@ ARG CR_VERSION=1.10.1
 # 2026-11-25) — the CI CLI must not predate the server it pushes to, and a
 # stable release keeps the pin auditable as a concrete version.
 # renovate: datasource=github-releases depName=coder/coder
-ARG CODER_VERSION=2.39.5
+ARG CODER_VERSION=2.40.1
 
 # manual-pin: sha256 of the EXTRACTED linux-amd64 helm binary, measured
 # 2026-11-23 (cf-6-feat-builder-bootstrap-4) byte-identical to the helm
