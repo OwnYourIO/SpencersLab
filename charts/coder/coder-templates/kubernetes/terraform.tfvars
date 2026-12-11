@@ -27,5 +27,5 @@ opencode_version = "2.5.1"
 # renovate: datasource=npm depName=@openchamber/web
 openchamber_version = "2.9.0"
 # renovate: datasource=npm depName=@kilocode/cli
-kilo_cli_version = "7.7.7"
+kilo_cli_version = "7.8.40"
 namespace        = "default"
