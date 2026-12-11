@@ -220,7 +220,11 @@ resource "coder_agent" "main" {
     OPENCODE_BINARY          = "/usr/local/bin/opencode"
     OPENCODE_SERVER_USERNAME = "opencode"
     OPENCODE_SERVER_PASSWORD = random_password.opencode_server.result
-    OPENCHAMBER_UI_PASSWORD  = random_password.openchamber_ui.result
+    # The baked startup script registers this boot server as the CLI's
+    # background service, and ensure() SIGTERMs a registered server whose
+    # version differs from the caller's. The image's npm pins are the contract.
+    OPENCODE_DISABLE_AUTOUPDATE = "1"
+    OPENCHAMBER_UI_PASSWORD     = random_password.openchamber_ui.result
     # Git identity for the baked startup script (git config --global),
     # sourced explicitly from the workspace owner.
     CODER_USER       = data.coder_workspace_owner.me.name

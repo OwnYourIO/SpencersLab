@@ -69,9 +69,45 @@ current pod. Failure to register logs a WARN and never aborts startup.
 ## Known constraints
 
 - If the CLI's version ever diverges between the registered server and the
-  calling client, `ensure()` will replace (SIGTERM) the registered pid. Both
-  sides come from the same pinned `@opencode/cli` npm package, so they cannot
-  diverge inside one workspace.
+  calling client, `ensure()` will replace (SIGTERM) the registered pid — which
+  is now the boot server. Closed by the `OPENCODE_DISABLE_AUTOUPDATE` pin in
+  both templates' `coder_agent` env; see the follow-up section.
 - The stale `job` rows (`running`) from the incident remain in the DB; with the
   single runtime they get finalized when their parents next process the
   deliveries. They no longer create a second runtime.
+
+## Follow-up hardening — `OPENCODE_DISABLE_AUTOUPDATE`
+
+Full-context audit of `opencode api` usage (owner ruling: KEEP the CLI path, no
+curl migration): 33 `resource: opencode api …` grant rows across the 8 agent
+definitions (coord family + reconciler + fuser), 5 pipeline contract texts
+(`boards`, `pipeline-kickoff`, `pipeline-models`, `pipeline-role-coord`,
+`pipeline-role-fuser`), and 3 wrapper scripts (`agent-board-coord-gate.sh`,
+`board-preload-probe.sh`, `kickoff-warm-location.sh`). All of it is safe because
+discovery lands on the registered boot server — the grants stay as-is. The
+registration fix itself is live (merged `449a2857a`): build 382's startup log
+carries `OpenCode CLI service registered: :4096 pid 838`, and the restart that
+followed re-attached the pipeline tail on one server.
+
+Residual hazard the audit found: `ensure()` reads a CLI-vs-server VERSION
+mismatch as "replace" — it SIGTERMs the registered pid, i.e. the boot server,
+taking OpenChamber's backend down with it. Drift was observed live during the
+incident (CLI `2.4.4` in the logs vs server `2.4.5`), and the CLI ships an
+auto-updater that can drift past the pins at any moment. Fix:
+`OPENCODE_DISABLE_AUTOUPDATE = "1"` in the `coder_agent` env map of BOTH
+templates (variable name verified against the binary's env strings), making the
+npm pins the single version contract.
+
+PR #169 (`bug-coder-cli-autoupdate-pin`) went unmergeable against the #164 and
+#165 template churn before it landed; this is the same content re-cut as
+`fix-coder-cli-autoupdate-pin` off current main.
+
+Validation (2026-12-11, re-cut branch): `terraform fmt -check`, `init
+-backend=false` and `validate` clean on both templates; `helm lint
+charts/coder` 0 failures and `helm template charts/coder` renders;
+`tests/templates/coder-hardened.sh` 41/41, `tests/templates/coder-move.sh` 9/9,
+`tests/coder/coder-template-{detect,push-script,push}.sh` 16/7/16 ok,
+`tests/coder-workspace/startup-script.sh` 38/38 and `startup-sso-behavior.sh`
+22/22. `tests/coder-workspace/image-structure.sh` stays 47 pass / 7 fail — the
+stale expected pins left by the merged #165 annotation migration, byte-identical
+to the `origin/main` baseline (test debt on that lane, not this change).

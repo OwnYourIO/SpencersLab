@@ -181,7 +181,11 @@ resource "coder_agent" "main" {
     OPENCODE_BINARY          = "/usr/local/bin/opencode"
     OPENCODE_SERVER_USERNAME = "opencode"
     OPENCODE_SERVER_PASSWORD = random_password.opencode_server.result
-    OPENCHAMBER_UI_PASSWORD  = random_password.openchamber_ui.result
+    # The startup script registers this boot server as the CLI's background
+    # service, and ensure() SIGTERMs a registered server whose version differs
+    # from the caller's. The npm pins below are the version contract.
+    OPENCODE_DISABLE_AUTOUPDATE = "1"
+    OPENCHAMBER_UI_PASSWORD     = random_password.openchamber_ui.result
     # The owner's IANA zone (cf-96 OQ5, grounded in renovate.json's
     # `timezone`). The agent exports its env to every process it launches, so
     # the OpenCode server and its plugin host stamp human-facing times
