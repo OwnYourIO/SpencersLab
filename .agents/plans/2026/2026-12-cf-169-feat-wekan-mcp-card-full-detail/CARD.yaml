@@ -1,0 +1,179 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-10T15:25:22-07:00, from get_card_details via ses_da4e2f9acffe6IxndtIV2IwIFH
+# writer: ses_da4e2f9acffe6IxndtIV2IwIFH   role: claimed card of this run
+id: yzaKBabEzknsBhfaE
+card_number: 169
+title: wekan-mcp: full card detail read - labels, custom fields and comments so get_card + list_comments stop being needed
+description: |
+  Owner-directed card 2026-12-03. GATED by design: carries an outbound related-to edge to AD-165 (cf-165-feat-wekan-mcp-update-card) - the pickup dependency gate must skip this card until AD-165 lands (Test/Finished/archived), because both edit containers/wekan-mcp and this card rides AD-165's merged surface shape.
+
+  ## Problem (evidence from live board runs)
+  get_card_details advertises everything a pipeline run needs from its claimed card, but a run still needs get_card for label_ids + custom-field values (slug, Priority - the boards skill says Priority is get_card-only today) and list_comments for intake amendments riding as comments. Those fields ARE card details: a claim currently costs 3-4 MCP reads for one card (get_card_details + get_card + list_comments, sometimes get_board for label names).
+
+  ## Ask
+  1. Map the current surface first: what get_card_details calls server-side today, and whether it is a thin 1:1 wrapper over a single card endpoint. If it maps directly to one endpoint, DO NOT overload that mapping - instead add a NEW tool (e.g. get_card_full) that composes the reads server-side; if the tool already composes, extend it in place. Record the mapping finding in the plan before choosing.
+  2. The enriched answer must include, in ONE call: main card fields; label_ids AND resolved label names (the server knows the board's label map); custom-field values (slug, Priority - legacy retired session field never read); comments (id, author, timestamp, text - ordered, so amendment/follow-up intake rides along); dates/attachment metadata as already present.
+  3. Keep payloads bounded: comments capped with an overflow count when a card carries a huge thread (the boards skill excerpt discipline), never silent truncation.
+  4. Tier posture: read-only tool - registers on readonly tier AND dev-boards + admin alike; no new credentials (same login-mint service user).
+  5. Docs: update the wekan-mcp skill call-shapes + schema rows (source-of-truth lines for Priority/labels) and the boards skill Board-facts sentence that makes get_card the only Priority source, so agent context stops mandating the extra reads. .rulesync sources + generated output in one change.
+  6. Ship: redeploy rides the container pipeline (main-sync fan, :main / :yy.mm.N) - CI/owner-gated leg, never agent-deployed. Verify live after: one get_card_full/get_card_details answer serves a real claim end-to-end (kickoff answers + intake comments from a single read), and the claim-time read count drops visibly.
+
+  ## Acceptance
+  - Mapping finding recorded (single-endpoint vs composite) and the tool-shape decision derived from it.
+  - Live-verified: one read returns labels + names, slug + Priority values, comments; a board run consumes it without calling get_card or list_comments for the claimed card.
+  - Skill docs truthful (wekan-mcp call-shapes, boards Board-facts) - sources + generated committed together.
+  - Edge still gates correctly: this card must never be claimed while AD-165 sits outside Test/Finished/archived.
+
+  ## Related surfaces
+  - AD-165 (update_card): hard predecessor via the related-to edge - same package, merged first.
+  - AD-168 (create_card top-insert): same package, different verb - note merge-order overlap in the plan, no edge needed.
+  - AD-164 (reconciler lean session-read): complementary read-leanings (that card = session state, this = card state); its runs will consume this tool for claim-time reads.
+
+  ## Facts
+  - Repo: SpencersLab. Services: dev, agent context. Type: feat. Priority: unset. Provider intent: Local (owner applies labels - human-owned).
+  - Surfaces: containers/wekan-mcp (tool + schema), wekan-api skill for endpoint semantics, wekan-mcp skill + boards skill (.rulesync sources), live AI-Dev board for verification.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -2
+parent_id: ""
+label_ids: [z8hkS5, PnhFKk, gQzsEv]
+labels:
+  z8hkS5: "Bucket: Wekan"
+  PnhFKk: "Provider: Local"
+  gQzsEv: "Pipeline: Wekan"
+custom_fields:
+  "slug": "[cf-169-feat-wekan-mcp-card-full-detail](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_da4e2f9acffe6IxndtIV2IwIFH)"
+  "Priority": null
+slug_stack: ["cf-169-feat-wekan-mcp-card-full-detail"]
+current_slug: "cf-169-feat-wekan-mcp-card-full-detail"
+checklists:
+  - id: KyPz8RJTvaqPeFbJP
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: true
+      - title: "Local (gpu-ai)"
+        finished: true
+  - id: HfoRKGpSG6nct4E5S
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: true
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: true
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: 3euoNTGsa4kaFxyFC
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: true
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: DbRS8aGB94Zxa5WTH
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: true
+      - title: "Exploration"
+        finished: true
+      - title: "Agent Decides Research"
+        finished: true
+      - title: "Pre Research"
+        finished: false
+      - title: "Planning"
+        finished: true
+      - title: "Post Research"
+        finished: false
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: HpkstJKbnsfyvsxTw
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+      - title: "Pre Research"
+        finished: false
+      - title: "Post Research"
+        finished: false
+dependencies:
+  - to_id: KJERuwGaafRWc6jWT
+    type: related-to
+    color: "#eb144c"

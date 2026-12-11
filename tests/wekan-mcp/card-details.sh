@@ -17,10 +17,30 @@
 # AC trace: t1[AC1 existence + read-only + get_card untouched]
 # t2[AC2 key-set + sub-shapes] t3[AC2 slug-stack wiring through the single
 # parser + the ruled legacy/pairing shapes] t4[AC5 doc home: the CARD.yaml
-# schema section — single home repo-wide + the full 16-field payload
+# schema section — single home repo-wide + the full 17-field payload
 # enumeration (t2 cross-parity) + the header-stamp/posture tokens + the tool
 # row] t5[the fail-the-call ruling on the
-# per-checklist items route — DECISIONS 2026-11-04 (C06 N1), inherited by C07].
+# per-checklist items route — DECISIONS 2026-11-04 (C06 N1), inherited by C07]
+# t6[cf-169 C01 AC4/AC5 statics: the comments-leg constants (50 keep-newest
+# cap + 10 export-fan-out bound), the three routes (list, per-comment, the
+# EXACT scoped-export query), the item whitelist, the block keys, the
+# timestamps vocabulary, the /api/users ban, the webhookResponse/avatar leak
+# ban] t7[cf-169 C01 AC4 offline-exec: the comments-block behavior arms —
+# export-join happy path, list-route-stamps-win, per-comment and unavailable
+# degrade arms, cap 60→50 newest, content-read fail-the-call, whitelist leak
+# proof, empty thread, sort stability, modified_at nulls].
+#
+# cf-169 test round (2026-12-10, agent-test): the payload grows 16→17 keys
+# with the comments block (plan Route + DECISIONS D2/D3), so t2's KEYS and
+# t4's count literal re-pin to 17 — the ONLY key-set home (t4 reads the set
+# out of t2's literal, so there is no parallel truth). Designed-red window,
+# cf-168 cascade precedent: t2 is red until C01 lands the block (the shipped
+# dict still answers 16 keys), t4's doc half stays red until C02 moves the
+# SKILL.md enumeration, and t6/t7 are red until C01 (their synthetic-module
+# controls already pass, proving the arms satisfiable and responsive). t1's
+# sibling-tool ban grows the list_comments( arm (DECISIONS D8: compose at the
+# route, never call the sibling tool); t5's offline transport learns the two
+# new routes so the shipped fail-the-call legs keep reading.
 #
 # cf-106 C07 test round (2026-11-04, agent-test) — t3's OPEN leg is now closed
 # by the coordinator's ruling (round 2): the stack carries a legacy bare value as
@@ -47,7 +67,7 @@
 # spelling as the controls. Nothing here fails on a harness fault.
 #
 # Usage:
-#   bash tests/wekan-mcp/card-details.sh          # t1..t5
+#   bash tests/wekan-mcp/card-details.sh          # t1..t7
 #   bash tests/wekan-mcp/card-details.sh t2 t3    # subset
 #   WEKAN_SERVER=<path> bash tests/wekan-mcp/card-details.sh t3   # exercise the
 #       parser arms against a scratch copy of server.py (non-vacuity probe)
@@ -68,11 +88,11 @@ fail() { printf 'FAIL: %s\n' "$1" >&2; FAILED=1; exit 1; }
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5; do WANT["t$i"]=1; done
+  for i in 1 2 3 4 5 6 7; do WANT["t$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^t[1-5]$ ]] || fail "unknown check id '$a' (expected t1..t5)"
+    [[ "$lc" =~ ^t[1-7]$ ]] || fail "unknown check id '$a' (expected t1..t7)"
     WANT["$lc"]=1
   done
 fi
@@ -111,8 +131,8 @@ write_verbs = [v for v in ('".post(', '".patch(', '".delete(', "requests.delete"
 if write_verbs:
     print(f"t1: get_card_details contains a write verb {write_verbs} — the tool is read-only (AC1)")
     sys.exit(1)
-if "list_checklists" in body or "get_checklist(" in body:
-    print("t1: get_card_details fans out through other TOOLS — compose from the client/routes, not by calling sibling tools (the MCP-facing contract)")
+if "list_checklists" in body or "get_checklist(" in body or "list_comments(" in body:
+    print("t1: get_card_details fans out through other TOOLS — compose from the client/routes, not by calling sibling tools (the MCP-facing contract; the list_comments( arm is the cf-169 D8 composition law: the comments leg rides _wekan.get at the route, never the tool)")
     sys.exit(1)
 print("ok")
 PY
@@ -152,7 +172,7 @@ if want t2; then
 import ast, sys
 KEYS = {"id", "card_number", "title", "description", "list_id", "swimlane_id",
         "archived", "sort", "parent_id", "label_ids", "labels", "custom_fields",
-        "slug_stack", "current_slug", "checklists", "dependencies"}
+        "slug_stack", "current_slug", "checklists", "dependencies", "comments"}
 src = open(sys.argv[1]).read()
 tree = ast.parse(src)
 fn = next((n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "get_card_details"), None)
@@ -197,7 +217,7 @@ if deps - {"to_id", "type", "color"}:
 print("ok")
 PY
   then fail "t2[cf-106 C07 AC2]: the get_card_details response shape contract is not satisfied (reason above)"; fi
-  ok "t2[cf-106 C07 AC2]: the response key set is EXACTLY the documented sixteen, checklist items project to {title, finished}, dependency lines to {to_id, type, color}"
+  ok "t2[cf-106 C07 AC2 + cf-169 C01]: the response key set is EXACTLY the documented seventeen (the 16 + the comments block), checklist items project to {title, finished}, dependency lines to {to_id, type, color}"
 fi
 
 # --- t3: the slug stack rides C01's single parser, newest last ------------------
@@ -370,7 +390,7 @@ fi
 # payload (the claim-answer delivery leg is retired; the tool + payload
 # contract remain, and the schema section is now the single normative home).
 # The purpose is unchanged: doc-parity between the schema section and the
-# tool's payload contract — the 16-field enumeration is read out of t2's own
+# tool's payload contract — the 17-field enumeration is read out of t2's own
 # KEYS literal (one source, two consumers, so the two cannot drift). The
 # "exactly one home" half stays repo-wide (round 2 N6): a second file that
 # owns a section carrying the full field enumeration — a second prose schema
@@ -380,8 +400,9 @@ fi
 # Negative controls: a fabricated second home reddens the scan; a section
 # dropping one payload field (swimlane_id) must redden the field check
 # (the drift control); a full fabrication must pass (satisfiable).
-# DESIGNED RED until the dev's C05 schema section lands (the dev lane writes
-# it in this worktree — the live state at this tip is provisional).
+# DESIGNED RED for the cf-169 window (plan cascade note): the shipped tool
+# answers 17 keys from C01 on, but the SKILL.md enumeration follows only with
+# C02's docs leg, so this arm reads red between the two landings by design.
 if want t4; then
   [ -f "$SKILL" ] || fail "t4[cf-106 C07 AC5]: $SKILL missing — the card schema has exactly one doc home and it is this file"
   cat >"$TMP/t4schema.py" <<'PY'
@@ -394,8 +415,8 @@ def keys():
         print("t4: card-details.sh t2's KEYS literal not found (the cross-parity source moved — report, do not blame dev)")
         sys.exit(3)
     ks = re.findall(r'"([^"]+)"', m.group(1))
-    if len(ks) != 16:
-        print(f"t4: t2's documented key set is {len(ks)} names, want the 16 (the cross-parity source itself drifted)")
+    if len(ks) != 17:
+        print(f"t4: t2's documented key set is {len(ks)} names, want the 17 (the cross-parity source itself drifted)")
         sys.exit(3)
     return ks
 def section(path):
@@ -408,7 +429,7 @@ if sys.argv[1] == "keys":
 path = sys.argv[2]
 body = section(path)
 if body is None:
-    print(f"t4: {path}: no section carries the full 16-field enumeration — the CARD.yaml schema section is missing (or a field list was dropped)")
+    print(f"t4: {path}: no section carries the full 17-field enumeration — the CARD.yaml schema section is missing (or a field list was dropped)")
     sys.exit(1)
 for tok, why in [("get_card_details", "the payload provenance — the dump renders the tool's payload"),
                 ("CARD.yaml", "the dump file name"),
@@ -458,7 +479,7 @@ python3 "$TMP/t4schema.py" check "$SKILL" || fail "t4[cf-106 C07 AC5 + cf-140 C0
   # so a legitimate rename cannot red this arm).
   homes=$(home_scan .)
   if [ "$(printf '%s\n' "$homes" | grep -c . || true)" -ne 1 ] || [ "$(printf '%s\n' "$homes" | head -1)" != "./$SKILL" ]; then
-    fail "t4[cf-106 C07 AC5]: files owning a full 16-field enumeration section repo-wide: $(printf '%s ' $homes) — AC5 wants exactly one, and it is $SKILL (a second prose home is a second schema the schema section can drift from)"
+    fail "t4[cf-106 C07 AC5]: files owning a full 17-field enumeration section repo-wide: $(printf '%s ' $homes) — AC5 wants exactly one, and it is $SKILL (a second prose home is a second schema the schema section can drift from)"
   fi
   if ! python3 - "$SKILL" "$SHAPES" <<'PY'
 import re, sys
@@ -477,7 +498,7 @@ if re.search(r"L\d+", row[0]):
 print("ok")
 PY
   then fail "t4[cf-106 C07 AC5]: the tool-row contract is not satisfied (reason above)"; fi
-  ok "t4[cf-106 C07 AC5 + cf-140 C05]: $SKILL owns the only full-enumeration CARD.yaml schema section repo-wide (a fabricated second home reddens the scan; a field-dropped fabrication reddens; a full fabrication passes), the section carries the full 16-field payload enumeration (t2 cross-parity) + header-stamp + posture tokens, and call-shapes.md carries a stamped line-number-free get_card_details row"
+  ok "t4[cf-106 C07 AC5 + cf-140 C05]: $SKILL owns the only full-enumeration CARD.yaml schema section repo-wide (a fabricated second home reddens the scan; a field-dropped fabrication reddens; a full fabrication passes), the section carries the full 17-field payload enumeration (t2 cross-parity) + header-stamp + posture tokens, and call-shapes.md carries a stamped line-number-free get_card_details row"
 fi
 
 # --- t5: a failed checklist-items route fails the call (round 2 N4) -----------
@@ -743,6 +764,16 @@ class FakeTransport:
             return {"_id": "cl-1", "title": "Lifecycle", "items": []}
         if route.endswith("/custom-fields"):
             return []
+        # cf-169 routes: the comments block legs must not make the shipped
+        # checklist fail-the-call arms unreadable once C01 lands — an empty
+        # thread and a clean scoped export are the benign answers here
+        # (t7 owns the comments behavior itself).
+        if route.endswith("/comments"):
+            return []
+        if "/export?" in route:
+            return {"comments": [], "users": []}
+        if re.search(r"/comments/[^/]+$", route):
+            return {"_id": route.rsplit("/", 1)[-1]}
         if re.search(r"/boards/[^/]+$", route):
             return {"_id": "B1", "labels": []}
         if "/api/cards/" in route:
@@ -924,6 +955,603 @@ PYEOF
   ctl_green guard-raise
 
   ok "t5[cf-106 C07 N4/R3-M1]: a failed checklist-items route fails the call — executed offline (a raising items route never answers the payload an empty checklist answers) and pinned on the mechanism (no handler without a raise, no or-empty fallback, no guard folding the answer to empty or dropping the checklist, no docstring promising a silent empty), with the swallow-free copy of $SERVER passing every arm, five fabricated degradations each reddening its own arm, and the typed guard spelling accepted at synthetic AND file level"
+fi
+
+# --- t6: the comments-leg statics — constants, routes, whitelist, ban ---------
+# cf-169 C01 AC4/AC5 (statics half): the two bound constants by VALUE, the
+# three read routes (comments list, per-comment, and the scoped export whose
+# query must be EXACT — parseExportFields treats a typo'd fields= name as "no
+# selection ⇒ everything", RESEARCH adjacent note 2), the item whitelist and
+# block key sets, the timestamps-arm vocabulary, the /api/users ban (that
+# lookup is site-admin-gated for the service user, RESEARCH F4), and the
+# export-row-leak ban (webhookResponse*/avatars must never reach the payload).
+# The scope is get_card_details plus the module-level helpers it transitively
+# calls, so the arms read the inline and the helper spelling alike without
+# dictating one. DESIGNED RED until C01 lands (the shipped tool has no
+# comments leg); the synthetic-module controls below already pass at this tip,
+# so every arm is proven satisfiable and responsive BEFORE dev is blamed.
+if want t6; then
+  cat >"$TMP/comments-static.py" <<'PYEOF'
+import ast, re, sys
+
+path = sys.argv[1]
+src = open(path).read()
+tree = ast.parse(src)
+funcs = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
+
+# A. The two bound constants, pinned by VALUE not name (C01 task 1).
+int_vals = set()
+for n in tree.body:
+    if isinstance(n, ast.Assign) and isinstance(n.value, ast.Constant) \
+            and isinstance(n.value.value, int) and not isinstance(n.value.value, bool):
+        int_vals.add(n.value.value)
+    elif isinstance(n, ast.AnnAssign) and isinstance(n.value, ast.Constant) \
+            and isinstance(n.value.value, int) and not isinstance(n.value.value, bool):
+        int_vals.add(n.value.value)
+missing = [v for v in (50, 10) if v not in int_vals]
+if missing:
+    print(f"t6: no module-level integer constants carry the values {missing} — the comments keep-newest cap (50) and the export-fan-out bound (10) are not landed (cf-169 C01 task 1; designed red before C01)"); sys.exit(1)
+
+fn = funcs.get("get_card_details")
+if fn is None:
+    print("t6: get_card_details is not defined"); sys.exit(1)
+
+# B. The compose scope: the tool plus its module-level callees, transitively.
+scope, frontier = set(), ["get_card_details"]
+while frontier:
+    name = frontier.pop()
+    if name in scope:
+        continue
+    scope.add(name)
+    node = funcs.get(name)
+    if node is None:
+        continue
+    for n in ast.walk(node):
+        if isinstance(n, ast.Name) and n.id in funcs and n.id not in scope:
+            frontier.append(n.id)
+scope_nodes = [funcs[nm] for nm in sorted(scope) if nm in funcs]
+scope_calls = []
+for node in scope_nodes:
+    for n in ast.walk(node):
+        if isinstance(n, ast.Call):
+            scope_calls.append(ast.unparse(n))
+
+# C/D. The content route and the per-comment fallback route.
+if not any("/comments" in c and "/comments/" not in c for c in scope_calls):
+    print("t6: no comments list route (GET .../cards/{card_id}/comments) in the get_card_details compose scope — the list route is the block's content authority (cf-169 D3)"); sys.exit(1)
+if not any(re.search(r"/comments/\{", c) for c in scope_calls):
+    print("t6: no per-comment route (.../comments/{comment_id}) in scope — the export-fail arm for a capped count <= the fan-out bound needs it (cf-169 D3)"); sys.exit(1)
+
+# E. The scoped export with the EXACT query (the typo and scope-key laws).
+exports = [c for c in scope_calls if "/export" in c]
+if not exports:
+    print("t6: no board export call in the compose scope — the timestamps join rides the card-scoped export (cf-169 D3, RESEARCH F2)"); sys.exit(1)
+for c in exports:
+    for frag in ("fields=comments", "cardId=", "attachments=false"):
+        if frag not in c:
+            print(f"t6: the export call lacks {frag!r} ({c[:140]}) — the query is EXACTLY fields=comments&cardId={{card_id}}&attachments=false: a typo'd fields= name silently widens the export to every section, and without the cardId scope key the stream is the whole board (cf-169 C01)"); sys.exit(1)
+
+# F. The site-admin ban (route usage; a docstring may NAME what it never calls).
+if any("/api/users" in c for c in scope_calls):
+    print("t6: the compose scope routes /api/users — that lookup is site-admin-gated for the service user and must never be routed (RESEARCH F4, cf-169 C01 AC5)"); sys.exit(1)
+
+# G/H. The block key set and the item whitelist projection.
+dict_sets = []
+for node in scope_nodes:
+    for n in ast.walk(node):
+        if isinstance(n, ast.Dict):
+            dict_sets.append({k.value for k in n.keys if isinstance(k, ast.Constant) and isinstance(k.value, str)})
+BLOCK = {"items", "total", "overflow", "timestamps"}
+ITEM = {"id", "comment", "author_id", "author_name", "created_at", "modified_at"}
+if not any(ks == BLOCK for ks in dict_sets):
+    print("t6: no comments block dict with EXACTLY {items, total, overflow, timestamps} — the block's key set carries the never-silent cap and the visible arm name (cf-169 D2/D3)"); sys.exit(1)
+if not any(ks == ITEM for ks in dict_sets):
+    print("t6: no comment-item projection with EXACTLY {id, comment, author_id, author_name, created_at, modified_at} — export rows are never passed through, the whitelist IS the projection (cf-169 D2)"); sys.exit(1)
+
+# I. The timestamps vocabulary (arm names, DECISIONS D2/D3 exact spellings).
+str_consts = {n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)}
+for word in ("export", "per-comment", "unavailable"):
+    if word not in str_consts:
+        print(f"t6: nothing carries the timestamps status {word!r} — the visible arm name is part of the contract (cf-169 D3)"); sys.exit(1)
+
+# J. The leak ban over CODE (string constants and attributes; docstrings may
+# document what the projection excludes — only live code reaching for it leaks).
+docs = set()
+for node in ast.walk(tree):
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        body = node.body
+        if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant) \
+                and isinstance(body[0].value.value, str):
+            docs.add(id(body[0].value))
+leaks = []
+for node in scope_nodes:
+    for n in ast.walk(node):
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs:
+            low = n.value.lower()
+            if "webhookresponse" in low or "avatar" in low:
+                leaks.append(f"string constant {n.value[:60]!r}")
+        elif isinstance(n, ast.Attribute) and ("webhookresponse" in n.attr.lower() or "avatar" in n.attr.lower()):
+            leaks.append(f"attribute {n.attr!r}")
+if leaks:
+    print(f"t6: the compose scope reaches for export-only fields ({'; '.join(leaks[:3])}) — webhookResponse*/avatars must never reach the payload (cf-169 whitelist law, RESEARCH adjacent note 1)"); sys.exit(1)
+print("ok")
+PYEOF
+
+  # The synthetic green sides (statics-only references for the arms): the
+  # inline shape (no helpers) and the helper shape (transitive scope). Both
+  # must PASS, so the scope walk neither over- nor under-reads.
+  cat >"$TMP/green-inline.py" <<'PYEOF'
+_COMMENTS_CAP = 50
+_COMMENTS_FANOUT_MAX = 10
+ARM_EXPORT = "export"
+ARM_FANOUT = "per-comment"
+ARM_NONE = "unavailable"
+
+
+def get_card_details(board_id, card_id):
+    """inline-shape synthetic (statics only, never executed)."""
+    raw = _wekan.get(f"/api/boards/{board_id}/cards/{card_id}/comments")
+    doc = _wekan.get(f"/api/boards/{board_id}/export?fields=comments&cardId={card_id}&attachments=false")
+    full = _wekan.get(f"/api/boards/{board_id}/cards/{card_id}/comments/{cid}")
+    item = {"id": None, "comment": None, "author_id": None, "author_name": None,
+            "created_at": None, "modified_at": None}
+    block = {"items": [item], "total": 0, "overflow": 0, "timestamps": ARM_NONE}
+    return {"comments": block, "raw": raw, "doc": doc, "full": full}
+PYEOF
+  cat >"$TMP/green-helper.py" <<'PYEOF'
+_COMMENTS_CAP = 50
+_COMMENTS_FANOUT_MAX = 10
+ARM_FANOUT = "per-comment"
+ARM_NONE = "unavailable"
+
+
+def _comments_meta(board_id, card_id):
+    doc = _wekan.get(f"/api/boards/{board_id}/export?fields=comments&cardId={card_id}&attachments=false")
+    full = _wekan.get(f"/api/boards/{board_id}/cards/{card_id}/comments/{cid}")
+    return doc, full
+
+
+def _comments_block(board_id, card_id):
+    raw = _wekan.get(f"/api/boards/{board_id}/cards/{card_id}/comments")
+    _comments_meta(board_id, card_id)
+    items = [{"id": None, "comment": None, "author_id": None, "author_name": None,
+              "created_at": None, "modified_at": None}]
+    return {"items": items[-_COMMENTS_CAP:], "total": len(items),
+            "overflow": max(0, len(items) - _COMMENTS_CAP), "timestamps": "export"}
+
+
+def get_card_details(board_id, card_id):
+    """helper-shape synthetic (statics only, never executed)."""
+    return {"comments": _comments_block(board_id, card_id)}
+PYEOF
+  for g in inline helper; do
+    python3 "$TMP/comments-static.py" "$TMP/green-$g.py" >"$TMP/g-$g.out" 2>&1 \
+      || { cat "$TMP/g-$g.out" >&2; fail "t6[cf-169 C01 AC4]: NEGATIVE CONTROL FAILED — the $g-shaped synthetic green side fails the statics (the arms are unsatisfiable or over-strict)"; }
+  done
+
+  # Mutations of the inline synthetic: each must redden its OWN arm (every arm
+  # bites and bites by name — the cf-140 C05 both-directions law).
+  if ! python3 - "$TMP" <<'PYEOF'
+import sys
+tmp = sys.argv[1]
+BASE = open(f"{tmp}/green-inline.py").read()
+MUTS = {
+    "cap51": lambda s: s.replace("_COMMENTS_CAP = 50", "_COMMENTS_CAP = 51"),
+    "fields-typo": lambda s: s.replace("fields=comments", "fields=comment"),
+    "no-cardid": lambda s: s.replace("&cardId={card_id}", ""),
+    "no-attachments": lambda s: s.replace("&attachments=false", ""),
+    "item-extra-key": lambda s: s.replace('"modified_at": None}', '"modified_at": None, "text": None}'),
+    "leak-webhook": lambda s: s.replace("    item = {", '    drop = c.get("webhookResponsePending")\n    item = {'),
+    "leak-avatar": lambda s: s.replace("    item = {", '    av = u.get("avatarFile")\n    item = {'),
+    "users-route": lambda s: s.replace("    doc = ", '    who = _wekan.get(f"/api/users/{board_id}")\n    doc = '),
+    "block-no-timestamps": lambda s: s.replace('"overflow": 0, "timestamps": ARM_NONE}', '"overflow": 0}'),
+    "vocab-moved": lambda s: s.replace('ARM_FANOUT = "per-comment"', 'ARM_FANOUT = "fanout"'),
+    "no-list-route": lambda s: s.replace('    raw = _wekan.get(f"/api/boards/{board_id}/cards/{card_id}/comments")\n', '    raw = []\n'),
+    "no-per-route": lambda s: s.replace('    full = _wekan.get(f"/api/boards/{board_id}/cards/{card_id}/comments/{cid}")\n', '    full = None\n'),
+}
+for name, fn in MUTS.items():
+    out = fn(BASE)
+    if out == BASE:
+        print(f"mutation {name} did not change the source (harness fault)")
+        sys.exit(2)
+    open(f"{tmp}/m6-{name}.py", "w").write(out)
+PYEOF
+  then fail "t6[cf-169 C01 AC4]: a mutation control could not be fabricated (harness fault)"; fi
+  t6ctl() {  # $1 = mutation name, $2 = needle naming the arm that must bite
+    if python3 "$TMP/comments-static.py" "$TMP/m6-$1.py" >"$TMP/m6-$1.out" 2>&1; then
+      fail "t6[cf-169 C01 AC4]: control '$1' passes the statics — that arm no longer bites (non-vacuity)"
+    fi
+    if ! grep -qF -- "$2" "$TMP/m6-$1.out"; then
+      fail "t6[cf-169 C01 AC4]: control '$1' was caught by the wrong arm: $(head -1 "$TMP/m6-$1.out")"
+    fi
+  }
+  t6ctl cap51 "module-level integer constants"
+  t6ctl fields-typo "fields=comments"
+  t6ctl no-cardid "cardId="
+  t6ctl no-attachments "attachments=false"
+  t6ctl item-extra-key "no comment-item projection"
+  t6ctl leak-webhook "webhookResponse"
+  t6ctl leak-avatar "avatarFile"
+  t6ctl users-route "/api/users"
+  t6ctl block-no-timestamps "no comments block dict"
+  t6ctl vocab-moved "timestamps status"
+  t6ctl no-list-route "no comments list route"
+  t6ctl no-per-route "no per-comment route"
+
+  # The live arm — designed red until C01 lands the leg.
+  if ! python3 "$TMP/comments-static.py" "$SERVER" >"$TMP/t6-live.out" 2>&1; then
+    cat "$TMP/t6-live.out" >&2
+    fail "t6[cf-169 C01 AC4/AC5]: the comments-leg statics are not satisfied by $SERVER (reason above; designed red before C01 — the shipped tool has no comments leg)"
+  fi
+  ok "t6[cf-169 C01 AC4/AC5]: the comments-leg statics hold — cap/fan-out constants by value (50/10), the list/per-comment/scoped-export routes with the EXACT fields=comments&cardId=&attachments=false query, the {items,total,overflow,timestamps} block and the 6-key item whitelist, the export/per-comment/unavailable timestamps vocabulary, and no /api/users route or webhookResponse/avatar reach into the compose scope (two synthetic green shapes pass; twelve mutations each redden their own arm)"
+fi
+
+# --- t7: the comments block, executed offline (cf-169 C01 AC4 behavior arms) ----
+# The stubbed-_wekan + AST-extract+exec recipe (the t5 harness family, cf-168
+# precedent): each scenario below names the AC4 bullet it pins. DESIGNED RED
+# until C01 lands — the shipped tool answers 16 keys and reads none of the
+# comments routes, so every scenario says so instead of failing opaque.
+if want t7; then
+  cat >"$TMP/comments-exec.py" <<'PYEOF'
+import ast, builtins, re, sys, typing
+
+path = sys.argv[1]
+src = open(path).read()
+tree = ast.parse(src)
+
+
+class WekanError(Exception):
+    pass
+
+
+class AnyLog:
+    def __getattr__(self, _name):
+        return lambda *a, **k: None
+
+
+class FakeMCP:
+    def tool(self, fn=None, *a, **k):
+        return fn if callable(fn) else (lambda f: f)
+
+
+class Stub:
+    def __init__(self, name):
+        self.name = name
+
+    def __call__(self, *a, **k):
+        if TRACK["on"]:
+            TRACK["invoked"].append(self.name)
+        return []
+
+    def __getattr__(self, attr):
+        if TRACK["on"]:
+            TRACK["invoked"].append(f"{self.name}.{attr}")
+        return Stub(f"{self.name}.{attr}")
+
+
+TRACK = {"on": False, "invoked": []}
+ns = {"__name__": "wekan_mcp_offline", "WekanError": WekanError, "log": AnyLog(),
+      "mcp": FakeMCP(), "_write_tool": lambda fn: fn, "Optional": typing.Optional}
+
+for node in tree.body:
+    if isinstance(node, (ast.Import, ast.ImportFrom)):
+        try:
+            exec(ast.get_source_segment(src, node), ns)
+        except Exception:  # mcp/fastmcp and the package itself are not installed here
+            for alias in node.names:
+                ns.setdefault(alias.asname or alias.name.split(".")[0], Stub(alias.name))
+        continue
+    if isinstance(node, (ast.Try, ast.If, ast.With, ast.For, ast.While, ast.Expr, ast.Match,
+                         ast.FunctionDef, ast.AsyncFunctionDef)):
+        continue  # module side effects (startup validation); defs come next
+    try:
+        exec(ast.get_source_segment(src, node), ns)
+    except Exception:
+        pass
+
+ns["mcp"] = FakeMCP()
+ns["_write_tool"] = lambda fn: fn
+for node in tree.body:
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        try:
+            exec(ast.get_source_segment(src, node), ns)
+        except Exception as exc:
+            print(f"t7: could not define {node.name} offline ({exc}) (harness)")
+            sys.exit(2)
+
+tool = ns.get("get_card_details")
+if not callable(tool):
+    print("t7: get_card_details could not be defined offline (harness)")
+    sys.exit(2)
+
+target = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "get_card_details")
+
+
+class Transport:
+    """Route-ordered script: export, per-comment, comments list, then the
+    legs the shipped tool already reads (all benign answers here)."""
+
+    def __init__(self):
+        self.seen = []
+        self.script = {}
+
+    def get(self, route, *a, **k):
+        self.seen.append(route)
+        s = self.script
+        if re.search(r"/export\?", route):
+            if s.get("export_fail") is not None:
+                raise WekanError(s["export_fail"])
+            return s.get("export", {"comments": [], "users": []})
+        if re.search(r"/comments/[^/]+$", route):
+            cid = route.rsplit("/", 1)[-1]
+            pc = s.get("per_comment") or {}
+            if cid not in pc:
+                raise WekanError(f"comment {cid} unreadable")
+            return pc[cid]
+        if route.endswith("/comments"):
+            if s.get("comments_fail") is not None:
+                raise WekanError(s["comments_fail"])
+            return s.get("comments", [])
+        if route.endswith("/checklists"):
+            return []
+        if route.endswith("/custom-fields"):
+            return []
+        if re.search(r"/boards/[^/]+$", route):
+            return {"_id": "B1", "labels": []}
+        if "/api/cards/" in route:
+            return {"_id": "C1", "cardNumber": 169, "title": "t", "description": "d",
+                    "listId": "L1", "swimlaneId": "W1", "archived": False, "sort": 1,
+                    "labelIds": [], "customFields": [], "cardDependencies": []}
+        raise AssertionError(f"t7 transport has no answer for {route}")
+
+
+transport = Transport()
+receivers = {n.func.value.id for n in ast.walk(target)
+             if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+             and isinstance(n.func.value, ast.Name)
+             and any("/api/" in ast.unparse(a) for a in n.args)}
+if "_wekan" not in receivers:
+    print("t7: get_card_details makes no /api/ request through the plain _wekan name — the offline transport fake cannot attach (harness)")
+    sys.exit(2)
+ns["_wekan"] = transport
+
+# Unknown plain names the tool loads get a tracked stub (the t5 recipe): a
+# correct implementation defines or imports everything it uses, so a stub
+# call below is a harness blind spot, never a contract pass.
+for n in ast.walk(target):
+    if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) \
+            and n.id not in ns and not hasattr(builtins, n.id):
+        ns[n.id] = Stub(n.id)
+TRACK["on"] = True
+
+VOCAB = {"export", "per-comment", "unavailable"}
+ITEM_KEYS = {"id", "comment", "author_id", "author_name", "created_at", "modified_at"}
+BLOCK_KEYS = {"items", "total", "overflow", "timestamps"}
+ORDER = ["id", "card_number", "title", "description", "list_id", "swimlane_id",
+         "archived", "sort", "parent_id", "label_ids", "labels", "custom_fields",
+         "slug_stack", "current_slug", "checklists", "dependencies", "comments"]
+
+
+def fail(msg):
+    print("t7: " + msg)
+    sys.exit(1)
+
+
+def call():
+    transport.seen = []
+    try:
+        return "ok", tool("B1", "C1")
+    except Exception as exc:
+        return "raised", f"{type(exc).__name__}: {exc}"
+
+
+def block(tag):
+    kind, payload = call()
+    if kind != "ok":
+        fail(f"{tag}: the call failed ({payload}) — a healthy read must answer (content-read failure is only pinned where the scenario raises it)")
+    if not isinstance(payload, dict) or "comments" not in payload:
+        fail(f"{tag}: get_card_details answers no comments key — the 17th key is not assembled yet (cf-169 C01 designed red, not a harness fault)")
+    return payload["comments"], payload
+
+
+def per_comment_calls():
+    return [r for r in transport.seen if re.search(r"/comments/[^/]+$", r)]
+
+
+# E1 — export-join happy path (AC4: stamps+names joined, ascending, nulls
+# last; the join takes ONLY stamps/names from export rows; users[] narrowed).
+transport.script = {
+    "comments": [
+        {"_id": "c1", "comment": "one", "authorId": "u1"},
+        {"_id": "c2", "comment": "two", "authorId": "u2"},
+        {"_id": "c3", "comment": "three", "authorId": "u1"},
+        {"_id": "c4", "comment": "four", "authorId": "u3"},
+    ],
+    "export": {"comments": [
+        {"_id": "c3", "cardId": "C1", "text": "three", "userId": "u1",
+         "createdAt": "2026-12-01T10:00:00Z", "modifiedAt": None},
+        {"_id": "c1", "cardId": "C1", "text": "one", "userId": "u1",
+         "createdAt": "2026-12-01T10:00:00Z", "modifiedAt": "2026-12-02T10:00:00Z"},
+        {"_id": "c2", "cardId": "C1", "text": "two", "userId": "u2",
+         "createdAt": "2026-11-30T09:00:00Z", "modifiedAt": None},
+    ], "users": [
+        {"_id": "u1", "username": "alice",
+         "profile": {"fullname": "Alice A", "avatarFile": "BASE64", "avatarUrl": "x"}},
+        {"_id": "u2", "username": "", "profile": {"fullname": "Bob B"}},
+    ]},
+}
+b, payload = block("E1")
+if list(payload.keys()) != ORDER:
+    fail(f"E1[AC4]: the 17-key payload order is {list(payload.keys())}, want the stored order with comments appended after dependencies")
+if b.get("timestamps") != "export":
+    fail(f"E1[AC4]: timestamps is {b.get('timestamps')!r}, want 'export' (the export leg answered)")
+if set(b.keys()) != BLOCK_KEYS:
+    fail(f"E1[AC4]: the block keys are {sorted(b.keys())}, want exactly {sorted(BLOCK_KEYS)}")
+if [i.get("id") for i in b.get("items", [])] != ["c2", "c1", "c3", "c4"]:
+    fail(f"E1[AC4]: item order {[i.get('id') for i in b.get('items', [])]}, want ascending joined created_at with the unmatched (null-stamp) comment last: [c2, c1, c3, c4]")
+if [i.get("created_at") for i in b.get("items", [])] != ["2026-11-30T09:00:00Z", "2026-12-01T10:00:00Z", "2026-12-01T10:00:00Z", None]:
+    fail("E1[AC4]: joined stamps wrong — ascending with nulls last")
+if [i.get("author_name") for i in b.get("items", [])] != ["Bob B", "alice", "alice", None]:
+    fail("E1[AC4]: author_name join wrong — username wins, empty username falls to profile.fullname, an unresolvable user stays null (never a fabricated name)")
+for it in b.get("items", []):
+    if set(it.keys()) != ITEM_KEYS:
+        fail(f"E1[AC4]: item keys {sorted(it.keys())}, want exactly {sorted(ITEM_KEYS)}")
+if b.get("total") != 4 or b.get("overflow") != 0:
+    fail(f"E1[AC4]: total/overflow {b.get('total')}/{b.get('overflow')}, want 4/0")
+if per_comment_calls():
+    fail("E1[AC4]: the per-comment fan-out ran although the export leg answered")
+
+# E2 — a non-null list-route created_at always wins over the joined value
+# (AC4; the self-retirement law of D3). The export stamps would REVERSE the
+# order; the list stamps keep it.
+transport.script = {
+    "comments": [
+        {"_id": "c1", "comment": "one", "authorId": "u1", "createdAt": "2026-05-01T00:00:00Z"},
+        {"_id": "c2", "comment": "two", "authorId": "u1", "createdAt": "2026-05-02T00:00:00Z"},
+    ],
+    "export": {"comments": [
+        {"_id": "c1", "userId": "u1", "createdAt": "2026-06-01T00:00:00Z", "modifiedAt": "2026-06-05T00:00:00Z"},
+        {"_id": "c2", "userId": "u1", "createdAt": "2026-05-25T00:00:00Z", "modifiedAt": None},
+    ], "users": [{"_id": "u1", "username": "alice", "profile": {}}]},
+}
+b, _ = block("E2")
+if [i.get("id") for i in b["items"]] != ["c1", "c2"] or \
+        [i.get("created_at") for i in b["items"]] != ["2026-05-01T00:00:00Z", "2026-05-02T00:00:00Z"]:
+    fail("E2[AC4]: the joined export stamps overrode the non-null list-route stamps — the list route is the authority and the join retires itself (D3)")
+if b["timestamps"] != "export":
+    fail("E2[AC4]: timestamps must still read export — the metadata leg answered")
+if b["items"][0]["modified_at"] != "2026-06-05T00:00:00Z":
+    fail("E2[AC4]: modified_at rides the answering (export) leg — joined value expected")
+
+# E3 — export fail with count <= the fan-out bound: per-comment arm (AC4);
+# names stay null on this arm; a failed single read leaves THAT stamp null.
+transport.script = {
+    "comments": [
+        {"_id": "c1", "comment": "one", "authorId": "u1"},
+        {"_id": "c2", "comment": "two", "authorId": "u1"},
+        {"_id": "c3", "comment": "three", "authorId": "u1"},
+    ],
+    "export_fail": "Export is disabled by the administrator.",
+    "per_comment": {
+        "c1": {"_id": "c1", "text": "one", "userId": "u1", "createdAt": "2026-12-03T00:00:00Z", "modifiedAt": None},
+        "c3": {"_id": "c3", "text": "three", "userId": "u1", "createdAt": "2026-12-01T00:00:00Z", "modifiedAt": "2026-12-02T00:00:00Z"},
+    },
+}
+b, _ = block("E3")
+if b.get("timestamps") != "per-comment":
+    fail(f"E3[AC4]: timestamps {b.get('timestamps')!r}, want 'per-comment' (export failed, capped count <= the bound of 10)")
+if [i.get("id") for i in b["items"]] != ["c3", "c1", "c2"]:
+    fail("E3[AC4]: per-comment stamps not joined/sorted ascending with the failed read null-last")
+if [i.get("author_name") for i in b["items"]] != [None, None, None]:
+    fail("E3[AC4]: the per-comment arm has no name source — author_name must stay null (D3)")
+if len(per_comment_calls()) != 3:
+    fail("E3[AC4]: every capped item must be visited by the fallback fan-out")
+
+# E4 — export fail with count > the bound: honest nulls, NO fan-out (AC4).
+transport.script = {
+    "comments": [{"_id": f"c{i:02d}", "comment": f"n{i}", "authorId": "u1"} for i in range(11)],
+    "export_fail": "This export requires board administrator access",
+}
+b, _ = block("E4")
+if b.get("timestamps") != "unavailable":
+    fail(f"E4[AC4]: timestamps {b.get('timestamps')!r}, want 'unavailable' (export failed, 11 > the fan-out bound of 10)")
+if per_comment_calls():
+    fail("E4[AC4]: the fan-out ran over the bound — the export-fail arm must answer honest nulls for a big thread, never multiply reads (D3)")
+if [i.get("created_at") for i in b["items"]] != [None] * 11 or b.get("total") != 11 or b.get("overflow") != 0:
+    fail("E4[AC4]: the unavailable arm must answer honest nulls with the full count")
+
+# E5 — cap 60: keep the NEWEST 50, drop the oldest head, overflow counted (AC4).
+transport.script = {
+    "comments": [{"_id": f"c{i:02d}", "comment": f"n{i}", "authorId": "u1",
+                  "createdAt": f"2026-12-01T12:{i:02d}:00Z"} for i in range(60)],
+    "export": {"comments": [], "users": [{"_id": "u1", "username": "alice", "profile": {}}]},
+}
+b, _ = block("E5")
+if b.get("total") != 60 or b.get("overflow") != 10 or len(b["items"]) != 50:
+    fail(f"E5[AC4]: total/overflow/kept {b.get('total')}/{b.get('overflow')}/{len(b['items'])}, want 60/10/50")
+if b["items"][0]["id"] != "c10" or b["items"][-1]["id"] != "c59":
+    fail("E5[AC4]: the cap must drop the OLDEST head and keep the newest 50 (intake amendments ride the newest comments, D2)")
+
+# E6 — the content read fails the call, both failure faces (AC4/AC5): a raising
+# route and a non-list answer must fail, never fold to an empty thread.
+transport.script = {"comments_fail": "comments route answered 500"}
+kind, payload = call()
+if kind != "raised":
+    fail(f"E6[AC4]: a failing comments list route did not fail the call (it answered {payload}) — an empty block must mean genuinely-none, the cf-106 C06 N1 family (designed red before C01)")
+transport.script = {"comments": {"comments": []}}
+kind, payload = call()
+if kind != "raised":
+    fail(f"E6[AC4]: a NON-LIST comments-route answer was folded into a read ({payload}) — the list-type check must fail the call (cf-169 C01)")
+
+# E7 — export rows never pass through: webhookResponse*/avatar fields in the
+# rows and users[] must not reach the payload (AC4, RESEARCH adjacent note 1).
+transport.script = {
+    "comments": [{"_id": "c1", "comment": "one", "authorId": "u1"}],
+    "export": {"comments": [
+        {"_id": "c1", "cardId": "C1", "parentId": "", "text": "one", "userId": "u1",
+         "createdAt": "2026-12-01T00:00:00Z", "modifiedAt": None,
+         "webhookResponsePending": True, "webhookResponseRevision": 3},
+    ], "users": [{"_id": "u1", "username": "alice", "profile": {"fullname": "Alice", "avatarFile": "BASE64", "avatarUrl": "u"}}]},
+}
+b, _ = block("E7")
+if any(set(i.keys()) != ITEM_KEYS for i in b["items"]) or any(set(i.keys()) & {"webhookResponsePending", "webhookResponseRevision", "cardId", "parentId", "text", "userId", "createdAt", "modifiedAt", "profile", "avatarFile", "avatarUrl"} for i in b["items"]):
+    fail("E7[AC4]: raw export-row keys leaked into the items — the whitelist projection must strip webhookResponse* and every non-vocabulary key")
+if set(b.keys()) != BLOCK_KEYS:
+    fail("E7[AC4]: the block carries non-vocabulary keys")
+if b["items"][0]["author_name"] != "alice":
+    fail("E7[AC4]: the narrowed username join is expected beside the strip")
+
+# E8 — the empty thread is an answer (AC4).
+transport.script = {"comments": [], "export": {"comments": [], "users": []}}
+b, _ = block("E8")
+if b.get("items") != [] or b.get("total") != 0 or b.get("overflow") != 0 or b.get("timestamps") not in VOCAB:
+    fail(f"E8[AC4]: the empty thread must answer {{items: [], total: 0, overflow: 0, timestamps: <arm>}}, got {b}")
+
+# E9 — sort stability: equal joined stamps keep ROUTE order (AC4).
+transport.script = {
+    "comments": [
+        {"_id": "cA", "comment": "A", "authorId": "u1"},
+        {"_id": "cB", "comment": "B", "authorId": "u1"},
+        {"_id": "cC", "comment": "C", "authorId": "u1"},
+    ],
+    "export": {"comments": [
+        {"_id": "cA", "userId": "u1", "createdAt": "2026-07-07T00:00:00Z", "modifiedAt": None},
+        {"_id": "cB", "userId": "u1", "createdAt": "2026-07-06T00:00:00Z", "modifiedAt": None},
+        {"_id": "cC", "userId": "u1", "createdAt": "2026-07-07T00:00:00Z", "modifiedAt": None},
+    ], "users": [{"_id": "u1", "username": "alice", "profile": {}}]},
+}
+b, _ = block("E9")
+if [i.get("id") for i in b["items"]] != ["cB", "cA", "cC"]:
+    fail("E9[AC4]: equal stamps must keep route order (Python-stable sort) — got " + str([i.get('id') for i in b['items']]))
+
+# E10 — modified_at rides only what the answering leg gives: a missing export
+# row field reads null, never a re-derivation (AC4).
+transport.script = {
+    "comments": [
+        {"_id": "c1", "comment": "one", "authorId": "u1"},
+        {"_id": "c2", "comment": "two", "authorId": "u1"},
+    ],
+    "export": {"comments": [
+        {"_id": "c1", "userId": "u1", "createdAt": "2026-12-01T00:00:00Z"},
+        {"_id": "c2", "userId": "u1", "createdAt": "2026-12-02T00:00:00Z", "modifiedAt": None},
+    ], "users": [{"_id": "u1", "username": "alice", "profile": {}}]},
+}
+b, _ = block("E10")
+if [i.get("modified_at") for i in b["items"]] != [None, None] or \
+        any("modified_at" not in i for i in b["items"]):
+    fail("E10[AC4]: a modifiedAt the answering leg never carried reads null — key present, value null, never a re-derivation")
+
+if TRACK["invoked"]:
+    print(f"t7: the offline namespace had to stub names the tool used ({sorted(set(TRACK['invoked']))}) — the harness cannot model this shape")
+    sys.exit(2)
+print("ok")
+PYEOF
+
+  if ! python3 "$TMP/comments-exec.py" "$SERVER" >"$TMP/t7.out" 2>&1; then
+    cat "$TMP/t7.out" >&2
+    fail "t7[cf-169 C01 AC4]: the comments-block offline-exec contract is not satisfied (reason above; designed red before C01 — the shipped tool assembles no comments block)"
+  fi
+  ok "t7[cf-169 C01 AC4]: the comments block behaves offline — export-join happy path (ascending joined stamps, nulls last, username-or-fullname narrowed names, no fan-out), list-route-stamps-win, per-comment and unavailable degrade arms with the <=10 fan-out bound, cap 60 keeps the newest 50 with total/overflow counted, content-read failures (raise + non-list) fail the call, export-row keys never leak, the empty thread answers, equal stamps keep route order, and modified_at rides only the answering leg"
 fi
 
 printf 'PASS: wekan-mcp get_card_details checks (%d ok)\n' "$checks"

@@ -24,7 +24,9 @@
 //     checklist (title, finished) pairs in STORED ORDER, custom-field values
 //     NAME-KEYED (slug, Priority — order-independent), labelIds as a SORTED
 //     SET, archived, the comment ID-SET + newest id (the lexicographic max —
-//     comment timestamps are unreliable, the created_at: null live fact),
+//     comment timestamps are unreliable, the created_at: null live fact; the
+//     ids are read id-first `x.id ?? x._id` from the camel comments array or,
+//     since cf-169, from the tool block's items),
 //     parent_id + the dependency-edge SET (order-independent), and
 //     modifiedAt/dateLastActivity carried as the SEPARATE timestamp hint
 //     (Rank 3 — a bump with no agent action = a human was in the UI; label
@@ -160,6 +162,7 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
@@ -357,19 +360,20 @@ const card = (over: Record<string, any> = {}): any => ({
   ...over,
 });
 
-// The TOOL's snake_case payload — the 16-key get_card_details shape, VERBATIM
+// The TOOL's snake_case payload — the 17-key get_card_details shape, VERBATIM
 // from the wekan-mcp server (server.py: the card-details tool builds exactly
 // these keys, in stored order; single-word keys are case-identical, the
 // multi-word keys are snake, custom_fields is a NAME-KEYED MAP not the
-// camel array, dependencies ride {to_id, type, color}). The field set is
-// never narrowed below this 16-key schema home — all 16 keys ride the
-// fixture (the ones the projection does not consume, like labels and
-// slug_stack, ride too: a narrowed fixture would let a narrowed reader pass).
-// OUT OF THE PAYLOAD: there is no `comments` section in this shape at all —
-// a comment edit is not a case variant of a payload key, it is simply not a
-// payload surface (the comment hash arm stays exercised on the camel shape,
-// the d3 comment arm). The two vocabularies are ADDITIVE: this fixture
-// family never replaces the camel `card()` one — both shapes stay exercised.
+// camel array, dependencies ride {to_id, type, color}, and since cf-169 the
+// 17th key is the comments BLOCK {items, total, overflow, timestamps} with
+// items {id, comment, author_id, author_name, created_at, modified_at},
+// stored after dependencies). The field set is never narrowed below this
+// 17-key schema home — all 17 keys ride the fixture (the ones the projection
+// does not consume, like labels and slug_stack, ride too: a narrowed fixture
+// would let a narrowed reader pass). The comments arm reads the ID-SET from
+// the block's items on this shape and from the camel array on the REST shape
+// — the two vocabularies are ADDITIVE: this fixture family never replaces
+// the camel `card()` one, both shapes stay exercised.
 const cardTool = (over: Record<string, any> = {}): any => ({
   id: "card-1",
   card_number: 140,
@@ -387,6 +391,16 @@ const cardTool = (over: Record<string, any> = {}): any => ({
   current_slug: "cf-140",
   checklists: [{ id: "cl-1", title: "Checklist", items: [{ title: "item", finished: false }] }],
   dependencies: [{ to_id: "card-2", type: "blocks", color: "#ff0000" }],
+  comments: {
+    items: [
+      { id: "cm-a", comment: "first", author_id: "u-1", author_name: "alice", created_at: "2026-12-08T09:00:00Z", modified_at: null },
+      { id: "cm-b", comment: "second", author_id: "u-2", author_name: null, created_at: "2026-12-09T10:00:00Z", modified_at: "2026-12-09T11:00:00Z" },
+      { id: "cm-c", comment: "third", author_id: "u-1", author_name: "alice", created_at: null, modified_at: null },
+    ],
+    total: 3,
+    overflow: 0,
+    timestamps: "export",
+  },
   ...over,
 });
 
@@ -620,14 +634,58 @@ describe("d3: hashCardProjection — deterministic, sort-blind, order-blind wher
     assert.equal(h(card()), h(card({ comments: [{ _id: "cm-2" }, { _id: "cm-1" }] })), "the comment ID-SET is order-blind");
     assert.notEqual(h(card()), h(card({ comments: [{ _id: "cm-1" }, { _id: "cm-2" }, { _id: "cm-3" }] })), "a new comment is a content change (the both-path rows' discriminator)");
   });
-  it("M7 (additive — the camel leg above stays as-is, both shapes exercised): the TOOL's snake_case 16-key payload — a slug edit (the custom_fields name-keyed map), a move (list_id) and a label edit (label_ids) EACH change the projection hash (the camel-only reader freezes all three — the M7 blind fields; the tolerant case-pair reader is the fix). The comments section is OUT of the payload (asserted, not a case variant — the comment discriminator stays exercised by the camel leg)", () => {
-    assert.ok(!("comments" in cardTool()), "out-of-surface fact: the 16-key get_card_details payload carries NO comments section — a comment edit is not a payload case variant (the comment hash arm lives on the camel shape, above)");
+  it("M7 (additive — the camel leg above stays as-is, both shapes exercised): the TOOL's snake_case 17-key payload — a slug edit (the custom_fields name-keyed map), a move (list_id) and a label edit (label_ids) EACH change the projection hash (the camel-only reader freezes all three — the M7 blind fields; the tolerant case-pair reader is the fix). The comments block is ON the payload (cf-169 re-pin of the former no-comments out-of-surface assertion) — its hash arms run below", () => {
+    assert.ok("comments" in cardTool(), "17-key law (cf-169 D2): the get_card_details payload carries the comments block — a comment id-set change IS a payload case variant (the block's hash arms are pinned below, the camel array leg above stays)");
     const before = cardTool();
     assert.notEqual(h(before), h(cardTool({ custom_fields: { slug: "cf-140-y", Priority: 3 } })), "M7 slug bite: a slug edit (the custom_fields name-keyed MAP — not the camel array) is a content change — the hash must move (the camel-only reader ignores the map and freezes it: designed red on the shipped tip)");
     assert.notEqual(h(before), h(cardTool({ list_id: "list-2" })), "M7 move bite: a move (list_id) is a content change — the hash must move (the camel-only reader reads listId only and freezes it: designed red on the shipped tip)");
     assert.notEqual(h(before), h(cardTool({ label_ids: ["lb-b", "lb-a", "lb-c"] })), "M7 label bite: a label edit (the label_ids SET) is a content change — the hash must move (the camel-only reader reads labelIds only and freezes it: designed red on the shipped tip)");
   });
-  it("J2 precedence (pinned, NO flip this round — the canonical-vocabulary decision is C14's): with BOTH spellings present with different values, the CAMEL value wins on every tolerant pair — the read is a first-non-null ?? chain (listId ?? list_id, swimlaneId ?? swimlane_id, parentId ?? parent_id, targetId ?? to_id per dependency edge), an Array.isArray ladder (labelIds over label_ids; the customFields array over the custom_fields map), or an OR (checklist finished || isFinished). The source comment (projectCard's M7 note) claims 'snake preferred' — FALSE: the deterministic precedence is camel first, and this pin records the code's actual behaviour, not a semantic choice. FLAG for C14: the precedence is 'first non-NULL', not 'camel unconditionally' — a present-NULL camel value defers to the snake spelling (asserted below), so a C14 ruling that canonicalizes the snake tool payload would also have to rule the null case; pinning camel-first now cements an ordering the host's own 16-key tool payload would contradict if C14 goes snake-canonical. Both single-vocabulary legs stay exercised (the camel card() leg above, the snake cardTool() leg above) — neither spelling becomes vestigial", () => {
+  // cf-169 C01/C03: the comments block on the snake tool payload feeds the
+  // comment-ID arm. The arm reads the block's items and each item id with
+  // x.id ?? x._id (the snake tool payload is canonical, the camel REST
+  // document stays tolerated). DESIGNED RED until C03 lands the arm: while
+  // projectCard treats the whole block as a non-array (commentIds [], every
+  // comment invisible), the bite arms below stand still.
+  const cblock = (items: any[], total: number = items.length, overflow: number = 0, timestamps: string = "export") => ({ items, total, overflow, timestamps });
+  const cit = (id: string, text: string = "text") => ({ id, comment: text, author_id: "u-1", author_name: "alice", created_at: "2026-12-08T09:00:00Z", modified_at: null });
+  it("cf-169 C03 AC4 (designed red until the arm reads the block): the comments block is ON the tool payload — a comment id ENTERING or LEAVING comments.items MOVES the content hash; ids are SORTED LEXICALLY so newestComment is the max id-string (unchanged semantics); the [object Object] fall-through AND the block-blind read are both gone", () => {
+    const p = seam("projectCard")(cardTool());
+    assert.deepEqual(p.commentIds, ["cm-a", "cm-b", "cm-c"], "the block's item ids enter the sorted ID-SET (the block-blind reader answers []: designed red until C03)");
+    assert.equal(p.newestComment, "cm-c", "newestComment follows the sorted ID-SET (the lexicographic max — unchanged semantics, now readable from the tool shape too)");
+    assert.ok(!JSON.stringify(p).includes("[object Object]"), "the [object Object] fall-through is gone: a slim {id,...} item never stringifies to a constant (D5a, EXPLORE §5 — the churn the reconciler must not eat)");
+    assert.notEqual(h(cardTool()), h(cardTool({ comments: cblock([cit("cm-a"), cit("cm-b"), cit("cm-c"), cit("cm-d")]) })), "C03(i) entering bite: a comment id joining the block is a content change — the hash must move (the reconciler must see a new comment on the tool payload)");
+    assert.notEqual(h(cardTool()), h(cardTool({ comments: cblock([cit("cm-a"), cit("cm-b")]) })), "C03(i) leaving bite: a comment id leaving the block is a content change");
+  });
+  it("cf-169 C03 AC4 pinned law: the comment arm keys the ID-SET, NOT the text or the block metadata — editing a comment's TEXT with the same id set leaves the hash UNMOVED, and a timestamps-arm flip / overflow recount with the same id set moves nothing (the control proves the arm cannot pass vacuously)", () => {
+    assert.equal(
+      h(cardTool()),
+      h(cardTool({ comments: cblock([cit("cm-a", "EDITED FIRST"), cit("cm-b", "EDITED SECOND"), cit("cm-c", "EDITED THIRD")]) })),
+      "C03(ii) text-stillness: same id set ⇒ same hash (a comment text edit must not churn the content hash — the whole point of the id-first fix)",
+    );
+    assert.equal(
+      h(cardTool()),
+      h(cardTool({ comments: cblock([cit("cm-a"), cit("cm-b"), cit("cm-c")], 9, 6, "per-comment") })),
+      "the block's own metadata is not the card's content for the hash: total/overflow/timestamps ride answers, not card edits — the arm keys ids only",
+    );
+    assert.notEqual(h(cardTool()), h(cardTool({ comments: cblock([cit("cm-a"), cit("cm-b"), cit("cm-c"), cit("cm-d")], 4) })), "control: the id-set still moves the hash — the arm cannot pass vacuously (designed red until C03)");
+  });
+  it("cf-169 C03 AC4/AC5 tolerant pair: the comment ids read IDENTICALLY from the tool block ({items:[{id}]}) and from the camel REST array ([{_id}]) — same id set ⇒ same hash; the camel leg stays green (back-compat, both spellings exercised)", () => {
+    assert.equal(
+      h({ comments: [{ _id: "cm-1" }, { _id: "cm-2" }] }),
+      h({ comments: cblock([{ id: "cm-1" }, { id: "cm-2" }]) }),
+      "same id set, either host shape, identical hash (snake canonical, camel tolerated; the block metadata never participates — D2)",
+    );
+    assert.notEqual(h({ comments: [] }), h({ comments: [{ _id: "cm-9" }] }), "the camel leg still bites (the existing discriminator is untouched)");
+  });
+  it("cf-169 AC3 protection pin (GREEN at base, must STAY green through C03 and after): a payload WITHOUT a comments key — the shipped 16-key tool payload and every v12.99 camel REST document — hashes EXACTLY at its pre-cf-169 literal (every stored published hash survives the patch, no mass re-attribution), and the camel document WITH its [{_id}] array keeps its own literal (the id-first pair is invisible to items that carry no id twin)", () => {
+    const { comments: _dropCamel, ...camelNoComments } = card();
+    const { comments: _dropTool, ...tool16 } = cardTool();
+    assert.equal(h(camelNoComments), "ead613de244403e0ecb48230de2daf882a9a3c6d631a25ef1cb6a19d65088038", "the comment-free camel REST document hash is frozen at the pre-cf-169 literal");
+    assert.equal(h(tool16), "ead613de244403e0ecb48230de2daf882a9a3c6d631a25ef1cb6a19d65088038", "the 16-key tool payload without the comments key hashes the SAME literal — and the same as the camel twin (the tolerant-decode law's cross-shape consequence, J3)");
+    assert.equal(h(card()), "cebf8ed0480be7e18a9144c0f4b33c4285b2364af20d5aabb7711aabb950b2f6", "the camel document with its [{_id}] array keeps its pre-patch hash too — x.id ?? x._id answers _id for id-less items, so the both-path rows' discriminator is untouched");
+  });
+  it("J2 precedence (pinned, NO flip this round — the canonical-vocabulary decision is C14's): with BOTH spellings present with different values, the CAMEL value wins on every tolerant pair — the read is a first-non-null ?? chain (listId ?? list_id, swimlaneId ?? swimlane_id, parentId ?? parent_id, targetId ?? to_id per dependency edge), an Array.isArray ladder (labelIds over label_ids; the customFields array over the custom_fields map), or an OR (checklist finished || isFinished). The source comment (projectCard's M7 note) claims 'snake preferred' — FALSE: the deterministic precedence is camel first, and this pin records the code's actual behaviour, not a semantic choice. FLAG for C14: the precedence is 'first non-NULL', not 'camel unconditionally' — a present-NULL camel value defers to the snake spelling (asserted below), so a C14 ruling that canonicalizes the snake tool payload would also have to rule the null case; pinning camel-first now cements an ordering the host's own 17-key tool payload would contradict if C14 goes snake-canonical. Both single-vocabulary legs stay exercised (the camel card() leg above, the snake cardTool() leg above) — neither spelling becomes vestigial", () => {
     // listId: camel present-non-null + a different snake value
     assert.equal(h(card({ listId: "list-c", list_id: "list-s" })), h(card({ listId: "list-c" })), "listId: camel present-non-null wins — the different snake value changes nothing");
     assert.notEqual(h(card({ listId: "list-c", list_id: "list-s" })), h(card({ listId: "list-s" })), "the camel value governs — the projection is not the snake value");
@@ -677,7 +735,7 @@ describe("d3: hashCardProjection — deterministic, sort-blind, order-blind wher
     // non-vacuity control: a value still moves the hash (the arm cannot pass by making everything equal)
     assert.notEqual(h(card({ listId: "list-c", list_id: "list-s" })), h(card()), "control: the camel-governed value still differs from the baseline — the precedence is doing work");
   });
-  it("J3 null vs absent (decided and stated, not observed): a key PRESENT-BUT-NULL degrades to the SAME unset shape as a fully ABSENT key — and this is the CORRECT behaviour, pinned as the decode law. In the 16-key tool payload every unset field serializes as null (server.py builds it with .get(): list_id, parent_id, sort all null when unset), and in the REST camel document the unset key is omitted — the SAME logical state in two host shapes. A reader that distinguished present-null from absent would make the same logical card hash differently by host shape, breaking the tolerant decode law (absent → the unset shape, never a re-derivation from another field, never a throw). The reader's mechanism (the ?? chain, the Array.isArray ladder, the object guard, the === true OR) treats present-null as absent by construction; the pin is the law, the mechanism is its evidence. The one cross-shape consequence is pinned explicitly: a present-null camel value defers to a present snake value (first non-null) — flagged for C14 alongside the J2 precedence pin", () => {
+  it("J3 null vs absent (decided and stated, not observed): a key PRESENT-BUT-NULL degrades to the SAME unset shape as a fully ABSENT key — and this is the CORRECT behaviour, pinned as the decode law. In the 17-key tool payload every unset field serializes as null (server.py builds it with .get(): list_id, parent_id, sort all null when unset), and in the REST camel document the unset key is omitted — the SAME logical state in two host shapes. A reader that distinguished present-null from absent would make the same logical card hash differently by host shape, breaking the tolerant decode law (absent → the unset shape, never a re-derivation from another field, never a throw). The reader's mechanism (the ?? chain, the Array.isArray ladder, the object guard, the === true OR) treats present-null as absent by construction; the pin is the law, the mechanism is its evidence. The one cross-shape consequence is pinned explicitly: a present-null camel value defers to a present snake value (first non-null) — flagged for C14 alongside the J2 precedence pin", () => {
     // present-null ≡ absent, per mechanism (fresh minimal objects — no fixture shadowing)
     assert.equal(h({ listId: null }), h({}), "listId present-null hashes like absent (str(null ?? undefined) → the unset shape)");
     assert.equal(h({ list_id: null }), h({}), "list_id present-null hashes like absent");
@@ -688,7 +746,7 @@ describe("d3: hashCardProjection — deterministic, sort-blind, order-blind wher
     assert.equal(h({ label_ids: null }), h({}), "label_ids present-null ≡ absent");
     assert.equal(h({ customFields: null }), h({}), "customFields present-null: not an array → the map branch, absent → {} — same as absent");
     assert.equal(h({ custom_fields: null }), h({}), "custom_fields present-null: the object guard (falsy null) skips it → {} — same as absent");
-    assert.equal(h({ comments: null }), h({}), "comments present-null: not an array → [] — same as absent");
+    assert.equal(h({ comments: null }), h({}), "comments present-null: no source shape matches (neither the camel array nor the cf-169 block) → the empty ID-SET — same as absent");
     assert.equal(h({ checklists: null }), h({}), "checklists present-null: not an array → [] — same as absent");
     assert.equal(h({ dependencies: null }), h({}), "dependencies present-null: not an array → [] — same as absent");
     // the cross-shape consequence (flagged for C14 with J2)
@@ -1548,7 +1606,7 @@ describe("d9: the forward leg rewrites CARD.yaml with the new snapshot stamp; th
     assert.equal(c.forwards[0].sessionID, "ses_1", "the forward is delivered to the tracked row's session — an unaddressed forward is not a forward");
     await o.cleanup();
   });
-  it("M8: the sibling dump — a tracked row carrying dumpFile: 'CARD-AD-73.yaml' (the C05 home rule: the claimed card is CARD.yaml, each grouped sibling is CARD-AD-<cardNumber>.yaml in the same folder) refreshes ONLY its own file; CARD.yaml stays BYTE-UNTOUCHED (the M4 death: a run woken by a sibling's forward found its kickoff dump re-shaped — the target was CARD.yaml regardless of row kind, clobbering the claimed card's dump on a grouped sibling). Both files render the single 16-key schema-home shape (provenance header + the role line + the # sibling: line on the sibling) — one serialization per file, never a second", async () => {
+  it("M8: the sibling dump — a tracked row carrying dumpFile: 'CARD-AD-73.yaml' (the C05 home rule: the claimed card is CARD.yaml, each grouped sibling is CARD-AD-<cardNumber>.yaml in the same folder) refreshes ONLY its own file; CARD.yaml stays BYTE-UNTOUCHED (the M4 death: a run woken by a sibling's forward found its kickoff dump re-shaped — the target was CARD.yaml regardless of row kind, clobbering the claimed card's dump on a grouped sibling). Both files render the single 17-key schema-home shape (provenance header + the role line + the # sibling: line on the sibling) — one serialization per file, never a second", async () => {
     const o = await makeEnv();
     assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
     const planDir = path.join(o.env.runtimeDir, "plan");
@@ -1579,10 +1637,10 @@ describe("d9: the forward leg rewrites CARD.yaml with the new snapshot stamp; th
     const claimAfter1 = await o.env.fs.readFile(path.join(planDir, "CARD.yaml"), "utf8");
     assert.equal(claimAfter1, cardYamlPrior, "M8 sibling: the sibling refresh leaves CARD.yaml BYTE-UNTOUCHED (the M4 death: the target was CARD.yaml regardless of row kind, clobbering the claimed card's dump on a grouped sibling — the refresh rule: never clobber a group's other dumps)");
     assert.ok(sibAfter1.includes("# collected: ") && sibAfter1.includes("from get_card_details"), "M8 sibling: the sibling dump carries the provenance header block (the schema-home shape)");
-    assert.ok(sibAfter1.includes("role: grouped sibling (inbound related-to to CARD.yaml)"), "M8 sibling: the sibling dump carries the sibling ROLE line (the single 16-key schema-home shape, the role line the discriminator)");
+    assert.ok(sibAfter1.includes("role: grouped sibling (inbound related-to to CARD.yaml)"), "M8 sibling: the sibling dump carries the sibling ROLE line (the single 17-key schema-home shape, the role line the discriminator)");
     assert.ok(sibAfter1.includes("# sibling: one dump per card of the group (C05 home rule)"), "M8 sibling: the sibling dump carries the # sibling: line (C05 home rule)");
     assert.equal(sibAfter1.split("# writer: ").length - 1, 1, "M8 sibling: no second serialization — exactly one header block + one payload per file");
-    assert.ok(sibAfter1.includes("id: card-73") && sibAfter1.includes("card_number:") && sibAfter1.includes("list_id:") && sibAfter1.includes("custom_fields:") && sibAfter1.includes("dependencies:"), "M8 sibling: the dump renders the 16-key schema-home payload in stored order under the header (the raw read payload rendered — the tolerant read: the camel document degrades to the schema shape, an absent key to its unset shape)");
+    assert.ok(sibAfter1.includes("id: card-73") && sibAfter1.includes("card_number:") && sibAfter1.includes("list_id:") && sibAfter1.includes("custom_fields:") && sibAfter1.includes("dependencies:"), "M8 sibling: the dump renders the 17-key schema-home payload in stored order under the header (the raw read payload rendered — the tolerant read: the camel document degrades to the schema shape, an absent key to its unset shape)");
     // Tick 2: ONLY the claimed card changes — CARD.yaml refreshes, the
     // sibling file stays.
     mcpState.claim = card({ title: "Claim edited" });
@@ -1591,10 +1649,81 @@ describe("d9: the forward leg rewrites CARD.yaml with the new snapshot stamp; th
     assert.ok(c.forwards[1].text.includes("re-read CARD.yaml"), "M8 claimed: the claimed card's forward carries the template tail (the one-line-names-file law — the line names the run's primary dump; the sibling's file naming lives in its dump header, the C05 home rule makes the mapping discoverable)");
     const claimAfter2 = await o.env.fs.readFile(path.join(planDir, "CARD.yaml"), "utf8");
     assert.notEqual(claimAfter2, claimAfter1, "M8 claimed: the claimed card refresh REWRITES CARD.yaml");
-    assert.ok(claimAfter2.includes("role: claimed card of this run"), "M8 claimed: the claimed dump carries the claimed ROLE line — both files render the single 16-key schema-home shape, the role line the only discriminator");
+    assert.ok(claimAfter2.includes("role: claimed card of this run"), "M8 claimed: the claimed dump carries the claimed ROLE line — both files render the single 17-key schema-home shape, the role line the only discriminator");
     assert.equal(claimAfter2.split("# writer: ").length - 1, 1, "M8 claimed: no second serialization on the claimed dump either");
     const sibAfter2 = await o.env.fs.readFile(path.join(planDir, "CARD-AD-73.yaml"), "utf8");
     assert.equal(sibAfter2, sibAfter1, "M8 sibling: the sibling file is UNTOUCHED by the claimed card's refresh (never reorder or drop a group's other dumps)");
+    await o.cleanup();
+  });
+  // The dump-leg shape decision (cf-169 C03, D4/D5b): the comments block
+  // renders NESTED after the dependencies lines — items as the list of the
+  // six schema item keys, ids bare, strings quoted, nulls bare (the
+  // renderChecklists idiom); empty items render `items: []`; a payload
+  // without the key (a :v162-era read) renders NO comments lines at all —
+  // never a fabricated block. C02's SKILL.md rendered example mirrors this
+  // shape (one shape, one decision, D2/D4 govern).
+  function yamlToJson(text: string): any {
+    return JSON.parse(execFileSync("python3",
+      ["-c", "import json, sys, yaml\nprint(json.dumps(yaml.safe_load(sys.stdin.read())))"],
+      { input: text }).toString());
+  }
+  it("cf-169 C03 dump leg (AC5, designed red until renderComments lands): a refresh whose payload carries the comments block renders it AFTER the dependencies lines in the pinned shape; the same payload re-renders BYTE-IDENTICAL; a payload WITHOUT the key, a present-null and a malformed block all render the unset shape (no fabricated block, never a throw); the header block lines stay byte-unchanged; the body stays ONE strict-YAML document", async () => {
+    const o = await makeEnv();
+    const planDir = path.join(o.env.runtimeDir, "plan");
+    await o.env.fs.mkdir(planDir, { recursive: true });
+    await seam("rewriteCardYaml")(o.env, "AD-140", planDir, "CARD.yaml", cardTool());
+    const dump = await o.env.fs.readFile(path.join(planDir, "CARD.yaml"), "utf8");
+    assert.ok(dump.startsWith(
+      "# CARD.yaml — the board card this run holds, rendered from get_card_details\n" +
+      "# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).\n" +
+      "# Snapshot, never a freeze: the card can change while the run continues, and no\n" +
+      "# mid-session refresh can close that gap. Read this for the request text; re-read\n" +
+      "# the live card before any board write.\n",
+    ), "the fixed five-line provenance header is byte-unchanged (the schema-home shape survives the 17-key growth)");
+    assert.ok(/^# collected: .+, from get_card_details via /m.test(dump), "the stamp line keeps its schema shape");
+    const depIdx = dump.indexOf("\ndependencies:");
+    const comIdx = dump.indexOf("\ncomments:");
+    assert.ok(depIdx >= 0, "harness: the dependencies lines ride every dump (the 16-key base shape)");
+    assert.ok(comIdx > depIdx, "cf-169 AC5: the comments block renders AFTER the dependencies lines, stored order = the payload key order (designed red until C03 — the shipped renderer has no comments leg)");
+    for (const frag of ["  items:\n", "- id: cm-a", "comment: \"first\"", "author_id: u-1", "author_name: \"alice\"", "created_at: \"2026-12-08T09:00:00Z\"", "modified_at: null", "total: 3", "overflow: 0", "timestamps: \"export\""]) {
+      assert.ok(dump.includes(frag), `the comments render lost ${frag} (ids bare, strings quoted, nulls bare, the timestamps vocabulary quoted — the renderChecklists idiom)`);
+    }
+    assert.ok(dump.includes("created_at: null"), "a null item stamp renders bare-null, never \"null\" (the strict-YAML law of the tracked dump round-trip)");
+    const parsed = yamlToJson(dump);
+    assert.deepEqual(Object.keys(parsed.comments), ["items", "total", "overflow", "timestamps"], "the dump re-parses as strict YAML with the block keys in schema order (the detect round-trip RE-READS tracked dumps)");
+    assert.deepEqual(Object.keys(parsed.comments.items[0]), ["id", "comment", "author_id", "author_name", "created_at", "modified_at"], "items re-parse with the six schema keys");
+    assert.equal(parsed.comments.total, 3);
+    await seam("rewriteCardYaml")(o.env, "AD-140", planDir, "CARD.yaml", cardTool());
+    const dump2 = await o.env.fs.readFile(path.join(planDir, "CARD.yaml"), "utf8");
+    assert.equal(dump2, dump, "byte-stable: the same payload re-renders identically (env.now is fixed — the body must not churn between refreshes)");
+    // camel-tolerant twins ride the schema keys (the renderer's house law).
+    await seam("rewriteCardYaml")(o.env, "AD-140", planDir, "CARD-AD-99.yaml",
+      cardTool({ comments: { items: [{ _id: "cm-x", comment: "camel text", author_id: "u-9", author_name: null, createdAt: "2026-12-01T00:00:00Z", modified_at: null }], total: 1, overflow: 0, timestamps: "per-comment" } }));
+    const twin = await o.env.fs.readFile(path.join(planDir, "CARD-AD-99.yaml"), "utf8");
+    assert.ok(twin.includes("- id: cm-x"), "the _id twin renders through the schema id key (camel-tolerant, like the rest of the renderer)");
+    assert.ok(twin.includes("created_at: \"2026-12-01T00:00:00Z\""), "the createdAt twin renders through created_at");
+    assert.ok(twin.includes("timestamps: \"per-comment\""), "the degrade arm name rides the dump verbatim (never-silent)");
+    // The unset shape: absent key, present-null and malformed all render NO
+    // comments lines (a :v162-era read never gains a fabricated block).
+    const { comments: _dropTool, ...tool16 } = cardTool();
+    await seam("rewriteCardYaml")(o.env, "AD-140", planDir, "CARD-AD-98.yaml", tool16);
+    const noKey = await o.env.fs.readFile(path.join(planDir, "CARD-AD-98.yaml"), "utf8");
+    assert.ok(!/^comments:/m.test(noKey), "a payload WITHOUT the comments key renders the unset shape — no comments line at all (a :v162-era camel/tool read never gains a fabricated block)");
+    assert.ok(noKey.includes("id: card-1"), "the rest of the dump still renders (the unset arm is a degrade, not a failure)");
+    await seam("rewriteCardYaml")(o.env, "AD-140", planDir, "CARD-AD-97.yaml", cardTool({ comments: null }));
+    const nullKey = await o.env.fs.readFile(path.join(planDir, "CARD-AD-97.yaml"), "utf8");
+    assert.ok(!/^comments:/m.test(nullKey), "comments present-null ≡ absent (the J3 decode law on the render side too)");
+    await seam("rewriteCardYaml")(o.env, "AD-140", planDir, "CARD-AD-96.yaml", cardTool({ comments: "hostile" }));
+    const mal = await o.env.fs.readFile(path.join(planDir, "CARD-AD-96.yaml"), "utf8");
+    assert.ok(!/^comments:/m.test(mal), "a malformed block degrades to the unset shape and never throws (the render's house law)");
+    assert.ok(mal.includes("id: card-1"), "the malformed arm still writes the full 16-base dump");
+    // The empty thread is an answer: the block renders with items: [].
+    await seam("rewriteCardYaml")(o.env, "AD-140", planDir, "CARD-AD-95.yaml",
+      cardTool({ comments: { items: [], total: 0, overflow: 0, timestamps: "unavailable" } }));
+    const empty = await o.env.fs.readFile(path.join(planDir, "CARD-AD-95.yaml"), "utf8");
+    assert.ok(empty.includes("  items: []"), "an empty items list renders the flow-sequence idiom (the renderChecklists precedent), not a dropped block");
+    assert.ok(empty.includes("timestamps: \"unavailable\""), "the unavailable arm name reaches the dump (never silent)");
+    assert.equal(yamlToJson(empty).comments.overflow, 0, "the empty-thread dump re-parses as strict YAML");
     await o.cleanup();
   });
 });

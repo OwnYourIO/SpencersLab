@@ -31,8 +31,12 @@ row carries `source-only 2026-12` — no build the fleet runs today carries it,
 and the deployed one does not refuse the argument either: passing `position` to
 `dev-boards` (2026-12-03) was accepted in silence and the card appended, so
 `tools/list` is the only gate that tells a caller which behavior it is
-talking to. The deployed build can lag the repo source, so docs are claims and
-the live `tools/list` is fact.
+talking to. The cf-169 `get_card_details` `comments` block was source-checked
+2026-12-10 against this repo's `server.py` and against upstream v12.99 for its
+two comment routes; no deployed build answers it yet (the fleet's `:v162` still
+returns the pre-cf-169 payload), so its rows stay `source-only 2026-12` until
+the owner's post-deploy probe. The deployed build can lag the repo source, so
+docs are claims and the live `tools/list` is fact.
 
 ## Servers and tiers
 
@@ -146,8 +150,18 @@ pod-proved (the arms pin source shapes, never live behavior).
 8. Responses normalize Mongo `_id` to `id`; a script reading `_id` gets
    undefined, silently.
 9. `list_comments` items carry `created_at: null` (observed live on
-   dev-boards 2026-10-26) — treat listing order as time order, and null
-   timestamps as absent data, not as "no comments".
+   dev-boards 2026-10-26, re-confirmed 2026-12-10) — that is the pinned
+   server's thin projection, not a card without dates: below wekan chart
+   13.39.0 (upstream v13.38, issue #6961, fixed 2026-12-01) the list route
+   serializes only `{_id, comment, authorId}`, and from that chart up the same
+   call answers `created_at` non-null with no change on this side. The route
+   passes no `sort`, so listing order is NOT time order: in the 2026-12-10
+   read the comment whose own text stamps it earliest sat LAST in the array —
+   an index-order accident (newest-first through the `{cardId, createdAt: -1}`
+   index), never a contract. For a thread in time order read
+   `get_card_details.comments`, which joins the real stamps from the
+   card-scoped export; on any null, read it as absent data, not as
+   "no comments".
 10. `list_checklists` is card-scoped and returns `{id, title}` only, so
     checklist ids can never be pre-collected board-wide — per card it is
     `list_checklists`, then `get_checklist` for item ids. When a session
@@ -234,16 +248,19 @@ yet). The payload contract is shared with the tool's docstring so the two
 cannot drift: the card's own fields (incl. sort and parentId), its labels
 named from the board, its custom-field raw values named from the board's
 field list, EVERY checklist with its items in stored order, its dependency
-lines, and the slug field read both ways — `slug_stack` (the append-only
+lines, the slug field read both ways — `slug_stack` (the append-only
 history, oldest first) and `current_slug` (the newest entry, the one a run
-names its surfaces with). A card that cannot be read fails the call — an
-empty details payload would be indistinguishable from a card with nothing
+names its surfaces with) — and the card's comment thread (`comments`, capped
+and ordered). A card that cannot be read fails the call — an empty details
+payload would be indistinguishable from a card with nothing
 on it — and a checklist whose items cannot be read fails the call the same
 way: the run decides its Lifecycle stages from that item list, so an empty
-item list has to mean the checklist genuinely has no items.
+item list has to mean the checklist genuinely has no items. A comment thread
+that cannot be read fails the call for that same reason: an empty `comments`
+block has to mean a card with no comments.
 
 The rendered file (exactly the `get_card_details` response key set — the
-sixteen fields, in stored order; the header comment block is part of the
+seventeen fields, in stored order; the header comment block is part of the
 schema):
 
 ```text
@@ -281,7 +298,21 @@ dependencies:
   - to_id: <target card id>
     type: <edge type>
     color: "<edge color>"
+comments:
+  items:
+    - id: <comment id>
+      comment: "<the body>"
+      author_id: <user id>
+      author_name: "<author name, null when no leg resolved one>"
+      created_at: <ISO stamp, null when no leg carried one>
+      modified_at: <ISO stamp, null when no leg carried one>
+  total: <n, comments read before the cap>
+  overflow: <n, the oldest ones the cap dropped>
+  timestamps: <export|per-comment|unavailable>
 ```
+
+An empty thread renders `items: []` with `total: 0` and `overflow: 0` — the
+block is always present, never omitted.
 
 The header comment block is fixed in shape. Line 1 is the fixed literal
 `# CARD.yaml — the board card this run holds, rendered from get_card_details`
@@ -300,7 +331,7 @@ rides CARD.yaml's run` note. The stamp is MANDATORY: an old CARD.yaml in a
 long-running session must be visible as one.
 
 Field semantics (the payload contract, shared with the tool's docstring —
-the sixteen fields, in the rendered order):
+the seventeen fields, in the rendered order):
 - `id` / `card_number` — the card's board id and its bare card number
   (the `AD-<n>` prefixed form is the Board context block's derivation, not
   this field's).
@@ -332,6 +363,33 @@ the sixteen fields, in the rendered order):
   so the dump never shows an unreadable checklist as an empty one.
 - `dependencies` — the card's own stored edges, exactly `{to_id, type,
   color}` (`to_id` is the target card id).
+- `comments` — the card's thread as `{items, total, overflow, timestamps}`.
+  An item is exactly `{id, comment, author_id, author_name, created_at,
+  modified_at}`; the body key is `comment`, so one consumer path reads this
+  block and a `list_comments` answer alike (rule 3). The comments list route
+  is the content authority — text and author id ride it, and a thread it
+  cannot return fails the call — so `items: []` means a card with no
+  comments, never an unreadable thread. Stamps and names come from the
+  card-scoped board export (`fields=comments`, the `cardId` scope key,
+  `attachments=false`), which also fills `author_id` from the row's `userId`
+  where the list route carried none; export rows never pass through and
+  `users[]` is narrowed to username-or-fullname, so `author_name` is what
+  that export calls the author: under `anonymizeExportUsers` it is a `user1`
+  placeholder and the answer cannot say so, and on the arms with no name
+  source it is `null` — never a fabricated name. `items` runs ascending by
+  `created_at` with nulls last and equal stamps keeping route order, capped
+  to the NEWEST 50 because intake amendments and durable Human-in-the-Loop
+  answers ride the newest comments: `total` counts every comment the read
+  returned before the cap and `overflow` counts the oldest ones the cap
+  dropped (`total` − `len(items)`), so a trimmed thread is visible, never
+  silent. `timestamps` names the leg that answered the metadata — `export`,
+  or `per-comment` (the export failed and the whole thread fit the fan-out
+  bound of 10, so each comment was read once; this arm has no name source),
+  or `unavailable` (the export failed on a longer thread: no join at all, so
+  the metadata stays what the list route gave — nulls on the pinned server).
+  A non-null list-route `created_at` always wins over the joined value, so
+  the join retires itself once the pinned wekan chart passes 13.39.0
+  (upstream #6961) — after that bump the block needs no behavior change.
 
 **The home rule — one rule, every shape.** `CARD.yaml` lives in the RUN's
 feature folder, `.agents/plans/<yyyy>/<yyyy-mm>-<type>-<slug>/` — the

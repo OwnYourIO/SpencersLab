@@ -1,7 +1,7 @@
 // card-runner detect leg — the RENDERING family (cf-140 C12 CARD.yaml dump
 // refresh, split out of detect.ts at C22 as a zero-behaviour move: every body
 // below is byte-identical to the pre-split leg). The schema-home shape: the
-// 16-key get_card_details payload rendered in stored order under the provenance
+// 17-key get_card_details payload rendered in stored order under the provenance
 // header block; the contract's single home is the wekan-mcp skill's Card
 // details block section — cited here, never restated.
 //
@@ -18,7 +18,7 @@ import { rowStamp } from "./index.ts";
 export async function rewriteCardYaml(env: any, cardId: string, planDir: string, dumpFile: string, doc: any): Promise<void> {
   // The card dump REFRESH (the C05 refresh rule; the contract's single
   // home is the wekan-mcp skill's Card details block section — cited,
-  // never restated): the schema-home shape — the 16-key get_card_details
+  // never restated): the schema-home shape — the 17-key get_card_details
   // payload in stored order under the provenance header block — rendered
   // from the read payload the leg had in hand. The earlier second format
   // (a projection-key dump into the single-home file) was the M4 finding:
@@ -74,7 +74,7 @@ function renderRawValue(v: any): string {
 }
 
 function renderCardPayload(doc: any): string[] {
-  // The 16-key get_card_details payload, rendered in stored order under
+  // The 17-key get_card_details payload, rendered in stored order under
   // the header block (the schema-home shape — the contract is the skill
   // section, cited in rewriteCardYaml). The tolerant read is the house
   // decode law: the seam may hand the tool's snake_case payload or the
@@ -134,6 +134,7 @@ function renderCardPayload(doc: any): string[] {
     `current_slug: ${quotedOrNull(d.current_slug)}`,
     ...renderChecklists(checklists),
     ...renderDependencies(deps),
+    ...renderComments(d.comments),
   );
   return lines;
 }
@@ -179,5 +180,39 @@ function renderDependencies(deps: any[]): string[] {
     out.push(`    type: ${bare(e.type)}`);
     out.push(`    color: ${quoted(e.color)}`);
   }
+  return out;
+}
+
+function renderComments(comments: any): string[] {
+  // The 17th key (cf-169 D2/D4/D5b), nested after the dependencies lines:
+  // stored order = the payload's key order, so a refresh never re-shapes the
+  // dump below the schema home. A value that is absent or not an object (the
+  // malformed read) renders NO lines at all — the unset shape — so a pre-cf-169
+  // (`:v162`-era) read never gains a fabricated block and its tracked dump
+  // stays byte-identical across refreshes. The camel REST document's flat
+  // comment array rides the same leg with null metadata (that read carries no
+  // cap report), rather than dropping the ids it does carry. The quoting
+  // follows the renderChecklists idiom: the shape is the schema home's, never
+  // this renderer's choice, and the spelling twins stay tolerant.
+  if (comments == null || typeof comments !== "object") return [];
+  const bare = (v: any): string => (v == null ? "null" : String(v));
+  const quoted = (v: any): string => (v == null ? "null" : JSON.stringify(String(v)));
+  const items: any[] = Array.isArray(comments) ? comments : Array.isArray(comments.items) ? comments.items : [];
+  const out: string[] = ["comments:"];
+  if (items.length === 0) {
+    out.push("  items: []");
+  } else {
+    out.push("  items:");
+    for (const cm of items) {
+      const c = cm && typeof cm === "object" ? cm : {};
+      out.push(`    - id: ${bare(c.id ?? c._id)}`);
+      out.push(`      comment: ${quoted(c.comment ?? c.text)}`);
+      out.push(`      author_id: ${bare(c.author_id ?? c.userId ?? c.authorId)}`);
+      out.push(`      author_name: ${quoted(c.author_name ?? c.authorName)}`);
+      out.push(`      created_at: ${quoted(c.created_at ?? c.createdAt)}`);
+      out.push(`      modified_at: ${quoted(c.modified_at ?? c.modifiedAt)}`);
+    }
+  }
+  out.push(`  total: ${bare(comments.total)}`, `  overflow: ${bare(comments.overflow)}`, `  timestamps: ${quoted(comments.timestamps)}`);
   return out;
 }

@@ -233,6 +233,150 @@ def get_card(board_id: str, card_id: str) -> dict:
     return _slim_card(_wekan.get(f"/api/cards/{card_id}") or {})
 
 
+# Payload bounds for the get_card_details comments block (cf-169 D2/D3). The
+# cap keeps the NEWEST entries because intake amendments and durable
+# Human-in-the-Loop answers ride the newest comments; the fan-out bound caps
+# the worst-case extra calls when the export metadata leg degrades — past it
+# the block answers honest nulls instead of multiplying reads per thread.
+_COMMENTS_CAP = 50
+_COMMENTS_FANOUT_MAX = 10
+
+
+def _comments_block(board_id: str, card_id: str) -> dict:
+    """
+    Assemble the get_card_details comments block: {items, total, overflow,
+    timestamps}. The comments list route is the content authority — text and
+    author id ride it, and a failed read raises (the cf-106 C06 N1 family:
+    items: [] must mean genuinely no comments, and a consumer's degrade arm
+    can only fire on a read that actually failed).
+
+    Stamps and names ride the card-scoped board export
+    (fields=comments&cardId=…&attachments=false — the query is EXACT because
+    parseExportFields reads an all-invalid fields= name as "no selection" and
+    silently widens the export to every section, and without the cardId scope
+    key the stream is the whole board). Raw card_comments rows join onto the
+    projected items by id, filling only stamps and a userId cross-check when
+    the list projection carried no author; the users[] section narrows to
+    _id -> username-or-profile.fullname so the base64 images and the raw
+    rows' server-only webhook fields never pass this function. Text
+    divergence between the two routes resolves to the list route, silently
+    and by design: it is the content authority.
+
+    A non-null list-route created_at always wins over the joined value:
+    upstream #6961 stamps the list route natively from chart 13.39.0, so the
+    prefer-list law makes that bump a docs change, not a behavior change —
+    the join retires itself instead of rotting.
+
+    The metadata leg is never fatal (the list_lists hydrate pattern): the
+    site-wide export switch answers 403 text/plain and assertFieldExport
+    throws when the board gains an admin-only custom field, and a claim read
+    must not die over comment stamps. Degraded, the leg fans per-comment GETs
+    only while the capped count fits _COMMENTS_FANOUT_MAX, per-item failures
+    leaving that stamp null; else the stamps stay null. timestamps names the
+    arm that answered. The sort is ascending with nulls last and
+    Python-stable — the upstream route passes no sort, so array order is no
+    contract and equal joined stamps keep route order.
+    """
+    raw = _wekan.get(f"/api/boards/{board_id}/cards/{card_id}/comments")
+    _embedded_error(raw, "get_card_details")
+    if not isinstance(raw, list):
+        raise WekanError(
+            f"get_card_details: the comments list route did not answer a list "
+            f"(got {type(raw).__name__}) — a folded answer would read as a "
+            f"thread the card does not have"
+        )
+    items = [
+        {
+            # _slim_comment's key vocabulary for the first four keys (one
+            # consumer code path reads this block and the list tool); the
+            # two metadata keys start null and ride the legs below.
+            "id": c.get("_id"),
+            "comment": c.get("text") or c.get("comment"),
+            "author_id": c.get("userId") or c.get("authorId"),
+            "author_name": None,
+            "created_at": c.get("createdAt"),
+            "modified_at": None,
+        }
+        for c in raw if isinstance(c, dict)
+    ]
+
+    arm: Optional[str] = None
+    try:
+        doc = _wekan.get(
+            f"/api/boards/{board_id}/export"
+            f"?fields=comments&cardId={card_id}"
+            f"&attachments=false"
+        )
+        _embedded_error(doc, "get_card_details")
+        if not isinstance(doc, dict) or not isinstance(doc.get("comments"), list):
+            # A 403 with a text/plain body parses to nothing: the
+            # not-a-document shape is the disabled-export face here.
+            raise WekanError("the scoped export did not answer an export document")
+        rows = {r.get("_id"): r for r in doc["comments"] if isinstance(r, dict)}
+        names: dict = {}
+        for u in doc.get("users") or []:
+            if not isinstance(u, dict):
+                continue
+            profile = u.get("profile")
+            names[u.get("_id")] = u.get("username") or (
+                profile.get("fullname") if isinstance(profile, dict) else None
+            )
+        for it in items:
+            row = rows.get(it["id"])
+            if not isinstance(row, dict):
+                # No row for this id: the stamps stay null (the export can
+                # lag a just-added comment; the arm stays export either way).
+                continue
+            if it["created_at"] is None:
+                it["created_at"] = row.get("createdAt")
+            it["modified_at"] = row.get("modifiedAt")
+            if it["author_id"] is None:
+                it["author_id"] = row.get("userId")
+            it["author_name"] = names.get(it["author_id"])
+        arm = "export"
+    except WekanError as exc:
+        # Quiet on the success path — a degraded metadata leg must not spam
+        # claim-time reads, and it never fails the call (see the docstring).
+        log.warning(
+            "get_card_details: comments metadata degraded for card %s: %s",
+            card_id, exc,
+        )
+
+    if arm is None:
+        if len(items) <= _COMMENTS_FANOUT_MAX:
+            for it in items:
+                cid = it["id"]
+                if cid is None:
+                    continue
+                try:
+                    full = _wekan.get(
+                        f"/api/boards/{board_id}/cards/{card_id}/comments/{cid}"
+                    )
+                    _embedded_error(full, "get_card_details")
+                except WekanError:
+                    # A single unreadable comment nulls only its own stamps.
+                    continue
+                if isinstance(full, dict):
+                    if it["created_at"] is None:
+                        it["created_at"] = full.get("createdAt")
+                    it["modified_at"] = full.get("modifiedAt")
+            arm = "per-comment"
+        else:
+            arm = "unavailable"
+
+    # Bool-first key so None never reaches a comparison; the empty string is a
+    # same-type sentinel for the value slot (a float inf would not compare
+    # against the ISO stamps).
+    items.sort(key=lambda it: (it["created_at"] is None, it["created_at"] or ""))
+    kept = items[-_COMMENTS_CAP:]
+    return {
+        "items": kept,
+        "total": len(items),
+        "overflow": len(items) - len(kept),
+        "timestamps": arm,
+    }
+
+
 @mcp.tool
 def get_card_details(board_id: str, card_id: str) -> dict:
     """
@@ -240,12 +384,13 @@ def get_card_details(board_id: str, card_id: str) -> dict:
     the shape the claim-time context block is written from: the card's own
     fields (incl. sort and parentId), its labels named from the board, its
     custom-field raw values named from the board's field list, EVERY
-    checklist with its items in stored order, its dependency lines, and the
+    checklist with its items in stored order, its dependency lines, the
     slug field read both ways — slug_stack (the append-only history, oldest
     first) and current_slug (the newest entry, the one a run names its
-    surfaces with).  A follow-up card's inherited Lifecycle answers are
-    already its own checklist items, so no parent fetch is needed; archived
-    cards come back with the archived flag set rather than being dropped.
+    surfaces with) — and the card's comments.  A follow-up card's inherited
+    Lifecycle answers are already its own checklist items, so no parent
+    fetch is needed; archived cards come back with the archived flag set
+    rather than being dropped.
 
     One MCP call, several REST reads: the card document carries no label or
     field names, and its checklists come as headers on the card-scoped
@@ -256,6 +401,26 @@ def get_card_details(board_id: str, card_id: str) -> dict:
     items cannot be read fails the call the same way: the run decides its
     Lifecycle stages from that item list, so an empty item list has to mean
     the checklist genuinely has no items.  Read only: writes nothing.
+
+    The comments block is the seventeenth key — {items, total, overflow,
+    timestamps}. Its items carry id, comment, author_id, author_name,
+    created_at, modified_at, ordered ascending by created_at with nulls last
+    and capped to the newest entries: total and overflow count every dropped
+    head, so the cap is never a silent truncation (intake amendments and
+    durable Human-in-the-Loop answers ride the newest comments). A comment
+    thread that cannot be read fails the call like the checklist reads do.
+    Stamps and author names join from the card-scoped board export
+    (fields=comments, the cardId scope key, attachments=false); export rows
+    never pass through, and users[] is narrowed to username/profile.fullname.
+    A non-null list-route created_at always wins over the joined value — the
+    join retires itself once the pinned chart passes 13.39.0 (upstream
+    #6961). When the export leg fails (site-wide export switch, or a
+    board-wide admin-only custom field) the metadata degrades to per-comment
+    reads within the fan-out bound, else to honest nulls; timestamps names
+    the arm that answered: "export", "per-comment" or "unavailable".
+    author_name may be an anonymizeExportUsers user1 placeholder —
+    undetectable from the answer — never a fabricated name; author_id always
+    rides.
     """
     card = _wekan.get(f"/api/cards/{card_id}") or {}
     _embedded_error(card, "get_card_details")
@@ -354,6 +519,7 @@ def get_card_details(board_id: str, card_id: str) -> dict:
             for edge in (card.get("cardDependencies") or [])
             if isinstance(edge, dict)
         ],
+        "comments": _comments_block(board_id, card_id),
     }
 
 

@@ -1,0 +1,181 @@
+{
+  "feature": "2026/2026-12-cf-169-feat-wekan-mcp-card-full-detail",
+  "plan_status": "complete",
+  "coord_session": "ses_da4e2f9acffe6IxndtIV2IwIFH",
+  "test_session": null,
+  "current_wave": 1,
+  "updated_at": "2026-12-11T13:53:14-07:00",
+  "kickoff": {
+    "slug": "cf-169-feat-wekan-mcp-card-full-detail",
+    "type": "feat",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/cf-169-feat-wekan-mcp-card-full-detail",
+    "branch": "cf-169-feat-wekan-mcp-card-full-detail",
+    "branch_minted_at": "5b968ceb7",
+    "origin_dir": "/home/coder/SpencersLab",
+    "coord_session": "ses_da4e2f9acffe6IxndtIV2IwIFH",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "models": {
+      "plan": "gpu-ai/qwen3.8-flash-next-radiance-long-context",
+      "code": "gpu-ai/qwen3.8-flash-next-radiance-long-context",
+      "local": true,
+      "note": "owner ruling AD-194 S8 pins the long-context variant for EVERY tier — never the bare qwen3.8-flash-next-radiance literal (card Model(s): Qwen Flash + Local (gpu-ai) checked)"
+    },
+    "local": true,
+    "priority": {
+      "raw": null,
+      "class": "default",
+      "note": "Priority custom field unset on the card at claim"
+    },
+    "card": "yzaKBabEzknsBhfaE",
+    "claim": {
+      "set_id": "9f9b080b-6314-45e2-a818-8b030b31746d",
+      "pipelines": null,
+      "note": "takeover #2 of own dead generation f1bac63a-1185-455e-84ca-d3e845a5b079 (row triaged dead 2026-12-10T23:00-07:00 while parked at the HITL stop with no foreign holder); resumed by owner continuation ('Try again') 2026-12-11; first takeover: f1bac63a over 7266ffa6, human-approved via sanctioned RUN SUPERSEDED question 2026-12-10"
+    },
+    "lifecycle": {
+      "source": "card Lifecycle checklist (live at claim, CARD.yaml snapshot 2026-12-10T15:25:22-07:00)",
+      "checked": [
+        "Kickoff (rename + worktree)",
+        "Exploration",
+        "Agent Decides Research",
+        "Planning",
+        "Test Writing",
+        "Chunk Development",
+        "Chunk Review",
+        "Final Review"
+      ],
+      "unchecked": [
+        "Pre Research",
+        "Post Research",
+        "Deployment",
+        "Single Session"
+      ],
+      "note": "Exploration + Agent Decides Research consumed upstream (EXPLORE.md + RESEARCH.md in folder); Deployment unchecked -> coord-local variant, commits local, never push; Human-in-the-Loop has only Final Review ticked"
+    },
+    "board_context": {
+      "board_id": "TNQJ2BrXenZovngTS",
+      "board_title": "AI-Dev",
+      "swimlane_id": "jLzy39L7djCRr67SF",
+      "swimlane_title": "In Process",
+      "lists": {
+        "Executing": "qZ9CLZqCRbv7NQQ6R"
+      },
+      "note": "ids from the launch brief; re-resolve via list_lists at use time (board structure is human-owned and drifts)"
+    },
+    "preload": {
+      "at": "2026-12-10T15:25:22-07:00",
+      "tool": "get_card_details",
+      "cards": null,
+      "degraded": null
+    }
+  },
+  "chunks": {
+    "PLAN": {
+      "status": "done",
+      "wave": 0,
+      "depends_on": [],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": "DONE",
+      "handoffs": [
+        "plan session ses_d9defd2e1ffeNr7wuolXndQaFW, hand-off recorded 2026-12-10T15:30-07:00 — RESULT block per pipeline-conventions; design inputs pre-settled by the launch brief (Ask-1 in-place extension; export-primary comments join with per-comment-GET + honest-nulls degrade arms; 16→17 key contract; lockstep re-pin list EXPLORE §2). Decisions D1–D8 in DECISIONS.md; no genuine 50/50 gaps left for the batched round.",
+        "plan APPROVED by owner at the plan-approval pause, 2026-12-10T16:21:51-07:00 — single batched round, answer: Approve — proceed (no decision flips; D2/D3/D4/D5 stand as recorded)"
+      ]
+    },
+    "TEST": {
+      "status": "done",
+      "wave": 0,
+      "depends_on": ["PLAN"],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": "DONE",
+      "handoffs": [
+        "test session ses_d9dbc0aa5ffeNu6B6RbZNIpsMn, hand-off 2026-12-10T16:56:54-07:00 — RESULT DONE. Wrote: tests/wekan-mcp/card-details.sh (t1 sibling-ban += list_comments(; t2 KEYS 16→17 designed-red→C01; t4 count guard 16→17, scan data-driven off t2, designed-red→C02; t5 offline transport for the two new routes; NEW t6 statics family — cap 50/fan-out 10 pinned by value, exact export query fields=comments&cardId=…&attachments=false, item+block whitelists, timestamps vocabulary, /api/users ban, leak bans; NEW t7 11 offline-exec AC4 scenarios), tests/opencode/card-runner-detect.test.ts (17-key fixture, :624 flip, commentIds x.id ?? x._id pair arms, AC3 comment-free-hash protection pins, rewriteCardYaml dump-leg: key-OMITTED on comments-less payload — never a fabricated block), tests/wekan-mcp/README.md (red-posture home, 5→7 arms, two newly-attributed base reds). Satisfiability proven both ways (scratch refs /tmp/opencode/cf169-t7-proof + cf169-c03-proof: t2/t3/t5/t6/t7 5-ok + detect 67/67). server.py untouched. Designed-red now: card-details t2/t6/t7 (→C01), t4 (→C02), 4 detect arms (→C03); attributed base reds: cf96-deploy t3, rulesync-surface c19/c24, board-context.sh A11 chain, create-card-position t8 — roster of five, never fixed here.",
+        "test session ses_d9dbc0aa5ffeNu6B6RbZNIpsMn, MECHANICAL REPAIR 2026-12-10T20:20-07:00 (gates step-2.d route of C03 finding): tests/wekan-mcp/README.md:69 bare short form → filename form `board-context.sh` (b11 allow-list law), one line. Verified node --test glob 530/530 (b11 green; four cf-169 arms green on C03 landing), card-details 7 ok, residue scan clean. FLAGGED-not-fixed (prose, zero pin effect, folded into C04): two stale '16-field' MESSAGE strings in card-details.sh t4 (fail line + ok line) — two-token fix rides C04's sweep touch."
+      ]
+    },
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d9d9c0c02ffe3pZ3cXGIW518TK",
+      "handoffs": [
+        "dev ses_d9d9c0c02ffe3pZ3cXGIW518TK round 1, 2026-12-10T17:02-07:00 — RESULT DONE, no deviations. containers/wekan-mcp/wekan_mcp/server.py +168: _COMMENTS_CAP=50/_COMMENTS_FANOUT_MAX=10 by value, _comments_block() composes at routes (D8), content read fails-the-call, exact export query join (createdAt/modifiedAt/userId cross-check, users[] narrowed, leak bans hold), list-route-stamps-win retirement law, per-comment ≤10 else honest nulls, timestamps vocab, ascending nulls-last stable sort, cap keeps newest w/ total+overflow, 17th stored-order key + docstring contract paragraph. commands_run: py_compile pass; registry counts 20 21 41 pass; claims pass; card-details t1 t2 t3 t5 t6 t7 pass (t2/t6/t7 flipped green by landing); full suite exit 1 at t4 ONLY (pre-declared C02 cascade); tools 10/10, skill-surface 8/8, slug-stack 5/5; aislop 0 errors (3 pre-existing file-wide warnings, none introduced); docker build => no-daemon, CI-deferred. Untouched: get_card/_slim_card/list_comments/_slim_comment, decorators, arg signature. No commits (coord owns).",
+        "review ses_d9d8ee886ffeCJQKRffIim0EHq round 1, 2026-12-10T17:05-07:00 — APPROVED. Validations re-run fresh: all green except t4 = the pre-declared C02 SKILL.md cascade (reason line names the missing doc-home enumeration, judged per plan Wave-order note). Independent scope proof: get_card/_slim_card/list_comments/_slim_comment byte-identical (md5 vs HEAD); diff only server.py +170/-4; export query exact; leak bans structural; never-fatal metadata leg verified against wekan.py failure modes; aislop 0 errors. Non-blocking nit (docstring wording on total/overflow) recorded in chunks/C01.md Review notes — carried to C02's eyes, not a fix round."
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d9d24c9faffeg8kbptn8EqRj0Q",
+      "handoffs": [
+        "dev ses_d9d24c9faffeg8kbptn8EqRj0Q round 1 (fresh restart after first attempt ses_d9d8a909affeDigvWsDOj6lpDn died host-interrupted at a 6-line partial, reverted), 2026-12-10T17:40-07:00 — RESULT DONE. Docs lockstep to 17 keys: SKILL.md (evidence posture w/ :v162 lag; rule 9 rewritten to sourced truth (#6961, chart 13.39.0, order-is-accident law); schema home 16→17 both lead-ins, rendered example grows comments block (empty thread items: []), comments field-semantics bullet: whitelist, ascending-nulls-last-stable, total=pre-cap/overflow=dropped-oldest (C01 nit honored), arm law + exact export query, anonymization caveat, stamps-win retirement); call-shapes row rewritten citing the single home for the key set (second-home trap avoided, deviation 1) stamped source-only 2026-12; README row; wekan-api rest-api-overview card-comments window (12.99 omission, single-comment GET, scoped export law, users[] exception); boards .rulesync source + regenerated copy (claim-time source moves to get_card_details.custom_fields; 17-field; replaces += list_comments; degrade law). commands_run: full card-details.sh PASS 7ok (t4 flipped green HERE); claims 4-file pass; registry 20 21 41; tools 10/10; skill-surface 8/8; slug-stack 5/5; rest-overview-v102 8/8; preload-folds/card-activities/create-list/dependencies/board-provisioning/login green; boards-deps 14/14; rulesync generate twice (2nd no-op) + --check clean; rulesync-surface c1-c7,c9 9ok; aislop 0/0. Reds = attributed roster only (five + admit-rows-ride-C04 + cf96 t3). Deviations 2 (boards Priority clause 4th reword, in-scope truthfulness), 3 (no live-verified claims anywhere).",
+        "review ses_d9d073bbaffeX9qjelSDXBK9MP round 1, 2026-12-10T17:55-07:00 — APPROVED. Fresh re-run of the whole docs battery green (card-details FULL 7ok w/ t4 closed; rulesync --check clean; boards source/generated bodies identical; aislop 0/0). AC5 truthfulness judged function-by-function against shipped server.py: cap-newest, total/overflow semantics, timestamps vocab, exact export query in all four homes, stamps-win at both arms, arm gating ≤10, users[] narrowing, fail-the-call split, :v162 lag stamped, no live claims. Scope exactly the six chunk files. ONE minor non-blocking finding (deferred to C04): boards Board-facts clause 'the claim-time preload_board per-card dict carries neither field' overstates — the dict carries the parsed slug; fix = raw-values scoping of that clause."
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d9cfef09effe4zsVFsJ6yr2g2N",
+      "handoffs": [
+        "dev ses_d9cfef09effe4zsVFsJ6yr2g2N round 1, 2026-12-10T20:10-07:00 — RESULT DONE. Both D5 legs: (a) detect.ts module-local commentIdSet(card) feeds commentIds/newestComment — reads comments.items (snake 17-key) or the older flat camel array, ids x.id ?? x._id, id-less dropped, [object Object] fall-through eliminated; text/block-metadata never hash; (b) detect-render.ts renderComments leg after dependencies — nested present block (ids bare/strings quoted/nulls bare, camel twins tolerated), empty thread items: [], absent/null/non-object ⇒ KEY OMITTED (never a fabricated block; :v162 dumps byte-stable); three 16-key literals → 17. Evidence: card-runner-detect 63/67→67/67 with ZERO test edits; pinned tsc gate pass (caught+fixed one real type defect); AC3 belt proven twice (frozen ead613de…/cebf8ed0… pins + HEAD-vs-after byte capture of 9 fixtures, /tmp/opencode/cf169-c03-ac3proof.mjs); card-details 7 ok; aislop 100/0/0. Lane state 529/530: the lone red b11 (card-runner-block.test.ts) fails IDENTICALLY at HEAD with C03 stashed — offender is tests/wekan-mcp/README.md:69 bare short form 'board-context' (test-round wording from 1b11eccf0); routed to test session for the one-token fix. Deviation 2: commentIdSet extracted from projectCard (aislop length floor), projection fields/key order verbatim. Deviation 3: camel FLAT array renders items with null block metadata (payload's ids never silently hidden); non-array items → items: [] (renderChecklists precedent)."
+      ]
+    },
+    "C04": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": ["C01", "C02", "C03"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d9ceb8546ffe7ntYs7hTe1TOZ9",
+      "handoffs": [
+        "dev ses_d9ceb8546ffe7ntYs7hTe1TOZ9 round 1, 2026-12-10T21:05-07:00 — RESULT DONE. Permission floor struck tests/** + .agents/plans exactly as the chunk pre-declared (cf-168 C03 repeat); staged + VERIFIED under /tmp/opencode/cf169-stage (live-probe.md sha 1e332a33…; cf169-c04-tests.patch: gate t14 + rulesync-surface c8 + agents-md c7 admit lines + card-details t4 two MESSAGE prose 16→17; git apply --check pass, patched copies ran gate 23/agents-md 14/c8/card-details 7). In-tree by dev: boards carry row (b) — Board-facts preload clause raw-values scoped + rulesync regenerate (mirror in diff). Live probes: get_card_details answers EXACTLY 16 keys no-comments (:v162 fact, 2026-12-10T20:11-07:00); list_comments 8 items all created_at null (thread grew 3→8 via coord comments — probe is the fact); tools/list census 39. Full sweep green except attributed roster of five (cf96 t3 cf-165 / c19 cf-85 / c24 cf-106 / board-context A11 chain / create-card-position t18), proven pre-existing vs 5b968ceb7. Surface guard CLEAN. README one-key-short-of-home hazard recorded in live-probe.md Notes.",
+        "LANDING (coord-routed, both legs): planner ses_d9defd2e1ffeNr7wuolXndQaFW cp'd live-probe.md byte-identical into the ticket folder (sha256 equal both sides, cmp clean, 176 lines); test-session ses_d9dbc0aa5ffeNu6B6RbZNIpsMn git-applied the four test-file edits (footprint +5/−2, byte-identical to dev-verified refs: gate.sh ba3f8cd8… rulesync-surface.sh 0a29476a… agents-md.sh d747916d… card-details.sh 67f8e1a9…) and re-verified: gate 23 ok rc0, agents-md 14 ok rc0, rulesync-surface c8 green (full-suite rc1 by designed c19 abort, message byte-identical pre/post landing; c24 behind it), card-details 7 ok with t4 prose now 17-field. No commits by either leg.",
+        "review ses_d9ce1a598ffeE4oEmphR1ojvYL round 1, 2026-12-10T20:27-07:00 — APPROVED, no blockers/majors, two accepted nits (live-probe surface-guard voice post-commit; row-5 line enumeration t6+t18) recorded in chunks/C04.md, no action required. Independent proofs: committed delta exactly the expected footprint (26-path range ⊆ declared, CLEAN); validations fresh green incl. node --test 530/0 and aislop 0/0; roster of five all reproduced AND proven pre-existing (offender md5 base↔HEAD identical); AC2 probe honesty verified independently (16-name list, 8-item thread AS PROBED, census 39 corroborated by reviewer's own catalog); admit rows functionally proven over the real range base; carry (a) truth-checked against card_map in server.py. Deviations accepted (t4 prose edit authorized via Deferred routing; 8-item fact per lag law)."
+      ]
+    },
+    "PR": {
+      "status": "done",
+      "wave": 5,
+      "depends_on": ["FINAL"],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": "DONE",
+      "handoffs": [
+        "REBASE + BATTERY done (owner-confirmed D10 leg, agent-dev-pr ses_d9961d9d6ffeDWnGq0dJH2ZE97 shuttle-completed): 10/10 clean onto origin/main d9a498451, no skips; new tip 47c2460d3; sha map b7fc9519b→ade5b85ee, 1b11eccf0→2b7964a5e, 1ad2581ac→003501a94, 67880d795→8cb8cd1c9, 7e9b04bb6→ee20c55a9, 93ac143a0→cf8b9fb99, 3dcede8a2→8a7f21c76, 140756304→b338c15f8, 059daff67→2488663d2, 39075291f→47c2460d3. Boards pair twice-unioned (#192 rewrite + all five cf-169 legs verbatim; mirror rulesync-regenerated, --check rc0); three admit-row suites unioned by the test author (+1 line each, proven). Battery at rebased tip GREEN incl. rulesync-surface FULL PASS (c19/c24 HEALED on main), node --test 530/530, tsc rc0, aislop 100/0/0. Roster SHRANK: remaining reds = cf96-deploy t3 (AD-165 still not on main, cf-165-owned; the D6 conflict-sequencing is now MOOT — conflicts resolved here), gate t17 (main-pre-existing, offender byte-identical), board-context t14+nested t6 (stale workspace-local main ref artifact — passes at true base), create-card-position t18 (inherits). PUSH --force-with-lease BLOCKED by agent tool floor (mechanical, ruling-independent); OWNER ONE-LINER: cd .agents/worktrees/cf-169-feat-wekan-mcp-card-full-detail && git push --force-with-lease origin cf-169-feat-wekan-mcp-card-full-detail (expected 059daff67...47c2460d3 forced update; PR #245 head follows automatically). This records-commit rides the same push.",
+        "PR CREATED via agent-dev-pr continuation ses_d9961d9d6ffeDWnGq0dJH2ZE97 (owner's second explicit ask) — path (a) REST: branch fast-forward-pushed 140756304..059daff67 (ls-remote verified), credential classified (HTTPS + OpenChamber credential helper, user dev, token never echoed), POST /repos/CuratedForest/SpencersLab/pulls => 201 PR #245; GET verify: open, base main, head 059daff67, merged false; card-link comment posted on the PR; R5 wekan-card footer rides the body tail. PR: https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/245. Nothing merged/approved; no force; no main refspec. NOTE: this record commit rides locally AFTER the PR head — lands via the owner's post-AD-165 rebase push (same posture as the prior records commit).",
+        "owner-requested PR leg (explicit in-session ask 2026-12-11) run by agent-dev-pr ses_d9961d9d6ffeDWnGq0dJH2ZE97 under pipeline-push-pr — DONE. Sanity green (card-details 7 ok, py_compile pass, counts 20 21 41). git push -u origin cf-169-feat-wekan-mcp-card-full-detail PASS, verified ls-remote 140756304c20e74a914a52160e328d6a9a532fb1 — branch on Forgejo prod (git.spencerslab.com/CuratedForest/SpencersLab); never main/never force; GitHub mirror untouched (known O5 divergence). No gh/tea CLI in the session: PR NOT auto-created (honest, no claim); owner one-paste: compare URL https://git.spencerslab.com/CuratedForest/SpencersLab/compare/main...cf-169-feat-wekan-mcp-card-full-detail, title + full body staged at /tmp/opencode/cf-169-pr-body.md (per-chunk summary, five attributed reds, live-probe/:v162 test-plan note, D6 merge order, R5 layer-3 card footer). CI expectation: aislop gate + forge build-containers PR arm (pr-<branch>-<sha> local-registry only). This STATE record rides commit 9 (local, after the pushed tip) — PR merge remains owner's."
+      ]
+    },
+    "FINAL": {
+      "status": "done",
+      "wave": 4,
+      "depends_on": ["C01", "C02", "C03", "C04"],
+      "dev_rounds": 0,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        "final whole-plan review ses_d9cdae61bffeUpBnL6gAmE4baw (planning tier), 2026-12-10T20:34-07:00 — APPROVED, zero blockers/majors/minors. Full battery fresh green (530/0 glob form, pinned tsc rc0, aislop 0/0/0 164 files, card-details 7 ok, registry 20 21 41); roster-of-five intact zero accidental repair; live probe cross-check confirms live-probe.md as recorded (16-key no-comments, null stamps, census 39 — thread grown 8→10 by own comments, fact holds); all four CARD Acceptance items walked ✓; six-home 17-key vocabulary drift hunt: none; orphan get_card claims: none in the fixed law; surface guard CLEAN (27 paths ⊆ declared). Three Deferred post-deploy-window folds named for the owner (cf96-deploy readbook sixteen-keys line flips with 39→41 ledger leg + stamp flip; get_card row 'only source' pre-existing looseness — one-clause scope tighten rides same window; C01 docstring wording family optional). Method notes: glob --test form per FRICTION; review ran --check only, write-free."
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [
+    "owner-owned: container redeploy — merge → forge build-containers.yaml (main-sync fan) publishes :main/:yy.mm.N → services/{dev,gpu}/prod/values.yaml move off :v162 (Renovate/owner leg, never a hand bump) → ArgoCD sync. Never agent-executed (card ask 6).",
+    "owner-owned (post-deploy): the card's live-verify AC — one get_card_details read serves a real claim without get_card/list_comments for the claimed card — plus the source-only → live evidence-stamp flip in skills/wekan-mcp/references/call-shapes.md. C04's live-probe.md carries the checklist (cf-168 OQ-4 precedent).",
+    "owner-owned probes (bearer legs, RESEARCH P1/P2): curl of the scoped export on this card (confirms comments rows + users[] shape live) and the Admin Panel Security read (disableAllExport / disableExportAvatars / anonymizeExportUsers).",
+    "merge order (D6) UPDATED 2026-12-11: branch rebased onto origin/main d9a498451 (PR #245 conflicts cleared; sha map + battery in chunks.PR handoffs). AD-165 (cf-165-feat-wekan-mcp-update-card) remains the card's own predecessor-edge but main carries it NOT; whichever of the two lands first flips tests/cf96-deploy/surface.sh t3 green — cf-165 C02 owns that ledger repair; rebase onto main again if it moves before merge."
+  ]
+}

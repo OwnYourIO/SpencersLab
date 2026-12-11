@@ -71,11 +71,29 @@ export function rowStamp(env: any): string {
   return localIso(typeof env?.now === "function" ? env.now() : undefined);
 }
 
+// The comment ID-SET (cf-169 D5a): the ids ride two host shapes — the 17-key
+// tool payload's capped BLOCK (`comments.items`) and the older REST document's
+// flat array (Mongo `_id`). Stringifying an object item whole, the pre-D5
+// fall-through, churned the content hash on comment COUNT — the run's own claim
+// comment included — so the classifier read the agent's own write as a
+// human-changed-the-card signal (EXPLORE §5). Ids only enter: comment text and
+// the block's own metadata (total/overflow/timestamps) are read answers, not
+// card edits.
+function commentIdSet(card: any): string[] {
+  const source: any[] = Array.isArray(card.comments)
+    ? card.comments
+    : card.comments && typeof card.comments === "object" && Array.isArray(card.comments.items)
+      ? card.comments.items
+      : [];
+  return [...new Set(source.map((x: any) => (x && typeof x === "object" ? x.id ?? x._id : x)).filter((id: any) => id != null).map((id: any) => String(id)))].sort();
+}
+
 export function projectCard(card: any): Record<string, any> {
   // The canonical projection (R4 Rank-1 field law, VERBATIM discipline).
   // Order-independence where the law says: custom fields NAME-KEYED (sorted
   // names), labelIds a SORTED SET, the comment ID-SET + newest id
-  // (the lexicographic max — comment timestamps are unreliable), the
+  // (the lexicographic max — comment timestamps are unreliable; the ids read
+  // from the tool's capped block or the REST document's array, id-first), the
   // dependency-edge SET (sorted). Order where the law says it matters:
   // checklist (title, finished) pairs in STORED ORDER (a reorder is a real
   // change). `sort` is excluded entirely (X7 churn). M7: the read source
@@ -90,7 +108,7 @@ export function projectCard(card: any): Record<string, any> {
   // value must not hash differently by host shape, so custom-field
   // entries with a null value drop from the projection exactly as missing
   // ones do (the `??` chains already agree). The field set is the
-  // documented 16-key schema-home, never narrowed (the single-home law and
+  // documented 17-key schema-home, never narrowed (the single-home law and
   // the sibling-dump isolation ride on it).
   const c = card && typeof card === "object" ? card : {};
   const str = (v: any): string | null => (v == null ? null : String(v));
@@ -122,9 +140,7 @@ export function projectCard(card: any): Record<string, any> {
   }
   const labelSource = Array.isArray(c.labelIds) ? c.labelIds : Array.isArray(c.label_ids) ? c.label_ids : [];
   const labelIds = [...new Set(labelSource.map((v: any) => String(v)))].sort();
-  const commentIds = Array.isArray(c.comments)
-    ? [...new Set(c.comments.map((x: any) => (x && typeof x === "object" && x._id != null ? String(x._id) : x != null ? String(x) : "")))].sort()
-    : [];
+  const commentIds = commentIdSet(c);
   const dependencies = Array.isArray(c.dependencies)
     ? c.dependencies
         .filter((d: any) => d && typeof d === "object")

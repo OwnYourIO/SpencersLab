@@ -12,7 +12,8 @@ token stays out of the model's context.
   preload, one-card details, per-card activity history, the service user's
   own identity — `get_card_details` answers a single card with its
   labels named, its field values raw, every checklist with item titles and tick
-  state, its dependency lines and the parsed `slug` stack) and write (create lists, rename a board title, create swimlanes,
+  state, its dependency lines, the parsed `slug` stack and its capped comment
+  thread) and write (create lists, rename a board title, create swimlanes,
   create board labels,
   create/update/move cards, add comments, add checklists, toggle or delete
   items, create/update/remove automation rules, create board custom
@@ -119,7 +120,7 @@ API facts (token semantics, `WITH_API`, endpoint reference).
 | `list_swimlanes` | read | Rows on a board |
 | `list_cards_in_list` | read | Cards in a list |
 | `get_card` | read | Full card details |
-| `get_card_details` | read | One card's whole pipeline context in one call, the shape the claim-time context block is written from: the card's own fields (`sort` + `parent_id` included), `labels` as `{label id: name}` and `custom_fields` as `{field name: raw value}` hydrated from the board, `slug_stack`/`current_slug` read from the combined slug value (oldest-first history and its newest entry), EVERY checklist with `items: [{title, finished}]` in stored order (no kickoff-vocabulary filter, unlike `preload_board`), and the card's own `dependencies` as `[{to_id, type, color}]`; archived cards come back flagged, a card that does not read as a card document raises, and a checklist whose items route cannot be read raises too — an empty `items` list always means the checklist has no items |
+| `get_card_details` | read | One card's whole pipeline context in one call, the shape the `CARD.yaml` dump is rendered from: the card's own fields (`sort` + `parent_id` included), `labels` as `{label id: name}` and `custom_fields` as `{field name: raw value}` hydrated from the board, `slug_stack`/`current_slug` read from the combined slug value (oldest-first history and its newest entry), EVERY checklist with `items: [{title, finished}]` in stored order (no kickoff-vocabulary filter, unlike `preload_board`), the card's own `dependencies` as `[{to_id, type, color}]`, and a capped `comments` block `{items, total, overflow, timestamps}` whose items are `{id, comment, author_id, author_name, created_at, modified_at}` — ascending by `created_at` with nulls last, the NEWEST 50 kept with `total`/`overflow` counting what the cap dropped. Stamps and author names join from the card-scoped board export (`fields=comments`, the `cardId` scope key, `attachments=false`; raw export rows never pass through), `timestamps` names the leg that answered (`export`, `per-comment` within a fan-out bound of 10, or `unavailable`), and a non-null list-route stamp always wins, so the join retires itself once the server pin carries upstream #6961; archived cards come back flagged, a card that does not read as a card document raises, and a checklist whose items route cannot be read — or a thread the comments list route cannot return — raises too: an empty `items` list always means there are none |
 | `list_comments` | read | Comments on a card |
 | `list_checklists` | read | Checklists on a card |
 | `get_checklist` | read | Checklist with item ids (needed to toggle items) |
