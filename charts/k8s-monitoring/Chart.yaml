@@ -1,6 +1,6 @@
 apiVersion: v2
 name: k8s-monitoring
-version: 2026.12.2
+version: 2026.12.3
 appVersion: 1.0.0
 dependencies:
 - name: k8s-monitoring
