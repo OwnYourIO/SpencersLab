@@ -241,7 +241,7 @@ app-template:
         main:
           image:
             repository: ghcr.io/getodk/pyxform-http
-            tag: v4.5.0
+            tag: v5.0.0
           probes:
             liveness: &pyxformProbe
               enabled: true
