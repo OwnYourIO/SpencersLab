@@ -12,7 +12,7 @@
 # with HOME=/data, the identity this image adopts as the node user so /data
 # ownership matches between the docker and host backends.
 # renovate: datasource=docker depName=forgejo/runner registryUrl=https://data.forgejo.org
-FROM data.forgejo.org/forgejo/runner:13.2.1 AS runner-src
+FROM data.forgejo.org/forgejo/runner:13.3.0 AS runner-src
 
 FROM docker.io/library/node:22-bookworm-slim
 
