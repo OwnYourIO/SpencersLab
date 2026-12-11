@@ -603,6 +603,35 @@ green across the whole ticket (byte-frozen surface, D14 — C02 AC9).
   doctrine 5, pm 9, model-routes 12, loops 6, reconcile 15, hop 16, drift 5,
   card-reconcile 6, agents-md 14, llama-swap 528P/2F-known/9S, helm legs,
   rulesync generate --check, aislop ci --changes 0/0/0.
+* **AM-20 (2026-12-10, hotfix reopen #4 — branch RESET to origin/main
+  6a5a1b5b6 + live-boot-crash hotfix d53796408, D36):** v1.113.0 source truth
+  moved the health-probe pair: background_health_checks + health_check_interval
+  are read by the PROXY from general_settings (proxy_server.py:7402/:7405, loop
+  gate :2130) — under router_settings health_check_interval is a named-INVALID
+  key whose boot path RAISES (:7532-7535, the live CrashLoop; ROUTER_INIT_ARGS,
+  router_api.py:231-296) and background_health_checks is warn-and-ignored
+  (:7536-7538); enable_health_check_routing IS a Router arg and STAYS in
+  router_settings. Test lane: check_chain re-homed to the read paths AND grew
+  the dated D36 PLACEMENT LAW (pair absent-from-general_settings reddens; pair
+  present-in-router_settings reddens per key with the validator reason; routing
+  flag pinned in router_settings AND refused in general_settings) — two new
+  teeth tests plant BOTH directions (pytest 39->41); golden/config.yaml was
+  re-captured by the dev commit itself (its arm passed untouched). Era
+  re-pins post-merge: dashboards PRE_DASHBOARDS_SHA b3425d3c -> 26b1d7f9 —
+  main #219 (0f544c77c, owner fleet-pin ruling cf-161 D58) legitimately moved
+  the radiance-fleet raw URL v2.7.0->v2.9.0 (single-entry delta verified);
+  PRE_PROVIDERS_SHA df365b2f UNMOVED (#219 moved no provider — the carry's
+  suspicion was the dashboards map, not the providers list; the c3 fail message
+  now prints the checker reason instead of pointing "above"). BASE LAW moved:
+  branch reset means the cf-179 base era c31bcd99b is superseded — hop and
+  agents-md run CHUNK_BASE=6a5a1b5b6 (verified green there; the trio/contract/
+  catalog fingerprints need NO move: #219/#218 landed no change on their
+  graded surfaces, verified by their green runs at this base). Bars after
+  AM-20: pytest 41/41, trio 7, catalog 9 ALL PASS, dashboards 5, contract
+  static 5 + checklist 15 byte-stable x2, cutover 5, doctrine 5, pm 9,
+  model-routes 12, loops 6, reconcile 15, hop 16 (base 6a5a1b5b6), drift 5,
+  card-reconcile 6, agents-md 14 (base 6a5a1b5b6), llama-swap 528P/2F-known/
+  9S, helm legs, rulesync generate --check, aislop ci --changes 0/0/0.
 
 ## 6. Trace: AC → test
 

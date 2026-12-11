@@ -106,6 +106,18 @@ mcpServers:
 config:
   general_settings:
     master_key: os.environ/LITELLM_MASTER_KEY
+    # The health-check probe pair lives HERE, not in router_settings: at
+    # v1.113.0 the background check loop is a proxy feature started from this
+    # block (load_config reads background_health_checks at proxy_server.py:7402,
+    # health_check_interval at :7405; the loop sleeps on the interval at :5002).
+    # health_check_interval under router_settings is a named-invalid key whose
+    # boot path RAISES (proxy_server.py:7532-7535 — the live CrashLoop), and
+    # background_health_checks is not a Router.__init__ arg at all
+    # (litellm/router_api.py:231-296; warn-and-ignore, proxy_server.py:7536-7538).
+    # 300 s equals DEFAULT_HEALTH_CHECK_INTERVAL (constants.py:2099); stated
+    # explicitly so the S19 tuning surface is a visible knob.
+    background_health_checks: true
+    health_check_interval: 300
   litellm_settings:
     request_timeout: 7200
     json_logs: true
@@ -244,9 +256,10 @@ config:
     # health_check_interval probe can re-admit it. cooldown is raised from the
     # 5 s default so a lane that just paid an arena pin to return is not
     # re-cooled on the very next miss; re-admission still waits one interval.
-    background_health_checks: true
+    # The probe pair that re-admits (background_health_checks + its interval)
+    # sits in general_settings above — the v1.113.0 validator grades every key
+    # here against Router.__init__'s arg list and these two are not in it.
     enable_health_check_routing: true
-    health_check_interval: 300
     cooldown_time: 15
     model_group_alias:
       qwen3.8-flash-next-radiance: lane-flash-next

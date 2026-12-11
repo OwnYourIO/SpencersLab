@@ -1,4 +1,6 @@
 general_settings:
+  background_health_checks: true
+  health_check_interval: 300
   master_key: os.environ/LITELLM_MASTER_KEY
 litellm_settings:
   callbacks:
@@ -473,7 +475,6 @@ model_list:
   model_info: {}
   model_name: qwen3-vl-8b-q8:tags
 router_settings:
-  background_health_checks: true
   context_window_fallbacks:
   - lane-flash-next:
     - lane-long-context
@@ -512,7 +513,6 @@ router_settings:
   cooldown_time: 15
   enable_health_check_routing: true
   enable_pre_call_checks: true
-  health_check_interval: 300
   max_fallbacks: 3
   model_group_alias:
     qwen3.8-27b-radiance: lane-q27

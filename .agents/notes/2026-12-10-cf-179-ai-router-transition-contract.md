@@ -124,6 +124,17 @@ surfaces are cited below D33-era.)*
    fix-forward on this lane, T1 blocked. Every probe is consequence-free —
    `llama.spencerslab.com` traffic stays on llama-swap throughout (D14).
 
+Dated 2026-12-10 (reopen #4, D36, `d53796408`) — live crash class recorded:
+the v1.113.0 boot-validator RAISES on `health_check_interval`/
+`health_check_concurrency` in `router_settings` (`proxy_server.py:7532-35`)
+and WARNS-AND-DROPS every other unknown key (:7536-38 — which is how
+`background_health_checks` was silently dropped there and the S19 probe loop
+never ran). Fixed: both keys now live in `general_settings`, read at
+:7402/:7405, loop gate :2130. Post-deploy verification therefore GAINS a
+Loki line: the background health-check loop must log its start with
+`interval_seconds=300` (`background_health_check_loop_started`) — absence
+means the old silent-drop class is back.
+
 Offline-checkable legs inside the checklist, exercised on this tree at C07
 (commands proven runnable; only their live subject awaits the deploy):
 
@@ -294,13 +305,28 @@ protected set, never by per-ticket base re-scoping.
   charts-base, `df365b2f` dashboards wrapper — no re-freeze needed), and the
   suite filenames `ai-router-*` are KEPT on purpose: they name the public
   host, not the chart.
+- D36 hotfix (reopen #4, `d53796408`): live boot-crash class fixed — the
+  validator pair moved to `general_settings` (crash class + the new Loki
+  loop-start verification line are in §2); the branch was then RESET onto
+  `origin/main` `6a5a1b5b6` post-squash-merge (the 62-commit pre-reset
+  history lives on `origin/cf-179-feat-implement-litellm` pre-reset; the
+  next branch push is a force-with-lease, owner-only per D32, lease
+  `d1c9535ad`). Test lane: AM-20 re-homes the chain grader + era re-pins.
 
 Follow-on cards (minted 2026-12-09, STATE `follow_on_cards`): T1 transition
 `pCWPF8AXwMu22mhS8` — this file is its runbook; T2 LiteLLM stage 2
 `DssTEgqFCXNnDbTuX` — SHRUNK by D31: salt/DSN groundwork landed in cf-179
 (`2dcbd77a1`); T2 = provision live Postgres, uncomment the database package,
 flip `store_model_in_db` (DATABASE_URL-at-boot law), plus virtual keys,
-spend, `/ui` host split (D14 UI deferral); T3 llama-swap lane retirement
+spend, `/ui` host split (D14 UI deferral). D36 LANDMINE LAW (v1.113.0):
+`store_model_in_db` is read ONLY from `general_settings`
+(`proxy_server.py:7313`) — under `litellm_settings` it setattr-s a dead
+attribute and the flip SILENTLY NO-OPS, so T2 must move/place its flag in
+`general_settings` (the chart's current inert `false` under
+`litellm_settings` stays harmless until then); and
+`require_auth_for_metrics_endpoint` is a DEAD KNOB at this pin
+(`/metrics` mounts unauthenticated, `prometheus.py:5435-36`).
+T3 llama-swap lane retirement
 `xavCA6TypZhpZZ4rK` (after T1 soaks). MCP gateway surface (D31a, `89ae5dd4f`
 + client entry `68e21fe44`): `charts/litellm/values.yaml` carries the
 static `mcp_servers:` map — six credential-free underscore-named seeds
@@ -310,8 +336,8 @@ at boot) — DB-less means every router key sees the list, per-key grants
 arrive with T2; client entry `gpu-ai-mcp` in `.opencode/opencode.jsonc`.
 
 Sources: `chunks/C07.md` + its round-1 Review notes; DECISIONS
-D14/D16/D17/D18/D19/D24/D25/D26/D27/D31/D33; plan "Follow-on cards" +
+D14/D16/D17/D18/D19/D24/D25/D26/D27/D31/D33/D34/D36; plan "Follow-on cards" +
 "Owner legs"; `tests/services/ai-router-contract.sh` (static arms, 15-item
-checklist, T1 footer); `charts/litellm/tests/TEST_SPEC.md` §3 + AM-3…AM-17
+checklist, T1 footer); `charts/litellm/tests/TEST_SPEC.md` §3 + AM-3…AM-19
 and `test_alias_surface.py` `D25_EMITTED`; EXPLORE §6; RESEARCH S9/S42/S52,
 Q5/Q7; FRICTION lines 9, 13.

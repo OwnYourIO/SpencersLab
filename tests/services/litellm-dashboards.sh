@@ -36,12 +36,17 @@ AI_VALS="charts/litellm/values.yaml"
 # grafana.dashboards (whole map MINUS the moved litellm inline entry,
 # canonical-JSON) captured by the agent-test session 2026-12-09 pre-C06: the
 # pre-existing entries survive byte-true (the litellm entry's departure to
-# the file delivery changes the minus-litellm map NOT at all). Providers
+# the file delivery changes the minus-litellm map NOT at all). RE-FROZEN at
+# AM-20 (2026-12-10, test session): main #219 (0f544c77c, owner fleet-pin
+# ruling cf-161 D58) moved the radiance-fleet dashboard entry's raw URL
+# v2.7.0 -> v2.9.0 — a legitimate preserved-surface move by another ticket
+# (single-entry delta verified against e754038fe); the old era pinned
+# b3425d3c7ed9e9779a646406e11db85210571ca9d5d284ee3e53f8db1ff772cd. Providers
 # (AM-17/e754038fe): the providers law grades dashboardProviders MINUS the
 # one ruled litellm provider entry through the SAME wrapper shape as the
 # original pre-C06 constant below — verified byte-equal at the AM-17 re-home
-# (the added provider is the ONLY delta; nothing re-froze, the lineage holds).
-PRE_DASHBOARDS_SHA=b3425d3c7ed9e9779a646406e11db85210571ca9d5d284ee3e53f8db1ff772cd
+# AND again at AM-20 (#219 moved NO provider); df365b2f stands.
+PRE_DASHBOARDS_SHA=26b1d7f9b44ff0122abed68428807eeb9da99a8c37fcd795ba63cc3556457ccf
 PRE_PROVIDERS_SHA=df365b2f20e702d93ebf229a711b57bb87b24d62ada347eb01e2de37201ac55a
 
 checks=0
@@ -319,10 +324,12 @@ fi
 
 # --- c3: preservation + no-renovate + provider list frozen (AC3/AC4) -----------------
 # AM-17 re-home: the values inline entry moved to the file delivery, so the
-# minus-litellm dashboards map is UNCHANGED (b3425d3c still holds — the
-# inference family today carries only radiance/radiance-fleet). The providers
+# minus-litellm dashboards map was UNCHANGED at that era (b3425d3c held then);
+# AM-20 re-froze it to 26b1d7f9 when main #219 (D58 fleet pin, dated above)
+# legitimately moved the radiance-fleet raw URL v2.7.0 -> v2.9.0. The providers
 # leg grades the minus-litellm WRAPPER through the original pre-C06 shape:
-# byte-equal at the re-home (verified in session), so df365b2f stands as the
+# byte-equal at the re-home AND at AM-20 (#219 moved no provider), so df365b2f
+# stands as the
 # constant and the e754038fe provider entry is the only delta — the exact-one
 # litellm-provider leg below pins that it exists. The no-renovate law now
 # grades the FILE and the ConfigMap TEMPLATE (the json admits no comments; a
@@ -354,7 +361,7 @@ sys.exit(1 if errs else 0)
 PY
 if want c3; then
   out=$(python3 "$WORK/check_preserve.py" "$VALS" "$DASH_FILE" "$CM_TEMPLATE" "$PRE_DASHBOARDS_SHA" "$PRE_PROVIDERS_SHA" 2>&1) \
-    || fail "c3 (AC3/AC4): a preserved monitoring surface moved or an annotation landed on the delivery (reason above)"
+    || fail "c3 (AC3/AC4): a preserved monitoring surface moved or an annotation landed on the delivery: $out"
   # Teeth, AM-7 idiom (same checker, plants on copies): tamper the preserved
   # dashboards map; tamper the providers list (beyond the ruled litellm entry);
   # plant a # renovate line into the template copy.

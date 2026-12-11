@@ -40,15 +40,33 @@ def _cfg():
 def check_chain(cfg) -> list[str]:
     errs = []
     rs = cfg.get("router_settings") or {}
+    # D36 PLACEMENT LAW (v1.113.0 read paths, hotfix d53796408): the probe
+    # pair lives in general_settings — the PROXY starts the background loop
+    # from there (load_config reads background_health_checks at
+    # proxy_server.py:7402, health_check_interval at :7405, loop gate :2130).
+    # router_settings is handed to Router.__init__ (ROUTER_INIT_ARGS,
+    # litellm/router_api.py:231-296) and neither pair key is in that tuple:
+    # health_check_interval there is a named-INVALID key whose boot path
+    # RAISES (proxy_server.py:7532-7535 — the live CrashLoop the hotfix
+    # cured), background_health_checks is warn-and-ignored (:7536-7538).
+    # enable_health_check_routing IS a Router arg and STAYS in router_settings.
+    gs = cfg.get("general_settings") or {}
     if rs.get("enable_pre_call_checks") is not True:
         errs.append(f"enable_pre_call_checks is {rs.get('enable_pre_call_checks')!r}, want true (S14 — without it the chain is unenforced)")
-    if rs.get("background_health_checks") is not True:
-        errs.append(f"background_health_checks is {rs.get('background_health_checks')!r}, want true (S19)")
+    if gs.get("background_health_checks") is not True:
+        errs.append(f"general_settings.background_health_checks is {gs.get('background_health_checks')!r}, want true (S19; D36 read path :7402)")
+    if "background_health_checks" in rs:
+        errs.append("background_health_checks in router_settings — not a Router.__init__ arg (router_api.py:231-296): warn-and-ignore, the loop never starts (D36 placement)")
+    if A.num(gs.get("health_check_interval"), -1) <= 0:
+        errs.append(f"general_settings.health_check_interval absent/non-positive ({gs.get('health_check_interval')!r}) — C02 tunes it deliberately (D36-era shipping: 300 s interval, 15 s cooldown)")
+    if "health_check_interval" in rs:
+        errs.append("health_check_interval in router_settings — named-INVALID key, the v1.113.0 boot path RAISES (proxy_server.py:7532-7535, the CrashLoop d53796408 fixed; D36 placement)")
     if rs.get("enable_health_check_routing") is not True:
-        errs.append("enable_health_check_routing is not true — the chain would stall on resting lanes (S19, D15)")
-    for key in ("health_check_interval", "cooldown_time"):
-        if A.num(rs.get(key), -1) <= 0:
-            errs.append(f"{key} absent/non-positive ({rs.get(key)!r}) — C02 tunes them deliberately (300/5 start)")
+        errs.append("enable_health_check_routing is not true in router_settings — the chain would stall on resting lanes (S19, D15)")
+    if "enable_health_check_routing" in gs:
+        errs.append("enable_health_check_routing in general_settings — it IS a Router.__init__ arg; misplaced here the Router never sees it (D36 placement)")
+    if A.num(rs.get("cooldown_time"), -1) <= 0:
+        errs.append(f"router_settings.cooldown_time absent/non-positive ({rs.get('cooldown_time')!r}) — the failed-lane hold-out is deliberate (C02)")
     chain = A.normalize_fallbacks(rs)
     if "__shape__" in chain:
         return errs + [f"context_window_fallbacks shape: {chain['__shape__']}"]
@@ -187,6 +205,39 @@ def test_ac4_falsifier_health_routing_off():
     planted = copy.deepcopy(cfg)
     planted.setdefault("router_settings", {})["enable_health_check_routing"] = False
     assert any("enable_health_check_routing" in e for e in check_chain(planted)), "flags-off plant escaped — resting lanes would stall the chain unguarded"
+
+
+def test_ac4_falsifier_pair_moved_into_router_settings():
+    """D36 teeth, direction 1: re-moving the probe pair into router_settings
+    (the pre-hotfix shape) must redden BOTH findings — the interval is the
+    key whose boot path RAISES, the flag the warn-and-ignore one."""
+    cfg = _cfg()
+    planted = copy.deepcopy(cfg)
+    gs = planted.setdefault("general_settings", {})
+    rs = planted.setdefault("router_settings", {})
+    rs["background_health_checks"] = gs.pop("background_health_checks")
+    rs["health_check_interval"] = gs.pop("health_check_interval")
+    errs = check_chain(planted)
+    assert any("health_check_interval in router_settings" in e for e in errs), \
+        f"the RAISE-path key planted in router_settings escaped: {errs}"
+    assert any("background_health_checks in router_settings" in e for e in errs), \
+        f"the warn-and-ignore key planted in router_settings escaped: {errs}"
+
+
+def test_ac4_falsifier_routing_flag_misplaced():
+    """D36 teeth, direction 2: enable_health_check_routing is a Router arg —
+    planted into general_settings the Router never sees it; both the absence
+    in router_settings and the misplacement must bite."""
+    cfg = _cfg()
+    planted = copy.deepcopy(cfg)
+    gs = planted.setdefault("general_settings", {})
+    rs = planted.setdefault("router_settings", {})
+    gs["enable_health_check_routing"] = rs.pop("enable_health_check_routing")
+    errs = check_chain(planted)
+    assert any("enable_health_check_routing in general_settings" in e for e in errs), \
+        f"the misplaced Router arg planted in general_settings escaped: {errs}"
+    assert any("not true in router_settings" in e for e in errs), \
+        f"the flag's absence from router_settings went unreported: {errs}"
 
 
 def test_ac4_falsifier_terminal_chain():
