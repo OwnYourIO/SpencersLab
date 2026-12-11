@@ -6,22 +6,38 @@ bitwardenIds:
   # and the ExternalSecret reads that item's built-in password (property:
   # password on the bitwarden-login store, the searxng precedent) — never a
   # custom field on one shared item. Charts read these ids as
-  # bitwardenIds.litellm / litellm_salt_key / litellm_database_url via
-  # charts/litellm/templates/secret-litellm.yaml. Owner leg 1 minted TWO
-  # LOGIN items as ONE package (D31/D34: the api-key item litellm-api-key and
-  # the salt item litellm-salt, each carrying its value as the item PASSWORD);
-  # both are delivered below. LITELLM_SALT_KEY is immutable once the first DB
-  # key lands (docs.litellm.ai/docs/proxy/model_management), so the salt is
-  # minted WITH the key now even though the DB itself is still a T2 concern.
+  # bitwardenIds.litellm / litellm_salt_key / litellm_pg (the D38-era set;
+  # the parked litellm_database_url id retired with the compose-from-parts
+  # ruling — see below) via charts/litellm/templates/secret-litellm.yaml.
+  # Owner leg 1 minted TWO LOGIN items as ONE package (D31/D34: the api-key
+  # item litellm-api-key and the salt item litellm-salt, each carrying its
+  # value as the item PASSWORD); both are delivered below. LITELLM_SALT_KEY
+  # is immutable once the first DB key lands
+  # (docs.litellm.ai/docs/proxy/model_management), so the salt was minted
+  # WITH the key before the D38 DB flip made the first write possible.
   # Delivery into the release rides the per-app `litellm:` block (the appset
   # values lane, the searxng precedent); this top-level leg is the sentinel↔
   # UUID 1:1 pairing the trio c4 arm checks.
   litellm: 50d14f95-d25b-4c39-920a-b51c01622685
   litellm_salt_key: dcfb0bee-d566-4c32-b7c3-b51c01625b73
-  #litellm_database_url: T2 UUID pending — DSN item only, minted when T2
-  #  provisions the Postgres; the env's bare presence opens a real DB
-  #  connection at proxy startup (v1.113.0 source), so the chart keeps that
-  #  leg commented until then
+  # cf-179 D38 T2 (owner mints 2026-12-10): the CNPG initdb LOGIN item for
+  # gpu-pg-litellm (username MUST equal the initdb owner `litellm`). Feeds
+  # services/gpu/prod/templates/pg-litellm-secret.yaml (umbrella leg) and,
+  # via the per-app twin, the chart's composed DATABASE_URL password leg —
+  # one item, two consumers, no separate whole-DSN item.
+  litellm_pg: 3fc28fd8-2279-424b-9a24-b51d001ef0af
+  # D39 SSO (owner mint 2026-12-10): the Keycloak OIDC client LOGIN item —
+  # username = client id, password = client secret. The client is a
+  # confidential standard-flow client on the infra Keycloak realm
+  # SpencersLab; its Valid redirect URI must be exactly
+  # https://ai-router.spencerslab.com/sso/callback (single-origin law,
+  # RESEARCH-SSO §1.3). Feeds the chart's GENERIC_CLIENT_ID/SECRET legs.
+  litellm_sso: 50194487-4b5b-466d-8c82-b51d001fc3e2
+  # RETIRED 2026-12-10 (D38 compose-from-parts ruling): the parked
+  # litellm_database_url whole-DSN slot was deleted, not minted — the
+  # DATABASE_URL rides the chart's ExternalSecret template composed from
+  # the litellm_pg password above (host/user visible in Git, password never;
+  # secrets-coder.yaml:13 rail).
 
 # Coder and open-webui secrets are currently in the gpu service, so keep at that level.
 #coder:

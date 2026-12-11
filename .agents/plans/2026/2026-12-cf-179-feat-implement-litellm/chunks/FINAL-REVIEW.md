@@ -774,3 +774,586 @@ hand-off at final tip `eb1912d8b`. Reviewer ls-remote read at review time:
 remote branch still `8e824dda8` — the pinned lease holds:
 `git push --force-with-lease=cf-179-feat-implement-litellm:8e824dda8 origin cf-179-feat-implement-litellm`
 (coord re-verifies ls-remote at handoff; force-push stays owner-executed, D32).
+
+## Live boot-crash hotfix (D36) — round 6, confined re-review
+
+2026-12-11T00:55Z (workspace clock 2026-12-10T17:55-07:00) · reviewer (fresh session, no
+history) · scope EXACTLY the delta `6a5a1b5b6..d11834b4c` (4 commits: `d53796408` the
+values+golden key move, `b4948bbff` the runbook D36 mirrors, `bcfe595b4` AM-20 test lane,
+`d11834b4c` bookkeeping). Prior approvals cover everything through the squash-merged #218
+on `main`. Governing ruling: **D36** (read before acting). Stake under test: the deployed
+pod must clear v1.113.0's `load_config` router_settings validator on the next sync.
+
+### H1. v1.113.0 source truth — independently re-pulled, every implementer cite re-derived
+
+Fresh `raw.githubusercontent.com/BerriAI/litellm/v1.113.0` fetches (not the implementer's
+citations): `proxy/proxy_server.py` (23,858 lines), `router_api.py` (2,004), `constants.py`,
+`types/mcp.py`, `proxy/mcp_server/mcp_server_manager.py`, `proxy/mcp_server/utils.py`,
+`integrations/prometheus.py`, `integrations/prometheus_metrics_endpoint.py`, `_logging.py`,
+`litellm/__init__.py`. The deployed container's image is `ghcr.io/berriai/litellm:v1.113.0`
+(read from the live pod spec) and the live traceback frame is `proxy_server.py, line 7533,
+in load_config` — the fetched tag's `raise ValueError(` sits at exactly :7533, so the audited
+source == the running bytes.
+
+- **RAISE branch covers EXACTLY two keys**: `elif k in {"health_check_interval",
+  "health_check_concurrency"}: raise ValueError("'<k>' is NOT a valid router_settings
+  parameter…")` — :7532-7535. No other key can abort boot.
+- **Warn-and-drop fallback**: the terminal `else` at :7536-7539 logs `"Key '%s' is not a valid
+  argument for Router.__init__(). Ignoring this key."` — the live crash-looping pod printed it
+  for `background_health_checks` (Loki `logger: proxy_server.py:7537`, WARNING), which is the
+  silent-loss class D36 names.
+- **Grading set**: `available_args = [x for x in router_init_args() if x not in
+  ROUTER_SETTINGS_MANAGED_OUTSIDE_CONFIG]` (:7521); `router_init_args()` returns
+  `ROUTER_INIT_ARGS` (`router_api.py:299-301`), the tuple at **`router_api.py:231-296` = 64
+  names**; `ROUTER_SETTINGS_MANAGED_OUTSIDE_CONFIG` (`constants.py:93-105`) removes 9
+  (`model_list`, `search_tools`, `assistants_config`, `router_general_settings`,
+  `ignore_invalid_deployments`, `fallback_access_check`, `fallback_budget_check`,
+  `fallback_rate_limit_check`, `auto_router_capability_limit`) → **55 accepted keys**.
+- **Every key still in `config.router_settings` is in that accepted set — 11/11, ZERO
+  raise-class, ZERO warn-drop** (my own sim, `available_args` parsed straight out of the two
+  fetched files, run against BOTH the golden and `helm template` output):
+  `context_window_fallbacks, cooldown_time, enable_health_check_routing,
+  enable_pre_call_checks, max_fallbacks, model_group_alias, num_retries, retry_after,
+  routing_strategy, stream_timeout, timeout`. So the brief's MAJOR condition (an
+  invalid-but-warn-dropped survivor, i.e. a second silent-loss like the health flag) is
+  **not** triggered.
+- **`enable_health_check_routing` IS a Router arg** — `router_api.py:284` — and stays in
+  `router_settings`, where :7524-7531 hands it to `router_params` → the Router sees it. Valid.
+- **The moved pair is read from `general_settings`**: `use_background_health_checks =
+  general_settings.get("background_health_checks", False)` :7402, `health_check_interval =
+  general_settings.get("health_check_interval", DEFAULT_HEALTH_CHECK_INTERVAL)` :7405, inside
+  `if general_settings:` (:7211, my own enclosing-block walk) — a block our config enters
+  (`master_key` present). `load_config` declares both as `global` (:6747-6775), so the
+  writes reach module state; the loop gate `if use_background_health_checks:
+  asyncio.create_task(_run_background_health_check())` sits at **:2130** (inside
+  `_proxy_lifespan`, after the model index is built); the loop's own sanity gate is `if
+  health_check_interval is None or not isinstance(…, int) or <= 0: return` (:4824), its
+  receipt line `background_health_check_loop_started interval_seconds=%s …` is :4835-4843,
+  and it sleeps on the interval at :5002. `DEFAULT_HEALTH_CHECK_INTERVAL = 300`
+  (`constants.py:2099`) — the values comment's cite is exact.
+- **No `general_settings` key validator exists at this pin**: the only "NOT a valid"/"is not
+  a valid" strings in `proxy_server.py` are :7534 and :7538; `_GENERAL_SETTINGS_VIEW` is
+  `TypeAdapter(Mapping[str, object])` (:3316), i.e. permissive. So moving the pair to
+  `general_settings` cannot introduce a new raise class.
+- **Boot legs that live `load_config` never reached** (the crash was at :7532, before them) —
+  audited by me, all clean on our bytes: `Router.from_config` (:7540) with the 11 accepted
+  params (`routing_strategy: simple-shuffle` is the declared default, `router.py:108`; every
+  `context_window_fallbacks` source and target resolves to a real `model_name`/alias, and
+  every `model_group_alias` target exists in `model_list` — own re-derivation), and the MCP
+  gateway load (:7626-7636) → `_validate_config_server_names` rejects only
+  `MCP_TOOL_PREFIX_SEPARATOR`, default `-` (`mcp_server/utils.py:68, :549-568`): all six
+  names are underscored ✓; `transport: http` == `MCPTransport.http` (`types/mcp.py:27-30`) ✓;
+  `auth_type: none` == `MCPAuth.none` (`:42`) ✓; the three `ValueError`s in the loader loop
+  (`mcp_server_manager.py:2937/2951/2959`) are oauth2/`dcr_bridge`-only and unreachable for
+  `auth_type: none` ✓.
+- **D36's banked landmines verified true**: `store_model_in_db` is read ONLY from
+  `general_settings` (:7313) and the `litellm_settings` copy falls through the generic
+  `setattr(litellm, key, value)` (:7141) onto an attribute that exists nowhere in
+  `litellm/__init__.py` and has no reader — dead ✓ (our value is `false`, so inert).
+  `require_auth_for_metrics_endpoint` IS a `litellm` module attr (`__init__.py:178`, default
+  `True`) but is read NOWHERE in `proxy_server.py`/`prometheus.py`/
+  `prometheus_metrics_endpoint.py`, and `_mount_metrics_endpoint()` mounts `/metrics`
+  unconditionally — `app.mount("/metrics", metrics_app)` + `"…/metrics (no authentication)"`
+  at **prometheus.py:5435-5436** ✓ (our shipped `false` matches reality, so no false sense of
+  auth).
+
+### H2. Render truth — PASS
+
+`helm dependency build` + `helm lint` (1 chart, 0 failed) + `helm template` in BOTH shapes
+(bare `litellm` with test UUIDs; seat `gpu-litellm -f custom-values/gpu/prod-values.yaml`)
++ the `services/gpu|proxy-local|monitoring` umbrella renders: pass. Extracted ConfigMap
+`config.yaml` from both renders and from `golden/config.yaml`:
+- `general_settings == {background_health_checks: true (bool), health_check_interval: 300
+  (INT — passes the loop's `isinstance(…, int)` gate), master_key}`;
+- `router_settings` carries **none** of the pair (11 keys, list above);
+- **golden == render** semantically (`yaml.safe_load` equality, TEST_SPEC §1 law);
+- **everything else byte-intact** vs `6a5a1b5b6`: `model_list` (50 rows, per-alias
+  `litellm_params.reasoning_effort` budgets included), `litellm_settings` (8 keys incl. the
+  D25/D26 `prometheus_metrics_config` census), `mcp_servers` (6), and `router_settings`
+  identical after removing the moved keys — `context_window_fallbacks` still 17 entries
+  (7×262k→`lane-long-context` + the 524k ladder → `route:large-context`), 0 down-rungs;
+- golden delta = **4 lines, the 2-key move ONLY** (2 added under `general_settings`, 2 removed
+  under `router_settings`); sentinel sweep `ok` on both shapes.
+
+### H3. AM-20 test quality — PASS on teeth, one false rationale (MINOR-R6-2)
+
+My own plants against the shipped grader (`check_chain` imported, golden in, plants on
+copies — the tree untouched): pair re-moved into `router_settings` → **4 findings**, naming
+both the RAISE key and the warn-and-ignore key; routing flag moved into `general_settings` →
+**2 findings** (absence + misplacement); flag deleted → reddens; flag `false` → reddens;
+interval `0` → reddens; interval **string `"300"` → reddens** (`airouter_testlib.num` refuses
+non-numeric, so the grader mirrors the loop's `isinstance(…, int)` gate — no silent-pass
+shape). Shipped bytes grade clean. `test_fallback_chain.py` 8→10 functions, zero removals,
+pytest 41/41 deterministic ×2.
+
+**MINOR-R6-2** (`charts/litellm/tests/test_fallback_chain.py:52-53` comment block and the
+:65-66 error string + the new docstring): the misplacement reason reads *"enable_health_check_routing
+in general_settings — it IS a Router.__init__ arg; misplaced here the Router never sees it"*.
+At v1.113.0 that is **false**: `:7409` reads `_enable_hc_routing =
+general_settings.get("enable_health_check_routing", False)` and `:7439-7440` injects it into
+`router_params`, so a `general_settings` seat DOES reach the Router (and `router_settings`
+wins on a duplicate because the router-loop overwrites the pre-seeded key afterwards). The
+pin itself is right — one seat per key, the Router arg lives in the Router block, and a split
+seat is exactly the ambiguity that caused this crash class — but the stated mechanism teaches
+the wrong thing. Fix (test lane, wording only): "…it IS a Router arg — it belongs in the
+Router block; a `general_settings` seat double-seats it (`:7409`/`:7439` also honour it), and
+the split seat is the D36 class in embryo."
+
+### H4. Dashboards era re-pin — proven dated, #219-only, exact
+
+Recomputed the c3 recipe (`grafana.dashboards` minus the `inference.litellm` entry, canonical
+JSON, sha256) myself at five points: `0f544c77c^` → **b3425d3c7ed9e977…** (the old constant),
+`0f544c77c` → **26b1d7f9b44ff012…** (the new constant), and `da6fa4e53` (#218 squash) /
+`6a5a1b5b6` / HEAD → **26b1d7f9…**, unchanged. Providers through the minus-litellm wrapper:
+**df365b2f… at all five** — `PRE_PROVIDERS_SHA` legitimately unmoved. Entry-level diff of
+#219: exactly ONE entry, ONE field — `inference.radiance.url`
+`…/raw/tag/v2.7.0/…` → `…/v2.9.0/…`; `radiance-fleet` identical. Direct proof the re-pin was
+forced and confined: the checker with the OLD sha against HEAD's values exits 1 with
+`PRE-DRIFT: …`, with the NEW sha exits 0. c3's tamper teeth (dashboards map, providers drift,
+template annotation) all still redden inside the suite run; the fail line now carries
+`$out`, verified to be the reason string.
+**MINOR-R6-3**: three shipped prose sites call the moved URL *"the radiance-fleet dashboard
+entry's raw URL"* (`tests/services/litellm-dashboards.sh:40-42` and the c3 header comment,
+`charts/litellm/tests/TEST_SPEC.md` AM-20; the two commit messages repeat it). The entry that
+moved is **`inference.radiance`** — `radiance-fleet` is the inline-`json:` entry and has no
+URL at all. Dated provenance comments are the future reader's only map of a preservation
+law; name the right entry.
+
+### H5. Runbook / ledger mirrors — accurate except one owner-facing receipt (MINOR-R6-1)
+
+`b4948bbff`'s §2 crash-class paragraph and the D36 T2 landmine paragraph re-derive TRUE
+against the sources (H1). The D36 `git rev-list --count d1c9535ad --not 6a5a1b5b6` = **62**,
+so "the 62-commit branch history" is exact.
+
+**MINOR-R6-1** (`§2` add, `.agents/notes/2026-12-10-cf-179-ai-router-transition-contract.md:127-135`,
+mirrored in DECISIONS D36's verification clause): *"Post-deploy verification therefore GAINS a
+Loki line: the background health-check loop must log its start with `interval_seconds=300`
+(`background_health_check_loop_started`) — absence means the old silent-drop class is back."*
+That receipt is **unattainable at the shipped log posture**, so its "absence = regression"
+clause would send the owner chasing a phantom (or reverting a working hotfix) —
+`background_health_check_loop_started` (:4835) and `background_health_check_config` (:7412)
+are `verbose_proxy_logger.info` records, the `LiteLLM Proxy` logger gets NO level at import
+(`_logging.py:1052-1067`; only `_set_debug`/`LITELLM_LOG` raise it, `:1232-1233`, `:1314-1316`),
+so the effective level is WARNING, and the reason the boot model lines DO appear is that
+`print_startup_message` bypasses the level entirely (`_logging.py:1097-1118` builds the record
+and calls `handler.handle()` directly). Live confirmation: the fixed pod's env is
+`LITELLM_LOCAL_MODEL_COST_MAP, LITELLM_MASTER_KEY, LITELLM_SALT_KEY, NO_DOCS, NO_OPENAPI`
+(no `LITELLM_LOG`), Loki shows 40 `LiteLLM Proxy` INFO records from the boot (all
+`print_startup_message`) and **zero** `background_health_check*` rows, while every pre-fix boot
+printed the :7537 WARNING. Suggested replacement (docs lane, coord-owned): make the PRIMARY
+receipt the *negative* one — `{app_kubernetes_io_name="litellm"} |~ "is not a valid argument
+for Router.__init__"` and `|~ "NOT a valid router_settings"` must return **zero rows** after
+the sync (I proved that discriminator live: 5 WARNING rows before, 0 after) — keep
+`background_health_check_loop_started interval_seconds=300` as a SECONDARY that requires a
+temporary `LITELLM_LOG: INFO` (then the config line at :7412 shows the same truth), and cite
+the item-15 `/metrics` census as the third leg.
+
+### H6. Full battery at HEAD `d11834b4c` (all re-run by me; PATH law; CHUNK_BASE=6a5a1b5b6)
+
+pytest charts/litellm/tests **41 passed** ×2 deterministic · helm lint + both release shapes +
+both umbrella seats + sentinel sweep **ok** · trio **7 ok** · contract static **5 ok** +
+checklist **15 items byte-stable ×2** (`cmp`, RUN ORDER paragraph present; the checklist names
+neither moved key — AM-20's "no text move" claim verified) · dashboards **5 ok** · catalog
+`--keep-going` **9 ok, MATRIX c1-c5 ALL PASS** · doctrine **5 ok** · pipeline-models **9 ok**
+(M1-M9) · cf178 model-routes **12** / loops **6** / reconcile **15** / hop **16 ok** at
+`CHUNK_BASE=6a5a1b5b6` (H6 byte-unchanged-vs-base leg reads the new base) · agents-md **14 ok**
+at the same base · cf140-drift **5** · card-reconcile **6** · llama-cutover **5 ok** ·
+umbrella lint+template `services/gpu/prod`, `services/proxy-local/prod`,
+`services/monitoring/prod` **pass** · llama-swap pytest **528 passed / 2 failed (the RULED
+pre-existing main-side `.github_old` vllm_disable_contract pair, D29) / 9 skipped** ·
+`npx rulesync generate --check` **up to date** · `npx aislop ci --changes` **score 100
+Healthy, 0 errors / 0 warnings / 0 fixable, 171 files**. Determinism note (FRICTION law):
+without `PATH=$HOME/.local/bin` the helm-guarded modules mass-SKIP (I reproduced 10 skipped →
+10 passed) — every count above is the PATH-law run.
+
+### H7. Protected surfaces — PASS
+
+Delta file census is exactly the 8 declared files (`values.yaml`, `golden/config.yaml`,
+`test_fallback_chain.py`, `TEST_SPEC.md`, `litellm-dashboards.sh`, the runbook note, ticket
+DECISIONS, ticket STATE). Zero delta lines in `.agents/loops/**`, `.opencode/opencode.jsonc`,
+`.rulesync/**`, `services/**`, `custom-values/**`, `charts/llama-swap/**`, `charts/radiance/**`,
+every other `charts/litellm/tests/*` file, or any other suite. `charts/litellm/values.yaml`
+delta = two hunks (`@@ -106 config.general_settings`, `@@ -244 config.router_settings`), both
+inside `config:`; no alias/model_list/budget/metric/env/ES line touched. No secret-shaped value
+anywhere in the delta.
+
+### H8. Live read-back during review (INFO — the stake, discharged)
+
+`git ls-remote` + `git fetch origin main` while I reviewed: the branch push already happened
+(`origin/cf-179-feat-implement-litellm` `d1c9535ad → d11834b4c` at 2026-12-10 17:02:41 -0700,
+non-ff) and **the delta is already on `main`** as `6c10b9785` (PR **#226** squash,
+"fix(litellm): live boot-crash hotfix — router_settings validator class") + `34d0a2e56`
+(`chore(release): bump charts/litellm -> 2026.12.3`); `charts/litellm/values.yaml` and
+`golden/config.yaml` on `origin/main` are byte-IDENTICAL to this HEAD. Cluster truth (gpu,
+readonly): the pre-fix pod `gpu-litellm-7856c44876-pskwj` sat in CrashLoopBackOff (22 restarts,
+exit 3) with `ValueError: 'health_check_interval' is NOT a valid router_settings parameter` at
+`proxy_server.py:7533` and its live ConfigMap carrying both keys under `router_settings`; the
+post-sync pod `gpu-litellm-5b544c89f4-w4mgx` is **Running / Ready**, `Application startup
+complete.`, `/health/liveness` + `/health/readiness` 200s, live ConfigMap carrying the pair
+under `general_settings` and `enable_health_check_routing` only under `router_settings`, and
+**zero** validator WARNING/ValueError rows in Loki after the sync. Its single later restart
+(exit 255, reason Unknown, 00:40:10Z) coincides with a cluster-wide `SandboxChanged` wave that
+recreated argocd pods too — host-level, not config. The ledger's "remote branch still old
+history / lease `d1c9535ad`" wording (`deployment.next`, D36 NOTE, runbook §"next push") is
+therefore spent history — coord closes those legs.
+
+### H9. Findings summary (none blocking)
+
+- **MINOR-R6-1** runbook §2 + D36: the `background_health_check_loop_started` Loki receipt is
+  unreachable at the shipped log posture and its "absence = regression" clause misleads —
+  replace with the negative validator-row receipt (H5). Docs/ledger lane (coord).
+- **MINOR-R6-2** `test_fallback_chain.py`: false mechanism in the routing-flag misplacement
+  reason + docstring (a `general_settings` seat DOES reach the Router at this pin) — wording
+  carry for the test lane.
+- **MINOR-R6-3** dashboards re-pin provenance misnames `inference.radiance` as "radiance-fleet"
+  in `.sh` ×2 + TEST_SPEC (and both commit messages).
+- **NIT-R6-4** `d53796408`'s message says "ten remaining router_settings keys"; the graded
+  count is **11** (D36's "11/11" is the correct figure).
+- **NIT-R6-5** `DECISIONS.md` inserted **D36 above D35**; the file's own header law is
+  "Append-only. Newest at the bottom."
+- Carry-rides (unchanged, still open from round 5): MINOR-R5-1 distinctness line in
+  `test_mcp_surface.py`, NIT-R5-2 selector in `test_render.py:147-152`.
+
+### H10. Verdict
+
+**APPROVED.** The hotfix is proven against the running image's own source, not the
+implementer's citations: the RAISE branch covers exactly `health_check_interval` +
+`health_check_concurrency`, both keys now sit where v1.113.0 actually reads them
+(`general_settings`, `:7402`/`:7405`, globals at `:6747-6775`, gate `:2130`, sleep `:5002`),
+and all 11 surviving `router_settings` keys are inside `ROUTER_INIT_ARGS` minus
+`ROUTER_SETTINGS_MANAGED_OUTSIDE_CONFIG` — **no raise key, no warn-dropped key, and no
+unaudited boot leg left un-reached** (Router construction and the MCP gateway load, both of
+which the crash pre-empted, grade clean too). Render truth, golden parity, chain/budgets/MCP
+byte-integrity, the both-direction placement teeth, the fingerprint provenance, the full
+battery and every protected surface hold at `d11834b4c`. The live cluster read-back closes
+the stake: the fixed bytes are on `main`, the pod boots clean and serves, and the validator's
+own log signature is gone. Findings R6-1…R6-5 are prose/wording carries for the test and docs
+lanes; nothing in them touches shipped config bytes. **Read H11 with this verdict**: the
+worktree now also carries the uncommitted reopen-#5 (D37) alias-host legs, whose trio/contract
+host-census red is that lane's own era-re-pin carry and nothing to do with `d53796408`.
+
+### H11. Dated addendum — concurrent in-flight work in this worktree (NOT this delta)
+
+Same session, minutes after H6/H7. The working tree now carries an UNCOMMITTED concurrent
+lane — cf-179 **reopen #5, owner ruling D37** (`litellm.<domain>` as an EQUAL ALIAS of the
+same `gpu-litellm` release) — as +15/+15 lines in `services/gpu/prod/values.yaml`
+(`ingress.subdomains.litellm`) and `services/proxy-local/prod/values.yaml`
+(`proxy.routes.litellm`). Scope discipline: my verdict grades the COMMITTED range
+`6a5a1b5b6..d11834b4c` (`git diff` between commits), which those edits cannot touch, and
+nothing in the D36 delta writes either file.
+
+Re-running the host-fingerprint suites against this dirty tree now reproduces their RED
+cause cleanly and it is 100% the D37 legs, not the hotfix: `ai-router-trio.sh` **c1** fails
+`PRE-DRIFT: pre-existing host/service pairs hash 204e5e77b5cb… != pre-chunk 74ed1e37d813…`
+and `ai-router-contract.sh` **c1** fails through its trio delegation for the same reason —
+a NEW host pair was added inside the byte-frozen pre-existing-host census, which is the
+era-re-pin class this ticket has handled four times before (AM-15/AM-20 law: the test lane
+re-freezes the fingerprint with dated attribution when a legitimate, ruled move lands). My
+recorded greens for both suites (7 ok / 5 ok in H6) were captured BEFORE those edits touched
+disk; `llama-cutover` (5 ok), `litellm-dashboards` (5 ok) and `pytest charts/litellm/tests`
+(41 passed) all re-run green on this same dirty tree right now, so only the two
+host-census arms are affected.
+
+Coord action for the reopen-#5 round (nothing for the D36 verdict): route the trio c1/c5
+(+ contract c1 by delegation) host-pair re-freeze to the test session with the D37 ruling as
+its dated authority, and note for the owner that a second public hostname is a `boards`/T1
+prose surface too (`pipeline-models` class-lane note, runbook §1/§3 cite the one-host
+posture). **Deferred** — out of scope for round 6.
+
+## Alias public host (D37) — round 7, confined re-review
+
+2026-12-10T18:50-07:00 (workspace clock) · reviewer (fresh session, no history) · scope
+EXACTLY the delta `34d0a2e56..3a66cc1a2` (4 commits: `e80d95cd7` the two umbrella values
+entries, `09459b821` bookkeeping incl. the D37 ruling + round-6 live-proof, `569027ac9`
+runbook alias note + MINOR-R6-1 receipt swap, `3a66cc1a2` AM-21 test batch). Governing
+ruling: **D37**; owner intent verbatim: "add a (generic) ingress to [litellm.spencerslab.com]
+for the gpu service" — equal alias, same service. Tree was clean at HEAD when I started
+(no concurrent dirty paths observed); all grades are commit-scoped anyway.
+
+### A1. Render equality — PASS (independent base-vs-HEAD renders, not suite-trusted)
+
+Rendered `services/gpu/prod` and `services/proxy-local/prod` at both 34d0a2e56 (temp detach
+worktree; vendored charts copied across — Chart.lock byte-identical) and HEAD:
+
+- **gpu umbrella**: diff is ONE pure-insertion hunk — the two new Ingresses. Hop doc
+  `litellm-gpu-…-ingress` host `litellm.gpu.<domain>` and public doc `litellm-ingress` host
+  `litellm.<domain>`, BOTH → `gpu-litellm:4000`. The hop doc carries the identical inherited
+  `default-llama-timeouts@kubernetescrd` ServerTransport annotation the ai-router hop carries
+  (read side-by-side from the two rendered docs); neither public doc carries middleware or
+  transport annotations — same posture as ai-router. `gpu-litellm` is the live seat Service
+  (c2 charts key grades it; round-6 H8 live pod).
+- **ai-router objects BYTE-unchanged vs base**: every pre-existing rendered object line is
+  outside the diff's hunks; the only changed line in either file is the umbrella-appset
+  embedded `values:` JSON, and my own semantic JSON diff proves it pure-additive: added keys
+  `{litellm}` only, removed `{}`, ai-router's entry (`clusterBase:4000:gpu-litellm:ai-router`
+  umbrella-side / crowdsec+allowlists+target-gpu hub-side) byte-identical both sides.
+- **proxy-local hub**: new `litellm-service` ExternalName → `gpu.<domain>:443` (cluster apex,
+  external-dns follows — twin of `ai-router-service`), public Ingress with
+  `router.middlewares: kube-system-crowdsec@kubernetescrd,user-allowlist-remote@file`, and
+  local IngressRoute `litellm-local-ingress` with crowdsec + `user-allowlist@file`,
+  priority 100. **NO SSO keys** (zero `ssoRedirectPath`/`loginSubDomain`/`oidc` references in
+  the alias's rendered objects — grep-counted zero) and the values-level entry is a
+  byte-shape twin of the ai-router hub entry, exactly the D37 middleware posture. No
+  redirect anywhere — the alias serves the same service, equal.
+
+### A2. Trio era re-pin — TEACHING, not loosening — PASS
+
+`PRE_HOSTPAIRS_SHA 74ed1e37 → 204e5e77` (16-pair D37 era). Census law: still excludes ONLY
+the semantically-graded ai-router primary; the alias pair is INCLUDED by ruling (constant
+comment + TEST_SPEC AM-21 + the c1 ok-line all say it — census semantics documented).
+Proven, not asserted:
+
+- trio **9 ok** with the five in-suite plants firing: c1 primary-swap → `AIROUTER-SERVICE`,
+  c1 alias-service-swap → `LITELLM-SERVICE`, c1 UNPLANNED host-pair append → `PRE-DRIFT`
+  (the teaching plant — an unannounced move cannot pass the re-pin), c3 ai-router SSO plant,
+  c3 alias SSO plant → `HUB-SSO-ALIAS`.
+- My OWN sixth plant (tree untouched): DELETED the alias block → census recomputes 14 pairs,
+  hash ≠ 204e5e77 → **PRE-DRIFT fires** — alias removal is detected, so the inclusion is
+  load-bearing, not decorative.
+- Cross-check: round 6 H11 independently recorded the dirty-tree census hash as
+  `204e5e77b5cb…`; the AM-21 constant equals it. Era value confirmed by three routes.
+
+### A3. AM-21 wording carries vs round-5/6 findings — PASS (matches, or strengthens)
+
+Read MV7 and H3/H5/H9 first, then the shipped texts:
+
+- **MINOR-R6-2** (`test_fallback_chain.py:65-67` + `test_ac4_falsifier_routing_flag_misplaced`
+  docstring): now "…a general_settings seat double-seats it (:7409/:7439-7440 also honour it)
+  … the D36 class in embryo" — the prescribed fix near-verbatim, and the docstring names the
+  earlier claim as wrong (dated). Pin unchanged; plants still bite both directions (41/41 ×2).
+- **MINOR-R6-3**: all three prose sites corrected (`litellm-dashboards.sh` header ~:40, c3
+  header ~:330, `TEST_SPEC.md` AM-20 ledger line) — moved key named `inference.radiance.url`,
+  radiance-fleet called the URL-less inline entry, dated-correction tags present. Fingerprints
+  unmoved (26b1d7f9/df365b2f) — words only.
+- **MINOR-R5-1**: distinctness leg added to `leg_grades` (same item id → red, "master==salt"
+  WHY) WITH a twin-paste tooth asserting `SAME item id` fires — exceeds the "one pure line"
+  suggestion, per the testlib falsifier law. Real UUIDs remain distinct (seat render shows
+  `50d14f95…`/`dcfb0bee…`).
+- **NIT-R5-2**: AC5 selector now `secretKey == "LITELLM_MASTER_KEY"` explicitly, WHY comment
+  records the post-AM-19 discrimination loss.
+- **NIT-R6-4/5**: no file change owed (commit prose immutable; ledger note documents the
+  physical order D34/D36/D37/D35 — see INFO-R7-1 below).
+- Contract c1 delegation ok-wording names the alias pair; checklist 15 items + RUN ORDER
+  byte-stable ×2 (`cmp`) — owner-facing prose untouched as declared.
+
+### A4. Runbook MINOR-R6-1 swap — honest — PASS
+
+`§2` now carries the **negative** receipt (Loki rows matching "is not a valid argument for
+Router" / "NOT a valid router_settings" must be ZERO, live-proof 5→0) + the logger-level law
+(verbose INFO receipts need `LITELLM_LOG=DEBUG`). No surviving positive-INFO claim:
+`background_health_check_loop_started` appears in the note file at the corrected paragraph
+only (grep — the line explaining WHY it is unreachable), and nowhere in `contract.sh`;
+checklist item 15a already scans `ValueError|prometheus` — the negative form. The shipped
+chart sets no `LITELLM_LOG` (values grep) and H5's live env read-back confirms — the WARNING
+level claim is grounded. The swap is simpler than H5's suggestion (no temp-DEBUG secondary
+kept); the finding's core — kill the misleading "absence = regression" clause — is fully
+served. D37 alias note (canonical `ai-router.*`, convenience `litellm.*`, no census number
+cited) consistent with the D37 ledger line.
+
+### A5. Full battery at HEAD `3a66cc1a2` — PASS (all legs re-run by me; PATH law; CHUNK_BASE=34d0a2e56)
+
+pytest charts/litellm/tests **41 passed ×2** deterministic · trio **9 ok** · contract static
+**5 ok** + checklist **15 items byte-stable ×2** (RUN ORDER present) · dashboards **5 ok** ·
+llama-cutover **5 ok** · catalog `--keep-going` **9 ok, MATRIX c1–c5 ALL PASS** · doctrine
+**5 ok** · pipeline-models **9 ok** bare + explicit M8/M9 **2 ok** · cf178 model-routes **12**
+/ loops **6** / reconcile **15** / hop **16 ok** at `CHUNK_BASE=34d0a2e56` · cf140-drift **5**
+· card-reconcile **6** · agents-md **14 ok** at the same base · helm lint charts/litellm +
+template + gpu/proxy-local/monitoring umbrella renders **pass** · llama-swap pytest **528
+passed / 2 failed (the RULED pre-existing main-side `.github_old` vllm_disable_contract pair,
+D29) / 9 skipped** · `npx rulesync generate --check` **up to date** · `npx aislop ci
+--changes` **score 100, 0 errors / 0 warnings / 0 fixable, 171 files**.
+
+### A6. Protected surfaces — PASS
+
+Delta census is exactly the 13 files (2 service values + 4 charts/litellm TESTS files + 3
+tests/services scripts + runbook + ticket DECISIONS/STATE/FINAL-REVIEW). Verified zero-delta
+vs 34d0a2e56 for: `charts/litellm/Chart.yaml`, `values.yaml`, `templates/`,
+`tests/golden/` (golden untouched — hosts are umbrella-side only; the four `charts/litellm/tests`
+files are the brief-sanctioned AM-21 test lane), `.opencode/**`, `.agents/loops/**`,
+`.rulesync/**`, `custom-values/**`, `charts/llama-swap/**`, `charts/radiance/**`,
+`services/gpu-ai/**`, `AGENTS.md`. No secret-shaped value in the delta. Tree clean at review
+start; no concurrent-lane attribution needed.
+
+### A7. Findings (none blocking)
+
+- **NIT-R7-1** (`.agents/notes/…-transition-contract.md` §3 pre-check row, "public docs
+  (`llama-ingress`, `ai-router-ingress`)"): the illustrative enumeration predates D37 and
+  omits the new public `litellm-ingress`; the row's LAW (transports sit on clusterBase docs
+  only) is unchanged and my A1 render proves it for the alias hop too. Fold the name into the
+  T1 docs sweep alongside the already-routed H11 prose carries.
+- **INFO-R7-1** (`DECISIONS.md` physical order): D37 was spliced between D36 and D35 rather
+  than appended at the file bottom; the entry itself carries the dated order note declaring
+  numeric order governing ("physical order is D34/D36/D37/D35"). Consistent with the
+  NIT-R6-4 immutable-prose precedent; no action.
+
+### A8. Verdict
+
+**APPROVED.** The delta is the owner's ruling executed exactly: `litellm.spencerslab.com` +
+`litellm.gpu.spencerslab.com` render onto the SAME `gpu-litellm:4000` with the ai-router
+pair's byte-shape posture (hop ServerTransport inherited, hub crowdsec + both allowlists,
+no SSO, no redirect), the ai-router family is byte-untouched end to end, and the D37-era
+fingerprint re-pin provably KEEPS its teeth (my alias-removal plant reddens PRE-DRIFT; five
+in-suite plants fire). The round-5/6 wording carries match their findings or strengthen them,
+the owner-facing receipt is now honest (negative validator-row form), the full battery is
+green at `3a66cc1a2` with the two ruled main-side llama-swap exclusions, and every protected
+surface holds. Coord may proceed: agent-dev-pr follow-up PR cut (owner merges; ArgoCD then
+serves the alias).
+
+## D38+D39 big wave (CNPG + DB flip + native SSO) — round 8, confined re-review
+
+2026-12-10T20:05-07:00 (workspace clock) · reviewer (fresh session, no history) · scope
+EXACTLY the delta `a3fa2ea6e..f00ac8428` (7 commits: `8180073b6` RESEARCH-SSO deliverable,
+`7b3fff9c0` CNPG rail, `c390367d4` DB flip, `ef2fcf486` native OIDC, `7fa401f40` runbook
+mirror, `6b27a4363` D38/D39 bookkeeping, `f00ac8428` AM-22 era re-pin). Test-era base law:
+CHUNK_BASE=`34d0a2e56` (= `git merge-base origin/main HEAD`, verified). Tree clean at HEAD
+when I started; all grades commit-scoped. Governing rulings D31/D34/D35/D36/D38/D39 read;
+RESEARCH-SSO + EXPLORE-POSTGRES + EXPLORE-SSO re-opened as the grounded inputs.
+
+### B1. CNPG rail vs pg-coder precedent — PASS
+
+`services/gpu/prod/templates/pg-litellm.yaml` + `pg-litellm-secret.yaml` read side-by-side
+with `pg-coder.yaml` + `pg-coder-secret.yaml` [read]: field era identical (instances 1,
+local-path 5Gi, `max_connections "600"` / `shared_buffers 512MB`, `enablePodMonitor`,
+`bootstrap.initdb database: litellm / owner: litellm / secret: gpu-pg-litellm-secret`); the
+ES is the same two-leg `bitwarden-login` username+password shape on the `litellm_pg` id.
+NO backup / import / `managed.roles` stanzas — per D38, and the shipped comments give the
+dated reasons (fleet default; no mcp-pg-litellm item in the mint package). The initdb secret
+name round-trips: ES `metadata.name` == `target.name` == CR `initdb.secret.name` ==
+`gpu-pg-litellm-secret`, and the DSN consumes the SAME item's password (one item, two
+consumers; username law = owner literal `litellm` is stated in both files + item 13).
+The `gpu-` prefix and FQDN spelling diverge from the two sibling clusters' style but are
+the D38 ruling verbatim — recorded, not re-litigated. **Umbrella render vs 34d0a2e56**
+(temp detach worktree): 4 added objects (the two CNPG docs + the two round-7-approved alias
+Ingresses), ZERO removed, `pg-coder` + `pg-open-webui` Clusters byte-identical, and the only
+changed pre-existing object (`gpu-appset`) is a SEMANTIC pure-insertion — my recursive diff
+found exactly four added keys (`bitwardenIds.litellm_pg`, `ingress.subdomains.litellm`,
+twin `litellm_pg`+`litellm_sso`, `litellm.database`) and zero removals/value-changes.
+
+### B2. DB-flip gate integrity — PASS (independent renders, not suite-trusted)
+
+- **DEFAULT (gate-off)**: `grep DATABASE_URL` hits TWO lines in the whole render, both
+  explanatory header COMMENTS (726/731) — no key, no `pg_password` leg, no `litellm_pg`
+  remoteRef; `store_model_in_db: false` sits under `general_settings` and is ABSENT from
+  `litellm_settings`; sentinel sweep ok.
+- **GATE-ON + SEAT-shape** (seat block's CONTENTS flattened via `-f`, the appset lane's real
+  delivery): DSN renders exactly
+  `postgresql://litellm:{{ .pg_password }}@gpu-pg-litellm-rw.default.svc.cluster.local:5432/litellm`
+  — password VERBATIM (URL-safe-mint law in three places), host/user/db visible, fifth
+  `pg_password` leg present, `store_model_in_db: true` under general_settings from the
+  parent-side ConfigMap override, sentinel sweep ok, all four real UUIDs pairwise-DISTINCT
+  (50d14f95/dcfb0bee/3fc28fd8/50194487).
+- **One-knob law**: `grep` census — exactly three `{{- if .Values.database.enabled }}`
+  consumers (DSN row, pg leg, config flip) + the root value; `store_model_in_db` has exactly
+  two writers (the false default, the gated override). The retired `litellm_database_url`
+  answers ZERO live keys repo-wide and survives only as dated RETIRED comment at all three
+  homes (custom-values, chart header, twin header) + the checklist sentence.
+- **Probes**: liveness `initialDelaySeconds 30→120` (120+3×15=165 s budget per NOTES.txt),
+  readiness stays eager (10 s) — exactly the NOTES convergence law (liveness kills,
+  readiness withholds). D36 landmine honored: value flips at the general_settings seat;
+  golden delta is EXACTLY the one relocated line.
+
+### B3. Native SSO vs RESEARCH-SSO §5 — PASS, row-for-row
+
+Re-opened §5: the eight shipped rows match its list exactly — `GENERIC_CLIENT_ID`/
+`GENERIC_CLIENT_SECRET` as direct ES legs (item USERNAME → client-id, PASSWORD → client
+secret, open-webui grammar) consumed via secretKeyRef, the three realm endpoints composed as
+`https://login.<domain>/realms/SpencersLab/protocol/openid-connect/{auth,token,userinfo}`
+(v1.113.0 does no discovery — §1.1), `GENERIC_SCOPE="openid email profile"`,
+`GENERIC_USER_ID_ATTRIBUTE=sub`, `PROXY_BASE_URL` rendering exactly
+`https://ai-router.spencerslab.com`. NOTHING beyond §5.2 shipped: the §5.3 hardening knobs
+(`ui_access_mode`, `ALLOWED_EMAIL_DOMAINS`, session duration, `trusted_proxy_ranges`, PKCE)
+are absent and explicitly ruled to post-first-login owner decisions (STATE `next` + runbook
+remainder); §5.4 held — proxy-local zero-delta (the hub `ssoRedirectPath`-vs-manual-
+middlewares gotcha avoided by NOT touching the hub; trio's HUB-SSO arms re-green). `UI_
+USERNAME`/`UI_PASSWORD` appear only in the "stay UNSET on purpose" comment. Free-band (≤5)
+comment present in the env block; drift law (LiteLLM_SSOConfig shadows env) recorded at the
+env block, NOTES.txt, runbook, and checklist item 13 (rows==0 probe). Domains/realm ride
+values (`$.Values.domain` + root `keycloak.realm: SpencersLab`, hivetools grammar) per the
+domain-in-secrets rule — the Secret template is the parent-side surface, the coder/open-webui
+precedent doing the same. **mergePolicy:Merge rationale — independently confirmed against
+ESO**: docs + controller source — Replace writes ONLY the templated keys (un-named direct
+legs DROP — which is exactly why D38's Replace version had to pass MASTER/SALT through the
+template, and why a Replace flip would silently kill SSO/secret delivery); Merge embeds the
+fetched legs at lower priority. The test arm pins mergePolicy==Merge so a flip reddens;
+gate-off template references no non-existent keys (pg_password row renders only under the
+gate), so no sync can fail on a missing context key.
+
+### B4. AM-22 quality — PASS (re-proofed)
+
+CANONICAL_SETS carries all four item ids + domain/clusterName (header recipe note repaired);
+taskb re-pinned to the era (gate-off four-leg census, mergePolicy pin, four composed-row
+census, gate-on overlay adds the fifth leg + DSN + config flip, nine env rows + `envFrom
+litellm` census, static `# DATABASE_URL:` row verified GONE from values, retired-slot +
+four-way pairwise-distinctness legs). **My own plants (in-memory, tree untouched)**: twin-
+paste pg←sso id, truncated UUID, resurrected live `litellm_database_url` leg, re-commented
+salt — all FOUR fired on my independently re-implemented grader, beyond the suite's own
+four teeth (green ×2). ac6 reads general_settings and REFUSES the inert litellm_settings
+copy (both directions pinned in-code). Item 13 re-cast is a real VERIFY: ES×2 Synced on the
+ACTUAL object names (`litellm`, `gpu-pg-litellm-secret`), `gpu-pg-litellm-1` Ready,
+post-Prisma stability per the convergence law, `/sso/key/generate` 302 →
+`login.<domain>/realms/SpencersLab`, SSOConfig rows==0, ≤5 band; generation law kept as the
+rotation redo-path. 15 items + RUN ORDER, checklist output `cmp`-clean ×2 (the only
+two-run delta anywhere in the full script stdout is the delegated pytest timing echo line —
+the owner-facing checklist text is byte-stable). **Golden ratification consistent**:
+`sha256(golden/config.yaml)` = `9efe15d9988d…` — the TEST_SPEC AM-22 "(sha 9efe15d9…)" claim
+matches the shipped bytes; delta vs base is the single relocated line only. Era carries all
+verified: agents-md c7 admits the two CNPG templates (14 ok), hop H6 carries the dated
+AM-22 base-move note (16 ok @34d0a2e56), the four re-derived line-cites (:69-72, :187-195,
+:712, :123) read back exactly.
+
+### B5. Full battery at HEAD `f00ac8428` — PASS (all legs re-run by me; PATH law)
+
+pytest charts/litellm **41 passed ×2** deterministic · trio **9 ok** · contract static **5
+ok** + checklist **15 items byte-stable ×2** · dashboards **5 ok** · llama-cutover **5
+ok** · catalog `--keep-going` **9 ok, MATRIX c1–c5 ALL PASS** · doctrine **5 ok** ·
+pipeline-models **9 ok** + explicit M8/M9 **2 ok** · cf178 model-routes **12** / loops **6**
+/ reconcile **15** / hop **16 ok** at `CHUNK_BASE=34d0a2e56` · cf140-drift **5** ·
+card-reconcile **6** · agents-md **14 ok** at the same base · helm lint charts/litellm +
+services/{gpu,proxy-local,monitoring}/prod + both umbrella renders (both gates + seat)
+**pass** · llama-swap pytest **528 passed / 2 failed / 9 skipped** — the SAME ruled
+main-side `.github_old` vllm_disable_contract pair, reproduced failing at base `34d0a2e56`
+with zero delta bytes in the path · `npx rulesync generate --check` **up to date** ·
+`npx aislop ci --changes` **score 100, 0 errors / 0 warnings, 171 files** (the Merge-vs-
+Replace gate-avoidance note in the ES header is the documented posture, not a suppression).
+
+### B6. Protected surfaces, WHOLE delta — PASS
+
+Wave census (21 files) == exactly the sanctioned set: ticket files (RESEARCH-SSO/DECISIONS/
+STATE/runbook) + charts/litellm (3 templates, values.yaml, 4 tests files + TEST_SPEC +
+1-line golden) + gpu umbrella (values + 2 new CNPG templates) + custom-values/gpu + 3 test
+scripts. Zero-delta vs base verified for: `services/proxy-local/**` (native SSO = no hub
+change — the EXPLORE-SSO §2 gotcha avoided and trio c3 HUB-SSO arms re-green),
+`.agents/loops/**`, `.opencode/**`, `.rulesync/**`, `services/monitoring/**` (dashboards
+files untouched), `charts/llama-swap/**`, `charts/radiance/**`, `services/gpu-ai/**`,
+`AGENTS.md`. Secret sweep: no `sk-`/password-shaped value added anywhere in the delta
+(UUIDs are item ids — the sanctioned D35/D39 pattern).
+
+### B7. Findings (none blocking)
+
+- **NIT-R8-1** (runbook §1 addendum, "Verification probes" bullet): it names the two ES
+  objects as "`litellm_pg` + `litellm_sso`" — those are the bitwardenIds KEYS; the objects
+  the owner must actually read are `litellm` + `gpu-pg-litellm-secret`, exactly as
+  checklist item 13 (the owner-facing authority) spells them. Fold the two names into the
+  T1 prose sweep with NIT-R7-1.
+- **INFO-R8-1** (`mergePolicy: Merge` side effect, gate-on): with Merge the fetched
+  `pg_password` leg lands as an EXTRA key of Secret `litellm` (Replace rendered only
+  template output, so it never surfaced) and reaches the pod via envFrom as an unused
+  `pg_password` var. Inert everywhere (libpq reads `PGPASSWORD`, Prisma reads DATABASE_URL;
+  the same secret already rides the Secret inside the composed DSN), documented as the
+  fifth leg in taskb's overlay census — recorded for completeness, no action.
+
+### B8. Verdict
+
+**APPROVED.** The big wave is D38+D39 executed exactly: the `gpu-pg-litellm` rail mirrors
+the pg-coder era with the ruled name/FQDN and provably changes no existing cluster byte;
+the single `database.enabled` gate owns the whole flip (composed-DSN verbatim-per-ruling,
+general_settings home per the D36 landmine law, chart default stays fully DB-less, the
+retired whole-DSN slot is gone with dated provenance at every home); the SSO is RESEARCH-SSO
+§5 row-for-row with zero invented surface, the single-origin law pinned, the hub untouched,
+and the Merge posture's Replace-deletes rationale independently confirmed against ESO
+upstream; AM-22 keeps every tooth (my four fresh plants all fired) and its ratifications
+(sha, cites, census) check out; the full battery is green at HEAD with only the two ruled
+main-side exclusions; every protected surface holds. **Coord may arm the owner force-push
+(lease d11834b4c…) and the agent-dev-pr PR cut (alias+DB+SSO, one PR).** Post-merge the
+owner leg is checklist item 13's VERIFY + first SSO login; RESEARCH-SSO §5.3 hardening rides
+as owner decisions.

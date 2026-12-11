@@ -38,7 +38,9 @@ AI_VALS="charts/litellm/values.yaml"
 # pre-existing entries survive byte-true (the litellm entry's departure to
 # the file delivery changes the minus-litellm map NOT at all). RE-FROZEN at
 # AM-20 (2026-12-10, test session): main #219 (0f544c77c, owner fleet-pin
-# ruling cf-161 D58) moved the radiance-fleet dashboard entry's raw URL
+# ruling cf-161 D58) moved inference.radiance.url (raw URL v2.7.0 -> v2.9.0;
+# MINOR-R6-3 dated correction — the radiance-fleet entry is the inline-json
+# twin and has no URL, the moved key was named wrong at write time)
 # v2.7.0 -> v2.9.0 — a legitimate preserved-surface move by another ticket
 # (single-entry delta verified against e754038fe); the old era pinned
 # b3425d3c7ed9e9779a646406e11db85210571ca9d5d284ee3e53f8db1ff772cd. Providers
@@ -326,7 +328,8 @@ fi
 # AM-17 re-home: the values inline entry moved to the file delivery, so the
 # minus-litellm dashboards map was UNCHANGED at that era (b3425d3c held then);
 # AM-20 re-froze it to 26b1d7f9 when main #219 (D58 fleet pin, dated above)
-# legitimately moved the radiance-fleet raw URL v2.7.0 -> v2.9.0. The providers
+# legitimately moved inference.radiance.url v2.7.0 -> v2.9.0 (MINOR-R6-3: the
+# radiance-fleet inline-json entry has no URL — named wrong at write time). The providers
 # leg grades the minus-litellm WRAPPER through the original pre-C06 shape:
 # byte-equal at the re-home AND at AM-20 (#219 moved no provider), so df365b2f
 # stands as the

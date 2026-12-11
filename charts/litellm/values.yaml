@@ -10,32 +10,55 @@
 # rule); the D14 host is ai-router.<domain>, wired by C03's trio seats.
 domain: OVERRIDE_VIA_APPSET
 
-# THREE SEPARATE owner-minted Bitwarden LOGIN items (OQ-2/D8, re-scoped by
-# the owner's reopen #3 ruling 2026-12-10): each key below holds one item id
-# and the ExternalSecret reads that item's BUILT-IN PASSWORD field (property:
-# password on the bitwarden-login store — the searxng precedent; NOT a custom
-# field on one shared item). Real UUIDs in
+# FOUR SEPARATE owner-minted Bitwarden LOGIN items (OQ-2/D8, re-scoped by
+# the owner's reopen #3 ruling 2026-12-10; the D38/D39 mints grew the set):
+# each key below holds one item id and the ExternalSecret reads that item's
+# BUILT-IN field (property: password — and property: username where an item
+# doubles as a DSN part — on the bitwarden-login store, the searxng
+# precedent; NOT a custom field on one shared item). Real UUIDs in
 # custom-values/gpu/prod-values.yaml (both D24 homes), never here.
-# litellm: the master api-key item (mint as e.g. litellm-api-key).
-# cf-179 Postgres groundwork (owner ruling 2026-12-10, D31) adds the sextet's
-# other two keys:
-# litellm_salt_key: its OWN salt item (mint as e.g. litellm-salt, WITH the
+# litellm: the master api-key item (minted as litellm-api-key).
+# litellm_salt_key: its OWN salt item (minted as litellm-salt, WITH the
 # key item as ONE mint package). The key encrypting DB-stored credentials
 # becomes IMMUTABLE the moment the first virtual key lands in a DB
 # (docs.litellm.ai/docs/proxy/model_management, "never change it once models
-# exist") — pin it BEFORE T2 flips store_model_in_db; inert meanwhile (salt
-# applies only to DB-stored objects, and no DB is connected while
-# DATABASE_URL stays unset).
-# litellm_database_url: the T2 DSN item. Presence of the DATABASE_URL ENV
-# alone starts a real Prisma connection at startup, independent of
-# store_model_in_db (v1.113.0 proxy_server.py:1905-1915 ->
-# setup_prisma_client -> connect()); its env + ExternalSecret legs therefore
-# stay COMMENTED until T2 points them at a live Postgres. Nothing here
-# renders before the owner's mint.
+# exist") — pinned live at D34/D35 BEFORE the D38 flip, so the first DB
+# write meets the immutability law satisfied.
+# litellm_pg: the CNPG gpu-pg-litellm initdb owner item (owner mint
+# 2026-12-10, D38). Its PASSWORD doubles as the composed DSN's password leg
+# (templates/secret-litellm.yaml — compose-from-parts, secrets-coder.yaml:13
+# rail): host, user and database stay visible in Git, the password never.
+# The parked litellm_database_url slot is RETIRED by that composition — one
+# item, two consumers, no whole-DSN item.
+# litellm_sso: the Keycloak OIDC client item (owner mint 2026-12-10, D39):
+# USERNAME = client id, PASSWORD = client secret (the house <service>-sso
+# grammar, the open-webui/traefik-sso precedent). Client and realm live on
+# the infra Keycloak; only this item id rides here.
 bitwardenIds:
   litellm: OVERRIDE_VIA_CUSTOM_VALUES
   litellm_salt_key: OVERRIDE_VIA_CUSTOM_VALUES
-  litellm_database_url: OVERRIDE_VIA_CUSTOM_VALUES
+  litellm_pg: OVERRIDE_VIA_CUSTOM_VALUES
+  litellm_sso: OVERRIDE_VIA_CUSTOM_VALUES
+
+# The IdP realm the composed GENERIC_*_ENDPOINT rows address
+# (templates/secret-litellm.yaml; charts/hivetools keycloak.realm
+# grammar). The issuer is the platform Keycloak at login.<domain>; the
+# confidential client itself is the litellm_sso LOGIN item above.
+keycloak:
+  realm: SpencersLab
+
+# The D38 T2 database flip in one gate (owner ruling 2026-12-10: CR + flip
+# land together). D31's DATABASE_URL-at-boot law — the env's mere presence
+# opens a real Prisma connection at startup regardless of store_model_in_db
+# (v1.113.0 proxy_server.py:1905-1915) — is why the composed DSN leg, its
+# delivery and the store_model_in_db flip below all hang off this single
+# gate. Chart default FALSE (a standalone render stays fully DB-less); the
+# gpu seat ships it TRUE (services/gpu/prod/values.yaml litellm: block) and
+# the gpu-pg-litellm CR rides the same umbrella, so the flip never points at
+# a DB Git does not own. First boot converges through crashloops while CNPG
+# initdb bootstraps (D38 documented convergence, see templates/NOTES.txt).
+database:
+  enabled: false
 
 # LiteLLM's BUILT-IN MCP Gateway: the static Git-owned server list (owner
 # ruling 2026-12-10, cf-179 — capability plus the dev fleet and the wuulf
@@ -118,6 +141,15 @@ config:
     # explicitly so the S19 tuning surface is a visible knob.
     background_health_checks: true
     health_check_interval: 300
+    # D36 LANDMINE LAW (v1.113.0): store_model_in_db is read ONLY from
+    # general_settings (proxy_server.py:7313) — a litellm_settings copy is a
+    # dead setattr and the flip SILENTLY NO-OPS (the D31-era copy sat inert
+    # here-until-D38). The value below is the DB-less default; when the root
+    # database.enabled gate ships true the ConfigMap template overrides it
+    # to true (templates/configmap-litellm.yaml) — this line stays as the
+    # gate-off posture and any hand-edit here is overridden while the gate
+    # is on.
+    store_model_in_db: false
   litellm_settings:
     request_timeout: 7200
     json_logs: true
@@ -125,7 +157,6 @@ config:
     callbacks:
     - prometheus
     require_auth_for_metrics_endpoint: false
-    store_model_in_db: false
     drop_params: true
     # D25 (C06 review; v1.113.0 types/integrations/prometheus.py label tables +
     # integrations/prometheus.py:1369-72,:1456-65): LiteLLM validates every
@@ -746,22 +777,58 @@ app-template:
             # Mint package LANDED (cf-179 D34): LITELLM_SALT_KEY arrives via the
             # same Secret (templates/secret-litellm.yaml) as the master key. The
             # salt pins the credential-encryption key BEFORE the first DB key
-            # lands (D31 immutability law, docs/proxy/model_management); inert
-            # while store_model_in_db is false and DATABASE_URL unset.
-            # DATABASE_URL stays PARKED until T2 — its mere presence opens a
-            # real DB connection at startup regardless of store_model_in_db
-            # (v1.113.0 proxy_server.py:1905-1915), so UNCOMMENT IT ONLY WITH A
-            # LIVE POSTGRES; boot fails loud against a dead DSN.
+            # lands (D31 immutability law, docs/proxy/model_management).
             LITELLM_SALT_KEY:
               valueFrom:
                 secretKeyRef:
                   name: litellm
                   key: LITELLM_SALT_KEY
-            # DATABASE_URL:
-            #   valueFrom:
-            #     secretKeyRef:
-            #       name: litellm
-            #       key: DATABASE_URL
+            # ---- SSO (cf-179 D39: LiteLLM-native generic OIDC against the
+            # platform Keycloak, configured ONLY as Git-rendered env —
+            # RESEARCH-SSO §5). Sign-in is SSO-only: UI_USERNAME/UI_PASSWORD
+            # stay UNSET on purpose (a second shared cleartext admin on a
+            # public host is what the SSO replaces). Without LITELLM_LICENSE
+            # native SSO admits five non-premium users total — owner-accepted
+            # free band (RESEARCH-SSO §5.6a): keep the realm pool the client
+            # may authenticate inside it. DRIFT LAW (§3.3): saving SSO in the
+            # Admin UI writes a LiteLLM_SSOConfig DB row whose values SHADOW
+            # this env (resolve_sso_config reads the row first) — changes go
+            # to the row or to Git, never silently. The URL rows
+            # (GENERIC_AUTHORIZATION/TOKEN/USERINFO_ENDPOINT) and
+            # PROXY_BASE_URL are domain-composed in
+            # templates/secret-litellm.yaml (subchart cannot see root
+            # values — the gotcha below); PROXY_BASE_URL pins the SINGLE UI
+            # origin ai-router.<domain> for the session cookie (D39: the
+            # litellm alias keeps serving the API; Keycloak registers
+            # exactly <ai-router>/sso/callback).
+            GENERIC_CLIENT_ID:
+              valueFrom:
+                secretKeyRef:
+                  name: litellm
+                  key: GENERIC_CLIENT_ID
+            GENERIC_CLIENT_SECRET:
+              valueFrom:
+                secretKeyRef:
+                  name: litellm
+                  key: GENERIC_CLIENT_SECRET
+            GENERIC_SCOPE: "openid email profile"
+            # Keycloak guidance (RESEARCH-SSO §1.1 [S11][S14]): the default
+            # preferred_username is user-editable and a rename turns the next
+            # login into a different person with separate keys/teams/spend —
+            # the identity rides the immutable `sub` claim.
+            GENERIC_USER_ID_ATTRIBUTE: "sub"
+          # D38/D39: DATABASE_URL and the composed SSO URL rows are not
+          # static env rows — their values compose inside the Secret
+          # (templates/secret-litellm.yaml) and arrive with the envFrom
+          # below. Host- and DSN-dependent values cannot be rows here: the
+          # app-template subchart does not see the chart-root values (the
+          # searxng top-level-values gotcha, helm-chart-creation), so
+          # composed rows render parent-side. An explicit secretKeyRef row
+          # still wins over its envFrom twin on a name collision, so the
+          # rows above remain the pod-spec env census.
+          envFrom:
+            - secretRef:
+                name: litellm
           ports:
             - name: http
               containerPort: 4000
@@ -769,8 +836,13 @@ app-template:
           probes:
             # NEVER /health as a probe: with D15 health-check routing on it
             # fans per-lane checks into the proxy's own status (S19/S23).
-            # These two stay cheap and lane-independent; DB-less boot is
-            # fast, so the delays are modest (docs' 120 s is the DB case).
+            # These two stay cheap and lane-independent. D38 made this the
+            # DB case: the docs' boot budget with migrations is a 120 s
+            # initial delay (RESEARCH S48 probes note), and liveness is the
+            # killer — 120 s + 3x15 s reaches a 165 s budget over a
+            # CNPG-bootstrap-era boot; a pod that races the still-forming
+            # cluster crashloops and converges (D38, NOTES.txt). Readiness
+            # only withholds traffic, so it stays eager.
             liveness:
               enabled: true
               custom: true
@@ -778,7 +850,7 @@ app-template:
                 httpGet:
                   path: /health/liveness
                   port: 4000
-                initialDelaySeconds: 30
+                initialDelaySeconds: 120
                 periodSeconds: 15
                 timeoutSeconds: 5
                 failureThreshold: 3

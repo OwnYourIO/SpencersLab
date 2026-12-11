@@ -8,14 +8,17 @@
 # ai-router stay — the suites' ai-router-* filenames stay too for the same
 # reason: zero churn in the cited test inventory).
 #
-# The canonical render is the plan-Commands one, plus the AM-19 post-mint
-# salt leg (the ES renders the LITELLM_SALT_KEY entry since the mint landed
-# at 68043c71e; unset, its remoteRef.key would render the chart placeholder
-# sentinel — the placeholder-handling class, not a leak):
+# The canonical render is the plan-Commands one, with the AM-22 post-DB+SSO
+# legs (the ES reads all FOUR bitwardenIds keys post-D38/D39 — unset ones
+# would render the chart placeholder sentinel, the placeholder-handling
+# class; the DATABASE_URL/pg_password legs ride the database.enabled gate,
+# default FALSE in the chart, so the canonical render stays gate-off):
 #   helm template litellm charts/litellm \
 #     --set domain=spencerslab.com --set clusterName=gpu \
 #     --set bitwardenIds.litellm=test-uuid \
-#     --set bitwardenIds.litellm_salt_key=test-uuid
+#     --set bitwardenIds.litellm_salt_key=test-uuid \
+#     --set bitwardenIds.litellm_pg=test-uuid \
+#     --set bitwardenIds.litellm_sso=test-uuid
 # Falsifiers never touch disk: they deep-copy the PARSED config (or render an
 # -f overlay derived from the chart's own values) and re-run the pure checker,
 # mirroring charts/llama-swap/tests/test_peer_uniqueness.py.
@@ -61,17 +64,20 @@ CATALOG = REPO_ROOT / ".opencode" / "opencode.jsonc"
 RELEASE = "litellm"
 # The plan-Commands canonical --set trio (bitwardenIds.litellm gets a
 # sentinel-shaped test value so the render carries no real UUID and no
-# OVERRIDE_VIA_* string) plus the AM-19 salt leg: post-mint (68043c71e) the
-# ES renders the LITELLM_SALT_KEY entry reading bitwardenIds.litellm_salt_key,
-# so the test render sets it too — unset it would carry the chart placeholder
-# sentinel into the manifest (AC2's leak arm cannot tell that class from a
-# real leak; the law is a sentinel-free render). The DSN leg stays chart-
-# commented until T2, so it renders NOTHING and needs no test set.
+# OVERRIDE_VIA_* string) plus the AM-19 salt leg and the AM-22 pg+sso legs:
+# the ES renders the LITELLM_SALT_KEY/GENERIC_CLIENT_*/(gate-on) pg_password
+# entries reading their bitwardenIds keys, so the test render sets ALL FOUR
+# (unset ones would carry the chart placeholder sentinel into the manifest —
+# AC2's law is a sentinel-free render). The DSN leg rides the root
+# database.enabled gate (chart default FALSE, seat TRUE, D38): the canonical
+# render is gate-off; gate-on truths are graded with an explicit overlay.
 CANONICAL_SETS = [
     "--set", "domain=spencerslab.com",
     "--set", "clusterName=gpu",
     "--set", "bitwardenIds.litellm=test-uuid",
     "--set", "bitwardenIds.litellm_salt_key=test-uuid",
+    "--set", "bitwardenIds.litellm_pg=test-uuid",
+    "--set", "bitwardenIds.litellm_sso=test-uuid",
 ]
 
 IMAGE = "ghcr.io/berriai/litellm:v1.113.0"  # D9 pin — never latest/main

@@ -102,7 +102,7 @@ def test_ac4_service_name_matches_ingress_literal():
     `service:` literal (host ai-router.spencerslab.com UNCHANGED, backend
     renamed with the chart) and the appset name law (serviceName+appName)
     both pin it. The test release renders the plain `litellm` identity
-    (values nameOverride litellm, charts/litellm/values.yaml:668) — the
+    (values nameOverride litellm, charts/litellm/values.yaml:712) — the
     seat release renders gpu-litellm; both names are stable under their own
     release name."""
     A.require_chart("C01")
@@ -144,8 +144,11 @@ def test_ac5_master_key_secret_shape():
         f"container consumes secret {ref.get('name')!r}, ExternalSecret writes {spec['target']['name']!r}"
     )
     data = spec["data"]
-    entry = next((d for d in data if d["sourceRef"]["storeRef"]["name"] == "bitwarden-login"), None)
-    assert entry, f"no bitwarden-login data entry: {data}"
+    # NIT-R5-2: both data entries are bitwarden-login/password post-mint and
+    # CANONICAL_SETS feeds both the same test-uuid — a store-name selector no
+    # longer discriminates the master leg. Select it by secretKey explicitly.
+    entry = next((d for d in data if d.get("secretKey") == "LITELLM_MASTER_KEY"), None)
+    assert entry, f"no LITELLM_MASTER_KEY data entry: {data}"
     rr = entry["remoteRef"]  # item-level sibling of sourceRef (external-secrets v1; the nested path is CRD-pruned)
     assert rr["key"] == "test-uuid", f"remoteRef.key {rr['key']!r} is not .Values.bitwardenIds.litellm"
     assert rr.get("property") == "password", (

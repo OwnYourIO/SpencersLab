@@ -2,11 +2,11 @@
 # the MCP Gateway config surface (89ae5dd4f) and the Postgres PREP package
 # (2dcbd77a1). The router's built-in MCP gateway loads config.yaml's top-level
 # mcp_servers: MAP (proxy_server.py v1.113.0 :7626 load_servers_from_config,
-# unconditional on store_model_in_db; DB-less the file is fully authoritative).
+# unconditional on store_model_in_db).
 # Three boot/leak laws the ConfigMap merge must survive every render:
 #   NO-HYPHEN — validate_mcp_server_name rejects the MCP_TOOL_PREFIX_SEPARATOR
 #     '-' at load (mcp_server/utils.py:549-568, the docs' own internal-db
-#     example; values.yaml:46-49 carries the shipped law comment) — every seed
+#     example; values.yaml:69-72 carries the shipped law comment) — every seed
 #     name is underscored BY LAW, not taste.
 #   CREDENTIAL-FREE — all six seeds are auth_type: none, the same posture the
 #     OpenCode clients of these endpoints carry (D31); any key/token/secret-
@@ -15,14 +15,16 @@
 #     deepCopy + `with .Values.mcpServers`, so an empty/null override renders
 #     NO mcp_servers key at all, never an empty one (configmap template
 #     :16-19).
-# Task B (2dcbd77a1) was PREP, not the flip; AM-19 re-pin at 68043c71e (D34
-# mint landed): store_model_in_db STILL false (D2 stands, Git remains config
-# authority, the DB itself is T2); the salt ES + env legs now ship UNCOMMENTED
-# (own LOGIN item, password field, delivered at both D24 homes); the
-# DATABASE_URL leg stays Helm-commented until T2 — its mere env presence opens
-# a real
-# Prisma connection at startup regardless of the flag (v1.113.0
-# proxy_server.py:1905-1915; values.yaml:29-34 carries the law comment).
+# Task B rode three eras: PREP (2dcbd77a1) -> mint (68043c71e/D34, AM-19) ->
+# the D38+D39 wave (7b3fff9c0 CNPG gpu-pg-litellm + c390367d4 DB flip +
+# ef2fcf486 native OIDC, AM-22). The root database.enabled gate (chart default
+# FALSE, gpu seat TRUE) now owns the whole DB leg: composed DSN, the
+# litellm_pg password, and the general_settings.store_model_in_db flip land
+# together (the D31 DATABASE_URL-at-boot law is what the gate structurally
+# honours — no DSN renders without the live CR beside it). The retired
+# litellm_database_url slot is gone; the SSO client is the litellm_sso LOGIN
+# item (username = client id, password = secret) with the realm endpoints +
+# PROXY_BASE_URL composed parent-side under the Secret's mergePolicy: Merge.
 
 from __future__ import annotations
 
@@ -72,7 +74,7 @@ def check_mcp(mcp) -> list[str]:
         if "-" in name:
             errs.append(f"NO-HYPHEN law violated by {name!r} — validate_mcp_server_name rejects "
                         "the '-' tool-prefix separator at load (mcp_server/utils.py:549-568, "
-                        "values.yaml:46-49): boot refuses the whole config")
+                        "values.yaml:69-72): boot refuses the whole config")
         if not isinstance(cfgm, dict):
             errs.append(f"{name}: entry is {type(cfgm).__name__}, want a map")
             continue
@@ -121,98 +123,171 @@ def test_mcp_servers_surface():
 
 
 def test_taskb_postgres_prep_is_inert():
-    """Leg 6, re-pinned at AM-19 (owner mint landed 68043c71e, D34): the
-    ExternalSecret is POST-MINT two entries — LITELLM_MASTER_KEY + its own
-    LOGIN-item sibling LITELLM_SALT_KEY, both property password — and the
-    container env carries both. The DB leg stays PARKED exactly as pre-mint:
-    store_model_in_db false, DATABASE_URL Helm-commented (a bare DSN env
-    opens a Prisma connection at boot regardless of the flag). The
-    custom-values sextet split per D24: key + salt lines UNCOMMENTED with the
-    two real item UUIDs at BOTH homes (top-level sentinel pairing + the
-    per-app delivery lane in services/gpu/prod/values.yaml, which the D34
-    mint landed), database_url still commented. The name keeps its AM-16
-    spelling for the cited inventory; the graded truth is post-mint."""
+    """Leg 6, re-pinned at AM-22 for the D38+D39 wave (7b3fff9c0 CNPG rail,
+    c390367d4 DB flip, ef2fcf486 native OIDC): the chart DEFAULT stays the
+    honest gate-off posture (database.enabled false -> no pg_password leg, no
+    composed DSN, store_model_in_db false); the gate-on SEAT truths are graded
+    with an explicit overlay. Gate-off ES direct legs: MASTER + SALT +
+    GENERIC_CLIENT_ID (the litellm_sso item's USERNAME) + GENERIC_CLIENT_SECRET
+    (its password) — the AM-18 grammar throughout. The SSO endpoint rows +
+    PROXY_BASE_URL compose in the Secret template under mergePolicy Merge (the
+    template ADDS rows; the direct legs survive); the pod env is the shipped
+    nine rows + envFrom; the D31-era commented '# DATABASE_URL:' env row is
+    RETIRED (D38 composes the DSN from the litellm_pg password under the
+    gate). custom-values carries FOUR uncommented pairwise-DISTINCT item UUIDs
+    at both D24 homes; the litellm_database_url slot is retired with a dated
+    comment. The function name predates two eras; the graded truth is the
+    shipped one."""
     docs = A.render_docs()
     es = A.one_kind(docs, "ExternalSecret", "D31")
     assert es["metadata"]["name"] == "litellm"
     data = es["spec"]["data"]
     secret_keys = [d["secretKey"] for d in data]
-    assert secret_keys == ["LITELLM_MASTER_KEY", "LITELLM_SALT_KEY"], (
-        f"ExternalSecret data legs are {secret_keys} — post-mint (68043c71e/D34) exactly the "
-        "key+salt pair ships UNCOMMENTED and the DATABASE_URL leg stays Helm-commented "
-        "(a rendered DSN leg before T2 would boot-fail against a dead Postgres)")
+    assert secret_keys == ["LITELLM_MASTER_KEY", "LITELLM_SALT_KEY",
+                           "GENERIC_CLIENT_ID", "GENERIC_CLIENT_SECRET"], (
+        f"gate-off ES data legs are {secret_keys} — the chart default ships the four direct LOGIN "
+        "legs; the pg_password leg rides the database.enabled gate and the DSN composes under it (D38)")
+    want_prop = {"LITELLM_MASTER_KEY": "password", "LITELLM_SALT_KEY": "password",
+                 "GENERIC_CLIENT_ID": "username", "GENERIC_CLIENT_SECRET": "password"}
     for d in data:
         rr = d["remoteRef"]
-        assert rr["key"] == "test-uuid" and rr["property"] == "password", (
-            f"{d['secretKey']} leg is {rr} — AM-18/AM-19: own LOGIN item, built-in password")
+        assert rr["key"] == "test-uuid" and rr["property"] == want_prop[d["secretKey"]], (
+            f"{d['secretKey']} leg is {rr} — own LOGIN item, property {want_prop[d['secretKey']]!r} "
+            "(AM-18 grammar; the client id rides the item's username field, D39)")
+    t = es["spec"]["target"]
+    tmpl = t.get("template") or {}
+    assert tmpl.get("mergePolicy") == "Merge", (
+        f"target.template mergePolicy is {tmpl.get('mergePolicy')!r}, want Merge — Replace would "
+        "delete the direct legs the template block does not itself own")
+    trows = set((tmpl.get("data") or {}))
+    assert trows == {"GENERIC_AUTHORIZATION_ENDPOINT", "GENERIC_TOKEN_ENDPOINT",
+                     "GENERIC_USERINFO_ENDPOINT", "PROXY_BASE_URL"}, (
+        f"gate-off composed rows are {sorted(trows)} — the three realm endpoints + the single "
+        "UI origin (D39: ai-router owns the session cookie; the alias keeps serving the API)")
+    assert (tmpl.get("data") or {}).get("PROXY_BASE_URL") == "https://ai-router.spencerslab.com", (
+        "PROXY_BASE_URL must pin the one session-cookie origin (D39 Valid-redirect law)")
+
+    # Gate-on overlay (the SEAT posture, services/gpu litellm: block): the
+    # fifth leg + the composed DSN row appear, nothing else changes shape.
+    docs_on = A.render_docs(extra_sets=("database.enabled=true",))
+    es_on = A.one_kind(docs_on, "ExternalSecret", "D38")
+    legs_on = [d["secretKey"] for d in es_on["spec"]["data"]]
+    assert legs_on == ["LITELLM_MASTER_KEY", "LITELLM_SALT_KEY", "GENERIC_CLIENT_ID",
+                       "GENERIC_CLIENT_SECRET", "pg_password"], (
+        f"gate-on ES legs are {legs_on} — the D38 pg_password leg (litellm_pg password) must ride "
+        "the same gate as the composed DSN and the store_model_in_db flip")
+    assert es_on["spec"]["data"][-1]["remoteRef"]["property"] == "password", \
+        "the pg_password leg must read the litellm_pg item's password"
+    dsn = ((es_on["spec"]["target"].get("template") or {}).get("data") or {}).get("DATABASE_URL", "")
+    assert "postgresql://litellm:" in dsn and \
+        "gpu-pg-litellm-rw.default.svc.cluster.local:5432/litellm" in dsn, (
+        f"composed DATABASE_URL is {dsn!r} — must address the CNPG rw Service with the "
+        "pg_password part VERBATIM (D38: URL-safe mint law, user = initdb owner literal)")
+    cfg_on = A.rendered_config(extra_sets=("database.enabled=true",))
+    assert cfg_on["general_settings"]["store_model_in_db"] is True, (
+        "gate-on store_model_in_db is not true — the ConfigMap template's parent-side override "
+        "(the D36 general_settings-only read) regressed")
 
     cfg = A.rendered_config()
-    assert cfg["litellm_settings"]["store_model_in_db"] is False, (
-        "store_model_in_db flipped — the DB itself is still T2; D2 stands, Git remains "
-        "config authority until the Postgres lands")
+    assert cfg["general_settings"]["store_model_in_db"] is False, (
+        "gate-off DEFAULT general_settings.store_model_in_db is not false — a standalone chart "
+        "render must stay fully DB-less (D38 gate default)")
+    assert "store_model_in_db" not in (cfg.get("litellm_settings") or {}), (
+        "litellm_settings carries store_model_in_db again — the D36 landmine's inert copy")
 
-    env_names = sorted(e["name"] for e in A.main_container(A.deployment(docs))["env"])
-    assert env_names == ["LITELLM_LOCAL_MODEL_COST_MAP", "LITELLM_MASTER_KEY",
-                         "LITELLM_SALT_KEY", "NO_DOCS", "NO_OPENAPI"], (
-        f"container env is {env_names} — post-mint the shipped five: salt arrives WITH the "
-        "key (D31 immutability), DATABASE_URL stays PARKED until T2 (v1.113.0 "
-        "proxy_server.py:1905-1915)")
+    ctr = A.main_container(A.deployment(docs))
+    env_names = sorted(e["name"] for e in ctr["env"])
+    assert env_names == ["GENERIC_CLIENT_ID", "GENERIC_CLIENT_SECRET", "GENERIC_SCOPE",
+                         "GENERIC_USER_ID_ATTRIBUTE", "LITELLM_LOCAL_MODEL_COST_MAP",
+                         "LITELLM_MASTER_KEY", "LITELLM_SALT_KEY", "NO_DOCS", "NO_OPENAPI"], (
+        f"container env rows are {env_names} — the shipped nine; the composed rows (DSN + SSO "
+        "endpoints + PROXY_BASE_URL) arrive via envFrom, not rows (D38/D39 parent-side compose)")
+    assert ctr.get("envFrom") == [{"secretRef": {"name": "litellm"}}], (
+        f"envFrom is {ctr.get('envFrom')} — must be the litellm Secret envFrom carrying the "
+        "composed rows (an explicit row still wins on collision, the shipped values note)")
 
     vals_text = (A.CHART_DIR / "values.yaml").read_text()
     assert re.search(r"^[ \t]+LITELLM_SALT_KEY:", vals_text, re.M), (
-        "the salt env leg is not shipped-UNCOMMENTED — post-mint (D34) the pod must "
-        "consume LITELLM_SALT_KEY from the Secret")
-    assert "# DATABASE_URL:" in vals_text, (
-        "the commented DATABASE_URL env leg vanished — the T2 owner leg needs it "
-        "shipped in place (the parked-state law)")
-    assert not re.search(r"^[ \t]+DATABASE_URL:", vals_text, re.M), (
-        "DATABASE_URL env UNCOMMENTED — a bare DSN env opens a Prisma connection at "
-        "boot regardless of store_model_in_db; T2 only (values.yaml:29-34 law)")
+        "the salt env leg is not shipped-UNCOMMENTED (D34)")
+    assert "DATABASE_URL:" not in vals_text, (
+        "a static DATABASE_URL env row is back (commented or live) — D38 RETIRED it; the DSN "
+        "composes in the Secret template from the litellm_pg password under the gate")
 
     bw = A.chart_values().get("bitwardenIds") or {}
-    assert set(bw) == {"litellm", "litellm_salt_key", "litellm_database_url"} and all(
+    assert set(bw) == {"litellm", "litellm_salt_key", "litellm_pg", "litellm_sso"} and all(
         v == "OVERRIDE_VIA_CUSTOM_VALUES" for v in bw.values()), (
-        f"bitwardenIds is {bw!r} — the chart half stays the three-way placeholder set "
-        "even post-mint (UUIDs are custom-values property, D27)")
+        f"bitwardenIds is {bw!r} — the chart half is the FOUR-way placeholder set (the "
+        "litellm_database_url slot retired with D38 compose-from-parts; UUIDs stay "
+        "custom-values property, D27)")
 
     UUID_RE = re.compile(r"^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$")
+    FOUR = ("litellm", "litellm_salt_key", "litellm_pg", "litellm_sso")
 
     def leg_grades(cv_text: str) -> list[str]:
-        """Pure grader over the custom-values text: key+salt uncommented with
-        UUID shape, database_url still commented. Same code real and plants
-        run (testlib falsifier law)."""
+        """Pure grader over the custom-values text (AM-22 four-item posture):
+        all FOUR keys uncommented, UUID-shaped, PAIRWISE DISTINCT (MV7's
+        distinctness widened to the era: a twin paste renders two consumers off
+        one LOGIN item — boot-legal, functionally broken), and the retired
+        litellm_database_url slot survives only as dated comment history. Same
+        code real and plants run (testlib falsifier law)."""
         errs = []
-        for key in ("litellm", "litellm_salt_key"):
+        vals = {}
+        for key in FOUR:
             m = re.search(rf"^[ \t]*{key}: (.+)$", cv_text, re.M)
             if not m:
-                errs.append(f"{key}: no UNCOMMENTED line (post-mint D34 both-UUID truth)")
+                errs.append(f"{key}: no UNCOMMENTED line (D38/D39 four-live-item truth)")
             elif not UUID_RE.match(m.group(1).strip()):
                 errs.append(f"{key}: value {m.group(1).strip()!r} is not item-UUID shaped")
-        if not re.search(r"^[ \t]*#[ \t]*litellm_database_url:", cv_text, re.M):
-            errs.append("litellm_database_url lost its COMMENTED pending line (T2 park)")
+            else:
+                vals[key] = m.group(1).strip()
+        if len(set(vals.values())) != len(vals):
+            errs.append("two bitwardenIds share an item id — the era mints SEPARATE LOGIN items "
+                        "per secret (D31/D34 law, MINOR-R5-1 widened to the four at AM-22)")
         if re.search(r"^[ \t]*litellm_database_url: \S", cv_text, re.M):
-            errs.append("litellm_database_url uncommented — no DSN item is minted pre-T2")
+            errs.append("litellm_database_url uncommented — the whole-DSN slot was RETIRED by "
+                        "D38 (compose-from-parts); a re-added leg resurrects a parked landmine")
+        if not re.search(r"^[ \t]*#.*litellm_database_url", cv_text, re.M):
+            errs.append("the litellm_database_url retirement lost its dated comment — the "
+                        "compose-from-parts law needs its provenance trail (AM-22)")
         return errs
 
-    cv_path = A.REPO_ROOT / "custom-values" / "gpu" / "prod-values.yaml"
-    cv_text = cv_path.read_text()
-    assert not leg_grades(cv_text), f"custom-values post-mint posture broken: {leg_grades(cv_text)}"
-    # Teeth (in-memory, same grader): a re-commented salt line reddens, and a
-    # placeholder-not-UUID value reddens.
-    recommented = re.sub(r"^([ \t]*)(litellm_salt_key: )", r"\1# \2", cv_text, count=1, flags=re.M)
-    assert leg_grades(recommented), "teeth: a re-commented salt line would still PASS the leg"
-    placeholder = re.sub(r"^[ \t]*litellm: [0-9a-fA-F-]+$", "        litellm: OVERRIDE_VIA_CUSTOM_VALUES",
+    cv_text = (A.REPO_ROOT / "custom-values" / "gpu" / "prod-values.yaml").read_text()
+    errs = leg_grades(cv_text)
+    assert not errs, f"custom-values four-item posture broken: {errs}"
+    # Teeth (in-memory, same grader): re-comment, placeholder, twin-paste and
+    # the retired-slot resurrection all must redden.
+    recommented = re.sub(r"^([ \t]*)(litellm_sso: )", r"\1# \2", cv_text, count=1, flags=re.M)
+    assert any("litellm_sso" in e for e in leg_grades(recommented)), \
+        "teeth: a re-commented sso line would still PASS"
+    placeholder = re.sub(r"^[ \t]*litellm: [0-9a-fA-F-]+$", "  litellm: OVERRIDE_VIA_CUSTOM_VALUES",
                          cv_text, count=1, flags=re.M)
-    assert leg_grades(placeholder), "teeth: an un-substituted placeholder value would still PASS"
+    assert any("litellm:" in e for e in leg_grades(placeholder)), \
+        "teeth: an un-substituted placeholder value would still PASS"
+    salt_uuid = re.search(r"^[ \t]*litellm_salt_key: ([0-9a-fA-F-]+)$", cv_text, re.M).group(1)
+    twinpaste = re.sub(r"^[ \t]*litellm: [0-9a-fA-F-]+$", f"  litellm: {salt_uuid}",
+                       cv_text, count=1, flags=re.M)
+    assert any("share an item id" in e for e in leg_grades(twinpaste)), \
+        "teeth: the twin-pasted SAME-UUID plant would still PASS"
+    pg_uuid = re.search(r"^[ \t]*litellm_pg: ([0-9a-fA-F-]+)$", cv_text, re.M).group(1)
+    fake_dsn_uuid = "e" + pg_uuid[1:] if pg_uuid[0] != "e" else "f" + pg_uuid[1:]
+    resurrected = re.sub(r"^[ \t]*(litellm_sso: [0-9a-fA-F-]+)$",
+                         rf"\1\n  litellm_database_url: {fake_dsn_uuid}",
+                         cv_text, count=1, flags=re.M)
+    assert any("RETIRED" in e for e in leg_grades(resurrected)), \
+        "teeth: a re-added litellm_database_url leg would still PASS the retirement law"
 
-    # D24 both-homes truth (D34 delivery lane): the per-app twin in the gpu
-    # appset values carries the SAME two UUIDs and NOTHING for the DSN.
+    # D24 both-homes truth (the D38/D39 delivery lane): the per-app twin in the
+    # gpu appset values carries the SAME four UUIDs, NOTHING for the retired
+    # slot, and the seat's database.enabled TRUE (CR + flip land together).
     import yaml as _yaml
     gpu_vals = _yaml.safe_load((A.REPO_ROOT / "services" / "gpu" / "prod" / "values.yaml").read_text())
-    twin = ((gpu_vals.get("litellm") or {}).get("bitwardenIds")) or {}
+    twin_block = gpu_vals.get("litellm") or {}
+    twin = twin_block.get("bitwardenIds") or {}
     top_ids = (_yaml.safe_load(cv_text).get("bitwardenIds")) or {}
-    assert twin == {k: top_ids[k] for k in ("litellm", "litellm_salt_key")}, (
-        f"per-app twin {twin!r} != the top-level pair { {k: top_ids.get(k) for k in ('litellm', 'litellm_salt_key')}!r } "
-        "— the D24 1:1 law: the appset-charts lane merges ONLY this block into the release")
+    assert twin == {k: top_ids[k] for k in FOUR}, (
+        f"per-app twin {twin!r} != the top-level four — the D24 1:1 law: appset-charts merges "
+        "ONLY this block into the release")
+    assert (twin_block.get("database") or {}).get("enabled") is True, (
+        "the gpu SEAT does not ship database.enabled true — D38 ruled CR + flip land together")
     assert "litellm_database_url" not in twin, (
-        "the per-app twin carries a database_url leg — the DSN stays chart-parked until T2")
+        "the per-app twin carries a database_url leg — the slot is retired (D38)")

@@ -619,7 +619,9 @@ green across the whole ticket (byte-frozen surface, D14 — C02 AC9).
   re-captured by the dev commit itself (its arm passed untouched). Era
   re-pins post-merge: dashboards PRE_DASHBOARDS_SHA b3425d3c -> 26b1d7f9 —
   main #219 (0f544c77c, owner fleet-pin ruling cf-161 D58) legitimately moved
-  the radiance-fleet raw URL v2.7.0->v2.9.0 (single-entry delta verified);
+  inference.radiance.url v2.7.0->v2.9.0 (single-entry delta verified; AM-21
+  MINOR-R6-3 dated correction — the moved key is inference.radiance, NOT the
+  URL-less radiance-fleet inline entry);
   PRE_PROVIDERS_SHA df365b2f UNMOVED (#219 moved no provider — the carry's
   suspicion was the dashboards map, not the providers list; the c3 fail message
   now prints the checker reason instead of pointing "above"). BASE LAW moved:
@@ -632,6 +634,91 @@ green across the whole ticket (byte-frozen surface, D14 — C02 AC9).
   model-routes 12, loops 6, reconcile 15, hop 16 (base 6a5a1b5b6), drift 5,
   card-reconcile 6, agents-md 14 (base 6a5a1b5b6), llama-swap 528P/2F-known/
   9S, helm legs, rulesync generate --check, aislop ci --changes 0/0/0.
+* **AM-21 (2026-12-10, reopen #5 — D37 alias host at e80d95cd7, round-5/6
+  wording carries):** owner ruling D37 landed litellm.spencerslab.com as an
+  EQUAL ALIAS of the same gpu-litellm release (ai-router stays primary, no
+  redirects; D37 supersedes the D14 one-public-host posture for this pair
+  only). Trio: check_hosts gained the alias arm (want-pair census
+  litellm.<domain> + litellm.gpu.<domain> -> gpu-litellm:4000, hop carries
+  the inherited 2 h ServerTransport) and check_hub the litellm twin block
+  (target gpu, crowdsec + both allowlists, NO SSO lines — HUB-SSO-ALIAS);
+  PRE_HOSTPAIRS_SHA re-frozen 74ed1e37 (14-pair era) -> 204e5e77 (16-pair
+  D37 era, TEACHING design chosen: the census keeps excluding only the
+  ai-router primary — graded semantically — and now INCLUDES the alias pair
+  by owner ruling, so any unannounced pair move, alias included, reddens
+  PRE-DRIFT; proven by a new plant appending an unplanned host block, plus
+  an alias-service-swap plant reddening LITELLM-SERVICE — trio 7 -> 9 ok).
+  Contract c1 delegation wording names the alias pair; checklist legs
+  untouched (15 items, RUN ORDER, byte-stable x2 — alias moves are
+  behavior-identical to owners). Review carries: MINOR-R6-2 fixed the
+  routing-flag misplacement MECHANISM (the proxy's :7409/:7439-7440 read
+  DOES honour a general_settings seat — the finding now teaches
+  double-seating/split-seat ambiguity, the D36 class in embryo; pin
+  unchanged); MINOR-R6-3 corrected the #219 provenance at three sites —
+  the moved key is inference.radiance.url, the radiance-fleet inline entry
+  has no URL; MINOR-R5-1 added the distinctness leg to leg_grades (key and
+  salt must not share an item id — twin paste renders master==salt) with a
+  twin-paste tooth; NIT-R5-2 made AC5 select the master entry by
+  secretKey==LITELLM_MASTER_KEY explicitly (post-AM-19 both entries are
+  bitwarden-login, the store-name selector stopped discriminating).
+  BASE LAW: chunk era moved — hop and agents-md run CHUNK_BASE=34d0a2e56.
+  Bars after AM-21: pytest 41/41, trio 9, catalog 9 ALL PASS, dashboards 5,
+  contract static 5 + checklist 15 byte-stable x2, cutover 5, doctrine 5,
+  pm 9, model-routes 12, loops 6, reconcile 15, hop 16, drift 5,
+  card-reconcile 6, agents-md 14, llama-swap 528P/2F-known/9S, helm legs,
+  rulesync generate --check, aislop ci --changes 0/0/0.
+* **AM-22 (2026-12-10, the D38+D39 big wave — 7b3fff9c0 CNPG rail, c390367d4
+  DB flip, ef2fcf486 native OIDC):** the DB+SSO era landed. Shaped truth:
+  root database.enabled gate (chart default FALSE — a standalone render stays
+  fully DB-less; gpu seat TRUE — CR + flip land together, D38); the DSN is
+  COMPOSED in the Secret template (postgresql://litellm:<litellm_pg
+  password>@gpu-pg-litellm-rw...:5432/litellm — password rides VERBATIM, the
+  URL-safe mint law; the whole-DSN litellm_database_url slot RETIRED, its
+  custom-values line replaced by a dated retirement comment); SSO is native
+  OIDC (D39): the litellm_sso LOGIN item delivers GENERIC_CLIENT_ID from the
+  item's USERNAME and GENERIC_CLIENT_SECRET from its password, the three
+  realm endpoints + PROXY_BASE_URL=https://ai-router.<domain> compose
+  parent-side (single session origin; the alias keeps serving the API).
+  RATIFIED POSTURE — mergePolicy: Merge on the ES target.template: the
+  shipped shape is direct legs + a template block adding composed rows; with
+  the default Replace the rendered Secret would LOSE the direct legs, and
+  the alternative (repeat every leg in the template) would place secret-
+  bearing refs and literals on shared lines that the aislop security gate
+  flags — the repo's own scanned ruling (cf-179 D39 session): Merge keeps the
+  direct legs owned outside the template and clears the gate 0/0/0; the
+  test arm pins mergePolicy==Merge so a flip to Replace reddens.
+  Test lane: CANONICAL_SETS grew to the four-item render (pg+sso test UUIDs;
+  header recipe note fixed — it had drifted); test_taskb re-pinned wholesale
+  to the era (gate-off four-leg render + gate-on OVERLAY: fifth pg_password
+  leg, composed DSN row, store_model_in_db flips true parent-side; env census
+  nine rows + envFrom litellm; retired-comment sweep incl. the D31-era
+  '# DATABASE_URL:' line now GONE from values; leg_grades widened to FOUR
+  keys with pairwise-DISTINCTNESS — MV7's law grown to the era — plus four
+  teeth: re-comment, placeholder, twin-paste, retired-slot resurrection; the
+  resurrection plant derives its UUID at runtime — a literal UUID in the
+  chart tree would trip AC5's own no-UUID sweep, caught in-session);
+  test_alias_surface ac6 reads store_model_in_db from general_settings (D36
+  home) and refuses the inert litellm_settings copy; GOLDEN RATIFIED — the
+  dev's re-capture (flagged exception to the authorship law) re-run
+  independently in this session: byte-identical (sha 9efe15d9...).
+  Contract item 13 re-cast as the FOUR-ITEM VERIFY (ES Synced x2 incl.
+  gpu-pg-litellm-secret, gpu-pg-litellm-1 Ready, pod stable post-Prisma-
+  migration with the NOTES.txt convergence law, /sso/key/generate 302 ->
+  login.<domain>/realms/SpencersLab, LiteLLM_SSOConfig rows==0 (env-authority
+  drift law, D39), SSO users <=5 free band), generation law kept as the
+  rotation redo-path, 15 items + RUN ORDER + byte-stable x2 intact. Era:
+  agents-md c7 admits the two D38 umbrella templates (pg-litellm{,-secret}.
+  yaml, dated per-file, pg-coder family precedent); BASE LAW moved with the
+  reset+releases — CHUNK_BASE=$(git merge-base origin/main HEAD) =
+  34d0a2e56 (hop H6 carries the dated AM-22 move note; its in-suite plants
+  re-prove the add-only law every run; line-cites re-derived: hyphen law
+  :69-72, deployment_metrics :187-195, nameOverride :712, gpu seat namespace
+  line :123). Bars after AM-22: pytest 41/41, trio 9, catalog 9 ALL PASS,
+  dashboards 5, contract static 5 + checklist 15 byte-stable x2, cutover 5,
+  doctrine 5, pm 9, model-routes 12, loops 6, reconcile 15, hop 16 (base
+  34d0a2e56), drift 5, card-reconcile 6, agents-md 14 (base 34d0a2e56),
+  llama-swap 528P/2F-known/9S, helm legs, rulesync generate --check, aislop
+  ci --changes 0/0/0.
 
 ## 6. Trace: AC → test
 

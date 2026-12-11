@@ -13,8 +13,15 @@ data:
   # config under LiteLLM's own top-level key name; the loader wants a map
   # (dict[str, MCPServerConfig]) and an empty/absent override must render
   # NO key at all, never an empty one.
+  # D38 flip: the root database.enabled gate overrides general_settings
+  # store_model_in_db to true here (parent-side, the only layer that sees
+  # the root values) — the config.yaml the proxy validates at boot is what
+  # the gate says, per the D36 general_settings landmine law.
   config.yaml: |
 {{- $cfg := deepCopy .Values.config -}}
+{{- if .Values.database.enabled }}
+{{-   $_ := set (index $cfg "general_settings") "store_model_in_db" true -}}
+{{- end }}
 {{- with .Values.mcpServers -}}
 {{-   $_ := set $cfg "mcp_servers" . -}}
 {{- end }}

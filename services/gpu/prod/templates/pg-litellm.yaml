@@ -1,0 +1,34 @@
+---
+# LiteLLM's control DB (cf-179 D38, T2 pulled forward 2026-12-10: the DB
+# lands beside gpu-litellm on this cluster; cross-cluster 5432 has no rail —
+# EXPLORE-POSTGRES §2). Field era mirrors pg-coder.yaml.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: gpu-pg-litellm
+spec:
+  instances: 1
+  storage:
+    size: 5Gi
+    storageClass: local-path
+
+  monitoring:
+    enablePodMonitor: true
+
+  postgresql:
+    parameters:
+      max_connections: "600"
+      shared_buffers: 512MB
+
+  # No managed readonly role: the owner's D38/D39 mint package carried no
+  # mcp-pg-litellm item (pg-coder's readonly role rides its own LOGIN item).
+  # No backup stanza either — D38 rules the fleet default, and no live
+  # ScheduledBackup or barmanObjectStore exists anywhere in the repo
+  # (EXPLORE-POSTGRES §1.4).
+
+  bootstrap:
+    initdb:
+      database: litellm
+      owner: litellm
+      secret:
+        name: gpu-pg-litellm-secret

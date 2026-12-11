@@ -82,7 +82,10 @@ want() { [ -n "${WANT[$1]:-}" ]; }
 # it to the mint PACKAGE — api_key + salt_key, DB leg commented until T2;
 # AM-18 reopen #3 (2026-12-10) RE-SCOPED the package: TWO separate Bitwarden
 # LOGIN items, each secret read from its item's built-in PASSWORD field
-# (bitwarden-login store — the searxng precedent; no custom fields anywhere)).
+# (bitwarden-login store — the searxng precedent; no custom fields anywhere);
+# AM-22 (D38+D39 wave) grew the era to FOUR live LOGIN items — key, salt, pg
+# (DSN part, composed) and sso (client id/secret on username+password) — with
+# the litellm_database_url slot RETIRED and item 13 re-cast as VERIFY.)
 # =============================================================================
 print_checklist() {
   cat <<'MD'
@@ -94,8 +97,9 @@ probe is consequence-free — llama.spencerslab.com
 traffic stays on llama-swap throughout, D14). Baselines below were recorded
 offline by the test session 2026-12-09.
 
-RUN ORDER: list order with TWO exceptions — (i) item 13 (owner-leg-1 master-
-key delivery) lands BEFORE the payload probes (items 5-12, 15a): a not-yet-
+RUN ORDER: list order with TWO exceptions — (i) item 13 (owner-leg-1 delivery
+VERIFY — four live LOGIN items) lands BEFORE the payload probes (items 5-12,
+15a): a not-yet-
 keyed router answers those with misleading 401s, which are posture artifacts,
 not contract failures; (ii) item 15 (the /metrics label census, D25 boot-
 hazard receipt) must PASS before the item 14 GO/NO-GO decision.
@@ -210,58 +214,76 @@ hazard receipt) must PASS before the item 14 GO/NO-GO decision.
     q435 lane's own vocabulary. Pinning model_info.reasoning_effort_levels +
     reasoning_effort_rounding (S31) rides a follow-on card ONLY on this
     receipt — an unbacked pin is exactly what D23 deferred.
-13. OWNER LEG 1 — mint package delivery, TWO LOGIN ITEMS AS ONE PACKAGE
-    STATUS 2026-12-10: the mint package LANDED in-git at 68043c71e (D34) —
-    this item now VERIFIES rather than instructs: ES Synced=True, secret
-    litellm has LITELLM_MASTER_KEY + LITELLM_SALT_KEY, pod env carries both.
-    The text below stands as the redo-path.
-    (D24 legs, GROWN by D31, RE-SCOPED by the owner's reopen #3 ruling
-    2026-12-10/AM-18: every secret is its OWN Bitwarden LOGIN item and the
-    ExternalSecret reads that item's built-in PASSWORD field — property:
-    password on the bitwarden-login store, the searxng precedent; NO custom
-    fields anywhere; templates/secret-litellm.yaml ships exactly that shape);
-    the C03 dev's /tmp delivery-path experiment at 246ea7182 is the authority
-    for the lane, the v1.113.0 source dig for the salt law). MINT TWO LOGIN
-    ITEMS TOGETHER — e.g. litellm-api-key and litellm-salt — the api key as
-    the first item's password, the salt as the second's. GENERATION LAW
-    (owner-facing, reopen #3): api_key = 'sk-' + >=32 hex (openssl rand -hex
-    24 suffices); salt = openssl rand -hex 32; LiteLLM enforces NO format on
-    either (both are opaque strings) — keep them whitespace-free [0-9a-f] so
-    the YAML/shell chain never trips. Generate the salt STRONG-RANDOM NOW:
-    LITELLM_SALT_KEY becomes immutable the moment the
-    first DB key lands (docs/proxy/model_management), and pinning it pre-T2
-    costs nothing. Land the TWO ids in custom-values/gpu/prod-values.yaml and
-    uncomment AT MINT AS ONE PACKAGE —
+13. OWNER LEG 1 — mint delivery, FOUR LIVE LOGIN ITEMS + deploy posture
+    STATUS 2026-12-10 (AM-22): the DB+SSO wave LANDED (D34 mint 68043c71e ->
+    D38 7b3fff9c0+c390367d4 -> D39 ef2fcf486). This item VERIFIES rather than
+    instructs: FOUR live LOGIN items — litellm-api-key (password =
+    LITELLM_MASTER_KEY), litellm-salt (password = LITELLM_SALT_KEY, immutable
+    since the first DB key, D31), litellm_pg (password = the DSN part; its
+    username leg belongs to CNPG initdb), litellm-sso (USERNAME = the
+    Keycloak client id, password = its secret, D39) — and the deploy posture
+    below. The litellm_database_url slot is RETIRED: D38 composes
+    postgresql://litellm:<litellm_pg password>@gpu-pg-litellm-rw.default.svc.
+    cluster.local:5432/litellm from parts, so a whole-DSN item would be a
+    second, drift-prone source of the same truth. VERIFY:
+      kubectl --context gpu -n default get externalsecret litellm \
+        gpu-pg-litellm-secret -o wide   # BOTH Synced=True (ES x2)
+      kubectl --context gpu -n default get pod gpu-pg-litellm-1  # Ready (CNPG)
+      kubectl --context gpu -n default get pods | grep gpu-litellm
+        # pod STABLE post-Prisma-migration: the first CNPG-era boot may
+        # converge through crashloops (NOTES.txt law, liveness budget 165 s);
+        # steady state is the receipt, a restart-counter that keeps moving is not.
+      curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' \
+        https://ai-router.spencerslab.com/sso/key/generate
+        # 302 -> login.<domain>/realms/SpencersLab/protocol/openid-connect/auth
+        # (PROXY_BASE_URL pins ai-router as the one session origin, D39).
+      # ENV-AUTHORITY drift law (D39): the DB must hold ZERO SSO rows — a
+      # UI-written LiteLLM_SSOConfig row silently OVERRIDES the env rows and
+      # breaks the Git-owned contract:
+      #   psql via gpu-pg-litellm-rw: SELECT count(*) FROM "LiteLLM_SSOConfig";  -- want 0
+      # SSO user band: <= 5 users in the realm is the owner-accepted
+      # free-license posture until a license leg exists (D39).
+    REDO-PATH (mint grammar, ONLY on rotation; the generation law is
+    owner-facing, reopen #3): api_key = 'sk-' + >=32 hex (openssl rand -hex
+    24 suffices); salt = openssl rand -hex 32; pg password = URL-safe hex
+    (the DSN rides it VERBATIM, D38); LiteLLM enforces NO format on the first
+    two (opaque strings) — keep all whitespace-free [0-9a-f] so the
+    YAML/shell chain never trips. Every secret is its OWN Bitwarden LOGIN
+    item read via that item's BUILT-IN field (bitwarden-login store; property
+    password — property username ONLY for GENERIC_CLIENT_ID, D39; NO custom
+    fields anywhere; templates/secret-litellm.yaml ships the shape; the ES
+    target.template uses mergePolicy Merge so the composed rows ADD without
+    deleting the direct legs). Land the FOUR ids AT BOTH D24 homes as ONE
+    package —
     (a) the top-level sentinel twin (the trio c4 1:1 pairing leg):
           bitwardenIds:
             litellm: <UUID of the api-key item>
             litellm_salt_key: <OWN UUID of the salt item, password field>
+            litellm_pg: <OWN UUID of the pg item, password field>
+            litellm_sso: <OWN UUID of the sso item, username+password>
     (b) the per-app delivery lane (D24: ONLY this block reaches the release's
-        ExternalSecret — appset element values, the searxng precedent; AM-17
-        rename: the block key follows the charts key, litellm):
+        ExternalSecret — appset element values, the searxng precedent; the
+        block ALSO carries database.enabled: true — the seat flip):
           litellm:
+            database:
+              enabled: true
             bitwardenIds:
               litellm: <UUID of the api-key item>
               litellm_salt_key: <OWN UUID of the salt item, password field>
-    (c) the salt ES + env entries: delete the two Helm-comment marker lines
-        around the LITELLM_SALT_KEY blocks (templates/secret-litellm.yaml data
-        leg; charts/litellm/values.yaml container env leg) — the shipped ES
-        leg already reads the SALT item's own password field (AM-18 shape).
-      THE litellm_database_url LINES STAY COMMENTED UNTIL T2 PROVISIONS A LIVE
-      POSTGRES: a bare DATABASE_URL env opens a Prisma connection at boot
-      REGARDLESS of store_model_in_db (v1.113.0 proxy_server.py:1905-1915;
-      the law comment rides charts/litellm/values.yaml:29-34) — uncommenting
-      against a dead DSN fails boot loud.
-      Verify after the commit:
-        grep -n -A4 '^litellm:' custom-values/gpu/prod-values.yaml
+              litellm_pg: <OWN UUID of the pg item, password field>
+              litellm_sso: <OWN UUID of the sso item, username+password>
+    (c) the item VALUES and the pairwise-DISTINCTNESS law: four items, four
+        different ids, no twin paste (master==salt==pg==sso id renders one
+        item serving four consumers — boot-legal, functionally broken;
+        leg_grades in charts/litellm/tests/test_mcp_surface.py reddens it).
+      Verify after any rotation commit:
         grep -n '^  litellm' custom-values/gpu/prod-values.yaml
-      On a PRE-MINT redo the top-level legs start commented with the
-      pending notes and the per-app (b) block does not exist yet — ADD it as
-      part of that leg (D27: only the top-level sentinels ship pre-mint;
-      post-D34 both homes carry the minted UUIDs — VERIFY, do not re-add). The
-      pre-mint posture is merge-safe: the keyless proxy boots LOUD on the NEW
-      host only, no llama-side impact. trio c4 accepts either home; the
-      RELEASE only works with (b).
+        grep -n -A8 '^  bitwardenIds:' services/gpu/prod/values.yaml
+      trio c4 accepts either home for the pairing leg; the RELEASE only works
+      with (b). The gate-off chart default stays fully DB-less (D38): no DSN
+      row renders without the live CR beside it, so the D31 DATABASE_URL-at-
+      boot law (proxy_server.py:1905-1915) is honoured structurally, by gate
+      rather than by comment.
 14. OWNER GO/NO-GO: all green => the T1 transition card is scheduled (the
     endpoint + consumers move). Any red => fix-forward on this lane; T1 blocked.
     EXCEPTION to the run-order law: item 15 must have passed BEFORE this line
@@ -275,7 +297,7 @@ hazard receipt) must PASS before the item 14 GO/NO-GO decision.
     cardinality guard have nothing to talk to).
       a. Boot posture: kubectl --context gpu -n default get pods | grep
          gpu-litellm — restarts 0 (the release sits in namespace default,
-         services/gpu/prod/values.yaml:116 — NOT a gpu-litellm namespace;
+         services/gpu/prod/values.yaml:123 — NOT a gpu-litellm namespace;
          C07 runbook §8); plus the
          Loki boot scan (readonly-global-grafana query_loki_logs, datasourceUid
          P8E80F9AEF21F6940):
@@ -301,7 +323,7 @@ hazard receipt) must PASS before the item 14 GO/NO-GO decision.
          ONLY on its THREE emitters per the D25_EMITTED table
          (deployment_total_requests, deployment_failure_responses, TTFT — the
          deployment pair ride the deployment_metrics group,
-         charts/litellm/values.yaml:144-152), NEVER on queue, lane_state or
+         charts/litellm/values.yaml:187-195), NEVER on queue, lane_state or
          the proxy/token/fallback families; the chain
          view's fallback_model must be present on both fallback families
          (D25: the chain_view group carries it for exactly this — group name as
@@ -328,7 +350,7 @@ if [ "$CHECKLIST" = 1 ]; then print_checklist; exit 0; fi
 if want c1; then
   bash tests/services/ai-router-trio.sh c1 c2 c3 c4 \
     || fail "c1: the ai-router trio seats do not render as C03 shipped (ai-router-trio.sh reason above)"
-  ok "c1: trio seats green via tests/services/ai-router-trio.sh (hosts ai-router.$DOMAIN + ai-router.gpu.$DOMAIN -> gpu-litellm:4000 with the ServerTransport annotation; delegation, not a fork)"
+  ok "c1: trio seats green via tests/services/ai-router-trio.sh (hosts ai-router.$DOMAIN + ai-router.gpu.$DOMAIN and the D37 alias pair litellm.$DOMAIN + litellm.gpu.$DOMAIN, all -> gpu-litellm:4000 with the ServerTransport annotation; delegation, not a fork)"
 fi
 
 # --- c2: untouched-consumer arms (D14's promise, machine-checked) ---------------------
@@ -427,7 +449,7 @@ print(f"live-ok: {len(ids)} ids, {len(colons)} colon-spelled — colon verdict: 
 sys.exit(0 if colons else 1)
 PY
     ok "live5: /v1/models answers 401 unauthenticated; every alias+passthrough id appears exactly once with the key"
-    skip "live items 1-4 + 6-12 are MCP/curl-with-payload probes documented verbatim under 'checklist'; item 13 is the owner-leg-1 mint-PACKAGE delivery (D24 legs, D31/AM-18 package: TWO LOGIN items — api key + salt, each read from its own password field, DB leg T2-only) and lands BEFORE items 5-12/15a (a not-yet-keyed router 401s misleadingly); item 14 is the go/no-go line; item 15 is the /metrics label-census (D25) gate run before item 14"
+    skip "live items 1-4 + 6-12 are MCP/curl-with-payload probes documented verbatim under 'checklist'; item 13 is the owner-leg-1 delivery VERIFY (four live LOGIN items — key/salt/pg/sso — plus ES x2 Synced, CNPG Ready, SSO 302 + zero-DB-row posture) and lands BEFORE items 5-12/15a (a not-yet-keyed router 401s misleadingly); item 14 is the go/no-go line; item 15 is the /metrics label-census (D25) gate run before item 14"
   fi
 fi
 

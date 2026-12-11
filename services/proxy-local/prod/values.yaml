@@ -336,6 +336,21 @@ proxy:
           - "kube-system-crowdsec@kubernetescrd"
           - "user-allowlist@file"
 
+    # 2026-12-10 cf-179 reopen #5 (owner ruling D37): hub route for the
+    # litellm.<domain> alias host — equal alias of the same gpu-litellm
+    # release (ai-router stays primary, no redirect; D37 supersedes the D14
+    # one-public-host posture for this pair only). Byte-shape twin of the
+    # ai-router entry above, including its SECURITY shape — crowdsec +
+    # user-allowlist, deliberately NO ssoRedirectPath/loginSubDomain
+    # (API-only host).
+    litellm:
+      target: gpu
+      middlewares: "kube-system-crowdsec@kubernetescrd,user-allowlist-remote@file"
+      ingressRoute:
+        middlewares:
+          - "kube-system-crowdsec@kubernetescrd"
+          - "user-allowlist@file"
+
     # ArgoCD hub host. Owner ruling 2026-12-10: OIDC-exempt, structural
     # parity with proxy-remote's edge route and the seven per-cluster
     # routes (the git/forms crowdsec-only precedent). ArgoCD answers 401

@@ -35,6 +35,13 @@ bitwardenIds:
   mcp-pg-coder: OVERRIDE_VIA_CUSTOM_VALUES
   mcp-pg-open-webui: OVERRIDE_VIA_CUSTOM_VALUES
 
+  # CNPG initdb owner creds for gpu-pg-litellm (cf-179 D38, consumed by
+  # templates/pg-litellm-secret.yaml). The SAME litellm_pg id also rides the
+  # per-app litellm: twin below — the litellm chart composes its DATABASE_URL
+  # password leg from this one item (D38 compose-from-parts). Underscore
+  # spelling follows the chart's bitwardenIds grammar (litellm_salt_key).
+  litellm_pg: OVERRIDE_VIA_CUSTOM_VALUES
+
   # Consumed by the gpu MCP ExternalSecret templates in templates/.
   # github-mcp backs the renovate server's repo-clone initContainer.
   github-mcp: OVERRIDE_VIA_CUSTOM_VALUES
@@ -367,6 +374,21 @@ ingress:
       service: gpu-litellm
       port: 4000
 
+    # 2026-12-10 cf-179 reopen #5 (owner ruling D37): litellm.<domain> joins
+    # as an EQUAL ALIAS of the same gpu-litellm release beside ai-router —
+    # D37 supersedes the D14 one-public-host posture for this pair only;
+    # ai-router stays primary, no redirects. Byte-shape twin of the block
+    # above: key renders the cluster hop litellm.gpu.<domain> (inheriting the
+    # generic-ingress 2 h default-llama-timeouts ServerTransport), serviceName
+    # the public host. Host-collision law holds — one cluster per public name.
+    # API-only like its twin: crowdsec + user-allowlist ride the hub leg, no
+    # SSO redirect, no homepage keys.
+    litellm:
+      clusterBase: true
+      serviceName: litellm
+      service: gpu-litellm
+      port: 4000
+
     open-webui:
       serviceName: ai
       service: gpu-open-webui
@@ -460,13 +482,28 @@ ingress:
 # cf-179 D24/D34 owner-leg delivery (the per-app twin): appset-charts.yaml
 # merges ONLY the contents of this top-level <appName> key into the release
 # (the same lane forgejo-runner-gpu / llama-swap ride above), so the minted
-# LOGIN item ids reach gpu-litellm's ExternalSecret here. The litellm_database_url
-# leg is deliberately absent — it stays chart-parked until T2 (the
-# DATABASE_URL-at-boot law: a bare DSN env opens a Prisma connection at startup).
+# LOGIN item ids reach gpu-litellm's ExternalSecret here. Post-D39 the twin
+# carries the FOUR live items (key + salt + pg + sso, owner mints
+# 2026-12-10); the parked litellm_database_url slot is RETIRED — D38
+# composes the DSN from the litellm_pg password instead (dated note in
+# custom-values/gpu/prod-values.yaml).
 litellm:
+  # D38 T2 flip: TRUE at the seat — the gpu-pg-litellm CR ships in this same
+  # umbrella (templates/pg-litellm.yaml), so the DATABASE_URL composition and
+  # the store_model_in_db flip land WITH the DB they address (CR + flip
+  # together, documented convergence: first boot crashloops through the
+  # ~1-2 min initdb bootstrap, then Prisma migrates — charts/litellm
+  # templates/NOTES.txt).
+  database:
+    enabled: true
   bitwardenIds:
     litellm: 50d14f95-d25b-4c39-920a-b51c01622685
     litellm_salt_key: dcfb0bee-d566-4c32-b7c3-b51c01625b73
+    litellm_pg: 3fc28fd8-2279-424b-9a24-b51d001ef0af
+    # D39 Keycloak client (username = client id, password = client secret;
+    # the client's Valid redirect URI is exactly
+    # https://ai-router.spencerslab.com/sso/callback).
+    litellm_sso: 50194487-4b5b-466d-8c82-b51d001fc3e2
 
 # appset-charts.yaml merges ONLY the contents of the top-level <appName>: key
 # into each release (nothing under charts.<appName> ever reaches it), so the

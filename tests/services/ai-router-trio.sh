@@ -22,8 +22,9 @@
 # on the pre-chunk tree (HEAD-sourced before-states are the llama-cutover c4
 # round-3 trap: once C03 commits, a HEAD copy flips to post-state and the
 # tooth goes vacuous; these constants move only via the test session):
-#   gpu umbrella host/service pairs (14 pairs, "host\tsvc:port" sorted):
-#     74ed1e37d813d1f5266ada883de5b4ffaaa8cea0c5b7bf059054625827587bc2
+#   gpu umbrella host/service pairs (16 pairs D37 era, "host\tsvc:port"
+#   sorted, ai-router primary excluded — alias era note at the constant):
+#     204e5e77b5cb141b3c9d4b9e56bea355a11a4dac73dad1f869de5a7296fbc8df
 #   gpu charts: sorted key list (25 keys, JSON):
 #     dd882bc24693689e43a815c849d4971eef7d6da7ab67ba5071b939ad1e47f185
 #     (AM-15 era re-freeze 2026-12-10: the owner-ruled cf-179 rebase onto
@@ -58,7 +59,12 @@ CV_GPU="custom-values/gpu/prod-values.yaml"
 AI_CHART="charts/litellm"
 DOMAIN="spencerslab.com"
 
-PRE_HOSTPAIRS_SHA=74ed1e37d813d1f5266ada883de5b4ffaaa8cea0c5b7bf059054625827587bc2
+# 16-pair D37-era census (all ingress host/service pairs MINUS the ai-router
+# primary, which c1 grades semantically; the litellm alias pair is INCLUDED by
+# the owner ruling, so its removal/move reddens PRE-DRIFT — re-frozen by the
+# test session at e80d95cd7, AM-21; the 14-pair pre-D37 era pinned
+# 74ed1e37d813d1f5266ada883de5b4ffaaa8cea0c5b7bf059054625827587bc2).
+PRE_HOSTPAIRS_SHA=204e5e77b5cb141b3c9d4b9e56bea355a11a4dac73dad1f869de5a7296fbc8df
 PRE_CHARTKEYS_SHA=dd882bc24693689e43a815c849d4971eef7d6da7ab67ba5071b939ad1e47f185
 PRE_GPUAI_SHA=5024095adacd1cc8b7b309fa121a82059e7b694ca47158458dfc30d53eaca847
 PRE_GPU_LLAMA_BLOCK_SHA=f62a04ad99434dbbbf9c7b7303ee6a7a8c6b434b0018a34b41f724a5d2b9e62e
@@ -93,7 +99,7 @@ trap 'rm -rf "$WORK"' EXIT
 cat >"$WORK/check_hosts.py" <<'PY'
 import sys, yaml, hashlib
 raw, pre_sha, domain = sys.argv[1:4]
-pairs, ai = set(), {}
+pairs, ai, lt = set(), {}, {}
 for d in yaml.safe_load_all(open(raw)):
     if not d or d.get('kind') != 'Ingress':
         continue
@@ -108,10 +114,12 @@ for d in yaml.safe_load_all(open(raw)):
                 ai.setdefault(h, []).append((pair, name, ann))
             else:
                 pairs.add(pair)
+            if h.startswith('litellm.'):
+                lt.setdefault(h, []).append((pair, name, ann))
 got = hashlib.sha256("\n".join(sorted(pairs)).encode()).hexdigest()
 errs = []
 if got != pre_sha:
-    errs.append(f"PRE-DRIFT: pre-existing host/service pairs hash {got[:12]}... != pre-chunk {pre_sha[:12]}... — every host outside the NEW legs must be byte-identical (AC1 diff arm)")
+    errs.append(f"PRE-DRIFT: host/service pairs hash {got[:12]}... != recorded {pre_sha[:12]}... — every host outside the ai-router primary (the 16-pair D37-era census, the litellm alias PAIRS INCLUDED by the owner ruling) must be byte-identical (AC1 diff arm; an unannounced alias removal/move reddens HERE)")
 want_pairs = {f"ai-router.{domain}\tgpu-litellm:4000", f"ai-router.gpu.{domain}\tgpu-litellm:4000"}
 have = {p for v in ai.values() for (p, _, _) in v}
 if not ai:
@@ -125,6 +133,17 @@ else:
                 continue
             if h == f"ai-router.gpu.{domain}" and "default-llama-timeouts@kubernetescrd" not in str(ann.get("traefik.ingress.kubernetes.io/service.serverstransport", "")):
                 errs.append(f"AIROUTER-TRANSPORT: hop doc {name} lacks the inherited 2h ServerTransport annotation (generic-ingress.yaml carries it on the cluster-scoped doc)")
+want_lt = {f"litellm.{domain}\tgpu-litellm:4000", f"litellm.gpu.{domain}\tgpu-litellm:4000"}
+have_lt = {p for v in lt.values() for (p, _, _) in v}
+if not lt:
+    errs.append("LITELLM-ABSENT: no litellm.* ingress hosts render (D37 alias pair, owner ruling e80d95cd7)")
+elif have_lt != want_lt:
+    errs.append(f"LITELLM-SERVICE: litellm alias pairs are {sorted(have_lt)}, want {sorted(want_lt)} — the alias is an EQUAL twin of ai-router onto gpu-litellm:4000 (D37: no redirects, one service)")
+else:
+    for h, entries in lt.items():
+        for (_pair, name, ann) in entries:
+            if h == f"litellm.gpu.{domain}" and "default-llama-timeouts@kubernetescrd" not in str(ann.get("traefik.ingress.kubernetes.io/service.serverstransport", "")):
+                errs.append(f"LITELLM-TRANSPORT: alias hop doc {name} lacks the inherited 2h ServerTransport (byte-shape twin of the ai-router hop, D37)")
 print(";".join(errs) if errs else "hosts-ok")
 sys.exit(1 if errs else 0)
 PY
@@ -151,6 +170,20 @@ else:
         errs.append("hub ai-router ingressRoute.middlewares lacks user-allowlist@file")
     if "ssoRedirectPath" in hub or "loginSubDomain" in hub:
         errs.append("HUB-SSO: hub ai-router carries SSO lines — API-only host, no ssoRedirectPath/loginSubDomain (D14)")
+ab = block("litellm")
+if ab is None:
+    errs.append("HUB-ALIAS-ABSENT: no litellm hub block (D37 alias, owner ruling e80d95cd7 — equal alias of gpu-litellm)")
+else:
+    if not re.search(r"^[ \t]+target:[ \t]+gpu[ \t]*$", ab, re.M):
+        errs.append("hub litellm target is not exactly gpu (cluster apex; external-dns follows — alias twin law)")
+    if "kube-system-crowdsec@kubernetescrd" not in ab:
+        errs.append("hub litellm lost the crowdsec middleware (byte-shape twin of the ai-router security shape, D37)")
+    if "user-allowlist-remote@file" not in ab:
+        errs.append("hub litellm lost user-allowlist-remote@file")
+    if "user-allowlist@file" not in ab:
+        errs.append("hub litellm ingressRoute.middlewares lacks user-allowlist@file")
+    if "ssoRedirectPath" in ab or "loginSubDomain" in ab:
+        errs.append("HUB-SSO-ALIAS: hub litellm carries SSO lines — API-only alias host, twin of the ai-router posture (D37)")
 lb = block("llama")
 if lb is None:
     errs.append("the llama hub block vanished (read-and-leave)")
@@ -234,7 +267,48 @@ PY
       && fail "c1 teeth: a planted service: gpu-llama-swap still passed — the AC1 service arm is an always-pass"
     printf '%s' "$diag" | grep -q AIROUTER-SERVICE \
       || fail "c1 teeth: the plant reddened for the wrong reason: $diag"
-    ok "c1: ai-router.$DOMAIN + ai-router.gpu.$DOMAIN render on gpu-litellm:4000, the hop doc carries the inherited ServerTransport, the llama-timeouts object exists, and every pre-existing host/service pair is byte-identical to the recorded pre-chunk fingerprint; the planted service swap reddened (AC1, AM-17 backend naming)"
+    # AM-21 D37 teeth, direction 1: swap the ALIAS service — the alias pair is
+    # IN the census and the semantic arm grades it, so both must bite.
+    cp -r "$GPU_UMB" "$WORK/gpu-plant2"
+    python3 - "$WORK/gpu-plant2/values.yaml" <<'PY' || fail "c1 teeth harness: no litellm alias ingress block to plant into (the main arm above is already red — D37 not landed)"
+import re, sys
+p = sys.argv[1]
+t = open(p).read()
+m = re.search(r"^    litellm:\n(?:[ ]{5,}.*\n)*", t, re.M)
+assert m and "service: gpu-litellm" in m.group(0), "no service: gpu-litellm line in the litellm alias block"
+open(p, "w").write(t[: m.start()] + m.group(0).replace("service: gpu-litellm", "service: gpu-llama-swap") + t[m.end():])
+PY
+    render_umbrella "$WORK/gpu-plant2" "$WORK/gpu-plant2-render.yaml" \
+      || fail "c1 teeth harness: the planted alias copy failed to render"
+    diag=$(python3 "$WORK/check_hosts.py" "$WORK/gpu-plant2-render.yaml" "$PRE_HOSTPAIRS_SHA" "$DOMAIN" 2>&1) \
+      && fail "c1 teeth: a planted alias service swap still passed — the D37 alias arm is an always-pass"
+    printf '%s' "$diag" | grep -q LITELLM-SERVICE \
+      || fail "c1 teeth: the alias plant reddened for the wrong reason: $diag"
+    # AM-21 D37 teeth, direction 2 (the TEACHING one): an UNPLANNED new host pair —
+    # never announced by any ruling — must redden the census, proving the re-pin
+    # did not soften the pre-chunk-preservation tooth.
+    cp -r "$GPU_UMB" "$WORK/gpu-plant3"
+    python3 - "$WORK/gpu-plant3/values.yaml" <<'PY' || fail "c1 teeth harness: could not plant the unplanned host block"
+import re, sys
+p = sys.argv[1]
+t = open(p).read()
+m = re.search(r"^    litellm:\n(?:[ ]{5,}.*\n)*", t, re.M)
+assert m, "no litellm block to plant beside"
+plant = ("    am21-unplanned:\n"
+         "      clusterBase: true\n"
+         "      serviceName: am21-unplanned\n"
+         "      service: gpu-litellm\n"
+         "      port: 4000\n")
+open(p, "w").write(t[: m.start()] + plant + t[m.start():])
+PY
+    render_umbrella "$WORK/gpu-plant3" "$WORK/gpu-plant3-render.yaml" \
+      || fail "c1 teeth harness: the unplanned-pair copy failed to render"
+    diag=$(python3 "$WORK/check_hosts.py" "$WORK/gpu-plant3-render.yaml" "$PRE_HOSTPAIRS_SHA" "$DOMAIN" 2>&1) \
+      && fail "c1 teeth: an UNANNOUNCED extra host pair passed the census — the 16-pair re-pin bought an always-pass"
+    printf '%s' "$diag" | grep -q PRE-DRIFT \
+      || fail "c1 teeth: the unplanned-pair plant reddened for the wrong reason: $diag"
+    ok "c1 teeth: planted primary-swap reddens AIROUTER-SERVICE, planted alias-swap reddens LITELLM-SERVICE, and an UNANNOUNCED extra host pair reddens PRE-DRIFT — the D37 16-pair census keeps its teeth for unannounced moves"
+    ok "c1: ai-router.$DOMAIN + ai-router.gpu.$DOMAIN render on gpu-litellm:4000, the D37 alias pair litellm.$DOMAIN + litellm.gpu.$DOMAIN renders on the SAME gpu-litellm:4000 with its hop ServerTransport, the llama-timeouts object exists, and every host/service pair outside the ai-router primary is byte-identical to the 16-pair D37-era census (the alias INCLUDED by owner ruling); the three plants reddened (AC1, D37)"
   fi
 fi
 
@@ -334,7 +408,27 @@ PY
   else
     skip "c3 teeth harness: hub ai-router block not landed yet — the main arm above is already red (C03)"
   fi
-  ok "c3: the proxy-local hub carries the API-only ai-router entry (target gpu, crowdsec + allowlists, NO SSO lines) and the llama hub block is byte-unchanged (AC4)"
+  # AM-21 D37 teeth: the ALIAS block must refuse SSO lines just as hard.
+  cp "$PL_VALS" "$WORK/pl-plant2.yaml"
+  if python3 - "$WORK/pl-plant2.yaml" <<'PY'
+import re, sys
+p = sys.argv[1]
+t = open(p).read()
+m = re.search(r"^    litellm:\n(?:[ ]{5,}.*\n)*", t, re.M)
+if not m:
+    sys.exit(1)
+open(p, "w").write(t[: m.end()] + "      ssoRedirectPath: \"/planted\"\n" + t[m.end():])
+PY
+  then
+    diag=$(python3 "$WORK/check_hub.py" "$WORK/pl-plant2.yaml" "$PRE_PL_LLAMA_BLOCK_SHA" 2>&1) \
+      && fail "c3 teeth: an ssoRedirectPath planted on the ALIAS hub block still passed — the D37 no-SSO twin is an always-pass"
+    printf '%s' "$diag" | grep -q HUB-SSO-ALIAS \
+      || fail "c3 teeth: the alias SSO plant reddened for the wrong reason: $diag"
+    ok "c3 teeth: the alias-block ssoRedirectPath plant reddens HUB-SSO-ALIAS"
+  else
+    skip "c3 teeth harness: hub litellm alias block not landed yet — the main arm above is already red (D37 pending)"
+  fi
+  ok "c3: the proxy-local hub carries the API-only ai-router entry AND its D37 litellm alias twin (target gpu, crowdsec + allowlists, NO SSO lines on either) and the llama hub block is byte-unchanged (AC4)"
 fi
 
 # --- c4: sentinel <-> UUID 1:1 (AC5) ---------------------------------------------

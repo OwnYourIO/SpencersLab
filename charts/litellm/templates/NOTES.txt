@@ -17,6 +17,22 @@ Config authority is Git (D2): edit the root `config:` values (C02 owns the
 full alias surface); the reloader restarts the pod on ConfigMap change —
 in-flight streams die per swap, the maxSurge rollout keeps the front up.
 
+DB flip (cf-179 D38, 2026-12-10): the seat ships database.enabled=true with
+the gpu-pg-litellm CNPG cluster in the same umbrella — CR and flip land
+together. The first boot after that merge crashloops 1-3 cycles through the
+~1-2 min initdb bootstrap, then LiteLLM runs Prisma migrations at startup
+(the liveness 120 s initial delay budgets the migrating boot, RESEARCH S48)
+and the pod stabilises. DATABASE_URL and store_model_in_db flip on the same
+gate; the salt was pinned pre-flip (D31/D34).
+
+SSO (cf-179 D39, 2026-12-10): native LiteLLM generic-OIDC rows ride the pod
+env and the composed Secret (client id/secret from the litellm_sso LOGIN
+item, endpoints composed from the deploy domain and the keycloak.realm
+value). Changes go to the Git-rendered env — saving SSO in the Admin UI
+writes a LiteLLM_SSOConfig DB row that SHADOWS the env (RESEARCH-SSO §3.3
+drift law). Live post-merge probes: RESEARCH-SSO §7 (the /sso/key/generate
+302 to login.<domain> is the flip proof).
+
 Debug access from outside the cluster (kubectl only — not a client path):
 
   kubectl -n default port-forward svc/gpu-litellm 4000:4000

@@ -511,7 +511,11 @@ if want h6; then
   # owner's 2026-12-10 Deployment ruling) and records the BASE MOVE — the
   # owner-ruled rebase onto origin/main c31bcd99b makes that the branch base
   # (main #213's q435-tp2 files legitimately ride the base now; the
-  # pre-rebase override 8555ec278 is stale for this suite). The file STAYS
+  # pre-rebase override 8555ec278 is stale for this suite). AM-22 (dated,
+  # same class): the branch reset moved the era base again — 5b968ceb7 and
+  # c31bcd99b are both pre-current-rebase history; the CURRENT law is
+  # CHUNK_BASE=git merge-base origin/main HEAD (= 34d0a2e56 at the D38/D39
+  # wave), verified green there with this add-only pin intact. The file STAYS
   # PROTECTED — the admit is a grammar pin, not an exemption: the delta vs
   # $BASE must remove NOTHING (trio deletion is transition-card T1 scope)
   # and every added line must ride a sanctioned class (route-row opens and

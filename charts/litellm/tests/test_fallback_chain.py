@@ -64,7 +64,9 @@ def check_chain(cfg) -> list[str]:
     if rs.get("enable_health_check_routing") is not True:
         errs.append("enable_health_check_routing is not true in router_settings — the chain would stall on resting lanes (S19, D15)")
     if "enable_health_check_routing" in gs:
-        errs.append("enable_health_check_routing in general_settings — it IS a Router.__init__ arg; misplaced here the Router never sees it (D36 placement)")
+        errs.append("enable_health_check_routing in general_settings — it IS a Router arg; it belongs in the Router "
+                    "block; a general_settings seat double-seats it (:7409/:7439 also honour it) and the split seat "
+                    "is the D36 class in embryo")
     if A.num(rs.get("cooldown_time"), -1) <= 0:
         errs.append(f"router_settings.cooldown_time absent/non-positive ({rs.get('cooldown_time')!r}) — the failed-lane hold-out is deliberate (C02)")
     chain = A.normalize_fallbacks(rs)
@@ -226,8 +228,11 @@ def test_ac4_falsifier_pair_moved_into_router_settings():
 
 def test_ac4_falsifier_routing_flag_misplaced():
     """D36 teeth, direction 2: enable_health_check_routing is a Router arg —
-    planted into general_settings the Router never sees it; both the absence
-    in router_settings and the misplacement must bite."""
+    its seat is the Router block. Planted into general_settings it is
+    double-seated (the proxy's own read :7409/:7439-7440 also honours it
+    there, MINOR-R6-2 dated correction — the earlier "Router never sees it"
+    claim was wrong); the split seat is the D36 ambiguity class, so both the
+    absence from router_settings and the misplacement must bite."""
     cfg = _cfg()
     planted = copy.deepcopy(cfg)
     gs = planted.setdefault("general_settings", {})

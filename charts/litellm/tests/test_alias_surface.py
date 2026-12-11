@@ -132,8 +132,14 @@ def check_metrics(cfg) -> list[str]:
         errs.append(f"json_logs is {ls.get('json_logs')!r}, want true (D11 Loki path)")
     if ls.get("request_correlation_in_logs") is not True:
         errs.append(f"request_correlation_in_logs is {ls.get('request_correlation_in_logs')!r}, want true (S12 trace_id join)")
-    if ls.get("store_model_in_db") is not False:
-        errs.append(f"store_model_in_db is {ls.get('store_model_in_db')!r}, want false (D2 DB-less stage 1)")
+    if ls.get("store_model_in_db") is not None:
+        errs.append("store_model_in_db present in litellm_settings — the D36 landmine's inert copy "
+                    "(read ONLY from general_settings at proxy_server.py:7313); D38 moved the home")
+    gs_cfg = cfg.get("general_settings") or {}
+    if gs_cfg.get("store_model_in_db") is not False:
+        errs.append(f"general_settings.store_model_in_db is {gs_cfg.get('store_model_in_db')!r}, want false "
+                    "at the gate-off DEFAULT render (D2 posture; D36 home; the D38 database.enabled "
+                    "gate flips it to true parent-side in templates/configmap-litellm.yaml)")
     if ls.get("drop_params") is not True:
         errs.append(f"drop_params is {ls.get('drop_params')!r}, want true (S30 unknown-param trap on local ids)")
     pmc = ls.get("prometheus_metrics_config")

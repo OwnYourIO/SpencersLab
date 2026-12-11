@@ -32,6 +32,13 @@ surfaces are cited below D33-era.)*
    (gpu seats `services/gpu/prod/values.yaml:115-117` charts key + `:362-368`
    subdomain block; proxy-local API-only hub entry `services/proxy-local/prod/
    values.yaml:331`, crowdsec + user-allowlist, no SSO per D14). Check: c1.
+   Dated 2026-12-10 D37 (`e80d95cd7`, supersedes D14's one-public-host
+   posture for this pair): `litellm.spencerslab.com` is an EQUAL alias host
+   on the same `gpu-litellm:4000` release (gpu `subdomains.litellm` +
+   proxy-local hub entry `:346`, identical middleware shape, no redirect;
+   `/ui` reachable on both hosts). Consumer-facing prose: `ai-router.*`
+   stays the CANONICAL name in docs/URLs — `litellm.*` is the convenience
+   alias.
 2. No consumer moved: Open WebUI `openaiBaseApiUrl` still
    `http://gpu-llama-swap.default.svc.cluster.local:8080/v1`
    (`services/gpu/prod/values.yaml:1036`); the gpu `llama` ingress block, the
@@ -69,6 +76,31 @@ surfaces are cited below D33-era.)*
    carries the dated provision note; the loud-502 doctrine amendment is scoped
    to the router path — llama-swap law stays verbatim until its retirement.
    Check: doctrine suite (5 ok).
+
+DATED ADDENDUM 2026-12-10 (D38+D39, `c390367d4`/`ef2fcf486`) — DB + native
+SSO now ride the merge posture:
+
+- **SSO shape:** LiteLLM-native generic OIDC against Keycloak
+  (keycloakx, infra cluster, realm `SpencersLab`), configured ONLY as
+  Git-rendered env + composed Secret rows — no hub/ingress changes;
+  crowdsec + user-allowlist stay exactly as D37 shipped them. Endpoint
+  rows (`GENERIC_AUTHORIZATION/TOKEN/USERINFO_ENDPOINT`) compose from the
+  `login.spencerslab.com` discovery URLs (v1.113.0 does no discovery
+  itself, RESEARCH-SSO §1.1).
+- **Single-origin law:** `PROXY_BASE_URL` pins
+  `https://ai-router.spencerslab.com` — the CANONICAL host owns the UI
+  session cookie; the `litellm.*` alias (D37) stays API-side. Keycloak
+  registers the redirect EXACTLY
+  `https://ai-router.spencerslab.com/sso/callback`. The `litellm-sso`
+  LOGIN item carries client-id (username) + client-secret (password),
+  open-webui grammar.
+- **Mint posture:** the package is now FOUR live LOGIN items (api-key,
+  salt, pg, sso) at both D24 homes. Enterprise SSO <=5-user free band
+  accepted (owner ruling; a license leg lands only if the band is passed).
+- **Verification probes (deploy leg):** ExternalSecrets `litellm_pg` +
+  `litellm_sso` Synced; `gpu-pg-litellm` cluster Ready;
+  `GET /sso/key/generate` answers 302; `LiteLLM_SSOConfig` rows == 0
+  (non-zero means UI-saved shadow rows — D39 drift law, follow-on note).
 
 ## 2. Deploy → probes → go/no-go (the T1 gate line)
 
@@ -131,9 +163,13 @@ and WARNS-AND-DROPS every other unknown key (:7536-38 — which is how
 `background_health_checks` was silently dropped there and the S19 probe loop
 never ran). Fixed: both keys now live in `general_settings`, read at
 :7402/:7405, loop gate :2130. Post-deploy verification therefore GAINS a
-Loki line: the background health-check loop must log its start with
-`interval_seconds=300` (`background_health_check_loop_started`) — absence
-means the old silent-drop class is back.
+Loki check — ROUND-6 CORRECTION (MINOR-R6-1, D37 era): the positive
+`background_health_check_loop_started` line is a `verbose_proxy_logger.info`
+receipt and UNREACHABLE at the shipped WARNING logger level; use the
+NEGATIVE receipt instead — Loki rows matching "is not a valid argument for
+Router" or "NOT a valid router_settings" must be ZERO (proved live: 5
+pre-fix, 0 post-fix). Logger-level law: verbose INFO receipts need
+`LITELLM_LOG=DEBUG` — never cite a bare INFO line as a deploy receipt.
 
 Offline-checkable legs inside the checklist, exercised on this tree at C07
 (commands proven runnable; only their live subject awaits the deploy):
@@ -234,8 +270,9 @@ protected set, never by per-ticket base re-scoping.
   mid-T1 degrades, never bricks.
 - Config authority is Git (D2): a model/budget/chain move is one
   `charts/litellm` `config:` commit; swaps ride the stakater reloader under
-  `maxSurge: 1` / `maxUnavailable: "0"` (restart-based, not hot — DB-less
-  stage 1); rollback = `git revert` of that commit + golden re-capture.
+  `maxSurge: 1` / `maxUnavailable: "0"` (restart-based, not hot; Git stays
+  the config authority after D38 — the DB ride carries keys/spend, not the
+  model config; D2 intact); rollback = `git revert` of that commit + golden re-capture.
 - Boot-hazard rule (D25/D26): if checklist item 15 reads red (a PrometheusLogger
   `ValueError`, or the prometheus callback silently dropped), the config
   reverts and NOTHING moves — that is why 15 gates 14.
@@ -312,19 +349,45 @@ protected set, never by per-ticket base re-scoping.
   history lives on `origin/cf-179-feat-implement-litellm` pre-reset; the
   next branch push is a force-with-lease, owner-only per D32, lease
   `d1c9535ad`). Test lane: AM-20 re-homes the chain grader + era re-pins.
+- D38/D39 (2026-12-10, `7b3fff9c0`/`c390367d4`/`ef2fcf486`): T2 core PULLED
+  FORWARD into cf-179 — CNPG `gpu-pg-litellm`, one `litellm-pg` item
+  (bootstrap + composed DSN, `litellm_database_url` slot RETIRED),
+  `database.enabled` gate rendering `store_model_in_db: true` in
+  `general_settings`, salt pre-pinned, no backups — plus native generic
+  OIDC SSO (Keycloak realm `SpencersLab`, single-origin on
+  `ai-router.*`); the mint package is FOUR LOGIN items. T2's card now
+  carries only virtual keys / spend / admin roles / hardening decisions
+  (§1 addendum + follow-on lines above). Test lane: AM-22 era re-pin
+  covers the DB+SSO delta (in flight with the test slot).
 
 Follow-on cards (minted 2026-12-09, STATE `follow_on_cards`): T1 transition
-`pCWPF8AXwMu22mhS8` — this file is its runbook; T2 LiteLLM stage 2
-`DssTEgqFCXNnDbTuX` — SHRUNK by D31: salt/DSN groundwork landed in cf-179
-(`2dcbd77a1`); T2 = provision live Postgres, uncomment the database package,
-flip `store_model_in_db` (DATABASE_URL-at-boot law), plus virtual keys,
-spend, `/ui` host split (D14 UI deferral). D36 LANDMINE LAW (v1.113.0):
-`store_model_in_db` is read ONLY from `general_settings`
-(`proxy_server.py:7313`) — under `litellm_settings` it setattr-s a dead
-attribute and the flip SILENTLY NO-OPS, so T2 must move/place its flag in
-`general_settings` (the chart's current inert `false` under
-`litellm_settings` stays harmless until then); and
-`require_auth_for_metrics_endpoint` is a DEAD KNOB at this pin
+`pCWPF8AXwMu22mhS8` — this file is its runbook (D37: consumers may address
+either host; the canonical `ai-router.*` URLs in this file stand unchanged);
+T2 LiteLLM stage 2
+`DssTEgqFCXNnDbTuX` — SHRUNK by D31 (`2dcbd77a1`), then **PULLED FORWARD —
+LANDED in the cf-179 run** (2026-12-10, D38/D39, `7b3fff9c0`/`c390367d4`):
+CNPG rail `gpu-pg-litellm` beside the release (repo's only PG rail; no
+cross-cluster 5432); ONE `litellm-pg` LOGIN item feeds CNPG bootstrap AND
+the DSN, composed in the ExternalSecret template (compose-from-parts; the
+parked `litellm_database_url` id RETIRED — DATABASE_URL-at-boot law now
+SATISFIED, DB live); `database.enabled` gate (chart default false, seat
+TRUE) renders `store_model_in_db: true` in `general_settings` — the D36
+landmine honored at the right seat; salt was pre-pinned (D31/D34/D35) so
+Prisma's first-write immutability is pre-satisfied; no backups (fleet
+default). BOOT ORDER: CR + flip land TOGETHER; expect 1–3 crashloop cycles
+while initdb (~1–2 min) and the first-boot Prisma migrations converge
+(probe `initialDelaySeconds: 120`), then stable. D39 DRIFT LAW: an
+Admin-UI-saved SSO config writes a `LiteLLM_SSOConfig` DB row that
+SHADOWS the Git-rendered env — mirror any such change back to Git or
+delete the row. WHAT REMAINS for T2 proper: virtual keys per consumer,
+spend tracking, admin role mapping, `/ui` host-split call, and the
+RESEARCH-SSO §5.3 hardening knobs as OWNER decisions: `ui_access_mode`,
+`ALLOWED_EMAIL_DOMAINS`, UI session duration / multiple-sessions,
+`trusted_proxy_ranges`, the PKCE set (`GENERIC_CLIENT_USE_PKCE`,
+`GENERIC_CLIENT_STATE`, `PKCE_STRICT_CACHE_MISS`). Standing facts: the D36
+landmine law is permanent (flag lives ONLY in `general_settings`; the
+former inert `litellm_settings` copy is gone), and
+`require_auth_for_metrics_endpoint` stays a DEAD KNOB at this pin
 (`/metrics` mounts unauthenticated, `prometheus.py:5435-36`).
 T3 llama-swap lane retirement
 `xavCA6TypZhpZZ4rK` (after T1 soaks). MCP gateway surface (D31a, `89ae5dd4f`
@@ -332,12 +395,15 @@ T3 llama-swap lane retirement
 static `mcp_servers:` map — six credential-free underscore-named seeds
 (`dev_playwright`, `dev_renovate`, `dev_searxng`, `dev_boards`,
 `home_wuulf_budget`, `home_wuulf_budget_admin`; LiteLLM rejects `-` in names
-at boot) — DB-less means every router key sees the list, per-key grants
-arrive with T2; client entry `gpu-ai-mcp` in `.opencode/opencode.jsonc`.
+at boot) — per-consumer virtual keys still ride T2 proper (D38's DB made
+them possible, not yet delivered), so until then every router key sees the
+list; client entry `gpu-ai-mcp` in `.opencode/opencode.jsonc`.
 
 Sources: `chunks/C07.md` + its round-1 Review notes; DECISIONS
-D14/D16/D17/D18/D19/D24/D25/D26/D27/D31/D33/D34/D36; plan "Follow-on cards" +
+D14/D16/D17/D18/D19/D24/D25/D26/D27/D31/D33/D34/D36/D37/D38/D39; plan
+"Follow-on
+cards" +
 "Owner legs"; `tests/services/ai-router-contract.sh` (static arms, 15-item
 checklist, T1 footer); `charts/litellm/tests/TEST_SPEC.md` §3 + AM-3…AM-19
 and `test_alias_surface.py` `D25_EMITTED`; EXPLORE §6; RESEARCH S9/S42/S52,
-Q5/Q7; FRICTION lines 9, 13.
+Q5/Q7; RESEARCH-SSO §1.1/§5/§7; FRICTION lines 9, 13.

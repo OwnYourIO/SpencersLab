@@ -2,6 +2,7 @@ general_settings:
   background_health_checks: true
   health_check_interval: 300
   master_key: os.environ/LITELLM_MASTER_KEY
+  store_model_in_db: false
 litellm_settings:
   callbacks:
   - prometheus
@@ -64,7 +65,6 @@ litellm_settings:
   request_correlation_in_logs: true
   request_timeout: 7200
   require_auth_for_metrics_endpoint: false
-  store_model_in_db: false
 mcp_servers:
   dev_boards:
     auth_type: none
