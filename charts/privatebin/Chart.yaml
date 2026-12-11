@@ -4,5 +4,5 @@ version: 2026.12.1
 appVersion: 1.7.4
 dependencies:
 - name: privatebin
-  version: 0.23.7
+  version: 0.23.8
   repository: https://privatebin.github.io/helm-chart/
