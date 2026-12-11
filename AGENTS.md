@@ -591,7 +591,7 @@ change.
 - Plans are `yyyy-mm-dd-<type>-<short-desc>.md` in `.agents/plans/` (`<type>` = `feat`|`bug`|`debug`|`dep`|…).
 - **Never bump versions or image tags by hand.** `build-charts.yaml` runs on the
   prod Forgejo Actions, invoked by `main-sync.yaml` on the prod-main fan
-  (five call jobs, this among them). Detection is per-object on the
+  (six call jobs, this among them). Detection is per-object on the
   immutable `charts/<name>/<Y.M.N>` tags ledger: each chart enters the
   changed set when it moved past its derived-latest tag peel, answered by
   `scripts/forgejo-tag-state.sh` (cf-159 D66/D67). The tags ledger is the

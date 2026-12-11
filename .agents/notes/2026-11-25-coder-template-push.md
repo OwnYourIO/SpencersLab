@@ -79,7 +79,7 @@ postures in §9 are those answers, not open questions).
 No webhook to add and nothing to enable — the jobs are the mechanism:
 
 - Triggers: `workflow_call` — main-sync.yaml's prod-main fan calls the
-  workflow (the fan entry, `main-sync.yaml:187-215`; the call forwards
+  workflow (the fan entry, `main-sync.yaml:214-242`; the call forwards
   nothing — no `with:` inputs, no path gate at the call site — so
   path filtering lives in the per-object ledger diff (§3) instead. Since the
   owner ruling 2026-12-05 that fan entry carries `needs: build-containers`,
@@ -157,9 +157,12 @@ and the all-green needs-gate it carried over the three builders
 2026-12-04 (C28/D81) — the per-object tag ledgers are the only CI
 build state, so there is no shared pointer to advance and nothing a
 red leg can block upstream (the non-FF refusal law retired with its
-writer). main-sync's one surviving needs-gate is the push-argocd
-builder-wait pair (build-containers + build-charts, green-or-skipped),
-and this lane sits outside it by design — the fleet release does not
+writer). main-sync's surviving sync gates are its two push-argocd calls —
+the EARLY push-argocd builder-wait on the chart release (build-charts,
+green-or-skipped) and the LATE push-argocd-release on BOTH release builders
+(build-containers + build-charts, green-or-skipped; owner ruling 2026-12-11
+and its same-day correction) — and
+this lane sits outside both by design — the fleet release does not
 hold over an external-service publish. This workflow itself carries no
 bootstrap verb and no aggregate writer of any kind: the green-push
 mint is its only state write. The ledger is per-instance-repo: the fan
@@ -471,8 +474,8 @@ stated as answers:
   2026-12-04).** The ruled coupling lost its mechanism: main-sync's
   advance job and the aggregate it advanced are gone, so a RED coder leg
   holds its own ledger credit and blocks nothing — there is no aggregate
-  to block, and main-sync's surviving needs-gate (the push-argocd
-  builder-wait pair) deliberately excludes this lane. A red SIBLING
+  to block, and main-sync's surviving sync gates (the push-argocd
+  early/late builder-wait pair) deliberately exclude this lane. A red SIBLING
   blocks this lane nothing either. The next fan re-covers all three
   domains from their own per-object ledgers: a lagging object re-pushes,
   an object sitting at its derived base verifies empty — no re-mint, no

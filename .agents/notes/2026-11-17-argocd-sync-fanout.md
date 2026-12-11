@@ -13,10 +13,16 @@ this file is the procedure.
 ## 1. What this is / what it is not
 
 - **Is**: the Forgejo `sync-fanout` job of `.forgejo/workflows/push-argocd.yaml` —
-  the fan-out main-sync calls under its `push-argocd` job (the cf-159 extraction;
+  the fan-out main-sync calls under its TWO sync call jobs, `push-argocd` (early)
+  and `push-argocd-release` (late) (the cf-159 extraction;
   the file also carries its own `workflow_dispatch` for a manual re-sync) — calling
-  `scripts/argocd-fanout.py` (stdlib python3, from the checkout) once both release
-  builders are green-or-skipped. The script POSTs **actual ArgoCD API syncs**
+  `scripts/argocd-fanout.py` (stdlib python3, from the checkout) TWICE per fan
+  since owner ruling 2026-12-11 and its correction the same day (verbatim:
+  "#229 should call push-argocd twice...add a call"): the EARLY `push-argocd`
+  call fires once the chart release is green-or-skipped (chart locks and
+  manifest state decoupled from the containers build), the LATE
+  `push-argocd-release` call fires once BOTH release builders are
+  green-or-skipped (the converging sweep over the image moves). The script POSTs **actual ArgoCD API syncs**
   (`POST /api/v1/applications/<app>/sync`, non-force, `prune=false`) to each cluster's
   own ArgoCD over the lab network: root app first, settle, then a sweep of every
   still-OutOfSync app whose source repo and live `targetRevision` match the push.
@@ -32,9 +38,15 @@ this file is the procedure.
   `settle_seconds`, `target_timeout_seconds`, `parallel_workers`).
 - **The job IS the trigger** (R1 option (c), cut down to the builder wait by the
   D43 owner ruling): no webhook exists or is created anywhere, there is no receiver
-  endpoint, and no in-cluster component. The shipped gate is
-  `needs: [build-containers, build-charts]` on main-sync's `push-argocd` call job —
-  the D59 builder-wait half, green-or-skipped: a red release leaves the fleet at the
+  endpoint, and no in-cluster component. The shipped gates are TWO call jobs
+  (owner ruling 2026-12-11 + its same-day correction):
+  `needs: build-charts` on main-sync's `push-argocd` call job — the EARLY
+  sync, the D59 builder-wait half retargeted to the chart release alone (the
+  lane's publisher is a child job inside the wrapper, so the need IS "wait for
+  the release") — and `needs: [build-containers, build-charts]` on
+  `push-argocd-release`, the LATE converging sync that additionally waits for
+  the image releases. Both green-or-skipped: a red release leaves
+  the fleet at the
   previous revision until the next green-or-skipped fan, and each lane's per-object
   build-state tag ledger re-covers the uncovered objects by construction (a red
   builder mints no calendar tags, so those objects stay in the next changed set).
@@ -202,9 +214,11 @@ once.
 ## 4. Step 2 — the trigger's anatomy (nothing to create)
 
 No webhook to add on any platform and nothing to enable in ArgoCD — the job IS the
-mechanism: `sync-fanout`, reached through main-sync's `push-argocd` call job, whose
-`needs: [build-containers, build-charts]` and `if:` gate read those two needs only
-(the C19 needs-scoped arm: each builder's own result as `success` or `skipped`, never
+mechanism: `sync-fanout`, reached through main-sync's TWO sync call jobs — the
+early `push-argocd` (`needs: build-charts`) and the late `push-argocd-release`
+(`needs: [build-containers, build-charts]`) — whose `if:` gates read their own
+needs only
+(the C19 needs-scoped arm: each own need's result as `success` or `skipped`, never
 a run-wide failure read, so an unrelated red leg cannot freeze the fleet sync) and
 end in the work-class guard
 `contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')` — D13's flip, byte-equal
@@ -261,12 +275,16 @@ fan-out runs.
 - **(a) Dispatch smoke = the live validation** (owner-ruled no-probe adoption,
   STATE `reopen4`, 2026-11-26): on the prod instance run main-sync via
   `workflow_dispatch` (Actions UI → main-sync → Run workflow). The run's shape is
-  the whole fan — five call jobs (`push-mirrors`, `build-containers`,
-  `build-charts`, `push-coder-templates`, `push-argocd`), each builder deciding its
-  own changed set from its own per-object tag ledger, and `sync-fanout` starts once
-  the two release builders are green-or-skipped (the first dispatch observes that
-  gate too, so a green-or-skipped pair is part of the acceptance; the mirror fan and
-  the coder publisher sit outside it and run alongside); the `sync-fanout` log then
+  the whole fan — six call jobs (`push-mirrors`, `build-containers`,
+  `build-charts`, `push-coder-templates`, `push-argocd`, `push-argocd-release`),
+  each builder deciding its
+  own changed set from its own per-object tag ledger, and `sync-fanout` fires TWICE:
+  early, once the chart release is green-or-skipped, and late, once the containers
+  builder joins it (the first dispatch observes both
+  gates too, so two green-or-skipped fire shapes are part of the acceptance; the
+  containers lane holds only the LATE call since owner ruling 2026-12-11, and the
+  mirror fan and the coder publisher sit outside the sync gates and run alongside);
+  the `sync-fanout` logs then
   validates, leg by leg, what the skipped engine probes would have: the
   `resolve fan-out pairs` step running green ⇒ `toJSON` of the secrets/vars contexts
   is supported on this fork build ([49][50][53]); its `filter: 22 keys selected`
@@ -321,8 +339,9 @@ fan-out runs.
   any one pasted token — expect zero hits. Plain hygiene; the JSON-escape edge and
   the escape-free charset rule live in §8.
 - **(d) Real end-to-end**: push a no-op-ish PR to `main` on the prod forge and watch
-  the run — `sync-fanout` starts once both release builders are green-or-skipped
-  (the needs-scoped gate; the mirror fan is not in `needs:` and runs alongside it,
+  the run — `sync-fanout` fires early once the chart release is green-or-skipped
+  and again once the containers builder joins it (the two needs-scoped gates;
+  the mirror fan is in neither `needs:` and runs alongside it,
   so the twin may still carry the previous commit when the syncs land — the one-fan
   lag of §1, healed by the next push); latency = builders + fan-out, with the
   fan-out itself taking seconds-to-a-minute (the old hand-path was ≤3 min per

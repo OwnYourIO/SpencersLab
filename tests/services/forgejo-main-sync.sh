@@ -91,6 +91,35 @@
 # "must carry none"; the leg count is unchanged and the 16-job map is intact,
 # because the grid still names all five rows. The fan's bound is the called
 # workflows' own per-job caps.
+# Owner ruling 2026-12-11 (the ArgoCD sync lane's dependencies, verbatim:
+# "argocd for dev really doesn't need to wait until the containers build. So
+# lets do this, if the build is a PR have it wait for the chart build stage
+# (that'll take care of any locks that are needed) and if it's on the main
+# branch have it wait for the release"): push-argocd's needs drops
+# build-containers and pins to the chart release alone (bare build-charts —
+# the lane's publisher lives inside the wrapper, so the need IS the release).
+# This is the DATED OWNER OVERRIDE on the C19 frozen-bytes doctrine for the
+# needs list: the needs-scoped ARM shape stands (t3/t20/t23/t28 derive from
+# the own list and re-pass untouched); t9 re-pins the list and the derived
+# one-clause arm; t17 re-derives the sync rows — containers FAILURE/
+# CANCELLED now RUN the sync (decoupled by ruling: images ride :main +
+# pullPolicy Always, the containers ledger re-covers its own lane), charts
+# SKIPPED keeps running it (FINDING-1's tooth rides the surviving clause)
+# and charts FAILURE/CANCELLED keep freezing it (the release red-half). The
+# PR half of the ruling names no live lane: the fan carries no PR trigger
+# and the roster gate is main-only, so no sync retarget happened there — a
+# future PR sync lane's gate names the chart build stage. Suite 24 -> 24.
+# Owner correction 2026-12-11 (same ruling, verbatim: "That's incorrect. #229
+# should call push-argocd twice. It should fix the flags like you outlined and
+# add a call"): the fleet sync is a TWO-CALL class — the EARLY push-argocd
+# keeps the charts-only list above, and the LATE push-argocd-release joins as
+# a THIRD armed caller needing BOTH release builders (the original D43 list
+# byte-for-byte, the C19 two-clause arm, mirroring the coder caller's shape).
+# The late fire is the converging second sweep (idempotent SHA-agnostic
+# fan-out, 3 passes per fire). Fan census five -> SIX jobs (all six CALL);
+# gated census two -> THREE (t3/t20/t23/t28 re-keyed, !cancelled() count 3);
+# t14/t25/t26 rosters grow the sixth row; t17 gains the late consumer's own
+# truth table; t30 is the new caller byte-pin. Suite 24 -> 25.
 #
 # Purely static — no network, no runner; bash reads the file, python3 parses
 # it per leg. (The C21 t24 exec sub-leg retired WITH the lane at C22; the
@@ -174,8 +203,11 @@ ok "t2: on: carries exactly push.branches == [main, upstream] plus an input-free
 # release builders — fire when the instance carries prod OR dev; the TWO gated
 # callers carry the C19 needs-scoped arm — !cancelled(), then one
 # success-or-skipped clause per entry of the job's OWN needs list, then the
-# role guard byte-identical inside its own parens. push-argocd gates on both
-# release builders (C28/D81 left it the sole armed caller);
+# role guard byte-identical inside its own parens. The fleet sync is the
+# TWO-CALL class of the owner ruling 2026-12-11 as corrected the same day:
+# the EARLY push-argocd gates on the chart release alone, the LATE
+# push-argocd-release gates on both release builders (the original D43
+# list, restored as the late edge);
 # push-coder-templates joins as the second armed caller by the owner ruling
 # 2026-12-05, gated on build-containers alone — the coder templates reference
 # the images that lane publishes, so a red containers lane must not have a
@@ -210,11 +242,11 @@ def need(cond, msg):
 
 need(isinstance(jobs, dict), 'no jobs: mapping')
 JOBS_WORK = {'build-containers', 'build-charts'}
-JOBS_GATED = {'push-argocd', 'push-coder-templates'}
+JOBS_GATED = {'push-argocd', 'push-argocd-release', 'push-coder-templates'}
 JOBS_PUSH = {'push-mirrors'}
 JOBS = JOBS_WORK | JOBS_GATED | JOBS_PUSH
 need(set(jobs) == JOBS,
-     f'jobs keys are {sorted(jobs)}, expected exactly {sorted(JOBS)} (C28 AC1: the five-job shape — D43 deleted push-gh wholesale and C28/D81 deleted the marker writer; a sixth job, a missing one, or a resurrected push-gh/advance-marker means an unpinned orchestration surface)')
+     f'jobs keys are {sorted(jobs)}, expected exactly {sorted(JOBS)} (C28 AC1 + the owner correction 2026-12-11: the six-job shape — D43 deleted push-gh wholesale, C28/D81 deleted the marker writer, and the correction added the LATE sync caller push-argocd-release; a seventh job, a missing one, or a resurrected push-gh/advance-marker means an unpinned orchestration surface)')
 for gone in ('sync-fanout', 'push-dev-upstream', 'push-proxy-backup', 'push-gh', 'advance-marker'):
     need(gone not in jobs,
          f'the retired {gone} job survives — C07 moved the first three, D43 deleted push-gh and C28/D81 deleted advance-marker (the marker ref is dead state; its writer must never re-enter as a job)')
@@ -252,14 +284,15 @@ for name in sorted(JOBS):
         want = None  # the push class carries NO guard (owner ruling 2026-12-04)
     need(got == want,
          f"{name}.if is {got!r}, expected {want!r} (byte-exact class shape — every gated caller carries the C19 needs-scoped arm DERIVED from this job's own needs list, so a clause for a job the caller does not need, a dropped clause, a result value outside the accepted pair, or a reverted run-wide read all redden here (D60/#438; the needs lists themselves are byte-pinned by t9 for push-argocd and t29 for push-coder-templates, and the derived bytes re-pinned by t20/t23). The tail IS GUARD_WORK byte-identical (D46/D47: the plain guard's cascade froze the belt on legitimate no-work skips — FINDING-1); a work job regaining the bare guard, an equality form, or ANY guard re-entering the push job reddens this leg too — owner ruling 2026-12-04 retired the push class's guard: the fan fires on every role and the unconfigured fleet warn-greens inside the callee script)")
-# Two armed callers since the owner ruling 2026-12-05 (push-coder-templates
-# behind build-containers); a THIRD job gaining the needs-scoped arm is a
+# Three armed callers since the owner correction 2026-12-11 (the EARLY and
+# LATE sync callers plus push-coder-templates behind build-containers); a
+# FOURTH job gaining the needs-scoped arm is a
 # resurrected aggregate writer wearing a gate (the class C28 deleted, whose
 # names the sweeps above already ban file-wide).
 gated_carrying = [n for n in sorted(JOBS)
                   if str((jobs.get(n) or {}).get('if') or '').startswith('(!cancelled() && ')]
 need(gated_carrying == sorted(JOBS_GATED),
-     f'the jobs carrying the !cancelled() arm are {gated_carrying}, expected exactly {sorted(JOBS_GATED)} — push-argocd (both release builders, D59/D60) plus push-coder-templates (build-containers alone, owner ruling 2026-12-05: the pushed templates reference the images that lane publishes); an armed job beyond those two (under any name) is the deleted writer class re-entering (t28 counts the cancel heads too)')
+     f'the jobs carrying the !cancelled() arm are {gated_carrying}, expected exactly {sorted(JOBS_GATED)} — the EARLY push-argocd (the chart release, owner ruling 2026-12-11), the LATE push-argocd-release (both release builders, the owner correction of the same day) and push-coder-templates (build-containers alone, owner ruling 2026-12-05: the pushed templates reference the images that lane publishes); an armed job beyond those three (under any name) is the deleted writer class re-entering (t28 counts the cancel heads too)')
 # The dev-stage breaker: the equality form must not re-enter — contains() is
 # the only guard idiom in the file (list values like dev,prod work through
 # it; the exact bytes are pinned).
@@ -273,7 +306,7 @@ PY
 then
   fail "t3: see the t3 detail above"
 fi
-ok "t3: exactly five jobs — the two plain WORK jobs byte-guarded contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'), the TWO gated callers byte-guarded the C19 needs-scoped arm DERIVED from their own needs lists (a success-or-skipped clause per need in needs order, headed by !cancelled(), tailed by GUARD_WORK byte-identical — the needs list IS the gate because the run-wide failure verdict on this Forgejo reads every job, D60/run #438; C28/D81 left push-argocd sole, the owner ruling 2026-12-05 arms push-coder-templates on build-containers because the coder templates reference the images that lane publishes), the ONE push job push-mirrors carries NO if: guard (owner ruling 2026-12-04 supersedes D14's prod-only class — role-agnostic fire, the unconfigured fleet warn-greens inside the callee script); the sync-fanout/push-dev-upstream/push-proxy-backup/push-gh/advance-marker names are GONE file-wide; no hook-relay residue, no equality-form guard, no ROLE == null widening, no server_url"
+ok "t3: exactly six jobs — the two plain WORK jobs byte-guarded contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'), the THREE gated callers byte-guarded the C19 needs-scoped arm DERIVED from their own needs lists (a success-or-skipped clause per need in needs order, headed by !cancelled(), tailed by GUARD_WORK byte-identical — the needs list IS the gate because the run-wide failure verdict on this Forgejo reads every job, D60/run #438; C28/D81 left push-argocd sole, the owner ruling 2026-12-05 arms push-coder-templates on build-containers because the coder templates reference the images that lane publishes, and the owner correction 2026-12-11 splits the fleet sync into the EARLY push-argocd (chart release) and the LATE push-argocd-release (both builders, the converging second sweep)), the ONE push job push-mirrors carries NO if: guard (owner ruling 2026-12-04 supersedes D14's prod-only class — role-agnostic fire, the unconfigured fleet warn-greens inside the callee script); the sync-fanout/push-dev-upstream/push-proxy-backup/push-gh/advance-marker names are GONE file-wide; no hook-relay residue, no equality-form guard, no ROLE == null widening, no server_url"
 
 # --- t4: no force --------------------------------------------------------------
 if ! python3 - "$WF" <<'PY'
@@ -408,15 +441,17 @@ need(count('ARGOCD_SYNC_TOKENS') == 0, 'the dead reopen2 blob key name appears (
 need(re.search(r'MIRROR_PUSH_<[A-Za-z]+>_TARGET', hb) and re.search(r'MIRROR_PUSH_<[A-Za-z]+>_TOKEN', hb) and re.search(r'MIRROR_PUSH_<[A-Za-z]+>_BRANCH', hb),
      'the header lost the mirror key-FAMILY pointer in placeholder form — D41: the per-destination triples MIRROR_PUSH_<NAME>_TARGET/_TOKEN/_BRANCH (BRANCH optional, default upstream) discovered by push-mirrors.yaml\'s filter step; the argocd <CAT> pair pointer above is the shape precedent, and the dead joined-blob spellings fail the zero-occurrence sweeps (D42(9))')
 need('2026-11-30-mirror-push-config' in hb, 'the header lost the notes-runbook pointer (D41(7): the key-set worked example and mint inventory live at .agents/notes/2026-11-30-mirror-push-config.md — the file wires NOTHING and points there)')
-# C28 (D81) header truths: the job-count sentence re-counts to ALL FIVE CALL
-# jobs, the push-class sentence names ONE pusher carrying the github twin, and
+# C28 (D81) header truths: the job-count sentence re-counts to ALL SIX CALL
+# jobs (the owner correction 2026-12-11 added the LATE sync caller to the
+# original all-five), the push-class sentence names ONE pusher carrying the
+# github twin, and
 # the marker retirement is a DATED record naming the ref EXACTLY ONCE — the
 # file's only ci/last-built occurrence (the dead-vocabulary census in
 # forgejo-build-charts.sh t38 pins the fleet side of this law).
 need(not re.search(r'(?i)five of the six|five of the seven', hb),
      'the header still counts jobs past C28 — "five of the six CALL jobs" re-truths to ALL FIVE jobs being call jobs (C28/D81 deleted the sixth)')
-need(re.search(r'(?i)all five .{0,40}call jobs', hb),
-     'the header never counts ALL FIVE jobs as CALL jobs — the C28 truth: the file is pure call orchestration (C28 AC1)')
+need(re.search(r'(?i)all six .{0,40}call jobs', hb),
+     'the header never counts ALL SIX jobs as CALL jobs — the truth since the owner correction 2026-12-11 (the LATE sync caller joined the five): the file is pure call orchestration (C28 AC1)')
 need(count('ci/last-built') == 1,
      f'the retired ref ci/last-built occurs {count("ci/last-built")} time(s) in the file — C28/D81 allows EXACTLY ONE occurrence: the dated header retirement record names it once and the file is done with it (0 would erase the retirement story, 2 would resurrect the ref as live vocabulary)')
 need(re.search(r'(?i)retir\w+', hb) and re.search(r'2026-\d{2}-\d{2}', hb),
@@ -431,7 +466,7 @@ PY
 then
   fail "t5: see the t5 detail above"
 fi
-ok "t5: main-sync wires NO push credentials — the GitHub pair pin INVERTED (vars./secrets. and bare PUSH_URL_GH/PUSH_TOKEN_GH zero in THIS file, keys now retired repo-wide by the owner ruling 2026-12-10); ZERO occurrences (qualified AND bare, prose included) of the retired placements, the C10 dead joined-blob spellings, the push-gh name, the dead ARGOCD_SYNC_TOKENS blob, and any per-key vars./secrets.MIRROR_PUSH_* reference; the stale two-push-jobs/GitHub-pair-wired/mirrors-main sentences are re-truthed, the header counts all five jobs as CALL jobs and carries the DATED retirement record (the file's only ci/last-built mention, C28/D81), names the github twin, keeps the MIRROR_PUSH_<NAME>_* family pointer + notes path and the <CAT> pair-family pointer (R7); no vars twin, no ARGOCD_HOOK_* residue; no URL literal, no reserved-prefix key, no automatic-token push"
+ok "t5: main-sync wires NO push credentials — the GitHub pair pin INVERTED (vars./secrets. and bare PUSH_URL_GH/PUSH_TOKEN_GH zero in THIS file, keys now retired repo-wide by the owner ruling 2026-12-10); ZERO occurrences (qualified AND bare, prose included) of the retired placements, the C10 dead joined-blob spellings, the push-gh name, the dead ARGOCD_SYNC_TOKENS blob, and any per-key vars./secrets.MIRROR_PUSH_* reference; the stale two-push-jobs/GitHub-pair-wired/mirrors-main sentences are re-truthed, the header counts all six jobs as CALL jobs and carries the DATED retirement record (the file's only ci/last-built mention, C28/D81), names the github twin, keeps the MIRROR_PUSH_<NAME>_* family pointer + notes path and the <CAT> pair-family pointer (R7); no vars twin, no ARGOCD_HOOK_* residue; no URL literal, no reserved-prefix key, no automatic-token push"
 
 # --- t6: failure semantics (every run block, vacuously true on the pure-call file) ---
 # C28/D81: the file may carry ZERO run blocks (the design now) — the law is
@@ -485,7 +520,7 @@ PY
 then
   fail "t7: see the t7 detail above"
 fi
-ok "t7: ZERO inline jobs post-C28 (the marker writer was the last one — main-sync is pure call orchestration, C28 AC1); the five called wrappers are exempt from the label law because D31 bans their runs-on — it lives in the callee files (t14 cross-checks the shapes)"
+ok "t7: ZERO inline jobs post-C28 (the marker writer was the last one — main-sync is pure call orchestration, C28 AC1); the six called wrappers are exempt from the label law because D31 bans their runs-on — it lives in the callee files (t14 cross-checks the shapes)"
 
 # --- t8: zero push surface in main-sync (C28: the marker-write exemption DIES) -----
 # The per-destination backup jobs moved out at D18/D20 (their hygiene lives
@@ -546,20 +581,24 @@ then
 fi
 ok "t8: main-sync pushes NOTHING — zero git push verbs file-wide (the marker-write exemption died with the writer at C28/D81), zero x-access-token compositions, zero HEAD:refs/heads/main and zero refs/heads/main references outside the trigger; the push-gh exemption and the cmp-fenced marker region are both dead history (D43/C28); main:main and upstream-push bans stand; push-mirrors is not a gate and carries no needs; merge-as-write stays dead — the composition and its own :main literal ban live in forgejo-push-mirrors.sh"
 
-# --- t9: the push-argocd CALLER job, byte-pinned (C19 needs-scoped arm) -----------
+# --- t9: the EARLY sync caller push-argocd, byte-pinned (C19 needs-scoped arm) -----
 # The steps this leg used to pin moved whole into push-argocd.yaml (the
 # a4..a7 legs there are their new home). What lives here is the CALLER
-# contract: needs BYTE-EQUAL the D43 gate list ([build-containers,
-# build-charts] — mirrors and coder out, the dropped gate must not be
+# contract: needs BYTE-EQUAL the owner ruling 2026-12-11 gate list
+# (bare build-charts — the chart release alone; containers dropped by that
+# dated override, mirrors and coder out, the dropped gates must not be
 # re-grown) and if BYTE-EQUAL the C19 needs-scoped arm derived from that list.
-# Why needs-scoped (D60, run #438): the run-wide failure read the previous arm
-# asked is answered with the whole run on this Forgejo, so one unrelated red
-# job — the mirror fan on an expired PAT — left this job Blocked with both
-# builds green. The success-or-skipped clause per need keeps C14b's semantics
-# byte-for-byte in EFFECT (the legitimate SKIP releases the sync, FINDING-1;
-# FAILURE/CANCELLED still freeze it, D59's builder-wait), and the isolation
-# D15/D44(4) always claimed becomes true by construction. The narration must
-# still name the evidence (FINDING-1/#426/P-1/D47) and shed the dead phrases.
+# The lane's publisher lives INSIDE the called chart workflow (publish needs
+# [build, changes]), so this one need IS "wait for the release" as the ruling
+# words it. Why needs-scoped (D60, run #438): the run-wide failure read the
+# previous arm asked is answered with the whole run on this Forgejo, so one
+# unrelated red job — the mirror fan on an expired PAT — left this job Blocked
+# with the builds green. The success-or-skipped clause per need keeps C14b's
+# semantics in EFFECT (the legitimate SKIP releases the sync, FINDING-1;
+# FAILURE/CANCELLED still freeze it, the release red-half of D59), and the
+# isolation D15/D44(4) always claimed becomes true by construction. The
+# narration must still name the evidence (FINDING-1/#426/P-1/D47) and shed
+# the dead phrases.
 if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
@@ -580,10 +619,10 @@ uses = str(job.get('uses') or '')
 need(re.fullmatch(r'\./(?:\./)?\.forgejo/workflows/push-argocd\.yaml', uses),
      f'uses is {uses!r}, expected the same-repo path onto .forgejo/workflows/push-argocd.yaml (the class is pinned strictly, the ./-spelling is dev\'s — t14 discipline)')
 need(job.get('secrets') == 'inherit', f'secrets is {job.get("secrets")!r}, expected inherit (the org-scoped pair TOKEN secrets resolve through the call hop — repo > owner, the documented order; the first-fan watch is on the script warn-green, never silent)')
-need(job.get('needs') == ['build-containers', 'build-charts'],
-     f'needs is {job.get("needs")!r}, expected exactly ["build-containers", "build-charts"] — D43 verbatim: "Drop the gate entirely"; the GitHub-ordering leg of D59 is RETIRED with push-gh, the BUILDER-WAIT half stands (owner verbatim: sync waits until it BUILDS successfully); push-mirrors is NOT in the list (a dropped gate must not be re-grown through the fan; mirrors were never gates, D15/D20); push-coder-templates stays out of THIS gate — the fleet does not hold over an external-service publish (its own containers edge is t29\'s)')
+need(job.get('needs') == 'build-charts',
+     f'needs is {job.get("needs")!r}, expected exactly "build-charts" (the bare single-need form, the t29 house shape) — owner ruling 2026-12-11 dated-override on the D43 list, kept as the EARLY half of the owner correction of the same day: this sync waits for the chart RELEASE (the chart lane\'s publisher is a child job inside the wrapper, so the need IS the release), not for the containers build. The full two-builder gate lives on the LATE caller t30 pins. build-containers is NOT in THIS list — a red or slow containers lane no longer holds the EARLY sync (images ride the :main tag with Always re-reads; the containers ledger re-covers its own lane). The GitHub-ordering leg of D59 stays RETIRED (D43 verbatim: "Drop the gate entirely"); push-mirrors is NOT in the list (a dropped gate must not be re-grown through the fan; mirrors were never gates, D15/D20); push-coder-templates stays out of THIS gate — the fleet does not hold over an external-service publish (its own containers edge is t29\'s)')
 ifv = str(job.get('if') or '')
-GATE_NEEDS = ['build-containers', 'build-charts']  # the D43 list, byte-pinned above
+GATE_NEEDS = ['build-charts']  # The owner ruling 2026-12-11 list, byte-pinned above
 
 
 def clause(name):
@@ -595,13 +634,15 @@ def clause(name):
 # is the caller law, not a restatement of the file).
 ARM_C19 = '(!cancelled() && ' + ' && '.join(clause(n) for n in GATE_NEEDS) + f') && ({GUARD})'
 need(ifv == ARM_C19,
-     f'push-argocd.if is {ifv!r}, expected the C19 needs-scoped arm byte-for-byte — D60/run #438: this job landed Blocked on a red mirror leg with both builds green, because the arm asked the run-wide failure question. The needs-scoped read keeps the C14b semantics exactly (fold evidence #426: green chart release + SKIPPED containers wrapper must still RUN the sync — FINDING-1 fleet-side; a FAILURE or CANCELLED builder still freezes it, D59\'s builder-wait surviving in effect, the storm not re-grown), and P-1 stays the answered platform proof')
-for req in ('!cancelled()', clause('build-containers'), clause('build-charts'), GUARD):
+     f'push-argocd.if is {ifv!r}, expected the C19 needs-scoped arm byte-for-byte — D60/run #438: this job landed Blocked on a red mirror leg with the builds green, because the arm asked the run-wide failure question. The needs-scoped read keeps the C14b semantics exactly (fold evidence #426: a SKIPPED release lane must still RUN the sync — FINDING-1 fleet-side, riding the surviving charts clause since the owner ruling 2026-12-11; a FAILURE or CANCELLED chart release still freezes it, D59\'s release red-half surviving in effect, the storm not re-grown), and P-1 stays the answered platform proof')
+for req in ('!cancelled()', clause('build-charts'), GUARD):
     need(req in ifv,
          f'the caller arm lost the {req!r} component — the gate is ONE law: cancel-freeze head, one accepted-result clause per own-need, role-guard parenthesized tail (D46(4)/C19-D1); any partial arm is a drift the dual byte-pin (t3/t20) reddens on')
-# This leg pins ONE of the two armed callers: push-argocd's gate is both release
-# builders (the advance cross-check this leg used to run died with the writer;
-# the coder-on-containers edge the owner ruling 2026-12-05 added is t29's).
+# This leg pins the EARLY of the three armed callers: push-argocd's gate is
+# the chart release alone (owner ruling 2026-12-11; the advance cross-check
+# this leg used to run died with the writer; the coder-on-containers edge the
+# owner ruling 2026-12-05 added is t29's, the LATE two-builder sync gate the
+# owner correction 2026-12-11 added is t30's).
 # Mirror and coder stay out of this gate by the needs list itself, and t3 counts
 # the armed jobs file-wide.
 need(not job.get('with'), 'the caller passes with: inputs — D27 (ratified): no forwarding; the wrapper select reaches nothing, a fan fire is today\'s behavior')
@@ -629,7 +670,7 @@ PY
 then
   fail "t9: see the t9 detail above"
 fi
-ok "t9: push-argocd is a call job — exact same-repo uses onto push-argocd.yaml, secrets: inherit, needs BYTE-EQUAL [build-containers, build-charts] (D43 list stands — symmetry must not re-grow the dropped gate), if BYTE-EQUAL the C19 needs-scoped arm (!cancelled() && per-need success-or-skipped clauses) && (GUARD_WORK) derived from that list with all four components — one of the file's two armed callers (C28/D81 left it sole until the owner ruling 2026-12-05 armed push-coder-templates on build-containers, t29; push-mirrors and push-coder-templates both stay out of THIS gate; D60/run #438 is why the run-wide read died), no with:, no runs-on (D31); the dead plain-needs/doctrine phrases are swept and FINDING-1/P-1/D47 name the re-truth; the step pins live in forgejo-push-argocd.sh"
+ok "t9: the EARLY sync caller push-argocd is a call job — exact same-repo uses onto push-argocd.yaml, secrets: inherit, needs BYTE-EQUAL the bare build-charts (owner ruling 2026-12-11: the early fleet sync waits for the chart release, which the lane-internal publisher makes the wrapper close equal the release landing; the dated override on the D43 two-builder list, containers decoupled from the EARLY gate only — the LATE twin t30 pins keeps it), if BYTE-EQUAL the C19 needs-scoped arm (!cancelled() && the success-or-skipped clause) && (GUARD_WORK) derived from that list with all three components — one of the file's three armed callers (C28/D81 left it sole until the owner ruling 2026-12-05 armed push-coder-templates on build-containers, t29, and the owner correction 2026-12-11 added the LATE push-argocd-release, t30; push-mirrors and push-coder-templates stay out of THIS gate; D60/run #438 is why the run-wide read died), no with:, no runs-on (D31); the dead plain-needs/doctrine phrases are swept and FINDING-1/P-1/D47 name the re-truth; the step pins live in forgejo-push-argocd.sh"
 
 # --- t10: forbidden patterns, file-wide (C06 AC2) ---------------------------------
 # The reopen1 transport is dead weight in the reopen2 shape: with no inbound
@@ -792,7 +833,7 @@ then
 fi
 ok "t13: main-sync carries ZERO run blocks post-C28 (the marker write was the file's last one — D81 deleted the writer; pure call orchestration, C28 AC1 — and the bash -n battery stands vacuously for any block a future chunk adds; the fanout/roster cross-artifact legs live in forgejo-push-argocd.sh a8)"
 
-# --- t14: the FIVE CALLED jobs, byte-pinned + the D31 runs-on ban -----------------
+# --- t14: the SIX CALLED jobs, byte-pinned + the D31 runs-on ban ------------------
 # Exact same-repo uses: paths, secrets: inherit, NO with: — PERMANENT (D27
 # voided the D22 forwarding design; the earlier "flip t14 to with:select"
 # expectation is withdrawn, a mutation adding any with: reddens). D31 adds
@@ -818,14 +859,15 @@ def need(cond, msg):
 
 for jn, target in (('build-containers', 'build-containers.yaml'), ('build-charts', 'build-charts.yaml'),
                    ('push-coder-templates', 'push-coder-template.yaml'),
-                   ('push-mirrors', 'push-mirrors.yaml'), ('push-argocd', 'push-argocd.yaml')):
+                   ('push-mirrors', 'push-mirrors.yaml'), ('push-argocd', 'push-argocd.yaml'),
+                   ('push-argocd-release', 'push-argocd.yaml')):
     job = jobs.get(jn)
-    need(isinstance(job, dict), f'no {jn} job — main-sync does not yet call it (C07: the fan is five called workflows; authored-red until the orchestration lands)')
+    need(isinstance(job, dict), f'no {jn} job — main-sync does not yet call it (C07 + the owner correction 2026-12-11: the fan is six called jobs onto five workflows; authored-red until the orchestration lands)')
     uses = str(job.get('uses') or '')
     need(re.fullmatch(r'\./(?:\./)?\.forgejo/workflows/' + re.escape(target), uses),
          f'{jn}.uses is {uses!r}, expected the same-repo relative path onto .forgejo/workflows/{target} (exact, no owner/repo@ref form, no URL)')
     need(job.get('secrets') == 'inherit', f'{jn}.secrets is {job.get("secrets")!r}, expected inherit (the called workflows read their own vault keys through the caller)')
-    need(not job.get('with'), f'{jn} carries with: inputs — D27/D29(d): the no-with call shape is PERMANENT and uniform over all five; a called workflow\'s select reaches it ONLY via its own dispatch; every fan fire runs today\'s behavior')
+    need(not job.get('with'), f'{jn} carries with: inputs — D27/D29(d): the no-with call shape is PERMANENT and uniform over all six; a called workflow\'s select reaches it ONLY via its own dispatch; every fan fire runs today\'s behavior')
     need('runs-on' not in job,
          f'{jn} carries runs-on ({job.get("runs-on")!r}) on a uses: job — the LEGACY-INLINE TRAP: server expansion (Forgejo >=15.0.0) gives the callee jobs real rows with their own steps/logs ONLY when the wrapper omits the label; keeping it reproduces the [Set up job, Complete job] 2-step display D31 was adopted to end')
 # File-wide shape law (the ban as a sweep, not just per known job): no job
@@ -839,14 +881,14 @@ PY
 then
   fail "t14: see the t14 detail above"
 fi
-ok "t14: five uniform called jobs (build-containers, build-charts, push-coder-templates, push-mirrors, push-argocd) — exact same-repo uses: paths, secrets: inherit, NO with: (D27 permanent), and NO runs-on on any uses: job (D31 expansion; the three existing wrappers flip in this chunk; RED now on those three by design — the legacy-inline trap)"
+ok "t14: six uniform called jobs (build-containers, build-charts, push-coder-templates, push-mirrors, push-argocd, push-argocd-release — the last two share the one fleet-blind callee, two gates onto the sync-fanout) — exact same-repo uses: paths, secrets: inherit, NO with: (D27 permanent), and NO runs-on on any uses: job (D31 expansion; the three existing wrappers flip in this chunk; RED now on those three by design — the legacy-inline trap)"
 
 # --- t15 + t16 RETIRED at C28 (2026-12-04, D81): the aggregate marker writer ---
 # --- is DELETED; the byte-pin and its executed scratch-remote advance battery  ---
 # --- die with the job (numbers stay burned — the C22 t24/t27 precedent). The   ---
 # --- ref's remaining life is the owner-side delete (D81 owner leg).            ---
 
-# --- t17: the needs-graph truth table, needs-scoped model (C28 + 2026-12-05) ---
+# --- t17: the needs-graph truth table, needs-scoped model (C28 + 2026-12-05 + 2026-12-11) ---
 # The simulator PARSES the shipped gates instead of comparing them to one
 # stored byte-string: a gated if: must carry no run-wide or JSON helper token
 # (C19-D3), must be the cancel-freeze head + one accepted-result clause per
@@ -858,15 +900,20 @@ ok "t14: five uniform called jobs (build-containers, build-charts, push-coder-te
 # unrelated red job freezes the tail). C28/D81 re-keyed the table to the
 # consumer push-argocd alone (the marker-writer column died with the job); the
 # owner ruling 2026-12-05 adds the second armed consumer, push-coder-templates,
-# with its own row set below.
+# and the owner correction 2026-12-11 the third, push-argocd-release — each with
+# its own row set below.
 # Rows the fold demands: skipped-wrapper -> the sync RUNS (the #426
-# silent-sync-skip tooth D47 folded on); any-need FAILURE -> the consumer
-# SKIPS (the D59 red-half intact); CANCELLED -> SKIPS; role-guard false
+# silent-sync-skip tooth D47 folded on, riding the charts clause since the
+# owner ruling 2026-12-11); the gate's own need FAILURE/CANCELLED -> the
+# consumer SKIPS (the release red-half of D59 intact); role-guard false
 # (unset/dev-only) -> SKIPS (fail-safe polarity survives inside the
 # parenthesized tail); coder-red -> sync RUNS (the fleet does not hold over an
-# external-service publish); mirror FAILURE/SKIPPED with green builders -> the
-# sync RUNS (run #438's exact shape, the regression tooth D60 folded in);
-# push-gh absence [V]. On the coder consumer: containers SKIPPED -> the publish
+# external-service publish); CONTAINERS FAILURE/CANCELLED/SKIPPED -> the sync
+# RUNS (owner ruling 2026-12-11 dropped the lane from this gate — chart locks
+# and image tags are decoupled, images ride :main + pullPolicy Always);
+# mirror FAILURE/SKIPPED with green builders -> the sync RUNS (run #438's
+# exact shape, the regression tooth D60 folded in); push-gh absence [V]. On
+# the coder consumer: containers SKIPPED -> the publish
 # RUNS (a collapsed lane published nothing this push could outrun), containers
 # FAILURE or CANCELLED -> it SKIPS (a red lane may not have published the
 # images the revision references), charts and mirror outcomes -> it RUNS (not
@@ -918,8 +965,8 @@ def parse_gate(expr, needs):
     return dict(accepted), None
 
 
-for name in ('push-argocd', 'push-mirrors', 'push-coder-templates'):
-    need(name in jobs, f't17 needs the {name} job parsed (t3/t9 own their shapes; the simulation needs them present)')
+for name in ('push-argocd', 'push-argocd-release', 'push-mirrors', 'push-coder-templates'):
+    need(name in jobs, f't17 needs the {name} job parsed (t3/t9/t30 own their shapes; the simulation needs them present)')
 if 'push-gh' in jobs:
     print('FAIL: t17: push-gh still parses — D43 deleted the job; its truth-table row died with it', file=sys.stderr)
     sys.exit(1)
@@ -928,7 +975,7 @@ if 'advance-marker' in jobs:
     sys.exit(1)
 
 GATES = {}
-for gated in ('push-argocd', 'push-coder-templates'):  # the two armed consumers
+for gated in ('push-argocd', 'push-argocd-release', 'push-coder-templates'):  # the three armed consumers (owner correction 2026-12-11)
     job = jobs.get(gated) or {}
     accepted, why = parse_gate(str(job.get('if') or '').strip(), aslist(job.get('needs')))
     need(accepted is not None,
@@ -966,20 +1013,22 @@ GREEN = {'build-containers': 'success', 'build-charts': 'success', 'push-coder-t
 # CODER_CASES table below scores the templates publish.
 CASES = [
     ('all-green', GREEN, 'runs', 'steady state'),
-    ('containers-SKIPPED', dict(GREEN, **{'build-containers': 'skipped'}), 'runs',
-     'the #426/#427 shape: green charts + a legitimately skipped containers lane — the arm must RUN the sync (this row IS the storm regression tooth; under the plain guard it froze)'),
     ('charts-SKIPPED', dict(GREEN, **{'build-charts': 'skipped'}), 'runs',
-     'no-chart work: the fleet sync rides the containers lane'),
+     'the #426/#427 shape on the surviving clause: a chart lane that legitimately did no work still releases the sync — this row IS the storm regression tooth since the owner ruling 2026-12-11 narrowed the gate to the chart release alone (under the plain guard it froze)'),
+    ('containers-SKIPPED', dict(GREEN, **{'build-containers': 'skipped'}), 'runs',
+     'containers is no longer in this gate (owner ruling 2026-12-11) — its outcomes cannot reach the sync by construction; the row documents the decoupling'),
     ('coder-SKIPPED', dict(GREEN, **{'push-coder-templates': 'skipped'}), 'runs',
      'the coder lane idles on its own no-change rule — it is not even in the gate'),
-    ('containers-FAILURE', dict(GREEN, **{'build-containers': 'failure'}), 'skipped',
-     'the freeze half: builder-red holds the fleet (D59 re-cover intact — the per-object ledgers re-cover next fan)'),
     ('charts-FAILURE', dict(GREEN, **{'build-charts': 'failure'}), 'skipped',
-     'red release = frozen fleet, unchanged in effect from the old gate'),
+     'the freeze half: red release = frozen fleet, the D59 red-half surviving on the chart release alone (the per-object ledgers re-cover next fan)'),
+    ('charts-CANCELLED', dict(GREEN, **{'build-charts': 'cancelled'}), 'skipped',
+     'cancelled freezes like failure (the !cancelled() head plus a cancelled need sitting outside the accepted set)'),
+    ('containers-FAILURE', dict(GREEN, **{'build-containers': 'failure'}), 'runs',
+     "the ruling's accepted blast radius: a red containers lane no longer holds the fleet sync (images ride :main + pullPolicy Always, the containers ledger re-covers its own lane next fan) — a resurrected containers clause here would re-couple what owner ruling 2026-12-11 decoupled"),
+    ('containers-CANCELLED', dict(GREEN, **{'build-containers': 'cancelled'}), 'runs',
+     'containers cancelled reaches the sync neither — outside the gate since the owner ruling 2026-12-11'),
     ('coder-FAILURE', dict(GREEN, **{'push-coder-templates': 'failure'}), 'runs',
      'the fleet release RUNS over a red coder leg — it never was in this gate (the fleet does not hold over an external-service publish); a resurrected coder clause here would freeze it'),
-    ('containers-CANCELLED', dict(GREEN, **{'build-containers': 'cancelled'}), 'skipped',
-     'cancelled freezes like failure (the !cancelled() head plus a cancelled need sitting outside the accepted set)'),
     ('mirror-FAILURE (the #438 shape)', dict(GREEN, **{'push-mirrors': 'failure'}), 'runs',
      'run #438 verbatim: an expired mirror PAT, every need green — the needs-scoped gate isolates the red leg (D60), where the run-wide read froze the sync'),
     ('mirror-SKIPPED', dict(GREEN, **{'push-mirrors': 'skipped'}), 'runs',
@@ -989,6 +1038,32 @@ for label, states, fan_expect, note in CASES:
     fan_got = simulates('push-argocd', states)
     need(fan_got == fan_expect,
          f'the parsed-gate model says push-argocd {fan_got} for {label}, expected {fan_expect} ({note}) — skip-tolerance/freeze semantics drift is exactly what re-grows the storm or breaks the D59 red-half')
+# The LATE sync consumer (owner correction 2026-12-11): the converging
+# second sweep rides BOTH release-builder lanes — a legitimate SKIP of either
+# releases it (each lane that did no work produced nothing the second fire
+# could miss), a FAILURE or CANCELLED of either holds it (that lane may not
+# have released what the roster's second pass should converge on).
+RELEASE_CASES = [
+    ('all-green', GREEN, 'runs', 'steady state: both releases out, the converging sweep follows'),
+    ('containers-SKIPPED', dict(GREEN, **{'build-containers': 'skipped'}), 'runs',
+     'the #426 no-work shape on the late gate: a containers lane that collapsed or found nothing published no image this fire could outrun — the SKIP releases the converging sweep'),
+    ('containers-FAILURE', dict(GREEN, **{'build-containers': 'failure'}), 'skipped',
+     'the late hold half: a red containers lane may not have released the images the second pass exists to converge onto; the EARLY call already synced the manifests (that row scores above) and the containers ledger re-covers next fan'),
+    ('containers-CANCELLED', dict(GREEN, **{'build-containers': 'cancelled'}), 'skipped',
+     'cancelled holds like failure on the late gate (the !cancelled() head plus a cancelled need outside the accepted set)'),
+    ('charts-SKIPPED', dict(GREEN, **{'build-charts': 'skipped'}), 'runs',
+     'no chart work still leaves the late fire to converge any image moves (FINDING-1 skip-tolerance on the charts clause)'),
+    ('charts-FAILURE', dict(GREEN, **{'build-charts': 'failure'}), 'skipped',
+     'red release freezes BOTH sync consumers (the D59 red-half on the charts clause)'),
+    ('coder-FAILURE', dict(GREEN, **{'push-coder-templates': 'failure'}), 'runs',
+     'the coder leg is in no sync gate (early or late) — external-service publish never holds the fleet'),
+    ('mirror-FAILURE', dict(GREEN, **{'push-mirrors': 'failure'}), 'runs',
+     'a red mirror leg holds nothing anywhere in the fan (D15/D20/D60) — least of all the late converging sweep'),
+]
+for label, states, late_expect, note in RELEASE_CASES:
+    late_got = simulates('push-argocd-release', states)
+    need(late_got == late_expect,
+         f'the parsed-gate model says push-argocd-release {late_got} for {label}, expected {late_expect} ({note}) — the two-call fleet design (owner correction 2026-12-11) is exactly this table: EARLY syncs charts, LATE converges both')
 # The second armed consumer (owner ruling 2026-12-05): the templates publish
 # rides the containers lane alone — green-or-skipped releases it, red holds it.
 CODER_CASES = [
@@ -1013,11 +1088,11 @@ for label, states, coder_expect, note in CODER_CASES:
 # every armed consumer and the push member must stay skipped (the fail-safe
 # survives the gate wrapper).
 off_states = GREEN
-for consumer in ('push-argocd', 'push-coder-templates'):
+for consumer in ('push-argocd', 'push-argocd-release', 'push-coder-templates'):
     need(simulates(consumer, off_states, role_guard=False) == 'skipped',
          f'{consumer} fired off-guard — the unset-ROLE fail-safe must survive the needs-scoped arm (D46(4))')
 # D43 survives the symmetry: mirror outcomes hold NOTHING.
-for consumer in ('push-argocd', 'push-coder-templates'):
+for consumer in ('push-argocd', 'push-argocd-release', 'push-coder-templates'):
     for mstate in ('failure', 'skipped'):
         ms = dict(GREEN, **{'push-mirrors': mstate})
         need(simulates(consumer, ms) == 'runs',
@@ -1030,7 +1105,7 @@ PY
 then
   fail "t17: see the t17 detail above"
 fi
-ok "t17: the needs-graph truth table over BOTH armed consumers as the parsed file promises (C28/D81 retired the marker column; the owner ruling 2026-12-05 armed push-coder-templates) — the leg rejects any gated if: carrying a run-wide or JSON helper token and derives each need's accepted set from the clauses, so the table scores what the file promises; on the sync: all-green runs, SKIPPED lanes (containers/charts/coder) RUN it (the storm + #426 regression teeth), FAILURE/CANCELLED freeze it (D59 red-half intact) while coder-red leaves the fleet RUNNING; on the templates publish: containers-SKIPPED RUNS it (a collapsed lane published nothing to outrun) while containers FAILURE/CANCELLED hold it (the 2026-12-05 edge) and charts/mirror outcomes never do; role-false skips both (fail-safe inside the tail); a mirror FAILURE or SKIPPED with green builders RUNS both — run #438's shape, the D60 regression tooth — and the sibling stays unconditional (D43)"
+ok "t17: the needs-graph truth table over ALL THREE armed consumers as the parsed file promises (C28/D81 retired the marker column; the owner ruling 2026-12-05 armed push-coder-templates; the owner ruling + correction 2026-12-11 split the fleet sync into EARLY push-argocd and LATE push-argocd-release) — the leg rejects any gated if: carrying a run-wide or JSON helper token and derives each need's accepted set from the clauses, so the table scores what the file promises; on the EARLY sync: all-green runs, SKIPPED lanes (containers/charts/coder) RUN it, charts FAILURE/CANCELLED freeze it (the D59 release red-half) while containers outcomes never hold it (decoupled, the ruling's accepted blast radius); on the LATE sync: containers and charts SKIPPED RUN it (#426's shape on both clauses) while either lane's FAILURE/CANCELLED holds it (the converging sweep waits the full release); on the templates publish: containers-SKIPPED RUNS it (a collapsed lane published nothing to outrun) while containers FAILURE/CANCELLED hold it (the 2026-12-05 edge) and charts/mirror outcomes never do; role-false skips all three (fail-safe inside the tail); a mirror FAILURE or SKIPPED with green builders RUNS all three — run #438's shape, the D60 regression tooth — and the sibling stays unconditional (D43)"
 
 # --- t18: comment line-anchor liveness (scout §C anti-pattern killer) ------------
 # Stale build-charts.yaml:NN cites in comments go silently red-free — the
@@ -1084,8 +1159,11 @@ ok "t18: every build-charts.yaml:<line> cite (workflow comments + this suite + t
 # --- t20: the guard-class partition — C28 two forms + the guardless push ------
 # Structural teeth for the partition: read the if: of EVERY job and assert
 # the class split EXACTLY — the two plain WORK jobs (the release builders) on
-# the prod-or-dev contains() shape (D13), the TWO armed callers (push-argocd
-# on both release builders since C28/D81 deleted advance-marker, and
+# the prod-or-dev contains() shape (D13), the THREE armed callers (push-argocd
+# on the chart release since the owner ruling 2026-12-11 dropped containers
+# from its gate — C28/D81 had left it sole with both builders — the LATE twin
+# push-argocd-release on both builders since the owner correction of the same
+# day, and
 # push-coder-templates on build-containers since the owner ruling 2026-12-05)
 # on the C19 needs-scoped arm DERIVED from their own needs lists
 # (skipped-needs tolerate, any other result freezes, role-guard
@@ -1114,7 +1192,7 @@ def need(cond, msg):
 
 
 WORK = ('build-containers', 'build-charts')
-GATED = ('push-argocd', 'push-coder-templates')
+GATED = ('push-argocd', 'push-argocd-release', 'push-coder-templates')
 PUSH = ('push-mirrors',)
 GUARD_WORK = "contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')"
 
@@ -1132,7 +1210,8 @@ def gated_arm(needs):
     return '(!cancelled() && ' + ' && '.join(clauses_of(needs)) + f') && ({GUARD_WORK})'
 
 
-# C19-D1/C28 + the owner ruling 2026-12-05: one gate law, TWO armed callers —
+# C19-D1/C28 + the owner ruling 2026-12-05 + the correction 2026-12-11: one
+# gate law, THREE armed callers —
 # the house set carries one form per armed caller because the clause set is a
 # function of that caller's needs.
 NEEDS = {name: needs_of(name) for name in GATED}
@@ -1189,7 +1268,7 @@ PY
 then
   fail "t20: see the t20 detail above"
 fi
-ok "t20: the guard-class partition exact over all five jobs — the two plain WORK jobs on the prod-or-dev contains() shape, the TWO armed callers on the C19 needs-scoped arm DERIVED from their own needs lists (house forms = the plain work guard, the guardless push, and one arm per armed caller; coverage legs prove a clause per own-need, no clause for a non-need, two .result tokens per need, the !cancelled() head and the GUARD_WORK tail byte-identical — C19-D1 one law by shape, D60 why, C28/D81 + the owner ruling 2026-12-05 who is armed), the ONE push job push-mirrors GUARDLESS (owner ruling 2026-12-04 supersedes D14 — role-agnostic fire, warn-green when unconfigured), one consistent idiom per class, no dev-only job, no ROLE == null widening (D13/D15/C19/C28; D14 superseded)"
+ok "t20: the guard-class partition exact over all six jobs — the two plain WORK jobs on the prod-or-dev contains() shape, the THREE armed callers on the C19 needs-scoped arm DERIVED from their own needs lists (house forms = the plain work guard, the guardless push, and one arm per armed caller; coverage legs prove a clause per own-need, no clause for a non-need, two .result tokens per need, the !cancelled() head and the GUARD_WORK tail byte-identical — C19-D1 one law by shape, D60 why, C28/D81 + the owner ruling 2026-12-05 + the owner correction 2026-12-11 who is armed), the ONE push job push-mirrors GUARDLESS (owner ruling 2026-12-04 supersedes D14 — role-agnostic fire, warn-green when unconfigured), one consistent idiom per class, no dev-only job, no ROLE == null widening (D13/D15/C19/C28; D14 superseded)"
 
 # --- t21: every main-sync line cite resolves (C12 fold, D44(7) anchor law) --------
 # The t18 discipline generalized: push-coder-template.yaml cites
@@ -1322,8 +1401,10 @@ ok "t22: push-argocd.yaml re-truthed TOKEN-FREE — the dead no-decoration phras
 # every gated callee ends in an always-materializing terminal. This leg is
 # the FENCE, not the three names: it DERIVES the callee set from the gated
 # consumers' needs: lists — C28/D81 re-keyed that to the single gated consumer
-# push-argocd and the owner ruling 2026-12-05 adds push-coder-templates, whose
-# needs reach build-containers a second time (any callee a future needs-list
+# push-argocd, the owner ruling 2026-12-05 adds push-coder-templates, and the
+# owner correction 2026-12-11 adds the LATE sync caller — so build-containers
+# is reached through two armed needs (the coder edge and the late sync edge)
+# while the EARLY sync alone leaves it out (any callee a future needs-list
 # addition pulls in must ship the
 # close too or redden here),
 # resolves each needs-name onto its wrapper job's uses: file, and asserts
@@ -1361,12 +1442,13 @@ def aslist(v):
 
 
 gated = {}
-for consumer in ('push-argocd', 'push-coder-templates'):  # the two armed consumers (C28/D81 + owner ruling 2026-12-05)
+for consumer in ('push-argocd', 'push-argocd-release', 'push-coder-templates'):  # the three armed consumers (C28/D81 + owner ruling 2026-12-05 + owner correction 2026-12-11)
     j = jobs.get(consumer)
     need(isinstance(j, dict), f'no {consumer} job (t3 owns the set; t23 derives the callee roster from its needs)')
     gated[consumer] = aslist(j.get('needs'))
-need('push-mirrors' not in gated['push-argocd'],
-     'a gated needs list names push-mirrors — the D43 dropped gate must not be re-grown through the C15 symmetry (t9 owns the list; this is the drift tripwire)')
+for _c, _needs in gated.items():
+    need('push-mirrors' not in _needs,
+         f'the {_c} gated needs list names push-mirrors — the D43 dropped gate must not be re-grown through the C15 symmetry (t9/t29/t30 own the lists; this is the drift tripwire)')
 
 callee_files = set()
 for _consumer, names in gated.items():
@@ -1507,7 +1589,7 @@ for sent in re.split(r'(?<=[.!?])\s+', pa_region):
 # push-argocd's re-truth sentence stays token-free (a7's domain, re-checked
 # cheaply here as the cross-file tripwire).
 GUARD_WORK = "contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')"
-for consumer in ('push-argocd', 'push-coder-templates'):
+for consumer in ('push-argocd', 'push-argocd-release', 'push-coder-templates'):
     job = jobs[consumer] or {}
     own = aslist(job.get('needs'))
     frozen = ('(!cancelled() && '
@@ -1525,11 +1607,11 @@ PY
 then
   fail "t23: see the t23 detail above"
 fi
-ok "t23: the close-fence law + the C16 materialization law — every callee reached through either armed consumer's needs: (derived from the CALL edges; C28/D81 re-keyed the roster with the writer, the owner ruling 2026-12-05 adds the coder→containers edge) ends in an if-FREE terminal on the first-declared root; every callee job guard is the file's role byte, or the charts changes root on the 2026-12-08 graph-feed work byte (AC2 roster) with no event/set/per-vertex term, and the closure simulation (AC3) proves every declared child materializes on every firing role (the charts WRITE jobs' on-dev false is the cited OQ-C16-a allow-list); the advance-marker re-truth site retired WITH the job (the close law lives callee-side now), the push-argocd region keeps the dead-phrase sweep and the cited-evidence tense law; both C19 arms stay byte-frozen at their derived values and push-argocd stays token-free (D49/D52/D54, AC2/AC3/AC5)"
+ok "t23: the close-fence law + the C16 materialization law — every callee reached through any of the three armed consumers' needs: (derived from the CALL edges; C28/D81 re-keyed the roster with the writer, the owner ruling 2026-12-05 adds the coder→containers edge, the owner correction 2026-12-11 adds the late-sync→both-builders edge) ends in an if-FREE terminal on the first-declared root; every callee job guard is the file's role byte, or the charts changes root on the 2026-12-08 graph-feed work byte (AC2 roster) with no event/set/per-vertex term, and the closure simulation (AC3) proves every declared child materializes on every firing role (the charts WRITE jobs' on-dev false is the cited OQ-C16-a allow-list); the advance-marker re-truth site retired WITH the job (the close law lives callee-side now), the push-argocd region keeps the dead-phrase sweep and the cited-evidence tense law; all three C19 arms stay byte-frozen at their derived values and push-argocd stays token-free (D49/D52/D54, AC2/AC3/AC5)"
 
 # --- t25: the timeout blast-radius grid (C17 A3, AC4) --------------------------------
 # Job-level timeout-minutes on every job of the three BUILDER files per the
-# Task-3 table (p95×1.5 with a 10-min floor). main-sync's five rows are None:
+# Task-3 table (p95×1.5 with a 10-min floor). main-sync's six rows are None:
 # owner ruling 2026-12-08 — the schema's job one-of admits a uses: wrapper only
 # as workflow-job, which declares no timeout-minutes (only job-factory does), so
 # a wrapper wearing the key matches neither branch and the web editor rejects the
@@ -1545,7 +1627,8 @@ import os, sys, yaml
 
 fleet = os.path.dirname(os.path.abspath(sys.argv[1]))
 TIME = {'main-sync.yaml': {'push-mirrors': None, 'build-containers': None, 'build-charts': None,
-                           'push-coder-templates': None, 'push-argocd': None},  # None = MUST carry NONE (owner ruling 2026-12-08, workflow-job declares no timeout-minutes); C28: advance-marker retired with the job
+                           'push-coder-templates': None, 'push-argocd': None,
+                           'push-argocd-release': None},  # None = MUST carry NONE (owner ruling 2026-12-08, workflow-job declares no timeout-minutes); C28: advance-marker retired with the job; the owner correction 2026-12-11 added the late sync caller's row
         'build-containers.yaml': {'detect-changes': 10, 'build-release': 45, 'build-pr': 30,
                                   'lane-complete': 10},
         'build-charts.yaml': {'changes': 10, 'build': 15, 'publish': 10,
@@ -1582,7 +1665,7 @@ step3 = {}
 for fname, want_jobs in TIME.items():
     jobs = (yaml.safe_load(open(os.path.join(fleet, fname))) or {}).get('jobs') or {}
     need(set(jobs) == set(want_jobs),
-         f'{fname}: job set {sorted(jobs)} != the timeout-grid set {sorted(want_jobs)} — the grid pins the 16-job map (C28 dropped advance-marker, the 2026-12-06 merged publisher collapsed the charts row 5→4); a job added or renamed must join the table first (C17 Task 3; C25 publish-tag)')
+         f'{fname}: job set {sorted(jobs)} != the timeout-grid set {sorted(want_jobs)} — the grid pins the 17-job map (C28 dropped advance-marker, the 2026-12-06 merged publisher collapsed the charts row 5→4, the owner correction 2026-12-11 grew the main-sync row 5→6); a job added or renamed must join the table first (C17 Task 3; C25 publish-tag)')
     for jn, want_to in want_jobs.items():
         got = jobs[jn].get('timeout-minutes')
         if want_to is None:
@@ -1605,12 +1688,12 @@ for fname, want_jobs in TIME.items():
             step3[(fname, nm)] = step3.get((fname, nm), 0) + 1
 need(step3 == NINE,
      f'step-level timeout map {step3} != the nine named diag/leg-guard steps {NINE} — exactly nine 3-minute steps fleet-wide (five diag: containers detect/release/pr + coder detect/push; four leg guards: containers release/pr, charts build [the publish-tag guard died with the job, owner ruling 2026-12-05], coder push)')
-print('  (11 job timeouts on the three builder files + 9 step timeouts; main-sync\'s 5 call jobs carry none by schema law)')
+print('  (11 job timeouts on the three builder files + 9 step timeouts; main-sync\'s 6 call jobs carry none by schema law)')
 PY
 then
   fail "t25: see the t25 detail above"
 fi
-ok "t25: the timeout grid (C17 AC4; C25 charts row; C28 drops the marker writer's row; the credit fold's charts row {10,15,15,15,10}; the 2026-12-06 merged publisher takes the charts row to {10,15,15,10}, the same day's check-on-demand ruling to {10,15,10,10} — the 385 s blanket-heal wall the 15 covered is gone; owner ruling 2026-12-08 strips main-sync's five 90s) — every job of the three BUILDER workflows carries timeout-minutes EXACTLY per the Task-3 table (containers {10,45,30,10} with build-release at 45 through the fail-early ruling's raise-as-needed legs (2026-12-08: runs 607/608 died mid-upload at 600 s, run 609 spent the full 30 and died at 1800 s — the cold coder-workspace rebuild is a ~30 min WAN upload), charts {10,15,10,10} after bump/publish-tag died into the matrix cell, the two publishers merged into one, and the heal retired to check-on-demand, coder {10,30,10}), and main-sync's five call jobs carry NONE: the schema's job one-of admits a uses: wrapper only as workflow-job, which declares no timeout-minutes, so wearing the key invalidates the whole file in the web editor — the grid still names all five rows, precisely so a re-added timeout reddens; step-level 3 lands on exactly the nine output-free diag/leg-guard steps; zero step timeouts on the named output-producing steps, on the C26 nmap=/tag-state steps (pattern-banned, C26-D1/D4 — the credit step rides that pattern ban) or anywhere else (a timeout-kill is terminal, D52-safe — the wrapper still closes)"
+ok "t25: the timeout grid (C17 AC4; C25 charts row; C28 drops the marker writer's row; the credit fold's charts row {10,15,15,15,10}; the 2026-12-06 merged publisher takes the charts row to {10,15,15,10}, the same day's check-on-demand ruling to {10,15,10,10} — the 385 s blanket-heal wall the 15 covered is gone; owner ruling 2026-12-08 strips main-sync's five 90s) — every job of the three BUILDER workflows carries timeout-minutes EXACTLY per the Task-3 table (containers {10,45,30,10} with build-release at 45 through the fail-early ruling's raise-as-needed legs (2026-12-08: runs 607/608 died mid-upload at 600 s, run 609 spent the full 30 and died at 1800 s — the cold coder-workspace rebuild is a ~30 min WAN upload), charts {10,15,10,10} after bump/publish-tag died into the matrix cell, the two publishers merged into one, and the heal retired to check-on-demand, coder {10,30,10}), and main-sync's six call jobs carry NONE: the schema's job one-of admits a uses: wrapper only as workflow-job, which declares no timeout-minutes, so wearing the key invalidates the whole file in the web editor — the grid still names all six rows, precisely so a re-added timeout reddens; step-level 3 lands on exactly the nine output-free diag/leg-guard steps; zero step timeouts on the named output-producing steps, on the C26 nmap=/tag-state steps (pattern-banned, C26-D1/D4 — the credit step rides that pattern ban) or anywhere else (a timeout-kill is terminal, D52-safe — the wrapper still closes)"
 
 # --- t26: the five uses: call jobs carry NO steps (C17-3, engine truth) --------------
 # A called-workflow job has no step list of its own: adding one to a wrapper
@@ -1621,7 +1704,8 @@ if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
-CALL = ('push-mirrors', 'build-containers', 'build-charts', 'push-coder-templates', 'push-argocd')
+CALL = ('push-mirrors', 'build-containers', 'build-charts', 'push-coder-templates', 'push-argocd',
+        'push-argocd-release')
 
 
 def need(cond, msg):
@@ -1642,7 +1726,7 @@ PY
 then
   fail "t26: see the t26 detail above"
 fi
-ok "t26: the five uses: call jobs of main-sync carry NO steps AND no job carries any (C28/D81 deleted the last step-bearing job — the file is pure call orchestration, C28 AC1) — steps bolted onto a wrapper would never run, and steps bolted anywhere else fight the C28 shape"
+ok "t26: the six uses: call jobs of main-sync carry NO steps AND no job carries any (C28/D81 deleted the last step-bearing job — the file is pure call orchestration, C28 AC1; the sixth wrapper joined with the owner correction 2026-12-11) — steps bolted onto a wrapper would never run, and steps bolted anywhere else fight the C28 shape"
 
 # --- t28: the gate-scope fence (C19 AC2/AC3 — the run #438 blast-radius law) -------
 # The question C19 changed is the question this leg fences from a SECOND,
@@ -1659,9 +1743,10 @@ ok "t26: the five uses: call jobs of main-sync carry NO steps AND no job carries
 # clause, which is what makes a red mirror leg visible-but-isolated by
 # construction instead of by assertion (D15/D44(4)/D60). The roster is the
 # armed callers themselves: push-argocd since C19, plus push-coder-templates
-# since the owner ruling 2026-12-05 — every check below derives from the job's
-# own needs list, so the second gate rides the same code path rather than
-# needing a copy of it.
+# since the owner ruling 2026-12-05, plus the LATE sync push-argocd-release
+# since the owner correction 2026-12-11 — every check below derives from the
+# job's own needs list, so each extra gate rides the same code path rather
+# than needing a copy of it.
 if ! python3 - "$WF" <<'PY'
 import re
 import sys
@@ -1682,7 +1767,7 @@ try:
 except yaml.YAMLError as exc:
     need(False, f'{path} does not parse as YAML: {exc}')
 GUARD_WORK = "contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')"
-GATED = ('push-argocd', 'push-coder-templates')  # the armed callers: C28/D81's survivor + the owner ruling 2026-12-05 edge
+GATED = ('push-argocd', 'push-argocd-release', 'push-coder-templates')  # the armed callers: the EARLY sync (C19, charts-only since the ruling 2026-12-11) + the LATE sync (owner correction of the same day) + the coder edge (2026-12-05)
 # Fragment-joined (the retired t24 lane's precedent, pattern per D62/D65) so
 # this suite never holds the banned call form either: AC3's sweep covers prose
 # too, and dead vocabulary is a grep law, not a per-file courtesy.
@@ -1690,7 +1775,7 @@ for frag in ('fail' + 'ure(', 'alw' + 'ays('):
     need(raw.count(frag) == 0,
          f'the run-wide/helper token {frag!r} occurs {raw.count(frag)} time(s) in {path}, comments included — AC3: the law text names the mechanism in words, and a gate that reads the whole run is exactly the run #438 freeze (D60)')
 need(raw.count('!cancelled()') == len(GATED),
-     f'the file carries {raw.count("!cancelled()")} cancel-freeze reads, expected exactly {len(GATED)} — one per armed caller: push-argocd (C19/D60) and push-coder-templates (the owner ruling 2026-12-05 containers edge). The run-level cancel leg stays closed, the per-need clauses cover each need\'s own cancel; a cancel head on any other job is a resurrected gate of that name)')
+     f'the file carries {raw.count("!cancelled()")} cancel-freeze reads, expected exactly {len(GATED)} — one per armed caller: push-argocd (C19/D60, charts-only since the owner ruling 2026-12-11), push-argocd-release (the owner correction of the same day, the two-builder LATE gate) and push-coder-templates (the owner ruling 2026-12-05 containers edge). The run-level cancel leg stays closed, the per-need clauses cover each need\'s own cancel; a cancel head on any other job is a resurrected gate of that name)')
 
 CLAUSE = re.compile(r"\(needs\.([A-Za-z0-9_-]+)\.result == '([a-z]+)' \|\| needs\.\1\.result == '([a-z]+)'\)")
 for name in GATED:
@@ -1738,7 +1823,7 @@ PY
 then
   fail "t28: see the t28 detail above"
 fi
-ok "t28: the gate-scope fence (C19 AC2/AC3, C28 single-gate re-key, the 2026-12-05 second armed caller) — zero run-wide or always() helper tokens in main-sync.yaml (raw bytes, prose included), !cancelled() exactly once per armed caller (two: push-argocd and push-coder-templates), and per gated gate a regex-read clause set equal to its own needs list in needs order with every clause accepting exactly success-or-skipped, exactly two .result reads per need, no clause naming a non-need or the gate itself, no fromJSON/toJson/always/success wrapper, the ROLE tail byte-equal to the work guard and the parsed value equal to the raw line; machine-checked file-wide, push-mirrors sits in no needs list and no gate clause — the red mirror leg of run #438 is visible-but-isolated by construction"
+ok "t28: the gate-scope fence (C19 AC2/AC3, C28 single-gate re-key, the 2026-12-05 second armed caller, the 2026-12-11 third) — zero run-wide or always() helper tokens in main-sync.yaml (raw bytes, prose included), !cancelled() exactly once per armed caller (three: the EARLY push-argocd, the LATE push-argocd-release, push-coder-templates), and per gated gate a regex-read clause set equal to its own needs list in needs order with every clause accepting exactly success-or-skipped, exactly two .result reads per need, no clause naming a non-need or the gate itself, no fromJSON/toJson/always/success wrapper, the ROLE tail byte-equal to the work guard and the parsed value equal to the raw line; machine-checked file-wide, push-mirrors sits in no needs list and no gate clause — the red mirror leg of run #438 is visible-but-isolated by construction"
 
 # --- t29: the push-coder-templates CALLER job, byte-pinned (owner ruling 2026-12-05) --
 # The templates publish is the file's SECOND armed caller. The owner ruling is
@@ -1816,5 +1901,88 @@ then
   fail "t29: see the t29 detail above"
 fi
 ok "t29: the push-coder-templates CALLER byte-pinned (owner ruling 2026-12-05) — same-repo uses onto push-coder-template.yaml, secrets: inherit, no with:, no runs-on, needs BYTE-PINNED to the bare build-containers (the templates reference the images that lane publishes: build-charts and the mirror fan are not in the list), if BYTE-EQUAL the C19 needs-scoped arm derived from that one need (SKIPPED releases, FAILURE/CANCELLED holds, the GUARD_WORK tail byte-identical, two .result reads, no clause naming a non-need, parsed value equal to the raw line), and its region cites the ruling date and reason while keeping the still-true sentence that the fleet release does not hold over an external-service publish"
+
+# --- t30: the LATE sync caller push-argocd-release, byte-pinned (owner correction 2026-12-11) --
+# The fleet sync's SECOND armed caller. The owner correction is verbatim:
+# "That's incorrect. #229 should call push-argocd twice. It should fix the
+# flags like you outlined and add a call" — so the fan carries an EARLY sync
+# (t9: chart release only) AND this LATE sync, gated on BOTH release builders
+# with the ORIGINAL D43 two-need list byte-for-byte. The late fire is the
+# converging second sweep: it re-fans the roster once the images are out, so
+# image-tag moves the early fire could not see converge on the same fan. The
+# double-fire is safe by construction (idempotent SHA-agnostic fan-out, 3
+# passes per fire, per-target roster gating). This leg is the t9/t29 discipline
+# for that caller: needs BYTE-PINNED (the two-need list, needs order), if
+# BYTE-EQUAL the C19 needs-scoped arm derived from it (SKIPPED releases per
+# FINDING-1, FAILURE/CANCELLED holds, run-wide read dead per D60), no clause
+# for a non-need, and the shared caller shape (same-repo uses onto the ONE
+# fleet-blind callee as the early sibling, secrets: inherit, no with:, no
+# runs-on). The narration pins keep the WHY citable in the file: the ruling
+# date, the image-coupling reason, and the double-fire safety sentence.
+if ! python3 - "$WF" <<'PY'
+import re, sys, yaml
+
+GUARD = "contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')"
+raw = open(sys.argv[1]).read()
+jobs = (yaml.safe_load(raw) or {}).get('jobs') or {}
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t30: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+job = jobs.get('push-argocd-release')
+need(isinstance(job, dict), 'no push-argocd-release job (the owner correction 2026-12-11: "#229 should call push-argocd twice" — the second call is the file\'s LATE sync)')
+uses = str(job.get('uses') or '')
+need(re.fullmatch(r'\./(?:\./)?\.forgejo/workflows/push-argocd\.yaml', uses),
+     f'uses is {uses!r}, expected the same-repo path onto .forgejo/workflows/push-argocd.yaml (the LATE call shares the ONE fleet-blind callee with the early sibling — a second sync workflow would fork the sync law; t14 discipline)')
+need(job.get('secrets') == 'inherit', f'secrets is {job.get("secrets")!r}, expected inherit (the org-scoped pair TOKEN secrets resolve through the call hop, repo > owner — same law as the early caller)')
+need(not job.get('with'), 'the caller passes with: inputs — D27 (ratified): no forwarding; the fan fire is today\'s detection')
+need('runs-on' not in job, 'the wrapper carries runs-on — the LEGACY-INLINE TRAP (D31: the server declines expansion while the caller names a label)')
+# The needs list: the ORIGINAL D43 two-builder list, byte-for-byte, needs
+# order — the correction restored the full gate as the late edge.
+need(job.get('needs') == ['build-containers', 'build-charts'],
+     f'needs is {job.get("needs")!r}, expected exactly ["build-containers", "build-charts"] — the owner correction 2026-12-11 keeps the full two-builder gate on the LATE call (the converging sweep exists precisely to wait for the images); push-mirrors and push-coder-templates are NOT in the list (mirrors were never gates, D15/D20; the fleet does not hold over an external-service publish, D59)')
+ifv = str(job.get('if') or '')
+
+
+def clause(name):
+    return f"(needs.{name}.result == 'success' || needs.{name}.result == 'skipped')"
+
+
+ARM = ('(!cancelled() && ' + clause('build-containers') + ' && ' + clause('build-charts')
+       + f') && ({GUARD})')
+need(ifv == ARM,
+     f'push-argocd-release.if is {ifv!r}, expected the C19 needs-scoped arm byte-for-byte derived from the two-need list in needs order — the shape the D43/C19 gate carried before the ruling, restored as the late edge: a legitimate no-work SKIP of either builder releases the converging sweep (FINDING-1/#426), FAILURE or CANCELLED of either holds it (that lane may not have released what the second pass converges onto), the role guard rides byte-identical in its own parens (D46(4)), and the run-wide read stays dead (D60/#438)')
+need(f'if: {ARM}' in raw, 'the parsed push-argocd-release.if is not the raw line — a quoting or folding change alters the bytes the engine evaluates (t28 pin, same law)')
+for other in sorted(jobs):
+    if other not in ('build-containers', 'build-charts'):
+        need(f'needs.{other}.result' not in ifv,
+             f'push-argocd-release.if gates on {other}, which is not in its needs list — a non-need clause is the run-wide poison re-grown (C19-D1: referencing a job you do not need is not a dependency)')
+need(ifv.count('.result') == 4, f'push-argocd-release.if reads .result {ifv.count(".result")} time(s), expected 4 (two per own-need, none elsewhere)')
+# The two sync calls must differ ONLY in the gate (same callee, same class):
+# the early arm is the charts clause alone (t9 pins it) — the pair is the
+# two-call design, not a duplicated single gate.
+early = str((jobs.get('push-argocd') or {}).get('if') or '')
+need(early != ifv and early.count('.result') == 2,
+     'the EARLY and LATE sync gates are not the ruled pair (t9 pins the early charts-only arm; identical arms would make the second call a duplicate, not a converging later sweep)')
+# The narration: the WHY stays citable in the file, dated to the correction.
+region_m = re.search(r'(?m)^  push-argocd-release:\n((?:[ ]{4}#.*\n)*)', raw)
+need(region_m is not None, 'no raw push-argocd-release job-key + comment block — the armed-caller region is the pinned shape')
+region = region_m.group(1)
+flat = ' '.join(ln.lstrip().lstrip('#').strip() for ln in region.splitlines())
+need('2026-12-11' in region,
+     'the late-sync region does not cite its ruling date — the second call is an owner correction (2026-12-11), and the honest-deletion law requires the WHY to be citable in the file')
+need('image' in flat and ('converg' in flat or 'second' in flat),
+     'the late-sync region never names the edge and its reason (the late fire waits for the images to converge the roster on a second sweep) — the edge without its reason is the phrase class the next reader re-litigates')
+need('idempotent' in flat or 'SHA-agnostic' in flat,
+     'the late-sync region lost the double-fire safety sentence (the fan-out is SHA-agnostic and idempotent with 3 passes per fire, so the second call is a converging sweep, not a collision)')
+PY
+then
+  fail "t30: see the t30 detail above"
+fi
+ok "t30: the LATE sync caller push-argocd-release byte-pinned (owner correction 2026-12-11, verbatim: '#229 should call push-argocd twice') — same-repo uses onto the ONE push-argocd.yaml callee shared with the early caller, secrets: inherit, no with:, no runs-on, needs BYTE-PINNED to the original D43 list [build-containers, build-charts] in needs order, if BYTE-EQUAL the C19 needs-scoped arm derived from it (SKIPPED releases per FINDING-1, FAILURE/CANCELLED holds, four .result reads, no clause naming a non-need, parsed value equal to the raw line), the early and late arms provably DIFFERENT (a duplicate gate would make the second call a dupe, not the converging sweep), and its region cites the ruling date, the image-coupling reason and the idempotent double-fire safety sentence"
 
 printf 'PASS: forgejo-main-sync checks (%d ok)\n' "$checks"

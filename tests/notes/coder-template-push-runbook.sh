@@ -23,8 +23,10 @@
 #    the main-sync.yaml fan entry byte-true (the push-coder-templates job
 #    calling push-coder-template.yaml with no inputs + NO advance-named job
 #    and no needs carrier for it — C28/D81 deleted the aggregate, so the fan
-#    gates nothing on the coder lane any more; push-argocd's builder-wait
-#    pair deliberately excludes it); the 5-line re-fence (the runbook cites
+#    gates nothing on the coder lane any more; push-argocd's two sync gates
+#    (the EARLY chart-release wait and the LATE both-builders wait, owner
+#    ruling + correction 2026-12-11) deliberately exclude
+#    it); the 5-line re-fence (the runbook cites
 #    the post-rename names — the stale pre-rename tokens are banned
 #    doc-wide); the host literals live in the HUMAN-executed runbook and
 #    in NO pipeline file — the workflow + both scripts are env-only /
@@ -319,7 +321,7 @@ for n, j in sjobs.items():
     if "push-coder-templates" in neds:
         needs_carriers.append(n)
 if needs_carriers:
-    bad("jobs %s carry push-coder-templates in their needs — the aggregate-needs class died with the writer at C28/D81: the post-retirement fan gates nothing on the coder leg (push-argocd's builder-wait pair deliberately excludes it), a red coder leg holds only its own ledger credit and the next fan re-covers" % needs_carriers)
+    bad("jobs %s carry push-coder-templates in their needs — the aggregate-needs class died with the writer at C28/D81: the post-retirement fan gates nothing on the coder leg (push-argocd's early and late sync gates, owner ruling + correction 2026-12-11, deliberately exclude it), a red coder leg holds only its own ledger credit and the next fan re-covers" % needs_carriers)
 
 # The 5-line re-fence (D24, the D50.3 pairing law): the runbook cites the
 # post-rename names, and the stale pre-rename tokens are gone doc-wide.

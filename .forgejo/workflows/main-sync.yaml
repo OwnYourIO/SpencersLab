@@ -1,5 +1,6 @@
 # Both Forgejo instances host this repo: the fan's work jobs (build-
-# containers, build-charts, push-coder-templates, push-argocd) run when
+# containers, build-charts, push-coder-templates, push-argocd,
+# push-argocd-release) run when
 # the instance carries the prod OR dev role — each
 # stage builds and syncs its own stage (D13) — while the push class has
 # ONE member: the push-mirrors fan-out (D14/D18). Owner ruling
@@ -30,8 +31,9 @@
 # push-mirrors call job is the one unguarded member — its fail-safe is
 # the warn-green skip, not a guard.
 #
-# All five jobs are CALL jobs (C07, D18/D25: build-containers,
-# build-charts, push-coder-templates, push-mirrors, push-argocd), each onto
+# All six jobs are CALL jobs (C07, D18/D25 + the owner correction 2026-12-11:
+# build-containers, build-charts, push-coder-templates, push-mirrors,
+# push-argocd, push-argocd-release), each onto
 # its same-repo workflow with secrets: inherit. A call job carries NO
 # runs-on: on this Forgejo (>= 15.0.0, the lab runs 15.0.10) omitting the
 # label is what switches server-side workflow EXPANSION on — every called
@@ -85,12 +87,32 @@
 # run BEFORE the GitHub twin carries the push (worst case: the fleet
 # reads the PREVIOUS revision for one fan), and the truth self-heals:
 # every next push re-syncs, and both
-# fans keep their standalone dispatch hatches. The BUILDER-WAIT half of
-# D59 stands (the C14b arm): the job fires only after both release builders
-# (build-containers + build-charts) land green-or-skipped — a red release
-# holds the fleet at the previous revision until the next green-or-skipped
-# fan, and the per-object tag ledgers re-cover the failed range by
-# construction. The third
+# fans keep their standalone dispatch hatches. Half of D59's BUILDER-WAIT
+# (the C14b arm) was SPLIT into two fleet syncs by owner ruling 2026-12-11,
+# as corrected the same day (verbatim: "argocd for dev really doesn't need to
+# wait until the containers build ... if it's on the main branch have it wait
+# for the release"; correction: "#229 should call push-argocd twice. It
+# should fix the flags like you outlined and add a call"). The fan now calls
+# push-argocd TWICE: the EARLY call (push-argocd) needs the chart lane alone
+# — its need IS the chart build stage with the locks handled, because the
+# lane carries its publisher inside the wrapper (publish needs [build,
+# changes]) — so the fleet syncs its manifests the moment the chart release
+# closes, without waiting on the containers build. The LATE call
+# (push-argocd-release) needs BOTH release builders (the original C19
+# two-need arm, mirroring the coder caller's precedent) and re-syncs the
+# roster once the images are out — catching image-tag moves the early fire
+# could not yet see. Two fires per fan are safe by construction: the fan-out
+# is SHA-agnostic and idempotent (it syncs current git state, already-synced
+# apps re-post green) and already runs 3 convergence passes per fire, so the
+# late call is exactly the converging second sweep the ordering card tracks.
+# A red chart release holds BOTH syncs until the next green-or-skipped fan,
+# and the per-object tag ledgers re-cover the failed range by construction;
+# a red or slow containers lane holds only the LATE call — the fleet still
+# takes the charts early (owner-decided decoupling; images ride :main with
+# Always re-reads). The same file's push-coder-templates caller KEEPS its
+# containers edge (owner ruling 2026-12-05): a pushed template may never
+# point at images the fan has not published — same coupling the LATE call
+# exists to close for the fleet. The third
 # called builder (push-coder-templates, cf-56 C04) is deliberately NOT in
 # this gate: the fleet release does not hold over an external-service
 # publish. It carries its own edge instead (owner ruling 2026-12-05): it
@@ -133,8 +155,13 @@
 # the bump-commit plumbing — stands recorded in DECISIONS. The bump job keeps
 # its sha output LANE-INTERNAL for the publish-tag mint (the workflow_call
 # export retired with the writer); the D52 materialization law is unchanged:
-# each instance's fan still acts only on its own repo's state, and the
-# push-argocd gate below keeps its needs-scoped C19 arm byte-for-byte. The
+# each instance's fan still acts only on its own repo's state. The
+# push-argocd gates kept their needs-scoped C19 arms byte-for-byte through
+# that retirement; the owner ruling 2026-12-11 dated-override split the fleet
+# sync into a TWO-call class (owner correction the same day: "call
+# push-argocd twice"): the EARLY push-argocd re-derives its arm from the
+# chart-only needs list, the LATE push-argocd-release keeps the original
+# two-builder list byte-for-byte. The
 # file carries a SECOND armed caller since the owner ruling 2026-12-05 puts
 # push-coder-templates behind the containers builder; neither caller writes
 # the retired aggregate ref, and no writer of it re-enters here.
@@ -217,31 +244,55 @@ jobs:
     # moved WHOLE into .forgejo/workflows/push-argocd.yaml — its steps, the
     # unset-vault skip, the REF chain, the un-guarded invocation and the law
     # text all live there now (the inner job keeps the sync-fanout name).
-    # needs: [build-containers, build-charts] — the D59 gate has its two
-    # halves pulled apart at D43. The GitHub-ordering half (cf-139 R1
-    # option (c): the fleet's app sources track GitHub, so the fan-out
-    # fired only once GitHub already carried the push) is RETIRED by owner
-    # ruling ("Drop the gate entirely" — the direct push job died and the
-    # twin rides the mirror fan): syncs may fire before the GitHub twin
-    # carries the push — worst case the fleet reads the PREVIOUS revision
-    # for one fan — and the truth self-heals, every next push re-syncing
-    # and both fans keeping their standalone dispatch hatches. The
-    # builder-wait half STANDS on the caller, now as the C14b arm (D47
-    # symmetry, D48 shipped): the fan-out waits for both release builders
-    # to come back green-or-skipped — a red release holds the fleet and the
-    # per-object tag ledgers re-cover the failed range next fan, while the no-work
-    # SKIP that silently skipped #426's sync no longer does. The P-1 probe was
-    # answered over #433/#434; C16 closes what those arms waited on (next fan). The
-    # push- prefix changes no class: the D13 guard rides the arm's tail byte-equal.
+    # needs: build-charts — the EARLY fleet sync, owner ruling 2026-12-11
+    # as corrected the same day (verbatim: "argocd for dev really doesn't need
+    # to wait until the containers build. So lets do this, if the build is a
+    # PR have it wait for the chart build stage (that'll take care of any
+    # locks that are needed) and if it's on the main branch have it wait for
+    # the release"; correction: "#229 should call push-argocd twice"). This
+    # is the EARLY half — the twin LATE call push-argocd-release below keeps
+    # the full two-builder gate.
+    # On this main fan the one need IS the release: the called chart lane
+    # carries its publisher INSIDE the wrapper (publish needs [build,
+    # changes]), so the wrapper closes only once the credited set has
+    # published. This dated override supersedes the C19 frozen-bytes doctrine
+    # FOR THE NEEDS LIST: the D43 list was [build-containers, build-charts]
+    # (the GitHub-ordering half of D59 was RETIRED then — "Drop the gate
+    # entirely" — syncs may precede the twin push, worst case the fleet reads
+    # the PREVIOUS revision for one fan, and the truth self-heals as every
+    # next push re-syncs and both fans keep their dispatch hatches; the
+    # builder-wait half stood on BOTH release builders through C14b/C19).
+    # The arm's SHAPE survives untouched — the same C19 needs-scoped law
+    # re-derived from the surviving one-entry list — and its needs-derived
+    # clauses now reference build-charts alone. Consequence, owner-decided:
+    # a RED or slow containers lane no longer holds the EARLY sync — the
+    # fleet takes the charts the moment the chart release closes (chart
+    # locks and manifest state are decoupled from image pushes; images ride
+    # :main with pullPolicy Always, and the containers ledger re-covers a
+    # failed lane on the next fan). The image-coupling itself is not lost:
+    # the LATE call below waits on the containers builder for exactly that.
+    # The coder caller keeps its containers edge (owner
+    # ruling 2026-12-05, t29-pinned) — pushed templates reference published
+    # images, the same coupling the late sync mirrors for the fleet. The ruling's PR half
+    # ("if the build is a PR have it wait for the chart build stage") names
+    # no live lane: this fan fires on push(main,upstream) + dispatch only,
+    # and the fan-out's own roster gate reads the event ref (allowed_refs,
+    # main only) — no PR event reaches the fleet today. A future PR sync lane
+    # gates on the chart BUILD stage, never on containers. The no-work SKIP
+    # still releases the sync (FINDING-1 — the plain-needs cascade silently
+    # skipped #426's sync; D47 folded it, D48 shipped, P-1 the answered
+    # platform proof), a FAILED or CANCELLED chart release holds it, and the
+    # C14b arm stays NEEDS-SCOPED (C19/D60: each need's own result as
+    # success-or-skipped, never a run-wide failure read — run #438 landed
+    # this job Blocked on a red mirror leg with the builds green). The
+    # push- prefix changes no class: the D13 guard rides the arm's tail
+    # byte-equal.
     # The called job is FLEET-BLIND (cf-139 R8): it carries zero fleet
     # knowledge — the pair-named org keys surface is delivered to the called
     # context (secrets through secrets: inherit), so a fleet change is
     # org-key work, never a workflow edit, and an absent vault is the
     # script's warn-green skip: visible, never silent.
-    # The C14b arm is NEEDS-SCOPED (C19/D60): each builder lists its own
-    # result as success-or-skipped, never a run-wide failure read — run
-    # #438 left this job Blocked on a red mirror leg with both builds green.
-    # A mirror leg is visible and isolated again (D15/D44(4)); builder red
+    # A mirror leg is visible and isolated (D15/D44(4)); the chart release
     # still holds the fleet, and a red coder leg holds nothing back — that
     # builder sits outside this gate by design.
     # The upstream fire of the owner ruling 2026-12-06 trigger arm needs
@@ -250,6 +301,45 @@ jobs:
     # and that leg exits green with zero API calls. The ship's FF onto
     # main fires the follow-on fan whose ref IS main — the sync reaches
     # the fleet at the shipped state through the unchanged gate.
+    needs: build-charts
+    if: (!cancelled() && (needs.build-charts.result == 'success' || needs.build-charts.result == 'skipped')) && (contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'))
+    uses: ./.forgejo/workflows/push-argocd.yaml
+    secrets: inherit
+
+  push-argocd-release:
+    # The LATE fleet sync — the ADDED second call of the owner ruling
+    # 2026-12-11 correction (verbatim: "#229 should call push-argocd twice.
+    # It should fix the flags like you outlined and add a call"): same
+    # callee (.forgejo/workflows/push-argocd.yaml, the fleet-blind
+    # sync-fanout), second gate, behind BOTH release builders. The EARLY
+    # call above syncs manifests the moment the chart release closes; this
+    # one additionally waits for the containers builder, then re-fans the
+    # roster once the images are out — catching image-tag moves the early
+    # fire could not yet see, so the fleet converges on published images
+    # without ever holding manifests back. The needs list is the ORIGINAL
+    # D43 two-builder list byte-for-byte (the correction restores the full
+    # gate as the late edge) with its C19 needs-scoped arm derived from the
+    # two needs, in needs order, one success-or-skipped clause per own-need:
+    # FINDING-1 skip-tolerance unchanged (a legitimate no-work SKIP of
+    # either lane releases the sync — #426's shape; FAILURE or CANCELLED of
+    # either holds it — the per-object ledgers re-cover next fan), the D13
+    # guard rides the arm's tail byte-equal, and the run-wide read stays
+    # dead (D60: an unrelated red leg — #438's mirror — must never freeze
+    # the tail). Two fires are SAFE by construction: the fan-out is
+    # SHA-agnostic and idempotent (it syncs current git state; an
+    # already-synced app re-posts green) and already runs 3 convergence
+    # passes per fire, so the late call is the converging second sweep the
+    # ordering card tracks, not a collision. Naming: the push- prefix keeps
+    # the caller class, the -release suffix names what makes this gate
+    # different — it waits for the WHOLE release (both builders), pairing
+    # with the builder-wait law above. The upstream fire needs no carve-out
+    # here either (the owner ruling 2026-12-06 trigger arm): the fan-out's
+    # roster gate reads the event ref, refs/heads/upstream is not in
+    # allowed_refs (main only), and BOTH calls exit green with zero API
+    # calls on that ref; the ship's FF onto main fires the follow-on fan
+    # whose ref IS main and carries the real syncs. The mirror fan and the
+    # coder publisher are in no needs list here either (D15/D20/D60
+    # isolation unchanged).
     needs: [build-containers, build-charts]
     if: (!cancelled() && (needs.build-containers.result == 'success' || needs.build-containers.result == 'skipped') && (needs.build-charts.result == 'success' || needs.build-charts.result == 'skipped')) && (contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'))
     uses: ./.forgejo/workflows/push-argocd.yaml
