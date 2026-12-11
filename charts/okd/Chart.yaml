@@ -1,6 +1,6 @@
 apiVersion: v2
 name: okd
-version: 2026.12.1
+version: 2026.12.2
 appVersion: 2026.3.0
 dependencies:
 - name: app-template
