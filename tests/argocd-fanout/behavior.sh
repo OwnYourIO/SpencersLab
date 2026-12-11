@@ -108,23 +108,19 @@ resolve_subject() {
   fi
   printf '%s\n' "$out"
 }
-# 2026-12-10 owner ruling (verdict RED + DISABLED): that ruling INTENTIONALLY
-# moves fan_out (verdict + disabled lines), discover_targets + PAIR_KEY_RE (the
-# DISABLED side) and cmd_check (the --check disabled row). Per the C12 precedent
-# an intentional move BUMPS the baseline rather than weakening the leg, so both
-# locks resolved to that ruling's landing commit.
-# Interim owner ruling 2026-12-10 (argocd-fanout lane, stacked on the verdict):
-# the fan-out runs the WHOLE fleet --passes times per fire (default 3) and the
-# verdict reads the FINAL round only. That ruling INTENTIONALLY moves fan_out
-# again (the per-round loop, pass-marked audit lines, extended summary), so per
-# the same precedent CORE bumps to the passes landing commit. INPUT stays at
-# the verdict commit: the passes change moves NO input-layer name
-# (discover_targets, load_roster, cmd_check, regexes, lane constants are
-# byte-untouched by it).
-FANOUT_RULING_BASE='feat(fanout): ruling 2026-12-10 verdict RED + DISABLED'
-FANOUT_PASSES_BASE='feat(fanout): interim 3-pass fan-out per fire'
-CORE_BASE="${CHUNK_BASE:-$(resolve_subject "$FANOUT_PASSES_BASE")}"
-INPUT_BASE="${INPUT_BASE:-$(resolve_subject "$FANOUT_RULING_BASE")}"
+# 2026-12-10 owner ruling (verdict RED + DISABLED) with the interim 3-pass
+# ruling stacked on it: together they move fan_out (verdict + per-round loop +
+# disabled lines), discover_targets + PAIR_KEY_RE (the DISABLED side) and
+# cmd_check (the --check disabled row). Per the C12 precedent an intentional
+# move BUMPS the baseline rather than weakening the leg. The verdict commit was
+# SQUASH-merged into the 3-pass PR, so on main a SINGLE commit (the 3-pass one)
+# is the last — and only — writer of scripts/argocd-fanout.py and owns BOTH the
+# core and the input-layer bytes; both locks therefore resolve to it. (A
+# subject-resolved lock cannot survive a squash reword: the earlier verdict-subject
+# INPUT baseline dangled once the squash dropped that subject — this is the remap.)
+FANOUT_LANDING_BASE='feat(fanout): interim 3-pass fan-out per fire'
+CORE_BASE="${CHUNK_BASE:-$(resolve_subject "$FANOUT_LANDING_BASE")}"
+INPUT_BASE="${INPUT_BASE:-$(resolve_subject "$FANOUT_LANDING_BASE")}"
 
 checks=0
 
