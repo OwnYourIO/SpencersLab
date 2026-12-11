@@ -6,7 +6,8 @@
 # chain (S19; REACTIVE-ONLY since D41 — the active 300 s probe scanner is
 # removed because its synthetic requests crashed the llama.cpp engines, so a
 # resting lane is discovered by its first real request, never by a probe),
-# passthrough groups outside the chain,
+# NO passthrough groups at all (D42a, a1ca26e5e: the llama-swap rows are
+# retired — the router is radiance-only),
 # and the dated doctrine amendment + tuning recorded as comments in the
 # chart's values (comments never survive toYaml, so that arm reads the
 # SOURCE file, not the render — TEST_SPEC §1 normalized-YAML law).
@@ -289,13 +290,35 @@ def test_ac4_falsifier_terminal_chain():
 
 
 def test_ac4_passthrough_absent_from_chain():
+    """Post-D42a (a1ca26e5e): the passthrough surface is EMPTY — the law
+    inverted from 'chain excludes passthrough' to 'passthrough STAYS absent'
+    (the router is radiance-only; consumers hit llama-swap directly). The
+    chain-touch guard is kept as the class guard and the teeth prove it: a
+    re-introduced passthrough group referenced by the chain still reddens."""
     cfg = _cfg()
     chain = A.normalize_fallbacks(cfg.get("router_settings") or {})
     ptt = set(A.passthrough_entries(cfg))
-    assert ptt, "no passthrough groups (C02 not landed — see test_alias_surface)"
+    assert ptt == set(), (
+        f"passthrough groups are back: {sorted(ptt)} — D42a (2026-12-11) retired the "
+        "llama-swap passthrough; the router is radiance-only")
     assert "__shape__" not in chain, "chain shape broken (see test_ac4_chain_shape)"
     touched = {n for src, ts in chain.items() for n in (src, *ts)} & ptt
     assert not touched, f"passthrough groups inside the fallback chain: {sorted(touched)} (vision/audio are not chat rungs)"
+    # Teeth: re-introduce whisper-large-v3 AND point the chain at it — the
+    # grader must name the passthrough class (not just a generic miss).
+    planted = copy.deepcopy(cfg)
+    planted["model_list"].append({
+        "model_name": "whisper-large-v3",
+        "litellm_params": {"model": "custom_openai/whisper-large-v3", "api_base": A.PASSTHROUGH_BASE},
+    })
+    rs = planted.setdefault("router_settings", {})
+    existing = A.normalize_fallbacks(rs)
+    assert existing and "__shape__" not in existing, "chain absent — main arm already red, teeth ungradeable"
+    src = next(iter(existing))
+    rs["context_window_fallbacks"] = [{k: (["whisper-large-v3"] if k == src else v)} for k, v in existing.items()]
+    errs = check_chain(planted)
+    assert any("is a passthrough group" in e for e in errs), \
+        f"teeth: the re-introduced passthrough in the chain escaped the class finding: {errs}"
 
 
 def test_router_settings_rest():

@@ -55,10 +55,14 @@ surfaces are cited below D33-era.)*
    stay byte-unchanged (D16). Check: c2 census +
    c3 (`tests/litellm-catalog/surface.sh` c1 → `c1-ok 10 rows`).
 4. Config `charts/litellm/values.yaml`: ten `route:*` aliases + nine lane
-   groups + passthrough, the D15 chain 262144→524288→1048576, twelve enabled
+   groups (D42a dated: the 31-entry llama-swap passthrough is REMOVED —
+   router is radiance-ONLY; exposed surface = 19 `model_name` + 9
+   `model_group_alias` compat = **28 `/v1/models` ids, was 59**), the D15
+   chain 262144→524288→1048576, twelve enabled
    Prometheus families under the D25/D26 per-family emitted-label law, image
-   `ghcr.io/berriai/litellm:v1.113.0` pinned (D9). Check: c4 (delegates
-   `test_fallback_chain.py`) + `charts/litellm/tests` (39 passed, AM-16 era).
+   `ghcr.io/berriai/litellm` renovate-pinned (`1.113.2`; D9 floor
+   >= 1.113.0). Check: c4 (delegates
+   `test_fallback_chain.py`) + `charts/litellm/tests` (42 passed, AM-25 era).
 5. Key posture: the shipped pre-mint state is ONE commented top-level
    sentinel (`#litellm: OQ-2 UUID pending`,
    `custom-values/gpu/prod-values.yaml:13`); the per-app `litellm:` twin
@@ -160,7 +164,9 @@ names byte-match the mapping). These keys ESCAPE the D39 UI-shadow law
    one planning completion (6), `extra_body.priority` arrival at the engine
    (7, the S42 channel watch), the D15 chain-fire / cooled-lane / token-count
    receipts (8a–c), passthrough wav + `:tags` (9, the S52 `verbose_json`
-   rewrite risk), the 2 h deep-prefill hop verdict (10), reasoning-effort
+   rewrite risk — D42a: router passthrough RETIRED, this item survives only
+   as llama-swap-DIRECT verification, checklist re-scope with the test lane),
+   the 2 h deep-prefill hop verdict (10), reasoning-effort
    arrival (11), the per-lane effort-vocabulary receipt (12 — the D23 clamp
    deferral: a `reasoning_effort_levels` pin rides a follow-on card ONLY on
    this receipt).
@@ -199,6 +205,14 @@ normal). Deploy verify posture GAINS: **zero llama.cpp engine restarts
 after sync**, alongside the negative validator receipt above. Re-enable
 recipe (both keys back into `general_settings`, interval >= 600) rides the
 values comment for the day an engine fix lands; test-lane era flip: AM-24.
+
+Dated 2026-12-11 (RESEARCH-POOLING trap, PRE-D42b): connection-REFUSED
+lanes NEVER cool reactively — `is_cooldown_required` exempts
+`APIConnectionError` (rust-core `health.rs:86-96`), so with the scanner off
+a scaled-to-zero lane STAYS IN ROTATION (each client eats the fail-retry).
+Until D42b lands its probe loop + pools, **do not scale lanes down casually
+between waves**. Refinement per the RESEARCH-POOLING erratum: the arena-pin
+cold cost above is paid only on K8s-scale-up lanes, not pool-served ones.
 
 Offline-checkable legs inside the checklist, exercised on this tree at C07
 (commands proven runnable; only their live subject awaits the deploy):
@@ -240,6 +254,10 @@ Offline-checkable legs inside the checklist, exercised on this tree at C07
   from the rendered surface, a mixed spelling reads red, and parity
   set-compares the DERIVED names. Re-run the full battery after the sweep with
   step 5's re-pins landed to prove it.
+- D42a dated census note: the live `/v1/models` surface is **28** ids
+  (19 `model_name` + 9 compat aliases; 59 pre-retirement) — the item-5
+  exactly-once compare runs against the `c1-ok 10 rows` alias set plus the
+  9 compat entries.
 
 ## 4. T1 move sequence, per consumer
 
@@ -388,10 +406,21 @@ protected set, never by per-ticket base re-scoping.
   carries only virtual keys / spend / admin roles / hardening decisions
   (§1 addendum + follow-on lines above). Test lane: AM-22 era re-pin
   covers the DB+SSO delta (in flight with the test slot).
+- D42a (2026-12-11, `a1ca26e5e`, era `fb80fd58c`/AM-25): the 31-entry
+  llama-swap passthrough REMOVED — router radiance-only (whisper, 6
+  llama.cpp text ids, 24 qwen3-vl presets); `/v1/models` census 59 → 28;
+  Open WebUI + immich-analyze VERIFIED gpu-llama-swap-DIRECT consumers
+  (unaffected — their configs never rode the router); health posture stays
+  OFF until D42b (pools + probe pair); checklist item 9's passthrough probe
+  re-scopes with the test lane; image now 1.113.2 (renovate-owned).
 
 Follow-on cards (minted 2026-12-09, STATE `follow_on_cards`): T1 transition
 `pCWPF8AXwMu22mhS8` — this file is its runbook (D37: consumers may address
-either host; the canonical `ai-router.*` URLs in this file stand unchanged);
+either host; the canonical `ai-router.*` URLs in this file stand unchanged;
+D42a law: the client catalogs — `.opencode` + machine-local — keep the
+retired passthrough ids as llama-swap-DIRECT rows, unchanged behavior for
+direct consumers, but any plan to address llama.cpp/whisper/vision ids
+THROUGH the router is DEAD — the router serves radiance only);
 T2 LiteLLM stage 2
 `DssTEgqFCXNnDbTuX` — SHRUNK by D31 (`2dcbd77a1`), then **PULLED FORWARD —
 LANDED in the cf-179 run** (2026-12-10, D38/D39, `7b3fff9c0`/`c390367d4`):
@@ -430,11 +459,12 @@ them possible, not yet delivered), so until then every router key sees the
 list; client entry `gpu-ai-mcp` in `.opencode/opencode.jsonc`.
 
 Sources: `chunks/C07.md` + its round-1 Review notes; DECISIONS
-D14/D16/D17/D18/D19/D24/D25/D26/D27/D31/D33/D34/D36/D37/D38/D39/D40/D41;
-plan
+D14/D16/D17/D18/D19/D24/D25/D26/D27/D31/D33/D34/D36/D37/D38/D39/D40/D41/
+D42; plan
 "Follow-on
 cards" +
 "Owner legs"; `tests/services/ai-router-contract.sh` (static arms, 15-item
-checklist, T1 footer); `charts/litellm/tests/TEST_SPEC.md` §3 + AM-3…AM-19
+checklist, T1 footer); `charts/litellm/tests/TEST_SPEC.md` §3 + AM-3…AM-25
 and `test_alias_surface.py` `D25_EMITTED`; EXPLORE §6; RESEARCH S9/S42/S52,
-Q5/Q7; RESEARCH-SSO §1.1/§5/§7; FRICTION lines 9, 13.
+Q5/Q7; RESEARCH-SSO §1.1/§5/§7; RESEARCH-POOLING Q1/errata; FRICTION lines
+9, 13.

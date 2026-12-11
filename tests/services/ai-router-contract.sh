@@ -126,7 +126,12 @@ hazard receipt) must PASS before the item 14 GO/NO-GO decision.
  5. OQ-8 COLON VERDICT — model list with the bearer key:
       curl -sS -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
         https://ai-router.spencerslab.com/v1/models | jq -r '.data[].id' | sort > /tmp/ai-router-models.txt
-      # every alias + passthrough name appears EXACTLY ONCE (compare against the
+      # radiance-ONLY census (D42a, 2026-12-11 — passthrough RETIRED, consumers
+      # hit llama-swap directly): every alias + lane-group name appears EXACTLY
+      # ONCE — 28 ids = the 19 model_name rows (9 lane-* + 10 route:*) PLUS the 9 compat
+      # model_group_alias ids (LiteLLM lists non-hidden aliases; hidden unset on all 9;
+      # repo law airouter_testlib.exposed_surface(), router registry semantics — AM-25a/
+      # round-11 correction of the earlier "19" claim) — compared against the
       # rendered config surface: bash tests/litellm-catalog/surface.sh c1 is the set),
       # and unauthenticated:
       curl -sS -o /dev/null -w '%{http_code}\n' https://ai-router.spencerslab.com/v1/models   # expect 401
@@ -166,12 +171,18 @@ hazard receipt) must PASS before the item 14 GO/NO-GO decision.
     c. token-count cost: time one ~200k-token pre-call on a 262k route
        (curl -w '%{time_starttransfer}'), estimate path (no custom_tokenizer
        in-run) — record the figure in the ticket; this is the D15 caveat bill.
- 9. Passthrough proofs: one real wav through
-       curl -sS -F file=@sample.wav -F model=whisper-large-v3 \
-         -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
-         https://ai-router.spencerslab.com/v1/audio/transcriptions
-   (watch the verbose_json rewrite risk, S52) and one :tags completion
-   through the passthrough group.
+ 9. Radiance proofs (RE-SCOPED at D42a, 2026-12-11, commit a1ca26e5e — the old
+   "Passthrough proofs" (wav through whisper-large-v3, :tags completion) are
+   RETIRED with the llama-swap rows; audio/tag shapes now hit llama-swap
+   directly at gpu-llama-swap:8080, not through the router). Prove the
+   radiance-only surface instead, one call each with the bearer key:
+     a. lane completion: model=lane-q27 chat completion -> 200, served by the
+        q27 lane (Loki route line, item 6 grammar);
+     b. alias completion: model=route:planning -> 200 with the OQ-9 effort
+        injection visible in the request log (item 11 grammar);
+     c. chain step: a >262144-token prompt on a 262k route (or the 262143
+        synthetic boundary) served from the 524288 rung — the D15 ladder
+        witness, same receipt shape as item 8a.
 10. 2 h deep-prefill silence — ride the cluster-HOP doc (C03 review M2: the
     inherited umbrella ServerTransport default-llama-timeouts@kubernetescrd
     (responseHeaderTimeout: 0) lands ONLY on ai-router.gpu.<domain>; the
@@ -457,7 +468,7 @@ colons = [i for i in ids if ":" in i]
 print(f"live-ok: {len(ids)} ids, {len(colons)} colon-spelled — colon verdict: {'ALIVE' if colons else 'DEAD, run the hyphen sweep'}")
 sys.exit(0 if colons else 1)
 PY
-    ok "live5: /v1/models answers 401 unauthenticated; every alias+passthrough id appears exactly once with the key"
+    ok "live5: /v1/models answers 401 unauthenticated; every alias+lane-group id appears exactly once with the key (28-id radiance-only census = 19 rows + 9 aliases, D42a/AM-25a)"
     skip "live items 1-4 + 6-12 are MCP/curl-with-payload probes documented verbatim under 'checklist'; item 13 is the owner-leg-1 delivery VERIFY (four live LOGIN items — key/salt/pg/sso — plus ES x2 Synced, CNPG Ready, SSO 302 + zero-DB-row posture) and lands BEFORE items 5-12/15a (a not-yet-keyed router 401s misleadingly); item 14 is the go/no-go line; item 15 is the /metrics label-census (D25) gate run before item 14"
   fi
 fi

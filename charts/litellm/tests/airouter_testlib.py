@@ -80,7 +80,14 @@ CANONICAL_SETS = [
     "--set", "bitwardenIds.litellm_sso=test-uuid",
 ]
 
-IMAGE = "ghcr.io/berriai/litellm:v1.113.0"  # D9 pin — never latest/main
+IMAGE = "ghcr.io/berriai/litellm:1.113.2"  # D9 pin — never latest/main; 1.113.2 since AM-25
+# (main's renovate fleet bump d8fa4161c rode the D42a rebase; the shipped tag
+# spelling is the BARE renovate form 1.113.2 — upstream publishes bare and
+# v-prefixed tags alike, the pin mirrors the shipped string. The source digs
+# cited across this suite and the shipped comments are tagged at the prior
+# 1.113.0 pin — patch drift within the series, upstream release notes confirm
+# no prometheus/validator/health-loop/MCP changes in 1.113.1-2, and the live
+# authority for metric/label truth remains the C07 item-15 census).
 PORT = 4000
 # The cf-178 addressing law moved down a layer: every exposed name resolves.
 # The bare `gpu-radiance` release (chart key `radiance`, no lane suffix) is

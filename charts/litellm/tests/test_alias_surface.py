@@ -163,7 +163,9 @@ def check_metrics(cfg) -> list[str]:
     return errs
 
 
-# D25 pinned-label truth (C06 review notes, v1.113.0): the per-family label
+# D25 pinned-label truth (C06 review notes, source digs at the v1.113.0 tag;
+# pin is v1.113.2 since AM-25 — patch series, tables unchanged per upstream
+# release notes): the per-family label
 # sets from types/integrations/prometheus.py class PrometheusMetricLabels
 # (rows cited per family there) as re-read by the review, corroborated by the
 # review's offender list against the shipped allow-list. The boot law:
@@ -254,20 +256,54 @@ def check_timeouts_global(cfg) -> list[str]:
     return errs
 
 
-def check_passthrough(cfg, vision_ids) -> list[str]:
-    """D7/C02: passthrough names exactly today's bare ids over the llama-swap
-    upstream with the custom_openai/ prefix; the vision colon rows are derived
-    from the catalog, the seven named rows from the chunk text."""
+def check_radiance_only(cfg) -> list[str]:
+    """D42a radiance-only truth (RETIREMENT of the D7/C02 passthrough surface,
+    commit a1ca26e5e, 2026-12-11: the owner ruling removed the llama-swap
+    passthrough rows; consumers hit llama-swap directly): the
+    router serves EXACTLY the 19-row radiance census — 9 lane-* groups +
+    10 route:* rows — with ZERO llama-swap-upstream rows."""
     errs = []
-    ptt = A.passthrough_entries(cfg)
-    want = set(A.PASSTHROUGH_NAMED) | set(vision_ids)
-    missing = sorted(want - set(ptt))
-    if missing:
-        errs.append(f"passthrough rows missing: {missing[:12]}{'…' if len(missing) > 12 else ''}")
-    for name, e in ptt.items():
-        if not str((e.get("litellm_params") or {}).get("model", "")).startswith("custom_openai/"):
-            errs.append(f"passthrough {name} lacks the custom_openai/ prefix (C02)")
+    ml = A.model_list(cfg)
+    if any(A.is_passthrough(e) for e in ml):
+        errs.append(f"passthrough rows back: {sorted(str(e.get('model_name')) for e in ml if A.is_passthrough(e))} "
+                    "— D42a RETIRED the gpu-llama-swap passthrough (router is radiance-only)")
+    if any(A.PASSTHROUGH_BASE in str((e.get("litellm_params") or {}).get("api_base", "")) for e in ml):
+        errs.append("a llama-swap api_base row survived D42a — no router row may address gpu-llama-swap")
+    names = [str(e.get("model_name")) for e in ml]
+    lanes = sorted(n for n in names if n.startswith("lane-"))
+    routes = sorted(n for n in names if n.startswith("route"))
+    other = sorted(n for n in names if n not in lanes and n not in routes)
+    if len(ml) != 19 or len(set(names)) != 19:
+        errs.append(f"model_list is {len(ml)} rows / {len(set(names))} unique, want the 19-row "
+                    "radiance-only census (9 lane-* + 10 route:*, D42a)")
+    if len(lanes) != 9 or len(set(lanes)) != 9:
+        errs.append(f"lane-* rows are {sorted(set(lanes))} — want the nine lane groups")
+    if len(routes) != 10 or len(set(routes)) != 10:
+        errs.append(f"route:* rows are {sorted(set(routes))} — want the ten aliases")
+    if other:
+        errs.append(f"census-exceeding rows (passthrough class or drift): {other} — D42a permits only lane-*/route:*")
     return errs
+
+
+def test_radiance_only_d42a():
+    """RETIREMENT of test_passthrough_group at AM-25 (D42a, a1ca26e5e): the
+    passthrough census inverted — ZERO llama-swap rows now, and the 19-row
+    radiance census is exact. The old arm's name and law live on as history
+    in the TEST_SPEC ledger."""
+    cfg = _cfg()
+    errs = check_radiance_only(cfg)
+    assert not errs, f"D42a radiance-only failure: {errs}"
+    # Teeth: plant a whisper-large-v3 passthrough row back — the exact retired
+    # shape — and the grader must catch census AND class.
+    planted = copy.deepcopy(cfg)
+    planted["model_list"].append({
+        "model_name": "whisper-large-v3",
+        "litellm_params": {"model": "custom_openai/whisper-large-v3",
+                           "api_base": A.PASSTHROUGH_BASE},
+    })
+    terr = check_radiance_only(planted)
+    assert any("passthrough rows back" in e for e in terr), f"teeth: the re-planted whisper row escaped: {terr}"
+    assert any("19-row" in e for e in terr), f"teeth: the census count drift escaped: {terr}"
 
 
 def check_compat_aliases(cfg, wire_ids) -> list[str]:
@@ -417,8 +453,10 @@ def test_ac6_metrics_block():
 
 
 def test_d25_label_truth_allow_list_is_emitted_only():
-    """DESIGNED-RED until the C02 config repair (D25 action) lands: the shipped
-    allow-list names labels the pinned v1.113.0 does not emit per family, and
+    """DESIGNED-RED until the C02 config repair (D25 action) lands (green since):
+    the shipped allow-list names labels the 1.113 series does not emit per
+    family (source digs at the v1.113.0 tag; pin v1.113.2 since AM-25, tables
+    unchanged per upstream release notes), and
     LiteLLM validates that at PrometheusLogger init (ValueError, or the
     prometheus callback dropped — both kill D11's guard and the C06 dashboard).
     Teeth both ways first: a D25-compliant per-family split passes the SAME
@@ -490,12 +528,12 @@ def test_ac1_global_timeouts():
 
 
 def test_passthrough_group():
+    """D7 passthrough surface — RETIRED at D42a (2026-12-11, a1ca26e5e); the
+    radiance-only census arm (test_radiance_only_d42a) grades the inverted
+    truth. Slot kept so the cited test inventory stays addressable."""
     cfg = _cfg()
-    errs = check_passthrough(cfg, A.vision_catalog_ids())
-    assert not errs, f"D7 passthrough failure: {errs}"
-    planted = copy.deepcopy(cfg)
-    planted["model_list"] = [e for e in planted["model_list"] if e.get("model_name") != "whisper-large-v3"]
-    assert any("whisper-large-v3" in x for x in check_passthrough(planted, A.vision_catalog_ids())), "teeth vacuous"
+    assert A.passthrough_entries(cfg) == {}, (
+        "passthrough rows exist — D42a retired them (see test_radiance_only_d42a)")
 
 
 def test_compat_aliases_and_wildcards():

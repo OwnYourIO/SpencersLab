@@ -78,7 +78,11 @@ trap 'rm -rf "$WORK"' EXIT
 # (counters arrive with the _total suffix; the check strips it; the five
 # histogram families below arrive as _bucket/_sum/_count). Keep this list =
 # the prometheus contract of the PINNED image; a bump re-derives it via the
-# test session. D26 round-2 review NIT-2: litellm_in_flight_requests is
+# test session. AM-25 dated note: the pin moved v1.113.0 -> v1.113.2 (main
+# renovate fleet, D42a rebase); the 1.113.1/1.113.2 release notes touch no
+# prometheus/metrics surface (verified against upstream release notes
+# 2026-12-11), so the family list survives the patch series — a MINOR bump
+# still requires re-derivation here. D26 round-2 review NIT-2: litellm_in_flight_requests is
 # DROPPED — the tag's source defines the metric but no code path ever creates
 # it, so a whitelist slot for it is a dead-panel invitation.
 cat >"$WORK/whitelist.txt" <<'TXT'
@@ -250,7 +254,7 @@ errs = []
 if foreign:
     errs.append(f"FOREIGN-METRICS: non-litellm metric selectors on a LiteLLM-only dashboard: {sorted(foreign)} (NIT-1)")
 if unknown:
-    errs.append(f"UNKNOWN-METRICS: {sorted(unknown)} are not in the v1.113.0 whitelist (RESEARCH Q4 + D25 histogram forms) — a made-up metric renders an empty panel forever")
+    errs.append(f"UNKNOWN-METRICS: {sorted(unknown)} are not in the 1.113-series whitelist (RESEARCH Q4 + D25 histogram forms; pin v1.113.2, digs at v1.113.0) — a made-up metric renders an empty panel forever")
 need_families = {"litellm_proxy_total_requests_metric", "litellm_proxy_failed_requests_metric",
                  "litellm_input_tokens_metric", "litellm_output_tokens_metric",
                  "litellm_deployment_successful_fallbacks", "litellm_deployment_state"}

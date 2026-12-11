@@ -1589,3 +1589,199 @@ D40+D41 stack) and the combined PR cut** — with NIT-R9-1's PR-body refresh rid
 MINOR-R10-1 routed to the test lane (AM-25) or the T1 docs sweep. Post-deploy verify per the
 runbook: negative validator receipt + **zero llama.cpp engine restarts after sync**, and item 8b
 receipts (first-call latency figure, cooldown tick) at the owner's live round.
+
+## D42a Wave 1 (llama-swap passthrough removal) — round 11, confined re-review
+
+2026-12-11T13:56-07:00 (workspace clock) · reviewer (fresh session, no history) · scope the Wave-1
+delta `d9a498451..fb80fd58c` as launched. Range census = **5** commits, not the 3 the launch named:
+`a1ca26e5e` (values.yaml −31 rows + golden), `6c766ac22` (RESEARCH-POOLING, doc-only), `fb80fd58c`
+(AM-25) **plus** two coord ledger commits (`5188f0b17` DECISIONS D42, `be4cc4f48` PR-body envelope).
+MID-REVIEW the runbook mirror landed as `07764934d` (docs D42a, era `fb80fd58c`), so HEAD moved one
+commit past my assigned tip; I graded it too (W8) — the Wave-1 cut is therefore `d9a498451..07764934d`,
+**12 files** == sanctioned (chart values + golden + 4 test-lane files + 2 service suites + runbook +
+3 ticket artifacts). Base law re-verified: `git merge-base origin/main HEAD` == `origin/main` ==
+`d9a498451` (no rebase needed); tree clean; remote ticket tip `a1ca26e5e` ⇒ **3 local commits** to push
+before the cut. Governing: D42a (router radiance-only, health STILL off); D42b (pools + probe pair)
+explicitly OUT of scope and confirmed absent.
+
+### W1. Removal completeness — PASS (my own parse of both eras, not suite-trusted)
+
+`config.model_list` **50 → 19** rows, 31 removed, **0 added**, survivor order preserved. The removed
+set is exactly the sanctioned census: `whisper-large-v3` (1) + the llama.cpp text ids
+`qwen3.8-flash-next-strata-q4`, `qwen3.8-27b-q4`, `-q6`, `-q8`, `-q8-1m`, `qwen3.6-35b-a3b-q8` (6) +
+24 `qwen3-vl-*:{caption,tags}` rows (2b/4b/8b/30b-a3b × bf16/q4/q8 × caption/tags) — **no other id
+moved**. Every survivor `api_base` is a `gpu-radiance-*` host (9 distinct); **zero** `gpu-llama-swap`
+rows survive (the only 2 string hits in values.yaml are the D42a comment's prose). values.yaml diff =
+**one hunk** `@@ -513,192 +513,14 @@` ⇒ everything outside the passthrough region is byte-identical by
+construction. Golden: one hunk `@@ -286,192 +286,6 @@`, **155 deleted / 0 added** lines = 31 × 5, every
+deleted line inside a removed entry, all 31 golden entries carried `api_base: …gpu-llama-swap…:8080`.
+Deep-compare of the parsed goldens: surviving `model_list` rows equal, and `general_settings`,
+`litellm_settings`, `mcp_servers`, `router_settings` identical; the 9 `lane-*` groups + 10 `route:*`
+aliases + 9 `router_settings.model_group_alias` entries are byte-identical base→HEAD. Golden blob sha256
+`271f131ff14f…` == the recorded hash (prior era `27d54b0e6d58…`), and my OWN canonical render parses
+equal to it (`render == golden: True`), so the dev-captured golden is ratified independently.
+
+### W2. Health posture UNTOUCHED (D42b not smuggled in) — PASS
+
+`general_settings` is byte-identical base→HEAD and equals exactly `{master_key:
+os.environ/LITELLM_MASTER_KEY, store_model_in_db: false}` gate-off / `…true` gate-on — zero
+`background_health_checks`, zero `health_check_interval`, no health key in any seat. `router_settings`
+byte-identical (my parse-equality + single-hunk law): `enable_health_check_routing: true` +
+`cooldown_time: 15` + `enable_pre_call_checks: true` + `timeout/stream_timeout 7200` — D41's
+reactive-only half intact. And the D41 arms are still armed, so Wave 2's flip remains a real test-era
+change: my interval-only plant, pair plant and routing-flag misplacement plant ALL reddened
+`check_chain` (see W4). The 63-line D42a values comment states the removal's rationale, the
+direct-consumer fact, and "these rows carried no max_input_tokens, so the D15 chat-rung chain never
+routed them" — true: every removed row had `model_info: {}` and no chain key names a passthrough id.
+
+### W3. D15 chain + doctrine needles — PASS
+
+`router_settings.context_window_fallbacks` identical base→HEAD (17 entries: 8 rungs → `lane-long-context`,
+`lane-long-context` → `route:large-context`, 8 route aliases → `route:large-context`; terminal 1048576
+unchanged), `model_group_alias` 9 entries unchanged. Source-comment needles verified present and
+unchanged (values.yaml:108/110/117 D15 header + "cooled out of rotation (reactively since D41)" +
+terminal-rung note; only line NUMBERS shifted, by exactly the 178 net removed lines). Doctrine surface
+green: `tests/cf179-router-doctrine/surface.sh` **5 ok** (c3 alias rows still resolve to raw served ids,
+c4 both loop files byte-identical to pre-C05 fingerprints).
+
+### W4. AM-25 quality — PASS on teeth (11 independent plants fired by me) and on the count
+
+`pytest charts/litellm/tests` **42 passed** at HEAD; **41 → 42 is an honest delta** (base era measured
+in a throwaway worktree: 41 collected, 40 passed / 1 failed — see W5; `test_radiance_only_d42a` is the
+only new function, nothing deleted). The retired slots kept their names and now assert the INVERTED law
+(`test_passthrough_group` → `passthrough_entries(cfg) == {}`; `test_ac4_passthrough_absent_from_chain`
+→ `ptt == set()`), so the cited inventory stays addressable. My plants, against the SHIPPED graders
+(imported in-memory, repo untouched): whisper re-intro reddens `check_radiance_only` **both classes**
+("passthrough rows back" AND the 19-row census) — exactly the launch's bar; a `:tags` row, a llama id
+re-added with a `hosted_vllm/` prefix (class arm is api_base-keyed, not prefix-keyed — correct), a
+llama-swap base spelled `…:8080/v1/` (substring arm catches what exact-equality would miss), a
+census-exceeding rename and a duplicate lane row ALL reddened with named reasons; whisper + a chain
+reference reddened `check_chain` with "chain target whisper-large-v3 is a passthrough group"; and
+`passthrough_entries()` returns the planted id while returning `{}` on the shipped config, proving the
+retired slot's arm is live, not vacuous.
+
+### W5. IMAGE pin + the 1.113.2 absorption — PASS (repair, proven not a loosening)
+
+Main's renovate (`d8fa4161c`, PR #232) moved the shipped tag `v1.113.0` → **bare `1.113.2`** and left
+the test constant behind: at base `d9a498451` the suite is red on exactly
+`test_render.py::test_ac4_image_port_probes_and_strategy` (`ctr["image"] == A.IMAGE`), measured by me in a
+throwaway base worktree with the dep tgz restored. AM-25 re-pinned the TEST side to the shipped spelling —
+correct direction (values.yaml is renovate-owned) — and I verified the byte identity three ways:
+values `repository + ":" + tag` == testlib `IMAGE` == my rendered Deployment `containers[0].image`,
+all `ghcr.io/berriai/litellm:1.113.2`, tag a YAML string in bare form. Patch-series claim checked at
+source: v1.113.1 = 7 PRs (Bedrock credential-expiry, /v1/messages fallback cost, OTel-under-ddtrace,
+keys), v1.113.2 = 2 PRs (Fireworks spend-log labels) — **zero** prometheus/metrics/validator/health-loop/MCP
+lines in either, so the D25 per-family label tables and the dashboards whitelist survive; a MINOR bump
+still forcing re-derivation is the right law. Bonus the owner should know: 1.113.1 fixes
+`/v1/messages` retry/fallback mis-billing that was BROKEN SINCE v1.113.0 — the pin move is a real
+correctness gain on this router's exact path, not just hygiene.
+
+### W6. Checklist items 5/9 radiance-only truth — item 9 PASS, item 5 FAIL on its new count (W9)
+
+Checklist leg: **15 items, byte-stable ×2** (`contract.sh checklist` diffed, 265 lines identical), and the
+base→HEAD checklist delta touches ONLY items 5 and 9 — nothing else moved, RUN ORDER intact. Item 9
+re-scope is TRUE against the shipped config: (a) `lane-q27` is a real model_name row, (b)
+`route:planning` is a real alias row carrying the OQ-9 effort injection, (c) the >262144-token step lands
+on the 524288 rung via `lane-long-context` per the W3 chain, and the retirement sentence is right that
+audio/tags now reach llama-swap at `gpu-llama-swap:8080` — the exact host the removed rows addressed. Item
+5's census prose is wrong (MAJOR-R11-1 below). Static legs green: `contract.sh` **5 ok** (its c4 delegates
+`test_fallback_chain.py`, 10 passed) — note the delegated pytest timing line is the ONLY run-to-run diff in
+that leg's output, not a checklist instability.
+
+### W7. Full battery at HEAD `07764934d`, CHUNK_BASE=`d9a498451` — PASS (every leg re-run by me; PATH law)
+
+pytest charts/litellm **42P** · trio **9 ok** · contract static **5 ok** + checklist **15 items
+byte-stable ×2** · catalog `--keep-going` **9 ok MATRIX c1–c5** · dashboards **5 ok** · llama-cutover
+**5 ok** · doctrine **5 ok** · pipeline-models **9 ok** + explicit M8/M9 **2 ok** · cf178 model-routes
+**12** / loops **6** / hop **16** / reconcile **15** / cf140-drift **5** / card-reconcile **6** /
+agents-md **14 ok** (agents-md.sh REFUSES to verdict without CHUNK_BASE — fail-loud, and it re-passes at
+the moved HEAD because the runbook path sits in c7's admits union, agents-md.sh:652) · `helm lint`
+charts/litellm + services/{gpu,proxy-local,monitoring}/prod **pass** · canonical renders rc=0, 4
+non-empty docs (ConfigMap/Deployment/ExternalSecret/Service) × 4 postures (gate-off/on × D-8 gate
+on/off), zero `OVERRIDE_*` strings · llama-swap **527P/3F/9S**, and I PROVED all 3 reds pre-existing:
+the same 3-failure set reproduces at base `d9a498451` in a throwaway worktree (the two `.github_old`
+era reds + `test_strata_tuning_runbook::test_cf141_c04_runbook_shipped_state_leg`, a cf-141 C04 gate on
+Dockerfile FROM tags, not this ticket's surface) · rulesync `generate --check` up to date · `npx aislop
+ci --changes` **0 errors / 0 warnings / 0 fixable**, 171 files.
+
+### W8. Protected surfaces — PASS (client catalog confirmed untouched; runbook mirror LANDED mid-review)
+
+Whole-range `d9a498451..07764934d` delta = **zero** files at `.opencode` (incl. `opencode.jsonc`),
+`.rulesync`, `.agents/loops`, `.agents/skills`, `.agents/agents`, `.agents/commands`, `AGENTS.md`,
+`.github`, `.forgejo`, `scripts`, `containers`, `charts/llama-swap`, `charts/radiance`, `charts/base`,
+`services/**`, `custom-values/**`, `tests/opencode`, `.openchamber`. The client catalog law holds as the
+launch required: `.opencode/opencode.jsonc` zero-delta with the retired ids STILL live there
+(`whisper-large-v3` ×3, `qwen3-vl-8b-q8:tags` ×2, `qwen3.8-27b-q8-1m` ×2 …) for llama-swap-direct
+consumers — T1 territory, untouched. The D42a comment's consumer claims are real, verified at the shipped
+configs: `services/gpu/prod/values.yaml:1084` Open WebUI `openaiBaseApiUrl: http://gpu-llama-swap…:8080/v1`
+and `charts/immich-analyze/values.yaml:23` `aiHosts: https://llama.spencerslab.com` (the llama-swap public
+host) — neither ever addressed the router, so removing the rows strands nothing. D42a secret sweep: zero
+secret-shaped added lines. **The launch's "runbook D42a mirror NOT yet done" was discharged mid-review**:
+`07764934d` mirrors the removal (31 entries / 59→28 census / health-off-until-D42b / item-9 re-scope / T1
+client-catalog law) and its new owner-facing warning is source-true — `is_cooldown_required` at
+v1.113.0 `health.rs:88-96` returns false for `FailureKind::ApiConnection`, so a connection-refused
+(scaled-to-zero) lane genuinely never cools reactively while the scanner is off. No coord carry needed on
+that item; the commit rides inside the Wave-1 cut.
+
+### W9. Findings
+
+- **MAJOR-R11-1** (`tests/services/ai-router-contract.sh:131` and the matching receipt at `:468`): item 5
+  asserts the live list is "**19 exposed rows** (9 lane-* + 10 route:*)". The live `/v1/models` surface is
+  **28 ids** — the 19 `model_name` rows PLUS the 9 `model_group_alias` compat ids. Three independent
+  sources: (a) the repo's OWN law, `airouter_testlib.exposed_surface()` — "Every name LiteLLM lists on
+  /v1/models … model_name groups ∪ model_group_alias keys" — which measures **28** on the shipped render
+  (0 hidden aliases); (b) the pinned source: `proxy_server.py:12977` takes `proxy_model_list =
+  llm_router.registry().names()`, `router_api.py:960` (surface `registry.py:2152-2154`) routes `kind="groups"` to `_core_get_model_names`,
+  which passes `_list_scope(None)` — "What `get_model_list` lists beyond the deployments: THE ALIASES"
+  (`router_rust/surface/registry.py:1938-1957`) — and `RouterModelGroupAliasItem.hidden` is documented
+  "if 'True', don't return on `.get_model_list`" (`types/router.py:1309`); our 9 aliases are bare-string
+  valued, so the hidden check never applies and all 9 are listed; (c) this same wave's runbook
+  (`:60`, `:257`, `:411`): "28 /v1/models ids, was 59" (50 + 9) — so the wave now contradicts ITSELF, and
+  the owner running item 5 at Deployment will count 28 against a documented 19 on the wave whose whole
+  endgame is "ship + verify stability". Suggested one-line replacement for `:131`
+  → `# ONCE — 28 ids = the 19 model_name rows (9 lane-* + 10 route:*) PLUS the 9 compat` /
+  `# model_group_alias ids (LiteLLM lists non-hidden aliases; hidden unset on all 9)` and the `:468`
+  receipt `(28-id radiance-only census = 19 rows + 9 aliases, D42a)`. Test-lane-owned file, prose-only,
+  no golden re-capture, no chart touch. Reviewer wrote nothing outside `chunks/`.
+- **MINOR-R11-2** (`.agents/plans/…/DECISIONS.md:62`, the D42 ledger line): its arithmetic is off —
+  "45-entry passthrough block … = 40 qwen3-vl vision caption/tags + whisper-large-v3 + 4 llama.cpp text
+  ids". Shipped truth is **31 = 24 + 1 + 6** (W1), and values.yaml, TEST_SPEC, the runbook and AM-25 all
+  say 31. DECISIONS is law for later agents and Wave 2 will cite it — fix the ledger line to 31/24/6.
+- **MINOR-R11-3** (carry, from round 10): `services/monitoring/prod/dashboards/litellm.json` panel 14
+  still reads "a cooled lane surfaces as 1/2 at the next health_check_interval probe" — scanner-era prose,
+  untouched by AM-25 (file is drift-frozen, needs the test-lane re-pin). STILL OPEN, second round.
+- **NIT-R11-4** (`charts/litellm/tests/airouter_testlib.py`): retirement left three now-zero-reference
+  members — `PASSTHROUGH_NAMED` (:110), `NON_CHAT_NAMES` (:118), `vision_catalog_ids()` (:483). Either
+  drop them, or (better) have `test_passthrough_group` iterate `PASSTHROUGH_NAMED` and assert each retired
+  id stays absent, which converts dead scaffolding into a named-per-id regression bar.
+- **NIT-R11-5** (`test_alias_surface.check_radiance_only`): the census classifies on
+  `startswith("route")`, while the rest of the suite deliberately derives the separator via
+  `A.route_sep(cfg)` (OQ-8 sweep law). Harmless today — any 20th row trips the count arm and any
+  llama-swap row trips the api_base arm — but align on the next touch so the hyphen fallback can never
+  half-classify.
+- **NIT-R11-6** (`RESEARCH-POOLING.md` cite form): the rust-core paths are written
+  `rust/crates/router-core/src/…`; at tag v1.113.0 the real path is
+  `litellm/rust/crates/router-core/src/…` (I fetched health.rs there). Substance verified correct; fix the
+  prefix if the doc is ever re-fetched against a new tag.
+- **NIT-R9-1 STILL OPEN** (`PR-body.json`): still the merged #235 (D40+D41) envelope; the Wave-1 cut needs
+  the D42a + AM-25 title/body. Coord/human-owned file — rides the cut, as before.
+
+### W10. Verdict
+
+**CHANGES_REQUESTED** — one line of prose, two places in it. The chart truth is impeccable: the removal is
+exactly the 31 sanctioned rows and nothing else, the golden is deletions-only at the recorded sha and
+matches my own render, the D15 chain / aliases / health posture are byte-frozen against Wave 2, the AM-25
+teeth fire under eleven independent plants of mine (including the two spellings the naive arms would
+miss), the IMAGE pin is a proven repair of a real main-side break and byte-identical to the shipped
+string, the patch-release claim holds at the upstream notes, the whole battery is green at
+`CHUNK_BASE=d9a498451` with only the three proven-pre-existing llama-swap reds, and every protected
+surface — client catalog included — is zero. What blocks is MAJOR-R11-1: the owner's own live-validation
+instrument now expects 19 where LiteLLM will answer 28, and the wave's runbook says 28 in the same
+breath. Route the one-line fix back to the test session (mechanical, `validation_at_fault`-free — it is
+the checklist, not an assertion), then this is approvable without a fresh full round: re-run
+`contract.sh` + `contract.sh checklist` to prove the receipt line and the 15-item census still
+byte-stabilise, and the cut is `d9a498451..HEAD` — **push the 3 local commits first** (remote tip is
+`a1ca26e5e`). Carry with the fix, not blocking on it: MINOR-R11-2's ledger arithmetic (cheap, same
+touch), MINOR-R11-3 (dashboards re-pin), NIT-R11-4/5/6, and the standing PR-body refresh. Post-deploy
+verify stays as the runbook has it: negative validator receipt, zero llama.cpp engine restarts, item 8b
+receipts — and per the new mirror, **no casual lane scale-down before D42b** (W8's source fact).

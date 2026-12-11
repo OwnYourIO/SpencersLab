@@ -36,9 +36,9 @@ bytes (toYaml drops comments — TEST_SPEC §1 law inherited from llama-swap).
 |---|---|---|
 | `airouter_testlib.py` | C01+C02 | render helpers, route-separator derivation (OQ-8), catalog reader (D16 source), pure checkers, live re-probe record |
 | `test_render.py` | C01 | AC1 lint+render, AC2 sentinel absence, AC3 dir-mount + reloader, AC4 image/port/probes/strategy + `gpu-litellm` service naming (AM-17 rename era), AC5 master-key secretKeyRef + ExternalSecret shape + no-UUID sweep, AC6 D-8 gate pair, AC7 security context, env-posture + starter master-key floor |
-| `test_alias_surface.py` | C02 | AC1 (≥8 lanes / host set derived from the gpu charts keys / wire ids = catalog / 7200 timeouts / global timeouts), AC3 (rungs vs catalog `limit.context`), AC5 (no `default_reasoning_effort`, effort only in `litellm_params`; OQ-9 budgets planning=high research/explore=medium; code/runner/flash-local carry NO override — D21), AC6 (metrics allow-list + posture), AC7 (class `extra_body.priority` at the catalog trio rungs — read live), passthrough group (catalog-derived vision rows + the seven chunk-named ids), compat aliases + wildcard ban. Every arm has an in-memory planted falsifier |
+| `test_alias_surface.py` | C02 (+D42a era) | AC1 (≥8 lanes / host set derived from the gpu charts keys / wire ids = catalog / 7200 timeouts / global timeouts), AC3 (rungs vs catalog `limit.context`), AC5 (no `default_reasoning_effort`, effort only in `litellm_params`; OQ-9 budgets planning=high research/explore=medium; code/runner/flash-local carry NO override — D21), AC6 (metrics allow-list + posture), AC7 (class `extra_body.priority` at the catalog trio rungs — read live), radiance-ONLY census `test_radiance_only_d42a` (19 rows: 9 lane-* + 10 route:*, ZERO llama-swap/passthrough rows — D42a retirement, re-plant teeth) + the retired `test_passthrough_group` slot asserting the empty surface, compat aliases + wildcard ban. Every arm has an in-memory planted falsifier |
 | `test_uniqueness.py` | C02 AC2 | exposed-name uniqueness (model_name ∪ model_group_alias), `cf179-fabricated-shadow` dual-kind control, group-twin control, and a plant that round-trips through a real `helm` render |
-| `test_fallback_chain.py` | C02 AC4 (+D36/D41 eras) | pre-call checks / router health flags / tuning keys, chain monotonicity + rung-adjacency + terminal 1048576 + full chat-group coverage + passthrough absence, falsifier set (down-rung / flags-off / terminal-chain / routing-flag misplacement / D41 scanner-reappears synthetic plants), D41 REACTIVE-ONLY law (scanner pair ABSENT from general_settings by design — the probes crashed llama.cpp; routing+cooldown stay in router_settings), router rest, tokenizer & salt stances, and the D15 doctrine/safety-net/terminal comments read from the values SOURCE (toYaml strips comments — the render cannot carry that arm) |
+| `test_fallback_chain.py` | C02 AC4 (+D36/D41/D42a eras) | pre-call checks / router health flags / tuning keys, chain monotonicity + rung-adjacency + terminal 1048576 + full chat-group coverage + ZERO-passthrough law (D42a: the surface is empty and STAYS empty — re-introduction plants redden), falsifier set (down-rung / flags-off / terminal-chain / routing-flag misplacement / D41 scanner-reappears / D42a passthrough re-introduction synthetic plants), D41 REACTIVE-ONLY law (scanner pair ABSENT from general_settings by design — the probes crashed llama.cpp; routing+cooldown stay in router_settings), router rest, tokenizer & salt stances, and the D15 doctrine/safety-net/terminal comments read from the values SOURCE (toYaml strips comments — the render cannot carry that arm) |
 | `test_config_golden.py` | C02 AC8 | golden presence (capture recipe in-file, red until C02 completion), normalized-YAML equality with path-level diffing, comparator self-proof |
 | `test_mcp_surface.py` | D31/AM-16, re-pinned AM-19/AM-22/AM-23 (DB+SSO+mapping era) | MCP Gateway surface (six seeds, NO-HYPHEN boot law, credential-free walk, mcpServers=null gate) + ExternalSecret era posture (gate-off four direct LOGIN legs — CLIENT_ID on the sso item's username — mergePolicy Merge + composed-row census, gate-on overlay adds pg_password + composed DSN + parent-side store_model_in_db flip, env twelve rows (D40) + envFrom, four D24 UUIDs pairwise-distinct at both homes, teeth: re-comment/placeholder/twin-paste/retired-slot/claim-drift/role-mismatch) |
 
@@ -776,6 +776,50 @@ green across the whole ticket (byte-frozen surface, D14 — C02 AC9).
   byte-stable x2, cutover 5, doctrine 5, pm 9, model-routes 12, loops 6,
   reconcile 15, hop 16 (base 95cefc780), drift 5, card-reconcile 6,
   agents-md 14 (base 95cefc780), llama-swap 528P/2F-known/9S, helm legs,
+  rulesync generate --check, aislop ci --changes 0/0/0.
+* **AM-25 (2026-12-11, D42a — llama-swap passthrough REMOVED, commit
+  a1ca26e5e on base d9a498451):** owner ruling makes the router
+  radiance-only: every gpu-llama-swap upstream row leaves the model_list
+  (50 -> 19 rows = 9 lane-* groups + 10 route:* rows, aliases unchanged at
+  9); audio/tag shapes hit llama-swap directly. Test lane: test_alias_surface
+  retired the D7/C02 passthrough census into check_radiance_only (exact
+  19-row census, lane/route prefix classification with zero remainder, no
+  PASSTHROUGH_BASE api_base row anywhere, whisper-re-plant teeth redden the
+  class AND count findings) — the test_passthrough_group NAME stays as a
+  dated retirement slot asserting the empty surface (test inventory cites
+  stay addressable); test_fallback_chain's chain-vs-passthrough arm flipped
+  to the zero-passthrough law with a synthetic re-introduction tooth (plant
+  whisper + point the chain at it -> the class finding fires); D15 doctrine
+  needles untouched (still green). IMAGE pin v1.113.0 -> v1.113.2 (main
+  renovate fleet rode the rebase; dated re-pin — upstream release notes for
+  1.113.1/1.113.2 verified 2026-12-11 to touch NO prometheus/metrics,
+  validator, health-loop or MCP surface, so the D25 label tables, the
+  dashboards whitelist and every 1.113.0-tagged source dig stay valid as
+  patch-series citations; a MINOR bump still forces re-derivation). Pin-era
+  wording updated wherever it claimed 1.113.0 as CURRENT (testlib IMAGE,
+  dashboards whitelist header + UNKNOWN-METRICS message, alias D25 header +
+  D25 arm docstring); history citations stay. GOLDEN re-captured by the dev
+  commit (passthrough rows gone) and RATIFIED by independent re-run this
+  session — byte-identical, sha256 271f131ff14f… (prior era 27d54b0e6d58…). Contract: item 5 census prose -> 19-row radiance-only (aliases +
+  lane groups, exact-once law, catalog c1 as the set); item 9 RETIRED-D42a
+  dated and RE-SCOPED to radiance proofs a/b/c (lane completion, alias
+  completion with effort injection, chain step witness) — slot kept, 15
+  items + RUN ORDER + byte-stable x2 hold; live5 ok-line + header era synced
+  (four-places). AM-25a ROUND-11 MAJOR-R11-1 dated correction: the LIVE
+  /v1/models surface is 28 ids, not 19 — the 19 model_name rows PLUS the 9
+  non-hidden model_group_alias ids (exposed_surface() law; registry lists
+  aliases, hidden unset); item 5 and the live5 receipt re-worded, the
+  model_list census of 19 in check_radiance_only stays correct (config rows,
+  a different surface). SUITE COUNT: 41 -> 42 honest delta (test_radiance_only_d42a
+  is NEW; the retired slots kept their names, nothing deleted). BASE LAW:
+  CHUNK_BASE = merge-base origin/main HEAD = d9a498451 (hop 16 + agents-md
+  14 verified there). Bars after AM-25: pytest 42/42, trio 9, catalog 9 ALL
+  PASS, dashboards 5, contract static 5 + checklist 15 byte-stable x2,
+  cutover 5, doctrine 5, pm 9, model-routes 12, loops 6, reconcile 15,
+  drift 5, card-reconcile 6, llama-swap 527P/3F-known/9S — the two .github_old
+  era reds PLUS test_strata_tuning_runbook::test_cf141_c04_runbook_shipped_state_leg,
+  proven pre-existing at base d9a498451 in a throwaway worktree (rode in from
+  main, cf-141 lane, not cf-179 test-surface — left red per law), helm legs,
   rulesync generate --check, aislop ci --changes 0/0/0.
 
 ## 6. Trace: AC → test
