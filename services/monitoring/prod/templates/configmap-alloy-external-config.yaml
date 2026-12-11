@@ -33,14 +33,31 @@ data:
     }
 
     // Match the allowlist used in-cluster (charts/k8s-monitoring
-    // node-exporter includeMetrics) so external hosts show up
+    // hostMetrics node-exporter includeMetrics) so external hosts show up
     // consistently in the same dashboards.
+    //
+    // Mirror direction: the live /etc/alloy/config.alloy on each host is
+    // authoritative and this file is the reference copy, so a host-side change
+    // must land here too. Owner receipts for the host leg live in
+    // .agents/notes/2026-12-05-gpu-hw-metrics-receipts.md.
+    //
+    // node_hwmon_.* closes drift, not coverage: the pve hosts already send
+    // this family and this list did not admit it.
+    // node_rapl_.* is the EPYC-Rome package-energy family. Its collector,
+    // rapl, is default-on in prometheus.exporter.unix, so enable_collectors
+    // needs no change (that list only adds to the defaults). KVM never
+    // virtualises AMD package energy, which is why this family is host-side
+    // only and never joins the in-cluster list.
+    //
+    // energy_uj, the counter behind the family, is mode 0400 root-only since
+    // CVE-2020-8694: the unit must keep running as root. The setup drop-in
+    // adds EnvironmentFile only and must not gain a User=.
     prometheus.relabel "node_filter" {
       forward_to = [prometheus.remote_write.default.receiver]
 
       rule {
         source_labels = ["__name__"]
-        regex         = "node_cpu_seconds_total|node_memory_.*|node_filesystem_.*|node_disk_.*|node_network_.*|node_load.*|node_time_seconds|node_boot_time_seconds|node_uname_info|node_context_switches_total|up"
+        regex         = "node_cpu_seconds_total|node_memory_.*|node_filesystem_.*|node_disk_.*|node_network_.*|node_load.*|node_time_seconds|node_boot_time_seconds|node_uname_info|node_context_switches_total|up|node_hwmon_.*|node_rapl_.*"
         action        = "keep"
       }
     }

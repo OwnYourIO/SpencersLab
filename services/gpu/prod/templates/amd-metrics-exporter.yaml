@@ -1,0 +1,196 @@
+# C04 — AMD device-metrics-exporter (DME): the gpu cluster's SECONDARY GPU telemetry
+# path. DaemonSet semantics vendored from ROCm/device-metrics-exporter git tag v1.5.4's
+# helm-charts/templates/daemonsets.yaml and its values defaults (RESEARCH [dme-ds],
+# [dme-values]); the image pin is v1.5.4, the newest plain release tag docker.io
+# publishes (v1.5.5-…rc0 pre-releases and nightlies exist and are no pin target).
+# v1.5.6 exists only as unreleased main-branch code — no git tag, no registry image —
+# so pinning it would strand the DS in ImagePullBackOff; do not move the pin until the
+# registry carries the tag, and let the renovate annotation below advance it when it
+# does. Vendored rather than installed from ROCm's Helm repo: one readable file beats a
+# third-party Helm dependency whose release-prefixed names and values-indented
+# privileged mount set this repo cannot audit (D14).
+#
+# Role. hwmon (C01) stays the GPU power source of record (D11) and no gpu_* dashboard
+# or alert is authored before the owner's post-sync receipt enumerates the surviving
+# series — .agents/notes/2026-12-05-gpu-hw-metrics-receipts.md §DME-PREFLIGHT. This is
+# a passed-through Radeon AI PRO R9700 in a KVM guest on openSUSE Tumbleweed: outside
+# AMD's supported OS list, and AMD marks Radeon power "not available on guest VM", so a
+# POWER series being absent here is an expected receipt, not a failed deploy.
+#
+# privileged + hostPath. The exporter reads the amd SMI ioctls on /dev/kfd and sysfs
+# topology/energy attributes directly, and it attributes GPUs to pods through the
+# kubelet pod-resources socket — all three are upstream's own requirements, not
+# hardening slack. Nothing here claims a GPU resource and there is no RBAC: the scrape
+# path needs no API access, and the DRA-claim inspection that would is not the
+# allocation route this cluster rides.
+#
+# Label-less monitor. The gpu cluster's k8s-monitoring consumes ServiceMonitors with
+# labelSelectors: {} — every monitor is picked up, so labels buy nothing here, and the
+# monitoring cluster's operator-scoped labels are the cf-145 R7 do-not-copy class. The
+# metric set stays unfiltered for the same reason the scrape is unfiltered: one node ×
+# two cards keeps the gpu_* cardinality bounded, so it is watched, not pre-cut blind.
+#
+# Coexistence. charts/amd-gpu is byte-untouched: DME is a read-only second consumer of
+# the same cards, the device plugin exposes no metrics surface to collide with, and its
+# optional health-socket integration stays OFF (D14). Rollback is this one file — the
+# owner's sync removes the three objects and there is no state to unwind (D15).
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: amd-metrics-exporter
+  namespace: default
+  labels:
+    app.kubernetes.io/name: amd-metrics-exporter
+    app.kubernetes.io/component: metrics
+    app.kubernetes.io/part-of: device-metrics-exporter
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: amd-metrics-exporter
+  # Upstream's upgradePolicy defaults (RollingUpdate, maxUnavailable 1); on the single
+  # gpu node this only decides whether the old pod vacates before the new one starts.
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: amd-metrics-exporter
+        app.kubernetes.io/component: metrics
+        app.kubernetes.io/part-of: device-metrics-exporter
+    spec:
+      # Shaped like the co-located device-plugin DS (charts/amd-gpu values): the
+      # exporter must not be evicted for a workload pod, and it tolerates the
+      # addons-only taint rather than waiting on node labels the gpu node never got.
+      priorityClassName: system-node-critical
+      tolerations:
+        - key: CriticalAddonsOnly
+          operator: Exists
+      initContainers:
+        # Upstream's driver gate: start only once KFD and the amdgpu driver binding
+        # both exist, so a node still mid-driver-load waits instead of crash-looping.
+        - name: driver-init
+          image: docker.io/library/busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              echo "Checking for AMD GPU driver..."
+              while [ ! -d /sys/class/kfd ] || [ ! -d /sys/module/amdgpu/drivers ]; do
+                echo "amdgpu driver is not loaded"
+                sleep 2
+              done
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - name: sys-volume
+              mountPath: /sys
+      containers:
+        - name: amdgpu-metrics-exporter-container
+          # renovate: datasource=docker depName=docker.io/rocm/device-metrics-exporter
+          image: docker.io/rocm/device-metrics-exporter:v1.5.4
+          # gpu-only monitoring; NIC monitoring needs the ionic driver and the extra
+          # /lib/modules + /proc mounts, which this node has no use for.
+          args:
+            - "-monitor-gpu=true"
+            - "-monitor-nic=false"
+          env:
+            # The exporter labels its series with the node name and binds its port
+            # from METRICS_EXPORTER_PORT; both are upstream's own wiring.
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: METRICS_EXPORTER_PORT
+              value: "5000"
+          ports:
+            - name: metrics
+              containerPort: 5000
+              protocol: TCP
+          securityContext:
+            privileged: true
+          resources:
+            limits:
+              cpu: "2"
+              memory: "4Gi"
+            requests:
+              cpu: 500m
+              memory: 512M
+          workingDir: /root
+          volumeMounts:
+            - name: dev-volume
+              mountPath: /dev
+            - name: sys-volume
+              mountPath: /sys
+            - name: pod-resources
+              mountPath: /var/lib/kubelet/pod-resources
+            # Where the exporter publishes its grpc health socket. Mounting it is
+            # upstream's shape and costs nothing; the device plugin's consumer side of
+            # that socket stays unconfigured, which is how the health-socket
+            # integration remains OFF (D14).
+            - name: exporter-health-grpc-volume
+              mountPath: /var/lib/amd-metrics-exporter
+      volumes:
+        - name: dev-volume
+          hostPath:
+            path: /dev
+            type: Directory
+        - name: sys-volume
+          hostPath:
+            path: /sys
+            type: Directory
+        - name: pod-resources
+          hostPath:
+            path: /var/lib/kubelet/pod-resources
+            type: Directory
+        - name: exporter-health-grpc-volume
+          hostPath:
+            path: /var/lib/amd-metrics-exporter
+            type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: amd-metrics-exporter
+  namespace: default
+  labels:
+    app.kubernetes.io/name: amd-metrics-exporter
+    app.kubernetes.io/component: metrics
+    app.kubernetes.io/part-of: device-metrics-exporter
+spec:
+  selector:
+    app.kubernetes.io/name: amd-metrics-exporter
+  # ClusterIP, not upstream's optional NodePort: the scrape is in-cluster (the
+  # operator-object path in EXPLORE §2), so no host port needs to open.
+  type: ClusterIP
+  internalTrafficPolicy: Local
+  ports:
+    # Named, because the ServiceMonitor endpoint references the port by name.
+    - name: metrics
+      port: 5000
+      protocol: TCP
+      targetPort: metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: amd-metrics-exporter
+  namespace: default
+spec:
+  namespaceSelector:
+    matchNames:
+      - default
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: amd-metrics-exporter
+  endpoints:
+    - port: metrics
+      path: /metrics
+      # Upstream's serviceMonitor defaults (30s, honorLabels, honorTimestamps). The
+      # job label becomes default/amd-metrics-exporter; upstream's jobLabel: app is
+      # dropped so the job name keeps the repo's <ns>/<monitor> shape (cf-145 D-1).
+      interval: 30s
+      honorLabels: true
+      honorTimestamps: true

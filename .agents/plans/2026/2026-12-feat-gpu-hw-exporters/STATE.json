@@ -1,0 +1,272 @@
+{
+  "feature": "feat-gpu-hw-exporters",
+  "folder": ".agents/plans/2026/2026-12-feat-gpu-hw-exporters",
+  "plan_status": "complete",
+  "wave": 3,
+  "updated_at": "2026-12-08T21:40:00-07:00",
+  "replan_note": "plan extension (C04/C05, waves 1-2-3, C03->wave3) recorded per owner approval.scope_rulings; plan_status stays approved",
+  "approval": {
+    "at": "2026-12-05T15:27:27-07:00",
+    "by": "owner (in-session question round)",
+    "scope_rulings": {
+      "dme": "IN — add a device-metrics-exporter chunk, receipt-first gating per planner's note",
+      "ipmi_exporter": "follow-up card — create Inbox card at run end (only opens on a positive mc info receipt)",
+      "device_plugin_cruft": "IN — add a chunk: prune leftover 1.31.0.9 device-plugin DS + W7900 pool-absent question"
+    },
+    "note": "Approval covers C01-C03 as planned PLUS the replan round that adds the two new chunks (C04/C05). agent-test runs once over the full post-replan chunk set."
+  },
+  "plan_file": "2026-12-05-feat-gpu-hw-exporters.md",
+  "kickoff": {
+    "slug": "feat-gpu-hw-exporters",
+    "type": "feat",
+    "worktree": "/home/coder/.local/share/opencode/worktree/e32e19/feat-gpu-hw-exporters",
+    "branch": "feat-gpu-hw-exporters",
+    "branch_sha": "e318cc5996d486165a19ae088c27d6e41910e089",
+    "origin_dir": "/home/coder/SpencersLab",
+    "coord_session": "ses_db8a1ec24ffeLri8NQxehI2LMr",
+    "models": {
+      "plan": "gpu-ai/qwen3.8-flash-next-radiance-long-context",
+      "code": "gpu-ai/qwen3.8-flash-next-radiance-long-context"
+    },
+    "model_lane_update": "2026-12-07 OWNER RULING: all subagents ride the coordinator's current lane gpu-ai/qwen3.8-flash-next-radiance-long-context (supersedes the -i4r pin from kickoff; -i4r itself was a churn survivor of the plain-radiance retirement).",
+    "local": true,
+    "model_lane_fact": "Owner answered kickoff: Local (gpu-ai) + Qwen Flash + 'same model you're running'. gpu-ai currently serves ONLY qwen3.8-flash-next-radiance-i4r — the plain qwen3.8-flash-next-radiance id is rejected at spawn (proven 2026-12-05: two child launches died on it). All child launches ride -i4r.",
+    "run_tag": null,
+    "board": null,
+    "topology": "Supermicro H12SSL-i (EPYC Rome) = Proxmox host, Prometheus instance pve-svr; the gpu cluster's node (name gpu, k3s/openSUSE, IP 10.0.22.205) is a KVM VM on it with 2x AMD Radeon AI PRO R9700 passed through; BMC suspected broken (no IPMI metrics anywhere)."
+  },
+  "stages_done": [
+    "session_rename",
+    "worktree_creation",
+    "exploration",
+    "research_ask_a",
+    "research_ask_b"
+  ],
+  "stages_next": [
+    "planning",
+    "test_writing",
+    "chunk_development",
+    "chunk_review",
+    "final_review"
+  ],
+  "handoffs": {
+    "exploration": {
+      "session": "ses_db8759f8effek5QUX613Q3rw4J",
+      "status": "DONE",
+      "summary": "EXPLORE.md (347 lines) written. Key ground: gpu monitoring = ArgoCD App gpu-k8s-monitoring -> charts/k8s-monitoring (grafana/k8s-monitoring 4.5.5, CRDs 32.0.2); gpu overrides ride double-key k8s-monitoring.k8s-monitoring.hostMetrics.linuxHosts.* in services/gpu/prod/values.yaml (~line 3502); node-exporter v1.12.1 with ZERO collector flags and a metricsTuning allowlist (wrapper values.yaml:105-118) as the real gate on hwmon/rapl; new exporters scraped via label-less ServiceMonitor (labelSelectors {}) or k8s.grafana.com/ scrape annotations; ScrapeConfig dead on gpu; metrics-only exporters skip the proxy trio leg (mailcow/mikrotik precedent); charts/amd-gpu = device plugin (already mounts /var/lib/amd-metrics-exporter, no metrics flags; leftover 1.31.0.9 DS double-advertises GPUs; W7900 absent from pool); pve hosts run standalone Alloy, LIVE /etc/alloy/config.alloy drifted from repo reference; pve-svr chips jc42,k10temp,nvme = H12SSL-i confirmed; validation = helm lint/template (helm v3.16.4 ~/.local/bin), per-dir chart pytest suites, trio greps, aislop via npx, ArgoCD-only human-owned sync."
+    },
+    "research_ask_a": {
+      "session": "ses_db86f68aeffeQY0E9PPLzm5KCm",
+      "status": "DONE",
+      "summary": "RESEARCH.md lines 1-492. In-VM RAPL is dead-on-arrival (KVM never emulates AMD package-energy MSRs; QEMU rapl-msr = Intel-only) -> no node_rapl_* leg on the k8s path. EPYC Rome IS supported by powercap RAPL host-side (intel_rapl_common fam 0x17); AMD energy = powercap not hwmon (amd_energy driver gone since 5.13) -> CPU power shape is rate(node_rapl_package_joules_total[]) on the HOST only, and energy_uj is 0400 root-only -> host Alloy must run as root. GPU telemetry nearly free via default-on hwmon collector (amdgpu gives node_hwmon_temp_celsius + node_hwmon_power_average_watt) + one flag --collector.drm for busy%/VRAM; only the k8s-monitoring allowlist gates them (gpu-only double key, D16 polarity). ROCm device-metrics-exporter v1.5.6 = only maintained stack claiming R9700 support, power rows dubious on VMs -> gate behind /metrics pre-flight; community sysfs exporters are 1-star fallbacks."
+    },
+    "research_ask_b": {
+      "session": "ses_db863b0dfffeMMo3o0MTvJfk3K",
+      "status": "DONE",
+      "summary": "RESEARCH.md lines 494-923, owner-facing. H12SSL-i BMC = AST2500 (board's only VGA), ADMIN + sticker password era, NCSI failover default, sole PWM fan controller. Healthy-check table (LEDM1 blink semantics, UEFI IPMI tab, ipmi_si bring-up strings, mc info/sdr/sel/lan print, Redfish root) vs 6-rung broken ladder (no link LED is NOT proof - twice documented false on dead BMCs; KCS verdict; refused!=dead; firmware-dead reflash ladder mc reset -> Web golden-image -> in-band KCS SUM/AlUpdate -> -fdl; no recovery jumper exists -> SPI clip/RMA; known H12 BMC-VRM failure class). Copy-paste triage block for pve-svr root in EXPLORE section-5 receipt shape. Honest limit: board has NO watt sensors (ATX PSU, no PMBus) -> Ask A power paths stay necessary regardless of BMC verdict."
+    },
+    "planning": {
+      "session": "ses_db85bc409ffez3FvuJSwQe0lxZ",
+      "status": "DONE",
+      "summary": "Plan of record written: 2026-12-05-feat-gpu-hw-exporters.md + chunks/C01-C03 + DECISIONS D7-D12. Cut = 3 chunks / 2 waves: C01 gpu-only k8s-monitoring override (includeMetrics+excludeMetrics restated in full plus node_hwmon_.* and node_drm_.*, extraArgs restated plus --collector.drm), C02 external-Alloy repo-reference mirror (keep regex += node_rapl_.*|node_hwmon_.*, collectors unchanged), C03 the owner receipts + BMC-triage + DME pre-flight note under .agents/notes/ with its contract suite. Planning-session probes (helm v3.16.4, deps built): the knob paths resolve under the double key (telemetryServices.node-exporter.extraArgs, hostMetrics.linuxHosts.metricsTuning.*); Helm REPLACES lists, so a bare extraArgs override drops the upstream --collector.filesystem.fs-types-exclude and a bare includeMetrics override drops node_memory_.*/node_filesystem_.*/node_disk_.*/node_network_.*/node_load.*/node_time_seconds -> full restatement is mandatory and gpu's list becomes a pin (drift-guard test leg). Projection render verified (inner-subtree extract -> charts/k8s-monitoring). No in-VM RAPL work, no new exporter, no ipmi, no device-plugin prune in this ticket."
+    },
+    "plan-micro-folds": {
+      "session": "ses_db7ada651ffemekbjQ1MPz7D1s",
+      "status": "DONE",
+      "summary": "Round 3 of plan-file work: chunks/C02.md lint baseline folded to 0-failed/2 WARNINGs (cluster-, traefik-; dated re-measure); chunks/C03.md DME-PREFLIGHT pin folded to v1.5.4 (D23); chunks/C05.md zero hits, untouched. All 5 chunk files + plan file now pin/baseline consistent; aislop 0e/0w. Plans-folder delta awaits coord commit with next chunk commit."
+    },
+    "final-review": {
+      "session": "ses_dab349c04fferbKtKJ3OwyZumd",
+      "status": "APPROVED (round 2)",
+      "summary": "R1 CHANGES_REQUESTED (M1: owner ask #1 CPU-temp had no AC/disposition — host-side already SERVED via k10temp live centrally + C02 admission; guest-side structurally absent (Data Fabric fn3, no KVM exposure)). R2 after fold: WHOLE PLAN APPROVED. Delta 3 doc files only, shipped YAML byte-identical to round-1 green. Dev deviation calls accepted on evidence (join-only since chip_name rides only the info series; Tctl/Tdie per RESEARCH:100). Battery green: receipts 7ok, siblings 4ok, aislop 100. m1 (Tccd->Tdie plan:38 + D24) folded same commit; n1/n2 optional polish recorded."
+    },
+    "c03-fold2": {
+      "session": "ses_dab495a5effeEqLH0aVI8kkt8G",
+      "status": "DONE",
+      "summary": "M1 note fold: VERIFY-PROMQL host k10temp temp query (join form, labels verified vs shipped external_labels) + RECEIPT-GPU-HWMON honest-absence bullet (amdgpu+nvme = COMPLETE guest chip set). Note 338 lines, md5 0973e419..., suite stays 7 ok."
+    },
+    "plan-micro-folds-final": {
+      "session": "ses_db7ada651ffemekbjQ1MPz7D1s",
+      "status": "DONE",
+      "summary": "Round 4 of plan-file work: delegation items 1-2 found ALREADY folded (C03 review quoted pre-commit state); genuine remnant Verified-facts #9 folded (monitoring umbrella 2-WARNING, dated annotation). All baseline/pin strings uniform across plan + 5 chunk files. aislop 0e/0w."
+    },
+    "test-repair-7": {
+      "session": "ses_db7a56167ffeRub3g06YvTcyle",
+      "status": "DONE",
+      "summary": "receipts suite T2/T3 repaired (3 lines): leading-flag collapse + de-captures; f-good fixture restructured (fixture fixed, rules byte-identical, rule-(c) teeth kept via dedicated f-pair probe); f-bogus now uses narrowed stems so rule (a) genuinely fires. All arms T1-T6 rc 0 on the landed note; full suite 7 ok; all four siblings green. FLEET END-STATE: every suite executed green at least once — dead-arm class cleared fleet-wide. Note byte-identical to dev backup (md5 verified)."
+    },
+    "test-repair-6": {
+      "session": "ses_db7a56167ffeRub3g06YvTcyle",
+      "status": "DONE",
+      "summary": "capacity suite T2 one-liner split()->splitlines() (dead-arm class #2; trigger = pre-existing spaced filename in charts/hyperion, owner follow-up). Full suite rc 0 5 ok vs dev-complete note; all arms standalone green; siblings green. Fleet: only C03 suite designed-red by design."
+    },
+    "test-repair-5": {
+      "session": "ses_db7a56167ffeRub3g06YvTcyle",
+      "status": "DONE",
+      "summary": "D23 re-pin landed suite-side: IMG->v1.5.4, diagnostics/header moved, ONE deliberate v1.5.6 mention kept (why-clause). BONUS: bump-tag teeth were hardcoded stale-literals — now derived from IMG (single-constant future re-pins). Race with dev template edit self-resolved mid-round; full suite rc 0 (4 ok + designed skip), all arms rc 0, heredocs ast-clean. Plan/chunk strings routed to planner amendment in parallel."
+    },
+    "test-repair-4": {
+      "session": "ses_db7a56167ffeRub3g06YvTcyle",
+      "status": "DONE",
+      "summary": "gpu-dme.sh T3 repaired (fixture brace close + gates join-of-lists flattened), 2-line diff. Full suite 4 ok + 1 designed skip exit 0 on the in-tree C04 deliverable; all five suites' 20 embedded python heredocs now ast-parse clean; siblings green. T4 commit-guard stays review-time skip (working-tree scope bars cover it)."
+    },
+    "test-repair-3": {
+      "session": "ses_db7a56167ffeRub3g06YvTcyle",
+      "status": "DONE",
+      "summary": "M1 closed: alloy T2 guard widened to ^\\s*(set_collectors|disable_collectors|collectors)\\s*= with verb-named diagnostics; teeth proven by planted-verb fixtures reddening the same path the shipped config greens (add-not-substitute design attributes red to the verb guard, not the string check). Full alloy suite rc 0 4 ok; gpu-hw-metrics sibling rc 0. File change rides the next commit."
+    },
+    "test-repair-2": {
+      "session": "ses_db7a56167ffeRub3g06YvTcyle",
+      "status": "DONE",
+      "summary": "alloy-external-hw-rapl.sh T3 near() builder fixed (single leading (?is) + group wraps; the coord-suggested literal was itself py3.11-illegal — test session corrected it and proved semantics by direct probe). Post-fix fleet: alloy T2/T4 green, T1/T3 contract-RED not crash; full suite rc1 with T1 designed-red first. All five suites mechanically sound."
+    },
+    "test-repair-1": {
+      "session": "ses_db7a56167ffeRub3g06YvTcyle",
+      "status": "DONE",
+      "summary": "C01 suite T2 repaired (two routed path facts independently re-confirmed; assertions byte-identical). Full suite 4 ok exit 0 vs landed implementation. Fleet state: gpu-hw-metrics GREEN; alloy/gpu-dme/receipts/capacity suites designed-RED at their T1s as intended — but alloy suite T3 has a MACHINERY defect (inline (?is) mid-pattern illegal py>=3.11) -> repair round launched same day before any C02 work."
+    },
+    "planning-commands-amendment": {
+      "session": "ses_db7ada651ffemekbjQ1MPz7D1s",
+      "status": "DONE",
+      "summary": "Two delegated plan-file edits (D21): projection leg extracts APP subtree d[\"k8s-monitoring\"] (inner depth inert; valid probe = --collector.drm hit, executed green) + C04 lint baseline re-measured 0-failed/2 WARNINGs. Leftover (non-gating): plan Baseline bullet + chunks/C04.md AC2 still say 1 WARNING — fold at next planner round."
+    },
+    "planning-replan": {
+      "session": "ses_db7ada651ffemekbjQ1MPz7D1s",
+      "status": "DONE",
+      "summary": "Replan round per owner scope rulings added C04 (vendored raw-manifest amd-metrics-exporter: privileged DS + ClusterIP Service :5000 + label-less ServiceMonitor, v1.5.6 renovate-pinned, job default/amd-metrics-exporter; wave 2 deps [C01]; render+plumbing acceptance, power-absent-on-guest is an expected receipt shape, post-sync verify is owner leg in C3-DME-PREFLIGHT, rollback = revert one file) and C05 (capacity-hygiene NOTE .agents/notes/2026-12-05-gpu-device-plugin-capacity.md: repo home ALREADY clean per D16 - cf-160 C01 21784f48c retired the external entry, leftover 1.31.0.9 DS is an ArgoCD ORPHAN = owner cluster leg; nothing claims bare amd.com/gpu, radiance claims gpu-r9700/gpu-w7900; W7900 absence characterized, lspci -d 1002: receipt left open). C03 moved wave 2->3, deps extended [C01,C02,C04,C05] (D18). Plan file + aislop 0e/0w. STATE untouched by planner; recorded here."
+    }
+  },
+  "open_questions_for_plan_approval": [
+    "Scope: does an ipmi_exporter leg (BMC metrics if BMC revives) enter this ticket or become a follow-up? Ask B: only a positive mc info receipt opens it.",
+    "Scope: is ROCm device-metrics-exporter in this ticket at all, or is node_exporter hwmon+drm the whole GPU scope (DME gated behind /metrics pre-flight either way)?",
+    "Owner receipts needed (can't be agent chunks - no host exec): pve-svr intel_rapl module/zone receipts + Alloy-runs-as-root check + live alloy keep-regex; BMC triage block run; leftover 1.31.0.9 device-plugin DS prune decision."
+  ],
+  "plan_recommendations_for_approval": {
+    "q_a_device_metrics_exporter": "OUT of this ticket (recommended). Ship C01 hwmon+drm; DME stays gated on the C03 section-DME-PREFLIGHT owner /metrics capture, because AMD marks Radeon guest power 'not available on guest VM', leaves hypervisor_guest unassessed, and openSUSE Tumbleweed is outside its supported OS list. If the owner answers IN: the pre-flight receipt lands first and the chart work is a re-plan round, not a queued chunk.",
+    "q_b_ipmi_exporter": "Follow-up card (recommended), opened only by a positive 'ipmitool -I open mc info' receipt from C03 section-BMC-TRIAGE. Ask B: this board meters no watts (ATX PSU, no PMBus), so a revived BMC adds temps/fans/voltages/SEL/console and never replaces C01/C02.",
+    "q_c_device_plugin_prune": "Follow-up card (recommended): the leftover 1.31.0.9 DaemonSet + absent W7900 pool are capacity/scheduling hygiene with their own blast radius on running radiance pods, unrelated to the metrics path. If the owner rules HERE, it is a new chunk and a replan at that round - never folded into C01.",
+    "host_legs": "No agent chunk can read host or pod data (no exec tier, admin-* needs explicit confirmation): pve-svr RAPL receipts, the live alloy edit, gpu-VM hwmon receipts, first-metric visibility and every ArgoCD sync are owner legs, listed in the plan's Landing shape and detailed in C03."
+  },
+  "test_session": "ses_db7a56167ffeRub3g06YvTcyle",
+  "test_session_note": "Session CANCELLED by server-restart AFTER writing all five suites; coord verified each file on disk 2026-12-07 (complete, PASS-terminated, three-state fixture probes). Test fixes: resume this session or launch fresh agent-test.",
+  "chunks": {
+    "C01": {
+      "title": "gpu-cluster hwmon+DRM via the gpu-only k8s-monitoring override",
+      "status": "done",
+      "dev_session": "ses_dac898806ffeZcS11Ejw01Lp8q",
+      "handoffs": [
+        {"status": "BLOCKED-validation-at-fault", "note": "Dev 2026-12-07: implementation COMPLETE (values.yaml +54/-0, wrapper-restated 13+2 stems, byte-identical vendored extraArgs + --collector.drm, why-comments; T1/T3/T4 green, projection green through the test's own three checkers with corrected paths; aislop 0e/0w). T2 dead on two mechanical PATH bugs (wrapper root nesting + projection extract one Helm level too deep) — silently routed to test_session per pipeline-gates; plan Commands projection leg amended same day. Review launches only when the full suite exits 0."},
+        {"status": "APPROVED", "note": "Review 2026-12-07 (ses_dac7be037ffe0uKvjjuIPZcVHB), 16 legs re-run independently: suite exit 0; D21 projection green (own checker: DS args both flags, keep regex 171 tokens, missing wrapper entries []); EXTRA additivity proof base-vs-new projection render = 2 added + 1 replaced lines of 79642; vendored .tgz byte-compare green; all scope bars green (only values.yaml changed, charts/ byte-clean, OVERRIDE=10, proxy clean, no node_rapl); aislop 100/0e/0w; AC1-AC6 pass. 2 non-blocking comment nits -> DECISIONS Deferred. Review notes ride this handoff (coord floor denies chunks/*)."}
+      ],
+      "size": "M",
+      "wave": 1,
+      "depends_on": [],
+      "files": [
+        "services/gpu/prod/values.yaml"
+      ],
+      "tests": [
+        "tests/services/gpu-hw-metrics.sh"
+      ],
+      "verdict": "APPROVED"
+    },
+    "C02": {
+      "title": "external-Alloy repo-reference keep-regex mirror (node_rapl_.*, node_hwmon_.*)",
+      "status": "done",
+      "dev_session": "ses_dac6f1fe8ffeqF3Hjx9kQAXzqG",
+      "handoffs": [
+        {"status": "DONE", "note": "Dev 2026-12-07: keep regex 11->13 tokens additive (base byte-prefix proven), exactly one keep rule, mirror-law comments (D9: authoritative live file, hwmon=drift-closure, rapl default-on + KVM law, 0400/CVE-2020-8694 root invariant, C03-note pointer), enable_collectors untouched, hostMetrics citation precision fix. Suite 4 ok exit 0; C01 sibling green."},
+        {"status": "APPROVED", "note": "Review 2026-12-07 (ses_dac689fbeffeLJwUmQfV2lCX3e): 6-leg battery green incl. own render assertions (13 tokens, 1 keep, no directive User=), additivity proof (21-line delta = 20 comment lines + the regex pair), scope bars all clean, teeth probe armed, aislop 100. AC1-AC5 met. Findings: M1 minor suite-hardening (set_/disable_collectors blind spot) -> routed to test session same day; N1 C03-pointer closes in wave 3; N2 pre-existing opener left (divergence explained below it); plan C02-AC2 lint baseline 1->2 WARNING queued for the final planner fold (queued-fold-3 list in approval block)."}
+      ],
+      "size": "S",
+      "wave": 1,
+      "depends_on": [],
+      "files": [
+        "services/monitoring/prod/templates/configmap-alloy-external-config.yaml"
+      ],
+      "tests": [
+        "tests/services/alloy-external-hw-rapl.sh"
+      ],
+      "verdict": "APPROVED"
+    },
+    "C04": {
+      "title": "AMD device-metrics-exporter on the gpu cluster — vendored privileged DS + Service + label-less ServiceMonitor (render-only acceptance; owner receipt closes it)",
+      "status": "done",
+      "dev_session": "ses_dac62d10cffeopIpk0FClQgUr6",
+      "handoffs": [
+        {"status": "BLOCKED-validation-at-fault", "note": "Dev 2026-12-07: deliverable COMPLETE — services/gpu/prod/templates/amd-metrics-exporter.yaml (191 lines; Service+DS+label-less SM, v1.5.6 pin + renovate annotation, upstream-faithful semantics per D14; deviations all receipted, see DECISIONS D22). Suite blocked only by two committed T3 checker defects (never executed pre-implementation) — /tmp-repaired copy proves 4 ok exit 0. test-repair-4 routed same day. Also hit: a concurrent worktree reset deleted the untracked deliverable mid-turn; dev restored + backup at /tmp/opencode/C04-amd-metrics-exporter.yaml.bak (md5 e3614a99...)."},
+        {"status": "CHANGES_REQUESTED", "note": "Review #1 2026-12-07 (ses_dac5188ffffeB9vo7oRYlvn1Ha): 5/5 legs green + D22 receipts live-verified, but B1 BLOCKER: pinned v1.5.6 does not exist in Docker Hub (top=v1.5.4; v1.5.6 = unreleased main-branch bump inherited from RESEARCH). Owner ruling D23 2026-12-08: re-pin v1.5.4. n1 busybox stays unannotated; n2 semver-not-calendar prose noted."},
+        {"status": "DONE", "note": "Fix round 2026-12-08 (same dev session): template re-pinned v1.5.4 (196 lines) + provenance header with live registry evidence (newest PLAIN release tag; rc/nightly named non-targets; v1.5.6 kept only as why-not prose). Repo suite converged green mid-round (test-repair-5 landed): 4 ok + designed T4 skip, exit 0; siblings green; SM count exactly 1; annotation adjacency intact. Dev's commit-before-review proposal DECLINED (violates commit-after-APPROVED; T4 guard stays designed-skip, scope proven by working-tree diffs)."},
+        {"status": "APPROVED", "note": "Re-review 2026-12-08 (ses_dab5449e2ffewXYhrzYGwb34vT, fast round): suite exit 0 all arms rc 0; image line EXACTLY v1.5.4 + annotation adjacency; header provenance complete (single why-not-v1.5.6 mention verified); IMG v1.5.4 + DERIVED bump teeth live-probed in T3 (stale-literal class closed); lint 0f/2W baseline; render SM exactly 1, 3 named objects, image v1.5.4; scope allowlist-exact; aislop 0/0/0. Deploy acceptance stays owner-receipt-gated per D15 (C03 DME-PREFLIGHT)."}
+      ],
+      "size": "M",
+      "wave": 2,
+      "depends_on": [
+        "C01"
+      ],
+      "files": [
+        "services/gpu/prod/templates/amd-metrics-exporter.yaml"
+      ],
+      "tests": [
+        "tests/services/gpu-dme.sh"
+      ],
+      "verdict": "APPROVED"
+    },
+    "C05": {
+      "title": "device-plugin capacity hygiene — orphan 1.31.0.9 DS prune (owner cluster leg; repo home already retired by cf-160 C01) + W7900 pool-absence characterization note",
+      "status": "done",
+      "dev_session": "ses_dab550287ffeGYleCven0fHGSc",
+      "handoffs": [
+        {"status": "BLOCKED-validation-at-fault", "note": "Dev 2026-12-08: note COMPLETE (.agents/notes/2026-12-05-gpu-device-plugin-capacity.md; all five arms green via /tmp one-line proof; both commit cites resolve, faithful pre-rule quote, conditional 7448 branch, verb law). Suite crash at T2 = dead-arm whitespace defect (split() vs ls-files newline output) triggered by PRE-EXISTING unrelated tracked file 'charts/hyperion/templates/pvc-hyperion-default .yaml' (stray space, present at branch base + origin/main -> owner follow-up candidate). test-repair-6 routed same day."},
+        {"status": "APPROVED", "note": "Review 2026-12-08 (ses_dab4ddec7ffeVPBhTF5rOD69Ty): suite exit 0 5 ok, arms standalone green; reviewer's OWN live re-verification of every note fact (both commits resolve w/ matching subjects, greps 0-hit, claim strings at cited lines, zero bare-claim sweep); pre-rule quote fragment-faithful vs disk; 7448 branch posed-not-decided; verb law clean; aislop 100. AC1-AC6 met. m1 minor: jq receipt 2 attribution (namespace/name read post-descend -> null/containerName; verdict unaffected) — 1-line fix folded via dev before commit. Deferred: stale pre-cf-160 passage in charts/radiance/values.yaml (cf-161 follow-up candidate)."}
+      ],
+      "size": "S",
+      "wave": 2,
+      "depends_on": [],
+      "files": [
+        ".agents/notes/2026-12-05-gpu-device-plugin-capacity.md"
+      ],
+      "tests": [
+        "tests/notes/gpu-device-plugin-capacity.sh"
+      ],
+      "verdict": "APPROVED"
+    },
+    "C03": {
+      "title": "durable receipts + BMC triage + DME pre-flight note under .agents/notes/",
+      "status": "done",
+      "dev_session": "ses_dab495a5effeEqLH0aVI8kkt8G",
+      "handoffs": [
+        {"status": "BLOCKED-validation-at-fault", "note": "Dev 2026-12-08: note COMPLETE (.agents/notes/2026-12-05-gpu-hw-metrics-receipts.md, 313 lines; T1/T4/T4b/T5/T6 green on the COMMITTED suite; content grounded in shipped C01/C02/C04 disk truth + Ask B verbatim receipt block; /tmp backup md5 e8c01df9...). Committed suite dead-arms round 3: T2 PatternError (mid-pattern (?is) again) + T3 fixture-vs-rule contradiction (conforming fixture violates own rule (c)) — proven input-independent via stub; /tmp-repaired full suite 7 ok exit 0. test-repair-7 routed (patch: /tmp/opencode/c03/T2-T3-repair.patch)."},
+        {"status": "APPROVED", "note": "Review 2026-12-08 (ses_dab3cbd7cffeQ9eYOaulPC0CF2): suite 7 ok exit 0, arms T1-T6 standalone rc 0; repair-7 minimality confirmed (3 lines); scope bars clean; siblings green; aislop 100. AC1-AC5 met; owner-artifact quality adjudicated: paste-ready+verdict-per-command, D9 drift-gated routes, BMC ladder faithful to Ask B (verbatim §4 block, password-era honesty), DME matches shipped C04, DEFERRED-CRUISE names all four follow-ups. ONE minor: R9700 fan-speed line absent from RECEIPT-GPU-HWMON (original owner ask!) -> fold one-liner via dev pre-commit; plus 2 stale 1-WARNING strings (plan Baseline bullet, chunks/C04.md AC2) -> planner micro-fold round, both landed before final review."},
+        {"status": "DONE", "note": "C03-fold 2026-12-08: fan-speed expectation added to RECEIPT-GPU-HWMON (conditional node_hwmon_fan_rpm via chip_name=amdgpu join; honest-absence branch; chassis fans BMC-only). Suite still 7 ok exit 0, all arms standalone green, siblings green, aislop 100; note md5 2a847d42... (backup synced)."}
+      ],
+      "size": "S",
+      "wave": 3,
+      "depends_on": [
+        "C01",
+        "C02",
+        "C04",
+        "C05"
+      ],
+      "files": [
+        ".agents/notes/2026-12-05-gpu-hw-metrics-receipts.md"
+      ],
+      "tests": [
+        "tests/notes/gpu-hw-metrics-receipts.sh"
+      ],
+      "verdict": "APPROVED"
+    }
+  },
+  "waves": {
+    "1": [
+      "C01",
+      "C02"
+    ],
+    "2": [
+      "C04",
+      "C05"
+    ],
+    "3": [
+      "C03"
+    ]
+  }
+}

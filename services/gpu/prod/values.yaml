@@ -5130,3 +5130,57 @@ k8s-monitoring:
   k8s-monitoring:
     global:
       scrapeInterval: 15s
+    # feat-gpu-hw-exporters: per-card GPU hardware telemetry, gpu-only (D8).
+    # The ask belongs to this cluster's cards, so it never widens
+    # charts/k8s-monitoring/values.yaml — that file sets every cluster's ingest.
+    #
+    # Helm merges maps but REPLACES lists. includeMetrics, excludeMetrics and
+    # extraArgs therefore restate their upstream entries in full: a partial
+    # list silently loses the vendored --collector.filesystem.fs-types-exclude
+    # flag and the wrapper's broad stems. This allowlist is now a PIN — a later
+    # wrapper edit does not reach gpu — so tests/services/gpu-hw-metrics.sh T2
+    # reads the wrapper and the vendored telemetry-services .tgz live and
+    # reddens on drift instead of letting series vanish quietly.
+    #
+    # hwmon is the GPU power source of record (D11). Watts materialise as
+    # node_hwmon_power_average_watt or node_hwmon_power_watt — the amdgpu
+    # driver gates which per asic — so queries take the union of both. Its
+    # chip label is a PCI path: identify a card through the
+    # node_hwmon_chip_names{chip_name="amdgpu"} join, never by chip.
+    # node_drm_* adds busy % and VRAM/GTT and carries no power. rapl stays off
+    # this list by design (D10): KVM virtualises no AMD package-energy MSRs, so
+    # the collector exports nothing in this VM and CPU watts are the host's.
+    hostMetrics:
+      linuxHosts:
+        metricsTuning:
+          # Inert lists unless true — the gate the two new stems pass through.
+          useIntegrationAllowList: true
+          includeMetrics:
+            - "node_cpu_seconds_total"
+            - "node_memory_.*"
+            - "node_filesystem_.*"
+            - "node_disk_.*"
+            - "node_network_.*"
+            - "node_load.*"
+            - "node_time_seconds"
+            - "node_boot_time_seconds"
+            - "node_uname_info"
+            - "node_disk_io_time_seconds_total"
+            - "node_disk_read_bytes_total"
+            - "node_disk_written_bytes_total"
+            - "node_context_switches_total"
+            - "node_hwmon_.*"
+            - "node_drm_.*"
+          # Collector-success and scrape-duration series stay out of the TSDB:
+          # the raw /metrics endpoint is the only receipt for them.
+          excludeMetrics:
+            - node_scrape_.*
+    telemetryServices:
+      node-exporter:
+        # drm is default-off in node_exporter and amdgpu is its only driver.
+        # The fs-types-exclude entry is the vendored default, copied verbatim
+        # so the list replacement keeps it; a vendored bump moves it, and T2
+        # reads that default out of the dep .tgz to catch the drift.
+        extraArgs:
+          - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|erofs|sysfs|tracefs|tmpfs|ramfs)$
+          - --collector.drm
