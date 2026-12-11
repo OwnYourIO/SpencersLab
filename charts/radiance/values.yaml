@@ -679,7 +679,7 @@ app-template:
           image:
             repository: docker.io/curlimages/curl
             # renovate: datasource=docker depName=docker.io/curlimages/curl
-            tag: "8.23.0"
+            tag: "8.24.0"
             pullPolicy: IfNotPresent
             # amd64 IMAGE-MANIFEST digest of the tag above (the live imageID, §D3b.1): sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
             # — this is the APPLET PREMISE PIN (D2 posture, C11/AC4.3): the
