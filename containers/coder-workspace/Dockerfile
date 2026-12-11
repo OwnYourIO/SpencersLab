@@ -57,7 +57,7 @@ ARG GO_VERSION=1.27.3
 # Helm stays on the v3 line: ArgoCD renders this repo's charts with v3, so a v4
 # client would validate against a different engine than the one that deploys.
 # renovate: datasource=github-releases depName=helm/helm
-ARG HELM_VERSION=v3.22.1
+ARG HELM_VERSION=v3.22.2
 
 # kubectl tracks the cluster minor. kubernetes/kubernetes tags carry the same
 # numbers as kubectl releases, so one datasource feeds both.
