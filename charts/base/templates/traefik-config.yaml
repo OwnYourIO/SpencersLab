@@ -53,7 +53,13 @@ spec:
             {{- end }}
         transport:
           respondingTimeouts:
-            readTimeout: 600s
+            # readTimeout caps the whole read of one request body, and Forgejo
+            # registry blob PUTs carry a layer in a single body: at observed
+            # dind throughput (<0.2 MB/s) large layers need far more than 600s,
+            # where the cap would cut the upload (issues 1023/1019 forensics;
+            # owner ruling 2026-12-11). idleTimeout keeps 600s: it bounds idle
+            # keep-alives, not an active body.
+            readTimeout: 3600s
             writeTimeout: 0
             idleTimeout: 600s
       {{- if index .Values "seaweedVolumePort" }}

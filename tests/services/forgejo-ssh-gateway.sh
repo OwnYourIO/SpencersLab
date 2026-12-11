@@ -573,10 +573,11 @@ fi
 
 # --- t3: gate CLOSED — the dormant default (C02 c2, C04 c5) ---------------
 # (a) the closed-gate valuesContent carries none of the gitssh surface AND
-#     is BYTE-IDENTICAL to the pre-change render, anchored to main's
-#     template (the pre-change tree at this ticket's start; after merge the
-#     anchor equals the new template and the diff is trivially empty). The
-#     C04 comment fix inside the gate cannot change the closed render.
+#     matches the pre-change render modulo the 2026-12-11 websecure
+#     readTimeout raise, anchored to main's template (the pre-change tree at
+#     this ticket's start; after merge the anchor equals the new template and
+#     the diff is trivially empty). The C04 comment fix inside the gate cannot
+#     change the closed render.
 # (b) the FULL closed-gate render carries zero gateway.networking.k8s.io
 #     CRDs (replaces the C02 --show-only check — the vendored template is
 #     deleted in C04; the default-OFF condition keys are load-bearing).
@@ -641,11 +642,19 @@ PY
     tail -n 30 "$WORK/closed-render-main.err" >&2
     fail "t3: render of the pre-change (main) template failed (log kept at $WORK/closed-render-main.err)"
   fi
-  if ! diff -u "$main_out" "$closed_out" >"$WORK/closed-diff.txt"; then
+  # The websecure readTimeout raise (owner ruling 2026-12-11) is a deliberate
+  # one-value change to the shared transport block, so the anchor compares
+  # main's readTimeout line as 3600s and drops the comment lines that explain
+  # it. Any other difference still means the gate leaked output into the default.
+  main_norm="$WORK/closed-render-main.norm"
+  closed_norm="$WORK/closed-render.norm"
+  sed 's/^\([[:space:]]*readTimeout:\) 600s[[:space:]]*$/\1 3600s/' "$main_out" | grep -v '^[[:space:]]*#' >"$main_norm"
+  grep -v '^[[:space:]]*#' "$closed_out" >"$closed_norm"
+  if ! diff -u "$main_norm" "$closed_norm" >"$WORK/closed-diff.txt"; then
     head -n 40 "$WORK/closed-diff.txt" >&2
-    fail "t3: the closed-gate render is NOT byte-identical to the pre-change (main) render — the gitSshPort gate leaked output into the default (C02 criterion 2)"
+    fail "t3: the closed-gate render is NOT identical to the pre-change (main) render, allowing for the readTimeout raise — the gitSshPort gate leaked output into the default (C02 criterion 2)"
   fi
-  ok "t3: closed-gate HelmChartConfig render is byte-identical to the pre-change (main) render"
+  ok "t3: closed-gate HelmChartConfig render matches the pre-change (main) render modulo the readTimeout 3600s raise"
 
   full_out="$WORK/closed-full-render.yaml"
   if ! "$helm_bin" template base "$base_copy" --set serviceName=dev \
