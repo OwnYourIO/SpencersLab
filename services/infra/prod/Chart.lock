@@ -1,9 +1,9 @@
 dependencies:
 - name: cloudnative-pg
   repository: https://cloudnative-pg.github.io/charts
-  version: 0.29.1
+  version: 0.30.0
 - name: samba
   repository: https://ownyourio.github.io/SpencersLab/
   version: 1.0.15
-digest: sha256:a687487e1b958117181548cff6dd5c94f8b138b38d1c3421f2f263b5ead6ccf8
-generated: "2026-10-25T15:03:42.850438377Z"
+digest: sha256:412f2c527a9a5667df2a38f7219656945fb2612e3b67d10ea550790bd7ede68c
+generated: "2026-12-11T06:43:35.719282031Z"
