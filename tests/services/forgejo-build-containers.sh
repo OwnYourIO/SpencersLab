@@ -333,6 +333,16 @@
 # the config — zero names is LOUD RED, never a synthesized built-in pair;
 # the 2026-12-09 BUILT-IN ghcr+forge fallback and its PUSH_TOKEN_GH
 # channel are retired by that ruling.
+# 2026-12-11 rerun-credit law (run 1019, post-#241 fan): the matrix rows
+# freeze at a run's first attempt while detect re-resolves the changed set on
+# every rerun, and a cell that succeeded earlier has minted its ledger tag at
+# the event sha — its name is legitimately gone from the fresh set and nmap.
+# The stale cell no-ops green with an announce at belt/build/mint; the
+# die-LOUD entry guard stays for its shapes (a name still IN the fresh set
+# with an unreadable or ahead-of-clock ledger, and an unconfirmed membership).
+# Leg t29 executes all five shapes over the shipped chain, first-fire N=1
+# cell-side included (the D69 seed already runs at t21-A/t26; this pairs it
+# through the belt and the trio).
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
@@ -350,7 +360,7 @@ TMP=$(mktemp -d /tmp/opencode/forgejo-build-containers-test.XXXXXX) || { echo 'h
 trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
-group_t() { for i in 1 2 3 4 5 5b 6 7 8 9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 28; do WANT["t$i"]=1; done; }
+group_t() { for i in 1 2 3 4 5 5b 6 7 8 9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 28 29; do WANT["t$i"]=1; done; }
 group_d() { for i in 1 2 3 4 5 6 8 9 10 12 14 15 22 23 24 25; do WANT["d$i"]=1; done; }
 group_x() { for i in 1 2 3 4 5; do WANT["x$i"]=1; done; }
 group_r() { for i in 1 2 3 4 5; do WANT["r$i"]=1; done; }
@@ -370,8 +380,8 @@ else
       d7) printf 'FAIL: d7 is RETIRED at cf-159 C26 — the next-n verb died with the registry N-derivation (D66 ruling 3, C26-D5); the id stays retired, never renumbered. Ledger-era replacements: t20-t23.\n' >&2; exit 2 ;;
       d11|d13|d16|d17|d18|d19|d20|d21) printf 'FAIL: %s is RETIRED at cf-159 C27 — its subject died with the marker (the tip-only announce, the payload-range 128, base=marker, marker==sha, the marker-empty parity, the garbage-marker 128, the call marker arm, the no-marker tip-only); the id stays retired, never renumbered. Ledger-era replacements: t25-t27 and the re-aimed d-series.\n' "$lc" >&2; exit 2 ;;
       t17) printf 'FAIL: t17 is RETIRED at cf-159 C27 — the resolver exec battery died with its subject (the resolver step is deleted at the detect cutover); the id stays retired, never renumbered.\n' "$lc" >&2; exit 2 ;;
-      t5b|t2[0-8]|t1[0-9]|t[1-9]|d2[0-5]|d1[0-9]|d[1-9]|x[1-5]|r[1-5]|g1) WANT["$lc"]=1 ;;
-      *) printf 'FAIL: unknown check id %s (expected t1..t28 + t5b minus retired t17, d1..d25 minus retired d7/d11/d13/d16-d21, x1..x5, r1..r5, g1, or groups t d x r g c02)\n' "$a" >&2; exit 2 ;;
+      t5b|t2[0-9]|t1[0-9]|t[1-9]|d2[0-5]|d1[0-9]|d[1-9]|x[1-5]|r[1-5]|g1) WANT["$lc"]=1 ;;
+      *) printf 'FAIL: unknown check id %s (expected t1..t29 + t5b minus retired t17, d1..d25 minus retired d7/d11/d13/d16-d21, x1..x5, r1..r5, g1, or groups t d x r g c02)\n' "$a" >&2; exit 2 ;;
     esac
   done
 fi
@@ -3353,6 +3363,213 @@ leg_t28() {
 }
 
 
+# leg_t29 — the rerun-credit law (run 1019). The matrix freezes at a run's
+# first attempt; detect re-resolves changed-containers/nmap on every rerun.
+# A cell whose name left the fresh set (its credit minted earlier in the same
+# run) no-ops green at belt/build/mint; the die-LOUD guard stays for a name
+# still IN the fresh set whose ledger cannot answer, and for an unconfirmed
+# (empty) changed set. Executed over the shipped chain on the t22 stub shims.
+leg_t29() {
+  [ -f "$WF" ] || { printf 'FAIL: t29: %s does not exist\n' "$WF" >&2; return 1; }
+  # Static half: the wiring the executed half needs (belt receives the fresh
+  # set, mint can name its cell) and the guard it must not have replaced.
+  if ! python3 - "$WF" <<'PY'
+import re, sys, yaml
+
+jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
+fleet = open('scripts/container-push-fleet.sh').read()
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t29: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+steps = [s for s in (jobs.get('build-release') or {}).get('steps') or [] if isinstance(s, dict)]
+belt = [s for s in steps if 'container-push-fleet.sh belt' in str(s.get('run') or '')]
+need(len(belt) == 1, f'{len(belt)} belt steps, expected one')
+need((belt[0].get('env') or {}).get('CHANGED_JSON') == '${{ needs.detect-changes.outputs.changed-containers }}',
+     'the belt step does not receive the fresh changed set — the rerun-credit gate cannot confirm membership without it')
+mint = [s for s in steps if 'forgejo-tag-state' in str(s.get('run') or '')]
+need(len(mint) == 1, f'{len(mint)} mint steps, expected one')
+need((mint[0].get('env') or {}).get('CELL') == '${{ matrix.container }}',
+     'the mint step cannot name its cell — the stale-rerun gate must run there before the publish.env read')
+def _code(s):
+    return '\n'.join(ln for ln in str(s.get('run') or '').splitlines()
+                     if not ln.strip().startswith('#'))
+
+
+build = [s for s in steps if re.search(r'docker build(?!x)', _code(s))]
+need(len(build) == 1, f'{len(build)} build steps, expected one')
+gates = sum('left the changed set between attempts' in str(s.get('run') or '') for s in build + mint)
+need(gates == 2,
+     'build or mint lost its stale-rerun membership gate — a belt-only no-op would leave the cell dying at the next step anyway')
+need('never N=1' in fleet,
+     'the belt lost its die-LOUD entry line — the membership gate sits IN FRONT of it, never replaces it')
+PY
+  then
+    return 1
+  fi
+  # Executed half on the t22 stub shims (the fleet-stager's fixture fleet:
+  # acme bearer + forge keyword, alphabetical order).
+  local stubs="$TMP/t29-stubs" fx="$TMP/t29-fx"
+  mkdir -p "$stubs" || return 1
+  cat > "$stubs/docker" <<'STUB'
+#!/usr/bin/env bash
+printf 'DOCKER %s\n' "$*" >> "$ORDER_LOG"
+case "$*" in
+  *'manifest inspect'*) [ "${DOCKER_MANIFEST_RC:-0}" -eq 0 ] || exit "$DOCKER_MANIFEST_RC" ;;
+  *build*) [ "${DOCKER_BUILD_RC:-0}" -eq 0 ] || exit "$DOCKER_BUILD_RC" ;;
+esac
+exit 0
+STUB
+  cat > "$stubs/curl" <<'STUB'
+#!/usr/bin/env bash
+url=''
+wfmt=''
+ofile=''
+FAIL_FLAG=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -w) wfmt="$2"; shift 2 ;;
+    -o) ofile="$2"; shift 2 ;;
+    -u) shift 2 ;;
+    -H) shift 2 ;;
+    --fail|--fail-with-body) FAIL_FLAG=1; shift ;;
+    -[a-zA-Z]*) case "$1" in *f*) FAIL_FLAG=1 ;; esac; shift ;;
+    *) url="$1"; shift ;;
+  esac
+done
+printf 'CURL %s\n' "$url" >> "$ORDER_LOG"
+code=404
+body=''
+case "$url" in
+  *'/token'*) code=200; body='{"token":"stubtoken"}' ;;
+  */manifests/*)
+    t="${url##*/}"
+    case ",${CURL_TAKEN:-}," in *",$t,"*) code=200; body='{}' ;; esac ;;
+  */tags/list*)
+    printf 'POISON_TAGS_LIST_READ\n' >> "$ORDER_LOG"
+    code=200; body='{"name":"stub","tags":["0.0.1"]}' ;;
+esac
+if [ "$FAIL_FLAG" = 1 ] && [ "$code" -ge 400 ]; then
+  printf 'curl: (22) The requested URL returned error: %s\n' "$code" >&2
+  exit 22
+fi
+if [ -n "$ofile" ]; then
+  printf '%s' "$body" > "$ofile"
+  body=''
+fi
+out="$body"
+[ -n "$wfmt" ] && out="${out}$(printf '%b' "$wfmt" | sed "s/%{http_code}/$code/g")"
+printf '%s' "$out"
+exit 0
+STUB
+  chmod +x "$stubs/docker" "$stubs/curl"
+  mkdir -p "$fx/containers/alpha" "$fx/containers/beta" \
+    && printf 'FROM scratch\n' | tee "$fx/containers/alpha/Dockerfile" "$fx/containers/beta/Dockerfile" >/dev/null \
+    && echo r > "$fx/README.md" || return 1
+  mkdir -p "$fx/scripts" && cp "$PWD/scripts/"*.sh "$fx/scripts/" || return 1
+  git -C "$fx" init -q . && git -C "$fx" config user.email test@example.invalid && git -C "$fx" config user.name test || return 1
+  git -C "$fx" add -A && git -C "$fx" commit -qm a || return 1
+  local sha; sha=$(git -C "$fx" rev-parse HEAD) || return 1
+  local temp="$TMP/runner-temp" free="$TMP/runner-temp/container-free.json"
+  local today; today=$(date +%y.%m) || return 1
+
+  # t29_chain <label> <expect-zero|expect-red> <nmap> <changed> <cell> [extra env words...]
+  # — stages the shipped build-release chain for one scenario and runs it.
+  t29_chain() {
+    local label="$1" expect="$2" nmap="$3" changed="$4" cell="$5"; shift 5
+    local body="$TMP/t29-body-$label.sh" envf="$TMP/t29-env-$label" log="$TMP/t29-order-$label" out="$TMP/t29-out-$label"
+    rm -f "$log" "$out"; : > "$log"
+    stage_c26_chain build-release "$body" "$envf" "$nmap" "$changed" "$cell" https://forge.invalid/ "$sha" \
+      || { printf 'FAIL: t29: the build-release chain is not stageable for the %s scenario\n' "$label" >&2; return 1; }
+    local -a ENVS=()
+    while IFS= read -r l; do [ -n "$l" ] && ENVS+=("$l"); done < "$envf"
+    local rc=0
+    ( cd "$fx" && env GITHUB_OUTPUT="$TMP/t29-out-$label" ORDER_LOG="$log" DOCKER_BUILD_RC=0 \
+        CURL_TAKEN='' PATH="$stubs:$PATH" GITHUB_SHA="$sha" "$@" "${ENVS[@]}" bash "$body" ) \
+      >"$out" 2>&1 || rc=$?
+    case "$expect" in
+      expect-zero) [ "$rc" -eq 0 ] || { printf 'FAIL: t29/%s: the chain exited %d (want 0; out tail: %s)\n' "$label" "$rc" "$(tail -3 "$out")" >&2; return 1; } ;;
+      expect-red)  [ "$rc" -ne 0 ] || { printf 'FAIL: t29/%s: the chain exited 0 (want non-zero)\n' "$label" >&2; return 1; } ;;
+    esac
+    printf '%s\n' "$rc" > "$TMP/t29-rc-$label"
+    T29_LOG="$log"; T29_OUT="$out"
+    return 0
+  }
+
+  # S1 STALE CELL (the run-1019 shape): cell alpha's row froze in attempt 1;
+  # the fresh set moved on to ["beta"] (alpha minted its credit at the event
+  # sha earlier in the run). Belt, build: announced green no-ops, zero
+  # registry traffic, an empty free-N map for the sourced state.
+  t29_chain stale-green expect-zero '{"beta":"'"$(date +%Y.%m)"'.4"}' '["beta"]' alpha \
+    || return 1
+  grep -q 'left the changed set between attempts' "$T29_OUT" \
+    || { printf 'FAIL: t29/stale-green: the belt no-op announce is missing (out: %s)\n' "$T29_OUT" >&2; return 1; }
+  grep -q 'builds and publishes nothing' "$T29_OUT" \
+    || { printf 'FAIL: t29/stale-green: the build step did not announce its stale-cell no-op\n' >&2; return 1; }
+  grep -Eq '^DOCKER |^CURL ' "$T29_LOG" \
+    && { printf 'FAIL: t29/stale-green: the stale cell touched docker/curl — a cell outside the fresh set must log in, walk, build and push NOTHING (order: %s)\n' "$(head -6 "$T29_LOG")" >&2; return 1; }
+  [ "$(cat "$free" 2>/dev/null)" = '{}' ] \
+    || { printf 'FAIL: t29/stale-green: the no-op belt left free-N as %s — the empty map keeps the sourced state consistent for any later union-max reader\n' "$(cat "$free" 2>/dev/null)" >&2; return 1; }
+
+  # S2 LOUD LAW HOLDS (in-set missing entry): alpha IS in the fresh set and
+  # nmap has no alpha — an unreadable/ahead ledger. Dies LOUD naming alpha.
+  t29_chain in-set-red expect-red '{"beta":"'"$(date +%Y.%m)"'.4"}' '["alpha","beta"]' alpha \
+    || return 1
+  grep -q 'no nmap entry for alpha' "$T29_OUT" \
+    || { printf 'FAIL: t29/in-set-red: the in-set missing entry did not die LOUD naming the cell — the rerun-credit gate must sit in FRONT of the guard, not replace it\n' >&2; return 1; }
+  ! grep -q 'left the changed set' "$T29_OUT" \
+    || { printf 'FAIL: t29/in-set-red: the in-set cell announced a stale no-op — membership said IN, the LOUD branch owns this shape\n' >&2; return 1; }
+  grep -q '^DOCKER push ' "$T29_LOG" \
+    && { printf 'FAIL: t29/in-set-red: pushes ran although alpha had no nmap entry\n' >&2; return 1; }
+
+  # S3 LOUD LAW HOLDS (membership unconfirmed): an empty changed set reaching
+  # the belt is a failed output read, never proof the cell may be dropped.
+  t29_chain unknown-set-red expect-red '{"beta":"'"$(date +%Y.%m)"'.4"}' '' alpha \
+    || return 1
+  grep -q 'no nmap entry for alpha' "$T29_OUT" \
+    || { printf 'FAIL: t29/unknown-set-red: the belt no-oped on an UNCONFIRMED membership — an empty changed set is a failed read, and only a set that positively excludes the cell may retire it\n' >&2; return 1; }
+
+  # S4 FIRST-FIRE AT THE CELL (D69 seed, cell side): the zero-tag ledger
+  # entered the set announced and the ledger step seeded STAMP.1 (executed at
+  # t21-A); this walks that seeded entry through the shipped belt and build —
+  # free N=1 on an empty registry, the trio published at .1, plain build.
+  t29_chain first-fire-green expect-zero '{"alpha":"'"$(date +%Y.%m)"'.1"}' '["alpha"]' alpha DOCKER_MANIFEST_RC=1 \
+    || return 1
+  grep -q 'belt free N=1' "$T29_OUT" \
+    || { printf 'FAIL: t29/first-fire-green: the belt did not answer free N=1 for the seeded first-fire entry\n' >&2; return 1; }
+  local fpushes; fpushes=$(grep '^DOCKER push ' "$T29_LOG" | sed 's/^DOCKER push //' || true)
+  [ "$(printf '%s\n' "$fpushes" | grep -c . || true)" -eq 6 ] \
+    || { printf 'FAIL: t29/first-fire-green: the first-fire cell pushed %d tags, expected the six-tag mirror at calendar .1\n' "$(printf '%s\n' "$fpushes" | grep -c . || true)" >&2; return 1; }
+  grep -Fqx "acme.example/r/alpha:${today}.1" <<<"$fpushes" \
+    && grep -Fqx "forge.invalid/curatedforest/alpha:${today}.1" <<<"$fpushes" \
+    || { printf 'FAIL: t29/first-fire-green: the calendar trio is not published at the seeded .1 (pushes: %s)\n' "$fpushes" >&2; return 1; }
+  grep -Fq -- '--cache-from' "$T29_LOG" \
+    && { printf 'FAIL: t29/first-fire-green: the first-fire cell passed --cache-from although the probe answered no :main\n' >&2; return 1; }
+
+  # S5 STALE MINT: the mint step is a separate job step (staged alone); the
+  # stale cell must exit 0 BEFORE sourcing the publish.env the build no-op
+  # never wrote, and must create no ledger tag.
+  local mbody="$TMP/t29-mint.sh" menvf="$TMP/t29-menv" mout="$TMP/t29-mint-out" mrc=0
+  stage_c26_mint build-release "$mbody" "$menvf" '{"beta":"'"$(date +%Y.%m)"'.4"}' '["beta"]' alpha https://forge.invalid/ "$sha" \
+    || { printf 'FAIL: t29: the build-release mint step is not stageable for the stale-cell scenario\n' >&2; return 1; }
+  local -a MENVS=()
+  while IFS= read -r l; do [ -n "$l" ] && MENVS+=("$l"); done < "$menvf"
+  ( cd "$fx" && env GITHUB_OUTPUT="$TMP/t29-mint-outfile" ORDER_LOG="$TMP/t29-mint-log" PATH="$stubs:$PATH" \
+      GITHUB_SHA="$sha" "${MENVS[@]}" bash "$mbody" ) >"$mout" 2>&1 || mrc=$?
+  [ "$mrc" -eq 0 ] \
+    || { printf 'FAIL: t29/stale-mint: the mint step exited %d on the stale cell — the membership gate must exit before the publish.env read (out: %s)\n' "$mrc" "$(tail -3 "$mout")" >&2; return 1; }
+  grep -q 'left the changed set between attempts' "$mout" \
+    || { printf 'FAIL: t29/stale-mint: the mint step no-oped without announcing the rerun-credit law\n' >&2; return 1; }
+  [ -z "$(git -C "$fx" tag -l)" ] \
+    || { printf 'FAIL: t29/stale-mint: the stale cell minted a ledger tag anyway: %s\n' "$(git -C "$fx" tag -l | tr '\n' ' ')" >&2; return 1; }
+
+  ok "t29: the rerun-credit law executed over the shipped chain (run 1019) — a stale cell whose name left the fresh changed set no-ops green at belt, build and mint with the announce and zero registry traffic (the frozen-matrix/reresolved-nmap skew can never redden a rerun of a run that already built it), the die-LOUD still names an in-set cell with no nmap entry and an UNCONFIRMED (empty) set never buys the no-op, and the D69 first-fire entry runs cell-side: free N=1 on an empty registry, the six-tag mirror at calendar .1, plain build (the seed itself stays executed at t21-A/t26)"
+}
+
 run_leg t1 leg_t1
 run_leg t2 leg_t2
 run_leg t3 leg_t3
@@ -4206,6 +4423,7 @@ run_leg t25 leg_t25
 run_leg t26 leg_t26
 run_leg t27 leg_t27
 run_leg t28 leg_t28
+run_leg t29 leg_t29
 
 if [ "$FAILED" -eq 0 ]; then
   printf 'PASS: forgejo-build-containers checks (%d ok)\n' "$checks"

@@ -133,8 +133,14 @@
 # coder-workspace does not — its image grew past that era. The per-object
 # ledger re-covers an early cancel by construction — a cell cancelled
 # before its mint step earns no credit, so its directory stays behind its
-# own ledger base and the next fan rebuilds it. build-pr stays at 30 — the
-# PR lane is byte-frozen by owner ruling.
+# own ledger base and the next fan rebuilds it. A RE-RUN of one run replays
+# the matrix rows frozen at its first attempt while detect re-resolves the
+# changed set fresh, and a cell that already succeeded has minted its own
+# ledger tag at the event sha — its name is legitimately gone from the new
+# set. That stale cell no-ops green with an announce (the rerun-credit law):
+# the credit exists, and the LOUD entry guard stays for the shape it guards,
+# a name still IN the fresh set whose ledger cannot answer. build-pr stays
+# at 30 — the PR lane is byte-frozen by owner ruling.
 # workflow_dispatch shares the release arm: a dispatch from any branch
 # repoints latest and main on both registries and mints a calendar tag in
 # both, and that ledger mint is what moves the object's build state — a
@@ -454,6 +460,7 @@ jobs:
           PUSH_CONTAINER_FLEET_FILE: ${{ runner.temp }}/container-fleet.json
           PUSH_CONTAINER_FREE_FILE: ${{ runner.temp }}/container-free.json
           NMAP_JSON: ${{ needs.detect-changes.outputs.nmap }}
+          CHANGED_JSON: ${{ needs.detect-changes.outputs.changed-containers }}
           CELL: ${{ matrix.container }}
         # The collision belt (D69), fleet-shaped: registries are CHECKED,
         # not read — per ENABLED destination the script docker-logs-in (the
@@ -484,6 +491,15 @@ jobs:
           set -euo pipefail
           case "$CHANGED" in
             '["none"]') echo 'build-release: nothing to build (sentinel cell) — the leg reports and exits green (D52)'; exit 0 ;;
+            '') : ;; # unconfirmed membership: the nmap guard below dies LOUD on a missing entry
+            *"\"$CELL\""*) : ;;
+            *)
+              # The belt no-ops a stale rerun cell above (rerun-credit law);
+              # building here anyway would burn a calendar version for
+              # content the run already published.
+              echo "build-release: $CELL left the changed set between attempts — its ledger credit was minted earlier in this run; this cell builds and publishes nothing"
+              exit 0
+              ;;
           esac
           # The calendar pair comes from the nmap ledger entry for THIS cell
           # (a lossless 20yy reformat — this job reads no clock, C26-D3); the
@@ -550,6 +566,7 @@ jobs:
         if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         env:
           CHANGED: ${{ needs.detect-changes.outputs.changed-containers }}
+          CELL: ${{ matrix.container }}
         # C26-D4/D70: the mint runs ONLY after the build+push step exited 0 —
         # a cell that did not finish publishing earns no ledger credit. The
         # version is the published pair verbatim (20yy.M.N, no second clock
@@ -561,6 +578,15 @@ jobs:
           set -euo pipefail
           case "$CHANGED" in
             '["none"]') echo 'mint: nothing built — nothing to tag, and nothing to tag IS a success (D52)'; exit 0 ;;
+            '') : ;; # unconfirmed membership: the missing publish.env below fails the step LOUD
+            *"\"$CELL\""*) : ;;
+            *)
+              # publish.env is written by the build step only when this cell
+              # built; the stale rerun cell ends the leg here, not on the
+              # missing file.
+              echo "mint: $CELL left the changed set between attempts — nothing was published by this cell, nothing earns ledger credit"
+              exit 0
+              ;;
           esac
           . ./publish.env
           bash scripts/forgejo-tag-state.sh mint "containers/${{ matrix.container }}" "20${month}.${n}" "$GITHUB_SHA"

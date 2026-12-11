@@ -253,7 +253,27 @@ belt() {
   # clock read stays in the workflow; this script never dates).
   local entry month n
   entry=$(printf '%s' "${NMAP_JSON:-}" | sed -n "s/.*\"${CELL}\":\"\([^\"]*\)\".*/\1/p")
-  [ -n "$entry" ] || die "build-release: no nmap entry for ${CELL:-?} — the ledger N is unresolved and dies LOUD at the cell, never N=1"
+  if [ -z "$entry" ]; then
+    # Rerun-credit law (run 1019): the matrix rows freeze at the first attempt
+    # while detect re-resolves the changed set on every rerun, and a cell's own
+    # mint at the event sha retires its name from the fresh set — a cell whose
+    # name left the set already earned this run's credit, so it no-ops green
+    # instead of reddening a rerun that can no longer ever pass. The die-LOUD
+    # below stays for the shapes it guards: a name IN the fresh set with no
+    # entry (unreadable or ahead-of-clock ledger) and an unconfirmed membership
+    # (empty CHANGED_JSON — a failed output read, never a proof).
+    if [ -n "${CHANGED_JSON:-}" ]; then
+      case "$CHANGED_JSON" in
+        *"\"${CELL}\""*) : ;; # in the fresh set with no entry: the die below owns it
+        *)
+          printf 'container-fleet: build-release: %s left the changed set between attempts — an earlier attempt of this run minted its ledger credit and the rerun replays the frozen matrix against the re-resolved nmap; the stale cell no-ops green, its directory sits at its own ledger\n' "${CELL:-?}"
+          printf '{}' > "$free_file"
+          return 0
+          ;;
+      esac
+    fi
+    die "build-release: no nmap entry for ${CELL:-?} — the ledger N is unresolved and dies LOUD at the cell, never N=1"
+  fi
   month=${entry#20}
   month=${month%.*}
   n=${entry##*.}
