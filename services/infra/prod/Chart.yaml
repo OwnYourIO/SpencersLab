@@ -8,5 +8,4 @@ dependencies:
   repository: https://cloudnative-pg.github.io/charts
 - name: samba
   version: 1.0.15
-  repository: https://ownyourio.github.io/SpencersLab/
-  
+  repository: https://git.spencerslab.com/api/packages/curatedforest/helm

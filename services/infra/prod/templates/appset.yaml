@@ -18,7 +18,7 @@ spec:
                   ServerSideApply: "true"
                   # This is needed so renovate pick's up the version
                   # appName: base
-                  # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
+                  # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
                   baseChartVersion: 1.0.202
                   values: {{ index $ "Values" | default dict | toJson }}
   template:
