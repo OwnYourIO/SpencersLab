@@ -130,7 +130,7 @@
 # anchor, refusing any other forgejo row by name. m4(b) gained the matching
 # GRANT-DELTA RUNG: a permission-row delta that is exactly that one sanctioned
 # allow, with comment-only deletions, still owes the atpos3 posture proof. Teeth
-# come from three in-leg mutants (deny twin, extra admin-forgejo row, row
+# come from three in-leg mutants (deny twin, extra global-forgejo row, row
 # removed): the first two break splice3's whole-admit, the last two break the
 # delta lens. No shell rung was widened and nothing was deleted — an unsanctioned
 # grant still reddens both arms.
@@ -677,7 +677,7 @@ if mf_i and anchor_i and max(mf_i) > anchor_i[0]:
     print(f"the MCP fleet block sits at or after the opencode anchor (fleet rows {mf_i}, anchor {anchor_i[0]}) — the family block rides ahead of the shell/git tail"); sys.exit(1)
 forged = [p for p in c if "forgejo" in str(p.get("action", "")) and p not in MCPFLEET]
 if forged:
-    print(f"an unsanctioned forgejo grant row is present ({[p.get('action') for p in forged]}) — only readonly-forgejo* is granted; admin-forgejo stays owner-gated and dev-forgejo wildcard-only (cf-251 C03 AC2)"); sys.exit(1)
+    print(f"an unsanctioned forgejo grant row is present ({[p.get('action') for p in forged]}) — only readonly-forgejo* is granted; the write tier (admin-forgejo pre-C05, global-forgejo after the rename) rides NO per-server row — its reach is the wildcard roles' family allow alone (cf-251 C03 AC2, C05 AC5)"); sys.exit(1)
 shells = [p.get("resource") for p in c_core if p.get("action") == "shell"]
 if shells not in ([s["resource"] for s in SHELL3], [s["resource"] for s in SHELL4],
                   [s["resource"] for s in SHELL7]):
@@ -1099,7 +1099,9 @@ PY
   }
   # cf-251 C03 controls: the new fleet-block lens must have teeth. Three mutants
   # of the LIVE source (base = the same file at $BASE) — a deny twin of the read
-  # row, a second admin-forgejo row, and the read row removed. Every one must be
+  # row, a second per-server write-tier row (global-forgejo* — C05's renamed
+  # tier, still unsanctioned as a row per C05 AC5), and the read row removed.
+  # Every one must be
   # rejected, and by BOTH mechanisms that now know the family block: splice3's
   # whole-admit and the delta rung's row arithmetic.
   git show "$BASE:$COORD_SRC" >"$TMP/m4-ctl-base.md" 2>/dev/null \
@@ -1122,7 +1124,7 @@ def write(path, mutated):
 
 d = list(lines); d[i + 2] = f'{kind}effect: deny'; write(deny, d)
 t = list(lines)
-t[i + 3:i + 3] = [f'{ind}- action: admin-forgejo*', f"{kind}resource: '*'", f'{kind}effect: allow']
+t[i + 3:i + 3] = [f'{ind}- action: global-forgejo*', f"{kind}resource: '*'", f'{kind}effect: allow']
 write(two, t)
 write(gone, list(lines[:i]) + list(lines[i + 3:]))
 PY

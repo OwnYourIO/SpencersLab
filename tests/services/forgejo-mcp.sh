@@ -11,13 +11,19 @@
 # AC trace:
 #   t1[C02 AC2]   three hivetools.mcp entries, exact image pin, stdio, --url, ports unset
 #   t2[C02 AC1 AC3 AC4] toolsFilter golden 73/69 sets, verb allow-list, exclusions, lint
-#   t3[C02 AC3]   admin noIngress opt-out keeps /forgejo-admin off the shared ingress
+#   t3[C02 AC3 C05 AC1] shared-ingress paths: /forgejo-readonly AND /global-forgejo
+#                 on infra (C05 exposed the write tier — noIngress is ABSENT),
+#                 /forgejo on dev; the noIngress flag stays chart-supported and
+#                 documented with zero current users
 #   t4[C02 AC2 AC6] secrets[] -> ExternalSecret -> bitwarden-login parity per instance
 #   t5[C02 AC5]   sentinel<->UUID 1:1 parity for the three new keys + token hygiene
 #   t6[C02 AC2]   rendered podTemplateSpec (mcp container, amd64, uid 65532, /tmp)
-#   t7[C02 AC6]   admin NetworkPolicy renders and pins the admin proxy pods on 8080
+#   t7[C02 AC6 C05 AC4] the netpol renders as global-forgejo-mcp-proxy, pins the
+#                 mcp-global-forgejo proxy pods on 8080, TWO from-legs
+#                 (default ns + kube-system Traefik, load-bearing since C05)
 #   t10[C02 AC8]  ToolHive operator bump >=0.63.0 (pins, lock, image tag, CRD serving)
-#   t8[C03 AC1]   three client entries, oauth:false, disabled on admin only, no protocol key
+#   t8[C03 AC1 C05 AC2] three client entries, oauth:false, NO entry disabled
+#                 (C05 exposed the write tier), no protocol key
 #   t9[C03 AC1]   the two-namespace naming law: client url path == cluster object name
 #   t11[C03 AC2 AC3 AC4] coord grant rows as VERDICTS, admin/dev stay closed,
 #                        AGENTS.md + rules MCP table rows, permissions.md cells
@@ -30,6 +36,15 @@
 # legs are red until C03 lands. t11's WILDCARD-role verdict cells are green today
 # (the 13 roles' readonly*/dev*/admin* globs already cover the new names) and are
 # HOLD guards: they redden only if a wildcard gets narrowed.
+#
+# C05 RE-PIN (owner ruling 2026-12-12, chunks/C05.md): the write tier renamed to
+# the literal client name `global-forgejo` (MCPServer object mcp-global-forgejo)
+# and EXPOSED on the shared ingress (/global-forgejo, noIngress absent, client
+# disabled:false); the secret slots do NOT rename (server/secret naming split).
+# The renamed-shape arms (t1/t2/t3/t4/t6/t7/t8/t9 and t11's docs rows) are
+# designed-red against the shipped C02/C03 shape and go green when C05 lands;
+# the verdict cells and stray-grep HOLD arms that C05's zero-row-movement ruling
+# keeps true are green on both sides and redden only on row movement.
 #
 # Style provenance: tests/services/dev-mcp-fleet.sh — helm resolved
 # HELM_BIN -> PATH -> ~/.local/bin -> /tmp/opencode find -> download v3.21.4
@@ -505,24 +520,28 @@ def common(e, name, url):
 
 
 ro = entry(infra_f, 'forgejo-readonly')
-ad = entry(infra_f, 'forgejo-admin')
+gf = entry(infra_f, 'global-forgejo')
 dv = entry(dev_f, 'forgejo')
 common(ro, 'infra/forgejo-readonly', url_prod)
-common(ad, 'infra/forgejo-admin', url_prod)
+common(gf, 'infra/global-forgejo', url_prod)
 common(dv, 'dev/forgejo', url_dev)
 for label, e, want_secret in (('infra/forgejo-readonly', ro, sec_ro),
-                              ('infra/forgejo-admin', ad, sec_ad),
+                              ('infra/global-forgejo', gf, sec_ad),
                               ('dev/forgejo', dv, sec_dev)):
     names = [(s or {}).get('name') for s in (e.get('secrets') or [])]
     if names != [want_secret]:
-        bad('t1: %s secrets names %r, expected exactly [%s] (one Secret per instance, the grafana-tier shape)' % (label, names, want_secret))
+        bad('t1: %s secrets names %r, expected exactly [%s] (one Secret per instance, the grafana-tier shape; C05 AC3: the server renamed, the SECRET slot did not — forgejo-mcp-admin-token survives the rename untouched)' % (label, names, want_secret))
     ok('t1: %s — pinned image+digest, stdio, correct --url, %s -> %s, mcp container' % (label, want_secret, token_env))
+# C05 AC1: the retired key must be gone, not merely alongside the new one.
+mcp_keys = sorted(((load(infra_f).get('hivetools') or {}).get('mcp') or {}).keys())
+if 'forgejo-admin' in mcp_keys:
+    bad('t1: infra values still carry hivetools.mcp.forgejo-admin (%s) — C05 is a FULL rename to global-forgejo (owner verbatim: "full rename"), the old key must not survive alongside' % mcp_keys)
 if ro.get('noIngress'):
-    bad('t1: infra/forgejo-readonly carries noIngress %r — only the admin instance opts out of the shared ingress (C02 AC3)' % (ro.get('noIngress'),))
-if not ad.get('noIngress'):
-    bad('t1: infra/forgejo-admin lacks noIngress: true — the shared mcp-multi-server-ingress routes EVERY enabled entry, so the write tier would be published unauthenticated (RESEARCH Q5)')
-if 'toolsFilter' in ad:
-    bad('t1: infra/forgejo-admin carries toolsFilter (%d names) — the write tier ships UNfiltered; exposure closes by noIngress + scopes, not by a discovery filter (DECISIONS 2026-12-11)' % len(ad['toolsFilter']))
+    bad('t1: infra/forgejo-readonly carries noIngress %r — after C05 the opt-out has ZERO users: both prod tiers ride the shared ingress, the flag stays chart-supported for future use only' % (ro.get('noIngress'),))
+if gf.get('noIngress'):
+    bad('t1: infra/global-forgejo carries noIngress %r — the owner ruling 2026-12-12 EXPOSES the write tier on the shared ingress (/global-forgejo); the opt-out must be ABSENT, and the NetworkPolicy Traefik leg is what belts it (C05 AC1 AC4)' % (gf.get('noIngress'),))
+if 'toolsFilter' in gf:
+    bad('t1: infra/global-forgejo carries toolsFilter (%d names) — the write tier ships UNfiltered; a discovery allow-list is not an authorization boundary, exposure closes by the PAT write scopes + the netpol belt (DECISIONS 2026-12-11, posture unchanged by C05)' % len(gf['toolsFilter']))
 if not ro.get('toolsFilter'):
     bad('t1: infra/forgejo-readonly has no toolsFilter — an empty allow-list FAILS OPEN and exposes every tool (RESEARCH Q3)')
 if not dv.get('toolsFilter'):
@@ -638,10 +657,10 @@ for srv, tc in (('mcp-forgejo-readonly', 'mcp-forgejo-readonly-tools'), ('mcp-fo
         bad('t2: %s.toolConfigRef is %r, expected %r — the chart renders the ref only when toolsFilter is set' % (srv, ref, tc))
     if tc not in pool_tc:
         bad('t2: no MCPToolConfig %s in the render — a dangling toolConfigRef would break the server at startup' % tc)
-if 'mcp-forgejo-admin' not in inf_srv:
-    bad('t2: no MCPServer mcp-forgejo-admin in the infra render (%s)' % sorted(inf_srv))
-if 'toolConfigRef' in inf_srv['mcp-forgejo-admin']:
-    bad('t2: mcp-forgejo-admin carries a toolConfigRef — the write tier ships unfiltered (DECISIONS 2026-12-11)')
+if 'mcp-global-forgejo' not in inf_srv:
+    bad('t2: no MCPServer mcp-global-forgejo in the infra render (%s) — C05 renames the write-tier object (client global-forgejo, object mcp- + key)' % sorted(inf_srv))
+if 'toolConfigRef' in inf_srv['mcp-global-forgejo']:
+    bad('t2: mcp-global-forgejo carries a toolConfigRef — the write tier ships unfiltered (DECISIONS 2026-12-11; C05 AC1 keeps the no-filter posture through the rename)')
 got_ro = [str(x) for x in ((inf_tc.get('mcp-forgejo-readonly-tools') or {}).get('toolsFilter') or [])]
 if got_ro != read73:
     bad('t2: the RENDERED mcp-forgejo-readonly-tools holds %d names, expected the contract 73 in order' % len(got_ro))
@@ -665,18 +684,18 @@ if want t3; then
 import sys
 exec(compile(open(sys.argv[1]).read(), sys.argv[1], 'exec'))
 infra_f, recipe, hive_values, ing_tpl, count_file = sys.argv[2:7]
-e = ((load(infra_f).get('hivetools') or {}).get('mcp') or {}).get('forgejo-admin')
+e = ((load(infra_f).get('hivetools') or {}).get('mcp') or {}).get('global-forgejo')
 if not isinstance(e, dict):
-    bad('t3: infra hivetools.mcp.forgejo-admin is absent (red before C02)')
-if e.get('noIngress') is not True:
-    bad('t3: forgejo-admin.noIngress is %r, expected the boolean true (the card: keep the admin instance off any Ingress)' % (e.get('noIngress'),))
+    bad('t3: infra hivetools.mcp.global-forgejo is absent (C05 renames the entry; red until C05 lands)')
+if 'noIngress' in e:
+    bad('t3: global-forgejo.noIngress is %r, expected the key ABSENT — C05 (owner ruling 2026-12-12) exposes the write tier on the shared mcp-multi-server-ingress; the opt-out itself stays chart-supported for future use, used by nothing today' % (e.get('noIngress'),))
 if 'noIngress' not in open(ing_tpl).read():
     bad('t3: %s never mentions noIngress — the ingress template still routes EVERY enabled entry, which is the auto-exposure RESEARCH Q5 names' % ing_tpl)
 if 'noIngress' not in open(recipe).read():
     bad('t3: %s carries no noIngress doc line — the MCP recipe file is this flag\'s documentation home (C02 Task)' % recipe)
 if 'noIngress' not in open(hive_values).read():
     bad('t3: %s does not document noIngress in its header (C02 Task)' % hive_values)
-ok('t3: the admin entry opts out, the ingress template honours the flag, and both doc homes name it (C02 AC3)')
+ok('t3: the entry opts out of nothing (C05 exposure), the ingress template still implements the flag, and both doc homes name it (C02 AC3, C05 AC1)')
 count_out(OK_N, count_file)
 PY
   then
@@ -710,15 +729,19 @@ inf = paths(r_infra)
 if '/forgejo-readonly' not in inf:
     bad('t3: infra ingress has no /forgejo-readonly path (%s) — the read tier must be reachable at mcp.infra.<domain>/forgejo-readonly' % sorted(inf))
 if '/forgejo-admin' in inf:
-    bad('t3: infra ingress routes /forgejo-admin — the noIngress opt-out did not take, so a WRITE token is served through the unauthenticated shared ingress (RESEARCH Q5)')
+    bad('t3: infra ingress routes /forgejo-admin — the retired tier name is back on the shared ingress; C05 renamed the write tier to global-forgejo and NO surface may still name the old key (C05 AC1 AC8)')
+if '/global-forgejo' not in inf:
+    bad('t3: infra ingress has no /global-forgejo path (%s) — with noIngress dropped the chart path==key rule must publish the exposed write tier at /global-forgejo (C05 AC1)' % sorted(inf))
 if inf.get('/forgejo-readonly', {}).get('name') != 'mcp-mcp-forgejo-readonly-proxy':
     bad('t3: /forgejo-readonly backend is %r, expected mcp-mcp-forgejo-readonly-proxy (ToolHive proxy service naming)' % inf.get('/forgejo-readonly'))
+if inf.get('/global-forgejo', {}).get('name') != 'mcp-mcp-global-forgejo-proxy':
+    bad('t3: /global-forgejo backend is %r, expected mcp-mcp-global-forgejo-proxy (ToolHive proxy service naming on the renamed object)' % inf.get('/global-forgejo'))
 dev = paths(r_dev)
 if '/forgejo' not in dev:
     bad('t3: dev ingress has no /forgejo path (%s)' % sorted(dev))
 if dev.get('/forgejo', {}).get('name') != 'mcp-mcp-forgejo-proxy':
     bad('t3: /forgejo backend is %r, expected mcp-mcp-forgejo-proxy' % dev.get('/forgejo'))
-ok('t3: infra ingress carries /forgejo-readonly and NOT /forgejo-admin; dev carries /forgejo (C02 AC3)')
+ok('t3: infra ingress carries /forgejo-readonly AND the C05-exposed /global-forgejo (proxy backends pinned), never the retired /forgejo-admin; dev carries /forgejo (C02 AC3, C05 AC1)')
 count_out(OK_N, count_file)
 PY
   then
@@ -787,7 +810,7 @@ check_es(by_kind(r_infra, 'ExternalSecret'), 'infra', sec_ro)
 check_es(by_kind(r_infra, 'ExternalSecret'), 'infra', sec_ad)
 check_es(by_kind(r_dev, 'ExternalSecret'), 'dev', sec_dev)
 
-for path, sec_map in ((hr_infra, (('mcp-forgejo-readonly', sec_ro), ('mcp-forgejo-admin', sec_ad))),
+for path, sec_map in ((hr_infra, (('mcp-forgejo-readonly', sec_ro), ('mcp-global-forgejo', sec_ad))),
                       (hr_dev, (('mcp-forgejo', sec_dev),))):
     servers = by_kind(path, 'MCPServer')
     for srv, sec in sec_map:
@@ -935,7 +958,7 @@ def check(pool, name):
 
 
 check(servers(r_infra), 'mcp-forgejo-readonly')
-check(servers(r_infra), 'mcp-forgejo-admin')
+check(servers(r_infra), 'mcp-global-forgejo')
 check(servers(r_dev), 'mcp-forgejo')
 count_out(OK_N, count_file)
 PY
@@ -951,8 +974,8 @@ fi
 
 # --- t7: the admin NetworkPolicy (C02 AC6) --------------------------------------
 if want t7; then
-  [ -f "$INFRA_UMB/templates/netpol-forgejo-mcp-admin.yaml" ] ||
-    fail "t7: $INFRA_UMB/templates/netpol-forgejo-mcp-admin.yaml does not exist (C02 Task: the admin netpol rides the umbrella; C02 AC6)"
+  [ -f "$INFRA_UMB/templates/netpol-mcp-global-forgejo.yaml" ] ||
+    fail "t7: $INFRA_UMB/templates/netpol-mcp-global-forgejo.yaml does not exist (C05 renames the netpol file to the object name; C02 AC6, C05 AC4)"
   if [ -n "$umb_infra" ]; then
     if python3 - "$PRELUDE" "$umb_infra" "$WORK/t7-count" <<'PY'
 import sys
@@ -965,14 +988,16 @@ if len(forge) != 1:
     bad('t7: expected exactly one forgejo NetworkPolicy in the infra umbrella render, found %d of %d total' % (len(forge), len(nps)))
 np = forge[0]
 name = (np.get('metadata') or {}).get('name')
+if name != 'global-forgejo-mcp-proxy':
+    bad('t7: the forgejo NetworkPolicy is named %r, expected global-forgejo-mcp-proxy — C05 renames object with the tier (file netpol-mcp-global-forgejo.yaml, AC4)' % name)
 if (np.get('metadata') or {}).get('namespace') != 'default':
     bad('t7: %s namespace is %r, expected default (the MCPServer pods live in default)' % (name, (np.get('metadata') or {}).get('namespace')))
 spec = np.get('spec') or {}
 psel = (spec.get('podSelector') or {}).get('matchLabels') or {}
 if not psel:
     bad('t7: %s podSelector is empty — a selector-less policy pins ingress for EVERY pod in the namespace, not the admin proxy' % name)
-if not any('forgejo-admin' in str(v) for v in psel.values()):
-    bad('t7: %s podSelector %r does not name the admin proxy pods — copy the labels a live mcp-*-proxy pod carries (C02 Task probe) (C02 AC6)' % (name, psel))
+if psel.get('app.kubernetes.io/name') != 'mcpserver' or psel.get('toolhive-name') != 'mcp-global-forgejo':
+    bad('t7: %s podSelector is %r, expected app.kubernetes.io/name=mcpserver + toolhive-name=mcp-global-forgejo — the operator labels proxy pods by the MCPServer OBJECT name, which C05 renamed (C02 AC6, C05 AC4)' % (name, psel))
 if (spec.get('policyTypes') or []) != ['Ingress']:
     bad('t7: %s policyTypes is %r, expected exactly [Ingress]' % (name, spec.get('policyTypes')))
 rules = spec.get('ingress') or []
@@ -984,9 +1009,15 @@ if not ports:
 for p in ports:
     if p.get('port') != 8080 or str(p.get('protocol') or 'TCP') != 'TCP':
         bad('t7: %s admits %r, expected TCP 8080 (proxyPort) only' % (name, p))
-if not [f for r in rules for f in (r.get('from') or [])]:
+froms = [f for r in rules for f in (r.get('from') or [])]
+if not froms:
     bad('t7: %s has an unqualified ingress rule (no from) — that admits every pod in the namespace, which is not the belt this policy is (DECISIONS: the netpol is belt, never the boundary)' % name)
-ok('t7: %s pins the admin proxy pods by label, Ingress-only on TCP 8080, with a from-selector (C02 AC6)' % name)
+from_ns = sorted({str((((f or {}).get('namespaceSelector') or {}).get('matchLabels') or {}).get('kubernetes.io/metadata.name')) for f in froms})
+if from_ns != ['default', 'kube-system']:
+    bad('t7: %s from-legs resolve to namespaces %r, expected exactly [default, kube-system] — the shipped default-ns-only belt predates the C05 exposure; Traefik lives in kube-system and with the route published that leg is LOAD-BEARING, not optional (C05 AC4)' % (name, from_ns))
+if len(froms) != 2:
+    bad('t7: %s carries %d from-entries, expected the pair (default ns clients + kube-system Traefik), got %r (C05 AC4)' % (name, len(froms), froms))
+ok('t7: %s pins the mcp-global-forgejo proxy pods by label, Ingress-only on TCP 8080, with the default+kube-system from-legs the published route needs (C02 AC6, C05 AC4)' % name)
 count_out(OK_N, count_file)
 PY
     then
@@ -1125,7 +1156,7 @@ if not servers:
 
 WANT = (
     ('readonly-forgejo', 'https://mcp.infra.spencerslab.com/forgejo-readonly/mcp', False),
-    ('admin-forgejo', 'https://mcp.infra.spencerslab.com/forgejo-admin/mcp', True),
+    ('global-forgejo', 'https://mcp.infra.spencerslab.com/global-forgejo/mcp', False),
     ('dev-forgejo', 'https://mcp.dev.scifi.farm/forgejo/mcp', False),
 )
 for name, url, disabled in WANT:
@@ -1139,12 +1170,19 @@ for name, url, disabled in WANT:
     if e.get('oauth') is not False:
         bad('t8: %s.oauth is %r, expected false — OpenCode arms OAuth by default on remote servers, and an armed client on a credential-free ToolHive endpoint walks into the 404 discovery trap this file documents' % (name, e.get('oauth')))
     if e.get('disabled') is not disabled:
-        bad('t8: %s.disabled is %r, expected %r — only admin-forgejo ships disabled (C02 gives it no ingress route; OQ-4 accepted)' % (name, e.get('disabled'), disabled))
+        bad('t8: %s.disabled is %r, expected %r — after C05 NO forge entry ships disabled: the write tier is ingress-exposed and owner-enabled (ruling 2026-12-12); the retired admin-forgejo entry must be gone, not merely disabled (C05 AC2)' % (name, e.get('disabled'), disabled))
     if e.get('timeout') != {'catalog': 60000, 'execution': 60000}:
         bad('t8: %s.timeout is %r, expected {catalog: 60000, execution: 60000} (the fleet convention)' % (name, e.get('timeout')))
     if 'protocol' in e:
         bad('t8: %s carries a protocol key (%r) — the OQ-2 ruling fixed #6684 fleet-side with the operator bump, so the legacy workaround never ships (C03 AC1)' % (name, e.get('protocol')))
     ok('t8: client entry %s — remote, exact url, oauth:false, disabled=%r, fleet timeouts (C03 AC1)' % (name, disabled))
+retired = sorted(n for n in servers if 'admin-forgejo' in n)
+if retired:
+    bad('t8: mcp.servers still carries the retired write-tier client name(s) %r — C05 is a FULL rename to global-forgejo; the old entry is absent, not disabled (C05 AC2)' % retired)
+disabled_any = sorted(n for n, e in servers.items() if isinstance(e, dict) and e.get('disabled') is True and 'forgejo' in str(n))
+if disabled_any:
+    bad('t8: forge entries shipped disabled: %r — every forge client is enabled after C05 (the write tier rides a published route with disabled:false)' % disabled_any)
+ok('t8: no retired admin-forgejo entry and no disabled forge entry — the C05 client posture (C05 AC2)')
 with_protocol = [n for n, e in servers.items() if isinstance(e, dict) and 'protocol' in e]
 if with_protocol:
     bad('t8: mcp.servers entries carrying a protocol key: %r — no client-side envelope workaround ships anywhere (DECISIONS 2026-12-11)' % with_protocol)
@@ -1175,7 +1213,7 @@ if not infra_keys or not dev_keys:
 # client name -> (cluster object name, expected host, which cluster's keys to check)
 PAIRS = (
     ('readonly-forgejo', 'forgejo-readonly', 'mcp.infra.spencerslab.com', 'infra'),
-    ('admin-forgejo', 'forgejo-admin', 'mcp.infra.spencerslab.com', 'infra'),
+    ('global-forgejo', 'global-forgejo', 'mcp.infra.spencerslab.com', 'infra'),
     ('dev-forgejo', 'forgejo', 'mcp.dev.scifi.farm', 'dev'),
 )
 for client, obj, host_want, cluster in PAIRS:
@@ -1240,6 +1278,13 @@ elif mode == 'count':
     print(sum(1 for r in perms(path) if str(r.get('action', '')) == arg))
 elif mode == 'index':
     print(','.join(str(i) for i, r in enumerate(perms(path)) if str(r.get('action', '')) == arg))
+elif mode == 'match':
+    hit = ''
+    for r in perms(path):
+        a = str(r.get('action', ''))
+        if arg == a or fnmatch.fnmatch(arg, a):
+            hit = a
+    print(hit)
 else:
     print('verdict.py: unknown mode %r' % mode, file=sys.stderr)
     sys.exit(2)
@@ -1247,12 +1292,17 @@ PY
   verdict_of() { python3 "$WORK/verdict.py" verdict "$1" "$2"; }
   row_count() { python3 "$WORK/verdict.py" count "$1" "$2"; }
   row_index() { python3 "$WORK/verdict.py" index "$1" "$2"; }
+  match_row() { python3 "$WORK/verdict.py" match "$1" "$2"; }
 
   coord_bad=""
   for f in "${COORD_SRC[@]}" "${COORD_GEN[@]}"; do
     [ -f "$f" ] || { coord_bad="$coord_bad $f(missing)"; continue; }
     [ "$(verdict_of "$f" readonly-forgejo_get_repo)" = allow ] || coord_bad="$coord_bad $f(readonly-forgejo_get_repo)"
-    [ "$(verdict_of "$f" admin-forgejo_create_issue)" = deny ] || coord_bad="$coord_bad $f(admin-forgejo_create_issue)"
+    # C05 AC6: the renamed write tier stays DENIED to coords — reach is by the
+    # wildcard roles' global* family row only, never by a coord row (the
+    # name-globs miss below falls to the baseline deny, and the stray greps
+    # under this loop forbid any global-forgejo* action row anywhere).
+    [ "$(verdict_of "$f" global-forgejo_create_issue)" = deny ] || coord_bad="$coord_bad $f(global-forgejo_create_issue)"
     [ "$(verdict_of "$f" dev-forgejo_search_repos)" = deny ] || coord_bad="$coord_bad $f(dev-forgejo_search_repos)"
     [ "$(row_count "$f" 'readonly-forgejo*')" = "1" ] || coord_bad="$coord_bad $f(row-count)"
     # Position law (C03 Tasks): the row rides with the global-fleet family, far
@@ -1266,8 +1316,8 @@ PY
     fi
   done
   [ -z "$coord_bad" ] ||
-    fail "t11: coord-family grant cells wrong:$coord_bad — want exactly one readonly-forgejo* allow after the global-fleet block, admin-forgejo and dev-forgejo still DENY on all six sources AND mirrors (C03 AC2)"
-  ok "t11: all six coord sources and mirrors answer readonly-forgejo_get_repo ALLOW, admin-forgejo_create_issue DENY, dev-forgejo_search_repos DENY, one row each, in the fleet block (C03 AC2)"
+    fail "t11: coord-family grant cells wrong:$coord_bad — want exactly one readonly-forgejo* allow after the global-fleet block, global-forgejo and dev-forgejo still DENY on all six sources AND mirrors, with zero new permission rows for the renamed tier (C03 AC2, C05 AC5 AC6)"
+  ok "t11: all six coord sources and mirrors answer readonly-forgejo_get_repo ALLOW, global-forgejo_create_issue DENY, dev-forgejo_search_repos DENY, one row each, in the fleet block (C03 AC2, C05 AC6)"
 
   wild_bad=""
   for role in "${WILDCARD_ROLES[@]}"; do
@@ -1275,14 +1325,24 @@ PY
     [ -f "$f" ] || { wild_bad="$wild_bad $role(missing)"; continue; }
     [ "$(verdict_of "$f" readonly-forgejo_get_repo)" = allow ] || wild_bad="$wild_bad $role(readonly)"
     [ "$(verdict_of "$f" dev-forgejo_search_repos)" = allow ] || wild_bad="$wild_bad $role(dev)"
+    # C05 AC6: the renamed tier's reach RIDES THE FAMILY — the match row the
+    # shipped last-match model decides on must be the generic `global*` allow,
+    # proving no per-server global-forgejo row was needed or added.
+    [ "$(verdict_of "$f" global-forgejo_create_issue)" = allow ] || wild_bad="$wild_bad $role(global-forgejo-not-allow)"
+    [ "$(match_row "$f" global-forgejo_create_issue)" = 'global*' ] || wild_bad="$wild_bad $role(global-match-route)"
+    # The admin* deny row stays as posture even though no admin-prefixed server
+    # exists after C05 — the retired name must still answer deny by row, not by fallback.
     [ "$(verdict_of "$f" admin-forgejo_create_issue)" = deny ] || wild_bad="$wild_bad $role(admin)"
+    [ "$(match_row "$f" admin-forgejo_create_issue)" = 'admin*' ] || wild_bad="$wild_bad $role(admin-deny-row-missing)"
   done
   [ -z "$wild_bad" ] ||
-    fail "t11: wildcard-role coverage broken:$wild_bad — the 13 roles' readonly*/dev* allows and admin* deny already cover the new servers (EXPLORE §2.1); a break here means a wildcard was narrowed"
-  ok "t11: the 13 wildcard roles cover readonly-forgejo/dev-forgejo (allow) and admin-forgejo (deny) with zero frontmatter change (C03 AC2)"
+    fail "t11: wildcard-role coverage broken:$wild_bad — the 13 roles' readonly*/dev*/global* allows and the admin* deny row already cover the renamed tier (EXPLORE §2.1, C05 AC6); a break here means a wildcard was narrowed, the global* family row was lost, or a per-server row was added ahead of the family match"
+  ok "t11: the 13 wildcard roles cover readonly-forgejo/dev-forgejo (allow), global-forgejo ALLOW via the global* family row (route asserted) and the admin* deny row stands (C03 AC2, C05 AC6)"
 
   stray=$(grep -rn 'admin-forgejo' .rulesync/subagents/ .opencode/agents/ 2>/dev/null || true)
-  [ -z "$stray" ] || { printf '%s\n' "$stray" >&2; fail "t11: an admin-forgejo grant row exists above — NO agent gets an admin-forgejo* row (the admin* baseline denies plus the AGENTS.md explicit-confirmation gate stay) (C03 AC2)"; }
+  [ -z "$stray" ] || { printf '%s\n' "$stray" >&2; fail "t11: an admin-forgejo grant row or mention exists above — the retired write-tier name must be gone from every agent surface (the admin* baseline deny plus the AGENTS.md explicit-confirmation gate stay) (C03 AC2, C05 AC8)"; }
+  gf_stray=$(grep -rn 'global-forgejo' .rulesync/subagents/ .opencode/agents/ 2>/dev/null || true)
+  [ -z "$gf_stray" ] || { printf '%s\n' "$gf_stray" >&2; fail "t11: a global-forgejo row or mention exists above — C05 AC5 rules ZERO new permission rows: the renamed tier's reach rides the 13 roles' existing global* family allow and nothing else (a per-server row here would also sit ahead of nothing and betray the family-block geometry)"; }
   dev_stray=$(grep -rln 'dev-forgejo\*' .rulesync/subagents/agent-coord.md .rulesync/subagents/agent-coord-local.md .rulesync/subagents/agent-coord-pr.md .rulesync/subagents/agent-board-coord.md .rulesync/subagents/agent-board-coord-local.md .rulesync/subagents/agent-board-coord-pr.md 2>/dev/null || true)
   [ -z "$dev_stray" ] || { printf '%s\n' "$dev_stray" >&2; fail "t11: a coord source carries a dev-forgejo* row — the coords keep only what the Deployment check needs (prod-forge PR/CI reads), the way dev-boards stays board-trio-only (DECISIONS) (C03 AC2)"; }
   for f in "${BOARDS_ONLY[@]}"; do
@@ -1290,17 +1350,17 @@ PY
       fail "t11: $f grew a forgejo row — agent-board and agent-card-reconcile stay dev-boards*-only (EXPLORE §2.1)"
     fi
   done
-  ok "t11: no admin-forgejo row anywhere, no dev-forgejo row on the coords, board/reconciler pair unchanged (C03 AC2)"
+  ok "t11: no admin-forgejo or global-forgejo row anywhere, no dev-forgejo row on the coords, board/reconciler pair unchanged (C03 AC2, C05 AC5)"
 
   if python3 - "$PRELUDE" "$RULES" "$PERMS" "$WORK/t11d-count" <<'PY'
 import sys
 exec(compile(open(sys.argv[1]).read(), sys.argv[1], 'exec'))
 rules_f, perms_f, count_file = sys.argv[2:5]
 rules = open(rules_f).read()
-for row in ('readonly-forgejo', 'admin-forgejo', 'dev-forgejo'):
+for row in ('readonly-forgejo', 'global-forgejo', 'dev-forgejo'):
     if row not in rules:
-        bad('t11: %s MCP-server table has no %s row (C03 Task: the table documents all three; AGENTS.md regenerates from here)' % (rules_f, row))
-ok('%s MCP table names all three forgejo servers (C03 AC2 AC4)' % rules_f)
+        bad('t11: %s MCP-server table has no %s row (C03 Task + C05 AC7: the table documents the renamed write tier; AGENTS.md regenerates from here)' % (rules_f, row))
+ok('%s MCP table names all three forgejo servers (readonly-forgejo, global-forgejo, dev-forgejo) (C03 AC2 AC4, C05 AC7)' % rules_f)
 
 perms_txt = open(perms_f).read()
 cells = [l for l in perms_txt.splitlines() if l.startswith('| coord |') or l.startswith('| board-coord |')]
@@ -1316,10 +1376,10 @@ if not any(l.startswith('- **2026-12-1') and 'forgejo' in l for l in perms_txt.s
 ok('%s carries the dated forgejo drift entry (C03 AC4)' % perms_f)
 
 agents_txt = open('AGENTS.md').read()
-missing = [r for r in ('readonly-forgejo', 'admin-forgejo', 'dev-forgejo') if r not in agents_txt]
+missing = [r for r in ('readonly-forgejo', 'global-forgejo', 'dev-forgejo') if r not in agents_txt]
 if missing:
-    bad('AGENTS.md MCP table is missing %r — the generated surface is stale against %s; regenerate and commit together (Hard rule) (C03 AC3)' % (missing, rules_f))
-ok('AGENTS.md (generated) carries the three forgejo MCP table rows (C03 AC3)')
+    bad('AGENTS.md MCP table is missing %r — the generated surface is stale against %s (C05 renames the admin-forgejo row to global-forgejo and regenerates); regenerate and commit together (Hard rule) (C03 AC3, C05 AC7)' % (missing, rules_f))
+ok('AGENTS.md (generated) carries the three forgejo MCP table rows incl. the renamed global-forgejo tier (C03 AC3, C05 AC7)')
 count_out(OK_N, count_file)
 PY
   then

@@ -2,7 +2,7 @@ bitwardenIds:
   keycloak: OVERRIDE_VIA_CUSTOM_VALUES
   keycloak-pg: OVERRIDE_VIA_CUSTOM_VALUES
   smtp: OVERRIDE_VIA_CUSTOM_VALUES
-  # Forgejo MCP tiers (hivetools.mcp.forgejo-readonly / -admin): each mounts one
+  # Forgejo MCP tiers (hivetools.mcp.forgejo-readonly / global-forgejo): each mounts one
   # scoped PAT as FORGEJO_ACCESS_TOKEN. A NEW machine user carries all three of this
   # ticket's tokens (owner ruling OQ-9), so these items are not the existing `forgejo`
   # app item. The templates read them parent-side, hence this home.
@@ -464,14 +464,14 @@ hivetools:
           volumes:
             - name: tmp
               emptyDir: {}
-    forgejo-admin:
+    global-forgejo:
       # No toolsFilter: a discovery allow-list is not an authorization boundary, and this
-      # tier's exposure is closed by the absent route plus the token's write scopes, so all
-      # 174 tools stay visible here.
-      # The shared mcp.<cluster> host is unauthenticated while oidc is off, so a
-      # write-capable server never goes on it: noIngress keeps the MCPServer in-cluster
-      # and publishes no path on the shared ingress.
-      noIngress: true
+      # tier's exposure is closed by the mounted PAT's write scopes plus the
+      # netpol-mcp-global-forgejo belt, so all 174 tools stay visible here.
+      # Exposed on the shared mcp-multi-server-ingress by the owner directive of
+      # 2026-12-12 ("reasonable privs on the forgejo side"): the boundary is the token's
+      # write scopes, not the route. The chart's noIngress opt-out stays supported for
+      # future opt-outs; nothing uses it today.
       enabled: true
       # Digest-pinned: the canonical registry is the only publisher (the Codeberg/GitHub
       # mirrors stopped shipping images) and v3.6.0/v3.7.0 have no published manifests,

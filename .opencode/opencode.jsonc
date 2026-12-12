@@ -152,10 +152,10 @@
         }
       },
       // Forgejo MCP family (AD-251 Items 2+4, ticket cf-251) — deployed
-      // behind the ToolHive operator by C02: prod-forge read tier + gated
-      // write tier on infra, dev-forge read tier on dev. CLIENT names are
+      // behind the ToolHive operator by C02: prod-forge read tier + write
+      // tier on infra, dev-forge read tier on dev. CLIENT names are
       // NOT cluster object names: these entries address the ingress paths
-      // of the MCPServers rendered mcp-forgejo-readonly / mcp-forgejo-admin
+      // of the MCPServers rendered mcp-forgejo-readonly / mcp-global-forgejo
       // (infra) and mcp-forgejo (dev) — the two naming namespaces never mix
       // (DECISIONS naming law; tests/services/forgejo-mcp.sh t9 pins the
       // equality of url path half and object name). NO protocol key on any
@@ -176,16 +176,21 @@
           "execution": 60000
         }
       },
-      // Ships disabled by design: C02 gives the write tier NO ingress route
-      // (in-cluster only; OQ-4 accepted). The entry pre-declares the
-      // endpoint for the owner's exposure decision — flipping disabled here
-      // without a serving route would only produce a dead connection, and
-      // any future exposure is an owner act, never an agent convenience.
-      "admin-forgejo": {
+      // Prod-forge WRITE tier, exposed on the shared ingress by the owner
+      // directive of 2026-12-12; the boundary is the PAT's write scopes
+      // (owner-set "reasonable privs") with the infra NetworkPolicy as belt.
+      // Reach per the measured verdict cells (tests/services/forgejo-mcp.sh
+      // t11): the 13 wildcard-prefix roles reach it through their existing
+      // global* family allow — the tier-less name is what carries this, and
+      // NO per-server row exists anywhere — while the coord family's
+      // per-server name globs (seven rows) do NOT match it, so coords keep
+      // their readonly-forgejo reads and ride the ratified pinned-curl
+      // transport (pipeline-push-pr Route 2) for PR writes.
+      "global-forgejo": {
         "type": "remote",
-        "url": "https://mcp.infra.spencerslab.com/forgejo-admin/mcp",
+        "url": "https://mcp.infra.spencerslab.com/global-forgejo/mcp",
         "oauth": false,
-        "disabled": true,
+        "disabled": false,
         "timeout": {
           "catalog": 60000,
           "execution": 60000

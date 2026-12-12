@@ -30,6 +30,7 @@ Validation commands (agent-test writes suites from these; dev runs, review re-ru
 - renders (offline, /tmp/opencode copy after `helm dependency update` — the suites encapsulate this): `helm lint charts/hivetools`, `helm template charts/hivetools` + infra/dev umbrella renders with their custom-values
 - quality: `npx aislop ci --changes`
 - parity greps: every `OVERRIDE_VIA_CUSTOM_VALUES` under `hivetools.bitwardenIds` matched 1:1 by a `custom-values/{infra,dev}/prod-values.yaml` UUID.
+- C05 additions (2026-12-12 fold): `bash tests/services/forgejo-mcp.sh` re-pinned legs (t1–t4, t6–t9, t11 per chunks/C05.md), `bash tests/kickoff-branch/surface.sh` (m4 mutant re-armed to `global-forgejo*`), and the name-hygiene grep: `grep -rn 'admin-forgejo\|forgejo-admin'` must return hits only under `.agents/plans/**` history, the forge-app `forgejo-admin` initial-admin key (`charts/forgejo`/`custom-values`, unrelated), and `tests/services/forgejo-lfs.sh` (forge-context).
 
 ## Chunks
 | id  | title | size | wave | depends_on | why the dependency |
@@ -38,13 +39,17 @@ Validation commands (agent-test writes suites from these; dev runs, review re-ru
 | C02 | forgejo-mcp cluster deploy: operator bump, hivetools entries, secrets, netpol, ingress opt-out (Items 2+4) | L | 1 | [] | — |
 | C03 | Client wiring + agent grants + AGENTS.md table (Item 2) | M | 2 | [C02] | client URLs + parity tests read C02's rendered object names/UUID keys; grant rows are inert before the servers exist |
 | C04 | PR-checklist end state + deploy loop + question timeout (Items 3+5) | L | 2 | [C02, C03] | contract names the `readonly-forgejo` server + the deployed endpoints; CI-green verification leg needs the server entry to exist |
+| C05 | Write-tier rename to `global-forgejo` + ingress exposure (owner directive 2026-12-12, post-merge follow-up) | M | 3 | [C04] | C04's merged work is the baseline the rename rewrites (client entries, netpol, docs, test pins all landed through it); the fold rides the re-anchored branch |
 
 ## Wave order
-1. C01, C02 (independent; run in id order — C01 touches `.rulesync` skills/subagent comments, C02 touches charts/services; zero file overlap)
-2. C03 (touches the six coord subagent sources again — sequential after C01's comment edits), then C04 (contract skills + deploy definitions + surface re-pins)
+1. C01, C02 (independent; run in id order — C01 touches `.rulesync` skills/subagent comments, C02 touches charts/services; zero file overlap) — DONE, merged as PR #260 (squash `9887086f7`)
+2. C03 (touches the six coord subagent sources again — sequential after C01's comment edits), then C04 (contract skills + deploy definitions + surface re-pins) — DONE, same PR
+3. C05 (owner directive 2026-12-12, folded into the plan 2026-12-12: rename + exposure on the re-anchored branch; tests-first re-pin to `test_session`, then dev, then its own PR through the ratified Route 2 flow)
 
 ## Run-shape notes (this run follows its own new shape)
 Lifecycle checked through `Deployment`; HITL stops at `Final Review` and `Deployment`. After final review: this is a board run with `Deployment` checked → the deploy follow-up is the reconciler's TOP-LEVEL `agent-dev-deploy-pr` spawn per the boards Stage map (C04 rewrites that very contract — the run executes the post-C04 shape). This run's PR (once pushed under `pipeline-push-pr`) carries the C04-style end-state: Open-questions + Friction check boxes, builds+tests verified via `readonly-forgejo`. Agent PR **create/update/comment** on the ticket branch is released to `Deployment`-checked `-pr` runs by **owner ruling 2026-12-11 (OQ-3)**; **merge and `main` stay human-owned unconditionally**. The deploy fixer's post-sync smoke leg re-verifies the WHOLE ToolHive fleet on the bumped operator (C02 AC9) — the bump's accepted blast radius is closed by that receipt, red answers are an owner rollback call, never a silent keep.
+
+**C05 fold (2026-12-12)**: mid-Deployment-HITL the owner ruled the write tier renamed to `global-forgejo` everywhere, EXPOSED on the shared ingress, `noIngress` dropped from the entry (flag stays chart-supported), NetworkPolicy kept as belt with the renamed selector + a Traefik-plane leg, UUIDs standing, and reach carried by the tier-less name through the wildcard roles' `global*` family allow (measured: the coord family's cf-126 grants are per-server name globs and do NOT reach the write tier — no new rows, per the ruling). C05 rides the re-anchored branch on its own commit set + follow-up PR (C04's ratified Route 2 flow); **the Deployment-stage AC9 fleet-smoke receipt fires once, after C05's PR merges and ArgoCD syncs**, covering bump + rename + exposure as one final-state read.
 
 ## Risks / assumptions
 - **Owner legs this plan cannot execute** (OQ-5 + OQ-9, ruled 2026-12-11): the owner provisions a **NEW distinct Forgejo machine user** (owner-chosen name — not the existing `dev` git-credential user) carrying three scoped PATs, records each as a Bitwarden LOGIN item, and supplies the three UUIDs for `custom-values/{infra,dev}` at C02 close. Missing UUIDs keep the sentinel-parity check red → C02 cannot be `done`.

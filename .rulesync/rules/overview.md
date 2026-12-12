@@ -488,9 +488,10 @@ Servers are split across two places. The regular fleet lives in the
 machine-local global config (`~/.config/opencode/opencode.json`, NOT
 version-controlled) — visible to every project. The dev-cluster servers
 (`mcp.dev.scifi.farm`, the cf-251 `dev-forgejo` read tier among them), the
-infra-cluster Forgejo MCP pair (`readonly-forgejo` / `admin-forgejo` over
-`mcp.infra.spencerslab.com` — the admin entry ships `disabled: true` with no
-ingress route, in-cluster only) and the two credential-free home-cluster Actual Budget
+infra-cluster Forgejo MCP pair (`readonly-forgejo` / `global-forgejo` over
+`mcp.infra.spencerslab.com` — the write tier is exposed on the shared ingress
+by the owner directive of 2026-12-12, its boundary the mounted PAT's write
+scopes) and the two credential-free home-cluster Actual Budget
 servers (`readonly-home-wuulf-budget` / `admin-home-wuulf-budget`, over the
 home public ingress, no client credential — OAuth disarmed explicitly via
 `oauth: false`, the credential-free form (OpenCode arms OAuth by default on
@@ -523,7 +524,7 @@ user and let them run it.
 read-only pipeline stages) may use `readonly-*` servers only — never
 `admin-*`. The code agent may use `readonly-*` freely but must ask the
 user for explicit confirmation before using any `admin-*` server.
-The coord family (all six variants) additionally carry the tier-less `global-*` and `readonly-global-*` fleet grants (cf-126) plus the `readonly-forgejo*` prod-forge read row (cf-251, the Deployment-stage PR/CI reads), with the `admin-*` tier still gated on explicit user confirmation exactly as for the code agent.
+The coord family (all six variants) additionally carry the tier-less `global-*` and `readonly-global-*` fleet grants (cf-126) plus the `readonly-forgejo*` prod-forge read row (cf-251, the Deployment-stage PR/CI reads), with the `admin-*` tier still gated on explicit user confirmation exactly as for the code agent. The tier-less `global-*`/`readonly-*`/`dev-*` family allows are the 13 wildcard-prefix roles' reach law (they cover every tier-less member of the family, `global-forgejo` among them); the coord grants stay per-server name globs, and the `admin-*` gate names the admin-tier prefix — a deliberately tier-less server like `global-forgejo` sits outside it.
 
 | Server | Use when |
 |---|---|
@@ -539,12 +540,12 @@ The coord family (all six variants) additionally carry the tier-less `global-*` 
 | `readonly-global-wekan` / `admin-global-wekan` | WeKan boards/cards — readonly for inspection, admin for card mutations |
 | `readonly-home-wuulf-budget` / `admin-home-wuulf-budget` | Actual Budget (wuulf) MCP over the home public ingress `mcp.home-lab.spencerslab.com/wuulf-budget{,-admin}/mcp` — readonly tier inspects, admin tier writes (server-side `--enable-write`); no client credential; client config carries `oauth: false` (the credential-free form — OpenCode arms OAuth by default on remote servers, so the explicit disarm, not the key's absence, is what makes them credential-free) — unauthenticated at the MCP layer (platform-standard; sign-in path is platform Keycloak OIDC), credentials server-side only; project-scoped (in `.opencode/opencode.jsonc`, not the machine fleet) |
 | `readonly-forgejo` | PR/CI/workflow reads on the prod forge `git.spencerslab.com` (ticket-branch build/test state, PR files) — nearly always for `-pr` lanes; granted to the coord family (explicit row) and every wildcard-prefix role (`readonly*` allow) |
-| `admin-forgejo` | Prod-forge write tier — owner-gated only: the client entry ships `disabled: true` and C02 gives it no ingress route (in-cluster only), and NO agent carries an `admin-forgejo*` row; the `admin*` denies plus the explicit-confirmation gate stay |
+| `global-forgejo` | Prod-forge write tier — EXPOSED on the shared ingress, unauthenticated at the MCP layer like the rest of the fleet (owner directive 2026-12-12; boundary = the PAT's write scopes, NetworkPolicy belt); reached by the 13 wildcard-prefix roles through their `global*` family allow, NOT reachable by the coord family (its grants are per-server name globs that match none) and by no permission row (none exists — a per-server `global-forgejo*` row is unsanctioned) |
 | `dev-forgejo` | Dev forge `git.scifi.farm` reads for the wildcard-prefix roles via the `dev*` allow; deliberately not granted to the coord family (coords keep only the prod-forge reads the Deployment check needs) |
 | `dev-<service>` (playwright, renovate, searxng, boards) | Dev-cluster utility MCPs over the public ingress `mcp.dev.scifi.farm/<name>/mcp`; tier-less, allowed to pipeline agents via a `dev*` allow rule |
 
 All three forge entries ride `charts/hivetools` MCPServer entries like the
-rest of the fleet (cluster objects `mcp-forgejo-readonly` / `mcp-forgejo-admin`
+rest of the fleet (cluster objects `mcp-forgejo-readonly` / `mcp-global-forgejo`
 on infra, `mcp-forgejo` on dev — client names never equal cluster object
 names; no chart dir, ApplicationSet or proxy entry of their own).
 

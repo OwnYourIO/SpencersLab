@@ -3,8 +3,24 @@
   "plan_status": "complete",
   "coord_session": "ses_d97d7efa7ffebqHcURGk9FiiFG",
   "test_session": "ses_d9781dee3ffe7ohaOvt9QqqHtt",
-  "current_wave": 1,
-  "updated_at": "2026-12-12T08:10:00-07:00",
+  "current_wave": 3,
+  "updated_at": "2026-12-12T12:49:51-07:00",
+  "plan_fold": {
+    "at": "2026-12-12T12:15:17-07:00",
+    "by": "plan (C05 fold, re-launched on the full brief)",
+    "note": "C05 added per the 2026-12-12 owner directive (full rename to global-forgejo, expose on ingress, UUIDs stand); plan_status reopened complete->approved for the new chunk; C01-C04 history untouched; fold rulings in DECISIONS.md"
+  },
+  "deployment": {
+    "at": "2026-12-12T09:03:00-07:00",
+    "pushed": "origin/cf-251-feat-pr-support @ 418c6e269 (ls-remote confirmed)",
+    "pr": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/260",
+    "pr_facts": "open, merged:false, draft:false, head 418c6e269 == branch tip, base main @ 7bf255875, body byte-exact vs committed PR-body.md (sha256 6e415114…); created 201 via Route 2 single call, poster dev, read-back proven by GET (never exit code)",
+    "ci": "commits/418c6e269…/status => success, total_count 2: rulesync/drift (run 1085) + aislop/quality-gate (run 1084), both pull_request tier, fresh post-create",
+    "authority_note": "pipeline-push-pr names readonly-forgejo as the CI-read authority; this session's MCP catalog predates the C03 entry (per-connection cache, silent-absent) — degraded to the pinned commits/<sha>/status read, recorded not hidden; the deploy fixer's fresh session carries readonly-forgejo for the AC9 receipt",
+    "fixer_spawn": "pending owner merge + ArgoCD sync (both human-owned) — agent-dev-deploy-pr owns AC9 fleet smoke",
+    "merged": "PR #260 MERGED by tms 2026-12-12T15:23:01Z, squash, merge_commit 9887086f7bfaec0c665101a28045e09626bea30c (read-back GET pulls/260); owner reports deployed + sorting secrets; NEW owner request mid-Deployment-HITL: rename admin-forgejo -> global-forgejo ('reasonable privs on the forgejo side') — scoping question asked, follow-up work",
+    "takeover2": "2026-12-12: second RUN SUPERSEDED (STATE edit leg, right after the owner's rename answer crossed); owner answered the sanctioned question YES again — fresh setId 8064d7d6-4f45-4217-b5d8-01ac2a675022 recorded, continues in place"
+  },
   "final_review": {
     "session": "ses_d955c9f6cffeKjId0Kc1r04PQ7",
     "verdict": "APPROVED",
@@ -139,6 +155,23 @@
       "handoffs": [
         "RESULT 2026-12-12T07:06-07:00 dev-pr C04: status DONE — e289e4988 (5 sources + 5 mirrors): pipeline-push-pr gains PR-end-state / CI-read-back / question-timeout sections, USER-OWNED rewritten to the ratified owner ruling 2026-12-11 (create/update/comment released, merge never) and the create call now quoted exactly once repo-wide; role-coord steps 9/10/11 + 8b route PR boxes/read-backs/route-back; role-deploy step 5 = route-back NEEDS_INFO never guess; boards Deployment row + -pr settle branch (card stays Executing; legacy literal byte-unchanged in every home; settle delivered via existing settle-form message arg — plugin untouched, g17 guard green); agent-dev-deploy-pr prose only, no permission rows moved. X1-X5 7 ok; 20+ neighbour suites green incl. 84/84 card-runner registry test; P3/t3/P9 known reds unchanged (min span 636 preserved). Deviations honest: boards Always-link clause stale after OQ-3 amended per AC1; two prose near-misses caught by K5/i8 pins and reworded (tokens 'variant' near Reconcile, 'either way' near step 10); X4 byte-equality caught a one-word drift between homes.",
         "RESULT 2026-12-12T07:55-07:00 review C04: APPROVED. X1-X5 7/7; every named suite re-run; known reds (P3 span 636 / P9 / t3 / K7 / N7 / y1/y2 / j9 / H0) proven pre-existing by byte-identical first-failure sets at BASE f2248afc7; card-runner registry 84/84 (plugin untouched); aislop 0/0; rulesync --check clean. Verified independently: USER-OWNED records the dated OQ-3 release (merge never); settle spellings — legacy byte-identical in 9 homes, new spelling ONLY in boards+push-pr byte-equal; create call quoted exactly once repo-wide; end-state chain executable as written (push→Route2→CI read-back via readonly-forgejo→boxes→HITL→reconciler deploy spawn→route-back); -local posture intact; no scope creep (10 files). Nits for friction round: (1) pipeline-push-pr:128 stale 'docs lane, C08 authors PR-body' clause — amend naming the coord as author on this lane; (2) X4 arm message says 'both homes' while it checks either — ledger note. Reviewer wrote no files; this record carries the verdict verbatim."
+      ]
+    },
+    "C05": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": ["C04"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (review ses_d943a10e4ffeNulk71rxzcb8XD) — rename fully verified: render /global-forgejo present + /forgejo-admin gone, netpol 2 from-legs live-probed (Traefik=kube-system), entry byte-equal minus noIngress, zero rows moved, UUIDs untouched",
+      "dev_session": "ses_d94450eddffe5CA24wnGbqmXWg",
+      "review_session": "ses_d943a10e4ffeNulk71rxzcb8XD",
+      "commits": ["013551f87", "b63baa365"],
+      "handoffs": [
+        "RESULT 2026-12-12T12:18-07:00 plan-fold C05: chunk file + plan row + DECISIONS rulings + STATE; reach-table correction measured (coord DENY, wildcard ALLOW via global*, no-new-rows honored); secret-slot split ruled (server renames, ES/keys/UUIDs byte-unchanged); Traefik ns recorded as probe-first residual.",
+        "RESULT 2026-12-12T12:28-07:00 test-repin: forgejo-mcp t1-t4/t6-t9/t11 pre-pinned designed-red naming the OLD shape; m4 mutant re-armed global-forgejo*; t5 untouched-green; cf251-pr-endstate/agent-perms/push-pr carry 0 name bindings. Commit 013551f87.",
+        "RESULT 2026-12-12T12:40-07:00 dev-pr C05: status DONE — b63baa365: hivetools key global-forgejo (noIngress dropped), netpol renamed netpol-mcp-global-forgejo + second from-leg {kube-system} LIVE-PROBED (Traefik 3.7.19 in kube-system, non-hostNetwork; proxy-label rule re-confirmed), ES mount tuple renamed with secret side byte-identical, client global-forgejo disabled:false (admin-forgejo gone, no protocol key), AGENTS.md/overview/permissions/mcp-servers.md moved in-commit. All pre-pinned legs green (t1-t9,t11 36 ok; t10 known env-red stale-local-main). Zero permission rows moved; greps 0 hits; aislop 0/0; rulesync --check clean.",
+        "RESULT 2026-12-12T12:47-07:00 review C05: APPROVED. Independent re-derivation: programmatic YAML diff proves entry byte-equal-minus-noIngress; renders own-run (path present, retired path absent, netpol 2-leg, UUID resolves); live kube-system/Traefik + label-pair re-probed; verdict cells re-run. Findings non-blocking: minor-1 'admin* deny is posture' wording FALSE fleet-wide (admin-dev-kubernetes + admin-home-wuulf-budget exist; only the forge admin name is gone) -> drift round wording fix; nits 2-5 (AC8 homes list, tier-less family-allows phrasing, m4 refusal string, orphan break); deferred: generic-mcp-ingress.yaml stale write-tier comment, custom-values C02 wording ('admin server unable to write' -> read tier), t10 stale-local-main env-red (first env-red outside the numbered TEN — test-side re-pin to origin/main), live-cluster pre-sync note: forgejo proxies CrashLoopBackOff / readonly-0 CreateContainerConfigError (owner sorting secrets; AC9 lands on this state). Open Q raised: record the minted PAT's actual scopes at AC9 (boundary claim currently rests on it)."
       ]
     }
   },

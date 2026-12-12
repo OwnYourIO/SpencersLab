@@ -188,8 +188,11 @@ Field notes:
 - **`noIngress`**: `true` keeps the MCPServer but publishes no
   `mcp.<subDomain|clusterName>.<domain>/<name>` route on the shared ingress
   (the endpoint stays in-cluster). The host is unauthenticated wherever the
-  entry carries no `oidc`, so a tier holding a write credential sets this
-  instead of relying on a NetworkPolicy — live case: `forgejo-admin` on infra.
+  entry carries no `oidc`, so a tier holding a write credential can set this
+  instead of relying on a NetworkPolicy. No entry uses the flag today: the
+  cf-251 write tier (`global-forgejo` on infra) was exposed on the shared
+  ingress by the owner directive of 2026-12-12, its boundary the PAT's write
+  scopes — the flag stays chart-supported for future opt-outs.
 
 ## Secrets recipe (ExternalSecret + Bitwarden)
 

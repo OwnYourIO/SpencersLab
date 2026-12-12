@@ -1,0 +1,49 @@
+# Belt for the exposed write tier: pin ingress to the mcp-global-forgejo proxy
+# pods so only in-cluster clients in `default` and the kube-system Traefik plane
+# reach it on the proxy port.
+#
+# This is the belt, never the boundary. The owner directive of 2026-12-12
+# publishes this tier on the shared mcp-multi-server-ingress, so the boundary is
+# the write scopes of the PAT the server mounts ("reasonable privs on the
+# forgejo side"), exactly like every other fleet server is bounded by its
+# token. The remaining value of the policy is in-cluster lateral movement, and
+# k3s runs Flannel with the embedded kube-router policy agent (no Cilium/Calico
+# on these clusters), which is believed to enforce but is unproven here: no
+# agent has pod-exec, so nobody has run a break test. If enforcement is off,
+# nothing about the write posture changes beyond what the token scopes already
+# allow.
+#
+# Selector is copied from a live proxy pod (label pair re-confirmed live on
+# 2026-12-12, per the 2026-12-11 probe): the operator labels pods
+# app.kubernetes.io/name=mcpserver + toolhive-name=<MCPServer name>, and keeps
+# toolhive-name on the server StatefulSet pod too — `app.kubernetes.io/name` is
+# what excludes that one, so this pair selects the proxy and nothing else.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: global-forgejo-mcp-proxy
+  namespace: default
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcpserver
+      toolhive-name: mcp-global-forgejo
+  policyTypes:
+    - Ingress
+  ingress:
+    # Two namespace from-legs (the namespace carries the name label since
+    # k8s 1.21): `default` holds the in-cluster clients, and `kube-system` is
+    # where this cluster's Traefik runs (live-probed 2026-12-12) — with the
+    # route published, that plane forwards the public path to the proxy, so
+    # a default-ns-only policy would 502 it. The leg admits the plane, not
+    # the internet: the token scopes stay the boundary.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: default
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: TCP
+          port: 8080
