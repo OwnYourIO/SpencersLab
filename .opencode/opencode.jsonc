@@ -150,6 +150,60 @@
         "headers": {
           "x-litellm-api-key": "Bearer {env:GPU_AI_API_KEY}"
         }
+      },
+      // Forgejo MCP family (AD-251 Items 2+4, ticket cf-251) — deployed
+      // behind the ToolHive operator by C02: prod-forge read tier + gated
+      // write tier on infra, dev-forge read tier on dev. CLIENT names are
+      // NOT cluster object names: these entries address the ingress paths
+      // of the MCPServers rendered mcp-forgejo-readonly / mcp-forgejo-admin
+      // (infra) and mcp-forgejo (dev) — the two naming namespaces never mix
+      // (DECISIONS naming law; tests/services/forgejo-mcp.sh t9 pins the
+      // equality of url path half and object name). NO protocol key on any
+      // entry: ToolHive #6684 (the tool filter strips the modern tools/list
+      // envelope) is fixed fleet-side by the >=0.63.0 operator bump the
+      // OQ-2 ruling landed in C02, so the legacy-envelope client workaround
+      // never ships — if the bump ever regresses, the legacy remedy is a
+      // ruled reopen of OQ-2, not a silent re-add here. oauth: false is
+      // load-bearing on all three (the armed-OAuth 404-discovery trap the
+      // wuulf block above documents).
+      "readonly-forgejo": {
+        "type": "remote",
+        "url": "https://mcp.infra.spencerslab.com/forgejo-readonly/mcp",
+        "oauth": false,
+        "disabled": false,
+        "timeout": {
+          "catalog": 60000,
+          "execution": 60000
+        }
+      },
+      // Ships disabled by design: C02 gives the write tier NO ingress route
+      // (in-cluster only; OQ-4 accepted). The entry pre-declares the
+      // endpoint for the owner's exposure decision — flipping disabled here
+      // without a serving route would only produce a dead connection, and
+      // any future exposure is an owner act, never an agent convenience.
+      "admin-forgejo": {
+        "type": "remote",
+        "url": "https://mcp.infra.spencerslab.com/forgejo-admin/mcp",
+        "oauth": false,
+        "disabled": true,
+        "timeout": {
+          "catalog": 60000,
+          "execution": 60000
+        }
+      },
+      // Reachable through the 13 wildcard-prefix roles' dev* allow only —
+      // the coord family deliberately carries no dev-forge row (narrow
+      // doctrine: coords keep exactly what the Deployment check needs, the
+      // prod-forge PR/CI reads, the way dev-boards stays board-trio-only).
+      "dev-forgejo": {
+        "type": "remote",
+        "url": "https://mcp.dev.scifi.farm/forgejo/mcp",
+        "oauth": false,
+        "disabled": false,
+        "timeout": {
+          "catalog": 60000,
+          "execution": 60000
+        }
       }
     }
   },

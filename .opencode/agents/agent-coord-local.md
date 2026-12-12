@@ -61,6 +61,9 @@ permissions:
   - action: readonly-global-wekan*
     resource: '*'
     effect: allow
+  - action: readonly-forgejo*
+    resource: '*'
+    effect: allow
   - action: opencode
     resource: '*'
     effect: allow

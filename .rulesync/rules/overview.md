@@ -486,8 +486,11 @@ detail:
 
 Servers are split across two places. The regular fleet lives in the
 machine-local global config (`~/.config/opencode/opencode.json`, NOT
-version-controlled) — visible to every project. The 6 dev-cluster servers
-(`mcp.dev.scifi.farm`) and the two credential-free home-cluster Actual Budget
+version-controlled) — visible to every project. The dev-cluster servers
+(`mcp.dev.scifi.farm`, the cf-251 `dev-forgejo` read tier among them), the
+infra-cluster Forgejo MCP pair (`readonly-forgejo` / `admin-forgejo` over
+`mcp.infra.spencerslab.com` — the admin entry ships `disabled: true` with no
+ingress route, in-cluster only) and the two credential-free home-cluster Actual Budget
 servers (`readonly-home-wuulf-budget` / `admin-home-wuulf-budget`, over the
 home public ingress, no client credential — OAuth disarmed explicitly via
 `oauth: false`, the credential-free form (OpenCode arms OAuth by default on
@@ -520,7 +523,7 @@ user and let them run it.
 read-only pipeline stages) may use `readonly-*` servers only — never
 `admin-*`. The code agent may use `readonly-*` freely but must ask the
 user for explicit confirmation before using any `admin-*` server.
-The coord family (all six variants) additionally carry the tier-less `global-*` and `readonly-global-*` fleet grants (cf-126), with the `admin-*` tier still gated on explicit user confirmation exactly as for the code agent.
+The coord family (all six variants) additionally carry the tier-less `global-*` and `readonly-global-*` fleet grants (cf-126) plus the `readonly-forgejo*` prod-forge read row (cf-251, the Deployment-stage PR/CI reads), with the `admin-*` tier still gated on explicit user confirmation exactly as for the code agent.
 
 | Server | Use when |
 |---|---|
@@ -535,7 +538,15 @@ The coord family (all six variants) additionally carry the tier-less `global-*` 
 | `admin-global-homeassistant` | Home Assistant changes (automations, entities, service calls) |
 | `readonly-global-wekan` / `admin-global-wekan` | WeKan boards/cards — readonly for inspection, admin for card mutations |
 | `readonly-home-wuulf-budget` / `admin-home-wuulf-budget` | Actual Budget (wuulf) MCP over the home public ingress `mcp.home-lab.spencerslab.com/wuulf-budget{,-admin}/mcp` — readonly tier inspects, admin tier writes (server-side `--enable-write`); no client credential; client config carries `oauth: false` (the credential-free form — OpenCode arms OAuth by default on remote servers, so the explicit disarm, not the key's absence, is what makes them credential-free) — unauthenticated at the MCP layer (platform-standard; sign-in path is platform Keycloak OIDC), credentials server-side only; project-scoped (in `.opencode/opencode.jsonc`, not the machine fleet) |
+| `readonly-forgejo` | PR/CI/workflow reads on the prod forge `git.spencerslab.com` (ticket-branch build/test state, PR files) — nearly always for `-pr` lanes; granted to the coord family (explicit row) and every wildcard-prefix role (`readonly*` allow) |
+| `admin-forgejo` | Prod-forge write tier — owner-gated only: the client entry ships `disabled: true` and C02 gives it no ingress route (in-cluster only), and NO agent carries an `admin-forgejo*` row; the `admin*` denies plus the explicit-confirmation gate stay |
+| `dev-forgejo` | Dev forge `git.scifi.farm` reads for the wildcard-prefix roles via the `dev*` allow; deliberately not granted to the coord family (coords keep only the prod-forge reads the Deployment check needs) |
 | `dev-<service>` (playwright, renovate, searxng, boards) | Dev-cluster utility MCPs over the public ingress `mcp.dev.scifi.farm/<name>/mcp`; tier-less, allowed to pipeline agents via a `dev*` allow rule |
+
+All three forge entries ride `charts/hivetools` MCPServer entries like the
+rest of the fleet (cluster objects `mcp-forgejo-readonly` / `mcp-forgejo-admin`
+on infra, `mcp-forgejo` on dev — client names never equal cluster object
+names; no chart dir, ApplicationSet or proxy entry of their own).
 
 **Keep these lists current:** when a task uses a skill or MCP server not listed
 above, add a line to this file (or the relevant agent file) as part of your

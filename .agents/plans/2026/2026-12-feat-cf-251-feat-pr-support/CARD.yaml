@@ -1,0 +1,219 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (Card details block section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-11T20:00:18-0700, from get_card_details via ses_d97d7efa7ffebqHcURGk9FiiFG (agent-board-coord-pr)
+# writer: ses_d97d7efa7ffebqHcURGk9FiiFG   role: claimed card of this run
+id: 83kfMKzd5BtohTnP3
+card_number: 251
+title: "-pr support: worktree-create route, Forgejo MCP access, PR-checklist end state, forgejo-mcp deploy"
+description: |
+  OWNER REQUEST 2026-12-11 (in the reconcile session). Four items to make the `-pr` agent variants work end-to-end. This card spans agent-definition changes AND a new cluster service (forgejo-mcp). Planning may recommend splitting into follow-up cards with lineage (agent-perm changes vs the forgejo-mcp deploy).
+
+  ## Item 1 - Unblock worktree creation for the -pr and -local coords
+  - Symptom: when `agent-board-coord-pr` starts it tries to run `opencode_worktree_create` and is BLOCKED (the native tool is not in the agent catalog / refused). The `-local` variant (`agent-board-coord-local`) needs the same fix.
+  - This is the AD-194 finding: the native `opencode worktree_create` tool is absent from this build's catalog, so coords fall back to `git worktree add --detach`.
+  - Decide ONE: (a) open up / grant the native worktree-create tool to the coord agents, OR (b) make it explicit in the agent contract that the sanctioned route is the `git worktree` fallback (document the exact command + the kickoff-mint-branch.sh path).
+  - Whatever is chosen, BOTH `-pr` and `-local` board-coord variants must mint their worktree at kickoff without stalling or asking.
+
+  ## Item 2 - Forgejo MCP access for the -pr agents
+  - `agent-dev-pr`, `agent-deploy-pr`, `agent-board-coord-pr` get access to a Forgejo MCP server.
+  - `agent-board-coord` (board-coord), `agent-dev-pr`, `agent-deploy-pr` get READ-ONLY access.
+  - There must be an `admin-forgejo` endpoint (write/admin, tightly gated) AND a `dev-forgejo` endpoint for the dev server.
+  - So the MCP surface is: readonly-forgejo (for the agents above), admin-forgejo (privileged, gated), dev-forgejo (the dev cluster's Forgejo). Wire these into the agent permission model (which agent may call which server prefix).
+
+  ## Item 3 - Change the end-of-process shape (PR checklists instead of questions)
+  - Today the run ends by asking the user questions. NEW: remaining questions and friction items go ON THE PR AS CHECK BOXES instead.
+  - Checking the `Deployment` stage now means: a PR that has builds AND tests passing.
+  - After Final Review, `board-coord` switches to calling `agent-deploy-pr` to verify the deployment work OR take an initial go at fixing it.
+  - If `agent-deploy-pr`'s diagnostics show a fix is not clear, it routes the work BACK to the coordinator for more research (rather than guessing).
+  - This changes the coord's end-of-run contract and the deploy agent's role.
+
+  ## Item 4 - Deploy a Forgejo MCP server (adapt the owner's guide)
+  Add a Forgejo MCP server to the cluster, adapting the owner's full deployment guide to our standards. The owner supplied a complete guide (ToolHive + ESO + Bitwarden, two instances); the decision-complete summary below is what the run needs, and the owner's VERBATIM guide is the authoritative reference - retrieve it from the owner if these specifics are insufficient.
+
+  - **Architecture:** OpenCode/OpenChamber -> ToolHive proxy (`mcp-<name>-proxy:8080/mcp`, streamable HTTP) -> forgejo-mcp over **stdio** -> Forgejo. Secrets flow Bitwarden -> ESO -> per-namespace Secret -> `spec.secrets` -> `FORGEJO_ACCESS_TOKEN`. Stdio avoids forgejo-mcp HTTP-mode hard parts (loopback-only bind, mandatory `--allowed-hosts`, per-request `Authorization`).
+  - **TWO instances:** `readonly-forgejo` (read-only token, `read:*` scopes only, PLUS a 73-tool MCPToolConfig allowlist) and `admin-forgejo` (write scopes, kept on ClusterIP + a NetworkPolicy admitting only the OpenChamber pod). Read-only is enforced TWICE: Forgejo token scopes (403 at the forge) AND the ToolHive allowlist (filters tools/list, blocks tools/call) - but the TOKEN SCOPES are the real boundary; ToolHive says tool filtering "is not meant as a security feature".
+  - **Image:** `git.b4mad.industries/agentic-forges/forgejo-mcp:v3.7.1@sha256:<DIGEST>`, single-arch amd64, cosign-signed, CycloneDX SBOM. Pin the digest + an amd64 nodeSelector.
+  - **Version gotchas:** ToolHive CRD API `toolhive.stacklok.dev/v1beta1` (`spec.port`->`proxyPort`, `spec.targetPort`->`mcpPort`, `spec.tools`->`toolConfigRef`, inline telemetry removed in favour of `telemetryConfigRef`); `spec.permissionProfile` has NO effect in k8s (use NetworkPolicy for egress); inline `spec.tools` removed (use `toolConfigRef`); ToolHive issue #6684 (the tool filter strips the MCP 2026-07-28 response envelope) -> set `"protocol": "legacy"` in OpenCode for the filtered server until the fix ships; env-var secrets don't hot-reload (restart via the `mcpserver.toolhive.stacklok.dev/restarted-at` annotation).
+  - **ESO:** `external-secrets.io/v1`, Helm chart 2.15.0. The Bitwarden Secrets Manager provider needs `bitwarden-sdk-server` over HTTPS (cert-manager for its TLS). TWO separate namespaces + namespaced SecretStores guarantee the read-only workload can never mount the admin token (`spec.secrets` and `toolConfigRef` resolve same-namespace only).
+  - **Forgejo >= 16** is needed for `list_action_run_jobs` / `get_action_job_logs` (CI log fetch); `read:repository` already covers Actions runs/jobs/logs/artifacts.
+  - **Allowlist semantics:** fails CLOSED on upgrade (new tools hidden until added) but FAILS OPEN if the list is empty - guard it in CI (non-empty, no write-prefixed names). Deliberately excluded read-ish tools: `list_repo_hooks`/`get_repo_hook` (need admin, expose webhook URLs), `list_*_action_secrets` (admin), `mark_*_notifications_read` (mutate), `test_repo_hook` (fires a delivery).
+  - **Adaptation questions for OUR cluster (resolve during Exploration/Planning):** which namespaces; our Bitwarden flavour (Secrets Manager -> Path A vs Vaultwarden -> Path B webhook/`bw serve`); our Forgejo URL + version; our OpenChamber pod/namespace for the NetworkPolicy client selector; our CNI (does it enforce NetworkPolicy); whether we already run ESO / ToolHive / cert-manager; and where the `dev-forgejo` endpoint fits (dev cluster).
+
+  ## Item 5 - Question timeout fallback for the -pr agents (ask, wait 15 min, then PR-comment + self-select)
+  - The -pr agents SHOULD ask the user questions (via the question tool / Form) as they work - asking is NOT removed.
+  - If the user has not responded after 15 MINUTES, the agent must NOT keep blocking: it records the question AND its possible answers as a COMMENT ON THE PR, then SELECTS the one(s) it believes are correct and proceeds.
+  - This is the don't-block-on-the-user mechanism and it is the timeout rule behind Item 3: when a question (including an end-of-run remaining question / friction item) goes unanswered for 15 minutes, it lands on the PR (Item 3's check boxes / this comment) and the agent self-selects to keep moving.
+  - The self-selection MUST be recorded on the PR - what was asked, the options, and which was chosen and why - so the user can see it and override later.
+
+  ## Deliverables
+  - Item 1: worktree route decided + wired for the -pr and -local coords.
+  - Item 2: Forgejo MCP servers (readonly / admin / dev) deployed + agent permission wiring.
+  - Item 3: coord end-of-run contract changed to PR-checklist + the deploy-agent verification loop.
+  - Item 4: forgejo-mcp deployed to the cluster per the adapted guide.
+  - Item 5: the -pr question timeout fallback (ask user -> wait 15 min -> PR comment with question + options + self-select).
+
+  ## Constraints
+  - ArgoCD applies everything - never kubectl apply from this repo.
+  - Secrets: ExternalSecret + Bitwarden only; never commit real tokens.
+  - The admin-forgejo endpoint must NOT be exposed without auth (NetworkPolicy at minimum, OIDC ideally).
+  - Validate chart changes with helm lint / helm template.
+
+  ## Notes for the run
+  - Slug will be cf-<this-number>-feat-pr-support.
+  - This spans agent definitions (.rulesync/subagents + regenerate) AND cluster infra (forgejo-mcp).
+  - The owner's full forgejo-mcp guide is the authoritative reference for Item 4; if the summary is insufficient, ask the owner for the verbatim guide rather than guessing manifests.
+  - Keep the admin instance off any Ingress; ClusterIP + NetworkPolicy at minimum.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -12
+parent_id: null
+label_ids:
+  - PnhFKk
+  - 3PGnrD
+labels:
+  PnhFKk: "Provider: Local"
+  3PGnrD: "Pipeline: Context"
+custom_fields:
+  "slug": "[cf-251-feat-pr-support](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d97d7efa7ffebqHcURGk9FiiFG)"
+  "Priority": null
+slug_stack:
+  - cf-251-feat-pr-support
+current_slug: cf-251-feat-pr-support
+checklists:
+  - id: Kix6MmNNscnnauLYy
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: true
+      - title: "Local (gpu-ai)"
+        finished: true
+  - id: E38tpa5GFXt8RA5Ex
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: true
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: true
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: p7gsG6e6x7Y6mgbuM
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: true
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: Th8ukmQkKuT7pj2ZW
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: true
+      - title: "Exploration"
+        finished: true
+      - title: "Agent Decides Research"
+        finished: true
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: true
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+  - id: uQdiNCBL7vztDGnHC
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+dependencies: []
+comments:
+  items:
+    - id: GXGQ8bBmheJcZGFWE
+      comment: "Claimed by agent-board-coord-pr (standalone board run, OWNER DIRECTIVE 2026-12-11, spawned by reconciler ses_da6c1e807ffetPtSR3J9oolmc5).\nSession: https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d97d7efa7ffebqHcURGk9FiiFG\nRepo: SpencersLab (default picker; card carries no Repo label). Zero outbound edges — dependency gate satisfied.\nModel tiers (owner ruling 2026-12-11 pins the concrete id for EVERY tier; card Model(s): Qwen Flash + Local -> route:flash-local): gpu-ai/qwen3.8-flash-next-radiance-long-context for coord/plan/test/dev/review/explore/research. Never the bare suffix-less literal.\nChecklists consumed at kickoff (not re-asked): Type=feat; Services=infra + agent context; Lifecycle=all nine+Exploration+Agent Decides Research+Planning checked (Kickoff, Exploration, Agent Decides Research, Planning, Test Writing, Chunk Development, Chunk Review, Final Review, Deployment); HITL stops=Final Review + Deployment. Priority field unset -> default class.\nSlug: cf-251-feat-pr-support (derived; field was unset). Plan folder: .agents/plans/2026/2026-12-feat-cf-251-feat-pr-support/\nCap: pipeline_cap=3 per launch brief (AD-185), cap_source=launch brief (control card not re-read this run; owner-managed Executing rows untouched)."
+      author_id: kmgkchZY7s6sC7AbP
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 1
+  overflow: 0
+  timestamps: unavailable

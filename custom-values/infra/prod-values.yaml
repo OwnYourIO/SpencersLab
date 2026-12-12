@@ -5,6 +5,13 @@ bitwardenIds:
   argocd-sso-secret: 6bc8ead2-faf6-4548-9831-b1a501646625
   cert-manager-solver-token: 0f8504eb-1339-4a32-861b-af440002801e
 
+  # The MCP machine user's two prod-tier PATs (owner ruling OQ-5/OQ-9), one LOGIN
+  # item each — password = the token, so these values are item ids, never secrets.
+  # Two distinct items on purpose: the token scope, not the read tier's
+  # toolsFilter, is what makes the admin server unable to write.
+  forgejo-mcp-readonly-token: 46aa1d85-e9a9-4100-84f3-b51e00f2084c
+  forgejo-mcp-admin-token: 0d2ea12f-3f7d-4045-be61-b51e00f1e161
+
 base:
   bitwardenIds:
     cert-manager-solver-token: 0f8504eb-1339-4a32-861b-af440002801e

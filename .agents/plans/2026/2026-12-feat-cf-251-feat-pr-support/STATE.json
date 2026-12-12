@@ -1,0 +1,147 @@
+{
+  "feature": "2026/2026-12-feat-cf-251-feat-pr-support",
+  "plan_status": "complete",
+  "coord_session": "ses_d97d7efa7ffebqHcURGk9FiiFG",
+  "test_session": "ses_d9781dee3ffe7ohaOvt9QqqHtt",
+  "current_wave": 1,
+  "updated_at": "2026-12-12T08:10:00-07:00",
+  "final_review": {
+    "session": "ses_d955c9f6cffeKjId0Kc1r04PQ7",
+    "verdict": "APPROVED",
+    "at": "2026-12-12T08:08-07:00",
+    "scope": "whole plan, 18 commits 7bf255875..HEAD, all five card items verified, no blockers no majors",
+    "findings_nonblocking": ["minor: chunks/C04.md review notes backfilled by coord from STATE (done 2026-12-12)", "nit: pipeline-push-pr:129 stale 'docs lane C08' PR-body author clause -> friction round"],
+    "open_legs": ["U-1: three Bitwarden LOGIN UUIDs (owner, deferred 2026-12-12) — gates C02 done + t5/dev-t10", "AC9: post-sync fleet smoke — Deployment-stage agent-dev-deploy-pr receipt"]
+  },
+  "kickoff": {
+    "slug": "cf-251-feat-pr-support",
+    "type": "feat",
+    "worktree": "cf-251-feat-pr-support",
+    "branch": "cf-251-feat-pr-support",
+    "origin_dir": "/home/coder/SpencersLab",
+    "coord_session": "ses_d97d7efa7ffebqHcURGk9FiiFG",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "models": {
+      "plan": "gpu-ai/qwen3.8-flash-next-radiance-long-context",
+      "code": "gpu-ai/qwen3.8-flash-next-radiance-long-context"
+    },
+    "local": true,
+    "card": "83kfMKzd5BtohTnP3",
+    "priority": { "raw": "5", "class": "default", "stamped": "2026-12-11 post-plan write-back (was unset; deployed dev-boards field is string-typed — stored as \"5\", doctrine int form unavailable on this build)" },
+    "write_back": {
+      "at": "2026-12-11T21:22:00-07:00",
+      "slug_stack": "already carried this run's combined line from kickoff (idempotent, no rewrite)",
+      "priority_stamp": "5 (default class, visibility only)",
+      "checklist_trim": "37 unchecked items deleted across the five sets (Services 17, Type 6, Model(s) 2, Lifecycle 3, HITL 9); surviving checked items are the on-card record"
+    },
+    "claim": {
+      "set_id": "4028d640-8491-477c-b3ae-fe42a2bfee7b",
+      "pipelines": null,
+      "note": "standalone board run, owner directive 2026-12-11, launched by reconciler ses_da6c1e807ffetPtSR3J9oolmc5; cap=3 cap_source=launch brief (AD-185). TAKEOVER 2026-12-12: RUN SUPERSEDED at date boundary (host clock jump ~6h40m concurrent); owner answered the sanctioned question YES; fresh registration 4028d640 supersedes generation 7e643aa3 (2026-12-11 19:52). No lost work — branch at b96823891."
+    },
+    "board_context": {
+      "collected": "2026-12-11T19:50:59.421-07:00",
+      "server": "dev-boards",
+      "lists": {
+        "NotStarted": "XhDyShvuwhGWzWH2z",
+        "Executing": "qZ9CLZqCRbv7NQQ6R",
+        "Review": "2B6wWGJ8Tetp5QWDJ",
+        "Rework": "y9tsvb3AguKWhzCoF",
+        "Finished": "DHw56fMKy3qyfudz4",
+        "LowPriority": "M4JS9LfaypJbB97At"
+      },
+      "slugFieldId": "RaNeqvh9YoT4bnkZ8",
+      "priorityFieldId": "fp5vnD5YrA7oAxPiK"
+    },
+    "preload": {
+      "at": "2026-12-11T20:03:00-07:00",
+      "tool": "preload_board",
+      "cards": "In Process scoped",
+      "degraded": "with_checklists not honored on deployed build — trees rode along unconsumed (D16 furniture)"
+    },
+    "card_details": {
+      "at": "2026-12-11T20:00:18-07:00",
+      "tool": "get_card_details",
+      "degraded": "no comments block on deployed build — rendered from list_comments (see FRICTION.md)"
+    },
+    "session_model": {
+      "providerID": "gpu-ai",
+      "id": "qwen3.8-flash-next-radiance-long-context",
+      "variant": "default"
+    },
+    "resolved_models": {
+      "route": "owner-pinned (route:flash-local lane)",
+      "plan": "qwen3.8-flash-next-radiance-long-context",
+      "code": "qwen3.8-flash-next-radiance-long-context",
+      "context": "declared 524288 (catalog) — read session record at hand-off if needed"
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (review ses_d974e5061ffeTow5XYqDp4fa9c) — all validations green on re-run, AC1-AC5 met, repair bb809f2ab sound",
+      "dev_session": "ses_d9761bc1dffeNIgjlSbzJxj7Jx",
+      "review_session": "ses_d974e5061ffeTow5XYqDp4fa9c",
+      "commits": ["09da7f385", "bb809f2ab"],
+      "handoffs": [
+        "RESULT 2026-12-11T21:57-07:00 dev-pr C01: status BLOCKED (validation_at_fault only) — impl AC1-AC5 complete at 09da7f385 (pipeline-kickoff sanctioned route named, role-coord step 0 + boards Stage-map cite, six coord sources INERT-annotated comments-only, permissions.md cells + dated drift entry, mirrors regenerated); w1/w3/w4/w5 + all mandated sweeps green; w2 mirror-comment arms unsatisfiable (rulesync 37 drops YAML comments from generated mirrors — proven via stash-run + generate --check semantics); 6 known HEAD reds reproduced incl. 2 newly evidenced (agent-board-coord/rulesync-surface c8, wekan-mcp/board-context t1 from cf-196's 428833592). Not pushed — coord owns push.",
+        "RESULT 2026-12-11T22:15-07:00 test-repair: w2 mode split (source=rows+annotation, mirror=rows only), controls prove teeth; 7/7 green; commit bb809f2ab.",
+        "RESULT 2026-12-11T22:26-07:00 review C01: APPROVED. Every validation re-run green (worktree-route 7/7, surface 7/7, script 8/8, agent-perms 24, coord-inwork 9, standalone 12, cf178-vocab 12, cf96-lifecycle 7, agent-dev-deploy 6, hivetools 16, generate --check clean, aislop 0/0). Five-row byte-identity across 12 surfaces verified; mirrors byte-unchanged; twin parse-equality held; w2 annotation predicate replayed on BASE reddens all six (arm has teeth). Six nits non-blocking in chunks/C01.md; two deferred items (un-annotated inert rows on 10 standalone surfaces; c8 plan-folder admit line). Six known-HEAD reds attributed, none from this chunk."
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (review ses_d972d368bffeW27wq5wxJJOmMN) + owner leg U-1 CLOSED 2026-12-12 (UUID paste 804ac6edf, t5/t10 green, forgejo-mcp 39/39)",
+      "dev_session": "ses_d97467a0bffeqkjuKDJm2rR81E",
+      "review_session": "ses_d972d368bffeW27wq5wxJJOmMN",
+      "commits": ["c39254002", "fec2e48a6", "2f39ce500", "804ac6edf"],
+      "handoffs": [
+        "RESULT 2026-12-11T22:45-07:00 dev-pr C02: status BLOCKED (validation_at_fault) — impl complete: c39254002 ToolHive operator+CRDs 0.56.0->0.79.1 (newest published pair; v1beta1 served+storage preserved), fec2e48a6 forgejo-mcp entries (chart noIngress flag, forgejo-readonly/forgejo-admin infra + forgejo dev, 73/69 verb filters rendered, admin off ingress verified in render, netpol pair verified live via readonly-infra-kubernetes pod-label probe, 3 Path-B ES + custom-values sentinel slots, sentinel-home = umbrella top-level bitwardenIds per mcp-servers.md recipe + repo precedent, one-time record). forgejo-mcp t1-t7/t10 PASS (21 ok); t5 owner-gated red by design; dev-mcp-fleet t9/t11 newly red = snapshot pins needing mechanical re-pin (routed to test_session); t7 + multi-repo/dev-wiring + actual-budget-wuulf-mcp (5 legs) + renovate/services-values-pins pre-existing HEAD reds (renovate one widened by my 3 image lines: 18->21). aislop 0/0, rulesync --check clean. Not pushed.",
+        "RESULT 2026-12-11T22:58-07:00 test-repair: dev-mcp-fleet re-pin mechanical (t11 +mcp-forgejo exact set; t9 +bitwardenIds.forgejo-mcp-dev-token sentinel --set); no logic change; commit 2f39ce500.",
+        "RESULT 2026-12-11T23:03-07:00 review C02: APPROVED. Independent re-runs all green bar designed reds; 73/69 filters proven order-preserving vs RESEARCH Appendix A programmatically; admin unfiltered + off-ingress (infra 5srv/4paths, dev 7/7); netpol proxy-pair labels re-probed live on infra; OCI 0.79.1 resolves; chart version untouched; no secret literals. Review notes in chunks/C02.md. Done-gate stays on owner leg U-1 (three LOGIN UUIDs); AC9 post-sync smoke = Deployment-stage leg. Friction: the two new suites are fail-fast, run remaining ids individually.",
+        "RESULT 2026-12-12T08:30-07:00 dev-pr C02-close: status DONE — owner leg U-1 CLOSED, commit 804ac6edf: forgejo-mcp-admin-token=0d2ea12f-…, forgejo-mcp-readonly-token=46aa1d85-…, forgejo-mcp-dev-token=afc8aa64-… (ids only, tokens stay in Bitwarden; owner note recorded: dev-forgejo token is the dev account's, consistent with services/dev). forgejo-mcp suite PASS 39/39 (t5 sentinel<->UUID parity + hygiene green; C03 legs green in-run); dev-mcp-fleet t10 PASS (7-key parity); renders resolve real UUIDs, zero OVERRIDE_VIA outside the dev-appset blob's three pre-existing home-assistant keys. C02 DONE bar AC9 (Deployment)."
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C02"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (review ses_d95913044ffeap7IvqDltpQzf7) — AC1-AC5, twin parity, admin-absence, m4 repair proven teaching-not-weakening",
+      "dev_session": "ses_d95b364a2ffebY6yveMth990mv",
+      "review_session": "ses_d95913044ffeap7IvqDltpQzf7",
+      "commits": ["d6337f098", "6e6fb6379"],
+      "handoffs": [
+        "RESULT 2026-12-12T06:00-07:00 dev-pr C03: status DONE — d6337f098 (17 files): client entries readonly-forgejo/dev-forgejo + admin-forgejo disabled:true in .opencode/opencode.jsonc (no protocol key — OQ-2 ruling honored); one readonly-forgejo* allow row on six coord sources + mirrors, byte-identical twin-parity insertions; AGENTS.md MCP table three rows + hivetools-rides note via rules source; permissions.md cells + drift entry; rulesync generate --check clean; t8/t9/t11 green (14 ok), C02 legs intact (21 ok), agent-perms 24 ok, standalone 12 ok, aislop 0/0. AC5 live probe honest: ingress control 200, forgejo tiers pending-merge/pending-sync (404/catch-all) — never claimed green. validation_at_fault routed: kickoff-branch m4 admits only historical delta forms (structural trip on ANY new coord permission row; C01 was comments-only so it never bit). Friction: rulesync-surface c26 proven structurally broken for any ticket based after cf-196 428833592 (tenth known-HEAD red candidate).",
+        "RESULT 2026-12-12T06:35-07:00 test-repair: m4 taught the coord MCP-fleet block lens (seven rows exactly, family order, by-name forgejo refusal, anchor-position law) + grant-delta rung with three live mutants; no shell rung widened; commit 6e6fb6379.",
+        "RESULT 2026-12-12T07:05-07:00 review C03: APPROVED. JSONC parse of 12 servers clean; URLs cross-read from both umbrella values files; zero admin-forgejo rows fleet-wide; coords carry no dev-forgejo; protocol key absent; twin parity held; AC5 pending-merge posture independently confirmed (404 vs 405 control); repair proven teaching-not-weakening on both BASE=HEAD and arm-A pre-grant base. Two nits to the friction round (m4 comment wording, actual-budget s8 oauth counter 3->6 re-pin). Review notes in chunks/C03.md."
+      ]
+    },
+    "C04": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C02", "C03"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (review ses_d956a6e33ffeBCgUay5MlO5blB) — X1-X5 green, chain executable end-to-end, zero tests touched",
+      "dev_session": "ses_d95870a1effeOk5VcWE1gOmPG9",
+      "review_session": "ses_d956a6e33ffeBCgUay5MlO5blB",
+      "commits": ["e289e4988"],
+      "handoffs": [
+        "RESULT 2026-12-12T07:06-07:00 dev-pr C04: status DONE — e289e4988 (5 sources + 5 mirrors): pipeline-push-pr gains PR-end-state / CI-read-back / question-timeout sections, USER-OWNED rewritten to the ratified owner ruling 2026-12-11 (create/update/comment released, merge never) and the create call now quoted exactly once repo-wide; role-coord steps 9/10/11 + 8b route PR boxes/read-backs/route-back; role-deploy step 5 = route-back NEEDS_INFO never guess; boards Deployment row + -pr settle branch (card stays Executing; legacy literal byte-unchanged in every home; settle delivered via existing settle-form message arg — plugin untouched, g17 guard green); agent-dev-deploy-pr prose only, no permission rows moved. X1-X5 7 ok; 20+ neighbour suites green incl. 84/84 card-runner registry test; P3/t3/P9 known reds unchanged (min span 636 preserved). Deviations honest: boards Always-link clause stale after OQ-3 amended per AC1; two prose near-misses caught by K5/i8 pins and reworded (tokens 'variant' near Reconcile, 'either way' near step 10); X4 byte-equality caught a one-word drift between homes.",
+        "RESULT 2026-12-12T07:55-07:00 review C04: APPROVED. X1-X5 7/7; every named suite re-run; known reds (P3 span 636 / P9 / t3 / K7 / N7 / y1/y2 / j9 / H0) proven pre-existing by byte-identical first-failure sets at BASE f2248afc7; card-runner registry 84/84 (plugin untouched); aislop 0/0; rulesync --check clean. Verified independently: USER-OWNED records the dated OQ-3 release (merge never); settle spellings — legacy byte-identical in 9 homes, new spelling ONLY in boards+push-pr byte-equal; create call quoted exactly once repo-wide; end-state chain executable as written (push→Route2→CI read-back via readonly-forgejo→boxes→HITL→reconciler deploy spawn→route-back); -local posture intact; no scope creep (10 files). Nits for friction round: (1) pipeline-push-pr:128 stale 'docs lane, C08 authors PR-body' clause — amend naming the coord as author on this lane; (2) X4 arm message says 'both homes' while it checks either — ledger note. Reviewer wrote no files; this record carries the verdict verbatim."
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

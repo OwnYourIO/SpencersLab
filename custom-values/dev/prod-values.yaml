@@ -34,6 +34,13 @@ bitwardenIds:
   # boards pod fails fast on an empty URI (visible by design).
   wekan-mcp: d8e2b2ca-792d-4e0a-86ae-b4ed0122c21a
 
+  # Read-scoped PAT for the dev forgejo MCP server (owner ruling OQ-5: a separate
+  # item from `forgejo-token` above, which is a full-scope workspace push
+  # credential). Owner note 2026-12-12: this one belongs to the `dev` account
+  # rather than the prod machine user — consistent with the dev cluster's existing
+  # dev-account wiring. Password = the token; this value is the item id.
+  forgejo-mcp-dev-token: afc8aa64-d286-42ed-bbb9-b51e00f22b90
+
 base:
   bitwardenIds:
     argocd-sso-secret: d07b1bec-d02c-4580-8544-b4e2000e1783

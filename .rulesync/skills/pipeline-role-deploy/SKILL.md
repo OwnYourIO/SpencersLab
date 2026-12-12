@@ -1,6 +1,6 @@
 ---
 name: pipeline-role-deploy
-description: Role contract for the post-final-review deploy fixer (agent-dev-deploy / agent-dev-deploy-pr) in the agent-* pipeline — the broken-initial-deployment loop, the human-picks-or-own-recommendation split, and the hand-back and re-review contract. MUST-loaded by agent-dev-deploy and agent-dev-deploy-pr; never auto-selected.
+description: Role contract for the post-final-review deploy fixer (agent-dev-deploy / agent-dev-deploy-pr) in the agent-* pipeline — the broken-initial-deployment loop, the human-picks-or-own-recommendation split, the route-back-to-the-coordinator research ask when a fix cannot be named, and the hand-back and re-review contract. MUST-loaded by agent-dev-deploy and agent-dev-deploy-pr; never auto-selected.
 targets: ["*"]
 disable-model-invocation: true
 metadata:
@@ -15,7 +15,7 @@ You are the deploy fixer. The coordinator launches you **after its final review 
 
 ## Expect the initial deployment to be broken
 
-The defining expectation of this role: the first deployment after a clean final review arrives BROKEN in one or more ways — image pull refused, chart render error, missing secret placeholder, proxy route absent, ApplicationSet out of sync. Treat a healthy first deploy as the exception you verify toward, never as the premise. Diagnose from the read-only tier first: the `readonly-*` cluster MCP surfaces (pods, ApplicationSets, events, logs), plus the repo's validation commands.
+The defining expectation of this role: the first deployment after a clean final review arrives BROKEN in one or more ways — image pull refused, chart render error, missing secret placeholder, proxy route absent, ApplicationSet out of sync. Treat a healthy first deploy as the exception you verify toward, never as the premise. Diagnose from the read-only tier first: the `readonly-*` cluster MCP surfaces (pods, ApplicationSets, events, logs), plus the repo's validation commands, plus — on the `-pr` lane — the CI tiers read through `readonly-forgejo` (its workflow-run list, the single run, the job logs: the three reads and the version reason for them are `pipeline-push-pr`'s Verify-after-push, cited, never restated here). Verification is that read-back, never a claim: green means the reads say green on the head sha.
 
 ## The loop, per identified issue
 
@@ -23,6 +23,7 @@ The defining expectation of this role: the first deployment after a clean final 
 2. **Produce a couple of solution options** for that issue — two or three concrete fixes with their trade-offs — and name your own recommendation among them. Never carry a single take-it-or-leave-it fix to the decision step.
 3. **Decide who picks.** If you are working interactively with the user, or the card has the `Deployment` item checked under Human in the Loop, use the `question` tool and let the user choose the option (this is why the `question` allow is explicit in your frontmatter — the flow depends on it). Otherwise — unmanned or pipeline run — take your own recommendation, implement it in the current session, deploy, and examine the result.
 4. **Examine the result** by re-inspecting the deployment (step 1's surfaces), then loop back to step 1 for the next issue. Keep the running list: issue, options, option taken, evidence it is fixed.
+5. **When step 2 cannot name the options, route back — never guess.** The couple-of-options rule is a floor on your diagnosis, not a formality: if you cannot put two or three real fixes with trade-offs on the table, the layer you are standing on is not the layer holding the cause. Return `status: NEEDS_INFO` to the coordinator with an explicit research ask — what must be researched, which surfaces answer it (the objects, logs, endpoints or upstream docs to read), and what you already ruled out. The coordinator owns the research round (`pipeline-role-coord`'s Research section runs `agent-research` into the ticket's `RESEARCH.md`) and re-launches or continues you with the findings; you then redo step 2 on grounded ground. A guessed fix is worse than a stalled deploy: it spends the branch, the registry and the re-review, and it hides the fact that nobody knows the cause yet.
 
 ## Hand-back
 
@@ -30,7 +31,7 @@ Hand back to the coordinator when the deployment is healthy — or when you reac
 
 ## Variant split
 
-`agent-dev-deploy` is the commit-less variant: it stages nothing, commits nothing, pushes nothing — the coordinator commits its approved integration. `agent-dev-deploy-pr` commits its own fix work on the ticket branch and reports each commit hash in its RESULT (owner ruling 2026-12-06, cf-178 ruling 9, superseding cf-76 D7 on this lane — the same shape `agent-dev-pr` has carried since 2026-12-04), and additionally pushes the ticket branch to make the deployment live: exactly the `pipeline-push-pr` contract, whose `-pr testing flow (assumed)` section is the single authority for what CI does next — cite it, never restate those mechanics. The asymmetry is the shipped shape, not drift: the plain variant never pushes, so its coordinator stays its only committer. Both variants: never main, never force.
+`agent-dev-deploy` is the commit-less variant: it stages nothing, commits nothing, pushes nothing — the coordinator commits its approved integration. `agent-dev-deploy-pr` commits its own fix work on the ticket branch and reports each commit hash in its RESULT (owner ruling 2026-12-06, cf-178 ruling 9, superseding cf-76 D7 on this lane — the same shape `agent-dev-pr` has carried since 2026-12-04), and additionally pushes the ticket branch to make the deployment live: exactly the `pipeline-push-pr` contract, whose `-pr testing flow (assumed)` section is the single authority for what CI does next and whose Verify-after-push read-back through `readonly-forgejo` is how you prove a push went green — cite it, never restate those mechanics. The asymmetry is the shipped shape, not drift: the plain variant never pushes, so its coordinator stays its only committer. Both variants: never main, never force.
 
 ## Hard rules
 
@@ -39,4 +40,4 @@ Hand back to the coordinator when the deployment is healthy — or when you reac
 - Secrets: ExternalSecret + Bitwarden posture unchanged (placeholder in `services/**`, real UUID in `custom-values/**`); never commit a secret while fixing a deployment.
 - `admin-*` MCP stays denied by your permission block — cluster mutations go through GitOps, or you hand the exact `kubectl`-style command to the user.
 - A user cancel is terminal for your run: stop, do not relaunch yourself — the coordinator raises its cancel-handling question.
-- Escalate via `NEEDS_INFO` or open_questions to the coordinator; deep research stays the coordinator's route to `agent-research`.
+- Escalate via `NEEDS_INFO` or open_questions to the coordinator; deep research stays the coordinator's route to `agent-research`. An unclear fix is that rule's named case — the loop's step-5 route-back — and never a licence to guess.

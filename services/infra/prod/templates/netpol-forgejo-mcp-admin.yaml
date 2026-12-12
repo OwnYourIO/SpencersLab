@@ -1,0 +1,41 @@
+# Belt for the write tier: pin ingress to the forgejo-admin proxy pods so only
+# in-cluster clients in `default` reach it on the proxy port.
+#
+# This is the belt, never the boundary. The boundary is that
+# hivetools.mcp.forgejo-admin sets `noIngress: true` — the shared
+# mcp-multi-server-ingress publishes every other server unauthenticated, and an
+# entry with no route has no public listener at all — plus the write scopes of
+# the PAT it mounts. k3s runs Flannel with the embedded kube-router policy agent
+# (no Cilium/Calico on these clusters), which is believed to enforce but is
+# unproven here: no agent has pod-exec, so nobody has run a break test. If
+# enforcement is off, nothing about the admin posture changes.
+#
+# Selector is copied from a live proxy pod (mcp-kubernetes-admin-7dc7d44bf6-* on
+# infra, and the mcp-mcp-kubernetes-admin-proxy Service selector, read
+# 2026-12-11): the operator labels proxy pods app.kubernetes.io/name=mcpserver +
+# toolhive-name=<MCPServer name>, and keeps toolhive-name on the server
+# StatefulSet pod too — `app.kubernetes.io/name` is what excludes that one, so
+# this pair selects the proxy and nothing else.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: forgejo-mcp-admin-proxy
+  namespace: default
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcpserver
+      toolhive-name: mcp-forgejo-admin
+  policyTypes:
+    - Ingress
+  ingress:
+    # Any pod in `default` (the namespace carries this label since k8s 1.21);
+    # kube-system's Traefik is deliberately outside it — no route exists for the
+    # admin tier, so the ingress path must stay closed rather than be widened.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: default
+      ports:
+        - protocol: TCP
+          port: 8080

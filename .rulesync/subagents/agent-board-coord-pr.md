@@ -70,6 +70,17 @@ opencode:
     - action: readonly-global-wekan*
       resource: '*'
       effect: allow
+    # Prod-forge read tier (AD-251 Items 2+3): the PR/CI/workflow-state
+    # reads the new Deployment-stage end-state runs on ride this row. It
+    # joins the fleet block as the seventh explicit allow — family grants
+    # ride together, the load-bearing git push tail stays last. The write
+    # tier is granted to NO agent anywhere (the admin* deny baselines plus
+    # the AGENTS.md confirmation gate govern it), and the dev-forge reads
+    # ride only the wildcard-prefix roles' dev* allow — coords carry no
+    # such row, least privilege per the DECISIONS narrow-doctrine note.
+    - action: readonly-forgejo*
+      resource: '*'
+      effect: allow
     - action: opencode
       resource: '*'
       effect: allow
@@ -423,7 +434,12 @@ opencode:
     # nothing else in the namespace, dev-boards* stays the only MCP server
     # grant. The worktree_remove row joins at cf-90 C03 for the
     # work-complete cleanup; the role contract scopes it to the run's own
-    # ticket worktree.
+    # ticket worktree. `opencode_worktree_create` is INERT on this build
+    # (AD-194): the verb is absent from every tool catalog this build
+    # exposes, so the allow stays as a documented pre-grant for a release
+    # that exposes it natively — the posture the `pipeline_*` rows below
+    # carry. The kickoff mint runs the `pipeline-kickoff` git fallback
+    # route; the git floor above already permits it — no grant moved.
     - action: opencode_worktree_create
       resource: '*'
       effect: allow

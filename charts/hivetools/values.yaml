@@ -1,6 +1,9 @@
 # hivetools — ToolHive MCP platform (CRDs + operator + MCP servers), deployed
 # on every cluster via base's charts list. Services extend it under their own
 # `hivetools:` values key; see skills/helm-chart-creation/references/mcp-servers.md.
+# An mcp entry takes `enabled: false` to drop out of the platform entirely and
+# `noIngress: true` to keep its MCPServer while publishing no route on the
+# shared host — which is unauthenticated wherever the entry carries no `oidc`.
 
 namespace: default
 

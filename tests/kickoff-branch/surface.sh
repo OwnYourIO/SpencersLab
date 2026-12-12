@@ -121,6 +121,20 @@
 # snapshot proof cannot run) — the rung instead pre-validates the landing
 # commit's arm-B posture on the live resolved file via atpos3.
 #
+# cf-251 C03 RE-PIN (2026/2026-12-feat-cf-251-feat-pr-support, 2026-12-12): the
+# leg governs the coord SHELL-allow ladder, so the MCP fleet block is now a
+# projected, whole-admitted surface exactly like the cf-72 git block before it —
+# splice3 strips the seven fleet rows (six global- plus the seventh
+# readonly-forgejo*, the owner-ruled prod-forge read grant) from both core
+# projections and re-admits them exactly, in family order, ahead of the opencode
+# anchor, refusing any other forgejo row by name. m4(b) gained the matching
+# GRANT-DELTA RUNG: a permission-row delta that is exactly that one sanctioned
+# allow, with comment-only deletions, still owes the atpos3 posture proof. Teeth
+# come from three in-leg mutants (deny twin, extra admin-forgejo row, row
+# removed): the first two break splice3's whole-admit, the last two break the
+# delta lens. No shell rung was widened and nothing was deleted — an unsanctioned
+# grant still reddens both arms.
+#
 # Usage (harness convention from tests/coord-inwork/surface.sh):
 #   bash tests/kickoff-branch/surface.sh           # m1..m6
 #   bash tests/kickoff-branch/surface.sh m3 m4     # subset
@@ -429,6 +443,28 @@ READDIAG = [{"action": "read", "resource": ".agents/loops/**", "effect": "allow"
 # trio must not carry it, so the whole-admit check also asserts absence off the
 # board class rather than merely tolerating the row.
 RULESGRANT = {"action": "edit", "resource": "charts/wekan/rules/**", "effect": "allow"}
+# cf-251 C03 RE-PIN (2026-12-12): the coord MCP-tier fleet block grew a seventh
+# explicit allow — `readonly-forgejo*`, the prod-forge PR/CI read row the new
+# Deployment-stage end-state runs on (owner ruling AD-251, Items 2+3). Like the
+# cf-72 git block, the naming rows, DATE, PROBE, the cf-88 diagnostic pair and
+# the cf-196 edit grant, this non-shell surface is stripped from the core
+# projection so the SHELL ladder keeps its own teeth, and admitted whole by the
+# check at the foot of this file: the seven rows exactly, in family order, each
+# one allow on resource '*'. The strip is by exact row identity, so a deny twin,
+# a respelling, a duplicated row or ANY other server grant still lands in the
+# projection and breaks both arms exactly as before. The absolute grant duty
+# (verdicts through the shipped last-match model, plus the admin/dev-forgejo
+# negatives) lives in tests/services/forgejo-mcp.sh t11, never here.
+MCPFLEET = [
+    {"action": "global-searxng*", "resource": "*", "effect": "allow"},
+    {"action": "global-playwright*", "resource": "*", "effect": "allow"},
+    {"action": "global-renovate*", "resource": "*", "effect": "allow"},
+    {"action": "readonly-global-grafana*", "resource": "*", "effect": "allow"},
+    {"action": "readonly-global-homeassistant*", "resource": "*", "effect": "allow"},
+    {"action": "readonly-global-wekan*", "resource": "*", "effect": "allow"},
+    {"action": "readonly-forgejo*", "resource": "*", "effect": "allow"},
+]
+MCPFLEET_ACTIONS = {r["action"] for r in MCPFLEET}
 SHELL3 = [GET, PATCH, MINT]
 SHELL4 = [GET, PATCH, MINT, ORIGIN]
 SHELL7 = [GET, PATCH, POST1, POST2, MINT, WARM, ORIGIN]
@@ -549,8 +585,8 @@ def splice(seq, form):
 b, c = perms(base_path), perms(cur_path)
 if b[0] != {"action": "*", "resource": "*", "effect": "deny"}:
     print("deny-baseline first rule changed at base — the suite's premise broke"); sys.exit(1)
-b_core = [p for p in b if not is_git(p) and p not in NAMING and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT]
-c_core = [p for p in c if not is_git(p) and p not in NAMING and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT]
+b_core = [p for p in b if not is_git(p) and p not in NAMING and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT and p.get("action") not in MCPFLEET_ACTIONS]
+c_core = [p for p in c if not is_git(p) and p not in NAMING and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT and p.get("action") not in MCPFLEET_ACTIONS]
 if POST1 in b:
     # Landed seven-row posture: SHELL7 only (the ladder never weakens — a
     # base carrying the post pair cannot regress to four or three).
@@ -590,7 +626,7 @@ if hit is None:
         want, _ = splice(norm, forms[0])
         extra = [p for p in c_core if p not in want]
         missing = [p for p in want if p not in c_core]
-        print(f"frontmatter delta is not a sanctioned shell-allow form (three-, four- or seven-allow) in either arm: extra={extra} missing={missing}")
+        print(f"frontmatter delta is not a sanctioned shell-allow form (three-, four- or seven-allow) in either arm: extra={extra} missing={missing} — every sanctioned NON-shell surface (the cf-72 git block, the naming rows, the date/probe allows, the cf-88 diagnostics, the cf-196 rules grant and the seven-row MCP fleet block incl. cf-251's readonly-forgejo*) is projected out and whole-admitted elsewhere in this file, so an entry in `extra` is an unsanctioned grant, not a missing rung")
         sys.exit(1)
 gb = [p for p in c if is_git(p)]
 if gb and gb != GITBLOCK:
@@ -622,6 +658,26 @@ if need_dev_boards and rg != [RULESGRANT]:
     print("the board-coord file is missing the cf-196 scoped charts/wekan/rules/** edit allow (the file grant is the board family's maintain-the-artifact leg)"); sys.exit(1)
 if not need_dev_boards and rg:
     print(f"a non-board coord file carries the cf-196 rules-artifact edit grant ({rg}) — the grant is board-family only"); sys.exit(1)
+# cf-251 C03 whole-admit: the fleet block is exactly the seven sanctioned allow
+# rows, in family order (the six global- rows, then the prod-forge read row),
+# each on resource '*'. Absence, a deny twin, a duplicate, a reseat outside the
+# family block or any further server row breaks this or the core projection
+# above. The write tier is granted nowhere: a row naming another forgejo tier is
+# refused by name, so the arm stays non-vacuous even if the projection widened.
+mf = [p for p in c if str(p.get("action", "")) in MCPFLEET_ACTIONS]
+if mf != MCPFLEET:
+    print(f"the coord MCP fleet block is {[(p.get('action'), p.get('effect')) for p in mf]}, want exactly the seven sanctioned allows in order {[r['action'] for r in MCPFLEET]} (cf-251 C03 grew the seventh, readonly-forgejo*)"); sys.exit(1)
+# Position law (C03): the fleet family rides together, ahead of the opencode
+# anchor and the load-bearing push tail — last-match-wins is what makes a grant's
+# seat part of the contract, so a reseat to the block tail is drift, not cosmetics.
+mf_i = [i for i, p in enumerate(c) if p in MCPFLEET]
+anchor_i = [i for i, p in enumerate(c)
+            if p == {"action": "opencode", "resource": "*", "effect": "allow"}]
+if mf_i and anchor_i and max(mf_i) > anchor_i[0]:
+    print(f"the MCP fleet block sits at or after the opencode anchor (fleet rows {mf_i}, anchor {anchor_i[0]}) — the family block rides ahead of the shell/git tail"); sys.exit(1)
+forged = [p for p in c if "forgejo" in str(p.get("action", "")) and p not in MCPFLEET]
+if forged:
+    print(f"an unsanctioned forgejo grant row is present ({[p.get('action') for p in forged]}) — only readonly-forgejo* is granted; admin-forgejo stays owner-gated and dev-forgejo wildcard-only (cf-251 C03 AC2)"); sys.exit(1)
 shells = [p.get("resource") for p in c_core if p.get("action") == "shell"]
 if shells not in ([s["resource"] for s in SHELL3], [s["resource"] for s in SHELL4],
                   [s["resource"] for s in SHELL7]):
@@ -1001,6 +1057,94 @@ if want m4; then
       fail "m4: CONTROL FAILED — splice3 accepted the two-allow committed state at arm A (this suite must reject it: it is the C02 contract)"
     fi
   fi
+  # cf-251 C03 delta lens: parses the YAML permission rows and accepts ONLY the
+  # single sanctioned fleet addition (no removal, no reorder, nothing else).
+  # Comments are invisible to it by design — the leg's standing doctrine is that
+  # prose and comment rewording must not trip a GRANT ladder (the C18 prose rung),
+  # while the arithmetic rungs below keep binding every other grant mutation.
+  cat >"$TMP/m4-delta.py" <<'PY'
+import re
+import sys
+import yaml
+
+SANCTIONED = {"action": "readonly-forgejo*", "resource": "*", "effect": "allow"}
+
+
+def perms(path):
+    m = re.match(r"^---\n(.*?)\n---\n", open(path).read(), re.S)
+    assert m, f"{path}: no YAML frontmatter"
+    fm = yaml.safe_load(m.group(1)) or {}
+    return (fm.get("opencode") or {}).get("permissions") or fm.get("permissions") or []
+
+
+b, c = perms(sys.argv[1]), perms(sys.argv[2])
+removed = [p for p in b if p not in c]
+if removed:
+    print("permission rows removed vs base: %r" % removed)
+    sys.exit(1)
+added = [p for p in c if p not in b]
+if added != [SANCTIONED]:
+    print("permission-row delta is %r, want exactly the single sanctioned readonly-forgejo* allow" % added)
+    sys.exit(1)
+if [p for p in c if p in b] != b:
+    print("base permission rows were reordered")
+    sys.exit(1)
+PY
+  # Any line the diff deletes must be a frontmatter comment: that is what keeps
+  # the cf-251 rung a comment-plus-one-row rung rather than a licence to rewrite
+  # grants.
+  m4_noncomment_deletions() {
+    git diff -U0 "$BASE" -- "$1" | grep '^-' | grep -v '^---' \
+      | grep -vE '^-([[:space:]]*#|[[:space:]]*$)' || true
+  }
+  # cf-251 C03 controls: the new fleet-block lens must have teeth. Three mutants
+  # of the LIVE source (base = the same file at $BASE) — a deny twin of the read
+  # row, a second admin-forgejo row, and the read row removed. Every one must be
+  # rejected, and by BOTH mechanisms that now know the family block: splice3's
+  # whole-admit and the delta rung's row arithmetic.
+  git show "$BASE:$COORD_SRC" >"$TMP/m4-ctl-base.md" 2>/dev/null \
+    || fail "m4: CONTROL SETUP FAILED — $COORD_SRC not readable at $BASE"
+  python3 - "$COORD_SRC" "$TMP/m4-ctl-deny.md" "$TMP/m4-ctl-two.md" "$TMP/m4-ctl-gone.md" <<'PY'
+import sys
+src, deny, two, gone = sys.argv[1:5]
+lines = open(src).read().split('\n')
+i = next((k for k, l in enumerate(lines) if l.strip() == '- action: readonly-forgejo*'), -1)
+assert i >= 0, 'the live source must carry the sanctioned read row for these controls'
+assert lines[i + 1].strip() == "resource: '*'" and lines[i + 2].strip() == 'effect: allow', \
+    'the sanctioned row must be the three-line allow shape these controls mutate'
+ind = lines[i][: len(lines[i]) - len(lines[i].lstrip())]
+kind = lines[i + 1][: len(lines[i + 1]) - len(lines[i + 1].lstrip())]
+
+
+def write(path, mutated):
+    open(path, 'w').write('\n'.join(mutated))
+
+
+d = list(lines); d[i + 2] = f'{kind}effect: deny'; write(deny, d)
+t = list(lines)
+t[i + 3:i + 3] = [f'{ind}- action: admin-forgejo*', f"{kind}resource: '*'", f'{kind}effect: allow']
+write(two, t)
+write(gone, list(lines[:i]) + list(lines[i + 3:]))
+PY
+  for m in deny two; do
+    if python3 "$TMP/splice3.py" "$TMP/m4-ctl-base.md" "$TMP/m4-ctl-$m.md" none >/dev/null 2>&1; then
+      fail "m4: CONTROL FAILED — splice3 accepted the $m fleet mutant (the seven-row fleet block whole-admit is inert; a deny twin or an extra forgejo grant would pass)"
+    fi
+  done
+  for m in two gone; do
+    if python3 "$TMP/m4-delta.py" "$TMP/m4-ctl-base.md" "$TMP/m4-ctl-$m.md" >/dev/null 2>&1; then
+      fail "m4: CONTROL FAILED — the delta rung accepted the $m mutant (only the single sanctioned readonly-forgejo* addition is excused)"
+    fi
+  done
+  # Era guard: at an arm-B base (the base commit already carries the seventh
+  # row — a bare run defaults BASE to HEAD) there is no delta to excuse, and the
+  # real-file loop's splice3 arm-B idempotence is the proof instead. At a
+  # pre-grant base the rung must accept the live posture or the leg silently
+  # falls through to the arithmetic ladder.
+  if ! grep -qF 'action: readonly-forgejo*' "$TMP/m4-ctl-base.md"; then
+    python3 "$TMP/m4-delta.py" "$TMP/m4-ctl-base.md" "$COORD_SRC" >/dev/null \
+      || fail "m4: CONTROL FAILED — the delta rung rejects the LIVE source delta (the sanctioned seventh fleet row would read as drift and the leg would fall through to the arithmetic ladder)"
+  fi
   # (b) the real files: OR-form splice vs $BASE + arm-aware line twin.
   # C18 close-out: permission projection — the ORDERED action/resource/effect
   # lines inside the YAML frontmatter, indentation normalized. Two files
@@ -1037,6 +1181,20 @@ if want m4; then
       # where the four reject controls' geometry still reddens it.
       python3 "$TMP/atpos3.py" "$f" \
         || fail "m4: $f carries the identical permission projection vs $BASE but the body-only diff sits on a file WITHOUT the sanctioned literal family block + git continuation at the pinned position (prose rung: geometry unchanged does not excuse posture)"
+    elif python3 "$TMP/m4-delta.py" "$TMP/m4-base-$n.md" "$f" >/dev/null \
+         && [ -z "$(m4_noncomment_deletions "$f")" ]; then
+      # cf-251 C03 RUNG (the fleet-block seventh row): the permission-row delta
+      # is EXACTLY the sanctioned readonly-forgejo* allow, nothing was removed or
+      # reordered, and every deleted source line is a frontmatter comment (the
+      # C01 INERT annotation rewrap rides the same file). splice3 already pinned
+      # the whole seven-row fleet block in family order, so the grant geometry is
+      # proven here; what stays binding is the posture duty the prose rung runs —
+      # the literal family block + the whole cf-72 continuation with the push tail
+      # absolute-last. A second grant row, a shell-row edit or a removed grant
+      # fails the delta lens and falls through to the arithmetic ladder, where the
+      # four reject controls' geometry still reddens it.
+      python3 "$TMP/atpos3.py" "$f" \
+        || fail "m4: $f carries the cf-251 single-fleet-row delta but the file does NOT hold the sanctioned literal family block + git continuation at the pinned position (grant-delta rung: the delta is excused, the posture is not)"
     elif git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
       # 2026-10-30 MERGE-WINDOW RUNG: the worktree delta vs $BASE is the merge
       # RESOLUTION — cf-72's block restructure (+194/-18-class) is not an
@@ -1079,7 +1237,7 @@ if want m4; then
         # only at the edit-block tail, before the CARD*.yaml closer (A21).
         83-6) cf196=comment ;;
         83-3) cf196=rows ;;
-        *) fail "m4: $f diff vs a $bc-allow base is +$add/-$del, want +3 (the mint/session-origin/ls/probe triples on the named historical postures, or a comment-free cf-196 rules-artifact mirror), +6 (the cf-196 rules-artifact source: grant row + its 3-line why-comment), +9 or +12 (full three-/four-allow form on a no-allow base), +23/+18 (the cf-88 surface-check delta on the landed five-allow posture — 18 grant rows, sources additionally carry the 5-line why-comment), additions only, or a pre-validated arm-B posture under MERGE_HEAD (the merge-window rung above) (base: $BASE)" ;;
+        *) fail "m4: $f diff vs a $bc-allow base is +$add/-$del, want +3 (the mint/session-origin/ls/probe triples on the named historical postures, or a comment-free cf-196 rules-artifact mirror), +6 (the cf-196 rules-artifact source: grant row + its 3-line why-comment), +9 or +12 (full three-/four-allow form on a no-allow base), +23/+18 (the cf-88 surface-check delta on the landed five-allow posture — 18 grant rows, sources additionally carry the 5-line why-comment), a permission-row delta that is exactly the cf-251 readonly-forgejo* fleet allow with comment-only deletions (the grant-delta rung, which catches this file before the arithmetic), additions only, or a pre-validated arm-B posture under MERGE_HEAD (the merge-window rung above) (base: $BASE)" ;;
       esac
       [ "$del" = "0" ] || fail "m4: $f diff removes lines (-$del) — the delta must be additions only"
       git diff -U0 "$BASE" -- "$f" | grep '^+' | grep -v '^+++' | sed 's/^+//' | sed 's/^[[:space:]]*//' \
@@ -1125,7 +1283,7 @@ if want m4; then
     python3 "$TMP/m4-shape.py" "$s" "$g" "$adb" \
       || fail "m4: permission shape contract broken for the $s/$g pair"
   done
-  ok "m4: coord files carry a sanctioned shell-allow form (three-allow floor, four-allow origin era, seven-allow landed posture the moment session-origin C02's delta appears — the absolute four-allow duty lives in tests/session-origin/surface.sh s4); OR-form + arm-aware line twins, controls reject a fabricated row, a fifth row and off-anchor placement; deny-baseline, question, subagent/edit allows and the dev*/git-grant negatives hold in both trees; the naming landing keeps this geometry (parsed arms green in-window via the core-strip, m4(b) designed-red until the landing commit — or pre-validated through the MERGE_HEAD rung mid-merge — or the C18 PROSE RUNG: an identical permission projection with a body-only diff keeps atpos3 posture duty and never touches the grant ladder; the absolute naming duty is A12 in tests/agent-perms/surface.sh)"
+  ok "m4: coord files carry a sanctioned shell-allow form (three-allow floor, four-allow origin era, seven-allow landed posture — the absolute four-allow duty lives in tests/session-origin/surface.sh s4); OR-form + arm-aware line twins, controls reject a fabricated row, a fifth row and off-anchor placement; deny-baseline, question, subagent/edit allows and the dev*/git-grant negatives hold in both trees; the naming landing keeps this geometry (parsed arms green in-window via the core-strip — the MCP fleet block is whole-admitted as seven rows in family order ahead of the opencode anchor, cf-251 C03 — and m4(b) runs the MERGE_HEAD rung mid-merge, the C18 PROSE RUNG when the permission projection is identical, or the cf-251 GRANT-DELTA RUNG when the only row change is the sanctioned readonly-forgejo* allow with comment-only deletions; all three keep the atpos3 posture duty; the absolute naming duty is A12 in tests/agent-perms/surface.sh and the absolute forgejo grant verdicts are t11 in tests/services/forgejo-mcp.sh)"
 fi
 
 # --- m5: the regeneration contract (C02 AC5; ladder skip-with-warning) ---------

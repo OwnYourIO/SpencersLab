@@ -4,9 +4,13 @@ version: 2026.12.1
 appVersion: 0.4.0
 description: Combined Helm chart for ToolHive operator CRDs and operator
 dependencies:
+# Floor 0.63.0 is load-bearing, not currency: ToolHive #6684 (the tool-filter
+# middleware strips the SEP-2322 modern tools/list envelope) is fixed in operator
+# v0.63.0, and the filtered forgejo tiers on this fleet depend on that fix —
+# a pin below it serves a broken envelope to any MCPToolConfig-backed server.
 - name: toolhive-operator-crds
-  version: 0.56.0
+  version: 0.79.1
   repository: oci://ghcr.io/stacklok/toolhive
 - name: toolhive-operator
-  version: 0.56.0
+  version: 0.79.1
   repository: oci://ghcr.io/stacklok/toolhive

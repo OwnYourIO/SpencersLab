@@ -6,9 +6,13 @@
 {{- if hasKey .Values "subDomain" }}
 {{- $hostBase = .Values.subDomain }}
 {{- end }}
+{{- /* Per-entry opt-out ($config.noIngress: true): the host is public and the
+       router is unauthenticated unless the entry carries oidc, so every routed
+       server is effectively a public endpoint. Write-tier entries set noIngress
+       and stay reachable in-cluster only (their NetworkPolicy is the belt). */}}
 {{- $hasEnabledServers := false }}
 {{- range $name, $config := .Values.mcp }}
-{{- if and $config (ne ($config.enabled | toString) "false") }}
+{{- if and $config (ne ($config.enabled | toString) "false") (ne ($config.noIngress | toString) "true") }}
 {{- $hasEnabledServers = true }}
 {{- end }}
 {{- end }}
@@ -36,7 +40,7 @@ spec:
       http:
         paths:
 {{- range $name, $config := .Values.mcp }}
-{{- if and $config (ne ($config.enabled | toString) "false") }}
+{{- if and $config (ne ($config.enabled | toString) "false") (ne ($config.noIngress | toString) "true") }}
           # Route /{{ $name }}/* to the ToolHive proxy of MCPServer mcp-{{ $name }}
           # (service names are operator-derived: mcp-<serverName>-proxy).
           # The proxy Service always exposes proxyPort (CRD default 8080) —

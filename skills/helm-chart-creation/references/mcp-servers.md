@@ -77,7 +77,7 @@ Platform pieces in `charts/hivetools/`:
 |---|---|
 | `templates/generic-mcpserver.yaml` | Renders one `toolhive.stacklok.dev/v1beta1 MCPServer` per enabled `mcp.<name>` entry. |
 | `templates/generic-mcpconfigmap.yaml` | Renders one `ConfigMap mcp-<name>-config` (key `config.toml`) per enabled `mcp.<name>` entry declaring `configFile`; entries without it render nothing. |
-| `templates/generic-mcp-ingress.yaml` | Single shared Traefik `Ingress` on host `mcp.<subDomain\|clusterName>.<domain>` (TLS from `cluster-wildcard-cert`); adds one `path: /<name>` route per enabled server to the operator-derived Service `mcp-mcp-<name>-proxy:<mcpPort>` (paths do not carry the `mcp-` prefix). |
+| `templates/generic-mcp-ingress.yaml` | Single shared Traefik `Ingress` on host `mcp.<subDomain\|clusterName>.<domain>` (TLS from `cluster-wildcard-cert`); adds one `path: /<name>` route per enabled server that does not set `noIngress: true`, to the operator-derived Service `mcp-mcp-<name>-proxy:<mcpPort>` (paths do not carry the `mcp-` prefix). |
 | `templates/mcp-middleware.yaml` | Traefik middleware `normalize-mcp-path` — strips the `/<name>` prefix (`^/[^/]+(/.*)$` → `$1`) before the request reaches the server. |
 | `templates/mcpoidcconfig-keycloak.yaml` | Shared `MCPOIDCConfig` named `keycloak` (issuer `https://login.<domain>/realms/<realm>`, client `{{ .Values.keycloak.clientId }}`, client secret from ExternalSecret `mcp-sso`). Referenced per server via `oidcConfigRef`. |
 | `templates/rbac-kubernetes-mcp.yaml` | ServiceAccount + ClusterRole/Binding `kubernetes-mcp` for the kubernetes server (see RBAC section). |
@@ -185,6 +185,11 @@ Field notes:
   and its ingress route). Keep `enabled: true` explicit for clarity. A service
   can disable a server it inherited by setting `enabled: false` under its
   `hivetools.mcp.<name>` key.
+- **`noIngress`**: `true` keeps the MCPServer but publishes no
+  `mcp.<subDomain|clusterName>.<domain>/<name>` route on the shared ingress
+  (the endpoint stays in-cluster). The host is unauthenticated wherever the
+  entry carries no `oidc`, so a tier holding a write credential sets this
+  instead of relying on a NetworkPolicy — live case: `forgejo-admin` on infra.
 
 ## Secrets recipe (ExternalSecret + Bitwarden)
 

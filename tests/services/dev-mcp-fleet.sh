@@ -20,6 +20,11 @@
 # Amendment (ticket 2026-10-feat-board-coord-intake, D17/D24): t7's mcp-boards
 # image equality accepts wekan-mcp:(main|v[0-9]+) so that ticket's M2 pin-bump
 # lands without touching this file; every other fleet image stays strict.
+# Amendment (ticket 2026/2026-12-feat-cf-251-feat-pr-support, C02): t11's exact
+# dev MCPServer set grew to seven (mcp-forgejo, the dev read tier per the OQ-6
+# ruling) and the t5/t9 umbrella render gained the seventh bitwardenIds --set
+# (forgejo-mcp-dev-token) — both are snapshot re-pins of this file's own ticket
+# shape, no logic change; the dev-fleet images and t10's sentinel duty stay strict.
 # Each chunk's review can run the whole file or only its own ids:
 #   bash tests/services/dev-mcp-fleet.sh              # t1..t14
 #   bash tests/services/dev-mcp-fleet.sh t1 t2 t3 t4 t5
@@ -408,12 +413,14 @@ fi
 
 # --- t5+t9: dev umbrella render (C01 AC5, C03 AC3) ----------------------------
 # One render feeds both: the umbrella has no chart dependencies, so it renders
-# offline; only helm itself is needed. The --set bitwardenIds are the plan's
-# six Commands entries (C01 t5 says "the six test bitwardenIds from plan
-# Commands"): the t9 sweep resolves EVERY top-level sentinel, exactly what
-# the deploy-time custom-values layer does. --set-ingesting github-mcp/
-# wekan-mcp before C03 exists is inert and keeps the command identical across
-# chunks.
+# offline; only helm itself is needed. The --set bitwardenIds carry a test UUID
+# for EVERY top-level sentinel in services/dev/prod/values.yaml — the t9 sweep's
+# duty is "no deploy-time sentinel leaks outside the appset values blob", and it
+# can only judge a render where every sentinel was resolved, exactly as the
+# deploy-time custom-values layer resolves them. So a new umbrella ExternalSecret
+# gains its --set here in the same commit that adds it (cf-251 C02 added the
+# seventh, forgejo-mcp-dev-token). --set-ingesting github-mcp/wekan-mcp before
+# C03 exists was inert by design and keeps the command identical across chunks.
 umb_out=""
 if want t5 || want t9; then
   if [ -z "$helm_bin" ]; then
@@ -429,6 +436,7 @@ if want t5 || want t9; then
         --set "bitwardenIds.argocd-sso-secret=$TEST_UUID" \
         --set "bitwardenIds.github-pat=$TEST_UUID" \
         --set "bitwardenIds.forgejo-token=$TEST_UUID" \
+        --set "bitwardenIds.forgejo-mcp-dev-token=$TEST_UUID" \
         >"$umb_out" 2>"$umb_err"; then
       tail -n 30 "$umb_err" >&2
       fail "t5: helm template of $DEVUMB failed (log kept at $umb_err)"
@@ -910,13 +918,17 @@ try:
     names = sorted((d.get('metadata') or {}).get('name')
                    for d in docs if d.get('kind') == 'MCPServer')
     want = sorted(['mcp-kubernetes-readonly', 'mcp-kubernetes-admin',
-                   'mcp-playwright', 'mcp-renovate', 'mcp-searxng', 'mcp-boards'])
+                   'mcp-playwright', 'mcp-renovate', 'mcp-searxng', 'mcp-boards',
+                   'mcp-forgejo'])
     # Exact set, not just presence of the two defaults: a whole-map `mcp:`
     # replace (instead of the Helm deep-merge) would drop the gates, and an
     # accidental extra key would mean the dev block escaped its intended size.
+    # mcp-forgejo joined at 2026/2026-12-feat-cf-251-feat-pr-support C02 (the
+    # dev-forgejo read tier, OQ-6 ruling) — the set stays exact on purpose, so a
+    # fourth tier still has to be a decision rather than a slip.
     if names != want:
         bad(f't11: MCPServer set is {names}, expected exactly {want} — the chart-default kubernetes-readonly/admin entries must survive the dev hivetools.mcp merge (C03 AC5)')
-    print('ok: t11: mcp-kubernetes-readonly + mcp-kubernetes-admin render alongside the four new servers (exact 6-server set, C03 AC5)')
+    print('ok: t11: mcp-kubernetes-readonly + mcp-kubernetes-admin render alongside the five dev servers (exact 7-server set, C03 AC5 + cf-251 C02)')
     with open(count_file, 'w') as f:
         f.write('1')
 except SystemExit:
