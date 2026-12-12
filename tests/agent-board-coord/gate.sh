@@ -1134,7 +1134,7 @@ if want t14; then
       tests/openchamber-project/default-summary-instructions.txt|\
       .opencode/plugin/aislop-gate/*|.github/workflows/aislop.yaml|\
       .agents/plans/2026/2026-11-cf-143-feat-radiance-replaces-strata/*|\
-      charts/radiance/*|charts/amd-gpu/*|charts/vllm/tests/*|\
+      charts/radiance/*|charts/amd-gpu/*|charts/vllm/tests/*|charts/wekan/*|\
       .github/workflows/vllm-render-tests.yaml|.github/workflows/radiance-render-tests.yaml|\
       .github/workflows/amd-gpu-render-tests.yaml|\
       .agents/notes/vllm-on-target-acceptance.md|.agents/notes/radiance-on-target-acceptance.md|\
@@ -1160,6 +1160,7 @@ if want t14; then
       .agents/plans/2026/2026-11-cf-160-feat-move-gpus-to-gpu-cluster/*|\
       .agents/plans/2026/2026-11-cf-161-chore-update-radiance/*|\
       .agents/plans/2026/2026-12-cf-168-feat-cards-top-of-lists/*|\
+      .agents/plans/2026/2026-12-cf-196-feat-board-rules-write-access/*|\
       .agents/plans/2026/2026-12-cf-169-feat-wekan-mcp-card-full-detail/*|\
       .agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/*|\
       services/proxy-local/prod/values.yaml|services/proxy-remote/prod/values.yaml|\
@@ -1171,10 +1172,10 @@ if want t14; then
       .github_old/*|.forgejo/workflows/rulesync.yaml|.forgejo/workflows/aislop.yaml|\
       .rulesync/rules/00-comments-and-slop.md|skills/seaweedfs-debug/*|\
       .agents/plans/2026-12-09-chore-retire-github-actions.md) : ;;
-      *) fail "t14: path outside the ticket's Files in scope: $p (base: $BASE, C02 AC4 + C03 AC5 scope + cf-52 + tests-edit-perms D4/D9 + cf-58 + cf-75 + cf-86 + cf-90 + cf-96 C09 coder-template + cf-96 C11 T5 container-creation-skill + cf-96 final-sweep role-research-skill + cf-124 plan-folder admit + cf-143 radiance-serving admits + cf-55 chart-half admits + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits + cf-161 plan-folder admit + cf-159 C28 push-argocd comment-only admit + cf-178 plan-folder admit + cf-178 C04 templates/STATE.json scope admit + 2026-12-09 GitHub-Actions-retirement admits)" ;;
+      *) fail "t14: path outside the ticket's Files in scope: $p (base: $BASE, C02 AC4 + C03 AC5 scope + cf-52 + tests-edit-perms D4/D9 + cf-58 + cf-75 + cf-86 + cf-90 + cf-96 C09 coder-template + cf-96 C11 T5 container-creation-skill + cf-96 final-sweep role-research-skill + cf-124 plan-folder admit + cf-143 radiance-serving admits + cf-55 chart-half admits + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits + cf-161 plan-folder admit + cf-159 C28 push-argocd comment-only admit + cf-178 plan-folder admit + cf-178 C04 templates/STATE.json scope admit + 2026-12-09 GitHub-Actions-retirement admits + cf-196 own-plan-folder + charts/wekan directory admit)" ;;
     esac
   done <"$TMP/changed.txt"
-  ok "t14: changed paths limited to the ticket's Files in scope, round-2 surfaces, the cf-52 coord-pair widening, the tests-edit-perms D4/D9 widening (three 2026-10-bug-* folders), the kickoff-mints scripts/* admit, the cf-58 agent-surface widening, the cf-75 skill/plugin/gates/review/plan-and-result admits, the cf-75/cf-85/cf-72/board-tick-cleanup own-folder admits, the cf-86 plan-folder/serving-files/docs/image-build-surface admits, the cf-90 folder/provision-skill/role-plan/role-deploy admits, the cf-96 plan-folder + C09 coder-template + C11 T5 container-creation + final-sweep role-research-skill admits, the cf-106 own-folder admit, the cf-123 own-folder admit, the cf-124 own-folder admit, the cf-126 own-folder + C06-round-3 artifact admits (.openchamber/project.json + the canonical fixture, D37), the cf-143 own-folder + new-chart-trees/vllm-tests-era/ render-workflows/radiance-docs admits, and the cf-55 own-folder + chart-half admits (Forgejo release builder, deleted GitHub twin, C04 infra values, helm-chart-creation skill, renovate-mcp comment truth) + the cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + the cf-123 own-folder admit (bug-board-preload-lean-consumer) + the cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + the cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) the cf-140 C20 admits (.gitignore, npm surface package.json + package-lock.json, tsconfig.opencode.json, scoped .opencode/plugin/package.json, pipeline-locks type-widening cast) + the cf-159 C28 push-argocd comment-only admit (the build-charts.yaml re-cite, comment-only per the agents-md.sh c7 pin) + the 2026-12-09 GitHub-Actions-retirement admits (.github_old archive, the migrated rulesync/aislop gate workflows, the rules/skill truth re-cites, the owner-ruling plan file) (whole-ticket scope union; base: $BASE)"
+  ok "t14: changed paths limited to the ticket's Files in scope, round-2 surfaces, the cf-52 coord-pair widening, the tests-edit-perms D4/D9 widening (three 2026-10-bug-* folders), the kickoff-mints scripts/* admit, the cf-58 agent-surface widening, the cf-75 skill/plugin/gates/review/plan-and-result admits, the cf-75/cf-85/cf-72/board-tick-cleanup own-folder admits, the cf-86 plan-folder/serving-files/docs/image-build-surface admits, the cf-90 folder/provision-skill/role-plan/role-deploy admits, the cf-96 plan-folder + C09 coder-template + C11 T5 container-creation + final-sweep role-research-skill admits, the cf-106 own-folder admit, the cf-123 own-folder admit, the cf-124 own-folder admit, the cf-126 own-folder + C06-round-3 artifact admits (.openchamber/project.json + the canonical fixture, D37), the cf-143 own-folder + new-chart-trees/vllm-tests-era/ render-workflows/radiance-docs admits, and the cf-55 own-folder + chart-half admits (Forgejo release builder, deleted GitHub twin, C04 infra values, helm-chart-creation skill, renovate-mcp comment truth) + the cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + the cf-123 own-folder admit (bug-board-preload-lean-consumer) + the cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + the cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) the cf-140 C20 admits (.gitignore, npm surface package.json + package-lock.json, tsconfig.opencode.json, scoped .opencode/plugin/package.json, pipeline-locks type-widening cast) + the cf-159 C28 push-argocd comment-only admit (the build-charts.yaml re-cite, comment-only per the agents-md.sh c7 pin) + the 2026-12-09 GitHub-Actions-retirement admits (.github_old archive, the migrated rulesync/aislop gate workflows, the rules/skill truth re-cites, the owner-ruling plan file) + the cf-196 own-plan-folder admit and charts/wekan directory admit (the lane-inert rules/ home) (whole-ticket scope union; base: $BASE)"
 
   RS=""
   if command -v rulesync >/dev/null 2>&1; then
@@ -1408,8 +1409,9 @@ edits = sorted(p.get("resource") for p in perms if p.get("action") == "edit")
 want_edits = [".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md"]
 if board:
     want_edits.append(".agents/plans/**/CARD*.yaml")
+    want_edits.append("charts/wekan/rules/**")
 if edits != sorted(want_edits):
-    errs.append(f"edit allows are {edits}, want the {len(want_edits)} plan-state files for this variant (board runs add CARD*.yaml; a CARD grant on a non-board coord is drift)")
+    errs.append(f"edit allows are {edits}, want the {len(want_edits)} plan-state files for this variant (board runs add CARD*.yaml + the cf-196 rules-artifact file; a CARD or rules-artifact grant on a non-board coord is drift)")
 if board:
     db = [i for i, p in enumerate(perms) if p.get("action") == "dev-boards*"]
     if len(db) != 1 or db[0] < 1 or perms[db[0]].get("effect") != "allow":
@@ -1477,7 +1479,7 @@ PY
       fail "t17 control: the $form mutant PASSED cfpins — the exact-list leg is a membership filter again, not an ordered pin"
     fi
   done
-  ok "t17[C03 + cf-140 C17 exact-list re-pin]: all twelve coord-family files carry the absolute family contract (API four in get/patch/post/post* order at the pinned position, the ordered four-script/one-date/four-diagnostic lists, git-only additional shell rows, variant rosters, plan-state edits + board CARD*.yaml, deny-baseline + question allow); committed files line-twinned to SHELL13 at the pinned position; all four wrong-form mutants reject through the shipped comparator"
+  ok "t17[C03 + cf-140 C17 exact-list re-pin]: all twelve coord-family files carry the absolute family contract (API four in get/patch/post/post* order at the pinned position, the ordered four-script/one-date/four-diagnostic lists, git-only additional shell rows, variant rosters, plan-state edits + board CARD*.yaml and the cf-196 rules-artifact file, deny-baseline + question allow); committed files line-twinned to SHELL13 at the pinned position; all four wrong-form mutants reject through the shipped comparator"
 fi
 
 # --- t20: liveness filter counts ALL THREE board-coord names (cf-58 C03) --------

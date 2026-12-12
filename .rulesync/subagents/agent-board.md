@@ -55,6 +55,12 @@ opencode:
     - action: edit
       resource: '*'
       effect: deny
+    # The board family may maintain the tracked rules-import artifact FILE
+    # (charts/wekan/rules/**). This grant covers the file only — rule
+    # extras on the live board stay UI/Import-JSON-only and human-applied.
+    - action: edit
+      resource: charts/wekan/rules/**
+      effect: allow
     - action: subagent
       resource: '*'
       effect: deny

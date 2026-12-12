@@ -365,9 +365,15 @@ edits = [p.get("resource") for p in perms if p.get("action") == "edit"]
 # ticket's unsatisfiable-pin class (DECISIONS 2026-11-25); this instance is
 # its sibling: a pin landed against the pre-C05 contract state — re-pin
 # to the contract, never to a tree snapshot.
-want_edits = sorted([".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md", ".agents/plans/**/CARD*.yaml"])
+# cf-196 C02 rides the SAME law (four -> five): the board-coord trio gains the
+# scoped `charts/wekan/rules/**` file grant beside the FRICTION.md allow, before
+# the CARD*.yaml closer (agent-perms A21's tail law). The non-board coord trio
+# keeps FOUR — this checker runs on the BOARD-coord mirror only (it asserts that
+# name), which is why the pin carries five here while the class-discriminating
+# arms (gate.sh t17, coord-inwork i4) grow only under their board flag.
+want_edits = sorted([".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md", ".agents/plans/**/CARD*.yaml", "charts/wekan/rules/**"])
 if sorted(edits) != want_edits:
-    errs.append(f"edit allows are {edits}, want ONLY the four plan-state + dump files")
+    errs.append(f"edit allows are {edits}, want ONLY the four plan-state + dump files plus the cf-196 rules-artifact file")
 if errs:
     print("; ".join(errs))
     sys.exit(1)
@@ -404,7 +410,7 @@ PY
     fi
     case "$out" in *"edit allows are"*) ;; *) fail "c2 control: the removed-row mutant reddened for the wrong reason ($out) — the pin must name the edit enumeration" ;; esac
   fi
-  ok "c2: generated agent frontmatter (name, distinct color, question + dev-boards* allows, NO broad dev* (D21), the era-gated subagent roster — eight with cf-106 C04's code slot, FOUR edit allows: the three plan-state files + the cf-140 C05 CARD*.yaml dump row (exact enumeration; the removal control reddens))"
+  ok "c2: generated agent frontmatter (name, distinct color, question + dev-boards* allows, NO broad dev* (D21), the era-gated subagent roster — eight with cf-106 C04's code slot, FIVE edit allows: the three plan-state files + the cf-140 C05 CARD*.yaml dump row + the cf-196 C02 charts/wekan/rules/** rules-artifact file (exact enumeration; the removal control reddens))"
 
   # cf-58 C02/C03 re-pin: the PORT_REF frozen-permission-walk (the second
   # arm of this check) is RETIRED — the sanctioned delta grew from "the two
@@ -725,6 +731,11 @@ fi
 # path of this ticket. Comment-only this era (the agents-md.sh c7 leg pins
 # that); the file's needs-scoped C19 gate bytes stay owned by
 # forgejo-main-sync.sh t3. A future real edit joins with its own era admit.
+# cf-196 C01 (2026-12-09, agent-test; chunks/C01.md S1): the board-rules write-
+# access ticket's own plan folder joins on the once-per-ticket rule (cf-106/cf-123
+# "A replan-added file joins THIS line"), and charts/wekan/* joins as a directory
+# admit (the cf-143 new-chart-trees precedent) — the lane-inert rules/ home C01
+# tracks the artifact in. Nothing else about this arm moves.
 if want c8; then
 # (round-5 entries ride the cf-55 lines inside c8_admits; provenance)
 # cf-55 ROUND 5 (2026-11-26, chunks/C14-C16.md; D52-D59): the shared-marker
@@ -805,7 +816,7 @@ if want c8; then
       .opencode/plugin/pipeline-locks/*|.opencode/plugin/card-runner/*|.opencode/plugin/question-notify/*|.agents/loops/*|.gitignore|\
       .agents/plans/2026/2026-11-cf-106-feat-coord-fixes/*|\
       .agents/plans/2026/2026-11-cf-143-feat-radiance-replaces-strata/*|\
-      charts/radiance/*|charts/amd-gpu/*|charts/vllm/tests/*|\
+      charts/radiance/*|charts/amd-gpu/*|charts/vllm/tests/*|charts/wekan/*|\
       .github/workflows/vllm-render-tests.yaml|.github/workflows/radiance-render-tests.yaml|\
       .github/workflows/amd-gpu-render-tests.yaml|\
       .agents/notes/vllm-on-target-acceptance.md|.agents/notes/radiance-on-target-acceptance.md|\
@@ -835,6 +846,7 @@ if want c8; then
       .agents/plans/2026/2026-11-cf-160-feat-move-gpus-to-gpu-cluster/*|\
       .agents/plans/2026/2026-11-cf-161-chore-update-radiance/*|\
       .agents/plans/2026/2026-12-cf-168-feat-cards-top-of-lists/*|\
+      .agents/plans/2026/2026-12-cf-196-feat-board-rules-write-access/*|\
       .agents/plans/2026/2026-12-cf-169-feat-wekan-mcp-card-full-detail/*|\
       .agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/*|\
       services/proxy-local/prod/values.yaml|services/proxy-remote/prod/values.yaml|\
@@ -2102,20 +2114,63 @@ PY
   [ "$n_coord" -eq 6 ] || fail "c26[C02 AC1]: the coord family counts $n_coord, want the family held at six (the widening touches them; nothing retires)"
   n_boardfam=$(ls .rulesync/subagents/agent-board*.md 2>/dev/null | wc -l)
   [ "$n_boardfam" -eq 4 ] || fail "c26[cf-140 C17 Q-B]: the board-agent tree counts $n_boardfam, want the final FOUR (collector + three coord variants — the dispatcher's fifth name retired with its source)"
-  # The collector freeze: byte-identical to base, source AND mirror, plus
-  # the fabricated-drift control that proves a single byte would be caught.
+  # The collector shape check. cf-140 D2 froze agent-board.md byte-identical to
+  # base (a pure collector: no write grant, no shape drift). cf-196 C02 grants the
+  # whole board family — agent-board included — the scoped `edit charts/wekan/rules/**`
+  # file write, so the byte freeze is superseded by an EXACT-SINGLE-GRANT check:
+  # the only difference from base is that one allow row inserted immediately AFTER
+  # the `edit '*' deny` catch-all — under the file's own documented last-match-wins
+  # ordering law the allow must ride after the catch-all to be effective (a grant
+  # placed before it would be swallowed back into deny), and the catch-all still
+  # swallows everything the grant does not name. The body and all other frontmatter
+  # stay byte-frozen. A fabricated body/name/extra-perm mutation must still redden,
+  # so the pin keeps its teeth against every other drift.
+  cat >"$TMP/boardfreeze.py" <<'PY'
+import re, sys, yaml
+cur_path, base_path = sys.argv[1], sys.argv[2]
+def load(path):
+    m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(path).read(), re.S)
+    if not m:
+        print("no frontmatter"); sys.exit(1)
+    fm = yaml.safe_load(m.group(1)) or {}
+    fm = dict(fm)
+    if isinstance(fm.get("opencode"), dict) and "permissions" in fm["opencode"]:
+        oc = dict(fm["opencode"]); perms = oc.get("permissions") or []; oc.pop("permissions", None); fm["opencode"] = oc
+    else:
+        perms = fm.pop("permissions", []) or []
+    return fm, perms, m.group(2)
+fm_c, perms_c, body_c = load(cur_path)
+fm_b, perms_b, body_b = load(base_path)
+GRANT = {"action": "edit", "resource": "charts/wekan/rules/**", "effect": "allow"}
+den = next((i for i, p in enumerate(perms_b)
+            if p.get("action") == "edit" and p.get("resource") == "*" and p.get("effect") == "deny"), None)
+if den is None:
+    print("base agent-board has no `edit '*' deny` row — the grant-position premise moved unexpectedly"); sys.exit(1)
+expected = perms_b[:den + 1] + [GRANT] + perms_b[den + 1:]
+if body_c != body_b:
+    print("agent-board BODY differs from base — the collector body stays byte-frozen; cf-196 changes only the frontmatter grant"); sys.exit(1)
+if fm_c != fm_b:
+    print("agent-board non-permission frontmatter (name/mode/color/description/targets) differs from base"); sys.exit(1)
+if perms_c != expected:
+    print(f"agent-board permissions are not base + exactly one cf-196 scoped edit grant inserted AFTER the edit '*' deny catch-all (last-match-wins) — extra/missing/reordered rows drift beyond the sanctioned grant"); sys.exit(1)
+print("ok")
+PY
   for f in .rulesync/subagents/agent-board.md .opencode/agents/agent-board.md; do
     [ -f "$f" ] || fail "c26[C01 AC1]: $f missing at the working tree (harness fault)"
     git cat-file -e "${BASE}:$f" 2>/dev/null || fail "c26[C01 AC1]: $f not in base $BASE (harness fault)"
     git show "${BASE}:$f" >"$TMP/base-board-copy.md"
-    cmp -s "$f" "$TMP/base-board-copy.md" \
-      || fail "c26[C01 AC1 negative]: $f differs from base — agent-board.md (the wekan board context collector command) is BYTE-UNTOUCHED by law (D2; the retired dispatcher was ADAPTED FROM its shape at C01, and the freeze outlives the retirement)"
+    python3 "$TMP/boardfreeze.py" "$f" "$TMP/base-board-copy.md" \
+      || fail "c26[cf-196 C02]: $f drifted beyond the single cf-196 scoped edit grant (reason above) — agent-board.md keeps its body + non-grant shape byte-frozen (D2); cf-196 C02 adds ONLY the charts/wekan/rules/** allow row, placed after the edit '*' deny catch-all"
   done
-  sed 's/^name: agent-board$/name: agent-boardX/' .rulesync/subagents/agent-board.md >"$TMP/board-moved.md"
-  git show "${BASE}:.rulesync/subagents/agent-board.md" >"$TMP/board-base.md" 2>/dev/null
-  cmp -s "$TMP/board-moved.md" "$TMP/board-base.md" \
-    && fail "c26 control: a one-word mutation of the collector still matched the freeze — the byte pin is vacuous"
-  ok "c26[cf-140 C17 Q-B re-pin of C01 AC1 + C02 AC1/AC4]: the dispatcher source AND mirror are absent (resurrection reddens here and at the four-member glob); the six coord pairs stay parsed-honest; the coord family holds at six and the board-agent tree counts four; agent-board.md (source + mirror) is byte-frozen to base and the fabricated byte-move is caught"
+  # Non-vacuity: a one-word BODY mutation still reddens the structural check.
+  python3 - .rulesync/subagents/agent-board.md "$TMP/board-moved.md" <<'PBC'
+import re, sys
+m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(sys.argv[1]).read(), re.S)
+open(sys.argv[2], "w").write("---\n" + m.group(1) + "\n---\n" + m.group(2) + "\nDRIFT\n")
+PBC
+  python3 "$TMP/boardfreeze.py" "$TMP/board-moved.md" "$TMP/base-board-copy.md" >/dev/null 2>&1 \
+    && fail "c26 control: a body mutation of the collector still passed the freeze — the pin is vacuous"
+  ok "c26[cf-196 C02 re-pin of cf-140 C17 Q-B / C01 AC1 + C02 AC1/AC4]: the dispatcher source AND mirror are absent (resurrection reddens here and at the four-member glob); the six coord pairs stay parsed-honest; the coord family holds at six and the board-agent tree counts four; agent-board.md (source + mirror) equals base plus ONLY the cf-196 scoped charts/wekan/rules/** edit grant inserted after the edit '*' deny catch-all (last-match-wins, D18), body + other frontmatter byte-frozen — and a fabricated body mutation is caught"
 fi
 
 printf 'PASS: agent-board-coord rulesync-surface checks (%d ok)\n' "$checks"

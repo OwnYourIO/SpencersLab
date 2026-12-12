@@ -1,0 +1,184 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-09T10:36-07:00, from get_card_details via ses_da4264da0ffeBrmxZDaU36sdIU
+# writer: ses_da4264da0ffeBrmxZDaU36sdIU   role: claimed card of this run
+id: BNTdfrpTK5HRR2W5w
+card_number: 196
+title: Track board-rules import JSON in the wekan chart under a new rules/ folder; grant the board agents write access to it
+description: |
+  Track the board-rules import JSON as a managed chart surface under a new `rules/` folder (owner ask 2026-12-09, in the AD-192/AD-193 thread), and give the board-related agents write access to that path so a run can maintain the artifact instead of only recommending an import.
+
+  ## Verified starting fact (do not re-derive this)
+
+  There is NO local `charts/wekan/` in this repo. `ls charts/` has 75 charts and none is wekan; the live WeKan server is an UPSTREAM chart pinned by the umbrella at `services/home/prod/Chart.yaml` (wekan 12.99.0, per the version stamp in `skills/wekan-api/references/rest-api-overview.md`). So "the wekan chart" does not exist as an editable surface yet — this ticket therefore opens with a placement decision, and the owner must pick one:
+
+  - **A (literal to the ask):** `services/home/prod/rules/board-rules-*.json` — sits beside the pin, no new chart. Caveat: an arbitrary dir inside a chart tree is packaged into the chart tarball by `helm package`. Harmless here because the `build-charts.yaml` lane is per-object on `charts/<name>` (a file under `services/` triggers no chart build), but it does ride into any package of the umbrella chart. Add a `.helmignore` line if that is unwanted.
+  - **B (Helm-native):** `services/home/prod/files/rules/*.json` — the conventional home for arbitrary chart data, reachable via `.Files.Get` and mountable as a ConfigMap later if the rules should ever be applied in-cluster.
+  - **C (not recommended here):** create a local `charts/wekan/` wrapper just to hold the JSON. The service trio rule (chart + ApplicationSet + proxy values) makes that a much larger change than the ask warrants.
+
+  Record the choice in DECISIONS and name it in the artifact path, because four surfaces cite the path and they must move together.
+
+  ## Scope
+
+  1. Create the chosen `rules/` folder; move the CURRENT-generation artifact into it: `.agents/plans/2026/2026-11-cf-140-feat-agent-card-reconcile/board-rules-v12.78-kickoff-merge.json` (its Services row is already owner-corrected to `CuratedForest.com`). Leave the older generations (`board-rules-v12.77-13item.json`, `board-rules-v12.65-dense.json`, `board-rules-v12.65.json`) in their plan folders — they are applied history, not a current pointer. Add a short `rules/README.md`: what the file is, that it is imported by WeKan UI -> Rules -> Import JSON after a board backup, that rule checklist extras have NO REST or MCP write path, and the rule that an agent never applies it.
+  2. Update every path citation in the same commit: `scripts/provision-board.py` `RULES_ARTIFACT`; `tests/wekan-board-provision/checklist-cutover.sh` `ARTIFACT`, `ARTIFACT_DIR` and the t2 pointer pins (they currently demand a `board-rules-v12.77*` name inside the cf-124 folder, so both the regex and the folder assertion move); `skills/wekan-board-provision/SKILL.md` (hand-managed, never regenerates); `.rulesync/skills/boards/SKILL.md` — it cites the artifact in the Board-side cutover section AND in the Transition subsection, then `rulesync generate` (never hand-edit `.opencode/skills/boards/SKILL.md`).
+  3. Write access for the board family, so the artifact is maintainable by a run: `agent-card-reconcile`, `agent-board-coord`, `agent-board-coord-local`, `agent-board-coord-pr`, `agent-board`. Edit the sources in `.rulesync/subagents/*` and regenerate — `.opencode/agents/` is generated output and hand-editing it is a hard-rule violation. The repo's MCP/permission config is hand-managed in `.opencode/opencode.jsonc`; the agent tool config rides the subagent frontmatter. Scope the grant to the new `rules/` path (plus the file types that live there), NOT to a blanket write. Board agents keep read-only access to the rest of the chart tree.
+  4. Make the boundary explicit in the provision skill and the boards skill, so the new write access is not read as a new licence to mutate the board: the grant covers the FILE. Rule extras on the live board stay UI/Import-JSON-only, and checklists, labels, lists and rule extras stay human-owned. An agent may edit the tracked artifact; it still may not apply it.
+
+  ## Sequencing (important)
+
+  AD-192 also edits `RULES_ARTIFACT` and the same test/skill surfaces for the vocabulary realign. Do NOT re-pin those files twice: either land this move inside AD-192's change, or land it immediately after and take its new pointer as the input. And AD-194 is the enabler for the write-access half being usable by this agent at all — its D2 (the reconciler contract needs `bash` this agent does not have) is the same permission surface step 3 touches.
+
+  ## Commands
+
+  - helm lint services/home/prod && helm template services/home/prod   (unchanged output expected: a data folder must not alter rendered manifests)
+  - grep -rn 'board-rules-v12' --include='*.py' --include='*.sh' --include='*.md' .   (expect ONLY the new path plus applied-history mentions)
+  - bash tests/wekan-board-provision/surface.sh
+  - bash tests/wekan-board-provision/checklist-cutover.sh
+  - rulesync generate --check   (the generated mirrors must be current)
+  - after landing: re-collect a schema-2 snapshot and run python3 scripts/provision-board.py --fixture <snapshot> --dry-run, then confirm the drift action — if any — names the NEW path.
+
+  ## Kickoff notes
+
+  No Repo: label -> SpencersLab default picker; owner should apply Provider: Local. Checklists arrive blank -> default nine-stage loop; Deployment unchecked -> -local flavor.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -4
+parent_id: null
+label_ids: [z8hkS5, gQzsEv, PnhFKk]
+labels:
+  z8hkS5: "Bucket: Wekan"
+  gQzsEv: "Pipeline: Wekan"
+  PnhFKk: "Provider: Local"
+custom_fields:
+  "slug": "[cf-196-feat-board-rules-write-access](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_da48f681fffeRl55mwNFmJxXr9)\n[cf-196-feat-board-rules-write-access](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_da4264da0ffeBrmxZDaU36sdIU)"
+  "Priority": null
+slug_stack: ["cf-196-feat-board-rules-write-access", "cf-196-feat-board-rules-write-access"]
+current_slug: "cf-196-feat-board-rules-write-access"
+checklists:
+  - id: 7qeAZamgmNzpAZTES
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: true
+      - title: "Local (gpu-ai)"
+        finished: true
+  - id: jn92K3Se3MjHFTxuD
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: true
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: 9sy3okAqqDdGgitRE
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: true
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: ftMprQwhdW9GWrP6h
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: true
+      - title: "Exploration"
+        finished: true
+      - title: "Agent Decides Research"
+        finished: true
+      - title: "Planning"
+        finished: true
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+      - title: "Pre Research"
+        finished: false
+      - title: "Post Research"
+        finished: false
+  - id: uMTPFQD4HMyEBuyRM
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+      - title: "Pre Research"
+        finished: false
+      - title: "Post Research"
+        finished: false
+dependencies: []

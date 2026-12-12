@@ -75,6 +75,9 @@ permissions:
   - action: edit
     resource: '*'
     effect: deny
+  - action: edit
+    resource: charts/wekan/rules/**
+    effect: allow
   - action: subagent
     resource: '*'
     effect: deny

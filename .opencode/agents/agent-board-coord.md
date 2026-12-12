@@ -381,6 +381,9 @@ permissions:
     resource: .agents/plans/**/FRICTION.md
     effect: allow
   - action: edit
+    resource: charts/wekan/rules/**
+    effect: allow
+  - action: edit
     resource: .agents/plans/**/CARD*.yaml
     effect: allow
 ---

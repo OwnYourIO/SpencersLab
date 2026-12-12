@@ -70,7 +70,7 @@ the apply steps below, gated by a human-confirmed plan.
   schema-2 snapshot the engine diffs the captured extras against this
   spec and, on drift, emits ONE `update_createcard_checklists` action
   naming the current-generation rules-import artifact
-  `.agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/board-rules-v12.99-research-rounds.json`
+  `charts/wekan/rules/board-rules-v12.99-research-rounds.json`
   (the artifact is re-issued by whichever ticket moved the checklist
   vocabulary; the cf-124 13-item and cf-140 kickoff-merge artifacts, the
   cf-106 `board-rules-v12.65-dense.json` and the cf-96
@@ -104,7 +104,9 @@ To capture schema `wekan-board-snapshot/2`, read the createCard rule's
 checklist extras with `get_rule` (or the Rules UI export — rule checklists
 are write-restricted to the UI/import path, never REST) and add a
 top-level `checklist_extras` map: checklist name → `{items: [...names in
-order], checked: [...names]}`. If the rule read fails or the extras cannot
+order], checked: [...names]}`. When same-titled `Std checklists + defaults`
+rules coexist on the board the ENABLED rule wins the capture — reading a
+disabled legacy twin reports phantom drift. If the rule read fails or the extras cannot
 be captured, fall back to schema 1 — the engine then treats the checklist
 spec as unverifiable instead of guessing.
 
@@ -158,7 +160,7 @@ through the WeKan UI wizard or Rules → Import JSON, never through any REST
 or MCP call — that is why this leg exists as a runbook action. The agent
 emits the recipe and stops: the owner takes a board backup FIRST, then
 WeKan UI → Rules → Import JSON of the artifact the plan names
-(`.agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/board-rules-v12.99-research-rounds.json`,
+(`charts/wekan/rules/board-rules-v12.99-research-rounds.json`,
 the v12.99 research-rounds vocabulary generation), which replaces the
 createCard rule's extras with the five-checklist v2 shape — the 12-name
 Lifecycle, the 11-name Human in the Loop mirror and **no** `checkItem`
@@ -168,6 +170,7 @@ the rule itself) before importing, or every new card is provisioned twice.
 This mirrors the boards skill's "Board-side cutover" steps:
 checklist renames and the label ensures stay human-owned too — an agent
 never mutates board checklists or rules.
+The artifact itself is maintained as a repo file: a board-family pipeline run edits `charts/wekan/rules/**` under its scoped grant (cf-196), so a re-issued generation lands in-tree without a human transcription step — but the grant names the repo path only: a file grant is not a board licence, and UI → Rules → Import JSON stays the only path to the live board.
 
 ### 4. Verify with a zero-action re-run
 

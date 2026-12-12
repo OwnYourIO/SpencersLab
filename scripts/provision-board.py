@@ -156,13 +156,16 @@ CHECKLIST_SPEC = {
 }
 # The rules-import artifact the drift action points the human at: this
 # generation's, re-issued by the ticket that moved the vocabulary (cf-178
-# C02's, named for the deployed v12.99 pin). Modify-only and never applied by
+# C02's, named for the deployed v12.99 pin; tracked at the charts home per
+# the cf-196 D11/D20 placement ruling — the lineage runs from cf-124's
+# 13-item generation through cf-140's kickoff-merge file, which stays beside
+# this one as the applied-on-board record). Modify-only and never applied by
 # an agent — the owner imports it after a board backup, and Rules → Import
 # JSON appends rather than replaces, so the stale rule's extras are cleared
 # first. Every earlier artifact stays as applied history. Rule titles match
 # case-insensitively and the import re-titles, so until the owner lands it the
 # next dry-run reports drift — the engine telling the truth.
-RULES_ARTIFACT = ".agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/board-rules-v12.99-research-rounds.json"
+RULES_ARTIFACT = "charts/wekan/rules/board-rules-v12.99-research-rounds.json"
 
 
 def fail(message):

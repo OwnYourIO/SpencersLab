@@ -499,6 +499,16 @@ PY
 fi
 
 # --- N7: the OUT roster stays byte-frozen (AC5) -------------------------------------
+# cf-196 C02 rides the same re-pin law this suite's siblings carry (gate.sh c2's
+# 3->4 precedent): an arm pinned against a pre-contract tree is re-pinned TO THE
+# CONTRACT, never to a tree snapshot. agent-board joins the board family's scoped
+# `edit charts/wekan/rules/**` file grant, so its plain byte freeze becomes an
+# EXACT-SINGLE-GRANT delta — the same shape as
+# tests/agent-board-coord/rulesync-surface.sh c26's boardfreeze: base plus that one
+# allow row inserted AFTER the `edit '*' deny` catch-all (last-match-wins is what
+# makes the grant effective; placed before it the catch-all swallows it back), with
+# the body and every other frontmatter key still byte-frozen. agent-fuser and the
+# whole 0-pipeline SDLC family keep the untouched freeze.
 # cf-178 ruling 17 carve: that ruling ORDERS the deletion of the seven numbered
 # stage agents' `opencode.model:` rows (they carry a retired id and inherit
 # instead), so a byte freeze against the ticket base can never hold for those
@@ -525,25 +535,71 @@ sys.exit(0)
 PY
 }
 if want n7; then
-  for n in "${OUTSRC[@]}" 3-plan 6-review; do
+  cat >"$TMP/boardgrant.py" <<'PY'
+import re, sys, yaml
+cur_path, base_path = sys.argv[1], sys.argv[2]
+def load(path):
+    m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(path).read(), re.S)
+    if not m:
+        print("no frontmatter"); sys.exit(1)
+    fm = yaml.safe_load(m.group(1)) or {}
+    fm = dict(fm)
+    if isinstance(fm.get("opencode"), dict) and "permissions" in fm["opencode"]:
+        oc = dict(fm["opencode"]); perms = oc.get("permissions") or []; oc.pop("permissions", None); fm["opencode"] = oc
+    else:
+        perms = fm.pop("permissions", []) or []
+    return fm, perms, m.group(2)
+fm_c, perms_c, body_c = load(cur_path)
+fm_b, perms_b, body_b = load(base_path)
+GRANT = {"action": "edit", "resource": "charts/wekan/rules/**", "effect": "allow"}
+den = next((i for i, p in enumerate(perms_b)
+            if p.get("action") == "edit" and p.get("resource") == "*" and p.get("effect") == "deny"), None)
+if den is None:
+    print("base agent-board has no `edit '*' deny` row — the grant-position premise moved unexpectedly"); sys.exit(1)
+expected = perms_b[:den + 1] + [GRANT] + perms_b[den + 1:]
+if body_c != body_b:
+    print("agent-board BODY differs from base — only the frontmatter grant is cf-196's change"); sys.exit(1)
+if fm_c != fm_b:
+    print("agent-board non-permission frontmatter (name/mode/color/description/targets) differs from base"); sys.exit(1)
+if perms_c != expected:
+    print("agent-board permissions are not base + exactly one cf-196 scoped edit grant inserted AFTER the edit '*' deny catch-all"); sys.exit(1)
+print("ok")
+PY
+  for n in "${OUTSRC[@]}" "${SDLC[@]}"; do
+    [ "$n" = "agent-board" ] && continue   # grant-aware delta, checked source+mirror below
     f=".rulesync/subagents/$n.md"
     [ -f "$f" ] || fail "N7[C06 AC5]: $f missing (harness fault)"
-    git diff --quiet "$BASE" -- "$f" \
-      || fail "N7[C06 AC5/D35]: $f changed vs $BASE — the OUT roster (agent-board: D2's narrow-surface law; agent-fuser) and the two legacy keeps 3-plan/6-review (ruling 17 named exactly the seven, not these two) are byte-untouched by this ticket"
-    grep -qF "$HDR" "$f" \
-      && fail "N7[C06 AC5]: $f gained the sanctioned narrative section — OUT of the approved roster; the repo-wide hook covers it without file prose"
-  done
-  for n in "${R17_FLIPPED[@]}"; do
-    f=".rulesync/subagents/$n.md"
-    [ -f "$f" ] || fail "N7[C06 AC5]: $f missing (harness fault)"
-    if ! git diff --quiet "$BASE" -- "$f"; then
-      reason=$(n7_r17_delta_only "$f") \
-        || fail "N7[C06 AC5 + cf-178 ruling 17]: $f changed vs $BASE beyond the sanctioned model:-row deletion ($reason) — ruling 17 deletes exactly the opencode.model row so these agents inherit; any other SDLC edit needs its own owner ruling"
+    if printf '%s\n' "${R17_FLIPPED[@]}" | grep -qx -- "$n"; then
+      if ! git diff --quiet "$BASE" -- "$f"; then
+        reason=$(n7_r17_delta_only "$f") \
+          || fail "N7[C06 AC5 + cf-178 ruling 17]: $f changed vs $BASE beyond the sanctioned model:-row deletion ($reason) — ruling 17 deletes exactly the opencode.model row so these agents inherit; any other SDLC edit needs its own owner ruling"
+      fi
+    else
+      git diff --quiet "$BASE" -- "$f" \
+        || fail "N7[C06 AC5/D35]: $f changed vs $BASE — the OUT roster and the SDLC keeps (agent-fuser, 3-plan, 6-review) are byte-untouched by this ticket"
     fi
     grep -qF "$HDR" "$f" \
       && fail "N7[C06 AC5]: $f gained the sanctioned narrative section — OUT of the approved roster; the repo-wide hook covers it without file prose"
   done
-  ok "N7[C06 AC5 + cf-178 ruling 17]: agent-board, agent-fuser and the two legacy keeps are byte-frozen vs $BASE; the seven numbered stage agents moved ONLY by dropping their model: row; no OUT/SDLC file gained the narrative section"
+  for f in .rulesync/subagents/agent-board.md .opencode/agents/agent-board.md; do
+    [ -f "$f" ] || fail "N7[cf-196 C02]: $f missing (harness fault)"
+    git cat-file -e "$BASE:$f" 2>/dev/null || fail "N7[cf-196 C02]: $f not in base $BASE (harness fault)"
+    git show "$BASE:$f" >"$TMP/n7-board-base.md"
+    python3 "$TMP/boardgrant.py" "$f" "$TMP/n7-board-base.md" \
+      || fail "N7[cf-196 C02]: $f drifted beyond the sanctioned single cf-196 scoped charts/wekan/rules/** edit grant (reason above) — the rest of agent-board stays byte-frozen; source AND mirror must agree"
+    grep -qF "$HDR" "$f" \
+      && fail "N7[C06 AC5]: $f gained the sanctioned narrative section — OUT of the approved roster; the repo-wide hook covers it without file prose"
+  done
+  # Non-vacuity: a body mutation of the live source must still redden the arm.
+  python3 - .rulesync/subagents/agent-board.md "$TMP/n7-board-drift.md" <<'PBC'
+import re, sys
+m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(sys.argv[1]).read(), re.S)
+open(sys.argv[2], "w").write("---\n" + m.group(1) + "\n---\n" + m.group(2) + "\nDRIFT\n")
+PBC
+  git show "$BASE:.rulesync/subagents/agent-board.md" >"$TMP/n7-board-base.md"
+  python3 "$TMP/boardgrant.py" "$TMP/n7-board-drift.md" "$TMP/n7-board-base.md" >/dev/null 2>&1 \
+    && fail "N7 control: a body mutation of agent-board still passed the grant-aware freeze — the pin is vacuous"
+  ok "N7[C06 AC5 + cf-178 ruling 17 + cf-196 C02 re-pin]: agent-fuser and the SDLC keeps 3-plan/6-review are byte-frozen vs $BASE and carry no narrative section; the seven ruling-17 stage agents moved ONLY by dropping their model: row; agent-board.md (source AND mirror) equals base plus ONLY the cf-196 scoped charts/wekan/rules/** edit grant inserted after the edit '*' deny catch-all (last-match-wins), body + other frontmatter byte-frozen — and a fabricated body mutation is caught"
 fi
 
 # --- N8: THE ARTIFACT line, pinned verbatim in the plan's Round-3 section ----------

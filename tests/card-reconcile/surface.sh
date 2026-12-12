@@ -222,6 +222,31 @@ if read_verdict(".env") != "deny" or read_verdict("app.env.production") != "deny
     errs.append("EFFECTIVE read of an env file is not deny (the D12 order broken in fact, not just text)")
 if read_verdict("AGENTS.md") != "allow" or read_verdict(".opencode/opencode.jsonc") != "allow":
     errs.append("EFFECTIVE read of context files (AGENTS.md / opencode.jsonc) is not allow")
+
+def edit_verdict(resource):
+    out = None
+    for p in perms:
+        if p.get("action") == "edit" and fnmatch.fnmatch(resource, str(p.get("resource", ""))):
+            out = p.get("effect")
+    return out or "deny"
+
+# cf-196 C02: the reconciler (board family) may maintain the tracked rules-import
+# artifact FILE. The scoped `edit charts/wekan/rules/**` allow must be the EFFECTIVE
+# verdict on that path while the catch-all keeps swallowing everything else — proven
+# under the file's own documented last-match-wins ordering law (so the allow row must
+# ride AFTER the `edit '*' deny` catch-all to win, exactly as the env read-denies ride
+# after the read-* allow). Era-gated like this suite's r5: when no scoped edit row
+# exists yet (pre-C02) the leg stands down — C01 keeps the reconciler green; once C02
+# lands the row, its POSITION and EFFECTIVENESS are pinned. That a board-coord or
+# agent-board source is missing the row entirely is caught by the rulesync-surface c26
+# shape check and the reviewer's criterion-7 grep, not here.
+HAS_SCOPED_EDIT = any(p.get("action") == "edit" and str(p.get("resource", "")) == "charts/wekan/rules/**"
+                      for p in perms)
+if HAS_SCOPED_EDIT:
+    if edit_verdict("charts/wekan/rules/board-rules-v12.99-kickoff-merge.json") != "allow":
+        errs.append("the scoped charts/wekan/rules/** edit grant is present but not the EFFECTIVE edit verdict for the artifact path — last-match-wins puts the allow AFTER the edit '*' deny catch-all, else the catch-all swallows it (cf-196 C02)")
+    if edit_verdict("services/home/prod/values.yaml") != "deny" or edit_verdict("charts/vllm/values.yaml") != "deny":
+        errs.append("EFFECTIVE edit of a non-rules path is not deny — the edit '*' catch-all must keep swallowing everything the scoped grant does not name (cf-196 C02 boundary)")
 print("; ".join(errs))
 sys.exit(1 if errs else 0)
 PY

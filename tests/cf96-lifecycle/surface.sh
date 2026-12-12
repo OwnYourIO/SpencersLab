@@ -339,9 +339,9 @@ if not m:
     print("t6: no board-rules-v12.99 artifact path in the cutover section — the pointer must name the "
           "generation the vocabulary was re-issued for (the cf-140 v12.78 and cf-124 v12.77 citations "
           "stay as applied history)"); sys.exit(1)
-if "/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/" not in m.group(1):
-    print(f"t6: the cutover section cites {m.group(1)!r} — the current-generation artifact lives in the "
-          "ticket that re-issued the vocabulary (cf-178 C02); older citations are applied history"); sys.exit(1)
+if not m.group(1).startswith("charts/wekan/rules/"):
+    print(f"t6: the cutover section cites {m.group(1)!r} — the current-generation artifact lives AT the "
+          "tracked charts home charts/wekan/rules/ (cf-196 D11/D20); older citations are applied history"); sys.exit(1)
 if not re.search(r"never agent|human-only|human owned|human-owned", s, re.I):
     print("t6: the never-agent-executed posture must survive the update"); sys.exit(1)
 
@@ -389,7 +389,7 @@ compliant = (
     "### Board-side cutover — human-owned, documented, never agent-executed\n\n"
     "Aligning the live AI-Dev board with this generation is runbook work: replace the Lifecycle items with "
     "the twelve names above, and the Human in the Loop items with the eleven stop-point names, via the "
-    "rules-import artifact `.agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/"
+    "rules-import artifact `charts/wekan/rules/"
     "board-rules-v12.99-research-rounds.json` — the createCard rule with zero checkItem extras, so nothing "
     "arrives checked; backup first, human-only apply; agents never mutate board checklists or rule extras.\n")
 open(sys.argv[2], "w").write(text.replace(sec, compliant) if sec in text else text + "\n" + compliant)
@@ -415,8 +415,8 @@ PY
     fail "t6 control: an artifact with a RE-ADDED checkItem PASSED — the zero-default-check arm is inert (the negative arm does not bite)"
   fi
   python3 "$TMP/t6_check.py" "$SRC" "$ROOT" \
-    || fail "t6[cf-178 C02]: the cutover-section / artifact pins failed (reason above; the cutover must name the twelve/eleven generation, cite this ticket's v12.99 envelope, and that envelope must carry zero checkItem extras)"
-  ok "t6[cf-124 C01 T1/T3, re-pinned cf-178 C02]: cutover names the twelve-name Lifecycle + eleven-name HITL, cites the v12.99 artifact inside the cf-178 folder — which exists as the one-createCard rules envelope with ZERO checkItem actions (nothing arrives checked), backup gate and human-only apply intact; controls: a compliant fabrication passes and a re-added checkItem is rejected"
+    || fail "t6[cf-178 C02]: the cutover-section / artifact pins failed (reason above; the cutover must name the twelve/eleven generation, cite the v12.99 envelope at the tracked charts home, and that envelope must carry zero checkItem extras)"
+  ok "t6[cf-124 C01 T1/T3, re-pinned cf-178 C02]: cutover names the twelve-name Lifecycle + eleven-name HITL, cites the v12.99 artifact at the tracked charts home — which exists as the one-createCard rules envelope with ZERO checkItem actions (nothing arrives checked), backup gate and human-only apply intact; controls: a compliant fabrication passes and a re-added checkItem is rejected"
 fi
 
 # --- t7: mirror regenerated (C07 AC6) ---------------------------------------------------

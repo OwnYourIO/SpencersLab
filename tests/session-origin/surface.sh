@@ -478,6 +478,11 @@ NAMING = [
     {"action": "opencode_session_move", "resource": "*", "effect": "allow"},
     {"action": "opencode_session_rename", "resource": "*", "effect": "allow"},
 ]
+# cf-196 C02: the board pair maintains the tracked rules-import artifact FILE, so
+# it carries one scoped `edit charts/wekan/rules/**` allow. Stripped from the core
+# projection like the naming rows (the seven-allow duty keeps its teeth) and
+# admitted whole, exactly once, on the BOARD pair only.
+RULESGRANT = {"action": "edit", "resource": "charts/wekan/rules/**", "effect": "allow"}
 def perms(path):
     m = re.match(r"^---\n(.*?)\n---\n", open(path).read(), re.S)
     assert m, f"{path}: no YAML frontmatter"
@@ -493,8 +498,8 @@ def splice(seq):
 b, c = perms(base_path), perms(cur_path)
 if b[0] != {"action": "*", "resource": "*", "effect": "deny"}:
     print("deny-baseline first rule changed at base — the suite's premise broke"); sys.exit(1)
-b_core = [p for p in b if not is_git(p) and p not in NAMING and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG]
-c_core = [p for p in c if not is_git(p) and p not in NAMING and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG]
+b_core = [p for p in b if not is_git(p) and p not in NAMING and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT]
+c_core = [p for p in c if not is_git(p) and p not in NAMING and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT]
 want, i = splice([p for p in b_core if p not in SHELL7])
 if want is None:
     print(f"base must carry exactly one opencode '*' allow, found {i}"); sys.exit(1)
@@ -534,6 +539,17 @@ if rd and rd != READDIAG:
 prt = [p for p in c if p.get("action") == "shell" and str(p.get("resource", "")).startswith("bash scripts/board-preload-probe.sh")]
 if prt and prt != [PROBE]:
     print("the preload-probe allow is present more than once, off-spelling, or with a non-allow effect — unsanctioned probe surface (OQ-N1: exactly one scoped row)"); sys.exit(1)
+# cf-196 C02 whole-admit: exactly one scoped rules-artifact edit allow, BOARD pair
+# only. A deny twin, a duplicate, a widened resource or the row on the plain coord
+# all break here; the seven-allow shell duty above is untouched by it.
+rg = [p for p in c if p.get("action") == "edit"
+      and str(p.get("resource", "")).startswith("charts/wekan/rules")]
+if rg and rg != [RULESGRANT]:
+    print(f"the cf-196 rules-artifact edit grant is present but not exactly one scoped allow row ({rg}) — duplicated, deny-twin or widened resource is unsanctioned surface"); sys.exit(1)
+if need_dev_boards and rg != [RULESGRANT]:
+    print("the board-coord file is missing the cf-196 scoped charts/wekan/rules/** edit allow (the board pair's maintain-the-artifact leg)"); sys.exit(1)
+if not need_dev_boards and rg:
+    print(f"the plain coord pair carries the cf-196 rules-artifact edit grant ({rg}) — the grant is board-family only"); sys.exit(1)
 shells = [p.get("resource") for p in c_core if p.get("action") == "shell"]
 if shells != [s["resource"] for s in SHELL7]:
     print(f"shell resources are {shells}, want exactly the seven scoped allows in order (the other sanctioned shell surfaces are the cf-72 git block, the date allow, the in-family preload-probe row and the cf-88 diagnostic pair — each checked whole above)"); sys.exit(1)
@@ -922,11 +938,13 @@ if subs != sorted(["agent-plan", "agent-test", "agent-dev-local", "agent-review"
 edits = sorted(p.get("resource") for p in ps if p.get("action") == "edit")
 # CARD*.yaml joins the edit roster only on the BOARD pair (the card-run
 # contract's registration file, C15-era); the plain coord family has no card.
+# cf-196 C02 rides the same board-only rule for the tracked rules-artifact file.
 want_edits = [".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md"]
 if need_dev_boards:
     want_edits.append(".agents/plans/**/CARD*.yaml")
+    want_edits.append("charts/wekan/rules/**")
 if edits != sorted(want_edits):
-    errs.append(f"edit allows are {edits}")
+    errs.append(f"edit allows are {edits}, want the {len(want_edits)} plan-state files for this class (board pair adds CARD*.yaml + the cf-196 rules-artifact file)")
 if need_dev_boards:
     db = [i for i, p in enumerate(ps) if p.get("action") == "dev-boards*"]
     deny_at = next((i for i, p in enumerate(ps) if p.get("action") == "*" and p.get("effect") == "deny"), None)
@@ -1149,6 +1167,9 @@ if want s4; then
   n=0
   for f in "$COORD_SRC" "$COORD_GEN" "$BCOORD_SRC" "$BCOORD_GEN"; do
     n=$((n + 1))
+    # Per-iteration mode reset: the rung selectors below are set-only, so a
+    # stale cf88/cf196 from a previous file must not steer this one's want file.
+    unset cf88 cf196 rng
     case "$f" in *agent-board-coord*) adb=dev-boards ;; *) adb=none ;; esac
     git show "$BASE:$f" >"$TMP/s4-base-$n.md" 2>/dev/null || fail "s4: $f not readable at $BASE"
     python3 "$TMP/splice4.py" "$TMP/s4-base-$n.md" "$f" "$adb" \
@@ -1189,12 +1210,27 @@ if want s4; then
         20:3) rng='16,18' ;;
         75:23) cf88=full ;;
         75:18) cf88=nocomment ;;
-        *) fail "s4: $f diff vs $BASE is +$add/-$del on a base carrying $bc shell allows — want +3 (the session-origin/ls/preload-probe triples on the named historical postures), +12 (the full four-allow form on a no-allow base), +23/+18 (the cf-88 surface-check delta on the landed five-allow posture — 18 grant rows, sources additionally carry the 5-line why-comment), additions only, or a pre-validated arm-B posture under MERGE_HEAD (the merge-window rung above) (base: $BASE)" ;;
+        # cf-196 C02 geometries: the scoped rules-artifact edit grant is one
+        # three-line row; a source additionally carries the 3-line why-comment
+        # (the comment carries the file-not-board boundary), its generated
+        # mirror is comment-free. Additions only, at the edit-block tail before
+        # the CARD*.yaml closer (agent-perms A21).
+        83:6) cf196=comment ;;
+        83:3) cf196=rows ;;
+        *) fail "s4: $f diff vs $BASE is +$add/-$del on a base carrying $bc shell allows — want +3 (the session-origin/ls/preload-probe triples on the named historical postures, or a comment-free cf-196 rules-artifact mirror), +6 (the cf-196 rules-artifact source: grant row + its 3-line why-comment), +12 (the full four-allow form on a no-allow base), +23/+18 (the cf-88 surface-check delta on the landed five-allow posture — 18 grant rows, sources additionally carry the 5-line why-comment), additions only, or a pre-validated arm-B posture under MERGE_HEAD (the merge-window rung above) (base: $BASE)" ;;
       esac
       [ "$del" = "0" ] || fail "s4: $f diff vs $BASE removes $del lines — the sanctioned delta is additions-only"
       git diff -U0 "$BASE" -- "$f" | grep '^+' | grep -v '^+++' | sed 's/^+//' | sed 's/^[[:space:]]*//' \
         >"$TMP/s4-add-$n.txt"
-      if [ "${cf88:-}" = "full" ] || [ "${cf88:-}" = "nocomment" ]; then
+      if [ "${cf196:-}" = "comment" ] || [ "${cf196:-}" = "rows" ]; then
+        printf '%s\n' '- action: edit' 'resource: charts/wekan/rules/**' 'effect: allow' >"$TMP/s4-want-$n.txt"
+        if [ "${cf196}" = "comment" ]; then
+          printf '%s\n' '# The board family may maintain the tracked rules-import artifact FILE' \
+                        '# (charts/wekan/rules/**). This grant covers the file only — rule' \
+                        '# extras on the live board stay UI/Import-JSON-only and human-applied.' \
+            | cat - "$TMP/s4-want-$n.txt" >"$TMP/s4-want-$n.ord" && mv "$TMP/s4-want-$n.ord" "$TMP/s4-want-$n.txt"
+        fi
+      elif [ "${cf88:-}" = "full" ] || [ "${cf88:-}" = "nocomment" ]; then
         printf '%s\n' '- action: read' 'resource: .agents/loops/**' 'effect: allow' \
                       '- action: read' 'resource: .opencode/agents/**' 'effect: allow' \
                       '- action: shell' 'resource: ls' 'effect: allow' \
@@ -1232,7 +1268,7 @@ if want s4; then
     python3 "$TMP/shape4.py" "$s" "$g" "$adb" \
       || fail "s4: permission shape contract broken for the $s/$g pair"
   done
-  ok "s4: the seven-row scoped family (session-origin the original C02 duty, row 7) is present in all four coord files at the pinned position (OR-form + line twins, atpos SHELL8|SHELL13; controls accept the sanctioned seven-allow form and reject one-allow-short, a fabricated eighth row and off-anchor placement); fmshape, deny-baseline, dev-boards*/none posture, the NQ1 glob spelling and the 8-name subagent + 3/4-name edit rosters hold"
+  ok "s4: the seven-row scoped family (session-origin the original C02 duty, row 7) is present in all four coord files at the pinned position (OR-form + line twins, atpos SHELL8|SHELL13; controls accept the sanctioned seven-allow form and reject one-allow-short, a fabricated eighth row and off-anchor placement); fmshape, deny-baseline, dev-boards*/none posture, the NQ1 glob spelling and the 8-name subagent + 3/5-name edit rosters hold"
 fi
 
 # --- s5: containment + permissions.md (C02 AC5/AC6) ---------------------------------

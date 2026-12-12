@@ -20,7 +20,7 @@
 # plus top-level "checklist_extras": {<checklist name>: {"items": [names],
 # "checked": [names]}}; the new action shape is
 #   {"action":"update_createcard_checklists", "artifact":<path>, …}
-# with the artifact path naming the ticket folder's board-rules-v12.99 file
+# with the artifact path naming the charts-home board-rules-v12.99 file
 # (cf-178 C02; earlier re-pins of this contract said v12.77, then v12.65 — the
 # pointer moves with the ticket that re-issued the vocabulary, per the
 # per-generation re-issue law).
@@ -106,16 +106,18 @@ FX_DRIFT="$FXDIR/ai-dev-schema2-drift.json"
 FX_MATCH="$FXDIR/ai-dev-schema2-matching.json"
 FX_NOLABEL="$FXDIR/ai-dev-schema2-no-parallel-label.json"
 FX_CASE="$FXDIR/ai-dev-schema2-labelcase.json"
-ARTIFACT=".agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/board-rules-v12.99-research-rounds.json"
+ARTIFACT="charts/wekan/rules/board-rules-v12.99-research-rounds.json"
 V1=".agents/plans/2026/2026-10-cf-96-feat-dep-tracking-card-pickup/board-rules-v12.65.json"
-# cf-178 C02 (D11 naming, the per-generation re-issue law): the createCard
-# rule-extra artifact lives in the ticket folder that re-issued the vocabulary,
-# so the CURRENT-state artifact is this ticket's v12.99 envelope. The cf-140
-# v12.78 kickoff-merge, the cf-124 v12.77 13-item, the cf-106 v12.65-dense and
-# the cf-96 v12.65 files stay as the applied history. Any
-# `board-rules-v12.99*` name is accepted in the folder — the folder is the pin,
-# the suffix records the vocabulary.
-ARTIFACT_DIR=".agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning"
+# cf-178 C02 (D11 naming, the per-generation re-issue law) + cf-196 D11/D20
+# (placement): the createCard rule-extra artifact is the one re-issued by the
+# ticket that moved the vocabulary, tracked under charts/wekan/rules/ — the
+# CURRENT-state artifact is the research-rounds v12.99 envelope there. The
+# cf-140 v12.78 kickoff-merge, the cf-124 v12.77 13-item, the cf-106
+# v12.65-dense and the cf-96 v12.65 files stay as the applied history (the
+# v12.99 kickoff-merge copy beside the CURRENT one records what the live board
+# runs today). Any `board-rules-v12.99*` name is accepted in the folder — the
+# folder is the pin, the suffix records the vocabulary.
+ARTIFACT_DIR="charts/wekan/rules"
 
 checks=0
 FAILED=0
@@ -198,10 +200,10 @@ if want t2; then
   fi
   cat >"$TMP/artifact_ptr.py" <<'PY'
 # The drift action must point the human at the CURRENT-generation rule-extra
-# artifact: a board-rules-v12.99 file inside the ticket folder that re-issued
-# the vocabulary generation (cf-178 C02 moves engine pointer and runbook
-# citation together). Written as a reusable checker so the fabricated controls
-# below prove the pin is not vacuous.
+# artifact: a board-rules-v12.99 file under the tracked charts home
+# charts/wekan/rules/ (cf-196 D11/D20 placement; cf-178 C02 moved the engine
+# pointer and runbook citation together). Written as a reusable checker so the
+# fabricated controls below prove the pin is not vacuous.
 import json, re, sys
 payload = json.load(open(sys.argv[1]))
 acts = payload if isinstance(payload, list) else [payload]
@@ -214,19 +216,19 @@ if not isinstance(path, str):
 if not re.search(r"board-rules-v12\.99[\w.-]*\.json", path):
     print(f"the artifact path must name the current-generation rules file (board-rules-v12.99*), got {path}"); sys.exit(1)
 if not path.startswith(sys.argv[2] + "/"):
-    print(f"the artifact must live in the ticket folder that re-issued this vocabulary "
-          f"generation ({sys.argv[2]}/), got {path} — cf-178 C02 moves the engine pointer "
-          f"and the boards runbook citation to the 12/11-generation artifact together"); sys.exit(1)
+    print(f"the artifact must live under {sys.argv[2]}/ (the tracked charts home, "
+          f"cf-196 D11/D20 placement), got {path} — the engine pointer and the boards "
+          f"runbook citation move to the 12/11-generation artifact together"); sys.exit(1)
 print("ok")
 PY
   if ! python3 "$TMP/artifact_ptr.py" "$TMP/drift.out" "$ARTIFACT_DIR"; then
-    fail "t2[cf-178 C02]: the drifted schema-2 plan's artifact pointer failed the pins above — the engine pointer still names a previous generation's artifact (the RULES_ARTIFACT constant must point at this ticket's board-rules-v12.99 file)"; fi
+    fail "t2[cf-178 C02]: the drifted schema-2 plan's artifact pointer failed the pins above — the engine pointer still names a previous generation's artifact (the RULES_ARTIFACT constant must point at the tracked charts-home board-rules-v12.99 file)"; fi
   # Non-vacuity controls for the pointer pin (the suite's own checker decides).
   # Every control is the ENGINE's own drift payload mutated in one way, never a
   # hand-written minimal dict: a fabricated payload could pass or fail for shape
   # reasons and would prove nothing about the real plan output.
   # POSITIVE: the real payload with only the artifact field rewritten to another
-  # v12.99-generation name in the ticket folder — the pin accepts any name in that
+  # v12.99-generation name in the charts home — the pin accepts any name in that
   # generation, and the payload keeps its full drift list, so the checker is proven
   # satisfiable by genuine engine output (not merely by a name-shaped string).
   # cf-140 C09: plan_actions emits the In-Process create_list ensures
@@ -245,14 +247,14 @@ assert len(cc) == 1, "exactly ONE update_createcard_checklists action expected i
 rewritten = []
 for act in payload:
     if act.get("action") == "update_createcard_checklists":
-        act = dict(act, artifact=".agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/board-rules-v12.99.json")
+        act = dict(act, artifact="charts/wekan/rules/board-rules-v12.99.json")
     rewritten.append(act)
 json.dump(rewritten, open(sys.argv[2], "w"))
 changed = [i for i, (a, b) in enumerate(zip(payload, rewritten)) if a is not b]
 assert len(changed) == 1 and set(rewritten[changed[0]]) == set(payload[changed[0]]), "positive control mutated more than the artifact field"
 PPOS
   python3 "$TMP/artifact_ptr.py" "$TMP/ctl-good.json" "$ARTIFACT_DIR" >/dev/null 2>&1 \
-    || fail "t2 control: the real engine payload with a v12.99 pointer into the ticket folder FAILED its own pin — the checker is broken (not the engine)"
+    || fail "t2 control: the real engine payload with a v12.99 pointer into the charts home FAILED its own pin — the checker is broken (not the engine)"
   # NEGATIVES: one defect per arm, each a mutation of the real payload. A name-only
   # control would leave the count/type arms untested, so the missing-action,
   # duplicate-action, absent-artifact and previous-generation-pointer defects are
@@ -271,7 +273,7 @@ for act in payload:
     elif defect == "prevgen":    # pointer at the just-superseded cf-140 v12.78 envelope
         act = dict(act, artifact=".agents/plans/2026/2026-11-cf-140-feat-agent-card-reconcile/board-rules-v12.78-kickoff-merge.json")
     elif defect == "oldgen":     # right folder, wrong version token in the name
-        act = dict(act, artifact=".agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/board-rules-v12.77.json")
+        act = dict(act, artifact="charts/wekan/rules/board-rules-v12.77.json")
     elif defect == "noartifact": # the human is told nothing about what to import
         act = {k: v for k, v in act.items() if k != "artifact"}
     out.append(act)
@@ -287,7 +289,7 @@ PDEF
     python3 "$TMP/artifact_ptr.py" "$TMP/ctl-$defect.json" "$ARTIFACT_DIR" >/dev/null 2>&1 \
       && fail "t2 control: the fabricated '$defect' defect still PASSED the pointer pin — the guard is inert, fix the pin (not the engine)"
   done
-  ok "t2[cf-178 C02/C08 AC1]: drifted schema-2 -> exactly one update_createcard_checklists naming a board-rules-v12.99 artifact inside the cf-178 folder, control-proven pointer pin with the stale/prev-gen/old-version negatives intact"
+  ok "t2[cf-178 C02/C08 AC1]: drifted schema-2 -> exactly one update_createcard_checklists naming a board-rules-v12.99 artifact under charts/wekan/rules/, control-proven pointer pin with the stale/prev-gen/old-version negatives intact"
 fi
 
 # --- t3: matching schema-2 -> exactly the two In-Process list ensures, zero on the
@@ -431,7 +433,7 @@ if want t6; then
   grep -qiE 'v87' "$SKILL" \
     || fail "t6[C08 T2 HOLD]: the deployed-surface degrade note (:v87 create_label absence, retired by the C10 bump) vanished — the note stays until the bump lands"
   grep -qE 'board-rules-v12\.99' "$SKILL" \
-    || fail "t6[cf-178 C02]: the skill must point the human import at this ticket's board-rules-v12.99-research-rounds.json (the current-generation artifact; D11 names it for the real pin)"
+    || fail "t6[cf-178 C02]: the skill must point the human import at the tracked charts-home board-rules-v12.99-research-rounds.json (the current-generation artifact; D11 names it for the real pin)"
   # cf-124 C01 AC8, re-cut by cf-178 C02: the hand-managed provision skill never
   # regenerates, so a missed CURRENT-state vocabulary place is PERMANENT drift.
   # The count-shaped stale forms are swept outright (a wrong current count has no

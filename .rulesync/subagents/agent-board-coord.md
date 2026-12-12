@@ -437,6 +437,12 @@ opencode:
     - action: edit
       resource: .agents/plans/**/FRICTION.md
       effect: allow
+    # The board family may maintain the tracked rules-import artifact FILE
+    # (charts/wekan/rules/**). This grant covers the file only — rule
+    # extras on the live board stay UI/Import-JSON-only and human-applied.
+    - action: edit
+      resource: charts/wekan/rules/**
+      effect: allow
     # C05: the CARD.yaml card dump (coordinator-written at kickoff,
     # reconciler-refreshed) — the schema's home is the wekan-mcp skill's
     # Card details block section.

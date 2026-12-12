@@ -19,8 +19,8 @@
         {
           "actionType": "addChecklistWithItems",
           "checklistName": "Services",
-          "checklistItems": "backups,dev,gpu,gpu-ai,grow,home,infra,media,monitoring,personal,proxy-backup,proxy-local,proxy-remote,home-assistant,agent context,HomeAssistant,Home-Assistant-Label-based-Features,brother-ptouch-automation,CurateForest.com"
-      },
+          "checklistItems": "backups,dev,gpu,gpu-ai,grow,home,infra,media,monitoring,personal,proxy-backup,proxy-local,proxy-remote,home-assistant,agent context,HomeAssistant,Home-Assistant-Label-based-Features,brother-ptouch-automation,CuratedForest.com"
+        },
         {
           "actionType": "addChecklistWithItems",
           "checklistName": "Type",

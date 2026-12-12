@@ -422,6 +422,13 @@ DIAG = [{"action": "shell", "resource": "ls", "effect": "allow"},
         {"action": "shell", "resource": "pwd *", "effect": "allow"}]
 READDIAG = [{"action": "read", "resource": ".agents/loops/**", "effect": "allow"},
             {"action": "read", "resource": ".opencode/agents/**", "effect": "allow"}]
+# cf-196 C02: the board-coord trio maintains the tracked rules-import artifact
+# FILE, so it carries one scoped `edit charts/wekan/rules/**` allow. Same
+# strip/whole-admit discipline as READDIAG (the shell-allow ladder geometry must
+# stay untouched by a non-shell row). The grant is BOARD-ONLY: the non-board coord
+# trio must not carry it, so the whole-admit check also asserts absence off the
+# board class rather than merely tolerating the row.
+RULESGRANT = {"action": "edit", "resource": "charts/wekan/rules/**", "effect": "allow"}
 SHELL3 = [GET, PATCH, MINT]
 SHELL4 = [GET, PATCH, MINT, ORIGIN]
 SHELL7 = [GET, PATCH, POST1, POST2, MINT, WARM, ORIGIN]
@@ -542,8 +549,8 @@ def splice(seq, form):
 b, c = perms(base_path), perms(cur_path)
 if b[0] != {"action": "*", "resource": "*", "effect": "deny"}:
     print("deny-baseline first rule changed at base — the suite's premise broke"); sys.exit(1)
-b_core = [p for p in b if not is_git(p) and p not in NAMING and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG]
-c_core = [p for p in c if not is_git(p) and p not in NAMING and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG]
+b_core = [p for p in b if not is_git(p) and p not in NAMING and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT]
+c_core = [p for p in c if not is_git(p) and p not in NAMING and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT]
 if POST1 in b:
     # Landed seven-row posture: SHELL7 only (the ladder never weakens — a
     # base carrying the post pair cannot regress to four or three).
@@ -603,6 +610,18 @@ if rd and rd != READDIAG:
 prt = [p for p in c if p.get("action") == "shell" and str(p.get("resource", "")).startswith("bash scripts/board-preload-probe.sh")]
 if prt and prt != [PROBE]:
     print("the preload-probe allow is present more than once, off-spelling, or with a non-allow effect — unsanctioned probe surface (the OQ-N1 grant is exactly one scoped row)"); sys.exit(1)
+# cf-196 C02 whole-admit: exactly one scoped rules-artifact edit allow, and only
+# on the board class. A deny twin, a duplicated row, a widened resource or the
+# row on a non-board coord all break here (the row is stripped from the core
+# projection above so the shell ladder keeps its own teeth).
+rg = [p for p in c if p.get("action") == "edit"
+      and str(p.get("resource", "")).startswith("charts/wekan/rules")]
+if rg and rg != [RULESGRANT]:
+    print(f"the cf-196 rules-artifact edit grant is present but not exactly one scoped allow row ({rg}) — duplicated, deny-twin or widened resource is unsanctioned surface"); sys.exit(1)
+if need_dev_boards and rg != [RULESGRANT]:
+    print("the board-coord file is missing the cf-196 scoped charts/wekan/rules/** edit allow (the file grant is the board family's maintain-the-artifact leg)"); sys.exit(1)
+if not need_dev_boards and rg:
+    print(f"a non-board coord file carries the cf-196 rules-artifact edit grant ({rg}) — the grant is board-family only"); sys.exit(1)
 shells = [p.get("resource") for p in c_core if p.get("action") == "shell"]
 if shells not in ([s["resource"] for s in SHELL3], [s["resource"] for s in SHELL4],
                   [s["resource"] for s in SHELL7]):
@@ -995,6 +1014,9 @@ if want m4; then
   n=0
   for f in "$COORD_SRC" "$COORD_GEN" "$BCOORD_SRC" "$BCOORD_GEN"; do
     n=$((n + 1))
+    # Per-iteration mode reset: the rung selectors below are set-only, so a
+    # stale cf88/cf196 from a previous file must not steer this one's want file.
+    unset cf88 cf196 sed_start sed_end
     case "$f" in *agent-board-coord*) adb=dev-boards ;; *) adb=none ;; esac
     git show "$BASE:$f" >"$TMP/m4-base-$n.md" 2>/dev/null || fail "m4: $f not readable at $BASE"
     python3 "$TMP/splice3.py" "$TMP/m4-base-$n.md" "$f" "$adb" \
@@ -1050,12 +1072,27 @@ if want m4; then
         20-3) sed_start=16; sed_end=18 ;;
         75-23) cf88=full ;;
         75-18) cf88=nocomment ;;
-        *) fail "m4: $f diff vs a $bc-allow base is +$add/-$del, want +3 (the mint/session-origin/ls/probe triples on the named historical postures), +9 or +12 (full three-/four-allow form on a no-allow base), +23/+18 (the cf-88 surface-check delta on the landed five-allow posture — 18 grant rows, sources additionally carry the 5-line why-comment), additions only, or a pre-validated arm-B posture under MERGE_HEAD (the merge-window rung above) (base: $BASE)" ;;
+        # cf-196 C02 geometries: the scoped rules-artifact edit grant is one
+        # three-line row. A source additionally carries the 3-line why-comment
+        # (the comment is part of the grant — it carries the file-not-board
+        # boundary), its generated mirror is comment-free. Both are additions
+        # only at the edit-block tail, before the CARD*.yaml closer (A21).
+        83-6) cf196=comment ;;
+        83-3) cf196=rows ;;
+        *) fail "m4: $f diff vs a $bc-allow base is +$add/-$del, want +3 (the mint/session-origin/ls/probe triples on the named historical postures, or a comment-free cf-196 rules-artifact mirror), +6 (the cf-196 rules-artifact source: grant row + its 3-line why-comment), +9 or +12 (full three-/four-allow form on a no-allow base), +23/+18 (the cf-88 surface-check delta on the landed five-allow posture — 18 grant rows, sources additionally carry the 5-line why-comment), additions only, or a pre-validated arm-B posture under MERGE_HEAD (the merge-window rung above) (base: $BASE)" ;;
       esac
       [ "$del" = "0" ] || fail "m4: $f diff removes lines (-$del) — the delta must be additions only"
       git diff -U0 "$BASE" -- "$f" | grep '^+' | grep -v '^+++' | sed 's/^+//' | sed 's/^[[:space:]]*//' \
         >"$TMP/m4-add-$n.txt"
-      if [ "${cf88:-}" = "full" ] || [ "${cf88:-}" = "nocomment" ]; then
+      if [ "${cf196:-}" = "comment" ] || [ "${cf196:-}" = "rows" ]; then
+        printf '%s\n' '- action: edit' 'resource: charts/wekan/rules/**' 'effect: allow' >"$TMP/m4-want-$n.txt"
+        if [ "${cf196}" = "comment" ]; then
+          printf '%s\n' '# The board family may maintain the tracked rules-import artifact FILE' \
+                        '# (charts/wekan/rules/**). This grant covers the file only — rule' \
+                        '# extras on the live board stay UI/Import-JSON-only and human-applied.' \
+            | cat - "$TMP/m4-want-$n.txt" >"$TMP/m4-want-$n.ord" && mv "$TMP/m4-want-$n.ord" "$TMP/m4-want-$n.txt"
+        fi
+      elif [ "${cf88:-}" = "full" ] || [ "${cf88:-}" = "nocomment" ]; then
         printf '%s\n' '- action: read' 'resource: .agents/loops/**' 'effect: allow' \
                       '- action: read' 'resource: .opencode/agents/**' 'effect: allow' \
                       '- action: shell' 'resource: ls' 'effect: allow' \

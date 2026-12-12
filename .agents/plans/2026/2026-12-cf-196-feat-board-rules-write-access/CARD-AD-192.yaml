@@ -1,0 +1,196 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-09T10:36-07:00, from get_card_details via ses_da4264da0ffeBrmxZDaU36sdIU
+# writer: ses_da4264da0ffeBrmxZDaU36sdIU   role: grouped sibling (inbound related-to to CARD.yaml)
+# sibling: one dump per card of the group (C05 home rule) - this card rides CARD.yaml's run
+id: J6SESBcoebQtvvodf
+card_number: 192
+title: Realign board-provision spec + rules artifact to the ruled v12.78 checklist generation; fix Services CuratedForest.com spelling
+description: |
+  Realign the board-provisioning spec to the OWNER-RULED v12.78 checklist generation (boards skill Transition subsection, ruling 2026-11-30) and fix the Services worker-repo spelling it inherited.
+
+  ## Why (evidence, live board, snapshot 2026-12-08, board AI-Dev TNQJ2BrXenZovngTS)
+
+  The enabled createCard rule is `Std checklists + defaults (v12.78 · kickoff merged)` (id yQphoJdQWap3iWWRp): Services 19, Type 7, Model(s) 4 (only Qwen Dense checked), Lifecycle 12 names leading with `Kickoff (rename + worktree)`, Human in the Loop 9 stop-point names. New cards arrive on that generation (confirmed on card 180).
+
+  But `scripts/provision-board.py` CHECKLIST_SPEC, `skills/wekan-board-provision/SKILL.md` and the tests/wekan-board-provision pin families are still on the v12.77 13-item generation. So `provision-board.py` emits a permanent false `update_createcard_checklists` drift action, naming the v12.77 artifact — importing that would REVERT the ruling. The board structure legs are all clean (mirror, 9 Bucket labels, 18 rule pairs, Inbox, Awaiting Answers + Timeout, Provider + Research: Parallel labels): the drift is ONLY the checklist dimension.
+
+  Three drift lines were reported; two are the spec lagging the ruling, one is a real defect:
+  1. Lifecycle `Kickoff (rename + worktree)` vs spec `Session Rename`+`Worktree Creation` — FALSE POSITIVE (ruled merge).
+  2. HITL 9 names vs spec 13 — FALSE POSITIVE (ruled trim).
+  3. Services `CurateForest.com` vs `CuratedForest.com` — REAL TYPO, fix it.
+
+  ## The Services typo (D22)
+
+  `CurateForest.com` (missing `d`) is the Planning LIST TITLE's historical misspelling, which the boards skill records so nobody propagates it. D22 requires the exact worker-repo dir basename `CuratedForest.com`, the canonical string shared with the `Repo:` table (one spelling across both lists). The v12.78 artifact introduced it and every new card inherits it. The v12.77 artifact has it correct.
+
+  ## Scope
+
+  1. `.agents/plans/2026/2026-11-cf-140-feat-agent-card-reconcile/board-rules-v12.78-kickoff-merge.json` line 22: `CurateForest.com` -> `CuratedForest.com` (only that token; Lifecycle/HITL strings stay as the ruled generation).
+  2. `scripts/provision-board.py`: CHECKLIST_SPEC Lifecycle -> the 12 merged names in live order (`Kickoff (rename + worktree)` first, `Human in the Loop` last); CHECKLIST_SPEC `Human in the Loop` -> the 9 stop-point names, so it no longer aliases LIFECYCLE_ITEMS; Services keeps 19 with `CuratedForest.com`; Model(s)/Type untouched; RULES_ARTIFACT -> the cf-140 v12.78 artifact path. Update the docstring/comments that assert 13 names and the cf-124 pointer.
+  3. `.rulesync/skills/boards/SKILL.md` Board-facts: the Lifecycle + Human in the Loop enumerations move to the ruled generation (12 / 9), and the Transition subsection's "`Board-facts` enumeration and the pin families citing the thirteen-name mirror realign on the owner's follow-up ticket" note retires once landed. Then `rulesync generate` — never hand-edit `.opencode/skills/boards/SKILL.md`. Check `.rulesync/rules/overview.md` for any count text needing the same edit + regen.
+  4. `skills/wekan-board-provision/SKILL.md` (hand-managed, never regenerates, so a missed place is permanent drift): the checklist-extras spec bullets (Lifecycle 13 -> 12 with the merged leading item, HITL "the same 13 names" -> 9 names), the v12.77 artifact citation -> the cf-140 v12.78 artifact, and the Services item note naming the corrected spelling.
+  5. Re-pin the suites to the new generation (re-pin the PINS, never relax a count to make green): `tests/wekan-board-provision/checklist-cutover.sh` t2 (artifact pointer regex + ARTIFACT_DIR), t3, t5 (13-name equality + `extract_skill_stages` + Services fixed list), t6 (`board-rules-v12.77`, `13 stage names|13-item` and the stale-count negatives), t7 (`run[-1]`/len 13, FIXED4 order, the `services_no_cf` control token, plus the HITL-is-not-Lifecycle change), t8 (the len-13 list scan); `tests/wekan-board-provision/surface.sh` p3/t2 counts if they touch the checklist dimension; and the `tests/wekan-board-provision/fixtures/ai-dev-schema2-*.json` extras that pin 19/13.
+
+  ## Non-goals (do not touch)
+
+  - The live rule extras: rule checklist extras are UI / Rules-Import-JSON only, never REST or MCP — that leg stays owner-executed (board backup first).
+  - Existing cards' checklist contents: that is the owner-run `scripts/board-checklist-backfill.py` apply, never a run's work.
+  - The duplicate `CICD` list in Planning and the human `Auto-label: … Research …` rule with `swimlaneName: "*"`: human-owned structure, additive-only posture leaves both alone.
+  - Labels: human-owned. Do not create or mutate labels.
+
+  ## Commands
+
+  - python3 -m py_compile scripts/provision-board.py
+  - bash tests/wekan-board-provision/surface.sh
+  - bash tests/wekan-board-provision/checklist-cutover.sh
+  - Re-collect a schema-2 snapshot over dev-boards and re-run python3 scripts/provision-board.py --fixture <snapshot> --dry-run: expect ZERO actions once the corrected artifact is imported by the owner (structure legs are already zero today; the checklist leg goes zero when items+checked match the live v12.78 rule with the corrected spelling).
+
+  ## Kickoff notes for the run
+
+  - Card carries no `Repo:` label -> SpencersLab default picker. Ask the owner to apply `Provider: Local` so kickoff needs no provider question.
+  - Checklists arrive blank: the blank nine-stage default loop (Session Rename + Worktree Creation included) and the Human-in-the-Loop `Final Review` default both apply; the createCard rule's `checkItem` default-check stays dormant upstream, so Model(s) routes from the `Qwen Dense` default WITHOUT mutating the card.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -5
+parent_id: null
+label_ids: [jXX4GM, PnhFKk, gQzsEv]
+labels:
+  jXX4GM: "Bucket: Context"
+  PnhFKk: "Provider: Local"
+  gQzsEv: "Pipeline: Wekan"
+custom_fields:
+  "slug": null
+  "Priority": "5"
+slug_stack: []
+current_slug: null
+checklists:
+  - id: 5ZkGDyGrAmEdkSZ8r
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: true
+      - title: "Local (gpu-ai)"
+        finished: true
+  - id: N83cunYZcSLEhQWsP
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: G2F2f67YFrMC6NKRP
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: HkN2yyr39Eyz6922z
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: true
+      - title: "Exploration"
+        finished: true
+      - title: "Agent Decides Research"
+        finished: true
+      - title: "Planning"
+        finished: true
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+      - title: "Pre Research"
+        finished: false
+      - title: "Post Research"
+        finished: false
+  - id: xKesLRmk6ZCRWYiFb
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+      - title: "Pre Research"
+        finished: false
+      - title: "Post Research"
+        finished: false
+dependencies:
+  - to_id: BNTdfrpTK5HRR2W5w
+    type: related-to
+    color: "#eb144c"

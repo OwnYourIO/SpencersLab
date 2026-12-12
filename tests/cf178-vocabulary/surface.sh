@@ -374,17 +374,20 @@ sp = importlib.util.spec_from_file_location("provision_board", os.environ["CF178
 mod = importlib.util.module_from_spec(sp); sp.loader.exec_module(mod)
 p = mod.RULES_ARTIFACT
 assert re.search(r"board-rules-v12\.99[\w.-]*\.json$", p), f"RULES_ARTIFACT = {p} — not this generation's v12.99 artifact (cf-124 D11 naming, 12.99 deployed pin R1 [S-L1])"
-assert p.startswith(".agents/plans/2026/2026-12-cf-178-"), f"{p} — the new artifact lands in THIS ticket's folder"
+# The home is ruled, not the folder AD-178 first drafted it in: cf-196 D11/D20
+# track the artifacts under charts/wekan/rules/ (lane-inert, no Chart.yaml) so a
+# board-rules file is a repo surface, not ticket scratch.
+assert p.startswith("charts/wekan/rules/"), f"{p} — the tracked artifact must live at the charts/wekan/rules/ home (cf-196 D11/D20 placement ruling)"
 assert os.path.isfile(p), f"{p} does not exist"
 PY
-  then fail "V4[AC6]: RULES_ARTIFACT is not a v12.99 file present in this ticket's folder (designed red until C02 authors it and moves the pointer)"; fi
+  then fail "V4[AC6]: RULES_ARTIFACT is not a v12.99 file present at the tracked charts/wekan/rules/ home (designed red until the pointer moves or the artifact is re-issued)"; fi
   # No live source may still point at the superseded artifact. The search
   # pattern is written with an escaped dot so this suite's own bytes are no hit.
   stale=$(grep -rIl 'board-rules-v12\.77' scripts/ skills/ .rulesync/ 2>/dev/null || true)
   [ -z "$stale" ] || { printf '%s\n' "$stale" >&2; fail "V4[AC6]: a live source still names the superseded artifact path (parity law: engine spec, boards cutover and provision skill move in the same commit)"; }
   grep -q 'board-rules-v12\.99' "$BOARDS_SRC" \
     || fail "V4[AC6]: the boards Board-side cutover text does not point step (4) at the new v12.99 artifact"
-  ok "V4[AC6]: RULES_ARTIFACT names an existing v12.99 file in this ticket's folder; no live source names the superseded path; the cutover prose moved with it"
+  ok "V4[AC6]: RULES_ARTIFACT names an existing v12.99 file at the tracked charts/wekan/rules/ home; no live source names the superseded path; the cutover prose moved with it"
 fi
 
 # --- V5: Stage map rows (AC3) --------------------------------------------------------

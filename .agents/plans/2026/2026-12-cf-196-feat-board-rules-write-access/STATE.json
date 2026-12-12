@@ -1,0 +1,249 @@
+{
+  "feature": "cf-196-feat-board-rules-write-access",
+  "plan_file": "2026-12-09-feat-board-rules-write-access.md",
+  "plan_status": "approved",
+  "stage": "FINAL RE-RUN APPROVED (ses_d9880640bffeuFot7L3Qrwm0S1) - closeout in flight: cards to Review, PR #250 mergeable awaiting owner merge; step-9 report + session stays In-work for the owner's done-mark",
+  "updated_at": "2026-12-11T17:25-07:00",
+  "final_review_rerun": {
+    "session": "ses_d9880640bffeuFot7L3Qrwm0S1",
+    "verdict": "APPROVED",
+    "at": "2026-12-11T17:20-07:00",
+    "scope": "merged world 0e3f1eab2..044d1bd99 (branch-own changes + resolution fidelity); 16 suites green at CHUNK_BASE=0e3f1eab2; gate t17 main-carried (reproduced at main tip); live-shaped dry-run = 3 D21 legs verbatim; PR mergeable true head 044d1bd99; grants byte-unchanged AND effective; D23 history file untouched; AD-192 12/9 counts honestly recorded as satisfied-by-supersession under D20",
+    "closeout_minors": "STATE forge block refreshed + FRICTION closing note (coord, this commit); plan-text draft/pending flip (plan session, same round)"
+  },
+  "plan_approval_round3": {"at": "2026-12-11T15:40-07:00", "approver": "owner", "basis": "Approve as drafted; D22 naming, D23 keep, D25/D26 choreography, three drift legs expected until owner re-import"},
+  "forge": {
+    "pr": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/250",
+    "state": "open",
+    "mergeable": true,
+    "head": "044d1bd99 (local == remote == PR head; base 0e3f1eab2 - merge cleared the AD-178 conflict state per D20)",
+    "created_by": "code-pr ses_d98f77d80ffeJ617TqiN00PZfH via OpenChamber git credential (Forgejo identity dev, read-only-probed before write)",
+    "note": "mergeable:false = the AD-178 generation conflict state, owner ruling owed before merge; footer wekan-card line byte-exact; GitHub mirror never carries the branch (O5 by design)"
+  },
+  "deployment_leg": "COMPLETE 2026-12-11 per owner instruction (push + PR). Board-family Deployment shape per boards Stage map: reconciler's top-level agent-dev-deploy-pr spawn is the Reconcile-duty follow-up after this release (definition-only until first fire); merge + ArgoCD sync stay human-owned; USER-owned post-landing: schema-2 snapshot over enabled rule KXjnRdcYeYMyrHa6q -> provision dry-run expect ZERO actions (D8).",
+  "final_review": {
+    "session": "ses_da28343cdffeGdnat86Zhzeer0",
+    "verdict": "APPROVED",
+    "at": "2026-12-09T16:10-07:00",
+    "evidence": "Full Commands battery re-run fresh: all suites green at ok-counts (pre-existing red set ONLY c19/c24/a11/a17/cf96-deploy t3 + 7 out-of-ticket base-identical); c26 PASS at landing-window base; aislop 0/0 164 files; helm pair pass; dry-runs per suite authority; fused scopes of BOTH cards verified item-by-item incl. seams (one RULES_ARTIFACT, nine-stage window, no orphan CURRENT citation, live board structurally unmoved); lane-inert end-to-end.",
+    "landing_divergence_update": "origin/main now 33 ahead (fe2b7fec7 landed mid-run); AD-178 rival generation measured: own RULES_ARTIFACT board-rules-v12.99-research-rounds.json, 12-name LIFECYCLE with Pre/Post Plan Research, HITL alias, eight-stage blank-default wording; merge-tree 18 textual conflicts, 3 in C02-only files. Candidate (a): this branch's ruled 12/9 kickoff-merge generation wins, AD-178 non-conflicting legs ride on top. Candidate (b): AD-178 generation wins/fuses - this branch's constants+artifact+skills+pin-families re-cut against research-rounds vocabulary; durable = charts/wekan/rules placement + lane-inert machinery + C02 grant. OWNER RULING OWED at this stop.",
+    "user_owned_after_landing": "schema-2 snapshot over the ENABLED rule KXjnRdcYeYMyrHa6q -> provision dry-run expect ZERO actions (D8); PR/merge human-owned; compare URL https://git.spencerslab.com/CuratedForest/SpencersLab/compare/main...cf-196-feat-board-rules-write-access"
+  },
+  "coord_record_commits": [
+    "bac1d429f bookkeeping through C02 approval"
+  ],
+  "landing_divergence": "REVIEWER-FLAGGED, OWNER-OWNED at the PR step: origin/main is 32 commits ahead carrying AD-178's RIVAL checklist generation (own RULES_ARTIFACT in cf-178 folder, Pre/Post Plan Research stage names, eight-stage blank defaults); 18 textual merge conflicts, 3 in files C02 opened. Winning generation = owner ruling; landing stays human-owned (never merged by the run). Surface at the Final Review HITL round.",
+  "post_plan_writeback": {
+    "at": "2026-12-09T12:32-07:00",
+    "approval_comment": "C4mfnm6LTZ8TGjbY3 on AD-196",
+    "slug_stack": "idempotent in-place refresh (last line already this run's [cf-196...](session link); no duplicate appended) - consistency check PASSED: both lines carry kickoff.session_origin",
+    "priority_stamp": "stamped 5 (raw was null; NUMBER field written via string arg per tool schema, stored as number) - default class, visibility only",
+    "checklist_trim": "38 unchecked items deleted across the five checklists of AD-196, zero failures (survivors: Services agent context; Type feat; Model(s) Qwen Flash + Local; Lifecycle the 9 checked stages; HITL Final Review + Deployment); sibling AD-192 untouched (write-back is the claimed card's)"
+  },
+  "plan_rounds": 3,
+  "board": {
+    "instance": "https://wekan.spencerslab.com",
+    "board_id": "TNQJ2BrXenZovngTS",
+    "swimlane_id": "jLzy39L7djCRr67SF",
+    "card_id": "BNTdfrpTK5HRR2W5w",
+    "card_number": 196,
+    "card_link": "https://wekan.spencerslab.com/b/TNQJ2BrXenZovngTS/ai-dev/BNTdfrpTK5HRR2W5w",
+    "executing_list_id": "qZ9CLZqCRbv7NQQ6R",
+    "review_list_id": "2B6wWGJ8Tetp5QWDJ",
+    "sibling_group": [
+      {
+        "card_id": "J6SESBcoebQtvvodf",
+        "card_number": 192,
+        "trigger": "inbound related-to to AD-196, read off the claim-time preload 2026-12-09T08:36-07:00 (launch brief said no sibling group - walk-time snapshot, edge landed after)",
+        "moved_to_executing": true,
+        "note": "AD-192 vocabulary-realign ask fused into this run's plan; RULES_ARTIFACT pointer pinned exactly once across both cards"
+      }
+    ]
+  },
+  "kickoff": {
+    "card": "BNTdfrpTK5HRR2W5w",
+    "slug": "cf-196-feat-board-rules-write-access",
+    "type": "feat",
+    "services": [
+      "agent context"
+    ],
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "coord_session": "ses_da4264da0ffeBrmxZDaU36sdIU",
+    "origin_dir": "/home/coder/SpencersLab",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/cf-196-feat-board-rules-write-access",
+    "branch": "cf-196-feat-board-rules-write-access",
+    "branch_source": "kickoff-mint-branch.sh MINTED at 5b968ceb7 (worktree via git worktree add --detach fallback: native opencode worktree_create tool absent from this build's catalog)",
+    "commits": "pending",
+    "models": {
+      "plan": "gpu-ai/qwen3.8-flash-next-radiance-long-context",
+      "code": "gpu-ai/qwen3.8-flash-next-radiance-long-context"
+    },
+    "models_note": "Model(s) Qwen Flash + Local + Provider: Local -> flash-next radiance lane; long-context variant for EVERY tier per owner ruling AD-194 S8 2026-12-09 (never the bare qwen3.8-flash-next-radiance literal for launches today)",
+    "local": true,
+    "priority": {
+      "raw": 5,
+      "class": "default",
+      "stamped_by_run": "2026-12-09T12:32-07:00 (raw was null; conditional default-class stamp per boards write-back rule)"
+    },
+    "variant": "pr",
+    "lifecycle_stages": [
+      "Kickoff (rename + worktree)",
+      "Exploration",
+      "Agent Decides Research",
+      "Planning",
+      "Test Writing",
+      "Chunk Development",
+      "Chunk Review",
+      "Final Review",
+      "Deployment"
+    ],
+    "hitl_stops": [
+      "Final Review",
+      "Deployment"
+    ],
+    "claim": {
+      "set_id": "466487d1-9537-4d24-8147-fa7bd6c8dc7f",
+      "pipelines": null,
+      "note": "REOPEN registration 2026-12-11T15:08-07:00 (D19): owner direction to catch the branch up with main for mergeability; cards moved Review -> Executing, both re-commented. Lineage: ses_da48f681... (cancelled depth-1) -> ses_da4264da0ffe... rows: f2692c45 (claimed 12-09, reaped during HITL idle, released done at closeout) -> 1c4d0b65 (takeover re-claim 12-11 push+PR round, released done) -> 466487d1 (this round). Four pre-restart zombie rows (AD-194/180/169/179) left untouched per launch brief, disposition owner-owned."
+    },
+    "board_context": {
+      "source": "launch block collected 2026-12-09T10:29:07.853-07:00 (relaunch) + prior attempt's claim-time preload recorded below",
+      "preload": {
+        "at": "2026-12-09T08:35-07:00",
+        "tool": "preload_board",
+        "cards": 97,
+        "degraded": "with_checklists arg not advertised by deployed build; trees rode unconsumed (D16 lean-ask law)"
+      }
+    },
+    "slug_field_write": "resume append 2026-12-09T10:34-07:00: second stack line [cf-196-feat-board-rules-write-access](...ses_da4264da0ffeBrmxZDaU36sdIU) appended after the cancelled attempt's line (append-only, no line dropped) - resume pointer now names THIS session",
+    "in_work_mark": "open already on ses_da4264da0ffe... (auto-opened by first message; idempotent skip 2026-12-09T10:35-07:00)",
+    "resume": {
+      "at": "2026-12-09T10:35-07:00",
+      "resumed_from_session": "ses_da48f681fffeRl55mwNFmJxXr9",
+      "reason": "cancelled attempt was created with parentID -> became a subagent at depth 1 -> experimental.subagent_depth blocked its agent-explore launch (blocker B1). Relaunched TOP-LEVEL at depth 0 per OWNER DIRECTION; both cards moved Awaiting Answers -> Executing before any edit; depth verified by the Exploration-stage agent-explore launch.",
+      "coordinator_notes": "session renamed to slug (same slug, re-captured sessionID); claims/comments re-landed; warm + session_move into the existing worktree done"
+    }
+  },
+  "stages_done": {
+    "kickoff": "2026-12-09T10:35-07:00 (resumed surfaces, no re-mint)",
+    "exploration": "2026-12-09T11:05-07:00 hand-back; EXPLORE.md 532 lines written by ses_da41ec974ffe9qESzHYYInpQgy (agent-explore, depth-0 verification PASSED - no depth error)"
+  },
+  "exploration": {
+    "session": "ses_da41ec974ffe9qESzHYYInpQgy",
+    "handbacks": [
+      "RESULT status DONE, chunk exploration; EXPLORE.md 532 lines in ticket folder"
+    ],
+    "headline_findings": [
+      "AD-192 line-22 fix has NOT landed in-tree: artifact line 22 still reads CurateForest.com (the card's 'already owner-corrected' claim is true of the live board only)",
+      "Live board ahead of repo: enabled createCard rule is NEW rule KXjnRdcYeYMyrHa6q (v12.78 kickoff merged, already CuratedForest.com + Lifecycle 12 + HITL 9); AD-192-named rule yQphoJdQWap3iWWRp now disabled w/ typo; 5 Std-checklists rules coexist",
+      "Move + realign are ONE coupled commit: RULES_ARTIFACT->v12.78 without CHECKLIST_SPEC move trips checklist-cutover.sh:524-530 + :681",
+      "Placement A vs B: nothing packages services/*; helm mechanics in-repo do not force either; B is the only .Files.Get/ConfigMap-reachable shape; A literal to ask (EXPLORE.md section 6)",
+      "AD-194 NOT in-tree; board-family sources end edit '*' deny; agent-perms A21 forces new edit rows BEFORE the CARD*.yaml block-closer (section 7)",
+      "Extra pin families moving with the work: cf96-lifecycle t6 :298, rulesync-surface c11 :989-996 + :1243, agents-md c9 :647, backfill.sh:163 (all green at HEAD = re-pin-without-relaxing)",
+      "Baseline reds (pre-existing/environmental): helm template services/home/prod needs networked helm dependency build; agent-board-coord suite scope checkers reject the untracked ticket folder; agent-perms A11 predates the ticket"
+    ]
+  },
+  "research": {
+    "decision": "none",
+    "at": "2026-12-09T11:05-07:00",
+    "note": "Agent Decides Research verdict: NO web research round. The scout answered 'Needs research: no' - the work is fully internal (repo surfaces, helm mechanics, live-board reads via dev-boards); no RESEARCH.md minted."
+  },
+  "plan_session": "ses_da401fcadffek8TUTTDmGeXa3j",
+  "test_session": "ses_da39a84efffegG3n1QoopEHkcp",
+  "test_handback": {
+    "at": "2026-12-09T13:05-07:00",
+    "status": "DONE",
+    "legs": "C01 S1-S7 + C02 T5 all written, individually runnable; aislop ci --changes 0 errors; ok-counts preserved 16/11/8/7/6",
+    "suite_shape": "green now: surface, lane-inert (new suite), card-reconcile; designed-red pending C01: checklist-cutover t2, backfill b2, cf96-lifecycle t1, agents-md c9, rulesync-surface c11; agent-perms at pre-existing A11-only red",
+    "escalations_resolved": "D18 recorded (coord): after-deny allow-row placement governs for reconcile/board (last-match-wins; tests enforce); scripts/agent-board-coord-gate.sh verified to need NO admit leg"
+  },
+  "current_wave": 1,
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (review ses_da33545baffet5PMQzaWBnE6Ic, 2026-12-09T14:20-07:00)",
+      "handoffs": [
+        "2026-12-09T13:55-07:00 agent-dev-pr ses_da34fb370ffegGAeZ91WLKGTbe RESULT status DONE chunk C01. 5 commits on cf-196-feat-board-rules-write-access, PUSHED (tip 34067e011, ls-remote verified): 1a95f2bb1 test re-cuts+lane-inert.sh; 05b2e0304 D1 ticket folder; b03a98e19 D2 CuratedForest.com fix+indent (2 lines, rule title byte-stable D13); 393878318 D3 content-free git mv R100 off 2a21e4e92 chain + charts/wekan/rules/README.md (dir holds ONLY rules/, no Chart.yaml); 34067e011 D4 coupled cutover (engine 12/9 split HITL_ITEMS, RULES_ARTIFACT pinned exactly once at new path, provision+boards skills merged-Kickoff Stage row + nine-stage default kept, overview.md, rulesync regen sources+generated same commit, --check green, regen idempotent). Lane-inert proof identical before/after, never 'wekan'. Suites: surface 16ok, checklist-cutover 11ok, backfill 8ok, lane-inert 4ok, cf96-lifecycle 7ok, card-reconcile 6ok, agents-md 14ok, gate 23ok; rulesync-surface green except c19/c24 (pre-existing, byte-identical to base, exposed by c8 clearing - stale pins are carrier-ticket work under D15) + c26 designed-red until C02; agent-perms only a11/a17 pre-existing, a21 PASS. py_compile, rulesync --check, helm lint pass, helm dependency build + helm template PASS (networked, vendored tgz cleaned, Chart.lock untouched), grep CURRENT-only-at-new-path, provision dry-runs per suite authority (matching = two In-Process ensures + zero checklist actions; drift = one update_createcard_checklists naming NEW path), aislop 0 errors 2 warnings (file-too-large 451/441 from mandated constants - module split out of scope; python-formatting no-runnable-formatter). No PR: gh absent, compare URL https://git.spencerslab.com/CuratedForest/SpencersLab/compare/main...cf-196-feat-board-rules-write-access (O5: GitHub mirror never receives the branch by design). open_questions: c19/c24/a11/a17 pre-existing validation faults NOT this diff; c26 prose nit (grant 'before the deny' text vs enforced after-shape, D18) - test-side, routes to test session.",
+        "2026-12-09T14:20-07:00 agent-review ses_da33545baffet5PMQzaWBnE6Ic RESULT status DONE chunk C01 - VERDICT APPROVED. Fresh per-arm validation incl. throwaway base worktree at /tmp (c19/c24/a11/a17 REPRODUCED RED AT BASE = pre-existing; cf96-deploy t3 = fifth pre-existing red, new record; c26 designed-red until C02); lane-inert byte-identical at base and tip; blob-level R100 proof (eb74b272a==eb74b272a, pathspec caveat noted); ok-counts 16/11/8/4/7/6/14/23; aislop 0 errors score 100 (file-too-large real-but-mandated, module split correctly out of scope; python-formatting false positive at base); plan deviation 2 ACCEPTED (t3 suite authority). Minors: c26 ok-LABEL prose (routed to test session) + C02.md T1/criterion-1 BEFORE-deny wording (routed to plan session, D18). Nits for final review: skill/README present-tense grant wording (true only post-C02), lane-inert.sh:75 cd no-op + trap cleanup on failure path. Chunk done-gate met: dev DONE + APPROVED + validations green per re-run."
+      ],
+      "review_session": "ses_da33545baffet5PMQzaWBnE6Ic",
+      "dev_session": "ses_da34fb370ffegGAeZ91WLKGTbe",
+      "title": "Rules artifact landing + generation cutover (parity-pinned; charts/wekan/rules, v12.99 rename, 12/9 realign, merged Kickoff row)",
+      "cards": [
+        "BNTdfrpTK5HRR2W5w",
+        "J6SESBcoebQtvvodf"
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": [
+        "C01"
+      ],
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (review ses_da2d88c8bffexH5a8A2vfKC2gZ, 2026-12-09T15:45-07:00)",
+      "handoffs": [
+        "2026-12-09T14:55-07:00 agent-dev-pr ses_da31bf614ffe9v4xYDBP0a6jrC RESULT status BLOCKED chunk C02 - implementation COMPLETE in working tree (T1 five grant blocks at ruled positions incl. D18 after-deny; T2 regen exact 2nd-no-op + --check green; T3 both boundary insertions t6-negative-safe; T4 five matrix rows widened; +1 census exact; twins byte-identical; c26 FLIPPED GREEN; card-reconcile r1 effective-edit-verdict pair green; aislop 0/0; helm pair pass; lane-inert re-proved; grep censuses exact; AD-194 NOT landed on main - no rebase needed, AD-178 rows outside insert regions). Block = 6 stale test-session enumeration arms (c2 :358-360, gate t17, coord-inwork i4, kickoff-branch m4, session-origin s4, agent-narratives N7 byte-freeze) all reproduced GREEN at C01 tip 34067e011 and red only against the ruled grant => validation_at_fault class, routed silently to test session per pipeline-gates. No commit yet: single atomic C02 commit (15 impl files + c26 label + six re-cuts) lands on the dev's next round. Baseline extension recorded: a11 AND a17 pre-existing (both agent-dev-pr rows, reproduce at base); cf140-retire/cf96-tz/handoff/noop-marker/standalone-agents/agent-dev-deploy/pipeline-push-pr red at base too (out-of-ticket suites, not chased).",
+        "2026-12-09T15:10-07:00 agent-test ses_da39a84efffegG3n1QoopEHkcp RESULT status DONE chunk test (validation_at_fault repair) - six arms re-pinned equal-strictness board-family only: c2 want_edits 4->5 (mutant kept); gate t17 + coord-inwork i4 board-flag appends; m4/s4 sanctioned cf-196 DELTA FORM (strip-from-core + board-only whole-admit + numstat rungs 83-6/83-3 + per-iteration mode reset); N7 byte-freeze -> sanctioned single-grant-after-deny checker (boardgrant.py mirrors c26 boardfreeze, source+mirror, body-mutation control). All six RED=>PASS per-arm; full suites green (gate 23/coord-inwork 9/kickoff-branch 7/session-origin 7/agent-narratives 12/card-reconcile 6); rulesync-surface per-arm only c19/c24 pre-existing; mutants proven rejected (board-missing, deny-twin, grant-on-non-board, body mutation); aislop 0/0; nothing staged. Dev round 2 recalled to re-run + land the single atomic commit + push.",
+        "2026-12-09T15:25-07:00 agent-dev-pr ses_da31bf614ffe9v4xYDBP0a6jrC RESULT status DONE chunk C02 round 2 - SINGLE ATOMIC COMMIT 07e873d40 (21 files +230/-38: 5 sources + 5 mirrors + boundary provision/boards sources+mirrors + matrix + 7 test legs incl. c26 label + six re-cuts), trailer Card: AD-196 via git interpret-trailers; PUSHED 34067e011..07e873d40 fast-forward no-force, ls-remote tip == HEAD. Battery: A21 without edits; c2+c26 green; per-arm rulesync-surface 24 pass / c19 c24 pre-existing; agent-perms 22 pass / a11 a17 pre-existing; gate 23, coord-inwork 9, kickoff-branch 7, session-origin 7, agent-narratives 12, card-reconcile 6 (effective-verdict pair exercised), checklist-cutover 11 (t6 negative survived), provision 16/8/4, cf96 7, agents-md 14; census 5+5 exactly +1/file; twins byte-identical; no bash/shell rows; lane-inert re-proved; dry-runs per suite authority; aislop 0/0 164 files; helm lint + dep-build/template pass, tree clean. AD-194 never landed (no rebase; AD-178 rows outside insert regions, merge-clean). REVIEW NOTE: c26 is a landing-window checker - judge with CHUNK_BASE=34067e011 (red at post-commit default HEAD BY DESIGN, cf-140 C05 pattern); N7 green at default run (literal 5b968ceb7 freeze). Ticket bookkeeping left uncommitted for the coord record commit. No PR: gh absent, compare URL https://git.spencerslab.com/CuratedForest/SpencersLab/compare/main...cf-196-feat-board-rules-write-access (O5 split-brain).",
+        "2026-12-09T15:45-07:00 agent-review ses_da2d88c8bffexH5a8A2vfKC2gZ RESULT status DONE chunk C02 - VERDICT APPROVED. All criteria 1-8 met under own per-arm re-run; c26 judged at CHUNK_BASE=34067e011 (landing-window, by-design default-HEAD red confirmed from boardfreeze.py); position law verified structurally (trio idx-43-before-closer; reconcile/board immediately after deny, catch-all kept; effective verdicts computed artifact=allow controls=deny); re-cuts proven WIDENS: new checkers all RED on pre-grant tree, 7 mutant shapes all rejected incl. grant-before-deny; t6 negative re-proven live; AD-194 non-interference confirmed (no AD-194 commit, AD-178 rows at :134/:116 outside :458/:91 inserts, merge-tree clean); helm renders base-vs-tip byte-identical (cmp). Minors: c2 ok-LABEL still says FOUR (test session routing); provision SKILL.md:174-180 states boundary twice in one paragraph (style, carried to final review); criterion-3 wording a11-only is honestly a11+a17 (stale plan text, carrier). MAJOR CARRY (coord/owner, pre-PR): origin/main 32 ahead with AD-178 rival generation, 18 textual conflicts (3 in C02-opened files) - generation winner is an owner ruling; landing human-owned.",
+        "2026-12-09T15:50-07:00 coord: record commit bac1d429f (ticket bookkeeping) landed on the branch; C02 marked done; chunk comments posted to AD-196 + AD-192; c2 ok-LABEL repair routed to test session (ses_da39a84efffegG3n1QoopEHkcp)."
+      ],
+      "review_session": "ses_da2d88c8bffexH5a8A2vfKC2gZ",
+      "dev_session": "ses_da31bf614ffe9v4xYDBP0a6jrC",
+      "title": "Scoped edit charts/wekan/rules/** grant for the five board-family agents + boundary + matrix",
+      "cards": [
+        "BNTdfrpTK5HRR2W5w"
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": [
+        "C01",
+        "C02"
+      ],
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (review ses_d988db03fffe6IJ2TIYP133oDo, 2026-12-11T17:00-07:00) - merge 6044fc47e + test-legs/push 79ad8f50e, PR #250 mergeable:true",
+      "handoffs": [
+        "2026-12-11T16:00-07:00 agent-dev-pr ses_d98a6ecd7ffedK3LAQX1425I7q RESULT status DONE chunk C03 round 1 - MERGE COMMIT 6044fc47e (parents 9202d2dc5 + origin/main-at-0e3f1eab2; main moved +4 disjoint commits mid-round, merge-tree re-derived SAME 18-file set). Pre-flight grant-tail check PASS: all TEN grant surfaces byte-unchanged (trio before CARD*.yaml closer, reconcile/board after edit-'*' deny, twins head-only diff). 18 files resolved per policy table (engine :168 single RULES_ARTIFACT literal at research-rounds path; skills main+charts path+capture clause+file-grant boundary; permissions.md UNION; admit-list unions; N7 real union; mirrors by regeneration). Silent-adoption audit 11/11 verified landed (engine 12/11/[], 3 fixture payloads main's, Stage map 12 rows, kickoff/role-coord/runbook diff-vs-main = 0, surface.sh byte-equal main, cf178-vocabulary landed whole). Artifact re-issue: git mv of MAIN's cf-178 research-rounds artifact -> charts/wekan/rules/board-rules-v12.99-research-rounds.json (R100 vs 2nd parent, blob 499d3419e, title+zero-checkItem+CuratedForest.com verified), kickoff-merge file KEPT (D23), README rewritten; lane-inert holds. Designed-red left for dispatch: V4 :377. Nothing pushed (round 2).",
+        "2026-12-11T16:25-07:00 agent-test ses_da39a84efffegG3n1QoopEHkcp RESULT status DONE chunk test (C03 dispatch) - T.1 V4 red->green (charts home per D20); T.3 cf96 t6 TIGHTENED (startswith closes foreign-prefix hole, teeth re-proven on fabricated sections); T.2/T.4/T.5 audited green NO EDIT (dev re-aims verified: t2 positives pass, six negatives reject; N7 union both arms exercise; c26/boardfreeze correct at merge-base window). Full affected battery green; HISTORICAL RED SET c19/c24/a11/a17 CONFIRMED RESOLVED by main's own re-pins; only wrong-window artifacts seen (c7/c8 at pre-ticket base - documented, no re-anchor). Two file edits left uncommitted for the dev commit.",
+        "2026-12-11T16:40-07:00 agent-dev-pr ses_d98a6ecd7ffedK3LAQX1425I7q RESULT status DONE chunk C03 round 2 - FULL BATTERY GREEN on merged tree: 16/11/8/4/7/12/27/14/12/6/7/9/7/24 ok + cf178-checklist-law 7 + cf178-model-routes 12; V4 green at charts home; c19/c24/a11/a17 GONE (main re-pins); gate.sh t17 sole survivor RED AT origin/main TIP (reproduced in throwaway worktree - main's PR-transport-era drift, carrier class per D15, outside C03 authority). Engine dry-runs: matching 2 ensures; drift one action naming charts path; LIVE-SHAPED snapshot => EXACTLY the three D21 drift legs verbatim (artifact=charts research-rounds path) - drift proven as designed. rulesync no-op x2 + check 0; py_compile, lane-inert, hygiene greps, aislop 0/0 171 files, helm pair pass (26760 lines, tree clean). Test-leg commit 79ad8f50e (Card: AD-196 trailer); PUSHED fast-forward e5a0c308a..79ad8f50e, ls-remote verified. PR #250 API read: state open, MERGEABLE: TRUE, head 79ad8f50e == tip, base 0e3f1eab2 - AD-178 conflict state CLEARED. Owner legs stand: merge (human), live rule re-import (USER-owned step 1), Finished.",
+        "2026-12-11T17:00-07:00 agent-review ses_d988db03fffe6IJ2TIYP133oDo RESULT status DONE chunk C03 - VERDICT APPROVED. All 16 suites green at CHUNK_BASE=0e3f1eab2 (c19/c24/a11/a17 gone, main re-pinned); gate t17 MAIN-CARRIED (reproduced identically at origin/main tip; continue-on-fail probe 23 ok, nothing hidden); policy-table fidelity held (boards differs main-side by exactly the sanctioned charts-path/capture/boundary hunk; permissions.md true union); silent-adoption 11/11; D20 carve-outs held (R100 blob 499d3419e == main's copy; kickoff-merge untouched + byte-equal live-shaped; README truthful); ten grant surfaces byte-unchanged; helm render byte-identical to main tip (26760 lines); PR #250 open mergeable:true head==tip; t6 tightening probed to reject foreign-prefixed paths. Minors: drift-fixture :4 wording (routed to test session); e7e7d0a73 local-ahead (coord pushes at closeout). Nits: V3 stale message (kept per T.1 scope), one long comment line."
+      ],
+      "review_session": "ses_d988db03fffe6IJ2TIYP133oDo",
+      "dev_session": "ses_d98a6ecd7ffedK3LAQX1425I7q",
+      "title": "Mergeability: git merge origin/main + D20 resolution + research-rounds artifact re-issue at charts/wekan/rules + silent-adoption audit + unions + regen + full battery + push",
+      "cards": [
+        "BNTdfrpTK5HRR2W5w",
+        "J6SESBcoebQtvvodf"
+      ]
+    }
+  },
+  "open_questions": {
+    "counted_at": "2026-12-11T15:20-07:00",
+    "round": 3,
+    "status": "no blockers - C03 approvable as drafted; two confirm-at-gate flags (plan Open questions FLAG 1/FLAG 2: applied-history file stays in charts per D23; mechanical unions resolved by dev inside the merge commit per D25) + the D21 3-leg design drift needs the owner's re-import leg accepted as USER-owned"
+  },
+  "blockers": [
+    {
+      "id": "B1",
+      "at": "2026-12-09T08:38-07:00",
+      "status": "resolved-by-relaunch",
+      "resolved_at": "2026-12-09T10:35-07:00",
+      "what": "agent-explore launch refused: 'Subagent depth limit reached (1). Increase experimental.subagent_depth'. That session was depth 1 (parentID = reconciler ses_da6c1e807ffetPtSR3J9oolmc5); children would be depth 2; the key is absent from both .opencode/opencode.jsonc and the machine-global config.",
+      "resolution": "Owner ruling: relaunch TOP-LEVEL (this session, depth 0). Subagent launches must work; verification = the Exploration-stage agent-explore launch of this run. If a depth error appears anyway, escalate to owner immediately via question."
+    }
+  ],
+  "plan_approval": {
+    "at": "2026-12-09T12:46-07:00",
+    "basis": "owner batched-round answers 2026-12-09 (Q1 charts/wekan/rules placement; Q2 rename v12.99; Q3 own-diff re-cuts only; Q4 grant approved at new path; Q5 Stage rows merged) \u2014 all five ruled, no genuinely open item remained; DECISIONS D11-D17",
+    "approver": "human (owner) via the batched question round; coord confirms at the gate"
+  }
+}

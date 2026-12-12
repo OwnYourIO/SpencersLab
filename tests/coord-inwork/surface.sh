@@ -318,8 +318,10 @@ cat >"$TMP/cfpins.py" <<'PY'
 #   - roster = the eight launch rights (R14 re-pin) with the variant-correct
 #     dev/code slots (the -pr coords launch the -pr twins, aliases/-local
 #     the -local twins);
-#   - edit allows = the three plan-state files, plus CARD*.yaml on board
-#     variants only (the board-run registration file, C15-era);
+#   - edit allows = the three plan-state files, plus CARD*.yaml and the cf-196
+#     rules-artifact file (charts/wekan/rules/**) on board variants only (the
+#     board-run registration file, C15-era; the tracked rules-import artifact,
+#     cf-196 C02);
 # argv: file, class(local|pr), board(0|1)
 import re, sys, yaml
 path, cls, board = sys.argv[1], sys.argv[2], sys.argv[3] == '1'
@@ -433,8 +435,9 @@ edits = sorted(p.get("resource") for p in perms if p.get("action") == "edit")
 want_edits = [".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md"]
 if board:
     want_edits.append(".agents/plans/**/CARD*.yaml")
+    want_edits.append("charts/wekan/rules/**")
 if edits != sorted(want_edits):
-    errs.append(f"edit allows are {edits}, want the {len(want_edits)} plan-state files for this variant (board runs add CARD*.yaml; a CARD grant on a non-board coord is drift)")
+    errs.append(f"edit allows are {edits}, want the {len(want_edits)} plan-state files for this variant (board runs add CARD*.yaml + the cf-196 rules-artifact file; a CARD or rules-artifact grant on a non-board coord is drift)")
 if board:
     db = [i for i, p in enumerate(perms) if p.get("action") == "dev-boards*"]
     if len(db) != 1 or db[0] < 1 or perms[db[0]].get("effect") != "allow":
