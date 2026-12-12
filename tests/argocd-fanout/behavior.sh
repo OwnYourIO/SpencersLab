@@ -191,7 +191,7 @@ for word in ('subprocess', 'docker'):
 
 # Roster: EXACTLY the five globals (targets[] dies with R7; no compat shim).
 roster = json.load(open(os.environ["BEH_ROSTER"]))
-if set(roster) != {"allowed_refs", "tracked_repo", "settle_seconds",
+if set(roster) != {"allowed_refs", "tracked_repos", "settle_seconds",
                    "target_timeout_seconds", "parallel_workers"}:
     print('FAIL: t1: roster keys are %s, expected exactly the five globals (R7 consequence 3: targets[] DELETES — the delivered vault map is the endpoint list)'
           % sorted(roster), file=sys.stderr)
@@ -213,6 +213,35 @@ r = subprocess.run([sys.executable, "-u", sys.argv[1], "--check", "--config", pa
 if r.returncode != 1 or "targets" not in (r.stderr or ""):
     print('FAIL: t1: a roster still carrying targets exited %s (expected 1, unknown-keys message naming targets) — R7 forbids a compat shim:\n%s'
           % (r.returncode, (r.stdout + r.stderr)[:400]), file=sys.stderr)
+    sys.exit(1)
+
+# Dynamic tracked repos: FANOUT_SERVER_URL + FANOUT_REPOSITORY compose the
+# instance-canonical clone URL and an ARGOCD_TRACKED_<NAME>_REPO row adds an
+# enumerated repo — --check prints the resolved set, offline (the predicate
+# itself is t5's pinned domain). A malformed tracked row carrying a value
+# is RED naming the key, mirroring the pair-side enumeration law.
+dyn = dict(roster)
+path2 = os.path.join(os.environ["BEH_OUT"], "..", "t1-dyn-tracked.json")
+with open(path2, "w") as f:
+    json.dump(dyn, f)
+env2 = {k: v for k, v in os.environ.items() if not k.startswith(("ARGOCD_SYNC", "ARGOCD_TRACKED", "FANOUT_"))}
+env2["ARGOCD_SYNC_DEV_URL"] = "https://cluster.example"
+env2["ARGOCD_SYNC_DEV_TOKEN"] = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJtY3AtYm90In0.devSENT23xKq"
+env2["FANOUT_SERVER_URL"] = "https://forge.example"
+env2["FANOUT_REPOSITORY"] = "OwnYourIO/SpencersLab"
+env2["ARGOCD_TRACKED_LEGACY_REPO"] = "https://mirror.example/OwnYourIO/SpencersLab.git"
+r = subprocess.run([sys.executable, "-u", sys.argv[1], "--check", "--config", path2],
+                   capture_output=True, text=True, env=env2, timeout=30)
+if r.returncode != 0 or "https://forge.example/OwnYourIO/SpencersLab.git" not in r.stdout \
+        or "https://mirror.example/OwnYourIO/SpencersLab.git" not in r.stdout:
+    print('FAIL: t1: dynamic tracked repos missing from --check (rc=%s):\n%s' % (r.returncode, (r.stdout + r.stderr)[:400]), file=sys.stderr)
+    sys.exit(1)
+env3 = dict(env2)
+env3["ARGOCD_TRACKED_bad-name_REPO"] = "https://mirror.example/x/y.git"
+r = subprocess.run([sys.executable, "-u", sys.argv[1], "--check", "--config", path2],
+                   capture_output=True, text=True, env=env3, timeout=30)
+if r.returncode != 1 or "ARGOCD_TRACKED_bad-name_REPO" not in (r.stderr or ""):
+    print('FAIL: t1: malformed ARGOCD_TRACKED row exited %s (expected 1, naming the key):\n%s' % (r.returncode, (r.stdout + r.stderr)[:400]), file=sys.stderr)
     sys.exit(1)
 print('ok: t1')
 PY
@@ -448,7 +477,7 @@ CORE_BASE = os.environ.get("BEH_CORE_BASE", "HEAD")
 INPUT_BASE = os.environ.get("BEH_INPUT_BASE", "HEAD")
 
 GLOBALS = {"allowed_refs": ["refs/heads/main"],
-           "tracked_repo": REPO,
+           "tracked_repos": [REPO],
            "settle_seconds": 0.2,
            "target_timeout_seconds": 5.0,
            "parallel_workers": 4}
@@ -673,7 +702,7 @@ def bad(msg):
     sys.exit(1)
 
 
-if set(roster) != {"allowed_refs", "tracked_repo", "settle_seconds",
+if set(roster) != {"allowed_refs", "tracked_repos", "settle_seconds",
                    "target_timeout_seconds", "parallel_workers"}:
     bad("top-level keys are %s, expected exactly the FIVE globals (R7: targets[] deleted — the delivered vault map is the endpoint list)" % sorted(roster))
 if roster["allowed_refs"] != ["refs/heads/main"]:
@@ -681,8 +710,8 @@ if roster["allowed_refs"] != ["refs/heads/main"]:
 # R1(c): the fleet's live app sources read GitHub; flip ONLY in lockstep
 # with the cluster annotations ([P §3] — the skipped-x11 trap). The ONE
 # global URL the design still pins repo-side.
-if roster["tracked_repo"] != "https://github.com/OwnYourIO/SpencersLab.git":
-    bad("tracked_repo is %r, expected the GitHub byte-exact string" % roster["tracked_repo"])
+if roster["tracked_repos"] != ["https://github.com/OwnYourIO/SpencersLab.git"]:
+    bad("tracked_repos is %r, expected the GitHub URL byte-exact as the only floor entry" % roster["tracked_repos"])
 if roster["settle_seconds"] != 10.0 or roster["target_timeout_seconds"] != 60.0:
     bad("tunables settle=%r timeout=%r, expected 10.0 / 60.0 (shipped values; the 20s tightening was rejected)" % (roster["settle_seconds"], roster["target_timeout_seconds"]))
 if roster["parallel_workers"] != 4:
@@ -744,7 +773,7 @@ rk = None
 for node in tree.body:
     if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == 'ROSTER_KEYS' for t in node.targets):
         rk = {e.value for e in node.value.elts}
-if rk != {"allowed_refs", "tracked_repo", "settle_seconds", "target_timeout_seconds", "parallel_workers"}:
+if rk != {"allowed_refs", "tracked_repos", "settle_seconds", "target_timeout_seconds", "parallel_workers"}:
     bad('ROSTER_KEYS is %s, expected exactly the five globals (C14: roster schema churn ZERO — the six-vs-five question died with the OQ-A answer)' % sorted(rk or []))
 
 # discover_targets serves BOTH channels with one body: one positional
@@ -760,7 +789,7 @@ PY
   then
     fail "t2: the roster globals or the pure-discovery guard is violated (reason printed above)"
   fi
-  ok "t2: roster is exactly the five globals — refs/allowed_refs + GitHub tracked_repo + shipped tunables; host pins relocated per micro-call f; the OQ-A pure-discovery guard holds (no categories/oracle in the roster or in executable code, ROSTER_KEYS five, discover_targets arity unchanged)"
+  ok "t2: roster is exactly the five globals — refs/allowed_refs + GitHub tracked_repos floor + shipped tunables; host pins relocated per micro-call f; the OQ-A pure-discovery guard holds (no categories/oracle in the roster or in executable code, ROSTER_KEYS five, discover_targets arity unchanged)"
 fi
 
 # --- t3: env discovery, category law, broad-catch (AC5, AC8) ----------------------
@@ -1966,10 +1995,10 @@ stub = h.StubArgo("dev", recs, apps=[h.app("dev", h.OTHER_REPO, "main", "OutOfSy
 stub.start()
 try:
     # The trackedRepo-mismatch trap [P §3]: a fan-out that skipped 100% of
-    # targets is almost certainly a drifted tracked_repo, not an empty fleet.
+    # targets is almost certainly a drifted tracked_repos set, not an empty fleet.
     # Two targets: the m1 "exactly once" pin cannot bite on a one-target run.
     roster = h.make_globals(os.path.join(sys.argv[1], "t14"),
-                            tracked_repo="https://github.com/OwnYourIO/NeverDeployed.git")
+                            tracked_repos=["https://github.com/OwnYourIO/NeverDeployed.git"])
     # --passes 1: len(a)==2 pins ONE audit line per target (the all-skipped
     # shape); multi-round arithmetic is t17's contract.
     rc, out, err = h.run_core("t14", "--ref", "refs/heads/main", "--passes", "1",
@@ -1977,7 +2006,7 @@ try:
     blob = out + err
     a = h.audits(blob)
     if rc != 1:
-        h.bad("t14: an all-skipped run (drifted tracked_repo) is unexplained trouble — the 2026-12-10 verdict law reddens it (the ::warning:: still announces), expected exit 1, got %s" % rc)
+        h.bad("t14: an all-skipped run (drifted tracked_repos) is unexplained trouble — the 2026-12-10 verdict law reddens it (the ::warning:: still announces), expected exit 1, got %s" % rc)
     if not a or any(x["result"] != "skipped" for x in a) or len(a) != 2:
         h.bad("t14: audits %r, expected both targets skipped" % [dict(x) for x in a])
     if "::warning::" not in blob:

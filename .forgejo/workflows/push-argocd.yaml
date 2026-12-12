@@ -16,7 +16,12 @@
 # SECRETS on the prod instance (owner ruling 2026-11-23: org-scoped key
 # hygiene, inherited by the repository here). An optional ARGOCD_SYNC_<CAT>_DISABLED
 # org VAR (bare `true`) marks one cluster an intentional skip — announced
-# result=disabled, counted green, never dialed (owner ruling 2026-12-10). Scope
+# result=disabled, counted green, never dialed (owner ruling 2026-12-10). The
+# ARGOCD_TRACKED_<NAME>_REPO org VARS join the same delivery for the
+# eligibility repos: the resolved tracked set is the roster tracked_repos
+# floor plus the instance-canonical clone URL plus the enumeration, so a
+# fleet in the forge-first cutover's mixed state syncs every root with zero
+# roster edits. Scope
 # resolution per source:
 # vars run repo > org/user > global, secrets repo > owner — moot under the
 # no-repo-twin rule either way: a repo twin of either kind WINS silently, so
@@ -104,7 +109,8 @@ jobs:
         run: |
           set -euo pipefail
           # Dumb serializer by ruling (DECISIONS 2026-11-26): select the
-          # pair-named keys out of both delivered maps — the later secrets
+          # pair-named and ARGOCD_TRACKED_* keys out of both delivered maps
+          # — the later secrets
           # loop wins a same-name collision — write the flat NAME->value
           # map, then print the count and nothing else. Pair completeness,
           # the configured/kill lanes and every validation belong to
@@ -115,12 +121,13 @@ jobs:
           python3 -c '
           import json, os, re
           sel = re.compile("^ARGOCD_SYNC_(.+)_(URL|TOKEN|DISABLED)$")
+          sel2 = re.compile("^ARGOCD_TRACKED_(.+)_(REPO)$")
           pairs = {}
           for key, value in json.loads(os.environ.get("VARS_JSON") or "{}").items():
-              if sel.match(key):
+              if sel.match(key) or sel2.match(key):
                   pairs[key] = value
           for key, value in json.loads(os.environ.get("SECRETS_JSON") or "{}").items():
-              if sel.match(key):
+              if sel.match(key) or sel2.match(key):
                   pairs[key] = value
           path = os.path.join(os.environ["RUNNER_TEMP"], "pairs.json")
           with open(path, "w") as f:
@@ -139,6 +146,12 @@ jobs:
           # documented github.* fallback beside the fleet-proven event.*
           # sub-context).
           GH_REF: ${{ github.ref }}
+          # Canonical identity for the tracked-repos set: the script
+          # composes <server_url>/<repository>.git so roots that already
+          # track the forge clone match with zero new config (cutover
+          # mixed state).
+          FANOUT_SERVER_URL: ${{ forgejo.server_url }}
+          FANOUT_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
           # dispatch/first-push may carry no event ref (build-charts.yaml:182
@@ -219,7 +232,7 @@ jobs:
                 jq --argjson k "$keep_json" 'with_entries(
                   (((.key | capture("^ARGOCD_SYNC_(?<seg>.+)_(URL|TOKEN|DISABLED)$") | .seg // "")
                     | ascii_downcase | gsub("_"; "-")) as $cat
-                   | select($k | index($cat))))' "$pairs" > "$scratch/pairs.json"
+                   | select(($k | index($cat)) or (.key | test("^ARGOCD_TRACKED_.+_REPO$"))))' "$pairs" > "$scratch/pairs.json"
                 chmod 600 "$scratch/pairs.json"
                 ARGOCD_PAIRS_FILE="$scratch/pairs.json" python3 scripts/argocd-fanout.py --config scripts/argocd-fanout.json --ref "$REF" --passes 3
               fi

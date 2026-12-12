@@ -909,7 +909,7 @@ if appendix(lines) != appendix(base):
 # Roster five-globals identity (C15 note: the roster stays exactly the five;
 # the doc still names it and never claims endpoints).
 roster = json.load(open(os.environ.get("RB_ROSTER", "scripts/argocd-fanout.json")))
-if set(roster) != {"allowed_refs", "tracked_repo", "settle_seconds",
+if set(roster) != {"allowed_refs", "tracked_repos", "settle_seconds",
                    "target_timeout_seconds", "parallel_workers"}:
     bad("landed roster keys are %s (the five globals expected) — the parity source moved under the suite" % sorted(roster))
 if "scripts/argocd-fanout.json" not in "\n".join(lines):

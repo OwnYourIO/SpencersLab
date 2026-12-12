@@ -1,6 +1,6 @@
 {
   "allowed_refs": ["refs/heads/main"],
-  "tracked_repo": "https://github.com/OwnYourIO/SpencersLab.git",
+  "tracked_repos": ["https://github.com/OwnYourIO/SpencersLab.git"],
   "settle_seconds": 10.0,
   "target_timeout_seconds": 60.0,
   "parallel_workers": 4

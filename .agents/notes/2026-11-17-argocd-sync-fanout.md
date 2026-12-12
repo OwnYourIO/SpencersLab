@@ -34,8 +34,10 @@ this file is the procedure.
   `ARGOCD_PAIRS_FILE` channel); locally the script scans its own environment. Same
   names, same validator, zero divergence — no fleet list in code or JSON, no
   composition step, nothing to paste or format.
-  `scripts/argocd-fanout.json` is five globals only (`allowed_refs`, `tracked_repo`,
-  `settle_seconds`, `target_timeout_seconds`, `parallel_workers`).
+  `scripts/argocd-fanout.json` is five globals only (`allowed_refs`, `tracked_repos`,
+  `settle_seconds`, `target_timeout_seconds`, `parallel_workers`); `tracked_repos`
+  is the roster FLOOR of the eligibility set — joined at runtime by the
+  instance-canonical clone URL and the `ARGOCD_TRACKED_<NAME>_REPO` org vars.
 - **The job IS the trigger** (R1 option (c), cut down to the builder wait by the
   D43 owner ruling): no webhook exists or is created anywhere, there is no receiver
   endpoint, and no in-cluster component. The shipped gates are TWO call jobs
@@ -437,9 +439,12 @@ back at today's manual workflow.
   exits 1 and the `fan-out summary` line says why; a round-1 failure that
   converged by the final round still reads GREEN (the interim passes ruling).
   The all-SKIPPED shape additionally prints a
-  `::warning::` naming the `tracked_repo`-mismatch trap: `tracked_repo` is the one
-  global GitHub URL in the five-globals file, and flipping it is only ever valid in
-  lockstep with the clusters' app sources ([P §3]) — never drift it alone.
+  `::warning::` naming the `tracked_repos`-mismatch trap: `tracked_repos` is the
+  roster floor of the eligibility set (the GitHub URL stays listed while any
+  cluster still tracks it; the rest is composed from `FANOUT_SERVER_URL`/
+  `FANOUT_REPOSITORY` and `ARGOCD_TRACKED_<NAME>_REPO` org vars), and flipping
+  the floor is only ever valid in lockstep with the clusters' app sources
+  ([P §3]) — never drift it alone.
 - **Pair-integrity RED is aggregated BY DESIGN**: every violation (missing side,
   non-JWT token, bad URL scheme, `@`/query in a URL — and, per DECISIONS 2026-11-25
   ruling (j) re-read 2026-11-26, a delivered pair whose values BOTH arrive blanked in

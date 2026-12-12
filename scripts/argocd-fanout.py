@@ -33,6 +33,14 @@ a URL but no creds stays RED exactly as before; any other value is enabled.
 Discovery reads DISABLED in the SAME enumeration pass as URL/TOKEN, so one
 validator body serves every side and both delivery channels (env + pairs file).
 
+TRACKED REPOS (mixed-state fleet): eligibility compares app source repoURLs
+against a resolved SET — the roster tracked_repos floor (GitHub stays listed
+while any cluster still tracks it), plus the instance-canonical clone URL
+composed from the runner-delivered FANOUT_SERVER_URL/FANOUT_REPOSITORY, plus
+every ARGOCD_TRACKED_<NAME>_REPO org var in the delivered map (empty ==
+absent; a malformed key or a dirty URL carrying a value is RED, pair-side
+enumeration law).
+
 PASSES (owner interim ruling 2026-12-10, argocd-fanout lane): application
 GENERATION ORDERING means one root-sync pass can leave some children
 ungenerated when the child sweep re-lists, so the whole attempt-ALL fleet pass
@@ -86,6 +94,7 @@ from urllib import request as urlrequest
 # parity leg pins the two byte-equal).
 PAIR_KEY_RE = re.compile(r"^ARGOCD_SYNC_(.+)_(URL|TOKEN|DISABLED)$")
 SEG_RE = re.compile(r"^[A-Z0-9](?:_?[A-Z0-9])*$")
+TRACKED_KEY_RE = re.compile(r"^ARGOCD_TRACKED_(.+)_REPO$")
 CAT_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$")
 
 # ArgoCD local-account tokens are JWTs: base64url segments joined by dots
@@ -104,7 +113,7 @@ WARN_NOT_CONFIGURED = ("::warning::sync-fanout not configured (no "
 # residue may stay populated.
 NOT_CONFIGURED = object()
 
-ROSTER_KEYS = {"allowed_refs", "tracked_repo", "settle_seconds",
+ROSTER_KEYS = {"allowed_refs", "tracked_repos", "settle_seconds",
                "target_timeout_seconds", "parallel_workers"}
 
 
@@ -168,11 +177,12 @@ def load_roster(path):
         if key == "parallel_workers" and v != int(v):
             raise ConfigError("roster parallel_workers must be a whole number, not %r" % v)
 
-    tracked = raw["tracked_repo"]
-    if not isinstance(tracked, str) or not tracked:
-        raise ConfigError("tracked_repo must be a non-empty string")
+    tracked = raw["tracked_repos"]
+    if (not isinstance(tracked, list) or not tracked
+            or not all(isinstance(t, str) and t.strip() for t in tracked)):
+        raise ConfigError("tracked_repos must be a non-empty list of non-empty strings")
 
-    return {"allowed_refs": refs, "tracked_repo": tracked,
+    return {"allowed_refs": refs, "tracked_repos": tracked,
             "settle": float(raw["settle_seconds"]),
             "timeout": float(raw["target_timeout_seconds"]),
             "workers": int(raw["parallel_workers"])}
@@ -310,10 +320,11 @@ def app_sources(app):
     return sources
 
 
-def app_matches(app, repo, tail):
-    # Byte-compare against the CONFIG tracked_repo, never against anything a
-    # payload carries: a widened stage push can never sync-fire prod clusters.
-    return any(s.get("repoURL") == repo and s.get("targetRevision") == tail
+def app_matches(app, repos, tail):
+    # Byte-compare against the resolved tracked-repos SET (roster floor plus
+    # canonical and enumerated URLs), never against anything a payload
+    # carries: a widened stage push can never sync-fire prod clusters.
+    return any(s.get("repoURL") in repos and s.get("targetRevision") == tail
                for s in app_sources(app))
 
 
@@ -396,6 +407,42 @@ def _reason(exc):
     return str(exc) or exc.__class__.__name__
 
 
+def resolve_tracked_repos(cfg, src):
+    """Eligibility repo set: the roster tracked_repos floor plus the
+    instance-canonical clone URL (FANOUT_SERVER_URL + FANOUT_REPOSITORY,
+    runner-delivered; the forge-first cutover makes that URL the cluster-
+    native clone address with zero new config) plus the
+    ARGOCD_TRACKED_<NAME>_REPO org-var enumeration from the delivered map.
+    Empty value == absent row; a malformed name or a value that is not a
+    clean http(s) URL is RED naming the key — the pair-side enumeration
+    law, so a typo'd row can neither silently drop a repo nor smuggle a
+    dirty one. Returns a sorted deduped tuple, trailing slashes
+    normalized."""
+    repos = [t.strip().rstrip("/") for t in cfg["tracked_repos"]]
+    server = (os.environ.get("FANOUT_SERVER_URL") or "").strip().rstrip("/")
+    slug = (os.environ.get("FANOUT_REPOSITORY") or "").strip().strip("/")
+    if server and slug:
+        if "/" not in slug or "@" in server or "@" in slug or "?" in server or "?" in slug:
+            raise ConfigError("FANOUT_SERVER_URL/FANOUT_REPOSITORY do not compose a clean clone URL")
+        repos.append("%s/%s.git" % (server, slug))
+    for key in sorted(src):
+        if not key.startswith("ARGOCD_TRACKED_"):
+            continue
+        value = (src[key] or "").strip()
+        m = TRACKED_KEY_RE.match(key)
+        seg = m.group(1) if m else ""
+        if not (m and SEG_RE.match(seg)):
+            if value:
+                raise ConfigError("malformed ARGOCD_TRACKED_* enumeration key with a value: %s — keys must be ARGOCD_TRACKED_<NAME>_REPO with an upper-snake name" % key)
+            continue
+        if not value:
+            continue
+        if not value.startswith(("http://", "https://")) or "@" in value or "?" in value:
+            raise ConfigError("ARGOCD_TRACKED_%s_REPO is not a clean http(s) URL" % seg)
+        repos.append(value.rstrip("/"))
+    return tuple(sorted(set(repos)))
+
+
 def drive_target(cfg, target, token, tail, dry=False):
     """(result, detail) tuple return ported from the relay: "ok" / "skipped"
     / "dry", with the detail strings pinned by the operator-grepped audit
@@ -403,14 +450,14 @@ def drive_target(cfg, target, token, tail, dry=False):
     the relay's drive/fan split, kept."""
     items = list_applications(target, token, cfg["timeout"])
     root = target["root_app"]
-    eligible = {app_name(a) for a in items if app_matches(a, cfg["tracked_repo"], tail)}
+    eligible = {app_name(a) for a in items if app_matches(a, cfg["tracked"], tail)}
 
     if dry:
         # Reachability + eligibility report only (the runbook smoke and the
         # proxy-backup preflight row): GETs, zero POSTs, no settle, no sweep.
         would = sum(1 for a in items
                     if app_name(a) and app_name(a) != root
-                    and app_matches(a, cfg["tracked_repo"], tail)
+                    and app_matches(a, cfg["tracked"], tail)
                     and app_sync_status(a) != "Synced")
         state = "eligible" if root in eligible else "not-eligible"
         return "dry", "root %s, would-sync %d children" % (state, would)
@@ -432,7 +479,7 @@ def drive_target(cfg, target, token, tail, dry=False):
         name = app_name(a)
         if not name or name == root:
             continue
-        if app_matches(a, cfg["tracked_repo"], tail) and app_sync_status(a) != "Synced":
+        if app_matches(a, cfg["tracked"], tail) and app_sync_status(a) != "Synced":
             sync_application(target, token, cfg["timeout"], name)
             children += 1
     return "ok", "root %s, %d children synced" % (root_phase, children)
@@ -526,12 +573,12 @@ def fan_out(cfg, tokens, ref, dry=False, passes=1):
            counts["disabled"], passes, "RED" if red else "GREEN"))
     if cfg["targets"] and counts["skipped"] == len(cfg["targets"]):
         # The trackedRepo-mismatch trap ([P §3]): matching nothing anywhere is
-        # almost certainly a drifted tracked_repo, not an empty fleet. The verdict
+        # almost certainly a drifted tracked_repos set, not an empty fleet. The verdict
         # above already reddened this run (skips are unexplained trouble); this
         # annotation names the likely cause so the operator fixes the roster, not
         # the clusters. Printed at column 0, not via log(): the runner's
         # annotation grammar is line-anchored (review m1).
-        print("::warning::all %d targets skipped — nothing matched tracked_repo+ref; check the roster against the clusters' live app sources"
+        print("::warning::all %d targets skipped — nothing matched tracked_repos+ref; check the tracked set against the clusters' live app sources"
               % len(cfg["targets"]), flush=True)
     return counts
 
@@ -541,6 +588,7 @@ def cmd_check(cfg, tokens):
     # table, open zero sockets (--dry-run is the dialing mode).
     print("argocd-fanout --check: OK")
     print("allowed_refs: %s" % ", ".join(cfg["allowed_refs"]))
+    print("tracked_repos: %s" % ", ".join(cfg["tracked"]))
     print("tunables: settle_seconds=%g target_timeout_seconds=%g parallel_workers=%d"
           % (cfg["settle"], cfg["timeout"], cfg["workers"]))
     print("targets:")
@@ -582,6 +630,7 @@ def main(argv=None):
         pairs_file = os.environ.get("ARGOCD_PAIRS_FILE") or ""
         src = load_pairs_file(pairs_file) if pairs_file else os.environ
         discovered = discover_targets(src)
+        cfg["tracked"] = resolve_tracked_repos(cfg, src)
     except ConfigError as e:
         # Setup errors name keys, categories and fields, never values (AC8):
         # the message goes to stderr, the job goes RED (ruled posture).
