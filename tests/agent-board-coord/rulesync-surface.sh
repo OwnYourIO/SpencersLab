@@ -816,7 +816,7 @@ if want c8; then
       .opencode/plugin/pipeline-locks/*|.opencode/plugin/card-runner/*|.opencode/plugin/question-notify/*|.agents/loops/*|.gitignore|\
       .agents/plans/2026/2026-11-cf-106-feat-coord-fixes/*|\
       .agents/plans/2026/2026-11-cf-143-feat-radiance-replaces-strata/*|\
-      charts/radiance/*|charts/amd-gpu/*|charts/vllm/tests/*|charts/wekan/*|\
+      charts/radiance/*|charts/amd-gpu/*|charts/vllm/tests/*|charts/wekan/*|charts/litellm/*|\
       .github/workflows/vllm-render-tests.yaml|.github/workflows/radiance-render-tests.yaml|\
       .github/workflows/amd-gpu-render-tests.yaml|\
       .agents/notes/vllm-on-target-acceptance.md|.agents/notes/radiance-on-target-acceptance.md|\
@@ -849,6 +849,7 @@ if want c8; then
       .agents/plans/2026/2026-12-cf-196-feat-board-rules-write-access/*|\
       .agents/plans/2026/2026-12-cf-169-feat-wekan-mcp-card-full-detail/*|\
       .agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/*|\
+      .agents/plans/2026/2026-12-cf-205-feat-urgency-and-model-updates/*|\
       services/proxy-local/prod/values.yaml|services/proxy-remote/prod/values.yaml|\
       .github/workflows/llama-swap-tools-tests.yaml|\
       .agents/notes/radiance-multi-instance-roster.md|\
@@ -856,6 +857,7 @@ if want c8; then
       tests/openchamber-project/default-summary-instructions.txt|\
       .github_old/*|.forgejo/workflows/rulesync.yaml|.forgejo/workflows/aislop.yaml|\
       .rulesync/rules/00-comments-and-slop.md|skills/seaweedfs-debug/*|\
+      .agents/notes/2026-12-11-cf-205-urgency-tier-design-note.md|\
       .agents/plans/2026-12-09-chore-retire-github-actions.md) return 0 ;;
       *) return 1 ;;
     esac

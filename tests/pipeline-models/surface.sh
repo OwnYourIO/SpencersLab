@@ -174,6 +174,11 @@
 #   bash tests/pipeline-models/surface.sh M3 M4      # subset
 #   bash tests/pipeline-models/surface.sh M8         # cf-143 radiance legs (C05+)
 #   bash tests/pipeline-models/surface.sh M1 M2 M3 M4 M5 M7 M8 M9   # C05 bar
+# cf-205 posture (2026-12-11): the D-P14 five-tier class-lane re-rule and the
+# urgency design-note shape ride M8 (M8-E re-pin + the M8-E205/M8-NOTE legs), so
+# cf-205 C05's bar is `bash tests/pipeline-models/surface.sh M8 M9` on top of
+# the bare M1..M7 set — M1..M7 stay green through C01..C05 (chunks/C02.md AC4
+# and C03.md AC3 both run the bare suite and must see zero edits there).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -184,6 +189,9 @@ PK_GEN=".opencode/skills/pipeline-kickoff/SKILL.md"
 BD_SRC=".rulesync/skills/boards/SKILL.md"
 BD_GEN=".opencode/skills/boards/SKILL.md"
 CAT=".opencode/opencode.jsonc"
+# cf-205 C05 deliverable 5 (the urgency design note) — graded by the M8 arm,
+# not by a bare run, exactly like the rest of the radiance/priority legs.
+CF205_NOTE=".agents/notes/2026-12-11-cf-205-urgency-tier-design-note.md"
 
 checks=0
 FAILED=0
@@ -447,8 +455,15 @@ PY
     # Window 500 -> 600 (cf-178 C04): the mapping itself is unchanged and still
     # asserted by co-location; C04's routes table inserted lines between the
     # dense row and the hosted row, pushing the pair just past the old span.
+    # cf-205 PLACEMENT LAW (dated 2026-12-11, test-owner note, NOT a widening):
+    # C04 appends the 18 role + 8 tier alias rows to this same table, and this
+    # window's duty IS the dense-row ↔ hosted-row adjacency (measured: rows
+    # inserted between them push the span to 3736 and redden this leg). The
+    # cf-205 rows therefore land ABOVE `route:dense-local`; the order is pinned
+    # where it is authored — charts/litellm/tests/test_alias_surface.py::
+    # test_cf205_alias_trio_parity — so the actionable red names the fix.
     python3 "$TMP/win.py" --ci "$f" 600 'dense' 'openrouter/qwen/qwen3.8-27b' \
-      || fail "M1[AC4 cf-106 C02]: $f no longer maps an explicit Qwen Dense check (no Local) to openrouter/qwen/qwen3.8-27b — the rename keeps the id, only the label moves"
+      || fail "M1[AC4 cf-106 C02]: $f no longer maps an explicit Qwen Dense check (no Local) to openrouter/qwen/qwen3.8-27b — the rename keeps the id, only the label moves; if cf-205 C04 landed, its role/tier rows must sit ABOVE route:dense-local (see the placement law above)"
     # Favorited-models table order (cf-106 C02, OQ-7): local rows FIRST, ids and
     # verification notes unchanged — the re-order IS the posture, so it is
     # pinned structurally (first gpu-ai/gpu-moe row precedes the first
@@ -1142,17 +1157,40 @@ const CF179_C04_BASE_KEYS = D55_BASE_KEYS.concat(
     ["route:planning", "route:research", "route:explore", "route:code",
      "route:runner", "route:flash-local", "route:urgent", "route:low",
      "route:dense-local", "route:large-context"]);
+// cf-205 RE-FREEZE (2026-12-11, owner rulings D-P13/D-P14, same precedent, one
+// step up on the cf-179 C04 base): the base gains the 18 role×difficulty alias
+// rows (C02) and the eight new urgency-tier rows (C03) — catalog twins the c1
+// parity arbiter REQUIRES (charts/litellm/tests/airouter_testlib.py
+// ROUTE_SUFFIXES is the same authorized set, graded by
+// tests/litellm-catalog/surface.sh c1 and by the pytest SNAPSHOT arms). Until
+// C02/C03 land these show as `removed`: the designed catalog-red window, the
+// same shape U-6 C01 recorded for the i4r trio. The teeth are unchanged — a
+// row beyond this set still refuses the exact equality.
+const CF205_BASE_KEYS = CF179_C04_BASE_KEYS.concat(
+    ["route:coord", "route:coord-easy", "route:coord-hard",
+     "route:dev", "route:dev-easy", "route:dev-hard",
+     "route:test", "route:test-easy", "route:test-hard",
+     "route:review", "route:review-easy", "route:review-hard",
+     "route:deploy", "route:deploy-easy", "route:deploy-hard",
+     "route:debug", "route:debug-easy", "route:debug-hard",
+     "route:interactive", "route:high", "route:normal",
+     "route:interactive-q435", "route:urgent-q435", "route:high-q435",
+     "route:normal-q435", "route:low-q435"]);
 const liveKeys = Object.keys(models).sort();
-const added = liveKeys.filter(k => !CF179_C04_BASE_KEYS.includes(k));
-const removed = CF179_C04_BASE_KEYS.filter(k => !liveKeys.includes(k));
+const added = liveKeys.filter(k => !CF205_BASE_KEYS.includes(k));
+const removed = CF205_BASE_KEYS.filter(k => !liveKeys.includes(k));
 const wantAdded = [].sort();
 const wantRemoved = ['qwen3.8-27b-vllm', 'qwen3.8-27b-vllm-urgent', 'qwen3.8-27b-vllm-low'].sort();
 const deltaOk = (add, rem) =>
   JSON.stringify(add) === JSON.stringify(wantAdded) && JSON.stringify(rem) === JSON.stringify(wantRemoved);
-if (!deltaOk(added, removed))
-  errs.push(`live catalog rows added vs the cf-179 C04 re-frozen base are ${JSON.stringify(added)}, want NONE (the base carries the C05 six, the C04 six, the D40 trio, the D55 trio and the ten cf-179 route rows; the frozen delta bars an extra row as firmly as it bars a missing one; all nine trios live inside the re-frozen base)`);
+// The two halves report separately: during the cf-205 wave the added side is
+// clean and the REMOVED side carries the owed rows, and a message that prints
+// "added are [], want NONE" while the delta is broken elsewhere reads as a
+// harness fault instead of naming the chunk that owes the rows.
+if (JSON.stringify(added) !== JSON.stringify(wantAdded))
+  errs.push(`live catalog rows added vs the cf-205 re-frozen base are ${JSON.stringify(added)}, want NONE (the base carries the C05 six, the C04 six, the D40 trio, the D55 trio, the ten cf-179 route rows and the 26 cf-205 role/tier rows; the frozen delta bars an extra row as firmly as it bars a missing one; all nine trios live inside the re-frozen base)`);
 if (JSON.stringify(removed) !== JSON.stringify(wantRemoved))
-  errs.push(`live catalog rows removed vs the cf-179 C04 re-frozen base are ${JSON.stringify(removed)}, want exactly the vllm trio (the designed catalog-red window closed when the trios landed; every other row stays live, strata AND all nine radiance trios AND the ten route rows included)`);
+  errs.push(`live catalog rows removed vs the cf-205 re-frozen base are ${JSON.stringify(removed)}, want exactly the vllm trio (the cf-205 role/tier rows show here UNTIL C02/C03 land their catalog twins — the designed catalog-red window; every other row stays live, strata AND all nine radiance trios AND the ten cf-179 route rows included)`);
 // Teeth (M9-A2's philosophy carried onto the freeze): the planted seventh row
 // MUST fail the equality. If a future edit loosens the gate to a superset
 // check, this arm reddens first — a delta that cannot refuse growth is a
@@ -1345,9 +1383,28 @@ if not any(("radiance" in ln and "body.priority" in ln) for ln in header):
 # never re-derive — M8-C15 already pins the serving-side floor 4). fn's
 # catalog trio and favorited rows survive UNTOUCHED above (M8-A) — the table
 # moved, the inventory did not. DESIGNED RED until C04's gate facts land.
-r1 = find(["urgent", "qwen3.8-27b-radiance-urgent"], rx=r"1\s*[–\-—]\s*3")
+#
+# cf-205 C05 RE-PIN (owner ruling D-P14, 2026-12-11): the class-lane table is
+# re-ruled onto the five tier NAMES, so the urgent row's Card-`Priority` cell
+# is the single `2` (tiers 1 and 3 are their own rows now) and the OLD
+# interval regex `1\s*[–\-—]\s*3` is the one needle this cut is DESIGNED to
+# kill — that is the re-pin, not a loosening: r1 keeps demanding the urgent
+# Model-row cell and the `| 8 |` ledger cell, and tier 1 / tier 3 gain their
+# own asserts (same ledger rung, live-lane cell `3 / 2`). Everything else in
+# this leg SURVIVES by ruling: the Normal row's `default` + `unset` + `| 4 |`,
+# the low row's `8–9` + `| 0 |`, the `10+` background marker, the stale bars
+# and the polarity/floor sentences (DECISIONS D-P14's pin check).
+r1 = find(["urgent", "qwen3.8-27b-radiance-urgent"], rx=r"^\|\s*2\s*\|")
 if not r1 or not re.search(r"\|\s*8\s*\|", r1):
-    errs.append("no urgent row (1-3 / urgent / qwen3.8-27b-radiance-urgent / 8) — the C04 class-row move (was fn-urgent/9)")
+    errs.append("no tier-2 Urgent row (Priority cell 2 / urgent / qwen3.8-27b-radiance-urgent / ledger 8) — the cf-205 D-P14 five-tier cut (was the 1-3 interval row)")
+r1t = find(["interactive"], rx=r"^\|\s*1\s*\|")
+if not r1t or "qwen3.8-27b-radiance-urgent" not in r1t or not re.search(r"\|\s*8\s*\|", r1t) \
+        or not re.search(r"3\s*/\s*2", r1t):
+    errs.append("no tier-1 Interactive row (Priority 1 / qwen3.8-27b-radiance-urgent / live lanes 3 / 2 / ledger 8) — Option A puts tiers 1-3 on the lane top rung (D-P12)")
+r3t = find(["high", "qwen3.8-27b-radiance-urgent"], rx=r"^\|\s*3\s*\|")
+if not r3t or "qwen3.8-27b-radiance-urgent" not in r3t or not re.search(r"\|\s*8\s*\|", r3t) \
+        or not re.search(r"3\s*/\s*2", r3t):
+    errs.append("no tier-3 High row (Priority 3 / high / qwen3.8-27b-radiance-urgent / live lanes 3 / 2 / ledger 8)")
 r2 = find(["default", "qwen3.8-27b-radiance", "unset"], must_not=["-urgent", "-low"])
 if not r2 or not re.search(r"\|\s*4\s*\|", r2):
     errs.append("no default row (unset / default / qwen3.8-27b-radiance / 4) — the C04 default-class flip cites the q27 lane's own priority (was fn/5)")
@@ -1421,6 +1478,182 @@ if "assume Qwen Flash Next: `gpu-ai/qwen3.8-flash-next-strata-q4`" in text:
     print("strata-q4 is still the ROUTED form — the combination rule must route gpu-ai/qwen3.8-flash-next-radiance (D4/D16)"); sys.exit(1)
 PY
   done
+  # --- M8-E205 (cf-205 C05, owner ruling D-P14): the five-tier class-lane cut,
+  # read as a SECTION rather than as scattered row needles — the tier ORDER and
+  # the Option-A rung arithmetic (three top rows share the live-lane cell, the
+  # two lower rows share 0/0) are properties of the table, and a checker that
+  # sees the whole section is the only shape that can hold them. Runs on the
+  # source AND the generated mirror; every teeth plant re-runs THIS checker.
+  cat >"$TMP/cf205-class-table.py" <<'PY'
+import re, sys
+path = sys.argv[1]
+text = open(path, encoding="utf8").read()
+m = re.search(r"(?ms)^## Class-lane model table[^\n]*\n.*?(?=^## |\Z)", text)
+if not m:
+    print("no '## Class-lane model table' section — the heading is the m6 content anchor and the "
+          "tier arms have no window to grade")
+    sys.exit(1)
+rows = []
+for raw in m.group(0).splitlines():
+    ln = raw.replace("`", "").strip()
+    if not ln.startswith("|"):
+        continue
+    cells = [c.strip() for c in ln.strip("|").split("|")]
+    if cells and all(c and set(c) <= set("-: ") for c in cells):
+        continue  # the |---|---| separator row carries no content
+    rows.append([c.lower() for c in cells])
+if not rows:
+    print("the class-lane section carries no table")
+    sys.exit(1)
+header, body = rows[0], rows[1:]
+errs = []
+if not any("card" in c and "priority" in c for c in header):
+    errs.append(f"header lost the Card-`Priority` column: {header}")
+if not any("class" in c for c in header):
+    errs.append(f"header lost the class/tier column: {header}")
+if not any("radiance" in c and "body.priority" in c for c in header):
+    errs.append(f"header lost the engine-scoped Radiance `body.priority` column: {header}")
+# (Priority-cell lead, tier name, q27 ledger Model-row id, live-lane cell, ledger rung)
+EXPECT = [
+    ("1", "interactive", "qwen3.8-27b-radiance-urgent", (3, 2), "8"),
+    ("2", "urgent", "qwen3.8-27b-radiance-urgent", (3, 2), "8"),
+    ("3", "high", "qwen3.8-27b-radiance-urgent", (3, 2), "8"),
+    ("unset", "normal", "qwen3.8-27b-radiance", (0, 0), "4"),
+    ("8", "low", "qwen3.8-27b-radiance-low", (0, 0), "0"),
+]
+if len(body) != 6:
+    errs.append(f"class table body is {len(body)} rows, want exactly the five tiers + the background leg: "
+                f"{[r[0] if r else '' for r in body]}")
+for i, (want_pri, tier, model, (top, bottom), ledger) in enumerate(EXPECT):
+    if i >= len(body):
+        break
+    row, joined = body[i], " | ".join(body[i])
+    if not row[0].strip().startswith(want_pri):
+        errs.append(f"tier row {i + 1} leads with Priority cell {row[0]!r}, want {want_pri!r} — the board "
+                    "intervals map 1 / 2 / 3 / unset+4-7 / 8-9 onto tiers 1-5, in that order (D-P14)")
+    if tier not in joined:
+        errs.append(f"tier row {i + 1} lost the tier name {tier!r}: {row}")
+    if "default" not in joined and tier == "normal":
+        errs.append(f"tier row 4 lost the 'default class' token (the M7/M8-E default-row needles): {row}")
+    if model not in joined:
+        errs.append(f"tier row {i + 1} Model-row column is not {model!r} — the q27 ledger ids stay "
+                    f"BYTE-UNCHANGED, only the doctrine table moves (D16): {row}")
+    if not re.search(rf"\b{top}\s*/\s*{bottom}\b", joined):
+        errs.append(f"tier row {i + 1} lacks the live-lane cell {top} / {bottom} (Option A: tiers 1-3 ride "
+                    f"the lane top rung long-context/q435 = 3/2, tiers 4-5 the unstamped 0/0): {row}")
+    if ledger not in row:
+        errs.append(f"tier row {i + 1} lacks the standalone q27 ledger rung cell {ledger}: {row}")
+if body and any("qwen3.8-flash-next-radiance" in c for row in body for c in row):
+    errs.append("a flash-next id sits in the class table — the Model-row column keeps the q27 ledger ids "
+                "(D-P14 stale-bar law, the same drift M8-E's stale legs guard file-wide)")
+if len(body) >= 6:
+    bg = " | ".join(body[5])
+    if "background" not in bg or "qwen3.8-27b-q4" not in bg:
+        errs.append(f"row 6 is not the background leg (qwen3.8-27b-q4, llama.cpp): {body[5]}")
+    if not re.search(r"\b10\s*\+", bg):
+        errs.append(f"the background row lost the `10+` board-Priority marker (M7's single-authority "
+                    f"needle rides this literal): {bg}")
+print("; ".join(errs) if errs else "cf205-class-ok")
+sys.exit(1 if errs else 0)
+PY
+  cat >"$TMP/cf205-plant.py" <<'PY'
+import re, sys
+mode, src, dst = sys.argv[1:4]
+text = open(src, encoding="utf8").read()
+m = re.search(r"(?ms)^## Class-lane model table[^\n]*\n.*?(?=^## |\Z)", text)
+if not m:
+    print("no class-lane section"); sys.exit(3)
+sec = m.group(0)
+if mode == "drop-tier1":
+    cut = re.sub(r"(?mi)^\|\s*`?1`?\s*\|\s*`?1\s*interactive`?\s*\|.*\n", "", sec, count=1)
+elif mode == "flash-next-model-cell":
+    cut = re.sub(r"(?m)^(\|\s*`?2`?\s*\|[^|]*\|)\s*`?qwen3\.8-27b-radiance-urgent`?",
+                 r"\1`qwen3.8-flash-next-radiance-urgent`", sec, count=1)
+elif mode == "no-ten-plus":
+    cut = sec.replace("`10`+", "`10`").replace("10+", "10", 1)
+elif mode == "rung-nobody-owns":
+    cut = sec.replace("3 / 2", "4 / 2", 1)
+else:
+    print(f"unknown mode {mode}"); sys.exit(3)
+if cut == sec:
+    print(f"nothing to plant for mode {mode}")
+    sys.exit(3)
+open(dst, "w", encoding="utf8").write(text.replace(sec, cut, 1))
+PY
+  for f in "$PM_SRC" "$PM_GEN"; do
+    python3 "$TMP/cf205-class-table.py" "$f" \
+      || fail "M8[cf-205 C05] (designed-red until the class table is re-ruled): $f's class-lane table is not the ruled five-tier cut (diagnostics above)"
+  done
+  for mode in drop-tier1 flash-next-model-cell no-ten-plus rung-nobody-owns; do
+    if python3 "$TMP/cf205-plant.py" "$mode" "$PM_SRC" "$TMP/cf205-$mode.md" >/dev/null 2>&1; then
+      if python3 "$TMP/cf205-class-table.py" "$TMP/cf205-$mode.md" >/dev/null 2>&1; then
+        fail "M8[cf-205 C05] teeth: the planted '$mode' copy still passed the class-table checker — the leg is vacuous"
+      fi
+      ok "M8[cf-205 C05] teeth: the planted '$mode' class table reddens the same checker"
+    else
+      skip "M8[cf-205 C05] teeth: '$mode' has nothing to plant yet — the five-tier cut has not landed (the main leg is already red)"
+    fi
+  done
+
+  # --- M8-NOTE (cf-205 C05, card deliverable 5): the urgency design note shape.
+  # Grep-level per the suite's needle style: the note must STATE the queue laws,
+  # the bump/never-buy pair, Option B as the owner path and the pending levers,
+  # and must not turn the owner's session cap into an edit instruction.
+  cat >"$TMP/cf205-note.py" <<'PY'
+import re, sys
+path = sys.argv[1]
+try:
+    text = open(path, encoding="utf8").read()
+except FileNotFoundError:
+    print(f"{path} absent — the urgency design note is card deliverable 5 (designed-red until C05 lands it)")
+    sys.exit(1)
+low = text.lower()
+errs = []
+def need(rx, why):
+    if not re.search(rx, low):
+        errs.append(why)
+need(r"priority\s+desc\s*,\s*arrival\s+asc", "no engine queue order law '(priority desc, arrival asc)' (RESEARCH R2 §1)")
+need(r"one real queue|only (the )?(real )?queue", "does not name the one real queue (the radiance engine) as the subject")
+need(r"wait[ -]order", "missing what a bump BUYS: wait order")
+need(r"preemption[ -]victim|victim", "missing what a bump BUYS: preemption-victim order")
+need(r"never buys|not capacity", "missing the no-buy half of the bump pair")
+need(r"max-num-seqs", "missing the max-num-seqs cap the bump can never beat (the owner's parallel-session limit)")
+need(r"\b429\b", "missing the priority-blind 429 admission gate")
+need(r"option b", "missing Option B as the owner-decision alternative (five strict rungs = a ladder re-ruling)")
+need(r"pending", "missing the PENDING-levers section")
+need(r"--sched-policy", "missing the --sched-policy lever (owner ruling still pending, D-P20)")
+need(r"--prefill-room-gate", "missing the --prefill-room-gate lever (owner ruling still pending, D-P20)")
+need(r"higher-wins", "missing the engine polarity (higher-wins)")
+need(r"invert", "missing the inverted-scale landmine (board field lower = more urgent)")
+need(r"starv|aging", "missing the starvation/aging-by-design note (aging is class-local)")
+need(r"interactive", "missing the Interactive tier treatment")
+if re.search(r"max-num-seqs[\"' ]*[:=]", low):
+    errs.append("the note authors a max-num-seqs VALUE — the cap is the owner's, never an edit this ticket orders")
+if re.search(r"\b(set|raise|increase|decrease|widen|change|edit)\s+(the\s+)?['\"`]?max-num-seqs", low):
+    errs.append("the note carries a max-num-seqs EDIT instruction — plan constraint: do not change the parallel-session limit")
+print("; ".join(errs) if errs else "cf205-note-ok")
+sys.exit(1 if errs else 0)
+PY
+  python3 "$TMP/cf205-note.py" "$CF205_NOTE" \
+    || fail "M8[cf-205 C05] (designed-red until the note lands): $CF205_NOTE does not carry the ruled urgency shape (diagnostics above)"
+  if python3 - "$CF205_NOTE" "$TMP/cf205-note-stripped.md" <<'PY'
+import sys
+src, dst = sys.argv[1:3]
+text = open(src, encoding="utf8").read()
+cut = text.replace("Option B", "the widening path")
+if cut == text:
+    sys.exit(3)
+open(dst, "w", encoding="utf8").write(cut)
+PY
+  then
+    if python3 "$TMP/cf205-note.py" "$TMP/cf205-note-stripped.md" >/dev/null 2>&1; then
+      fail "M8[cf-205 C05] teeth: a design note with Option B renamed still passed — the shape arm is vacuous"
+    fi
+    ok "M8[cf-205 C05] teeth: stripping Option B from the note reddens the same checker"
+  else
+    skip "M8[cf-205 C05] teeth: the note is absent or names Option B differently — the main leg above is already red"
+  fi
+  ok "M8[cf-205 C05]: the class-lane table carries the five tiers + the background leg in order with the Option-A rung arithmetic on source AND mirror, four planted drifts redden it, and the urgency design note states the queue laws, the buy/never-buy pair, Option B and the pending levers"
   python3 -c '
 import re, sys
 for f in (".rulesync/skills/pipeline-kickoff/SKILL.md", ".rulesync/skills/boards/SKILL.md"):
@@ -2027,13 +2260,30 @@ base |= {"qwen4-35b-radiance-tp2", "qwen4-35b-radiance-tp2-urgent", "qwen4-35b-r
 base |= {"route:planning", "route:research", "route:explore", "route:code",
          "route:runner", "route:flash-local", "route:urgent", "route:low",
          "route:dense-local", "route:large-context"}
+# cf-205 re-freeze (2026-12-11, owner rulings D-P13/D-P14, same precedent, one
+# step up): the base gains the 18 role×difficulty rows (C02) and the eight new
+# urgency-tier rows (C03) — the catalog twins the c1 parity arbiter requires and
+# the same 26 names M8-A2 carries. Until those chunks land the rows show as
+# `removed`, the designed catalog-red window; the exact equality still refuses a
+# row beyond the set.
+base |= {"route:coord", "route:coord-easy", "route:coord-hard",
+         "route:dev", "route:dev-easy", "route:dev-hard",
+         "route:test", "route:test-easy", "route:test-hard",
+         "route:review", "route:review-easy", "route:review-hard",
+         "route:deploy", "route:deploy-easy", "route:deploy-hard",
+         "route:debug", "route:debug-easy", "route:debug-hard",
+         "route:interactive", "route:high", "route:normal",
+         "route:interactive-q435", "route:urgent-q435", "route:high-q435",
+         "route:normal-q435", "route:low-q435"}
 want_removed = {"qwen3.8-27b-vllm", "qwen3.8-27b-vllm-urgent", "qwen3.8-27b-vllm-low"}
 added = set(live) - base
 removed = base - set(live)
-assert added == want_added, (f"rows added vs the cf-179 C04 re-frozen base: {sorted(added)} — want NONE "
-                             "(the base carries the C05 six, the C04 six, the D40 trio, the D55 trio and the "
-                             "ten cf-179 route rows; a row beyond them is a wave the test session did not author)")
-assert removed == want_removed, f"rows removed vs the frozen base: {sorted(removed)} — want only the cf-143 vllm disable"
+assert added == want_added, (f"rows added vs the cf-205 re-frozen base: {sorted(added)} — want NONE "
+                             "(the base carries the C05 six, the C04 six, the D40 trio, the D55 trio, the ten "
+                             "cf-179 route rows and the 26 cf-205 role/tier rows; a row beyond them is a wave "
+                             "the test session did not author)")
+assert removed == want_removed, (f"rows removed vs the frozen base: {sorted(removed)} — want only the cf-143 "
+                                 "vllm disable (the cf-205 role/tier rows sit here until C02/C03 land them)")
 PY
   # M9-C: peers <-> evidence for the two new lanes, in law order, plus the KEEP
   # half (fn 5 / q27 4 floors and the strata lane unchanged — an additive wave

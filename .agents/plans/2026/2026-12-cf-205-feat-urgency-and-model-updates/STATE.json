@@ -1,0 +1,170 @@
+{
+  "feature": "2026/2026-12-cf-205-feat-urgency-and-model-updates",
+  "plan_status": "complete",
+  "coord_session": "ses_d984ead75ffel1i0rkt31Z6U1z",
+  "test_session": "ses_d97b50b83ffe14UQe4SyuOPlUN",
+  "final_review": {
+    "round1": "ses_d9536440bffeHmlcaHyhighGym CHANGES_REQUESTED (F-1 chart-admit gap t14/c8, F-2 TEST_SPEC stale word, F-3 STATE stale PENDING row; F-4/F-5 closed dispositions) - repairs landed 24ab37fc0 via test-lane mechanical route",
+    "round2": "ses_d95049500ffesaa6d6A6Sb8qSJ APPROVED - trio green at whole-ticket base 7bf255875 (only t17/c26 documented pre-existing), 53/0, M8 M9 green with teeth, c5 end-state, loops frozen, all 12 commits Card:-trailered, zero functional bytes in the repair. NOTE: origin/main advanced to 092b6e65b (2 unrelated owner merges); branch 2 behind - rebase is an owner leg (pushed branch needs owner OK for forced update).",
+    "verdict": "APPROVED (round 2)"
+  },
+  "current_wave": 5,
+  "updated_at": "2026-12-12T09:20:00-07:00",
+  "kickoff": {
+    "slug": "cf-205-feat-urgency-and-model-updates",
+    "type": "feat",
+    "card": "nyFm6H49zSiwW3s6y",
+    "cardNumber": 205,
+    "board": "TNQJ2BrXenZovngTS",
+    "swimlane": "jLzy39L7djCRr67SF",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "origin_dir": "/home/coder/SpencersLab",
+    "worktree": ".agents/worktrees/cf-205-feat-urgency-and-model-updates",
+    "branch": "cf-205-feat-urgency-and-model-updates",
+    "branch_source": "minted via scripts/kickoff-mint-branch.sh at 7bf255875 (worktree created with git worktree add --detach — opencode worktree_create verb absent on this host build)",
+    "commits": "coord-managed",
+    "models": {
+      "plan": "gpu-ai/qwen3.8-flash-next-radiance-long-context",
+      "code": "gpu-ai/qwen3.8-flash-next-radiance-long-context"
+    },
+    "local": true,
+    "model_ruling": "owner 2026-12-11: flash long-context LOCAL for EVERY tier incl. coord + all subagents; never the bare retired qwen3.8-flash-next-radiance literal",
+    "session_model": {
+      "providerID": "gpu-ai",
+      "id": "qwen3.8-flash-next-radiance-long-context",
+      "variant": "default"
+    },
+    "resolved_models": {
+      "route": "owner-pinned (route:planning == route:code == this served id per pipeline-models today)",
+      "plan": "qwen3.8-flash-next-radiance-long-context",
+      "code": "qwen3.8-flash-next-radiance-long-context",
+      "context": "declared 524288 (catalog rows); effective window rides the session record"
+    },
+    "priority": {
+      "raw": 5,
+      "class": "default",
+      "stamped": "post-plan write-back 2026-12-11 (D20 conditional stamp of the default; unset->5 visibility, no routing change)"
+    },
+    "claim": {
+      "set_id": "1f3b7eac-ca97-450b-8115-b9eef862b8ad",
+      "pipelines": null,
+      "note": "named-card launch via reconciler brief, owner directive 2026-12-11; top-level session, pipeline_cap=3 cap_source=control. TAKEOVER 2026-12-12: registry swept row dead (batch sweep, no successor/foreign holder); RUN SUPERSEDED -> halted, one question, owner YES; re-registered fresh, new setId above, superseded setId 43097c2f-c5ae-4feb-bd9a-53da541b4442 (see DECISIONS D-P24 + card comments)."
+    },
+    "preload": {
+      "at": "2026-12-11T20:06:46-07:00-ish (claim-time)",
+      "tool": "preload_board",
+      "cards": 146,
+      "degraded": "with_checklists arg absent on deployed build — trees unconsumed"
+    },
+    "card_details": {
+      "at": "2026-12-11T20:06:46-07:00",
+      "tool": "get_card_details",
+      "degraded": "comments block absent (pre-cf-169 build) — thread joined from list_comments into CARD.yaml, timestamps unavailable"
+    }
+  },
+  "chunks": {
+    "test_wave": {
+      "status": "done",
+      "handoffs": ["agent-test RESULT 2026-12-11: 10 test files written; pytest 43 pass / 10 designed-red naming chunks C01-C04; all 11 surface suites pass bare-set, M8/M9 red-by-design pending C02-C05; simulated green end-state in throwaway worktree 53/53; deviations+§5ter duties recorded in DECISIONS T-1/T-2"]
+    },
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_session": "ses_d977e0de8ffehWmrO48qUMYf16",
+      "dev_commit": "b10874613e39327ba7e98e3c2c4ef3a041c63506",
+      "dev_pushed": true,
+      "review_session": "ses_d976ea38affey0yhS4oZFntPF6",
+      "last_verdict": "APPROVED (round 1)",
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "handoffs": [
+        "DEV ses_d977e0de8ffehWmrO48qUMYf16: committed b10874613 (values.yaml + golden + opencode.jsonc dated comment), pushed; no RESULT text — reconstructed from git ledger (friction_log_coord).",
+        "REVIEW ses_d976ea38affey0yhS4oZFntPF6: APPROVED. 45 pass / 8 designed-red all naming C02-C04; C01's two arms green; all surface suites green (pipeline-models bare M1-M7); golden CAPTURE byte-identical; aislop 0/0; AC1-AC4 met; H6 branch (dated comment, no name edit) proven against the freeze."
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_session": "ses_d97695f38ffeA2nFuCBmm224Z5",
+      "dev_commit": "64e219c36",
+      "dev_pushed": true,
+      "review_session": "ses_d97587a3bffeLJOceS4TXu6Mzm",
+      "last_verdict": "APPROVED (round 1)",
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "handoffs": [
+        "DEV ses_d97695f38ffeA2nFuCBmm224Z5: DONE 64e219c36 (18 role alias rows + 18 catalog twins + golden CAPTURE + 8 D15 fallback entries; no ladder/trio bytes). pytest 47/6 designed-red naming C03/C04 only; one tests/** census re-pin (ai-router-contract c5, 28->46/37/28) permission-blocked on dev lane -> SILENTLY ROUTED to test session per gates 5d (mechanical, text-only); test lane repairing in-session.",
+        "T-2 note honored: ROUTE_SUFFIXES/census arms were pre-authored by the wave, dev owed no test-lib edit.",
+        "TEST-REPAIR ses_d97b50b83ffe14UQe4SyuOPlUN: c5 census re-pin done (2 lines, rendered truth {46,37,9,28,9} re-derived, tooth proven twice, suite all-green).",
+        "REVIEW ses_d97587a3bffeLJOceS4TXu6Mzm: APPROVED round 1. 18/18 matrix fidelity (coord-hard xhigh with D-P10 cited at the byte; 3 omitted-default cells; priority on the 3 coord rows only, graded live); D15 fallbacks exactly the 8 524288-rung rows; catalog twins limit.context==max_input_tokens; 552+/0- additive; llama-swap/radiance/services/custom-values zero diff; trio 27/9 intact; loop files frozen; aislop 0/0 (100/100 at merge-base scan); CAPTURE byte-identical. Review notes recorded in chunks/C02.md."
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": ["C02"],
+      "dev_session": "ses_d95b1614cffe5q4FWcI29RvmPE",
+      "dev_commit": "e27fc4bc1",
+      "dev_pushed": true,
+      "review_session": "ses_d95950979ffetg5ZMTe6KE7MIW",
+      "last_verdict": "APPROVED (round 1)",
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "handoffs": [
+        "DEV ses_d95b1614cffe5q4FWcI29RvmPE: DONE e27fc4bc1 (269+/0-; 8 tier alias rows + runner priority:3 + 3 D15 fallback entries + 8 catalog twins + golden CAPTURE). pytest 51/2 (both reds C04-named); frozen-tier + stamp-scope + no-composition arms green; all suites green; trio 27/9; aislop 0/0; main untouched. c5 census re-pin permission-blocked -> ROUTED to test session (stringed 2-line edit, render truth {54,45,9,36,9}).",
+        "NOTE (dev, pre-existing, ticket-unrelated): charts/radiance + charts/llama-swap pytest carry pre-existing reds in this worktree (missing vendored helm deps + post-merge-base main drift in retired paths); branch diff there is ZERO and llama-swap goldens 10/10 - do not blame cf-205.",
+        "TEST-REPAIR ses_d97b50b83ffe14UQe4SyuOPlUN: c5 re-pin 54/45/36 (render-derived, both teeth re-proven, suite all-green; ticket end-state census - no further c5 moves before T1).",
+        "REVIEW ses_d95950979ffetg5ZMTe6KE7MIW: APPROVED round 1. All six ACs; urgent/low byte-identical at merge-base/parent/commit; stamp scope exactly 14 rows; loop files diff-free (card-reconcile on served literal); CAPTURE sha256-identical; 51/2 reds naming C04; M8 red names C05 (designed). Review notes in chunks/C03.md."
+      ]
+    },
+    "C04": {
+      "status": "done",
+      "wave": 4,
+      "depends_on": ["C03"],
+      "dev_session": "ses_d958bf3c6ffeGxwPjbYICpRdlg",
+      "dev_commit": "d8f0777d6",
+      "dev_pushed": true,
+      "review_session": "ses_d95690023ffeXiNjtufDQcdTjf",
+      "last_verdict": "APPROVED (round 1; F-1 required fix routed to C05)",
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "handoffs": [
+        "DEV ses_d958bf3c6ffeGxwPjbYICpRdlg: DONE d8f0777d6 (pytest 53/0; 26 doctrine rows raw-id above route:dense-local + grammar/tier section + variants above-limit on the 26 route rows only, 159+/0-; rulesync check clean; nothing handed back at the floor).",
+        "REVIEW ses_d95690023ffeXiNjtufDQcdTjf: APPROVED round 1. 53/0; M8 designed-red naming C05 ONLY; H6 307+/0- merge-base + 159+/0- commit, above-limit hazard honored; 26/26 doctrine rows == rendered values.yaml byte-for-byte; R7 agents model-free; scope-gate trio run at CHUNK_BASE=d8f0777d6^ with tarball held+restored (t17/c26 pre-existing). FINDING F-1 REQUIRED (C05): line 81 'answer discovery on the llama-swap path' contradicts the dated provision note (aliases fail discovery pre-T1) - reword. F-2 nit: parenthetical '(served unstamped, engine 0)' vs the chart's deliberate priority:0 stamp - parenthetical only, never the 0/0 cells."
+      ]
+    },
+    "C05": {
+      "status": "done",
+      "wave": 5,
+      "depends_on": ["C04"],
+      "dev_session": "ses_d955dc55bffer64DBTqf7BuunE",
+      "dev_commit": "0e4ed03b0",
+      "dev_pushed": true,
+      "review_session": "ses_d953e47f0ffeIijoNqJI7rvWy4",
+      "last_verdict": "APPROVED (round 1)",
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "handoffs": [
+        "DEV ses_d955dc55bffer64DBTqf7BuunE: DONE 0e4ed03b0 (94+/20-; five-tier class-lane cut with ALL survivors byte-kept, M8 FLIPPED GREEN - designed-red set EMPTY; F-1 + F-2 wording landed; design note at .agents/notes/2026-12-11-cf-205-urgency-tier-design-note.md per M8-NOTE shape; mirror via rulesync only, check clean). Scope trio c7/t14/c8 red ONLY on missing per-file admits for the note path -> ROUTED to test session (third mechanical repair, stringed cf-179 C07 precedent). Dispatcher y1 red = not-cf-205 (cf-169-era skills drift).",
+        "TEST-REPAIR-2 ses_d97b50b83ffe14UQe4SyuOPlUN: note-path admits (c7/t14/c8) + message enumerations, teeth-first verified in clean worktree at 0e4ed03b0, surgical reverse-tooth (different note still REFUSED).",
+        "TEST-REPAIR-3 ses_d97b50b83ffe14UQe4SyuOPlUN: cf-205 own-plan-folder admits (cf-178/cf-196 precedent clone, whole-folder /* glob) + c7/t14 message legs; forward+teeth+reverse proofs (foreign + look-alike sibling REFUSED); trio now base-independent for this ticket.",
+        "REVIEW ses_d953e47f0ffeIijoNqJI7rvWy4: APPROVED round 1. Table byte-identical to chunk shape; survivors verified; M8 teeth bite live on source+mirror; design-note deliverables complete incl. D-P23 levers-RULED; admits verified surgical via case-block probe; FULL battery green incl. ai-router-contract all-green and scope trio at chunk base (t17/c26/y1 documented pre-existing only); rulesync check clean; aislop 0/0/0."
+      ]
+    }
+  },
+  "blocked": [],
+  "friction_log_coord": [
+    "2026-12-11 C01 dev hand-back carried no RESULT text (session completed silently after committing b10874613 + pushing); resolution: coord reconstructed evidence from git ledger (commit + ls-remote) and gated on the fresh review instead. If a child returns silent again, relaunch FRESH per the relaunch doctrine.",
+    "2026-12-11 stray untracked llama-swap.tar.gz at repo root (research fetch residue); never staged; owner may delete at cleanup (coord shell has no rm grant)."
+  ],
+  "deferred": [
+    "Loop-file runner row move (owner leg at transition card T1, D17; loop files byte-frozen by tests/cf179-router-doctrine/surface.sh)",
+    "reasoning_effort_levels / rounding clamp pin (gated on the C07-12 boot-receipt per transition contract §2 / M1)",
+    "Q11 --sched-policy/--prefill-room-gate: RULED LEAVE-UNTOUCHED this run (D-P23, 2026-12-12) - was PENDING at this row's first write; levers documented in the design note, owner territory",
+    "T1 client endpoint flip llama.spencerslab.com -> ai-router.spencerslab.com (owner transition card pCWPF8AXwMu22mhS8)",
+    "Option B ladder re-ruling for strict 5-way ordering — DECLINED by the owner batched round 2026-12-11 (Q3/D-P12); documented alternative only (design note + DECISIONS)",
+    "Live probes P1-P6 + /server_info receipts (owner-gated, listed in plan Commands, never agent-run)"
+  ]
+}

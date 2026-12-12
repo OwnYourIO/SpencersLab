@@ -100,10 +100,52 @@ PASSTHROUGH_BASE = "http://gpu-llama-swap.default.svc.cluster.local:8080/v1"
 # probe-gated (OQ-8) and the hyphen fallback must not need test edits, so the
 # separator is always DERIVED from the rendered config (route_sep), never
 # hardcoded by a test.
-ROUTE_SUFFIXES = (
+#
+# cf-205 groups the authorized set by the chunk that lands it (chunks/C02.md,
+# chunks/C03.md). The grouping is not decoration: a census that is short by one
+# group must name WHICH chunk owes it, so the wave-window reds read as
+# "C03 tier rows pending" and never as alias drift.
+ROUTE_SUFFIXES_PRE_CF205 = (
     "planning", "research", "explore", "code", "runner", "flash-local",
     "urgent", "low", "large-context", "dense-local",
 )
+# The grammar's role x difficulty surface (`<role>[-<hard|easy>]`, roles per
+# the card's role list) — the matrix of chunks/C02.md.
+ROUTE_SUFFIXES_CF205_ROLES = tuple(
+    f"{role}{suffix}"
+    for role in ("coord", "dev", "test", "review", "deploy", "debug")
+    for suffix in ("-easy", "", "-hard")
+)
+# The five urgency tiers per serving lane (chunks/C03.md, owner ruling D-P13):
+# the long-context set reuses the two landed tier names byte-untouched, so only
+# the three minted names and the whole -q435 set are new rows here.
+ROUTE_SUFFIXES_CF205_TIERS = (
+    "interactive", "high", "normal",
+    "interactive-q435", "urgent-q435", "high-q435", "normal-q435", "low-q435",
+)
+ROUTE_SUFFIXES = ROUTE_SUFFIXES_PRE_CF205 + ROUTE_SUFFIXES_CF205_ROLES + ROUTE_SUFFIXES_CF205_TIERS
+
+# --- cf-205 C01: per-lane reasoning-effort vocabularies (RESEARCH R1 §1) -------
+# The words are the radiance template's own accepted set (vendor card + the
+# v2.9.0 boot-probe comment, doubly sourced); the vocabularies are DISJOINT, so
+# no single word is legal on both live lanes. The C07-12 `/server_info` boot
+# receipt is an OWNER probe still owed (D-P19) — which is why only these two
+# lanes are graded at all: every other lane's set is unprobed and a guess there
+# would red a row that the engine actually accepts. `off` is engine-side
+# thinking-off handling (`none`/`minimal`/`off` all read the same), the word a
+# client variant carries for "no thinking", never an alias default.
+RADIANCE_LANE_BY_HOST = {
+    "gpu-radiance-long-context": "long-context",
+    "gpu-radiance-q435": "q435",
+}
+EFFORT_VOCABULARY = {
+    "long-context": ("low", "medium", "xhigh"),
+    "q435": ("low", "high", "xhigh"),
+}
+# What the lane answers when the client sends nothing (R1 §1) — the reason the
+# matrix's "default" cells OMIT the key instead of spelling it (D-P11).
+EFFORT_LANE_DEFAULT = {"long-context": "xhigh", "q435": "high"}
+EFFORT_OFF_WORD = "off"
 # C02 passthrough rows named in the chunk itself (everything else in the
 # passthrough group is derived from the catalog — vision `:caption`/`:tags`
 # rows are read, never recalled).
@@ -308,6 +350,27 @@ def is_passthrough(entry: dict) -> bool:
     return str((entry.get("litellm_params") or {}).get("api_base", "")) == PASSTHROUGH_BASE
 
 
+def lane_host(api_base) -> str | None:
+    """The service host of a radiance lane URL, or None (passthrough/other).
+    Exact-segment match on purpose: a substring test on `gpu-radiance-q435`
+    would also claim the resting `-tp2` sibling, whose vocabulary is unprobed."""
+    m = re.match(r"^http://([a-z0-9-]+)\.default\.svc\.cluster\.local:8000/v1$", str(api_base or ""))
+    return m.group(1) if m else None
+
+
+def effort_lane(api_base) -> str | None:
+    """The effort-vocabulary lane of an api_base (cf-205 C01). None means the
+    lane is UNPROBED — the caller reports it, never grades it."""
+    host = lane_host(api_base)
+    return RADIANCE_LANE_BY_HOST.get(host) if host else None
+
+
+def variant_words(lane: str) -> tuple[str, ...]:
+    """The client-side variant word set of a lane: its settable efforts plus the
+    engine-side off word (cf-205 C04, RESEARCH R1 §1)."""
+    return EFFORT_VOCABULARY[lane] + (EFFORT_OFF_WORD,)
+
+
 def num(x, default=0):
     """Numeric coercion for config thresholds — a null or stray string must
     read as the default (and fail its threshold loudly), never TypeError the
@@ -483,3 +546,31 @@ def lane_context_rungs() -> dict[str, int]:
 def vision_catalog_ids() -> list[str]:
     return sorted(k for k, v in catalog_gpu_models().items()
                   if re.search(r":(caption|tags)$", str(v.get("modelID", ""))))
+
+
+def catalog_route_rows() -> dict[str, dict]:
+    """key -> row for every `route:*` catalog row (cf-205: the surface the
+    parity and variant arms grade; modelID==key is c1's law, not re-checked)."""
+    return {k: v for k, v in catalog_gpu_models().items()
+            if str(v.get("modelID", "")).startswith("route")}
+
+
+def lane_top_rungs() -> dict[str, int]:
+    """lane -> the lane's top engine rung, READ live as its catalog trio's
+    `-urgent` rung (cf-205 D-P3: the urgency tiers collapse onto exactly this
+    rung, so a tier value is never recalled — a ladder re-ruling moves the
+    catalog first and the tier arms follow or red on the disagreement)."""
+    trios = catalog_trio_table()
+    out: dict[str, int] = {}
+    for lane, model_id in (("long-context", "qwen3.8-flash-next-radiance-long-context"),
+                           ("q435", "qwen4-35b-radiance")):
+        rows = trios.get(model_id) or {}
+        urgent = f"{model_id}-urgent"
+        assert urgent in rows, (
+            f"catalog trio {model_id} carries no {urgent} row — the lane top rung cannot be "
+            "read live (tests/litellm-catalog c3 pins the nine trios; a trio move is a ladder "
+            "re-ruling, an owner act, and this suite's tier snapshots re-pin in the same breath)"
+        )
+        out[lane] = int(rows[urgent])
+    return out
+

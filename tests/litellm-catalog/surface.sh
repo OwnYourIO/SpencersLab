@@ -147,6 +147,32 @@ def parity(models, cfg):
     cat_routes = {k for k, v in models.items() if str(v.get("modelID", "")).startswith("route")}
     cfg_routes = route_names(cfg)
     return sorted(cat_routes - cfg_routes), sorted(cfg_routes - cat_routes), (cat_routes, cfg_routes)
+
+
+def rung_mismatches(models, cfg):
+    """The c2 rule: every route row's limit.context equals the rendered
+    max_input_tokens of its alias. Shared by the arm AND its falsifiers so a
+    tooth can never drift from the rule it grades (the cf-178 R1 locality
+    precedent — a control that re-implements its arm can go blind)."""
+    runks = {}
+    for e in cfg.get("model_list") or []:
+        name = str(e.get("model_name"))
+        rung = (e.get("model_info") or {}).get("max_input_tokens")
+        if name in runks and runks[name] != rung:
+            return [f"CONFIG-RUNG: group {name} declares conflicting rungs {runks[name]} != {rung}"]
+        runks[name] = rung
+    bad = []
+    for k, row in models.items():
+        if not str(row.get("modelID", "")).startswith("route"):
+            continue
+        got = (row.get("limit") or {}).get("context")
+        want = runks.get(k)
+        if want is None:
+            if k not in surface(cfg):
+                bad.append(f"{k}: no config surface (see c1)")
+        elif got != want:
+            bad.append(f"{k}: limit.context {got} != rendered max_input_tokens {want}")
+    return bad
 PY
 
 # --- arm bodies (run in subshells; fail() ends the ARM, the dispatcher decides
@@ -221,22 +247,7 @@ if not cat_routes:
 cfg = lib.render_config()
 if cfg is None:
     raise SystemExit("CHART-ABSENT: no arbiter (C01 not landed)")
-runks = {}
-for e in cfg.get("model_list") or []:
-    name = str(e.get("model_name"))
-    rung = (e.get("model_info") or {}).get("max_input_tokens")
-    if name in runks and runks[name] != rung:
-        raise SystemExit(f"CONFIG-RUNG: group {name} declares conflicting rungs {runks[name]} != {rung}")
-    runks[name] = rung
-bad = []
-for k, row in cat_routes.items():
-    got = (row.get("limit") or {}).get("context")
-    wantv = runks.get(k)
-    if wantv is None:
-        if k not in lib.surface(cfg):
-            bad.append(f"{k}: no config surface (see c1)")
-    elif got != wantv:
-        bad.append(f"{k}: limit.context {got} != rendered max_input_tokens {wantv}")
+bad = lib.rung_mismatches(cat_routes, cfg)
 if bad:
     raise SystemExit("RUNG-MISMATCH: " + "; ".join(bad))
 print("c2-ok")
@@ -263,18 +274,7 @@ models = (doc.get("providers") or doc.get("providerMetas") or {})["gpu-ai"]["mod
 cfg = lib.render_config()
 if cfg is None:
     print("NOARB"); raise SystemExit(0)
-runks = {}
-for e in cfg.get("model_list") or []:
-    runks[str(e.get("model_name"))] = (e.get("model_info") or {}).get("max_input_tokens")
-bad = []
-for k, row in models.items():
-    if not str(row.get("modelID", "")).startswith("route"):
-        continue
-    got = (row.get("limit") or {}).get("context")
-    wantv = runks.get(k)
-    if wantv is not None and got != wantv:
-        bad.append(k)
-print("CAUGHT" if bad else "ESCAPED")
+print("CAUGHT" if lib.rung_mismatches(models, cfg) else "ESCAPED")
 PY
 )
     case "$verdict" in
@@ -284,6 +284,53 @@ PY
     esac
   else
     skip "c2 teeth: no planning route row to plant yet — the main c1/c2 arms are already red (C04 pending)"
+  fi
+  # cf-205 falsifier (chunks/C02.md Tests "Catalog shape ... add the falsifier
+  # if the harness lacks one for q435-rung rows"): the tooth above sits on a
+  # 524288 row, so a reader that only understood the long-context rung would
+  # still have printed CAUGHT. Plant a wrong context on a route row whose
+  # RENDERED rung is the q435 1048576 and re-run the shipped predicate.
+  if python3 - "$CAT" "$WORK/cat-q435ctx.json" "$WORK/q435target" "$WORK/lib.py" <<'PY' >/dev/null
+import sys, json
+sys.path.insert(0, sys.argv[4].rsplit("/", 1)[0])
+import lib
+doc = lib.load_catalog(sys.argv[1])
+models = (doc.get("providers") or doc.get("providerMetas") or {})["gpu-ai"]["models"]
+cfg = lib.render_config()
+if cfg is None:
+    raise SystemExit(1)
+rungs = {str(e.get("model_name")): (e.get("model_info") or {}).get("max_input_tokens")
+         for e in cfg.get("model_list") or []}
+target = next((k for k, v in models.items()
+               if str(v.get("modelID", "")).startswith("route") and rungs.get(k) == 1048576), None)
+if target is None:
+    raise SystemExit(1)  # no q435-rung route alias in the render yet
+models[target].setdefault("limit", {})["context"] = 524288
+open(sys.argv[2], "w").write(json.dumps(doc))
+open(sys.argv[3], "w").write(target)
+PY
+  then
+    verdict=$(python3 - "$WORK/lib.py" "$WORK/cat-q435ctx.json" "$WORK/q435target" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1].rsplit("/", 1)[0])
+import lib
+doc = lib.load_catalog(sys.argv[2])
+models = (doc.get("providers") or doc.get("providerMetas") or {})["gpu-ai"]["models"]
+cfg = lib.render_config()
+if cfg is None:
+    print("NOARB"); raise SystemExit(0)
+target = open(sys.argv[3]).read().strip()
+hits = [b for b in lib.rung_mismatches(models, cfg) if b.startswith(target + ":")]
+print("CAUGHT" if hits else "ESCAPED")
+PY
+)
+    case "$verdict" in
+      ESCAPED) fail "c2 teeth: a planted 524288 on the q435-rung route row escaped the rung cross-check — vacuous" ;;
+      CAUGHT)  ok "c2 teeth: the planted wrong limit.context on a q435-rung (1048576) route row reddens the cross-check" ;;
+      *)       skip "c2 teeth: q435-rung arbiter not landed — the main arm above is already red" ;;
+    esac
+  else
+    skip "c2 teeth: no q435-rung route row to plant yet (the cf-205 matrix rows have not landed)"
   fi
   ok "c2: every route row's limit.context equals the rendered max_input_tokens of its alias (524288/262144/1048576 as applicable) (AC2)"
 }

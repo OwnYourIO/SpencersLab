@@ -1,0 +1,228 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (Card details block schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-11T20:06:46-07:00, from get_card_details via agent-board-coord-pr@ses_d984ead75ffel1i0rkt31Z6U1z
+# writer: agent-board-coord-pr@ses_d984ead75ffel1i0rkt31Z6U1z   role: claimed card of this run
+id: nyFm6H49zSiwW3s6y
+card_number: 205
+title: "Urgency and Model Updates"
+description: |
+  OWNER REQUEST 2026-12-11 (in the reconcile session). Two task areas in one card; the owner expects to move things around, so keep the design FLEXIBLE and config-driven. Planning may recommend splitting this into follow-up cards (model standardization vs urgency) - if so, use parent_id + fixes lineage.
+
+  ## Task 1 - Standardize models
+
+  ### Role list and variant grammar
+  Roles: coord, dev, test, review, deploy, debug.
+  Each role gets:
+  - an URGENCY variant plus a plain (no-urgency) form - e.g. dev-high, coord-low, or just test.
+  - a HARD / EASY variant plus a plain form - e.g. dev-hard, coord-easy, or just test.
+  - the two COMBINE, with hard/easy FIRST: dev-hard-high, coord-easy-urgent.
+  So the grammar is <role>[-<hard|easy>][-<urgency tier>], difficulty before urgency.
+
+  ### Wire the default into the agent definitions
+  The plain/base form (dev, coord, test, review, deploy, debug) is the DEFAULT and must be wired into each agent's defined model.
+
+  ### LiteLLM routing - columns are (easy, default, hard)
+  Wire LiteLLM to pass each agent into the two radiance models - flash and 35b - with these per-role mappings:
+  - coord:  35b medium thinking | 35b high | flash medium
+  - dev:    35b medium | flash default | flash xhigh
+  - test:   35b medium | 35b xhigh | flash default
+  - review: 35b default | flash default | flash xhigh
+  - deploy: 35b medium | 35b xhigh | flash default
+  - debug:  35b medium | 35b xhigh | flash default
+  NOTE: the coord row's hard cell (flash medium) reads inverted against the other roles, where hard is the strongest tier - CONFIRM this mapping with the owner during planning rather than silently assuming a typo.
+
+  ### Thinking levels - confirm, do not assume
+  For EACH model (flash and 35b), confirm what thinking / reasoning-effort levels are actually settable (medium, high, xhigh, default, ...) and what the DEFAULT is. Record the confirmed settable levels + defaults in the plan BEFORE wiring. The two models are expected to be the radiance fleet's flash and 35b (likely qwen3.8-flash-next-radiance and qwen4-35b-radiance on the gpu-ai provider) - resolve the exact model IDs live.
+
+  ## Task 2 - Implement Urgency
+
+  ### The tiers (decreasing importance)
+  1. Interactive
+  2. Urgent
+  3. High
+  4. Normal
+  5. Low
+
+  ### Why
+  The owner has limited the number of parallel sessions in radiance, which works well enough, but wants an urgency mechanism that bumps higher-priority items UP the queue so they are processed before lower ones.
+
+  ### What to build
+  - An agent in LiteLLM for EACH of the 5 tiers.
+  - Connections in opencode for each tier.
+  - Defaults: Normal for everything; the coord and reconcile agents default to High.
+  - The user may request urgent work.
+  - Interactive is for shorter real-time queries OUTSIDE openchamber.
+
+  ## Exploration / research (required first)
+  These integrate existing radiance, LiteLLM and openchamber patterns - explore/research all three before designing:
+  - radiance: the gpu-cluster llama-swap fleet; how parallel sessions are limited and how its queue / ordering works (this is where urgency must take effect).
+  - LiteLLM: where it is configured, how it routes agent -> model, how to add per-tier agents.
+  - openchamber: how it connects to the provider and how sessions are queued / prioritized.
+  Starting points: the llama-swap skill, the gpu-ai provider config in .opencode/opencode.jsonc, and the machine-global config (~/.config/opencode/opencode.json) which is OWNER-OWNED - record findings, do not edit it.
+
+  ## Deliverables
+  1. Confirmed model + thinking-level matrix (settable levels and defaults per model).
+  2. Standardized model-variant grammar wired into the agent definitions (base form = default).
+  3. LiteLLM routing config for the two models per the matrix above.
+  4. The 5 urgency tiers implemented in LiteLLM + opencode, with the stated defaults.
+  5. A short design note on how urgency interacts with the radiance parallel-session limit.
+
+  ## Constraints
+  - ArgoCD applies everything - never kubectl apply from this repo.
+  - The machine-global config is owner-owned; record, do not edit.
+  - Keep the design flexible - prefer config-driven over hardcoded; the owner expects to move things around.
+  - Do not change the owner's parallel-session limit without asking.
+
+  ## Notes for the run
+  - Slug will be cf-<this-number>-feat-urgency-and-model-updates.
+  - This is config/routing work across radiance, LiteLLM and opencode - validation is config checks and live routing tests, not a unit-test suite.
+  - The Model(s) checklist on this card is the standard intake; the ACTUAL model routing is what this card defines, so do not let the checklist narrow the design.
+  - If planning shows this is really two independent efforts, recommend splitting into follow-up cards with lineage rather than forcing one run.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -10
+parent_id: null
+label_ids: [PnhFKk, ezGduq]
+labels:
+  PnhFKk: "Provider: Local"
+  ezGduq: "Pipeline: AI"
+custom_fields:
+  "slug": "[cf-205-feat-urgency-and-model-updates](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d984ead75ffel1i0rkt31Z6U1z)"
+  "Priority": null
+slug_stack: ["[cf-205-feat-urgency-and-model-updates](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d984ead75ffel1i0rkt31Z6U1z)"]
+current_slug: "cf-205-feat-urgency-and-model-updates"
+checklists:
+  - id: oYXZr47aLcwdTRPCw
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: true
+      - title: "Local (gpu-ai)"
+        finished: true
+  - id: eiF4wJF225LTBJZhd
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: true
+      - title: "gpu-ai"
+        finished: true
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: true
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: SiehbZZmTiTRqpm7k
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: true
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: GKPZ5CC8CBX9CAqgs
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: true
+      - title: "Exploration"
+        finished: true
+      - title: "Agent Decides Research"
+        finished: true
+      - title: "Planning"
+        finished: true
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+      - title: "Follow-up cards created"
+        finished: false
+      - title: "Human in the Loop"
+        finished: false
+  - id: Bo59T7Rub7g5DgFai
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+dependencies:
+  []
+comments:
+  items:
+    - id: SEsGygJxqknoKMQaN
+      comment: "Claimed by the agent-board-coord-pr run for this card.\nSession: https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d984ead75ffel1i0rkt31Z6U1z\nRepo: SpencersLab (default picker; card carries no Repo: label). Intake: named card handed by the reconciler launch brief (owner directive 2026-12-11) - no walk; zero outbound edges, dependency gate satisfied; no sibling group.\nModel tiers (Model(s) checklist Qwen Flash + Local, pinned by owner directive 2026-12-11): gpu-ai/qwen3.8-flash-next-radiance-long-context for EVERY tier - coord + all plan/test/dev/review/explore/research subagents. Never the bare retired qwen3.8-flash-next-radiance literal.\nLifecycle consumed (checked): Kickoff (rename + worktree), Exploration, Agent Decides Research, Planning, Test Writing, Chunk Development, Chunk Review, Final Review, Deployment. Deployment checked -> -pr run; deploy fixer rides the reconciler top-level spawn after final review.\nHITL stops: Final Review, Deployment. Type: feat. Services: gpu, gpu-ai, agent context. Priority: unset -> default class.\nSlug: cf-205-feat-urgency-and-model-updates. Plan folder: .agents/plans/2026/2026-12-cf-205-feat-urgency-and-model-updates/ (worktree + branch cf-205-feat-urgency-and-model-updates).\nRegistration: pipeline_claim ok, setId 43097c2f-c5ae-4feb-bd9a-53da541b4442. pipeline_cap=3 cap_source=control (AD-185, pre-resolved in launch brief)."
+      author_id: kmgkchZY7s6sC7AbP
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 1
+  overflow: 0
+  timestamps: unavailable

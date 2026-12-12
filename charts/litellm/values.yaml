@@ -286,6 +286,28 @@ config:
       - route:large-context
     - route:low:
       - route:large-context
+    - route:coord-hard:
+      - route:large-context
+    - route:dev:
+      - route:large-context
+    - route:dev-hard:
+      - route:large-context
+    - route:test-hard:
+      - route:large-context
+    - route:review:
+      - route:large-context
+    - route:review-hard:
+      - route:large-context
+    - route:deploy-hard:
+      - route:large-context
+    - route:debug-hard:
+      - route:large-context
+    - route:interactive:
+      - route:large-context
+    - route:high:
+      - route:large-context
+    - route:normal:
+      - route:large-context
     # Health-check routing (S19) is REQUIRED so a lane that just failed a real
     # request stays out of the chain instead of stalling every hop on it. Since
     # D41 the probe feed is gone and this flag acts on the request-time
@@ -413,7 +435,8 @@ config:
       api_key: none
       timeout: 7200
       stream_timeout: 7200
-      reasoning_effort: high
+      # 2026-12-11 cf-205 D-P17: the flash lane's vocabulary is {low, medium, xhigh} — `high` answers 400 unsupported_value at radiance v2.9.0; the reasoning_effort_levels clamp pin stays deferred per D23/M1 until the C07-12 boot receipt lands
+      reasoning_effort: xhigh
     model_info:
       max_input_tokens: 524288
       supports_reasoning: true
@@ -456,6 +479,9 @@ config:
       api_key: none
       timeout: 7200
       stream_timeout: 7200
+      # 2026-12-11 cf-205 D-P6: the card defaults coord AND reconcile agents to High, and route:runner is the reconciler's route (D17). The loop file stays byte-frozen and still runs the served literal — this stamp reaches the engine queue only when transition card T1 moves the endpoint (author-only, D-P16).
+      extra_body:
+        priority: 3
     model_info:
       max_input_tokens: 524288
       supports_reasoning: true
@@ -512,6 +538,337 @@ config:
         priority: 0
     model_info:
       max_input_tokens: 524288
+      supports_reasoning: true
+  # cf-205 role x difficulty matrix: one alias per grammar form
+  # <role>[-easy|-hard] over coord/dev/test/review/deploy/debug, so the row with
+  # no difficulty suffix is the role's default and agent definitions stay
+  # model-free (cf-178 D35; the pipeline-models alias table names these routes).
+  # Owner rulings D-P1/D-P10/D-P11, 2026-12-11.
+  # LiteLLM aliases never compose, so the grammar's two axes are split: effort
+  # rides these rows, urgency rides the tier aliases. A request that names a
+  # level would override the row's value, so these bytes are defaults, not
+  # policy (S32).
+  # Every effort word below is a word its lane accepts — flash {low,medium,xhigh},
+  # q435 {low,high,xhigh}, the two sets disjoint (RESEARCH R1 §1); any other word
+  # would be a 400 unsupported_value at the engine. A row with NO effort key is
+  # the matrix's default cell: the lane's own default (flash xhigh, q435 high)
+  # stands, the D21 no-override idiom.
+  # extra_body.priority sits on the three coord rows only (the card's coord
+  # defaults-to-High, D-P6): each is that lane's top rung (q435 2, long-context
+  # 3 — radiance is higher-wins). Every other role sends nothing, which the
+  # engine queue reads as its Normal class.
+  - model_name: route:coord-easy
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: high
+      extra_body:
+        priority: 2
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:coord
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: high
+      extra_body:
+        priority: 2
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:coord-hard
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      # Owner ruling D-P10 (2026-12-11) fixes this cell at the lane's top rung:
+      # the card byte `flash medium` is a ruled typo, not the value to copy.
+      # medium stays a valid flash word, just never a hard-tier one.
+      reasoning_effort: xhigh
+      extra_body:
+        priority: 3
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:dev-easy
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: high
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:dev
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:dev-hard
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: xhigh
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:test-easy
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: high
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:test
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: xhigh
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:test-hard
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: xhigh
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:review-easy
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:review
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:review-hard
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: xhigh
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:deploy-easy
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: high
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:deploy
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: xhigh
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:deploy-hard
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: xhigh
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:debug-easy
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: high
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:debug
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: xhigh
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:debug-hard
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: xhigh
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  # cf-205 urgency tiers (owner rulings D-P12/D-P13): the five tier names per
+  # serving lane, collapsed onto each lane's two owned rungs (Option A) — tiers
+  # 1/2/3 ride the lane's top rung (long-context 3, q435 2, radiance higher-wins),
+  # tiers 4/5 the unstamped 0. The long-context set reuses the two landed names
+  # BYTE-UNTOUCHED (route:urgent is tier 2, route:low tier 5), so the new rows
+  # are the three minted names plus the -q435 five. The rungs are read live from
+  # the catalog trios: a ladder re-ruling moves the catalog first and the tier
+  # arms redden on the disagreement rather than aging into folklore.
+  # Tier rows carry NO reasoning_effort (D-P1 axis split): the lane default
+  # answers and a client variant overrides per request (S32). A negative
+  # priority is never a tier value — pool-stickiness semantics (RESEARCH R2 §2).
+  - model_name: route:interactive
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      # Tier 1 shares Urgent's rung today: the distinction is name-level until an owner Option B ladder re-ruling (declined this run, D-P12).
+      extra_body:
+        priority: 3
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:high
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      extra_body:
+        priority: 3
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:normal
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      # 0 is stamped, not omitted: the tier is the addressable surface, and the explicit 0 pins the rung against a ladder move (the engine's unstamped default reads the same).
+      extra_body:
+        priority: 0
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:interactive-q435
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      extra_body:
+        priority: 2
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:urgent-q435
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      extra_body:
+        priority: 2
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:high-q435
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      extra_body:
+        priority: 2
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:normal-q435
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      extra_body:
+        priority: 0
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:low-q435
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      extra_body:
+        priority: 0
+    model_info:
+      max_input_tokens: 1048576
       supports_reasoning: true
   # D42a (owner ruling 2026-12-11): the llama-swap passthrough block is removed —
   # this router serves radiance lanes only. The 31 dropped entries were the

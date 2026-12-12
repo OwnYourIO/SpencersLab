@@ -555,6 +555,21 @@ OK = [
     re.compile(r'^\s*"x-litellm-api-key":\s*"Bearer \{env:[A-Z0-9_]+\}",?\s*$'),
     re.compile(r'^\s*"timeout":\s*\{\s*$'),
     re.compile(r'^\s*"(catalog|execution)":\s*[0-9]+,?\s*$'),
+    # cf-205 C04 era admit (2026-12-11, agent-test; same class as the AM-15
+    # block above): the client-side effort `variants` ride the 26 NEW route rows
+    # only (owner ruling Q13/D-P22 — never a trio, never a pre-C02 row). Which
+    # words are lane-legal is the pytest checker's law
+    # (charts/litellm/tests/test_alias_surface.py); this pin grades SCOPE — the
+    # delta stays add-only and inside the variants grammar. Dev note that keeps
+    # the freeze honest: `limit` is the LAST key of every route row, so a
+    # variants block must be inserted ABOVE it — after it, the limit line gains a
+    # comma, an edited line reads as a REMOVAL, and this freeze is add-only.
+    re.compile(r'^\s*"variants":\s*\[\s*$'),
+    re.compile(r'^\s*\{\s*"id":\s*"[a-z]+",\s*"body":\s*\{\s*"reasoning_effort":\s*"[a-z]+"\s*\}\s*\},?\s*$'),
+    re.compile(r'^\s*"variants":\s*\[\s*(?:\{\s*"id":\s*"[a-z]+"\s*,\s*"body":\s*\{\s*"reasoning_effort":\s*"[a-z]+"\s*\}\s*\}\s*,?\s*)+\],?\s*$'),
+    re.compile(r'^\s*"id":\s*"[a-z]+",?\s*$'),
+    re.compile(r'^\s*"body":\s*\{\s*"reasoning_effort":\s*"[a-z]+"\s*\},?\s*$'),
+    re.compile(r'^\s*\],?\s*$'),
 ]
 added = [ln[1:] for ln in diff.splitlines() if ln.startswith("+") and not ln.startswith("+++")]
 bad = [ln for ln in added if not any(p.match(ln) for p in OK)]

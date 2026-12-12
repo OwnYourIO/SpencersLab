@@ -1333,16 +1333,29 @@ if want m6; then
   # load-bearing tables are. Same reasoning for the four authority sections C04
   # added — a re-cut grows the file, so the arm pins structure, not length.
   cat >"$TMP/m6-pm-carve.py" <<'PY'
+import re
 import subprocess, sys
 notb, rels = sys.argv[1], sys.argv[2:]
 # Content anchors: the route authority table (C04's re-cut of the old roles
 # table), the class-lane table, and the favorited-models table. A rename or a
 # re-wording passes; a dropped or replaced-wholesale table does not.
+#
+# cf-205 C05 RE-PIN (owner ruling D-P14, 2026-12-11): the class-lane table is
+# re-ruled onto the five tier names, so its HEADER ROW moves by ruling — the
+# column set grows (live-lane rungs + the q27 ledger rung) and the class column
+# becomes "Tier (class)". A literal header row was the wrong anchor for the duty
+# this arm serves ("the class-lane table is still there"), so that one table is
+# anchored structurally instead: a table header that still leads with the
+# Card-`Priority` column and still carries the engine-scoped Radiance
+# `body.priority` column. Same protection — a dropped or wholesale-replaced
+# table still reds, and the strip check below proves the predicate can fire.
 ANCHORS = (
     "| Route | Resolves to (candidate ids in preference order) | Used by |",
-    "| Card `Priority` | Class | Model row (this lab) | Radiance `body.priority` |",
     "| Provider | Model | Usual role |",
 )
+CLASS_HEADER = re.compile(
+    r"^\|\s*Card `Priority`\s*\|[^|]*[Cc]lass[^|]*\|.*Radiance `body\.priority`.*\|\s*$", re.M)
+CLASS_HEADER_LEAD = re.compile(r"^\|\s*Card `Priority`\s*\|")
 bad = 0
 texts = []
 for rel in rels:
@@ -1361,6 +1374,12 @@ for rel in rels:
     missing = [a[:52] for a in ANCHORS if a not in cur]
     if missing:
         print(f"{rel}: load-bearing table(s) no longer present: " + " ;; ".join(missing)); bad += 1
+    if not CLASS_HEADER.search(cur):
+        print(f"{rel}: no class-lane table header (a Card `Priority` header row carrying the Radiance "
+              "`body.priority` column) — the table was dropped or renamed out of recognition"); bad += 1
+    stripped = "\n".join(l for l in cur.splitlines() if not CLASS_HEADER_LEAD.match(l))
+    if stripped != cur and CLASS_HEADER.search(stripped):
+        print(f"{rel}: the class-table anchor still fires after its header line is stripped — vacuous"); bad += 1
     bt = sum(1 for l in base.splitlines() if l.startswith("|"))
     ct = sum(1 for l in cur.splitlines() if l.startswith("|"))
     if ct < bt:

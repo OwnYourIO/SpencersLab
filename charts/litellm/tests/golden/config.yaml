@@ -183,7 +183,7 @@ model_list:
     api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
     api_key: none
     model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
-    reasoning_effort: high
+    reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
   model_info:
@@ -225,6 +225,8 @@ model_list:
 - litellm_params:
     api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
     api_key: none
+    extra_body:
+      priority: 3
     model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
     stream_timeout: 7200
     timeout: 7200
@@ -286,6 +288,303 @@ model_list:
     max_input_tokens: 524288
     supports_reasoning: true
   model_name: route:low
+- litellm_params:
+    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 2
+    model: hosted_vllm/qwen4-35b-radiance
+    reasoning_effort: high
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 1048576
+    supports_reasoning: true
+  model_name: route:coord-easy
+- litellm_params:
+    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 2
+    model: hosted_vllm/qwen4-35b-radiance
+    reasoning_effort: high
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 1048576
+    supports_reasoning: true
+  model_name: route:coord
+- litellm_params:
+    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 3
+    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    reasoning_effort: xhigh
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:coord-hard
+- litellm_params:
+    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/qwen4-35b-radiance
+    reasoning_effort: high
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 1048576
+    supports_reasoning: true
+  model_name: route:dev-easy
+- litellm_params:
+    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:dev
+- litellm_params:
+    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    reasoning_effort: xhigh
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:dev-hard
+- litellm_params:
+    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/qwen4-35b-radiance
+    reasoning_effort: high
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 1048576
+    supports_reasoning: true
+  model_name: route:test-easy
+- litellm_params:
+    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/qwen4-35b-radiance
+    reasoning_effort: xhigh
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 1048576
+    supports_reasoning: true
+  model_name: route:test
+- litellm_params:
+    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    reasoning_effort: xhigh
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:test-hard
+- litellm_params:
+    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/qwen4-35b-radiance
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 1048576
+    supports_reasoning: true
+  model_name: route:review-easy
+- litellm_params:
+    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:review
+- litellm_params:
+    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    reasoning_effort: xhigh
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:review-hard
+- litellm_params:
+    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/qwen4-35b-radiance
+    reasoning_effort: high
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 1048576
+    supports_reasoning: true
+  model_name: route:deploy-easy
+- litellm_params:
+    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/qwen4-35b-radiance
+    reasoning_effort: xhigh
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 1048576
+    supports_reasoning: true
+  model_name: route:deploy
+- litellm_params:
+    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    reasoning_effort: xhigh
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:deploy-hard
+- litellm_params:
+    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/qwen4-35b-radiance
+    reasoning_effort: high
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 1048576
+    supports_reasoning: true
+  model_name: route:debug-easy
+- litellm_params:
+    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/qwen4-35b-radiance
+    reasoning_effort: xhigh
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 1048576
+    supports_reasoning: true
+  model_name: route:debug
+- litellm_params:
+    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    reasoning_effort: xhigh
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:debug-hard
+- litellm_params:
+    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 3
+    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:interactive
+- litellm_params:
+    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 3
+    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:high
+- litellm_params:
+    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 0
+    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:normal
+- litellm_params:
+    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 2
+    model: hosted_vllm/qwen4-35b-radiance
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 1048576
+    supports_reasoning: true
+  model_name: route:interactive-q435
+- litellm_params:
+    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 2
+    model: hosted_vllm/qwen4-35b-radiance
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 1048576
+    supports_reasoning: true
+  model_name: route:urgent-q435
+- litellm_params:
+    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 2
+    model: hosted_vllm/qwen4-35b-radiance
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 1048576
+    supports_reasoning: true
+  model_name: route:high-q435
+- litellm_params:
+    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 0
+    model: hosted_vllm/qwen4-35b-radiance
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 1048576
+    supports_reasoning: true
+  model_name: route:normal-q435
+- litellm_params:
+    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 0
+    model: hosted_vllm/qwen4-35b-radiance
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 1048576
+    supports_reasoning: true
+  model_name: route:low-q435
 router_settings:
   context_window_fallbacks:
   - lane-flash-next:
@@ -321,6 +620,28 @@ router_settings:
   - route:urgent:
     - route:large-context
   - route:low:
+    - route:large-context
+  - route:coord-hard:
+    - route:large-context
+  - route:dev:
+    - route:large-context
+  - route:dev-hard:
+    - route:large-context
+  - route:test-hard:
+    - route:large-context
+  - route:review:
+    - route:large-context
+  - route:review-hard:
+    - route:large-context
+  - route:deploy-hard:
+    - route:large-context
+  - route:debug-hard:
+    - route:large-context
+  - route:interactive:
+    - route:large-context
+  - route:high:
+    - route:large-context
+  - route:normal:
     - route:large-context
   cooldown_time: 15
   enable_health_check_routing: true

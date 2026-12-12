@@ -10,6 +10,17 @@
 # must stay green through C05; c4 pins the loop files TODAY and they must stay
 # byte-identical through the whole run.
 #
+# cf-205 (2026-12-11) note on scope, so nobody hunts for a missing arm here:
+# this suite keeps its four arms and its bare run stays the C01..C05 bar the
+# chunk ACs name. The cf-205 extension of c3's raw-served-id law across the
+# GROWN alias table (18 role rows + 8 tier rows, incl. the `-q435` names c3's
+# `[a-z-]+` regex cannot see) is graded by
+# charts/litellm/tests/test_alias_surface.py::test_cf205_alias_trio_parity,
+# which reads the same table and cross-checks it against the rendered alias and
+# the catalog row — the trio rule no grep subset could state. c3's own needles
+# (and the `→ fail loud` byte its teeth sed anchors on) stay untouched by
+# cf-205 C04/C05.
+#
 # Run from the repo root:
 #   bash tests/cf179-router-doctrine/surface.sh           # c1..c4
 #   bash tests/cf179-router-doctrine/surface.sh c1        # subset

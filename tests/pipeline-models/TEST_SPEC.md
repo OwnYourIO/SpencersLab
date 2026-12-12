@@ -276,3 +276,52 @@ already in sync, and both generates were no-ops — that is why the arm reads gr
 with zero file changes, not because the arm is read-only. Repo law therefore
 keeps M6 out of bare read-only runs; review sessions run it only when a
 regeneration is intended.
+
+## 7. The 2026-12-11 cf-205 class-lane re-rule (M8-E re-pin, M8-E205, M8-NOTE)
+
+Owner ruling D-P14 (cf-205 batched round, Q5) RE-RULES the `pipeline-models`
+Class-lane model table rather than annotating it: six body rows — the five tier
+names (`1 Interactive`, `2 Urgent`, `3 High`, `4 Normal (default class)`,
+`5 Low`) plus the kept `10+`/background leg — a live-lane column carrying the
+Option-A engine rungs (`3 / 2` on the three top tiers, `0 / 0` on the two lower
+ones, i.e. each live lane's own top rung / its unstamped default) and a
+`q27 ledger rung` column whose cells (`8`, `8`, `8`, `4`, `0`) stay byte-identical
+to the q27 catalog trio the doctrine table has always cited. Only the doctrine
+table moved: the catalog trios, every ladder byte and both `charts/llama-swap`
+goldens are untouched, and M8-A/M8-B/M9 prove that unchanged as before.
+
+**The one needle designed to die.** M8-E's urgent-row interval regex
+`1\s*[–\-—]\s*3` cannot survive a cut where `1`, `2` and `3` are three separate
+rows, so it is re-pinned to the tier-2 row's Priority cell (`^\|\s*2\s*\|`) with
+its Model-row (`qwen3.8-27b-radiance-urgent`) and ledger (`| 8 |`) cells still
+required, and tier 1 / tier 3 gain their own asserts (same ledger rung, same
+`3 / 2` live cell). Everything else in the leg SURVIVES by design and was
+re-verified, not touched: the Normal row's `default` + `unset` + `| 4 |`, the
+low row's `8–9` + `| 0 |`, the `10+` background marker (also M7's
+single-authority needle), the stale bars that reject a flash-next id in the
+Model-row column, and the polarity/floor sentences.
+
+**Two new legs, both in M8 (never in the bare set).** `M8-E205` grades the
+class-lane SECTION, not scattered rows: header columns, exactly five tier rows
+in ascending order, the Option-A arithmetic read off the table itself, the
+ledger rung cells, the background leg, and the no-flash-next Model-row law.
+`M8-NOTE` greps the card's deliverable 5 (`.agents/notes/
+2026-12-11-cf-205-urgency-tier-design-note.md`) for the queue order law, the
+bought/never-bought pair (`max-num-seqs`, the priority-blind 429), Option B as
+the owner-decision alternative, the PENDING levers (`--sched-policy`,
+`--prefill-room-gate`, D-P20), the polarity inversion and class-local aging —
+and REJECTS a `max-num-seqs` value or edit instruction, because the parallel-
+session cap is the owner's. M8-E205 carries four planted-drift teeth
+(stripped tier-1 row, a flash-next Model-row cell, a deleted `10+`, a `4 / 2`
+rung nobody owns) and M8-NOTE one (renamed Option B), each re-running the
+shipped checker rather than a copy of its logic.
+
+**Red posture.** cf-205 C01..C04 review the bare M1..M7 set, which stays green
+across the whole ticket (chunks/C02.md AC4 and C03.md AC3 both run it and expect
+zero edits here). C05 and the final review run `bash tests/pipeline-models/
+surface.sh M8 M9` on top of it: M8 is designed-red from this test act until the
+table re-rule and the design note land, and every red names the cf-205 chunk
+that owns it. `tests/kickoff-branch/surface.sh` m6's class-table anchor moved in
+the same act (literal header row → structural Card-`Priority` + engine-scoped
+column predicate) because the ruling rewrites that row; its strip-check proves
+the predicate still fires.

@@ -23,6 +23,32 @@ Model routing is split by audience, and this file is where the two halves meet (
 | `route:planning` | `gpu-ai/qwen3.8-flash-next-radiance-long-context` → fail loud | planning roles (`agent-plan`, `agent-research`, the final whole-plan review) |
 | `route:code` | `gpu-ai/qwen3.8-flash-next-radiance-long-context` → fail loud | code roles (`agent-test`, `agent-dev-local`/`agent-dev-pr`, per-chunk `agent-review`) |
 | `route:runner` | `gpu-ai/qwen3.8-flash-next-radiance-long-context` | the reconciler loop's `agent-loop-model:` (C07 moves it; naming owned here) — owner AD-179 batched round, 2026-12-09 (D17): the loop runner row moves to this alias EFFECTIVE AT TRANSITION; the live row keeps the served literal until then |
+| `route:coord-easy` | `gpu-ai/qwen4-35b-radiance` → fail loud | grammar `coord-easy` — the coordinator's easy rung (q435 lane, `high`, tier High rung 2) |
+| `route:coord` | `gpu-ai/qwen4-35b-radiance` → fail loud | **the coordinator default** — the grammar's base form `coord` (q435 lane, `high`, tier High rung 2) |
+| `route:coord-hard` | `gpu-ai/qwen3.8-flash-next-radiance-long-context` → fail loud | grammar `coord-hard` (long-context lane, `xhigh`, tier High rung 3) — owner ruling 2026-12-11 (D-P10): the card's `flash medium` cell was a typo, the hard rung is `xhigh` |
+| `route:dev-easy` | `gpu-ai/qwen4-35b-radiance` → fail loud | grammar `dev-easy` (q435 lane, `high`, Normal) |
+| `route:dev` | `gpu-ai/qwen3.8-flash-next-radiance-long-context` → fail loud | **the dev default** — the grammar's base form `dev` (long-context lane, lane-default effort `xhigh`, Normal) |
+| `route:dev-hard` | `gpu-ai/qwen3.8-flash-next-radiance-long-context` → fail loud | grammar `dev-hard` (long-context lane, `xhigh`, Normal) |
+| `route:test-easy` | `gpu-ai/qwen4-35b-radiance` → fail loud | grammar `test-easy` (q435 lane, `high`, Normal) |
+| `route:test` | `gpu-ai/qwen4-35b-radiance` → fail loud | **the test-writer default** — the grammar's base form `test` (q435 lane, `xhigh`, Normal) |
+| `route:test-hard` | `gpu-ai/qwen3.8-flash-next-radiance-long-context` → fail loud | grammar `test-hard` (long-context lane, `xhigh`, Normal) |
+| `route:review-easy` | `gpu-ai/qwen4-35b-radiance` → fail loud | grammar `review-easy` (q435 lane, lane-default effort `high`, Normal) |
+| `route:review` | `gpu-ai/qwen3.8-flash-next-radiance-long-context` → fail loud | **the reviewer default** — the grammar's base form `review` (long-context lane, lane-default effort `xhigh`, Normal) |
+| `route:review-hard` | `gpu-ai/qwen3.8-flash-next-radiance-long-context` → fail loud | grammar `review-hard` (long-context lane, `xhigh`, Normal) |
+| `route:deploy-easy` | `gpu-ai/qwen4-35b-radiance` → fail loud | grammar `deploy-easy` (q435 lane, `high`, Normal) |
+| `route:deploy` | `gpu-ai/qwen4-35b-radiance` → fail loud | **the deploy-fixer default** — the grammar's base form `deploy` (q435 lane, `xhigh`, Normal) |
+| `route:deploy-hard` | `gpu-ai/qwen3.8-flash-next-radiance-long-context` → fail loud | grammar `deploy-hard` (long-context lane, `xhigh`, Normal) |
+| `route:debug-easy` | `gpu-ai/qwen4-35b-radiance` → fail loud | grammar `debug-easy` (q435 lane, `high`, Normal) |
+| `route:debug` | `gpu-ai/qwen4-35b-radiance` → fail loud | **the debug default** — the grammar's base form `debug` (q435 lane, `xhigh`, Normal) |
+| `route:debug-hard` | `gpu-ai/qwen3.8-flash-next-radiance-long-context` → fail loud | grammar `debug-hard` (long-context lane, `xhigh`, Normal) |
+| `route:interactive` | `gpu-ai/qwen3.8-flash-next-radiance-long-context` (served at the lane's top rung the class table records) → fail loud | urgency tier 1 Interactive, long-context lane — the short real-time query class outside OpenChamber |
+| `route:high` | `gpu-ai/qwen3.8-flash-next-radiance-long-context` (served at the lane's top rung the class table records) → fail loud | urgency tier 3 High, long-context lane — the class `coord` and the reconcile lane default here |
+| `route:normal` | `gpu-ai/qwen3.8-flash-next-radiance-long-context` (served at the explicit 0 rung — the engine's unstamped default reads the same) → fail loud | urgency tier 4 Normal, long-context lane — every role's default class |
+| `route:interactive-q435` | `gpu-ai/qwen4-35b-radiance` (served at the lane's top rung the class table records) → fail loud | urgency tier 1 Interactive, q435 lane |
+| `route:urgent-q435` | `gpu-ai/qwen4-35b-radiance` (served at the lane's top rung the class table records) → fail loud | urgency tier 2 Urgent, q435 lane |
+| `route:high-q435` | `gpu-ai/qwen4-35b-radiance` (served at the lane's top rung the class table records) → fail loud | urgency tier 3 High, q435 lane |
+| `route:normal-q435` | `gpu-ai/qwen4-35b-radiance` (served at the explicit 0 rung — the engine's unstamped default reads the same) → fail loud | urgency tier 4 Normal, q435 lane |
+| `route:low-q435` | `gpu-ai/qwen4-35b-radiance` (served at the explicit 0 rung — the engine's unstamped default reads the same) → fail loud | urgency tier 5 Low, q435 lane |
 | `route:dense-local` | `gpu-ai/qwen3.8-27b-radiance` → fail loud (`route:dense-local` covers the q27 trio — `qwen3.8-27b-radiance-urgent` / base / `qwen3.8-27b-radiance-low` — unless another quant is requested; opt-in, its boot consequence in the inventory below) | explicit `Qwen Dense` + `Local` only |
 | `route:flash-local` | `gpu-ai/qwen3.8-flash-next-radiance-long-context` → fail loud | the Flash + Local combination; no plain-flash route exists |
 | `route:urgent` | `gpu-ai/qwen3.8-flash-next-radiance-long-context` (served with the urgent-rung priority the class table records) → fail loud | class lane urgent (board `Priority` 1–3) |
@@ -43,6 +69,37 @@ Retired alias rows stay with dates:
 - The `qwen3.8-27b-vllm` lane → retired 2026-11 (cf-143 C01 disable, owner Q3 ruling); its rows return only when the owner re-enables the lane.
 
 The fleet default has NO dedicated route alias: blank Model(s) means **inherit** — pass no `model` (launch rules below). No other role inherits `route:planning` implicitly; everything not inheriting names the route its function needs.
+
+## The role/difficulty/urgency grammar — how a name resolves (dated 2026-12-12, cf-205, owner rulings D-P1/D-P10/D-P13/D-P18)
+
+`<role>[-<hard|easy>][-<tier>]` over roles coord / dev / test / review / deploy / debug, difficulty BEFORE urgency. Every leg of a name is ROUTE- or ALIAS-addressable — a name is never an id, and never a stitched alias either:
+
+- **role + difficulty → one ALIAS TABLE row above** (`route:<role>`, `route:<role>-easy`, `route:<role>-hard`). The **base form is that role's DEFAULT**: naming a role alone resolves its `route:<role>` row, which is the "defined model" the card asks for — doctrine-compliant because it stays a route, so no agent definition gains a `model:` row (D-P5/D-P18; `tests/cf178-model-routes` R1/R7 pin the agent files model:-free, and cf-178 D35's "callers never hardcode an id" law calls a hardcoded default exactly what broke the fleet). The per-role lane and effort word are the landed C02 matrix; the `coord-hard` cell is the owner's 2026-12-11 ruling (D-P10) that the card's `flash medium` was a typo — the byte is `xhigh`.
+- **urgency → a TIER row**, selected as the SESSION model, never appended to the role alias: 1 Interactive, 2 Urgent, 3 High, 4 Normal, 5 Low. The long-context set reuses the landed `route:urgent` / `route:low` bytes as tiers 2 and 5 (D-P13); tiers 1/2/3 sit on the SAME engine rung today because Option A collapses {1,2,3} onto the lane's top rung and {4,5} onto the unstamped 0 (D-P12) — the name-level distinction is honest, engine-distinct ordering would need the owner's Option B ladder re-ruling, declined for this run.
+- **the two axes compose CLIENT-side, not in the alias name.** A request's catalog `variants` entry (`body.reasoning_effort: <word>`) sets the effort for that call over the alias default; the tier rides the alias the session launched on. LiteLLM aliases do not compose at runtime (RESEARCH R2 §3), so the 6 roles × 3 difficulties × 5 tiers = 90-row enumeration is rejected and a stitched name (`route:dev-hard-high`) is a defect — the no-composition arm refuses it.
+
+Defaults: **everything Normal**, i.e. no `extra_body.priority` stamp; `coord`'s three role rows and the reconcile route (`route:runner`) carry the lane's top rung as their High (D-P6, the card's "coord and reconcile agents default to High"). A blank Model(s) answer stays **inherit** — the grammar adds addressable names, it retires no default. The whole surface is AUTHOR-ONLY until the owner's transition card T1 moves the gpu-ai endpoint to the ai-router front (D-P16): until then no client reaches these aliases at all — the gpu-ai endpoint still rides llama-swap, which serves none of these names, so an alias launch today fails discovery and the run inherits (the dated provision note above is the authority).
+
+The five-tier ladder, with the Option-A rung each tier answers on each live lane (the board `Priority` → tier mapping stays the Class-lane model table's alone — this table names tiers and rungs, never board values):
+
+| Tier | Alias: long-context / q435 | Engine `priority` rung: long-context / q435 |
+|---|---|---|
+| 1 Interactive | `route:interactive` / `route:interactive-q435` | top / top (3 / 2) |
+| 2 Urgent | `route:urgent` (landed) / `route:urgent-q435` | top / top (3 / 2) |
+| 3 High | `route:high` / `route:high-q435` | top / top (3 / 2) |
+| 4 Normal | `route:normal` / `route:normal-q435` | unstamped 0 / 0 |
+| 5 Low | `route:low` (landed) / `route:low-q435` | unstamped 0 / 0 |
+
+| Lane (served id) | Settable effort words | Lane default (client sends nothing) | Refused |
+|---|---|---|---|
+| flash `qwen3.8-flash-next-radiance-long-context` | `low` · `medium` · `xhigh` | `xhigh` | `high`, `max` → loud 400 `unsupported_value` |
+| 35b `qwen4-35b-radiance` | `low` · `high` · `xhigh` | `high` | `medium`, `max` → loud 400, same shape |
+
+The two vocabularies are DISJOINT — no word is legal on both lanes (RESEARCH R1 §1, vendor card + the v2.9.0 boot-probe reading, doubly sourced), which is why a card word like `35b medium` re-spells to `high` and a "default" cell OMITS the key rather than spelling it (D-P11, the D21 no-override idiom). `off` is engine-side thinking-off handling, a client variant word, never an alias default. The per-lane `/server_info` boot receipt is an OWNER probe still owed (D-P19): if a receipt contradicts this table, the table and the C01 lane-vocabulary arm move together in one change.
+
+**Polarity landmine, restated:** the radiance engine is higher-wins since cf-143 — the bigger `priority` is served sooner — while the board `Priority` field runs the other way (1 is the most urgent, `10`+ the background leg). The Class-lane model table below stays the single authority for the board-field mapping; the retired vLLM lane's lower-wins numbers (1/5/9) belong to no live lane, never port them.
+
+The variants `body` shape (top-level `reasoning_effort` on the AI-SDK `openai-compatible` path) is RESEARCH-class INFERRED (R1 §3); the one-capture probe (R1 §5.5) is an owner leg and `chat_template_kwargs` is the fallback the engine reads identically — stated once here, it blocks nothing.
 
 ## Discovery-first procedure — how a route resolves
 
@@ -84,12 +141,14 @@ The kickoff's model question is one multi-select over `Qwen Large` / `Qwen Dense
 
 The single authority for the board `Priority` → serving-class mapping; `boards` and `pipeline-kickoff` cite this table, never duplicate it.
 
-| Card `Priority` | Class | Model row (this lab) | Radiance `body.priority` |
-|---|---|---|---|
-| `1`–`3` | urgent | qwen3.8-27b-radiance-urgent | 8 |
-| unset / `null`, `4`–`7` | default | qwen3.8-27b-radiance (no value needed — the floor answers the unset class) | 4 |
-| `8`–`9` | low | qwen3.8-27b-radiance-low | 0 |
-| `10`+ | background | qwen3.8-27b-q4 (llama.cpp — off vLLM, keeps KV headroom) | n/a |
+| Card `Priority` | Tier (class) | Model row (ladder rung id — q27 ledger, BYTE-UNCHANGED) | Radiance `body.priority` — live lanes long-context / q435 | q27 ledger rung |
+|---|---|---|---|---|
+| `1` | 1 Interactive | `qwen3.8-27b-radiance-urgent` | 3 / 2 | 8 |
+| `2` | 2 Urgent | `qwen3.8-27b-radiance-urgent` | 3 / 2 | 8 |
+| `3` | 3 High | `qwen3.8-27b-radiance-urgent` | 3 / 2 | 8 |
+| unset / `4`–`7` | 4 Normal (default class) | `qwen3.8-27b-radiance` | 0 / 0 | 4 |
+| `8`–`9` | 5 Low | `qwen3.8-27b-radiance-low` | 0 / 0 | 0 |
+| `10`+ | background (not a tier) | `qwen3.8-27b-q4` (llama.cpp leg) | n/a | n/a |
 
 The Model-row column carries the ladder RUNG ids — the canonical id each queue rung is cataloged under — and never picks a run's model family: model selection is the alias table above (a board run's tiers resolve there or inherit), and the ladder decides only where the request queues on the gpu router (`1`–`3` urgent, unset / `4`–`7` default, `8`–`9` low, `10`+ the llama.cpp background leg). The set-if-undefined floor sits on `peers.radiance-q27.filters.setParams "priority?" = 4`, so a client that sends no `priority` lands on the default rung — the same rung the unset class selects; this is the live fleet ladder recorded as description (M8-C15 verified the serving side directly — verify, never re-derive), the re-pin of 2026-12-07, not a policy change.
 
@@ -98,6 +157,8 @@ Polarity is per-engine, and the value column belongs to the engine it names: rad
 The field is agent-WRITABLE within the boundary the `boards` priority bullet carries (D20): an agent may set `Priority` on the card its run claims and on cards its run creates, never as a bulk sweep — bulk values come from the owner-run `--apply` backfill (D19). Provenance never moves the mapping: this table decides the CLASS whatever wrote the value, and a stamp of the default `5` on an unset card selects the row unset already selected — a no-op for routing.
 
 **Dated router-path note (owner AD-179 batched round, 2026-12-09, cf-179 D4/D15/D16):** on the ai-router path the class is an alias property, not a client field: each route alias carries its lane's rung in the front's config (`litellm_params.extra_body: {priority: N}`, same higher-wins rungs), a client-sent `body.priority` is consumed by the proxy and not forwarded, and the client-side `body.priority` trios retire with transition card T1 — clients move to the alias rows first, and D16 keeps every trio byte-unchanged until then. The table and paragraphs above are the live law for every client today: all consumers still ride the llama-swap path.
+
+**Dated class-lane re-rule (owner cf-205 batched round, 2026-12-11, D-P12/D-P14):** the table is RE-RULED, not annotated, onto the five-tier ladder — `1 Interactive`, `2 Urgent`, `3 High`, `4 Normal (default class)`, `5 Low` — with the board intervals mapping one-to-one (`1`/`2`/`3`/unset+`4`–`7`/`8`–`9`) and `10`+ kept as the llama.cpp background leg. The live-lane column carries the Option-A rungs ruled at D-P12: tiers 1–3 collapse onto each lane's own top rung (long-context 3, q435 2) and tiers 4–5 onto its 0 rung, so the three top rows are the SAME engine class today and their distinction is name-level until the owner re-rules a lane ladder (Option B — the design note `.agents/notes/2026-12-11-cf-205-urgency-tier-design-note.md` carries it). The polarity landmine in one sentence: the board field runs lower-numbered = more urgent while the engine is higher-wins — the two inverted scales coexist here by design, and the LiteLLM beta queue's own lower-wins stays unused. The ledger law bounds the last column: `body.priority` values are per-lane identity on per-pod queues, cross-lane ordering is meaningless, so the rung cells quote only the q27 ledger the Model-row ids have always carried. D16's law stands through the move: the q27 catalog trio rows stay byte-unchanged — only this doctrine table moved.
 
 ## Favorited models in this lab
 

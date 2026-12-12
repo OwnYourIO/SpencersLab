@@ -32,6 +32,11 @@
 #   LITELLM_LIVE=1 AI_ROUTER_URL=https://ai-router.spencerslab.com \
 #     LITELLM_MASTER_KEY=*** bash tests/services/ai-router-contract.sh live
 #   bash tests/services/ai-router-contract.sh checklist    # print the 15 items
+#
+# c5 (cf-205, 2026-12-11) is the offline census guard: it renders the router
+# config and pins the /v1/models counts the checklist and the live5 receipt
+# state, so a chunk that grows the route surface re-pins the prose in its own
+# commit (chunks/C02.md, C03.md) instead of leaving the owner a stale number.
 set -euo pipefail
 export PATH=$HOME/.local/bin:$PATH
 
@@ -63,11 +68,11 @@ for a in "$@"; do
   lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
   if [ "$lc" = "checklist" ]; then CHECKLIST=1; continue; fi
   if [ "$lc" = "live" ]; then WANT["live"]=1; continue; fi
-  [[ "$lc" =~ ^c[1-4]$ ]] || fail "unknown check id '$a' (expected C1..C4, live, or checklist)"
+  [[ "$lc" =~ ^c[1-5]$ ]] || fail "unknown check id '$a' (expected C1..C5, live, or checklist)"
   WANT["$lc"]=1
 done
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4; do WANT["c$i"]=1; done
+  for i in 1 2 3 4 5; do WANT["c$i"]=1; done
 fi
 want() { [ -n "${WANT[$1]:-}" ]; }
 
@@ -128,7 +133,7 @@ hazard receipt) must PASS before the item 14 GO/NO-GO decision.
         https://ai-router.spencerslab.com/v1/models | jq -r '.data[].id' | sort > /tmp/ai-router-models.txt
       # radiance-ONLY census (D42a, 2026-12-11 — passthrough RETIRED, consumers
       # hit llama-swap directly): every alias + lane-group name appears EXACTLY
-      # ONCE — 28 ids = the 19 model_name rows (9 lane-* + 10 route:*) PLUS the 9 compat
+      # ONCE — 54 ids = the 45 model_name rows (9 lane-* + 36 route:*) PLUS the 9 compat
       # model_group_alias ids (LiteLLM lists non-hidden aliases; hidden unset on all 9;
       # repo law airouter_testlib.exposed_surface(), router registry semantics — AM-25a/
       # round-11 correction of the earlier "19" claim) — compared against the
@@ -445,6 +450,92 @@ if want c4; then
   fi
 fi
 
+# --- c5: the census the checklist states == the census the render answers (cf-205) -----
+# Item 5's census prose and the live5 receipt are the numbers the OWNER pastes
+# against at T1, so they must never age behind the config they describe. cf-205
+# grows the route surface by chunks (C02 +18, C03 +8), and each chunk re-pins
+# this text; the arm DERIVES the census from the rendered config, so the re-pin
+# is graded, not trusted. This is the offline half of the owner's live probe —
+# the probe itself stays the owner's (checklist item 5).
+if want c5; then
+  if ! command -v helm >/dev/null 2>&1; then
+    skip "c5: helm absent (export PATH=\$HOME/.local/bin:\$PATH) — the census-vs-checklist leg not run, LOUD"
+  else
+    SELF="${BASH_SOURCE[0]}"
+    cat >"$WORK/c5check.py" <<'PY'
+import json, re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+want = json.loads(sys.argv[2])
+tuple_want = (want["total"], want["rows"], want["lanes"], want["routes"], want["aliases"])
+errs = []
+m = re.search(r"(\d+) ids = the (\d+) model_name rows \((\d+) lane-\* \+ (\d+) route:\*\) PLUS the (\d+) compat", text)
+if not m:
+    errs.append("checklist item 5 carries no parseable census claim (the re-pin must keep the sentence shape)")
+elif tuple(int(g) for g in m.groups()) != tuple_want:
+    errs.append(f"checklist item 5 says {tuple(int(g) for g in m.groups())}, the rendered config answers "
+                f"{tuple_want} (total, model_name rows, lane-*, route:*, compat aliases)")
+m2 = re.search(r"\((\d+)-id radiance-only census = (\d+) rows \+ (\d+) aliases", text)
+if not m2:
+    errs.append("the live5 receipt carries no parseable census claim")
+elif (tuple(int(g) for g in m2.groups()) != (want["total"], want["rows"], want["aliases"])):
+    errs.append(f"live5 receipt says {tuple(int(g) for g in m2.groups())}, the render answers "
+                f"{(want['total'], want['rows'], want['aliases'])} — the two claims must move in one commit")
+print(";".join(errs) if errs else "census-ok")
+sys.exit(1 if errs else 0)
+PY
+    cat >"$WORK/c5census.py" <<'PY'
+import json, subprocess, sys
+import yaml
+cmd = ["helm", "template", "litellm", "charts/litellm",
+       "--set", "domain=spencerslab.com", "--set", "clusterName=gpu",
+       "--set", "bitwardenIds.litellm=test-uuid"]
+out = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+if out.returncode != 0:
+    raise SystemExit(f"the litellm render failed — helm dependency update charts/litellm? "
+                     f"{out.stderr.splitlines()[-3:]}")
+cfg = None
+for d in yaml.safe_load_all(out.stdout):
+    if d and d.get("kind") == "ConfigMap" and "config.yaml" in (d.get("data") or {}):
+        cfg = yaml.safe_load(d["data"]["config.yaml"])
+if cfg is None:
+    raise SystemExit("no ConfigMap carries config.yaml")
+names = [str(e.get("model_name")) for e in (cfg.get("model_list") or [])]
+lanes = [n for n in names if n.startswith("lane-")]
+routes = [n for n in names if n.startswith("route")]
+aliases = len((cfg.get("router_settings") or {}).get("model_group_alias") or {})
+print(json.dumps({"total": len(set(names)) + aliases, "rows": len(set(names)),
+                  "lanes": len(lanes), "routes": len(routes), "aliases": aliases}))
+PY
+    census=$(python3 "$WORK/c5census.py") \
+      || fail "c5: the rendered census could not be read (harness fault, not a contract red)"
+    python3 "$WORK/c5check.py" "$SELF" "$census" \
+      || fail "c5 (cf-205): the ai-router census this suite states no longer matches the render — re-pin the checklist text with the chunk that grew the route surface (reason above; the pytest census arm owns the row set)"
+    python3 - "$SELF" "$WORK/c5-planted.sh" <<'PY' \
+      || fail "c5 teeth harness: could not build the planted copy"
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+# Bump the census digit in the checklist sentence itself. A regex (not a
+# literal carrying today's numbers) is required: the literal would match this
+# teeth block's own source line before anything else, so the "plant" would edit
+# the harness and leave the sentence intact — a vacuous tooth that reads green
+# until the first census re-pin, when it starts false-failing. The digit-anchored
+# pattern skips the checker's own `(\d+) ids = the …` source for the same reason.
+pat = re.compile(r"(\d+)( ids = the \d+ model_name rows)")
+if not pat.search(text):
+    print("c5 teeth: no census sentence to bump — re-anchor the plant via the test session")
+    sys.exit(1)
+stamped = pat.sub(lambda m: f"{int(m.group(1)) + 1}{m.group(2)}", text, count=1)
+if stamped == text:
+    sys.exit(1)
+open(sys.argv[2], "w", encoding="utf8").write(stamped)
+PY
+    if python3 "$WORK/c5check.py" "$WORK/c5-planted.sh" "$census" >/dev/null 2>&1; then
+      fail "c5 teeth: a planted stale census still passed — the census arm is text-blind"
+    fi
+    ok "c5: the /v1/models census the checklist states ($census) matches the rendered config exactly, and a planted stale census reddens the same checker (cf-205 C02/C03 re-pin law)"
+  fi
+fi
+
 # =============================================================================
 # LIVE ARMS (LITELLM_LIVE=1; offline = skip with named notes — CI-safe)
 # =============================================================================
@@ -468,7 +559,7 @@ colons = [i for i in ids if ":" in i]
 print(f"live-ok: {len(ids)} ids, {len(colons)} colon-spelled — colon verdict: {'ALIVE' if colons else 'DEAD, run the hyphen sweep'}")
 sys.exit(0 if colons else 1)
 PY
-    ok "live5: /v1/models answers 401 unauthenticated; every alias+lane-group id appears exactly once with the key (28-id radiance-only census = 19 rows + 9 aliases, D42a/AM-25a)"
+    ok "live5: /v1/models answers 401 unauthenticated; every alias+lane-group id appears exactly once with the key (54-id radiance-only census = 45 rows + 9 aliases, D42a/AM-25a)"
     skip "live items 1-4 + 6-12 are MCP/curl-with-payload probes documented verbatim under 'checklist'; item 13 is the owner-leg-1 delivery VERIFY (four live LOGIN items — key/salt/pg/sso — plus ES x2 Synced, CNPG Ready, SSO 302 + zero-DB-row posture) and lands BEFORE items 5-12/15a (a not-yet-keyed router 401s misleadingly); item 14 is the go/no-go line; item 15 is the /metrics label-census (D25) gate run before item 14"
   fi
 fi
