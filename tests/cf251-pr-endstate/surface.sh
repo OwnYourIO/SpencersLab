@@ -304,7 +304,14 @@ if want x4; then
       fail "X4[C04 AC4]: $f no longer carries the sanctioned stop-cleanly literal BYTE-IDENTICAL — the -local/no-PR breach spelling must survive the second spelling verbatim (stored literal at $TMP/legacy-stop.txt)"
     fi
   done
-  for f in .rulesync/subagents/agent-board-coord.md .rulesync/subagents/agent-board-coord-local.md .rulesync/subagents/agent-board-coord-pr.md; do
+  # ADDENDUM-REPIN2 (cf-197, 2026-12-12; Q-A alias retirement, routed by the
+  # addendum-review round 1 ledger): the alias source agent-board-coord.md was
+  # deleted by C05, so the coord-side roster is the TWO surviving variants.
+  # X4's PURPOSE is unchanged — the sanctioned stop-cleanly literal must stay
+  # byte-identical in every coord-side home of the spelling (the boards pair
+  # above plus these sources); losing the alias file is the ruling, losing the
+  # literal anywhere would be the drift this leg exists for.
+  for f in .rulesync/subagents/agent-board-coord-local.md .rulesync/subagents/agent-board-coord-pr.md; do
     grep -qF "$LEGACY_STOP" "$f" \
       || fail "X4[C04 AC4]: $f lost the byte-identical sanctioned stop text (the coord-side home of the same spelling; the second spelling is ADDITIVE)"
   done

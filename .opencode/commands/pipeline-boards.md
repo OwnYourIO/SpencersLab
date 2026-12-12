@@ -1,6 +1,6 @@
 ---
 description: Plan and run a WeKan AI-Dev board card through the agent-board-coord pipeline
-agent: agent-board-coord
+agent: agent-board-coord-pr
 ---
 Request (card ID, optional): $ARGUMENTS
 

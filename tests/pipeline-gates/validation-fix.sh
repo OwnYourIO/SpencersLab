@@ -279,6 +279,31 @@ PY
   # generated surface in the same commit. Vacuously green pre-landing (the
   # range holds only plan commits); review re-runs it after dev commits.
   TB=$(git merge-base main HEAD 2>/dev/null || git rev-parse HEAD)
+  # cf-197 window (dated provenance, C06 is the closing commit) -----------------
+  # cf-197 runs a ONE-sanctioned-generate design: every dev wave edits
+  # .rulesync/ sources and a single C06 commit regenerates .opencode/ +
+  # AGENTS.md (chunks/C06.md; AC5 records that `generate --check` legitimately
+  # dirties until then). Under that design the byte-hard same-commit law below is
+  # structurally unsatisfiable for the ticket's own intermediate commits, so those
+  # are admitted — bounded by the window and by a found cutoff:
+  #   window  = 7bf25587548198d6ca5df0fc1f76b9b88b819ed8..HEAD (the ticket's
+  #             landing parent, cf-197 STATE.json kickoff.base_sha);
+  #   cutoff  = the first commit in the window that touches a REGENERATED
+  #             surface (.opencode/skills/, .opencode/commands/ or AGENTS.md —
+  #             the generate signature; the Q-A alias commit touches only
+  #             .opencode/agents/ deletions and is NOT the signature).
+  # Admitted: window commits strictly BEFORE the cutoff (or the whole window while
+  # the cutoff does not exist yet). From the cutoff onward — and for every commit
+  # outside the window, i.e. any other branch — the law stays byte-hard.
+  CF197_BASE=7bf25587548198d6ca5df0fc1f76b9b88b819ed8
+  REGEN_SIG='^\.opencode/(skills/|commands/)|^AGENTS\.md$'
+  WINDOW=$(git rev-list --reverse "$CF197_BASE..HEAD" 2>/dev/null || true)
+  CUTOFF=""
+  for s in $WINDOW; do
+    if git show --name-only --format= "$s" | grep -qE "$REGEN_SIG"; then CUTOFF=$s; break; fi
+  done
+  vfan_index() { local i=0 s; for s in $WINDOW; do [ "$s" = "$1" ] && { printf '%s' "$i"; return 0; }; i=$((i + 1)); done; return 1; }
+  admitted=0
   checked=0
   while read -r sha; do
     [ -n "$sha" ] || continue
@@ -286,10 +311,20 @@ PY
     src_hits=$(printf '%s\n' "$touched" | grep -E '^(\.rulesync/skills/(pipeline-role-coord|pipeline-gates|pipeline-role-review)/|\.rulesync/skills/agents-sync/|\.rulesync/rules/)' || true)
     [ -n "$src_hits" ] || continue
     gen_hits=$(printf '%s\n' "$touched" | grep -E '^(\.opencode/skills/|AGENTS\.md)' || true)
-    [ -n "$gen_hits" ] || { echo "$sha moves C02 sources ($src_hits) but no generated surface" >&2; fail "t6: source/generated split across commits — commit them together"; }
+    if [ -z "$gen_hits" ]; then
+      wi=$(vfan_index "$sha" || true)
+      ci=$([ -n "$CUTOFF" ] && { vfan_index "$CUTOFF" || true; } || true)
+      if [ -n "$wi" ] && { [ -z "$ci" ] || [ "$wi" -lt "$ci" ]; }; then
+        printf 'skip: %s\n' "t6[cf-197 window]: $(git log -1 --format='%h %s' "$sha") moves .rulesync/ sources with no generated surface — admitted as cf-197's one-sanctioned-generate design (window $CF197_BASE..HEAD, closing commit C06's rulesync generate; cutoff $( [ -n "$CUTOFF" ] && git log -1 --format=%h "$CUTOFF" || echo 'not landed yet'))" >&2
+        admitted=$((admitted + 1))
+      else
+        echo "$sha moves C02 sources ($src_hits) but no generated surface" >&2
+        fail "t6: source/generated split across commits — commit them together (outside the cf-197 window, or at/after its C06 regenerate cutoff, the same-commit law is byte-hard)"
+      fi
+    fi
     checked=$((checked + 1))
   done < <(git log --format=%H "$TB..HEAD" 2>/dev/null || true)
-  ok "t6: commit-shape guard holds ($checked source commits in $TB..HEAD each carry their generated surfaces; pre-landing this is vacuously green)"
+  ok "t6: commit-shape guard holds ($checked source commits in $TB..HEAD each carry their generated surfaces; $admitted cf-197-window commits admitted as the one-sanctioned-generate design, cutoff ${CUTOFF:-C06 not landed}; from the cutoff on the guard is byte-hard again)"
 fi
 
 # --- t7: existing suites stay green (C02 AC7) -----------------------------------

@@ -14,6 +14,8 @@
 #   w1[C01 AC1] pipeline-kickoff names the absence + carries the copy-runnable
 #              fallback recipe inside the Worktree bullet
 #   w2[C01 AC2] all six coord sources AND mirrors keep the five opencode_* rows
+#     [ADDENDUM-REPIN2 era: FOUR variants keep the FOUR surviving naming rows —
+#      Q-A deleted the aliases, Q-D retired the create row (4be8222de era)]
 #              byte-identical and in order; the six SOURCE blocks carry the INERT
 #              annotation (the generator strips comments from mirrors — see w2)
 #   w3[C01 AC3] the boards Stage map Kickoff row cites the kickoff route (single
@@ -47,19 +49,19 @@ RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
 BOARD_SRC=".rulesync/skills/boards/SKILL.md"
 BOARD_GEN=".opencode/skills/boards/SKILL.md"
 PERMS=".rulesync/skills/agents-sync/references/permissions.md"
+# ADDENDUM-REPIN2 (cf-197, 2026-12-12): Q-A (2026-12-11, C05) deleted the two
+# alias coord sources, so the family census is FOUR variants (the same
+# retarget the cf251 X4 leg took this round — the review routed w1 and missed
+# that w2 fails the very same way two files later).
 COORD_SRC=(
-  .rulesync/subagents/agent-coord.md
   .rulesync/subagents/agent-coord-local.md
   .rulesync/subagents/agent-coord-pr.md
-  .rulesync/subagents/agent-board-coord.md
   .rulesync/subagents/agent-board-coord-local.md
   .rulesync/subagents/agent-board-coord-pr.md
 )
 COORD_GEN=(
-  .opencode/agents/agent-coord.md
   .opencode/agents/agent-coord-local.md
   .opencode/agents/agent-coord-pr.md
-  .opencode/agents/agent-board-coord.md
   .opencode/agents/agent-board-coord-local.md
   .opencode/agents/agent-board-coord-pr.md
 )
@@ -131,10 +133,21 @@ if want w1; then
     python3 "$TMP/needles.py" "$TMP/bullet.txt" \
       'git worktree add --detach' 'HEAD' 'kickoff-mint-branch.sh' 'worktree_create' 'absent' \
       || fail "w1[C01 AC1]: $f's Worktree bullet does not carry the sanctioned fallback (want, inside the bullet: the 'git worktree add --detach … HEAD' shape, the kickoff-mint-branch.sh mint it feeds, and the statement that worktree_create is absent on this build) — red before C01"
-    grep -qF 'native branch minting' "$TMP/bullet.txt" \
-      || fail "w1[C01 AC1]: $f lost the pre-existing 'if worktree_create ever gains native branch minting' degradation sentence — C01 must keep it coherent beside the new text, not drop it"
+    # ADDENDUM-REPIN2 (cf-197, 2026-12-12; Q-C/Q-D PRIMARY rewrite at
+    # 4be8222de, routed by the addendum-review round 1 ledger): the pre-C01
+    # sentence "if worktree_create ever gains native branch minting" was
+    # replaced by the ruled PRIMARY text. w1's PURPOSE survives unchanged —
+    # the bullet must still name the native tool GONE on current hosts (so
+    # the detach+mint git route is PRIMARY, not a fallback nobody will take)
+    # AND keep the future-proof clause (were it ever exposed again, the leg
+    # runs unchanged). Pin both successor phrases, byte-exact, like the
+    # sentence they replace; the slug-binding line (C06 fold-(c)) rides the
+    # same bullet through the needles arm above.
+    grep -qF 'gone from current hosts' "$TMP/bullet.txt" \
+      && grep -qF 'were a host ever again to expose' "$TMP/bullet.txt" \
+      || fail "w1[C01 AC1, era re-pin 4be8222de]: $f's Worktree bullet lost the PRIMARY-path degradation pair — it must name worktree_create gone from current hosts AND keep the ever-again-exposed forward-compat clause (the ruling's replacement for the old native-branch-minting sentence); a rewrite that silently drops either turns the git-fallback route back into folklore"
   done
-  ok "w1[C01 AC1]: pipeline-kickoff (source + mirror) names the absent native tool and carries the copy-runnable detach+mint fallback inside the Worktree bullet"
+  ok "w1[C01 AC1, era re-pin]: pipeline-kickoff (source + mirror) names the absent native tool via the PRIMARY degradation pair (gone from current hosts + ever-again-exposed) and carries the copy-runnable detach+mint fallback inside the Worktree bullet"
 
   # The command shape is what the floor watches: --detach from HEAD, with no main
   # token in the recipe itself (the deny floor pins `git worktree add * main*`, and
@@ -156,7 +169,7 @@ PY
   ok "w1[C01 AC1]: the fallback recipe keeps --detach + HEAD with no main token, so it passes the existing git floor unchanged"
 fi
 
-# --- w2: the five rows stay; the SOURCE blocks annotate them INERT ---------------
+# --- w2: the four rows stay, the retired fifth is ABSENT, SOURCE blocks annotate ---
 # The row arms run on all twelve surfaces (six sources + six generated mirrors);
 # the INERT annotation arm is scoped to the six .rulesync/subagents/ sources:
 # rulesync 37.0.0 re-serializes agent frontmatter and drops every YAML comment
@@ -179,7 +192,13 @@ if not m:
     sys.exit(1)
 fm_lines = m.group(1).splitlines()
 
-WANT_ROWS = ['opencode_worktree_create', 'opencode_worktree_list', 'opencode_worktree_remove',
+# ADDENDUM-REPIN2: Q-D (owner gate ruling 2026-12-11, dev commit 3cb4bf8c0)
+# retired the create row family-wide — the block is the FOUR surviving naming
+# rows. The retired fifth gets the third-face treatment: it must be ABSENT
+# (a reappearance is drift), and each surviving row's shape is pinned
+# individually (resource '*', effect allow) — the old law shape-checked only
+# the create row, which no longer exists.
+WANT_ROWS = ['opencode_worktree_list', 'opencode_worktree_remove',
              'opencode_session_move', 'opencode_session_rename']
 actions = [l.strip() for l in fm_lines if re.match(r'^\s*-\s*action:', l)]
 found = [a.split(':', 1)[1].strip() for a in actions if a.split(':', 1)[1].strip() in WANT_ROWS]
@@ -191,11 +210,14 @@ for name in WANT_ROWS:
     if n != 1:
         print('%s appears %d times, expected exactly once' % (name, n))
         sys.exit(1)
-# The resource/effect shape of the create row must be untouched (allow '*'):
-idx = next(i for i, l in enumerate(fm_lines) if re.match(r'^\s*-\s*action:\s*opencode_worktree_create\s*$', l))
-body = '\n'.join(fm_lines[idx:idx + 3])
-if "resource: '*'" not in body or 'effect: allow' not in body:
-    print('opencode_worktree_create row changed shape: %r' % body)
+for name in WANT_ROWS:
+    idx = next(i for i, l in enumerate(fm_lines) if re.match(r'^\s*-\s*action:\s*%s\s*$' % name, l))
+    body = '\n'.join(fm_lines[idx:idx + 3])
+    if "resource: '*'" not in body or 'effect: allow' not in body:
+        print('%s row changed shape: %r' % (name, body))
+        sys.exit(1)
+if any(re.match(r'^\s*-\s*action:\s*opencode_worktree_create\s*$', l) for l in fm_lines):
+    print('opencode_worktree_create row is back — Q-D retired it family-wide; a resurrection without a fresh ruling is drift (third face)')
     sys.exit(1)
 # The INERT annotation lives in a frontmatter comment (body prose does not annotate
 # a grant). Any comment block that names the create row and calls it inert counts:
@@ -215,14 +237,21 @@ if mode == 'source':
 
 
     def names_create(b):
+        # The live Q-D annotation reads "the create row retired ... the host
+        # exposes no worktree-creation tool ... four per-tool allows"; the old
+        # AD-194 form called the row inert while it still stood. Either era's
+        # wording counts, the FACT is what must read: the create surface is
+        # not reachable on this host.
         return ('worktree_create' in b or 'worktree create' in b
+                or 'worktree-creation' in b or 'create row' in b
                 or 'per-tool allow' in b or 'five per-tool' in b)
 
-    INERT_WORDS = ('inert', 'absent', 'not exposed', 'not in this build',
-                   'this build does not', 'unavailable')
+    INERT_WORDS = ('inert', 'absent', 'not exposed', 'exposes no', 'retired',
+                   'not in this build', 'this build does not', 'unavailable')
     if not any(names_create(b) and any(w in b for w in INERT_WORDS) for b in blocks):
-        print('no source frontmatter comment names worktree_create as inert on this '
-              'build (checked %d comment blocks; AD-194 annotation missing)' % len(blocks))
+        print('no source frontmatter comment names the worktree-create surface as '
+              'unreachable/retired on this host (checked %d comment blocks; the '
+              'AD-194->Q-D annotation is missing)' % len(blocks))
         sys.exit(1)
 print('ok')
 PY
@@ -233,13 +262,13 @@ if want w2; then
     local f="$1" mode="$2" why
     [ -f "$f" ] || fail "w2[C01 AC2]: $f missing"
     why=$(python3 "$TMP/coordrows.py" "$f" "$mode" 2>&1) ||
-      fail "w2[C01 AC2]: $f broke the kickoff naming surface — the five opencode_* allow rows must stay present, in order and byte-shaped (resource '*', effect allow)$([ "$mode" = source ] && printf ', and the frontmatter comment block must annotate opencode_worktree_create INERT on this build (AD-194)'): %s" "$why"
+      fail "w2[C01 AC2]: $f broke the kickoff naming surface — the four surviving opencode_* allow rows must stay present, in order, byte-shaped (resource '*', effect allow), with opencode_worktree_create ABSENT (Q-D retired it)$([ "$mode" = source ] && printf ', and a frontmatter comment must name the create surface unreachable/retired on this host (AD-194 truth, Q-D wording)'): %s" "$why"
     if [ -z "$seq_ref" ]; then
       seq_ref="$f"
     else
-      python3 - "$seq_ref" "$f" <<'PY' || fail "w2[C01 AC2]: $f drifted from $seq_ref on the five-row block"
+      python3 - "$seq_ref" "$f" <<'PY' || fail "w2[C01 AC2]: $f drifted from $seq_ref on the four-row block"
 import re, sys
-want = ['opencode_worktree_create', 'opencode_worktree_list', 'opencode_worktree_remove',
+want = ['opencode_worktree_list', 'opencode_worktree_remove',
         'opencode_session_move', 'opencode_session_rename']
 
 def rows(path):
@@ -262,7 +291,7 @@ PY
   # (rulesync strips frontmatter comments, so the annotation cannot exist there).
   for f in "${COORD_SRC[@]}"; do check_w2 "$f" source; done
   for f in "${COORD_GEN[@]}"; do check_w2 "$f" mirror; done
-  ok "w2[C01 AC2]: all twelve coord surfaces (six sources + six mirrors) carry the five opencode_* rows unchanged, in order and count-equal; the six source blocks carry the AD-194 INERT annotation (mirrors are comment-free by generator design — w5's generate --check proves their honesty)"
+  ok "w2[C01 AC2, ADDENDUM era]: all eight coord surfaces (four sources + four mirrors) carry the four surviving opencode_* rows unchanged, in order, count-equal and shape-pinned, with the Q-D-retired create row ABSENT everywhere; the four source blocks carry the AD-194->Q-D unreachable-creation annotation (mirrors are comment-free by generator design — w5's generate --check proves their honesty)"
 fi
 
 # --- w3: the boards Stage map cites, never restates -----------------------------
@@ -271,13 +300,24 @@ if want w3; then
     [ -f "$f" ] || fail "w3[C01 AC3]: $f does not exist"
     python3 "$TMP/bullet.py" "$f" '| `Kickoff (rename + worktree)`' "$TMP/row.txt" \
       || fail "w3[C01 AC3]: $f has no Kickoff Stage-map row"
-    python3 "$TMP/needles.py" "$TMP/row.txt" 'pipeline-kickoff' 'kickoff-mint-branch.sh' 'worktree_create' 'fallback' \
-      || fail "w3[C01 AC3]: the Kickoff row does not cite the kickoff route with the fallback named (want in the one row: pipeline-kickoff, kickoff-mint-branch.sh, worktree_create, and the git fallback) — the mint cell must say the route runs where the build exposes it and the fallback where it does not; red before C01"
-    if grep -qF 'git worktree add --detach' "$TMP/row.txt"; then
-      fail "w3[C01 AC3]: the Kickoff row restates the command instead of citing it — the mechanics live in pipeline-kickoff (single-authority law the row itself recites)"
+    # ADDENDUM-REPIN2 (Q-D era, ruled at 4be8222de — the same commit w1's
+    # re-pin cites; hidden behind w1's fail-fast until this round): with the
+    # tool retired there is no "fallback" any more — the row must name the
+    # retirement instead. Purpose unchanged: the boards Stage-map row cites
+    # the kickoff route (single-authority citation), names the mint script
+    # and the worktree_create situation (now: retired by ruling), so a board
+    # reader learns WHAT the leg runs without the mechanics being restated.
+    python3 "$TMP/needles.py" "$TMP/row.txt" 'pipeline-kickoff' 'kickoff-mint-branch.sh' 'worktree_create' 'retired' \
+      || fail "w3[C01 AC3, Q-D era]: the Kickoff row does not cite the kickoff route with the tool retirement named (want in the one row: pipeline-kickoff, kickoff-mint-branch.sh, worktree_create, and the git fallback) — the mint cell must say the route runs where the build exposes it and the fallback where it does not; red before C01"
+    # The command NAME is now part of the row's sanctioned cite (4be8222de);
+    # the mechanics it must NOT carry are the RECIPE SHAPE — detach arguments,
+    # path/placeholder operands, the main-avoidance rule — which stay at
+    # pipeline-kickoff alone. Restating the recipe is the drift this arm eats.
+    if grep -qE '<worktree-path>|<base-sha>|--detach +[^,) ]+ +[^,) ]+' "$TMP/row.txt"; then
+      fail "w3[C01 AC3, Q-D era]: the Kickoff row restates the detach RECIPE (operands/placeholders) instead of citing it — the mechanics live in pipeline-kickoff (single-authority law the row itself recites)"
     fi
   done
-  ok "w3[C01 AC3]: boards Stage map Kickoff row (source + mirror) cites the kickoff route and names the fallback without restating the command"
+  ok "w3[C01 AC3, Q-D era]: boards Stage map Kickoff row (source + mirror) cites the kickoff route, names the mint script and the worktree_create retirement, and carries no recipe restatement"
 fi
 
 # --- w4: pipeline-role-coord step 0 cites the route ------------------------------
@@ -303,15 +343,41 @@ if want w5; then
   if ! python3 - "$PERMS" <<'PY'
 import sys
 text = open(sys.argv[1]).read()
-cells = [l for l in text.splitlines() if l.startswith('| coord |') or l.startswith('| board-coord |')]
-if len(cells) < 2:
-    print('role matrix lost the coord/board-coord rows (%d found)' % len(cells)); sys.exit(1)
+# ADDENDUM-REPIN2 (Q-A + Q-D eras — same class as w1-w3, masked behind the
+# earlier fail-fasts): the matrix rows are the FOUR variants since Q-A renamed
+# them, and the create-row fact is now the Q-D RETIREMENT ("the create row
+# retired ... the host exposes no worktree-creation tool"), superseding the
+# AD-194 "inert" wording. The drift law this leg guards is unchanged: every
+# coord-variant cell must still name the create surface AND its ruled status —
+# a cell that forgets both is prose lagging code.
+VAR4 = ('coord-local', 'coord-pr', 'board-coord-local', 'board-coord-pr')
+cells = [l for l in text.splitlines() if l.startswith('| ') and len(l.split('|')) > 1
+         and l.split('|')[1].strip() in VAR4]
+if len(cells) != 4:
+    print('role matrix carries %d of the four coord-variant rows (want 4 — Q-A era)' % len(cells)); sys.exit(1)
+named = set()
 for line in cells:
     role = line.split('|')[1].strip()
-    if not any(k in line.lower() for k in ('worktree_create', 'worktree create', 'create row')):
-        print('the %s cell no longer names the worktree-create row' % role); sys.exit(1)
-    if 'inert' not in line.lower():
-        print('the %s cell does not record that the create row is inert on this build (C01 Task: the matrix moves in the same commit as the annotation)' % role); sys.exit(1)
+    has_name = any(k in line.lower() for k in ('worktree_create', 'worktree create', 'create row'))
+    has_status = any(k in line.lower() for k in ('inert', 'retired', 'exposes no'))
+    if has_name and has_status:
+        named.add(role)
+# Reference carry: the -pr rows are "same as / as <variant>" by matrix design —
+# they ride the canonical cell, which must itself carry the fact (the same
+# carry discipline tests/wekan-mcp/board-context.sh t4 pins). Losing the fact on a canonical row
+# kills its referencing twin too; an invented reference to a non-naming row
+# reddens both.
+for line in cells:
+    role = line.split('|')[1].strip()
+    if role in named:
+        continue
+    low = line.lower()
+    tgt = next((v for v in ('coord-local', 'board-coord-local') if (v in low and ('same as ' + v) in low) or (('as ' + v) in low and low.lstrip(' |').startswith(('as ' + v, 'same as')))), None)
+    if tgt and tgt in named:
+        continue
+    if not any(k in low for k in ('worktree_create', 'worktree create', 'create row')):
+        print('the %s cell neither names the worktree-create row nor references a variant cell that does' % role); sys.exit(1)
+    print('the %s cell does not record the create row\'s ruled status (AD-194 inert or Q-D retired) and offers no valid reference carry' % role); sys.exit(1); sys.exit(1)
 drift = [l for l in text.splitlines() if l.startswith('- **2026-12-1')]
 if not any('AD-194' in d or 'worktree_create' in d for d in drift):
     print('no dated drift entry recording the AD-194 absence fact + option-(b) ruling')
@@ -320,7 +386,7 @@ PY
   then
     fail "w5[C01 AC4]: $PERMS did not move with the contract (reason above) — the drift law makes prose-lagging-code red, not silent"
   fi
-  ok "w5[C01 AC4]: permissions.md coord + board-coord cells record the inert create row and a dated AD-194 drift entry exists"
+  ok "w5[C01 AC4, Q-A/Q-D era]: all four coord-variant matrix cells name the create surface and its ruled status (inert/retired), and a dated drift entry stands"
 
   RS=""
   if command -v rulesync >/dev/null 2>&1; then

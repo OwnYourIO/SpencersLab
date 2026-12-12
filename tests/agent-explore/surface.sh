@@ -43,9 +43,10 @@ cd "$(git rev-parse --show-toplevel)"
 
 EXPLORE_SRC=".rulesync/subagents/agent-explore.md"
 EXPLORE_GEN=".opencode/agents/agent-explore.md"
-TWINS_SRC=(.rulesync/subagents/agent-coord.md .rulesync/subagents/agent-coord-local.md
-           .rulesync/subagents/agent-coord-pr.md .rulesync/subagents/agent-board-coord.md
-           .rulesync/subagents/agent-board-coord-local.md .rulesync/subagents/agent-board-coord-pr.md)
+TWINS_SRC=(.rulesync/subagents/agent-coord-local.md
+           .rulesync/subagents/agent-coord-pr.md
+           .rulesync/subagents/agent-board-coord-local.md
+           .rulesync/subagents/agent-board-coord-pr.md)
 TWINS_GEN=.opencode/agents
 PERMS=".rulesync/skills/agents-sync/references/permissions.md"
 PERMS_GEN=".opencode/skills/agents-sync/references/permissions.md"
@@ -152,7 +153,7 @@ PY
   ok "t1[C02 T1]: agent-explore permission block matches the research-minus-websearch contract"
 fi
 
-# --- t2: the roster row on all six coord twins, sources AND mirrors (C02 T3) -------
+# --- t2: the roster row on all four coord variants, sources AND mirrors (C02 T3) --
 if want t2; then
   if ! python3 - "$TMP/perms.py" "${TWINS_SRC[@]}" <<'PY'
 import sys
@@ -163,17 +164,21 @@ perms = ns["perms"]
 for path in sys.argv[2:]:
     seq = [r.get("resource") for r in perms(path) if r.get("action") == "subagent" and r.get("effect") == "allow"]
     if "agent-explore" not in seq:
-        print(f"t2: {path} carries no agent-explore subagent allow — C02 T3 widens ALL SIX coord twins in one commit (designed red before C02 dev)"); sys.exit(1)
+        print(f"t2: {path} carries no agent-explore subagent allow — C02 T3 widens every coord variant in one commit (designed red before C02 dev)"); sys.exit(1)
     if not ("agent-research" in seq and seq.index("agent-explore") > seq.index("agent-research")):
         print(f"t2: {path} — the explore row must ride the existing roster block AFTER agent-research (same relative position across twins)"); sys.exit(1)
     deploy = [x for x in ("agent-dev-deploy", "agent-dev-deploy-pr") if x in seq]
     if deploy and seq.index("agent-explore") > seq.index(deploy[0]):
         print(f"t2: {path} — explore row sits after the deploy row; the T3 anchor is before the deploy row's comment block"); sys.exit(1)
-print("ok: t2 — six coord sources carry agent-explore between research and the deploy row")
+print("ok: t2 — the four coord variants carry agent-explore between research and the deploy row")
 PY
-  then fail "t2[C02 AC2]: the six-source roster pin failed (reason above)"; fi
-  for gen in "${TWINS_GEN}"/agent-coord.md "${TWINS_GEN}"/agent-coord-local.md "${TWINS_GEN}"/agent-coord-pr.md \
-             "${TWINS_GEN}"/agent-board-coord.md "${TWINS_GEN}"/agent-board-coord-local.md "${TWINS_GEN}"/agent-board-coord-pr.md; do
+  then fail "t2[C02 AC2]: the four-variant roster pin failed (reason above)"; fi
+  # Q-A (owner ruling 2026-12-11, rm in e7b95d1b3) deleted the alias mirrors
+  # WITH their sources — generate does not prune an orphaned mirror, so the
+  # roster is exactly the four surviving variants, not a six-name list with a
+  # tolerance bolted on.
+  for gen in "${TWINS_GEN}"/agent-coord-local.md "${TWINS_GEN}"/agent-coord-pr.md \
+             "${TWINS_GEN}"/agent-board-coord-local.md "${TWINS_GEN}"/agent-board-coord-pr.md; do
     grep -qE 'resource: agent-explore' "$gen" \
       || fail "t2[C02 AC2/AC1]: $gen — the generated mirror lacks the agent-explore row; sources AND mirrors commit together (rulesync regeneration)"
   done
@@ -192,30 +197,20 @@ if perms(src) != perms(gen):
 print("ok: mirror parses equal to source")
 PY
   then fail "t2[C02 AC1]: explore source↔mirror parity failed (reason above)"; fi
-  ok "t2[C02 AC2]: agent-explore allow present on all six sources + six mirrors at the pinned position, explore mirror parses equal"
+  ok "t2[C02 AC2]: agent-explore allow present on the four coord sources + their mirrors at the pinned position, explore mirror parses equal (Q-A retired the alias pair)"
 fi
 
-# --- t3: alias pairs stay parsed-equal with the new row (C02 AC2) ------------------
+# --- t3: RETIRED — the coord alias-pair parity duty (C02 AC2, Q-A 2026-12-11) ----
+# The leg proved the explore row landed on BOTH members of each commit-only
+# alias pair in one commit. Owner ruling Q-A deletes agent-coord.md and
+# agent-board-coord.md, so no alias pair exists to compare: the coord variants
+# differ by their git/push rows by design, and whole-list parity across them
+# would be a false contract. Source↔mirror parity for the explore row is t2's
+# duty. The leg keeps its id and reports a skip so the battery's audit trail
+# shows the retired arm rather than a vanished one.
 if want t3; then
-  if ! python3 - "$TMP/perms.py" <<'PY'
-import sys
-sys.path.insert(0, ".")
-ns = {}
-exec(open(sys.argv[1]).read(), ns)
-perms = ns["perms"]
-fm = ns["fm"]
-pairs = [("agent-coord", "agent-coord-local"), ("agent-board-coord", "agent-board-coord-local")]
-for a, b in pairs:
-    pa, pb = f".rulesync/subagents/{a}.md", f".rulesync/subagents/{b}.md"
-    if perms(pa) != perms(pb):
-        print(f"t3: alias pair ({a},{b}) permission lists drifted — the explore row must land on BOTH twins in one commit (agents-sync same-commit parity law)"); sys.exit(1)
-    na = (fm(pa)[0] or {}).get("name"); nb = (fm(pb)[0] or {}).get("name")
-    if na != a or nb != b:
-        print(f"t3: alias pair ({a},{b}) name tags wrong ({na},{nb}) — twins differ ONLY in name/description"); sys.exit(1)
-print("ok: t3 — alias pairs parsed-equal, name tags intact")
-PY
-  then fail "t3[C02 AC2]: alias-pair parity through the parsed projection failed (reason above)"; fi
-  ok "t3[C02 AC2]: (coord, coord-local) and (board-coord, board-coord-local) stay parsed-equal with the explore row"
+  printf 'skip: %s\n' "t3[C02 AC2]: RETIRED by owner ruling Q-A (2026-12-11) — the (agent-coord, agent-coord-local) and (agent-board-coord, board-coord-local) pairs this leg compared are deleted; the surviving variants differ by their sanctioned git/push row deltas, so whole-list parity across them is not a contract"
+  ok "t3[C02 AC2]: retired-leg contract holds (the leg reports its retirement reason; the explore row's source↔mirror parity is t2's duty)"
 fi
 
 # --- t4: permissions.md matrix + roster sentence + drift history (C02 T4) ----------

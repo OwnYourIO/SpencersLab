@@ -517,18 +517,28 @@ if want h6; then
   # CHUNK_BASE=git merge-base origin/main HEAD (= 34d0a2e56 at the D38/D39
   # wave), verified green there with this add-only pin intact. The file STAYS
   # PROTECTED — the admit is a grammar pin, not an exemption: the delta vs
-  # $BASE must remove NOTHING (trio deletion is transition-card T1 scope)
-  # and every added line must ride a sanctioned class (route-row opens and
-  # their modelID/name/limit.context fields, the apiKey env-interp, the
-  # gpu-ai-mcp remote block's fields, comments, structural braces). Any
-  # removal or off-grammar addition is a scope escape and redden H6. Catalog
+  # $BASE must remove NOTHING outside two dated, bounded era classes (trio
+  # deletion stays transition-card T1 scope) and every added line must ride
+  # a sanctioned class (route-row opens and their modelID/name/limit.context
+  # fields, the apiKey env-interp, the gpu-ai-mcp remote block's fields,
+  # comments, structural braces). Removal era classes:
+  #   E1 comment-provenance — any '//' comment line may reword (cf-197 fold
+  #     (e), a0bc0f706: the q27 context notes moved 200000 -> 262144 to match
+  #     the served rows; the same documentation class t33/m6 strip).
+  #   E2 the Q-F tool-output cap era (owner ruling, commit 36c6988e8): the
+  #     value pair "max_bytes": 100000 -> 200000, both halves pinned as
+  #     shipped era shapes (cf197 t19 owns the >= law; the next cap move is
+  #     its own dated era edit — the cf179-c4 scope-seal precedent adopted at
+  #     C10 review, not a whole-file byte re-capture).
+  # Any OTHER removal (a config row, a trio line, a route field) or
+  # off-grammar addition is a scope escape and reddens H6. Catalog
   # CORRECTNESS remains owned by tests/litellm-catalog — this leg grades
   # scope, not content.
   catalog=".opencode/opencode.jsonc"
   dirty=$(git diff --name-only "$BASE" -- "${protected[@]}" | grep -v "^$admitted$" | grep -v "^$catalog\$" || true)
   [ -z "$dirty" ] || { printf '%s\n' "$dirty" >&2; fail "H6[AC7]: a protected read-only surface moved since $BASE — the radiance lanes' RADIANCE_SERVED_IDs and the sibling chart/golden/evidence files are correct as they stand (the hop was the defect); nothing in this ticket edits them"; }
   if git diff --name-only "$BASE" -- "$catalog" | grep -qxF "$catalog"; then
-    python3 - "$BASE" "$catalog" <<'PY' || fail "H6[AC7]: the $catalog delta escaped the cf-179 C04 era pin — route-catalog admits are add-only and grammar-bounded; a catalog edit of another class needs its own era ruling"
+    python3 - "$BASE" "$catalog" <<'PY' || fail "H6[AC7]: the $catalog delta escaped the era pins — C04 add-only route grammar + the two admitted removal eras (Q-F cap pair, comment provenance); a catalog edit of another class needs its own era ruling"
 import re, subprocess, sys
 base, path = sys.argv[1:3]
 diff = subprocess.run(["git", "diff", "-U0", base, "--", path],
@@ -570,13 +580,28 @@ OK = [
     re.compile(r'^\s*"id":\s*"[a-z]+",?\s*$'),
     re.compile(r'^\s*"body":\s*\{\s*"reasoning_effort":\s*"[a-z]+"\s*\},?\s*$'),
     re.compile(r'^\s*\],?\s*$'),
+    # E2 (Q-F era): the shipped 200000 cap line, value pinned — an era shape.
+    re.compile(r'^\s*"max_bytes":\s*200000\s*$'),
 ]
+# E1/E2 removal grammar: comments reword freely; the ONLY removable config
+# line is the superseded cap (the old half of the Q-F pair). Its value is
+# DERIVED from the base revision's own max_bytes — no second cap literal
+# exists in this lane (cf197 t19 pins the effective cap repo-wide and
+# rightly reds on a stale one; the base file is the authority for the old
+# side, the shipped 200000 above for the new side).
+OK_REMOVED = [re.compile(r"^\s*//")]
+_bt = subprocess.run(["git", "show", f"{base}:{path}"], capture_output=True, text=True)
+if _bt.returncode == 0:
+    _m = re.search(r'"max_bytes"\s*:\s*([0-9]+)', _bt.stdout)
+    if _m:
+        OK_REMOVED.append(re.compile(r'^\s*"max_bytes":\s*%s\s*$' % _m.group(1)))
 added = [ln[1:] for ln in diff.splitlines() if ln.startswith("+") and not ln.startswith("+++")]
 bad = [ln for ln in added if not any(p.match(ln) for p in OK)]
 removed = [ln[1:] for ln in diff.splitlines() if ln.startswith("-") and not ln.startswith("---")]
 notes = []
-if removed:
-    notes.append(f"REMOVED {len(removed)} line(s), e.g. {removed[:2]!r} — the catalog freeze is add-only (deletions are T1 scope)")
+esc_rem = [ln for ln in removed if not any(q.match(ln) for q in OK_REMOVED)]
+if esc_rem:
+    notes.append(f"REMOVED {len(esc_rem)} line(s), e.g. {esc_rem[:2]!r} — outside the admitted removal eras (comment-provenance a0bc0f706 / Q-F cap pair 36c6988e8); the catalog freeze stays add-only otherwise (deletions are T1 scope)")
 if bad:
     notes.append(f"OFF-GRAMMAR {len(bad)} added line(s), e.g. {bad[:2]!r}")
 if notes:
@@ -590,7 +615,7 @@ PY
   [ -f "$admitted" ] || fail "H6[AC7]: the admitted arm $admitted no longer exists — the admit names a dead path and the freeze above would not catch its loss"
   touched=$(git diff --name-only "$BASE" -- "$VALUES" "$EVIDENCE" "$GOLDEN" | tr '\n' ' ')
   printf 'info: C03-owned paths already changed vs base: %s\n' "${touched:-none (chunk not run yet)}"
-  ok "H6[AC7]: charts/radiance (bar the one admitted evidence-consumption arm $admitted), services/gpu-ai, the chart values/templates, the gpu-ai golden and the sibling evidence files are byte-unchanged vs $BASE, and the hand-managed catalog delta (when present) rides the cf-179 C04 add-only route-grammar pin"
+  ok "H6[AC7]: charts/radiance (bar the one admitted evidence-consumption arm $admitted), services/gpu-ai, the chart values/templates, the gpu-ai golden and the sibling evidence files are byte-unchanged vs $BASE, and the hand-managed catalog delta (when present) rides the era pins — C04 add-only route grammar, the Q-F cap pair (36c6988e8), comment provenance (a0bc0f706); every other removal or off-grammar addition reddens"
 fi
 
 # --- H7: the D26/D35 loader law — union, one present-tense id, and a marked retirement --

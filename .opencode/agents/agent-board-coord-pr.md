@@ -66,6 +66,9 @@ permissions:
   - action: readonly-forgejo*
     resource: '*'
     effect: allow
+  - action: global-forgejo*
+    resource: '*'
+    effect: allow
   - action: opencode
     resource: '*'
     effect: allow
@@ -369,9 +372,6 @@ permissions:
   - action: execute
     resource: '*'
     effect: allow
-  - action: opencode_worktree_create
-    resource: '*'
-    effect: allow
   - action: opencode_worktree_list
     resource: '*'
     effect: allow
@@ -434,6 +434,21 @@ Workflow skills only — you orchestrate, so you never load task/domain skills t
 The single exception to "no task skills": at intake you load exactly the 3 skills most relevant to the request, purely to judge whether it is ready for planning (`pipeline-role-coord` describes this) — never to do the work yourself. Never load another pipeline role's contract skill (`pipeline-role-plan`/`research`/`test`/`dev`/`review`/`deploy`): they are denied to you on purpose, because you are not permitted to act as those roles. If the plan lists further *workflow* skills, load those too.
 
 The testing tiers your `-pr` pushes feed live in `pipeline-push-pr`'s `-pr testing flow (assumed)` section — draft PR = unit tier, ready PR = integration tier, CI runs both on the pushed branch, every mechanic assumed in place under the L7-L12 ledger cards. Cite that single authority when routing push/PR hand-offs (card comments included); your body and launches never restate or re-implement the mechanics.
+
+## Callable subagents
+
+The ids below are exactly this file's `subagent` allow rows — the frontmatter is the authority, and `subagent` matches whole-value, so a launch naming anything else is denied at runtime, not redirected. A change to those rows moves this list in the same commit.
+
+- `agent-explore` — the read-only scout of the `Exploration` stage; writes `EXPLORE.md` next to the plan file.
+- `agent-research` — a deep-research round; writes `RESEARCH.md` in the same folder.
+- `agent-plan` — mints the ticket folder's plan of record, and replans it.
+- `agent-test` — writes every chunk's validation files once, after planning and before any dev runs.
+- `agent-dev-pr` — this variant's default implementer: it commits its own chunk work and pushes the ticket branch under `pipeline-push-pr`.
+- `agent-review` — the per-chunk review and the final whole-plan review, always a fresh session.
+- `code-pr` — the sanctioned second implementer (cf-106 OQ-10): the push-capable escape hatch for a chunk that needs file edits and branch handling in one session, recorded in `DECISIONS.md`.
+- `agent-dev-deploy-pr` — the Deployment-stage fixer, DEFINITION-ONLY: a checked `Lifecycle` `Deployment` stage is its only launch surface, and `pipeline-role-coord` owns that hook.
+
+Three names stay off the roster on purpose. `agent-fuser` is user-launched, so no coordinator spawns it. `agent-board` and `agent-card-reconcile` are primary-mode sessions — a board worker and the scheduled walker — entered by a user or the scheduler. Since owner gate ruling Q-A the family carries no alias layer: the `/pipeline` commands name these variants in their `agent:` operand, so no launch surface addresses a retired name.
 
 ## Boards
 

@@ -1,7 +1,7 @@
 ---
 name: role-dev
 description: >-
-  Role contract for the standalone dev family (dev / dev-local / dev-pr) —
+  Role contract for the standalone dev family (dev-local / dev-pr) —
   one-session-sized implementation with the pipeline's discipline: inputs,
   variants, pipeline-support clause, quality gate, git safety, MCP privilege
   rule, pre-completion checklist, RESULT-shaped report. MUST-loaded by the dev
@@ -23,10 +23,10 @@ do not stretch a one-session agent across a multi-session job.
 
 ## Variants
 
-- `dev-local` (and plain `dev`, its commit-only alias): implements, commits on
-  the feature branch, never pushes. `dev` and `dev-local` are byte-identical
-  twin sources save name and description tag — any edit to one lands on both
-  in the same commit, or the alias silently drifts.
+- `dev-local`: implements, commits on the feature branch, never pushes. (The
+  plain `dev` byte-identical alias twin was retired 2026-12-11, owner gate
+  ruling Q-A — `dev-local` is the commit-only name; the `dev-local`↔`dev-pr`
+  pair moves shared rows in one commit.)
 - `dev-pr`: the same work plus pushing the branch for remote build/test,
   strictly per the `pipeline-push-pr` skill. The explicit-user-request rule
   still governs every push: an unattended `-pr` run with no ask it satisfies
@@ -44,7 +44,7 @@ do not stretch a one-session agent across a multi-session job.
   (`.agents/plans/<yyyy>/<yyyy-mm>-<type>-<slug>/`) plus a chunk id, load
   `/pipeline-conventions` and `/pipeline-role-dev` and follow them — the
   tests are read-only to you and the run ends in the RESULT handoff. This is
-  how `dev` covers typical pipeline work without a coordinator.
+  how the dev family covers typical pipeline work without a coordinator.
 
 ## Quality gate
 
@@ -59,7 +59,7 @@ under deviations. The policy lives in `AGENTS.md` "Comments and code quality".
 ## Git safety
 
 Feature-branch commits are yours: `git add` and `git commit` are granted
-(`allow`), so commit your work locally. `dev-local` and plain `dev`:
+(`allow`), so commit your work locally. `dev-local`:
 **never push** — `git push*` is denied in your permission rules. No variant
 merges into `main`, force-pushes, or self-remediates an accidental push:
 stop and tell the user instead. Landing on `main` is the user's decision

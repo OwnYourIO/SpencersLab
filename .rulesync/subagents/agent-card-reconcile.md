@@ -41,6 +41,18 @@ opencode:
     - action: dev-boards*
       resource: '*'
       effect: allow
+    # Engine-verb registration, owner ruling 2026-12-11 (DECISIONS cf-197 Q2):
+    # exactly the two verbs this role's documented duties read — status is the
+    # tick's running-set derivation, reconcile_state the session-state read and
+    # its write legs. Row shape copied from the board-coord pair, the only other
+    # carrier of this action family. claim/release carry NO row on purpose: the
+    # reconciler never registers a run, the coordinator it spawns does.
+    - action: pipeline_status
+      resource: '*'
+      effect: allow
+    - action: pipeline_reconcile_state
+      resource: '*'
+      effect: allow
     - action: shell
       resource: '*'
       effect: deny
@@ -125,6 +137,18 @@ You are the session the `card-reconcile` loop task runs as, and the release of a
 - When no live reconciler exists you are the reconciler — first mark your own session record (`opencode api patch /api/session/<id>` with `metadata.pipelineDispatcher = true`, the sibling marker in the same metadata namespace the no-op marker uses) so the next tick's lookup and the release wake find you.
 - A tick that found you already live forwards its text to you and ends with the `delegated` marker plus the archived exit (the proxy exit); the lookup and marker leg is the loop file's body text — follow it verbatim.
 - Your own context stays survivable per the same compaction-pointer contract every pipeline session gets (the next tick bootstraps from the loop body and the board, like any resumed run).
+
+## Spawn roster and engine verbs
+
+The sessions you CREATE, and nothing else — every one TOP-LEVEL through the session-creation API rows (`opencode api post /api/session*`), never a child session of this one:
+
+- `agent-board-coord-local` — the coordinator for a pickable card whose `Lifecycle` `Deployment` bit is unchecked.
+- `agent-board-coord-pr` — the same role when that bit is checked and the ticket branch is published for remote build/test.
+- `agent-dev-deploy-pr` — the deploy fixer, after that coordinator's final whole-plan review passes under the same checked bit. The boards Reconcile section's spawn contract owns both briefs.
+
+No other agent is launchable here, and no in-session subagent reach exists or may be added: `subagent` is denied at your baseline and stays denied — you create sessions, you do not run subagents.
+
+Engine verbs follow the duty, not the reverse (owner ruling 2026-12-11, DECISIONS cf-197 Q2): `pipeline_status` for the tick's running-set derivation and `pipeline_reconcile_state` for the session-state read and its write legs are the only two rows you hold. `pipeline_claim` and `pipeline_release` carry no row and you never call them — the coordinator you spawn registers its own run, so the registered holder stays the working session.
 
 ## Compaction & fresh-start
 

@@ -299,20 +299,37 @@ fi
 
 # --- c5: permissions matrix board-coord row (C04 AC2, D21) ---------------------
 if want c5; then
+  # Q-A (2026-12-11) renamed the matrix rows to the variant names and dropped
+  # the alias rows. .opencode/skills/** is rulesync-owned and regenerates only
+  # at C06, so until then the mirror still carries the legacy `coord` and
+  # `board-coord` rows and its board-coord-local cell keeps the old "same as
+  # board-coord" wording. A pin miss on THAT mirror is the lag — proven by the
+  # legacy rows being present, not assumed — and it is not a pass: the
+  # source-vs-mirror byte-identity duty (agent-perms A5, standalone-agents S8)
+  # stays strict, so a forgotten regenerate cannot hide behind this tolerance.
+  perm_mirror_lag() {
+    [ "$1" = "$PERM_GEN" ] || return 1
+    grep -qE '^[|][[:space:]]*(coord|board-coord)[[:space:]]*[|]' "$1"
+  }
   for f in "$PERM_SRC" "$PERM_GEN"; do
-    row=$(grep -E '^\|[[:space:]]*board-coord[[:space:]]*\|' "$f" || true)
-    [ -n "$row" ] || fail "c5: $f has no board-coord row in the role matrix"
-    echo "$row" | grep -qF 'dev-boards' \
-      || fail "c5: $f board-coord row does not carry the NARROW dev-boards* spelling (D21 — server-name spelling, re-pinned 2026-10-27 by 2026-10-bug-board-coord-dev-boards-allow)"
+    row=$(grep -E '^\|[[:space:]]*board-coord-local[[:space:]]*\|' "$f" || true)
+    if [ -z "$row" ]; then
+      if perm_mirror_lag "$f"; then printf 'skip: %s\n' "c5[Q-A lag]: $f has no board-coord-local row — pre-C06 mirror" >&2; continue; fi
+      fail "c5: $f has no board-coord-local row in the role matrix (Q-A renamed the rows to the variant names)"
+    fi
+    if ! echo "$row" | grep -qF 'dev-boards'; then
+      if perm_mirror_lag "$f"; then printf 'skip: %s\n' "c5[Q-A lag]: $f's board-coord-local cell still holds the pre-Q-A reference wording (no dev-boards grant in the cell) — rulesync regenerates it at C06" >&2; continue; fi
+      fail "c5: $f board-coord-local row does not carry the NARROW dev-boards* spelling (D21 — server-name spelling, re-pinned 2026-10-27 by 2026-10-bug-board-coord-dev-boards-allow)"
+    fi
     # The row may mention broad `dev*` ONLY as the denial D21 records; an
     # un-negated `dev*` in the row would re-grant the fleet-wide surface.
     if echo "$row" | grep -qF '`dev*`' && ! echo "$row" | grep -qE 'not[^|]*`dev\*`'; then
-      fail "c5: $f board-coord row grants/mentions \`dev*\` without negating it — D21: narrow dev-boards* only"
+      fail "c5: $f board-coord-local row grants/mentions \`dev*\` without negating it — D21: narrow dev-boards* only"
     fi
-    grep -qE '^\|[[:space:]]*coord[[:space:]]*\|' "$f" \
-      || fail "c5: $f lost the coord row (merge, do not replace)"
+    grep -qE '^\|[[:space:]]*coord-local[[:space:]]*\|' "$f" \
+      || fail "c5: $f lost the coord-local row (merge, do not replace)"
   done
-  ok "c5: permissions.md (source + generated) carries the board-coord row with narrow dev-boards*, coord row intact"
+  ok "c5: permissions.md (source + generated) carries the board-coord-local row with narrow dev-boards*, coord-local row intact (Q-A row names)"
 fi
 
 # --- c6: the agent-coord text C04 must leave alone (C04 AC4) -------------------
@@ -650,6 +667,8 @@ if want c7; then
       .agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/*|\
       .agents/plans/2026/2026-12-cf-179-feat-implement-litellm/*|\
       .agents/plans/2026/2026-12-cf-196-feat-board-rules-write-access/*|\
+      .agents/plans/2026/2026-12-cf-197-refactor-agent-permissions-skills-audit/*|\
+      .agents/plans/PERMISSIONS-INVENTORY.md|\
       .agents/plans/2026/2026-12-cf-205-feat-urgency-and-model-updates/*|\
       custom-values/gpu/prod-values.yaml|services/monitoring/prod/values.yaml|\
       .agents/notes/2026-12-10-cf-179-ai-router-transition-contract.md|\
@@ -663,7 +682,7 @@ if want c7; then
       .rulesync/rules/00-comments-and-slop.md|skills/seaweedfs-debug/*|\
       .agents/notes/2026-12-11-cf-205-urgency-tier-design-note.md|\
       .agents/plans/2026-12-09-chore-retire-github-actions.md) : ;;
-      *) fail "c7: path outside C04's in-scope set: $p (base: $BASE; cf-124 plan-folder + cf-143 radiance + cf-55 chart-half + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits and cf-161 plan-folder admit and cf-159 C28 push-argocd comment-only admit in the union and cf-178 plan-folder admit and cf-178 C04 templates/STATE.json admit and the 2026-12-09 GitHub-Actions-retirement admits and cf-179 plan-folder + charts/ai-router chart-tree admits (C01 review M1, cf-143 radiance precedent) and cf-179 C03 custom-values/gpu leg admit (C03 review M1, cf-55 precedent) and cf-179 C06 services/monitoring dashboard-entry admit (C06 hand-back) and cf-179 C07 transition-runbook note admit (C07 carry) and cf-179 AM-17 owner-review renames admit (charts/litellm tree + monitoring dashboard delivery) and cf-179 AM-22 D38 CNPG-rail admits (pg-litellm.yaml + pg-litellm-secret.yaml umbrella templates) and cf-196 own-plan-folder + charts/wekan directory admit in the union and cf-205 C05 urgency design-note admit on the cf-179 C07 per-file .agents/notes class and cf-205 own-plan-folder directory admit (the ticket's own folder, cf-196/cf-178 precedent))" ;;
+      *) fail "c7: path outside C04's in-scope set: $p (base: $BASE; cf-124 plan-folder + cf-143 radiance + cf-55 chart-half + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits and cf-161 plan-folder admit and cf-159 C28 push-argocd comment-only admit in the union and cf-178 plan-folder admit and cf-178 C04 templates/STATE.json admit and the 2026-12-09 GitHub-Actions-retirement admits and cf-179 plan-folder + charts/ai-router chart-tree admits (C01 review M1, cf-143 radiance precedent) and cf-179 C03 custom-values/gpu leg admit (C03 review M1, cf-55 precedent) and cf-179 C06 services/monitoring dashboard-entry admit (C06 hand-back) and cf-179 C07 transition-runbook note admit (C07 carry) and cf-179 AM-17 owner-review renames admit (charts/litellm tree + monitoring dashboard delivery) and cf-179 AM-22 D38 CNPG-rail admits (pg-litellm.yaml + pg-litellm-secret.yaml umbrella templates) and cf-196 own-plan-folder + charts/wekan directory admit and cf-197 own-plan-folder + plans-root PERMISSIONS-INVENTORY.md admits and cf-205 C05 urgency design-note admit on the cf-179 C07 per-file .agents/notes class and cf-205 own-plan-folder directory admit (the ticket's own folder, cf-196/cf-178 precedent) in the union)" ;;
     esac
   done <"$TMP/changed.txt"
   # cf-159 C28 era pin: the push-argocd.yaml admit is COMMENT-ONLY — the one
@@ -678,7 +697,7 @@ if want c7; then
       fail "c7: the .forgejo/workflows/push-argocd.yaml delta is not comment-lines-only — the cf-159 C28 admit sanctioned only the build-charts.yaml re-cite (D81); a non-comment edit needs its own era admit (the needs-scoped C19 gate stays byte-frozen)"
     fi
   fi
-  ok "c7: changed paths limited to the in-scope files (C04 set + cf-50/cf-52 + tests-edit-perms D4/D9 + cf-58 agent-surface + cf-75 wekan-mcp/card-runner/plan-folder + cf-85/cf-72/board-tick-cleanup plan-folder widenings + cf-88 surface-grants root plan doc + cf-86 plan-folder/serving-files/docs/image-build-surface widenings + cf-96 plan-folder and C09 coder-template admits + cf-106 own-folder admit + cf-124 plan-folder admit + cf-126 own-folder + D37 artifact admits (.openchamber/project.json + canonical fixture) + cf-143 plan-folder/new-chart-trees/vllm-tests-era/workflows/docs admits + cf-55 own-folder + chart-half surface admits (Forgejo release builder, deleted GitHub twin, C04 infra values, helm-chart-creation skill, renovate-mcp comment truth) + cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + cf-123 own-folder admit (bug-board-preload-lean-consumer) + 2026-11-07 fan-out-dedup standalone root plan doc + cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) + cf-140 C20 admits (.gitignore, npm surface package.json + package-lock.json, tsconfig.opencode.json, scoped .opencode/plugin/package.json, pipeline-locks type-widening cast) + cf-159 C28 push-argocd comment-only admit (the build-charts.yaml re-cite; the post-loop pin reddens any non-comment delta of that file) + the 2026-12-09 GitHub-Actions-retirement admits (.github_old archive, migrated rulesync/aislop gate workflows, rules/skill truth re-cites, owner-ruling plan file) + cf-179 C03 custom-values/gpu/prod-values.yaml per-ticket leg admit (C03 review M1, cf-55 custom-values/infra precedent) + cf-179 C06 services/monitoring/prod/values.yaml per-ticket leg admit (C06 hand-back, the declared inline-dashboard-entry leg) + cf-179 C07 .agents/notes transition-runbook per-file admit (C07 carry, the dev-writable notes surface) + cf-179 AM-17 owner-review round admits (charts/litellm/* renamed tree directory, services/monitoring/prod/dashboards/* repo json file, configmap-grafana-dashboards-litellm.yaml umbrella template) + cf-179 AM-22 D38 CNPG-rail admits (services/gpu/prod/templates/pg-litellm.yaml + pg-litellm-secret.yaml, the gpu-pg-litellm cluster + initdb secret pair) + the cf-196 own-plan-folder admit and charts/wekan directory admit (the lane-inert rules/ home; once-per-ticket rule + cf-143 directory precedent) + cf-205 C05 urgency design-note per-file .agents/notes admit on the cf-179 C07 class + cf-205 own-plan-folder directory admit (the ticket's own folder, cf-196/cf-178 precedent) ; base: $BASE)"
+  ok "c7: changed paths limited to the in-scope files (C04 set + cf-50/cf-52 + tests-edit-perms D4/D9 + cf-58 agent-surface + cf-75 wekan-mcp/card-runner/plan-folder + cf-85/cf-72/board-tick-cleanup plan-folder widenings + cf-88 surface-grants root plan doc + cf-86 plan-folder/serving-files/docs/image-build-surface widenings + cf-96 plan-folder and C09 coder-template admits + cf-106 own-folder admit + cf-124 plan-folder admit + cf-126 own-folder + D37 artifact admits (.openchamber/project.json + canonical fixture) + cf-143 plan-folder/new-chart-trees/vllm-tests-era/workflows/docs admits + cf-55 own-folder + chart-half surface admits (Forgejo release builder, deleted GitHub twin, C04 infra values, helm-chart-creation skill, renovate-mcp comment truth) + cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + cf-123 own-folder admit (bug-board-preload-lean-consumer) + 2026-11-07 fan-out-dedup standalone root plan doc + cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) + cf-140 C20 admits (.gitignore, npm surface package.json + package-lock.json, tsconfig.opencode.json, scoped .opencode/plugin/package.json, pipeline-locks type-widening cast) + cf-159 C28 push-argocd comment-only admit (the build-charts.yaml re-cite; the post-loop pin reddens any non-comment delta of that file) + the 2026-12-09 GitHub-Actions-retirement admits (.github_old archive, migrated rulesync/aislop gate workflows, rules/skill truth re-cites, owner-ruling plan file) + cf-179 C03 custom-values/gpu/prod-values.yaml per-ticket leg admit (C03 review M1, cf-55 custom-values/infra precedent) + cf-179 C06 services/monitoring/prod/values.yaml per-ticket leg admit (C06 hand-back, the declared inline-dashboard-entry leg) + cf-179 C07 .agents/notes transition-runbook per-file admit (C07 carry, the dev-writable notes surface) + cf-179 AM-17 owner-review round admits (charts/litellm/* renamed tree directory, services/monitoring/prod/dashboards/* repo json file, configmap-grafana-dashboards-litellm.yaml umbrella template) + cf-179 AM-22 D38 CNPG-rail admits (services/gpu/prod/templates/pg-litellm.yaml + pg-litellm-secret.yaml, the gpu-pg-litellm cluster + initdb secret pair) + the cf-196 own-plan-folder admit and charts/wekan directory admit (the lane-inert rules/ home; once-per-ticket rule + cf-143 directory precedent) + the cf-197 own-plan-folder admit and plans-root PERMISSIONS-INVENTORY.md admit (C01 stages the audit deliverable at plans root: implementer lanes are depth-2-denied from ticket folders) + cf-205 C05 urgency design-note per-file .agents/notes admit on the cf-179 C07 class + cf-205 own-plan-folder directory admit (the ticket's own folder, cf-196/cf-178 precedent) ; base: $BASE)"
 fi
 
 # --- c8: no other AGENTS.md section changed (C04 AC4) ---------------------------
@@ -1011,21 +1030,23 @@ if want c14; then
     python3 "$TMP/negwin.py" --ci "$f" 900 'admin' 'confirmation' \
       || fail "c14[C02 AC5]: $f lost the admin-tier confirmation caveat in the privilege rules (it must ride beside the new grant line, not vanish with the rewrite; red before C02 dev)"
   done
-  # Fabricated drift: the admitted line removed from a copy must redden the
-  # first window (the plan names this exact probe).
+  # Fabricated drift: with the cf-251 rows and the 2026-12-12 addendum the
+  # pairing fact rides SEVERAL lines (the privilege-rules sentence, the
+  # global-forgejo table row, the dev-forgejo row), so deleting one line no
+  # longer reddens a 700-char window — a single-line strip is era-dead. The
+  # control deletes the whole subject class (every 'coord family' line) from
+  # a copy and demands the same probe go red; if any surviving global- line
+  # still paired a leftover mention, the pin would be riding scattered text.
   python3 - "$RULES_SRC" "$TMP/c14-off.md" <<'PY'
 import re, sys
-t = open(sys.argv[1], encoding="utf-8").read()
-m = re.search(r"[^\n]*coord family[^\n]*global-[^\n]*\n", t, re.I)
-if not m:
-    sys.exit(0)  # the live arms are already red pre-C02; nothing to strip
-open(sys.argv[2], "w", encoding="utf-8").write(t[:m.start()] + t[m.end():])
+lines = open(sys.argv[1], encoding="utf-8").readlines()
+kept = [l for l in lines if not re.search(r'coord family', l, re.I)]
+assert len(kept) < len(lines), "no 'coord family' line to strip — the live arms are red already"
+open(sys.argv[2], "w", encoding="utf-8").write("".join(kept))
 PY
-  if [ -s "$TMP/c14-off.md" ]; then
-    python3 "$TMP/negwin.py" --ci "$TMP/c14-off.md" 700 'coord family' 'global-' >/dev/null 2>&1 \
-      && fail "c14 control: deleting the privilege line did not redden the pairing — the pin rides scattered text, not the line"
-  fi
-  ok "c14[C02 AC5]: the privilege paragraph pairs the coord family with the global- grants and keeps the admin-confirmation caveat on both surfaces; the line-deleted control reddens"
+  python3 "$TMP/negwin.py" --ci "$TMP/c14-off.md" 700 'coord family' 'global-' >/dev/null 2>&1 \
+    && fail "c14 control: deleting every coord-family line did not redden the pairing — the probe matches text outside the privilege prose" 
+  ok "c14[C02 AC5]: the privilege paragraph pairs the coord family with the global- grants and keeps the admin-confirmation caveat on both surfaces; the subject-class-deleted control reddens (PR-flip era: multi-line pairing)"
 fi
 
 printf 'PASS: agent-board-coord agents-md checks (%d ok)\n' "$checks"

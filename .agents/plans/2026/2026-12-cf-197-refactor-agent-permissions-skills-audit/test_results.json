@@ -1,0 +1,37 @@
+{
+  "records": [
+    {
+      "chunk": "C06-repin6",
+      "role": "test",
+      "date": "2026-12-12",
+      "status": "DONE",
+      "files": [
+        "tests/provider-loops/surface.sh",
+        "tests/cf140-drift/surface.sh",
+        "tests/noop-marker/surface.sh",
+        "tests/kickoff-branch/surface.sh",
+        "tests/cf178-hop/surface.sh",
+        "tests/wekan-mcp/board-context.sh"
+      ],
+      "tallies": {
+        "cf197": "PASS 31 ok",
+        "agent_perms": "23 green (A6 forbidden)",
+        "cf178_loops": "PASS 6 ok",
+        "cf179": "PASS 5 ok",
+        "provider_loops": "PASS 11 ok",
+        "cf140_drift": "4 passed 0 failed",
+        "kickoff_m6": "PASS real-PATH",
+        "aislop": "0 errors 0 warnings"
+      },
+      "ledger_reds_left": [
+        "rulesync-surface c26",
+        "litellm-catalog c2",
+        "validation-fix t7 (c26 cascade)",
+        "validation-fix t4 (base-existing)",
+        "noop-marker N3",
+        "board-context t1",
+        "cf178-hop H0 (env prereq)"
+      ]
+    }
+  ]
+}

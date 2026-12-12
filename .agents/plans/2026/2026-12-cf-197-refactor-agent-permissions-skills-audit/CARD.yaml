@@ -1,0 +1,180 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (Card details block schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-11T18:13:23-07:00, from get_card_details via agent-board-coord-pr (ses_d984ead93ffeZoVUPIgUtOYhBi)
+# writer: agent-board-coord-pr   role: claimed card of this run
+# note: the deployed wekan-mcp build answers the pre-cf-169 payload — no comments
+#   section is carried; the thread exists (this run's claim comment) and reads via
+#   list_comments, not through this dump. list_id/slug reflect the post-claim state.
+id: oAZb63wTwyTKbgj4h
+card_number: 197
+title: "Audit and consolidate all agent permissions + skills; document subagent-call surface"
+description: |
+  OWNER REQUEST 2026-12-09 (in the reconcile session). Agent definitions and their permission/skill surfaces have sprawled across both families - the `agent-*` pipeline roles AND the non-pipeline agents (planner, code, code-pr, dev family, ask, debug, review, 0-pipeline stages, agent-board). The owner keeps hitting permission hangs. Two phases; the owner gates the rework.
+
+  ## Phase 1 - EXHAUSTIVE INVENTORY (deliverable before any change)
+  For EVERY agent defined in `.rulesync/subagents/` (source of truth; the `.opencode/agents/` output is generated - read the source) produce a table with one row per agent:
+  - **Skills**: which skills it MUST-loads / references, and via what (frontmatter, body /skill loads, AGENTS.md).
+  - **Permissions generally**: the full allow/ask/deny set, especially the deny-all-then-narrow pattern (as the reconcile agent uses).
+  - **git / read / write** specifically - these are what hang runs. State per agent: can it edit files (`edit` grant), does it commit (`add`/`commit`), does it push (and to which refs / under what gate like `pipeline-push-pr`), and whether it is a commit-only alias vs a push variant. Flag any agent where a needed surface is denied by default and the body assumes it is allowed.
+  - **Overlap / can-combine**: agents or permission blocks whose surfaces are near-identical and could merge (e.g. the alias families agent-coord/agent-coord-local, agent-dev/dev-local, the three board-coord names; the code/code-pr twin). Name concrete combine candidates.
+  - **Unique content**: what only a given agent carries, so a consolidation pass does not silently drop it.
+  - **Contract-vs-grant gaps**: every place the prose/AGENTS.md promises a tool or route the runtime denies (cf. AD-194 S2/S10: documented `opencode api delete` refused, query-param reads refused; S15 single-port liveness). These are the hangs.
+  Sources to read: `.rulesync/subagents/*`, `.opencode/agents/*` (generated - to spot drift), `.opencode/opencode.jsonc` and `~/.config/opencode/opencode.json` permission/MCP blocks, `AGENTS.md` (MCP servers + privilege rules + Pipeline worker iterations), the hidden `pipeline-*` skills and `pipeline-role-*` (role x permission matrix lives in the agents-sync `permissions.md` reference), and `.agents/plans/` friction logs where runs hit a wall.
+
+  Deliver Phase 1 as RESEARCH.md / an inventory doc in the ticket folder, then STOP and present a summary to the owner. Do NOT edit any agent or skill in Phase 1.
+
+  ## Owner gate
+  The owner reviews the inventory and gives input on HOW to rework the agents. Only then proceed.
+
+  ## Phase 2 - REWORK agents + update skills (per owner input)
+  Edit under `.rulesync/` and regenerate (`rulesync generate`), commit sources + generated output together. Consolidate per the owner's direction. TWO NAMED REQUIREMENTS the owner gave up front:
+  1. **Coord agents**: add a section to the coord agent(s) enumerating the SUBAGENTS it may launch (its callable set) - plan/test/dev-family/review/research/explore/fuser/deploy, per the coord variant.
+  2. **Reconcile agent skill**: update it to state exactly which agents the reconciler may CREATE (the board-coord variants it spawns, and the deploy fixer it spawns) - and record that the reconciler itself must NOT carry privs to call generic subagents (spawns are top-level sessions via the session API, not in-session subagent launches). Reconcile the D1 finding: pipeline_* verbs register for the coord family but NOT for agent-card-reconcile - the skill/permissions should reflect the intended reality, not the accident.
+  Keep every agent's `question` explicitly allowed (AGENTS.md hard rule). Respect the alias twin law (edit an alias and its -local/-pr twin in one commit).
+
+  ## Notes for the run
+  - Slug will be cf-<this-number>-refactor-agent-permissions-skills-audit.
+  - This is repo-machinery (Context), no infra/deploy to k8s. Deployment stage = the rulesync regenerate + commit/PR of the rule changes, not a cluster apply.
+  - AD-194 (card-runner verb registration / reconcile grant gaps) is adjacent but distinct: AD-194 is the engine/plugin bug + grant ledger S1-S16; THIS card is the whole-population permissions/skills audit and consolidation design. Cross-reference the S-series there as evidence.
+  - Do not widen the reconcile agent's permissions as part of this (D2 closed on AD-194): the ask is to DOCUMENT and consolidate, with the reconciler's subagent-creation privs REMOVED, not expanded.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: 2
+parent_id: null
+label_ids:
+  - jXX4GM
+  - 3PGnrD
+  - PnhFKk
+labels:
+  jXX4GM: "Bucket: Context"
+  3PGnrD: "Pipeline: Context"
+  PnhFKk: "Provider: Local"
+custom_fields:
+  "slug": "[cf-197-refactor-agent-permissions-skills-audit](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d984ead93ffeZoVUPIgUtOYhBi)"
+  "Priority": null
+slug_stack:
+  - "cf-197-refactor-agent-permissions-skills-audit"
+current_slug: "cf-197-refactor-agent-permissions-skills-audit"
+checklists:
+  - id: FfuHsK7ZSpjkrsf8z
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: true
+      - title: "Local (gpu-ai)"
+        finished: true
+  - id: iRqN7H7DaAvRw54FN
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: true
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: G8r83idCve2ZoAcG5
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: true
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: tWRzMyQjzuGtLGh78
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: true
+      - title: "Exploration"
+        finished: true
+      - title: "Agent Decides Research"
+        finished: true
+      - title: "Planning"
+        finished: true
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+      - title: "Follow-up cards created"
+        finished: false
+      - title: "Human in the Loop"
+        finished: false
+  - id: Bu7o7cSFadSgorvL5
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+dependencies: []

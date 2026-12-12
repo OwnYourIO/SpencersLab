@@ -163,8 +163,12 @@ LOCALITYPY
       | sort -u
   )
   # An empty or shrunken set would certify locality vacuously - refuse instead.
-  [ "${#R1_FILES[@]}" -ge 100 ] \
-    || fail "R1[AC1]: the .rulesync scope sweep yielded only ${#R1_FILES[@]} files (want >=100) - the locality claim would be vacuous, refusing to certify it"
+  # Floor = the sweep's own sanity bound, not a claim: it must be high enough
+  # that a broken glob cannot certify the locality claim. Q-C (owner ruling
+  # 2026-12-11) deletes nine V1 stage sources, so the population drops 100 -> 91
+  # and the floor moves with it; any further shrink still reddens here.
+  [ "${#R1_FILES[@]}" -ge 91 ] \
+    || fail "R1[AC1]: the .rulesync scope sweep yielded only ${#R1_FILES[@]} files (want >=91 - the post-Q-C population) - the locality claim would be vacuous, refusing to certify it"
   if ! python3 "$TMP/r1_locality.py" "$ALIASES_JSON" "${R1_FILES[@]}"
   then fail "R1[AC1]: route-id literals survive outside pipeline-models — the alias table’s candidates must appear in $PM_SRC (and its generated mirror) alone; every other skill and command cites the route name or inherits. Offending paths print above with line and id; an entry belongs here only for a DIFFERENT chunk's sanctioned carrier, named with its chunk and date the way the four below are"; fi
   # Control: plant the served literal into a pipeline-kickoff copy and run THAT
@@ -509,12 +513,14 @@ SWAPPY
   ok "R6[AC2]: declared-vs-resolved limit.context law present, DIRECTION pinned (524288 declared / 262144 trained, never-invertible clause), catalog-row read source + unattended honest limit; controls caught: row-is-authoritative mutant, figure erase, figure swap"
 fi
 
-# --- R7: frontmatter stasis — seven dead rows gone, no other drift (AC4) --------------------
+# --- R7: frontmatter stasis — no agent source carries a model row (AC4) -------
 if want r7; then
-  # Shipped expectation: ONLY 3-plan and 6-review keep a model row (their
-  # openrouter ids are not the dead radiance literal; ruling 17 named exactly
-  # the seven). Any other file gaining/losing a row reddens here — the silent
-  # twin-widening catcher.
+  # Q-C (owner ruling 2026-12-11) deletes the nine V1 stage sources, and they
+  # were the LAST two model-row carriers (3-plan/6-review, the Q7 keeps). So the
+  # map's expectation is now zero rows for EVERY file: the tree ships no
+  # frontmatter model override at all and every lane inherits the launcher's
+  # session model (cf-178 ruling 17's shape, applied to the whole population).
+  # Deletion-triggered: RED while the two keeps stand, green at the rm.
   # The map leg lives in its own file and takes the tree to scan as an argument,
   # so the control runs THE SHIPPED LEG over a fabricated tree. Its superseded
   # copy held a fragment of the predicate, so gutting this leg left both the arm
@@ -523,11 +529,31 @@ if want r7; then
 import glob, os, re, sys
 SUBDIR = sys.argv[1] if len(sys.argv) > 1 else ".rulesync/subagents"
 pattern = os.path.join(SUBDIR, "*.md")
-EXPECT = {f: (1 if f in ("3-plan.md", "6-review.md") else 0)
-          for f in sorted(p.split("/")[-1] for p in glob.glob(".rulesync/subagents/*.md"))}
-assert all(EXPECT[f] == 0 for f in
-           ("0-pipeline.md", "1-feature-generation.md", "2-dependency-map.md",
-            "4-tdd.md", "5-write-code.md", "7a-docs-user.md", "7b-docs-dev.md")), "map fault"
+# The post-Q-C population, pinned by name (gate ruling Q-C deletes the nine V1
+# stage sources; the list is what remains). A name-anchored map is what gives this
+# leg BOTH directions: a lane that disappears reddens (loss), a lane that appears
+# reddens (population), and any model: row reddens (the zero-row law). V1_PENDING
+# tolerates the nine only while they still exist, so the leg is red BEFORE the
+# coord rm for the model rows it must see go, never for the deletion it awaits.
+V1_PENDING = {"0-pipeline.md", "1-feature-generation.md", "2-dependency-map.md",
+              "3-plan.md", "4-tdd.md", "5-write-code.md", "6-review.md",
+              "7a-docs-user.md", "7b-docs-dev.md"}
+EXPECTED = {
+    "agent-board.md", "agent-board-coord-local.md", "agent-board-coord-pr.md",
+    "agent-card-reconcile.md", "agent-coord-local.md", "agent-coord-pr.md",
+    "agent-dev-deploy.md", "agent-dev-deploy-pr.md", "agent-dev-local.md",
+    "agent-dev-pr.md", "agent-explore.md", "agent-fuser.md", "agent-plan.md",
+    "agent-research.md", "agent-review.md", "agent-test.md", "ask.md",
+    "code-pr.md", "code.md", "debug.md", "dev-local.md", "dev-pr.md",
+    "planner.md", "review.md"}
+present = sorted(p.split("/")[-1] for p in glob.glob(os.path.join(SUBDIR, "*.md")))
+missing = sorted(EXPECTED - set(present))
+if missing:
+    print(f"expected lanes absent from {SUBDIR}: {missing} — the map is name-anchored, so a lost lane cannot pass silently"); sys.exit(1)
+unmapped = sorted(set(present) - EXPECTED - V1_PENDING)
+if unmapped:
+    print(f"files outside the pinned cf-197 population: {unmapped} — re-pin deliberately, never let the map ignore a lane"); sys.exit(1)
+EXPECT = {f: 0 for f in present}
 bad = []
 for path in sorted(glob.glob(pattern)):
     text = open(path, encoding="utf8").read()
@@ -545,10 +571,23 @@ if bad:
 print("model-rows-ok")
 ROWSPY
   if ! python3 "$TMP/r7_rows.py"
-  then fail "R7[AC4]: the per-file model:-row map drifted (regression: ruling 17 deleted the seven radiance rows from 0-pipeline/1-feature-generation/2-dependency-map/4-tdd/5-write-code/7a-docs-user/7b-docs-dev — ruling 17: those rows carry the retired id and cannot launch today; 3-plan/6-review keep their openrouter rows)"; fi
-  for f in .opencode/agents/{0-pipeline,1-feature-generation,2-dependency-map,4-tdd,5-write-code,7a-docs-user,7b-docs-dev}.md; do
-    grep -qE '^\s*model:' "$f" && fail "R7[AC4]: the generated mirror $f still carries a model row (source+mirror move in one commit — regenerate)"
+  then fail "R7[AC4, Q-C re-pin]: an agent source carries a model: row (the post-Q-C law is ZERO rows anywhere — the last two carriers, 3-plan/6-review, are deleted by gate ruling Q-C; red until that rm lands) — detail: see the map leg's line above; historical regression: ruling 17 deleted the seven radiance rows from 0-pipeline/1-feature-generation/2-dependency-map/4-tdd/5-write-code/7a-docs-user/7b-docs-dev — ruling 17: those rows carry the retired id and cannot launch today; 3-plan/6-review keep their openrouter rows)"; fi
+  # Mirror side, era-aware: a mirror whose SOURCE still exists must not carry a
+  # row (nothing may). A mirror whose source Q-C already deleted is an orphan
+  # waiting for C06's `rulesync generate` (delete:true) — a dated lag-skip, not a
+  # pass, and agent-perms A24 reports the same set from the roster walk.
+  orphan_mirrors=""
+  for f in .opencode/agents/*.md; do
+    grep -qE '^\s*model:' "$f" || continue
+    base=$(basename "$f")
+    if [ -f ".rulesync/subagents/$base" ]; then
+      fail "R7[AC4, Q-C]: $f carries a model row and its source still exists — no agent may pin a model id (the catalog retires them; every lane inherits)"
+    fi
+    orphan_mirrors="$orphan_mirrors $base"
   done
+  if [ -n "${orphan_mirrors// /}" ]; then
+    printf 'skip: %s\n' "R7[Q-C lag]:$orphan_mirrors — mirror(s) still carry a model row whose source Q-C deleted; C06's rulesync generate (delete:true) removes them, no pair is compared meanwhile"
+  fi
   # Control: stage a COPY OF THE WHOLE TREE, prove the clean copy passes the
   # shipped leg (so the staging is faithful), then plant a top-level model row on
   # agent-coord and run THE SAME SHIPPED LEG over the tree. A hand-copied
@@ -560,7 +599,7 @@ ROWSPY
   if ! python3 "$TMP/r7_rows.py" "$TMP/r7-tree" >/dev/null 2>&1; then
     fail "R7 control: the staged copy of a passing tree fails the shipped leg — the control harness is broken, not the arm"
   fi
-  python3 - "$TMP/r7-tree/agent-coord.md" <<'PLANT2PY' \
+  python3 - "$TMP/r7-tree/agent-coord-local.md" <<'PLANT2PY' \
     || fail "R7 control: could not plant the row (fixture fault)"
 import sys
 path = sys.argv[1]
@@ -571,33 +610,42 @@ if planted == text:
 open(path, "w", encoding="utf8").write(planted)
 PLANT2PY
   if python3 "$TMP/r7_rows.py" "$TMP/r7-tree" >/dev/null 2>&1; then
-    fail "R7 control: a planted model row on agent-coord escapes the SHIPPED map leg — vacuous"
+    fail "R7 control: a planted model row on agent-coord-local escapes the SHIPPED map leg — vacuous"
   fi
-  ok "R7 control: planting a model row on agent-coord reddens the shipped map leg (staged-tree control)"
+  ok "R7 control: planting a model row on agent-coord-local reddens the shipped map leg (staged-tree control)"
   # Second plant, opposite direction, on its OWN fresh staged tree (a shared tree
   # would not isolate the leg): the map's other half is a LOST row. Without this
   # the leg could count rows only upward and a silent deletion of one of the two
   # sanctioned rows — the shape a careless ruling-17 follow-up would produce —
   # would pass.
+  # Loss direction, re-aimed at a surviving lane (Q-C leaves no sanctioned model
+  # row to strip, so the population itself carries this direction): a survivor
+  # removed from an otherwise-clean tree must redden the name-anchored map.
   rm -rf "$TMP/r7-tree-loss"
   mkdir -p "$TMP/r7-tree-loss"
   cp .rulesync/subagents/*.md "$TMP/r7-tree-loss/" \
     || fail "R7 control: could not stage the loss-direction tree (fixture fault)"
-  python3 - "$TMP/r7-tree-loss/3-plan.md" <<'PLANT3PY' \
-    || fail "R7 control: could not strip the row (fixture fault)"
-import re, sys
-path = sys.argv[1]
-text = open(path, encoding="utf8").read()
-stripped, n = re.subn(r"(?m)^\s*model:.*\n", "", text, count=1)
-if n != 1:
-    print(f"fixture: expected one model row on 3-plan.md, stripped {n}"); sys.exit(3)
-open(path, "w", encoding="utf8").write(stripped)
-PLANT3PY
+  rm -f "$TMP/r7-tree-loss/agent-plan.md" \
+    || fail "R7 control: could not remove the survivor (fixture fault)"
   if python3 "$TMP/r7_rows.py" "$TMP/r7-tree-loss" >/dev/null 2>&1; then
-    fail "R7 control: deleting 3-plan.md's sanctioned model row escapes the SHIPPED map leg — the map counts upward only and a silent loss passes"
+    fail "R7 control: deleting the surviving agent-plan.md lane escapes the SHIPPED map leg — the map ignores a lost lane (vacuous)"
   fi
-  ok "R7 control: deleting a sanctioned model row also reddens the shipped map leg (loss-direction control)"
-  ok "R7[AC4]: the seven numbered agents (source + mirror) carry no model row; 3-plan/6-review keep theirs; the shipped per-file map catches any other drift"
+  ok "R7 control: deleting a surviving lane (agent-plan.md) reddens the shipped map leg (loss-direction control, re-aimed at the post-Q-C population)"
+  # Third direction, added with the Q-C re-pin: with a zero-row law the old
+  # loss case has no subject, so the population itself is what must be watched.
+  # An unmapped new file has to redden the shipped leg, or the map would silently
+  # ignore a lane that joins after the re-pin.
+  rm -rf "$TMP/r7-tree-new"
+  mkdir -p "$TMP/r7-tree-new"
+  cp .rulesync/subagents/*.md "$TMP/r7-tree-new/" \
+    || fail "R7 control: could not stage the population tree (fixture fault)"
+  cp "$TMP/r7-tree-new/agent-plan.md" "$TMP/r7-tree-new/9-zz-newlane.md" \
+    || fail "R7 control: could not stage the new file (fixture fault)"
+  if python3 "$TMP/r7_rows.py" "$TMP/r7-tree-new" >/dev/null 2>&1; then
+    fail "R7 control: a new unmapped agent file escapes the shipped map leg — the map ignores population drift (vacuous)"
+  fi
+  ok "R7 control: an unmapped new lane file reddens the shipped map leg (population-direction control)"
+  ok "R7[AC4, Q-C re-pin]: no agent source carries a model row anywhere (zero-row law over the $(ls .rulesync/subagents/*.md | wc -l)-file map), orphan mirrors reported as a dated C06 lag, and the shipped map leg reddens on a planted row, a stripped row and an unmapped new file"
 fi
 
 # --- R8: live shape-only session read (where the runner grants it) --------------------------

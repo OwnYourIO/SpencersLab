@@ -38,6 +38,9 @@ permissions:
     resource: '*'
     effect: deny
   - action: edit
+    resource: .agents/plans/**
+    effect: allow
+  - action: edit
     resource: charts/**/tests/**
     effect: allow
   - action: edit
@@ -50,14 +53,14 @@ permissions:
     resource: skills/**
     effect: allow
   - action: edit
+    resource: .rulesync/**
+    effect: ask
+  - action: edit
     resource: .rulesync/rules/**
     effect: allow
   - action: edit
     resource: .rulesync/skills/**
     effect: allow
-  - action: edit
-    resource: .rulesync/**
-    effect: ask
   - action: edit
     resource: .opencode/opencode.jsonc
     effect: ask

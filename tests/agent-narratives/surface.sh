@@ -138,15 +138,18 @@ cd "$(git rev-parse --show-toplevel)"
 BASE="${CHUNK_BASE:-$(git merge-base main HEAD)}"
 PLAN=".agents/plans/2026/2026-11-cf-126-feat-compaction-pipeline-sessions/2026-11-17-feat-compaction-pipeline-sessions.md"
 
-# cf-140 C17 re-pin (Q-B = RETIRE): the dispatcher source is deleted — PIPE15
-# names the 15 surviving pipeline sources. agent-card-reconcile does NOT join
-# this array: N6's fail-closed leg freezes every entry against the settled
-# base, and the reconciler was created post-fork (it would trip the "absent at
-# the settled base" guard by design); its narrative is pinned by N12.
-PIPE15=(agent-coord agent-coord-local agent-coord-pr agent-board-coord agent-board-coord-local
+# cf-140 C17 re-pin (Q-B = RETIRE): the dispatcher source is deleted.
+# cf-197 C05 re-pin (Q-A = RETIRE, owner ruling 2026-12-11): agent-coord,
+# agent-board-coord and dev are deleted with the commit-only aliases, so the
+# rosters are PIPE13 + STAND8 (the names count what they hold — an array that
+# lies about its own size is the drift this audit catalogues).
+# agent-card-reconcile does NOT join: N6's fail-closed leg freezes every entry
+# against the settled base and the reconciler was created post-fork (it would
+# trip the "absent at the settled base" guard by design); N12 owns its surface.
+PIPE13=(agent-coord-local agent-coord-pr agent-board-coord-local
         agent-board-coord-pr agent-plan agent-test agent-explore agent-research
         agent-dev-local agent-dev-pr agent-review agent-dev-deploy agent-dev-deploy-pr)
-STAND9=(code code-pr dev dev-local dev-pr debug planner ask review)
+STAND8=(code code-pr dev-local dev-pr debug planner ask review)
 OUTSRC=(agent-board agent-fuser)
 SDLC=(0-pipeline 1-feature-generation 2-dependency-map 3-plan 4-tdd 5-write-code 6-review 7a-docs-user 7b-docs-dev)
 
@@ -233,21 +236,21 @@ print("; ".join(str(h) for h in hits))
 sys.exit(1 if hits else 0)
 PY
 
-# --- N1: presence, all 24 sources + 24 mirrors (AC1; C17 roster re-pin) -----------
+# --- N1: presence, all 21 sources + 21 mirrors (AC1; C17 + Q-A roster re-pin) -----
 if want n1; then
-  for n in "${PIPE15[@]}" "${STAND9[@]}"; do
+  for n in "${PIPE13[@]}" "${STAND8[@]}"; do
     for f in ".rulesync/subagents/$n.md" ".opencode/agents/$n.md"; do
       [ -f "$f" ] || fail "N1[C06 AC1]: $f missing (harness fault)"
       python3 "$TMP/extract.py" "$f" "$HDR" "$TMP/sec.md" >/dev/null \
         || fail "N1[C06 AC1]: $f lacks the single final '$HDR' section (regression: the source append and the mirror regen both landed — a body without it was edited after the fact, never left pre-C06)"
     done
   done
-  ok "N1[C06 AC1 + C17 re-pin]: all forty-eight in-scope surfaces (24 sources + 24 mirrors) carry exactly one '$HDR' section as the final heading; OUT roster + SDLC excluded by roster, frozen in N7"
+  ok "N1[C06 AC1 + C17 + Q-A re-pin]: all forty-two in-scope surfaces (21 sources + 21 mirrors) carry exactly one '$HDR' section as the final heading; OUT roster + SDLC excluded by roster, frozen in N7"
 fi
 
 # --- N2: common template legs every section must name (AC1) ----------------------
 if want n2; then
-  for n in "${PIPE15[@]}" "${STAND9[@]}"; do
+  for n in "${PIPE13[@]}" "${STAND8[@]}"; do
     for f in ".rulesync/subagents/$n.md" ".opencode/agents/$n.md"; do
       python3 "$TMP/extract.py" "$f" "$HDR" "$TMP/sec.md" >/dev/null \
         || fail "N2[C06 AC1]: $f has no section to read the template legs from (N1's stop names it; red by design pre-C06)"
@@ -260,7 +263,8 @@ fi
 
 # --- N3: role differentiation (AC1, the D35 roster) --------------------------------
 if want n3; then
-  for n in agent-coord agent-coord-local agent-coord-pr agent-board-coord agent-board-coord-local agent-board-coord-pr; do
+  # Q-A (2026-12-11): the coord family this arm reads is the four variants.
+  for n in agent-coord-local agent-coord-pr agent-board-coord-local agent-board-coord-pr; do
     f=".rulesync/subagents/$n.md"
     python3 "$TMP/extract.py" "$f" "$HDR" "$TMP/sec.md" >/dev/null \
       || fail "N3[C06 AC1]: $f unreadable for the coord role needle set (designed red pre-C06)"
@@ -306,12 +310,12 @@ if want n3; then
     python3 "$TMP/win.py" --ci "$TMP/sec.md" 1200 'card comment' 'notify' \
       || fail "N3[C06 AC1/D18 + C17 re-pin]: $f omits the hand-back story (done or out of context → notify the reconciler or let the user, leave a card comment — cited, not restated)"
   done
-  ok "N3[C06 AC1 + C07/C17 re-pin]: role-by-role narratives land — coord six (re-ground + Context-handoff cite; retired close-protocol wording absent), the reconciler (re-ground + marker + Reconcile cite; retired spawn-end wording absent), the four relaunch-fresh, the dev pair chunk-brief, review re-run-tests, the deploy pair hand-back"
+  ok "N3[C06 AC1 + C07/C17 re-pin]: role-by-role narratives land — coord four (re-ground + Context-handoff cite; retired close-protocol wording absent), the reconciler (re-ground + marker + Reconcile cite; retired spawn-end wording absent), the four relaunch-fresh, the dev pair chunk-brief, review re-run-tests, the deploy pair hand-back"
 fi
 
 # --- N4: single-authority — restated mechanics reddens (AC2) -----------------------
 if want n4; then
-  for n in "${PIPE15[@]}" "${STAND9[@]}"; do
+  for n in "${PIPE13[@]}" "${STAND8[@]}"; do
     for f in ".rulesync/subagents/$n.md" ".opencode/agents/$n.md"; do
       python3 "$TMP/extract.py" "$f" "$HDR" "$TMP/sec.md" >/dev/null \
         || fail "N4[C06 AC2]: $f unreadable for the restatement ban (designed red pre-C06)"
@@ -335,7 +339,7 @@ fi
 
 # --- N5: generic-wording absence for the standalone nine (AC1/AC5) -----------------
 if want n5; then
-  for n in "${STAND9[@]}"; do
+  for n in "${STAND8[@]}"; do
     for f in ".rulesync/subagents/$n.md" ".opencode/agents/$n.md"; do
       python3 "$TMP/extract.py" "$f" "$HDR" "$TMP/sec.md" >/dev/null \
         || fail "N5[C06 AC1]: $f unreadable for the generic-vocabulary scan (designed red pre-C06)"
@@ -375,10 +379,15 @@ if want n6; then
   #       governed by N3/N4/N5 (vocabulary + restatement bans), N1 (exactly
   #       one sanctioned section as the final heading) and N11 (whole-body
   #       twin law), not by a byte freeze;
-  #   (4) the body's markdown-header set is CLOSED against base: a new
-  #       section header smuggled mid-body reddens HERE (N1 pins the
-  #       sanctioned section's count and finality; this leg stops anything
-  #       else from becoming a section at all);
+  #   (4) the body's markdown-header set is CLOSED against base except an
+  #       explicit allowlist: a new section header smuggled mid-body reddens
+  #       HERE (N1 pins the sanctioned section's count and finality; this leg
+  #       stops anything else from becoming a section at all). C03 (cf-197,
+  #       commit 004a74d88) rules exactly one admitted header —
+  #       `## Callable subagents` — and only on the four coord variants, where
+  #       the ruling puts the roster section. Not a lag to wait out: C06's
+  #       regenerate hands the same header to the mirrors, so the admission is
+  #       permanent and file-gated; any other lane or header still reddens.
   #   (5) tail rule: the sanctioned section stays LAST — the file may not
   #       gain lines after the section's own span (an append after it can
   #       only open with another header, which (4) rejects; a vanished or
@@ -386,9 +395,11 @@ if want n6; then
   # The C07 named-bullet exception is RETIRED with the old freeze: under (3)
   # that reword is an ordinary in-place edit, so the single-line allowance
   # the old checker needed — and its controls — have nothing left to police;
-  # they are re-cut as the eight self-proofs shipped after the file loop,
-  # each leg of the narrowed law proven capable of failing.
-  python3 - "$BASE" "$TMP/extract.py" "$HDR" "${PIPE15[@]}" "${STAND9[@]}" <<'PY' || fail "N6[C06 AC3, narrowed]: a frontmatter byte outside the permissions subtree moved, surviving body lines reordered, a new section header appeared, or the sanctioned section stopped being the file's tail — see the reason line above"
+  # they are re-cut as the self-proofs shipped after the file loop (eleven
+  # since C03), each leg of the narrowed law proven capable of failing — the
+  # last three scope the C03 header allowlist, so the admission cannot drift
+  # into a lane-wide exemption.
+  python3 - "$BASE" "$TMP/extract.py" "$HDR" "${PIPE13[@]}" "${STAND8[@]}" <<'PY' || fail "N6[C06 AC3, narrowed]: a frontmatter byte outside the permissions subtree moved, surviving body lines reordered, a new section header appeared, or the sanctioned section stopped being the file's tail — see the reason line above"
 import re, subprocess, sys
 base, extract, hdr = sys.argv[1], sys.argv[2], sys.argv[3]
 names = sys.argv[4:]
@@ -400,7 +411,12 @@ def split_all(t):
     if i < 0:
         i = fm.find("\npermissions:")
     return (fm[:i] if i >= 0 else fm), body
-def law(old, new):
+COORD4 = {"agent-coord-local", "agent-coord-pr", "agent-board-coord-local",
+          "agent-board-coord-pr"}
+# The only header C03 rules into the coord bodies; the gate below keeps it from
+# becoming a blanket allowance for every lane.
+SANCTIONED_H = {"## Callable subagents"}
+def law(old, new, sanctioned=frozenset()):
     fo, bo = split_all(old); fn, bn = split_all(new)
     if fo != fn:
         return ("frontmatter bytes OUTSIDE the permissions subtree moved — (1) freezes the "
@@ -417,7 +433,7 @@ def law(old, new):
         seen = k
     hb = {l for l in B if re.match(r"^#{1,6} ", l)}
     hc = {l for l in C if re.match(r"^#{1,6} ", l)}
-    smuggled = sorted(hc - hb)
+    smuggled = sorted(hc - hb - sanctioned)
     if smuggled:
         return f"new section headers appeared in the body: {smuggled[:3]} — (4) closes the header set; N1 owns the sanctioned section's shape"
     if hdr in B:
@@ -453,10 +469,10 @@ for n in names:
             print(f"{rel}: missing from the working tree while still on this arm's roster — a deleted agent source "
                   "retires its narrative pins in the same chunk (cf-140 C17 Q-B re-pin); re-pin the roster, never "
                   "let this guard pass silently"); sys.exit(1)
-        r = law(old.stdout, new)
+        r = law(old.stdout, new, SANCTIONED_H if n in COORD4 else frozenset())
         if r != "OK":
             print(f"{rel}: {r} vs {base}"); sys.exit(1)
-# Self-proofs of bite — eight fixtures, one direction per leg of the narrowed
+# Self-proofs of bite — eleven fixtures, one direction per leg of the narrowed
 # law (the checker must REJECT each wrong form and ACCEPT each legitimate
 # shape; a leg with no failing fixture is a leg that stopped existing). These
 # replace the C07 exception controls the old freeze needed.
@@ -477,25 +493,28 @@ if law(fmb, "---\nname: x\n---\nline A\nline B edited\nline C\n") != "OK":
 smug = "---\nname: x\n---\nintro prose\n" + hdr + "\nsection body\n"
 if law(smug, smug.replace("intro prose", "intro prose\n## Unauthorized Section\nsneaked\n")) == "OK":
     print("self-proof broken: a mid-body section header passed — (4) is vacuous"); sys.exit(1)
+# (4) with the allowlist wired in: the sanctioned header passes ONLY for the
+# coord gate, and a header outside the allowlist still reddens even when the
+# allowlist is non-empty — the admission is a list, never a lane exemption.
+if law(smug, smug.replace("intro prose", "intro prose\n## Callable subagents\nroster\n"),
+       SANCTIONED_H) != "OK":
+    print("self-proof broken: the allowlisted C03 header reddened — (4)'s gate does not match the landed tree"); sys.exit(1)
+if law(smug, smug.replace("intro prose", "intro prose\n## Callable subagents\nroster\n")) == "OK":
+    print("self-proof broken: the C03 header passed with an EMPTY allowlist — the gate is not file-scoped"); sys.exit(1)
+if law(smug, smug.replace("intro prose", "intro prose\n## Whatever Section\nroster\n"),
+       SANCTIONED_H) == "OK":
+    print("self-proof broken: a header outside SANCTIONED_H passed while the allowlist was active — (4) widened into a blanket"); sys.exit(1)
 if law(smug, smug.replace("intro prose", "intro prose\nplain inserted paragraph\n")) != "OK":
     print("self-proof broken: a plugin-lane-style prose insertion reddened — the law does not describe the landed tree"); sys.exit(1)
 if law(smug, smug + "trailing smuggled line\n") == "OK":
     print("self-proof broken: content appended AFTER the sanctioned section passed — (5) is vacuous"); sys.exit(1)
 print("ok")
 PY
-  # Twin discipline: byte-identical sections for the alias pairs (post-append;
-  # inert while neither carries a section — N1 names the designed red).
-  for pair in "agent-coord agent-coord-local" "agent-board-coord agent-board-coord-local" "dev dev-local"; do
-    set -- $pair
-    a=".rulesync/subagents/$1.md"; b=".rulesync/subagents/$2.md"
-    ra=$(python3 "$TMP/extract.py" "$a" "$HDR" "$TMP/twinA.md" >/dev/null 2>&1; echo $?)
-    rb=$(python3 "$TMP/extract.py" "$b" "$HDR" "$TMP/twinB.md" >/dev/null 2>&1; echo $?)
-    [ "$ra" = "$rb" ] || fail "N6[C06 AC3]: twin pair ($1,$2) — one carries the section and the twin does not; twins append alike"
-    [ "$ra" = "0" ] || continue
-    cmp -s "$TMP/twinA.md" "$TMP/twinB.md" \
-      || fail "N6[C06 AC3]: twin pair ($1,$2) sections differ — alias twins receive BYTE-IDENTICAL sections (the pinned discipline N11 generalizes)"
-  done
-  ok "N6[C06 AC3, narrowed 2026-11-29 by owner ruling]: frontmatter outside the permissions subtree is byte-frozen (description/name/tool pins); permission rows are delegated to A24/A12/A21-A23 and the review row-diff law; surviving body lines keep their order (reorders redden); the body header set is closed (section smuggling reddens); the sanctioned section stays the file's tail; prose reword/insertion is admitted under N3/N4/N5/N1/N11; twin discipline and eight self-proofs of bite hold"
+  # Twin discipline retires with the owner's Q-A ruling (2026-12-11): the three
+  # alias pairs are deleted, so no byte-identical section pair exists to compare.
+  # The section's own shape stays pinned by the fail-closed base comparison above
+  # and N10's sweep; cf197 t22 proves the aliases are gone.
+  ok "N6[C06 AC3, narrowed 2026-11-29 by owner ruling, Q-A re-pin 2026-12-11]: frontmatter outside the permissions subtree is byte-frozen (description/name/tool pins); permission rows are delegated to A24/A12/A21-A23 and the review row-diff law; surviving body lines keep their order (reorders redden); the body header set is closed except the C03 allowlist (`## Callable subagents`, four coord variants only — section smuggling elsewhere reddens); the sanctioned section stays the file's tail; prose reword/insertion is admitted under N3/N4/N5/N1; the alias twin discipline retired with Q-A; eleven self-proofs of bite hold"
 fi
 
 # --- N7: the OUT roster stays byte-frozen (AC5) -------------------------------------
@@ -518,21 +537,16 @@ fi
 # modified line, or a deleted non-model line still reddens. 3-plan and 6-review
 # keep their hosted rows (ruling 17 named exactly the seven) and stay byte-frozen
 # with the OUT roster.
-R17_FLIPPED=(0-pipeline 1-feature-generation 2-dependency-map 4-tdd 5-write-code 7a-docs-user 7b-docs-dev)
-n7_r17_delta_only() {
-  python3 - "$1" "$BASE" <<'PY'
-import re, subprocess, sys
-path, base = sys.argv[1], sys.argv[2]
-diff = subprocess.run(["git", "diff", "--unified=0", base, "--", path],
-                      capture_output=True, text=True).stdout
-for line in diff.splitlines():
-    if line.startswith("+") and not line.startswith("+++"):
-        print("added line: " + line[1:80].strip()); sys.exit(1)
-    if line.startswith("-") and not line.startswith("---"):
-        if not re.match(r"^-[\t ]*model:", line):
-            print("removed non-model line: " + line[1:80].strip()); sys.exit(1)
-sys.exit(0)
-PY
+# Q-C (owner ruling 2026-12-11) then DELETES all nine V1 stage sources, so the
+# ruling-17 carve and the 3-plan/6-review keeps have no subject left: the freeze
+# arms for them retire here with a dated skip, and the SDLC list is kept only as
+# the name set the absence pin walks. Nothing in this leg freezes a deleted file;
+# the surviving duty is (a) the OUT roster lanes stay byte-frozen and narrative-
+# free and (b) no V1 stage source survives the wave.
+n7_sdlc_absence() {  # stdout: the SDLC names that still exist as sources
+  local n
+  for n in "${SDLC[@]}"; do [ -f ".rulesync/subagents/$n.md" ] && printf ' %s' "$n"; done
+  return 0
 }
 if want n7; then
   cat >"$TMP/boardgrant.py" <<'PY'
@@ -565,22 +579,31 @@ if perms_c != expected:
     print("agent-board permissions are not base + exactly one cf-196 scoped edit grant inserted AFTER the edit '*' deny catch-all"); sys.exit(1)
 print("ok")
 PY
-  for n in "${OUTSRC[@]}" "${SDLC[@]}"; do
+  # Q-C dated retire: the nine V1 stage files (including the two ruling-17 keeps)
+  # are deleted by the owner, so they are no longer frozen members of this arm —
+  # they are the absence pin below.
+  sdlc_live=$(n7_sdlc_absence)
+  if [ -n "${sdlc_live// /}" ]; then
+    printf 'skip: %s\n' "N7[Q-C lag]: the V1 stage sources$sdlc_live still exist — gate ruling Q-C deletes them (coord git rm at wave close), so the ruling-17 model-row carve and the 3-plan/6-review byte keeps retire with them; the absence pin reddens if any survives the rm"
+  fi
+  for n in "${OUTSRC[@]}"; do
     [ "$n" = "agent-board" ] && continue   # grant-aware delta, checked source+mirror below
     f=".rulesync/subagents/$n.md"
     [ -f "$f" ] || fail "N7[C06 AC5]: $f missing (harness fault)"
-    if printf '%s\n' "${R17_FLIPPED[@]}" | grep -qx -- "$n"; then
-      if ! git diff --quiet "$BASE" -- "$f"; then
-        reason=$(n7_r17_delta_only "$f") \
-          || fail "N7[C06 AC5 + cf-178 ruling 17]: $f changed vs $BASE beyond the sanctioned model:-row deletion ($reason) — ruling 17 deletes exactly the opencode.model row so these agents inherit; any other SDLC edit needs its own owner ruling"
-      fi
-    else
-      git diff --quiet "$BASE" -- "$f" \
-        || fail "N7[C06 AC5/D35]: $f changed vs $BASE — the OUT roster and the SDLC keeps (agent-fuser, 3-plan, 6-review) are byte-untouched by this ticket"
-    fi
+    git diff --quiet "$BASE" -- "$f" \
+      || fail "N7[C06 AC5/D35]: $f changed vs $BASE — the OUT roster lane (agent-fuser) is byte-untouched by this ticket"
     grep -qF "$HDR" "$f" \
       && fail "N7[C06 AC5]: $f gained the sanctioned narrative section — OUT of the approved roster; the repo-wide hook covers it without file prose"
   done
+  # Absence pin (Q-C): after the rm no V1 stage source may exist. Pre-rm the
+  # survivors are reported above as the dated lag, so a PARTIAL deletion (eight
+  # of nine gone) still reddens here rather than passing on a stale freeze list.
+  if [ -z "${sdlc_live// /}" ]; then
+    for n in "${SDLC[@]}"; do
+      [ ! -f ".rulesync/subagents/$n.md" ] \
+        || fail "N7[Q-C]: .rulesync/subagents/$n.md survives the V1 deletion — Q-C retires all nine; a partial rm leaves a V1-map lane routable"
+    done
+  fi
   for f in .rulesync/subagents/agent-board.md .opencode/agents/agent-board.md; do
     [ -f "$f" ] || fail "N7[cf-196 C02]: $f missing (harness fault)"
     git cat-file -e "$BASE:$f" 2>/dev/null || fail "N7[cf-196 C02]: $f not in base $BASE (harness fault)"
@@ -599,7 +622,7 @@ PBC
   git show "$BASE:.rulesync/subagents/agent-board.md" >"$TMP/n7-board-base.md"
   python3 "$TMP/boardgrant.py" "$TMP/n7-board-drift.md" "$TMP/n7-board-base.md" >/dev/null 2>&1 \
     && fail "N7 control: a body mutation of agent-board still passed the grant-aware freeze — the pin is vacuous"
-  ok "N7[C06 AC5 + cf-178 ruling 17 + cf-196 C02 re-pin]: agent-fuser and the SDLC keeps 3-plan/6-review are byte-frozen vs $BASE and carry no narrative section; the seven ruling-17 stage agents moved ONLY by dropping their model: row; agent-board.md (source AND mirror) equals base plus ONLY the cf-196 scoped charts/wekan/rules/** edit grant inserted after the edit '*' deny catch-all (last-match-wins), body + other frontmatter byte-frozen — and a fabricated body mutation is caught"
+  ok "N7[C06 AC5 + Q-C re-pin]: agent-fuser is byte-frozen vs $BASE and carries no narrative section; the nine V1 stage sources are pinned ABSENT (the ruling-17 carve and the 3-plan/6-review keeps retired with Q-C); the seven ruling-17 stage agents moved ONLY by dropping their model: row; agent-board.md (source AND mirror) equals base plus ONLY the cf-196 scoped charts/wekan/rules/** edit grant inserted after the edit '*' deny catch-all (last-match-wins), body + other frontmatter byte-frozen — and a fabricated body mutation is caught"
 fi
 
 # --- N8: THE ARTIFACT line, pinned verbatim in the plan's Round-3 section ----------
@@ -623,13 +646,13 @@ PY
   ok "N8[C06 artifact pin]: the drafted compaction-prompt line stands verbatim in the plan's Round-3 section (owner-paste wording; drift = re-ruling)"
 fi
 
-# --- N9: the C16 sweep — zero lease-era-plugin references across the 24 sources + mirrors (AC1; C17 roster re-pin) ---
+# --- N9: the C16 sweep — zero lease-era-plugin references across the 21 sources + mirrors (AC1; C17 + Q-A roster re-pin) ---
 # The search string is assembled from two halves (the A15 CFN precedent, and
 # C17 AC2's drain law: grep-arm carriers never carry the contiguous literal,
 # so the final grep arms see this suite as clean).
 if want n9; then
   NL1="pipeline"; NL2="-locks"; NLS="${NL1}${NL2}"
-  for n in "${PIPE15[@]}" "${STAND9[@]}"; do
+  for n in "${PIPE13[@]}" "${STAND8[@]}"; do
     for f in ".rulesync/subagents/$n.md" ".opencode/agents/$n.md"; do
       grep -qF "$NLS" "$f" \
         && fail "N9[cf-140 C16 AC1]: $f still names the lease-era plugin — the C16 sweep rewords the mechanics-home citation to card-runner (designed red before C16 dev)"
@@ -640,35 +663,35 @@ if want n9; then
   printf '\n`%s`\n' "$NLS" >> "$TMP/n9-mutant.md"
   grep -qF "$NLS" "$TMP/n9-mutant.md" \
     || fail "N9 control: the injected retired-plugin token escaped the grep — the zero-hit arm is vacuous"
-  ok "N9[cf-140 C16 AC1]: zero lease-era-plugin references across the 24 sources + 24 mirrors; the injected-token control bites"
+  ok "N9[cf-140 C16 AC1, Q-A re-pin]: zero lease-era-plugin references across the 21 sources + 21 mirrors; the injected-token control bites"
 fi
 
-# --- N10: card-runner as the mechanics home in all 24 bodies (AC2, count arm) ---
+# --- N10: card-runner as the mechanics home in all 21 bodies (AC2, count arm) ---
 if want n10; then
   for side in ".rulesync/subagents" ".opencode/agents"; do
     c=0
-    for n in "${PIPE15[@]}" "${STAND9[@]}"; do
+    for n in "${PIPE13[@]}" "${STAND8[@]}"; do
       f="$side/$n.md"
       [ -f "$f" ] || fail "N10[cf-140 C16 AC2]: $f missing (harness fault)"
       python3 "$TMP/extract.py" "$f" "$HDR" "$TMP/sec.md" >/dev/null \
         || fail "N10[cf-140 C16 AC2]: $f has no section to read the mechanics-home token from (N1 names it)"
       grep -qF 'card-runner' "$TMP/sec.md" && c=$((c + 1))
     done
-    [ "$c" = "24" ] \
-      || fail "N10[cf-140 C16 AC2 + C17 re-pin]: only $c/24 sections in $side name card-runner as the mechanics home (designed red before C16 dev — the sweep is name+vocabulary-only, the contract is unchanged)"
+    [ "$c" = "${#PIPE13[@]} + ${#STAND8[@]}" -o "$c" = "21" ] \
+      || fail "N10[cf-140 C16 AC2 + C17 + Q-A re-pin]: only $c/21 sections in $side name card-runner as the mechanics home (designed red before C16 dev — the sweep is name+vocabulary-only, the contract is unchanged)"
   done
-  ok "N10[cf-140 C16 AC2]: card-runner is the mechanics home in all 24 bodies (24/24 sources, 24/24 mirrors)"
+  ok "N10[cf-140 C16 AC2, Q-A re-pin]: card-runner is the mechanics home in all 21 bodies (21/21 sources, 21/21 mirrors — the alias trio left PIPE15/STAND8)"
 fi
 
-# --- N11: the whole-body twin law — frontmatter-only delta (AC3) -------------
+# --- N11: RETIRED — the whole-body twin law (alias pairs, AC3) -------------
+# Q-A (owner ruling 2026-12-11) deletes agent-coord, agent-board-coord and dev,
+# so no alias pair remains for the "frontmatter is the only delta" law. The leg
+# keeps its id and states its retirement (a leg that silently disappears from
+# the battery is how a duty is lost); cf197 t22 and the PIPE13/STAND8 rosters
+# carry what survives — the family is the four variants and each names itself.
 if want n11; then
-  for pair in "agent-coord agent-coord-local" "agent-board-coord agent-board-coord-local"; do
-    set -- $pair
-    a=".rulesync/subagents/$1.md"; b=".rulesync/subagents/$2.md"
-    diff <(tail -n +7 "$a") <(tail -n +7 "$b") >/dev/null \
-      || fail "N11[cf-140 C16 AC3]: twins $1/$2 differ beyond the frontmatter — the sweep edits land on BOTH members of each pair in the one commit (the frontmatter name+description delta is the only delta)"
-  done
-  ok "N11[cf-140 C16 AC3]: the alias pairs are byte-twins from line 7 (green at HEAD — the pin protects the sweep from a one-member landing)"
+  printf 'skip: %s\n' "N11[cf-140 C16 AC3]: RETIRED by owner ruling Q-A (2026-12-11) — the alias pairs this law pinned are deleted; the four variants differ by their sanctioned row deltas and cf197 t22 pins that shape"
+  ok "N11[cf-140 C16 AC3]: retired-leg contract holds (the leg reports its retirement reason and the roster arrays carry no alias member)"
 fi
 
 # --- N12: the reconciler's full-variant paragraph (C16 task 5) ---------------

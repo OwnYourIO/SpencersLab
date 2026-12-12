@@ -73,28 +73,34 @@ DEV_CV="custom-values/dev/prod-values.yaml"
 OC_CFG=".opencode/opencode.jsonc"
 RULES=".rulesync/rules/overview.md"
 PERMS=".rulesync/skills/agents-sync/references/permissions.md"
+# ADDENDUM re-pin (cf-197, 2026-12-12): Q-A (2026-12-11) deleted the coord
+# alias sources, so the family is FOUR variants (six entries pre-Q-A names two
+# unloadable agents and reads missing-file red). The owner directive of
+# 2026-12-12 (cf-197 addendum) then booked one explicit `global-forgejo*`
+# allow row on each variant — the fleet block is EIGHT rows, the write tier
+# boundary is the mounted PAT's scopes (see AGENTS.md reach law).
 COORD_SRC=(
-  .rulesync/subagents/agent-coord.md
   .rulesync/subagents/agent-coord-local.md
   .rulesync/subagents/agent-coord-pr.md
-  .rulesync/subagents/agent-board-coord.md
   .rulesync/subagents/agent-board-coord-local.md
   .rulesync/subagents/agent-board-coord-pr.md
 )
 COORD_GEN=(
-  .opencode/agents/agent-coord.md
   .opencode/agents/agent-coord-local.md
   .opencode/agents/agent-coord-pr.md
-  .opencode/agents/agent-board-coord.md
   .opencode/agents/agent-board-coord-local.md
   .opencode/agents/agent-board-coord-pr.md
 )
-# The 13 roles EXPLORE §2.1 measures as wildcard-covered — they need no frontmatter
-# change for the new servers, so their verdicts are a HOLD guard on the wildcards.
+# The 13 roles EXPLORE §2.1 measured as wildcard-covered — they need no
+# frontmatter change for the new servers, so their verdicts are a HOLD guard
+# on the wildcards. ADDENDUM-era count: TWELVE live files — Q-A (2026-12-11)
+# deleted the plain `dev` alias source; the wildcard reach law is unchanged,
+# one measured role simply left the roster (same census discipline as the
+# coord family above).
 WILDCARD_ROLES=(
   agent-plan agent-research agent-explore agent-test agent-review agent-fuser
   agent-dev-local agent-dev-pr agent-dev-deploy agent-dev-deploy-pr
-  dev dev-local dev-pr
+  dev-local dev-pr
 )
 # Nothing in the forge MCP family may reach these two: they stay dev-boards-only
 # (EXPLORE §2.1 names agent-board and agent-card-reconcile).
@@ -1298,26 +1304,32 @@ PY
   for f in "${COORD_SRC[@]}" "${COORD_GEN[@]}"; do
     [ -f "$f" ] || { coord_bad="$coord_bad $f(missing)"; continue; }
     [ "$(verdict_of "$f" readonly-forgejo_get_repo)" = allow ] || coord_bad="$coord_bad $f(readonly-forgejo_get_repo)"
-    # C05 AC6: the renamed write tier stays DENIED to coords — reach is by the
-    # wildcard roles' global* family row only, never by a coord row (the
-    # name-globs miss below falls to the baseline deny, and the stray greps
-    # under this loop forbid any global-forgejo* action row anywhere).
-    [ "$(verdict_of "$f" global-forgejo_create_issue)" = deny ] || coord_bad="$coord_bad $f(global-forgejo_create_issue)"
+    # ADDENDUM era (owner directive 2026-12-12, cf-197 addendum, commit
+    # c66f6b1b8): the write tier rides each coord variant as an EXPLICIT
+    # `global-forgejo*` allow row — reach is no longer only the wildcard
+    # roles' family allow. The census law below keeps the row out of every
+    # other lane; agent-board and agent-card-reconcile stay ungranted (no PR
+    # duty — Q2 posture). dev-forgejo stays DENIED to coords by design.
+    [ "$(verdict_of "$f" global-forgejo_create_issue)" = allow ] || coord_bad="$coord_bad $f(global-forgejo_create_issue)"
+    [ "$(match_row "$f" global-forgejo_create_issue)" = 'global-forgejo*' ] || coord_bad="$coord_bad $f(global-forgejo-not-explicit-row)"
     [ "$(verdict_of "$f" dev-forgejo_search_repos)" = deny ] || coord_bad="$coord_bad $f(dev-forgejo_search_repos)"
     [ "$(row_count "$f" 'readonly-forgejo*')" = "1" ] || coord_bad="$coord_bad $f(row-count)"
-    # Position law (C03 Tasks): the row rides with the global-fleet family, far
-    # from the load-bearing push tail.
+    [ "$(row_count "$f" 'global-forgejo*')" = "1" ] || coord_bad="$coord_bad $f(write-row-count)"
+    # Position law (C03 Tasks, addendum-widened): BOTH forge rows ride with the
+    # global-fleet family, far from the load-bearing push tail, and the write
+    # row sits with its readonly sibling (never smuggled toward the tail).
     row_i=$(row_index "$f" 'readonly-forgejo*')
+    gf_i=$(row_index "$f" 'global-forgejo*')
     fleet_i=$(row_index "$f" 'global-searxng*')
-    if [ -z "$row_i" ] || [ -z "$fleet_i" ]; then
+    if [ -z "$row_i" ] || [ -z "$fleet_i" ] || [ -z "$gf_i" ]; then
       coord_bad="$coord_bad $f(no-anchor)"
-    elif [ "${row_i%%,*}" -lt "${fleet_i%%,*}" ]; then
-      coord_bad="$coord_bad $f(before-global-fleet)"
+    elif [ "${row_i%%,*}" -lt "${fleet_i%%,*}" ] || [ "${gf_i%%,*}" -lt "${row_i%%,*}" ]; then
+      coord_bad="$coord_bad $f(fleet-block-order)"
     fi
   done
   [ -z "$coord_bad" ] ||
-    fail "t11: coord-family grant cells wrong:$coord_bad — want exactly one readonly-forgejo* allow after the global-fleet block, global-forgejo and dev-forgejo still DENY on all six sources AND mirrors, with zero new permission rows for the renamed tier (C03 AC2, C05 AC5 AC6)"
-  ok "t11: all six coord sources and mirrors answer readonly-forgejo_get_repo ALLOW, global-forgejo_create_issue DENY, dev-forgejo_search_repos DENY, one row each, in the fleet block (C03 AC2, C05 AC6)"
+    fail "t11: coord-family grant cells wrong:$coord_bad — want exactly one readonly-forgejo* allow AND one global-forgejo* allow (owner directive 2026-12-12), both in the fleet block, dev-forgejo DENY, on all four coord variants' sources AND mirrors (C03 AC2, C05 AC5 AC6 as amended)"
+  ok "t11: all four coord variants (sources + mirrors) answer readonly-forgejo_get_repo ALLOW, global-forgejo_create_issue ALLOW via the explicit row, dev-forgejo_search_repos DENY, one row each, in the fleet block (addendum era, owner directive 2026-12-12)"
 
   wild_bad=""
   for role in "${WILDCARD_ROLES[@]}"; do
@@ -1336,21 +1348,31 @@ PY
     [ "$(match_row "$f" admin-forgejo_create_issue)" = 'admin*' ] || wild_bad="$wild_bad $role(admin-deny-row-missing)"
   done
   [ -z "$wild_bad" ] ||
-    fail "t11: wildcard-role coverage broken:$wild_bad — the 13 roles' readonly*/dev*/global* allows and the admin* deny row already cover the renamed tier (EXPLORE §2.1, C05 AC6); a break here means a wildcard was narrowed, the global* family row was lost, or a per-server row was added ahead of the family match"
-  ok "t11: the 13 wildcard roles cover readonly-forgejo/dev-forgejo (allow), global-forgejo ALLOW via the global* family row (route asserted) and the admin* deny row stands (C03 AC2, C05 AC6)"
+    fail "t11: wildcard-role coverage broken:$wild_bad — the 12 live roles' (13 measured pre-Q-A) readonly*/dev*/global* allows and the admin* deny row already cover the renamed tier (EXPLORE §2.1, C05 AC6); a break here means a wildcard was narrowed, the global* family row was lost, or a per-server row was added ahead of the family match"
+  ok "t11: the 12 live wildcard roles (13 measured pre-Q-A) cover readonly-forgejo/dev-forgejo (allow), global-forgejo ALLOW via the global* family row (route asserted — no per-server row on any wildcard lane, census below) and the admin* deny row stands (C03 AC2, C05 AC6, addendum era)"
 
   stray=$(grep -rn 'admin-forgejo' .rulesync/subagents/ .opencode/agents/ 2>/dev/null || true)
   [ -z "$stray" ] || { printf '%s\n' "$stray" >&2; fail "t11: an admin-forgejo grant row or mention exists above — the retired write-tier name must be gone from every agent surface (the admin* baseline deny plus the AGENTS.md explicit-confirmation gate stay) (C03 AC2, C05 AC8)"; }
-  gf_stray=$(grep -rn 'global-forgejo' .rulesync/subagents/ .opencode/agents/ 2>/dev/null || true)
-  [ -z "$gf_stray" ] || { printf '%s\n' "$gf_stray" >&2; fail "t11: a global-forgejo row or mention exists above — C05 AC5 rules ZERO new permission rows: the renamed tier's reach rides the 13 roles' existing global* family allow and nothing else (a per-server row here would also sit ahead of nothing and betray the family-block geometry)"; }
-  dev_stray=$(grep -rln 'dev-forgejo\*' .rulesync/subagents/agent-coord.md .rulesync/subagents/agent-coord-local.md .rulesync/subagents/agent-coord-pr.md .rulesync/subagents/agent-board-coord.md .rulesync/subagents/agent-board-coord-local.md .rulesync/subagents/agent-board-coord-pr.md 2>/dev/null || true)
+  # ADDENDUM census (owner directive 2026-12-12; replaces C05 AC5's zero-mention
+  # law, which the directive superseded): the per-server write row exists in
+  # EXACTLY the four coord variants' 8 files. Any other file gaining a
+  # global-forgejo mention (a wildcard lane, agent-board, agent-card-reconcile,
+  # the remaining 16 lanes) reddens, and so does any missing coord file — the
+  # census is the needle, kept exact, never a blanket allow.
+  gf_census=$(grep -rl 'global-forgejo' .rulesync/subagents/ .opencode/agents/ 2>/dev/null | LC_ALL=C sort || true)
+  gf_want=$( { printf '%s\n' "${COORD_SRC[@]}" "${COORD_GEN[@]}"; } | LC_ALL=C sort )
+  if [ "$gf_census" != "$gf_want" ]; then
+    printf 'got:\n%s\nwant (exactly the four coord variants, sources+mirrors):\n%s\n' "$gf_census" "$gf_want" >&2
+    fail "t11: the global-forgejo census escaped the coord family above — C05 AC5's zero-mention law became the addendum census (owner directive 2026-12-12): exactly the four coord variants' 8 files carry the row; any other lane gaining per-server forge write reach, or a coord file losing it, reddens here"
+  fi
+  dev_stray=$( { grep -rln 'dev-forgejo\*' "${COORD_SRC[@]}" "${COORD_GEN[@]}" 2>/dev/null || true; } | sort -u)
   [ -z "$dev_stray" ] || { printf '%s\n' "$dev_stray" >&2; fail "t11: a coord source carries a dev-forgejo* row — the coords keep only what the Deployment check needs (prod-forge PR/CI reads), the way dev-boards stays board-trio-only (DECISIONS) (C03 AC2)"; }
   for f in "${BOARDS_ONLY[@]}"; do
     if grep -q 'forgejo' "$f"; then
       fail "t11: $f grew a forgejo row — agent-board and agent-card-reconcile stay dev-boards*-only (EXPLORE §2.1)"
     fi
   done
-  ok "t11: no admin-forgejo or global-forgejo row anywhere, no dev-forgejo row on the coords, board/reconciler pair unchanged (C03 AC2, C05 AC5)"
+  ok "t11: no admin-forgejo row anywhere, global-forgejo rows confined to the coord-family census above, no dev-forgejo row on the coords, board/reconciler pair unchanged (C03 AC2, C05 AC5)"
 
   if python3 - "$PRELUDE" "$RULES" "$PERMS" "$WORK/t11d-count" <<'PY'
 import sys
@@ -1363,14 +1385,25 @@ for row in ('readonly-forgejo', 'global-forgejo', 'dev-forgejo'):
 ok('%s MCP table names all three forgejo servers (readonly-forgejo, global-forgejo, dev-forgejo) (C03 AC2 AC4, C05 AC7)' % rules_f)
 
 perms_txt = open(perms_f).read()
-cells = [l for l in perms_txt.splitlines() if l.startswith('| coord |') or l.startswith('| board-coord |')]
-if len(cells) < 2:
-    bad('t11: %s role matrix lost its coord/board-coord rows (found %d)' % (perms_f, len(cells)))
+# ADDENDUM-era matrix census (Q-A renamed the coord family; the owner directive
+# of 2026-12-12 grew the block to eight rows). The four VARIANT rows must all
+# stand and each must name BOTH forge rows; the retired alias rows must be ABSENT
+# (third-face discipline: a `| coord |` row reappearing with no source behind it
+# is the stale-present-tense class, same law tests/wekan-mcp/board-context.sh t4 pins).
+VAR4 = ('coord-local', 'coord-pr', 'board-coord-local', 'board-coord-pr')
+cells = [l for l in perms_txt.splitlines()
+         if l.startswith('| ') and len(l.split('|')) > 1 and l.split('|')[1].strip() in VAR4]
+if len(cells) != 4:
+    bad('t11: %s role matrix carries %d of the four coord-variant rows (want 4 — Q-A era)' % (perms_f, len(cells)))
 for line in cells:
     role = line.split('|')[1].strip()
-    if 'readonly-forgejo' not in line:
-        bad('t11: the %s MCP cell never mentions readonly-forgejo — the matrix moves in the same commit as the permission block (the drift law) (C03 AC4)' % role)
-ok('%s coord + board-coord MCP cells carry the seventh explicit row (C03 AC4)' % perms_f)
+    for row in ('readonly-forgejo', 'global-forgejo'):
+        if row not in line:
+            bad('t11: the %s MCP cell never mentions %s — the matrix moves in the same commit as the permission block (the drift law; the write row joined it per the owner directive of 2026-12-12) (C03 AC4, addendum)' % (role, row))
+alias = [l for l in perms_txt.splitlines() if l.startswith('| coord |') or l.startswith('| board-coord |')]
+if alias:
+    bad('t11: %s still carries retired-alias matrix row(s) %s — Q-A retired the alias sources; a row without a source is the stale-present-tense class' % (perms_f, [l.split('|')[1].strip() for l in alias]))
+ok('%s: all four coord-variant matrix rows carry the seventh AND eighth explicit forge rows; alias rows absent (C03 AC4, addendum era)' % perms_f)
 if not any(l.startswith('- **2026-12-1') and 'forgejo' in l for l in perms_txt.splitlines()):
     bad('t11: %s has no dated drift entry naming the forgejo grants (C03 Task: "dated drift entry")' % perms_f)
 ok('%s carries the dated forgejo drift entry (C03 AC4)' % perms_f)

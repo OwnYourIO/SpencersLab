@@ -35,7 +35,21 @@ LOOPW=".agents/loops/pipeline-worker.md"
 # pre-C05 tip). C05 touches NO loop file (D17); a legit future runner-row move
 # is T1's, and it re-pins these constants in that ticket's own test act.
 PRE_LOOPR_SHA=492baa8ac7811dcfcf4ab665ee44279a7bfe82cdbe5b197036e118cdad29db4f
-PRE_LOOPW_SHA=6994088e5a8f78941e95ac423dd34e77b70253435cb0a68241f82c749af55556
+# C10-repin (cf-197 R2-3, owner-authorized commit ccac17c9f): the WHOLE-FILE
+# pin on the RETIRED loop file (PRE_LOOPW_SHA=6994088e…) is replaced by a
+# SCOPED scheduler-state seal — sha256 over the normalized triple
+# "enabled=%s|schedule=%s|model=%s" read from the frontmatter. Chosen scope,
+# not re-capture: the leg's PURPOSE is scheduler immutability (enabled:false
+# stays off, the hourly one-writer cadence stays, the owner-ruled runner row
+# stays), and ccac17c9f proved the prose was never truly frozen — R2-3 moved
+# the operand row to the surviving -local lane, and dated doctrine notes must
+# keep landing here. The triple seal reddens on ANY scheduler-row move (the
+# teeth below plant one) while tolerating exactly the prose class the owner
+# authorizes; the operand VALUE is pinned where it lives (tests/cf178-loops
+# s-leg asserts agent == agent-board-coord-local) and retired-name hygiene in
+# active code by cf197 t33. Re-capturing a whole-file hash instead would have
+# pinned the prose again and re-reddened on the next authorized note.
+PRE_LOOPW_SCHED=6da78c82ffe9283dd81346ac0bd6aa35e2100fc192bafb690a1cd23476deaad8
 
 checks=0
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
@@ -144,22 +158,48 @@ PY
   ok "c3[AC5]: all alias rows still resolve to raw served ids, the provisioned route:* note names the transition, and the runner row carries the dated D17 ruling without moving a live literal"
 fi
 
-# --- c4: loop files byte-unchanged (AC3, D17) --------------------------------------
+# --- c4: loop-file scheduler state immutable (AC3, D17; C10-repin scope) ----------
 if want c4; then
   got_r=$(sha256sum "$LOOPR" | cut -d' ' -f1)
-  got_w=$(sha256sum "$LOOPW" | cut -d' ' -f1)
   [ "$got_r" = "$PRE_LOOPR_SHA" ] \
     || fail "c4[AC3]: $LOOPR changed ($(printf '%s' "$got_r" | cut -c1-12)…, want $PRE_LOOPR_SHA) — D17 keeps the runner literal at the served id THIS run; the move to gpu-ai/route:runner is transition-card T1's with the 2026-12-09 ruling as its authority"
-  [ "$got_w" = "$PRE_LOOPW_SHA" ] \
-    || fail "c4[AC3]: $LOOPW changed ($(printf '%s' "$got_w" | cut -c1-12)…) — the retired loop file stays byte-frozen (owner-owned)"
-  # Teeth: a planted runner-literal move must redden the same comparison.
+  cat >"$WORK/c4sched.py" <<'PY'
+import hashlib, re, sys, yaml
+t = open(sys.argv[1], encoding="utf8").read()
+fm = yaml.safe_load(re.match(r"^---\n(.*?)\n---\n", t, re.S).group(1))
+bundle = "enabled=%s|schedule=%s|model=%s" % (fm.get("enabled"), fm.get("schedule"), fm.get("model"))
+sys.stdout.write(hashlib.sha256(bundle.encode()).hexdigest())
+PY
+  got_w=$(python3 "$WORK/c4sched.py" "$LOOPW")
+  [ "$got_w" = "$PRE_LOOPW_SCHED" ] \
+    || fail "c4[AC3]: $LOOPW scheduler state moved ($(printf '%s' "$got_w" | cut -c1-12)…, want $PRE_LOOPW_SCHED) — enabled/schedule/model of the retired loop must not move without an owner scheduler ruling; the prose is owner-authorizable (ccac17c9f), the scheduler triple is not (cf-197 C10-repin)"
+  # Teeth BOTH ways — the scope must be exactly the scheduler rows:
+  #  (a) a planted model-row move MUST change the seal;
+  sed 's|model: gpu-ai/qwen3\.8-flash-next-radiance-long-context|model: gpu-ai/route:runner|' "$LOOPW" >"$WORK/c4-model.md"
+  grep -q 'gpu-ai/route:runner' "$WORK/c4-model.md" \
+    || fail "c4 teeth: the sed could not plant a model move (loop row text moved — re-anchor)"
+  [ "$(python3 "$WORK/c4sched.py" "$WORK/c4-model.md")" != "$PRE_LOOPW_SCHED" ] \
+    || fail "c4 teeth: the planted model move left the scheduler seal UNCHANGED — the scoped arm is inert"
+  #  (b) the OWNER-AUTHORIZED operand-prose class must NOT move the seal —
+  #      proving the scope holds the scheduler rows only, not the whole file.
+  #      Two authorized moves so far: ccac17c9f (R2-3, to the surviving -local
+  #      lane) and the PR-FLIP owner directive of 2026-12-12, commit e613594e6
+  #      (to -pr, the board family's ruled default). The live row is now -pr,
+  #      so the planted non-scheduler delta is -pr -> -local (the reverse of
+  #      the ruled move — direction is irrelevant, only the scope is proved).
+  sed 's|^agent: agent-board-coord-pr$|agent: agent-board-coord-local|' "$LOOPW" >"$WORK/c4-prose.md"
+  grep -q '^agent: agent-board-coord-local$' "$WORK/c4-prose.md" \
+    || fail "c4 teeth: the sed could not plant an operand move (loop row text moved — re-anchor)"
+  [ "$(python3 "$WORK/c4sched.py" "$WORK/c4-prose.md")" = "$PRE_LOOPW_SCHED" ] \
+    || fail "c4 teeth: an operand-only (non-scheduler) edit moved the seal — the extraction is over-broad"
+  #  (c) the LOOPR full-file freeze still bites: planted runner-literal move.
   sed 's|gpu-ai/qwen3\.8-flash-next-radiance-long-context|gpu-ai/route:runner|' "$LOOPR" >"$WORK/c4-plant.md"
   planted=$(sha256sum "$WORK/c4-plant.md" | cut -d' ' -f1)
   [ "$planted" != "$PRE_LOOPR_SHA" ] \
     || fail "c4 teeth: the planted route:runner row produced the pinned hash — harness broken"
   grep -q 'gpu-ai/route:runner' "$WORK/c4-plant.md" \
     || fail "c4 teeth: the sed could not plant (loop row text moved — re-anchor)"
-  ok "c4[AC3]: both loop files are byte-identical to the pre-C05 fingerprints; the planted runner-literal move is refused (D17 effective-at-transition, and cf178-loops S1-S5 keep guarding the row content)"
+  ok "c4[AC3]: $LOOPR byte-identical to the pre-C05 fingerprint (D17 effective-at-transition); $LOOPW scheduler seal (enabled/schedule/model) intact while its owner-authorized prose moves; planted model moves redden, operand moves pass, cf178-loops pins the operand value, cf197 t33 the retired-literal hygiene"
 fi
 
 printf 'PASS: cf-179 router-doctrine checks (%d ok)\n' "$checks"

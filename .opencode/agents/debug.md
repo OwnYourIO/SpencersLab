@@ -51,13 +51,22 @@ permissions:
   - action: shell
     resource: ls *
     effect: allow
-  - action: opencode_worktree_create
-    resource: '*'
-    effect: allow
   - action: opencode_worktree_list
     resource: '*'
     effect: allow
   - action: opencode_session_move
+    resource: '*'
+    effect: allow
+  - action: admin*
+    resource: '*'
+    effect: deny
+  - action: readonly*
+    resource: '*'
+    effect: allow
+  - action: global*
+    resource: '*'
+    effect: allow
+  - action: dev*
     resource: '*'
     effect: allow
 ---

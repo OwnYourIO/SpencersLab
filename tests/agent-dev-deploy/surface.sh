@@ -69,12 +69,15 @@ ROLE_GEN=".opencode/skills/pipeline-role-deploy/SKILL.md"
 RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
 RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
 RULES_SRC=".rulesync/rules/overview.md"
-CF_SRC=(.rulesync/subagents/agent-coord.md .rulesync/subagents/agent-coord-local.md
-        .rulesync/subagents/agent-coord-pr.md .rulesync/subagents/agent-board-coord.md
-        .rulesync/subagents/agent-board-coord-local.md .rulesync/subagents/agent-board-coord-pr.md)
-CF_GEN=(.opencode/agents/agent-coord.md .opencode/agents/agent-coord-local.md
-        .opencode/agents/agent-coord-pr.md .opencode/agents/agent-board-coord.md
-        .opencode/agents/agent-board-coord-local.md .opencode/agents/agent-board-coord-pr.md)
+# Q-A (2026-12-11): four coord variants, no alias files.
+CF_SRC=(.rulesync/subagents/agent-coord-local.md
+        .rulesync/subagents/agent-coord-pr.md
+        .rulesync/subagents/agent-board-coord-local.md
+        .rulesync/subagents/agent-board-coord-pr.md)
+CF_GEN=(.opencode/agents/agent-coord-local.md
+        .opencode/agents/agent-coord-pr.md
+        .opencode/agents/agent-board-coord-local.md
+        .opencode/agents/agent-board-coord-pr.md)
 
 checks=0
 FAILED=0

@@ -27,7 +27,7 @@
 # implementation: t1's correction greps and the t2/t3/t4 existence arms; the
 # t1.7 preservation checks, t4.7/t5.3 negatives and the t5.4 scope guard hold
 # green at base as regressions. t7 is red before C07 dev: the depth-2 row is
-# absent from all fourteen dev-family surfaces (t7.1), and until it moves the
+# absent from every dev-family surface (t7.1), and until it moves the
 # plans-root dated deliverable still resolves to deny through the blanket row
 # (t7.3) while the pre-C07 DEV_DEPLOY_SETTLED byte fails the re-pin grep
 # (t7.5).
@@ -57,11 +57,13 @@ RULES_SRC=".rulesync/rules/overview.md"
 CARD_PATH="skills/seaweedfs-debug/references/mcp-server-spec.md"
 TICKET=".agents/plans/2026/2026-11-feat-seaweedfs-debug-skill"
 BC="tests/wekan-mcp/board""-context.sh"
-# C07's surface: the seven dev-family sources and their seven generated
+# C07's surface: the dev-family sources and their generated
 # mirrors, pairs adjacent (index 0/1 are the agent-dev-local pair — the
 # verdict-arm exemplar named in C07's Tests).
 DEVFILES=()
-for _n in agent-dev-local agent-dev-pr agent-dev-deploy agent-dev-deploy-pr dev dev-local dev-pr; do
+# Q-A (owner ruling 2026-12-11, cf-197 C05) deleted the standalone `dev` alias
+# twin with its mirror, so the dev-family surface is six files, not seven.
+for _n in agent-dev-local agent-dev-pr agent-dev-deploy agent-dev-deploy-pr dev-local dev-pr; do
   DEVFILES+=(".rulesync/subagents/$_n.md" ".opencode/agents/$_n.md")
 done
 
@@ -128,7 +130,7 @@ if bad:
     print('\n'.join(bad[:10])); sys.exit(1)
 PY
 
-# t7 checker: the parsed depth-2 row contract across the fourteen dev-family
+# t7 checker: the parsed depth-2 row contract across the dev-family
 # surfaces. mode=presence asserts the exact row once per file, the stale
 # blanket resource gone (any effect), adjacency to the tests/** deny and one
 # shared index across files; mode=order asserts pivot < plans deny <
@@ -596,7 +598,8 @@ PY
   # paragraphs (the C14/C15-era card-runner replacement + the intake/text
   # rounds) is this lane's duty to carry, not a sibling ticket's call. Strict
   # per-family enumeration — no wildcards, no directory-wide exemption; the
-  # bullet tokens and the C01 set are untouched; a genuinely foreign overview
+  # bullet tokens and the C01 set are untouched; cf-197 adds its own enumerated
+  # family (the Q-A/Q-C address migration); a genuinely foreign overview
   # line still misses every family token and reddens (both directions proven
   # at this round). Families: prefetch-hook migration (pending 15 s, prompt
   # hook, AI-Dev board structure, ids resolved, agent tool config, prefetches);
@@ -619,12 +622,19 @@ PY
   # silent expiry, fleet grant, coord family, tracked session, a new run,
   # boards skill, lease).
   if git show-ref --verify --quiet refs/heads/main; then
+    # cf-197 family (gate rulings Q-A/Q-C, commits 98801f05b/3cb4bf8c0/2ad2dac02):
+    # the Agents-section address migration — the commit-only `dev`/`agent-coord`/
+    # `agent-board-coord` aliases retired with their prose, the SDLC stage-family
+    # bullet retired with the V1 nine, and the coordinator-name rewordings. Same
+    # per-line discipline as the families above: no wildcard, no directory-wide
+    # exemption, and a genuinely foreign overview line still misses every token.
+    CF197_TOKENS='dev` family|commit-only alias|alias of `dev-local`|in-source Twin-law|two names each|three names each|7-stage SDLC|SDLC pipeline|SDLC stages|0-pipeline|7b-docs-dev|Start at|agent-coord-local|agent-board-coord-local|board-coord variants|board-coord names|plain aliases|gates a chunk done|launches `agent-research`|Parallel work keys|legacy-kept entry|alias retirement with full address migration|were retired 2026-12-11|chunk-based pipeline|`agent-coord` \(primary\)|is the board-driven|an edit to a twin must land|in one commit\), while|single-shot planning|commit-only; use|`pipeline-push-pr`; plain|`pipeline-push-pr`; the|chunk id they run pipeline|\(the plain|compares parallel'
     C01_TOKENS='pipeline-dispatch|pipeline-worker|dispatcher|Dispatcher|OpenChamber|080c9878a|strata-q4|radiance-multi-instance|agent-board-dispatch|agent-board-coord|pickable|Deployment|Provider|provider filter|delegated|wake|spawn|top-level|OQ1|OQ2|Q-A|scheduledTasks|D16|cutover|removal-evaluation|named-card|heartbeat|agent-board-coord-gate|0 \* \* \* \*|flavors|hygiene|BYTE-UNTOUCHED|owner-ruled|supersedes|LANDED|tick|sibling|lock holder|never claims|double-run|enabled: true|gpu-ai/qwen3.8-flash-next-radiance|catalog churns|ruling|pipeline-boards-hourly|OQ-14|gate fact|walks|Rework|coordinator|handoff|radiance ruling|dedupe|FALLBACK|D5|executing'
     C18_TOKENS='pending 15 s|prompt hook|AI-Dev board structure|ids resolved|agent tool config|prefetches|agents/agent-|reconciler|pulls work from|plugin/pipeline-lo|plugin/card-runner|serializes board work|such label means|labels block all|disjoint sets|card-runner|registration|restart-resume|zombie firewall|once-mark|pipeline_status|registry|pulses|Pipeline:<name>|engine meaning|card-reconcile|proxy|pre-resolved|Reconcile|Awaiting Answers|tracked session|a new run|the walker|fingerprint|enabled:false|taker|single-scheduler|OWNER-enforced|scheduler decisions|final four|retired|a live|Intake paths|bounded shortlist|deploy fixer|plain-text|worker sessions|D30|reap|pipeline_claim|already_held|already_registered|Executing|holds two cards|abandoned|boards skill|pipeline_release|LOCK LOST|RUN SUPERSEDED|occupant|no commit|takeover|C09|.pipeline/|delete them|co-tenants|lock file|moves to the|alert row|that list|Review|lease|elapsed|jump-checked|WITHHOLDS|clock|silent expiry|fleet grant|coord family|set or nothing|foreign holders|explicit word|sharing never widens|claim.'
     dl=$(git diff main...HEAD -- "$RULES_SRC" | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' | grep -vE '^[+-][[:space:]]*$' || true)
     if [ -n "$dl" ]; then
-      bad=$(printf '%s\n' "$dl" | grep -vE "seaweedfs-debug|self-written skills|helm-chart-creation|container-creation|llama-swap|wekan-mcp|wekan-api|wekan-board-provision|$C01_TOKENS|$C18_TOKENS" || true)
-      [ -z "$bad" ] || fail "t5.4 [C05 AC5]: overview.md branch diff touches lines outside the self-written-skills bullet and outside the sanctioned cf-140 rewrite families (C01 dispatch-runner paragraph + the C14/C15-era card-runner/registration/intake doctrine, per the C01_TOKENS/C18_TOKENS allow-lists): $bad"
+      bad=$(printf '%s\n' "$dl" | grep -vE "seaweedfs-debug|self-written skills|helm-chart-creation|container-creation|llama-swap|wekan-mcp|wekan-api|wekan-board-provision|$CF197_TOKENS|$C01_TOKENS|$C18_TOKENS" || true)
+      [ -z "$bad" ] || fail "t5.4 [C05 AC5]: overview.md branch diff touches lines outside the self-written-skills bullet and outside the sanctioned rewrite families (cf-140 C01 dispatch-runner paragraph + the C14/C15-era card-runner/registration/intake doctrine, per the C01_TOKENS/C18_TOKENS allow-lists): $bad"
       if printf '%s\n' "$dl" | grep -qE 'self-written skills|helm-chart-creation|container-creation|llama-swap|wekan-mcp|wekan-api|wekan-board-provision|seaweedfs-debug'; then
         # a bullet-region line is in the diff: the C05 addition must be why
         printf '%s\n' "$dl" | grep -qF 'seaweedfs-debug' \
@@ -656,7 +666,7 @@ fi
 # LOUD instead of silent.
 if want t7; then
   for f in "${DEVFILES[@]}"; do
-    [ -f "$f" ] || fail "t7.1 [C07 AC1]: $f missing — the seven dev-family sources and their seven generated mirrors are this arm's surface"
+    [ -f "$f" ] || fail "t7.1 [C07 AC1]: $f missing — the six dev-family sources and their six generated mirrors (the `dev` alias twin retired by Q-A) are this arm's surface"
   done
   python3 "$TMP/t7rows.py" presence "${DEVFILES[@]}" \
     || fail "t7.1 [C07 AC1]: parsed row contract broken over the 7 sources + 7 mirrors — want the exact {edit, .agents/plans/*/*, deny} row once per file, immediately after the tests/** deny, at one shared index, with the blanket .agents/plans/** row gone (reason above; red until C07 dev lands the replace, green-now shape is the old row at index 4)"
@@ -666,7 +676,7 @@ if want t7; then
     hits=$(grep -nF -- '.agents/plans/**' "$f" || true)
     [ -z "$hits" ] || fail "t7.1 [C07 AC1]: the old blanket resource '.agents/plans/**' survives in $f — C07 REPLACES it, and a stale blanket deny anywhere in the list re-closes the plans-root deliverables (last match wins): $hits"
   done
-  ok "t7.1 [C07 AC1]: depth-2 row exactly once per file across all fourteen surfaces, same parsed index, immediately after the tests/** deny; blanket resource absent (yaml parse + literal second net)"
+  ok "t7.1 [C07 AC1]: depth-2 row exactly once per file across all twelve surfaces, same parsed index, immediately after the tests/** deny; blanket resource absent (yaml parse + literal second net)"
 
   python3 "$TMP/t7rows.py" order "${DEVFILES[@]}" \
     || fail "t7.2 [C07 AC3]: ordering invariant broken in some dev-family file — the plans deny must sit AFTER the edit-'*' allow pivot (a deny before it is dead code under last-match-wins) and BEFORE the skills/** context allow (those allows must stay plans-path-free) — reason above"
@@ -685,7 +695,7 @@ if want t7; then
       fail "t7.2 control: the '$m' mutation slipped through — t7 must redden when the row's effect flips to allow or when it moves before the edit-'*' pivot (C07 AC3: position is load-bearing)"
     fi
   done
-  ok "t7.2 [C07 AC3]: pivot < plans deny < skills/** allow holds in all fourteen files; both controls (effect->allow, row->pre-pivot) caught on TMP copies"
+  ok "t7.2 [C07 AC3]: pivot < plans deny < skills/** allow holds in all twelve files; both controls (effect->allow, row->pre-pivot) caught on TMP copies"
 
   # Verdict arms exactly as C07 AC4, on the agent-dev-local source AND mirror
   # (the spec's named exemplar pair). Controls are the unchanged classes AC4
@@ -726,7 +736,7 @@ EOF
     skip "t7.4: rulesync not resolvable here (PATH / npx cache ladder) — generate gate not run; its --check half is t5.2's base-green regression (S10 ladder precedent)"
   else
     timeout 180 $RS generate --check >"$TMP/t7check.log" 2>&1 \
-      || { tail -n 15 "$TMP/t7check.log" >&2; fail "t7.4 [C07 AC5]: rulesync generate --check not clean — the seven dev-family mirrors must be regenerated with their sources (never hand-edit a mirror)"; }
+      || { tail -n 15 "$TMP/t7check.log" >&2; fail "t7.4 [C07 AC5]: rulesync generate --check not clean — the dev-family mirrors must be regenerated with their sources (never hand-edit a mirror)"; }
     timeout 180 $RS generate >"$TMP/t7gen.log" 2>&1 \
       || { tail -n 15 "$TMP/t7gen.log" >&2; fail "t7.4 [C07 AC5]: rulesync generate failed"; }
     before=$(git status --porcelain)

@@ -4,8 +4,8 @@ description: >-
   Model routing contract — the Routes section (alias→id tables, discovery-first
   procedure, launch and confirmation rules; the only place a model id literal
   lives), the class-lane priority floors, research multi-provider policy, the
-  post-relocation topology and the retired routes with dates. MUST-loaded by
-  agent-coord; never auto-selected.
+  post-relocation topology and the retired routes with dates. MUST-loaded by the
+  coord variants; never auto-selected.
 metadata:
   opencode/autoinvoke: 'false'
 disable-model-invocation: true
@@ -15,7 +15,7 @@ disable-model-invocation: true
 Model routing is split by audience, and this file is where the two halves meet (the split cf-178 settled after a silent lane move made a hardcoded id unlaunchable fleet-wide — the owner ruling recorded at D35):
 
 - **Callers never hardcode an id.** A launcher names a ROUTE (`route:*` below) or names nothing and inherits. Only the owner, editing a client config, writes an id literal.
-- **This file is the only place the radiance/priority route ids appear in pipeline prose** (AC1 — "route ids" are the candidate ids the alias table resolves: the radiance-family serving ids and the class-lane ids they select). Two deliberate exceptions carry other ids: the three `openrouter/qwen/…` kickoff **picker rows** in `pipeline-kickoff` (M2-pinned, explicit-choice only) and the `3-plan`/`6-review` openrouter frontmatter rows. Everything else speaks aliases; a radiance model move is then one edit here plus the config files, and prose can never drift again.
+- **This file is the only place the radiance/priority route ids appear in pipeline prose** (AC1 — "route ids" are the candidate ids the alias table resolves: the radiance-family serving ids and the class-lane ids they select). One deliberate exception carries other ids: the three `openrouter/qwen/…` kickoff **picker rows** in `pipeline-kickoff` (M2-pinned, explicit-choice only). Everything else speaks aliases; a radiance model move is then one edit here plus the config files, and prose can never drift again.
 - **How a route is addressed:** every client — OpenCode, the forge templates, the API — addresses the **bare id** against the provider (`gpu-ai/<bare id>`; a variant as `<id>[variant]`). The compound `<peer>/<model>` spelling is llama-swap's internal peer addressing and is **not** a client format; no pipeline caller anywhere uses it (the fact that made the D35 rename safe to the fleet).
 - **A model id is a property of a peer, not of the fleet.** Two peers may serve the same underlying pack under different ids; one peer's rename is invisible to another peer's ids. Never infer a sibling's id from a rename you observed elsewhere.
 

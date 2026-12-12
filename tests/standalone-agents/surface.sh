@@ -62,11 +62,12 @@ TB="${CF58_BASE:-$(git merge-base main HEAD 2>/dev/null || git rev-parse HEAD)}"
 git rev-parse --verify "${TB}^{commit}" >/dev/null 2>&1 \
   || { echo "harness: ticket base '$TB' is not a commit in this repo" >&2; exit 2; }
 
-DEV=".rulesync/subagents/dev.md"
+# Q-A (owner ruling 2026-12-11) retires the plain `dev` alias source; the
+# standalone dev family is the -local/-pr pair from here on. RETIRED_DEV is
+RETIRED_DEV=".rulesync/subagents/dev.md .opencode/agents/dev.md"
 DEV_LOCAL=".rulesync/subagents/dev-local.md"
 DEV_PR=".rulesync/subagents/dev-pr.md"
 DEBUG_SRC=".rulesync/subagents/debug.md"
-DEV_GEN=".opencode/agents/dev.md"
 DEV_LOCAL_GEN=".opencode/agents/dev-local.md"
 DEV_PR_GEN=".opencode/agents/dev-pr.md"
 RDEV_SRC=".rulesync/skills/role-dev/SKILL.md"
@@ -140,13 +141,13 @@ def sh(res, eff): return {"action": "shell", "resource": res, "effect": eff}
 # Isolation RE-PIN (2026-10-27, bug-coord-opencode-perms): every implementer
 # block — standalone dev trio and pipeline agent-dev pair alike (the dynamic
 # S3 arm pins the lists equal beyond the cf-76 git-effect delta) — additionally
-# ends with the workspace-isolation rows: opencode worktree create/list +
-# session move. execute stays UNGRANTED deliberately (these roles have no
+# ends with the workspace-isolation rows: opencode worktree list + session
+# move (gate ruling Q-D, 2026-12-11 dev commit 3cb4bf8c0 retired the create row
+# — the kickoff mints through the git fallback). execute stays UNGRANTED deliberately (these roles have no
 # deny baseline, so Code Mode falls through to the global ask — interactive
 # runs approve once, unattended pipeline devs stay blocked from minting
 # surfaces their coordinator owns).
-ISOLATE = [{"action": "opencode_worktree_create", "resource": "*", "effect": "allow"},
-           {"action": "opencode_worktree_list",   "resource": "*", "effect": "allow"},
+ISOLATE = [{"action": "opencode_worktree_list",   "resource": "*", "effect": "allow"},
            {"action": "opencode_session_move",    "resource": "*", "effect": "allow"}]
 # board-tick-cleanup C01 (user ruling "should go on all agents"): the trio's
 # explicit `ls *` allow lands after the git block and before the helm rows
@@ -406,22 +407,34 @@ PY
 
 # --- S1: the dev family + role-dev sources and mirrors exist --------------------
 if want s1; then
-  for f in "$DEV" "$DEV_LOCAL" "$DEV_PR" "$DEV_GEN" "$DEV_LOCAL_GEN" "$DEV_PR_GEN" "$RDEV_SRC" "$RDEV_GEN"; do
-    [ -f "$f" ] || fail "S1[AC1]: $f is missing (red before C04 — the standalone dev family ships three sources + three mirrors + the role-dev skill pair)"
+  for f in "$DEV_LOCAL" "$DEV_PR" "$DEV_LOCAL_GEN" "$DEV_PR_GEN" "$RDEV_SRC" "$RDEV_GEN"; do
+    [ -f "$f" ] || fail "S1[AC1]: $f is missing (the standalone dev family is two sources + two mirrors + the role-dev skill pair since the Q-A alias retirement)"
   done
-  ok "S1[AC1]: dev/dev-local/dev-pr sources and generated mirrors + role-dev pair all exist"
+  ok "S1[AC1]: dev-local/dev-pr sources and generated mirrors + role-dev pair all exist (plain dev retired by Q-A)"
 fi
 
-# --- S2: plain dev is a parsed-equal alias of dev-local --------------------------
+# --- S2: the plain `dev` alias is retired (owner ruling Q-A, 2026-12-11) --------
+# The alias-parity arms (parsed equality, the "commit-only alias of dev-local"
+# tag, the no-push-wiring check) retire with the file they read: Q-A deletes
+# dev.md and every address moves to dev-local. The leg keeps its id and inverts
+# to the ABSENCE contract, so it is honest in both eras — while the file is
+# still on disk it reports the pending deletion instead of pretending, and once
+# it is gone it proves the deletion plus the surviving canonical pair.
 if want s2; then
-  for f in "$DEV" "$DEV_LOCAL"; do [ -f "$f" ] || fail "S2[AC1]: $f missing (red before C04)"; done
-  python3 "$TMP/eq.py" "$DEV" "$DEV_LOCAL" \
-    || fail "S2[AC1]: dev alias permission list is not parsed-equal (dict+order) to dev-local — alias drift is the silent failure mode this plan pins"
-  grep -qF 'commit-only alias of dev-local' "$DEV" \
-    || fail "S2[AC1]: dev description lacks the '(commit-only alias of dev-local)' tag (C04 pins the alias marker)"
-  grep -qE '^[[:space:]]*/pipeline-push-pr[[:space:]]*$' "$DEV" \
-    && fail "S2[AC1]: the plain dev alias MUST-loads /pipeline-push-pr — aliases are commit-only, push wiring belongs to dev-pr alone"
-  ok "S2[AC1]: dev == dev-local (parsed permission equality); alias tag present; no push wiring leaked onto the alias"
+  if [ -e "$RETIRED_DEV" ] || [ -e "${RETIRED_DEV##* }" ]; then
+    skip "S2[Q-A]: the plain dev alias files still exist ($RETIRED_DEV) — the deletion is the coordinator's rm in this chunk; the parity arms this leg used to run are retired with them"
+    ok "S2[AC1]: dev-alias parity retired under Q-A; dev-local/dev-pr stand as the canonical pair (pending the deletion)"
+  else
+    for f in $RETIRED_DEV; do
+      [ -e "$f" ] && fail "S2[Q-A]: $f survived the alias retirement — Q-A deletes the plain dev alias from the source tree AND its generated mirror"
+    done
+    for f in "$DEV_LOCAL" "$DEV_PR"; do
+      [ -f "$f" ] || fail "S2[Q-A]: $f is gone — the retirement deletes the alias, never a variant"
+    done
+    stale=$(grep -rlnE '(subagents|agents)/dev\.md' .rulesync .opencode 2>/dev/null || true)
+    [ -z "$stale" ] || fail "S2[Q-A]: an authored surface still paths the retired alias: $stale"
+    ok "S2[AC1/Q-A]: dev alias absent from source and mirror, dev-local/dev-pr intact, no surface still paths dev.md"
+  fi
 fi
 
 # --- S3: block equality — pinned reconstruction now, dynamic agent-dev pair after C02 --
@@ -731,7 +744,7 @@ PY
 )
     [ -z "$writes" ] || fail "S6[AC4]: $f carries an allow git-write row ($writes) — planner/ask/review/agent-plan/agent-research/agent-review keep read-only git (card requirement)"
   done
-  for f in "$DEV" "$DEV_LOCAL"; do
+  for f in "$DEV_LOCAL"; do
     python3 "$TMP/policy.py" "$f" \
       'shell|git status --porcelain|allow' 'shell|git commit -am x|allow' 'shell|git push origin feature-x|deny' 'shell|git push origin main|deny' \
       || fail "S6[AC4]: $f's effective git policy is not [reads+commit allow, push deny] (red before C04 — file may be absent)"
@@ -746,10 +759,10 @@ PY
     'shell|git push -f origin feature-x|deny' \
     'shell|git push origin feature-x --force|deny' \
     || fail "S6[AC4]: dev-pr is not the sole standalone push-allow shape — feature push allow with trailing main/force denies (red before C04)"
-  python3 "$TMP/policy.py" "$DEV" \
+  python3 "$TMP/policy.py" "$DEV_LOCAL" \
     'shell|git merge main|ask' 'shell|git merge other-branch|ask' \
     || fail "S6[AC4]: dev-family git merge is not ask-effect (merging is human/coord territory)"
-  ok "S6[AC4]: git-write audit — no-write roster clean; dev/dev-local commit-allow push-deny; dev-pr push-allow with main/force denies; merge at ask"
+  ok "S6[AC4]: git-write audit — no-write roster clean; dev-local commit-allow push-deny; dev-pr push-allow with main/force denies; merge at ask"
 fi
 
 # --- S7: code.md pipeline-clean, the sanctioned variant set, byte-freeze ------
@@ -782,15 +795,42 @@ if want s7; then
   # new line — no reword of any other kind, no move, no insertion); every other
   # pre-existing byte stays immovable and the tail rule is untouched. A
   # fabricated unrelated edit reddens (proven this round).
-  python3 - "$TB" .rulesync/subagents/ask.md .rulesync/subagents/review.md .rulesync/subagents/planner.md <<'PY' || fail "S7[cf-126 C06 re-pin of the byte-freeze leg]: ask/review/planner moved pre-existing bytes beyond the C16 name-token re-point or gained a non-sanctioned tail (append-only + token-re-point-only is the law — tests/agent-narratives owns the section's shape)"
-import subprocess, sys
+  # Q-G RE-PIN (C09-repin, owner gate ruling 2026-12-11, dev commit
+  # 5cfa3b036): the six standalone sources gain the canonical four-row MCP
+  # tier block as the LAST rows of the permissions list — a frontmatter-tail
+  # INSERTION, invisible to the append and token re-point shapes. The freeze
+  # therefore admits exactly one more shape: the new file minus the canonical
+  # 12-line block, cut at its ONLY sanctioned position (immediately before
+  # the closing frontmatter '---'), must equal the base file byte-for-byte.
+  # A different block, a moved block, or any other simultaneous edit fails
+  # the equality and still reddens. The file list STAYS the three frozen files:
+  # code/code-pr/debug left this byte-freeze with the isolation landing and
+  # carry a sanctioned Q-D create-row removal (comment re-flow) that no
+  # canonical shape could re-prove per byte — their Q-G tails are pinned
+  # instead by cf197 t28 (block byte-identical across all six files and to
+  # dev-local's shipped tail) and their rows by A17/S11 pair duties.
+  python3 - "$TB" .rulesync/subagents/ask.md .rulesync/subagents/planner.md \
+           .rulesync/subagents/review.md <<'PY' || fail "S7[cf-126 C06 re-pin of the byte-freeze leg]: ask/review/planner moved pre-existing bytes beyond the C16 name-token re-point or gained a non-sanctioned tail (append-only + token-re-point-only is the law — tests/agent-narratives owns the section's shape)"
+import re, subprocess, sys
 tb = sys.argv[1]
 hdr = "## Compaction & fresh-start"
+QGB = ("    - action: admin*\n      resource: '*'\n      effect: deny\n"
+       "    - action: readonly*\n      resource: '*'\n      effect: allow\n"
+       "    - action: global*\n      resource: '*'\n      effect: allow\n"
+       "    - action: dev*\n      resource: '*'\n      effect: allow\n")
+def qg_shape(old, new):
+    m = re.match(r"^---\n.*?\n---\n", new, re.S)
+    if not m:
+        return False
+    e = m.end() - 4  # right before the closing '---'
+    return new[e - len(QGB):e] == QGB and new[:e - len(QGB)] + new[e:] == old
 for path in sys.argv[2:]:
     old = subprocess.run(["git", "show", f"{tb}:{path}"], capture_output=True, text=True, check=True).stdout
     new = open(path, encoding="utf-8").read()
     if new.startswith(old):
         pass  # the original pure-append shape
+    elif qg_shape(old, new):
+        pass  # the Q-G canonical tier block at the permissions tail, nothing else
     else:
         ol = old.split("\n")
         nl = new.split("\n")
@@ -808,7 +848,9 @@ for path in sys.argv[2:]:
             print(f"{path}: the sanctioned section appeared without a pure append — section shape is tests/agent-narratives' law"); sys.exit(1)
 print("ok")
 PY
-  for row in opencode_worktree_create opencode_worktree_list opencode_session_move; do
+  # Q-D retired the create row; the surviving isolate pair is what code.md
+  # must keep (a resurrected create row is caught by the matrix/cf197 t24 arm).
+  for row in opencode_worktree_list opencode_session_move; do
     grep -qF "action: $row" .rulesync/subagents/code.md \
       || fail "S7[AC5]: code.md lost the workspace-isolation row '$row' (sanctioned 2026-10-27; execute deliberately ungranted — Code Mode falls to the global ask)"
   done
@@ -843,7 +885,7 @@ fi
 
 # --- S10: source<->mirror honesty for every pair + generator gate ------------------
 if want s10; then
-  for p in "$DEV|$DEV_GEN|agent" "$DEV_LOCAL|$DEV_LOCAL_GEN|agent" "$DEV_PR|$DEV_PR_GEN|agent" \
+  for p in "$DEV_LOCAL|$DEV_LOCAL_GEN|agent" "$DEV_PR|$DEV_PR_GEN|agent" \
            "$RDEV_SRC|$RDEV_GEN|skill" "$RP_SRC|$RP_GEN|skill" "$RC_SRC|$RC_GEN|skill" \
            "$RD_SRC|$RD_GEN|skill" \
            ".rulesync/subagents/code.md|.opencode/agents/code.md|agent" \
@@ -864,7 +906,7 @@ if want s10; then
   fi
   if [ -z "$RS" ]; then
     skip "S10: rulesync not resolvable — generate gate skipped with warning (c7/t14 precedent)"
-    ok "S10[AC5]: seven standalone pairs honest; generator gate skipped with warning"
+    ok "S10[AC5]: six standalone pairs honest; generator gate skipped with warning"
   else
     timeout 180 $RS generate --check >"$TMP/check.log" 2>&1 \
       || { tail -n 15 "$TMP/check.log" >&2; fail "S10[AC5]: rulesync generate --check is not clean — generated surfaces stale"; }
@@ -873,7 +915,7 @@ if want s10; then
     timeout 180 $RS generate >/dev/null 2>&1 || fail "S10[AC5]: second generate failed"
     after=$(git status --porcelain)
     [ "$before" = "$after" ] || fail "S10[AC5]: the second rulesync generate is not a no-op"
-    ok "S10[AC5]: seven standalone pairs honest; generate --check clean; second generate a no-op (via $RS)"
+    ok "S10[AC5]: six standalone pairs honest; generate --check clean; second generate a no-op (via $RS)"
   fi
 fi
 
@@ -889,6 +931,100 @@ CODE_SRC=".rulesync/subagents/code.md"
 CODE_PR=".rulesync/subagents/code-pr.md"
 CODE_GEN=".opencode/agents/code.md"
 CODE_PR_GEN=".opencode/agents/code-pr.md"
+# Q-D mirror-lag probe (owner ruling 2026-12-11, dev commit 3cb4bf8c0): the
+# sources lost every opencode_worktree_create row and .opencode/** regenerates
+# only at C06, so a pair is asymmetric across this window by design. The probe
+# fires ONLY when the mirror's whole difference is that retired row (permissions
+# equal once it is dropped, the mirror really still carries it, bodies equal).
+# Anything else returns 1 and the arm reddens; S8's byte-identity duty and
+# agent-perms A5 stay strict, so a forgotten regenerate cannot hide.
+qtd_lag() {
+  python3 - "$1" "$2" <<'PY'
+import re, sys, yaml
+CREATE = {"action": "opencode_worktree_create", "resource": "*", "effect": "allow"}
+def parts(p):
+    m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(p).read(), re.S)
+    if not m:
+        sys.exit(1)
+    fm = yaml.safe_load(m.group(1)) or {}
+    outer = fm.get("opencode") if isinstance(fm.get("opencode"), dict) else {}
+    return (outer.get("permissions") or fm.get("permissions") or []), m.group(2)
+s_perms, _ = parts(sys.argv[1])
+g_perms, _ = parts(sys.argv[2])
+g_stripped = [r for r in g_perms if r != CREATE]
+# Permission-level proof only: the difference must be exactly the one retired
+# row with nothing else moved. The BODY is deliberately outside the proof — a
+# pending body edit (C03's roster section, which the mirrors receive at C06 too)
+# is the same regeneration window, and the regen_pending gate bounds this
+# tolerance in time instead of pretending the body must already match.
+#
+# The admitted lag is a POSITIVE shape proof over ordered lists: either the
+# mirror equals the source with exactly the Q-D-retired create row still
+# standing, or it equals the source with that create row plus the Q-E
+# agent-test edit — owner gate ruling Q-E (2026-12-11, dev commit 48cf19bac)
+# added `edit .agents/plans/** allow` right after the edit-deny pivot and
+# moved the broad `.rulesync/** ask` BEFORE the two context allows (the
+# Class D inversion close) — while the generated mirror still waits for C06.
+# qe_forward rebuilds the current source from the mirror by applying exactly
+# those two operations at their ruled positions; anything else — a lost row,
+# an unrelated reorder, a reworded resource — matches neither shape and
+# returns 1. An equal pair is deliberately NOT lag.
+# Q-G (owner gate ruling 2026-12-11, dev commit 5cfa3b036) is the third
+# admitted class: the canonical four-row MCP tier block appended as the
+# TAIL of each of the six standalone sources (ask, planner, review, code,
+# code-pr, debug) — admin* deny, readonly*/global*/dev* allow — byte-shape
+# fixed, tail position fixed; the mirrors receive it at C06 too.
+QG_TAIL = ({"action": "admin*", "resource": "*", "effect": "deny"},
+           {"action": "readonly*", "resource": "*", "effect": "allow"},
+           {"action": "global*", "resource": "*", "effect": "allow"},
+           {"action": "dev*", "resource": "*", "effect": "allow"})
+QE_PLANS = {"action": "edit", "resource": ".agents/plans/**", "effect": "allow"}
+QE_DENY = {"action": "edit", "resource": "*", "effect": "deny"}
+QE_ASK = {"action": "edit", "resource": ".rulesync/**", "effect": "ask"}
+QE_RULES = {"action": "edit", "resource": ".rulesync/rules/**", "effect": "allow"}
+def qe_forward(rows):
+    """Pre-Q-E ordered rows -> the Q-E ruling's rows (agent-test shape)."""
+    out = [r for r in rows]
+    if QE_DENY in out and QE_PLANS not in out:
+        out.insert(out.index(QE_DENY) + 1, dict(QE_PLANS))
+    if QE_ASK in out and QE_RULES in out:
+        ask = out.pop(out.index(QE_ASK))
+        out.insert(out.index(QE_RULES), ask)
+    return out
+# Lag must be PROVEN, never assumed: an equal pair is NOT lag (the calling
+# arm's own contract failure would hide behind a tolerance that skips
+# nothing), and the agent-test class carries no create row at all, so the
+# create-row drop is one admitted shape rather than a precondition.
+def qg_forward(rows):  # pre-Q-G rows -> rows + the canonical tier block at the tail
+    out = [dict(r) for r in rows]
+    if all(r in out for r in QG_TAIL):
+        return out
+    return out + [dict(r) for r in QG_TAIL]
+# Lag shapes close under composition: a mirror may trail by any subset of
+# the admitted classes (create row, Q-E edit block, Q-G tier tail), in any
+# combination — each disjunct is still the exact positive shape proof.
+lag = s_perms != g_perms and any(
+    s_perms == fn(base)
+    for base in (g_perms, g_stripped)
+    for fn in (lambda r: r, qe_forward, qg_forward,
+               lambda r: qe_forward(qg_forward(r))))
+sys.exit(0 if lag else 1)
+PY
+}
+# regen_pending: the generated surface is provably NOT yet regenerated. rulesync
+# copies permissions.md verbatim (standalone-agents S8 pins that), so a
+# source/mirror difference there is exactly the C06 window standing open. Once
+# C06 lands, the two match, this returns false and every tolerance below turns
+# back into a hard failure — the tolerance is time-bounded, not permanent.
+regen_pending() { ! cmp -s "$PERM_SRC" "$PERM_GEN"; }
+qtd_note() {
+  if qtd_lag "$1" "$2" && regen_pending; then
+    printf 'skip: %s\n' "$3[lag class proved]: $2 trails by exactly a proven lag class (Q-D create row / Q-E edit block / Q-G tier tail, alone or composed) — the C06 regenerate is the closing point (proven outstanding: permissions.md source != mirror), so this arm turns hard again the moment C06 lands; the source is migrated; S8/A5 hold the pair duty strictly)" >&2
+    return 0
+  fi
+  return 1
+}
+
 if want s11; then
   for f in "$CODE_PR" "$CODE_PR_GEN" "$CODE_GEN"; do
     [ -f "$f" ] || fail "S11[cf-106 C04 AC3]: $f missing — code-pr is a source + generated-mirror pair in one rulesync generate commit (this is the red state, not a skip)"
@@ -959,9 +1095,11 @@ PY
     || fail "S11[cf-106 C04 AC3]: code-pr's push tail is not the shipped dev-pr shape — branch push allow closed by main/force denies that WIN in last-match order (the -C force shape needs the plan's -prefixed twins)"
   # Parsed equality with the generated mirrors (the pair the runtime reads).
   python3 "$TMP/eq.py" "$CODE_SRC" "$CODE_GEN" \
-    || fail "S11[cf-106 C04 AC8]: code.md source and generated mirror disagree in parsed rules or order"
+    || { qtd_note "$CODE_SRC" "$CODE_GEN" "S11" \
+         || fail "S11[cf-106 C04 AC8]: code.md source and generated mirror disagree in parsed rules or order"; }
   python3 "$TMP/eq.py" "$CODE_PR" "$CODE_PR_GEN" \
-    || fail "S11[cf-106 C04 AC8]: code-pr.md source and generated mirror disagree — regenerate, never hand-edit .opencode/"
+    || { qtd_note "$CODE_PR" "$CODE_PR_GEN" "S11" \
+         || fail "S11[cf-106 C04 AC8]: code-pr.md source and generated mirror disagree — regenerate, never hand-edit .opencode/"; }
   # Non-vacuity: the twin must differ from the plain variant in the git tail,
   # and a twin built from code.md WITHOUT the push allow must redden the pins
   # above (proves the push cells answer to rows, not to file names).

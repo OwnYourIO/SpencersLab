@@ -1232,8 +1232,10 @@
         // floor is server-side in peers.radiance's filters.setParams
         // "priority?" (services/gpu-ai/prod/values.yaml); rows carry their
         // class value unconditionally — the set-if-undefined floor operator
-        // never rides a row. Context 200000 is what the pod serves (--max-model-len in
-        // charts/radiance/values.yaml), not the 262,144 trained ceiling. Image
+        // never rides a row. Context 262144 is what the pod serves
+        // (RADIANCE_MAX_MODEL_LEN in services/gpu/prod/values.yaml,
+        // composed into --max-model-len by charts/radiance/values.yaml),
+        // the trained ceiling. Image
         // input is the Q8 ruling: the vision tower ships in the pack (RQ0), and
         // the runbook's image-smoke leg retires the claim if it fails on target.
         "qwen3.8-flash-next-radiance": {
@@ -1268,7 +1270,7 @@
         // filters.setParams "priority?" (services/gpu-ai/prod/values.yaml),
         // 4 = q27's default class; rows carry their class value
         // unconditionally, the set-if-undefined operator never rides a row.
-        // Context 200000 is q27's PER-SESSION ceiling (--max-model-len in
+        // Context 262144 is q27's PER-SESSION ceiling (--max-model-len in
         // the q27 subtree) — the pool's ~335-409K aggregate is a
         // CONCURRENCY caveat, not a context number (§R19-Q1: dense q27
         // cannot stream, attention context is VRAM-only at ~32 KiB/token
@@ -2035,12 +2037,11 @@
     "./.agents/skills",
     "skills/"
   ],
-  // Tool-output truncation budget. OpenCode's built-in default is 51200 bytes,
-  // which is under the boards skill's ~75 KB body — every `skill boards` load
-  // truncated mid-contract (marker "[showing lines 1-307 of 467; full output
-  // saved to ...]"). 100000 clears the largest current tool result with
-  // headroom; max_lines stays at its 2000 default (boards is 480 lines).
+  // Tool-output truncation budget. Sized above the `boards` skill's ~147 KB
+  // body so a board run's MUST-load of that contract arrives whole — the
+  // built-in 51200 default truncates it mid-file — with ~53 KB of headroom
+  // for its growth. max_lines stays at its 2000 default (boards is ~700 lines).
   "tool_output": {
-    "max_bytes": 100000
+    "max_bytes": 200000
   }
 }

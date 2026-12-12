@@ -25,11 +25,14 @@
 # Red posture (D77/D54 retires the annotation once its chunk lands): C06's dev
 # round shipped the cap subsection, pickup step, model duty and spelling notes,
 # so K1-K6 and K8 are live contracts and a red in any of them is a regression.
-# K7 is a HOLD arm: the reconciler's parsed permission list equals the shipped
-# baseline (23 rows, snapshot at test-writing time) — C06 adds PROSE bullets,
-# never a grant row. K1's loop-file sub-legs are HOLD too: the cap text must
-# live in the boards skill, and the loop files (fingerprint-gated, C07's own)
-# must stay byte-stable in body and shape here.
+# K7 pins the reconciler's parsed permission list to its shipped baseline (26
+# rows): cf-178 C06 added prose only, and the list has since moved under two
+# rulings — cf-196's scoped charts/wekan/rules/** edit row and cf-197 DECISIONS
+# 2026-12-11 Q2's exactly-two engine verbs. Further rows or reorders need a
+# fresh ruling; the mirror half lags until C06 regenerates. K1's loop-file
+# sub-legs are HOLD too: the cap text must live in the boards skill, and the
+# loop files (fingerprint-gated, C07's own) must stay byte-stable in body and
+# shape here.
 #
 # AC trace: K1[AC1 cap source tokens, no hardcoded label list, no
 # MAX_CONCURRENT_RUNS anywhere, loop-file freeze] K2[AC1/risks read-condition
@@ -39,8 +42,9 @@
 # still stated] K5[AC6 model duty: GET /api/session/:id shape, record beats
 # prose, in boards AND the reconciler body] K6[AC-clarity unquoted-path
 # sentence in the three homes + the only sanctioned quoted example stays the
-# fuser ?search= one] K7[AC7 grant stasis: reconciler parsed list == shipped
-# baseline, source and mirror] K8[AC2b pickup step beside Repo:, PICKUP FILTER
+# fuser ?search= one] K7[AC7 grant baseline: reconciler parsed list == the
+# shipped 26-row set, source and mirror; rows move only under a ruling]
+# K8[AC2b pickup step beside Repo:, PICKUP FILTER
 # ONLY, both fail-open rules, and claim/registration/grouping/track only ever
 # negated beside Pipeline:].
 #
@@ -333,17 +337,26 @@ PY
   ok "K6[clarity]: never-quote+deny sentence present in all homes; census clean (the ?search= precedent is the only quoted example); planted wrong-form caught"
 fi
 
-# --- K7: reconciler grant stasis (no new rows ride this chunk) ----------------------------
+# --- K7: reconciler grant baseline (moves only under an owner ruling) ----------------------
 if want k7; then
-  # Baseline snapshot of .rulesync/subagents/agent-card-reconcile.md parsed
-  # permissions, taken at test-writing time (2026-12-06 pre-C06 tip). C06 adds
-  # posture BULLETS to the agent body — its permission list must stay EXACTLY
-  # this (the duty rides the existing `opencode api get /api/session*` row).
-  python3 - "$REC_SRC" "$REC_GEN" <<'PY' || fail "K7[AC7]: the reconciler's parsed permission list drifted (HOLD — C06 may not add or reorder a grant row; the model duty needs no new grant)"
+  # K7 pins the parsed permission list of .rulesync/subagents/agent-card-
+  # reconcile.md to its shipped 26-row baseline, source and mirror.
+  # The cf-178 C06 premise ("C06 adds PROSE bullets, never a grant row") stays
+  # true of that chunk; the baseline itself has moved under two later rulings:
+  # cf-196's scoped ("edit","charts/wekan/rules/**","allow") row shipped without
+  # a re-pin here (pre-existing red this edit corrects), and cf-197 DECISIONS
+  # 2026-12-11 Q2 rules in exactly ("pipeline_status","*","allow") +
+  # ("pipeline_reconcile_state","*","allow") — engine-verb registration matching
+  # the documented duty, never claim/release (the reconciler never registers).
+  # A row or a reorder beyond those is a fresh ruling's, not this arm's to
+  # absorb. The mirror half lags the source until C06's rulesync generate.
+  python3 - "$REC_SRC" "$REC_GEN" <<'PY' || fail "K7[AC7]: the reconciler's parsed permission list drifted off the 26-row baseline (the baseline moves only under an owner ruling — cf-197 DECISIONS 2026-12-11 Q2 admits exactly pipeline_status + pipeline_reconcile_state; the model duty needs no new grant; a mirror-only red is the pre-C06 regenerate lag)"
 import re, sys, yaml
 BASE = [("*","*","deny"),("read","*","allow"),("read","*.env","deny"),("read","*.env.*","deny"),
         ("skill","*","allow"),("question","*","allow"),("execute","*","allow"),
-        ("dev-boards*","*","allow"),("shell","*","deny"),
+        ("dev-boards*","*","allow"),
+        ("pipeline_status","*","allow"),("pipeline_reconcile_state","*","allow"),
+        ("shell","*","deny"),
         ("shell","opencode api get /api/session*","allow"),
         ("shell","opencode api patch /api/session/*","allow"),
         ("shell","opencode api post /api/session*","allow"),
@@ -353,7 +366,7 @@ BASE = [("*","*","deny"),("read","*","allow"),("read","*.env","deny"),("read","*
         ("shell","opencode api post /api/session*/interrupt*","allow"),
         ("shell","date *","allow"),("shell","ls","allow"),("shell","ls *","allow"),
         ("shell","pwd","allow"),("shell","pwd *","allow"),
-        ("edit","*","deny"),("subagent","*","deny")]
+        ("edit","*","deny"),("edit","charts/wekan/rules/**","allow"),("subagent","*","deny")]
 def rows(path):
     m = re.match(r"^---\n(.*?)\n---\n", open(path, encoding="utf8").read(), re.S)
     fm = yaml.safe_load(m.group(1)) or {}
@@ -380,13 +393,13 @@ PY
   python3 - "$TMP/k7-extra.md" <<'PY' >/dev/null 2>&1 \
     && fail "K7 control: a copy with an appended grant row still equals the baseline — vacuous" || true
 import re, yaml, sys
-BASE_N = 23
+BASE_N = 26
 m = re.match(r"^---\n(.*?)\n---\n", open(sys.argv[1], encoding="utf8").read(), re.S)
 fm = yaml.safe_load(m.group(1)) or {}
 ps = ((fm.get("opencode") or {}).get("permissions")) or fm.get("permissions") or []
 sys.exit(0 if len(ps) == BASE_N else 1)
 PY
-  ok "K7[AC7]: agent-card-reconcile parsed permissions equal the shipped 23-row baseline in source and mirror (appended-row control rejected)"
+  ok "K7[AC7]: agent-card-reconcile parsed permissions equal the shipped 26-row baseline in source and mirror — cf-197 Q2's ruled pair plus cf-196's scoped-edit row (appended-row control rejected)"
 fi
 
 # --- K8: pickup filter step (pairs with cf178-vocabulary V10) ------------------------------

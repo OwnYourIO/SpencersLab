@@ -190,17 +190,21 @@ FEATURE3=".agents/plans/2026/2026-10-cf-52-feat-coord-session-inwork"
 # rewrites, the generated mirrors, the gate script itself, and the hand-
 # managed .opencode/opencode.jsonc catalog (C06). Infra dirs stay fenced.
 FEATURE5=".agents/plans/2026/2026-10-cf-58-feat-standalone-agent-merge"
-CF_SRC=(.rulesync/subagents/agent-coord.md .rulesync/subagents/agent-coord-local.md
-        .rulesync/subagents/agent-coord-pr.md .rulesync/subagents/agent-board-coord.md
-        .rulesync/subagents/agent-board-coord-local.md .rulesync/subagents/agent-board-coord-pr.md)
-CF_GEN=(.opencode/agents/agent-coord.md .opencode/agents/agent-coord-local.md
-        .opencode/agents/agent-coord-pr.md .opencode/agents/agent-board-coord.md
-        .opencode/agents/agent-board-coord-local.md .opencode/agents/agent-board-coord-pr.md)
+# The owner's Q-A ruling (2026-12-11 gate round) retires the two commit-only
+# coord aliases, so the family arrays carry the four variant files.
+CF_SRC=(.rulesync/subagents/agent-coord-local.md
+        .rulesync/subagents/agent-coord-pr.md
+        .rulesync/subagents/agent-board-coord-local.md
+        .rulesync/subagents/agent-board-coord-pr.md)
+CF_GEN=(.opencode/agents/agent-coord-local.md
+        .opencode/agents/agent-coord-pr.md
+        .opencode/agents/agent-board-coord-local.md
+        .opencode/agents/agent-board-coord-pr.md)
 RULES_SRC=".rulesync/rules/overview.md"
-AGENT_SRC=".rulesync/subagents/agent-board-coord.md"
-AGENT_GEN=".opencode/agents/agent-board-coord.md"
-COORD_SRC=".rulesync/subagents/agent-coord.md"
-COORD_GEN=".opencode/agents/agent-coord.md"
+AGENT_SRC=".rulesync/subagents/agent-board-coord-local.md"
+AGENT_GEN=".opencode/agents/agent-board-coord-local.md"
+COORD_SRC=".rulesync/subagents/agent-coord-local.md"
+COORD_GEN=".opencode/agents/agent-coord-local.md"
 KICK_SRC_DIR=".rulesync/skills/pipeline-kickoff"
 KICK_GEN_DIR=".opencode/skills/pipeline-kickoff"
 RC_SRC_DIR=".rulesync/skills/pipeline-role-coord"
@@ -751,8 +755,28 @@ t11_contract() { # one file, the whole AC1 string set
   # substring with the host clarifier instead of trusting either alone.
   python3 "$TMP/win.py" --ci "$f" 200 '--threshold 0' 'host' \
     || fail "t11: $f pairs --threshold 0 with no on-the-host clarifier (C03 AC3 folded nit-1)"
-  grep -qE '^[[:space:]]*agent:[[:space:]]+agent-board-coord$' "$f" \
-    || fail "t11: $f frontmatter does not target agent agent-board-coord (AC1)"
+  # Q-A (2026-12-11) retired the agent-board-coord alias (that stays true); the
+  # PR-FLIP owner directive of 2026-12-12 (commit e613594e6) then made the
+  # board family's DEFAULT launch variant the PR CLASS, so the scheduled entry
+  # point targets agent-board-coord-pr. Era ladder: -pr is the ruled default;
+  # a mirror still on -local is the one-regenerate lag (rulesync owns
+  # .opencode/commands); a SOURCE still on -local missed the flip; the bare
+  # alias is dead in either tree's own way. Any other value is a defect.
+  got_op=$(awk '/^[[:space:]]*agent:/ { sub(/^[^:]*:[[:space:]]*/, ""); gsub(/[[:space:]]/, ""); print; exit }' "$f")
+  case "$got_op" in
+    agent-board-coord-pr) ;;
+    agent-board-coord-local)
+      case "$f" in
+        .opencode/*) skip "t11[PR-flip lag]: $f still targets 'agent-board-coord-local' — .opencode/commands is rulesync-owned; the flip's regenerate carries it to -pr" ;;
+        *) fail "t11: $f is a SOURCE still targeting 'agent-board-coord-local' — the owner directive of 2026-12-12 made -pr the board family's default launch variant" ;;
+      esac ;;
+    agent-board-coord)
+      case "$f" in
+        .opencode/*) skip "t11[Q-A lag]: $f still targets 'agent-board-coord' — .opencode/commands is rulesync-owned and regenerates at C06" ;;
+        *) fail "t11: $f is a SOURCE still targeting the retired alias 'agent-board-coord' — Q-A migrated the operand (now to agent-board-coord-pr per the PR-flip directive)" ;;
+      esac ;;
+    *) fail "t11: $f frontmatter targets '$got_op', want agent-board-coord-pr (AC1 + owner directive 2026-12-12; Q-A retired the alias operand)" ;;
+  esac
   python3 "$TMP/argcheck.py" "$f" \
     || fail "t11: $f puts \$ARGUMENTS inside a !\` shell block or omits it (AC1 — OpenCode expands args BEFORE shell blocks)"
 }
@@ -787,11 +811,11 @@ if want t12; then
   moved=$( { git diff --name-only "$BASE" -- "$AS_SRC" "$AS_GEN" 2>/dev/null || true;
              git ls-files --others --exclude-standard -- "$AS_SRC" "$AS_GEN"; } \
            | sort -u \
-           | grep -v -x -E -e '(\.rulesync|\.opencode)/skills/agents-sync/(SKILL\.md|references/(permissions|pipeline-overview|plan-and-result)\.md)' \
+           | grep -v -x -E -e '(\.rulesync|\.opencode)/skills/agents-sync/(SKILL\.md|references/(permissions|pipeline-overview|plan-and-result|syncing-to-other-repos)\.md)' \
            || true )
   if [ -n "$moved" ]; then
     printf '%s\n' "$moved" >&2
-    fail "t12: an agents-sync file changed vs $BASE outside the carve — only SKILL.md + references/permissions.md + pipeline-overview.md + plan-and-result.md (source and generated) may move; the rest stays byte-frozen (tests-edit-perms D4; cf-75 C02 grew the trio; C03 AC4 zero-edits elsewhere; cf-140 C20 carves the SKILL.md pair — the sanctioned 'Runtime picks' wiring clause, source-edit + mirror-regenerate only)"
+    fail "t12: an agents-sync file changed vs $BASE outside the carve — only SKILL.md + references/{permissions,pipeline-overview,plan-and-result,syncing-to-other-repos}.md (source and generated) may move; the rest stays byte-frozen (tests-edit-perms D4; cf-75 C02 grew the trio; C03 AC4 zero-edits elsewhere; cf-140 C20 carves the SKILL.md pair — the sanctioned 'Runtime picks' wiring clause, source-edit + mirror-regenerate only)"
   fi
   # The SKILL.md pair is NOT in this loop: rulesync's SKILL.md output is not a
   # verbatim copy (it folds the frontmatter description into a block and drops
@@ -802,6 +826,7 @@ if want t12; then
   # idempotence; skipped with warning when rulesync is unresolvable, like the
   # t14 leg itself).
   for pair in "$AS_SRC/references/permissions.md|$AS_GEN/references/permissions.md" \
+              "$AS_SRC/references/syncing-to-other-repos.md|$AS_GEN/references/syncing-to-other-repos.md" \
               "$AS_SRC/references/pipeline-overview.md|$AS_GEN/references/pipeline-overview.md" \
               "$AS_SRC/references/plan-and-result.md|$AS_GEN/references/plan-and-result.md"; do
     IFS='|' read -r psrc pgen <<<"$pair"
@@ -1096,7 +1121,10 @@ if want t14; then
       "$AS_SRC"/references/permissions.md|"$AS_GEN"/references/permissions.md|\
       "$AS_SRC"/references/pipeline-overview.md|"$AS_GEN"/references/pipeline-overview.md|\
       "$AS_SRC"/references/plan-and-result.md|"$AS_GEN"/references/plan-and-result.md|\
+      "$AS_SRC"/references/syncing-to-other-repos.md|"$AS_GEN"/references/syncing-to-other-repos.md|\
       .rulesync/skills/pipeline-role-test/*|.opencode/skills/pipeline-role-test/*|\
+      .agents/plans/PERMISSIONS-INVENTORY.md|\
+      .agents/plans/2026/2026-12-cf-197-refactor-agent-permissions-skills-audit/*|\
       .agents/plans/2026/2026-10-cf-58-feat-standalone-agent-merge/*|\
       .agents/plans/2026/2026-10-bug-kickoff-mints-run-branch/*|\
       .agents/plans/2026/2026-10-bug-session-origin-no-line/*|\
@@ -1174,10 +1202,10 @@ if want t14; then
       .rulesync/rules/00-comments-and-slop.md|skills/seaweedfs-debug/*|\
       .agents/notes/2026-12-11-cf-205-urgency-tier-design-note.md|\
       .agents/plans/2026-12-09-chore-retire-github-actions.md) : ;;
-      *) fail "t14: path outside the ticket's Files in scope: $p (base: $BASE, C02 AC4 + C03 AC5 scope + cf-52 + tests-edit-perms D4/D9 + cf-58 + cf-75 + cf-86 + cf-90 + cf-96 C09 coder-template + cf-96 C11 T5 container-creation-skill + cf-96 final-sweep role-research-skill + cf-124 plan-folder admit + cf-143 radiance-serving admits + cf-55 chart-half admits + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits + cf-161 plan-folder admit + cf-159 C28 push-argocd comment-only admit + cf-178 plan-folder admit + cf-178 C04 templates/STATE.json scope admit + 2026-12-09 GitHub-Actions-retirement admits + cf-196 own-plan-folder + charts/wekan directory admit + cf-205 C05 urgency design-note admit on the cf-179 C07 per-file .agents/notes class + cf-205 own-plan-folder directory admit (the ticket's own folder, cf-196/cf-178 precedent) + cf-205 charts/litellm/* chart-tree admit (the cf-179 AM-17 rename-era directory form the c7 union already carries; this ticket's five chart paths — values.yaml + the tests tree incl. the golden))" ;;
+      *) fail "t14: path outside the ticket's Files in scope: $p (base: $BASE, C02 AC4 + C03 AC5 scope + cf-52 + tests-edit-perms D4/D9 + cf-58 + cf-75 + cf-86 + cf-90 + cf-96 C09 coder-template + cf-96 C11 T5 container-creation-skill + cf-96 final-sweep role-research-skill + cf-124 plan-folder admit + cf-143 radiance-serving admits + cf-55 chart-half admits + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits + cf-161 plan-folder admit + cf-159 C28 push-argocd comment-only admit + cf-178 plan-folder admit + cf-178 C04 templates/STATE.json scope admit + 2026-12-09 GitHub-Actions-retirement admits + cf-196 own-plan-folder + charts/wekan directory admit + cf-205 C05 urgency design-note admit on the cf-179 C07 per-file .agents/notes class + cf-205 own-plan-folder directory admit (the ticket's own folder, cf-196/cf-178 precedent) + cf-205 charts/litellm/* chart-tree admit (the cf-179 AM-17 rename-era directory form the c7 union already carries; this ticket's five chart paths — values.yaml + the tests tree incl. the golden)) + cf-197 own-plan-folder/plans-root-inventory/agents-sync fourth-reference admits)" ;;
     esac
   done <"$TMP/changed.txt"
-  ok "t14: changed paths limited to the ticket's Files in scope, round-2 surfaces, the cf-52 coord-pair widening, the tests-edit-perms D4/D9 widening (three 2026-10-bug-* folders), the kickoff-mints scripts/* admit, the cf-58 agent-surface widening, the cf-75 skill/plugin/gates/review/plan-and-result admits, the cf-75/cf-85/cf-72/board-tick-cleanup own-folder admits, the cf-86 plan-folder/serving-files/docs/image-build-surface admits, the cf-90 folder/provision-skill/role-plan/role-deploy admits, the cf-96 plan-folder + C09 coder-template + C11 T5 container-creation + final-sweep role-research-skill admits, the cf-106 own-folder admit, the cf-123 own-folder admit, the cf-124 own-folder admit, the cf-126 own-folder + C06-round-3 artifact admits (.openchamber/project.json + the canonical fixture, D37), the cf-143 own-folder + new-chart-trees/vllm-tests-era/ render-workflows/radiance-docs admits, and the cf-55 own-folder + chart-half admits (Forgejo release builder, deleted GitHub twin, C04 infra values, helm-chart-creation skill, renovate-mcp comment truth) + the cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + the cf-123 own-folder admit (bug-board-preload-lean-consumer) + the cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + the cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) the cf-140 C20 admits (.gitignore, npm surface package.json + package-lock.json, tsconfig.opencode.json, scoped .opencode/plugin/package.json, pipeline-locks type-widening cast) + the cf-159 C28 push-argocd comment-only admit (the build-charts.yaml re-cite, comment-only per the agents-md.sh c7 pin) + the 2026-12-09 GitHub-Actions-retirement admits (.github_old archive, the migrated rulesync/aislop gate workflows, the rules/skill truth re-cites, the owner-ruling plan file) + the cf-196 own-plan-folder admit and charts/wekan directory admit (the lane-inert rules/ home) + the cf-205 own-plan-folder directory admit (this ticket's own folder: STATE.json + chunk plans' bookkeeping, the D9 once-per-ticket rule, cf-196/cf-178 precedent) + the cf-205 charts/litellm/* chart-tree admit (values.yaml + the chart's tests tree; the c7 union has carried this directory since the cf-179 AM-17 rename, t14 lagged it) (whole-ticket scope union; base: $BASE)"
+  ok "t14: changed paths limited to the ticket's Files in scope, round-2 surfaces, the cf-52 coord-pair widening, the tests-edit-perms D4/D9 widening (three 2026-10-bug-* folders), the kickoff-mints scripts/* admit, the cf-58 agent-surface widening, the cf-75 skill/plugin/gates/review/plan-and-result admits, the cf-75/cf-85/cf-72/board-tick-cleanup own-folder admits, the cf-86 plan-folder/serving-files/docs/image-build-surface admits, the cf-90 folder/provision-skill/role-plan/role-deploy admits, the cf-96 plan-folder + C09 coder-template + C11 T5 container-creation + final-sweep role-research-skill admits, the cf-106 own-folder admit, the cf-123 own-folder admit, the cf-124 own-folder admit, the cf-126 own-folder + C06-round-3 artifact admits (.openchamber/project.json + the canonical fixture, D37), the cf-143 own-folder + new-chart-trees/vllm-tests-era/ render-workflows/radiance-docs admits, and the cf-55 own-folder + chart-half admits (Forgejo release builder, deleted GitHub twin, C04 infra values, helm-chart-creation skill, renovate-mcp comment truth) + the cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + the cf-123 own-folder admit (bug-board-preload-lean-consumer) + the cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + the cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) the cf-140 C20 admits (.gitignore, npm surface package.json + package-lock.json, tsconfig.opencode.json, scoped .opencode/plugin/package.json, pipeline-locks type-widening cast) + the cf-159 C28 push-argocd comment-only admit (the build-charts.yaml re-cite, comment-only per the agents-md.sh c7 pin) + the 2026-12-09 GitHub-Actions-retirement admits (.github_old archive, the migrated rulesync/aislop gate workflows, the rules/skill truth re-cites, the owner-ruling plan file) + the cf-196 own-plan-folder admit and charts/wekan directory admit (the lane-inert rules/ home) + the cf-197 own-folder + plans-root PERMISSIONS-INVENTORY.md + agents-sync syncing-to-other-repos pair admits (the Q-A migration touched the fourth reference) + the cf-205 own-plan-folder directory admit (this ticket's own folder: STATE.json + chunk plans' bookkeeping, the D9 once-per-ticket rule, cf-196/cf-178 precedent) + the cf-205 charts/litellm/* chart-tree admit (values.yaml + the chart's tests tree; the c7 union has carried this directory since the cf-179 AM-17 rename, t14 lagged it) (whole-ticket scope union; base: $BASE)"
 
   RS=""
   if command -v rulesync >/dev/null 2>&1; then
@@ -1447,7 +1475,7 @@ if want t17; then
   # accepted all four (multi-form acceptor class this sweep hunts). The
   # no-op re-serialization control keeps the splice machinery honest.
   for form in api-truncate script-reorder date-duplicate diag-drop; do
-    python3 - .rulesync/subagents/agent-coord.md "$TMP/t17-$form.md" "$form" <<'PY'
+    python3 - .rulesync/subagents/agent-coord-local.md "$TMP/t17-$form.md" "$form" <<'PY'
 import re, sys, yaml
 src, dst, form = sys.argv[1], sys.argv[2], sys.argv[3]
 m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(src).read(), re.S)

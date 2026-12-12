@@ -62,6 +62,18 @@ opencode:
     - action: shell
       resource: helm template*
       effect: allow
+    - action: admin*
+      resource: '*'
+      effect: deny
+    - action: readonly*
+      resource: '*'
+      effect: allow
+    - action: global*
+      resource: '*'
+      effect: allow
+    - action: dev*
+      resource: '*'
+      effect: allow
 ---
 All repo layout, conventions, and hard rules live in `AGENTS.md` — read it first and follow it. Your role contract lives in the skills below — load it before doing anything else.
 

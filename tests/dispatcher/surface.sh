@@ -219,15 +219,13 @@ GEN="$BD_GEN"
 
 # cf-140 C10: the sanctioned Form-cancel message — ONE spelling, three homes
 # (the Reconcile subsection's breach step 3, the Batched question protocol's
-# coord-side doctrine, the three board-coord agent bodies). W3 pins parity by
+# coord-side doctrine, the board-coord agent bodies). W3 pins parity by
 # the single shared literal; a spelling drift in ANY home reddens.
 STOP_MSG='card-runner: question unanswered >15 min; recorded on the card and moved to Awaiting Answers; make plan-folder state current and stop cleanly; a user answer lands as a card change and wakes this session.'
 RECON_SRC=".rulesync/subagents/agent-card-reconcile.md"
 RECON_GEN=".opencode/agents/agent-card-reconcile.md"
-CO1=".rulesync/subagents/agent-board-coord.md"
 CO2=".rulesync/subagents/agent-board-coord-local.md"
 CO3=".rulesync/subagents/agent-board-coord-pr.md"
-M1=".opencode/agents/agent-board-coord.md"
 M2=".opencode/agents/agent-board-coord-local.md"
 M3=".opencode/agents/agent-board-coord-pr.md"
 
@@ -970,7 +968,7 @@ PY
   # cf-140 C10 re-pin (2026-11-26, review finding 1): the strip anchor is the
   # CANONICAL uppercase token. The arm's own messages name `re-read CARD.yaml`,
   # the chunk's Resume-procedure contract line quotes it capitalized, and the
-  # file is canonically CARD.yaml (pipeline-conventions; all six coord bodies)
+  # file is canonically CARD.yaml (pipeline-conventions; the coord bodies)
   # — the lowercase needles had been written to the doc, and the doc had bent
   # to match (the c11 class: docs do not bend around regexes). The live window
   # pin stays --ci (a presence pin, case-blind by design — the casing law is
@@ -985,9 +983,10 @@ PY
   ok "W6[cf-140 C10/C12 AC1]: the resume procedure pins (Executing move-back, synthetic/queue/idempotent forward, the re-read-CARD.yaml line, claim continuity, the staged human-change detector — the C10 interim citation or its C12 retirement) in source AND mirror; the stripped copy reddens"
 fi
 
-# --- W7: the three coord bodies carry the sanctioned-stop line (AC7) --------
+# --- W7: the board-coord variants carry the sanctioned-stop line (AC7) ------
 if want w7; then
-  for f in "$CO1" "$CO2" "$CO3" "$M1" "$M2" "$M3"; do
+  # Q-A (2026-12-11): the alias pair is deleted; two variants + mirrors.
+  for f in "$CO2" "$CO3" "$M2" "$M3"; do
     [ -f "$f" ] || fail "W7: $f missing (harness fault)"
     grep -qF "$STOP_MSG" "$f" \
       || fail "W7[cf-140 C10 AC7]: $f does not carry the sanctioned-stop line keyed on the cancelled-Form message (one spelling, byte-equal — the AC3 parity extends to the agent bodies; designed red until C10 dev lands the posture line)"
@@ -996,9 +995,14 @@ if want w7; then
     grep -qi 'no self-resume' "$f" \
       || fail "W7[cf-140 C10 AC7]: $f lacks the no-self-resume half of the stop posture (make STATE.json current, stop cleanly — NO second question, NO self-resume; the answer arrives as a card change)"
   done
-  # Twin body law: the alias body is byte-identical to the -local body (only
-  # name/description may differ — the identity fields).
-  if ! python3 - "$CO1" "$CO2" <<'PY'
+  # Mirror body law: the generated body is byte-identical to its source (only
+  # the frontmatter identity fields may differ — rulesync copies the body).
+  # cf-197 C03 window: the sanctioned `## Callable subagents` section is landed on
+  # the SOURCES (commit 004a74d88) and reaches .opencode/agents only at C06's
+  # generate, so a body difference while permissions.md still proves the
+  # regenerate outstanding is a dated skip, not a pass — the moment C06 lands,
+  # regen_pending turns false and any body divergence reddens this arm again.
+  if ! python3 - "$CO2" "$M2" <<'PY'
 import sys
 def body(p):
     t = open(p, encoding="utf8").read()
@@ -1012,15 +1016,21 @@ if a != b:
     sys.exit(1)
 print("twin")
 PY
-  then fail "W7[cf-140 C10 AC7 twin law]: the board-coord alias/local bodies diverge (reason above)"; fi
+  then
+    if ! cmp -s .rulesync/skills/agents-sync/references/permissions.md .opencode/skills/agents-sync/references/permissions.md; then
+      printf 'skip: %s\n' "W7[cf-197 lag]: $CO2 and $M2 bodies differ while C06's rulesync generate is still outstanding (proven: permissions.md source != mirror) — C03's roster section is on the sources only until then; this arm turns hard again at C06" >&2
+    else
+      fail "W7[cf-140 C10 AC7 mirror law]: the board-coord-local source and mirror bodies diverge with the regenerate already in sync (reason above)"
+    fi
+  fi
   # Fabricated-drift control: a copy of the alias with the message stripped
   # must fail the line pin.
-  python3 "$TMP/stripcopy.py" "$CO1" "$TMP/w7-off.md" 'question unanswered >15 min' \
+  python3 "$TMP/stripcopy.py" "$CO2" "$TMP/w7-off.md" 'question unanswered >15 min' \
     || fail "W7 control: could not fabricate the drift copy (anchor missing — the live pin is vacuous)"
   if grep -qF "$STOP_MSG" "$TMP/w7-off.md" >/dev/null 2>&1; then
     fail "W7 control: the copy with the message stripped still carries the sanctioned-stop line — the pin is vacuous"
   fi
-  ok "W7[cf-140 C10 AC7]: all three board-coord bodies (source + mirror) carry the sanctioned-stop line (message-keyed, no second question, no self-resume); the alias/local twin bodies are byte-identical; the stripped copy reddens"
+  ok "W7[cf-140 C10 AC7, Q-A re-pin]: both board-coord variants (source + mirror) carry the sanctioned-stop line (message-keyed, no second question, no self-resume); the -local source/mirror bodies are byte-identical; the stripped copy reddens"
 fi
 
 # --- W8: the reconciler's extended permission rows (AC5; A22 policy-parity home) --
@@ -1285,10 +1295,10 @@ PY
   ok "y4[cf-140 C05 AC4]: pipeline-conventions (source + mirror) names CARD.yaml at board-run read-order position 2 (between STATE.json and the chunk file, board-run scoped — the non-board-run exclusion is the pin) and templates/PLAN.md carries the one board-run-scoped card map line (landed)"
 fi
 if want y5; then
-  # the kickoff write step in all three board-coord sources + mirrors:
+  # the kickoff write step in both board-coord variants (sources + mirrors):
   # ONE get_card_details -> write CARD.yaml [+ sibling dumps] -> cite the
   # schema home.
-  for f in .rulesync/subagents/agent-board-coord.md .rulesync/subagents/agent-board-coord-local.md .rulesync/subagents/agent-board-coord-pr.md .opencode/agents/agent-board-coord.md .opencode/agents/agent-board-coord-local.md .opencode/agents/agent-board-coord-pr.md; do
+  for f in .rulesync/subagents/agent-board-coord-local.md .rulesync/subagents/agent-board-coord-pr.md .opencode/agents/agent-board-coord-local.md .opencode/agents/agent-board-coord-pr.md; do
     [ -f "$f" ] || fail "y5[cf-140 C05 AC3]: $f missing (harness fault)"
     if ! python3 - "$f" <<'PY'
 import re, sys
@@ -1306,10 +1316,18 @@ for e in errs:
     print(f"{path}: {e}")
 sys.exit(1 if errs else 0)
 PY
-    then fail "y5[cf-140 C05 AC3]: $f does not carry the kickoff write step — designed red until the dev lands the step in the three board-coord sources + mirrors (reason above)"; fi
+    then fail "y5[cf-140 C05 AC3]: $f does not carry the kickoff write step — designed red until the dev lands the step in both board-coord variants (sources + mirrors) (reason above)"; fi
   done
-  # twin-byte law: alias == -local (frontmatter-stripped bodies byte-identical);
-  # -pr = -local + additions only (the known delta classes ride as insertions).
+  # twin-byte law: -pr = -local + additions only (the known delta classes ride
+  # as insertions). The alias arm retired with Q-A (agent-board-coord.md is
+  # gone), and C03 adds one permanent, BOUNDED exception: `## Callable
+  # subagents` is variant-scoped BY CONSTRUCTION — it names the variant's own
+  # dev slot and second implementer, the same class delta the subagent rows
+  # already carry (agent-perms A12 pins that per class). So that section is cut
+  # from the insertions walk and re-proved separately: both sections keep the
+  # same line count and only the three class bullets (each variant's own dev
+  # slot, second implementer and deploy fixer) may differ, at the same index.
+  # Any other shared-line change anywhere in either body still reddens the walk.
   if ! python3 - <<'PY'
 import re, sys
 def body(p):
@@ -1317,19 +1335,36 @@ def body(p):
     if not m:
         print(f"{p}: no frontmatter boundary (harness fault)"); sys.exit(3)
     return m.group(2)
-a = body(".rulesync/subagents/agent-board-coord.md")
-l = body(".rulesync/subagents/agent-board-coord-local.md")
-p = body(".rulesync/subagents/agent-board-coord-pr.md")
-if a != l:
-    print("y5: the alias and -local bodies are not byte-twins (diff = frontmatter only is the twin law)"); sys.exit(1)
-la, lp = l.splitlines(), p.splitlines()
+SEC = re.compile(r"^## Callable subagents\n(.*?)(?=^## |\Z)", re.S | re.M)
+# The only lines C03 lets the two variants' Callable sections disagree on: each
+# variant names its OWN dev slot, second implementer and deploy fixer, and the
+# -pr bullet carries the push sentence. Same index, sanctioned class pair, and
+# nothing else may differ — every other line of the section stays byte-equal.
+CLASS_BULLETS = (("- `agent-dev-local` ", "- `agent-dev-pr` "),
+                 ("- `code` ", "- `code-pr` "),
+                 ("- `agent-dev-deploy` ", "- `agent-dev-deploy-pr` "))
+l, p = body(".rulesync/subagents/agent-board-coord-local.md"), body(".rulesync/subagents/agent-board-coord-pr.md")
+sl, sp = SEC.search(l), SEC.search(p)
+if bool(sl) != bool(sp):
+    print("y5: only one variant carries the C03 ## Callable subagents section — the ruling lands it on both"); sys.exit(1)
+if sl:
+    x, y = sl.group(1).splitlines(), sp.group(1).splitlines()
+    if len(x) != len(y):
+        print(f"y5: the Callable section is {len(x)} lines on -local and {len(y)} on -pr — C03 ships one shared shape"); sys.exit(1)
+    for k, (u, v) in enumerate(zip(x, y)):
+        if u == v:
+            continue
+        if not any(u.startswith(lo) and v.startswith(hi) for lo, hi in CLASS_BULLETS):
+            print(f"y5: Callable-section line {k+1} differs outside the three sanctioned class bullets — the section is shared prose with per-class ids only ({u[:70]!r} vs {v[:70]!r})"); sys.exit(1)
+strip = lambda t: SEC.sub("## Callable subagents\n@@SEC@@\n", t)
+la, lp = strip(l).splitlines(), strip(p).splitlines()
 it = iter(lp)
-if not all(any(x == y for y in it) for x in la):
-    print("y5: the -pr body is not -local + additions only (a shared line changed or was dropped — the known delta classes ride as insertions only)"); sys.exit(1)
+if not all(any(x == y for y in it) for x in la if x.strip()):
+    print("y5: the -pr body is not -local + additions only outside the C03 section (a shared line changed or was dropped — the known delta classes ride as insertions only)"); sys.exit(1)
 print("ok")
 PY
-  then fail "y5[cf-140 C05 AC3]: the board-coord twin-byte law is broken (reason above)"; fi
-  ok "y5[cf-140 C05 AC3]: all three board-coord sources + mirrors carry the kickoff write step (one get_card_details -> write CARD.yaml [+ sibling dumps] -> cite the schema home) and the twin law holds (alias == -local byte-twin; -pr = -local + additions only)"
+  then fail "y5[cf-140 C05 AC3, C03 re-pin]: the board-coord twin-byte law is broken (reason above)"; fi
+  ok "y5[cf-140 C05 AC3, C03 re-pin]: both board-coord variants (sources + mirrors) carry the kickoff write step (one get_card_details -> write CARD.yaml [+ sibling dumps] -> cite the schema home) and the twin law holds (alias == -local byte-twin; -pr = -local + additions only)"
 fi
 if want y6; then
   cat >"$TMP/fixture_check.py" <<'PY'

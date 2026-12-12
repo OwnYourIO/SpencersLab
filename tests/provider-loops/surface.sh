@@ -188,11 +188,18 @@ if want t1; then
   # The enabled row is the retirement itself: enabled:false here is what keeps
   # this file from walking beside card-reconcile.md (D11's 2026-12-04 04:00 UTC
   # same-slot firing is the evidence), so the value is pinned, never dropped.
+  # Era note (cf-197 C06-repin6 Q-A ccac17c9f + PR-FLIP owner directive of
+  # 2026-12-12, commit e613594e6): the operand row moved agent-board-coord ->
+  # agent-board-coord-local (alias source C05-deleted; a loop must name a
+  # loadable agent), then -> agent-board-coord-pr when the directive made the
+  # PR class the board family's default launch variant. The live pin of record
+  # is tests/cf178-loops S1. The double-taker guard (enabled) and the model
+  # row are untouched by either ruling.
   fm_check "$API" \
     "name=pipeline-worker" "schedule=0 * * * *" "enabled=false" \
-    "model=gpu-ai/qwen3.8-flash-next-radiance-long-context" "agent=agent-board-coord" \
-    || fail "t1[cf-106 C10 AC1, re-pinned cf-178 C07]: $API frontmatter is not the retired-single-runner shape — one schedule, enabled false (rulings 5 + 6 of 2026-12-07 retire it in-repo; enabled:true here is the double-taker coming back), agent agent-board-coord, model the served runner id (the literal moved cf-106 OQ-14 2026-11-03 -> 2026-11-09 strata-q4 -> 2026-11-22 radiance -> 2026-12-07 served)"
-  ok "t1[cf-106 C10 AC1, re-pinned cf-178 C07]: one loop file, exactly the recognized keys once each, agent agent-board-coord, enabled false (retired in-repo), model gpu-ai/qwen3.8-flash-next-radiance-long-context"
+    "model=gpu-ai/qwen3.8-flash-next-radiance-long-context" "agent=agent-board-coord-pr" \
+    || fail "t1[cf-106 C10 AC1, re-pinned cf-178 C07]: $API frontmatter is not the retired-single-runner shape — one schedule, enabled false (rulings 5 + 6 of 2026-12-07 retire it in-repo; enabled:true here is the double-taker coming back), agent agent-board-coord-pr (operand era: Q-A ccac17c9f, then the PR-flip directive e613594e6 of 2026-12-12), model the served runner id (the literal moved cf-106 OQ-14 2026-11-03 -> 2026-11-09 strata-q4 -> 2026-11-22 radiance -> 2026-12-07 served)"
+  ok "t1[cf-106 C10 AC1, re-pinned cf-178 C07 + Q-A ccac17c9f + PR-flip e613594e6]: one loop file, exactly the recognized keys once each, agent agent-board-coord-pr, enabled false (retired in-repo), model gpu-ai/qwen3.8-flash-next-radiance-long-context"
   # Teeth (D83): the two rows the retirement moved are compared as parsed VALUES,
   # so prove it — a copy with enabled:true back must redden the same checker,
   # not just differ on screen.
@@ -201,7 +208,7 @@ if want t1; then
     fail "t1 control: the planted enabled:true copy is byte-identical — the mutant never fired, so the pin proves nothing"
   fi
   if fm_check "$TMP/t1-enabled.md" "name=pipeline-worker" "schedule=0 * * * *" "enabled=false" \
-       "model=gpu-ai/qwen3.8-flash-next-radiance-long-context" "agent=agent-board-coord" >/dev/null 2>&1; then
+       "model=gpu-ai/qwen3.8-flash-next-radiance-long-context" "agent=agent-board-coord-pr" >/dev/null 2>&1; then
     fail "t1 control: an enabled:true worker copy passed the frontmatter pin — the double-taker guard is vacuous"
   fi
 fi

@@ -310,8 +310,16 @@ DISPATCH_LABELS = {"agent-board-dispatch", "board-dispatch"}
 # own base the row was the sanctioned single ADDITION; with cf-75 merged to
 # main it rides every later TB, so presence — already grep-pinned — plus
 # "no OTHER unexplained row appeared vs the base" is the permanent form.
+# Q-A (owner ruling 2026-12-11, C05) renamed the coord-family matrix rows to
+# the variant names and dropped the alias rows, so `coord` and `board-coord`
+# are era-gated the same way the dispatcher row is: while the alias source is
+# gone the row may not "be missing" — its absence IS the ruling. Every other
+# lost base matcher still reddens.
+QA_RETIRED_LABELS = {"coord", "board-coord"}
+QA_GONE = not os.path.exists(".rulesync/subagents/agent-coord.md")
 missing = [x for x in blabels if nlabels.count(x) < 1
-           and not (DISPATCH_GONE and x in DISPATCH_LABELS)]
+           and not (DISPATCH_GONE and x in DISPATCH_LABELS)
+           and not (QA_GONE and x in QA_RETIRED_LABELS)]
 if missing:
     print(f"base matchers lost: {missing}"); sys.exit(1)
 # cf-90 C06 widening: the sanctioned row ADDITIONS are the cf-75 agent-board
@@ -401,7 +409,7 @@ COORD_PR_SETTLED = """| coord-pr | same as coord | plan/explore/research/test/de
 # dev moves permissions.md, so a drifted row — not exactly these bytes —
 # reddens. t7 in tests/seaweedfs-debug/surface.sh greps for this constant so
 # the re-pin cannot be skipped.
-DEV_DEPLOY_SETTLED = """| dev-deploy | everything EXCEPT the test paths (`charts/**/tests/**`, `containers/**/tests/**`, top-level `tests/**`) and everything below `.agents/plans/` root (depth-2 deny `.agents/plans/*/*` — plans-root dated deliverables stay dev-editable; ticket folders with STATE/chunks/FRICTION/DECISIONS/plan-of-record and `templates/` stay closed), plus the context-file rules below — the block mirrors `agent-dev-local` verbatim plus the cleanup grant (cf-90 C06) | none — and nothing launches them either yet: the pair ships DEFINITION ONLY (cf-90), the coord step-8b Deployment-stage hook under a checked Lifecycle `Deployment` is the only future launch surface (the boards Stage map governs) | as dev-local — git reads, `git add`/`git commit`/`git push` denied (the coordinator commits), trailing `ls *` allow, `helm lint/template` | as plan, plus the workspace-isolation trio (`opencode_worktree_create`/`opencode_worktree_list`/`opencode_session_move`) AND the cleanup row `opencode_worktree_remove` (the deploy fixer closes its OWN worktree at hand-back; branch stays coord-owned, landing-gated) — still NO `execute` row (no deny baseline: interactive runs approve Code Mode once, unattended pipeline runs stay blocked from minting coordinator-owned surfaces) |"""
+DEV_DEPLOY_SETTLED = """| dev-deploy | everything EXCEPT the test paths (`charts/**/tests/**`, `containers/**/tests/**`, top-level `tests/**`) and everything below `.agents/plans/` root (depth-2 deny `.agents/plans/*/*` — plans-root dated deliverables stay dev-editable; ticket folders with STATE/chunks/FRICTION/DECISIONS/plan-of-record and `templates/` stay closed), plus the context-file rules below — the block mirrors `agent-dev-local` verbatim plus the cleanup grant (cf-90 C06) | none — and nothing launches them either yet: the pair ships DEFINITION ONLY (cf-90), the coord step-8b Deployment-stage hook under a checked Lifecycle `Deployment` is the only future launch surface (the boards Stage map governs) | as dev-local — git reads, `git add`/`git commit`/`git push` denied (the coordinator commits), trailing `ls *` allow, `helm lint/template` | as plan, plus the two workspace-isolation rows (`opencode_worktree_list`/`opencode_session_move`) AND the cleanup row `opencode_worktree_remove` (the deploy fixer closes its OWN worktree at hand-back; branch stays coord-owned, landing-gated; the create row retired 2026-12-11 under gate ruling Q-D) — still NO `execute` row (no deny baseline: interactive runs approve Code Mode once, unattended pipeline runs stay blocked from surfaces the coordinator owns) |"""
 for r in b:
     label = r.split("|")[1].strip()
     # cf-126 C02 widening admission (validation_at_fault via coord, DECISIONS
@@ -445,13 +453,17 @@ for r in b:
         mv_low = mv.lower()
         return all(cell_ok(a, b, mv_low) for a, b in zip(oc, bc))
     if label in ("review", "coord", "board-coord", "agent-board", "dev-local", "dev-pr"):
-        continue
+        continue   # Q-A drops the coord/board-coord rows entirely (gated above)
     if r not in n:
         if DISPATCH_GONE and label in DISPATCH_LABELS:
             # Q-B = RETIRE (cf-140 C17 text round): the whole row retired with
             # the agent source — this is NOT a drifted row, it is the ruled
             # deletion; the era-gate that exempts it from `missing` above
             # covers it here too (one ruling, both faces of the walk).
+            continue
+        if QA_GONE and label in QA_RETIRED_LABELS:
+            # Q-A = RETIRE (cf-197 C05): the alias rows left with the alias
+            # sources; the variant rows carry the contract now.
             continue
         if label == "coord-pr":
             cur = [x for x in n if x.split("|")[1].strip() == "coord-pr"]
@@ -476,6 +488,52 @@ for r in b:
         # exemption above), so the two movers here are the ones that can bite.
         # A FOURTH row moving, or these two moving without naming the ruling,
         # still falls through to the unexplained-drift message below.
+        CF197_MOVERS = {"coord-local", "coord-pr", "board-coord-local",
+                        "board-coord-pr", "agent-card-reconcile",
+                        # C09 Q-E (2026-12-11, dev commit 48cf19bac; adjudicated
+                        # in the C06 battery ruling 2026-12-12): the test row's
+                        # EDIT cell grew the OWN-test-records clause inline —
+                        # an insertion inside the old text, so the cell is not
+                        # a literal superstring, but NOTHING grant-bearing was
+                        # lost (the loss guard below is the proof: plans/**,
+                        # test_results.json and the edit * deny tail all ride).
+                        # Same ruled-mover class as the coord family; the row
+                        # still must carry its ruling marker to be admitted.
+                        "test"}
+        def cf197_carry(mv, base_row):
+            # Fourth face of the documented-mover idiom: a row whose rewrite is
+            # ordered by a cf-197 ruling marker. A rewritten cell is admissible
+            # only when NOTHING GRANT-BEARING disappeared with it — every token
+            # the cell lost must be prose (no path/verb/tool token, none of the
+            # effect words) — so prose that names a ruling still cannot hide a
+            # dropped `read *`, env deny or session-API row.
+            import re as _re
+            bc = [c.strip() for c in mv.strip().strip("|").split("|")]
+            oc = [c.strip() for c in base_row.strip().strip("|").split("|")]
+            if len(bc) != len(oc) or bc[0] != oc[0]:
+                return False
+            marked = any(m in mv for m in ("Q-A", "Q-C", "Q-D", "Q2", "cf-197",
+                                           "gate ruling"))
+            effects = {"deny", "allow", "ask", "execute", "read", "edit", "shell",
+                       "subagent", "skill", "question", "webfetch", "websearch"}
+            for a, b in zip(oc, bc):
+                if a == b or a in b:
+                    continue
+                if a.startswith(("as ", "same as ")) and b.startswith(("as ", "same as ")):
+                    continue          # Q-A re-points the reference at a variant
+                if any(k in a for k in ("workspace-isolation row", "naming allow",
+                                        "per-tool allow")) \
+                   and any(k in b for k in ("workspace-isolation row", "naming allow",
+                                            "per-tool allow")):
+                    continue          # Q-D restates the row COUNT on the same surface
+                if marked:
+                    lost = [t for t in _re.findall(r"[A-Za-z0-9_*./-]+", a) if t not in b]
+                    if all(("*" not in t and "." not in t and "/" not in t
+                            and "_" not in t and t.lower() not in effects)
+                           for t in lost):
+                        continue      # prose-only rewrite, ruled by the named ruling
+                return False
+            return True
         C05_MOVERS = {"coord-pr", "dev-pr", "dev-deploy-pr"}
         C05_MARKERS = ("git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab",
                        "credential fill")
@@ -517,6 +575,22 @@ for r in b:
             if len(cur) == 1 and widened_carry(cur[0], r):
                 continue
             print(f"the {label} row changed byte-wise WITHOUT the sanctioned cf-126 C02 widening shape — neither the TB bytes, nor a moved cell that names the widened truth (global- fleet grants / read * / the api post creation rows) nor keeps a 'same as' reference idiom; a reshaped row (cell count moved) or an unexplained rewrite is unadmitted drift"); sys.exit(1)
+        if label in CF197_MOVERS:
+            # cf-197 (owner rulings Q-A/Q-C/Q-D) restates these five cells: the
+            # alias rows are gone so every "as coord"/"same as board-coord"
+            # reference re-points at the surviving variant, the naming cell drops
+            # from five to four per-tool allows, and the reconciler cell records
+            # the Q2 engine-verb pair. Admitted ONLY as the exact label set, and
+            # only while each changed cell keeps the old text, re-points a
+            # reference idiom, or restates a sanctioned row count — so a row that
+            # loses a grant, changes cell count, or a SIXTH row moving still falls
+            # through to the unexplained-drift message below.
+            cur = [x for x in n if x.split("|")[1].strip() == label]
+            if len(cur) == 1 and cf197_carry(cur[0], r):  # marker-aware, see cf197_carry
+                continue
+            print(f"the {label} row changed in a shape cf-197's rulings do not order "
+                  f"(not a kept cell, not a re-pointed 'as X'/'same as X' reference, not a naming/isolation "
+                  f"count restatement) — the sanctioned cf-197 movers are {sorted(CF197_MOVERS)}")
         print(f"base row '{label}' changed byte-wise — the sanctioned matrix moves are the cf-75 agent-board insertion, the cf-76 review row, board-tick-cleanup C01's five shell-cell updates, cf-90 C06's deploy-pair rows + coord roster cell, the byte-exact coord-pr settled admission, seaweedfs-debug C07's dev-deploy edit-cell depth-2 move, and cf-126 C02's widened carries on the four coord-family mover rows plus the dispatch matcher addition; nothing else may drift"); sys.exit(1)
 PY
   ok "t4: role matrix (source + mirror) keeps every base row byte-identical except the sanctioned moves (C02 review row, board-tick-cleanup C01's five shell cells, cf-90 C06's deploy-pair rows + coord roster cell + the byte-exact coord-pr settled admission, seaweedfs-debug C07's dev-deploy edit-cell depth-2 move, and cf-126 C02's visibly-widened carries on coord-local/coord-pr/board-coord-local/board-coord-pr), carries the agent-board row (era-gated presence — post-landing it rides the base too), the dispatch matcher ONLY while the dispatcher source exists, its removal exempt once the source is gone, and its RE-APPEARANCE unadmitted with the source gone (cf-140 Q-B, one era-gate three faces — the n3 fold), the agent-card-reconcile matcher row the C17 text round's measured A22 shape demands, and with the deploy pair shipped both dev-deploy matchers must be present"
@@ -539,6 +613,26 @@ if want t5; then
     snap_after=$(git status --porcelain)
     [ "$snap_before" = "$snap_after" ] || fail "t5: second rulesync generate is not a no-op (sources and generated drifted)"
   fi
+  # cf-197 window (same design as validation-fix t6's admit — see the note there):
+  # the whole generated half is booked at C06's ONE sanctioned generate, so the
+  # ticket's own window commits move .rulesync/ sources without generated
+  # surfaces by design. The state probe below (permissions.md source != mirror)
+  # proves the regenerate is outstanding NOW, but it expires exactly when C06
+  # lands — after that, the pre-C06 window commits would redden retroactively.
+  # So admit by position instead: window commits strictly BEFORE the cutoff (the
+  # first commit carrying the regenerate signature — .opencode/skills/,
+  # .opencode/commands/ or AGENTS.md); the state probe stays as the belt for
+  # pre-window runs. At/after the cutoff, and on any branch without the cf-197
+  # window, the same-commit law is byte-hard.
+  CF197_BASE=7bf25587548198d6ca5df0fc1f76b9b88b819ed8
+  REGEN_SIG='^\.opencode/(skills/|commands/)|^AGENTS\.md$'
+  WINDOW=$(git rev-list --reverse "$CF197_BASE..HEAD" 2>/dev/null || true)
+  CUTOFF=""
+  for s in $WINDOW; do
+    if git show --name-only --format= "$s" | grep -qE "$REGEN_SIG"; then CUTOFF=$s; break; fi
+  done
+  win_index() { local i=0 s; for s in $WINDOW; do [ "$s" = "$1" ] && { printf '%s' "$i"; return 0; }; i=$((i + 1)); done; return 1; }
+  admitted=0
   checked=0
   while read -r sha; do
     [ -n "$sha" ] || continue
@@ -546,10 +640,31 @@ if want t5; then
     src_hits=$(printf '%s\n' "$touched" | grep -E '^\.rulesync/(subagents/agent-board\.md|commands/wekan-board-context\.md|skills/boards/|skills/agents-sync/|rules/)' || true)
     [ -n "$src_hits" ] || continue
     gen_hits=$(printf '%s\n' "$touched" | grep -E '^\.opencode/(agents/|commands/|skills/)|^AGENTS\.md' || true)
-    [ -n "$gen_hits" ] || { echo "$sha moves C03 sources ($src_hits) but no generated surface" >&2; fail "t5: source/generated split across commits — commit them together"; }
+    if [ -z "$gen_hits" ]; then
+      # cf-197 books the whole generated half at C06's `rulesync generate` (its
+      # AC5 says so explicitly, and C06 is also where the Q-A/Q-C-deleted mirrors
+      # prune with `delete: true`). Two admits, both bounded: (a) the commit sits
+      # in the cf-197 window strictly BEFORE the regenerate cutoff — positional,
+      # so it keeps holding after C06 instead of reddening the window
+      # retroactively; (b) the lag state probe — permissions.md is rulesync-copied
+      # verbatim (standalone-agents S8's duty), so a source/mirror difference
+      # proves the regenerate is still outstanding. From the cutoff onward, and
+      # outside the window, any source-only commit reddens here again.
+      wi=$(win_index "$sha" || true)
+      ci=$([ -n "$CUTOFF" ] && { win_index "$CUTOFF" || true; } || true)
+      if [ -n "$wi" ] && { [ -z "$ci" ] || [ "$wi" -lt "$ci" ]; }; then
+        printf 'skip: %s\n' "t5[cf-197 window]: $sha moves .rulesync/ sources with no generated surface — admitted as cf-197's one-sanctioned-generate design (window $CF197_BASE..HEAD, closing commit C06's rulesync generate; cutoff $( [ -n "$CUTOFF" ] && git log -1 --format=%h "$CUTOFF" || echo 'not landed yet'))" >&2
+        admitted=$((admitted + 1))
+      elif ! cmp -s "$PERM_SRC" "$PERM_GEN"; then
+        printf 'skip: %s\n' "t5[cf-197 lag]: $sha moves .rulesync/ sources with no generated surface — cf-197 defers the generated half to C06's rulesync generate (proven outstanding: $PERM_SRC and $PERM_GEN still differ); from C06 on this arm reddens again for any split commit" >&2
+      else
+        echo "$sha moves C03 sources ($src_hits) but no generated surface" >&2
+        fail "t5: source/generated split across commits — commit them together"
+      fi
+    fi
     checked=$((checked + 1))
   done < <(git log --format=%H "$TB..HEAD" 2>/dev/null || true)
-  ok "t5: regen no-op + --check clean (via ${RS:-skipped}); commit-shape guard holds ($checked source commits in $TB..HEAD each carry their generated surfaces; vacuously green pre-landing)"
+  ok "t5: regen no-op + --check clean (via ${RS:-skipped}); commit-shape guard holds ($checked source commits in $TB..HEAD each carry their generated surfaces; $admitted cf-197-window commits admitted as the one-sanctioned-generate design, cutoff ${CUTOFF:-C06 not landed}; from the cutoff on the guard is byte-hard)"
 fi
 
 # --- t6: hourly gate not widened; sibling suites green (C03 AC6 regression) -----

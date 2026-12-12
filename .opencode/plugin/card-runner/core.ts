@@ -406,7 +406,6 @@ export const DEFAULT_ENABLED = true;
 // The C04 roster, widened by C06: exact agent names, whole values (no
 // prefixes, no globs).
 export const BOARD_COORD_AGENTS = [
-  "agent-board-coord",
   "agent-board-coord-local",
   "agent-board-coord-pr",
   // cf-140 C06: a reconciler tick is board-decision context, so its first
@@ -416,6 +415,10 @@ export const BOARD_COORD_AGENTS = [
   // A retired name in a live injection filter is the stale-present-tense class
   // in code form — the agent source is deleted in this same chunk, so the
   // filter would key on an unloadable agent.
+  // cf-197 C10 (Q-A = RETIRE the alias twins, owner ruled 2026-12-11) applies
+  // that same ruling to `agent-board-coord`: C05 deleted the alias source and
+  // the hourly launch mints `-local`, so the filter would key on an agent no
+  // session can load.
 ];
 
 export function isBoardCoordAgent(agent: unknown): boolean {

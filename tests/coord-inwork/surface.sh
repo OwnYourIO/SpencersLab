@@ -67,7 +67,7 @@
 # session, 2026-10-29; re-seated 2026-10-30 into the scoped-read family after
 # the preload-probe row): the coord shell block gains the `ls *` allow
 # (12 sources, user ruling "go on all agents") and the OQ-N1 scoped preload-
-# probe allow (six coord variants, lands after `date *`). i4's forms ladder
+# probe allow (four coord variants since Q-A, lands after `date *`). i4's forms ladder
 # and cfpins ADMIT both rows — never demand them, so this suite stays the
 # zero-red regression guard in both waves: the absolute ls duty is agent-perms
 # A16, the absolute probe duty is tests/board-preload-probe/surface.sh B2,
@@ -102,7 +102,7 @@
 # re-opens (gate script, command dirs, AGENTS.md + rules, pipeline-models —
 # each now guarded by its own cf-58 suite: gate.sh fixtures, rulesync-surface
 # c18, agents-md.sh, tests/pipeline-models/surface.sh). i6 carries the
-# six-family pairs. i7 pins the role-coord contract edits (C03 Git section +
+# four-family pairs (Q-A retired the alias pair). i7 pins the role-coord contract edits (C03 Git section +
 # alias convention, C05 stage-gate citation, and the no-shell claim's
 # removal). Red posture: none — C03 and C05 have landed, so every arm is a live
 # contract and a red here is a regression, not a between-chunks state.
@@ -139,18 +139,23 @@ RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
 RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
 BOARD_SRC=".rulesync/skills/boards/SKILL.md"
 BOARD_GEN=".opencode/skills/boards/SKILL.md"
-COORD_SRC=".rulesync/subagents/agent-coord.md"
-COORD_GEN=".opencode/agents/agent-coord.md"
-BCOORD_SRC=".rulesync/subagents/agent-board-coord.md"
-BCOORD_GEN=".opencode/agents/agent-board-coord.md"
-# cf-58 C03 re-pin: the six-agent coord family (alias + -local + -pr per
-# coord), sources and generated mirrors — the citation set for i4/i6/i7.
-CF_SRC=(.rulesync/subagents/agent-coord.md .rulesync/subagents/agent-coord-local.md
-        .rulesync/subagents/agent-coord-pr.md .rulesync/subagents/agent-board-coord.md
-        .rulesync/subagents/agent-board-coord-local.md .rulesync/subagents/agent-board-coord-pr.md)
-CF_GEN=(.opencode/agents/agent-coord.md .opencode/agents/agent-coord-local.md
-        .opencode/agents/agent-coord-pr.md .opencode/agents/agent-board-coord.md
-        .opencode/agents/agent-board-coord-local.md .opencode/agents/agent-board-coord-pr.md)
+# Q-A (owner ruling 2026-12-11) retires the commit-only aliases: these
+# split proofs read the -local variants, which is what the commands target.
+COORD_SRC=".rulesync/subagents/agent-coord-local.md"
+COORD_GEN=".opencode/agents/agent-coord-local.md"
+BCOORD_SRC=".rulesync/subagents/agent-board-coord-local.md"
+BCOORD_GEN=".opencode/agents/agent-board-coord-local.md"
+# cf-58 C03 named six family files; the owner's Q-A ruling (2026-12-11)
+# retires the two aliases, so the i4/i6/i7 citation set is the four
+# variants, sources and generated mirrors.
+CF_SRC=(.rulesync/subagents/agent-coord-local.md
+        .rulesync/subagents/agent-coord-pr.md
+        .rulesync/subagents/agent-board-coord-local.md
+        .rulesync/subagents/agent-board-coord-pr.md)
+CF_GEN=(.opencode/agents/agent-coord-local.md
+        .opencode/agents/agent-coord-pr.md
+        .opencode/agents/agent-board-coord-local.md
+        .opencode/agents/agent-board-coord-pr.md)
 
 # Task 1.6 list; also the i5 freeze set. The fuser pair is named explicitly
 # because D8 keeps the fuser untouched (bare titles → exact title-match
@@ -824,7 +829,7 @@ if want i5; then
   moved=$( { git diff --name-only "$BASE" -- "${FREEZE_PATHS[@]}" 2>/dev/null || true;
              git ls-files --others --exclude-standard -- "${FREEZE_PATHS[@]}"; } \
            | sort -u \
-           | grep -v -x -E -e '(\.rulesync|\.opencode)/skills/agents-sync/(SKILL\.md|references/(permissions|pipeline-overview|plan-and-result)\.md)' \
+           | grep -v -x -E -e '(\.rulesync|\.opencode)/skills/agents-sync/(SKILL\.md|references/(permissions|pipeline-overview|plan-and-result|syncing-to-other-repos)\.md)' \
            | grep -v -x -E -e '\.agents/plans/templates/STATE\.json' \
            || true )
   if [ -n "$moved" ]; then
@@ -911,13 +916,13 @@ if want i6; then
   grep -qiF 'in-work' "$BOARD_GEN" || fail "i6: the generated boards mirror lacks the citation line"
   for f in "${CF_GEN[@]}"; do
     grep -qF "$SHELL_GET" "$f" && grep -qF "$SHELL_PATCH" "$f" \
-      || fail "i6[C03]: generated $f does not carry the two scoped shell grants (six-family pair-carry — red before C03)"
+      || fail "i6[C03]: generated $f does not carry the two scoped shell grants (four-family pair-carry — red before C03)"
   done
   # (b) pair sync (offline): the mirrors equal their sources modulo rulesync's
   # deterministic re-serialization.
   for p in "$KICK_SRC|$KICK_GEN|skill" "$RC_SRC|$RC_GEN|skill" "$BOARD_SRC|$BOARD_GEN|skill" \
-           "${CF_SRC[0]}|${CF_GEN[0]}|agent" "${CF_SRC[1]}|${CF_GEN[1]}|agent" "${CF_SRC[2]}|${CF_GEN[2]}|agent" \
-           "${CF_SRC[3]}|${CF_GEN[3]}|agent" "${CF_SRC[4]}|${CF_GEN[4]}|agent" "${CF_SRC[5]}|${CF_GEN[5]}|agent"; do
+           "${CF_SRC[0]}|${CF_GEN[0]}|agent" "${CF_SRC[1]}|${CF_GEN[1]}|agent" \
+           "${CF_SRC[2]}|${CF_GEN[2]}|agent" "${CF_SRC[3]}|${CF_GEN[3]}|agent"; do
     IFS='|' read -r s g k <<<"$p"
     python3 "$TMP/pairsync.py" "$s" "$g" "$k" || fail "i6: source/generated pair out of sync for $s ($k) — regenerate, never hand-edit .opencode/"
   done

@@ -1,0 +1,495 @@
+{
+  "feature": "2026/2026-12-cf-197-refactor-agent-permissions-skills-audit",
+  "plan_status": "complete",
+  "run_exit": {
+    "at": "2026-12-12T15:00:00-07:00",
+    "pr_final_head": "f05bd9193823a21576570ea61a4e157926d475a6",
+    "ci_final": "aislop #1103 + rulesync-drift #1104 SUCCESS on the final head",
+    "card": "moved Executing → Review; pipeline_release(outcome:done) ok, registration retired",
+    "surfaces": "worktree + branch KEPT (PR open; merge + cleanup human-owned, cleanup only on explicit owner request)",
+    "session_mark": "stays In-work until the owner explicitly indicates completion (step-9 law)"
+  },
+  "coord_session": "ses_d984ead93ffeZoVUPIgUtOYhBi",
+  "test_session": "ses_d9826c8ccffeTlw1kDnju8iznN",
+  "current_wave": 6,
+  "updated_at": "2026-12-12T14:52:00-07:00",
+  "addendum": {
+    "reason": "owner directives 2026-12-12 post-completion: (1) rebase onto moved main (cf-251 era, +14 commits) resolving conflicts; (2) grant global-forgejo (prod-forge write tier) to coord + dev variants + every PR-creating lane",
+    "pr_flip": {
+      "status": "DONE",
+      "at": "2026-12-12T15:20:00-07:00",
+      "owner_ruling": "All three flip — board family default launch variant = agent-board-coord-pr",
+      "commit": "10-file flip commit at HEAD ('fix(pipeline): board family default launch variant is the PR class') — NOT pushed yet",
+      "summary": "/pipeline-boards + /pipeline-boards-hourly operands + descriptions, hourly forced-launch prose (:41) and the :44 never-pushes contradiction (folded dated), retired loop operand (second authorized move, scheduler triple byte-untouched, cf179-c4 seal main checks pass), gate.sh comment-only (jq filter byte-unchanged, all four liveness names kept), overview:175→AGENTS.md fold, /pipeline-boards-pr kept with dated shared-operand note. Generate once, --check rc 0, 24/24. Caused reds (5): A13 pairing, gate t11, rulesync-surface c5, cf178-loops S1, cf179 c4 teeth — ALL routed to test session; PLUS the addendum-round agents-md c14 CONTROL erosion (legit cf-251 prose co-occurrences defeat the control's single-line strip) routed same round. Push + CI read-back sequenced after re-pins.",
+      "repins_done": "9 test files booked (test commit 'PR-flip re-pins'): six routed legs + three masked (provider-loops t1, cf140-drift d3, kickoff m6 admit). Battery: agent-perms 24, gate 20, rsurf 24, agents-md 12, cf178-loops 6, cf179 5, cf197 31, kickoff 7, worktree-route 6, forgejo-mcp 40, cf251 6, node 530/530, aislop 0/0 — excluded legs all restricted-PATH/ledger classes. cf178-pr-lane P9 stays ledger (foreign ticket artifact)."
+    },
+    "deployment": {
+      "status": "DONE",
+      "at": "2026-12-12T14:50:00-07:00",
+      "session": "ses_d94cef1dcffeV4ndj3rOQNIlae (code-pr, pipeline-push-pr lane; the alias-class coord is contractually push-free so the push-capable twin carried the released slice)",
+      "pr": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/265",
+      "head_sha": "aace96e64cdfa7eb2d0fa584db83b9c1e8ee3e35",
+      "summary": "Owner form answers: Push + I open the PR / polish skipped / no follow-up card (records suffice). PR-body.md + PR-body.json authored in the ticket folder (commit aace96e64, path-scoped, trailer), first-publish push -u origin (no options, no force; effect verified via ls-remote == HEAD), Route 2 single-call create → 201 (identity dev), GET read-back: state open, draft false, head sha == pushed, base == default branch, mergeable true. CI READ via readonly-forgejo: exactly 2 runs on the head sha — aislop quality-gate #1101 SUCCESS (32 s), rulesync drift #1102 SUCCESS (25 s) — GREEN END STATE MET; chart/container silence is the expected shape. PR body carries the ## Open questions (none) + ## Friction blocks (five open boxes: L1 ask-posture, Priority-stamp gap, G-28 cite, suite-generate posture, w5 census limit). Merge stays human-owned; surfaces (worktree/branch) KEPT — landing awaits the owner."
+    },
+    "addendum_review": {
+      "round1": {
+        "status": "CHANGES_REQUESTED",
+        "at": "2026-12-12T14:20:00-07:00",
+        "session": "ses_d93e9dd37fferwZqiIwvPOHKan (clean relaunch — first launch died on provider 403 pre-work)",
+        "summary": "Tree VERIFIED SOUND end-to-end (rulings whole incl. 24/24 parity + zero alias/V1/worktree-rows; grant census exactly-8 set-equal, byte-identical fleet blocks md5-proven, push tail untouched; union spot-audit both sides incl. all seven cf-251 role-coord sentences; spine green + 65-lane sweep; 57/57 trailers; zero remote heads; reviewer's /tmp clones removed). Verdict binds test lane + ledger only: 4 base-red-at-main classes BOOKED (scope-window c7/t14/c8/t14+t6 via main's own c96bd8255 path; session-origin s4; notes-cf160 p3) + 2 attributable VAF re-pins routed (cf251-pr-endstate X4, kickoff w1) + A24 eight→seven message clause. Review notes appended to chunks/C06.md (booked same commit). Round-2 verification on the red lanes after the re-pins land."
+      },
+      "round2": {
+        "status": "APPROVED",
+        "at": "2026-12-12T15:20:00-07:00",
+        "session": "ses_d93d4b965ffe1II216D6PiZHC4",
+        "summary": "Round-1 closures verified: X4/worktree-route suites 7 ok each (extra leg = conditional generate --check rung, env not drift), agent-perms 24 ok with A24 seven-lane line independently re-derived (3/7/14). Needle audit on the shipped probe code: w2 8-mutant battery ALL RED, w3 accepts the ruled cite / rejects three recipe shapes, w5 census + carry rule live (canonical-fact strip reddens carrier twin). s4 re-reproduced RED at pure origin/main (main's own readonly-forgejo row); scope-window proven mechanically (c96bd8255 ancestor of HEAD, not of base). 86-lane sweep: 58 green / 28 red — EVERY red a ledger member, zero non-ledger. Hygiene: 60/60 trailers, token-clean, zero cf-197 heads on five remotes, tree clean after full battery. VERDICT: branch deployment-ready. Non-blocking: m4 ok-line seven→eight message nit + worktree-route header counts + dead duplicated sys.exit at w5:380 (test-lane message-only polish offered); w5 substring fact-detection inherited limitation noted (alias resurrection pinned by t22/A24 regardless)."
+      },
+      "round2_prep": {
+        "status": "re-pins landed",
+        "at": "2026-12-12T14:50:00-07:00",
+        "summary": "Routed trio + three un-masked same-class VAFs (w2/w3/w5) booked; cf251 6 ok, worktree-route 6 ok, agent-perms 24 ok, node 530/530. Round-2 fresh-session verification launching on the previously-red lanes + needle audit."
+      }
+    },
+    "rebase": {
+      "status": "DONE",
+      "at": "2026-12-12T12:00:00-07:00",
+      "session": "ses_d94cef1dcffeV4ndj3rOQNIlae",
+      "onto": "ad5ff5157 (origin/main, cf-251 era)",
+      "tip": "a4014e6af",
+      "commits_over_main": 49,
+      "summary": "8 conflict stops / 17 files, all doctrine-resolved: union everywhere (main's cf-251 forgejo rows+sentences grafted into survivor sources, incl. ALL SEVEN role-coord main sentences + the Git-section PR-end-state one; AD-251 deltas into the four-row matrix cells); alias deletions kept (main's readonly-forgejo row verified present in the 4 survivors BEFORE rm); kickoff-branch test keeps main's restructure + our pins (no leg deleted); generated files took main's side mid-replay then ONE sanctioned addendum generate reconciled (24/24 empty-parity, --check rc 0). t24 CAUGHT an auto-merged AD-194 pre-grant-comment residue around a deleted Q-D row — dropped in the closeout. Smoke: cf197 27/1/2 (t17 boards-ratchet re-pin routed; BASE-REVISION legs green — base reachable via safety tag), agent-perms 24 ok, standalone 12 ok, node 530/530. Nothing pushed, main untouched, tag cf197-approved-a6916c71c intact."
+    },
+    "addendum_repins": {
+      "status": "DONE",
+      "at": "2026-12-12T13:45:00-07:00",
+      "session": "ses_d9826c8ccffeTlw1kDnju8iznN",
+      "summary": "Four suites re-pinned to the addendum eras (+178/−83): t17 ratchet 147,454→150,899 with live-proven teeth + headroom math on the ok line; t11 write-row ALLOW with match_row==explicit-row law, EXACT-CENSUS set-equality replacing zero-mention (8 files = 4 sources + 4 mirrors), matrix third-face alias-row-absence, wildcard 13→12 live files; kickoff-branch exact-eight MCPFLEET, pair-era wording, FOUR controls incl. retargeted duplicate-write mutant + forged admin-forgejo* third tier, delta rung admitting exactly []/[R]/[R,W]+Q-D-create-triple with everything else still reddening; A24 era refresh 24/24/zero-skips. All green: cf197 30/30, agent-perms 24/24, forgejo-mcp 40 ok, kickoff m1–m7, node 530/530, standalone 12 ok, aislop 0/0. COORD NOTE on the test lane's heads-up: root-checkout AGENTS.md still narrating write-tier-absence is simply UN-MERGED main (branch lands via the owner's PR) — not drift, no source-side refresh owed; the worktree copy matches sources and pins. Booked same-boundary."
+    },
+    "boards_fold": {
+      "status": "DONE",
+      "at": "2026-12-12T13:10:00-07:00",
+      "session": "ses_d94cef1dcffeV4ndj3rOQNIlae",
+      "commits": "2e0aa31b3 (boards :45 three-word fold) + alias-sweep commit (see below)",
+      "summary": "Legs 3+4 in one arc. Leg 3: boards Stage-map Deployment row :45 'incl. the alias' deleted; its classification sweep EXPOSED a second live claim at :260 (cf-251 prose unioned in by the rebase, main-era wording predating Q-A). Leg 4 (coord-authorized sweep): :260 folded ('-local', the alias, → surviving shapes) PLUS agent-card-reconcile :47 'board-coord trio'→'pair' (live 3-family shape claim; pipeline_claim rows verified on the board-coord PAIR alone). Whole-repo residual sweep: ZERO live-present-tense Q-A alias claims remain in .rulesync/** — every survivor classified dated-history / past-tense / other-subject (model-route alias subject explicitly untouched; gate path real file; role-coord 'plain coord family' wording is migrated-and-true). Generate once per leg, --check rc 0, 24/24. FINAL boards sizes for t17: source 149,875 B / mirror 149,926 B (51 B drift constant). Smoke green except the expected pre-re-pin t17."
+    },
+    "grant": {
+      "status": "DONE",
+      "at": "2026-12-12T12:40:00-07:00",
+      "session": "ses_d94cef1dcffeV4ndj3rOQNIlae",
+      "commit": "c66f6b1b8",
+      "summary": "global-forgejo* write allow rows on the 4 coord sources (fleet block seven→eight explicit allows, byte-identical twin blocks, insert after the readonly-forgejo* sibling, push tail untouched); comment folds: write-tier-granted-to-none → directive truth with the admin* baseline sentence kept; overview→AGENTS.md coord paragraph + global-forgejo/dev-forgejo table rows; permissions.md 12 folds + dated changelog (cf-251 exclusion sentences survive as append-only history). Wildcard lanes PROVEN covered by the global* family allow (18 file carriers — file-vs-role census; non-carriers are exactly the 4 coords now-rowed + agent-board + agent-card-reconcile, both correctly ungranted, no PR duty). pipeline-push-pr/role-coord carry no absence claims — untouched. Generate ×2 one reconciliation point, --check rc 0, 24/24 parity. A12 self-caught a banned skill-token in the first comment draft — reworded in-lane, green. 51 commits over origin/main, tree clean, nothing pushed. TEST RE-PINS routed: forgejo-mcp t11 (verdict flip, zero-mention law, mutant re-ID, grant-delta rung), kickoff-branch seven→eight (equality/forged-name/strip3/mutant/rungs), cf197 t17 boards ratchet 147,454→149,902/149,953."
+    }
+  },
+  "final_review": {
+    "status": "APPROVED",
+    "at": "2026-12-12T10:50:00-07:00",
+    "session": "ses_d94a82f11ffeoKZPKKr3WKslm2",
+    "surface": "a6916c71c (47 commits, base 7bf255875…)",
+    "summary": "Whole-plan fresh-eyes pass, all re-run in-session: every gate ruling Q-A…Q-H + Q2 + R2 + both named requirements proven on the tree; deliverable §13 figures re-derived true (24/0, 18/1/17/41, R-2 t22); battery spine real-green (generate --check 0, cf197 31, agent-perms 24, standalone 12, node 530/530, aislop 0/0, zero lag-skips); ~60-lane membership sweep — every red a named ledger member or base-proven non-attributable (incl. 7 multi-repo lanes with base-clone evidence); 47/47 trailers; no cf-197 head on ANY of five remotes. 2 minors + 2 nits → post-final round: boards:45 alias phrase (needs source+mirror pair = second generate — RULIED follow-up), STATE C04/C07 rows (healed at this closeout), A24 message re-staled by the regen, H0 id spelling + multi-repo class ledger wording (addendum now in DECISIONS)."
+  },
+  "kickoff": {
+    "slug": "cf-197-refactor-agent-permissions-skills-audit",
+    "type": "refactor",
+    "card": "oAZb63wTwyTKbgj4h",
+    "card_number": 197,
+    "board": "TNQJ2BrXenZovngTS",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "origin_dir": "/home/coder/SpencersLab",
+    "worktree": ".agents/worktrees/cf-197-refactor-agent-permissions-skills-audit",
+    "branch": "cf-197-refactor-agent-permissions-skills-audit",
+    "base_sha": "7bf25587548198d6ca5df0fc1f76b9b88b819ed8",
+    "models": {
+      "plan": "gpu-ai/qwen3.8-flash-next-radiance-long-context",
+      "code": "gpu-ai/qwen3.8-flash-next-radiance-long-context"
+    },
+    "local": true,
+    "priority": {
+      "raw": null,
+      "class": "default"
+    },
+    "claim": {
+      "set_id": "c0ce661f-9fe6-4cc6-b0d2-c1efd32e66f4",
+      "pipelines": null,
+      "note": "TAKEOVER 2026-12-12: original row 1e413d75-f90b-4f1b-9dcc-076ee891c293 was displaced (RUN SUPERSEDED on a STATE write, wave-3 closeout); owner answered the one sanctioned question YES; fresh registration c0ce661f (engine takeover:true). Same session/worktree/branch; zero writes during the stopped step."
+    },
+    "run_tag": null,
+    "session_model": "gpu-ai/qwen3.8-flash-next-radiance-long-context",
+    "resolved_models": {
+      "route": "route:flash-local (owner ruling 2026-12-11 pins every tier to the served long-context id)",
+      "plan": "gpu-ai/qwen3.8-flash-next-radiance-long-context",
+      "code": "gpu-ai/qwen3.8-flash-next-radiance-long-context",
+      "context": {
+        "declared": 524288,
+        "effective": "session record carries no limit field — catalog-declared value recorded, drift-noted"
+      }
+    },
+    "lifecycle": [
+      "Kickoff (rename + worktree)",
+      "Exploration",
+      "Agent Decides Research",
+      "Planning",
+      "Test Writing",
+      "Chunk Development",
+      "Chunk Review",
+      "Final Review",
+      "Deployment"
+    ],
+    "human_in_the_loop": ["Final Review", "Deployment"],
+    "services": ["agent context"],
+    "worktree_mint": "git worktree add --detach + scripts/kickoff-mint-branch.sh (no opencode_worktree_create tool on host v2.4.5 despite grant rows — ticket-relevant finding, see DECISIONS)"
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (fresh-session review, all t1-t7 + baselines re-run green; 5 minor findings carried to C02)",
+      "dev_session": "ses_d98191b31ffe2F7N9594V3d2Hj",
+      "handoffs": [
+        {
+          "role": "test",
+          "status": "DONE",
+          "at": "2026-12-11T18:38:19-07:00",
+          "summary": "tests/cf197-permissions-audit/surface.sh authored, 22 legs (t1-t21), teeth proven via scratch replay; baselines 24ok/12ok/generate-clean; bookkeeping commit c39727e90 carries it. Duties parked: C04 re-pin set (agent-perms A22, card-reconcile/contract.py, locktools scan range) + post-gate C05 t20 delta + C07 cap figure — all route to test_session.",
+          "deviations": "single lane file; repo lane convention (PASS/N-ok); t20/t21 beyond plan's t19; unlanded-work legs honestly red; nothing committed (read-only git lane)"
+        },
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-11T19:26:00-07:00",
+          "summary": "C01 inventory staged at .agents/plans/PERMISSIONS-INVENTORY.md (466 lines), commit b0714ee2ea85f7d7a7972607f2471af0e240bab1 with Card trailer. t1-t7 pass; baselines 24/12/generate-clean re-run by dev. 36-row keyed tables, 27/9 split, six git posture classes A-F, 18/10/8/44 roster, 40-row gap ledger with live verdicts, corrected AD-194 section, gate questions Q-A..Q-H with no pre-baked direction. Four EXPLORE claims corrected by re-derivation (pipeline_reconcile_state zero rows named at agent-card-reconcile.md:117-118; agent-test contract-conflict premise REFUTED — pipeline-role-test now forbids plans writes, cf-106 FRICTION:59 stale; catalog 120 keys not 163; list asymmetry splits plan+review). New gaps G-8, G-16 (shell ask resolving allow on host v2.4.5), G-24, G-28, G-34.",
+          "deviations": "used shell text tools despite chunk note listing them ungranted (ask→allow host behavior, recorded as G-16; read-only-only constraint held); scratch artifacts under /tmp/opencode; full 36-pair parity vs 6 required; two self-amends of the un-pushed chunk commit; self-caught dropped table row restored",
+          "open_questions": "G-20: whether v2.4.5 honours V1 permission maps needs a runtime probe (launch 4-tdd, attempt edit) — candidate to schedule before C05 direction, not at the gate"
+        },
+        {
+          "role": "review",
+          "status": "APPROVED",
+          "at": "2026-12-11T19:52:00-07:00",
+          "review_session": "ses_d9803d061ffefpfInB6WQhySBv",
+          "summary": "Round 1 APPROVED. t1-t7 + generate --check + 24/12 suites + aislop ci --changes re-run green; ~50 headline claims independently re-derived (row counts per file, A-F push-tail classes row-for-row, line citations, roster/pins/config anchors). Dev shell-tool deviation ACCEPTED (ask→allow host posture; read-only constraint held; became G-16).",
+          "findings_for_C02": "1) project permissions array is 50 rows not 51, and §9 logs it 'held exact' falsely; 2) G-8 'only MCP rule' sentence must account for the two live playwright allow rows; 3) G-28 says 9 but lists 8 names; 4) G-7 parenthetical names 11 of 13 carriers; 5) C01 commit message says five postures where §3 documents six (note in verification pass — published history untouched)."
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (round 1; all validations green, G-43 + all five C01 findings verified landed; 2 nits deferred)",
+      "dev_session": "ses_d97c1fdc2ffe1vcccMvoq9Ff1C",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-11T21:05:00-07:00",
+          "summary": "Canonical inventory landed at ticket-folder PERMISSIONS-INVENTORY.md (543 lines) + staging stub; commit 30d774672 (Card trailer, token-clean, not pushed). All five C01 findings landed (50-row array + §9 split; G-8 rewritten vs 2 playwright allows; G-28 9→8 named; G-7 all 13 carriers; V-30 wording note). NEW gap G-43: permissions.md:104 pins 75 git rows for the -pr coord, live is 76 (cf-178 git credential fill* row). Extensive live re-derivation; t1-t10 pass; baselines 24/12/clean.",
+          "deviations": "cp+8-edits landing instead of single write (76 KB > per-call limit) — audited and accepted by review; shell text tools under ask→allow (G-16 evidence); STATE left unstaged"
+        },
+        {
+          "role": "review",
+          "status": "APPROVED",
+          "at": "2026-12-11T21:30:00-07:00",
+          "review_session": "ses_d97b6d593ffe0Oo1M9Y8ugUxJx",
+          "summary": "Round 1 APPROVED. t1-t10 + all baselines + aislop green on fresh re-run; every headline number independently re-derived (V-5 full 27-file recount, V-9 histogram exact, machine-side 18/10/8/44 + 71/65/6/23 + 39/30/9 + 120/123/10 all held); G-43 re-derived from scratch (70/76 split correct); scope AC5 exact; landing mechanic accepted. Two nits (G-12 counting basis; V-5 §1b pointer) deferred.",
+          "findings_deferred": "G-12 class-row counting basis; V-5 stale §1b pointer"
+        }
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 5,
+      "depends_on": ["C05", "C08"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (round 1, fresh ses_d95390f9b): red-set diff chunk-parent..HEAD = ONLY t11/t12 flipping green, zero new reds; roster sections re-derived independently (8==8, 3-name deltas, fuser absent); zero grant-line deltas across the whole range; 3 reviewer-judged deviations all ACCEPTED. Carries: m4/s4 rungs + validation-fix t6 need arms BEFORE C06; gate t17 + generate-check family join the ledger; nits t12 non-roster + R-2 t13→t22 cite (C06)",
+      "dev_session": "ses_d95638cecfferdN72yb5rBXtU5",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-12T04:05:00-07:00",
+          "summary": "Callable-subagent sections into all 4 coord sources (named req 1) + pipeline-role-coord + agents-sync SKILL. Commit 004a74d88 (body-only, 15+/0- each source). cf197 t11/t12 GREEN (were red, both teeth bite); four sources YAML-OK, rows unchanged, 8 subagent allows each. Corrected inventory §8 R-2 against live rows: 3 differing names (dev/code/deploy), all 4 variants carry a deploy slot.",
+          "deviations": "A12 green→red from ANY coord body edit (qtd_lag needs source body==mirror; self-heals C06); withheld agent-perms A6 = real-generate (added to forbidden ledger); deploy bullet worded byte-identical across 4 files"
+        },
+        {
+          "role": "legs",
+          "status": "DONE",
+          "at": "2026-12-12T04:40:00-07:00",
+          "summary": "code-pr §8 R-2 correction (a36a643fe: 3-name pair deltas, universal deploy slot, row-derived table). test-session N6 sanctioned-header gate + 6 same-class repairs re-gated to exactly-one-row + regen_pending (A2/A12/A17/A24/S11/c24/c26/m4/s4, dispatcher W7 skip + Y5 variant-scoped cut with 5 teeth); booked efc7a8067. All tolerances self-hard at C06."
+        }
+      ]
+    },
+    "C04": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": ["C02", "owner-gate"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (round 1 via VAF path — verdict text at chunks/C04.md, booked e2fa17eff; reconcile roster docs + the two Q2 engine-verb rows. Row healed at closeout per FINAL review minor — handoffs were never mirrored here)",
+      "dev_session": "ses_d9798e1aaffeOCb8kTbgVS0Ndq",
+      "handoffs": [
+        {
+          "role": "review",
+          "status": "APPROVED",
+          "at": "2026-12-11T21:44:32-07:00",
+          "summary": "CLOSEOUT HEAL (coord): row was never populated; authoritative verdict lives at chunks/C04.md review notes and commit e2fa17eff. Content: reconcile creation-roster docs (agent-card-reconcile Spawn roster section, boards Stage-map row, overview verbs truth) + agent-card-reconcile gains EXACTLY pipeline_status + pipeline_reconcile_state per Q2; generic-subagent privs NOT widened (binding owner note honored)."
+        }
+      ]
+    },
+    "C05": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": ["C02", "owner-gate"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (round 1 via VAF path: artifact passed AC1-AC6 on independent re-derivation; 3 mechanical validation_at_fault arms routed silently to test_session, all verified green; no diff re-review per reviewer's explicit path)",
+      "dev_session": "ses_d976ea563ffeI5k7wc3BfXD0D7",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-11T23:05:00-07:00",
+          "summary": "Q-A migration: 17 files (4 command operands → -local, overview.md four-name family, 12 skills/matrix prose), commit 98801f05b. Twin identity byte-verified (lines 4-5 only, quoted). Dev delivered proven re-pin table (~35 arms/14 suites) + owner-leg line refs (gate :243/:64-70/:106-110, loop :6, plugin compaction.ts:31-41/core.ts:408-411).",
+          "deviations": "family prose kept per chunk leave; rulesync-surface c7 executed a real generate mid-run — dev restored all mirrors before committing"
+        },
+        {
+          "role": "test-repin",
+          "status": "DONE",
+          "at": "2026-12-11T23:40:00-07:00",
+          "summary": "Re-pins landed (496b253a6, 18 files): four-family arrays, A16→24, A12 parity arms dropped, cf197 t22/t23 appended (t22 pins SOURCE AND MIRROR absence — orphan mirrors survive generate, cf-140 C17 precedent → coord deletion took both trees), A24 dev ask-case + bounded RETIRED_QA roster skip, agent-explore t3 retired, cf140-intake quote-bug fixed, mirror-lag tolerance bounded per leg (strict duties stay hard). multi-repo suites deliberately unchanged (foreign-repo rosters).",
+          "deviations": "FRESH7→6 not 5 (table correction, verified); extras beyond table each justified"
+        },
+        {
+          "role": "coord-deletion",
+          "status": "DONE",
+          "at": "2026-12-11T23:48:00-07:00",
+          "summary": "git rm 3 sources + 3 mirrors (e7b95d1b3). Coordinator spot-check of twin identity before rm (git diff --no-index: 2 lines). Post-state 33/24/9."
+        },
+        {
+          "role": "review",
+          "status": "APPROVED-via-VAF",
+          "at": "2026-12-12T00:15:00-07:00",
+          "review_session": "ses_d973382abffe56bon2qOauXHwv",
+          "summary": "Artifact AC1-AC6 all pass (zero live retired-name addresses, 33/24/9, 8 command operands resolve, twin identity re-derived from pre-deletion blobs, 32/32 question-allow). AC7 broke on 3 mechanical validation_at_fault arms (A18 floor 17→16, explore t2 roster, rulesync-surface c20 roster) — routed silently to test_session, all 3 verified green. No diff re-review. Review incident: its own brief's agents-md c1 fired a real generate; restored via git checkout.",
+          "ledger_corrections": "gate t17 GREEN (drop from pre-existing set); kickoff-branch reds at m5; A16 is mirror-lag class; t3/t5/t10 = C08-pending designed reds (t5 newly found)"
+        },
+        {
+          "role": "test-vaf-fix",
+          "status": "DONE",
+          "at": "2026-12-12T00:25:00-07:00",
+          "summary": "3 population repairs (23+/10-, uncommitted→booked now): A18 floor 16 + dated Q-A note (non-vacuity proven 32 files/32 question rows); explore t2 four-family roster; rulesync-surface c20 arm(h) four generated coord mirrors. Lanes re-run: agent-perms minus A5/A6 red only at A16 (mirror-lag, matrix arm proven green post-generate by review); explore all green; c20 green isolated."
+        }
+      ]
+    },
+    "C06": {
+      "status": "done",
+      "wave": 6,
+      "depends_on": ["C03", "C04", "C05", "C07", "C08", "C09", "C10"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED round 1 (ses_d94b554c0, re-gate): all seven ACs fresh-green — generate --check rc 0, mirrors 24/empty-parity, 12 mirrors gone vs base = exactly 9 V1 + 3 aliases, boards mirror 147,094 B vs cap; folds a-e verified (:443 KEEP judged sound); ~45 lanes REAL, every red a joint-ledger member; BOTH base-red attributions independently reproduced at clean 7bf2558 clone (c26 + litellm c2, agent-board.md diff empty); zero lag-skips; heal list green in reviewer's own run; 99-file cumulative diff maps hunk-for-hunk onto the rulings; A18 48/48 question rows; nothing on any remote. K7-mirror class healed BETTER than ledger predicted.",
+      "dev_session": "ses_d94cef1deffeKannBSvHPOl20T",
+      "review_session": "ses_d94b554c0ffes8Az4kcAjh8YJ4",
+      "microleg_session": "ses_d94cef1dcffeV4ndj3rOQNIlae",
+      "handoffs": [
+        {
+          "role": "test-preleg-C06",
+          "status": "DONE",
+          "at": "2026-12-12T09:00:00-07:00",
+          "summary": "C06 preflight message-only fixes (f1e5c0913): A24 ok-message + 3 stale-arithmetic sites re-pinned to live 24-source/33-mirror era figures (skips=11 = 9 Q-C lag + 2 lag-class-proved, identical pre/post); t33 premise comment corrected AND comment-cut tightened to whitespace-anchored // (string slashes stay in-scan; blind-cut hole demonstrated with planted after-URL zombie; 7/7 probes truth-matching); cf178-loops dated era note naming ccac17c9f. aislop 0/0. Awaiting C06 battery re-proof."
+        },
+        {
+          "role": "microleg-r2cite-C06",
+          "status": "DONE",
+          "at": "2026-12-12T09:20:00-07:00",
+          "session": "ses_d94cef1dcffeV4ndj3rOQNIlae",
+          "summary": "Fold (d) landed e4e5396f2: inventory R-2 cite t13→t22 (:405, length-preserving one line; t22 verified live as the four-family/-local-pr-pair pin, surface.sh:839-842; t13 retirement note at :602-610). COORD RULING on the leg's flag: :443 'hazard A12/t13 police' STAYS — dated C02-era risk-history narrative, not a live-pin cite; chunk froze content otherwise. No git run by the leg; coord committed."
+        },
+        {
+          "role": "dev",
+          "status": "BLOCKED-adjudicated",
+          "at": "2026-12-12T10:30:00-07:00",
+          "summary": "Chunk-owned obligations ALL GREEN in one commit a0bc0f706: folds (a)(b)(c)(e); ONE generate rc 0 + second no-op + --check 0; mirrors 33→24 empty-parity (exactly nine V1 gone); AGENTS.md paragraphs gone; boards mirror 147,094 B vs 200,000; heal list real-green (A5/A6/S8/S10/c1/c7/c10/K7-both/gate-t14/M6/t19/t21/s6/d1/H9-healed); node 530/530 + tsc rc 0; ZERO lag-skips; aislop 0/0; nothing sent to any remote. BLOCKED was the AC3 membership test: 9 non-ledger reds. COORD RULING (DECISIONS 2026-12-12): c26+litellm-c2 = base-existing ledger additions (dev base-clone proofs; reviewer re-derives), validation-fix t7 = c26 cascade; provider-loops t1 / cf140-drift d3 / noop-marker N8 (R2-3 operand class), kickoff-branch m6 (admit-set + C10/fold-b), cf178-hop H6 (Q-F era, c4 scope-seal precedent), board-context t4 (Q-E cells) = 6 mechanical re-pins routed to test_session. Re-gate on red lanes only — no second generate.",
+          "deviations": "dev ran extra lanes as evidence (agent-explore, cf140-* families, hop per-leg) — nothing weakened; H9-parity-arm skip note in DECISIONS + commit body"
+        },
+        {
+          "role": "test-repin-C06",
+          "status": "DONE",
+          "at": "2026-12-12T11:15:00-07:00",
+          "summary": "Six VAF re-pins landed (a6fd7fc65, +126/−28 across 6 suites): all six causes VERIFIED to match the adjudication before editing (no NEEDS_INFO); teeth re-proven per leg (planted mutants red, restored green). m6 = CODE-equality admit (comments/heredoc stripped, fail-closed paths unchanged); H6 = c4-precedent scope seal with the old cap DERIVED from base (self-caught deviation: first version hardcoded 100000, cf197 t19 reddened — fixed, t19 PASS); t4 = CF197_MOVERS test-row under ruling-marker + grant-loss guard. Postures: cf197 31 ok, agent-perms 23 ok (A6 dev-verified heal), provider-loops 11 ok, cf140-drift 4/0, kickoff-branch m1–m7 green, board-context t2–t6 green, hop h5/h6 green. Remaining reds EXACTLY the adjudicated ledger (c26, litellm-c2, t7, t4, N3, bc-t1, H0 + family members). Booked with its Q-E records (chunk Test-notes + test_results.json). Note kept: t4 guard substring nuance is pre-existing semantics, not a regression."
+        },
+        {
+          "role": "review",
+          "status": "APPROVED",
+          "at": "2026-12-12T12:10:00-07:00",
+          "review_session": "ses_d94b554c0ffes8Az4kcAjh8YJ4",
+          "summary": "Round 1 APPROVED (re-gate). ~45 lanes REAL in the reviewer's own run; every red a joint-ledger member cited member-for-member; the two base-red attributions REPRODUCED independently at a clean base clone (c26 identical cf-196 drift reason + agent-board.md base..HEAD diff empty; litellm c2 same unvendored-helm error, suite byte-unchanged); t7 cascade observed live. AC7: 99-file cumulative diff fully mapped to Q-A…Q-H + Q2 + R2 + folds; A18 48/48; second-generate no-op re-proved three ways. Review notes in chunks/C06.md. Ledger addendum (radiance-q27-boot T2 → env class) + the a6fd7fc65 body-substring nit + CHUNK_BASE-scope-fence brief hygiene recorded in DECISIONS 2026-12-12. ALL TEN CHUNKS DONE → final whole-plan review launching."
+        }
+      ]
+    },
+    "C07": {
+      "status": "done",
+      "wave": 5,
+      "depends_on": ["C04"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": null,
+      "dev_session": "ses_d950ed711ffeqxOaQ42PVVp8aM",
+      "last_verdict_full": "APPROVED round 1 (ses_d95085d49): t19+h9 green with mutant teeth; real skill-boards load UN-TRUNCATED 146,481 B; mirror transform +51B/+31ln frontmatter-refold (not byte-verbatim) → worst-case ≈147,505 B < 200000; no stale pins; :869 clause judged honest for both figures. 3 cosmetic nits → C06 sweep. Optional: second parity arm for the radiance-trio figure.",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-12T05:15:00-07:00",
+          "summary": "commit 36c6988e8 (1 file .opencode/opencode.jsonc, 8+/9-): cap 100000→200000 + boards-scale rationale; handoff-H9 fold (:869/:905 catalog comment 200000→262144, +dependent-clause honesty fix). cf197 t19 + handoff h9 both flipped RED→GREEN. JSONC parses (10 keys, EOL preserved). Machine-absence proven: ~/.config/opencode/opencode.json readable 221,980 B, zero tool_output keys.",
+          "deviations": ":869 2-word clause fix ('the trained ceiling'); real skill-boards load deferred to C06/review (runtime config can't reload mid-session) — byte-vs-cap is the designed proof"
+        },
+        {
+          "role": "review",
+          "status": "APPROVED",
+          "at": "2026-12-12T09:07:10-07:00",
+          "review_session": "ses_d95085d49",
+          "summary": "Round 1 APPROVED (CLOSEOUT HEAL: verdict moved from last_verdict_full per FINAL review minor). t19+h9 green with mutant teeth; UN-TRUNCATED boards load proven 146,481 B real + mirror worst-case ≈147,505 B < 200000; :869 clause judged honest for both figures; 3 cosmetic nits took effect at the C06 sweep (fold (e)); optional H9 second parity arm ruled SKIPPED with dated note."
+        }
+      ]
+    },
+    "C08": {
+      "status": "done",
+      "wave": 4,
+      "depends_on": ["C05"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (round 1, fresh ses_d9574735f): AC1-AC6 REAL-green at 24-file state; YAML row-set diff base..HEAD = exactly one removed row per named file, zero other deltas; C06-mirror question ANSWERED experimentally — rulesync.jsonc delete:true v37.0.0, real generate in throwaway clone pruned all 12 orphan mirrors (C05 'survive' premise wrong for this config) — C06 needs NO explicit mirror-rm; 2 minors carried",
+      "dev_session": "ses_d95b1ea53ffeWppaBTLAzFqSVd",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-12T01:30:00-07:00",
+          "summary": "Q-D: 13 create-row removals (3cb4bf8c0, per-file audit 5→4/3→2/4→3, repo-wide grep zero, pairs moved in one commit). Q-C prose (2ad2dac02): V1 sweep clean, kickoff PRIMARY path = git fallback + mint script, boards Stage-map naming, matrix four-naming/two-isolate cells, pipeline-overview fold; nine V1 files confirmed `permission:` maps (quoted), 33/24/9 listing matches the 24/0 post-deletion math — rm cleared. Delivered 12-item proven re-pin list + inventory-restatement flag. Namespace visibility note: 7 tools, same as pre-deletion on this lane shape.",
+          "deviations": "comment headers naming the deleted row rewritten (chunk-sanctioned); kickoff placeholder renamed; permissions.md:60 fold already landed by C05 re-pin (verified, no second edit)"
+        },
+        {
+          "role": "coord-rulings",
+          "status": "DONE",
+          "at": "2026-12-12T01:32:00-07:00",
+          "summary": "R1: roster distinct = 41 (RC 1/RO 17/RG 18) per both lanes' live derivations; plan's 32 line is pre-derivation prose, machine-global map owner-only untouched. R2: pipeline-models:15 V1-exception phrase fold → C06 sweep (out of C08 scope, no pins). Legs routed: test session (12-item re-pin), code-pr (inventory §13 restatement + §4 roster one-liner, plans-write lane)."
+        },
+        {
+          "role": "test-repin-C08",
+          "status": "DONE",
+          "at": "2026-12-12T02:10:00-07:00",
+          "summary": "12 re-pins applied (11 suite files +747/-152, UNCOMMITTED — coord books at rm): NAMING 4-row, ISOLATE pair, s4/m4 fixtures + DELETION PROOF ladders, bounded Q-D lag probe (A2/A17/A24/A12/S11), A16 permless arm green at rm (count 24 verified both eras), A24 ROSTER 33→24 + RETIRED_QC skips, cf197 t2/t3/t10→BASE-REVISION law + t5 24/0/18/1/17/41 + t10 6-set + NEW t24/t25/t26, legacy-routes era-adaptive, R7 name-anchored on 24, narratives N7 SDLC absence-pin, board-context DEV_DEPLOY_SETTLED live-bytes + seaweedfs tokens. PROVEN in a --shared sim clone: all deletion-triggered legs green at rm. Deletion-triggered set: A16 permless arm, cf197 t5/t25, R7, A24 skips. §4 roster one-liner routed to code-pr (plans-writable) for 18/1/17/41. Booked 3f9eff209.",
+          "deviations": "each same-class extra keeps its leg's protection (c20 3rd spelling, c24 set-e if-guard, t7 iterate-doc-commits); no needle weakened. Forbidden legs never invoked."
+        },
+        {
+          "role": "coord-deletion-C08",
+          "status": "DONE",
+          "at": "2026-12-12T02:40:00-07:00",
+          "summary": "git rm the nine V1 sources only (cb8ddafd1; chunk: mirrors generate-owned to C06 — unlike C05 where t22 pinned mirror absence). OPEN QUESTION put to review: does C06's generate actually prune these nine mirrors, given cf-140 evidence it does not prune orphans — answer decides whether C06 needs an explicit mirror-rm leg. Suite re-pin booked 3f9eff209 (11 files). Code-pr legs: §13 8a49c861a, §4 552f95231. Post-state 24/24/0."
+        },
+        {
+          "role": "review",
+          "status": "APPROVED",
+          "at": "2026-12-12T03:20:00-07:00",
+          "review_session": "ses_d9574735fffeX2eCrGY2CLyo3m",
+          "summary": "Round 1 APPROVED. Full re-derivation (row-set diff, ~60-suite sweep, base-clone re-measurement): nothing red attributable to C08. Mirror question answered: generate prunes orphans (delete:true) — verified in throwaway clones, second run no-op. C06 text corrections owed: mirrors 33 not 36, cf197 lane t1-t26 not t1-t32; forbidden-leg list extends to gate.sh t14; extended pre-existing-at-base red ledger (14 items incl. cf160 p3, cf96-deploy t3, cf96-tz t3, cf178-pr-lane P9). Minors: kickoff bullet lost explicit name=<slug> binding (one-line, C06 sweep); A24 ok-message stale arithmetic (message-only, test session). Q-D contrast finding: agent-review sees 7-tool namespace with NO opencode_* rows — visibility-gating does not reproduce.",
+          "findings_for_C06": "mirrors-33 + t1-t26 corrections; gate t14 forbidden; 14-item base-red ledger; kickoff <worktree-path>/slug binding one-liner; A24 message re-pin via test session"
+        }
+      ]
+    },
+    "C09": {
+      "status": "done",
+      "wave": 5,
+      "depends_on": ["C08"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED round 1 (ses_d94e99cb1): every changed row traces to Q-E/Q-G; t27-t29 real teeth; R0 qtd_lag fix EMPIRICALLY CONFIRMED (real positives + 6-way reject matrix, md5-identical copies, skip counts unchanged); S7 canonical-tail admission proven vs 6 mutants; posture = only C06-class + t21. 4 nits to C06 sweep",
+      "dev_session": "ses_d94feb26bffedlSn9vTYtmJoxm",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-12T06:05:00-07:00",
+          "summary": "Q-E (48cf19bac): agent-test .rulesync/** ask MOVED before both context allows + edit .agents/plans/** allow added; pipeline-role-test clause SOFTENED (own-test-records scope). Q-G (5cfa3b036): 4-row MCP tier block ×6 (ask/planner/review/code/debug + code-pr twin in the one commit), 24 rows, deny→readonly→global→dev, byte-copied from dev-local tail. AC1 verdicts via shipped matcher: rules=allow, skills=allow, rest .rulesync=ask, plans=allow. AC3 15/15 pairwise + 6/6 cmp dev-local. AC4 question×7. Two by-design reds (A1 mirror-lag, S7 tail-in-frozen-window) for test re-pin.",
+          "deviations": "role-test clause softened (not deleted), recorded in commit body; matrix 3 cells beyond Part-2 (AC5-sanctioned); concurrent 8c8b26453 test commit under mine — left untouched"
+        },
+        {
+          "role": "test-repin-C09",
+          "status": "DONE",
+          "at": "2026-12-12T06:40:00-07:00",
+          "summary": "R0 qtd_lag FAMILY FIX (headline): C03-repin re-gate had verdict-loss (all five python bodies fell off the end, exit 0 for ANY input) — restored positive verdict, one shared impl (5 byte-identical copies), lag now = exact ordered shape-proof over {create-delta, qe, qg, composites}; mutant matrix all executed (identical pair REJECTS, reordered/flipped/half-applied REJECT). R1 A1 tolerated (A2-pattern, helper block relocated above A1). R2 S7 admits EXACTLY the canonical 12-line tail block at the closing-frontmatter position, file list settled ask/planner/review (code/code-pr/debug pinned by t28 + A17/S11 duties). t27/t28/t29 landed (engine-walk derived verdicts, 24-row byte-identity law incl. dev-local reference, clause era-teeth). Posture: cf197 only t21 red; agent-perms only A5/A16; standalone only S8; skip counts a24=11/a12=10/s11=2 IDENTICAL to pre-chunk (fix neither widened nor narrowed tolerances).",
+          "REVIEW_PACKET_WARNING": "R0 verdict-loss means every [lag class proved] skip printed BEFORE this commit (C03-repin era onward) was granted by a vacuous probe — covered shapes were independently verified in the regen-era sim so no false green escaped, but reviewers must trust lag skips only from THIS commit forward; C06 post-generate the probe returns false everywhere and the arms run hard."
+        },
+        {
+          "role": "review",
+          "status": "APPROVED",
+          "at": "2026-12-12T07:15:00-07:00",
+          "review_session": "ses_d94e99cb1ffe76IdWd8ArWxjIR",
+          "summary": "Round 1 APPROVED. R0 qtd_lag fix EMPIRICALLY CONFIRMED (real Q-E/Q-G pairs exit 0; identical/garbage/reworded/lost-row/reordered/flipped all exit 1; python bodies md5-identical across 5 suites; skip counts a24=11/a12=10/S11=2 unchanged). AC1 verdicts re-derived via last-match walk (rules/skills/plans=allow, rest .rulesync=ask). AC3 6×4 rows 15/15 pairwise + dev-local cmp. S7 canonical-tail admission proven vs 6 mutants (only pristine green). t27/t28/t29 teeth real. Softening choice judged sound. Posture: only A5/A16/S8/t21 (C06 class). C10 concurrent edits excluded.",
+          "nits_for_C06": "signature-comment drift; half-applied-QE admission is designed composition; C10 STATE bundling; t21 scope note"
+        }
+      ]
+    },
+    "C10": {
+      "status": "done",
+      "wave": 5,
+      "depends_on": ["C05"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED round 1 (ses_d94d9a1eb): zero retired literals plugin-wide, jq filter byte-identical, loop diff exactly 2 lines, tsc clean, node 530/530 with STRENGTHENED REJECT controls, nothing pushed on either remote. 1 minor + 1 nit → C06 sweep (t33 premise comment //cut; cf178 era marker)",
+      "dev_session": "ses_d94e966c1ffe06qvMjNXB2gOPG",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-12T07:30:00-07:00",
+          "summary": "R2 fold-in (code-pr, all 4 files resolved no-fallback): compaction.ts HANDOFF_FULL_AGENTS 7→5 (dropped agent-coord/agent-board-coord + comment six→four dated cf-197 C10); core.ts BOARD_COORD_AGENTS 4→3 (+dated rationale comment); gate script COMMENT-ONLY (jq filter :254 byte-identical; header/usage/liveness-set now tell post-Q-A truth — hourly mints -local, alias is legacy-keep); loop operand agent-board-coord→-local (+1 dated HTML comment, enabled:false byte-identical, S3 body-hash green). Both TS lists confirmed flat includes()-membership sets → entry removal is the whole change. Gate KEEP-stance confirmed (verdict from ${#rows[@]}, no derived-count vs set-size compare). AC1 grep zero hits; AC3 pinned tsc gate exit 0 (baseline 0); bash -n clean. Battery: only t21/A5/A16/S8 + node 515/530 (15 roster-containment re-pins routed). 2 aislop warnings = pre-existing hardcoded-url core.ts:72/78 untouched.",
+          "deviations": "gate comments extended past cited ranges to kill stale-present-tense (comment-only, set unchanged); concurrent C09 STATE/chunk edits left unstaged/out of commit"
+        },
+        {
+          "role": "test-repin-C10",
+          "status": "DONE",
+          "at": "2026-12-12T08:10:00-07:00",
+          "summary": "Node lane restored 515→530/530 (roster arms re-pointed to survivors; retired alias ADDED to REJECT controls in 2 suites + generic-leg routing in the third; 3 non-roster agent-coord fixtures correctly untouched per dev's verified-not-gated law); pinned tsc clean; cf178-loops :89 operand pin → -local (5 green); cf179 c4 whole-file freeze RESCOPED to scheduler-triple sha seal (scope not recapture; both-direction teeth proven); cf197 t33 appended (zero retired literals active in R2 files; gate carries exactly-one legacy-keep with dated provenance; harness t1..t29+t33). Booked c3fa8206b."
+        },
+        {
+          "role": "review",
+          "status": "APPROVED",
+          "at": "2026-12-12T08:40:00-07:00",
+          "review_session": "ses_d94d9a1ebffeYkPKrXKnmcEhkr",
+          "summary": "Round 1 APPROVED. Own greps (zero retired literals across plugin tree), jq region byte-diff, loop before/after, tsc rc 0, node 530/530, ls-remote proves no push. Both deviations accepted (gate comment extension; c4 scope-not-recapture, seal proven both ways). Minor for C06 sweep: t33 premise comment false re URL-bearing strings (core.ts:72/78 have https:// — //cut narrows those line-tails today harmlessly; wording fix + optional tighter cut); nit cf178 header era marker."
+        }
+      ]
+    }
+  },
+  "gates": {
+    "owner_gate_after": "C02",
+    "owner_gate_state": "RULED 2026-12-11 + reshaped plan APPROVED (second round); R2 folded into run as C10 per owner answer 'code-pr and agent-dev-pr'",
+    "plan_questions": {
+      "asked": 6,
+      "resolved_at": "2026-12-11",
+      "plan_shape": "approved by owner; plan_status approval write stays coordinator-owned",
+      "rulings": "DECISIONS.md 2026-12-11 Q1-Q6 + gate Q-A..Q-H"
+    },
+    "round2_owner_legs": [
+      "R2-1: .opencode/plugin/card-runner retired-name literals (compaction.ts:36,39; core.ts:409+) — RULED INTO RUN: C10 lane leg (owner named code-pr/agent-dev-pr)",
+      "R2-2: scripts/agent-board-coord-gate.sh liveness set — RULED INTO RUN: C10 leg; default stance legacy-keep retired name (retired names answer RUN, zombie firewall intact) recorded in DECISIONS unless C10 rulings say otherwise",
+      "R2-3: .agents/loops/pipeline-worker.md agent operand names the retired alias — RULED INTO RUN: C10 leg, operand-only edit, enabled:false untouched, scheduler state untouched"
+    ],
+    "final_review": "pending",
+    "deployment": "pending"
+  },
+  "blocked": [],
+  "deferred": [
+    "C06 micro-amendments (consolidated post-C08 review): (1) battery += tests/cf178-reconcile (K7 prove green); (2) prose folds: pipeline-overview.md:41 underscore + pipeline-models:15 V1-exception phrase + kickoff name=<slug> binding one-liner; (3) NO mirror-rm leg — generate prunes orphans (delete:true v37.0.0, proven throwaway clone; C05-era premise corrected); C06 text fixes: mirrors 33 not 36, cf197 lane t1-t26; (4) forbidden pre-C06 legs: rulesync-surface c7/c10, agents-md c1, standalone S10, gate.sh t14, agent-perms A6 (runs real generate; A5 fails out at --check first, C03 dev proved A6 needs explicit withholding); (5) FOURTEEN pre-existing-at-base reds ledgered with posture (N7, N3, y1/y2/y3, H9, validation-fix t4, board-context t1, create-card-position t18, cf140-retire j9, push-pr P3, cf160 p3, cf96-deploy t3, cf96-tz t3, cf178-pr-lane P9, K7-mirror); (6) A24 ok-message stale arithmetic → test-session message-only; (7) node --test glob form; (8) roster RULING 41 final",
+    "C08 carry-forwards: COMPLETE at C08 (base-revision law, inventory §13+§4, matrix folds, roster 41 — all review-verified)",
+    "Owner-only machine-local findings recorded by the inventory (dead playwright rows, legacy agents: map) — no agent edits those files",
+    "G-12 counting-basis + V-5 pointer nits (C02 review) — prose folds, DOCUMENTED, no Phase-2 task (catch-all ruling)",
+    "G-16 shell ask→allow host posture + G-20 V1-runtime probe — inventory-recorded observations; Q-C deletes the V1 files anyway"
+  ]
+}

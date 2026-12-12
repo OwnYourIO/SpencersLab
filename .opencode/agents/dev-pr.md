@@ -154,9 +154,6 @@ permissions:
   - action: dev*
     resource: '*'
     effect: allow
-  - action: opencode_worktree_create
-    resource: '*'
-    effect: allow
   - action: opencode_worktree_list
     resource: '*'
     effect: allow

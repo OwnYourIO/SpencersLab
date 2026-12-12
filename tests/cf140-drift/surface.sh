@@ -203,16 +203,23 @@ if want d3; then
   # dev could clear. The existence pre-check is gone; the arm now tests the
   # claim it was written for: the deletion itself.
   # (a) the retired file's BODY is untouched since HEAD (hash parity) and its
-  # two ruled rows carry what cf-178 rulings 5 + 6 settled: the agent row it
-  # never moved, and the served runner literal with its lineage note. The old
+  # two ruled rows carry what cf-178 rulings 5 + 6 + the cf-197 Q-A operand
+  # move (ccac17c9f) settled: the agent row names the surviving -local lane,
+  # and the served runner literal carries its lineage note. The old
   # byte-freeze reading of this leg died with the retirement — provider-loops
   # t8 is now the arm that proves the delta stayed in frontmatter + comment.
   head_hash=$(git show "HEAD:$LOOP" | sha256sum | cut -d' ' -f1)
   now_hash=$(sha256sum "$LOOP" | cut -d' ' -f1)
   [ "$head_hash" = "$now_hash" ] \
     || fail "d3[AC4 negative]: $LOOP is not byte-identical to HEAD — this suite edits no loop file; its task's retirement is the owner's hygiene step, never an edit here"
-  grep -qE '^agent: agent-board-coord$' "$LOOP" \
-    || fail "d3[AC4 negative]: $LOOP's agent row moved — the retirement touched enabled + model only; repurposing the file is the rejected shape"
+  # Operand era (cf-197 Q-A ccac17c9f, then the PR-FLIP owner directive of
+  # 2026-12-12, commit e613594e6): the agent row legitimately moved to the
+  # surviving -local lane, then to agent-board-coord-pr when the directive
+  # made the PR class the board family's default launch variant. The
+  # repurposing guard below still bites: any OTHER name (a dispatch
+  # resurrection) reddens.
+  grep -qE '^agent: agent-board-coord-pr$' "$LOOP" \
+    || fail "d3[AC4 negative, PR-flip operand era]: $LOOP's agent row moved beyond the ruled -pr operand (Q-A ccac17c9f, then owner directive e613594e6 of 2026-12-12) — repurposing the file is the rejected shape"
   grep -qE "^model: $RUNNER\$" "$LOOP" \
     || fail "d3[AC4 negative, re-pin target]: $LOOP's model row is not the served runner literal — cf-178 rulings 5 + 6 moved it off the superseded 2026-11-22 public id (the tick-test assertion's own law: a re-flip re-pins, never deletes)"
   for cite in '2026-11-22' '2026-12-07'; do
@@ -234,9 +241,9 @@ if want d3; then
     || fail "d3[cf-140 C17 re-pin of AC4]: $LOOPR's model row is not the ruled $RUNNER — the Q-A end state: the reconciler surface carries the literal (C06)"
   # Fabricated-drift control: a repurposed copy of the OLD file must be
   # rejected by the agent-row pin (the negative arm's teeth).
-  sed 's/^agent: agent-board-coord$/agent: agent-board-dispatch/' "$LOOP" >"$TMP/repurposed.md"
-  if grep -qE '^agent: agent-board-coord$' "$TMP/repurposed.md"; then
-    fail "d3 control: the fabricated repurposing copy still matched the untouched pin — the negative arm is vacuous"
+  sed 's/^agent: agent-board-coord-pr$/agent: agent-board-dispatch/' "$LOOP" >"$TMP/repurposed.md"
+  if grep -qE '^agent: agent-board-coord-pr$' "$TMP/repurposed.md"; then
+    fail "d3 control: the fabricated repurposing copy still matched the pinned operand — the negative arm is vacuous"
   fi
   # Teeth for the runner-row pins (D83): the superseded id is a literal prefix
   # of $RUNNER, so plant it on copies of both loop files — the anchored pins

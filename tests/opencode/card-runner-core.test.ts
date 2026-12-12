@@ -237,13 +237,13 @@ describe("t2: setup never throws on a hostile ctx (C03 AC5, D31 degrade law)", (
     assert.ok(typeof promptHooks[0][1] === "function" && typeof compactionHooks[0][1] === "function", "both hooks carry handler functions, not bare names");
     assert.ok(commands["reload-board-context"], "the /reload-board-context command is registered when the host provides ctx.command (the migrated manual refresh surface — its name legitimately contains the substring)");
   });
-  it("the agent filter is exact-name on the C17 final quadruple — a prefix match would admit the -extended class, and the retired dispatcher must REJECT", () => {
+  it("the agent filter is exact-name on the post-C10 triple — a prefix match would admit the -extended class, and the retired dispatcher AND alias must REJECT", () => {
     const is = seam("isBoardCoordAgent");
-    for (const agent of ["agent-board-coord", "agent-board-coord-local", "agent-board-coord-pr", "agent-card-reconcile"]) {
-      assert.equal(is(agent), true, `${agent} must pass the filter (the C17 final quadruple: Q-B retired the dispatcher name in the same commit that deleted its agent source)`);
+    for (const agent of ["agent-board-coord-local", "agent-board-coord-pr", "agent-card-reconcile"]) {
+      assert.equal(is(agent), true, `${agent} must pass the filter (the post-C10 triple: Q-B retired the dispatcher name, cf-197 Q-A the alias twin — each in the commit that deleted its agent source)`);
     }
-    for (const agent of ["agent-board-coord-extended", "agent-coord", "agent-board", "agent-board-dispatch", "code", ""]) {
-      assert.equal(is(agent as any), false, `${String(agent)} must not pass (EXACT name — a prefix match catches unrelated agents and re-injects broadly; agent-board-dispatch passing again would mean the retired name stayed in or rejoined the injection roster)`);
+    for (const agent of ["agent-board-coord-extended", "agent-board-coord", "agent-coord", "agent-board", "agent-board-dispatch", "code", ""]) {
+      assert.equal(is(agent as any), false, `${String(agent)} must not pass (EXACT name — a prefix match catches unrelated agents and re-injects broadly; agent-board-dispatch or the retired agent-board-coord alias passing again would mean a deleted agent's name stayed in or rejoined the injection roster)`);
     }
   });
   it("the retired claim-time leg is ABSENT from the source (no execute.after / amendAnswer / CLAIM_TOOLS anywhere)", () => {

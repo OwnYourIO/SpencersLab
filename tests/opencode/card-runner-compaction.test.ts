@@ -188,7 +188,12 @@ describe("h1: the compaction re-home — pointer law, the entry-keyed note, the 
   // C17 Q-B re-point: the dispatch name drops — the retired agent leaves
   // the FULL set with its deletion (a zombie entry would re-wire a dead
   // wake surface).
-  const FULL = ["agent-coord", "agent-coord-local", "agent-coord-pr", "agent-board-coord", "agent-board-coord-local", "agent-board-coord-pr", "agent-card-reconcile"];
+  // cf-197 C10 Q-A re-pin (owner ruled 2026-12-11, dev commit ccac17c9f):
+  // `agent-coord` and `agent-board-coord` drop the same way — C05 deleted
+  // the alias sources, so no loadable session can ever select the FULL leg
+  // under those names. Both join the generic-leg battery below, where a
+  // zombie roster entry WOULD redden.
+  const FULL = ["agent-coord-local", "agent-coord-pr", "agent-board-coord-local", "agent-board-coord-pr", "agent-card-reconcile"];
 
   for (const agent of FULL) {
     it(`${agent}: pointer-shape summary + the keyed handoff note`, async () => {
@@ -225,7 +230,7 @@ describe("h1: the compaction re-home — pointer law, the entry-keyed note, the 
     const { ctx } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
     await setupBounded(ctx);
     const request: any = { text: "", system: "" };
-    await seam("handleCompaction")(o.env, { sessionID: "ses_x", agent: "agent-board-coord", request });
+    await seam("handleCompaction")(o.env, { sessionID: "ses_x", agent: "agent-board-coord-local", request });
     const sum = `${request.text ?? ""} ${request.system ?? ""}`;
     assert.match(sum, /AD-140/, "a registry-mapped session names its card in the pointer (C15: the weave reads the registry, not the claims map)");
     await o.cleanup();
@@ -234,7 +239,7 @@ describe("h1: the compaction re-home — pointer law, the entry-keyed note, the 
   it("an unmapped session must not leak an undefined card into the summary", async () => {
     const o = await makeEnv();
     const request: any = { text: "", system: "" };
-    await seam("handleCompaction")(o.env, { sessionID: "ses_y", agent: "agent-board-coord", request });
+    await seam("handleCompaction")(o.env, { sessionID: "ses_y", agent: "agent-board-coord-local", request });
     assert.doesNotMatch(`${request.text} ${request.system}`, /undefined|null/, "no mapping must not leak an undefined card into the summary");
     await o.cleanup();
   });
@@ -266,7 +271,7 @@ describe("h1: the compaction re-home — pointer law, the entry-keyed note, the 
     await o.cleanup();
   });
 
-  for (const agent of ["agent-test", "agent-dev-local", "agent-board", "code", "planner", "debug", undefined, null]) {
+  for (const agent of ["agent-test", "agent-dev-local", "agent-board", "agent-coord", "agent-board-coord", "code", "planner", "debug", undefined, null]) {
     it(`${String(agent)}: the pointer-shape summary + the generic bootstrap note, no lock/card protocol`, async () => {
       const o = await makeEnv();
       const request: any = { text: "", system: "" };

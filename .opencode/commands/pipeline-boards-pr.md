@@ -1,7 +1,8 @@
 ---
 description: >-
   Plan and run a WeKan AI-Dev board card through the agent-board-coord pipeline
-  (pushes work for remote build/test)
+  (pushes work for remote build/test; shares its agent-board-coord-pr operand
+  with /pipeline-boards since the owner directive of 2026-12-12)
 agent: agent-board-coord-pr
 ---
 Request (card ID, optional): $ARGUMENTS

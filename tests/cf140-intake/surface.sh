@@ -35,10 +35,10 @@ cd "$(git rev-parse --show-toplevel)"
 
 SRC=".rulesync/skills/boards/SKILL.md"
 GEN=".opencode/skills/boards/SKILL.md"
-B_AL=".rulesync/subagents/agent-board-coord.md"
+# Q-A (owner ruling 2026-12-11) deletes the agent-board-coord alias, so
+# the family this suite reads is the two variants, source and mirror.
 B_LO=".rulesync/subagents/agent-board-coord-local.md"
 B_PR=".rulesync/subagents/agent-board-coord-pr.md"
-M_AL=".opencode/agents/agent-board-coord.md"
 M_LO=".opencode/agents/agent-board-coord-local.md"
 M_PR=".opencode/agents/agent-board-coord-pr.md"
 C1=".rulesync/commands/pipeline-boards.md"
@@ -115,7 +115,7 @@ if want k1; then
         || fail "k1[C18 AC1]: $f's Intake-paths paragraph lacks path token '$tok' — the four paths (brief-carried text, card id, fallback walk, PROPOSE) are enumerated there, exactly once"
     done
   done
-  for f in "$B_AL" "$B_LO" "$B_PR" "$M_AL" "$M_LO" "$M_PR"; do
+  for f in "$B_LO" "$B_PR" "$M_LO" "$M_PR"; do
     [ -f "$f" ] || fail "k1[C18 AC1]: $f missing (harness fault)"
     grep -qF 'Intake paths' "$f" \
       || fail "k1[C18 AC1]: $f never cites the skill's 'Intake paths' home — the bodies CITE the enumeration, they do not own it (red before C18 dev lands the citation)"
@@ -134,7 +134,7 @@ if want k1; then
   fi
   # Drift control 2: the enumeration duplicated into a temp body copy must
   # redden the no-restate negative (the single-home law's teeth).
-  cp "$B_AL" "$TMP/k1-off-body.md"
+  cp "$B_LO" "$TMP/k1-off-body.md"
   printf '\n- intake paths (drift): brief, card id, fallback walk, PROPOSE — never pick silently\n' >>"$TMP/k1-off-body.md"
   grep -qF 'never pick silently' "$TMP/k1-off-body.md" \
     || fail "k1 control: the injected enumeration escaped the no-restate negative — the arm is vacuous"
@@ -177,7 +177,7 @@ fi
 # vocabulary change). The skill's claim paragraph is the ordering's home; the
 # bodies carry the same ordering in their Boards sections.
 if want k3; then
-  for f in "$B_AL" "$B_LO" "$B_PR" "$M_AL" "$M_LO" "$M_PR"; do
+  for f in "$B_LO" "$B_PR" "$M_LO" "$M_PR"; do
     [ -f "$f" ] || fail "k3[C18 AC3]: $f missing (harness fault)"
     python3 "$TMP/sect.py" "$f" 'Boards' >"$TMP/k3-sec.md" 2>"$TMP/k3-err" \
       || fail "k3[C18 AC3]: $(cat "$TMP/k3-err") — the Boards section is the arm's home (harness fault)"
@@ -216,7 +216,7 @@ print("ok")
 PY
   # Control (both directions): a temp body copy with the two verbs in REVERSE
   # order must redden the ordering arm; in the correct order it passes.
-  cp "$B_AL" "$TMP/k3-rev.md"
+  cp "$B_LO" "$TMP/k3-rev.md"
   python3 - "$TMP/k3-rev.md" <<'PY'
 import sys
 t = open(sys.argv[1], encoding="utf-8").read()
@@ -233,7 +233,7 @@ PY
   then
     fail "k3 control: the reversed-order copy passed the ordering arm — the pin is vacuous"
   fi
-  cp "$B_AL" "$TMP/k3-ok.md"
+  cp "$B_LO" "$TMP/k3-ok.md"
   python3 - "$TMP/k3-ok.md" <<'PY'
 import sys
 t = open(sys.argv[1], encoding="utf-8").read()
@@ -258,7 +258,7 @@ fi
 # doctrine replaces all five (the boards skill is the home, cited not
 # restated).
 if want k4; then
-  for f in "$B_AL" "$B_LO" "$B_PR" "$M_AL" "$M_LO" "$M_PR" "$C1" "$C2" "$C3" "$C1M" "$C2M" "$C3M"; do
+  for f in "$B_LO" "$B_PR" "$M_LO" "$M_PR" "$C1" "$C2" "$C3" "$C1M" "$C2M" "$C3M"; do
     [ -f "$f" ] || fail "k4[C18 AC3]: $f missing (harness fault)"
     for tok in 'occupied' 'shared: true' 'pipeline_heartbeat' 'lock-availability' '3-attempt'; do
       if grep -Eiq "$tok" "$f"; then
@@ -268,7 +268,7 @@ if want k4; then
   done
   # Drift control: each token injected into a temp body copy must be caught
   # (non-vacuity per token).
-  cp "$B_AL" "$TMP/k4-mutant.md"
+  cp "$B_LO" "$TMP/k4-mutant.md"
   for tok in 'occupied' 'shared: true' 'pipeline_heartbeat' 'lock-availability' '3-attempt'; do
     printf '\n- drift: %s must be caught by the battery.\n' "$tok" >>"$TMP/k4-mutant.md"
     # The mutant accumulates the injected lines on purpose: token N's line is
@@ -277,61 +277,21 @@ if want k4; then
     grep -Eiq "$tok" "$TMP/k4-mutant.md" \
       || fail "k4 control: the injected '$tok' token escaped the battery — the check is vacuous"
   done
-  ok "k4[C18 AC3]: the five lease tokens are zero across the three bodies and three commands (source + mirror); all five injected mutants are caught"
+  ok "k4[C18 AC3, Q-A re-pin]: the five lease tokens are zero across the two board variants and three commands (source + mirror); all five injected mutants are caught"
 fi
 
-# --- k5: the twin law — alias ≡ -local (frontmatter-only delta), -pr delta --
-# The TWIN LAW (AC4): agent-board-coord ≡ agent-board-coord-local byte-for-byte
-# except the frontmatter name/description pair; -pr keeps its known deltas
-# (the push-tail comment, the push permission block, the roster skill line +
-# the pipeline-push-pr citation paragraph).
+# --- k5: RETIRED — the alias ≡ -local twin law (C18 AC4) ----------------------
+# Q-A (owner ruling 2026-12-11) deletes agent-board-coord.md, so no alias pair
+# remains to be byte-twins. The surviving law — the -pr variant carries -local's
+# rows plus its sanctioned push-transport deltas — is pinned by agent-perms A12
+# (gitrows/policybatch per class) and cf197 t22 (family shape). The leg keeps
+# its id and states the retirement so the battery never loses the duty silently.
 if want k5; then
-  for pair in "$B_AL:$B_LO" "$M_AL:$M_LO"; do
-    a=${pair%%:*}; b=${pair##*:}
-    [ -f "$a" ] && [ -f "$b" ] || fail "k5[C18 AC4]: $a / $b missing (harness fault)"
-    # The twin law's frontmatter delta is the name line + the description:
-    # the source frontmatter is single-line, the generated mirror's is a
-    # folded YAML block (description: >- + indented continuations) — the
-    # normalizer covers both shapes.
-    python3 - "$a" "$b" <<'PY' || fail "k5[C18 AC4]: the pair is not byte-identical modulo the frontmatter name/description pair — the twin law (alias ≡ -local) is broken"
-import re, sys
-def norm(p):
-    t = open(p, encoding="utf-8").read()
-    t = re.sub(r"(?m)^name: .*$", "name: X", t)
-    t = re.sub(r"^description: >-\n(?:  .*\n)*", "description: X\n", t, flags=re.M)
-    t = re.sub(r"(?m)^description: .*$", "description: X", t)
-    return t
-sys.exit(0 if norm(sys.argv[1]) == norm(sys.argv[2]) else 1)
-PY
+  printf 'skip: %s\n' "k5[C18 AC4]: RETIRED by owner ruling Q-A (2026-12-11) — agent-board-coord.md is deleted, so the alias ≡ -local twin law has no subject; the -pr delta law rides agent-perms A12 and cf197 t22" >&2
+  for f in "$B_LO" "$B_PR" "$M_LO" "$M_PR"; do
+    [ -f "$f" ] || fail "k5[Q-A]: $f missing — the retirement deletes aliases, never variants (harness fault)"
   done
-  for tok in 'pushes the ticket branch for remote build/test' 'Push allowed for remote' 'git push*main*' 'pipeline-push-pr'; do
-    grep -qF "$tok" "$B_PR" \
-      || fail "k5[C18 AC4]: $B_PR lost the -pr delta token '$tok' — the -pr deltas (push tail, roster, pipeline-push-pr line) are unchanged by C18 (red if C18 dev touched them)"
-  done
-  grep -qF 'Push is denied outright' "$B_PR" \
-    && fail "k5[C18 AC4]: $B_PR carries the -local push-denied comment — the -pr push-tail delta is the allowed shape, the denied shape is the -local/alias shape"
-  # Control: a byte injected into a temp -local copy must redden the twin arm.
-  cp "$B_LO" "$TMP/k5-off.md"
-  printf '\ndrift: the twin law must catch this byte.\n' >>"$TMP/k5-off.md"
-  if python3 - "$B_AL" "$TMP/k5-off.md" <<'PY'
-import re, sys
-def norm(p):
-    t = open(p, encoding="utf-8").read()
-    t = re.sub(r"(?m)^name: .*$", "name: X", t)
-    t = re.sub(r"^description: >-\n(?:  .*\n)*", "description: X\n", t, flags=re.M)
-    t = re.sub(r"(?m)^description: .*$", "description: X", t)
-    return t
-sys.exit(0 if norm(sys.argv[1]) == norm(sys.argv[2]) else 1)
-PY
-  then
-    fail "k5 control: the mutated -local copy still matched the alias — the twin arm is vacuous"
-  fi
-  # Control: strip the roster delta from a temp -pr copy — the delta arm
-  # must redden.
-  sed 's/pipeline-push-pr/pipeline-push-PR-STRIPPED/g' "$B_PR" >"$TMP/k5-pr-off.md"
-  grep -qF 'pipeline-push-pr' "$TMP/k5-pr-off.md" \
-    && fail "k5 control: the delta-stripped -pr copy still carries the token — the delta arm is vacuous"
-  ok "k5[C18 AC4]: the twin law holds — alias ≡ -local byte-identical modulo the frontmatter pair (source + mirror), the -pr deltas (push tail, roster, pipeline-push-pr) intact; both drift controls bite"
+  ok "k5[C18 AC4]: retired-leg contract holds and the two board variants + their mirrors are all present"
 fi
 
 # --- k6: the Session-origin fragments are byte-untouched (AC5) -------------

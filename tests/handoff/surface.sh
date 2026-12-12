@@ -451,10 +451,10 @@ fi
 # The C16 sweep rewords the plugin name (the lease-era plugin → card-runner) + any
 # lease-vocabulary sentence in the 24 subagent compaction paragraphs; every
 # other sentence stays BYTE-IDENTICAL. This arm pins the two universal
-# pointer-law tokens in all 24 bodies (sources + mirrors) and the
-# relaunch-FRESH sentence in the seven bodies that carry it (the four
-# relaunch-fresh + the three board-coord — per-file, so a drift that
-# rewords one body's sentence reddens on the file name).
+# pointer-law tokens in all 21 bodies (sources + mirrors) and the
+# relaunch-FRESH sentence in the six bodies that carry it (the four
+# relaunch-fresh + the two surviving board-coord variants — per-file, so a
+# drift that rewords one body's sentence reddens on the file name).
 # C19 close-out re-pin (hidden red BEHIND H9's batch stop — the fresh W2-class
 # instance this round exists to record): the roster still named
 # agent-board-dispatch, whose source was deleted at C17 (80ec09fa4), firing the
@@ -463,13 +463,17 @@ fi
 # join — same discipline as the narratives PIPE15, which keeps the roster at
 # the settled-base-frozen set and lets N12 own the reconciler surface).
 if want h10; then
-  PIPE15=(agent-coord agent-coord-local agent-coord-pr agent-board-coord agent-board-coord-local
+  # cf-197 C05 re-pin (Q-A, owner ruling 2026-12-11): the commit-only aliases
+  # agent-coord / agent-board-coord / dev are deleted, so the rosters drop them
+  # (PIPE13 + STAND8 = 21 bodies; FRESH6 = the four relaunch-fresh roles plus
+  # the two surviving board-coord variants).
+  PIPE13=(agent-coord-local agent-coord-pr agent-board-coord-local
           agent-board-coord-pr agent-plan agent-test agent-explore agent-research
           agent-dev-local agent-dev-pr agent-review agent-dev-deploy agent-dev-deploy-pr)
-  STAND9=(code code-pr dev dev-local dev-pr debug planner ask review)
-  FRESH7="agent-plan agent-test agent-explore agent-research agent-board-coord agent-board-coord-local agent-board-coord-pr"
+  STAND8=(code code-pr dev-local dev-pr debug planner ask review)
+  FRESH6="agent-plan agent-test agent-explore agent-research agent-board-coord-local agent-board-coord-pr"
   for side in ".rulesync/subagents" ".opencode/agents"; do
-    for n in "${PIPE15[@]}" "${STAND9[@]}"; do
+    for n in "${PIPE13[@]}" "${STAND8[@]}"; do
       f="$side/$n.md"
       [ -f "$f" ] || fail "H10[cf-140 C16]: $f missing (harness fault)"
       sec=$(sed -n "$(grep -n '## Compaction & fresh-start' "$f" | head -1 | cut -d: -f1),\$p" "$f" 2>/dev/null)
@@ -479,7 +483,7 @@ if want h10; then
         *) fail "H10[cf-140 C16]: $f's section lost the pointer-law wording (the compact-pointer / keyed-instructions-note sentence) — the C16 rename is name+vocabulary-only, the contract sentences are byte-stable";;
       esac
     done
-    for n in $FRESH7; do
+    for n in $FRESH6; do
       f="$side/$n.md"
       sec=$(sed -n "$(grep -n '## Compaction & fresh-start' "$f" | head -1 | cut -d: -f1),\$p" "$f" 2>/dev/null)
       case "$sec" in
@@ -488,7 +492,7 @@ if want h10; then
       esac
     done
   done
-  ok "H10[cf-140 C16 + C19 re-pin]: the pointer-law wording is byte-stable across the rename — 24/24 bodies carry the compact-pointer/keyed-note sentence, the seven fresh-brief bodies keep FRESH on the full brief (sources + mirrors; the retired dispatch member left the roster with its source)"
+  ok "H10[cf-140 C16 + C19 + Q-A re-pin]: the pointer-law wording is byte-stable across the rename — 21/21 bodies carry the compact-pointer/keyed-note sentence, the six fresh-brief bodies keep FRESH on the full brief (sources + mirrors; the retired dispatch member left with its source, the alias trio with Q-A)"
 fi
 
 printf 'PASS: handoff doctrine + repo-config checks (%d ok)\n' "$checks"

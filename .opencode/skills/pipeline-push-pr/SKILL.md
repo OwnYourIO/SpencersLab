@@ -19,7 +19,7 @@ disable-model-invocation: true
 ---
 # Push work to be built and tested remotely
 
-One authority for the push/PR operation. `-local` and plain agents never load this skill; agents that do load it follow it exactly.
+One authority for the push/PR operation. The `-local` agents never load this skill; agents that do load it follow it exactly.
 
 ## Applies to
 

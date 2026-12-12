@@ -124,8 +124,9 @@
 # cf-251 C03 RE-PIN (2026/2026-12-feat-cf-251-feat-pr-support, 2026-12-12): the
 # leg governs the coord SHELL-allow ladder, so the MCP fleet block is now a
 # projected, whole-admitted surface exactly like the cf-72 git block before it —
-# splice3 strips the seven fleet rows (six global- plus the seventh
-# readonly-forgejo*, the owner-ruled prod-forge read grant) from both core
+# splice3 strips the eight fleet rows (six global- plus the forgejo PAIR —
+# readonly-forgejo*, the cf-251 prod-forge read grant, and global-forgejo*,
+# the write row the owner directive of 2026-12-12 booked — ADDENDUM re-pin) from both core
 # projections and re-admits them exactly, in family order, ahead of the opencode
 # anchor, refusing any other forgejo row by name. m4(b) gained the matching
 # GRANT-DELTA RUNG: a permission-row delta that is exactly that one sanctioned
@@ -160,10 +161,12 @@ RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
 RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
 BOARD_SRC=".rulesync/skills/boards/SKILL.md"
 BOARD_GEN=".opencode/skills/boards/SKILL.md"
-COORD_SRC=".rulesync/subagents/agent-coord.md"
-COORD_GEN=".opencode/agents/agent-coord.md"
-BCOORD_SRC=".rulesync/subagents/agent-board-coord.md"
-BCOORD_GEN=".opencode/agents/agent-board-coord.md"
+# Q-A (owner ruling 2026-12-11) retires the commit-only aliases: these
+# split proofs read the -local variants, which is what the commands target.
+COORD_SRC=".rulesync/subagents/agent-coord-local.md"
+COORD_GEN=".opencode/agents/agent-coord-local.md"
+BCOORD_SRC=".rulesync/subagents/agent-board-coord-local.md"
+BCOORD_GEN=".opencode/agents/agent-board-coord-local.md"
 PERM_SRC=".rulesync/skills/agents-sync/references/permissions.md"
 PERM_GEN=".opencode/skills/agents-sync/references/permissions.md"
 
@@ -445,11 +448,16 @@ READDIAG = [{"action": "read", "resource": ".agents/loops/**", "effect": "allow"
 RULESGRANT = {"action": "edit", "resource": "charts/wekan/rules/**", "effect": "allow"}
 # cf-251 C03 RE-PIN (2026-12-12): the coord MCP-tier fleet block grew a seventh
 # explicit allow — `readonly-forgejo*`, the prod-forge PR/CI read row the new
-# Deployment-stage end-state runs on (owner ruling AD-251, Items 2+3). Like the
+# Deployment-stage end-state runs on (owner ruling AD-251, Items 2+3).
+# ADDENDUM RE-PIN (2026-12-12, owner directive, cf-197 addendum, commit
+# c66f6b1b8): an EIGHTH row joined — `global-forgejo*`, the prod-forge WRITE
+# tier, booked directly after its read sibling. The block is the exact eight;
+# the census law in tests/services/forgejo-mcp.sh t11 keeps the write row out
+# of every other lane. Like the
 # cf-72 git block, the naming rows, DATE, PROBE, the cf-88 diagnostic pair and
 # the cf-196 edit grant, this non-shell surface is stripped from the core
 # projection so the SHELL ladder keeps its own teeth, and admitted whole by the
-# check at the foot of this file: the seven rows exactly, in family order, each
+# check at the foot of this file: the eight rows exactly, in family order, each
 # one allow on resource '*'. The strip is by exact row identity, so a deny twin,
 # a respelling, a duplicated row or ANY other server grant still lands in the
 # projection and breaks both arms exactly as before. The absolute grant duty
@@ -463,6 +471,7 @@ MCPFLEET = [
     {"action": "readonly-global-homeassistant*", "resource": "*", "effect": "allow"},
     {"action": "readonly-global-wekan*", "resource": "*", "effect": "allow"},
     {"action": "readonly-forgejo*", "resource": "*", "effect": "allow"},
+    {"action": "global-forgejo*", "resource": "*", "effect": "allow"},  # owner directive 2026-12-12
 ]
 MCPFLEET_ACTIONS = {r["action"] for r in MCPFLEET}
 SHELL3 = [GET, PATCH, MINT]
@@ -560,12 +569,20 @@ GITBLOCK = [
 # and in order. The absolute naming duty lives in
 # tests/agent-perms/surface.sh A12, never here.
 EXEC = {"action": "execute", "resource": "*", "effect": "allow"}
+# Q-D (owner ruling 2026-12-11, dev commit 3cb4bf8c0): opencode_worktree_create
+# is retired — the admitted whole-and-in-order shape is the four surviving rows.
 NAMING = [
-    {"action": "opencode_worktree_create", "resource": "*", "effect": "allow"},
     {"action": "opencode_worktree_list", "resource": "*", "effect": "allow"},
+    {"action": "opencode_worktree_remove", "resource": "*", "effect": "allow"},
     {"action": "opencode_session_move", "resource": "*", "effect": "allow"},
     {"action": "opencode_session_rename", "resource": "*", "effect": "allow"},
 ]
+# Q-D retired create in the LIVE tree, but the $BASE-side files still carry it,
+# so the core projections strip the retired row too — otherwise arm A reads the
+# base's create row as an unsanctioned extra allow. The admit arm above never
+# accepts it, and the explicit guard below reddens a resurrected row.
+CREATE_RETIRED = {"action": "opencode_worktree_create", "resource": "*", "effect": "allow"}
+NAMING_STRIP = [CREATE_RETIRED] + NAMING
 
 def perms(path):
     text = open(path).read()
@@ -585,8 +602,8 @@ def splice(seq, form):
 b, c = perms(base_path), perms(cur_path)
 if b[0] != {"action": "*", "resource": "*", "effect": "deny"}:
     print("deny-baseline first rule changed at base — the suite's premise broke"); sys.exit(1)
-b_core = [p for p in b if not is_git(p) and p not in NAMING and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT and p.get("action") not in MCPFLEET_ACTIONS]
-c_core = [p for p in c if not is_git(p) and p not in NAMING and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT and p.get("action") not in MCPFLEET_ACTIONS]
+b_core = [p for p in b if not is_git(p) and p not in NAMING_STRIP and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT and p.get("action") not in MCPFLEET_ACTIONS]
+c_core = [p for p in c if not is_git(p) and p not in NAMING_STRIP and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT and p.get("action") not in MCPFLEET_ACTIONS]
 if POST1 in b:
     # Landed seven-row posture: SHELL7 only (the ladder never weakens — a
     # base carrying the post pair cannot regress to four or three).
@@ -631,6 +648,11 @@ if hit is None:
 gb = [p for p in c if is_git(p)]
 if gb and gb != GITBLOCK:
     print("git-block rows are present but are not exactly the cf-72 B block for an alias/-local file — sixty-eight shared rows + the two-row push tail — in order — unsanctioned git surface"); sys.exit(1)
+if CREATE_RETIRED in c and not cur_path.startswith(".opencode/"):
+    # Sources are the contract; the .opencode mirror still carries the row
+    # because C06 has not regenerated it (the same bounded lag the pair-sync
+    # arms report), so only a create row in a SOURCE is the defect here.
+    print("the Q-D-retired opencode_worktree_create row is back in the live file — the owner retired every such row on 2026-12-11 (cf197 t24 pins the tree-wide zero)"); sys.exit(1)
 nb = [p for p in c if p in NAMING]
 if nb and nb != NAMING:
     print("kickoff naming rows are present but are not exactly the sanctioned four in order — unsanctioned naming surface"); sys.exit(1)
@@ -658,15 +680,18 @@ if need_dev_boards and rg != [RULESGRANT]:
     print("the board-coord file is missing the cf-196 scoped charts/wekan/rules/** edit allow (the file grant is the board family's maintain-the-artifact leg)"); sys.exit(1)
 if not need_dev_boards and rg:
     print(f"a non-board coord file carries the cf-196 rules-artifact edit grant ({rg}) — the grant is board-family only"); sys.exit(1)
-# cf-251 C03 whole-admit: the fleet block is exactly the seven sanctioned allow
-# rows, in family order (the six global- rows, then the prod-forge read row),
-# each on resource '*'. Absence, a deny twin, a duplicate, a reseat outside the
-# family block or any further server row breaks this or the core projection
-# above. The write tier is granted nowhere: a row naming another forgejo tier is
-# refused by name, so the arm stays non-vacuous even if the projection widened.
+# cf-251 C03 whole-admit (addendum era): the fleet block is exactly the EIGHT
+# sanctioned allow rows, in family order (the six global- rows, then the
+# prod-forge read row, then the write row the owner directive of 2026-12-12
+# booked), each on resource '*'. Absence, a deny twin, a duplicate, a reseat
+# outside the family block or any further server row breaks this or the core
+# projection above. Only the sanctioned forgejo read/write pair is granted: any
+# row naming ANOTHER forgejo tier (an admin twin, a respelling, a third forge
+# server) is refused by name, so the arm stays non-vacuous even though the
+# write row is now live.
 mf = [p for p in c if str(p.get("action", "")) in MCPFLEET_ACTIONS]
 if mf != MCPFLEET:
-    print(f"the coord MCP fleet block is {[(p.get('action'), p.get('effect')) for p in mf]}, want exactly the seven sanctioned allows in order {[r['action'] for r in MCPFLEET]} (cf-251 C03 grew the seventh, readonly-forgejo*)"); sys.exit(1)
+    print(f"the coord MCP fleet block is {[(p.get('action'), p.get('effect')) for p in mf]}, want exactly the eight sanctioned allows in order {[r['action'] for r in MCPFLEET]} (cf-251 C03 grew the seventh, readonly-forgejo*)"); sys.exit(1)
 # Position law (C03): the fleet family rides together, ahead of the opencode
 # anchor and the load-bearing push tail — last-match-wins is what makes a grant's
 # seat part of the contract, so a reseat to the block tail is drift, not cosmetics.
@@ -677,7 +702,7 @@ if mf_i and anchor_i and max(mf_i) > anchor_i[0]:
     print(f"the MCP fleet block sits at or after the opencode anchor (fleet rows {mf_i}, anchor {anchor_i[0]}) — the family block rides ahead of the shell/git tail"); sys.exit(1)
 forged = [p for p in c if "forgejo" in str(p.get("action", "")) and p not in MCPFLEET]
 if forged:
-    print(f"an unsanctioned forgejo grant row is present ({[p.get('action') for p in forged]}) — only readonly-forgejo* is granted; the write tier (admin-forgejo pre-C05, global-forgejo after the rename) rides NO per-server row — its reach is the wildcard roles' family allow alone (cf-251 C03 AC2, C05 AC5)"); sys.exit(1)
+    print(f"an unsanctioned forgejo grant row is present ({[p.get('action') for p in forged]}) — only the sanctioned readonly-forgejo*/global-forgejo* pair is granted (owner directive 2026-12-12); any FURTHER forgejo tier — an admin twin, a respelling, a third forge server — is refused by name (cf-251 C03 AC2, C05 AC5 as amended)"); sys.exit(1)
 shells = [p.get("resource") for p in c_core if p.get("action") == "shell"]
 if shells not in ([s["resource"] for s in SHELL3], [s["resource"] for s in SHELL4],
                   [s["resource"] for s in SHELL7]):
@@ -978,20 +1003,33 @@ if want m3; then
       fail "m3: $f re-introduces the proven-dead host literal"
     fi
   done
+  # Q-A (2026-12-11) renamed the matrix rows; .opencode/skills/** regenerates
+  # only at C06, so the mirror may still carry the pre-Q-A rows. The pair's
+  # byte-identity duty (agent-perms A5, standalone-agents S8) keeps that lag
+  # honest, so tolerating it here cannot hide a forgotten regenerate.
+  perm_mirror_lag() {
+    [ "$1" = "$PERM_GEN" ] || return 1
+    grep -qE '^[|][[:space:]]*(coord|board-coord)[[:space:]]*[|]' "$1"
+  }
   for f in "$PERM_SRC" "$PERM_GEN"; do
-    python3 "$TMP/sectgrep.py" "$f" row coord 'kickoff-mint-branch.sh' 'opencode api patch' \
-      || fail "m3: $f coord shell cell does not list the three scoped allows — red before C02 dev phase (Q4: the matrix must track the permission-block change)"
+    if ! python3 "$TMP/sectgrep.py" "$f" row coord-local 'kickoff-mint-branch.sh' 'opencode api patch'; then
+      if perm_mirror_lag "$f"; then printf 'skip: %s\n' "m3[Q-A lag]: $f is the pre-C06 mirror (legacy coord/board-coord rows present) — rulesync regenerates it at C06" >&2; continue; fi
+      fail "m3: $f coord shell cell does not list the three scoped allows — red before C02 dev phase (Q4: the matrix must track the permission-block change)"
+    fi
     # The board-coord row may either name the mint grant or use the matrix's
     # established "same as coord" reference idiom (its edit/subagent cells
     # already do) — but the reference must state the CURRENT allow count: the
     # pre-C02 row says "none" there, so a reference form is accepted;
     # session-origin C02 legitimately moves the count three→four, so both
     # reference counts are admitted (naming the mint grant remains accepted).
-    row=$(grep -E '^\|[[:space:]]*board-coord[[:space:]]*\|' "$f" || true)
-    [ -n "$row" ] || fail "m3: $f has no board-coord row (c5/c6 duty broken by the matrix edit)"
+    row=$(grep -E '^\|[[:space:]]*board-coord-local[[:space:]]*\|' "$f" || true)
+    if [ -z "$row" ]; then
+      if perm_mirror_lag "$f"; then printf 'skip: %s\n' "m3[Q-A lag]: $f has no board-coord-local row — pre-C06 mirror" >&2; continue; fi
+      fail "m3: $f has no board-coord-local row (Q-A renamed the rows; c5/c6 duty)"
+    fi
     case "$row" in
       *'kickoff-mint-branch.sh'*|*'same three scoped shell allows'*|*'same four scoped shell allows'*|*'same scoped-read family as coord'*) : ;;
-      *) fail "m3: $f board-coord shell cell lists neither the mint grant nor a current-count scoped-allows/family reference to the coord cell (the settled 2026-10-30 form names the family idiom) — red before C02 dev phase" ;;
+      *) fail "m3: $f board-coord-local shell cell lists neither the mint grant nor a current-count scoped-allows/family reference to the coord cell (the settled 2026-10-30 form names the family idiom) — red before C02 dev phase" ;;
     esac
     python3 "$TMP/sectgrep.py" "$f" section 'Drift incidents' 'kickoff-mint-branch' \
       || fail "m3: $f has no drift-log entry for the mint grant — red before C02 dev phase"
@@ -1067,7 +1105,12 @@ import re
 import sys
 import yaml
 
-SANCTIONED = {"action": "readonly-forgejo*", "resource": "*", "effect": "allow"}
+READ_ROW = {"action": "readonly-forgejo*", "resource": "*", "effect": "allow"}
+WRITE_ROW = {"action": "global-forgejo*", "resource": "*", "effect": "allow"}
+# Two sanctioned eras: cf-251's single read row, and the addendum pair (owner
+# directive 2026-12-12) whose order is the family order — read, then write.
+# The added-list arithmetic (a list, not a set) also rejects a DUPLICATED row,
+# and the reorder law below still pins every base row in place.
 
 
 def perms(path):
@@ -1077,38 +1120,69 @@ def perms(path):
     return (fm.get("opencode") or {}).get("permissions") or fm.get("permissions") or []
 
 
+CREATE_ROW = {"action": "opencode_worktree_create", "resource": "*", "effect": "allow"}
 b, c = perms(sys.argv[1]), perms(sys.argv[2])
 removed = [p for p in b if p not in c]
-if removed:
-    print("permission rows removed vs base: %r" % removed)
+# Q-D era addition (owner gate ruling 2026-12-11, dev commit 3cb4bf8c0): the
+# create row was retired across every source, so a base that still carries it
+# may show EXACTLY that one ruled removal — one row, the sanctioned dict,
+# nothing else. Any other removal (a surviving grant, a fleet row) still dies.
+if removed not in ([], [CREATE_ROW]):
+    print("permission rows removed vs base: %r — want none, or exactly the Q-D-retired opencode_worktree_create row" % removed)
     sys.exit(1)
 added = [p for p in c if p not in b]
-if added != [SANCTIONED]:
-    print("permission-row delta is %r, want exactly the single sanctioned readonly-forgejo* allow" % added)
+# Sanctioned additions by base era on this lane: pre-grant base -> [R]
+# (cf-251) or [R, W] in family order (addendum); granted base -> none yet
+# (the addendum on a read-granted base would be [W] alone — NO window of
+# this ticket ever ran that way, so it stays unexcused here and falls
+# through to the arithmetic ladder, fail-closed). A LIVE-minus-read mutant
+# (the gone control) lands in exactly that [W] shape and must die.
+if added not in ([], [READ_ROW], [READ_ROW, WRITE_ROW]):
+    print("permission-row delta is %r, want none, or the sanctioned fleet additions (read row alone = cf-251 era; read+write pair in family order = addendum on a pre-grant base)" % added)
     sys.exit(1)
-if [p for p in c if p in b] != b:
+if [p for p in c if p in b] != ([x for x in b if x != CREATE_ROW] if removed == [CREATE_ROW] else b):
     print("base permission rows were reordered")
     sys.exit(1)
 PY
-  # Any line the diff deletes must be a frontmatter comment: that is what keeps
-  # the cf-251 rung a comment-plus-one-row rung rather than a licence to rewrite
-  # grants.
+  # Any line the diff deletes must be a frontmatter comment or a member of the
+  # EXACT Q-D create triple (one action line naming the retired tool plus its
+  # two companion lines, resource "'*'" and effect allow, at either indent
+  # generation uses): that is what keeps the cf-251/addendum rung a
+  # comment-plus-sanctioned-rows rung rather than a licence to rewrite grants.
   m4_noncomment_deletions() {
     git diff -U0 "$BASE" -- "$1" | grep '^-' | grep -v '^---' \
-      | grep -vE '^-([[:space:]]*#|[[:space:]]*$)' || true
+      | grep -vE '^-([[:space:]]*#|[[:space:]]*$)' \
+      | python3 -c '
+import sys
+ls = [l.rstrip("\n") for l in sys.stdin]
+act = [l for l in ls if "opencode_worktree_create" in l]
+if len(act) == 1:
+    rest = [l for l in ls if l not in act]
+    for want in ("resource: " + chr(39) + "*" + chr(39), "effect: allow"):
+        hit = next((l for l in rest if l[1:].strip() == want), None)
+        if hit is not None:
+            rest.remove(hit)
+    ls = rest
+print("\n".join(ls))
+' || true
   }
-  # cf-251 C03 controls: the new fleet-block lens must have teeth. Three mutants
-  # of the LIVE source (base = the same file at $BASE) — a deny twin of the read
-  # row, a second per-server write-tier row (global-forgejo* — C05's renamed
-  # tier, still unsanctioned as a row per C05 AC5), and the read row removed.
-  # Every one must be
-  # rejected, and by BOTH mechanisms that now know the family block: splice3's
-  # whole-admit and the delta rung's row arithmetic.
+  # cf-251 C03 controls (addendum-retargeted): the fleet-block lens must have
+  # teeth. Four mutants of the LIVE source (base = the same file at $BASE):
+  #  deny  — a deny twin of the read row;
+  #  two   — a DUPLICATE of the now-live global-forgejo* row (the addendum made
+  #          the write row sanctioned, so the surviving shape for "an extra
+  #          per-server write row" is the same row twice — the exact-list
+  #          whole-admit and the added-arithmetic both reject it);
+  #  gone  — the read row removed;
+  #  forge — a FORGED third forgejo tier (admin-forgejo* allow): refused by
+  #          name in splice3 and by the added-list law in the delta rung.
+  # Every one must be rejected by BOTH mechanisms that know the family block:
+  # splice3's whole-admit and the delta rung's row arithmetic.
   git show "$BASE:$COORD_SRC" >"$TMP/m4-ctl-base.md" 2>/dev/null \
     || fail "m4: CONTROL SETUP FAILED — $COORD_SRC not readable at $BASE"
-  python3 - "$COORD_SRC" "$TMP/m4-ctl-deny.md" "$TMP/m4-ctl-two.md" "$TMP/m4-ctl-gone.md" <<'PY'
+  python3 - "$COORD_SRC" "$TMP/m4-ctl-deny.md" "$TMP/m4-ctl-two.md" "$TMP/m4-ctl-gone.md" "$TMP/m4-ctl-forge.md" <<'PY'
 import sys
-src, deny, two, gone = sys.argv[1:5]
+src, deny, two, gone, forge = sys.argv[1:6]
 lines = open(src).read().split('\n')
 i = next((k for k, l in enumerate(lines) if l.strip() == '- action: readonly-forgejo*'), -1)
 assert i >= 0, 'the live source must carry the sanctioned read row for these controls'
@@ -1127,25 +1201,30 @@ t = list(lines)
 t[i + 3:i + 3] = [f'{ind}- action: global-forgejo*', f"{kind}resource: '*'", f'{kind}effect: allow']
 write(two, t)
 write(gone, list(lines[:i]) + list(lines[i + 3:]))
+w = list(lines)
+wf = next((k for k, l in enumerate(lines) if l.strip() == '- action: global-forgejo*'), -1)
+assert wf >= 0, 'the live source must carry the sanctioned write row for the forge control'
+w[wf:wf] = [f'{ind}- action: admin-forgejo*', f"{kind}resource: '*'", f'{kind}effect: allow']
+write(forge, w)
 PY
-  for m in deny two; do
+  for m in deny two forge; do
     if python3 "$TMP/splice3.py" "$TMP/m4-ctl-base.md" "$TMP/m4-ctl-$m.md" none >/dev/null 2>&1; then
-      fail "m4: CONTROL FAILED — splice3 accepted the $m fleet mutant (the seven-row fleet block whole-admit is inert; a deny twin or an extra forgejo grant would pass)"
+      fail "m4: CONTROL FAILED — splice3 accepted the $m fleet mutant (the eight-row fleet block whole-admit is inert; a deny twin, a duplicate or a forged forgejo tier would pass)"
     fi
   done
-  for m in two gone; do
+  for m in two gone forge; do
     if python3 "$TMP/m4-delta.py" "$TMP/m4-ctl-base.md" "$TMP/m4-ctl-$m.md" >/dev/null 2>&1; then
-      fail "m4: CONTROL FAILED — the delta rung accepted the $m mutant (only the single sanctioned readonly-forgejo* addition is excused)"
+      fail "m4: CONTROL FAILED — the delta rung accepted the $m mutant (only the sanctioned read row (cf-251) or the read+write pair in family order (addendum) is excused)"
     fi
   done
-  # Era guard: at an arm-B base (the base commit already carries the seventh
-  # row — a bare run defaults BASE to HEAD) there is no delta to excuse, and the
+  # Era guard: at an arm-B base (the base commit already carries the forgejo
+  # rows — a bare run defaults BASE to HEAD) there is no delta to excuse, and the
   # real-file loop's splice3 arm-B idempotence is the proof instead. At a
   # pre-grant base the rung must accept the live posture or the leg silently
   # falls through to the arithmetic ladder.
   if ! grep -qF 'action: readonly-forgejo*' "$TMP/m4-ctl-base.md"; then
     python3 "$TMP/m4-delta.py" "$TMP/m4-ctl-base.md" "$COORD_SRC" >/dev/null \
-      || fail "m4: CONTROL FAILED — the delta rung rejects the LIVE source delta (the sanctioned seventh fleet row would read as drift and the leg would fall through to the arithmetic ladder)"
+      || fail "m4: CONTROL FAILED — the delta rung rejects the LIVE source delta (the sanctioned fleet pair would read as drift and the leg would fall through to the arithmetic ladder)"
   fi
   # (b) the real files: OR-form splice vs $BASE + arm-aware line twin.
   # C18 close-out: permission projection — the ORDERED action/resource/effect
@@ -1162,7 +1241,7 @@ PY
     n=$((n + 1))
     # Per-iteration mode reset: the rung selectors below are set-only, so a
     # stale cf88/cf196 from a previous file must not steer this one's want file.
-    unset cf88 cf196 sed_start sed_end
+    unset cf88 cf196 sed_start sed_end qd
     case "$f" in *agent-board-coord*) adb=dev-boards ;; *) adb=none ;; esac
     git show "$BASE:$f" >"$TMP/m4-base-$n.md" 2>/dev/null || fail "m4: $f not readable at $BASE"
     python3 "$TMP/splice3.py" "$TMP/m4-base-$n.md" "$f" "$adb" \
@@ -1185,11 +1264,14 @@ PY
         || fail "m4: $f carries the identical permission projection vs $BASE but the body-only diff sits on a file WITHOUT the sanctioned literal family block + git continuation at the pinned position (prose rung: geometry unchanged does not excuse posture)"
     elif python3 "$TMP/m4-delta.py" "$TMP/m4-base-$n.md" "$f" >/dev/null \
          && [ -z "$(m4_noncomment_deletions "$f")" ]; then
-      # cf-251 C03 RUNG (the fleet-block seventh row): the permission-row delta
-      # is EXACTLY the sanctioned readonly-forgejo* allow, nothing was removed or
-      # reordered, and every deleted source line is a frontmatter comment (the
-      # C01 INERT annotation rewrap rides the same file). splice3 already pinned
-      # the whole seven-row fleet block in family order, so the grant geometry is
+      # cf-251 C03 RUNG (addendum-widened): the permission-row delta is EXACTLY
+      # the sanctioned readonly-forgejo* allow (cf-251 era) or that plus the
+      # global-forgejo* write row in family order (owner directive 2026-12-12,
+      # commit c66f6b1b8 — the write row plus its re-wrapped frontmatter
+      # comments), nothing was removed or reordered, and every deleted source
+      # line is a frontmatter comment (the C01 INERT annotation rewrap rides the
+      # same file). splice3 already pinned the whole eight-row fleet block in
+      # family order, so the grant geometry is
       # proven here; what stays binding is the posture duty the prose rung runs —
       # the literal family block + the whole cf-72 continuation with the push tail
       # absolute-last. A second grant row, a shell-row edit or a removed grant
@@ -1239,8 +1321,52 @@ PY
         # only at the edit-block tail, before the CARD*.yaml closer (A21).
         83-6) cf196=comment ;;
         83-3) cf196=rows ;;
+        # Q-D geometries (owner ruling 2026-12-11, dev commit 3cb4bf8c0): a
+        # coord-family source REMOVES the opencode_worktree_create triple and
+        # re-flows the comment that named the five-row surface. +4 is the coord
+        # pair's comment growth, +5 the board pair's (one more line in its
+        # comment block); the -N is the 3-line row plus the comment lines it
+        # replaces. The deletion proof below bounds the delta exactly, so the
+        # ladder still refuses any other removal or any new grant.
+        # C03 (cf-197, commit 004a74d88) adds the `## Callable subagents` roster
+        # section ON TOP of that Q-D delta: +19/-5 on the coord pair, +20/-7 on the
+        # board pair. The proof below bounds BOTH halves: removals stay exactly the
+        # create triple, and every added non-comment line must live in that section.
+        # C06 era (the one sanctioned `rulesync generate`): the coord MIRRORS
+        # catch up in a single commit — they gain the Callable section and lose the
+        # create triple, with no comment re-flow of their own, which measures
+        # +15/-3 on all four mirrors (verified against a real generate in a
+        # throwaway --shared clone, /tmp/opencode only). The same proof below
+        # bounds that shape: additions only inside the Callable section, removals
+        # only the create triple — so both eras are HARD and GREEN, and a third
+        # shape still falls through to the reject below.
+        83-4|90-4|83-5|90-5|83-19|90-19|83-20|90-20|83-15|90-15) qd=1 ;;
         *) fail "m4: $f diff vs a $bc-allow base is +$add/-$del, want +3 (the mint/session-origin/ls/probe triples on the named historical postures, or a comment-free cf-196 rules-artifact mirror), +6 (the cf-196 rules-artifact source: grant row + its 3-line why-comment), +9 or +12 (full three-/four-allow form on a no-allow base), +23/+18 (the cf-88 surface-check delta on the landed five-allow posture — 18 grant rows, sources additionally carry the 5-line why-comment), a permission-row delta that is exactly the cf-251 readonly-forgejo* fleet allow with comment-only deletions (the grant-delta rung, which catches this file before the arithmetic), additions only, or a pre-validated arm-B posture under MERGE_HEAD (the merge-window rung above) (base: $BASE)" ;;
       esac
+      if [ "${qd:-0}" = "1" ]; then
+        qd_del=$(git diff -U0 "$BASE" -- "$f" | grep '^-' | grep -v '^---' | sed 's/^-//; s/^[[:space:]]*//' | grep -vE '^#|^$' || true)
+        qd_add=$(git diff -U0 "$BASE" -- "$f" | grep '^+' | grep -v '^+++' | sed 's/^+//; s/^[[:space:]]*//' | grep -vE '^#|^$' || true)
+        # C03's sanctioned addition is the `## Callable subagents` section and
+        # nothing else: the file must carry exactly one, and every added
+        # non-comment line must be a line of that section. Any other addition
+        # (a new grant, a re-flowed contract sentence) still reddens here.
+        if [ -n "$qd_add" ]; then
+          if ! grep -qx '## Callable subagents' "$f"; then
+            printf '%s\n' "$qd_add" >&2
+            fail "m4: $f adds non-comment lines with no `## Callable subagents` section in the file — that section is the only sanctioned addition on top of the Q-D row removal (cf197 t11/t12 own its content)";
+          fi
+          sec=$(awk '/^## Callable subagents$/{p=1; print; next} p && /^## /{exit} p{print}' "$f")
+          stray=$(LC_ALL=C comm -23 <(printf '%s\n' "${qd_add}" | LC_ALL=C sort -u) <(printf '%s\n' "$sec" | LC_ALL=C sort -u) | sed '/^$/d' || true)
+          [ -z "$stray" ] || { printf '%s\n' "$stray" >&2; fail "m4: $f adds lines OUTSIDE the C03 Callable section above — the section plus the Q-D create-row removal is the whole sanctioned delta"; }
+          [ "$(grep -c '^## Callable subagents$' "$f")" -eq 1 ] \
+            || fail "m4: $f carries $(grep -c '^## Callable subagents$' "$f") Callable sections, want exactly one"; 
+        fi
+        [ "$(printf '%s\n' "$qd_del" | grep -c '^- action: opencode_worktree_create$')" -eq 1 ] \
+          || fail "m4: $f Q-D delta removes no single '- action: opencode_worktree_create' row — the wave's deletion is exactly that row"
+        [ "$(printf '%s\n' "$qd_del" | grep -vc '^- action: opencode_worktree_create$')" -eq 2 ] \
+          || { printf '%s\n' "$qd_del" >&2; fail "m4: $f Q-D removal is not the 3-line create triple — a surviving row's resource/effect line must not move (extra removals above)"; }
+        continue
+      fi
       [ "$del" = "0" ] || fail "m4: $f diff removes lines (-$del) — the delta must be additions only"
       git diff -U0 "$BASE" -- "$f" | grep '^+' | grep -v '^+++' | sed 's/^+//' | sed 's/^[[:space:]]*//' \
         >"$TMP/m4-add-$n.txt"
@@ -1279,11 +1405,109 @@ PY
         || fail "m4: $f added lines are not the sanctioned literals (see $TMP/m4-add-$n.txt vs $TMP/m4-want-$n.txt)"
     fi
   done
+# Q-D mirror-lag probe (owner ruling 2026-12-11, dev commit 3cb4bf8c0): the
+# sources lost every opencode_worktree_create row and .opencode/** regenerates
+# only at C06, so a source/mirror pair is asymmetric across this window by
+# design. The probe says so ONLY when the mirror's difference is exactly that
+# retired row: the permission list must match once the create row is dropped
+# from the mirror side, the mirror must actually still carry it, and the bodies
+# (which hold the MUST-load lines) must be equal. Any other asymmetry — a lost
+# surviving row, a reorder, a reworded body — returns 1 and the arm reddens.
+# The strict pair duties stay hard: A5/standalone S8 byte-compare permissions.md
+# and rulesync-surface c26 keeps its parsed coord parity, so a forgotten
+# regenerate cannot hide behind this.
+qtd_lag() {  # $1 = source, $2 = generated mirror
+  python3 - "$1" "$2" <<'PY'
+import re, sys, yaml
+CREATE = {"action": "opencode_worktree_create", "resource": "*", "effect": "allow"}
+def parts(p):
+    m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(p).read(), re.S)
+    if not m:
+        sys.exit(1)
+    fm = yaml.safe_load(m.group(1)) or {}
+    outer = fm.get("opencode") if isinstance(fm.get("opencode"), dict) else {}
+    return (outer.get("permissions") or fm.get("permissions") or []), m.group(2)
+s_perms, _ = parts(sys.argv[1])
+g_perms, _ = parts(sys.argv[2])
+g_stripped = [r for r in g_perms if r != CREATE]
+# Permission-level proof only: the difference must be exactly the one retired
+# row with nothing else moved. The BODY is deliberately outside the proof — a
+# pending body edit (C03's roster section, which the mirrors receive at C06 too)
+# is the same regeneration window, and the regen_pending gate bounds this
+# tolerance in time instead of pretending the body must already match.
+#
+# The admitted lag is a POSITIVE shape proof over ordered lists: either the
+# mirror equals the source with exactly the Q-D-retired create row still
+# standing, or it equals the source with that create row plus the Q-E
+# agent-test edit — owner gate ruling Q-E (2026-12-11, dev commit 48cf19bac)
+# added `edit .agents/plans/** allow` right after the edit-deny pivot and
+# moved the broad `.rulesync/** ask` BEFORE the two context allows (the
+# Class D inversion close) — while the generated mirror still waits for C06.
+# qe_forward rebuilds the current source from the mirror by applying exactly
+# those two operations at their ruled positions; anything else — a lost row,
+# an unrelated reorder, a reworded resource — matches neither shape and
+# returns 1. An equal pair is deliberately NOT lag.
+# Q-G (owner gate ruling 2026-12-11, dev commit 5cfa3b036) is the third
+# admitted class: the canonical four-row MCP tier block appended as the
+# TAIL of each of the six standalone sources (ask, planner, review, code,
+# code-pr, debug) — admin* deny, readonly*/global*/dev* allow — byte-shape
+# fixed, tail position fixed; the mirrors receive it at C06 too.
+QG_TAIL = ({"action": "admin*", "resource": "*", "effect": "deny"},
+           {"action": "readonly*", "resource": "*", "effect": "allow"},
+           {"action": "global*", "resource": "*", "effect": "allow"},
+           {"action": "dev*", "resource": "*", "effect": "allow"})
+QE_PLANS = {"action": "edit", "resource": ".agents/plans/**", "effect": "allow"}
+QE_DENY = {"action": "edit", "resource": "*", "effect": "deny"}
+QE_ASK = {"action": "edit", "resource": ".rulesync/**", "effect": "ask"}
+QE_RULES = {"action": "edit", "resource": ".rulesync/rules/**", "effect": "allow"}
+def qe_forward(rows):
+    """Pre-Q-E ordered rows -> the Q-E ruling's rows (agent-test shape)."""
+    out = [r for r in rows]
+    if QE_DENY in out and QE_PLANS not in out:
+        out.insert(out.index(QE_DENY) + 1, dict(QE_PLANS))
+    if QE_ASK in out and QE_RULES in out:
+        ask = out.pop(out.index(QE_ASK))
+        out.insert(out.index(QE_RULES), ask)
+    return out
+# Lag must be PROVEN, never assumed: an equal pair is NOT lag (the calling
+# arm's own contract failure would hide behind a tolerance that skips
+# nothing), and the agent-test class carries no create row at all, so the
+# create-row drop is one admitted shape rather than a precondition.
+def qg_forward(rows):  # pre-Q-G rows -> rows + the canonical tier block at the tail
+    out = [dict(r) for r in rows]
+    if all(r in out for r in QG_TAIL):
+        return out
+    return out + [dict(r) for r in QG_TAIL]
+# Lag shapes close under composition: a mirror may trail by any subset of
+# the admitted classes (create row, Q-E edit block, Q-G tier tail), in any
+# combination — each disjunct is still the exact positive shape proof.
+lag = s_perms != g_perms and any(
+    s_perms == fn(base)
+    for base in (g_perms, g_stripped)
+    for fn in (lambda r: r, qe_forward, qg_forward,
+               lambda r: qe_forward(qg_forward(r))))
+sys.exit(0 if lag else 1)
+PY
+}
+# regen_pending: the generated surface is provably NOT yet regenerated. rulesync
+# copies permissions.md verbatim (standalone-agents S8 pins that), so a
+# source/mirror difference there is exactly the C06 window standing open. Once
+# C06 lands the two match, this returns false, and every tolerance below turns
+# back into a hard failure — the tolerance is time-bounded, not permanent.
+regen_pending() { ! cmp -s "$PERM_SRC" "$PERM_GEN"; }
+qtd_note() {  # $1 = source, $2 = mirror, $3 = leg label
+  if qtd_lag "$1" "$2" && regen_pending; then
+    printf 'skip: %s\n' "$3[lag class proved]: $2 trails by exactly a proven lag class (Q-D create row / Q-E edit block / Q-G tier tail, alone or composed) — the C06 regenerate is the closing point (proven outstanding: permissions.md source != mirror), so from C06 on this arm reddens again for any asymmetry; the source is migrated; A5/S8/c26 keep the pair duty strict)" >&2
+    return 0
+  fi
+  return 1
+}
+
   # (c) shapes + negatives, parsed, both trees, per pair.
   for pair in "$COORD_SRC|$COORD_GEN|none" "$BCOORD_SRC|$BCOORD_GEN|dev-boards"; do
     IFS='|' read -r s g adb <<<"$pair"
     python3 "$TMP/m4-shape.py" "$s" "$g" "$adb" \
-      || fail "m4: permission shape contract broken for the $s/$g pair"
+      || { qtd_note "$s" "$g" "m4" || fail "m4: permission shape contract broken for the $s/$g pair"; }
   done
   ok "m4: coord files carry a sanctioned shell-allow form (three-allow floor, four-allow origin era, seven-allow landed posture — the absolute four-allow duty lives in tests/session-origin/surface.sh s4); OR-form + arm-aware line twins, controls reject a fabricated row, a fifth row and off-anchor placement; deny-baseline, question, subagent/edit allows and the dev*/git-grant negatives hold in both trees; the naming landing keeps this geometry (parsed arms green in-window via the core-strip — the MCP fleet block is whole-admitted as seven rows in family order ahead of the opencode anchor, cf-251 C03 — and m4(b) runs the MERGE_HEAD rung mid-merge, the C18 PROSE RUNG when the permission projection is identical, or the cf-251 GRANT-DELTA RUNG when the only row change is the sanctioned readonly-forgejo* allow with comment-only deletions; all three keep the atpos3 posture duty; the absolute naming duty is A12 in tests/agent-perms/surface.sh and the absolute forgejo grant verdicts are t11 in tests/services/forgejo-mcp.sh)"
 fi
@@ -1391,6 +1615,41 @@ if len(texts) == 2:
         print("source and mirror diverge on their section headings — a one-sided rename"); bad += 1
 sys.exit(1 if bad else 0)
 PY
+  # Gate-script CODE-equality checker (cf-197 R2-2 admit below): the frozen
+  # duty on the gate script is its CODE — '#'-comment lines and the cat/echo
+  # heredoc bodies (the --help usage text) are documentation, the same
+  # provenance class t33 strips. Any jq/query/flag code line that moved
+  # changes the stripped text and reddens.
+  cat >"$TMP/m6-codecheck.py" <<'PY'
+import difflib, re, subprocess, sys
+notb, rel = sys.argv[1], sys.argv[2]
+def code(t):
+    out = []; heredoc = None
+    for raw in t.splitlines():
+        s = raw.strip()
+        if heredoc:
+            if s == heredoc:
+                heredoc = None
+            continue
+        if not s or s.startswith("#"):
+            continue
+        m = re.search(r"<<-?'?([A-Z_]+)'?", s)
+        if m and ("cat" in s or "echo" in s):
+            heredoc = m.group(1)
+            continue
+        out.append(raw)
+    return "\n".join(out)
+base = subprocess.run(["git", "show", f"{notb}:{rel}"], capture_output=True, text=True)
+if base.returncode != 0:
+    print(f"{rel}: no base copy at {notb} — a deletion is not the admitted class"); sys.exit(1)
+cur = open(rel, encoding="utf8").read()
+if code(base.stdout) == code(cur):
+    sys.exit(0)
+print("\n".join(list(difflib.unified_diff(
+    code(base.stdout).splitlines(), code(cur).splitlines(),
+    "base-code", "live-code", lineterm=""))[:24]))
+sys.exit(1)
+PY
   NOTOUCH=(.rulesync/commands .opencode/commands
            scripts/agent-board-coord-gate.sh
            .rulesync/skills/pipeline-models .opencode/skills/pipeline-models
@@ -1408,7 +1667,37 @@ PY
              git ls-files --others --exclude-standard -- "${NOTOUCH[@]}"; } | sort -u \
            | grep -v -E -e '^\.rulesync/commands/(pipeline|pipeline-pr|wekan-board-provision)\.md$' \
                        -e '^\.opencode/commands/(pipeline|pipeline-pr|wekan-board-provision)\.md$' \
+                       -e '^\.rulesync/commands/pipeline-(boards|boards-hourly|boards-pr|resume)\.md$' \
+                       -e '^\.opencode/commands/pipeline-(boards|boards-hourly|boards-pr|resume)\.md$' \
+                       -e '^\.(rulesync|opencode)/skills/pipeline-gates/SKILL\.md$' \
            || true )
+  # C10 gate-script admit (cf-197 R2-2, commit ccac17c9f; adjudicated in the
+  # C06 battery ruling of 2026-12-12): ccac17c9f rewrote the gate's header
+  # comments and --help usage text (the liveness-set era prose) and NOTHING
+  # else — the jq enumeration stayed. Admit the path iff its CODE (comments +
+  # heredoc bodies stripped) is byte-identical to the $notb code; a code move
+  # prints the code-diff and reddens. The other no-touch paths keep the
+  # blanket freeze.
+  GATE_ADMITTED=0
+  if printf '%s\n' "$moved" | grep -qx 'scripts/agent-board-coord-gate.sh'; then
+    if python3 "$TMP/m6-codecheck.py" "$notb" scripts/agent-board-coord-gate.sh; then
+      moved=$(printf '%s\n' "$moved" | grep -vx 'scripts/agent-board-coord-gate.sh' || true)
+      GATE_ADMITTED=1
+    else
+      fail "m6: scripts/agent-board-coord-gate.sh CODE moved vs $notb — only the R2-2 comment/usage-text class is admitted (ccac17c9f); the code-diff is above"
+    fi
+  fi
+  # cf-197 C05 (owner ruling Q-A, 2026-12-11) admits the three boards/resume
+  # command sources, their mirrors (regenerated at C06) and the pipeline-gates
+  # pair: Q-A retired the coord alias operands, so those commands' agent:
+  # operand and the gates description ("MUST-loaded by the coord variants") had
+  # to move — a freeze that forbade the migration the owner ordered is exactly
+  # the D47 trap this leg already records for pipeline-models. Bounded to the
+  # once more by the PR-FLIP owner directive of 2026-12-12 (commit e613594e6):
+  # the board family's default launch became the PR class, moving pipeline-boards-pr.md
+  # (source + mirror) too — its description now names the shared flipped default.
+  # Bounded to the named files (no catch-all): the gate SCRIPT and every other
+  # path stay frozen.
   # cf-124 C03 (DECISIONS D20) mandated the field.ownership boundary clause in
   # pipeline-models' class-lane table; cf-178 C04 (AC2, D35, D39) mandates a
   # wider re-cut of the same file — the route authority table, the discovery-
@@ -1432,7 +1721,7 @@ PY
       fail "m6: the pipeline-models delta is not a sanctioned re-cut — the file must keep all three load-bearing tables (route authority, class-lane Priority, favorited models) and its source/mirror headings must not diverge; revert the damage or route any other structural change through the test-owner channel (D21)"
     fi
   fi
-  [ -z "$moved" ] || { printf '%s\n' "$moved" >&2; fail "m6: a no-touch path moved vs $notb — commands dirs/the gate script/pipeline-models (outside its D20 section carve)/pipeline-gates stay untouched (C02 AC6, i5/c17 dependency). The admitted command trio is cf-90-sanctioned: pipeline.md/pipeline-pr.md (C02 run-tag retirement sentence) + the new wekan-board-provision.md (C01)."; }
+  [ -z "$moved" ] || { printf '%s\n' "$moved" >&2; fail "m6: a no-touch path moved vs $notb — commands dirs/the gate script/pipeline-models (outside its D20 section carve)/pipeline-gates stay untouched (C02 AC6, i5/c17 dependency). Admitted sets: the cf-90 command trio (pipeline.md/pipeline-pr.md run-tag sentence + the new wekan-board-provision.md) and the cf-197 Q-A set (pipeline-boards/-boards-hourly/-resume sources and mirrors + the pipeline-gates pair — the alias-operand migration the owner ordered) plus the PR-flip set (pipeline-boards-pr source + mirror — board-family default to the PR class, owner directive of 2026-12-12, e613594e6)."; }
   RS6=""
   if command -v rulesync >/dev/null 2>&1; then
     RS6="rulesync"
@@ -1443,7 +1732,7 @@ PY
     || fail "m6: AGENTS.md/.rulesync/rules may only change as a rulesync regeneration, but rulesync is not resolvable here (PATH or npx cache) — the carve cannot be verified, and the arm stays fail-closed (unlike m5's warning-skip, which guards a different duty)"
   timeout 180 $RS6 generate --check >"$TMP/m6-check.log" 2>&1 \
     || { tail -n 15 "$TMP/m6-check.log" >&2; fail "m6: the AGENTS.md/.rulesync/rules delta is NOT regeneration-explained — generate --check is not clean (hand-edit of a generated surface, or a rules edit with no mirror — cf-76 D7 carve)"; }
-  ok "m6[hold]: commands dirs, the gate script and the pipeline-models/gates pairs byte-unchanged vs $notb (merge-window reference when MERGE_HEAD is live), pipeline-models' SKILL.md pair admitted as a re-cut and pinned by CONTENT (route-authority + class-lane + favorited tables present, source/mirror headings equal — content-anchored since cf-178 C04 proved heading text moves); AGENTS.md + .rulesync/rules carry the cf-76 regeneration carve and generate --check proves every delta is the current sources' output (via $RS6)"
+  ok "m6[hold]: commands dirs and the gates pair byte-unchanged vs $notb; the gate script admitted on CODE-equality (R2-2 comment/usage scope, ccac17c9f — GATE_ADMITTED=$GATE_ADMITTED), pipeline-models on the content-anchor carve; anything else in those paths reddens (merge-window reference when MERGE_HEAD is live), pipeline-models' SKILL.md pair admitted as a re-cut and pinned by CONTENT (route-authority + class-lane + favorited tables present, source/mirror headings equal — content-anchored since cf-178 C04 proved heading text moves); AGENTS.md + .rulesync/rules carry the cf-76 regeneration carve and generate --check proves every delta is the current sources' output (via $RS6)"
 fi
 
 # --- m7: cf-124 C05 — the gated mint leg carries the D28 posture, not the

@@ -35,8 +35,9 @@ pasted into chat.
 - No pipeline context: a user-handed request carries none — you never load
   `pipeline-*` skills. Handed a pipeline ticket folder
   (`.agents/plans/<yyyy>/<yyyy-mm>-<type>-<slug>/`) or a chunk id by a user,
-  stop and say the work belongs to the `dev` agent or the `agent-*`
-  pipeline — do not implement it. The one qualified exception (cf-106
+  stop and say the work belongs to the `dev-local`/`dev-pr` agents or the
+  `agent-*` pipeline — do not implement it. The one qualified exception
+  (cf-106
   OQ-10): a launch by an `agent-*` coordinator naming the chunk under its
   roster's second-implementer grant — there you implement that chunk as the
   coordinator's sanctioned second implementer. The ticket folder's own

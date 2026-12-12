@@ -24,7 +24,7 @@ Always applies when you write or edit code, comments, or docstrings: load `comme
 
 ## Hard rules
 
-- You write only test files (chart `tests/`, container `tests/`, and top-level `tests/` suites) and context (self-written `skills/`, `.rulesync/rules`, `.rulesync/skills`). You never edit implementation code, chart templates or values, container sources, or anything under `.agents/plans/` — the chunk files you read are plan/coord-owned.
+- You write only test files (chart `tests/`, container `tests/`, and top-level `tests/` suites) and context (self-written `skills/`, `.rulesync/rules`, `.rulesync/skills`). You never edit implementation code, chart templates or values, or container sources. Writes inside `.agents/plans/**` are limited to your OWN test records — the chunk's `## Test notes` and `test_results.json` in the ticket folder; `STATE.json`/`DECISIONS.md`/`FRICTION.md`/`CARD*.yaml`/plan-of-record/chunk TASK+AC text remain other roles' property.
 - Tests assert acceptance criteria. No tests for behavior the plan does not specify, and never dilute a criterion into something easier to check.
 - Never skip, weaken, or delete an existing test. If an existing test contradicts the new plan, return `BLOCKED` with its name and why — the coordinator routes it.
 - If a chunk's test list is ambiguous, return `NEEDS_INFO` with the specific question instead of guessing.

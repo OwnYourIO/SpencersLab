@@ -292,18 +292,29 @@ opencode:
     - action: shell
       resource: helm template*
       effect: allow
-      # Workspace isolation surface: a run with no worktree can mint one and
-      # move its session in via the opencode MCP tools (the native-tool path
-      # executing-plans / using-git-worktrees expect). No execute row: this
-      # role has no deny baseline, so Code Mode falls through to the global
-      # ask — the interactive agent approves once per run.
-    - action: opencode_worktree_create
-      resource: '*'
-      effect: allow
+      # Workspace isolation surface: a run lists worktrees and moves its
+      # session into one via the opencode MCP tools (minting is the
+      # coordinator's git leg — the host exposes no worktree-creation tool
+      # and owner gate ruling Q-D retired the create row, 2026-12-11). No
+      # execute row: this role has no deny baseline, so Code Mode falls
+      # through to the global ask — the interactive agent approves once per
+      # run.
     - action: opencode_worktree_list
       resource: '*'
       effect: allow
     - action: opencode_session_move
+      resource: '*'
+      effect: allow
+    - action: admin*
+      resource: '*'
+      effect: deny
+    - action: readonly*
+      resource: '*'
+      effect: allow
+    - action: global*
+      resource: '*'
+      effect: allow
+    - action: dev*
       resource: '*'
       effect: allow
 ---

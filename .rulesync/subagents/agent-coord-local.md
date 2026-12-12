@@ -72,13 +72,26 @@ opencode:
       effect: allow
     # Prod-forge read tier (AD-251 Items 2+3): the PR/CI/workflow-state
     # reads the new Deployment-stage end-state runs on ride this row. It
-    # joins the fleet block as the seventh explicit allow — family grants
-    # ride together, the load-bearing git push tail stays last. The write
-    # tier is granted to NO agent anywhere (the admin* deny baselines plus
-    # the AGENTS.md confirmation gate govern it), and the dev-forge reads
+    # joins the fleet block as the seventh of eight explicit allows —
+    # family grants ride together, the load-bearing git push tail stays
+    # last. The write tier (global-forgejo) joins below per the owner
+    # directive of 2026-12-12; every OTHER admin-tier surface stays granted
+    # to no agent (the admin* deny baselines plus the AGENTS.md
+    # confirmation gate govern it), and the dev-forge reads
     # ride only the wildcard-prefix roles' dev* allow — coords carry no
     # such row, least privilege per the DECISIONS narrow-doctrine note.
     - action: readonly-forgejo*
+      resource: '*'
+      effect: allow
+    # Prod-forge write tier (OWNER DIRECTIVE 2026-12-12, cf-197 addendum):
+    # the PR-creation and branch-hand-off surface the Deployment end state
+    # needs from the coord itself at the Deployment end state. The real
+    # boundary is
+    # the mounted PAT's write scopes + the NetworkPolicy belt (platform
+    # doctrine), not the agent layer; the row is byte-shaped like its read
+    # sibling. Fleet block = eight explicit allows now; the load-bearing
+    # push tail stays LAST, never reorder.
+    - action: global-forgejo*
       resource: '*'
       effect: allow
     - action: opencode
@@ -399,19 +412,13 @@ opencode:
     # Kickoff naming surface: Code Mode's `execute` is the only transport
     # that exposes the `tools.opencode.*` namespace, and nested calls
     # re-check the agent's allow-list — so the reachable set is pinned by
-    # the five per-tool allows (worktree create/list/remove, session
-    # rename/move). The worktree_remove row joins at cf-90 C03 for the
+    # the four per-tool allows (worktree list/remove, session rename/move;
+    # the create row retired 2026-12-11 under owner gate ruling Q-D — the
+    # host exposes no worktree-creation tool and the kickoff mints with
+    # git). The worktree_remove row joins at cf-90 C03 for the
     # work-complete cleanup; the role contract scopes it to the run's own
-    # ticket worktree. `opencode_worktree_create` is INERT on this build
-    # (AD-194): the verb is absent from every tool catalog this build
-    # exposes, so the allow stays as a documented pre-grant for a release
-    # that exposes it natively — the posture the board trio's `pipeline_*`
-    # rows carry. The kickoff mint runs the `pipeline-kickoff` git fallback
-    # route; the git floor above already permits it — no grant moved.
+    # ticket worktree.
     - action: execute
-      resource: '*'
-      effect: allow
-    - action: opencode_worktree_create
       resource: '*'
       effect: allow
     - action: opencode_worktree_list
@@ -452,6 +459,21 @@ Workflow skills only — you orchestrate, so you never load task/domain skills t
 /pipeline-role-coord
 
 The single exception to "no task skills": at intake you load exactly the 3 skills most relevant to the user's request, purely to judge whether it is ready for planning (`pipeline-role-coord` describes this) — never to do the work yourself. Never load another pipeline role's contract skill (`pipeline-role-plan`/`research`/`test`/`dev`/`review`/`deploy`): they are denied to you on purpose, because you are not permitted to act as those roles. If the plan lists further *workflow* skills, load those too.
+
+## Callable subagents
+
+The ids below are exactly this file's `subagent` allow rows — the frontmatter is the authority, and `subagent` matches whole-value, so a launch naming anything else is denied at runtime, not redirected. A change to those rows moves this list in the same commit.
+
+- `agent-explore` — the read-only scout of the `Exploration` stage; writes `EXPLORE.md` next to the plan file.
+- `agent-research` — a deep-research round; writes `RESEARCH.md` in the same folder.
+- `agent-plan` — mints the ticket folder's plan of record, and replans it.
+- `agent-test` — writes every chunk's validation files once, after planning and before any dev runs.
+- `agent-dev-local` — this variant's default implementer: it leaves the chunk in the tree and you make the commit.
+- `agent-review` — the per-chunk review and the final whole-plan review, always a fresh session.
+- `code` — the sanctioned second implementer (cf-106 OQ-10): the escape hatch for a chunk that needs file edits and branch handling in one session, recorded in `DECISIONS.md`.
+- `agent-dev-deploy` — the Deployment-stage fixer, DEFINITION-ONLY: a checked `Lifecycle` `Deployment` stage is its only launch surface, and `pipeline-role-coord` owns that hook.
+
+Three names stay off the roster on purpose. `agent-fuser` is user-launched, so no coordinator spawns it. `agent-board` and `agent-card-reconcile` are primary-mode sessions — a board worker and the scheduled walker — entered by a user or the scheduler. Since owner gate ruling Q-A the family carries no alias layer: the `/pipeline` commands name these variants in their `agent:` operand, so no launch surface addresses a retired name.
 
 ## Compaction & fresh-start
 

@@ -13,6 +13,12 @@
 # served literal gpu-ai/qwen3.8-flash-next-radiance-long-context). All
 # .agents/loops/** edits live here on purpose: one rotation per file.
 #
+# Era note (cf-197 C10-repin, 2026-12-12): the pipeline-worker operand row
+# moved agent-board-coord -> agent-board-coord-local under owner gate ruling
+# Q-A (the alias source is C05-deleted; a loop must name a loadable agent),
+# landed by ccac17c9f as the one authorized prose move on the retired file —
+# the scheduler triple itself stays sealed by tests/cf179-router-doctrine c4.
+#
 # Scheduler STATE is not repo-verifiable and is never claimed here: the
 # fingerprint re-approval + every toggle is the OWNER's leg (M7), stated in
 # the hand-back, asserted nowhere.
@@ -86,8 +92,8 @@ if w.get("enabled") is not False:
     errs.append(f"pipeline-worker enabled is {w.get('enabled')!r}, want false (ruling 5+6: kill the double-taker at the source — D11's same-slot 2026-12-04 firing is the evidence)")
 if w.get("model") != served:
     errs.append(f"pipeline-worker model row is {w.get('model')!r}, want {served!r} (the dead row is corrected while in it)")
-if w.get("agent") != "agent-board-coord" or w.get("schedule") != "0 * * * *":
-    errs.append("pipeline-worker agent/schedule moved — the retirement flips enabled + the model row ONLY")
+if w.get("agent") != "agent-board-coord-pr" or w.get("schedule") != "0 * * * *":
+    errs.append("pipeline-worker agent/schedule moved — the retirement flips enabled + the model row; cf-197 R2-3 (owner authorized, commit ccac17c9f) moved the operand to the surviving -local lane because a loop must name a loadable agent (Q-A deleted the alias source), and the PR-FLIP owner directive of 2026-12-12 (commit e613594e6) moved it again to agent-board-coord-pr, the board family’s ruled default launch variant. The hourly SCHEDULE stays the immovable one-writer cadence")
 if r.get("enabled") is not True:
     errs.append("card-reconcile must stay enabled:true in-repo (the sanctioned walker; the LIVE task's enabled/approval is owner-owned, the file ships the owner's toggle)")
 if r.get("model") != served:

@@ -28,15 +28,16 @@ import { appendAudit, joinRun, safeName } from "./index.ts";
 
 export const HANDOFF_ENTRY_KEY = "pipeline-handoff";
 
-// The FULL-leg roster: the six coord names and the reconciler. cf-140 C17
-// (Q-B = RETIRE, owner ruled): the dispatcher name drops with its agent — a
-// deleted agent can never select this variant, so the entry would be dead
-// weight in a live roster.
+// The FULL-leg roster: the four coord names and the reconciler. Membership is
+// exact-value, so a name only selects this leg while an agent source answers to
+// it: cf-140 C17 (Q-B = RETIRE, owner ruled) dropped the dispatcher with its
+// agent, and cf-197 C10 (Q-A = RETIRE the alias twins, owner ruled 2026-12-11)
+// drops `agent-coord` and `agent-board-coord` the same way — C05 deleted both
+// alias sources, so no loadable agent can ever select the FULL leg under those
+// names and a kept entry would be dead weight in a live roster.
 const HANDOFF_FULL_AGENTS = [
-  "agent-coord",
   "agent-coord-local",
   "agent-coord-pr",
-  "agent-board-coord",
   "agent-board-coord-local",
   "agent-board-coord-pr",
   "agent-card-reconcile",

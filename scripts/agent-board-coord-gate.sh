@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 # agent-board-coord-gate.sh — answers the SESSION operand of the scheduled
-# board run: "is another board-coord session working right now?" — counting the
-# agent-board-coord alias and its -local/-pr variants plus the scheduled
-# reconciler session (cf-140 C17 Q-B = RETIRE: the dispatcher name left the set
-# with its agent and its loop file; the four-name set is the final shape). Each
-# name counts while active, on this same freshness rule — no heartbeat
+# board run: "is another board-coord session working right now?" — counting
+# agent-board-coord-local and agent-board-coord-pr (launches mint the -pr name
+# since the owner directive of 2026-12-12; -local stays a live loadable variant
+# any run may still carry) and agent-card-reconcile, plus the retired
+# agent-board-coord alias: cf-197 C05 (Q-A = RETIRE the alias twins, owner
+# ruled 2026-12-11) deleted that agent source, and the entry stays only so a
+# board session already live before the deletion keeps counting until it ages
+# out of the freshness window — no new session can take the name.
+# cf-140 C17 (Q-B = RETIRE) dropped the dispatcher name with its agent and its
+# loop file.
+# Each name counts while active, on this same freshness rule — no heartbeat
 # machinery, the OQ2 ruling.
 #
 # HAZARD the final set carries: the filter can only count names it lists. A
@@ -24,11 +30,11 @@
 # server discovery and auth, so this file holds no credentials (D1, D16).
 #
 # The coord filter is the agent name alone, enumerated explicitly for all
-# four scheduled-surface ids (alias + variants + reconciler) — exact names,
-# never prefix matching. The listing API also accepts a
-# directory/project scope — smaller walks, but rejected: a manual or worktree
-# launch must stay visible to the main-checkout hourly run and the other way
-# around (D11: interactive launches count).
+# four liveness ids (the three loadable names, plus the retired alias kept
+# until it ages out) — exact names, never prefix matching. The listing API
+# also accepts a directory/project scope — smaller walks, but rejected: a
+# manual or worktree launch must stay visible to the main-checkout hourly run
+# and the other way around (D11: interactive launches count).
 # With several worker repos sharing one OpenCode server the cross-project
 # count stays deliberately unscoped (OQ-A3, DECISIONS 2026-10-31): hourly
 # launches serialize across repos — counting every project is the conservative
@@ -64,13 +70,16 @@ usage() {
 agent-board-coord-gate.sh — session operand of the /pipeline-boards-hourly gate
 
 Answers one question: is another board-coord session working right now? The
-liveness set is the four explicit agent ids — "agent-board-coord" (the alias
-the hourly launch creates), "agent-board-coord-local" and
-"agent-board-coord-pr" (the variants a manual run uses), and
+liveness set is the four explicit agent ids — "agent-board-coord-local" and
+"agent-board-coord-pr" (launches mint the -pr name since the owner directive of
+2026-12-12; -local stays live and loadable — every listed name counts),
 "agent-card-reconcile" (the scheduled reconciler the card-reconcile loop runs)
-— the enumeration is the whole count: a session under any other
-name is not counted at all. The retired dispatcher name left this set with its
-agent (cf-140 Q-B); a session under a dropped name answers RUN.
+and the retired "agent-board-coord" alias — its agent source is deleted (cf-197
+C05, Q-A 2026-12-11), so that entry counts only a session that was already live
+before the deletion and can never match a new one — the enumeration is the
+whole count: a session under any other name is not counted at all. The retired
+dispatcher name left this set with its agent (cf-140 Q-B); a session under a
+dropped name answers RUN.
 The WeKan Executing operand is the agent's own turn (read-only dev-boards) and
 only runs on LIVE — this script never touches a board.
 
@@ -105,11 +114,12 @@ Flags:
                           can never mask real activity.
   --help                  This text.
 
-Liveness set: sessions whose agent is exactly one of "agent-board-coord",
-"agent-board-coord-local", "agent-board-coord-pr" or "agent-card-reconcile"
-(the scheduled reconciler — the final four after the Q-B retirement) (explicit
-enumeration — each scheduled-surface name counts, missing one would let two
-runs collide), minus --self, minus anything created inside --grace.
+Liveness set: sessions whose agent is exactly one of "agent-board-coord-local",
+"agent-board-coord-pr", "agent-card-reconcile" (the scheduled reconciler), or
+the retired "agent-board-coord" alias kept as legacy until it ages out (cf-197
+C05 deleted its source, Q-A 2026-12-11). The enumeration is explicit — every
+listed name counts, missing one would let two runs collide — then minus --self,
+minus anything created inside --grace.
 No directory or project scoping — interactive and worktree launches are supposed
 to count (D11).
 
@@ -232,6 +242,9 @@ fi
 # when that tree age is within the threshold — the child rule is what closes
 # the coordinator's silence while it is blocked in a long subagent launch.
 # A missing/zero time reads as maximally old.
+# The four names below are the whole set (see --help): the three loadable ids
+# plus the retired alias, a cf-197 C10 legacy-keep that matches only a session
+# live before its source was deleted.
 # Output: one TSV per live coord — id, age_s, title, basis, own_s, child_s, dir.
 if ! jq -r \
   --argjson now "$now" \

@@ -18,10 +18,12 @@
 # standing, it does not re-bar it.
 #
 # AC trace: t1[AC1 zero 27b rows left in .rulesync/subagents/]
-# t2[AC2 exactly the seven flipped files carry the radiance flash on a model:
-# line] t3[AC2b/Q7 the two a95b rows intact and untouched]
+# t2[AC2 no source carries a runner id; every legacy file that still exists is
+# model-free — Q-C deletes the seven, the tree-wide pin is what survives]
+# t3[AC2b/Q7 the two a95b rows intact while their files exist; INVERTED to a
+# no-resurrected-route absence pin once Q-C deletes them]
 # t4[AC4 generated mirror equals the source per file — sources+generated land
-# in one commit] t5[AC3 SKILL.md posture survives the flip]
+# in one commit; Q-C's orphan mirrors ride a dated lag-skip until C06] t5[AC3 SKILL.md posture survives the flip]
 # t6[scope fence — the agent-* family carries NO model row, so the flip cannot
 # leak past the legacy nine] t7[AC5 the scheduled-loop rows carry the served
 # runner literal and pipeline-worker.md reads enabled:false — the double-taker
@@ -143,13 +145,26 @@ if want t2; then
   # whichever dead id a frontmatter override comes back as.
   [ -z "${carriers// /}" ] || fail \
     "t2[AC2 cf-178 ruling 17]: files still carrying a runner id ($FLASH or the retired $PUBLIC) are [$carriers], want NONE — the legacy stage agents' model rows were deleted so they inherit; a dead-id override came back"
+  # Q-C (owner ruling 2026-12-11) deletes the legacy nine, so the per-file walk
+  # is era-adaptive instead of a harness-fault demand: while a file exists it must
+  # stay model-free (the cf-178 ruling 17 shape); once it is gone the TREE-WIDE
+  # pin above is what holds the leg, and the planted-copy control proves that
+  # scanner bites. A resurrected stage file with a pinned id is caught by the same
+  # grep, so retiring the walk does not retire the duty.
+  survive=0
   for f in $FLIPPED; do
-    [ -f "$SUB/$f.md" ] || fail "t2[AC2]: $SUB/$f.md missing (harness fault)"
+    [ -f "$SUB/$f.md" ] || continue
+    survive=$((survive + 1))
     got=$(src_model "$SUB/$f.md")
     [ -z "$got" ] || fail \
       "t2[AC2 cf-178 ruling 17]: $SUB/$f.md still has a model: row [$got] — inherit is the shipped shape; a frontmatter row here pins an id the catalog may retire"
   done
-  ok "t2[AC2 re-pinned cf-178 ruling 17]: no legacy file carries $FLASH and all seven numbered agents ship model:-free (they inherit the launcher's session model)"
+  mkdir -p "$TMP/t2-sub" && cp "$SUB/agent-plan.md" "$TMP/t2-sub/"
+  sed "s|^name:|model: $FLASH\nname:|" "$TMP/t2-sub/agent-plan.md" >"$TMP/t2-sub/planted.md" \
+    && rm -f "$TMP/t2-sub/agent-plan.md"
+  [ -n "$(grep -rlE "$FLASH|$PUBLIC" "$TMP/t2-sub" 2>/dev/null || true)" ] \
+    || fail "t2 teeth: the runner-id scanner missed a planted model: row — the tree-wide pin is inert (and vacuously green once Q-C deletes the nine)"
+  ok "t2[AC2 re-pinned cf-178 ruling 17, Q-C aware]: no file in $SUB carries $FLASH/$PUBLIC and every surviving legacy stage file ($survive of the seven) ships model:-free; the planted row is caught"
 fi
 
 # --- t3 [AC2b/Q7]: the two kept rows stand (the deviation the owner accepted
@@ -157,13 +172,28 @@ fi
 # violation exactly as loud as one that flips six).
 arm t3
 if want t3; then
+  # Q-C retires the two keep files with the rest of the legacy nine, so the leg
+  # INVERTS rather than vanishing: while they exist they must carry the hosted
+  # row (the Q7 deviation the owner accepted); once they are gone no source may
+  # reintroduce that route. Both eras are non-vacuous, and the retirement is
+  # reported as a dated skip instead of a silently missing arm.
+  kept_live=""
   for f in $KEPT; do
-    [ -f "$SUB/$f.md" ] || fail "t3[AC2b]: $SUB/$f.md missing (harness fault)"
+    [ -f "$SUB/$f.md" ] || continue
+    kept_live="$kept_live $f"
     got=$(src_model "$SUB/$f.md")
     [ "$got" = "$KEEPER" ] || fail \
       "t3[AC2b/Q7]: $SUB/$f.md model: is [$got], want [$KEEPER] — Q7 KEEPS the legacy plan/review stages on the hosted large/reasoning route"
   done
-  ok "t3[AC2b/Q7]: 3-plan and 6-review keep $KEEPER"
+  if [ -z "${kept_live// /}" ]; then
+    hits=$(grep -rl "$KEEPER" "$SUB" 2>/dev/null || true)
+    [ -z "$hits" ] || fail \
+      "t3[Q-C]: the Q7 kept route $KEEPER survives in $hits — it lived only in 3-plan/6-review, which Q-C deletes; anything carrying it now is a resurrected legacy row"
+    printf 'skip: %s\n' "t3[AC2b/Q7]: RETIRED as a live keeps-check by owner ruling Q-C (2026-12-11) — 3-plan and 6-review are deleted with the V1 nine, so the keeps-leg has no subject; the arm now pins the inverse (no source carries $KEEPER), which is the green arm above"
+    ok "t3[AC2b/Q7 → Q-C]: keeps retired with their files (dated skip above); $KEEPER appears in no source"
+  else
+    ok "t3[AC2b/Q7]:${kept_live} carry $KEEPER (pre-Q-C posture; the leg inverts to the absence pin when Q-C deletes them)"
+  fi
 fi
 
 # --- t4 [AC4]: sources and generated output commit together — the generated
@@ -172,7 +202,17 @@ fi
 # catches in CI, priced here offline for the seven flips AND the two keeps).
 arm t4
 if want t4; then
+  # Q-C deletes the legacy sources; their .opencode/agents mirrors fall only at
+  # C06's `rulesync generate` (delete:true), so a surviving mirror after its source
+  # is gone is the bounded dated lag this leg reports, not a pair to compare. A
+  # source that exists still owes its mirror and byte-equality, so the parity duty
+  # stays hard for every era that has a subject.
+  orphan_mirrors=""
   for f in $FLIPPED $KEPT; do
+    if [ ! -f "$SUB/$f.md" ]; then
+      [ -f "$GEN/$f.md" ] && orphan_mirrors="$orphan_mirrors $f"
+      continue
+    fi
     [ -f "$GEN/$f.md" ] || fail "t4[AC4]: $GEN/$f.md missing — the generated agent surface is tracked (fresh clones render from it)"
     s=$(src_model "$SUB/$f.md"); g=$(src_model "$GEN/$f.md")
     # Shape law, split by cohort: the seven inherit (both sides empty), the two
@@ -190,7 +230,10 @@ if want t4; then
     [ "$s" = "$g" ] || fail \
       "t4[AC4]: mirror drift on $f — source [$s] vs $GEN/$f.md [$g] (run npx rulesync generate and commit sources+output together)"
   done
-  ok "t4[AC4]: generated .opencode/agents mirrors equal the sources for all nine legacy files"
+  if [ -n "${orphan_mirrors// /}" ]; then
+    printf 'skip: %s\n' "t4[Q-C lag]:$orphan_mirrors — sources deleted by Q-C, .opencode/agents mirrors still present; C06's rulesync generate removes them (delete:true), and no pair is compared in the meantime"
+  fi
+  ok "t4[AC4]: every legacy pair that still exists mirrors its source exactly (orphan mirrors awaiting C06: ${orphan_mirrors:-none})"
 fi
 
 # --- t5 [AC3]: the flip deliberately leaves the SKILL.md posture alone — the
