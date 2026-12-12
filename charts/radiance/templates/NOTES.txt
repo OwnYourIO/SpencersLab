@@ -331,6 +331,18 @@ default any more, so read the lane you installed:
                      fallback at 3; here 12 is bounded by the i4r window. Pack
                      quad, sampler set, hc/spec bytes, band and peers hop stay
                      byte-untouched.]
+                     [2026-12-12 cf-161 D59 owner ruling, dated: the four sampler
+                     bytes RETURN TO THE VENDOR THINKING-MODE SET — temp 1.0,
+                     top-p 0.95, top-k 20, min-p 0.0 [S149] — the numbers the D48
+                     wave authored. The owner ruled it on the engine-fix receipt:
+                     "Ok so that does seem to work. Now I'd like you to restore
+                     the suggested temp, top_k, etc." — the loop that moved the
+                     bytes at D49 was the #949 decode defect the 2.9.0 pin (D58)
+                     fixed, not a quant property. The D49 fallback set stays
+                     documented above as the fallback-if-loops-reappear lever;
+                     min-p 0.0 is the card's presence_penalty 0.0 equivalence
+                     for thinking mode. Env count FOURTEEN, the four channels,
+                     and every other byte untouched.]
 
    radiance-q435-tp2  Qwen 4 35B A3B MoE TP2, kv i4r, ctx 262144 — rests at
                      replicas 0, the pair twin. [2026-12-10 cf-161 D55 owner
@@ -399,6 +411,17 @@ default any more, so read the lane you installed:
                      is identical either way, because the host gather emits bf16
                      rows regardless of the stored width (RESEARCH ROUND 19
                      [S167]).]
+                     [2026-12-12 cf-161 D59 owner ruling, dated: the sampler cell
+                     of the D55 recitation moves with the TP1 sibling — the
+                     vendor thinking-mode set restored on both qwen4 lanes
+                     (temp 1.0 / top-p 0.95 / top-k 20 / min-p 0.0 [S149]) on
+                     the engine-fix receipt ("Ok so that does seem to work. Now
+                     I'd like you to restore the suggested temp, top_k, etc."
+                     — the D58 2.9.0 pin took the #949 decode loop the D49 swap
+                     was working around). The D49 fallback stays documented as
+                     the fallback-if-loops-reappear lever. The ruled
+                     divergences — tp 2 with the wht6 wire, spec 3, ctx 262144,
+                     seqs 16, the 40Gi/60Gi band — are untouched.]
 
 The TP1 pair rides the node's 48 GB W7900 (cf-161 C04, Q5/Q6 compute-and-go:
 the 7448/00 patched-table row assumed, the node's first advertisement is the

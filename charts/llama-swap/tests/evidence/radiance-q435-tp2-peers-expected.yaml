@@ -27,7 +27,9 @@
 # drafts + 1 power of two; the D42/U-46 boot receipt prices the digit 2), seqs
 # AUTHORED 16 ("on the R9700 tp 2 do 16 lanes" — D54's concurrent-sessions
 # ruling, so its receipt bar resolves to 16 through the env, the D-16 per-lane
-# law), sampler 0.7/0.8/20/0.05, and NO hc process env (the fused
+# law), sampler 1.0/0.95/20/0.0 [2026-12-12 cf-161 D59 owner ruling, dated — the vendor
+# thinking-mode set restored on "restore the suggested temp, top_k, etc."; this file landed
+# under the D49 fallback 0.7/0.8/20/0.05, that era's record], and NO hc process env (the fused
 # hyper-connection pair is native on RDNA4 — the fleet's only hc byte stays the
 # W7900 lane's).
 #

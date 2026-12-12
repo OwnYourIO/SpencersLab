@@ -5,7 +5,7 @@
   "coord_session": "ses_dd5c877d3ffe97yttRhOaRHd5j",
   "test_session": "ses_dd0d06721ffe7spT02ieL05OZ0",
   "current_wave": 5,
-  "updated_at": "2026-12-10T19:05:00Z",
+  "updated_at": "2026-12-12T09:40:00Z",
   "final_review": "APPROVED round 2, 2026-12-01 (solo per D21). Round 1 (tip 00196171f / tree 20d880bb9) verified the complete owner-ruled end state exact — seven lanes resting (fn 1), five-lane byte-identity (4 minus lines, all sanctioned comment prose), i4r 4/0/0 no-rope native, long-context 3/0/0 quoted yarn:2 at 524288 (the fleet's only rope byte and only ctx divergence), catalog 15->21 with both named no-cheap-queue lanes and all seven pairwise ties closed, memlock zero-pod-spec, scrape 15s umbrella mirroring gpu-ai verbatim, band record-only — and withheld the stamp for ONE blocker: q27-boot T2, the D21 TMPDIR fix's path-equality casualty. Round 2 verifies the repair: narrow dated canon in T2's flag_multiset (tempdir+radiance-serve-* prefix, --config only), full script 6-ok rc 0 solo, before-state reproduced exactly via a canon-neutralised copy, teeth green/red/green via RAD_Q27_NOTE (planted /elsewhere.yaml red quoting the plant, missing --config red, control green), note byte-untouched (zero diff, last commit pre-run), battery re-read 391P/0F + bash family rc 0 + M9 rc 0 + receipt rc 0/rc 1 seven + aislop 100/0e, quoted reds unchanged (amd-gpu 14F, cf160 p3, M8[C05]). Recorded accepted edge: the canon runs both-sided inside flag_multiset, so a note asserting a /tmp/radiance-serve-* path would canon-match — a harness-artifact path class no note can assert as serving truth; the real drift class reddens (planted-path tooth proven). plan_status: complete; landing (PR/merge) and the deferred[] owner legs stay owner-owned.",
   "pr_leg": {
     "pr": 157,
@@ -642,7 +642,7 @@
       "test_session_note": "band re-pin only; teeth intact; counts unmoved; receipt_gate co-move honored the same-round import cross-check law."
     },
     "D58-WAVE": {
-      "status": "landed — PR #219 open + mergeable at head eafe01129 (owner merge + sync; boot receipts adjudicate)",
+      "status": "LANDED + RECEIPT IN (merged to main 092b6e65b era; owner verdict 2026-12-12 verbatim: 'Ok so that does seem to work' — the #949-class engine fix ended the loop)",
       "wave": 37,
       "depends_on": ["D57-WAVE"],
       "dev_rounds": 2,
@@ -659,6 +659,24 @@
         "COORD: DECISIONS D58 + this row; landing lane commits TEST x3 + ledger, pushes ff, opens PR, cards. LANDED: commits b6fe37cdb (test) + eafe01129 (ledger), ff push b4424dbbc..eafe01129 ls-remote verified, PR #219 open+mergeable (https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/219), card comment vH35hHo9hndpwC26o; battery survivor-parity exact; CI note: build-charts rides the main-sync fan only, so the chart bump publishes after the owner's merge."
       ],
       "test_session_note": "authority re-pin only; c03 leg inverted per the retirement (must-NOT-carry direction is a real leg, not a narrowing); ENV_PASSTHROUGH class kept warm with LANE map empty."
+    },
+    "D59-WAVE": {
+      "status": "landed — PR #261 open + mergeable at head 9629a7cfd (owner merge + sync; first vendor-set turns = acceptance)",
+      "wave": 38,
+      "depends_on": ["D58-WAVE"],
+      "dev_rounds": 1,
+      "test_rounds": 1,
+      "review_rounds": 0,
+      "review_verdict": "none — owner-ruled sampler restore on proven receipt; review on request",
+      "review_record": "",
+      "review_pointer": "",
+      "last_verdict": "OWNER VERDICT verbatim (2026-12-12): 'Ok so that does seem to work. Now I'd like you to restore the suggested temp, top_k, etc.' — D58 boot receipt IN: the loop was the #949-class engine defect; sampler/KV/reasoning ladder demoted to contingency. WAVE: vendor thinking-mode set [S149] restored on BOTH qwen4 lanes (q435 + tp2 mirror law): temp 0.7->1.0, top-p 0.8->0.95, top-k 20 unchanged, min-p 0.05->0.0; D49 fallback documented as the fallback-if-loops-reappear lever (one byte). BYTES: dev 6a096f563 on fresh branch cf-161-chore-update-radiance-17 off main 092b6e65b (state-detect proved 2.9.0 on main); services 4+4 value lines + D59 SUPERSESSION brackets; NOTES q435+tp2 riders; roster note rider records D49 rode it unannotated (never printed the numbers). Renders: both lanes resolve temp 1.0/top-p 0.95/top-k 20/min-p 0.0 via FORM composition; SEVEN other lanes byte-identical; appset delta = the 8 sampler value lines only. BASELINE DRIFT RECORDED (other tickets landed since D58; NOT chased, survivor re-pin proposal scales): new pre-existing parity = radiance 13F/432P + llama-swap 5F/525P/9S. Six sampler-authority reds -> TEST re-pin (testlib Q435_*/Q435_TP2_* constants). FIRST TEST DISPATCH DIED WITHOUT OUTPUT (no file touched, verified via git status) — redispatched per retry law.",
+      "handoffs": [
+        "DEV slice 6a096f563 (3 files: services sampler 4+4 + brackets, NOTES riders, roster rider; pushed; no PR — landing lane).",
+        "TEST (retry, DONE; first attempt silent-death verified zero-disk): 4 sites moved (testlib Q435_* + Q435_TP2_* constants + D59 bracket with owner words; YAML census parenthetical co-move; llama-swap tp2 evidence header) -> radiance EXACTLY 13F/432P + llama-swap 5F/525P/9S survivor baselines; guards rc 0; receipt rc0/rc1-DESIGNED-NINE; aislop 0e/0w over 171 files; teeth: TP1-scoped plant reddened exactly the 3 q435 legs naming the lane, tp2 legs correctly stayed green (lane-scoped law, not a gap); TEST_SPEC §13.7 left as dated era record.",
+        "COORD: DECISIONS D59 + this row + D58 row receipt-in stamp; landing lane commits TEST + ledger, pushes ff, opens PR, cards. LANDED: commits ab75bbf1a (test) + 9629a7cfd (ledger), ff push ls-remote verified, PR #261 open+mergeable (https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/261), card comment ew8EwoMSARtigYtc6; battery drifted-parity exact (13F/432P, 5F/525P/9S, guards rc 0, DESIGNED-NINE, aislop 0e/0w)."
+      ],
+      "test_session_note": "sampler constant truth-align only; no leg weakened; counts unmoved; survivor baseline MOVED with main drift (13F/432P + 5F/525P/9S) — recorded, re-pin wave stays owner-optional."
     }
   },
   "approval_gate": "ALL GATES RESOLVED as of 2026-12-01T01:13:17Z — final owner round, three rulings (DECISIONS D18), plan_status approved. (1) U-13 memlock: NODE DROP-IN NOW, owner-executed on node gpu (systemd LimitMEMLOCK=infinity on k3s.service + k3s restart; the restart ROLLS EVERY POD ON gpu, fn serving-included, and the owner owns that window); C06 is un-held, ships zero chart and zero node edits, its SPEC witnesses must still pass after the leg, U-9..U-12/U-14 become PRE-LEG baseline reads, and post-leg acceptance is the 8 MiB warning gone plus VmLck > 0. (2) The ladder SWAP: radiance-i4r 4/0/0 and radiance-long-context 3/0/0 (i4r is the concurrency lane with higher expected traffic), the named amendment naming BOTH lanes, and the tie set closed by FIVE new pairs (D19). (3) Scrape: gpu umbrella 15s CONFIRMED with the measured +7.4% ingest price accepted, and gpu-ai's existing 15s block STAYS with no repo change to it. All 7 chunks are launchable; the remaining owner legs (the drop-in, receipt runs, argocd diff, W7900 advertisement, tool-calling A/B) are Deployment/node-stage acts and gate no chunk.",

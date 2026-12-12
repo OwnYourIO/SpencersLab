@@ -4671,14 +4671,31 @@ radiance-q435:
               # near-greedy-feeds-repetition folklore, and consistent with [S155]'s
               # greedy-code observation being throughput-only. The D48 text above
               # stands as the landing-era record.
+              # [2026-12-12 cf-161 D59 owner ruling, dated — VENDOR THINKING-MODE
+              # SET RESTORED, annotate never rewrite: "Ok so that does seem to
+              # work. Now I'd like you to restore the suggested temp, top_k, etc."
+              # The owner's word after the first real turns on the 2.9.0 pin (D58)
+              # — the loop class was the #949 decode defect the bump fixed, so the
+              # D49 swap above was a configure-around of an engine bug, not a
+              # quant property. These four bytes return to the D48 authored vendor
+              # thinking-mode set [S149]: temp 1.0, top-p 0.95, top-k 20, min-p
+              # 0.0. The min-p 0.0 is the card's presence_penalty 0.0 equivalence
+              # for thinking mode, not an omission. The D49 set above stays the
+              # documented fallback-if-loops-reappear lever, and its ladder
+              # stands: the reasoning-effort-budgets channel (ROUND 16, still
+              # unauthored), the router-side max_tokens clamp (D47, in place),
+              # the caller-naming leg (R14.6). The D48 and D49 paragraphs above
+              # stand as their landing-era records. The serve-FORM channels, the
+              # composed-config keys and the env count (FOURTEEN) do not move —
+              # only these four values and this bracket.]
               - name: RADIANCE_TEMPERATURE
-                value: "0.7"
+                value: "1.0"
               - name: RADIANCE_TOP_P
-                value: "0.8"
+                value: "0.95"
               - name: RADIANCE_TOP_K
                 value: "20"
               - name: RADIANCE_MIN_P
-                value: "0.05"
+                value: "0.0"
             resources:
               # cpu 8 with 24 GiB requested and 40 GiB allowed, and the W7900
               # claim EQUAL at 1 in both maps (kubelet rejects requests !=
@@ -5049,14 +5066,26 @@ radiance-q435-tp2:
               # OPTIONAL channels: a lane that authored none would serve the card's
               # own numbers. They bound nothing — the runaway ceiling stays the
               # router-side max_tokens clamp this hop also carries (D47).
+              # [2026-12-12 cf-161 D59 owner ruling, dated — THE MIRROR MOVED:
+              # these four bytes carry the vendor thinking-mode set (temp 1.0,
+              # top-p 0.95, top-k 20, min-p 0.0 [S149]), beside the restored TP1
+              # sibling. The owner ruled it on the engine-fix receipt — "Ok so
+              # that does seem to work. Now I'd like you to restore the suggested
+              # temp, top_k, etc." — the loop that moved both lanes at D49 was
+              # the #949 decode defect the 2.9.0 pin (D58) fixed, not a quant
+              # property. The D55-era recitation above names that landing's live
+              # set and stands as its record; the D49 fallback stays documented
+              # as the fallback-if-loops-reappear lever. The ruled divergences
+              # are untouched: tp 2 with the wht6 wire, spec 3, the 262144
+              # window, seqs 16, the 40Gi/60Gi band.]
               - name: RADIANCE_TEMPERATURE
-                value: "0.7"
+                value: "1.0"
               - name: RADIANCE_TOP_P
-                value: "0.8"
+                value: "0.95"
               - name: RADIANCE_TOP_K
                 value: "20"
               - name: RADIANCE_MIN_P
-                value: "0.05"
+                value: "0.0"
             resources:
               # cpu 8 and the R9700 claim stay EQUAL at "2" in both maps, UNCHANGED
               # here (kubelet rejects requests != limits for an extended resource,

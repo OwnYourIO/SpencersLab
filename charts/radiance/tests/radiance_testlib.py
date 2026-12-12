@@ -1392,10 +1392,18 @@ Q435_MAX_NUM_SEQS = "12"                     # [2026-12-09 cf-161 D54 owner ruli
 # reserved for authoring ("author it as env if loops show up in practice"). The vendor
 # numbers above are the D48 landing record; DECISIONS D49 carries the ladder if this set
 # also loops.]
-Q435_TEMP = "0.7"
-Q435_TOP_P = "0.8"
+# [2026-12-12 cf-161 D59 owner ruling, dated — VENDOR SET RESTORED, the D49 bracket above
+# stands as its era's record: "Ok so that does seem to work. Now I'd like you to restore
+# the suggested temp, top_k, etc." The owner ruled on the first real turns at the 2.9.0
+# pin (D58) — the loop class was the #949 decode defect the bump fixed, so the D49 swap
+# was a configure-around of an engine bug, not a quant property. The four bytes return to
+# the base model's published THINKING-mode numbers [S149]: temp 1.0, top-p 0.95, top-k 20,
+# min-p 0.0. The D49 fallback set above stays the DOCUMENTED FALLBACK — if loops return
+# at 2.9.0 those four values plus the DECISIONS D49 ladder are the route back.]
+Q435_TEMP = "1.0"
+Q435_TOP_P = "0.95"
 Q435_TOP_K = "20"
-Q435_MIN_P = "0.05"
+Q435_MIN_P = "0.0"
 Q435_MEMORY_REQUEST = "24Gi"                 # [2026-12-08 cf-161 D40-A, dated: owner option A —
 #                        # the requests face reserves this lane's own class (tier 16 + the engine-
 #                        # auto slot store + engine anon, order 20-24 GiB); Burstable BY RULING,
@@ -1580,10 +1588,14 @@ Q435_TP2_MAX_NUM_SEQS = "16"                 # [2026-12-10 cf-161 D54/D55 owner 
 #                        # fallback 8 so the byte is commanded and the receipt bar resolves
 #                        # to 16 through it (D-16); the print adjudicates (16 x 262144 ~
 #                        # 4.2M tokens worst case against the pool-backs line)]
-Q435_TP2_TEMP = "0.7"                        # the D49 fallback set, the TP1 sibling's — same
-Q435_TP2_TOP_P = "0.8"                       # model, same quantized-pack loop experiment
-Q435_TP2_TOP_K = "20"                        # already run; this lane does not re-run it
-Q435_TP2_MIN_P = "0.05"
+Q435_TP2_TEMP = "1.0"                        # the vendor set, the TP1 sibling's — same model,
+Q435_TP2_TOP_P = "0.95"                      # same quantized-pack loop experiment already
+Q435_TP2_TOP_K = "20"                        # run; this lane does not re-run it. [2026-12-12
+Q435_TP2_MIN_P = "0.0"                       # cf-161 D59 owner ruling, dated: "restore the
+#                        # suggested temp, top_k, etc." — these four carry the restored vendor
+#                        # thinking-mode set [S149] beside the TP1 sibling; the D49 fallback
+#                        # (0.7/0.8/20/0.05) was the #949 loop era, documented above, and it
+#                        # returns by that record if loops come back at 2.9.0]
 Q435_TP2_MEMORY_REQUEST = "40Gi"             # [2026-12-10 cf-161 D57 owner ruling,
 #                        # dated: "The TP2 lane actually took a little more ram than it
 #                        # was limited to, so you'll need to increase that." — the booted
@@ -2290,7 +2302,8 @@ ENV_OPTIONAL = {
     # — 2.7.0 names these temp / top-p / top-k / min-p at models.<id> scope and has
     # no temperature/penalty/seed keys at all [S145][S151] — so a lane that authors
     # nothing serves the model card's sampler, which is what seven of nine lanes do
-    # (the qwen4 pair authors the D49 fallback set; D55 census).
+    # (the qwen4 pair authors the vendor set since the D59 restore — the D49 fallback
+    # bytes are that era's record; D55 census).
     ENV_PREFIX + "TEMPERATURE": "--temp",
     ENV_PREFIX + "TOP_P": "--top-p",
     ENV_PREFIX + "TOP_K": "--top-k",
