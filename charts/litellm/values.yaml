@@ -308,6 +308,25 @@ config:
       - route:large-context
     - route:normal:
       - route:large-context
+    # cf-205 C07 (owner ruling D-P32): the eight composed dev/review role×tier
+    # rows render on the 524288 rung, so D15 owes each the same hop; the sixteen
+    # q435 rows are terminal on 1048576 and take none.
+    - route:dev-interactive:
+      - route:large-context
+    - route:dev-urgent:
+      - route:large-context
+    - route:dev-high:
+      - route:large-context
+    - route:dev-low:
+      - route:large-context
+    - route:review-interactive:
+      - route:large-context
+    - route:review-urgent:
+      - route:large-context
+    - route:review-high:
+      - route:large-context
+    - route:review-low:
+      - route:large-context
     # Health-check routing (S19) is REQUIRED so a lane that just failed a real
     # request stays out of the chain instead of stalling every hop on it. Since
     # D41 the probe feed is gone and this flag acts on the request-time
@@ -865,6 +884,328 @@ config:
       api_key: none
       timeout: 7200
       stream_timeout: 7200
+      extra_body:
+        priority: 0
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  # cf-205 C07 (owner ruling D-P32, 2026-12-12): the composed role×tier surface —
+  # the urgency leg addressable PER ROLE, so an agent route carries it instead of
+  # trading its role away for a tier alias. Each row copies its role's BASE-row
+  # lane and effort byte exactly (coord `high`, test/deploy/debug `xhigh`,
+  # dev/review OMIT — their bases carry no effort key and the lane default
+  # answers, D-P11) and stamps extra_body.priority at Option A's rung for the
+  # tier: tiers 1/2/3 the lane's top rung (long-context 3, q435 2), tiers 4/5 the
+  # explicit 0, stamped per the route:normal idiom so a ladder move shows up as a
+  # diff instead of aging into folklore. The minus-rows ARE the ruling: coord
+  # never gets `-high` and the other five never get `-normal`, because each role's
+  # base row already sits on that tier (coord on its lane's top rung, the rest at
+  # Normal/unstamped) — a duplicate would be a second name for one rung.
+  # KNOWN ACCEPTED LIMIT, owner-accepted: a composed DIFFICULTY+tier request
+  # rides this role's BASE lane — the client effort-variant override reaches the
+  # engine through LiteLLM, a lane-switch does not; the full difficulty×tier
+  # enumeration stays rejected (D-P1). Prose collision, not a bug: `route:coord-urgent`
+  # (q435 role row) and `route:urgent` (long-context tier alias) are different keys
+  # on different lanes, neither is the other's replacement.
+  - model_name: route:coord-interactive
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: high
+      extra_body:
+        priority: 2
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:coord-urgent
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: high
+      extra_body:
+        priority: 2
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:coord-normal
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: high
+      extra_body:
+        priority: 0
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:coord-low
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: high
+      extra_body:
+        priority: 0
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:dev-interactive
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      extra_body:
+        priority: 3
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:dev-urgent
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      extra_body:
+        priority: 3
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:dev-high
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      extra_body:
+        priority: 3
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:dev-low
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      extra_body:
+        priority: 0
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:test-interactive
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: xhigh
+      extra_body:
+        priority: 2
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:test-urgent
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: xhigh
+      extra_body:
+        priority: 2
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:test-high
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: xhigh
+      extra_body:
+        priority: 2
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:test-low
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: xhigh
+      extra_body:
+        priority: 0
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:review-interactive
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      extra_body:
+        priority: 3
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:review-urgent
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      extra_body:
+        priority: 3
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:review-high
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      extra_body:
+        priority: 3
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:review-low
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      extra_body:
+        priority: 0
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:deploy-interactive
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: xhigh
+      extra_body:
+        priority: 2
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:deploy-urgent
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: xhigh
+      extra_body:
+        priority: 2
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:deploy-high
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: xhigh
+      extra_body:
+        priority: 2
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:deploy-low
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: xhigh
+      extra_body:
+        priority: 0
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:debug-interactive
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: xhigh
+      extra_body:
+        priority: 2
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:debug-urgent
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: xhigh
+      extra_body:
+        priority: 2
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:debug-high
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: xhigh
+      extra_body:
+        priority: 2
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:debug-low
+    litellm_params:
+      model: hosted_vllm/qwen4-35b-radiance
+      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: xhigh
       extra_body:
         priority: 0
     model_info:

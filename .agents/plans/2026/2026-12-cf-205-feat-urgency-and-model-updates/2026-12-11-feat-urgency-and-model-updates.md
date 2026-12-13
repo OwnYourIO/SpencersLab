@@ -33,7 +33,7 @@ Already-live bug this plan ships first: `route:planning` carries `reasoning_effo
 ## Grammar + default wiring (deliverables 2+4)
 `<role>[-<hard|easy>][-<urgency>]` over roles coord/dev/test/review/deploy/debug. Realization (DECISIONS D-P1/D-P5):
 - **role+difficulty** → 18 LiteLLM alias rows `route:<role>[-easy|-hard]` (matrix in chunks/C02.md) + 18 additive catalog rows. The **base (plain) form is the role's default** and is wired as the `pipeline-models` alias-table entry for that role — the doctrine-compliant "defined model" (**RULED Q9**): callers keep naming routes, never ids; blank Model(s) keeps INHERITING (cf-178 D35; agent-file model rows are pinned absent by `tests/cf178-model-routes/surface.sh` R1/R7 — literal frontmatter rows ruled out with the ruling).
-- **urgency** → tier aliases (below); the two axes compose CLIENT-side: a request's variant `body.reasoning_effort` (R1 Hop E, wire shape one-capture-pending) overrides the alias's effort default; priority rides the alias (client-sent top-level `priority` is consumed by the proxy, S9). Full 90-row role×difficulty×tier enumeration rejected — LiteLLM aliases do not compose.
+- **urgency** → tier aliases (below), and — since the owner's 2026-12-12 second-round ruling (D-P32, C07) — ALSO as composed `route:<role>-<tier>` rows so every agent route carries the urgency leg at the role's BASE difficulty; the two axes compose CLIENT-side for the rest: a request's variant `body.reasoning_effort` (R1 Hop E, wire shape one-capture-pending) overrides the alias's effort default; priority rides the alias (client-sent top-level `priority` is consumed by the proxy, S9). The FULL 90-row role×difficulty×tier enumeration stays rejected — LiteLLM aliases do not compose; the ruled shape is the 24-row role×tier set (base difficulties only), with difficulty×tier combinations riding the role's base lane (accepted limit, §Role×tier composed rows).
 
 ## Urgency tiers (deliverable 3 — RESEARCH R2 Option A, **RULED Q3**; Option B stays the documented owner-decision alternative only)
 Five tiers (1 Interactive, 2 Urgent, 3 High, 4 Normal, 5 Low) collapse onto each live lane's two owned rungs (long-context ladder 3/0/0, q435 2/0/0 — named no-cheap-queue pairs, so top-tier ties and default==low ties are ledger-legal): **{1,2,3} → lane top rung (3 / 2); {4,5} → 0**.
@@ -44,6 +44,9 @@ Five tiers (1 Interactive, 2 Urgent, 3 High, 4 Normal, 5 Low) collapse onto each
 
 ## Class-lane table re-rule (owner ruling Q5 — C05, in-run)
 The `pipeline-models` Class-lane model table is RE-RULED, not annotated (owner answered stronger than the plan's best guess): tier names + per-lane Option-A engine rungs + board `Priority` 1–10 intervals mapped onto the five tiers — `1`=Interactive, `2`=Urgent, `3`=High, unset/`4–7`=Normal (default class), `8–9`=Low, `10+`=background leg kept — the dated D16 router-path note preserved as dated history, the polarity landmine restated (engine higher-wins; board field lower-numbered = more urgent, INVERTED; the LiteLLM beta queue's lower-wins stays unused). The Model-row column keeps the q27 ladder rung ids BYTE-UNCHANGED (D16 — catalog trios untouched, doctrine table moves only). Pin-aware re-pin folded into C05's Tests: `tests/pipeline-models/surface.sh` M8-E's `1–3`-interval needle is the one byte that must re-pin on a 5-tier cut (the ledger-rung cells `8`/`4`/`0`, the `8–9` interval row, the `10+` marker, the stale-bars and the polarity sentences are designed to SURVIVE); `tests/kickoff-branch/surface.sh` m6 stays green by keeping the `## Class-lane model table` heading and all three tables content-anchored; `tests/cf179-router-doctrine/surface.sh` c3 pins every parseable `| \`route:*\` |` row in the file to a RAW served id — new alias rows follow that shape and the `route:planning` row byte stays untouched for the teeth-sed. Boards/kickoff skills carry none of it (M7 `10+`-leak guard).
+
+## Role×tier composed rows (OWNER RULING 2026-12-12, second reopen — C07, D-P32)
+The agent routes must carry the URGENCY portion of the grammar: **Role × tier, +24 alias rows** `route:<role>-<tier>` — roles {coord,dev,test,review,deploy,debug} × tiers {interactive,urgent,high,normal,low} MINUS each role's default tier already carried by its base rows (coord base = High rung on its lane; the others = Normal/unstamped) → coord gets interactive/urgent/normal/low, the other five interactive/urgent/high/low. Catalog names bracket the tier (`Coord [Urgent]` per the D-P29 capitalization convention; the owner example `coord [urgent]` gives the bracket shape). The full 24-row matrix (lane / effort copied EXACTLY from the role base / Option-A rung / D15 fallback duty) is the SNAPSHOT in `chunks/C07.md` — coord/test/deploy/debug rows ride the q435 lane (rung 2 / 0, terminal), dev/review rows ride long-context (rung 3 / 0, each needing its `context_window_fallbacks → route:large-context` entry: 8 total). Tier aliases, trios, ladders, loops all byte-untouched; the surface stays author-only until T1. **KNOWN ACCEPTED LIMIT (owner-accepted):** a composed DIFFICULTY+tier request rides the role's BASE lane — the client effort-variant override works through LiteLLM, a lane-switch does not (e.g. `coord-hard` is long-context but `coord-urgent` is the q435 base lane). Test era moves with the ruling: `test_c03_no_composed_alias_names` re-scopes (its suffix leg today rejects all 24 names — the ruling amends the law it guards; the 3-segment difficulty×tier leg stays), `STAMPED_SUFFIXES` +24, census 45/36→69/60 and catalog 54→78, M8-A2/M9-B cf-205 era re-freeze 26→50.
 
 ## Global constraints (hard)
 - ArgoCD applies everything — never `kubectl apply`; no chart version bumps by hand; never touch `main`; commits stay on the ticket branch (coord-managed, `-pr` lane).
@@ -67,6 +70,8 @@ The `pipeline-models` Class-lane model table is RE-RULED, not annotated (owner a
 | C03 | five-tier urgency aliases (8 rows) + reconcile-High default | M | 3 | [C02] | same chart file, `ROUTE_SUFFIXES`, golden; tier names reuse C02's census re-pin |
 | C04 | doctrine alias/grammar rows + per-lane variants on new rows | M | 4 | [C03] | documents the final alias set; variants ride rows C02/C03 create |
 | C05 | class-lane table re-rule + surface-suite re-pin + design note | M | 5 | [C04] | same `.rulesync` skill file as C04 (twin + regen serialize); the note cites the final doctrine |
+| C06 | picker-name standardization of the 26 cf-205 catalog rows (DONE — D-P29 reopen) | S | 6 | [C04] | names-only tail, replayed post-merge; recorded 2026-12-12 |
+| C07 | role×tier composed alias rows (24) — urgency leg of the grammar | M | 7 | [C04] | owner ruling 2026-12-12 (D-P32): rides base-row lane/effort; doctrine + test-era files serialize behind C04's shapes; lands on the PR #267 tail |
 
 ## Wave order
 1. C01
@@ -74,6 +79,8 @@ The `pipeline-models` Class-lane model table is RE-RULED, not annotated (owner a
 3. C03
 4. C04
 5. C05
+6. C06 (done, 2026-12-12)
+7. C07 (open — the 2026-12-12 second-reopen ruling; C01–C06 stay closed)
 (Fully sequential by file-serialization choice: one config file + one golden + one test lib + one rulesync skill file across the ticket; per RESEARCH, chunks are reviewable units and the run's validation loop is shared.)
 
 ## Risks / assumptions
@@ -99,4 +106,6 @@ The `pipeline-models` Class-lane model table is RE-RULED, not annotated (owner a
 12. **Split — RULED: SINGLE RUN**, chunks C01–C05 all under cf-205; no follow-up cards, no lineage edges (D-P21).
 13. **Effort variants — RULED: NEW ROWS ONLY** (trios untouched; H6 additive-only, c3 census 27/9 unperturbed; D-P22).
 
-(Live-probe legs stay USER-owned per Commands: per-lane `/server_info` vocabulary+default receipts closing C07-12, refusal-shape 400, default-effort render pair, LiteLLM arrival + rounding INFO, variant wire-shape capture, P1–P6, 54-id `/v1/models` census at T1.)
+(Live-probe legs stay USER-owned per Commands: per-lane `/server_info` vocabulary+default receipts closing C07-12, refusal-shape 400, default-effort render pair, LiteLLM arrival + rounding INFO, variant wire-shape capture, P1–P6, 54-id `/v1/models` census at T1 — the last re-pins to **78 ids** by C07.)
+
+**Second-round addendum (2026-12-12, DECISIONS D-P28..D-P32):** after #264's squash-merge + the PR #267 tail (D-P28/D-P30), two change-requests landed as chunks: C06 picker names (D-P29, done) and the role×tier composition (D-P32, C07, this round) — the agent routes now carry the urgency leg (`route:<role>-<tier>`, 24 rows, base-lane accepted limit owner-accepted). No further questions are open; `plan_status` is `approved` for C07's run and the coord loop restores `complete` after its final review.

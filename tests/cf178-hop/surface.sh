@@ -538,7 +538,7 @@ if want h6; then
   dirty=$(git diff --name-only "$BASE" -- "${protected[@]}" | grep -v "^$admitted$" | grep -v "^$catalog\$" || true)
   [ -z "$dirty" ] || { printf '%s\n' "$dirty" >&2; fail "H6[AC7]: a protected read-only surface moved since $BASE — the radiance lanes' RADIANCE_SERVED_IDs and the sibling chart/golden/evidence files are correct as they stand (the hop was the defect); nothing in this ticket edits them"; }
   if git diff --name-only "$BASE" -- "$catalog" | grep -qxF "$catalog"; then
-    python3 - "$BASE" "$catalog" <<'PY' || fail "H6[AC7]: the $catalog delta escaped the era pins — C04 add-only route grammar + the two admitted removal eras (Q-F cap pair, comment provenance); a catalog edit of another class needs its own era ruling"
+    python3 - "$BASE" "$catalog" <<'PY' || fail "H6[AC7]: the $catalog delta escaped the era pins — C04 add-only route grammar + the three admitted removal eras (Q-F cap pair, comment provenance, cf-205 D-P29 picker-name rewrite); a catalog edit of another class needs its own era ruling"
 import re, subprocess, sys
 base, path = sys.argv[1:3]
 diff = subprocess.run(["git", "diff", "-U0", base, "--", path],
@@ -583,13 +583,23 @@ OK = [
     # E2 (Q-F era): the shipped 200000 cap line, value pinned — an era shape.
     re.compile(r'^\s*"max_bytes":\s*200000\s*$'),
 ]
-# E1/E2 removal grammar: comments reword freely; the ONLY removable config
-# line is the superseded cap (the old half of the Q-F pair). Its value is
-# DERIVED from the base revision's own max_bytes — no second cap literal
-# exists in this lane (cf197 t19 pins the effective cap repo-wide and
-# rightly reds on a stale one; the base file is the authority for the old
+# E1/E2 removal grammar: comments reword freely; the admitted removable config
+# lines are the superseded cap (the old half of the Q-F pair) and, since the
+# cf-205 wave-7 addendum below, the D-P29 picker-name rewrite's old strings.
+# The cap value is DERIVED from the base revision's own max_bytes — no second
+# cap literal exists in this lane (cf197 t19 pins the effective cap repo-wide
+# and rightly reds on a stale one; the base file is the authority for the old
 # side, the shipped 200000 above for the new side).
 OK_REMOVED = [re.compile(r"^\s*//")]
+# cf-205 C06-era name removals (re-pinned by agent-test 2026-12-12; precedent:
+# the cf-205 C04 variants admit in OK above). D-P29 standardized the 26 cf-205
+# picker names — an owner-ruled, C06-APPROVED rewrite whose old string is now a
+# REMOVED line — and since the D-P30 tail the freeze base (main's squash
+# 7dabf7a61) CARRIES those old strings, so the rename reads against the base as
+# a removal class. Bounded to the legacy cf-205 picker grammar: a removed line
+# must be a route-row "name" whose value contains " route - " and ends in
+# "(LiteLLM alias)". Trio rows, modelIDs, limits and bodies stay barred.
+OK_REMOVED.append(re.compile(r'^\s*"name":\s*"[^"]*\broute - [^"]*\(LiteLLM alias\)",?\s*$'))
 _bt = subprocess.run(["git", "show", f"{base}:{path}"], capture_output=True, text=True)
 if _bt.returncode == 0:
     _m = re.search(r'"max_bytes"\s*:\s*([0-9]+)', _bt.stdout)
@@ -601,13 +611,13 @@ removed = [ln[1:] for ln in diff.splitlines() if ln.startswith("-") and not ln.s
 notes = []
 esc_rem = [ln for ln in removed if not any(q.match(ln) for q in OK_REMOVED)]
 if esc_rem:
-    notes.append(f"REMOVED {len(esc_rem)} line(s), e.g. {esc_rem[:2]!r} — outside the admitted removal eras (comment-provenance a0bc0f706 / Q-F cap pair 36c6988e8); the catalog freeze stays add-only otherwise (deletions are T1 scope)")
+    notes.append(f"REMOVED {len(esc_rem)} line(s), e.g. {esc_rem[:2]!r} — outside the admitted removal eras (comment-provenance a0bc0f706 / Q-F cap pair 36c6988e8 / cf-205 D-P29 picker-name rewrite); the catalog freeze stays add-only otherwise (deletions are T1 scope)")
 if bad:
     notes.append(f"OFF-GRAMMAR {len(bad)} added line(s), e.g. {bad[:2]!r}")
 if notes:
     print("; ".join(notes))
     sys.exit(1)
-print(f"c04-pin-ok ({len(added)} added lines, 0 removed, all in-grammar)")
+print(f"c04-pin-ok ({len(added)} added lines, {len(removed)} removed (all admitted), all in-grammar)")
 PY
   fi
   rad_extra=$(git diff --name-only "$BASE" -- charts/radiance/tests | grep -v "^$admitted$" || true)
@@ -615,7 +625,7 @@ PY
   [ -f "$admitted" ] || fail "H6[AC7]: the admitted arm $admitted no longer exists — the admit names a dead path and the freeze above would not catch its loss"
   touched=$(git diff --name-only "$BASE" -- "$VALUES" "$EVIDENCE" "$GOLDEN" | tr '\n' ' ')
   printf 'info: C03-owned paths already changed vs base: %s\n' "${touched:-none (chunk not run yet)}"
-  ok "H6[AC7]: charts/radiance (bar the one admitted evidence-consumption arm $admitted), services/gpu-ai, the chart values/templates, the gpu-ai golden and the sibling evidence files are byte-unchanged vs $BASE, and the hand-managed catalog delta (when present) rides the era pins — C04 add-only route grammar, the Q-F cap pair (36c6988e8), comment provenance (a0bc0f706); every other removal or off-grammar addition reddens"
+  ok "H6[AC7]: charts/radiance (bar the one admitted evidence-consumption arm $admitted), services/gpu-ai, the chart values/templates, the gpu-ai golden and the sibling evidence files are byte-unchanged vs $BASE, and the hand-managed catalog delta (when present) rides the era pins — C04 add-only route grammar, the Q-F cap pair (36c6988e8), comment provenance (a0bc0f706), the cf-205 D-P29 picker-name rewrite (wave-7 re-pin); every other removal or off-grammar addition reddens"
 fi
 
 # --- H7: the D26/D35 loader law — union, one present-tense id, and a marked retirement --

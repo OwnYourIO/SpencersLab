@@ -1175,7 +1175,18 @@ const CF205_BASE_KEYS = CF179_C04_BASE_KEYS.concat(
      "route:debug", "route:debug-easy", "route:debug-hard",
      "route:interactive", "route:high", "route:normal",
      "route:interactive-q435", "route:urgent-q435", "route:high-q435",
-     "route:normal-q435", "route:low-q435"]);
+     "route:normal-q435", "route:low-q435"],
+    // C07 (owner ruling D-P32, 2026-12-12): the 24 role×tier composed rows —
+    // coord omits -high (its base sits on the lane top rung), the other five
+    // omit -normal (base = Normal/unstamped). Same c1-parity requirement as
+    // the 26 above; until C07's dev lands these show as `removed`, the
+    // designed catalog-red window.
+    ["route:coord-interactive", "route:coord-urgent", "route:coord-normal", "route:coord-low",
+     "route:dev-interactive", "route:dev-urgent", "route:dev-high", "route:dev-low",
+     "route:test-interactive", "route:test-urgent", "route:test-high", "route:test-low",
+     "route:review-interactive", "route:review-urgent", "route:review-high", "route:review-low",
+     "route:deploy-interactive", "route:deploy-urgent", "route:deploy-high", "route:deploy-low",
+     "route:debug-interactive", "route:debug-urgent", "route:debug-high", "route:debug-low"]);
 const liveKeys = Object.keys(models).sort();
 const added = liveKeys.filter(k => !CF205_BASE_KEYS.includes(k));
 const removed = CF205_BASE_KEYS.filter(k => !liveKeys.includes(k));
@@ -1188,9 +1199,9 @@ const deltaOk = (add, rem) =>
 // "added are [], want NONE" while the delta is broken elsewhere reads as a
 // harness fault instead of naming the chunk that owes the rows.
 if (JSON.stringify(added) !== JSON.stringify(wantAdded))
-  errs.push(`live catalog rows added vs the cf-205 re-frozen base are ${JSON.stringify(added)}, want NONE (the base carries the C05 six, the C04 six, the D40 trio, the D55 trio, the ten cf-179 route rows and the 26 cf-205 role/tier rows; the frozen delta bars an extra row as firmly as it bars a missing one; all nine trios live inside the re-frozen base)`);
+  errs.push(`live catalog rows added vs the cf-205 re-frozen base are ${JSON.stringify(added)}, want NONE (the base carries the C05 six, the C04 six, the D40 trio, the D55 trio, the ten cf-179 route rows and the 50 cf-205 role/tier rows; the frozen delta bars an extra row as firmly as it bars a missing one; all nine trios live inside the re-frozen base)`);
 if (JSON.stringify(removed) !== JSON.stringify(wantRemoved))
-  errs.push(`live catalog rows removed vs the cf-205 re-frozen base are ${JSON.stringify(removed)}, want exactly the vllm trio (the cf-205 role/tier rows show here UNTIL C02/C03 land their catalog twins — the designed catalog-red window; every other row stays live, strata AND all nine radiance trios AND the ten cf-179 route rows included)`);
+  errs.push(`live catalog rows removed vs the cf-205 re-frozen base are ${JSON.stringify(removed)}, want exactly the vllm trio (the 24 cf-205 C07 role×tier rows show here UNTIL C07 lands their catalog twins — the designed catalog-red window; the C02/C03 rows landed, and every other row stays live, strata AND all nine radiance trios AND the ten cf-179 route rows included)`);
 // Teeth (M9-A2's philosophy carried onto the freeze): the planted seventh row
 // MUST fail the equality. If a future edit loosens the gate to a superset
 // check, this arm reddens first — a delta that cannot refuse growth is a
@@ -2275,15 +2286,27 @@ base |= {"route:coord", "route:coord-easy", "route:coord-hard",
          "route:interactive", "route:high", "route:normal",
          "route:interactive-q435", "route:urgent-q435", "route:high-q435",
          "route:normal-q435", "route:low-q435"}
+# cf-205 C07 re-freeze (2026-12-12, owner ruling D-P32, same precedent, one
+# step up): the base gains the 24 role×tier composed rows — the catalog twins
+# the c1 parity arbiter requires and the same 24 names M8-A2 carries, growing
+# the cf-205 era set to 50. Until C07 lands they show as `removed`, the
+# designed catalog-red window; the exact equality still refuses a row beyond
+# the set.
+base |= {"route:coord-interactive", "route:coord-urgent", "route:coord-normal", "route:coord-low",
+         "route:dev-interactive", "route:dev-urgent", "route:dev-high", "route:dev-low",
+         "route:test-interactive", "route:test-urgent", "route:test-high", "route:test-low",
+         "route:review-interactive", "route:review-urgent", "route:review-high", "route:review-low",
+         "route:deploy-interactive", "route:deploy-urgent", "route:deploy-high", "route:deploy-low",
+         "route:debug-interactive", "route:debug-urgent", "route:debug-high", "route:debug-low"}
 want_removed = {"qwen3.8-27b-vllm", "qwen3.8-27b-vllm-urgent", "qwen3.8-27b-vllm-low"}
 added = set(live) - base
 removed = base - set(live)
 assert added == want_added, (f"rows added vs the cf-205 re-frozen base: {sorted(added)} — want NONE "
                              "(the base carries the C05 six, the C04 six, the D40 trio, the D55 trio, the ten "
-                             "cf-179 route rows and the 26 cf-205 role/tier rows; a row beyond them is a wave "
+                             "cf-179 route rows and the 50 cf-205 role/tier rows; a row beyond them is a wave "
                              "the test session did not author)")
 assert removed == want_removed, (f"rows removed vs the frozen base: {sorted(removed)} — want only the cf-143 "
-                                 "vllm disable (the cf-205 role/tier rows sit here until C02/C03 land them)")
+                                 "vllm disable (the 24 cf-205 C07 role×tier rows sit here until C07 lands them)")
 PY
   # M9-C: peers <-> evidence for the two new lanes, in law order, plus the KEEP
   # half (fn 5 / q27 4 floors and the strata lane unchanged — an additive wave

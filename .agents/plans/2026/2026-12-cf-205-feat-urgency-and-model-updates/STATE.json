@@ -3,13 +3,25 @@
   "plan_status": "complete",
   "coord_session": "ses_d984ead75ffel1i0rkt31Z6U1z",
   "test_session": "ses_d97b50b83ffe14UQe4SyuOPlUN",
+  "reopener": "2026-12-12 owner rulings, 2nd reopen (D-P32): agent routes carry the urgency leg — chunk C07 (role×tier, 24 rows, base-lane accepted limit owner-accepted). CLOSED same day: C07 dev 1321fe95a + test wave 61491ebd6, chunk-approved round 1, final whole-plan review round 3 APPROVED; branch tip = PR #267 head 61491ebd6. Prior reopen (C06 picker names, D-P29) closed at 4622c2dfc.",
   "final_review": {
     "round1": "ses_d9536440bffeHmlcaHyhighGym CHANGES_REQUESTED (F-1 chart-admit gap t14/c8, F-2 TEST_SPEC stale word, F-3 STATE stale PENDING row; F-4/F-5 closed dispositions) - repairs landed 24ab37fc0 via test-lane mechanical route",
     "round2": "ses_d95049500ffesaa6d6A6Sb8qSJ APPROVED - trio green at whole-ticket base 7bf255875 (only t17/c26 documented pre-existing), 53/0, M8 M9 green with teeth, c5 end-state, loops frozen, all 12 commits Card:-trailered, zero functional bytes in the repair. NOTE: origin/main advanced to 092b6e65b (2 unrelated owner merges); branch 2 behind - rebase is an owner leg (pushed branch needs owner OK for forced update).",
-    "verdict": "APPROVED (round 2)"
+    "round3": "ses_d933e84a2ffeSWaZEBIouKggx0 APPROVED (post-C07 whole-plan re-review at 61491ebd6 vs base 7dabf7a61) - 18 role rows + 5 tier rows + 24 composed rows byte-exact three-way (render/catalog/doctrine); D-P29/P32 names 50/50; minus-rows absent; byte discipline exact (32 jsonc deletions == 26+6 admitted, 4 SKILL deletions == grammar amendment, values/golden 0-deletions, golden == CAPTURE); battery green fresh incl. c5 {78,69,9,60,9} and M9 at 50-row era; M8-B re-proven pre-existing across 4 refs, all other M8 legs pass per probe. Dossier chunks/FINAL-REVIEW.md. Two bookkeeping minors fixed in the flip-to-complete commit (chunks/C06.md backfill, landing.pr_head refresh).",
+    "verdict": "APPROVED (round 3, post-C07)"
   },
-  "current_wave": 5,
-  "updated_at": "2026-12-12T09:20:00-07:00",
+  "landing": {
+    "pr": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/267",
+    "pr264": "MERGED by owner as b21955555 (squash at head 8d5440667 - pre-C06); litellm chart release bump ad5ff5157 followed on main",
+    "tail_fix": "2026-12-12 owner directive 'pull in main + fix the weird PR': ticket branch merged main 7dabf7a61 (749c4d8ac; 6 conflicts resolved - ticket records ours = post-C06 superset, catalog + 3 rewritten suites theirs = squash already carried my approved content; zero conflict markers proven), then the two unlanded C06 commits replayed clean (a6b91abb1 names 26+/26-, 6a7fabf4c headers 10+/6- - byte-identical stats to originals 0eca0498d/a53de68de); pushed 6a7fabf4c; follow-up PR #267 created via the owner-granted global-forgejo MCP lane (mergeable true, read back on readonly-forgejo).",
+    "pr_head": "61491ebd6a09eccebc7dbd10326daa86c2ce5e8e",
+    "pr_base": "main @ 7dabf7a61b48f945e9bed60d009856dc7d8762ab",
+    "merge_pullin": "DONE in-branch (was skipped pre-merge; now moot - server-side mergeable true)",
+    "merge": "owner-owned (#267)",
+    "argocd_sync": "owner-owned (post-merge)"
+  },
+  "current_wave": 7,
+  "updated_at": "2026-12-12T17:35:00-07:00",
   "kickoff": {
     "slug": "cf-205-feat-urgency-and-model-updates",
     "type": "feat",
@@ -46,9 +58,9 @@
       "stamped": "post-plan write-back 2026-12-11 (D20 conditional stamp of the default; unset->5 visibility, no routing change)"
     },
     "claim": {
-      "set_id": "1f3b7eac-ca97-450b-8115-b9eef862b8ad",
+      "set_id": "dbd09db1-eb6a-403c-ac95-cce8d4d42436",
       "pipelines": null,
-      "note": "named-card launch via reconciler brief, owner directive 2026-12-11; top-level session, pipeline_cap=3 cap_source=control. TAKEOVER 2026-12-12: registry swept row dead (batch sweep, no successor/foreign holder); RUN SUPERSEDED -> halted, one question, owner YES; re-registered fresh, new setId above, superseded setId 43097c2f-c5ae-4feb-bd9a-53da541b4442 (see DECISIONS D-P24 + card comments)."
+      "note": "named-card launch via reconciler brief, owner directive 2026-12-11; top-level session, pipeline_cap=3 cap_source=control. TAKEOVER 2026-12-12 (1st): registry swept row dead mid-write; owner YES; setId 1f3b7eac (superseded 43097c2f). TAKEOVER 2026-12-12 (2nd): second batch sweep swept the row dead again while only the landing legs remained (child code-pr session firewalled on it); owner YES on the sanctioned question; current setId dbd09db1 (superseded 1f3b7eac). Same session throughout, card never left Executing; work ledger never at risk."
     },
     "preload": {
       "at": "2026-12-11T20:06:46-07:00-ish (claim-time)",
@@ -151,6 +163,40 @@
         "TEST-REPAIR-2 ses_d97b50b83ffe14UQe4SyuOPlUN: note-path admits (c7/t14/c8) + message enumerations, teeth-first verified in clean worktree at 0e4ed03b0, surgical reverse-tooth (different note still REFUSED).",
         "TEST-REPAIR-3 ses_d97b50b83ffe14UQe4SyuOPlUN: cf-205 own-plan-folder admits (cf-178/cf-196 precedent clone, whole-folder /* glob) + c7/t14 message legs; forward+teeth+reverse proofs (foreign + look-alike sibling REFUSED); trio now base-independent for this ticket.",
         "REVIEW ses_d953e47f0ffeIijoNqJI7rvWy4: APPROVED round 1. Table byte-identical to chunk shape; survivors verified; M8 teeth bite live on source+mirror; design-note deliverables complete incl. D-P23 levers-RULED; admits verified surgical via case-block probe; FULL battery green incl. ai-router-contract all-green and scope trio at chunk base (t17/c26/y1 documented pre-existing only); rulesync check clean; aislop 0/0/0."
+      ]
+    },
+    "C06": {
+      "status": "done",
+      "wave": 6,
+      "depends_on": ["C04"],
+      "spec": "Owner D-P29 rework: rename ONLY the 26 cf-205 catalog name strings in .opencode/opencode.jsonc: 18 role rows -> \"Coord\"/\"Coord easy\"/\"Coord hard\"/\"Dev\"/\"Dev easy\"/\"Dev hard\"/\"Test\"/\"Test easy\"/\"Test hard\"/\"Review\"/\"Review easy\"/\"Review hard\"/\"Deploy\"/\"Deploy easy\"/\"Deploy hard\"/\"Debug\"/\"Debug easy\"/\"Debug hard\"; 8 tier rows -> \"Interactive\"/\"High\"/\"Normal\" (long-context) and \"Interactive\"/\"Urgent\"/\"High\"/\"Normal\"/\"Low\" (q435). No lane/model/effort/LiteLLM text; keys, modelIDs, limits, variants, everything else byte-identical; legacy 10 rows + raw model rows UNTOUCHED.",
+      "dev_session": "ses_d9377f1ffffe6IH4LkwV8l2B3j",
+      "dev_commits": ["0eca0498d (26 name rewrites)", "a53de68de (header-comment sync)"],
+      "dev_pushed": true,
+      "review_session": "ses_d9373b45dffeDn5nquWxZO15rd",
+      "last_verdict": "APPROVED (round 1, all six checks)",
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "handoffs": [
+        "DEV ses_d9377f1ffffe6IH4LkwV8l2B3j: DONE 0eca0498d + follow-on a53de68de (comment-only header sync, new commit not amend; H6 311+/0-). pytest 53/0, H6 in-grammar, c1/c4 name-presence green, c5 unchanged, aislop 0/0. PR #264 head moved to a53de68de (owner-accepted via the rework directive).",
+        "REVIEW ses_d9373b45dffeDn5nquWxZO15rd: APPROVED round 1 - all six checks passed (exact strings vs spec table, byte-discipline, JSONC parse, full battery fresh, trailers, truthful headers)."
+      ]
+    },
+    "C07": {
+      "status": "done",
+      "wave": 7,
+      "depends_on": ["C04"],
+      "dev_session": "ses_d934c62daffe4keBnqsmVdr0eb",
+      "dev_commit": "1321fe95a",
+      "dev_pushed": true,
+      "test_wave_session": "ses_d935b36f5ffeNIfCw7sX5zsgrO",
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (round 1, all seven ACs, independent non-suite graders)",
+      "handoffs": [
+        "TEST-WAVE ses_d935b36f5ffeNIfCw7sX5zsgrO: 6 files, 49/5 designed-red pre-dev all naming C07; c5 + M8-A2/M9-B era re-pins with teeth re-proven vs simulated end-state; H6 dated bounded removal-era admit for the D-P30 tail base-shift (T-3, bounded: only legacy cf-205 picker-grammar lines admitted, trio/modelID/limit removals stay barred).",
+        "DEV ses_d934c62daffe4keBnqsmVdr0eb: DONE 1321fe95a (values 341+/0-: 24 composed rows + 8 D15 entries; jsonc 275+/0-: 24 bracketed-name twins + copied variants; doctrine 24 rows + grammar amendment + mirror via rulesync; golden CAPTURE byte-identical). pytest 54/0 (all five C07 reds flipped); c5 green {78,69,9,60,9}; M9-B green at 50-row era; trio 27/9 untouched; loops frozen; H6 add-only at 7dabf7a61; aislop 0/0. RESIDUAL: surface.sh M8 final ok blocked by PRE-EXISTING radiance ctx-axis leg (200000 prose moved out of window by main's AD-197 catalog rewrite; byte-proven red at HEAD pre-C07) - documented pre-existing, with t17/c26/y1. Test wave left uncommitted for coord.",
+        "REVIEW ses_d93458c61ffeXvmlP3zzCz16zB: APPROVED round 1 - 24/24 rows matrix-exact (OMIT cells + stamped 0s), exactly 24 (minus-rows absent), 8 fallbacks dev x4 + review x4 only, twins base-deep-equal variants + rendered-rung limits, 0 pre-existing rows touched, doctrine raw-ids above route:dense-local, values/jsonc/golden 0 deletions, T-3 admit bounded (26+6 admitted / 0 unadmitted), M8-B pre-existing reproduced at 4 shas. One routed repair: cf178-hop/surface.sh:610 stale \"0 removed\" print text (test lane, text-only, done in-session as a follow-up). PR 267 read back open + mergeable, head already absorbed 1321fe95a."
       ]
     }
   },

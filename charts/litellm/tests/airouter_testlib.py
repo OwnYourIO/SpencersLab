@@ -102,9 +102,9 @@ PASSTHROUGH_BASE = "http://gpu-llama-swap.default.svc.cluster.local:8080/v1"
 # hardcoded by a test.
 #
 # cf-205 groups the authorized set by the chunk that lands it (chunks/C02.md,
-# chunks/C03.md). The grouping is not decoration: a census that is short by one
-# group must name WHICH chunk owes it, so the wave-window reds read as
-# "C03 tier rows pending" and never as alias drift.
+# chunks/C03.md, chunks/C07.md). The grouping is not decoration: a census that
+# is short by one group must name WHICH chunk owes it, so the wave-window reds
+# read as "C07 role×tier rows pending" and never as alias drift.
 ROUTE_SUFFIXES_PRE_CF205 = (
     "planning", "research", "explore", "code", "runner", "flash-local",
     "urgent", "low", "large-context", "dense-local",
@@ -123,7 +123,19 @@ ROUTE_SUFFIXES_CF205_TIERS = (
     "interactive", "high", "normal",
     "interactive-q435", "urgent-q435", "high-q435", "normal-q435", "low-q435",
 )
-ROUTE_SUFFIXES = ROUTE_SUFFIXES_PRE_CF205 + ROUTE_SUFFIXES_CF205_ROLES + ROUTE_SUFFIXES_CF205_TIERS
+# The role×tier composed rows (chunks/C07.md, owner ruling D-P32): the urgency
+# leg at each role's BASE difficulty, riding the base row's lane. The minus-rows
+# ARE the ruling — coord's base sits on its lane's top rung (the High tier), the
+# other five bases sit at Normal/unstamped — so coord omits `-high` and the
+# other five omit `-normal`.
+ROUTE_SUFFIXES_CF205_ROLE_TIERS = tuple(
+    f"{role}-{tier}"
+    for role in ("coord", "dev", "test", "review", "deploy", "debug")
+    for tier in (("interactive", "urgent", "normal", "low") if role == "coord"
+                 else ("interactive", "urgent", "high", "low"))
+)
+ROUTE_SUFFIXES = (ROUTE_SUFFIXES_PRE_CF205 + ROUTE_SUFFIXES_CF205_ROLES
+                  + ROUTE_SUFFIXES_CF205_TIERS + ROUTE_SUFFIXES_CF205_ROLE_TIERS)
 
 # --- cf-205 C01: per-lane reasoning-effort vocabularies (RESEARCH R1 §1) -------
 # The words are the radiance template's own accepted set (vendor card + the

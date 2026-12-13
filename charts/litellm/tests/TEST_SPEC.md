@@ -36,7 +36,7 @@ bytes (toYaml drops comments — TEST_SPEC §1 law inherited from llama-swap).
 |---|---|---|
 | `airouter_testlib.py` | C01+C02 (+cf-205 era) | render helpers, route-separator derivation (OQ-8), catalog reader (D16 source), pure checkers, live re-probe record; cf-205 adds the grouped `ROUTE_SUFFIXES_*` waves (the authorized alias surface, grouped so a short census names the chunk that owes the rows), the per-lane effort vocabularies (`EFFORT_VOCABULARY`/`EFFORT_LANE_DEFAULT`, RESEARCH R1 §1) and the live lane top rungs (`lane_top_rungs`, read from the catalog trio `-urgent` rung) |
 | `test_render.py` | C01 | AC1 lint+render, AC2 sentinel absence, AC3 dir-mount + reloader, AC4 image/port/probes/strategy + `gpu-litellm` service naming (AM-17 rename era), AC5 master-key secretKeyRef + ExternalSecret shape + no-UUID sweep, AC6 D-8 gate pair, AC7 security context, env-posture + starter master-key floor |
-| `test_alias_surface.py` | C02 (+D42a era, +cf-205 C01–C04 era) | AC1 (≥8 lanes / host set derived from the gpu charts keys / wire ids = catalog / 7200 timeouts / global timeouts), AC3 (rungs vs catalog `limit.context`), AC5 (no `default_reasoning_effort`, effort only in `litellm_params`; OQ-9 budgets planning=xhigh (D-P17) research/explore=medium; code/runner/flash-local carry NO override — D21), AC6 (metrics allow-list + posture), AC7 (class `extra_body.priority` at the catalog trio rungs — read live), radiance-ONLY census `test_radiance_only_d42a` (19 rows: 9 lane-* + 10 route:*, ZERO llama-swap/passthrough rows — D42a retirement, re-plant teeth) + the retired `test_passthrough_group` slot asserting the empty surface, compat aliases + wildcard ban. Every arm has an in-memory planted falsifier. cf-205 era (2026-12-11) adds `test_c01_effort_lane_vocabulary` (every `reasoning_effort` byte in the whole model_list names a word of its lane — lane derived from `api_base`, unprobed lanes reported not graded), the `test_c02_*` role×difficulty SNAPSHOT (lane / effort-or-omission / priority, the coord rows cross-read live against the catalog trio top rung, the coord-hard cell pinning the owner's `xhigh` typo ruling), the `test_c03_*` tier arms (eight new tier rows + the frozen `route:urgent`/`route:low` pair + stamp scope + tier completeness + the no-composed-names guard), `test_c04_*` (client-side `variants` word sets on the 26 new catalog rows only) and `test_cf205_alias_trio_parity` (chart alias == catalog row == pipeline-models doctrine row). `test_radiance_only_d42a`'s census now DERIVES from the lib's suffix groups (36 routes / 45 rows at ticket end) and its message names the chunk that owes any missing group |
+| `test_alias_surface.py` | C02 (+D42a era, +cf-205 C01–C04 + C07 era) | AC1 (≥8 lanes / host set derived from the gpu charts keys / wire ids = catalog / 7200 timeouts / global timeouts), AC3 (rungs vs catalog `limit.context`), AC5 (no `default_reasoning_effort`, effort only in `litellm_params`; OQ-9 budgets planning=xhigh (D-P17) research/explore=medium; code/runner/flash-local carry NO override — D21), AC6 (metrics allow-list + posture), AC7 (class `extra_body.priority` at the catalog trio rungs — read live), radiance-ONLY census `test_radiance_only_d42a` (19 rows: 9 lane-* + 10 route:*, ZERO llama-swap/passthrough rows — D42a retirement, re-plant teeth) + the retired `test_passthrough_group` slot asserting the empty surface, compat aliases + wildcard ban. Every arm has an in-memory planted falsifier. cf-205 era (2026-12-11) adds `test_c01_effort_lane_vocabulary` (every `reasoning_effort` byte in the whole model_list names a word of its lane — lane derived from `api_base`, unprobed lanes reported not graded), the `test_c02_*` role×difficulty SNAPSHOT (lane / effort-or-omission / priority, the coord rows cross-read live against the catalog trio top rung, the coord-hard cell pinning the owner's `xhigh` typo ruling), the `test_c03_*` tier arms (eight new tier rows + the frozen `route:urgent`/`route:low` pair + stamp scope + tier completeness + the no-composed-names guard), `test_c04_*` (client-side `variants` word sets on the 26 new catalog rows only) and `test_cf205_alias_trio_parity` (chart alias == catalog row == pipeline-models doctrine row). `test_radiance_only_d42a`'s census now DERIVES from the lib's suffix groups (60 routes / 69 rows at ticket end) and its message names the chunk that owes any missing group. The C07 wave-7 era (D-P32) adds `ROLE_TIER_MATRIX_SNAPSHOT` + `test_c07_role_tier_matrix_snapshot` (the 24 composed role×tier rows as bytes + their 8 D15 entries), extends `STAMPED_SUFFIXES` by the 24, re-scopes `test_c03_no_composed_alias_names` to defer to the authorized tuple, and grows the parity/variant/placement loops over the new group (see §5ter-C07) |
 | `test_uniqueness.py` | C02 AC2 | exposed-name uniqueness (model_name ∪ model_group_alias), `cf179-fabricated-shadow` dual-kind control, group-twin control, and a plant that round-trips through a real `helm` render |
 | `test_fallback_chain.py` | C02 AC4 (+D36/D41/D42a eras) | pre-call checks / router health flags / tuning keys, chain monotonicity + rung-adjacency + terminal 1048576 + full chat-group coverage + ZERO-passthrough law (D42a: the surface is empty and STAYS empty — re-introduction plants redden), falsifier set (down-rung / flags-off / terminal-chain / routing-flag misplacement / D41 scanner-reappears / D42a passthrough re-introduction synthetic plants), D41 REACTIVE-ONLY law (scanner pair ABSENT from general_settings by design — the probes crashed llama.cpp; routing+cooldown stay in router_settings), router rest, tokenizer & salt stances, and the D15 doctrine/safety-net/terminal comments read from the values SOURCE (toYaml strips comments — the render cannot carry that arm) |
 | `test_config_golden.py` | C02 AC8 | golden presence (capture recipe in-file, red until C02 completion), normalized-YAML equality with path-level diffing, comparator self-proof |
@@ -893,6 +893,72 @@ surface move here first and the bash surfaces follow in lockstep.
   `limit` line: `limit` is the last key, so after it the comma edit reads as a
   REMOVAL and the add-only freeze breaks).
 
+### 5ter-C07: role×tier addendum (2026-12-12, agent-test wave 7, owner ruling D-P32)
+
+The second reopen rules the agent routes to carry the URGENCY leg: 24 composed
+`route:<role>-<tier>` alias rows + catalog twins + doctrine rows, each riding
+its role's BASE-row lane and effort byte with `extra_body.priority` at the
+Option-A rung (`.agents/plans/2026/2026-12-cf-205-feat-urgency-and-model-updates/
+chunks/C07.md`). The test-era moves, in the shipped patterns:
+
+- **Authorized alias surface** grows a fourth group: `ROUTE_SUFFIXES_CF205_ROLE_TIERS`
+  (24 suffixes — coord omits `-high`, the other five omit `-normal`, the
+  minus-rows ARE the ruling) → **60 suffixes**, and `check_radiance_only`
+  derives **69 rows = 9 lane-* + 60 route:***. `_owed_by`, the trio-parity loop,
+  `check_catalog_variants`' added set and `check_doctrine_placement`'s
+  between-set all iterate the new tuple, so the C07 rows are graded by the same
+  census/parity/variant/placement laws as the C02/C03 ones.
+- **New arm** `test_c07_role_tier_matrix_snapshot` + `ROLE_TIER_MATRIX_SNAPSHOT`
+  (the 24-row table as bytes: lane / effort-or-OMIT / stamped priority, the 0s
+  STAMPED per the landed `route:normal` idiom) + `check_role_tier_fallbacks`
+  (the 8 dev/review D15 entries, the 16 q435 rows terminal and refused).
+  Deliberately its own SNAPSHOT dict: `check_role_matrix` and
+  `test_c02_coord_priority_is_the_live_top_rung` iterate `ROLE_MATRIX_SNAPSHOT`
+  keys, and the 24 new keys must never enter them.
+- **`STAMPED_SUFFIXES` +24** — the one leg the ruling INTENTIONALLY moves:
+  every composed row stamps a rung, and `check_stamp_scope` grades every
+  `model_list` row patternly, so the arm would red all 24 rows otherwise.
+- **`test_c03_no_composed_alias_names` re-scoped** (the ruling amends the law
+  it guards): the suffix leg defers to the authorized tuple; the `-(easy|hard)-`
+  middle leg, the 3-segment model_list leg and the `dev-hard-high` tooth stay —
+  difficulty×tier concatenation remains the rejected 90-row class; an
+  unauthorized composed shape (`route:coord-max` plant, `coord-easy-urgent`)
+  still reddens.
+- **`tests/services/ai-router-contract.sh` c5 re-pinned 54/45/36 → 78/69/60**
+  (render-derived: +24 rows/routes; checker patterns and teeth harness
+  untouched; teeth re-proven against the simulated end-state census — bump
+  reddens, restore passes). PRE-DEV the c5 arm is designed-red naming the
+  census gap ("checklist item 5 says (78,69,9,60,9), the rendered config
+  answers (54,45,9,36,9)") and flips green with the dev rows — the established
+  era posture, no fake green.
+- **`tests/pipeline-models/surface.sh` M8-A2 + M9-B re-frozen 26 → 50**
+  (dated D-P32 addenda, exact equality intact): until C07's dev lands, the 24
+  keys show in `removed` — the self-named designed catalog-red window; the
+  `added` side stays clean, the planted-seventh-row teeth unchanged. M8-E205
+  and M8-NOTE read the class-lane table and the design note only — zero diff
+  bytes there.
+- **`tests/cf178-hop/surface.sh` H6 removal-era addendum (wave-7 repair, not a
+  duty-list item)**: the D-P30 tail (merge of main 7dabf7a61 + replayed C06)
+  makes the owner-ruled D-P29 picker-name rewrite read as 26 catalog REMOVALS
+  against the new freeze base — H6 was red at the wave-7 start. Admitted as a
+  dated removal class bounded to the legacy cf-205 picker grammar (removed
+  `name` line must contain " route - " and end "(LiteLLM alias)"); trio names,
+  modelIDs, limits and malformed look-alikes stay barred (bounds probe:
+  admitted 2/2, barred 4/4).
+- **Suite count.** 53 → **54** honest delta (one new `test_c07_*` arm; nothing
+  deleted, no existing assertion loosened except the legs the ruling orders:
+  stamp scope +24, the no-composed suffix leg's authorized-set defer, the
+  derived-census figures 36/45→60/69).
+- **Red posture after this wave:** designed-red, each naming C07 —
+  `test_ac1_alias_groups_present`, `test_radiance_only_d42a`,
+  `test_c07_role_tier_matrix_snapshot`, `test_c04_catalog_variant_vocabulary`,
+  `test_cf205_alias_trio_parity` (49 pass / 5 red); green-and-staying-green
+  includes `test_c03_priority_stamp_scope` (allow-list widened, nothing stamps
+  yet), `test_c03_no_composed_alias_names` (authorized names pass, plants
+  don't), and `test_c02_*`/`test_c03_tier_*`. Surfaces: contract c5 and
+  pipeline-models M8-A2/M9-B red ONLY where they name the C07 window; every
+  other suite green.
+
 ## 6. Trace: AC → test
 
 C01-1→lint/render · C01-2→sentinel · C01-3→mount+reloader · C01-4→image/
@@ -923,4 +989,11 @@ C04-3→`test_c04_catalog_variant_vocabulary` +
 `tests/services/ai-router-contract.sh` c5 · C04/C05 catalog scope→
 `tests/cf178-hop/surface.sh` H6 (cf-205 variants era admit) · C05 doctrine→
 `tests/pipeline-models/surface.sh` M8-E (re-pinned) + M8-E205 + M8-NOTE, and
-`tests/kickoff-branch/surface.sh` m6 (class-table anchor re-pinned structurally).
+`tests/kickoff-branch/surface.sh` m6 (class-table anchor re-pinned structurally) ·
+cf-205 C07-AC1→`test_c07_role_tier_matrix_snapshot` (+`test_ac1_alias_groups_present`/
+`test_radiance_only_d42a` derived census) · C07-AC2→same arm's fallback leg (+
+`test_fallback_chain.py::test_ac4_chain_shape` full-coverage law) · C07-AC3→
+`test_c04_catalog_variant_vocabulary` + `tests/litellm-catalog/surface.sh` c1/c2 ·
+C07-AC6→`test_cf205_alias_trio_parity` (placement law over the 24 too) ·
+C07 census prose→`tests/services/ai-router-contract.sh` c5 (78/69/60) +
+`tests/pipeline-models/surface.sh` M8-A2/M9-B (era re-frozen at 50).

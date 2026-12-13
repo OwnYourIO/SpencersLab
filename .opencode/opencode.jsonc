@@ -314,12 +314,14 @@
         // difficulty matrix — the catalog twins of the 18 route:<role>[-easy|-hard]
         // LiteLLM aliases in charts/litellm/values.yaml. limit.context mirrors the
         // rung each alias renders (tests/litellm-catalog c2 grades that equality).
-        // The effort word in a name is prose only: the alias row carries the
-        // default, and a client variant sets the level per request. Nothing above
-        // this line changes — tests/cf178-hop H6 freezes this file add-only.
+        // Names are the plain picker labels "<Role>", "<Role> easy", "<Role> hard"
+        // (owner ruling D-P29, 2026-12-12): lane is told by limit.context (524288
+        // long-context / 1048576 q435), effort defaults by litellm_params/variants,
+        // rungs by extra_body.priority. Nothing above this line changes —
+        // tests/cf178-hop H6 freezes this file add-only.
         "route:coord-easy": {
           "modelID": "route:coord-easy",
-          "name": "coord easy route - q435 high effort, engine rung 2 (LiteLLM alias)",
+          "name": "Coord easy",
           // cf-205 C04 (owner rulings Q13/D-P22, D-P1): the per-lane effort words as
           // client-side variants — the grammar's difficulty/urgency axes compose here,
           // never in a stitched alias. New route rows only; law in pipeline-models.
@@ -333,7 +335,7 @@
         },
         "route:coord": {
           "modelID": "route:coord",
-          "name": "coord route - q435 high effort, engine rung 2 (LiteLLM alias)",
+          "name": "Coord",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "high", "body": { "reasoning_effort": "high" } },
@@ -344,7 +346,7 @@
         },
         "route:coord-hard": {
           "modelID": "route:coord-hard",
-          "name": "coord hard route - long-context xhigh, engine rung 3 (LiteLLM alias)",
+          "name": "Coord hard",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "medium", "body": { "reasoning_effort": "medium" } },
@@ -355,7 +357,7 @@
         },
         "route:dev-easy": {
           "modelID": "route:dev-easy",
-          "name": "dev easy route - q435 high effort (LiteLLM alias)",
+          "name": "Dev easy",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "high", "body": { "reasoning_effort": "high" } },
@@ -366,7 +368,7 @@
         },
         "route:dev": {
           "modelID": "route:dev",
-          "name": "dev route - long-context lane default effort (LiteLLM alias)",
+          "name": "Dev",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "medium", "body": { "reasoning_effort": "medium" } },
@@ -377,7 +379,7 @@
         },
         "route:dev-hard": {
           "modelID": "route:dev-hard",
-          "name": "dev hard route - long-context xhigh (LiteLLM alias)",
+          "name": "Dev hard",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "medium", "body": { "reasoning_effort": "medium" } },
@@ -388,7 +390,7 @@
         },
         "route:test-easy": {
           "modelID": "route:test-easy",
-          "name": "test easy route - q435 high effort (LiteLLM alias)",
+          "name": "Test easy",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "high", "body": { "reasoning_effort": "high" } },
@@ -399,7 +401,7 @@
         },
         "route:test": {
           "modelID": "route:test",
-          "name": "test route - q435 xhigh (LiteLLM alias)",
+          "name": "Test",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "high", "body": { "reasoning_effort": "high" } },
@@ -410,7 +412,7 @@
         },
         "route:test-hard": {
           "modelID": "route:test-hard",
-          "name": "test hard route - long-context xhigh (LiteLLM alias)",
+          "name": "Test hard",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "medium", "body": { "reasoning_effort": "medium" } },
@@ -421,7 +423,7 @@
         },
         "route:review-easy": {
           "modelID": "route:review-easy",
-          "name": "review easy route - q435 lane default effort (LiteLLM alias)",
+          "name": "Review easy",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "high", "body": { "reasoning_effort": "high" } },
@@ -432,7 +434,7 @@
         },
         "route:review": {
           "modelID": "route:review",
-          "name": "review route - long-context lane default effort (LiteLLM alias)",
+          "name": "Review",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "medium", "body": { "reasoning_effort": "medium" } },
@@ -443,7 +445,7 @@
         },
         "route:review-hard": {
           "modelID": "route:review-hard",
-          "name": "review hard route - long-context xhigh (LiteLLM alias)",
+          "name": "Review hard",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "medium", "body": { "reasoning_effort": "medium" } },
@@ -454,7 +456,7 @@
         },
         "route:deploy-easy": {
           "modelID": "route:deploy-easy",
-          "name": "deploy easy route - q435 high effort (LiteLLM alias)",
+          "name": "Deploy easy",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "high", "body": { "reasoning_effort": "high" } },
@@ -465,7 +467,7 @@
         },
         "route:deploy": {
           "modelID": "route:deploy",
-          "name": "deploy route - q435 xhigh (LiteLLM alias)",
+          "name": "Deploy",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "high", "body": { "reasoning_effort": "high" } },
@@ -476,7 +478,7 @@
         },
         "route:deploy-hard": {
           "modelID": "route:deploy-hard",
-          "name": "deploy hard route - long-context xhigh (LiteLLM alias)",
+          "name": "Deploy hard",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "medium", "body": { "reasoning_effort": "medium" } },
@@ -487,7 +489,7 @@
         },
         "route:debug-easy": {
           "modelID": "route:debug-easy",
-          "name": "debug easy route - q435 high effort (LiteLLM alias)",
+          "name": "Debug easy",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "high", "body": { "reasoning_effort": "high" } },
@@ -498,7 +500,7 @@
         },
         "route:debug": {
           "modelID": "route:debug",
-          "name": "debug route - q435 xhigh (LiteLLM alias)",
+          "name": "Debug",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "high", "body": { "reasoning_effort": "high" } },
@@ -509,7 +511,7 @@
         },
         "route:debug-hard": {
           "modelID": "route:debug-hard",
-          "name": "debug hard route - long-context xhigh (LiteLLM alias)",
+          "name": "Debug hard",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "medium", "body": { "reasoning_effort": "medium" } },
@@ -520,14 +522,16 @@
         },
         // cf-205 C03 (owner rulings D-P12/D-P13): the five urgency tiers per live
         // lane — the catalog twins of the tier aliases in charts/litellm/values.yaml.
-        // Names spell tier + lane + Option-A rung (long-context top 3 / q435 top 2,
-        // tiers 4/5 at 0); the tier rows carry no effort (D-P1: a client variant
-        // composes effort per request). limit.context mirrors the alias's rendered
+        // Names are the plain picker labels "<Tier>" (owner ruling D-P29,
+        // 2026-12-12): lane is told by limit.context (524288 long-context /
+        // 1048576 q435), effort defaults by litellm_params/variants (the tier
+        // rows carry none — D-P1, a client variant composes per request), rungs
+        // by extra_body.priority. limit.context mirrors the alias's rendered
         // rung — tests/litellm-catalog c2 grades the equality. The long-context
         // tiers 2/5 are the pre-existing route:urgent/route:low rows above.
         "route:interactive": {
           "modelID": "route:interactive",
-          "name": "interactive tier route - long-context engine rung 3 (LiteLLM alias)",
+          "name": "Interactive",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "medium", "body": { "reasoning_effort": "medium" } },
@@ -538,7 +542,7 @@
         },
         "route:high": {
           "modelID": "route:high",
-          "name": "high tier route - long-context engine rung 3 (LiteLLM alias)",
+          "name": "High",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "medium", "body": { "reasoning_effort": "medium" } },
@@ -549,7 +553,7 @@
         },
         "route:normal": {
           "modelID": "route:normal",
-          "name": "normal tier route - long-context engine rung 0 (LiteLLM alias)",
+          "name": "Normal",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "medium", "body": { "reasoning_effort": "medium" } },
@@ -560,7 +564,7 @@
         },
         "route:interactive-q435": {
           "modelID": "route:interactive-q435",
-          "name": "interactive tier route - q435 engine rung 2 (LiteLLM alias)",
+          "name": "Interactive",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "high", "body": { "reasoning_effort": "high" } },
@@ -571,7 +575,7 @@
         },
         "route:urgent-q435": {
           "modelID": "route:urgent-q435",
-          "name": "urgent tier route - q435 engine rung 2 (LiteLLM alias)",
+          "name": "Urgent",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "high", "body": { "reasoning_effort": "high" } },
@@ -582,7 +586,7 @@
         },
         "route:high-q435": {
           "modelID": "route:high-q435",
-          "name": "high tier route - q435 engine rung 2 (LiteLLM alias)",
+          "name": "High",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "high", "body": { "reasoning_effort": "high" } },
@@ -593,7 +597,7 @@
         },
         "route:normal-q435": {
           "modelID": "route:normal-q435",
-          "name": "normal tier route - q435 engine rung 0 (LiteLLM alias)",
+          "name": "Normal",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "high", "body": { "reasoning_effort": "high" } },
@@ -604,7 +608,282 @@
         },
         "route:low-q435": {
           "modelID": "route:low-q435",
-          "name": "low tier route - q435 engine rung 0 (LiteLLM alias)",
+          "name": "Low",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 1048576 }
+        },
+        // cf-205 C07 (2026-12-12, owner ruling D-P32): the composed role x tier
+        // surface — the urgency leg addressable per role, the catalog twins of the
+        // 24 route:<role>-<tier> aliases in charts/litellm/values.yaml. Names follow
+        // the D-P29 picker convention with the bracketed tier ("<Role> [Tier]");
+        // the lane is told by limit.context as ever (524288 long-context / 1048576
+        // q435), so the two same-lane rows of one tier are distinguishable only by
+        // role — the role IS the addressable part here. Variants are copied from the
+        // role's base row per lane word set. KNOWN ACCEPTED LIMIT (owner-accepted):
+        // a composed difficulty+tier request rides the base row's lane — a client
+        // variant switches effort, never lane. coord omits -high and the other five
+        // omit -normal: those tiers are what each role's base row already serves.
+        "route:coord-interactive": {
+          "modelID": "route:coord-interactive",
+          "name": "Coord [Interactive]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 1048576 }
+        },
+        "route:coord-urgent": {
+          "modelID": "route:coord-urgent",
+          "name": "Coord [Urgent]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 1048576 }
+        },
+        "route:coord-normal": {
+          "modelID": "route:coord-normal",
+          "name": "Coord [Normal]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 1048576 }
+        },
+        "route:coord-low": {
+          "modelID": "route:coord-low",
+          "name": "Coord [Low]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 1048576 }
+        },
+        "route:dev-interactive": {
+          "modelID": "route:dev-interactive",
+          "name": "Dev [Interactive]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "medium", "body": { "reasoning_effort": "medium" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 524288 }
+        },
+        "route:dev-urgent": {
+          "modelID": "route:dev-urgent",
+          "name": "Dev [Urgent]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "medium", "body": { "reasoning_effort": "medium" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 524288 }
+        },
+        "route:dev-high": {
+          "modelID": "route:dev-high",
+          "name": "Dev [High]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "medium", "body": { "reasoning_effort": "medium" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 524288 }
+        },
+        "route:dev-low": {
+          "modelID": "route:dev-low",
+          "name": "Dev [Low]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "medium", "body": { "reasoning_effort": "medium" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 524288 }
+        },
+        "route:test-interactive": {
+          "modelID": "route:test-interactive",
+          "name": "Test [Interactive]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 1048576 }
+        },
+        "route:test-urgent": {
+          "modelID": "route:test-urgent",
+          "name": "Test [Urgent]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 1048576 }
+        },
+        "route:test-high": {
+          "modelID": "route:test-high",
+          "name": "Test [High]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 1048576 }
+        },
+        "route:test-low": {
+          "modelID": "route:test-low",
+          "name": "Test [Low]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 1048576 }
+        },
+        "route:review-interactive": {
+          "modelID": "route:review-interactive",
+          "name": "Review [Interactive]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "medium", "body": { "reasoning_effort": "medium" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 524288 }
+        },
+        "route:review-urgent": {
+          "modelID": "route:review-urgent",
+          "name": "Review [Urgent]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "medium", "body": { "reasoning_effort": "medium" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 524288 }
+        },
+        "route:review-high": {
+          "modelID": "route:review-high",
+          "name": "Review [High]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "medium", "body": { "reasoning_effort": "medium" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 524288 }
+        },
+        "route:review-low": {
+          "modelID": "route:review-low",
+          "name": "Review [Low]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "medium", "body": { "reasoning_effort": "medium" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 524288 }
+        },
+        "route:deploy-interactive": {
+          "modelID": "route:deploy-interactive",
+          "name": "Deploy [Interactive]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 1048576 }
+        },
+        "route:deploy-urgent": {
+          "modelID": "route:deploy-urgent",
+          "name": "Deploy [Urgent]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 1048576 }
+        },
+        "route:deploy-high": {
+          "modelID": "route:deploy-high",
+          "name": "Deploy [High]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 1048576 }
+        },
+        "route:deploy-low": {
+          "modelID": "route:deploy-low",
+          "name": "Deploy [Low]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 1048576 }
+        },
+        "route:debug-interactive": {
+          "modelID": "route:debug-interactive",
+          "name": "Debug [Interactive]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 1048576 }
+        },
+        "route:debug-urgent": {
+          "modelID": "route:debug-urgent",
+          "name": "Debug [Urgent]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 1048576 }
+        },
+        "route:debug-high": {
+          "modelID": "route:debug-high",
+          "name": "Debug [High]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 1048576 }
+        },
+        "route:debug-low": {
+          "modelID": "route:debug-low",
+          "name": "Debug [Low]",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "high", "body": { "reasoning_effort": "high" } },

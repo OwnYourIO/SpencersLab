@@ -36,7 +36,8 @@
 # c5 (cf-205, 2026-12-11) is the offline census guard: it renders the router
 # config and pins the /v1/models counts the checklist and the live5 receipt
 # state, so a chunk that grows the route surface re-pins the prose in its own
-# commit (chunks/C02.md, C03.md) instead of leaving the owner a stale number.
+# commit (chunks/C02.md, C03.md, C07.md) instead of leaving the owner a stale
+# number.
 set -euo pipefail
 export PATH=$HOME/.local/bin:$PATH
 
@@ -133,7 +134,7 @@ hazard receipt) must PASS before the item 14 GO/NO-GO decision.
         https://ai-router.spencerslab.com/v1/models | jq -r '.data[].id' | sort > /tmp/ai-router-models.txt
       # radiance-ONLY census (D42a, 2026-12-11 — passthrough RETIRED, consumers
       # hit llama-swap directly): every alias + lane-group name appears EXACTLY
-      # ONCE — 54 ids = the 45 model_name rows (9 lane-* + 36 route:*) PLUS the 9 compat
+      # ONCE — 78 ids = the 69 model_name rows (9 lane-* + 60 route:*) PLUS the 9 compat
       # model_group_alias ids (LiteLLM lists non-hidden aliases; hidden unset on all 9;
       # repo law airouter_testlib.exposed_surface(), router registry semantics — AM-25a/
       # round-11 correction of the earlier "19" claim) — compared against the
@@ -453,10 +454,10 @@ fi
 # --- c5: the census the checklist states == the census the render answers (cf-205) -----
 # Item 5's census prose and the live5 receipt are the numbers the OWNER pastes
 # against at T1, so they must never age behind the config they describe. cf-205
-# grows the route surface by chunks (C02 +18, C03 +8), and each chunk re-pins
-# this text; the arm DERIVES the census from the rendered config, so the re-pin
-# is graded, not trusted. This is the offline half of the owner's live probe —
-# the probe itself stays the owner's (checklist item 5).
+# grows the route surface by chunks (C02 +18, C03 +8, C07 +24), and each chunk
+# re-pins this text; the arm DERIVES the census from the rendered config, so the
+# re-pin is graded, not trusted. This is the offline half of the owner's live
+# probe — the probe itself stays the owner's (checklist item 5).
 if want c5; then
   if ! command -v helm >/dev/null 2>&1; then
     skip "c5: helm absent (export PATH=\$HOME/.local/bin:\$PATH) — the census-vs-checklist leg not run, LOUD"
@@ -532,7 +533,7 @@ PY
     if python3 "$WORK/c5check.py" "$WORK/c5-planted.sh" "$census" >/dev/null 2>&1; then
       fail "c5 teeth: a planted stale census still passed — the census arm is text-blind"
     fi
-    ok "c5: the /v1/models census the checklist states ($census) matches the rendered config exactly, and a planted stale census reddens the same checker (cf-205 C02/C03 re-pin law)"
+    ok "c5: the /v1/models census the checklist states ($census) matches the rendered config exactly, and a planted stale census reddens the same checker (cf-205 C02/C03/C07 re-pin law)"
   fi
 fi
 
@@ -559,7 +560,7 @@ colons = [i for i in ids if ":" in i]
 print(f"live-ok: {len(ids)} ids, {len(colons)} colon-spelled — colon verdict: {'ALIVE' if colons else 'DEAD, run the hyphen sweep'}")
 sys.exit(0 if colons else 1)
 PY
-    ok "live5: /v1/models answers 401 unauthenticated; every alias+lane-group id appears exactly once with the key (54-id radiance-only census = 45 rows + 9 aliases, D42a/AM-25a)"
+    ok "live5: /v1/models answers 401 unauthenticated; every alias+lane-group id appears exactly once with the key (78-id radiance-only census = 69 rows + 9 aliases, D42a/AM-25a)"
     skip "live items 1-4 + 6-12 are MCP/curl-with-payload probes documented verbatim under 'checklist'; item 13 is the owner-leg-1 delivery VERIFY (four live LOGIN items — key/salt/pg/sso — plus ES x2 Synced, CNPG Ready, SSO 302 + zero-DB-row posture) and lands BEFORE items 5-12/15a (a not-yet-keyed router 401s misleadingly); item 14 is the go/no-go line; item 15 is the /metrics label-census (D25) gate run before item 14"
   fi
 fi
