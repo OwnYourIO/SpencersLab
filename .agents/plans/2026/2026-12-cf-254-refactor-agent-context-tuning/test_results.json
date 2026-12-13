@@ -1,0 +1,186 @@
+{
+  "ticket": "cf-254-refactor-agent-context-tuning",
+  "test_session": "this session (agent-test, launched 2026-12-12, plan approved, waves C01/C02/C04 -> C03/C06 -> C05)",
+  "tip_at_authoring": {
+    "branch": "cf-254-refactor-agent-context-tuning",
+    "merge_base_main": "75c82a35a1fdc9051edeca80ab4354ec0e6d1882",
+    "worktree": ".agents/worktrees/cf-254-refactor-agent-context-tuning"
+  },
+  "new_suite": {
+    "path": "tests/cf254-agent-context-tuning/surface.sh",
+    "legs": {
+      "s1": "C01 AC3 boards long-form-handoff subsection \u2014 DESIGNED RED (lands green with C01)",
+      "s2": "C03 AC1/AC5 re-ruling home sweep (overview+AGENTS, hourly cmd, 4 coord comments + forge-row value belts, permissions.md clause) \u2014 DESIGNED RED (C03)",
+      "s3": "C05 AC3 worktree_create residue census \u2014 GREEN AT HEAD (Q-D landed, D9): HOLD pin with self-proof mutant",
+      "s4": "C05 AC4 .agents/loops/ untouched vs fork \u2014 GREEN AT HEAD: HOLD",
+      "s5": "C05 AC4 stop-text six-home byte-equality (legacy + one second spelling) \u2014 GREEN AT HEAD: HOLD",
+      "s6": "C05 AC1 branch-scope union census \u2014 GREEN AT HEAD (tests/ + ticket folder only): HOLD"
+    }
+  },
+  "per_chunk_red_arms": {
+    "C01": [
+      "tests/card-reconcile/surface.sh r1 (contract.py HANDOFF verdicts + boundary)",
+      "tests/cf197-permissions-audit/surface.sh t34 (grant census + order + matrix + drift entry; pre-deny splice teeth)",
+      "tests/agent-perms/surface.sh A22 (reconcile.py edit-allow census, source+mirror)",
+      "tests/agent-narratives/surface.sh N13 (reconciler body posture reword)",
+      "tests/cf178-reconcile/surface.sh K7 (26->27-row baseline re-pin)",
+      "tests/cf254-agent-context-tuning/surface.sh s1 (boards subsection)"
+    ],
+    "C02": [
+      "tests/agent-narratives/surface.sh N14 (template '## Open questions' with Q<n>/best-guess/impact shape; role-plan/role-coord stall-string absences; role-plan ci tokens '<placeholder' + '## open questions' + 'consolidated input list'; role-coord 'QUESTION LEDGER' + item-4 window 'never a waiting mechanism'/'batched plan round'/'keeps running'/'sanctioned'/'allowed in every agent' <=1200; question-allow census green-HOLD) \u2014 chunk-verbatim anchors verified satisfiable at the test tip"
+    ],
+    "C03": [
+      "tests/pipeline-push-pr/surface.sh P11 (release-scope absence arms + stop-message byte belts + create-call census)",
+      "tests/cf251-pr-endstate/surface.sh X6 (two-date ruling + AD-254 Q1 + retitled section + ordered 5-step shape + no-PR-open tail) and X4 additions (Stage-map row: drops explicit-user-request framing, gains 'every -pr run', keeps VERIFIED + fixer)",
+      "tests/boards-deps/surface.sh t16 (breach gate prUrl-only + always-link widening dates + Stage-map row)",
+      "tests/agent-narratives/surface.sh N15 (role-coord always-link bullet + zero-URL-literal rule)",
+      "tests/cf254-agent-context-tuning/surface.sh s2 (home sweep)",
+      "tests/cf251-pr-endstate/surface.sh X3 RE-PINNED green-to-green (routing qualifier Deployment -> PR-open; green now, stays green through C03)"
+    ],
+    "C04": [
+      "tests/boards-deps/surface.sh t15 (chunk-verbatim byte anchors 'is MANDATORY and happens BEFORE the preload call' + 'is BINDING, not an option' + ':v162' + 'C06' + the 'never consumed'/'checklists'/'parent_id'/'field_names' consumed-fields window; HOLD: LEAN stamp + degrade law), t14 re-run unchanged as the unconditional-lean negative",
+      "tests/wekan-mcp/skill-surface.sh t9 (boards 'Preload consumer at claim' cross-ref + no-second-copy belt)"
+    ],
+    "C05": [
+      "no designed red \u2014 s3/s4/s5/s6 are green-now HOLD pins; C05 re-runs the whole battery + the three census greps (outputs recorded in the dev RESULT)"
+    ],
+    "C06": [
+      "tests/wekan-mcp/dependencies.sh t2 leg (a) RE-PINNED (default literal True->False, D13 rationale, new fat-default decoy control, compliant fixture + docs reworded to the new default)",
+      "tests/wekan-mcp/skill-surface.sh t10 (SKILL bool=False + README default false + server docstring fat-claim dead)"
+    ]
+  },
+  "preexisting_reds_repaired_this_wave": [
+    {
+      "suite": "tests/cf197-permissions-audit/surface.sh t7",
+      "cause": "cf-197 landed on main as squash merge #265; the per-commit Phase-1 inventory-window audit cannot replay from a single all-touch commit (red on main@75c82a35)",
+      "repair": "dated era-skip when every inventory commit is a landing squash (t13/t20 skip-with-reason pattern); per-commit law unchanged on live ticket branches"
+    },
+    {
+      "suite": "tests/agent-narratives/surface.sh N7 (boardgrant.py) + tests/agent-board-coord/rulesync-surface.sh c26 (boardfreeze.py)",
+      "cause": "the cf-196 scoped grant is in every post-landing fork point; re-inserting the GRANT made expected = rows+double-grant, so a byte-frozen agent-board.md failed its own freeze (red on main@75c82a35)",
+      "repair": "idempotent reconstruction (strip a grant already at den+1 before inserting); law 'base + exactly one grant' unchanged, mutants still redden"
+    },
+    {
+      "suite": "tests/pipeline-push-pr/surface.sh P3 ci-on-push",
+      "cause": "cf-251-era reword grew the needles' min span to 636 > 600 (red on main@75c82a35)",
+      "repair": "window re-measured 600 -> 700 (C11 minima precedent), needles unchanged"
+    },
+    {
+      "suite": "tests/cf178-pr-lane/surface.sh P9",
+      "cause": "the PR-envelope head was compared against the LIVE branch name \u2014 valid only inside the cf-178 worktree; red everywhere else (incl. main@75c82a35)",
+      "repair": "expected head now derived from the ticket-folder slug (folder/branch identity law); controls re-targeted; envelope-shape legs unchanged (verified green + all 8 controls)"
+    },
+    {
+      "suite": "tests/pipeline-gates/validation-fix.sh t4",
+      "cause": "role-coord step-10 'ask the user ONCE whether to delete the branch' landed after the leg's allow-list was cut (red on main@75c82a35)",
+      "repair": "enumerated the legit ask (pattern 'delete the branch') with a dated comment"
+    },
+    {
+      "suite": "tests/wekan-mcp/board-context.sh t1 (+ create-card-position.sh cascade)",
+      "cause": "the agent-board family spec predated cf-196's scoped charts/wekan/rules/** edit grant (red on main@75c82a35)",
+      "repair": "edit_gate mirrors the existing shell ls_gate: at most the ONE cf-196 allow, byte-equal, riding after the edit '*' deny; everything else stays banned"
+    }
+  ],
+  "known_unowned_red": {
+    "suite": "tests/agent-board-coord/gate.sh t17",
+    "note": "SHELL13 literal family vs the cf-251-era curl rows \u2014 pre-existing on main, tracked outside this ticket (the repo's own nested batteries run 'ids minus the pre-existing t17'); NOT touched by cf-254, C05 records it"
+  },
+  "cascades_ledgered": [
+    "validation-fix t7 -> agent-perms A22 red until C01 (dated note in validation-fix) \u2014 CLEARED by C01 (e09be8ea9); the leg now reads red ONLY on the known pre-existing gate.sh t17 nested run (tracked outside cf-254, see C05 Test notes)",
+    "create-card-position t10 -> dependencies t2 / skill-surface t9+t10 red until C04/C06 (dated note in the leg)"
+  ],
+  "test_repair_round_2026_12_12_C01": {
+    "trigger": "C01 dev hand-back (commit e09be8ea9) findings F1/F2 \u2014 both test-harness defects, no functionality change",
+    "F1": {
+      "file": "tests/cf197-permissions-audit/surface.sh",
+      "defect": "t34 teeth ran `python3 - <mutant>` with no script on stdin \u2014 empty program, exit 0, `&& fail` fired unconditionally; the leg could not pass in any tree state",
+      "fix": "census extracted to $TMP/t34-census.py (the suite's own t33check pattern), called by BOTH the live source/mirror loop and the teeth mutant run",
+      "proof": "t34 green on the real tree; the pre-deny mutant reddens the shipped census (allows read [HANDOFF, charts, HANDOFF]); cf197 FULL battery PASS"
+    },
+    "F2": {
+      "file": "tests/cf197-permissions-audit/surface.sh (t17 boards byte-ratchet; cf197 carries the BOARDS_SRC_MAX constants, NOT gate.sh)",
+      "defect": "era budget (149,875 + 1,024) spent by C01's +1,017 B (source now 150,892 / mirror 150,943) with C03 + C04 boards growth still pending \u2014 7 B headroom",
+      "fix": "cf-254-era dated re-pin: baseline 150,892 (C01-tip measurement), budget +4,096 sized to carry BOTH remaining boards chunks (baseline, not target); t19's real-cap arm (200,000 + 10,000 headroom) untouched and re-verified green",
+      "proof": "t17 green (ratchet 154,988, cap headroom 49,108 B); t19 green; cf197 FULL battery PASS"
+    },
+    "post_repair_battery": {
+      "green": [
+        "tests/card-reconcile/surface.sh",
+        "tests/agent-perms/surface.sh",
+        "tests/cf178-reconcile/surface.sh",
+        "tests/cf197-permissions-audit/surface.sh (full, all t-legs)",
+        "tests/agent-board-coord/gate.sh ids-minus-t17",
+        "tests/cf254-agent-context-tuning/surface.sh s1/s3/s4/s5/s6"
+      ],
+      "designed_red_remaining": [
+        "agent-narratives N14 (C02), N15 (C03)",
+        "cf254 s2 (C03)",
+        "boards-deps t15 (C04) / t16 (C03)",
+        "cf251 X4-additions/X6 + pipeline-push-pr P11 (C03)",
+        "skill-surface t9 (C04) / t10 (C06)",
+        "dependencies t2 leg (a) (C06)",
+        "validation-fix t7 -> nested gate t17 (pre-existing, unowned \u2014 C05 records)"
+      ]
+    }
+  },
+  "commands_at_test_tip": {
+    "PASS_at_test_tip": [
+      "bash tests/cf96-coord/surface.sh",
+      "bash tests/cf178-pr-lane/surface.sh",
+      "bash tests/cf140-handoff/surface.sh",
+      "bash tests/board-preload-probe/surface.sh",
+      "bash tests/wekan-mcp/tools.sh",
+      "bash tests/wekan-mcp/preload-folds.sh",
+      "bash tests/wekan-mcp/board-context.sh",
+      "bash tests/wekan-mcp/create-list.sh",
+      "env CHUNK_BASE=$(git merge-base main HEAD) bash tests/agent-board-coord/agents-md.sh",
+      "env CHUNK_BASE=$(git merge-base main HEAD) bash tests/agent-board-coord/rulesync-surface.sh",
+      "node --test tests/opencode/card-runner-block.test.ts",
+      "python3 -m py_compile containers/wekan-mcp/wekan_mcp/server.py",
+      "npx aislop ci --changes (0 errors / 0 warnings)",
+      "rulesync generate --check (via cf251 X5 + skill-surface t6 legs)"
+    ],
+    "DESIGNED_RED_at_test_tip": [
+      "tests/card-reconcile/surface.sh (r1, C01) \u2014 GREEN since e09be8ea9",
+      "tests/cf197-permissions-audit/surface.sh (t34, C01) \u2014 GREEN since e09be8ea9 (full cf197 battery PASS after the repair round)",
+      "tests/agent-perms/surface.sh (A22, C01) \u2014 GREEN since e09be8ea9",
+      "tests/agent-narratives/surface.sh (N13, C01) \u2014 GREEN since e09be8ea9 (suite now first-reds at N14)",
+      "tests/cf178-reconcile/surface.sh (K7, C01) \u2014 GREEN since e09be8ea9",
+      "tests/cf254-agent-context-tuning/surface.sh (s1 C01 GREEN since e09be8ea9; s2 C03 still red; s3-s6 green)",
+      "tests/agent-narratives/surface.sh (N14 C02, N15 C03)",
+      "tests/boards-deps/surface.sh (t15 C04, t16 C03 \u2014 t1..t14 green)",
+      "tests/cf251-pr-endstate/surface.sh (X4 additions + X6, C03 \u2014 X1-X3 green)",
+      "tests/pipeline-push-pr/surface.sh (P11, C03 \u2014 P1..P10 green)",
+      "tests/wekan-mcp/skill-surface.sh (t9 C04, t10 C06 \u2014 t1..t8 green)",
+      "tests/wekan-mcp/dependencies.sh (t2 leg (a), C06 \u2014 all other legs green; compliant-fixture + 4 decoys verified)"
+    ],
+    "POST_C01_RAPID_BATTERY_2026_12_12": "see test_repair_round_2026_12_12_C01.post_repair_battery"
+  },
+  "determinism_notes": [
+    "every suite runs from the repo root (git rev-parse --show-toplevel cd at head), offline, no board/session calls",
+    "dot-dir paths are read via grep -rn on EXPLICIT dir args (.rulesync/ .agents/loops/ skills/) and awk/section parsers \u2014 no glob tool anywhere in the new arms (EXPLORE lesson)",
+    "rulesync generate --check is NOT run by the cf254 lane file (siblings own the generator gate); cf254 s4/s6 pin git diffs against $(git merge-base main HEAD), so a rebase moves the base honestly",
+    "registry-parity.py is invoked by tools.sh / skill-surface.sh with its mode args; the bare plan-Commands line 'python3 tests/wekan-mcp/registry-parity.py' exits 2 (usage guard) \u2014 the suites' nested calls are the census"
+  ],
+  "test_repair_round_2026_12_12_C02": {
+    "trigger": "C02 landed (commit 532ec2ba5): the sanctioned AC1 '## Open questions' section (10 additive lines + final-newline fix) tripped the coord-inwork i5 byte-freeze of .agents/plans/templates/ (which carves only STATE.json per cf-178 C04).",
+    "file": "tests/coord-inwork/surface.sh",
+    "fix": "cf-254 PLAN.md carve in the suite's own carve convention: dated header ledger line, a third carve grep line (templates/PLAN.md), and a modulo checker (new == base + exactly ONE final '## Open questions' section) with position belts (previous heading must be '## Risks / assumptions', no heading after, final newline present), shape-token belts (Q<n>/best-guess/impact, aligned with agent-narratives N14), and byte-equality of everything outside the section vs $BASE (first-diff line named). The freeze keeps its teeth; nothing deleted.",
+    "proof": {
+      "suite": "env CHUNK_BASE=$(git merge-base main HEAD) bash tests/coord-inwork/surface.sh => PASS (10 ok, all i-legs incl. the new i5-carve ok line)",
+      "teeth": "out-of-band with the SHIPPED checker (extracted PLANPY): live green; M1 foreign-line edit RED (bytes-outside arm, first diff named); M2 section-moved RED (position belt); M3 section-deleted RED (0-heading arm); M4 shape-token-hollowed RED; M5 duplicated-heading RED; working tree byte-restored (sha256 + git status clean)"
+    },
+    "post_state": "N14 (C02 arms) GREEN; coord-inwork GREEN; remaining designed reds: N15 (C03), cf254 s2 (C03), boards-deps t15 (C04)/t16 (C03), cf251 X4-add/X6 + push-pr P11 (C03), skill-surface t9 (C04)/t10 (C06), dependencies t2 leg (a) (C06); validation-fix t7 red only via the pre-existing gate.sh t17 (outside cf-254)."
+  },
+  "test_repair_round_2026_12_13_C06_prep": {
+    "trigger": "C06 landed (f0837cf1f): tests/dispatcher/surface.sh y1 reddened. True stale input found: NOT a tool-KEYS literal \u2014 the cf-140 C05 cardyaml checker (shared by y1/y2/y3) cross-parity-reads card-details.sh t2's KEYS literal but pinned the COUNT with exact equality `if len(ks) != 16: sys.exit(3)`; the C06 era set is 17 (preload_board lean/verbose pair), so the guard exited 3 in EVERY tree state and y1 died on it.",
+    "file": "tests/dispatcher/surface.sh",
+    "fix": "cf-254-era dated re-pin following the suite's era convention: count guard becomes an era FLOOR (len(ks) < 16 reddens = lost-field drift; the names stay cross-parity-READ live from t2 so docs and tool cannot hand-drift), the two 'full 16-field enumeration' checker messages and the y1/y2 fail/ok wordings go era-neutral (y1 ok names the 17-field cf-254 era), and the Y1-Y6 header block carries a dated cf-254 posture ledger (C03/C05/C06 landed => y1..y6 all live green). y6 deliberately UNTOUCHED: its 16-key fixture check pins the cf-140 dogfood CARD.yaml dumps, which are frozen history per C06 AC4 (they legitimately predate lean/verbose).",
+    "proof": {
+      "green": "bash tests/dispatcher/surface.sh y1 => PASS; FULL dispatcher (D1..D15, C6, W1..W9, Y1..Y6) => PASS; in-leg fabricated controls stand (full 17-name synthesis passes the check, a swimlane_id-dropped copy reddens)",
+      "teeth": "out-of-band with the SHIPPED checker in a scratch tree: 15-name t2 stub => exit 3 (floor bites); 17-name era set => keys accepted",
+      "neighbors": "wekan-mcp card-details.sh + card-activities.sh (the KEYS literal's homes) PASS; tools.sh (nests registry-parity) PASS; registry-parity.py counts => 20 21 41 exit 0, untouched; aislop ci --changes 0/0"
+    },
+    "note": "the task's framing said '16 tool KEYS' and 'registry-parity 41'; the real 16 sat one layer deeper (the documented-card-field count guard reading t2), and the parity census (20/21/41) carries no 16 \u2014 recorded as-found per the if-y1-is-not-a-KEYS-literal instruction."
+  }
+}

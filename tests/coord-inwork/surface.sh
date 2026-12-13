@@ -107,6 +107,16 @@
 # removal). Red posture: none — C03 and C05 have landed, so every arm is a live
 # contract and a red here is a regression, not a between-chunks state.
 #
+# cf-254 C02 carve (2026-12-12, stale-pin repair after dev commit 532ec2ba5):
+# templates/PLAN.md gains the AC1 `## Open questions` section (DECISIONS D7 —
+# the plan-file home the boards Batched question protocol cites; the same
+# section agent-narratives N14 pins present) plus the final-newline fix. i5's
+# freeze sheds that file into a SCOPE carve with its own teeth, mirroring the
+# cf-178 C04 STATE.json precedent: strip the ONE sanctioned final section (it
+# must ride after '## Risks / assumptions', own the shape tokens, end the
+# file with a newline) and the rest must equal the base byte-for-byte — an
+# unsanctioned edit anywhere else in the boilerplate still reddens.
+#
 # Usage (CHUNK_BASE is REQUIRED, see the guard below):
 #   env CHUNK_BASE=$(git merge-base main HEAD) bash tests/coord-inwork/surface.sh
 #   env CHUNK_BASE=$(git merge-base main HEAD) bash tests/coord-inwork/surface.sh i4 i7
@@ -831,10 +841,11 @@ if want i5; then
            | sort -u \
            | grep -v -x -E -e '(\.rulesync|\.opencode)/skills/agents-sync/(SKILL\.md|references/(permissions|pipeline-overview|plan-and-result|syncing-to-other-repos)\.md)' \
            | grep -v -x -E -e '\.agents/plans/templates/STATE\.json' \
+           | grep -v -x -E -e '\.agents/plans/templates/PLAN\.md' \
            || true )
   if [ -n "$moved" ]; then
     printf '%s\n' "$moved" >&2
-    fail "i5: a byte-frozen surface (task 1.6 list, minus the cf-58 and cf-75 departures) changed vs $BASE outside the agents-sync SKILL.md pair + references trio carve and the cf-178 C04 templates/STATE.json carve — fuser, the rest of agents-sync and the other templates files stay untouched (D8/D12); the carved SKILL.md + permissions.md/pipeline-overview.md/plan-and-result.md four-file set is guarded by t12/A5 pair-equality (SKILL.md mirror integrity rides the generate --check arm — its rulesync transform is not verbatim); gates moved to validation-fix.sh at cf-75 C02"
+    fail "i5: a byte-frozen surface (task 1.6 list, minus the cf-58 and cf-75 departures) changed vs $BASE outside the agents-sync SKILL.md pair + references trio carve, the cf-178 C04 templates/STATE.json carve and the cf-254 C02 templates/PLAN.md carve — fuser, the rest of agents-sync and the other templates files stay untouched (D8/D12); the carved SKILL.md + permissions.md/pipeline-overview.md/plan-and-result.md four-file set is guarded by t12/A5 pair-equality (SKILL.md mirror integrity rides the generate --check arm — its rulesync transform is not verbatim); gates moved to validation-fix.sh at cf-75 C02"
   fi
   # The templates/STATE.json carve is SCOPE, not absolution, so it carries its own
   # teeth: AC5 sanctions ADDING the kickoff slots and nothing else. The two parsed
@@ -900,7 +911,56 @@ else:
 if bad:
     print("; ".join(bad)); sys.exit(1)
 CARVEPY
-  ok "i5: freeze set byte-unchanged vs $BASE (worktree included) except the agents-sync SKILL.md pair + references trio carve and the cf-178 C04 templates/STATE.json carve — fuser pairs, carve-excluded agents-sync internals, the remaining templates files; gates/commands/AGENTS/rules/models left at the cf-58/cf-75 re-pins; the STATE.json carve re-checked against the AC5 SHAPE (kickoff exactly {session_model:null, resolved_models:{route,plan,code,context} all null}) and both key-set directions, so a kickoff:null base cannot make the legs vacuous"
+  # The templates/PLAN.md carve rides the SAME convention: SCOPE, not
+  # absolution. C02 (AC1, commit 532ec2ba5, DECISIONS D7) adds exactly ONE
+  # final `## Open questions` section — the plan-file home the boards Batched
+  # question protocol cites — riding directly after `## Risks / assumptions`,
+  # plus the final-newline fix the landing carried. The modulo law is this
+  # arm's teeth: strip the ONE sanctioned section and the rest must equal the
+  # base byte-for-byte (trailing-newline-normalized, since the newline fix is
+  # sanctioned); the position belts (last section, previous heading = Risks)
+  # catch a moved section even where the cut would be byte-neutral; the
+  # line-shape tokens re-check the protocol shape N14 pins, so a hollowed-out
+  # section cannot ride the carve either. An unsanctioned edit anywhere else
+  # in the boilerplate still reddens, exactly as the freeze intended.
+  python3 - ".agents/plans/templates/PLAN.md" "$BASE" <<'PLANPY' \
+    || fail "i5[cf-254 C02 AC1]: the carved .agents/plans/templates/PLAN.md violates the sanctioned Open-questions addition (reason above) — AC1 adds exactly ONE final '## Open questions' section after '## Risks / assumptions' and changes NO other byte; new minus that section must equal $BASE verbatim (modulo the sanctioned final-newline fix)"
+import difflib, re, subprocess, sys
+path, base = sys.argv[1], sys.argv[2]
+shown = subprocess.run(["git", "show", base + ":" + path], capture_output=True, text=True)
+if shown.returncode != 0:
+    print("base has no " + path + " to compare against"); sys.exit(1)
+old = shown.stdout
+with open(path, encoding="utf8") as fh:
+    new = fh.read()
+bad = []
+heads = [m0.start() for m0 in re.finditer(r"(?m)^## Open questions[ \t]*$", new)]
+if len(heads) != 1:
+    bad.append(f"'## Open questions' heading occurs {len(heads)}x, want exactly once — the carve exists for the ONE AC1 section (0 = the sanctioned addition vanished, 2+ = it was copied)")
+else:
+    m0 = re.match(r"(?ms)^## Open questions[^\n]*\n.*?(?=^## |\Z)", new[heads[0]:])
+    sec = m0.group(0)
+    after = new[heads[0] + len(sec):]
+    if re.search(r"(?m)^## ", after):
+        bad.append("a heading sits AFTER the Open questions section — AC1 rides it at the file foot, after '## Risks / assumptions'")
+    if not new.endswith("\n"):
+        bad.append("the file lost its final newline — the C02 landing carried the newline fix and the carve sanctioned it")
+    for tok in ("Q<n>", "best-guess", "impact"):
+        if tok not in sec:
+            bad.append("the sanctioned section lost the protocol line-shape token " + repr(tok) + " (the boards Batched question protocol shape N14 pins)")
+    prev = re.findall(r"(?m)^## .*", new[:heads[0]])
+    if not prev or not prev[-1].startswith("## Risks"):
+        bad.append("the heading before '## Open questions' is " + (repr(prev[-1]) if prev else "<none>") + ", want '## Risks / assumptions'")
+    rest = new[:heads[0]] + after
+    if rest.rstrip("\n") != old.rstrip("\n"):
+        hunks = [l for l in difflib.unified_diff(old.splitlines(), rest.splitlines(), lineterm="", n=0)
+                 if l.startswith(("@@", "+", "-")) and not l.startswith(("+++", "---"))]
+        bad.append("bytes OUTSIDE the sanctioned section changed vs " + base + " (first diff: " + (hunks[0] if hunks else "?") + ")")
+if bad:
+    print("; ".join(bad)); sys.exit(1)
+PLANPY
+  ok "i5-carve: templates/PLAN.md equals its base modulo exactly one final '## Open questions' section riding after '## Risks / assumptions', shape tokens intact, final newline present"
+  ok "i5: freeze set byte-unchanged vs $BASE (worktree included) except the agents-sync SKILL.md pair + references trio carve, the cf-178 C04 templates/STATE.json carve and the cf-254 C02 templates/PLAN.md carve — fuser pairs, carve-excluded agents-sync internals, the remaining templates files; gates/commands/AGENTS/rules/models left at the cf-58/cf-75 re-pins; the STATE.json carve re-checked against the AC5 SHAPE (kickoff exactly {session_model:null, resolved_models:{route,plan,code,context} all null}) and both key-set directions, so a kickoff:null base cannot make the legs vacuous"
 fi
 
 # --- i6: regeneration contract (AC6) --------------------------------------------

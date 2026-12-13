@@ -1179,6 +1179,14 @@ fi
 
 # --- t10: the sibling suites hold (C01 AC12) -----------------------------------
 if want t10; then
+  # cf-254 ledger (2026-12-12): this leg nests the sibling suites and is RED
+  # while the cf-254 designed reds ride the branch — dependencies.sh t2 (the
+  # lean-DEFAULT leg (a), green when C06 flips the server default) and
+  # skill-surface t9/t10 (the C04 cross-ref line and the C06 doc trio, green
+  # when their chunks land). Same attribution model as skill-surface t5's C11
+  # note and validation-fix t7's cf-254 ledger line; the wave order
+  # (C04 before C06, both before the C05 sweep) clears it before the final
+  # battery.
   for s in "$TOOLS_SUITE" "$DEPS_SUITE" "$SURFACE_SUITE" "$CREATE_LIST_SUITE"; do
     run_suite "$s" "the sanctioned edits outside this suite are the two create_card signature-tail pins (tools.sh t9, dependencies.sh t5), red until C01 lands" >/dev/null \
       || fail "t10: $s is not green (C01 AC12; log tail above)"

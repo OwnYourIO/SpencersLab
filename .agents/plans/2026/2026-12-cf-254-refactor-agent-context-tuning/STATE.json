@@ -1,0 +1,114 @@
+{
+  "feature": ".agents/plans/2026/2026-12-cf-254-refactor-agent-context-tuning",
+  "plan_status": "complete",
+  "coord_session": "ses_d930a1f92ffeWBzdsblmbYIEJa",
+  "test_session": "ses_d92a6b16fffefggNLBlFUkuucO",
+  "final_review": { "session": "ses_d91958008ffeU2gEUwpaG9961O", "verdict": "APPROVED", "rounds": 1, "at": "2026-12-13T04:28:00-0700", "summary": "Full 58-path diff + 17-commit history reviewed fresh; all six items + both Add legs end-to-end; cross-doctrine carries closed; stop-text 9+4 homes hash-identical; grant independently parsed; question allows 24/24; red set = recorded pre-existing trail exactly; 12-point owner-handoff list for the PR body; minor findings: STATE rows flipped (done), dispatcher-y1 comment attribution + boards vestigial enumerator ride dated lanes." },
+  "test_writing": {
+    "verdict": "DONE",
+    "handoffs": [
+      {
+        "status": "DONE",
+        "chunk": "test-all",
+        "summary": "New suite tests/cf254-agent-context-tuning/surface.sh (s1-s6) + designed reds per chunk (card-reconcile r1, cf197 t34, agent-perms A22, agent-narratives N13/N14/N15, cf178-reconcile K7, boards-deps t15/t16, cf251 X4/X6, pipeline-push-pr P11, wekan-mcp skill-surface t9/t10, dependencies t2 leg-a). Six pre-existing main reds repaired mechanically (dated re-pins). test_results.json ledger + per-chunk ## Test notes written.",
+        "coord_rulings": [
+          "gate.sh t17 pre-existing red: C05 RECORDS, does not chase (outside six-chunk scope) — coord ruled 2026-12-12",
+          "N15 zero-http pin for role-coord always-link bullet: kept — prose cites URL homes, never spells URLs — coord ruled",
+          "cf197 t7 era-skip (per-commit Phase-1 audit no longer runs post-landing): accepted as honest shape, recorded in DECISIONS"
+        ],
+        "friction": "registry-parity.py bare invocation exits 2 (mode-arg guard) — nested in tools.sh/skill-surface; determinism_note ledgered"
+      }
+    ]
+  },
+  "current_wave": 1,
+  "updated_at": "2026-12-13T04:30:00-0700",
+  "write_back": { "at": "2026-12-12T19:52:00-0700", "slug_field": "RaNeqvh9YoT4bnkZ8 appended (was empty)", "priority_stamp": "5 (fp5vnD5YrA7oAxPiK)", "unchecked_deleted": 38 },
+  "exploration": {
+    "session": "ses_d92d994efffeaxZY10IlDDFzKN",
+    "verdict": "DONE",
+    "handoffs": [
+      {
+        "status": "DONE",
+        "chunk": "exploration",
+        "files_changed": [".agents/plans/2026/2026-12-cf-254-refactor-agent-context-tuning/EXPLORE.md"],
+        "summary": "Full line-anchored grounding for all six items + Additional request. Key facts: item-2 grant precedented at agent-card-reconcile.md:100-108 (scoped-allow pattern, folder creation needs no verb); NO AD-252/253 HANDOFF.md exists on disk machine-wide (O1); item 5 largely landed via cf-251, widening beyond Deployment-checked -pr runs is owner ruling territory (O2); item 3 concrete gap — templates/PLAN.md ships no Open questions section; Additional-#3 worktree_create already closed at HEAD (Q-D); Additional-#1 deployed :v162 preload_board lacks with_checklists — fork probe-wording vs server-side lean default (O5).",
+        "open_questions": ["O1 handoff destination", "O2 item-5 widening vs 2026-12-11 ruling", "O3 HANDOFF grant wording", "O4 agents-sync references path", "O5 probe-wording vs server-side lean default"],
+        "next_suggested": "launch agent-plan from EXPLORE §1–§7; carry O2/O5 into the batched round"
+      }
+    ]
+  },
+  "kickoff": {
+    "card": "mLEc4bzxLo2ehCpWy",
+    "card_number": 254,
+    "slug": "cf-254-refactor-agent-context-tuning",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "run_tag": null,
+    "priority": { "raw": 5, "class": "default", "stamped_by_run": true },
+    "provider": "Local",
+    "models": { "plan": "gpu-ai/qwen3.8-flash-next-radiance-long-context", "code": "gpu-ai/qwen3.8-flash-next-radiance-long-context", "local": true },
+    "session_model": { "providerID": "gpu-ai", "id": "qwen3.8-flash-next-radiance-long-context-urgent", "variant": "default" },
+    "resolved_models": {
+      "route": "route:flash-local (card Model(s): Qwen Flash + Local) / coord lane per owner brief: route:coord-hard — same served pack, long-context lane",
+      "plan": "gpu-ai/qwen3.8-flash-next-radiance-long-context",
+      "code": "gpu-ai/qwen3.8-flash-next-radiance-long-context",
+      "context": "declared 524288 (catalog rows); effective window not carried in session record read — pipeline-models: plan on the resolved id's catalog row, report the pair"
+    },
+    "coord_session": "ses_d930a1f92ffeWBzdsblmbYIEJa",
+    "worktree": ".agents/worktrees/cf-254-refactor-agent-context-tuning",
+    "branch": "cf-254-refactor-agent-context-tuning",
+    "branch_source": "minted from main@75c82a35a1fdc9051edeca80ab4354ec0e6d1882 (kickoff-mint-branch.sh: MINTED)",
+    "origin_dir": "/home/coder/SpencersLab",
+    "commits": "as-chunked",
+    "claim": { "set_id": "5f26ad76-f672-40d8-946a-87153db80a77", "pipelines": null },
+    "board_context": null,
+    "preload": { "at": "2026-12-12T19:01:00-0700", "tool": "preload_board", "cards": 174, "degraded": false },
+    "card_details": { "at": "2026-12-12T18:59:00-0700", "tool": "get_card_details", "degraded": "comments leg joined via list_comments (deployed build pre-cf-169); created_at null = pinned server projection" },
+    "cap": { "pipeline_cap": 1, "cap_source": "default", "pipeline_filter": "all-active", "note": "no Pipeline Control card on live board (Inbox empty)" },
+    "variant": "pr",
+    "depth": 0
+  },
+  "plan": {
+    "session": "ses_d92d3c9e0ffeyVAULB8pjMANNM",
+    "verdict": "DONE",
+    "handoffs": [
+      {
+        "status": "DONE",
+        "chunk": "plan-rework",
+        "files_changed": ["2026-12-12-refactor-agent-context-tuning.md", "DECISIONS.md", "chunks/C03.md", "chunks/C04.md", "chunks/C05.md", "chunks/C06.md", "STATE.json"],
+        "summary": "Owner answers folded: D12 = 2026-12-12 re-ruling, PR create/update/comment released to EVERY -pr run (merge/close/other-ticket limits intact; deploy-fixer + CI-green depth stay Deployment-gated); D13 = C06 added - containers/wekan-mcp server-side lean default (with_checklists bool=False, explicit opt-in true), pins left to Renovate/owner lane; D14 = Q3/Q4/Q5 adopted. Final shape: C01 reconciler HANDOFF*.md grant + long-text process; C02 placeholders-first + Open-questions template + never-park-on-question; C03 -pr end-of-run order + family always-link; C04 non-skippable probe+lean doctrine; C06 wekan-mcp lean default; C05 parity audit + full regeneration/suite/aislop sweep. Waves: C01/C02/C04 -> C03/C06 -> C05.",
+        "deviations": "none from answered rulings; C06 is a wave-2 id appended after C05 (ids stable, wave order governs)",
+        "friction": "none new",
+        "open_questions": "none",
+        "next_suggested": "approval -> plan_status approved + write-back -> agent-test once -> waves"
+      }
+    ]
+  },
+  "chunks": {
+    "C01": { "status": "done", "wave": 1, "depends_on": [], "dev_rounds": 2, "review_rounds": 1, "last_verdict": "APPROVED", "handoffs": [
+      { "status": "DONE_WITH_FINDINGS", "chunk": "C01", "commit": "e09be8ea920ad0a3e4ebe1c05105fca89eb4a46b", "summary": "Grant row idx25 (26->27 rows, source+mirror), posture reword, boards Long-form-handoff subsection (+1017B within ratchet), matrix cell + drift entry; rulesync x2 + --check green; all six C01 arms green except cf197 t34 (F1 harness defect) ; aislop 0/0.", "findings": ["F1 validation_at_fault: tests/cf197-permissions-audit t34 teeth arm runs python3 - with no script on stdin -> cannot ever pass; mutant proof attached", "F2: boards t17 ratchet era budget ~1KB — C01 consumed 1017B; C03/C04 boards growth needs dated re-pin BEFORE they land"], "deviations": "committed K7 + cf254 suites per chunk ## Test notes", "friction": "edit tool EOF-match failure on permissions.md (shell heredoc used, diff-verified); t34 stdin re-derivation cost" }
+    ], "dev_session": "ses_d927aadefffekV2Ep4nOklVZgj", "review_session": "ses_d926033feffeaBFuIjHgr9lAZP",
+      "review": { "verdict": "APPROVED", "rounds": 1, "summary": "All six C01 arms green; grant idx25/27-row census independently parsed src==mirror; posture zero-mechanics; boards subsection five content points additive-only; matrix cell + dated drift entry. Two non-blocking nits recorded in chunk Review notes. Red elsewhere name exactly later chunks' designed arms + pre-existing gate t17 (D15(1))." } },
+    "C02": { "status": "done", "wave": 1, "depends_on": [], "dev_rounds": 1, "review_rounds": 1, "last_verdict": "APPROVED", "handoffs": [
+      { "status": "DONE", "chunk": "C02", "commit": "532ec2ba524fa3210860c8b48c422519fc1da120", "summary": "PLAN.md template gains ## Open questions (boards line shape); role-plan step 1 placeholder law + step 8/9 consolidation; role-coord step 1 QUESTION LEDGER replaces the sufficiency stall, step 9 + Hard-rule never-park doctrine; mirrors regenerated; stop texts byte-untouched; N14 green. Permission drift recorded: edit .agents/plans/*/* deny silences the plans TEMPLATE (dev wrote via shell, diff-verified) — C05 parity item. validation_at_fault: tests/coord-inwork i5 byte-freeze needs dated cf-254 carve (routed to test session).", "friction": "i5 stale pin (F2); template edit-denied by stale plans/*/* row (F1); one shell truncation caught by immediate diff (F3)" }
+    ], "dev_session": "ses_d92561d9effeA60TOU93zDSVRc", "review_session": "ses_d923d0687ffeJ9SWzA25Lvh5Ut",
+      "review": { "verdict": "APPROVED", "rounds": 1, "summary": "All ACs met; batteries behave exactly per design at C02 tip (only designed reds + pre-existing gate t17); stop texts byte-equal; no permission row moved; template drift write byte-verified. Records: plans-template edit-deny drift -> C05; test-tip commit hygiene (done: separate test-tip commit at this point)." } },
+    "C03": { "status": "done", "wave": 2, "depends_on": ["C02"], "dev_rounds": 1, "review_rounds": 1, "last_verdict": "APPROVED", "handoffs": [
+      { "status": "DONE", "chunk": "C03", "commit": "889755ae41431d1448e50ff5effacb8380d071ca", "summary": "D12 codified across 10 sources + regenerated mirrors (AGENTS.md diff visible): ordered -pr end shape APPROVED=>push=>PR=>[Deployment: CI-green]=>hand-off; release scoped to every -pr run with two-date supersession census (only 2 dated-history hits remain); unconditional limits restated; breach gate to prUrl-only; family always-link Hard rule (zero http in role-coord, N15 green). All five designed-red arms green (N15/s2/t16/X4+X6/P11); budgets +207/2,203 B; no push." }
+    ], "dev_session": "ses_d91f8320fffekA2u7u22tOcGLj", "review_session": "ses_d91e53af8ffebjueutiwPZmFxf",
+      "review": { "verdict": "APPROVED", "rounds": 1, "summary": "D12 faithful word-for-word every home; AC1 census exactly 2 dated-history hits; stop texts one byte-string per message across 9+4 homes (D16 push-pr quote byte-identical); permission arrays md5-identical; end-of-run order + always-link + zero-http role-coord verified; boards +207 B honest, headroom 1,996 B; pre-existing reds input-invariant." } },
+    "C04": { "status": "done", "wave": 1, "depends_on": [], "dev_rounds": 2, "review_rounds": 2, "last_verdict": "APPROVED", "handoffs": [
+      { "status": "DONE", "chunk": "C04", "commit": "63282a23ba3bd8219d373e5f9054d75e8206d6c2", "summary": "boards Preload-consumer paragraph: tools/list probe MANDATORY, lean-ask BINDING (law-breach naming + :v162 measured deploy fact + C06-independence clause), consumed-vs-never field statement with the addendum overcount correction; wekan-mcp SKILL cross-ref; mirrors regenerated; LEAN stamp + degrade law byte-untouched; zero server/plugin/container touch. t15+t9 green; ratchet headroom 2,351 B left for C03 (re-pin option documented)." },
+      { "status": "DONE", "chunk": "C04", "round": 2, "commit": "dfdc57598fd9f521b0b3a0a37f0570d22e566196", "summary": "One sentence family: K8-collision cleared truthfully (get_card_details block naming), parent_id/field_names/card_number attribution corrected, AC anchors intact, 2 files, +148 B (headroom 2,203 B for C03)." },
+      { "status": "CHANGES_REQUESTED", "chunk": "C04", "round": 1, "summary": "Review: ACs verified green (probe MANDATORY, BINDING ask, :v162 re-probed live, LEAN-stamp/degrade byte-identical, scope 3 files, ratchet honest). F1 blocker: consumed-fields sentence reddens tests/cf178-reconcile K8 (identity-word-beside-Pipeline: belt). Minimal fix verified by reviewer. F2/F3: parent_id/field_names/card_number attribution overclaimed -> coord ruling, fold same sentence. Nits: cross-ref wrap width, :v162 dated-pin follow-up for C05." }
+    ], "dev_session": "ses_d92344b7cffeLvj6noEDgGf3R4", "review_session": "ses_d9205d307ffep4r4m4c7IKJqpH",
+      "review": { "verdict": "APPROVED", "rounds": 2, "summary": "Round 2: F1 cleared truthfully (K8 controls still redden), F2/F3 cross-checked against live skill text (walk/gate key on card _id; field_names name-resolution only; card_number never-at-claim), AC2 anchors + AC4 HOLDs byte-verified, mirror byte-equal, red census = ledger exactly. Deferred for C05: dispatcher y1 stale 16-vs-17 KEYS guard (genuine harness staleness), plus 4 input-invariant pre-existing reds, F5 :v162 dated-literal re-stamp, F4 wrap nit." } },
+    "C05": { "status": "done", "wave": 3, "depends_on": ["C01", "C02", "C03", "C04", "C06"], "dev_rounds": 1, "review_rounds": 1, "last_verdict": "APPROVED", "review_session": "ses_d91a0e217ffeiI2fgnU2hy43DO", "handoffs": [
+      { "status": "DONE", "chunk": "C05", "commit": "1ea6989e600f73ac1a8764d17b9df35d082698dd", "summary": "Close-out sweep: ONE genuine parity break found+fixed (dev-forgejo row pre-D12 attribution -> -pr end-of-run shape, overview.md+AGENTS.md one line); dual 159-run battery (branch tip vs fork-point worktree) proves ZERO ticket-caused reds (46 pre-existing contract trail + 4 registry-invocation artifacts + cf-77 docker shape; hivetools d4 = scope-fence by construction); all censuses clean (worktree_create 10 retired-history hits / re-ruling 2 dated / stop-text 7+4 homes / question 24/24 / :v162 honest-as-dated); 59 branch paths all inside the six-chunk union. Eight owner-ledger follow-ups recorded C05.md 8-9/12." }
+    ], "dev_session": "ses_d91c578d0ffelTtOGzARhjHDgO" },
+    "C06": { "status": "done", "wave": 2, "depends_on": ["C04"], "dev_rounds": 1, "review_rounds": 1, "last_verdict": "APPROVED", "review_session": "ses_d91d41a79ffelbS90FpybkmVRI", "handoffs": [
+      { "status": "DONE", "chunk": "C06", "commit": "f0837cf1f0c8c7843e11b8abf35e63f264bda83c", "summary": "D13 landed: server.py preload_board with_checklists=False default (mechanism byte-identical, pop-leg intact, argn census unmoved), README row + skill shape section + call-shapes fifth home reworded (COORD ACCEPTED deviation: AC2 truthfulness reaches it); t2a+t10 green, full wekan-mcp family + registry-parity + node suites + aislop 99/0-errors green; docker no-daemon CI-deferred per cf-77; honest split: repo-side lean-by-default now true, fleet :v162 unchanged until merge->CI->owner pin lane; C04 probe law is the belt." }
+    ], "dev_session": "ses_d91dccd0fffe0HB941FhqCtO23" }
+  },
+  "blocked": [],
+  "deferred": []
+}

@@ -81,6 +81,17 @@
 #     controls; (d) file-wide positive on BOTH homes (source edited AND
 #     regenerated mirror). DESIGNED RED at base: (a)/(b)/(d) name the absent
 #     amendment; the wording is dev's, these needles are the contract.]
+# t15[cf-254 C04 — probe MANDATORY + lean-ask BINDING-when-advertised as one
+#     passage, the :v162 measured non-advertisement + C06 build-independence
+#     clause, the consumed/never-consumed field statement; HOLD: the LEAN stamp
+#     sentence and the degrade-law posture untouched. DESIGNED RED until C04.]
+# t16[cf-254 C03 — boards homes of the 2026-12-12 PR re-ruling: the breach
+#     gate becomes prUrl-only (old 'Deployment AND' / 'without the checked
+#     stage' / 2026-12-11-only release clauses dead file-wide), the always-link
+#     clause carries 'every `-pr` run' + both ruling dates, the Stage-map
+#     Deployment row drops its push+PR ownership but KEEPS VERIFIED + the
+#     deploy-fixer. Stop-text belts ride cf251 X4 / cf254 s5 unchanged.
+#     DESIGNED RED until C03.]
 #
 # Red posture (cf-124): t1/t3/t4 DESIGNED RED until C06 (wave 2) and C08 (wave 3)
 # land their rewrites — t4 stays red through C06's window because the single
@@ -121,11 +132,11 @@ fail() { printf 'FAIL: %s\n' "$1" >&2; FAILED=1; exit 1; }
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do WANT["t$i"]=1; done
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do WANT["t$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^t([1-9]|1[0-4])$ ]] || fail "unknown check id '$a' (expected t1..t14)"
+    [[ "$lc" =~ ^t([1-9]|1[0-6])$ ]] || fail "unknown check id '$a' (expected t1..t16)"
     WANT["$lc"]=1
   done
 fi
@@ -650,6 +661,78 @@ MD
       || fail "t14[cf-123 R2 C03]: $f never names with_checklists — the amendment has not landed in this home (source edited AND mirror regenerated in the same wave; designed red until C03)"
   done
   ok "t14[cf-123 R2 C03 AC1]: the probe-gated lean claim-time ask pinned — arg + scope + tools/list gate in one passage, never-empty pairing, every lean mention conditioned (unconditional-lean control rejected, probe-gated control accepted), token present in both homes"
+fi
+
+# --- t15: cf-254 C04 — the probe-mandatory / binding-lean law + consumed fields ----
+# AD-254 Additional #1–2 doctrine side (DECISIONS D13): the claim-time probe
+# becomes a REQUIRED first action, the lean ask becomes BINDING when the probe
+# advertises the arg, and the paragraph states exactly which payload fields
+# claim-time consumption uses. Byte anchors, chunk-verbatim (recorded in the
+# chunk's Test notes so dev writes the chunk's own sentences):
+# 'is MANDATORY and happens BEFORE the preload call',
+# 'is BINDING, not an option', ':v162' (the measured non-advertising deploy
+# fact), 'never consumed' (the dead-weight half of the field statement).
+# HOLD arms ride: the LEAN stamp sentence and the degrade law are untouched by
+# C04 (its AC3/AC4) — a red on either is a rewrite that leaked. DESIGNED RED
+# on the presence arms until C04 lands the wording + regen.
+if want t15; then
+  check_pair "t15[cf-254 C04 AC1 probe]" "Board context" 2400 \
+    'is MANDATORY and happens BEFORE the preload call' 'is BINDING, not an option' \
+    || fail "t15[cf-254 C04 AC1]: the claim-time paragraph does not carry the probe-mandatory + binding-lean law as one passage (chunk wording: the probe 'is MANDATORY and happens BEFORE the preload call', the lean ask 'is BINDING, not an option') — the probe gate may not be skipped and the lean ask is not optional on an advertising build (AD-202's ~260 KB read is the named origin); designed red until C04"
+  check_pair "t15[cf-254 C04 AC2 build-shape]" "Board context" 2400 \
+    'is BINDING, not an option' ':v162' 'C06' \
+    || fail "t15[cf-254 C04 AC2]: the binding-lean law must name the measured deploy fact (:v162 does NOT advertise today) AND carry the forward clause that the C06 server-side lean default changes no law (build-shape independence) — otherwise a future run 'goes lean' by sending the arg to a rejecting build (preloadRejectsLean shape)"
+  check_pair "t15[cf-254 C04 AC2 consumed-fields]" "Board context" 1600 \
+    'never consumed' 'checklists' 'parent_id' 'field_names' \
+    || fail "t15[cf-254 C04 AC2]: the paragraph lacks the consumed-vs-never-consumed field statement with its anchor tokens — the CARD.yaml addendum's dead-weight list overcounts (label_ids/archived/sort/parent_id ARE consumed by walk/gate) and the record must say so in one clause"
+  # HOLD: the LEAN stamp sentence and the degrade law ride C04 untouched
+  # (chunk AC3/AC4 — no new keys, no widened failure path).
+  for f in "$SRC" "$GEN"; do
+    grep -qF '{preload: {at, tool, cards, degraded}}' "$f" \
+      || fail "t15[cf-254 C04 AC4]: $f lost the byte-pinned LEAN stamp sentence (no new keys join it; the stamp shape is D16 law)"
+    grep -qF 'never a hard failure, never a stall' "$f" \
+      || fail "t15[cf-254 C04 AC4]: the degrade law's failure posture moved — C04 tightens WHEN the lean ask binds, not the failure path"
+  done
+  ok "t15[cf-254 C04 AC1/AC2/AC4]: probe-MANDATORY + BINDING-when-advertised as one passage, :v162 deploy fact + C06 build-independence clause present, consumed/never-consumed field statement with anchor tokens, LEAN stamp + degrade law byte-HOLD in both homes — designed red until C04"
+fi
+
+# --- t16: cf-254 C03 — boards surface of the PR re-ruling ---------------------------
+# D12 moves the boards homes: the Always-link clause's release-scope sentence
+# and the -pr-with-PR breach gate widen to every `-pr` run (the row's own
+# prUrl becomes the whole test — the Deployment-checked leg is redundant),
+# and the Stage-map `Deployment` row stops OWNING push+PR (it cites the lane)
+# while KEEPING its VERIFIED-depth meaning and the deploy-fixer spawn. Both
+# sanctioned stop spellings stay byte-untouched (their belts ride cf251 X4 /
+# cf140 families / cf254 s5). Absence arms are file-wide over source+mirror:
+# a surviving old-scope clause is the drift they catch. DESIGNED RED until C03.
+if want t16; then
+  for f in "$SRC" "$GEN"; do
+    [ -f "$f" ] || fail "t16[cf-254 C03]: $f missing"
+    grep -qF 'whose card checked `Deployment` AND' "$f" \
+      && fail "t16[cf-254 C03 AC1]: $f's breach branch still gates the second spelling on the checked Deployment AND the prUrl leg — D12: the prUrl leg becomes the whole test (a universal -pr lane makes the stage leg redundant); the stop TEXT stays byte-identical"
+    grep -qF 'anything without the checked stage' "$f" \
+      && fail "t16[cf-254 C03 AC1]: $f still sends 'anything without the checked stage' to the stop-cleanly spelling — the re-ruling re-words that leg to 'with no PR open'"
+    grep -qF 'since the owner ruling of 2026-12-11 a `Deployment`-checked `-pr` run creates' "$f" \
+      && fail "t16[cf-254 C03 AC1]: $f's Always-link clause still teaches the 2026-12-11 Deployment-checked release scope — the 2026-12-12 re-ruling widens it to every -pr run (date both)"
+  done
+  check_pair "t16[cf-254 C03 AC1 always-link]" "reconcile loop" 2400 \
+    'every `-pr` run' 'owner ruling of 2026-12-12' \
+    || fail "t16[cf-254 C03 AC1]: the Reconcile always-link clause does not carry the widened release with both ruling dates — designed red until C03"
+  for f in "$SRC" "$GEN"; do
+    row=$(awk '/^\| `Deployment` \|/' "$f")
+    [ -n "$row" ] || fail "t16[cf-254 C03]: $f has no Deployment Stage-map row"
+    printf '%s\n' "$row" >"$TMP/t16-dep-row.txt"
+    grep -qF '(the explicit-user-request rule still governs)' "$TMP/t16-dep-row.txt" \
+      && fail "t16[cf-254 C03 AC1]: the Deployment row still owns push+PR under the explicit-user-request framing — the row cites pipeline-push-pr's PR end state (now every -pr run's end state) instead of owning it"
+    grep -qiF 'every `-pr` run' "$TMP/t16-dep-row.txt" \
+      || fail "t16[cf-254 C03 AC1]: the Deployment row never states the PR now exists on EVERY -pr run — designed red until C03"
+    # HOLD: the row's still-gated meanings survive the reword.
+    grep -qiF 'VERIFIED' "$TMP/t16-dep-row.txt" \
+      || fail "t16[cf-254 C03 AC1]: the row lost the builds-AND-tests VERIFIED meaning — the checked bit's stage depth is UNCHANGED by D12"
+    grep -qF 'agent-dev-deploy-pr' "$TMP/t16-dep-row.txt" \
+      || fail "t16[cf-254 C03 AC1]: the row lost the deploy-fixer spawn — still gated by the checked bit, unchanged by D12"
+  done
+  ok "t16[cf-254 C03 AC1]: the boards breach gate is prUrl-only (old stage-leg clauses dead in both homes), the always-link clause carries the 2026-12-12 widening, and the Stage-map Deployment row cites the lane while keeping VERIFIED + fixer — designed red until C03"
 fi
 
 printf 'PASS: boards dependency-gate/preload/sibling/follow-up checks (%d ok)\n' "$checks"

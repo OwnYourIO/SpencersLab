@@ -25,6 +25,12 @@
 # N7[AC5 OUT-roster freeze] N8[the artifact-line record pin]
 # N9[cf-140 C16 AC1 zero lease-era-plugin-name] N10[AC2 card-runner mechanics-home
 # count] N11[AC3 whole-body twin law] N12[AC2 reconciler full-variant].
+# cf-254 test wave (2026-12-12): N7's boardgrant checker made idempotent (the
+# cf-196 grant is in every fork point now — re-inserting it reddened a frozen
+# file; pre-existing red on main@75c82a35, repaired). New legs: N13[cf-254 C01
+# reconciler body posture reword — DESIGNED RED] N14[cf-254 C02 placeholder +
+# non-blocking-question doctrine + plan-template + question-allow census —
+# DESIGNED RED] N15[cf-254 C03 always-link bullet, cite-only — DESIGNED RED].
 #
 # Red posture (two lineages touch this file): cf-126 C07 (58b9ec295) landed the
 # in-session re-grounding reword and the ONE named-line exception on N6 (the
@@ -163,11 +169,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do WANT["n$i"]=1; done
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do WANT["n$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^n([1-9]|1[0-2])$ ]] || fail "unknown check id '$a' (expected N1..N12)"
+    [[ "$lc" =~ ^n([1-9]|1[0-5])$ ]] || fail "unknown check id '$a' (expected N1..N15)"
     WANT["$lc"]=1
   done
 fi
@@ -570,7 +576,17 @@ den = next((i for i, p in enumerate(perms_b)
             if p.get("action") == "edit" and p.get("resource") == "*" and p.get("effect") == "deny"), None)
 if den is None:
     print("base agent-board has no `edit '*' deny` row — the grant-position premise moved unexpectedly"); sys.exit(1)
-expected = perms_b[:den + 1] + [GRANT] + perms_b[den + 1:]
+# cf-254 re-pin (2026-12-12): once cf-196 C02 LANDED, every fork point carries
+# the grant in the BASE copy, and re-inserting it made the expected list hold
+# the row twice — the arm reddened on a byte-frozen file. The law is unchanged
+# ("base plus exactly one grant"); what moves is the reconstruction: strip a
+# grant already sitting at den+1 from the base rows before re-inserting, so
+# pre-contract bases (insert) and post-contract bases (idempotent) both read
+# against the same expectation.
+perms_b_pre = list(perms_b)
+if len(perms_b) > den + 1 and perms_b[den + 1] == GRANT:
+    perms_b_pre = perms_b[:den + 1] + perms_b[den + 2:]
+expected = perms_b_pre[:den + 1] + [GRANT] + perms_b_pre[den + 1:]
 if body_c != body_b:
     print("agent-board BODY differs from base — only the frontmatter grant is cf-196's change"); sys.exit(1)
 if fm_c != fm_b:
@@ -711,6 +727,152 @@ if want n12; then
       || fail "N12[cf-140 C16 AC2]: $f's section does not name card-runner as the mechanics home (the C16 upgrade lands on the post-sweep plugin)"
   done
   ok "N12[cf-140 C16 AC2]: the reconciler carries the full handoff variant on the card-runner hook (the C06 interim generic shape is upgraded; the HANDOFF_FULL_AGENTS membership is real)"
+fi
+
+# --- N13: cf-254 C01 — the reconciler body posture reword (chunks/C01.md Tests) -----
+# The HANDOFF-scoped write grant turns the loop-section posture bullet from
+# "You write no files and launch no subagents" into the scoped form; the
+# spawn-roster and the ~3.0 KB metadata-bound clauses must SURVIVE the reword
+# (the bullet's other halves are cf-140/cf-196 law, not cf-254's subject).
+# Anchors are the byte strings the chunk's reword carries — dev satisfies them
+# by writing the chunk's sentence, Test notes in the ticket folder record them.
+# DESIGNED RED at the cf-254 test tip: the old sentence is still in both files.
+REC_BODY_SRC=".rulesync/subagents/agent-card-reconcile.md"
+REC_BODY_GEN=".opencode/agents/agent-card-reconcile.md"
+if want n13; then
+  for f in "$REC_BODY_SRC" "$REC_BODY_GEN"; do
+    [ -f "$f" ] || fail "N13[cf-254 C01 AC3]: $f missing"
+    grep -qF 'You write no files and launch no subagents' "$f" \
+      && fail "N13[cf-254 C01 AC3]: $f still carries the pre-grant posture sentence 'You write no files and launch no subagents' — item 2's scoped grant makes it false, the bullet must name the HANDOFF-scoped exception"
+    python3 - "$f" <<'PY' || fail "N13[cf-254 C01 AC3]: $f fails the HANDOFF-scoped posture pin (reason above) — designed red until C01 lands the reword"
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+for tok in ("ONLY file writes", "HANDOFF-scoped", "launch no subagents", "~3.0 KB"):
+    if tok not in text:
+        print(f"posture token {tok!r} absent — the reworded bullet must keep the roster/metadata-bound clauses and name the scoped grant"); sys.exit(1)
+i = {t: text.find(t) for t in ("ONLY file writes", "HANDOFF-scoped", "launch no subagents", "~3.0 KB")}
+if max(i.values()) - min(i.values()) > 700:
+    print(f"posture tokens span {max(i.values()) - min(i.values())} chars — they must read as ONE bullet (scattered clauses mean the reword dropped the sentence and re-added the words elsewhere)"); sys.exit(1)
+for tgt in ("agent-board-coord-local", "agent-board-coord-pr", "agent-dev-deploy-pr"):
+    if tgt not in text:
+        print(f"spawn roster lost {tgt} — cf-197 t14's body roster is outside this reword's scope"); sys.exit(1)
+print("ok")
+PY
+  done
+  ok "N13[cf-254 C01 AC3]: the old no-files sentence is gone and the HANDOFF-scoped posture (ONLY file writes / HANDOFF-scoped / launch no subagents / ~3.0 KB in one bullet, roster intact) reads in source AND mirror — designed red until C01"
+fi
+
+# --- N14: cf-254 C02 — placeholders-first + non-blocking question doctrine ----------
+# Items 3–4: the intake stall strings die, the placeholder law and the
+# consolidated-list sentence land in pipeline-role-plan, the non-blocking
+# question rule lands in pipeline-role-coord Hard rules, and the plan
+# boilerplate gains the `## Open questions` section the boards Batched
+# question protocol already cites (EXPLORE §3 GAP FOUND; DECISIONS D7).
+# The four sanctioned-stop homes are NOT touched here — the stop-text belt
+# rides tests/cf140-* and tests/agent-board-coord/rulesync-surface.sh g17
+# (re-run unchanged; cf-254 C02 must leave them byte-green).
+RP_SRC=".rulesync/skills/pipeline-role-plan/SKILL.md"
+RP_GEN=".opencode/skills/pipeline-role-plan/SKILL.md"
+RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
+RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
+PLAN_TPL=".agents/plans/templates/PLAN.md"
+if want n14; then
+  # (a) the template ships the section the protocol cites, in the shape the
+  # boards Batched question protocol names (question / best-guess / impact).
+  [ -f "$PLAN_TPL" ] || fail "N14[cf-254 C02 AC1]: $PLAN_TPL missing (harness fault)"
+  grep -qF '## Open questions' "$PLAN_TPL" \
+    || fail "N14[cf-254 C02 AC1]: $PLAN_TPL carries no '## Open questions' section — the boards protocol records questions in a plan-file section the boilerplate never shipped (D7 closes the gap)"
+  python3 - "$PLAN_TPL" <<'PY' || fail "N14[cf-254 C02 AC1]: the template's Open-questions section lost the question|best-guess|impact line shape"
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+m = re.search(r"(?ms)^## Open questions[^\n]*\n(.*?)(?=^## |\Z)", text)
+assert m, "no Open questions section body"
+sec = m.group(1)
+for tok in ("Q<n>", "best-guess", "impact"):
+    if tok not in sec:
+        print(f"section shape token {tok!r} absent — one line per entry: question | best-guess taken | impact"); sys.exit(1)
+print("ok")
+PY
+  # (b) the two stall strings die in the sources AND the generated mirrors.
+  for f in "$RP_SRC" "$RP_GEN"; do
+    grep -qF 'ask at most 3 questions, then proceed' "$f" \
+      && fail "N14[cf-254 C02 AC2]: $f still carries the stall string 'ask at most 3 questions, then proceed' — step 1 becomes the placeholder law"
+  done
+  for f in "$RC_SRC" "$RC_GEN"; do
+    grep -qF 'Only when the request is sufficient' "$f" \
+      && fail "N14[cf-254 C02 AC2]: $f still carries the intake stall clause 'Only when the request is sufficient, continue' — the intake hands gaps to the QUESTION LEDGER instead of parking"
+  done
+  # (c) the positive doctrine, byte anchors (Test notes carry the sentences).
+  for f in "$RP_SRC" "$RP_GEN"; do
+    [ -f "$f" ] || fail "N14[cf-254 C02 AC2]: $f missing"
+    python3 - "$f" <<'PY' || fail "N14[cf-254 C02 AC2]: $f lacks the placeholder-law / consolidated-list tokens (reason above) — designed red until C02"
+import sys
+low = open(sys.argv[1], encoding="utf-8").read().lower()
+# Chunk-verbatim tokens: the placeholder form '<PLACEHOLDER' (step-1 law),
+# the plan-file section name '## open questions' the protocol cites (steps
+# 1/8), and the step-9 close 'consolidated input list'.
+need = ("<placeholder", "## open questions", "consolidated input list")
+missing = [t for t in need if t not in low]
+if missing:
+    print(f"missing token(s): {missing}"); sys.exit(1)
+print("ok")
+PY
+  done
+  for f in "$RC_SRC" "$RC_GEN"; do
+    grep -qF 'QUESTION LEDGER' "$f" \
+      || fail "N14[cf-254 C02 AC2]: $f never names the run's QUESTION LEDGER — the intake placeholder hand-off to agent-plan needs its named home"
+    python3 - "$f" <<'PY' || fail "N14[cf-254 C02 AC3]: $f lacks the item-4 non-blocking rule as one passage (Hard rules) — designed red until C02"
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+low = text.lower()
+# Chunk-verbatim anchors: 'never a waiting mechanism' (item-4 lead), the
+# channel names, 'KEEPS RUNNING', and the AGENTS.md-hard-rule close
+# ('question stays explicitly allowed in every agent' — substring 'allowed in
+# every agent'). Dev writing the chunk's sentences satisfies the window.
+need = ("never a waiting mechanism", "batched plan round", "keeps running", "sanctioned", "allowed in every agent")
+pts = [low.find(t) for t in need]
+if any(i < 0 for i in pts):
+    print(f"missing token(s): {[t for t, i in zip(need, pts) if i < 0]}"); sys.exit(1)
+if max(pts) - min(pts) > 1200:
+    print(f"item-4 tokens span {max(pts) - min(pts)} > 1200 — the rule must read as one Hard-rules passage, not file-wide hits"); sys.exit(1)
+print("ok")
+PY
+  done
+  # (d) census: the AGENTS.md hard rule read mechanically — a `question`
+  # allow row in EVERY agent source (item 4 never removes a row).
+  miss=""
+  for f in .rulesync/subagents/*.md; do
+    awk '/^---/{n++; next} n==1 && /- action: question/{q=1} n==1 && q && /effect: allow/{a=1; exit} END{exit !(a)}' "$f" \
+      || miss="$miss $f"
+  done
+  [ -z "$miss" ] || fail "N14[cf-254 C02 AC3]: agent source(s) without a question allow row:$miss (AGENTS.md hard rule — item 4 is about not PARKING on the tool, never about removing the grant)"
+  ok "N14[cf-254 C02 AC1-AC3]: templates/PLAN.md ships '## Open questions' in the question|best-guess|impact shape, both stall strings are dead in role-plan/role-coord (sources AND mirrors), the placeholder + QUESTION LEDGER + never-a-waiting-mechanism passages read as one window each, and every agent source keeps its question allow row — designed red until C02"
+fi
+
+# --- N15: cf-254 C03 — family-wide always-link in pipeline-role-coord ----------------
+# Item 6 (DECISIONS D8): one Hard-rules bullet, CITE-only (the boards card-URL
+# and push-pr PR-URL literals must NOT be restated — drift-risk map §7.3).
+# The six-home stop-text belt is NOT here: it rides tests/cf140-* and the
+# rulesync-surface g17 arm, re-run UNCHANGED by this ticket.
+if want n15; then
+  for f in "$RC_SRC" "$RC_GEN"; do
+    [ -f "$f" ] || fail "N15[cf-254 C03 AC4]: $f missing"
+    python3 - "$f" <<'PY' || fail "N15[cf-254 C03 AC4]: $f lacks the always-link Hard-rules bullet as one passage (reason above) — designed red until C03"
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+low = text.lower()
+need = ("wekan card", "forgejo pr", "carries the link", "bare card id", "bare pr number")
+pts = [low.find(t) for t in need]
+if any(i < 0 for i in pts):
+    print(f"missing token(s): {[t for t, i in zip(need, pts) if i < 0]}"); sys.exit(1)
+if max(pts) - min(pts) > 900:
+    print(f"always-link tokens span {max(pts) - min(pts)} > 900 — the bullet must read as one passage"); sys.exit(1)
+print("ok")
+PY
+    grep -qF 'http' "$f" \
+      && fail "N15[cf-254 C03 AC4]: $f gained an 'http' literal — the always-link bullet CITES the boards / pipeline-push-pr URL homes, it never restates a URL (drift-risk map §7.3)"
+  done
+  ok "N15[cf-254 C03 AC4]: the always-link bullet reads as one passage in role-coord source AND mirror and no URL literal entered the file — designed red until C03"
 fi
 
 printf 'PASS: agent-narratives contract checks (%d ok)\n' "$checks"

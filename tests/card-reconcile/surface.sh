@@ -59,6 +59,12 @@
 #
 # Offline-deterministic text pins; no server, no board call.
 #
+# cf-254 test wave (2026-12-12, AD-254 item 2): contract.py gains the HANDOFF
+# verdict arms — effective ALLOW for ticket-folder HANDOFF.md and
+# HANDOFF-runbook.md, and the cf-196 C02 boundary re-pin (non-named paths keep
+# deny). r1 is the DESIGNED RED until C01 dev lands the scoped `edit
+# .agents/plans/**/HANDOFF*.md` allow in source AND mirror; r2..r6 unchanged.
+#
 # Usage:
 #   bash tests/card-reconcile/surface.sh           # r1..r6
 #   bash tests/card-reconcile/surface.sh r4 r5     # subset
@@ -247,6 +253,22 @@ if HAS_SCOPED_EDIT:
         errs.append("the scoped charts/wekan/rules/** edit grant is present but not the EFFECTIVE edit verdict for the artifact path — last-match-wins puts the allow AFTER the edit '*' deny catch-all, else the catch-all swallows it (cf-196 C02)")
     if edit_verdict("services/home/prod/values.yaml") != "deny" or edit_verdict("charts/vllm/values.yaml") != "deny":
         errs.append("EFFECTIVE edit of a non-rules path is not deny — the edit '*' catch-all must keep swallowing everything the scoped grant does not name (cf-196 C02 boundary)")
+# AD-254 item 2 (cf-254 C01): the reconciler's SECOND scoped edit grant — the
+# ticket-folder HANDOFF*.md files (DECISIONS D1/D3: `.agents/plans/**/HANDOFF*`
+# `.md`, folder creation is the file tool's side effect, the bound is the
+# .agents/plans/ prefix plus the HANDOFF*.md tail). UNCONDITIONAL arms: the
+# allow verdicts are the designed red dev lands green, the deny verdicts are
+# the cf-196 C02 boundary belt re-pinned (a sloppier pattern would silently
+# widen the grant — `*` spans `/` in this matcher).
+TICKET = ".agents/plans/2026/2026-12-cf-254-refactor-agent-context-tuning"
+if edit_verdict(f"{TICKET}/HANDOFF.md") != "allow":
+    errs.append(f"AD-254 C01: EFFECTIVE edit of {TICKET}/HANDOFF.md is not allow — the scoped `edit .agents/plans/**/HANDOFF*.md` allow must ride AFTER the `edit '*'` deny (last-match-wins, cf-196 D18; the cf197 t34 leg pins the position) — designed red until C01 dev lands the row")
+if edit_verdict(f"{TICKET}/HANDOFF-runbook.md") != "allow":
+    errs.append("AD-254 C01: EFFECTIVE edit of the topic-suffixed HANDOFF-runbook.md is not allow — the cf-140 naming precedent must stay inside the grant")
+for deny_path in (f"{TICKET}/STATE.json", ".agents/notes/evil.md", "charts/other/x.md",
+                  "scripts/y.sh", ".rulesync/rules/overview.md"):
+    if edit_verdict(deny_path) != "deny":
+        errs.append(f"AD-254 C01 boundary: EFFECTIVE edit of {deny_path!r} is not deny — only the HANDOFF*.md tail under .agents/plans/ is granted; a grant that reaches this path widened past AD-194 D2's narrow scope")
 print("; ".join(errs))
 sys.exit(1 if errs else 0)
 PY

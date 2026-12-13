@@ -59,9 +59,10 @@ of it): reads
 swimlane→list→cards, each group carrying its `title` beside its `id`, +
 dependency lines + label/field name maps, per-card exactly
 `{id, card_number, label_ids, slug, archived, sort, parent_id, checklists}` —
-seven of these when the caller passes `with_checklists: false`, which DROPS
-the per-card `checklists` key (omitted, never emptied — an absent key is not
-an answer about checklist state) while the default keeps the full eight —
+the DEFAULT payload is seven of these, because `with_checklists: bool = False`
+is the server-side lean default and DROPS the per-card `checklists` key
+(omitted, never emptied — an absent key is not an answer about checklist
+state); `true` is the explicit opt-in that keeps the full eight —
 checklists being `[{id, title, items: [{title, finished}]}]` filtered to the
 kickoff vocabulary (Services, Type, Model(s), Lifecycle, Human in the Loop,
 plus the legacy `Research` and 8-item Lifecycle spellings) and riding the same
@@ -71,7 +72,7 @@ authority to the newest entry of the field's append-only combined-value stack;
 the optional `swimlane_titles` argument bounds the grouping to the named
 swimlanes, default every swimlane, an unknown title answering `swimlanes: []`
 while a malformed or bodyless export answer raises instead — the empty grouping
-means an empty board, never an outage; `with_checklists: bool = True` is the
+means an empty board, never an outage; `with_checklists: bool = False` is the
 second, per-card bound — an argument, not a second tool, so the registry count
 never moves — and under either bound the filter is grouping-only: the
 `dependencies` lines are computed board-wide before the swimlane filter, the
@@ -94,6 +95,11 @@ the argument, ignores it, and appends the card (seen 2026-12-03), so no answer
 says the head insert did not run — probe first, and there the
 create-then-self-move recipe in `skills/wekan-api/references/wekan-mcp-ops.md`
 is the placement path (the deployed-build lag law above, cited not restated).
+
+**`preload_board` consumer law.** Everything above is this tool's own arg contract. The claim-time CONSUMER
+law — the mandatory `tools/list` probe, the lean ask that binds when the arg is advertised, and exactly which
+payload fields a claim consumes — is the `boards` skill's "Preload consumer at claim" paragraph: cited here,
+never restated.
 
 **Creating a card.** `create_card` itself adds no checklist. On the AI-Dev
 board the board's card-creation rule provisions the five standard sets moments

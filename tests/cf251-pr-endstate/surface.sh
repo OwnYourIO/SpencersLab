@@ -74,11 +74,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5; do WANT["x$i"]=1; done
+  for i in 1 2 3 4 5 6; do WANT["x$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^x[1-5]$ ]] || fail "unknown check id '$a' (expected X1..X5)"
+    [[ "$lc" =~ ^x[1-6]$ ]] || fail "unknown check id '$a' (expected X1..X6)"
     WANT["$lc"]=1
   done
 fi
@@ -277,8 +277,14 @@ fi
 if want x3; then
   for f in "$RC_SRC" "$RC_GEN"; do
     [ -f "$f" ] || fail "X3[C04 AC2]: $f missing"
-    python3 "$TMP/rwin.py" "$f" 1600 'pr checklist|check ?boxes|checklist block' 'friction' 'deployment' \
-      || fail "X3[C04 AC2]: $f never routes the run's friction and leftover plan questions to the PR's checklist blocks under the -pr ∧ Deployment qualifier (any wording that names the checklist routing plus the qualifier satisfies this; today's text names none) — red before C04"
+    # cf-254 C03 re-pin (owner re-ruling D12, 2026-12-12): the routing QUALIFIER
+    # moved from the checked `Deployment` to the PR being OPEN — every -pr run
+    # reaches a PR at its end state, so the boxes exist on every -pr run. The
+    # third group keys on the PR-open lane test now; the routing law itself and
+    # the single-authority cite are UNCHANGED duties. DESIGNED RED until C03
+    # moves the wording (today's text reads 'Deployment checked', group dead).
+    python3 "$TMP/rwin.py" "$f" 1600 'pr checklist|check ?boxes|checklist block' 'friction' 'pr is open|its pr open|pr open' \
+      || fail "X3[C04 AC2 + cf-254 C03 re-pin]: $f never routes the run's friction and leftover plan questions to the PR's checklist blocks under the -pr ∧ PR-open qualifier (any wording that names the checklist routing plus the PR-open lane test satisfies this) — red before C03 moves the qualifier"
     grep -qF 'pipeline-push-pr' "$f" \
       || fail "X3[C04 AC2]: $f stopped citing pipeline-push-pr for the PR mechanics — cite, never restate (the single-authority law)"
   done
@@ -369,6 +375,15 @@ PY
       || fail "X4[C04 AC4]: the Deployment row never states the new meaning — a PR with builds AND tests VERIFIED (read through the forge MCP), not a push claim; red before C04"
     python3 "$TMP/win.py" --ci "$TMP/dep-row.txt" 2400 'route' 'research' \
       || fail "X4[C04 AC4]: the Deployment row does not carry the deploy-fixer route-back (unclear fix → back to the coordinator for research, never a guess)"
+    # cf-254 C03 (owner re-ruling D12): the row stops OWNING push+PR (the PR
+    # end state now lives on the whole `-pr` lane, cited) and states the
+    # widened existence; the explicit-user-request parenthetical dies with the
+    # lane-test move. VERIFIED depth + fixer legs above are the UNCHANGED
+    # still-gated meanings. DESIGNED RED until C03 moves the row.
+    grep -qF '(the explicit-user-request rule still governs)' "$TMP/dep-row.txt" \
+      && fail "X4[cf-254 C03 AC1]: the Deployment row still carries the explicit-user-request framing — the -pr invocation is itself the standing request (pipeline-push-pr:20, unchanged by D12)"
+    grep -qiF 'every `-pr` run' "$TMP/dep-row.txt" \
+      || fail "X4[cf-254 C03 AC1]: the Deployment row never names that the PR now exists on every -pr run — designed red until C03"
   done
   python3 "$TMP/rwin.py" "$BOARD_SRC" 700 '-pr' 'executing' 'no awaiting answers|not moved to awaiting|does not move to awaiting|never awaiting|stays executing' \
     || fail "X4[C04 AC4]: the boards skill never states that on the -pr-with-PR breach branch the card STAYS Executing (no Awaiting Answers move — the run continues); red before C04"
@@ -404,6 +419,61 @@ if want x5; then
       || { tail -n 15 "$TMP/check.log" >&2; fail "X5[C04 AC5]: rulesync generate --check is not clean — the committed generated surfaces are stale against the sources"; }
     ok "X5[C04 AC5]: rulesync generate --check is clean (via $RS)"
   fi
+fi
+
+# --- X6: cf-254 C03 — the 2026-12-12 re-ruling in pipeline-push-pr -----------------
+# Owner batched round Q1 (D12) widens create/update/comment on the run's OWN
+# ticket PR to EVERY `-pr` run; the PR end state section is retitled and gains
+# the ordered END-OF-RUN SHAPE (step-8 APPROVED ⇒ push ⇒ create ⇒ [checked
+# runs only: CI GREEN read-back] ⇒ report/hand-off). The unconditional holds
+# stay: merge/main-advance human-owned, close + other-ticket PRs owner acts,
+# `-local` runs nothing. Byte anchors the chunk's Tasks dictate; the create-
+# call single-quote census stays X2's unchanged duty (re-run below as belt).
+if want x6; then
+  for f in "$PPR_SRC" "$PPR_GEN"; do
+    [ -f "$f" ] || fail "X6[cf-254 C03]: $f missing"
+    grep -qF 'PR end state (the `-pr` lane)' "$f" \
+      || fail "X6[cf-254 C03 AC2]: the PR end state section is not retitled 'PR end state (the \`-pr\` lane)' — the section is the LANE's end state now, not the checked stage's (chunk C03 task 7); designed red until C03"
+    python3 "$TMP/win.py" --ci "$f" 600 '2026-12-11' '2026-12-12' 'every `-pr` run' \
+      || fail "X6[cf-254 C03 AC1]: the USER-OWNED record does not read as the TWO-date ruling passage (release 2026-12-11 + widening 2026-12-12, every -pr run) in one window — designed red until C03"
+    grep -qF 'AD-254 Q1' "$f" \
+      || fail "X6[cf-254 C03 AC1]: no home carries the ruling's source token 'AD-254 Q1' — dated rulings name their origin (the file's two-date supersession style)"
+    # The superseded release-scope clauses must be DEAD, each alive today.
+    grep -qF 'run without the checked stage keeps the pre-ruling posture' "$f" \
+      && fail "X6[cf-254 C03 AC1]: the 2026-12-11 pre-ruling-posture sentence survives — the re-ruling removed that run shape"
+    grep -qF 'without the checked `Deployment`, stays an owner act' "$f" \
+      && fail "X6[cf-254 C03 AC1]: the 'any of the released verbs on a run without the checked Deployment' leg survives — deleted by the re-ruling (the sentence keeps its other legs)"
+    grep -qF 'only a `Deployment`-checked `-pr` run may take it' "$f" \
+      && fail "X6[cf-254 C03 AC1]: the Route-1 base paragraph still gates the create route on the checked stage — every -pr run may take it at its end state"
+    # Question-timeout eligibility keys on the PR, not the stage.
+    grep -qF 'without a checked `Deployment` take the original message' "$f" \
+      && fail "X6[cf-254 C03 AC3]: the timeout tail still routes 'no checked Deployment' runs to the stop-cleanly spelling — the leg becomes 'no PR open'"
+    grep -qF 'no PR open' "$f" \
+      || fail "X6[cf-254 C03 AC3]: the timeout section never carries the 'no PR open' routing leg — designed red until C03 (BOTH message spellings stay byte-unchanged: X4 is that belt)"
+    # The ordered end-of-run shape lives inside the retitled section: five
+    # ordered markers, tolerant of wording between them, intolerant of a
+    # missing or reordered leg.
+    python3 - "$f" <<'PY' || fail "X6[cf-254 C03 AC2]: the five-step end-of-run shape is not ordered inside the PR end state section — designed red until C03"
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+m = re.search(r"(?ms)^##[^\n]*PR end state[^\n]*\n(.*?)(?=^## |\Z)", text)
+assert m, "no PR end state section"
+sec = m.group(1).lower()
+marks = ["approved", "push", "create", "green", "report"]
+pos, cur = [], -1
+for k in marks:
+    i = sec.find(k, cur + 1)
+    if i < 0:
+        print(f"marker {k!r} missing-or-out-of-order after {marks[:marks.index(k)]}"); sys.exit(1)
+    pos.append(i); cur = i
+print("ok")
+PY
+    # Belt (X2's census, re-run here so C03's reword cannot ship a second
+    # quoted create call even if only the cf254 suite is run).
+    n=$(grep -Ec '^[[:space:]]*curl[^#]*-X POST' "$f" || true)
+    [ "$n" = "1" ] || fail "X6[cf-254 C03 AC2]: $f quotes $n curl POST create calls, want exactly 1 (the single-quote law survives the retitle)"
+  done
+  ok "X6[cf-254 C03 AC1/AC2/AC3]: the re-ruling reads as the two-date passage with its source token, the section is the lane's with an ordered five-step shape, the superseded release clauses are dead, the timeout tail keys on 'no PR open', and the create call is still quoted exactly once — designed red until C03"
 fi
 
 printf 'PASS: cf-251 C04 PR-end-state contract checks (%d ok)\n' "$checks"

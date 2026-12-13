@@ -1192,6 +1192,7 @@ if want t14; then
       .agents/plans/2026/2026-12-cf-169-feat-wekan-mcp-card-full-detail/*|\
       .agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/*|\
       .agents/plans/2026/2026-12-cf-205-feat-urgency-and-model-updates/*|\
+      .agents/plans/2026/2026-12-cf-254-refactor-agent-context-tuning/*|\
       services/proxy-local/prod/values.yaml|services/proxy-remote/prod/values.yaml|\
       .github/workflows/llama-swap-tools-tests.yaml|\
       .agents/notes/radiance-multi-instance-roster.md|\

@@ -190,6 +190,11 @@
 #   C07 review: full suite (A15 skips until the card-runner plugin exists
 #   (C15 re-home), A20 retired with the dispatcher (Q-B, C17)),
 #     then engages red-before-C07-dev and pins the landed surface)
+#
+# cf-254 test wave (2026-12-12, AD-254 C01): A22's reconcile.py gains the
+# HANDOFF grant census (edit-allow pair + position + boundary verdicts). A22
+# is DESIGNED RED until C01 dev lands the scoped `.agents/plans/**/HANDOFF*.md`
+# edit allow in the reconciler source AND mirror; every other leg is unchanged.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -3035,7 +3040,36 @@ else:
             errs.append(f"API row {p['resource']!r} sits BEFORE the shell '*' deny — the catch-all would swallow it")
 for w in [row("edit", "*", "deny"), row("subagent", "*", "deny")]:
     if not has(w):
-        errs.append(f"missing {w['action']} '*' deny (the reconciler writes no files and launches no subagents — spawns are top-level via the session API)")
+        errs.append(f"missing {w['action']} '*' deny (the reconciler's writes are exactly the scoped grants below; launches go through the session API, no subagents)")
+# AD-254 C01 (item 2, owner Q3 / DECISIONS D1): EXACTLY one HANDOFF-scoped
+# edit allow riding after the `edit '*'` deny (last-match-wins — a before-deny
+# allow is swallowed, cf-196 D18), beside the cf-196 rules row and nothing
+# else (AD-194 D2: the reconcile grant stays deliberately narrow). Verdicts
+# prove the ORDER, not just the text; the boundary denies are the cf-196 C02
+# belt re-pinned for the plan path. Designed red until C01 dev lands the row
+# in source AND mirror (this checker runs on both).
+HANDOFF_RES = ".agents/plans/**/HANDOFF*.md"
+EDIT_DENY = row("edit", "*", "deny")
+edits_allow = [str(p.get("resource", "")) for p in perms if p.get("action") == "edit" and p.get("effect") == "allow"]
+if edits_allow != ["charts/wekan/rules/**", HANDOFF_RES]:
+    errs.append(f"edit allow census is {edits_allow}, want exactly [charts/wekan/rules/**, {HANDOFF_RES!r}] — item 2 adds ONE scoped row, replaces nothing, and widens nothing")
+i_hd = idx(row("edit", HANDOFF_RES, "allow"))
+i_ed = idx(EDIT_DENY)
+if i_hd is not None and i_ed is not None and i_hd < i_ed:
+    errs.append("the HANDOFF allow sits BEFORE the edit '*' deny — the catch-all would swallow it (cf-196 D18 ordering law)")
+def edit_verdict(resource):
+    out = None
+    for p in perms:
+        if p.get("action") == "edit" and fnmatch.fnmatch(resource, str(p.get("resource", ""))):
+            out = p.get("effect")
+    return out or "deny"
+if i_hd is not None:
+    if edit_verdict(".agents/plans/2026/2026-12-cf-254-refactor-agent-context-tuning/HANDOFF.md") != "allow" \
+       or edit_verdict(".agents/plans/2026/2026-12-cf-254-refactor-agent-context-tuning/HANDOFF-runbook.md") != "allow":
+        errs.append("EFFECTIVE edit of the named HANDOFF shapes is not allow despite the row (cf-254 C01)")
+for deny_path in (".agents/plans/2026/2026-12-cf-254-refactor-agent-context-tuning/STATE.json", ".agents/plans/2026/f/HANDOFF-notes.txt"):
+    if edit_verdict(deny_path) != "deny":
+        errs.append(f"AD-254 C01 boundary: EFFECTIVE edit of {deny_path!r} is not deny — the grant reaches HANDOFF*.md under .agents/plans/ and nothing else")
 def read_verdict(resource):
     out = None
     for p in perms:
@@ -3150,7 +3184,7 @@ PY
     python3 "$TMP/reconcile.py" "$TMP/r-editallow.md" >/dev/null 2>&1 \
       && fail "A22 control: an edit '*' flipped to allow passed the grant pin — the no-files-written contract is not enforced"
   fi
-  ok "A22[cf-140 C06/C10 AC5]: the reconciler source + mirror parse and carry the grant set (deny-all baseline, read-* with env denies AFTER, skill/question/execute allows, the single dev-boards* board-write grant, the C06 four session-API rows in order + the staged C10 extension (form-delete/form-post/interrupt, all-or-nothing), shell catch-all with ls/pwd/date after it, edit/subagent denies); effective verdicts prove the order; the reorder/question-strip/dev-boards-strip/edit-allow mutants all redden"
+  ok "A22[cf-140 C06/C10 AC5 + cf-254 C01]: the reconciler source + mirror parse and carry the grant set (deny-all baseline, read-* with env denies AFTER, skill/question/execute allows, the single dev-boards* board-write grant, the C06 four session-API rows in order + the staged C10 extension (form-delete/form-post/interrupt, all-or-nothing), shell catch-all with ls/pwd/date after it, edit/subagent denies WITH the cf-254 edit-allow census — charts rules row + one HANDOFF-scoped row after the deny, boundary verdicts pinned); effective verdicts prove the order; the reorder/question-strip/dev-boards-strip/edit-allow mutants all redden"
 fi
 
 # --- A24: cf-140 C05 — the dev-lane subagent-source grant surface pin (owner-adopted) ---

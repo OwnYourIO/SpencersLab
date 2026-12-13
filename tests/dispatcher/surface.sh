@@ -149,8 +149,21 @@ def keys():
     if not m:
         print("cardyaml: card-details.sh t2's KEYS literal not found (the cross-parity source moved — report, do not blame dev)"); sys.exit(3)
     ks = re.findall(r'"([^"]+)"', m.group(1))
-    if len(ks) != 16:
-        print(f"cardyaml: t2's documented key set is {len(ks)} names, want the 16 (the cross-parity source itself drifted)"); sys.exit(3)
+    # cf-254 C06 era re-pin (2026-12-13, test-repair-C06-prep): the documented
+    # key set is READ from card-details.sh t2's KEYS literal on every run — the
+    # cf-140 C05 cross-parity design — so the docs pin is the live name list,
+    # never a hand-synced second copy, and the count guard is an era-pinned
+    # FLOOR, not an equality. The cf-140 era ruled 16 names; the cf-254 C06 era
+    # grows the set to 17 (the preload_board lean/verbose pair, AC2 — landed
+    # f0837cf1f, mirrored in the CARD.yaml schema section, in docs/wekan-mcp-
+    # session-context.md and in both card-details.sh copies). Exact equality on
+    # 16 was the stale input: once t2 carried 17 the guard exited 3 in EVERY
+    # tree state and y1/y2/y3 all died on it. Teeth intact: a set below the
+    # 16-floor is a lost-field drift and reddens; any name t2 carries that the
+    # doc section lacks still reddens (section() requires every name), and y6
+    # keeps the live fixtures' field set pinned independently.
+    if len(ks) < 16:
+        print(f"cardyaml: t2's documented key set is {len(ks)} names, want at least the 16-name cf-140-era floor (the cross-parity source itself drifted)"); sys.exit(3)
     return ks
 
 def section(path):
@@ -162,7 +175,7 @@ def section(path):
 def check(path):
     body = section(path)
     if body is None:
-        print(f"cardyaml: {path}: no section carries the full 16-field enumeration (the CARD.yaml schema section is missing, or a field list was dropped)")
+        print(f"cardyaml: {path}: no section carries the full documented-field enumeration (the CARD.yaml schema section is missing, or a field list was dropped)")
         return False
     for t, w in [("get_card_details", "the payload provenance"), ("CARD.yaml", "the dump file name"),
                 ("collected", "the mandatory snapshot stamp"), ("freeze", "the snapshot-never-a-freeze posture")]:
@@ -174,7 +187,7 @@ def check(path):
 def shapes(path):
     body = section(path)
     if body is None:
-        print(f"cardyaml: {path}: no section carries the full 16-field enumeration (the shape check has no section to read)")
+        print(f"cardyaml: {path}: no section carries the full documented-field enumeration (the shape check has no section to read)")
         return False
     errs = []
     if not (re.search(r"\.agents/plans", body) and re.search(r"\bslug", body, re.I)):
@@ -1159,12 +1172,12 @@ PY
 fi
 
 # --- Y1-Y6: cf-140 C05 — the CARD.yaml contract pins (agent-test, 2026-11-25) ---
-# Red posture at this tip (PROVISIONAL — the dev lane is writing the schema
-# section in this worktree; re-measure at the dev's report): y1/y2/y3 red
-# (the schema section not yet landed), y4 red (the conventions read-order leg
-# not yet landed; the templates leg is green — the map line has landed),
-# y5 red (the kickoff write step not yet landed; the twin law is green at
-# HEAD), y6 GREEN (the dogfood fixtures have landed and carry 16/16 keys).
+# Red posture ledger (cf-254 era, re-measured 2026-12-13): C03, C05 and C06
+# have landed (0443988b0, c13b05e36, f0837cf1f) — y1..y6 are ALL live GREEN
+# contracts and a red here is drift, not a between-chunks state. The cardyaml
+# count guard rides an era FLOOR (cf-140: 16 names; cf-254 C06 era: 17 — the
+# lean/verbose pair); the names themselves stay cross-parity-read from
+# card-details.sh t2.
 # Each arm carries a fabricated-drift control per the suite convention.
 if want y1; then
   [ -f "skills/wekan-mcp/SKILL.md" ] || fail "y1[cf-140 C05 AC1]: skills/wekan-mcp/SKILL.md missing (harness fault)"
@@ -1185,7 +1198,7 @@ python3 "$TMP/cardyaml.py" check "skills/wekan-mcp/SKILL.md" || fail "y1[cf-140 
   python3 "$TMP/cardyaml.py" check "$TMP/y1-full.md" || fail "y1[cf-140 C05 AC1]: NEGATIVE CONTROL FAILED — a full fabrication failed the field check (the pin is unsatisfiable)"
   { printf '## CARD.yaml schema\n\n'; for x in $k; do [ "$x" = "swimlane_id" ] || printf '%s: x\n' "$x"; done; printf 'get_card_details CARD.yaml collected: stamp freeze\n'; } >"$TMP/y1-drop.md"
   python3 "$TMP/cardyaml.py" check "$TMP/y1-drop.md" >/dev/null 2>&1 && fail "y1[cf-140 C05 AC1]: NEGATIVE CONTROL FAILED — a section missing one payload field (swimlane_id) passed (the pin is decoration)"
-  ok "y1[cf-140 C05 AC1]: the CARD.yaml schema section is present in skills/wekan-mcp/SKILL.md with the full 16-field payload enumeration (t2 cross-parity, read from the suite's own KEYS literal) + the header-stamp and posture tokens; a field-dropped fabrication reddens, a full fabrication passes"
+  ok "y1[cf-140 C05 AC1]: the CARD.yaml schema section is present in skills/wekan-mcp/SKILL.md with the full payload enumeration (17 fields at the cf-254 C06 era; t2 cross-parity, read live from the suite's own KEYS literal) + the header-stamp and posture tokens; a field-dropped fabrication reddens, a full fabrication passes"
 fi
 if want y2; then
   # single-home: the full field enumeration lives in exactly one doc repo-
@@ -1212,7 +1225,7 @@ if want y2; then
   }
   homes=$(home_scan .)
   n=$(printf '%s\n' "$homes" | grep -c . || true)
-  [ "$n" -eq 1 ] || fail "y2[cf-140 C05 AC1]: the full 16-field enumeration exists in $n docs repo-wide, want exactly one (0 = the schema section has not landed — designed red until the dev's section; 2+ = a second prose schema home)"
+  [ "$n" -eq 1 ] || fail "y2[cf-140 C05 AC1]: the full documented-field enumeration exists in $n docs repo-wide, want exactly one (0 = the schema section has not landed — designed red until the dev's section; 2+ = a second prose schema home)"
   [ "$(printf '%s\n' "$homes" | head -1 | sed "s|^\./||")" = "skills/wekan-mcp/SKILL.md" ] || fail "y2[cf-140 C05 AC1]: the single full-enumeration home is not skills/wekan-mcp/SKILL.md ($homes)"
   # Non-vacuity: a tree carrying two full-enumeration homes must count two.
   mkdir -p "$TMP/y2tree"
@@ -1222,7 +1235,7 @@ if want y2; then
   done
   [ "$(home_scan "$TMP/y2tree" | grep -c . || true)" -eq 2 ] \
     || fail "y2[cf-140 C05 AC1]: NEGATIVE CONTROL FAILED — the single-home scan misses a fabricated second home (the repo-wide arm is decoration)"
-  ok "y2[cf-140 C05 AC1]: the full 16-field field enumeration exists in exactly one doc repo-wide, and it is skills/wekan-mcp/SKILL.md (a fabricated second home in a boards-skill-shaped doc reddens the scan)"
+  ok "y2[cf-140 C05 AC1]: the full documented-field enumeration exists in exactly one doc repo-wide, and it is skills/wekan-mcp/SKILL.md (a fabricated second home in a boards-skill-shaped doc reddens the scan)"
 fi
 if want y3; then
   [ -f "skills/wekan-mcp/SKILL.md" ] || fail "y3[cf-140 C05 AC2]: skills/wekan-mcp/SKILL.md missing (harness fault)"

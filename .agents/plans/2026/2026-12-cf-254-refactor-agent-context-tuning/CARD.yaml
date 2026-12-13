@@ -1,0 +1,246 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (Card details block schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-12T18:59:00-0700 (get_card_details at claim), comments leg 2026-12-12T19:05:03-0700, from get_card_details via agent-board-coord-pr ses_d930a1f92ffeWBzdsblmbYIEJa
+# writer: agent-board-coord-pr ses_d930a1f92ffeWBzdsblmbYIEJa   role: claimed card of this run
+id: mLEc4bzxLo2ehCpWy
+card_number: 254
+title: Agent Context Tuning
+description: |
+  OWNER REQUEST 2026-12-12 (in the reconcile session). Tune the agent context for the reconcile and coord agents - a set of minor fixes to agent definitions, permissions and instructions. Edit sources under .rulesync/ and regenerate (rulesync generate); AGENTS.md and the boards skill are the contract surfaces. Never hand-edit generated surfaces.
+
+  ## Items
+
+  ### 1. Document the overly-long-text process for agent-card-reconcile
+  When the reconciler must convey content too long for a card description or a launch brief (e.g. a deployment runbook destined for a HANDOFF.md), document a reasonable, repeatable process so future agent-card-reconcile agents handle it consistently instead of improvising.
+  CONTEXT: on 2026-12-12 the reconciler hit exactly this - a ~41KB Warpgate runbook (AD-252) and a ~30KB WordPress guide (AD-253). It worked around the lack of file-write by loading the content into the CARD DESCRIPTION and spawning top-level agent-board-coord-pr sessions to transcribe it to HANDOFF.md files. That workaround should become a documented process (or be made unnecessary by item 2).
+
+  ### 2. Give agent-card-reconcile access to create folders and write HANDOFF.md
+  The reconciler is currently file-READ-ONLY (edit denied), which is precisely why it had to spawn coord sessions to write the HANDOFF.md files. Grant agent-card-reconcile the ability to create folders and write HANDOFF.md - SCOPED to the handoff files and their folders, not general repo write. This is a permissions change (agent frontmatter / .opencode/opencode.jsonc).
+
+  ### 3. Planning + coord agents: placeholders until end of planning, then present the input list
+  The planning and coord agents should use PLACEHOLDER values until the end of the planning stage, at which point they present the consolidated list of inputs that still need the user. Do not stall the run waiting for every operator input upfront.
+  CONTEXT: this generalizes the Warpgate/AD-252 directive (use placeholders for operator inputs I-1..I-13 through Exploration/Planning; resolve by end of Planning). Make it a standing instruction for the plan and coord agents.
+
+  ### 4. Coord agents: do not use a question as a waiting mechanism
+  The coord agents must NOT use a question to the user as a BLOCKING waiting mechanism; they should use an opencode-supported tool instead. Surface the question through the supported non-blocking mechanism and keep the run moving rather than parking the session on an answer.
+  NOTE: this is about not BLOCKING on the question tool - it does not remove the question capability. Keep `question` explicitly allowed in every agent (AGENTS.md hard rule).
+
+  ### 5. -pr lanes: Final Code Review pass => push branch + open PR
+  For the -pr variant, once Final Code Review passes, the branch must be pushed and a PR created so the user reviews on the PR. This is the expected end-of-run shape for -pr. (The coord family already carries the readonly-forgejo prod-forge reads for the PR/CI side - cf-251, see the AGENTS.md forgejo MCP table.)
+
+  ### 6. Coord + reconcile agents: ALWAYS link WeKan cards and Forgejo PRs
+  When the coord and reconcile agents talk about WeKan cards or Forgejo PRs, they must ALWAYS include the link. The reconciler already links them; make it an explicit standing instruction for the coord agents too.
+
+  ## Relevant surfaces
+  - .rulesync/subagents/agent-card-reconcile.md (items 1, 2, 6)
+  - .rulesync/subagents/agent-board-coord*.md + the coord role skill (items 3, 4, 5, 6)
+  - .rulesync/subagents/agent-plan*.md (item 3)
+  - .rulesync/skills/boards/SKILL.md and AGENTS.md (contract surfaces)
+  - Permissions: .opencode/opencode.jsonc + agent frontmatter (item 2)
+
+  ## Constraints
+  - Edit sources under .rulesync/ and regenerate (rulesync generate); commit sources + generated output together; rulesync generate --check must pass.
+  - ArgoCD applies everything - never kubectl apply from this repo.
+  - Keep every agent's `question` explicitly allowed (item 4 is about not using it as a blocking wait, not removing it).
+  - Item 2's write access is SCOPED to HANDOFF.md + folder creation, not general repo write.
+
+  ## Notes for the run
+  - Slug will be cf-<this-number>-refactor-agent-context-tuning.
+  - These are agent-definition/permission changes, not cluster changes. Validate with rulesync generate --check and the repo's validation gates (helm lint/template are not relevant here; the gates are the rulesync check and any agent-permission tests).
+  - Items 1 and 2 are related: if item 2 grants the reconciler HANDOFF.md write access, item 1's documented process can reference that direct path (and keep the spawn-a-coord fallback for content the reconciler still should not write).
+  - Do not widen the reconciler's permissions beyond HANDOFF.md/folder creation (AD-194 D2 closed: the reconcile grant is deliberately narrow).
+
+  Additional request:
+  OWNER REQUEST 2026-12-11 (raised while watching the AD-202 board run).
+
+  ## Goal
+  Trim the coordinator's context footprint at run start. The AD-202 run consumed ~170k input tokens before its first subagent launch; the owner asked for a card to cut the biggest contributors. This is independent pipeline-machinery work (Services: agent context) — discovered during the AD-202 run, NOT a blocker or deliverable of that ticket.
+
+  ## 1. preload_board at claim time is the single biggest contributor (~260 KB)
+  The claim-time `preload_board` (scoped to the In Process swimlane) returned the ENTIRE swimlane: every card in Not Started / Executing / Timeout / Awaiting Answers / Review / Test, each carrying its full five-checklist tree (every item + tick state), plus dependency lines and label/field maps. For a single-card run, everything except the claimed card is dead weight.
+
+  The wekan-mcp server ALREADY supports a lean mode: `preload_board` takes `with_checklists: false`, which drops the per-card `checklists` key (omitted, never emptied). The boards skill documents it but gates it: "pass with_checklists: false when the claim-time tools/list probe shows the deployed tool advertising it." The AD-202 run called preload_board WITHOUT probing tools/list and WITHOUT the arg, so it shipped every card's full checklist tree.
+
+  ASK:
+  - Make the coord's claim-time preload ALWAYS probe `tools/list` first and pass `with_checklists: false` when advertised — make the boards skill's consumer rule unconditional / non-skippable, or move the lean default server-side.
+  - Consider a server-side lean default (or an explicit `lean` mode) so a fat checklist tree can never ship by accident.
+
+  ## 2. Fields on the preload output that claim-time does not use
+  Per the wekan-mcp skill's documented shape, preload_board returns per card: `id`, `card_number`, `label_ids`, `slug`, `archived`, `sort`, `parent_id`, `checklists` — plus board-level `dependencies` lines and the `label_names` / `field_names` maps.
+
+  What claim-time consumption actually needs:
+  - list / swimlane IDs (for move_card) — used.
+  - the claimed card's `slug` (resume-vs-new-run check) — used.
+  - `dependencies` (the dependency gate) — used (AD-202 had zero outbound edges).
+  - `label_names` (Provider / Repo / Pipeline label derivation) — used.
+
+  Dead weight at claim time (for every card EXCEPT the claimed one):
+  - `checklists` — the big one (see #1).
+  - `card_number`, `label_ids`, `archived`, `sort`, `parent_id` — per-card detail the claim never consumes (the claimed card's own facts come from the single `get_card_details` read anyway).
+  - `field_names` — only `slug` and `Priority` are agent-facing; the rest is unused.
+
+  ASK: the boards skill / coord should state exactly which preload fields are consumed at claim time, and the lean mode should drop the rest (or the skill should stop reading fields it never uses).
+
+  ## 3. worktree_create is granted but NOT exposed by the host
+  The coord's permissions block (agent-board-coord-pr.md) grants `opencode_worktree_create`, but the host's opencode tool namespace only registers `session.rename`, `session.move`, `worktree_list`, `worktree_remove` — there is NO `worktree_create`. Calling it answers "Unknown tool 'opencode.worktree_create'". So this is a TOOL-AVAILABILITY gap, not a priv gap: the AD-202 run fell back to `git worktree add -b <branch> <path> main` (permitted by the git grant) + `scripts/kickoff-mint-branch.sh` (verdict EXISTS).
+
+  ASK — close the gap one of two ways:
+  - (a) the host / OpenCode plugin exposes a `worktree_create` tool (matching the priv the agent already carries), OR
+  - (b) the pipeline standardizes on the git `worktree add` fallback and pipeline-kickoff / the agent files stop naming a tool that does not exist.
+
+  ## Constraints / notes
+  - An MCP-server (wekan-mcp) change is sanctioned if it is the cleaner fix — the owner green-lit it ("if we need to modify the MCP server we can").
+  - Validate any skill/agent change with `rulesync generate --check` (edit the .rulesync/ sources, never the generated surfaces).
+  - Origin: discovered during the AD-202 run (blackbox exporter); independent of that ticket's deliverables.
+list_id: XhDyShvuwhGWzWH2z
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: 0.5
+parent_id: null
+label_ids: [jXX4GM, PnhFKk, 3PGnrD]
+labels:
+  jXX4GM: "Bucket: Context"
+  PnhFKk: "Provider: Local"
+  3PGnrD: "Pipeline: Context"
+custom_fields:
+  "slug": null
+  "Priority": null
+slug_stack: []
+current_slug: null
+checklists:
+  - id: HP6wyCd8NAt5Ak3Ta
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: true
+      - title: "Local (gpu-ai)"
+        finished: true
+  - id: yvtFyntYpdMmt2Qph
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: true
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: ec27QTh2cuQjmdGZu
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: true
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: mZSJESeoqZJKkXw3u
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: true
+      - title: "Exploration"
+        finished: true
+      - title: "Agent Decides Research"
+        finished: true
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: true
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+  - id: kCDAt2o49BuoNyzBd
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+dependencies: []
+comments:
+  items:
+    - id: prbmW66ng8M8TB43C
+      comment: "Claimed by board-coord-pr run (AD-254, Agent Context Tuning).\nSession: https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d930a1f92ffeWBzdsblmbYIEJa\nModels: card Model(s) = Qwen Flash + Local → route:flash-local (coord lane per owner brief: route:coord-hard — same served id); served id gpu-ai/qwen3.8-flash-next-radiance-long-context for all tiers (planning route:planning / code route:code resolve to the same id).\nChecklists consumed: Services=agent context · Type=refactor · Lifecycle=Kickoff, Exploration, Agent Decides Research, Planning, Test Writing, Chunk Development, Chunk Review, Final Review, Deployment · HITL stops=Final Review, Deployment · Priority unset → default class.\nSlug: cf-254-refactor-agent-context-tuning (fresh run — slug field was unset).\nPlan folder (to be minted by agent-plan): .agents/plans/2026/2026-12-cf-254-refactor-agent-context-tuning/\nCap read: pipeline_cap=1 cap_source=default (no Pipeline Control card on board) pipeline_filter=all-active."
+      author_id: kmgkchZY7s6sC7AbP
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 1
+  overflow: 0
+  timestamps: per-comment

@@ -25,3 +25,11 @@ card: `CARD.yaml` — BOARD RUNS ONLY (a non-board folder has no such file; noth
 
 ## Risks / assumptions
 - ...
+
+## Open questions
+One line per entry: every question planning raised and continued past rather than
+parked on, with the guess the plan was built on. The plan-approval round presents
+this list whole, in one batch; the answers come back the same way. `None` when the
+plan carries no open input.
+
+- **Q<n> (<source>).** <question> — recommended/best-guess taken: <answer> — impact: <one line>

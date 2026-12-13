@@ -1891,7 +1891,7 @@ def remove_card_dependency(
 def preload_board(
     board_id: str,
     swimlane_titles: Optional[list[str]] = None,
-    with_checklists: bool = True,
+    with_checklists: bool = False,
 ) -> dict:
     """
     One-call whole-board preload for pickup planning: the swimlane -> list ->
@@ -1909,7 +1909,8 @@ def preload_board(
     fans out per card and neither does this tool.
 
     Each card carries EXACTLY eight fields: id, card_number, label_ids, slug,
-    archived, sort, parent_id, checklists. Card titles and descriptions are not
+    archived, sort, parent_id, checklists — the last one rides only the
+    with_checklists opt-in below. Card titles and descriptions are not
     carried (the owner asked for the lean shape). checklists is
     [{id, title, items: [{title, finished}]}] filtered to the kickoff
     vocabulary — the five standard checklists Services, Type, Model(s),
@@ -1918,12 +1919,15 @@ def preload_board(
     recognised by its item count when its title is not one of the current
     names. Any other checklist a card happens to carry stays out.
 
-    with_checklists: bool = True is the second payload bound — the default
-    answers today's exact bytes; with false each card omits the checklists
-    key entirely. It is DROPPED, never emptied: an absent key is not an
+    with_checklists: bool = False is the second payload bound, and the lean
+    answer is the DEFAULT: each card omits the checklists key entirely, and a
+    caller that genuinely wants the per-card tree passes true to opt in to the
+    full eight. It is DROPPED, never emptied: an absent key is not an
     answer about checklist state, and a [] would read as a card that carries
     no checklists, which the kickoff vocabulary never legitimately spells on
-    a real card.
+    a real card. Lean by default is the AD-254 Q2 ruling — a fat checklist
+    tree must be impossible by accident, so shipping one takes an explicit
+    opt-in.
 
     slug comes from the card's customFields entry for the board's slug field,
     reduced by _slug_from_combined_value — the single parse authority: the

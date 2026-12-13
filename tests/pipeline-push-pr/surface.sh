@@ -43,8 +43,8 @@
 # rulesync PATH/npx ladder and skip-warns where unresolvable (c7/t14 precedent).
 #
 # Usage:
-#   bash tests/pipeline-push-pr/surface.sh            # P1..P6
-#   bash tests/pipeline-push-pr/surface.sh P1 P3      # subset
+#   bash tests/pipeline-push-pr/surface.sh            # P1..P11
+#   bash tests/pipeline-push-pr/surface.sh P1 P11     # subset
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -63,11 +63,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6 7 8 9 10; do WANT["p$i"]=1; done
+  for i in 1 2 3 4 5 6 7 8 9 10 11; do WANT["p$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^p([1-9]|10)$ ]] || fail "unknown check id '$a' (expected P1..P10)"
+    [[ "$lc" =~ ^p([1-9]|1[01])$ ]] || fail "unknown check id '$a' (expected P1..P11)"
     WANT["$lc"]=1
   done
 fi
@@ -212,7 +212,11 @@ if want p3; then
     grep -qF 'never a refspec' "$f" || grep -qF 'HEAD:main' "$f" \
       || fail "P3[AC3]: $f never cites the refspec-updating-main hard rule ('never a refspec that updates main' / the HEAD:main form) — one of the pinned AGENTS.md citations (red before C01)"
     # 3. What a push triggers — CI facts, and push is build+test, not deploy.
-    contract ci-on-push 1 600 "$f" 'aislop ci --changes' 'docker-build' 'build-charts.yaml'
+    # cf-254 re-pin (2026-12-12): the cf-251-era passage widened the needles'
+    # minimum span to 636 (measured at main@75c82a35, both homes) — the
+    # co-location law holds, the window follows the landed prose per this
+    # repo's minima precedent (boards-deps C11 note), needles unchanged.
+    contract ci-on-push 1 700 "$f" 'aislop ci --changes' 'docker-build' 'build-charts.yaml'
     contract build-not-deploy 1 300 "$f" 'build' 'deploy'
     contract argocd-after-merge 1 300 "$f" 'ArgoCD' 'merge'
     # 4. PR creation — gh when authenticated, else the compare URL, never a claim of a PR that was not created.
@@ -364,6 +368,39 @@ if want p10; then
   grep -qE '^[[:space:]]*/pipeline-push-pr[[:space:]]*$' .rulesync/subagents/code-pr.md \
     || fail "P10[cf-106 C04 AC5]: code-pr.md exists but does not MUST-load /pipeline-push-pr — a push-capable agent outside the contract (HOLD once the twin lands)"
   ok "P10[cf-106 C04 AC5]: Applies-to names code-pr on source and mirror, the plain code variant stays outside the governed set, and the code-pr twin MUST-loads the push contract"
+fi
+
+# --- P11: cf-254 C03 — no release gate on the checked Deployment --------------------
+# The owner re-ruling of 2026-12-12 (AD-254 Q1, DECISIONS D12) releases
+# create/update/comment on the run's OWN ticket PR to EVERY `-pr` run. This
+# leg is the file-wide absence arm the chunk names: the release-scope strings
+# that gated the verbs on the checked `Deployment` must be dead in source AND
+# mirror (history lines are the two-date USER-OWNED record itself — they cite
+# the old scope only inside the supersession sentence). The positive arms
+# (two-date passage, retitled section, ordered shape, timeout tail) ride
+# tests/cf251-pr-endstate X6 — this file adds the no-gate absence belt plus
+# the single-quote census re-run. DESIGNED RED until C03 lands.
+if want p11; then
+  for f in "$SRC" "$GEN"; do
+    [ -f "$f" ] || fail "P11[cf-254 C03]: $f missing"
+    grep -qF 'released for create/update/comment on `Deployment`-checked `-pr` runs' "$f" \
+      && fail "P11[cf-254 C03 AC1]: $f still carries the 2026-12-11 release lead sentence gating the PR verbs on the checked Deployment — widened to every -pr run on 2026-12-12"
+    grep -qF 'released to Deployment-checked `-pr` runs for create/update/comment' "$f" \
+      && fail "P11[cf-254 C03 AC1]: the frontmatter description of this file still teaches the Deployment-checked release scope — chunk C03 task 1 rewrites it with both ruling dates (released by owner ruling 2026-12-11 and WIDENED to every -pr run by the owner ruling of 2026-12-12, AD-254 Q1, merge never)"
+    grep -qF 'except on the `Deployment`-checked `-pr` lane' "$f" \
+      && fail "P11[cf-254 C03 AC1]: $f still teaches that Route 2 is held from runs except the Deployment-checked lane — the exception is the whole -pr lane now"
+    # Belt: the create call is still quoted exactly once (cf-251 X2 law,
+    # re-run here so the C03 reword is checked even on a push-pr-only battery).
+    n=$(grep -Ec '^[[:space:]]*curl[^#]*-X POST' "$f" || true)
+    [ "$n" = "1" ] || fail "P11[cf-254 C03 AC2]: $f quotes $n curl POST create calls, want exactly 1"
+  done
+  # Both sanctioned stop messages must still sit in their byte-equal homes —
+  # re-run UNCHANGED as the drift belt (this chunk's AC4).
+  LEG='card-runner: question unanswered >15 min; recorded on the card and moved to Awaiting Answers; make plan-folder state current and stop cleanly; a user answer lands as a card change and wakes this session.'
+  SEC="card-runner: question unanswered >15 min; recorded on the card and posted on the PR with its options and the run's chosen answer; make plan-folder state current, mirror the choice on the card, self-select and continue; the card stays Executing and a user answer still lands as a card change."
+  grep -qF "$LEG" "$SRC" || fail "P11[cf-254 C03 AC3]: $SRC lost the legacy stop-cleanly message byte-identical (the timeout section quotes it as the OTHER family's spelling)"
+  grep -qF "$SEC" "$SRC" || fail "P11[cf-254 C03 AC3]: $SRC lost the -pr-with-PR second message byte-identical — only the eligibility gate moves, never the spellings"
+  ok "P11[cf-254 C03 AC1-AC3]: the Deployment-checked release scope is dead in both homes (three file-wide absence arms), the create call stays quoted exactly once, and BOTH sanctioned messages are byte-untouched — designed red until C03"
 fi
 
 printf 'PASS: pipeline-push-pr surface checks (%d ok)\n' "$checks"

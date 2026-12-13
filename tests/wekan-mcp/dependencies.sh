@@ -23,7 +23,8 @@
 # AC trace: t1[C01 AC2 — dep signatures, 7-type client gate, upsert doc,
 # DESTRUCTIVE mark, registration kinds] t2[AC2 — preload reshape contract
 # incl. archived-flagged-not-dropped + no title/description, + cf-123 R2 —
-# the with_checklists lean contract (argn re-pin, default-True, guarded
+# the with_checklists lean contract (argn re-pin, default-False per cf-254 C06 /
+# DECISIONS D13 — lean is the DEFAULT, true opts in; guarded
 # pop-after-build beside the UNWEAKENED ALL-quantifier, never-empty negative,
 # docstring pairing) + cf-106 C06 N1 — swimlane_titles default read by NAME
 # (the trailing-with_checklists era would misread the positional arm)] t3[AC2 —
@@ -285,15 +286,21 @@ for d in fn.decorator_list:
 argn = [a.arg for a in fn.args.args]
 if argn != ["board_id", "swimlane_titles", "with_checklists"]:
     print(f"t2: preload_board args {argn}, want (board_id, swimlane_titles, with_checklists) - cf-123 R2 adds the optional lean opt-out as the trailing parameter (designed red before C02 dev)"); sys.exit(1)
-# cf-123 R2 leg (a): the trailing default literal is exactly True — the
-# no-argument call keeps answering today's bytes (D11: false is the opt-IN).
-# (Legs (c) and (b) run LATE, after the unchanged quantifier/export legs: the
-# fabricated decoy reddens the quantifier, the fabricated emptying reddens
-# (c) — leg order IS control isolation, (c) before (b) keeps both isolated
-# even when the emptying shape also removes the pop.)
+# cf-254 C06 re-pin (DECISIONS D13, owner AD-254 Q2 "both legs"): the trailing
+# default literal must be exactly False — LEAN is the server-side DEFAULT now
+# (a fat checklist tree must be impossible by accident), `true` the explicit
+# opt-in. D11's old premise ("the default answers today's fat bytes so callers
+# that pass nothing keep them") is SUPERSEDED: callers that pass nothing get
+# the seven-field lean answer, which is every repo consumer's want (the C04
+# consumer law reads no per-card checklist tree at claim/tick; the hook leg
+# already passes false explicitly). Legs (c) and (b) run LATE, after the
+# unchanged quantifier/export legs: the fabricated decoy reddens the
+# quantifier, the fabricated emptying reddens (c) — leg order IS control
+# isolation, (c) before (b) keeps both isolated even when the emptying shape
+# also removes the pop.
 defaults = [ast.unparse(d) for d in fn.args.defaults]
-if defaults[-1:] != ["True"]:
-    print(f"t2: with_checklists must default to the literal True so today's bytes hold for callers that pass nothing (D11), defaults seen {defaults} — designed red before C02 dev"); sys.exit(1)
+if defaults[-1:] != ["False"]:
+    print(f"t2: with_checklists must default to the literal False — the server-side LEAN DEFAULT (cf-254 C06 / DECISIONS D13, owner AD-254 Q2: a fat tree must be impossible by accident; true is the explicit opt-in), defaults seen {defaults} — designed red until C06 flips the literal"); sys.exit(1)
 b = ast.get_source_segment(src, fn)
 
 if "/api/boards/{board_id}/export" not in b:
@@ -405,7 +412,7 @@ if not any(w in dl for w in ("omit", "drop")):
     print("t2: lean leg (d): the docstring names with_checklists without omission wording (false omits/drops the key entirely)"); sys.exit(1)
 if not any(w in dl for w in ("never empt", "not empt", "never an empty", "never []", "never `[]`")):
     print("t2: lean leg (d): the docstring names with_checklists without the never-empty phrase (omitted, never emptied — D11)"); sys.exit(1)
-print("ok: t2 — preload_board: one export call, attachments=false + fields trim, every card map the exact 8-key set, no title/description, flag-not-drop archived, grouped map + dependencies + name maps, AND the cf-123 R2 lean contract (default-True, guarded pop-after-build, no emptying, docstring pairing)")
+print("ok: t2 — preload_board: one export call, attachments=false + fields trim, every card map the exact 8-key set, no title/description, flag-not-drop archived, grouped map + dependencies + name maps, AND the lean contract (default-False per cf-254 C06, guarded pop-after-build, no emptying, docstring pairing)")
 PYEOF
 
   # The C02-conformant preload_board as ONE synthetic source (the suite's
@@ -416,16 +423,18 @@ PYEOF
 from typing import Optional
 
 
-def preload_board(board_id: str, swimlane_titles: Optional[list[str]] = None, with_checklists: bool = True) -> dict:
+def preload_board(board_id: str, swimlane_titles: Optional[list[str]] = None, with_checklists: bool = False) -> dict:
     """
     One-call whole-board preload. Each card carries EXACTLY eight fields:
     id, card_number, label_ids, slug, archived, sort, parent_id, checklists;
     the slug comes from the card's customFields entry through the combined
     [<slug>](<link>) parse, and linked cards are excluded by the exporter
     itself. swimlane_titles bounds the grouping, every swimlane by default.
-    with_checklists: bool = True — the default keeps today's shape; with
-    false each card omits the checklists key entirely (omitted, never
-    emptied — an absent key is not an answer about checklist state).
+    with_checklists: bool = False — the default answers the lean seven-field
+    shape (AD-254 Q2: a fat tree must be impossible by accident); true opts IN
+    to the full eight, and with false each card omits the checklists key
+    entirely (omitted, never emptied — an absent key is not an answer about
+    checklist state).
     """
     doc = client.get(f"/api/boards/{board_id}/export"
                      "?attachments=false"
@@ -500,10 +509,14 @@ sub("decoy", LEAN_GUARD,
     '            entry = {"id": card.get("_id"), "card_number": card.get("cardNumber"),\n'
     '                       "label_ids": [], "slug": None, "archived": False,\n'
     '                       "sort": None, "parent_id": None}\n')
+# cf-254 C06: a fat default riding the compliant pop shape — ONLY leg (a)
+# reddens (the pop, the maps and the docstring stay intact), proving the
+# default-literal arm is the one enforcing the lean DEFAULT.
+sub("fat-default", "with_checklists: bool = False) -> dict:", "with_checklists: bool = True) -> dict:")
 PY
 
   python3 "$TMP/t2check.py" "$SERVER" \
-    || fail "t2[C01 AC2 + cf-123 R2]: the preload_board reshape + lean-arg contract is not satisfied (reason above; the argn re-pin and lean legs (a)/(b)/(d) are designed red until C02 dev lands the with_checklists arg — cf-123 R2)"
+    || fail "t2[C01 AC2 + cf-123 R2 + cf-254 C06]: the preload_board reshape + lean-arg contract is not satisfied (reason above; the default-literal arm (a) is DESIGNED RED until C06 flips the server default to False — DECISIONS D13)"
   python3 "$TMP/t2check.py" "$TMP/t2-lean-compliant.py" >/dev/null \
     || fail "t2[cf-123 R2]: NEGATIVE CONTROL FAILED — the checker rejects a compliant pop-after-build preload (the lean legs are unsatisfiable as written)"
   out=""
@@ -522,7 +535,12 @@ PY
   fi
   grep -q 'want EVERY card map EXACTLY' <<<"$out" \
     || fail "t2[cf-123 R2]: the decoy copy reddened, but not the unchanged ALL-quantifier leg ($out) — leg isolation broken"
-  ok "t2[C01 AC2 + cf-106 C06 + cf-123 R2]: preload_board one-call export reshape + lean contract satisfied (swimlane filter AND with_checklists: default True answers today's bytes; false pops the key after the single 8-key literal — the ALL-quantifier stays true of the full shape; no emptying anywhere; docstring pairs omission with never-empty; the three fabricated controls each reddened their own leg)"
+  if out=$(python3 "$TMP/t2check.py" "$TMP/t2-fat-default.py" 2>&1); then
+    fail "t2[cf-254 C06]: NEGATIVE CONTROL FAILED — a pop-intact preload with the FAT default (True) still passes: the lean-DEFAULT leg (a) is decoration"
+  fi
+  grep -q 'literal False' <<<"$out" \
+    || fail "t2[cf-254 C06]: the fat-default copy reddened, but not leg (a) ($out) — leg isolation broken"
+  ok "t2[C01 AC2 + cf-106 C06 + cf-123 R2 + cf-254 C06]: preload_board one-call export reshape + lean contract satisfied (swimlane filter AND with_checklists: the DEFAULT is the literal False (lean by accident-impossible-default, D13); true opts in; false pops the key after the single 8-key literal — the ALL-quantifier stays true of the full shape; no emptying anywhere; docstring pairs omission with never-empty; the four fabricated controls each reddened their own leg; DESIGNED RED on the live file until C06 flips the server default)"
 fi
 
 # --- t3: set_card_labels — the bulk route wrapper (C01 T3, AD-74) -----------------

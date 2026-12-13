@@ -1,0 +1,6 @@
+# FRICTION — cf-254-refactor-agent-context-tuning
+
+Append-only. One entry per item: what blocked/slowed the run + resolution used.
+
+- 2026-12-12 (exploration, agent-explore): AD-252/AD-253 `HANDOFF.md` artifacts absent machine-wide (main checkout, all worktrees, full git history) — the card's context says coord sessions transcribed them, but no file exists on disk. Resolution: recorded as plan open point O1 (batched round asks the owner where the transcriptions landed / where HANDOFF.md files should live); the documented process (item 1) must pin the destination. → RESOLVED (batched round Q4b, owner 2026-12-12: "Not needed anymore" — the content was transient, no re-creation; destination law lands anyway via Q4a ticket-folder pin). Status: ignored (answered).
+- 2026-12-12 (coord, C01 dev round 1): `agent-dev-pr` ses_d927aadefffekV2Ep4nOklVZgj ended its turn outcome=succeeded but with NO RESULT block and uncommitted/partial state (3 sources edited, no rulesync regeneration, no commit). Resolution: continued the SAME dev session per role-coord 5a with an explicit finish-list (diff review → regenerate ×2 + --check → done-gate arms → single commit with Card trailer → full RESULT). Watch item: if the shape repeats on later chunks, escalate the missing-terminal-RESULT class to FRICTION review.

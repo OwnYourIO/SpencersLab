@@ -71,7 +71,8 @@ opencode:
       resource: '*'
       effect: allow
     # Prod-forge read tier (AD-251 Items 2+3): the PR/CI/workflow-state
-    # reads the new Deployment-stage end-state runs on ride this row. It
+    # reads the `-pr` end-of-run shape runs on ride this row (the owner
+    # ruling of 2026-12-12 widened that release to every `-pr` run). It
     # joins the fleet block as the seventh of eight explicit allows —
     # family grants ride together, the load-bearing git push tail stays
     # last. The write tier (global-forgejo) joins below per the owner
@@ -84,8 +85,8 @@ opencode:
       resource: '*'
       effect: allow
     # Prod-forge write tier (OWNER DIRECTIVE 2026-12-12, cf-197 addendum):
-    # the PR-creation and branch-hand-off surface the Deployment end state
-    # needs from the coord itself at the Deployment end state. The real
+    # the PR-creation and branch-hand-off surface every -pr run needs from
+    # the coord itself at its end-of-run PR. The real
     # boundary is
     # the mounted PAT's write scopes + the NetworkPolicy belt (platform
     # doctrine), not the agent layer; the row is byte-shaped like its read

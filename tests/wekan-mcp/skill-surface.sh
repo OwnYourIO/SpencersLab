@@ -79,10 +79,10 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6 7 8; do WANT["t$i"]=1; done
+  for i in 1 2 3 4 5 6 7 8 9 10; do WANT["t$i"]=1; done
 else
   for a in "$@"; do
-    [[ "$a" =~ ^t([1-8])$ ]] || fail "unknown test id '$a' (expected t1..t8)"
+    [[ "$a" =~ ^t([1-9]|10)$ ]] || fail "unknown test id '$a' (expected t1..t10)"
     WANT["$a"]=1
   done
 fi
@@ -277,6 +277,53 @@ if want t8; then
     fail "t8: a '## Files in scope' line of chunks/C01.md resolves inside the sibling ticket folder — dev must never edit another ticket (retirement is coord bookkeeping)"
   fi
   ok "t8: Coord bookkeeping + DECISIONS name the $SIBLING retirement; no C01 scope line reaches into the sibling folder (C01 AC7)"
+fi
+
+# --- t9: cf-254 C04 — the boards consumer-law cross-ref, single authority -----------
+# The claim-time CONSUMER law (probe-mandatory, binding-lean, the consumed-
+# field enumeration) lives in the boards skill's "Preload consumer at claim"
+# paragraph; this hand-managed skill carries ONE citation line there and must
+# NOT grow a second copy of the consumption list. The tool's own arg contract
+# (DROPPED, never emptied) stays this file's. DESIGNED RED until C04 lands the
+# cross-ref line (skills/wekan-mcp/ is outside rulesync — direct edit, no
+# regen).
+if want t9; then
+  [ -f "$SKILL" ] || fail "t9[cf-254 C04 AC2]: $SKILL does not exist (harness fault)"
+  grep -qF 'Preload consumer at claim' "$SKILL" \
+    || fail "t9[cf-254 C04 AC2]: SKILL.md never cites the boards 'Preload consumer at claim' paragraph — the consumer law's single home must be findable from the tool's shape section (cite, never restate); designed red until C04"
+  grep -qF 'never consumed' "$SKILL" \
+    && fail "t9[cf-254 C04 AC2]: SKILL.md grew a consumed/never-consumed enumeration — the field statement is the boards paragraph's, a second copy here is the drift the single-authority belt exists to stop"
+  ok "t9[cf-254 C04 AC2]: SKILL.md cites the boards consumer law and carries no second copy of the consumption list — designed red until C04"
+fi
+
+# --- t10: cf-254 C06 — the server-side lean DEFAULT across the doc trio --------------
+# DECISIONS D13 (owner Q2 "both legs"): preload_board flips with_checklists
+# DEFAULT True -> False — lean is the default, true the explicit opt-in. All
+# three doc homes (server.py docstring, README tool row, SKILL.md shape
+# paragraph) must state it and none may keep the old "default answers fat"
+# claim. The signature literal itself is pinned by tests/wekan-mcp/
+# dependencies.sh t2 leg (a) (re-pinned to False — its companion red), and the
+# omission/never-empty legs stay pinned by t2 (b)/(c)/(d) unchanged. DESIGNED
+# RED until C06 lands the flip + docs.
+if want t10; then
+  [ -f "$SERVER" ] || fail "t10[cf-254 C06]: $SERVER missing (harness fault)"
+  grep -qF 'with_checklists: bool = False' "$SKILL" \
+    || fail "t10[cf-254 C06 AC2]: SKILL.md never carries 'with_checklists: bool = False' — the shape section must state the flipped default; designed red until C06"
+  grep -qF 'with_checklists: bool = True' "$SKILL" \
+    && fail "t10[cf-254 C06 AC2]: SKILL.md still teaches the bool = True default"
+  grep -qF 'while the default keeps the full eight' "$SKILL" \
+    && fail "t10[cf-254 C06 AC2]: the 'default keeps the full eight' clause survives — the DEFAULT is now the seven-field lean shape"
+  README="containers/wekan-mcp/README.md"
+  grep -qF 'default false' "$README" \
+    || fail "t10[cf-254 C06 AC2]: the README preload_board row never reads 'default false' — designed red until C06"
+  grep -qF 'default true' "$README" \
+    && fail "t10[cf-254 C06 AC2]: the README still documents 'default true' for with_checklists"
+  grep -qiF "answering today's exact bytes" "$README" \
+    && fail "t10[cf-254 C06 AC2]: the README still claims the default answers today's fat bytes"
+  # The server docstring must not keep the fat-default claim either.
+  grep -qiF "answers today's exact bytes" "$SERVER" \
+    && fail "t10[cf-254 C06 AC2]: the preload_board docstring still says the default 'answers today's exact bytes' — the D13 reword replaces the claim and keeps the DROPPED-never-emptied law"
+  ok "t10[cf-254 C06 AC2]: all three doc homes state the lean DEFAULT (bool = False / default false / seven-field default) and the fat-default claims are dead — designed red until C06"
 fi
 
 printf 'PASS: wekan-mcp skill-surface checks (%d ok)\n' "$checks"

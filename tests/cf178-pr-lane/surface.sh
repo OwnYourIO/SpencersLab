@@ -954,10 +954,20 @@ if errs:
     print("; ".join(errs)); sys.exit(1)
 print("p9-ok")
 PY
+  # cf-254 era fix (2026-12-12): the envelope belongs to the cf-178 run, and
+  # the live-branch comparison only held while THIS worktree WAS cf-178's — on
+  # every later ticket branch the leg reddened on its own premise (pre-existing
+  # red on main@75c82a35). The durable invariant is the folder/slug/branch
+  # identity law (boards: folder, worktree, branch and session share the slug):
+  # expected head = $TICKET's basename minus its <yyyy>-<mm>- prefix. The
+  # envelope's head must equal its OWN ticket's slug branch, so a renamed or
+  # stale envelope still reddens and the check is never a typed literal.
+  EXPECTED_HEAD=$(basename "$TICKET" | sed -E 's/^[0-9]{4}-[0-9]{2}-//')
   BRANCH=$(git rev-parse --abbrev-ref HEAD)
-  P9_CARD="$CARD_ID" python3 "$TMP/p9.py" "$TICKET" "$BRANCH" \
-    || fail "P9[AC3/AC4/AC5/AC6]: regression: the owner dossier, the ask-coverage table or the PR envelope no longer holds the shape C08 pins (head is compared against the live 'git rev-parse --abbrev-ref HEAD' = $BRANCH, never a typed literal; the payloads are read-only plan artefacts, so fix the artefact drift, not this arm)"
-  ok "P9[AC3/AC4/AC5/AC6]: OWNER-ESCALATIONS.md carries ArgoCD/sync + loopFingerprint + the push-route token + O4 + pipeline_cap, no 'investigate' entry, and the five-part fact->evidence->options->recommendation->act shape on every numbered leg; ASK-COVERAGE.md has exactly six ASK rows, each naming a chunk, C01-C08 all reachable, D9d + D9e present; PR-body.md carries the 'wekan-card: AD-178' + 'card=$CARD_ID' footer; PR-body.json parses with head=$BRANCH, base=main, non-empty title, body mirroring PR-body.md and no token/Authorization in any key OR value"
+  [ "$BRANCH" = "$EXPECTED_HEAD" ] && printf 'note: P9 head-check running on the cf-178 branch itself (live branch equals the derived slug)\n' >&2
+  P9_CARD="$CARD_ID" python3 "$TMP/p9.py" "$TICKET" "$EXPECTED_HEAD" \
+    || fail "P9[AC3/AC4/AC5/AC6]: regression: the owner dossier, the ask-coverage table or the PR envelope no longer holds the shape C08 pins (head is compared against the ticket-slug branch derived from $TICKET — the folder/branch identity law — never a typed literal; the payloads are read-only plan artefacts, so fix the artefact drift, not this arm)"
+  ok "P9[AC3/AC4/AC5/AC6]: OWNER-ESCALATIONS.md carries ArgoCD/sync + loopFingerprint + the push-route token + O4 + pipeline_cap, no 'investigate' entry, and the five-part fact->evidence->options->recommendation->act shape on every numbered leg; ASK-COVERAGE.md has exactly six ASK rows, each naming a chunk, C01-C08 all reachable, D9d + D9e present; PR-body.md carries the 'wekan-card: AD-178' + 'card=$CARD_ID' footer; PR-body.json parses with head=$EXPECTED_HEAD (derived from the ticket folder, cf-254 era fix), base=main, non-empty title, body mirroring PR-body.md and no token/Authorization in any key OR value"
 
   # Control 1 — the footer line deleted: C05's hand-off shape must bite.
   plant p9-footer
@@ -969,7 +979,7 @@ kept = [l for l in lines if "wekan-card:" not in l]
 assert len(lines) - len(kept) == 1, f"fixture: expected exactly one footer line, removed {len(lines) - len(kept)}"
 open(p, "w", encoding="utf8").write("".join(kept))
 PY
-  rc9a=0; o9a=$(P9_CARD="$CARD_ID" python3 "$TMP/p9.py" "$TMP/p9-footer" "$BRANCH" 2>&1) || rc9a=$?
+  rc9a=0; o9a=$(P9_CARD="$CARD_ID" python3 "$TMP/p9.py" "$TMP/p9-footer" "$EXPECTED_HEAD" 2>&1) || rc9a=$?
   [ "$rc9a" -ne 0 ] || fail "P9 control 1: a PR-body.md with the card-link footer deleted still passes — the footer pin is vacuous"
   case "$o9a" in
     *"wekan-card: AD-178"*) ;;
@@ -987,7 +997,7 @@ doc = json.load(open(p, encoding="utf8"))
 doc["headers"] = {"Authorization": "PLACEHOLDER-NOT-A-CREDENTIAL"}
 json.dump(doc, open(p, "w", encoding="utf8"))
 PY
-  rc9b=0; o9b=$(P9_CARD="$CARD_ID" python3 "$TMP/p9.py" "$TMP/p9-header" "$BRANCH" 2>&1) || rc9b=$?
+  rc9b=0; o9b=$(P9_CARD="$CARD_ID" python3 "$TMP/p9.py" "$TMP/p9-header" "$EXPECTED_HEAD" 2>&1) || rc9b=$?
   [ "$rc9b" -ne 0 ] || fail "P9 control 2: a PR-body.json carrying an Authorization header still passes — the leak scan is vacuous"
   case "$o9b" in
     *"credential-bearing key or value"*) ;;
@@ -1015,7 +1025,7 @@ json.dump(doc, open(pj, "w", encoding="utf8"))
 with open(pm, "a", encoding="utf8") as fh:
     fh.write(leak)
 PY
-  rc9c=0; o9c=$(P9_CARD="$CARD_ID" python3 "$TMP/p9.py" "$TMP/p9-value" "$BRANCH" 2>&1) || rc9c=$?
+  rc9c=0; o9c=$(P9_CARD="$CARD_ID" python3 "$TMP/p9.py" "$TMP/p9-value" "$EXPECTED_HEAD" 2>&1) || rc9c=$?
   [ "$rc9c" -ne 0 ] || fail "P9 control 3: a token string buried in the body value still passes — the scan reads keys only"
   case "$o9c" in
     *"value matches 'Authorization'"*) ;;
@@ -1029,14 +1039,14 @@ PY
 
   # Control 4 — head moved off the live branch: the pin is the branch, not a literal.
   plant p9-head
-  python3 - "$TMP/p9-head/PR-body.json" "$BRANCH" <<'PY'
+  python3 - "$TMP/p9-head/PR-body.json" "$EXPECTED_HEAD" <<'PY'
 import json, sys
 p, branch = sys.argv[1], sys.argv[2]
 doc = json.load(open(p, encoding="utf8"))
 doc["head"] = branch + "-stale"
 json.dump(doc, open(p, "w", encoding="utf8"))
 PY
-  rc9d=0; o9d=$(P9_CARD="$CARD_ID" python3 "$TMP/p9.py" "$TMP/p9-head" "$BRANCH" 2>&1) || rc9d=$?
+  rc9d=0; o9d=$(P9_CARD="$CARD_ID" python3 "$TMP/p9.py" "$TMP/p9-head" "$EXPECTED_HEAD" 2>&1) || rc9d=$?
   [ "$rc9d" -ne 0 ] || fail "P9 control 4: a PR-body.json whose head is not the current branch still passes — the head pin is vacuous"
   case "$o9d" in
     *"!= this ticket's branch"*) ;;
@@ -1056,7 +1066,7 @@ kept = [l for l in lines if not l.startswith("| **ASK-4**")]
 assert len(lines) - len(kept) == 1, f"fixture: expected exactly one ASK-4 row, removed {len(lines) - len(kept)}"
 open(p, "w", encoding="utf8").write("".join(kept))
 PY
-  rc9e=0; o9e=$(P9_CARD="$CARD_ID" python3 "$TMP/p9.py" "$TMP/p9-askrow" "$BRANCH" 2>&1) || rc9e=$?
+  rc9e=0; o9e=$(P9_CARD="$CARD_ID" python3 "$TMP/p9.py" "$TMP/p9-askrow" "$EXPECTED_HEAD" 2>&1) || rc9e=$?
   [ "$rc9e" -ne 0 ] || fail "P9 control 5: an ASK-COVERAGE.md missing an entire ask-cluster row still passes — the six-row census is vacuous"
   case "$o9e" in
     *"no ASK-4 row"*) ;;
@@ -1076,7 +1086,7 @@ t2 = t.replace("**The act.** On the cf-140 record", "**The act.** Investigate th
 assert t2 != t, "fixture: entry 4's act line not found"
 open(p, "w", encoding="utf8").write(t2)
 PY
-  rc9f=0; o9f=$(P9_CARD="$CARD_ID" python3 "$TMP/p9.py" "$TMP/p9-investigate" "$BRANCH" 2>&1) || rc9f=$?
+  rc9f=0; o9f=$(P9_CARD="$CARD_ID" python3 "$TMP/p9.py" "$TMP/p9-investigate" "$EXPECTED_HEAD" 2>&1) || rc9f=$?
   [ "$rc9f" -ne 0 ] || fail "P9 control 6: a dossier act line that says 'investigate' still passes — AC3's wording ban is vacuous"
   case "$o9f" in
     *"an entry says 'investigate'"*) ;;
@@ -1096,7 +1106,7 @@ kept = [l for l in lines if not l.startswith("**Recommendation.** (c). D10")]
 assert len(lines) - len(kept) == 1, f"fixture: expected one entry-4 recommendation line, removed {len(lines) - len(kept)}"
 open(p, "w", encoding="utf8").write("".join(kept))
 PY
-  rc9g=0; o9g=$(P9_CARD="$CARD_ID" python3 "$TMP/p9.py" "$TMP/p9-actline" "$BRANCH" 2>&1) || rc9g=$?
+  rc9g=0; o9g=$(P9_CARD="$CARD_ID" python3 "$TMP/p9.py" "$TMP/p9-actline" "$EXPECTED_HEAD" 2>&1) || rc9g=$?
   [ "$rc9g" -ne 0 ] || fail "P9 control 7: a dossier entry with a missing part still passes — the five-part shape leg is vacuous"
   case "$o9g" in
     *"five-part act shape is broken"*) ;;
@@ -1115,7 +1125,7 @@ assert "wekan-card: AD-178" in doc["body"], "fixture: body does not mirror the f
 doc["body"] = doc["body"].replace("wekan-card: AD-178", "wekan-card: AD-999", 1)
 json.dump(doc, open(p, "w", encoding="utf8"))
 PY
-  rc9h=0; o9h=$(P9_CARD="$CARD_ID" python3 "$TMP/p9.py" "$TMP/p9-bodydrift" "$BRANCH" 2>&1) || rc9h=$?
+  rc9h=0; o9h=$(P9_CARD="$CARD_ID" python3 "$TMP/p9.py" "$TMP/p9-bodydrift" "$EXPECTED_HEAD" 2>&1) || rc9h=$?
   [ "$rc9h" -ne 0 ] || fail "P9 control 8: a PR-body.json whose body differs from PR-body.md still passes — the mirror pin is vacuous"
   case "$o9h" in
     *"body no longer mirrors PR-body.md"*) ;;

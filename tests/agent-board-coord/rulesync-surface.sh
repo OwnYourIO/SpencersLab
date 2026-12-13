@@ -867,6 +867,7 @@ if want c8; then
       .agents/plans/2026/2026-12-cf-169-feat-wekan-mcp-card-full-detail/*|\
       .agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/*|\
       .agents/plans/2026/2026-12-cf-205-feat-urgency-and-model-updates/*|\
+      .agents/plans/2026/2026-12-cf-254-refactor-agent-context-tuning/*|\
       services/proxy-local/prod/values.yaml|services/proxy-remote/prod/values.yaml|\
       .github/workflows/llama-swap-tools-tests.yaml|\
       .agents/notes/radiance-multi-instance-roster.md|\
@@ -2279,7 +2280,15 @@ den = next((i for i, p in enumerate(perms_b)
             if p.get("action") == "edit" and p.get("resource") == "*" and p.get("effect") == "deny"), None)
 if den is None:
     print("base agent-board has no `edit '*' deny` row — the grant-position premise moved unexpectedly"); sys.exit(1)
-expected = perms_b[:den + 1] + [GRANT] + perms_b[den + 1:]
+# cf-254 re-pin (same defect, same repair as agent-narratives N7's
+# boardgrant checker): post-landing fork points already carry the cf-196
+# grant, so the reconstruction strips one sitting at den+1 before inserting —
+# the law ("base plus exactly one grant") is unchanged, the idempotence keeps
+# it readable on both sides of the landing.
+perms_b_pre = list(perms_b)
+if len(perms_b) > den + 1 and perms_b[den + 1] == GRANT:
+    perms_b_pre = perms_b[:den + 1] + perms_b[den + 2:]
+expected = perms_b_pre[:den + 1] + [GRANT] + perms_b_pre[den + 1:]
 if body_c != body_b:
     print("agent-board BODY differs from base — the collector body stays byte-frozen; cf-196 changes only the frontmatter grant"); sys.exit(1)
 if fm_c != fm_b:

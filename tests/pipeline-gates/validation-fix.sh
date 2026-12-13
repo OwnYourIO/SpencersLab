@@ -182,6 +182,7 @@ ALLOW = [
     r"targeted questions",               # intake kickoff (coord step 1)
     r"which one",                        # feature-folder picker (coord step 2)
     r"multi-select",                     # friction follow-up round
+    r"delete the branch",                # step-10 cleanup ask (landed after the cf rewrite: the NOT-landed keep-or-delete question — enumerated 2026-12-12, cf-254 test wave)
     r"more rounds",                      # retry cap (gates / plan-and-result)
     r"if the question needs them",       # generic BLOCKED/NEEDS_INFO (gates)
     r"needs-replan",                     # deviation-to-replan ask (gates)
@@ -335,6 +336,14 @@ if want t7; then
   # verdict vacuous. The original duty stands: an ambient base from the caller's
   # shell must not re-base these children by accident (cf-75 final review), and
   # agent-perms and standalone-agents answer the same tallies at HEAD and here.
+  # cf-254 ledger: between the cf-254 test tip and the C01 landing, A22 is the
+  # DESIGNED RED (the scoped HANDOFF*.md edit allow) and this cascade reads red
+  # with it — same attribution model as skill-surface t5's C11 note. C01 lands
+  # first in the wave (id order), so every later battery that lists this suite
+  # runs it green. POST-C01 (e09be8ea9): A22 is green; this leg's only remaining
+  # red is the nested gate.sh t17 — the SHELL13-vs-cf-251-curl drift PRE-EXISTING
+  # on main and tracked outside cf-254 (gate.sh's own era ledger), not a
+  # cf-254 arm.
   T7_BASE=$(git merge-base main HEAD 2>/dev/null || git rev-parse HEAD)
   for s in tests/agent-perms/surface.sh tests/standalone-agents/surface.sh \
            tests/agent-board-coord/rulesync-surface.sh tests/agent-board-coord/agents-md.sh \

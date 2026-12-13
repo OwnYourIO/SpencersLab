@@ -115,7 +115,7 @@ ls_gate_ok = (not shell_allows) or (
 if not ls_gate_ok:
     errs.append(f"shell allows {shell_allows}, want none or exactly the one 'ls *' allow AFTER the shell '*' deny (C01/OQ9 read-only exception — last-match-wins only grants ls reads)")
 want_actions = sorted({"read", "skill", "question", "execute", "dev-boards*"})
-got_actions = sorted({p.get("action") for p in allows if p.get("action") != "shell"})
+got_actions = sorted({p.get("action") for p in allows if p.get("action") not in ("shell", "edit")})
 if got_actions != want_actions:
     errs.append(f"allow actions {got_actions}, want exactly {want_actions}")
 if not any(p.get("action") == "question" and p.get("resource") == "*" for p in allows):
@@ -126,12 +126,26 @@ if len(mcp_allows) != 1 or mcp_allows[0].get("resource") != "*":
 for banned in ("dev*", "readonly*", "admin*", "global*", "global-wekan*"):
     if any(p.get("action") == banned and p.get("effect") == "allow" for p in perms):
         errs.append(f"broad/forbidden MCP allow {banned!r} present (OQ7: dev-boards* ONLY)")
+# cf-254 test-wave re-pin of the cf-196 C02 grant (mirror of the shell ls_gate
+# above, and of N7's boardfreeze law): the board family maintains the tracked
+# rules-import artifact FILE, so AT MOST one edit allow — byte-equal
+# charts/wekan/rules/** — may ride AFTER the edit '*' deny. Anything else
+# stays the privilege deviation this arm was written for (the suites forgot
+# to move when cf-196 landed; red on main@75c82a35 until this repair).
+EDIT_ALLOW = {"action": "edit", "resource": "charts/wekan/rules/**", "effect": "allow"}
+EDIT_DENY = {"action": "edit", "resource": "*", "effect": "deny"}
+edit_allows = [p for p in perms if p.get("action") == "edit" and p.get("effect") == "allow"]
+eden_at = next((i for i, p in enumerate(perms) if p == EDIT_DENY), None)
+edit_gate_ok = (not edit_allows) or (
+    len(edit_allows) == 1 and edit_allows[0] == EDIT_ALLOW
+    and eden_at is not None and perms.index(EDIT_ALLOW) > eden_at)
+if not edit_gate_ok:
+    errs.append(f"edit allows {edit_allows}, want none or exactly the one cf-196 scoped 'charts/wekan/rules/**' allow AFTER the edit '*' deny (last-match-wins only grants the rules artifact file)")
 for action in ("shell", "edit", "subagent"):
-    # shell allows are adjudicated by ls_gate above (the era before C01 — no
-    # shell allow at all — also passes); edit and subagent stay unconditional
-    # family-spec bans. The '*' DENY row stays mandatory for all three: C01
-    # appends a read grant, it never removes a denial.
-    if action != "shell" and any(p.get("action") == action and p.get("effect") == "allow" for p in perms):
+    # shell allows are adjudicated by ls_gate above, edit allows by the cf-196
+    # edit_gate; subagent stays an unconditional family-spec ban. The '*' DENY
+    # row stays mandatory for all three: a scoped grant never removes a denial.
+    if action == "subagent" and any(p.get("action") == action and p.get("effect") == "allow" for p in perms):
         errs.append(f"{action} allow present — the family spec denies it")
     if not any(p.get("action") == action and p.get("resource") == "*" and p.get("effect") == "deny" for p in perms):
         errs.append(f"{action} '*' deny row missing (explicit denial, not fallthrough)")
