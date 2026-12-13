@@ -25,8 +25,14 @@
 #   gpu umbrella host/service pairs (16 pairs D37 era, "host\tsvc:port"
 #   sorted, ai-router primary excluded — alias era note at the constant):
 #     204e5e77b5cb141b3c9d4b9e56bea355a11a4dac73dad1f869de5a7296fbc8df
-#   gpu charts: sorted key list (25 keys, JSON):
-#     dd882bc24693689e43a815c849d4971eef7d6da7ab67ba5071b939ad1e47f185
+#   gpu charts: sorted key list (27 keys, JSON):
+#     bfc30e2dbbd28b247d354908534cf734d57b375f05d311e36f5ea324f5b09443
+#     (cf-255 re-freeze 2026-12-12: the Swift PAIR's two roster keys
+#      radiance-swift + radiance-swift-tp2 join the base — 25 -> 27 keys, the
+#      count the owner named; the pre-cf-255 25-key era pinned dd882bc2…, which
+#      the AM-15 re-freeze had itself inherited from the AM-17 rename era. The
+#      "exactly the ruled key set" law is unchanged: the base hash now pins the
+#      post-cf-255 set, and any further add/remove reddens against it.)
 #     (AM-15 era re-freeze 2026-12-10: the owner-ruled cf-179 rebase onto
 #      origin/main c31bcd99b rode main #213's ninth seat radiance-q435-tp2
 #      into this base — the pre-rebase 24-key era pinned
@@ -65,7 +71,11 @@ DOMAIN="spencerslab.com"
 # test session at e80d95cd7, AM-21; the 14-pair pre-D37 era pinned
 # 74ed1e37d813d1f5266ada883de5b4ffaaa8cea0c5b7bf059054625827587bc2).
 PRE_HOSTPAIRS_SHA=204e5e77b5cb141b3c9d4b9e56bea355a11a4dac73dad1f869de5a7296fbc8df
-PRE_CHARTKEYS_SHA=dd882bc24693689e43a815c849d4971eef7d6da7ab67ba5071b939ad1e47f185
+# cf-255 re-freeze 2026-12-12: 25 -> 27 keys (the Swift PAIR's radiance-swift +
+# radiance-swift-tp2 roster keys join the base — the count the owner named). The
+# pre-cf-255 25-key value dd882bc24693689e43a815c849d4971eef7d6da7ab67ba5071b939ad1e47f185
+# is kept above as the era record; the constant now pins the post-cf-255 set.
+PRE_CHARTKEYS_SHA=bfc30e2dbbd28b247d354908534cf734d57b375f05d311e36f5ea324f5b09443
 PRE_GPUAI_SHA=5024095adacd1cc8b7b309fa121a82059e7b694ca47158458dfc30d53eaca847
 PRE_GPU_LLAMA_BLOCK_SHA=f62a04ad99434dbbbf9c7b7303ee6a7a8c6b434b0018a34b41f724a5d2b9e62e
 PRE_PL_LLAMA_BLOCK_SHA=82573a51e758d7f1744deadaddab81e54dcb87f76511b3792f6c0de224decae0
@@ -322,10 +332,14 @@ keys = sorted(charts)
 # AM-17 rename era: the ticket-added key is litellm (was ai-router; the key
 # SWAPPED identity, the 25-key base set is byte-identical, so the frozen
 # dd882bc2 hash below is unchanged by the rename — the exclusion key moved).
+# [cf-255 re-freeze 2026-12-12, dated: the base grew 25 -> 27 keys (the Swift
+# PAIR's radiance-swift + radiance-swift-tp2 roster keys), so PRE_CHARTKEYS_SHA
+# now pins bfc30e2d… — the dd882bc2 value above is the pre-cf-255 era record.
+# The litellm exclusion is unchanged.]
 base = hashlib.sha256(json.dumps([k for k in keys if k != "litellm"]).encode()).hexdigest()
 errs = []
 if base != pre_sha:
-    errs.append(f"CHARTS-DRIFT: charts keys minus litellm hash {base[:12]}... != pre-chunk {pre_sha[:12]}... — exactly ONE key may be added")
+    errs.append(f"CHARTS-DRIFT: charts keys minus litellm hash {base[:12]}... != the re-frozen base {pre_sha[:12]}... — the cf-255 base pins the 27-key ruled set (the Swift PAIR's two roster keys included); any further add/remove reddens against it")
 if "litellm" not in charts:
     errs.append("CHARTS-ABSENT: charts.litellm missing (C03 landed, AM-17 rename era)")
 else:
@@ -338,9 +352,9 @@ else:
         errs.append("the new entry carries chart/version/repository overrides — key == chart name, versionless git-path lane (D14)")
     for fam in ("llama-swap", "radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2",
                 "radiance-q27-i4r", "radiance-i4r", "radiance-long-context", "radiance-q435",
-                "radiance-q435-tp2"):
+                "radiance-q435-tp2", "radiance-swift", "radiance-swift-tp2"):
         if fam not in charts:
-            errs.append(f"pre-existing charts entry {fam} vanished (llama-swap + the 9 radiance seats are untouched; AM-15 era: q435-tp2 rode main #213 into the base)")
+            errs.append(f"pre-existing charts entry {fam} vanished (llama-swap + the 11 radiance seats are untouched; cf-255 era: the Swift PAIR's two seats ride the base)")
 print(";".join(errs) if errs else "charts-ok")
 sys.exit(1 if errs else 0)
 PY
@@ -369,7 +383,7 @@ else:
         errs.append(f"element serviceName {e.get('serviceName')!r}, want gpu")
 KEEP = {f: ("default", "false") for f in ("llama-swap", "radiance", "radiance-q27", "radiance-flash-tp1",
       "radiance-q27-tp2", "radiance-q27-i4r", "radiance-i4r", "radiance-long-context", "radiance-q435",
-      "radiance-q435-tp2")}
+      "radiance-q435-tp2", "radiance-swift", "radiance-swift-tp2")}
 for fam, wantv in KEEP.items():
     got = by.get(fam)
     if got is None:
@@ -379,7 +393,7 @@ for fam, wantv in KEEP.items():
 print(";".join(errs) if errs else "appset-ok")
 sys.exit(1 if errs else 0)
 PY
-      ok "c2: charts: gains exactly the litellm key (llama-swap + 9 radiance seats byte-kept, AM-15 era incl. main #213's q435-tp2; AM-17 rename ai-router->litellm, base hash unchanged) and the base appset renders the gpu-litellm element on serviceName gpu (AC3)"
+      ok "c2: charts: gains exactly the litellm key (llama-swap + 11 radiance seats byte-kept, cf-255 era incl. the Swift PAIR's radiance-swift + radiance-swift-tp2; AM-17 rename ai-router->litellm, base re-frozen 25->27 keys) and the base appset renders the gpu-litellm element on serviceName gpu (AC3)"
     fi
   fi
 fi

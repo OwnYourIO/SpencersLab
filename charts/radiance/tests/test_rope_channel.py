@@ -342,10 +342,13 @@ _CAT_CTX_BASE = 262144  # the owner's catalog figure for every radiance family
 def _expected_catalog_ctx(row_key: str) -> int:
     """Per-lane ctx authority for the catalog rows: every radiance family row
     is the base figure EXCEPT the long-context trio (524288 once C04 lands
-    it) and the q435 trio (1048576 once D40 lands it — the two ctx divergences
-    the rulings admit). Derived from constants, never a site-list. The q435-tp2
-    trio resolves through its OWN family-figure arm, placed FIRST of the qwen4
-    pair for the prefix-containment reason spelled above."""
+    it), the q435 trio (1048576 once D40 lands it), and — since cf-255 — the
+    Swift PAIR's two trios (1048576 on BOTH, the owner's 1M-on-both ruling;
+    the Swift TP2 DIVERGES from the q435-tp2 family-figure posture) — the ctx
+    divergences the rulings admit. Derived from constants, never a site-list.
+    The q435-tp2 trio resolves through its OWN family-figure arm, placed FIRST
+    of the qwen4 pair for the prefix-containment reason spelled above; the
+    Swift -tp2 arm likewise precedes its TP1 sibling."""
     if row_key.startswith(R.LONGCTX_SERVED_ID):
         return R.LONGCTX_CTX
     # [2026-12-10 cf-161 D55 owner ruling, dated: the ninth lane's trio at the
@@ -361,6 +364,17 @@ def _expected_catalog_ctx(row_key: str) -> int:
     # the leaf arms do.]
     if row_key.startswith(R.Q435_SERVED_ID):
         return R.Q435_CTX
+    # [2026-12-12 cf-255 owner batched-round answers, dated: the Swift PAIR's two
+    # trios at the owner's 1M-on-both window — BOTH members read 1048576 (the TP2
+    # DIVERGES from the q435-tp2 family-figure posture above; here both legs of the
+    # pair are ctx divergences). swift-qwen4-35b-radiance-tp2 CONTAINS the
+    # swift-qwen4-35b-radiance prefix, so the -tp2 arm is spelled FIRST (the q435
+    # prefix-containment pattern above) — both arms return the same 1048576 here,
+    # but the order keeps the arm correct if the pair's windows ever diverge.]
+    if row_key.startswith(R.SWIFT_TP2_SERVED_ID):
+        return R.SWIFT_TP2_CTX
+    if row_key.startswith(R.SWIFT_SERVED_ID):
+        return R.SWIFT_CTX
     return _CAT_CTX_BASE
 
 

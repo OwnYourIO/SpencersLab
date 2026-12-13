@@ -105,3 +105,41 @@ def test_comparator_self_proof():
     grown = copy.deepcopy(base)
     grown["model_list"].append({"model_name": "y"})
     assert any("lengths" in h for h in _diff_paths(base, grown)), "list-length drift invisible"
+
+
+# [2026-12-12 cf-255 C02, dated: the golden re-capture is a TEST-SESSION act via
+# the CAPTURE recipe above (coord routes it after C02's values land) — this leg is
+# the pin that makes the re-capture's Swift content an explicit assertion, never an
+# incidental one. It reads the GOLDEN (not the render): the captured config must
+# carry both Swift lane rows and both public-id aliases, so a stale golden (or a
+# re-capture that dropped them) reddens here by name. Designed-red until the
+# re-capture lands the Swift rows; the equality arm above is the generic backstop.]
+SWIFT_GOLDEN_ROWS = {"lane-swift": "swift-qwen4-35b-radiance",
+                     "lane-swift-tp2": "swift-qwen4-35b-radiance-tp2"}
+SWIFT_GOLDEN_ALIASES = {"swift-qwen4-35b-radiance": "lane-swift",
+                        "swift-qwen4-35b-radiance-tp2": "lane-swift-tp2"}
+
+
+def test_golden_carries_the_swift_pair():
+    """cf-255 C02: the captured golden carries the Swift PAIR — both lane rows at
+    their hosted_vllm wire ids and both model_group_alias mappings. The pin reads
+    the golden file directly (the re-capture's committed bytes), so it is the
+    explicit statement of what the render must contain."""
+    A.require_chart("C02")
+    assert GOLDEN.is_file(), "golden not captured (see test_golden_fixture_present)"
+    golden = yaml.safe_load(GOLDEN.read_text())
+    rows = {str(e.get("model_name")): e for e in (golden.get("model_list") or [])}
+    for name, wire in SWIFT_GOLDEN_ROWS.items():
+        entry = rows.get(name)
+        assert entry is not None, (
+            f"cf-255 C02: the golden's model_list has no {name!r} row — re-capture it "
+            "through the CAPTURE recipe after C02's values land (a stale golden blesses "
+            "a Swift-less router)")
+        assert str((entry.get("litellm_params") or {}).get("model", "")).endswith(wire), (
+            f"cf-255 C02: golden {name} model is {(entry.get('litellm_params') or {}).get('model')!r}, "
+            f"want the hosted_vllm/{wire} wire id")
+    aliases = (golden.get("router_settings") or {}).get("model_group_alias") or {}
+    for public, lane in SWIFT_GOLDEN_ALIASES.items():
+        assert aliases.get(public) == lane, (
+            f"cf-255 C02: the golden's model_group_alias[{public!r}] is {aliases.get(public)!r}, "
+            f"want {lane!r} — the re-capture must carry the pair's aliases")

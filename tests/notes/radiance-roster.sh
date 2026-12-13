@@ -181,7 +181,12 @@ Q9_PAIRS=("radiance=110Gi/110Gi" "radiance-q27=20Gi/40Gi"
           # to, so you'll need to increase that." 40Gi/60Gi now; the class-band
           # sentence above is the D55-day record, the q27 trio keeps its true
           # 20/40 cells.]]
-          "radiance-q435-tp2=40Gi/60Gi")
+          "radiance-q435-tp2=40Gi/60Gi"
+          # [2026-12-12 cf-255 owner batched-round answers, dated: the TENTH +
+          # ELEVENTH cells — the STOCK Swift Qwen4-35B-A3B IQ4R PAIR. TP1 mirrors
+          # q435 D40-A (24Gi/40Gi), TP2 mirrors q435-tp2 D57 (40Gi/60Gi); twins of
+          # the python Q9_PAIR_TABLE rows and the relocation p4 cells.]
+          "radiance-swift=24Gi/40Gi" "radiance-swift-tp2=40Gi/60Gi")
 PREMISE_TERMS=("139.7" "137.5" "112.5")
 
 checks=0
@@ -235,7 +240,11 @@ served_env = os.environ["SERVED_ENV"]
 # W7900 pool — the map mirrors radiance_testlib.LANE_POOL_CLAIM, same law.]
 pool_by_lane = {"radiance-q27": os.environ["POOL_W7900"],
                 "radiance-flash-tp1": os.environ["POOL_W7900"],
-                "radiance-q435": os.environ["POOL_W7900"]}
+                "radiance-q435": os.environ["POOL_W7900"],
+                # [2026-12-12 cf-255, dated: the Swift TP1 sibling joins — FOUR
+                # claimants on the W7900 pool now (twin of radiance_testlib's
+                # TP1_LANE_NAMES). The TP2 sibling rides the default r9700 pool.]
+                "radiance-swift": os.environ["POOL_W7900"]}
 def pool_of(key):
     return pool_by_lane.get(key, pool)
 
@@ -291,7 +300,13 @@ Q9 = {"radiance": ("110Gi", "110Gi"), "radiance-q27": ("20Gi", "40Gi"),
       # are untouched); reservation face 40 + 24 + 22.60 = 86.60 of 172.65,
       # limits face 60 + 40 + 22.60 = 122.60 inside the guest. The D55 sentence
       # above is era record.]]
-      "radiance-q435-tp2": ("40Gi", "60Gi")}
+      "radiance-q435-tp2": ("40Gi", "60Gi"),
+      # [2026-12-12 cf-255 owner batched-round answers, dated: the TENTH +
+      # ELEVENTH rows — the STOCK Swift Qwen4-35B-A3B IQ4R PAIR. TP1 mirrors q435
+      # D40-A (24Gi/40Gi), TP2 mirrors q435-tp2 D57 (40Gi/60Gi); twins of the bash
+      # Q9_PAIRS cells above and the relocation p4 cells.]
+      "radiance-swift": ("24Gi", "40Gi"),
+      "radiance-swift-tp2": ("40Gi", "60Gi")}
 
 def lane(tree, key):
     cont = ((tree.get(key) or {}).get("app-template") or {}).get("controllers", {}) \
@@ -338,7 +353,13 @@ for key in ("radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2"
             # D55 ruling's 0 (PARKED AT LANDING), so this loop is the machine
             # check of the park the same way it became the check of the D40 boot,
             # the D42 park and the D46 un-park.]
-            "radiance-q435-tp2"):
+            "radiance-q435-tp2",
+            # [2026-12-12 cf-255 owner batched-round answers, dated: the TENTH +
+            # ELEVENTH lanes — the STOCK Swift Qwen4-35B-A3B IQ4R PAIR — join the
+            # value-bound loop; both PARK at replicas 0 (disk deferred), so this
+            # loop is the machine check of the two parks the same way it became the
+            # check of the D40 boot and the D55 park.]
+            "radiance-swift", "radiance-swift-tp2"):
     rows[key] = lane(doc, key)
 
 # The sixth claimant: branch-pending while no tree block exists in EITHER
@@ -456,19 +477,20 @@ if want t1; then
   if grep -qE 'amd\.com/r9700' "$NOTE"; then
     fail "T1: the roster note names an impossible claim string (amd.com/ + the bare product) — the plugin's code constants make it unreachable, so it can only mislead"
   fi
-  # NINE claimants hold claims on the pool (D55 re-freeze; EIGHT was the D40
-  # era, SEVEN the C04 one); strata is not a claimant any more but its
+  # ELEVEN claimants hold claims on the pool (cf-255 re-freeze; NINE was the D55
+  # era, EIGHT the D40 one, SEVEN the C04 one); strata is not a claimant any more but its
   # where-did-it-go sentence is checked below, so it stays in the named set as
   # the prose-existence leg.
   for who in radiance radiance-q27 radiance-flash-tp1 radiance-q27-tp2 radiance-q27-i4r \
-             radiance-i4r radiance-long-context radiance-q435 radiance-q435-tp2 strata; do
+             radiance-i4r radiance-long-context radiance-q435 radiance-q435-tp2 \
+             radiance-swift radiance-swift-tp2 strata; do
     grep -qE "(^|[^a-z0-9-])${who}([^a-z0-9-]|$)" "$NOTE" \
-      || fail "T1: the roster note never names the claimant '$who' — nine releases hold claims on this pool (plus strata's exit sentence) and the note is their single table"
+      || fail "T1: the roster note never names the claimant '$who' — eleven releases hold claims on this pool (plus strata's exit sentence) and the note is their single table"
   done
   if ! grep -qiE 'custom-values' "$NOTE" || ! grep -qiE 'secrets.only|secrets only' "$NOTE"; then
     fail "T1: the reconciliation sentence is missing — the note must say custom-values stays secrets-only and that the per-release service blocks are this chart's per-instance carrier (ask 4's convention law, cross-cited to DECISIONS)"
   fi
-  ok "T1: roster note exists, dated, retired-pool-clean, names all nine claimants (plus strata's exit sentence), and carries the carrier-law sentence"
+  ok "T1: roster note exists, dated, retired-pool-clean, names all eleven claimants (plus strata's exit sentence), and carries the carrier-law sentence"
 fi
 
 # --- T2: the table matches the shipped tree (gpu home since cf-160 C02) ---------
@@ -477,7 +499,7 @@ if want t2; then
   rc=0
   check_rows "$NOTE" || rc=$?
   case "$rc" in
-    0) ok "T2: every roster row matches services/gpu/prod/values.yaml (claim counts, replicas, served ids AND the batched-Q9 memory pairs re-derived from the new home; strata verified ABSENT from the gpu pool; all nine claimant lanes value-bound since [2026-12-10 cf-161 D55] (eight since [2026-12-08 cf-161 D40]) — the fifth-lane grammar arm stays as the branch-pending fallback — AC1/AC5)" ;;
+    0) ok "T2: every roster row matches services/gpu/prod/values.yaml (claim counts, replicas, served ids AND the batched-Q9 memory pairs re-derived from the new home; strata verified ABSENT from the gpu pool; all eleven claimant lanes value-bound since [2026-12-12 cf-255] (nine since [2026-12-10 cf-161 D55], eight since [2026-12-08 cf-161 D40]) — the fifth-lane grammar arm stays as the branch-pending fallback — AC1/AC5)" ;;
     *) fail "T2: the roster table drifted from the shipped gpu values (diagnostics above) — C02 AC5 counts against the new tree" ;;
   esac
 fi
@@ -590,13 +612,14 @@ PY
 fi
 
 # --- T5: claim-math parity NOTES <-> roster <-> values claims (cf-161 C04) -------
-# The nine-lane claim table read at three surfaces at once (Q5/Q6 wave): the
+# The eleven-lane claim table read at three surfaces at once (Q5/Q6 wave): the
 # per-lane GPU claim derived from the values, the NOTES claim-math block, and
-# the roster note's lane<->pool row pairing. TP1x3 onto the single-card W7900
-# at claim 1 (q435 joins at D40 — three claimants, one card, the alternation law
-# is what keeps the sum honest); TP2x6 on the two-card R9700 at claim 2 (tuple
-# five lanes deep since the depth lane's landing, SIX since cf-161 D55 joined
-# the q435 TP2 sibling — six 2/2 claimants, exactly one UP at a time). The
+# the roster note's lane<->pool row pairing. TP1x4 onto the single-card W7900
+# at claim 1 (q435 joins at D40, the Swift TP1 sibling at cf-255 — four claimants,
+# one card, the alternation law
+# is what keeps the sum honest); TP2x7 on the two-card R9700 at claim 2 (tuple
+# seven lanes deep since cf-255 joined the Swift TP2 sibling — seven 2/2
+# claimants, exactly one UP at a time). The
 # W7900 move this leg was designed-red for has landed.
 if want t5; then
   require_note T5
@@ -616,9 +639,13 @@ w7900, r9700 = os.environ["W7900"], os.environ["R9700"]
 # [2026-12-10 cf-161 D55 owner ruling, dated: the ninth lane is TP2 geometry on
 # the R9700 pool — the TP2 tuple is SIX deep now, six 2/2 claimants on a
 # two-card pool (twin of radiance_testlib.TP2_LANE_NAMES).]
-TP1 = ("radiance-q27", "radiance-flash-tp1", "radiance-q435")
+# [2026-12-12 cf-255 owner batched-round answers, dated: the Swift PAIR joins —
+# the TP1 tuple is FOUR deep now (radiance-swift on the one-card W7900, the
+# alternation law), the TP2 tuple SEVEN deep (radiance-swift-tp2 on the two-card
+# R9700; twins of radiance_testlib.TP1_LANE_NAMES / TP2_LANE_NAMES).]
+TP1 = ("radiance-q27", "radiance-flash-tp1", "radiance-q435", "radiance-swift")
 TP2 = ("radiance", "radiance-q27-tp2", "radiance-q27-i4r", "radiance-i4r",
-       "radiance-long-context", "radiance-q435-tp2")
+       "radiance-long-context", "radiance-q435-tp2", "radiance-swift-tp2")
 WANT = {**{lane: (w7900, "1") for lane in TP1},
         **{lane: (r9700, "2") for lane in TP2}}
 errs = []
@@ -639,7 +666,7 @@ def gpu_claims(node):
 for lane, (pool, count) in WANT.items():
     block = doc.get(lane)
     if not isinstance(block, dict):
-        errs.append(f"{lane}: no values block — the nine-lane claim table has no tree side to bind")
+        errs.append(f"{lane}: no values block — the eleven-lane claim table has no tree side to bind")
         continue
     got = sorted(set(gpu_claims(block)))
     if got != [(pool, count)]:
@@ -691,7 +718,7 @@ PY
   rc=0
   diag=$(check_claim_math "$NOTE" 2>&1) || rc=$?
   [ "$rc" -eq 0 ] || fail "T5: claim-math parity violated (cf-161 C04 — diagnostics above): $diag"
-  ok "T5: the nine-lane claim table holds at all three surfaces — values claims TP1x3 on the W7900 pool at 1 and TP2x6 on the R9700 pool at 2 (the sixth claimant joined at D55), NOTES names the W7900 home with the at-most-one-TP2 rule and the freed-two-R9700 arithmetic, roster rows pair each lane with its pool, and a planted TP2 drift onto W7900 reddens by name (C04 + D40 + D55)"
+  ok "T5: the eleven-lane claim table holds at all three surfaces — values claims TP1x4 on the W7900 pool at 1 and TP2x7 on the R9700 pool at 2 (the seventh claimant joined at cf-255), NOTES names the W7900 home with the at-most-one-TP2 rule and the freed-two-R9700 arithmetic, roster rows pair each lane with its pool, and a planted TP2 drift onto W7900 reddens by name (C04 + D40 + D55 + cf-255)"
 fi
 
 printf 'PASS: radiance roster-note contract checks (%s ok)\n' "$checks"

@@ -60,7 +60,7 @@ want() { [ -n "${WANT[$1]:-}" ]; }
 # D55, when the q435 TP2 sibling landed the same way. The cf-161 first round's
 # q27-i4r joins the shape check too (the p8 wave has pinned it since landing).
 if want p1; then
-  python3 - "$GPU_VALS" <<'PY' || fail "p1: the gpu charts: roster is not the relocated nine (C02 AC4 / rework C03 / C04 / D40 / D55)"
+  python3 - "$GPU_VALS" <<'PY' || fail "p1: the gpu charts: roster is not the relocated eleven (C02 AC4 / rework C03 / C04 / D40 / D55 / cf-255)"
 import sys, yaml
 doc = yaml.safe_load(open(sys.argv[1])) or {}
 charts = doc.get("charts") or {}
@@ -80,6 +80,11 @@ want = {
     # [2026-12-10 cf-161 D55, dated: the ninth release — the q435 TP2 sibling —
     # rides the same chart dir, same appset-name law as its sibling's row above.]
     "radiance-q435-tp2": "radiance",
+    # [2026-12-12 cf-255, dated: the TENTH + ELEVENTH releases — the STOCK Swift
+    # Qwen4-35B-A3B IQ4R PAIR (radiance-swift TP1 W7900 + radiance-swift-tp2 TP2
+    # R9700) — ride the same chart dir, same appset-name law as their q435 siblings.]
+    "radiance-swift": "radiance",
+    "radiance-swift-tp2": "radiance",
 }
 for key, chart in want.items():
     entry = charts.get(key)
@@ -93,13 +98,13 @@ for key, chart in want.items():
         if "chart" in entry:
             errs.append(f"charts.{key} carries a chart: override — the fn entry is keyless (chart==appName)")
     elif entry.get("chart") != chart:
-        errs.append(f"charts.{key} chart= {entry.get('chart')!r}, want {chart!r} (one chart dir, nine releases)")
+        errs.append(f"charts.{key} chart= {entry.get('chart')!r}, want {chart!r} (one chart dir, eleven releases)")
     if "version" in entry or "repository" in entry:
         errs.append(f"charts.{key} carries external keys — internal entries only")
 if errs:
     print("; ".join(errs), file=sys.stderr); sys.exit(1)
 PY
-  ok "p1: gpu charts: roster carries radiance (keyless) + the eight chart:radiance overrides, internal shape, SSA false (C02 AC4 / rework C03 / C04 / D40 / D55)"
+  ok "p1: gpu charts: roster carries radiance (keyless) + the ten chart:radiance overrides, internal shape, SSA false (C02 AC4 / rework C03 / C04 / D40 / D55 / cf-255)"
 fi
 
 # --- p2: the gpu-ai strip, parsed-absent (AC4) ----------------------------------
@@ -288,6 +293,21 @@ TABLE = {
     # replicas/pack cells are untouched by the ruling).]
     "radiance-q435-tp2": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("40Gi", "60Gi"),
                           "pack": "qwen4-35b-a3b-iq4r-v4-df2.rad", "lfs": "22a77600"},
+    # [2026-12-12 cf-255 owner batched-round answers, dated: the TENTH + ELEVENTH
+    # rows — the STOCK Swift Qwen4-35B-A3B IQ4R PAIR. BOTH ride the djeddyau
+    # swift-qwen4-iq4r-v4-bf16ple.rad pack (62,602,891,264 B = 58.30 GiB, lfs
+    # f72cfdae… — the repo's own SHA256SUMS confirm it; shared marker, the pair
+    # stages it once), the owner's 1M window on BOTH (ctx cell 1048576 — the TP2
+    # DIVERGES from the q435-tp2's family figure), and replicas 0 — PARKED (disk
+    # deferred; boot + PVC expansion are post-review owner legs). TP1 mirrors q435
+    # D40-A (24Gi/40Gi), TP2 mirrors q435-tp2 D57 (40Gi/60Gi). The bind-the-byte
+    # law: an unruled flip of any cell reddens here.]
+    "radiance-swift": {"tp": "1", "claim": "1", "replicas": 0, "mem": ("24Gi", "40Gi"),
+                       "pack": "swift-qwen4-iq4r-v4-bf16ple.rad", "lfs": "f72cfdae",
+                       "ctx": "1048576"},
+    "radiance-swift-tp2": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("40Gi", "60Gi"),
+                           "pack": "swift-qwen4-iq4r-v4-bf16ple.rad", "lfs": "f72cfdae",
+                           "ctx": "1048576"},
 }
 POOL = "amd.com/gpu-r9700"
 # cf-161 C04 (Q5/Q6 wave, dated): the pool claim is PER LANE — the two TP1
@@ -296,9 +316,12 @@ POOL = "amd.com/gpu-r9700"
 # a lane-composition change lands in both (bash-twin law), unmapped = TP2.
 # [2026-12-08 cf-161 D40, dated: three TP1 claimants on the W7900 pool — the
 # eighth lane rides it too (twin of radiance_testlib.LANE_POOL_CLAIM).]
+# [2026-12-12 cf-255, dated: the Swift TP1 sibling joins — FOUR claimants on the
+# W7900 pool now (twin of radiance_testlib.TP1_LANE_NAMES).]
 POOL_BY_LANE = {"radiance-q27": "amd.com/gpu-w7900",
                 "radiance-flash-tp1": "amd.com/gpu-w7900",
-                "radiance-q435": "amd.com/gpu-w7900"}
+                "radiance-q435": "amd.com/gpu-w7900",
+                "radiance-swift": "amd.com/gpu-w7900"}
 errs = []
 for lane, want in TABLE.items():
     block = doc.get(lane)
@@ -474,8 +497,9 @@ fi
 # unfalsifiable by construction. The derivation is re-read where it IS
 # renderable: the ApplicationSet list-generator elements (- appName / chart /
 # namespace / ServerSideApply) are the exact inputs the template concatenates
-# with serviceName, so the nine entries (four cf-160 hops + cf-161's fifth +
-# the rework C03 sixth + the C04 seventh + the D40 eighth + the D55 ninth) + their chart
+# with serviceName, so the eleven entries (four cf-160 hops + cf-161's fifth +
+# the rework C03 sixth + the C04 seventh + the D40 eighth + the D55 ninth + the
+# cf-255 tenth + eleventh Swift PAIR) + their chart
 # overrides ARE the
 # gpu-radiance-* release expectation. Teeth:
 # p8_check runs against the current tree AND against HEAD (pre-move) temp
@@ -492,16 +516,19 @@ p8_check() {  # $1 gpu values, $2 gpu-ai values -> 0 when the relocation shape h
   # the list stays sorted, exactly as the generator emits it.]
   # [2026-12-10 cf-161 D55, dated: the ninth joins — radiance-q435-tp2 sorts
   # right after radiance-q435, as the generator emits it.]
-  want=$'radiance\nradiance-flash-tp1\nradiance-i4r\nradiance-long-context\nradiance-q27\nradiance-q27-i4r\nradiance-q27-tp2\nradiance-q435\nradiance-q435-tp2'
+  # [2026-12-12 cf-255, dated: the tenth + eleventh join — radiance-swift +
+  # radiance-swift-tp2 sort right after radiance-q435-tp2 ('s' > 'q'), as the
+  # generator emits them. ELEVEN appNames, the count the owner named.]
+  want=$'radiance\nradiance-flash-tp1\nradiance-i4r\nradiance-long-context\nradiance-q27\nradiance-q27-i4r\nradiance-q27-tp2\nradiance-q435\nradiance-q435-tp2\nradiance-swift\nradiance-swift-tp2'
   if [ "$names" != "$want" ]; then
-    printf 'GPU-APPNAME-WAVE: the gpu generator lists radiance appNames [%s] — want exactly the nine relocated releases (the four cf-160 hops + the cf-161 fifth + the rework C03 sixth + the C04 seventh + the D40 eighth + the D55 ninth; appName+serviceName derive the Application names the peers hops route to)\n' "$(printf '%s' "$names" | tr '\n' ' ')" >&2
+    printf 'GPU-APPNAME-WAVE: the gpu generator lists radiance appNames [%s] — want exactly the eleven relocated releases (the four cf-160 hops + the cf-161 fifth + the rework C03 sixth + the C04 seventh + the D40 eighth + the D55 ninth + the cf-255 tenth + eleventh; appName+serviceName derive the Application names the peers hops route to)\n' "$(printf '%s' "$names" | tr '\n' ' ')" >&2
     return 1
   fi
   # release-name expectation, per element: the chart-dir siblings carry
   # `chart: radiance`; the fn entry is keyless (chart==appName); a missing
   # override points the git-path branch at a non-existent charts/<key> dir.
   for key in radiance-q27 radiance-flash-tp1 radiance-q27-tp2 radiance-q27-i4r radiance-i4r \
-             radiance-long-context radiance-q435 radiance-q435-tp2; do
+             radiance-long-context radiance-q435 radiance-q435-tp2 radiance-swift radiance-swift-tp2; do
     if ! grep -A2 "^\s*- appName: $key\$" <<<"$out" | grep -q "^\s*chart: radiance$"; then
       printf 'GPU-CHART-OVERRIDE: - appName: %s without a chart: radiance line — the appset git-path branch would resolve charts/%s (no such dir; the release cannot source)\n' "$key" "$key" >&2
       return 1
@@ -561,7 +588,7 @@ if want p8; then
     printf '%s' "$diag" | grep -q 'GPUAI-STRIP' \
       || { rm -rf "$tdir"; fail "p8 teeth: the pre-move gpu-ai side reddened for the wrong reason: $diag"; }
     rm -rf "$tdir"
-    ok "p8: the gpu appset generator carries exactly the nine radiance appNames (eight chart: radiance siblings, fn keyless — cf-161 fifth + rework C03 sixth + C04 seventh + D40 eighth + D55 ninth included) and gpu-ai carries none; sentinel shape clean; both pre-move copies reddened by name (C02 AC4/AC7)"
+    ok "p8: the gpu appset generator carries exactly the eleven radiance appNames (ten chart: radiance siblings, fn keyless — cf-161 fifth + rework C03 sixth + C04 seventh + D40 eighth + D55 ninth + cf-255 tenth + eleventh included) and gpu-ai carries none; sentinel shape clean; both pre-move copies reddened by name (C02 AC4/AC7)"
   fi
 fi
 

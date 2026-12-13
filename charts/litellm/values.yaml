@@ -350,6 +350,11 @@ config:
       qwen3.8-flash-next-radiance-long-context: lane-long-context
       qwen4-35b-radiance: lane-q435
       qwen4-35b-radiance-tp2: lane-q435-tp2
+      # 2026-12-13 cf-255 C02 (dated rider): the Swift PAIR's two public ids —
+      # the D37 alias grammar beside the q435 pair: one alias per served id,
+      # so each id resolves to exactly one lane on this front.
+      swift-qwen4-35b-radiance: lane-swift
+      swift-qwen4-35b-radiance-tp2: lane-swift-tp2
   model_list:
   - model_name: lane-flash-next
     litellm_params:
@@ -446,6 +451,35 @@ config:
       stream_timeout: 7200
     model_info:
       max_input_tokens: 262144
+      supports_reasoning: true
+  # 2026-12-13 cf-255 C02 (dated rider): the STOCK Swift Qwen4-35B-A3B IQ4R
+  # PAIR's two lane rows, routing C01's radiance-swift (TP1, W7900) and
+  # radiance-swift-tp2 (TP2, R9700). The owner's 1M-on-both ruling puts BOTH
+  # seats at the 1048576 TERMINAL rung, so NEITHER takes a
+  # context_window_fallbacks entry — the absence diverges from the 262144
+  # lane-q435-tp2 sibling above (which falls to lane-long-context) by ruling,
+  # not by omission. Both lanes ship parked (replicas 0; the disk answer is a
+  # deferred owner leg): a resting lane's row answers its connection failure,
+  # the expected idle shape — never hidden.
+  - model_name: lane-swift
+    litellm_params:
+      model: hosted_vllm/swift-qwen4-35b-radiance
+      api_base: http://gpu-radiance-swift.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: lane-swift-tp2
+    litellm_params:
+      model: hosted_vllm/swift-qwen4-35b-radiance-tp2
+      api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 1048576
       supports_reasoning: true
   - model_name: route:planning
     litellm_params:

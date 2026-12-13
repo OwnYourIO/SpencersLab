@@ -295,6 +295,39 @@ charts:
     namespace: default
     ServerSideApply: "false"
     chart: radiance
+  # cf-255 C01 (owner batched-round answers 2026-12-12: "We actually need 2
+  # instances of the deployment tp2 for the R9700s and tp1 for the w7900"): the
+  # TENTH release of the same chart dir — the STOCK Swift Qwen4-35B-A3B (ukisai
+  # finetune) IQ4R TP1 lane on the single-card W7900 pool, the fleet's first
+  # STOCK-Swift lane and the first member of the two-lane PAIR. The roster
+  # chart: override is what lets one chart render it; no second chart exists.
+  # This key is the appName half the base generator concatenates with the
+  # serviceName into gpu-radiance-swift, which is exactly the host the
+  # peers.radiance-swift hop below routes to, so a drift here silently sends
+  # that hop to a Service that never renders. Internal lane: no proxy/ingress
+  # entry (the cf-143 D8 keyless, cluster-internal posture every radiance lane
+  # keeps), no secrets, no custom-values leg — the trio law's documented skip,
+  # same as every sibling.
+  radiance-swift:
+    namespace: default
+    ServerSideApply: "false"
+    chart: radiance
+  # cf-255 C01 (owner batched-round answers 2026-12-12, the pair's second
+  # member): the ELEVENTH release of the same chart dir — the SAME stock Swift
+  # model at TP2 on the two-card amd.com/gpu-r9700 pool, staging the SAME pack
+  # byte-for-byte (shared marker — this lane's first boot fetches NOTHING, the
+  # q435 pair precedent). The roster chart: override is what lets one chart
+  # render it; no second chart exists. This key is the appName half the base
+  # generator concatenates with the serviceName into gpu-radiance-swift-tp2,
+  # which is exactly the host the peers.radiance-swift-tp2 hop below routes to,
+  # so a drift here silently sends that hop to a Service that never renders.
+  # Internal lane: no proxy/ingress entry (the cf-143 D8 keyless, cluster-
+  # internal posture every radiance lane keeps), no secrets, no custom-values
+  # leg — the trio law's documented skip, same as every sibling.
+  radiance-swift-tp2:
+    namespace: default
+    ServerSideApply: "false"
+    chart: radiance
 
   # External charts (with version and repository)
   cloudnative-pg:
@@ -1050,6 +1083,83 @@ llama-swap:
             # record. setParams now carries only "priority?". A runaway request
             # is bounded only by the client's own max_tokens and this hop's
             # 1800 s responseHeader timeout.
+      # cf-255 C01 (owner batched-round answers 2026-12-12): the TENTH lane's
+      # hop — the STOCK Swift Qwen4-35B-A3B IQ4R TP1 release joins ADDITIVE
+      # beside the nine, and this block clones the shape its siblings' hops
+      # carry. SINGLE source: charts/llama-swap/tests/evidence/
+      # radiance-swift-peers-expected.yaml (cf-143 D13 per-peer-key law — the
+      # hop conforms to the evidence, never the reverse). Laws the clone does
+      # not exempt: NO /v1 suffix (request paths append verbatim); models names
+      # this lane's one served id EXPLICITLY (peers is not a blanket URL proxy)
+      # and stays OUT of the outer matrix/models below, so the W7900 alternation
+      # remains operator discipline, not a solver arena; no apiKey (keyless,
+      # D8); timeouts 1800/30 cloned from the siblings — the knob keeps its
+      # shape without being re-priced. Floor 0 is THIS lane's OWN default-class
+      # rung under the ruled 1/0/0 trio (the FIFTH named no-cheap-queue lane:
+      # urgent rung 1 is the strict next rung — the prior ladder is exhausted —
+      # and default 0 == low 0 by the dated NAMED amendment; the D45/D-22 floor
+      # law — the byte is the lane's own default rung, never a borrowed rank,
+      # never a free knob). STEADY STATE: this lane rests at replicas 0 (disk
+      # deferred — boot + PVC expansion are post-review owner legs, DECISIONS
+      # cf-255 "disk"), so while it rests this hop answers the loud 502
+      # peer-proxy error (no endpoints; llama-swap neither health-checks nor
+      # hides peers). The park moves no routing byte: the catalog row stays
+      # registered and this hop stays its single-source pin, so an explicit ask
+      # for the id reaches the lane the moment an owner scales it up. The FOUR
+      # W7900 claimants ALTERNATE on that one-card pool — radiance-q27,
+      # radiance-flash-tp1, radiance-q435 and this lane, at most one UP at 1 of
+      # 1 — the switch law (live lane DOWN first, then the other UP) governs any
+      # swap, and every sync re-applies git over a hand-scale.
+      radiance-swift:
+        proxy: http://gpu-radiance-swift.default.svc.cluster.local:8000
+        models:
+          - swift-qwen4-35b-radiance
+        timeouts:
+          responseHeader: 1800
+          connect: 30
+        filters:
+          setParams:
+            "priority?": 0
+      # cf-255 C01 (owner batched-round answers 2026-12-12, the pair's second
+      # member): the ELEVENTH lane's hop — the SAME stock Swift model's TP2
+      # sibling joins ADDITIVE beside the ten, and this block clones the shape
+      # its siblings' hops carry. SINGLE source: charts/llama-swap/tests/
+      # evidence/radiance-swift-tp2-peers-expected.yaml (cf-143 D13 per-peer-key
+      # law — the hop conforms to the evidence, never the reverse). Laws the
+      # clone does not exempt: NO /v1 suffix (request paths append verbatim);
+      # models names this lane's one served id EXPLICITLY (peers is not a
+      # blanket URL proxy) and stays OUT of the outer matrix/models below, so
+      # the pair exclusivity remains operator discipline, not a solver arena; no
+      # apiKey (keyless, D8); timeouts 1800/30 cloned from the siblings — the
+      # knob keeps its shape without being re-priced. Floor 0 is THIS lane's OWN
+      # default-class rung under the ruled 1/0/0 trio — it MIRRORS its TP1
+      # sibling's 0 by ruling (the q435/-tp2 precedent, one model family sharing
+      # a rung; re-ranking the pair is the owner's lever alone), and the
+      # D45/D-22 floor law holds — the byte is the lane's own rung, never a
+      # borrowed rank, never a free knob. STEADY STATE: this lane rests at
+      # replicas 0 (disk deferred), so while it rests the hop answers the loud
+      # 502 peer-proxy error (no endpoints; llama-swap neither health-checks nor
+      # hides peers). The park moves no routing byte: the catalog row stays
+      # registered and this hop stays its single-source pin, so an explicit ask
+      # for the id reaches the lane the moment an owner scales it up. PAIR LAW,
+      # the sentence the W7900 hops do not need: this lane claims 2 of the
+      # 2-unit amd.com/gpu-r9700 pool, so it is claim-EXCLUSIVE of every other
+      # 2/2 claimant — radiance, radiance-q27-tp2, radiance-q27-i4r,
+      # radiance-i4r, radiance-long-context and radiance-q435-tp2 — and exactly
+      # ONE 2/2 lane is UP at a time, whichever pod arrives first. It can
+      # co-boot only with a W7900 claimant (radiance-q27, radiance-flash-tp1,
+      # radiance-q435, radiance-swift), and at most one of those is UP on its
+      # own single card.
+      radiance-swift-tp2:
+        proxy: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000
+        models:
+          - swift-qwen4-35b-radiance-tp2
+        timeouts:
+          responseHeader: 1800
+          connect: 30
+        filters:
+          setParams:
+            "priority?": 0
 
   # cf-160 C01 (owner batched Q2): the gpu router pod is CLAIM-LESS — the
   # cf-143 C10/D26 per-cluster bare amd.com/gpu limits ADD that stood here is
@@ -5114,6 +5224,432 @@ radiance-q435-tp2:
               # ADJUDICATES: this lane's first hand-scale boot owes the VmLck/RSS
               # line — a print materially under 40 makes the request a re-tune
               # candidate, the ceiling's slack the boot-owed receipt either way.]
+              requests:
+                cpu: "8"
+                memory: "40Gi"
+                amd.com/gpu-r9700: "2"
+              limits:
+                cpu: "8"
+                memory: "60Gi"
+                amd.com/gpu-r9700: "2"
+        # No initContainers here (D35): the staging init is chart mechanism — the
+        # pinned curl image, the hash budget, the stage posture and the fetch
+        # FORM it runs, identical bytes to every sibling's by construction, with
+        # this lane's pack facts under radianceFetch above.
+
+# [2026-12-12 cf-255 owner batched-round answers, dated — G4 prose law, the
+# header states this lane's own authority figures so the prose guard can bind
+# them] the TENTH release: the STOCK Swift Qwen4-35B-A3B (ukisai finetune) IQ4R
+# TP1 lane, the fleet's first STOCK-Swift lane and the first member of the two-
+# lane PAIR (owner: "We actually need 2 instances of the deployment tp2 for the
+# R9700s and tp1 for the w7900"). This lane claims 1 of the single-card
+# amd.com/gpu-w7900 pool, authors kv-cache-dtype i4r, and serves the
+# 1048576-token context — the owner's 1M-on-both ruling ("Qwen4 35b is 1m kv,
+# so switft would be too. Would like to keep that."), the model's native window
+# with NO rotary override. Catalog rungs 1 / 0 / 0 — the FIFTH lane named by
+# the no-cheap-queue amendment (default 0 == low 0 by the dated amendment;
+# urgent rung 1 is the strict next rung, the prior ladder exhausted, and the
+# Swift PAIR shares rung 1 by the mirror precedent, one model family like
+# q435/q435-tp2 sharing rung 2). It claims the SAME one-card pool as
+# radiance-q27, radiance-flash-tp1 and radiance-q435, so the FOUR W7900
+# claimants ALTERNATE — at most one UP at 1 of 1 — the switch law (live lane
+# DOWN first, then the other UP) governs any swap, and every sync re-applies
+# git over a hand-scale. STEADY STATE — PARKED at replicas 0 (disk deferred:
+# boot + PVC expansion are post-review owner legs, DECISIONS cf-255 "disk"), so
+# while it rests its hop answers the loud 502 peer-proxy error; the park moves
+# no routing byte — the catalog row stays registered and the hop stays its
+# single-source pin, so an explicit ask for the id reaches the lane the moment
+# an owner scales it up. Dated risk riders (boot-print-adjudicated deferred
+# legs, NOT acceptance criteria): the 58.30 GiB pack exceeds the 48 GB W7900
+# VRAM — radiance STREAMS the BF16 PLE table from disk through the bounded row
+# cache and the ~21.5 GiB GPU-resident weights fit the card, and TP1 feasibility
+# is boot-print-adjudicated by the owner at boot; the pack's drafter is native
+# MTP (block 40), NOT the DFlash2 the q435 pair's 0/3 spec bytes were priced
+# for — the drafter's spec depth is boot-print-adjudicated, and depth 0
+# (drafting off, this lane's authored byte) is always safe because the drafter
+# is never declared; the BF16 table's host-RAM band may need a raise (the pack
+# author expects ~40 GiB of host RAM for the table; the D57 boot-exceeded-and-
+# raised class is the precedent).
+radiance-swift:
+  app-template:
+    # THE PACK — a file NO sibling lane shares: HF djeddyau/Swift-Qwen4-35B-
+    # A3B-Radiance-IQ4R, file swift-qwen4-iq4r-v4-bf16ple.rad, 62,602,891,264
+    # bytes (58.30 GiB), lfs sha256 f72cfdae26f5f1dca2c2d664078aa88905a00681ed
+    # 5e4f81d14fb542a94f2100 (confirmed by the repo's own SHA256SUMS; RESEARCH
+    # §Q2(B)), ungated. The owner's batched-round ruling made it PRIMARY: built
+    # with rad-convert from radiance 2.9.0 — the fleet pin (D39-A: the engine
+    # pin is ONE byte for all releases, so no per-release image override is
+    # authored; the pack matches the pin exactly, zero engine-version risk).
+    # The D43 pack truth holds as on every lane: modelPath, the env
+    # RADIANCE_MODEL_PATH below, and the config's model entry move together or
+    # not at all. Native MTP block-40 drafter, BF16 PLE table, trunk int8/5-bit
+    # trellis with routed experts on the IQ4R-V4 rung.
+    # A REAL FETCH, ONCE for the PAIR: no sibling marker covers this file, so
+    # the first boot of whichever lane comes up downloads 58.30 GiB and hashes
+    # it once, then the fetch FORM's marker-skip law holds. The TP2 sibling's
+    # radianceFetch is BYTE-IDENTICAL to this lane's (shared marker — the q435
+    # pair precedent), so its first boot fetches NOTHING. DISK FACE: the D55a-
+    # revert figure is 227.60 of the 300 GiB llama-swap claim written (72.40
+    # free); the pair's shared file lands the face at 285.90 — 14.10 GiB
+    # headroom — and the boot is gated on the owner's disk resolution (deferred
+    # leg; the lanes land parked, the fetch happens at boot on the cluster PVC).
+    modelPath: /models/radiance/swift-qwen4-iq4r-v4-bf16ple.rad
+    # The four DATA answers the chart's generic staging FORM substitutes (its
+    # configMaps.radiance-fetch carrier owns the mechanism, the lane owns these).
+    # A scalar left empty trips that FORM's loud guard at container start rather
+    # than fetching quietly, and MARKER interpolates $LFS_SHA at boot, so the
+    # .staged-<sha> name stays one fact written once.
+    radianceFetch:
+      lfsSha: f72cfdae26f5f1dca2c2d664078aa88905a00681ed5e4f81d14fb542a94f2100
+      url: https://huggingface.co/djeddyau/Swift-Qwen4-35B-A3B-Radiance-IQ4R/resolve/main/swift-qwen4-iq4r-v4-bf16ple.rad
+      marker: /models/radiance/.staged-$LFS_SHA
+    controllers:
+      radiance:
+        # THE OWNER-RULED BOOT STATE (cf-255, disk deferred): replicas 0 — the
+        # lane is PARKED at its landing commit (the resting-lane law with no
+        # boot-now exception; DECISIONS cf-255 "disk": "The run delivers parked
+        # lanes (replicas: 0) only; the PVC expansion / U-3 delete and the
+        # actual boot are pure post-review OWNER legs"). The pack stages on the
+        # face, the catalog trio registers the id and the peers hop stays its
+        # single-source pin, so an explicit ask for the id reaches the lane the
+        # moment it is scaled up; until then the hop answers the loud 502 that
+        # every resting lane answers, and every sync re-applies this 0 over a
+        # hand-scale.
+        replicas: 0
+        containers:
+          radiance:
+            # The lane's serving SPECIFICS (D43 shape, like every sibling):
+            # FOURTEEN env entries — the five REQUIRED inputs the chart-owned
+            # serve FORM guards (pack path, served id, tp, context, KV dtype)
+            # and the nine OPTIONAL leaves this lane authors (seqs, ngram-
+            # placement, park tier, TTL, spec, then the four sampler channels).
+            # No engine process env is authored: the hc channel retired at the
+            # 2.9.0 pin fleet-wide. The suite drives THIS rendered env through
+            # the shipped FORM, so an extra entry is as red as a drifted value.
+            #
+            # ABSENCES stay contract, env-shaped — every entry class law, not a
+            # style: no RADIANCE_TP_WIRE (the wire is the TP2 tensor-split
+            # idiom; one card splits nothing); no RADIANCE_ROPE_SCALING (the
+            # owner's 1M-on-both ruling IS the native window — the model is
+            # trained that long, so there is no extension to author and no
+            # factor for a drafter to inherit); no RADIANCE_PLACEMENT and no
+            # RADIANCE_HOST_POOL_MIB (the q435 family keeps the routed experts
+            # inside the resident weights, and the BF16 PLE table is
+            # ngram-placement: disk, not a host-pool term — either byte here
+            # would be the inert-lever class the suite refuses); no
+            # RADIANCE_KV_RESIDENT (a streaming KV group switches the host
+            # prefix tier off, and the ruling is parking, not streaming — one
+            # decision per lane, never both); no RADIANCE_GPU_HEADROOM_MIB
+            # (co-residency etiquette, moot in a pod that has the card to
+            # itself); no RADIANCE_MAX_NUM_BATCHED_TOKENS and no
+            # RADIANCE_CHECKPOINT_INTERVAL (engine-default-and-receipt-decides);
+            # no RADIANCE_HC_WRITE_READ (retired at the 2.9.0 pin — the fleet-
+            # wide empty map).
+            env:
+              # The served path, the modelPath above and the config's model
+              # entry are one fact read three times (the D43 served-path law):
+              # they move together or not at all.
+              - name: RADIANCE_MODEL_PATH
+                value: /models/radiance/swift-qwen4-iq4r-v4-bf16ple.rad
+              # THE KV CLASS — i4r, the fleet ladder's rung (owner 2026-12-12:
+              # i4r on both pair members). The engine's rotated 4-bit cache —
+              # the legal KV set is bf16/i8/i6r/i4r/fp8 and the lane PASSES its
+              # dtype in, it never inherits one (owner 2026-11-30). The rows are
+              # source-proven on this card at this trunk geometry (the q435
+              # lane's D52 chain), and the pair shares the rotated 4-bit trunk
+              # class.
+              - name: RADIANCE_KV_CACHE_DTYPE
+                value: "i4r"
+              # The served id is this lane's own (the honest-id law — D7: the
+              # Swift finetune is a distinct model from the original-Qwen q435
+              # lane, so its served id is its own; peers and the catalog rows
+              # route by it, and on 2.x it IS the config's models: entry key).
+              # The one-hop-per-served-id law forces the -tp2 sibling's id too.
+              - name: RADIANCE_SERVED_ID
+                value: swift-qwen4-35b-radiance
+              # RADIANCE_TP "1" EQUALS this pod's claim pin (the cross-channel
+              # law the suite charges per lane): one W7900, claimed 1 of 1 in
+              # both resource maps below.
+              - name: RADIANCE_TP
+                value: "1"
+              # THE NATIVE 1M WINDOW, authored as DATA — the owner's 1M-on-both
+              # ruling. The model is trained at this length, so the figure is
+              # reached with no rotary override. The window is what prices this
+              # lane's device pool and its catalog row: a client budgets against
+              # the same number the lane serves.
+              - name: RADIANCE_MAX_MODEL_LEN
+                value: "1048576"
+              # MAX-NUM-SEQS 12 — THE SESSION COUNT, mirroring the q435 D54
+              # ruling (same finetune family, same i4r cache class). Authored,
+              # not composed: 12 differs from the FORM fallback 8, and under
+              # the ENV_DEFAULTED/D-20 law a value that differs from the
+              # fallback MUST carry the byte. The receipt bar follows the env to
+              # 12 by the D-16 per-lane law; the boot print adjudicates the
+              # 1M-window worst case.
+              - name: RADIANCE_MAX_NUM_SEQS
+                value: "12"
+              # THE N-GRAM (PLE) TABLE — disk. The BF16 PLE table streams
+              # through the bounded O_DIRECT row cache and never enters the
+              # pod's host RSS, so no host-RAM term for it sits in the band
+              # below (the q435 precedent); the pack author's "~40 GiB of host
+              # RAM" expectation is the boot-print-adjudicated band rider. A
+              # filesystem without direct I/O REFUSES the boot outright rather
+              # than falling back, which is the /models claim premise.
+              - name: RADIANCE_NGRAM_PLACEMENT
+                value: disk
+              # THE PARKING TIER, 16384 MiB — the family figure by ruling; it
+              # lands INSIDE the pod cgroup, so the pair below funds it.
+              - name: RADIANCE_PREFIX_CACHE_MIB
+                value: "16384"
+              # TTL 0, the fleet-wide retention era (D26): keep retained prefix
+              # entries and snapshots until the memory is wanted. RAM-neutral.
+              - name: RADIANCE_PREFIX_CACHE_TTL
+                value: "0"
+              # SPECULATION DEPTH 0 — DRAFTING OFF, mirroring the q435 TP1. The
+              # pack's drafter is native MTP (block 40), NOT the DFlash2 the
+              # q435 pair's 0/3 were priced for; the MTP head's depth is
+              # boot-print-adjudicated, and depth 0 is always safe — the
+              # drafter is never declared (ctx->max_spec > 0 gates the tap
+              # parse). Dated risk rider, not an AC.
+              - name: RADIANCE_NUM_SPECULATIVE_TOKENS
+                value: "0"
+              # THE VENDOR SAMPLING SET (the D59 restored thinking-mode numbers,
+              # the q435 pair's bytes — same finetune family, same quantized-
+              # pack loop experiment already run; this pair does not re-run it):
+              # temp 1.0 / top-p 0.95 / top-k 20 / min-p 0.0.
+              - name: RADIANCE_TEMPERATURE
+                value: "1.0"
+              - name: RADIANCE_TOP_P
+                value: "0.95"
+              - name: RADIANCE_TOP_K
+                value: "20"
+              - name: RADIANCE_MIN_P
+                value: "0.0"
+            resources:
+              # cpu 8 with 24 GiB requested and 40 GiB allowed, and the W7900
+              # claim EQUAL at 1 in both maps (kubelet rejects requests !=
+              # limits for an extended resource). The memory pair is Burstable
+              # BY RULING — the q435 D40-A shape this lane mirrors: 24 reserves
+              # this lane's own class (the 16 GiB parking tier, the engine-auto
+              # slot store and the engine's anon working set) and the 40 GiB
+              # ceiling keeps the >= 4 GiB PIN-law slack. The BF16 PLE table is
+              # NOT an addend of either figure, because the disk placement
+              # above streams it through a bounded row cache. The boot print
+              # adjudicates the band.
+              requests:
+                cpu: "8"
+                memory: "24Gi"
+                amd.com/gpu-w7900: "1"
+              limits:
+                cpu: "8"
+                memory: "40Gi"
+                amd.com/gpu-w7900: "1"
+        # No initContainers here (D35): the staging init is chart mechanism — the
+        # pinned curl image, the hash budget, the stage posture and the fetch
+        # FORM it runs, identical bytes to every sibling's by construction, with
+        # this lane's pack facts under radianceFetch above.
+
+# [2026-12-12 cf-255 owner batched-round answers, dated — G4 prose law, the
+# header states this lane's own authority figures so the prose guard can bind
+# them] the ELEVENTH release: the SAME stock Swift Qwen4-35B-A3B at TP2 on the
+# two-card R9700 pool, the pair's second member (owner: "2 instances of the
+# deployment tp2 for the R9700s"). This pair twin claims 2 of the two-card
+# amd.com/gpu-r9700 pool, authors kv-cache-dtype i4r, and serves the
+# 1048576-token context — the owner's 1M-on-both ruling. Catalog rungs 1 / 0 /
+# 0, MIRRORING its TP1 sibling's trio by ruling (one model family sharing a
+# rung, the q435/-tp2 precedent). The window DIVERGES from the
+# radiance-q435-tp2 sibling's 262144 family figure: at 1M this lane is
+# TERMINAL — no context-window-fallbacks hop (the litellm chunk's law, cf-255
+# C02). PAIR EXCLUSIVITY — the pod claims 2 of the 2-unit amd.com/gpu-r9700
+# pool, so it is claim-EXCLUSIVE of every other 2/2 claimant (radiance,
+# radiance-q27-tp2, radiance-q27-i4r, radiance-i4r, radiance-long-context,
+# radiance-q435-tp2) — exactly ONE 2/2 lane is UP at a time, whichever pod
+# arrives first; it can co-boot only with a W7900 claimant (radiance-q27,
+# radiance-flash-tp1, radiance-q435, radiance-swift), and at most one of those
+# is UP on its own single card. STEADY STATE — PARKED at replicas 0 (disk
+# deferred), so while it rests its hop answers the loud 502 peer-proxy error;
+# the park moves no routing byte — the catalog row stays registered and the hop
+# stays its single-source pin, so an explicit ask for the id reaches the lane
+# the moment an owner scales it up. Dated risk riders (boot-print-adjudicated
+# deferred legs, NOT acceptance criteria): at 1M this lane is tight — ~13.1 GiB
+# of KV per rank plus ~10.5 GiB of weights against 29.30 claimable on a 32 GiB
+# card, the q435-tp2 analysis, declare-solvable but tight against the buffers;
+# the native-MTP drafter's spec depth (this lane authors 3, mirroring
+# radiance-q435-tp2) is boot-print-adjudicated — the q435 pair's 0/3 were
+# priced for a DFlash2 pack; and the BF16 table's host-RAM band may need a
+# raise (the D57 boot-exceeded-and-raised class is the precedent).
+radiance-swift-tp2:
+  app-template:
+    # THE TP2 SIBLING OF THE radiance-swift LANE (cf-255 owner batched-round
+    # answers 2026-12-12). THE PACK IS THE POINT — and it is the SAME FILE:
+    # the pair stages djeddyau/Swift-Qwen4-35B-A3B-Radiance-IQ4R
+    # swift-qwen4-iq4r-v4-bf16ple.rad (62,602,891,264 B = 58.30 GiB, lfs
+    # f72cfdae…2100, built on radiance 2.9.0 = the fleet pin) BYTE-FOR-BYTE, so
+    # this lane's radianceFetch below is the TP1's byte-identical: shared marker,
+    # this lane's first boot fetches NOTHING, and the REAL FETCH happens once,
+    # at the first boot of whichever lane comes up (the q435 pair precedent —
+    # the D55a pack-share idiom). The D43 pack truth holds: modelPath, the env
+    # RADIANCE_MODEL_PATH below, and the config's model entry move together or
+    # not at all.
+    modelPath: /models/radiance/swift-qwen4-iq4r-v4-bf16ple.rad
+    # The four DATA answers the chart's generic staging FORM substitutes. PACK
+    # is deliberately not one of them: PACK is the modelPath above, which is
+    # what keeps a retarget from fetching one file and serving another.
+    radianceFetch:
+      lfsSha: f72cfdae26f5f1dca2c2d664078aa88905a00681ed5e4f81d14fb542a94f2100
+      url: https://huggingface.co/djeddyau/Swift-Qwen4-35B-A3B-Radiance-IQ4R/resolve/main/swift-qwen4-iq4r-v4-bf16ple.rad
+      marker: /models/radiance/.staged-$LFS_SHA
+    controllers:
+      radiance:
+        # THE OWNER-RULED BOOT STATE (cf-255, disk deferred): replicas 0 —
+        # PARKED at its landing commit (the resting-lane law with no boot-now
+        # exception). The lane boots only by a hand-scale, and every sync
+        # re-applies this 0 over one, so the park is git state rather than a
+        # suggestion. Nothing else about the lane is parked: the catalog trio
+        # registers the id and the peers hop stays its single-source pin, so an
+        # explicit ask for the id reaches the lane the moment it is scaled up,
+        # and until then the hop answers the loud 502 that every resting lane
+        # answers. PAIR EXCLUSIVITY is the cost of any boot here: this lane
+        # claims 2 of the 2-unit pool, so it boots only after the lane holding
+        # the pair is DOWN, and a pod that arrives second sits Pending, never
+        # co-resident. The exclusivity is CLAIM-based, never RAM-based.
+        replicas: 0
+        containers:
+          radiance:
+            # The lane's serving SPECIFICS (D43 shape, like every sibling):
+            # FIFTEEN env entries — the five REQUIRED inputs the chart-owned
+            # serve FORM guards (pack path, served id, tp, context, KV dtype)
+            # and the ten OPTIONAL leaves this lane authors: the tensor wire,
+            # seqs, ngram-placement, park tier, TTL, spec, then the four
+            # sampler channels. The wire is what separates a TP2 block from its
+            # TP1 sibling's — every TP2 lane on this fleet composes tp-wire:
+            # wht6 beside RADIANCE_TP, and this lane follows its siblings
+            # rather than inventing a third shape. The suite drives THIS
+            # rendered env through the shipped FORM, so an extra entry is as red
+            # as a drifted value.
+            #
+            # ABSENCES stay contract, env-shaped, and every entry on this list
+            # is a class law rather than a style: no RADIANCE_ROPE_SCALING (the
+            # owner's 1M-on-both ruling IS the native window — no extension to
+            # author); no RADIANCE_PLACEMENT and no RADIANCE_HOST_POOL_MIB (the
+            # parity split puts HALF the routed experts on each rank, and no
+            # host expert tier exists to size — either byte here would be the
+            # inert-lever class the suite refuses); no RADIANCE_KV_RESIDENT
+            # (parking, not streaming — one decision per lane); no
+            # RADIANCE_GPU_HEADROOM_MIB (co-residency etiquette, moot in a pod
+            # that has the pair to itself); no RADIANCE_MAX_NUM_BATCHED_TOKENS
+            # and no RADIANCE_CHECKPOINT_INTERVAL (engine-default-and-receipt-
+            # decides); no RADIANCE_HC_WRITE_READ (retired at the 2.9.0 pin
+            # fleet-wide; on this card the fused pair is the engine default and
+            # the RDNA4 library registers both fused rows — a "0" here would be
+            # a downgrade, the same logic that keeps it absent on the q435-tp2
+            # sibling); no RADIANCE_DF2_REPL (layer replication switches itself
+            # on at this world and width).
+            env:
+              # The served path, the modelPath above and the config's model
+              # entry are one fact read three times (the D43 served-path law).
+              - name: RADIANCE_MODEL_PATH
+                value: /models/radiance/swift-qwen4-iq4r-v4-bf16ple.rad
+              # THE KV CLASS — i4r: the pair shares the rotated 4-bit trunk
+              # class (each rank keeps one KV head at ratio 8, so the same row
+              # set resolves at both ranks — the q435-tp2 sibling's D55 chain).
+              # A REQUIRED per-lane input the FORM carries no default for.
+              - name: RADIANCE_KV_CACHE_DTYPE
+                value: "i4r"
+              # The served id is this lane's own (honest-id law: the peers hop
+              # and the catalog trio route by it, and on 2.x it IS the config's
+              # models: entry key). The -tp2 suffix follows the q27/q435 TP2
+              # siblings' spelling, and it must stay distinct from
+              # swift-qwen4-35b-radiance: one id advertised by two peers gets
+              # no route at all.
+              - name: RADIANCE_SERVED_ID
+                value: swift-qwen4-35b-radiance-tp2
+              # RADIANCE_TP "2" EQUALS this pod's claim pin (the cross-channel
+              # law the suite charges per lane): two R9700s, claimed 2 of 2 in
+              # both resource maps below.
+              - name: RADIANCE_TP
+                value: "2"
+              # THE TENSOR WIRE — the sibling TP2 grammar, authored by every
+              # TP2 lane on this fleet and by no TP1 lane (one card splits
+              # nothing). The split law behind it: the router is replicated so
+              # both ranks route alike and each rank computes its slice of every
+              # routed expert, which is collective traffic, and wht6 is the wire
+              # the siblings name for it.
+              - name: RADIANCE_TP_WIRE
+                value: wht6
+              # THE NATIVE 1M WINDOW — the owner's 1M-on-both ruling, and the
+              # point this TP2 DIVERGES from the q435-tp2 sibling: at 1M this
+              # lane is TERMINAL (no context-window-fallbacks hop). The window
+              # is priced tight at two ranks — ~13.1 GiB of KV per rank plus
+              # ~10.5 of weights against 29.30 claimable on a 32 GiB card, the
+              # q435-tp2 analysis — declare-solvable but tight against the
+              # buffers; the boot print adjudicates, and being terminal the
+              # overflow errors are the documented shape.
+              - name: RADIANCE_MAX_MODEL_LEN
+                value: "1048576"
+              # MAX-NUM-SEQS 16 — THE SESSION COUNT, mirroring the q435-tp2 D55
+              # ruling. Authored, not composed: 16 differs from the FORM's
+              # shipped fallback 8, and under the ENV_DEFAULTED/D-20 law a value
+              # that differs from the fallback MUST carry the byte. The receipt
+              # bar follows the env to 16 by the D-16 per-lane law; the boot
+              # print adjudicates the 1M-window worst case.
+              - name: RADIANCE_MAX_NUM_SEQS
+                value: "16"
+              # THE N-GRAM (PLE) TABLE — disk, and at two ranks this byte
+              # carries more weight than it does on the TP1 lane: the PLE layer
+              # is REPLICATED but all ranks gather through ONE shared row cache
+              # over the SAME file, each miss read once with no cross-rank
+              # barrier. Disk therefore stays one ~38 GiB file for the pod, the
+              # rows stream through the bounded O_DIRECT cache, and the table
+              # never enters the pod's host RSS. A filesystem without direct
+              # I/O REFUSES the boot rather than falling back — the /models
+              # claim premise the whole fleet shares.
+              - name: RADIANCE_NGRAM_PLACEMENT
+                value: disk
+              # THE PARKING TIER, the family figure 16384: it lands inside the
+              # pod cgroup, so the pair below funds it.
+              - name: RADIANCE_PREFIX_CACHE_MIB
+                value: "16384"
+              # TTL 0, the fleet-wide retention era (D26): keep retained prefix
+              # entries and snapshots until the memory is wanted. RAM-neutral.
+              - name: RADIANCE_PREFIX_CACHE_TTL
+                value: "0"
+              # SPECULATION DEPTH 3 — DRAFTING ON, mirroring the q435-tp2
+              # sibling. The pack's drafter is native MTP (block 40), NOT the
+              # DFlash2 the q435 pair's 0/3 were priced for; the MTP head's
+              # depth is boot-print-adjudicated (depth 0 is always safe). Dated
+              # risk rider, not an AC.
+              - name: RADIANCE_NUM_SPECULATIVE_TOKENS
+                value: "3"
+              # THE SAMPLER, the vendor thinking-mode set the TP1 sibling runs
+              # (temp 1.0 / top-p 0.95 / top-k 20 / min-p 0.0, the D59 restore)
+              # — same model, same quantized-pack loop experiment already run;
+              # this lane does not re-run it. Four OPTIONAL channels.
+              - name: RADIANCE_TEMPERATURE
+                value: "1.0"
+              - name: RADIANCE_TOP_P
+                value: "0.95"
+              - name: RADIANCE_TOP_K
+                value: "20"
+              - name: RADIANCE_MIN_P
+                value: "0.0"
+            resources:
+              # cpu 8 and the R9700 claim stay EQUAL at "2" in both maps
+              # (kubelet rejects requests != limits for an extended resource,
+              # and an unquoted claim number PENDINGs the pod forever); the
+              # memory band is the SPLIT pair this lane mirrors from the
+              # q435-tp2 D57 shape — request != limit, Burstable BY DESIGN:
+              # request 40 GiB reserves the working set (the checkpoint-slots
+              # auto class, the replicated PLE projections, the bounded row
+              # cache, the host gather buffers and the engine's own anon), and
+              # the 60 GiB ceiling leaves headroom for the tier copy spikes.
+              # The disk-placed n-gram table is no addend of either figure — it
+              # streams through the row cache and never enters host RSS.
+              # SCHEDULABILITY binds on the reservation face and it is not
+              # close: this lane UP means the other six R9700 claimants go DOWN
+              # by pool law, so the only co-boot a 2/2 claimant has is a W7900
+              # lane. PRINT ADJUDICATES: this lane's first hand-scale boot owes
+              # the VmLck/RSS line.
               requests:
                 cpu: "8"
                 memory: "40Gi"

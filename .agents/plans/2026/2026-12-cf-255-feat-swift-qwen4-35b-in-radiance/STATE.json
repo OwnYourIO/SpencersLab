@@ -1,0 +1,160 @@
+{
+  "feature": "2026/2026-12-cf-255-feat-swift-qwen4-35b-in-radiance",
+  "plan_file": "2026-12-12-feat-swift-qwen4-35b-in-radiance.md",
+  "plan_status": "approved",
+  "coord_session": "ses_d930a1fb4ffeOIa4Ro1xXMxU8y",
+  "test_session": "ses_d925ad19dffe2LHtuWFPCjD59E",
+  "current_wave": 1,
+  "updated_at": "2026-12-13T10:20-07:00",
+  "kickoff": {
+    "card": "asWh9K8qSxWwbRhfF",
+    "card_number": 255,
+    "slug": "cf-255-feat-swift-qwen4-35b-in-radiance",
+    "type": "feat",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/cf-255-feat-swift-qwen4-35b-in-radiance",
+    "branch": "cf-255-feat-swift-qwen4-35b-in-radiance",
+    "branch_source": "main@75c82a35a1fdc9051edeca80ab4354ec0e6d1882 (kickoff mint)",
+    "origin_dir": "/home/coder/SpencersLab",
+    "commits": "local-only until Deployment stage (board-coord-pr lane)",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "priority": { "raw": 5, "class": "default", "stamped": "2026-12-12T20:14-07:00 post-plan write-back (was unset; server stores \"5\")" },
+    "run_tag": null,
+    "claim": { "set_id": "3d760ca2-c6d4-4016-9c58-7bf9e21f0fd0", "pipelines": null, "note": "RUN SUPERSEDED 2026-12-12 ~23:52 (own row judged dead during idle wait on the test-session background result; no foreign holder). Owner answered YES to the one sanctioned question; fresh registration 2026-12-13T06:44-07:00, takeover:true recorded on the row; superseded generation 0a2be8f1-a122-4743-a3c1-19d19e5937a2" },
+    "board_context": null,
+    "preload": { "at": "2026-12-12T19:03-07:00", "tool": "preload_board(swimlane_titles=[In Process])", "cards": null, "degraded": false },
+    "card_details": { "at": "2026-12-12T19:17-07:00", "tool": "get_card_details", "degraded": "comments block absent (pre-cf-169 build); thread read via list_comments, stamps unavailable" },
+    "session_model": { "providerID": "gpu-ai", "id": "qwen3.8-flash-next-radiance-long-context-urgent", "variant": "default" },
+    "resolved_models": {
+      "route": "coord session: route:coord-hard (launch brief); subagent tiers: card OWNER DIRECTIVE — every role on gpu-ai/qwen4-35b-radiance (q435 lane)",
+      "plan": "gpu-ai/qwen4-35b-radiance",
+      "code": "gpu-ai/qwen4-35b-radiance",
+      "context": "coord lane declares 524288 (long-context trio); subagent lane declares 1048576 (q435 trio, .opencode/opencode.jsonc:1853); effective pair read from each child session record at launch (F4)"
+    },
+    "stages": ["Kickoff (rename + worktree)", "Exploration", "Agent Decides Research", "Planning", "Test Writing", "Chunk Development", "Chunk Review", "Final Review", "Deployment"],
+    "hitl_stops": ["Final Review", "Deployment"],
+    "cap": { "pipeline_cap": 1, "cap_source": "default", "note": "no Pipeline Control card (Inbox empty); pipeline_filter=all-active fail-open" }
+  },
+  "explore": {
+    "session": "ses_d92db12e4ffecDsaFOdlwQPtOX",
+    "status": "DONE",
+    "file": "EXPLORE.md",
+    "handoff": "RESULT status: DONE / chunk: plan / files_changed: [EXPLORE.md] / commands_run: repo searches + git + helm version => pass / deviations: none / friction: none / open_questions: (1) Swift pack identity (research); (2) upstream docs/QWEN4-35B.md recipe (research); (3) rad-convert + ready-made container existence (research); (4) new lane vs q435 retarget + served-id/priority ladder (planning); (5) 9.09 GiB disk headroom — delete leg or owner expansion (planning); (6) card pool/boot state/KV-ctx-seqs re-price (planning)",
+    "note": "first scout survived the session interruption and delivered; the relaunched scout stood down without touching EXPLORE.md"
+  },
+  "research": {
+    "session": "ses_d92cdc386ffekNjZul89QTDQ77",
+    "status": "DONE",
+    "file": "RESEARCH.md",
+    "headline": "Ready-made IQ4R stock-Swift Radiance packs EXIST (2026-12-12, both ungated) — no DIY conversion. Recommended: dbstraffin swift-qwen4-iq4r-v4-df2.rad (39.41 GiB, sha256 c05ad18b…, Swift-corpus-calibrated, DFlash2; converted on radiance 2.6.0 -> MANDATORY 2.9.0 load-verify boot gate); fallback djeddyau 2.9.0-built BF16-PLE 58.30 GiB (base-Qwen-calibrated). issac123321 iq6r repo = HF model repo (not container), stock ukisai/Swift-Qwen4-35B-A3B, IQ6R only, no IQ4R sibling. Owner-named iq4r repos (StillDeadcode/rkcth) quantize ORIGINAL Qwen, not the Swift finetune — recipe sources only.",
+    "plan_changing": [
+      "Fleet W7900 is 48 GB VRAM (192 = AI-accelerator count, not VRAM) — re-size all KV/ctx math on 48 GB",
+      "Stock Swift is a NEW model (distinct base weights from the original-Qwen q435 lane) -> new lane + served id, not a q435 retarget (retarget would replace the working q435 serving)",
+      "300Gi claim has 9.09 GiB free: a new ~39 GiB lane needs owner disk expansion or the U-3 delete leg; retarget fits but replaces q435",
+      "Sibling-card separation confirmed: stock (ukisai) vs abliterated (OS-Software Heretic) distinct bases; tooling overlap only"
+    ],
+    "handoff": "RESULT status: DONE / chunk: plan / files_changed: [RESEARCH.md] / commands_run: HF API/tree/raw x8 repos + hessians dataset, HF search x2, Codeberg raw docs/QWEN4-35B.md, websearch changelog+W7900 spec, ls => pass / deviations: none / friction: docs-site mirror 404 (Codeberg raw used); one recipe-filename guess 404 (correct recipes fetched) / open_questions: (1) MTP vs DFlash2 (guess DFlash2); (2) dbstraffin 2.6.0 pack on fleet 2.9.0 (guess yes, boot-verify, fallback djeddyau); (3) new lane vs q435 retarget (owner call, disk binds); (4) served-id + priority ladder; (5) host RAM for PLE; (6) community-repo trust posture",
+    "next_suggested": "agent-plan resolves lane/served-id/pack shape, accumulates owner-bound decisions for the ONE batched question round"
+  },
+  "plan": {
+    "session": "ses_d92b8df7cffeLPkWIC4a22dKpu",
+    "status": "DONE",
+    "file": "2026-12-12-feat-swift-qwen4-35b-in-radiance.md",
+    "handoff": "RESULT status: DONE / chunk: plan / files_changed: [plan of record, chunks/C01.md, chunks/C02.md, DECISIONS.md, STATE.json] / commands_run: re-read RESEARCH djeddyau pack facts + owner answers => pass / deviations: none — reworked to the owner's batched-round answers / friction: none / open_questions: none blocking (the 7 closed; answers opened only boot-print-adjudicated deferred legs) / next_suggested: coord runs plan approval, then agent-test",
+    "chunks_planned": { "C01": "wave 1: the Swift PAIR — Radiance registration + gpu-ai catalog (tenth + eleventh lanes radiance-swift TP1 1/1 W7900 + radiance-swift-tp2 TP2 2/2 R9700, shared djeddyau 2.9.0-built 58.30 GiB pack, ctx 1M both, KV i4r, two peers hops, two evidence fixtures, two golden hops, both catalog trios {urgent 1,default 0,low 0}, parked replicas:0; SIZE NOTE + sanctioned C03 split fallback if the pair outgrows one dev session)", "C02": "wave 2 depends C01: LiteLLM reachability (two lane rows lane-swift + lane-swift-tp2, two aliases, terminal at 1M so NO fallback-chain entry, golden re-capture via test session, ai-router-contract census re-pin)" },
+    "plan_status_final": "final review APPROVED 2026-12-13T10:18-07:00 (ses_d8f9a24e3ffeEpZf6xQHzn6aV0, q435): full suite fresh at tip f9bccc9e2 (litellm 57/57, all shell suites green, aislop 100, baselines = ruled classes only); card-level a-h all met, cross-chunk seams equal, scope fence clean, 7/7 Card trailers, tip pushed, main untouched. Two deferred notes: (1) DISK FIGURES — authoritative D55a record: claim 227.60/300 GiB, pair prices to 285.90, 14.10 GiB headroom = FITS; my PR body + EXPLORE/RESEARCH quoted the stale pre-D55a 9.09 figure — PR body being corrected via the released update leg; (2) origin/main advanced to 2de6280fe — rebase-before-merge is owner territory (force-update of the pushed feature branch needs the owner's explicit ask)",
+    "awaiting": "HITL stop at Final Review (card Human-in-the-Loop): owner verdict before the Deployment-stage CI green read-back on PR 272",
+    "approved_at": "2026-12-12T20:12-07:00",
+    "forge": {
+      "branch": "cf-255-feat-swift-qwen4-35b-in-radiance",
+      "remote": "origin (https://git.spencerslab.com/CuratedForest/SpencersLab.git)",
+      "prNumber": 272,
+      "prUrl": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/272",
+      "pr_state": "open, mergeable=true, author dev, base main",
+      "head_sha_at_create": "2b27ea5dc",
+      "created": "2026-12-13T09:47-07:00 — owner's explicit in-session request (push + initial PR); created via global-forgejo explicit write row (curl route not in shell grant — recorded); read-back verified",
+      "note": "merge stays human-owned unconditionally; CI tier read-backs (list_workflow_runs on head sha) owed at the Deployment-stage end state"
+    },
+    "rework_handoff": "RESULT status: DONE / chunk: plan / files_changed: [plan, chunks/C01.md, chunks/C02.md (C03 removed), DECISIONS.md, STATE.json] / commands_run: pack-facts re-read + owner answers + STATE valid + consistency sweep => pass / deviations: none / friction: none / open_questions: none blocking — deferred boot legs are dated risk riders / next_suggested: approval -> agent-test",
+    "batched_round_answers": {
+      "at": "2026-12-12T20:05-07:00",
+      "Q1_lane_shape": "NEW lane confirmed — as a PAIR (see Q4), no retarget",
+      "Q2_disk": "DEFER ENTIRELY — deliver parked lanes (replicas:0); PVC expansion/boot are post-review owner legs; ACs render-side only",
+      "Q3_pack": "djeddyau 2.9.0-built pack PRIMARY (58.30 GiB BF16-PLE); dbstraffin df2 39.41 GiB dated fallback behind 2.9.0 load-verify gate",
+      "Q4_shape_drafter": "OWNER: 'We actually need 2 instances of the deployment tp2 for the R9700s and tp1 for the w7900' -> radiance-swift TP1 (1/1 W7900) + radiance-swift-tp2 (2-card R9700), two served ids per one-hop law",
+      "Q5_sizing": "OWNER: 'Qwen4 35b is 1m kv, so switft would be too. Would like to keep that.' -> ctx 1048576 both instances, KV i4r, seqs/band/host-pool re-priced, boot-print-adjudicated (deferred boot)",
+      "Q6_ladder": "trio {urgent 1, default 0, low 0}, fifth named no-cheap-queue lane; per-grammar on both ids",
+      "Q7_catalog": "catalog trios IN C01 for both ids (D18 parity row+hop together)"
+    }
+  },
+  "chunks": {
+    "TEST": {
+      "status": "DONE",
+      "session": "ses_d925ad19dffe2LHtuWFPCjD59E",
+      "handoff": "single test-writing session, whole plan (C01+C02). radiance_testlib/receipt_gate + Swift profiles + constants; two D13 evidence fixtures (hop floor priority? 0 = lane default-class slot per fleet law — COORD CONFIRMED the launch-brief '1' was a misnomer vs plan; urgent rung 1 rides the CATALOG trio); golden surgical inserts; litellm alias/fallback/golden pins (lane-row pin in test_alias_surface.py, C02 ## Tests updated); five shell suites re-pinned (relocation p1/p4/p8 — the 'p5' plan label is a misnomer, the leg holding the ELEVEN appNames is p8; ai-router-trio 25->27-key fingerprint; contract census 82/71/9; catalog c3 33/11; roster T1/T2/T5). aislop 100/100; bash -n clean.",
+      "baseline_note": "PRE-EXISTING failures NOT touched by this ticket: 15 radiance + 3 llama-swap (cause-classified: .github/workflows absent in checkout [12, incl. the 2 swift param lanes failing for the same missing-render-test reason as siblings], curl init-image 8.23→8.24 pin drift ×2, ServiceMonitor ×1) + M8-B 200000 needle (independently reproduced pre-red at baseline 75c82a35a by the reviewer). Reviewers/dev must not attribute these to Swift work.",
+      "designed_reds": "67 radiance + 5 llama-swap + 4 litellm pytest reds + shell Swift arms, all named 'Swift lane/hop/row not landed' — the red-then-green target for C01/C02.",
+      "coord_rulings": [
+        "hop floor 'priority?': 0 CONFIRMED (floor = default class; catalog trio carries the -urgent 1 rung)",
+        "tie law stays extended in ACCEPTED_LOW_TIES (13 Swift low-0 pairs, reads accepted-until-landing, greens with C01)",
+        "pipeline-models M8/M9 re-freeze = landing-wave test-lane route-back to test_session after C01 lands the trios; C01 dev authors the catalog commentary prose naming BOTH 1048576 and the transitional 200000 figure per ctxProseErrors; M8 pre-red needle stays owner-noted (not this ticket)",
+        "C02 census text corrected by coord to 82 ids / 71 rows / NINE resting (chunk .md not coord-editable — real test constants already carry the correct figures; slip logged in DECISIONS.md)"
+      ]
+    },
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED 2026-12-13T07:52-07:00 (fresh session ses_d8ff319ccffeEKbzR1B6Wn69CE, model q435): all C01-scoped legs green, every failure a ruled baseline/designed red (M8-B independently reproduced pre-existing via git-show carriers at baseline), all nine ACs + fleet laws met (pure additive 534 lines, D43 byte-identical, fixtures conformed, pin untouched, aislop 100)",
+      "dev_session": "ses_d905920bbffejeWR1w2VXMQIDy",
+      "commits_local": { "test_authorities": "00bae4e98", "feat_c01": "63b023b09", "note": "dev committed (pr lane, reported c86f78288/2b04fe5ac); coord amended both unpushed commits to attach the mandatory 'Card: AD-255 cf-255-feat-swift-qwen4-35b-in-radiance' trailer per board-run law — hashes moved; NOT pushed", "base": "75c82a35a" },
+      "handoffs": [
+        {
+          "role": "agent-dev-pr",
+          "result": "status DONE / chunk C01 / files: services/gpu/prod/values.yaml (two roster entries, two peers hops floors 0, two lane subtrees parked replicas:0, ctx 1048576 KV i4r, byte-identical djeddyau pack-truth triple shared marker, TP1 seqs12 spec0 24-40Gi W7900 1/1, TP2 seqs16 spec3 wht6 40-60Gi R9700 2/2, prose riders), .opencode/opencode.jsonc (both trios 0/1/0, ctx 1048576, ctxProseErrors prose names 1048576+200000), .agents/notes/radiance-multi-instance-roster.md (ELEVEN header + rows), ticket folder committed; 18 test authority files committed as-is / commands: helm lint+template x3 green; radiance 16f/481p (15 pre-existing + 1 route-back, 68 reds green); llama-swap 3f (exactly pre-existing); litellm 6f (4 C02-designed + 2 coupling greens with C02); relocation 8/8, trio 9/9, roster 5/5, catalog 10/10, cf178 13/13, pipeline-models default 9/9; aislop 100/0/0; docker build N/A / deviations: none / friction: test files left uncommitted (dev committed as-is); M8/M9 need explicit arm args; sub-second timeout backgrounding / next: route-backs then review"
+        },
+        {
+          "role": "agent-review (fresh session, chunk review)",
+          "result": "status DONE / chunk C01 / APPROVED / files_changed: [chunks/C01.md review notes only] / validations fresh: helm lint x3 + template x3 pass; pytest 15/3/6 = exactly ruled baselines + C02-designed; relocation 8/8, trio 9/9, roster 5/5, catalog 10/10, cf178 13/13, pipeline-models 9/9 + M9 pass, M8-A2 green, M8-B red PRE-EXISTING independently reproduced at baseline via git-show carriers; contract c1/c2/c3 green (c4 C02-designed); aislop 100/0/0/0 / diff: all 9 ACs + laws met, pure-additive 534 lines, fixtures conformed, D43 byte-identical, pin untouched, trailers on both commits, uncommitted re-pins are counter moves with teeth intact / deviations: none / deferred notes: baseline_note 14->15 (applied by coord); litellm 3 pre-existing salt/SSO sentinels = C02/c4 territory"
+        }
+      ],
+      "test_route_backs": {
+        "to_test_session": ["pipeline-models M8 frozen-delta base (6 swift rows)", "pipeline-models M9 famRows 27->33 + LANES/CTX/NAMED re-pin", "ai-router-contract c2 CATALOG-TRIOS 30->36", "test_rope_channel _expected_catalog_ctx swift arm 1048576"],
+        "deferred_to_C02": ["litellm golden CAPTURE", "census 82/71/9 live move + 2 coupling reds green with C02 values"],
+        "routed": "2026-12-13T07:20-07:00 via test_session continuation",
+        "repin_done": "2026-12-13T07:35-07:00 — all 4 complete (3 test files edited, uncommitted): (a) M8-A2 frozen-delta CF255_BASE_KEYS green, (b) M9 green famRows 33 + LANES/CTX/NAMED/M9-B base, ctxProseErrors VERIFIED against landed prose naming 1048576+200000, (c) contract c2 30->36 (33 live + 3 commented vllm), (d) rope_channel green. Radiance back to 15-fail pre-existing baseline; llama-swap 3-fail pre-existing (5 C01 reds greened); trio + catalog fully green.",
+        "coord_rulings_on_repin_OQs": "OQ-1 M8-B (200000 ctx-axis needle) CONFIRMED stays red this ticket — pre-existing (red at baseline 75c82a35a), DECISIONS rules it not-this-ticket's, M8-A2 (the swift leg) is green. Restatement is a separate owner follow-up (ledger/C04-class), not a cf-255 test-lane act. OQ-2 the 2 litellm coupling reds (test_ac1_lane_deployments_and_hosts, test_compat_aliases_and_wildcards) CONFIRMED C02-scope — C01 landed roster hosts + catalog wire-ids, C02 owes the litellm lane rows/aliases; green when C02 lands. No action."
+      }
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED 2026-12-13T09:40-07:00 (fresh session ses_d8fb89d06ffeyDXhjxy40Ps2Io, q435): all 7 ACs green at final HEAD df6249745; golden CAPTURE independently reproduced byte-identical; fallback region zero-swift (terminal-at-1M divergence verified); whole cf-255 surface at designed baselines; aislop 0/0; riders pass comment-slop",
+      "dev_session": "ses_d8fd95cc1ffekVKpYMKWYLSSFk",
+      "f4": "session record reads gpu-ai/qwen4-35b-radiance, worktree location confirmed 2026-12-13T08:05-07:00",
+      "commits_local": { "feat_c02": "d2d14cd0150d208cbb97d7866465ec347df57f02", "note": "dev committed with Card trailer (interpret-trailers); NOT pushed; pure additive 34 lines to charts/litellm/values.yaml" },
+      "handoffs": [
+        {
+          "role": "agent-dev-pr",
+          "result": "status DONE / chunk C02 / files: charts/litellm/values.yaml only (lane-swift + lane-swift-tp2 rows hosted_vllm wire ids direct :8000/v1 7200/7200 max_input_tokens 1048576 supports_reasoning; D37 alias pair; two dated-rider comments; NO fallback entry — terminal 1M, golden-diff proof byte-unchanged chain) / commands: helm lint + template pass (both rows + aliases render, 3 OVERRIDE lines byte-identical pre-existing vs stash-compare), pytest charts/litellm/tests => 55 passed / 2 designed-reds (the two golden arms ONLY — 4 C02-designed + 2 C01-coupling all GREEN as predicted), targeted 17/17, litellm-catalog 10/10, ai-router-contract 6/6 GREEN (c4/c5 already green — constants were pre-pinned, values completed the surface; only golden CAPTURE outstanding), litellm-dashboards 5/5, golden-vs-render delta = exactly 2 rows + 2 aliases, aislop 100/0/0 / deviations: none / friction: 3 OVERRIDE_ lines in abbreviated render read as sentinel leak — stash-compare proved pre-existing / next: golden CAPTURE route-back then review"
+        },
+        {
+          "role": "agent-review (fresh session, chunk review)",
+          "result": "status DONE / chunk C02 / APPROVED / files_changed: [chunks/C02.md review notes only] / validations at final HEAD df6249745: lint+template green, litellm pytest 57/57 (golden arms + comparator self-proof + coupling greens), radiance 15f/llama-swap 3f = ruled baselines class-by-class verified, catalog 10, contract 6 (census 82/71/11/60/11), trio 9, relocation 8, roster 5, cf178 13, pipeline-models default+M9+M8-A2 green M8-B ruled pre-existing (200000-needle reproduced at 75c82a35a carrier), golden CAPTURE reproduced byte-identical independently, fallback region zero swift, aislop 0/0 / deviations: none / friction: tree moved mid-review (my golden commit landed early) — content verified identical, gates re-run at final HEAD / next: final whole-plan review"
+        }
+      ],
+      "route_backs": {
+        "to_test_session": ["litellm golden CAPTURE via test_config_golden.py CAPTURE recipe (test_golden_normalized_equality + test_golden_carries_the_swift_pair)"],
+        "note": "c4/c5 needed NO route-back — already green on C02 values (dev observation 1); census reads 82/71/11 matching pinned constants",
+        "routed": "2026-12-13T08:40-07:00",
+        "golden_done": "2026-12-13T09:05-07:00 — capture-side sanity diff EXACTLY 2 lane rows + 2 aliases (no noise, STOP never fired); CAPTURE recipe verbatim; litellm 55/2 -> 57/57 FULLY GREEN; deterministic (re-capture reproduces identical 22-insertion golden); catalog 10 ok + contract 6 ok unmoved; golden UNCOMMITTED pending coord bookkeeping"
+      }
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

@@ -423,7 +423,15 @@ def test_flash_pair_delta_sets_are_pair_scoped_data():
     # same family at two ranks, tp-wire the only added leaf, and five moved value
     # leaves (model/tp/ctx/seqs/spec) where the q27 pair moved two. The pair-
     # scoped law is unchanged: the map stays the only count site.]
-    assert len(law) == 5, f"five sibling pairs share the fold law, found {sorted(law)}"
+    # [2026-12-12 cf-255, dated: 5 -> 6 — the STOCK Swift Qwen4-35B-A3B IQ4R PAIR
+    # (radiance-swift, radiance-swift-tp2) joins as DATA, mirroring the q435 TP
+    # pair's shape: same finetune family at two ranks, tp-wire the only added leaf.
+    # Its moved value leaves are three, not four — the owner's 1M-on-both ruling
+    # puts BOTH members at 1048576, so max-model-len does NOT diff (it was a q435-
+    # pair leaf only because that TP2 shipped the 262144 family figure): tp, seqs
+    # (12 vs 16), spec (0 vs 3). The pair-scoped law is unchanged: the map stays
+    # the only count site.]
+    assert len(law) == 6, f"six sibling pairs share the fold law, found {sorted(law)}"
     sizes = {pair: (len(v["value_leaves"]), len(v["added_leaves"])) for pair, v in law.items()}
     assert len({*map(tuple, sizes.values())}) > 1, \
         f"all pairs state the same delta-set size {sizes} — a generalized count crept back in"

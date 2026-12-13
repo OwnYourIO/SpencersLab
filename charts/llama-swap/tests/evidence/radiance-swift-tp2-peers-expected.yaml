@@ -1,0 +1,65 @@
+# Pinned expectation for the ADDITIVE radiance-swift-tp2 peer on the gpu outer
+# llama-swap render (2026/2026-12-cf-255-feat-swift-qwen4-35b-in-radiance, C01;
+# authored by the TEST session, D13 single source — dev conforms
+# services/gpu/prod/values.yaml to this file, never the reverse). Consumers read
+# it live (the lane battery's peers==evidence leg, the blast-radius wave,
+# surface.sh parity arms).
+#
+# Shape = a clone of the sibling radiance hops: proxy is the gpu-radiance-swift-tp2
+# release's cluster DNS on 8000, NO /v1 suffix; the models list carries exactly the
+# lane's one served id; the timeouts clone fn (responseHeader 1800 / connect 30);
+# keyless per cf-143 D8.
+#
+# This is the ELEVENTH release, the STOCK Swift Qwen4-35B-A3B IQ4R TP2 lane (cf-255
+# owner batched-round answers 2026-12-12: "We actually need 2 instances of the
+# deployment tp2 for the R9700s and tp1 for the w7900"): the SAME stock Swift
+# finetune (ukisai) at world 2 on the two-card amd.com/gpu-r9700 pool, the SAME
+# djeddyau IQ4R pack byte-for-byte (swift-qwen4-iq4r-v4-bf16ple.rad, 58.30 GiB
+# BF16-PLE — shared marker, this lane's first boot fetches NOTHING, the q435 pair
+# precedent), the owner's 1M window on BOTH pair members (the TP2 DIVERGES from the
+# q435-tp2's 262144 family figure and at 1M it is TERMINAL — no
+# context_window_fallbacks hop), KV served as i4r, ngram-placement disk, park tier
+# 16384, TTL 0, speculative depth 3 (drafting on — mirror q435-tp2; the native-MTP
+# drafter's depth is boot-print-adjudicated), the TP2 wire wht6 (sibling grammar).
+# It authors RADIANCE_MAX_NUM_SEQS 16 (mirror q435-tp2 D55 — above the fallback,
+# ENV_DEFAULTED/D-20 commands the byte, the D-16 receipt bar resolves to 16 through
+# it; the boot print adjudicates the 1M-window worst case).
+#
+# Steady state — PARKED at replicas 0 (disk deferred: boot + PVC expansion are
+# post-review owner legs, DECISIONS cf-255 "disk"). It is the resting-lane law with
+# no boot-now exception, so it joins the resting posture from its landing commit.
+# PAIR LAW: this lane claims 2 of the 2-unit amd.com/gpu-r9700 pool, so it is
+# claim-EXCLUSIVE of every other 2/2 claimant (radiance, radiance-q27-tp2,
+# radiance-q27-i4r, radiance-i4r, radiance-long-context, radiance-q435-tp2) —
+# exactly ONE 2/2 lane is UP at a time, whichever pod arrives first. It can co-boot
+# only with a W7900 claimant (radiance-q27, radiance-flash-tp1, radiance-q435,
+# radiance-swift), and at most one of those is UP on its own single card.
+#
+# Idle law: the loud 502-by-design law — while this lane rests at 0, this hop
+# answers the 502 peer-proxy error; llama-swap neither health-checks nor hides
+# peers. The park moves no routing byte: the catalog row stays registered and this
+# hop stays its single-source pin, so an explicit ask for the id reaches the lane
+# the moment the owner scales it up.
+#
+# filters.setParams "priority?" = 0 is this lane's OWN default-class rung under
+# the ruled 1/0/0 trio — it MIRRORS its TP1 sibling's 0 by ruling (the q435/-tp2
+# precedent, one model family sharing a rung; re-ranking the pair is the owner's
+# lever alone). D18 parity: this floor and the catalog trio move together.
+#
+# models_states is APPEND-ONLY history; the seeded state is the one-id list the
+# honest-id law rules. A second arena would be the next appended state.
+radiance-swift-tp2:
+  proxy: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000
+  timeouts:
+    responseHeader: 1800
+    connect: 30
+  filters:
+    setParams:
+      "priority?": 0
+  models_must_include:
+    - swift-qwen4-35b-radiance-tp2
+  models_allowed:
+    - swift-qwen4-35b-radiance-tp2
+  models_states:
+    # cf-255 seeded state (the one-id first state):
+    - [swift-qwen4-35b-radiance-tp2]

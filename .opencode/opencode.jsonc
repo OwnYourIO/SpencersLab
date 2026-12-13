@@ -1917,6 +1917,90 @@
           "limit": { "context": 262144 },
           "body": { "priority": 0 }
         },
+        // cf-255 C01 (owner batched-round answers 2026-12-12: "We actually need
+        // 2 instances of the deployment tp2 for the R9700s and tp1 for the
+        // w7900" + "Qwen4 35b is 1m kv, so switft would be too. Would like to
+        // keep that."): the TENTH and ELEVENTH trios register the STOCK Swift
+        // Qwen4-35B-A3B (ukisai finetune) IQ4R PAIR — swift-qwen4-35b-radiance
+        // (TP1, single-card W7900) and swift-qwen4-35b-radiance-tp2 (TP2,
+        // two-card R9700) — under the ruled 1/0/0 on BOTH ids, the FIFTH lane
+        // named by the dated NAMED no-cheap-queue amendment (D18's shape,
+        // widened by the owner's ruling): default 0 == low 0 is legal ONLY
+        // because the amendment names the pair. The rung arithmetic is why it
+        // must be named — the urgent ladder reads 9/8/7/6/5/4/3/2 across the
+        // eight landed trios (q435 and q435-tp2 tie at 2 by the D55 mirror),
+        // so the strict next rung is 1, and the Swift PAIR shares rung 1 by the
+        // MIRROR precedent (one model family sharing a rung, like q435/q435-tp2
+        // sharing rung 2; per-pod queues make the tie operationally safe, and
+        // re-ranking the pair is the owner's lever alone). Each trio's peers
+        // hop carries its OWN default-class floor 0 (the D45/D-22 floor law;
+        // D18 parity: each row-set and its hop floor move together).
+        // Context: limit.context 1048576 on all six rows — the owner's 1M-on-
+        // both ruling, the window the model is TRAINED at and the window both
+        // lanes serve (RADIANCE_MAX_MODEL_LEN 1048576 authored with NO rotary
+        // override), so the family figure 262144 does not reach here and the
+        // superseded served-admission figure the family commentary still names,
+        // 200000, is the pre-C02 number: these rows' trained and served windows
+        // are one figure and no truncation class exists at the row's ceiling.
+        // The TP2 sibling is TERMINAL at 1M — it takes no context-window-
+        // fallbacks hop (the litellm chunk's law, cf-255 C02). A client
+        // budgets against each row's own number — the depth trio's 524288, the
+        // q435 trio's 1048576 and these six rows are the family's ctx
+        // divergences. Idle law as ever: BOTH lanes rest at replicas 0 (disk
+        // deferred — boot + PVC expansion are post-review owner legs), so while
+        // they rest their hops answer the loud 502 peer-proxy error, and these
+        // rows exist for the owner's opt-in only. The pack is the djeddyau
+        // 2.9.0-built IQ4R (58.30 GiB BF16-PLE, native MTP block-40 head);
+        // the lane subtrees and the peers hops carry the pack truth, never
+        // these rows.
+        "swift-qwen4-35b-radiance": {
+          "modelID": "swift-qwen4-35b-radiance",
+          "name": "Swift Qwen4 35B A3B (Radiance TP1 lane, W7900) - default priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 1048576 },
+          "body": { "priority": 0 }
+        },
+        "swift-qwen4-35b-radiance-urgent": {
+          "modelID": "swift-qwen4-35b-radiance",
+          "name": "Swift Qwen4 35B A3B (Radiance TP1 lane, W7900) - urgent",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 1048576 },
+          "body": { "priority": 1 }
+        },
+        "swift-qwen4-35b-radiance-low": {
+          "modelID": "swift-qwen4-35b-radiance",
+          "name": "Swift Qwen4 35B A3B (Radiance TP1 lane, W7900) - low priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 1048576 },
+          "body": { "priority": 0 }
+        },
+        // The TP2 sibling's trio MIRRORS the TP1's 1/0/0 by ruling — the Swift
+        // PAIR shares urgent rung 1 by the mirror precedent (one model family,
+        // the q435/-tp2 precedent); the -tp2 lane is claim-exclusive of every
+        // other 2/2 claimant on the two-card R9700 pool (the pair-exclusivity
+        // law lives in the lane subtree, never here), and it is TERMINAL at
+        // the 1048576 row ceiling — no context-window-fallbacks hop.
+        "swift-qwen4-35b-radiance-tp2": {
+          "modelID": "swift-qwen4-35b-radiance-tp2",
+          "name": "Swift Qwen4 35B A3B (Radiance TP2 lane, R9700) - default priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 1048576 },
+          "body": { "priority": 0 }
+        },
+        "swift-qwen4-35b-radiance-tp2-urgent": {
+          "modelID": "swift-qwen4-35b-radiance-tp2",
+          "name": "Swift Qwen4 35B A3B (Radiance TP2 lane, R9700) - urgent",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 1048576 },
+          "body": { "priority": 1 }
+        },
+        "swift-qwen4-35b-radiance-tp2-low": {
+          "modelID": "swift-qwen4-35b-radiance-tp2",
+          "name": "Swift Qwen4 35B A3B (Radiance TP2 lane, R9700) - low priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 1048576 },
+          "body": { "priority": 0 }
+        },
         "ornith-1.5-122b-strata-q4": {
           "modelID": "ornith-1.5-122b-strata-q4",
           "name": "Ornith 1.5 122B (Strata q36 UD-Q4_K_XL arena, R9700)",

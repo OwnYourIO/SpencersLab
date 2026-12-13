@@ -353,6 +353,11 @@ for k, p in body_rows.items():
 # shape, rungs read from the landed catalog) joined with main #213 through the
 # owner-ruled cf-179 rebase onto origin/main c31bcd99b; the router-config
 # mirror is cf-179's 6ea268ccb.
+# [cf-255 re-freeze 2026-12-12, dated: the Swift PAIR's two trios join —
+# swift-qwen4-35b-radiance + swift-qwen4-35b-radiance-tp2, both at the ruled
+# 1/0/0 (urgent rung 1 the strict next rung, the FIFTH named no-cheap-queue
+# lane sharing rung 1 by the mirror precedent; default 0 == low 0 by the dated
+# amendment). The census grows 27 rows / 9 trios -> 33 rows / 11 trios.]
 SNAPSHOT = {
     "qwen3.8-flash-next-radiance":                {"base": 5, "urgent": 9, "low": 1},
     "qwen3.8-27b-radiance":                       {"base": 4, "urgent": 8, "low": 0},
@@ -363,10 +368,12 @@ SNAPSHOT = {
     "qwen3.8-flash-next-radiance-long-context":   {"base": 0, "urgent": 3, "low": 0},
     "qwen4-35b-radiance":                         {"base": 0, "urgent": 2, "low": 0},
     "qwen4-35b-radiance-tp2":                     {"base": 0, "urgent": 2, "low": 0},
+    "swift-qwen4-35b-radiance":                   {"base": 0, "urgent": 1, "low": 0},
+    "swift-qwen4-35b-radiance-tp2":               {"base": 0, "urgent": 1, "low": 0},
 }
 errs = []
-if len(body_rows) != 27 or len(trios) != 9:
-    errs.append(f"body.priority census moved: {len(body_rows)} rows / {len(trios)} modelIDs, want 27/9 (D16 keeps the trios; AM-15 era: nine trios since main #213 rode the cf-179 rebase)")
+if len(body_rows) != 33 or len(trios) != 11:
+    errs.append(f"body.priority census moved: {len(body_rows)} rows / {len(trios)} modelIDs, want 33/11 (D16 keeps the trios; cf-255 era: eleven trios — the Swift PAIR's two 1/0/0 trios joined the nine)")
 for mid, snap in SNAPSHOT.items():
     rows = trios.get(mid)
     if rows is None:
@@ -409,16 +416,16 @@ import lib
 doc = lib.load_catalog(sys.argv[2])
 models = (doc.get("providers") or doc.get("providerMetas") or {})["gpu-ai"]["models"]
 body_rows = [v for v in models.values() if isinstance(v.get("body"), dict) and isinstance(v.get("body").get("priority"), int)]
-sys.exit(0 if len(body_rows) == 27 else 1)
+sys.exit(0 if len(body_rows) == 33 else 1)
 PY
     then
-      fail "c3 teeth: a deleted trio row still counted 27 — the D16 census is vacuous"
+      fail "c3 teeth: a deleted trio row still counted 33 — the D16 census is vacuous"
     fi
-    ok "c3 teeth: a deleted trio row reddens the 27-row census"
+    ok "c3 teeth: a deleted trio row reddens the 33-row census"
   else
     fail "c3 teeth harness: could not build the deleted-trio copy"
   fi
-  ok "c3: the 9 body.priority trios (27 rows at the ruled rungs, AM-15 era), the 24 vision :caption/:tags rows, whisper-large-v3 and the commented vllm trio all survive byte-true (D16 additive law)"
+  ok "c3: the 11 body.priority trios (33 rows at the ruled rungs, cf-255 era — the Swift PAIR's two 1/0/0 trios included), the 24 vision :caption/:tags rows, whisper-large-v3 and the commented vllm trio all survive byte-true (D16 additive law)"
 }
 
 arm_c4() {

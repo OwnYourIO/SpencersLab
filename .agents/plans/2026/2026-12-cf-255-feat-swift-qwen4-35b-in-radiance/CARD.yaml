@@ -1,0 +1,190 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-12T19:17-07:00, from get_card_details via ses_d930a1fb4ffeOIa4Ro1xXMxU8y
+# writer: ses_d930a1fb4ffeOIa4Ro1xXMxU8y   role: claimed card of this run
+id: asWh9K8qSxWwbRhfF
+card_number: 255
+title: Swift Qwen4 35b in Radiance
+description: |
+  OWNER REQUEST 2026-12-12 (in the reconcile session). Integrate the stock Swift Qwen4-35B-A3B model into Radiance and LiteLLM so it can be served. The owner will configure actual usage and connections once it is running - this card's job is to get it running and integrated, not to wire up consumers.
+
+  ## Model routing (OWNER DIRECTIVE)
+  Utilize the qwen4 35b model (gpu-ai/qwen4-35b-radiance) for THIS WORK - the coord and all subagent tiers run on it. Never the bare qwen3.8-flash-next-radiance literal.
+
+  ## The task
+  There is a ready-made Swift .rad: issac123321/qwen4-35b-a3b-swift-iq6r-mtp-radiance. RESEARCH that, and make sure we get the **IQ4R** version, NOT the IQ6R one the ready-made repo name points at. Determine whether an IQ4R build of the stock Swift Qwen4-35B-A3B already exists (a sibling repo, a release asset, or a re-quantization of the same weights) and obtain THAT - do not settle for the IQ6R container. If only IQ6R exists ready-made, report that and scope the IQ4R path (it may overlap the sibling conversion card - do not silently duplicate it).
+
+  Then integrate the resulting IQ4R .rad into:
+  - **Radiance** - the gpu-cluster llama-swap fleet that serves it (model registration / serve config per this repo's radiance patterns).
+  - **LiteLLM** - the routing front so the model is reachable. (Per the AGENTS.md addendum, the LiteLLM front ai-router is provisioned; this is where the model gets a route.)
+
+  The owner configures actual usage/connections AFTER it is running, so deliver a served, reachable model - not consumer wiring.
+
+  ## Research starting points
+  - issac123321/qwen4-35b-a3b-swift-iq6r-mtp-radiance (the ready-made IQ6R-mtp container the owner named).
+  - StillDeadcode/qwen4-35b-a3b-iqr-v4 (the IQ4R-V4 recipe family) and the IQ4R ladder / KL / top-1 numbers.
+  - gostar77/qwen4-35b-a3b-iq6r-radiance and iq5r sibling (exact CALIB=... rad-convert invocations, published Hessians).
+  - rkcth/Qwen4-35B-A3B-Radiance-IQ4R-v4 (IQ4R recipe filenames, VRAM split, serve YAML).
+  - The llama-swap skill and the gpu-ai provider config in .opencode/opencode.jsonc for the serve/route patterns.
+  - Radiance docs/QWEN4-35B.md and the changelog (Codeberg blocks automated fetches - read rad-convert --help on the build as authoritative for flags).
+
+  ## Relationship to the sibling card
+  The companion card "Convert Swift-Qwen4-35B-A3B-Uncensored-Heretic to Radiance IQ4R" is the ABLITERATED-Swift conversion and is DEPENDENT on this one (it will not run until this card is out of review). This card is the STOCK Swift integration; keep the two distinct - do not fold the abliterated conversion in here.
+
+  ## Notes for the run
+  - Slug will be cf-<this-number>-feat-swift-qwen4-35b-in-radiance.
+  - This is model-serving/infra work on the gpu cluster; no k8s apply from this repo (ArgoCD owns it). Validate chart/config changes with helm lint / helm template.
+  - If obtaining a true IQ4R stock-Swift container requires a rad-convert run, that is in scope here ONLY for the stock Swift weights; the abliterated Heretic weights belong to the sibling card.
+  - Report the exact container you end up serving (filename, quantization, size) and how it is registered in Radiance and LiteLLM.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -10
+parent_id: null
+label_ids: [PnhFKk, ezGduq, F7DKSY]
+labels:
+  PnhFKk: "Provider: Local"
+  ezGduq: "Pipeline: AI"
+  F7DKSY: "Bucket: AI"
+custom_fields:
+  "slug": "[cf-255-feat-swift-qwen4-35b-in-radiance](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d930a1fb4ffeOIa4Ro1xXMxU8y)"
+  "Priority": null
+slug_stack: ["cf-255-feat-swift-qwen4-35b-in-radiance"]
+current_slug: "cf-255-feat-swift-qwen4-35b-in-radiance"
+checklists:
+  - id: WJhuEp4KLkCyCCK9a
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: true
+  - id: CCesoj33FY7e8kXe8
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: true
+      - title: "gpu-ai"
+        finished: true
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: NaHdGnu36JJPQEqeR
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: true
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: LJM9er5PZ4AgFQLB9
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: true
+      - title: "Exploration"
+        finished: true
+      - title: "Agent Decides Research"
+        finished: true
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: true
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+  - id: DhrwsymZK3qkyMEZy
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+dependencies: []
+comments:
+  items:
+    - id: bzisZSFPjDxgGajmy
+      comment: "RUN CLAIMED 2026-12-12T19:03-07:00 — cf-255-feat-swift-qwen4-35b-in-radiance (board-coord-pr, fresh run)\nSession: https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d930a1fb4ffeOIa4Ro1xXMxU8y\nModels: card OWNER DIRECTIVE — gpu-ai/qwen4-35b-radiance for all subagent tiers (Model(s) Local checked, Provider: Local); coord session itself launched route:coord-hard (long-context lane) per launch brief. Priority unset => default class. pipeline_cap=1 cap_source=default (no Pipeline Control card; Inbox empty) pipeline_filter=all-active (fail-open).\nChecklists consumed: Type=feat; Services=gpu,gpu-ai; Lifecycle=Kickoff, Exploration, Agent Decides Research, Planning, Test Writing, Chunk Development, Chunk Review, Final Review, Deployment; HITL stops=Final Review, Deployment (plan-approval gate always applies).\nSlug: cf-255-feat-swift-qwen4-35b-in-radiance -> folder .agents/plans/2026/2026-12-cf-255-feat-swift-qwen4-35b-in-radiance/"
+      author_id: kmgkchZY7s6sC7AbP
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 1
+  overflow: 0
+  timestamps: unavailable

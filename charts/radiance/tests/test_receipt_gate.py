@@ -89,7 +89,12 @@ HELD_GIB = {"radiance": "110", "radiance-q27": "24", "radiance-flash-tp1": "110"
             "radiance-q435": "40",
             # [2026-12-10 cf-161 D55, dated: the ninth lane's limit face 40Gi
             # (its 20Gi/40Gi class pair); same era-fixture role, same law.]
-            "radiance-q435-tp2": "40"}
+            "radiance-q435-tp2": "40",
+            # [2026-12-12 cf-255, dated: the TENTH + ELEVENTH lanes' limit faces —
+            # swift TP1 40Gi (mirror q435 D40-A), swift TP2 60Gi (mirror q435-tp2 D57);
+            # same era-fixture role, same law.]
+            "radiance-swift": "40",
+            "radiance-swift-tp2": "60"}
 
 # The fractional print shapes (i4r's 8.0 AT the bar, long-context's 6.5 in the
 # ruled G2 band floor-4<=M<8) ride the C05 legs as EXPLICIT plants — the
@@ -134,9 +139,15 @@ _DEFAULT_M: dict[str, str] = {"radiance-i4r": "3", "radiance-long-context": "3",
                               # lanes = concurrent sessions); the synthetic print keeps its
                               # "print AT the lane's own bar, integer class" meaning at 12.
                               # The class default 8 now carries the five no-env lanes.]
-                              "radiance-q435-tp2": "16"}  # [2026-12-10 cf-161 D55 owner ruling,
+                              "radiance-q435-tp2": "16",  # [2026-12-10 cf-161 D55 owner ruling,
                               # dated: the q435 TP2 sibling at ITS OWN bar 16 (D-16), the fourth
                               # entry in the map; the five no-env lanes keep the class default 8.]
+                              # [2026-12-12 cf-255 owner batched-round answers, dated: the Swift
+                              # PAIR at their OWN bars (D-16) — swift TP1 mirrors q435 D54 at 12,
+                              # swift TP2 mirrors q435-tp2 D55 at 16; the fleet's no-env class
+                              # keeps the default 8.]
+                              "radiance-swift": "12",
+                              "radiance-swift-tp2": "16"}
 ROPE_MARKER = "rope: YaRN factor 2 over 262144 trained positions -- the rotary reaches 524288"
 
 
@@ -249,6 +260,10 @@ def _served_id(lane: str) -> str:
         "radiance-q435": R.Q435_SERVED_ID,
         # [2026-12-10 cf-161 D55, dated: the ninth entry, same idiom.]
         "radiance-q435-tp2": R.Q435_TP2_SERVED_ID,
+        # [2026-12-12 cf-255, dated: the TENTH + ELEVENTH entries, same idiom — the
+        # Swift PAIR's served ids from the testlib constants.]
+        "radiance-swift": R.SWIFT_SERVED_ID,
+        "radiance-swift-tp2": R.SWIFT_TP2_SERVED_ID,
     }[lane]
 
 
@@ -567,6 +582,12 @@ def test_gate_resolves_every_bar_to_the_chart_fallback_on_the_current_tree():
     # ruling, dated: the FOURTH authoring lane — the q435 TP2 sibling at 16 ("on the R9700 tp 2
     # do 16 lanes"), ABOVE the fallback like its TP1 mirror. Fleet split: FIVE compose 8, FOUR
     # author (3, 3, 12, 16). Derived from the constant, same law.]
+    # [2026-12-12 cf-255 owner batched-round answers, dated: the Swift PAIR join as the
+    # FIFTH + SIXTH authoring lanes — swift TP1 at 12 (mirror q435 D54), swift TP2 at 16
+    # (mirror q435-tp2 D55), both ABOVE the fallback. Fleet split: FIVE compose 8, SIX author
+    # (3, 3, 12, 16, 12, 16). Derived from the constants, same law.]
+    want_bar[R.SWIFT_APP_NAME] = int(R.SWIFT_MAX_NUM_SEQS)
+    want_bar[R.SWIFT_TP2_APP_NAME] = int(R.SWIFT_TP2_MAX_NUM_SEQS)
     got_bar = {lane: G.lane_max_num_seqs(lane, chart_text, services)[0] for lane in G.LANES}
     assert got_bar == want_bar, (
         f"per-lane bars {got_bar}, want the fallback 8 except the D35-capped lanes "
@@ -580,11 +601,16 @@ def test_gate_resolves_every_bar_to_the_chart_fallback_on_the_current_tree():
 def test_receipt_gate_lanes_are_exactly_the_nine_ruled_lanes():
     """D8: the block and the gate share the lane set — and it is exactly the
     ruled lanes (the four context-window lanes, cf-161's rebased fifth, the
-    rework round's sixth, C04's depth seventh, the D40 eighth q435, and — since
-    [2026-12-10 cf-161 D55] — the ninth q435 TP2 sibling), nothing
+    rework round's sixth, C04's depth seventh, the D40 eighth q435, the D55 ninth
+    q435 TP2 sibling, and — since [2026-12-12 cf-255] — the TENTH + ELEVENTH Swift
+    PAIR), nothing
     more, nothing less. Cross-pinned against
     testlib's composition lanes so a lane rename cannot drift the two artifacts
-    apart."""
+    apart. [2026-12-12 cf-255, dated: 9 -> 11 — the Swift PAIR joins the held set
+    as PARKED-at-landing lanes (disk deferred); the gate's job is their log absence
+    too (absence is never a pass, D49). The function name keeps its era spelling
+    (the test inventory's citation stability); the count leg below is the live
+    truth.]"""
     assert set(G.LANES) == set(R.COMPOSITION_LANES), (
         "the gate's lane set and the testlib roster diverged — the fifth lane is the cf-161 "
         f"i4r rebase on both sides: {set(G.LANES) ^ set(R.COMPOSITION_LANES)}")
@@ -596,11 +622,16 @@ def test_receipt_gate_lanes_are_exactly_the_nine_ruled_lanes():
     # set as a PARKED-at-landing lane: the gate's job is its log absence too
     # (absence is never a pass, D49), and a parked lane owes its receipt at the
     # first owner scale act.]
-    assert len(G.LANES) == len(set(G.LANES)) == 9
+    # [2026-12-12 cf-255, dated: 9 -> 11 — the Swift PAIR (TP1 + TP2) join the held
+    # set as PARKED-at-landing lanes (disk deferred — boot + PVC expansion are
+    # post-review owner legs); each owes its receipt at the first owner scale act.]
+    assert len(G.LANES) == len(set(G.LANES)) == 11
     # cf-161 rework: the lanes join by name, not by count drift.
     assert "radiance-i4r" in G.LANES and "radiance-long-context" in G.LANES
     assert R.Q435_APP_NAME in G.LANES, "the eighth (D40) lane must ride the gate"
     assert R.Q435_TP2_APP_NAME in G.LANES, "the ninth (D55) lane must ride the gate"
+    assert R.SWIFT_APP_NAME in G.LANES, "the tenth (cf-255) Swift TP1 lane must ride the gate"
+    assert R.SWIFT_TP2_APP_NAME in G.LANES, "the eleventh (cf-255) Swift TP2 lane must ride the gate"
 
 
 def test_command_block_enumerates_all_nine_lanes_and_the_receipt_dir():
@@ -963,11 +994,18 @@ def test_c05_no_predicted_or_derived_figure_reaches_any_output(tmp_path):
 
 
 def test_c05_block_surface_nine_lanes_both_ctx_and_both_items():
-    """C05 AC7: the block enumerates the nine lanes, spells ALL THREE context
-    figures across the fleet (262144 seven times, 524288 once, 1048576 once — the
+    """C05 AC7: the block enumerates the ruled lanes, spells ALL THREE context
+    figures across the fleet (262144 seven times, 524288 once, 1048576 THREE times
+    — the q435 TP1 + the cf-255 Swift PAIR all at the native 1M window — the
     proof the per-lane authority never collapsed back to uniform), emits BOTH new
     witness items, keeps the smoke loop fn-only, and still never writes
-    under evidence/. Designed-red across C03/C04/C05, green at C05 close."""
+    under evidence/. Designed-red across C03/C04/C05, green at C05 close.
+    [2026-12-12 cf-255, dated: 9 -> 11 spec lines — the Swift PAIR's two parked
+    lanes join the enumeration (the gate's job is their log absence too, D49);
+    the 1048576 seat grows one -> three (q435 TP1 + both Swift members share the
+    native 1M window), the family figure stays seven and 524288 stays exactly
+    once. The function name keeps its era spelling (test-inventory citation
+    stability); the counts below are the live truth.]"""
     block = G.RECEIPT_COMMAND_BLOCK
     for lane in (*G.LANES, R.I4R_APP_NAME, R.LONGCTX_APP_NAME):
         assert f'"{lane}|' in block, f"C05 AC7: the block does not enumerate {lane}"
@@ -985,16 +1023,21 @@ def test_c05_block_surface_nine_lanes_both_ctx_and_both_items():
     # [2026-12-10 cf-161 D55, dated: 8 -> 9 lines — the q435 TP2 sibling takes the
     # FAMILY figure (its trio ctx is the family 262144), so the census reads the
     # family figure SEVEN times; the two divergence figures keep EXACTLY-once seats.]
+    # [2026-12-12 cf-255, dated: 9 -> 11 lines — the Swift PAIR's two parked lanes
+    # join at the native 1048576 window (the owner's 1M-on-both ruling), so the
+    # 1048576 seat reads THREE (q435 TP1 + swift + swift-tp2); the family figure
+    # stays seven and 524288 stays exactly once.]
     spec_lines = [ln for ln in block.splitlines() if _rx.match(r'\s*"[a-z0-9-]+\|\d+\|', ln)]
-    assert len(spec_lines) == 9, (
+    assert len(spec_lines) == 11, (
         f"C05 AC7: the block spells {len(spec_lines)} name|held|id|ctx spec lines, want "
-        "EXACTLY 9 — the census walker reads every lane, never a band-digit subset")
+        "EXACTLY 11 — the census walker reads every lane, never a band-digit subset")
     ctxs = [_rx.match(r"\s*(\d+)", ln.split("|")[3]).group(1) for ln in spec_lines]
     assert ctxs.count(str(R.FULL_PROFILE["--max-model-len"])) == 7 \
         and ctxs.count(str(R.LONGCTX_CTX)) == 1 \
-        and ctxs.count(str(R.Q435_CTX)) == 1, \
+        and ctxs.count(str(R.Q435_CTX)) == 3, \
         f"C05 AC7: ctx census {sorted(ctxs)}, want the family figure seven times, the 524288 " \
-        f"EXACTLY once, and the 1048576 EXACTLY once — each ctx divergence spelled exactly once"
+        f"EXACTLY once, and the 1048576 THREE times (q435 TP1 + the Swift PAIR) — every ctx " \
+        f"divergence spelled, never a fleet collapse"
     assert "ITEM10" in block and "ITEM11" in block, "C05 AC7: the witness item lines are absent"
     assert "NO_ROPE" in block, "C05 AC7: the block must EMIT the explicit NO_ROPE marker when absent"
     assert 'if [ "$name" = "radiance" ]' in block, "C05 AC7/D9(b): the smoke stays fn-only"

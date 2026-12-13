@@ -657,6 +657,15 @@ Q9_PAIR_TABLE = {
     # cross-check binds this row to those constants, a one-sided edit dies at
     # import.]
     "radiance-q435-tp2": ("40Gi", "60Gi"),
+    # [2026-12-12 cf-255 owner batched-round answers, dated: the TENTH + ELEVENTH
+    # rows — the Swift PAIR. TP1 mirrors q435 D40-A (24Gi requests / 40Gi limits),
+    # TP2 mirrors q435-tp2 D57 (40Gi requests / 60Gi limits — the raised pair). The
+    # literals mirror SWIFT_MEMORY_REQUEST / SWIFT_MEMORY_LIMIT / SWIFT_TP2_MEMORY_*
+    # in the constant block below (the D40 row's idiom — the table sits above the
+    # block); the receipt gate's _HELD_BAND import cross-check binds these rows to
+    # those constants, a one-sided edit dies at import.]
+    "radiance-swift": ("24Gi", "40Gi"),
+    "radiance-swift-tp2": ("40Gi", "60Gi"),
 }
 Q27_CATALOG_PRIOS = {   # OQ-16 approved: each STRICTLY below fn's 9/5/1,
     "urgent": 8,        # higher-wins polarity NOT inverted, fn rows
@@ -1645,6 +1654,188 @@ def q435_tp2_profile() -> dict:
             "--num-speculative-tokens": Q435_TP2_NUM_SPECULATIVE_TOKENS,
             "--served-model-name": Q435_TP2_SERVED_ID}
 
+# --- cf-255: the TENTH + ELEVENTH releases (the Swift PAIR) -----------------------
+# [2026-12-12 cf-255 owner batched-round answers, dated: "We actually need 2
+# instances of the deployment tp2 for the R9700s and tp1 for the w7900" + "Qwen4
+# 35b is 1m kv, so switft would be too. Would like to keep that." — the STOCK
+# Swift Qwen4-35B-A3B (ukisai finetune) at the IQ4R rung lands as a PAIR mirroring
+# the radiance-q435 / radiance-q435-tp2 shapes: radiance-swift (TP1, single-card
+# W7900) + radiance-swift-tp2 (TP2, two-card R9700). BOTH stage the SAME djeddyau
+# file — shared marker, no double fetch (the q435 pair precedent). ctx 1048576 on
+# BOTH (the owner's 1M-on-both ruling — NOT the q435-tp2's 262144), KV i4r, parked
+# at replicas 0 (disk deferred: boot + PVC expansion are post-review owner legs,
+# DECISIONS cf-255 "disk"). The pack is registry-grounded (RESEARCH §Q2(B): the
+# djeddyau repo's own SHA256SUMS confirms the lfs oid) — never invented. The
+# dbstraffin df2 pack stays a DOCUMENTED DATED FALLBACK in prose only, never a
+# second pack entry here (DECISIONS cf-255 "pack").]
+SWIFT_APP_NAME = "radiance-swift"
+SWIFT_RELEASE = CLUSTER + "-" + SWIFT_APP_NAME
+SWIFT_SERVED_ID = "swift-qwen4-35b-radiance"      # honest-id law (D7): the Swift
+#                        # finetune is a distinct model from the original-Qwen q435
+#                        # lane, so its served id is its own — the one-hop-per-id
+#                        # law forces the -tp2 sibling's id too (below).
+# THE PACK-TRUTH TRIPLE (D43) — modelPath, RADIANCE_MODEL_PATH and the fetch
+# url/lfsSha/marker move together or not at all, and are BYTE-IDENTICAL on both
+# pair members (the shared-marker pair precedent: the TP2's radianceFetch is the
+# TP1's byte-for-byte, so the TP2's first boot fetches NOTHING).
+SWIFT_MODEL_PATH = "/models/radiance/swift-qwen4-iq4r-v4-bf16ple.rad"
+SWIFT_PACK_REPO = "djeddyau/Swift-Qwen4-35B-A3B-Radiance-IQ4R"
+SWIFT_PACK_FILE = "swift-qwen4-iq4r-v4-bf16ple.rad"
+SWIFT_PACK_BYTES = 62_602_891_264          # 58.30 GiB (HF tree API, RESEARCH §Q2(B))
+SWIFT_PACK_LFS_SHA = "f72cfdae26f5f1dca2c2d664078aa88905a00681ed5e4f81d14fb542a94f2100"
+SWIFT_PACK_URL = f"https://huggingface.co/{SWIFT_PACK_REPO}/resolve/main/{SWIFT_PACK_FILE}"
+SWIFT_PACK = (SWIFT_MODEL_PATH, SWIFT_PACK_REPO, SWIFT_PACK_BYTES, SWIFT_PACK_LFS_SHA)
+# 58.30 GiB > the 48 GB W7900 VRAM — radiance STREAMS the BF16 PLE table from disk
+# (the q435 precedent: the table never enters host RSS); the ~21.5 GiB GPU-resident
+# weights fit the card. TP1 feasibility is boot-print-adjudicated by the owner at
+# boot (a deferred leg, dated risk rider in the lane-block prose — NOT an AC).
+SWIFT_KV_DTYPE = "i4r"                        # the fleet ladder's KV rung (owner: i4r both)
+SWIFT_CTX = 1048576                           # the owner's 1M-on-both ruling — the native
+#                        # window, no rotary override (the model is trained that long)
+SWIFT_TP = "1"                                # single W7900, EQUALS the pod claim (cross-channel law)
+SWIFT_CLAIM_COUNT = "1"                       # one of the one-card W7900 pool
+SWIFT_NGRAM_PLACEMENT = "disk"                # the BF16 PLE table streams through the bounded
+#                        # O_DIRECT row cache — disk placement, never a host-pool term
+#                        # (the q435 family keeps routed experts inside resident weights)
+SWIFT_PREFIX_CACHE_MIB = "16384"             # the family figure by ruling
+SWIFT_PREFIX_CACHE_TTL = "0"                 # the fleet-wide retention era (D26)
+SWIFT_NUM_SPECULATIVE_TOKENS = "0"           # mirror q435 TP1: drafting OFF. The native-MTP
+#                        # drafter's spec depth is boot-print-adjudicated (the q435 pair's
+#                        # 0/3 were priced for a DFlash2 pack; depth 0 is always safe — the
+#                        # drafter is never declared). Dated risk rider, not an AC.
+SWIFT_MAX_NUM_SEQS = "12"                    # mirror q435 D54 (the concurrent-sessions ruling);
+#                        # ABOVE the fallback 8, so the ENV_DEFAULTED/D-20 law REQUIRES the
+#                        # authored env line and the D-16 receipt bar resolves to 12 through it
+# THE VENDOR SAMPLING SET (the D59 restored thinking-mode numbers, the q435 pair's bytes —
+# same finetune family, same quantized-pack loop experiment; this pair does not re-run it).
+SWIFT_TEMP = "1.0"
+SWIFT_TOP_P = "0.95"
+SWIFT_TOP_K = "20"
+SWIFT_MIN_P = "0.0"
+SWIFT_MEMORY_REQUEST = "24Gi"                # mirror q435 D40-A (the requests face reserves the
+#                        # lane's own class); Burstable BY RULING, the D39-B shape
+SWIFT_MEMORY_LIMIT = "40Gi"                  # the cgroup ceiling — keeps the >= 4 GiB PIN-law slack
+SWIFT_REPLICAS = 0                           # PARKED (disk deferred — boot + PVC expansion are
+#                        # post-review owner legs; the resting-lane law with no exception)
+SWIFT_PEER_FLOOR = 0                         # the ruled trio's default rung (named 1/0/0 — the
+#                        # FIFTH no-cheap-queue lane, urgent rung 1 the strict next rung)
+SWIFT_CATALOG_PRIOS = {"urgent": 1, "default": 0, "low": 0}   # the Swift PAIR shares urgent
+#                        # rung 1 by the mirror precedent (one model family, like q435/q435-tp2
+#                        # sharing rung 2); default 0 == low 0 by the dated NAMED amendment
+SWIFT_ROSTER = {"namespace": "default", "ServerSideApply": "false", "chart": "radiance"}
+SWIFT_PEER_URL = f"http://{SWIFT_RELEASE}.default.svc.cluster.local:8000"   # NO /v1
+SWIFT_PEERS_EVIDENCE = (
+    REPO_ROOT / "charts" / "llama-swap" / "tests" / "evidence" / "radiance-swift-peers-expected.yaml"
+)
+
+
+def swift_profile() -> dict:
+    """The tenth lane's ruled profile, DERIVED from fn's FULL_PROFILE by EXACTLY
+    the authored deltas this lane carries (the q435_profile idiom — the composed-
+    config vector, every key a flag the FORM renders): TP 2->1 (one W7900, no
+    tp-wire — one card splits nothing), the djeddyau IQ4R pack, the native 1M
+    window (the owner's 1M-on-both ruling), the lane's own served id, and the
+    OPTIONAL leaves this lane authors (seqs 12 above the fallback, ngram disk,
+    the 16384 park tier, TTL 0, spec 0, the four sampler bytes). The expert
+    family (placement, host-pool, gpu-headroom, max-num-batched-tokens,
+    checkpoint-interval) is ABSENT — at TP1 iq4r the routed experts sit inside the
+    resident weights, and the BF16 PLE table is ngram-placement: disk, not a
+    host-pool term; a byte here would be the inert-lever class the suite refuses.
+    No rope: the owner's 1M ruling is the native window, no extension to author.
+    No hc key: retired at the 2.9.0 pin (the map is EMPTY fleet-wide)."""
+    return {
+        "--model": SWIFT_MODEL_PATH,
+        "--port": "8000",
+        "--host": "::",
+        "--tp": SWIFT_TP,
+        "--max-model-len": str(SWIFT_CTX),
+        "--max-num-seqs": SWIFT_MAX_NUM_SEQS,      # authored 12 — above the fallback, so
+                                                   # ENV_DEFAULTED projects the env line (D-16 bar)
+        "--kv-cache-dtype": SWIFT_KV_DTYPE,
+        "--prefix-cache-mib": SWIFT_PREFIX_CACHE_MIB,
+        "--prefix-cache-ttl": SWIFT_PREFIX_CACHE_TTL,
+        "--ngram-placement": SWIFT_NGRAM_PLACEMENT,
+        "--num-speculative-tokens": SWIFT_NUM_SPECULATIVE_TOKENS,
+        "--temp": SWIFT_TEMP,
+        "--top-p": SWIFT_TOP_P,
+        "--top-k": SWIFT_TOP_K,
+        "--min-p": SWIFT_MIN_P,
+        "--served-model-name": SWIFT_SERVED_ID,
+    }
+
+
+# THE TP2 SIBLING (owner: "2 instances of the deployment tp2 for the R9700s"). The
+# pair stages the SAME pack byte-for-byte (SWIFT_TP2_PACK IS SWIFT_PACK — the
+# D55a shared-marker idiom), so the TP2's first boot fetches NOTHING; the REAL
+# FETCH happens once, at the first boot of whichever lane comes up. ctx 1048576 on
+# BOTH (the owner's 1M ruling — this TP2 DIVERGES from the q435-tp2's 262144 and at
+# 1M it is TERMINAL: no context_window_fallbacks hop, the litellm chunk's law).
+SWIFT_TP2_APP_NAME = "radiance-swift-tp2"
+SWIFT_TP2_RELEASE = CLUSTER + "-" + SWIFT_TP2_APP_NAME
+SWIFT_TP2_SERVED_ID = "swift-qwen4-35b-radiance-tp2"   # honest-id law: distinct from
+#                        # swift-qwen4-35b-radiance — one id advertised by two peers gets
+#                        # no route at all (internal/router/peer.go, cf-178 D35 era)
+SWIFT_TP2_PACK = SWIFT_PACK                 # (modelPath, repo, 62,602,891,264 B, lfs
+#                        # f72cfdae…2100) — read from these bytes; the values quad must
+#                        # equal this tuple (the p4 + pack legs bind it). Shared marker:
+#                        # the TP2's first boot fetches NOTHING (the q435 pair precedent).
+SWIFT_TP2_KV_DTYPE = "i4r"                  # the pair shares the rotated 4-bit trunk class
+#                        # (each rank keeps one KV head at ratio 8 — r4d_rows.cpp:998-1009)
+SWIFT_TP2_CTX = 1048576                     # the owner's 1M-on-both ruling — NOT the
+#                        # q435-tp2's 262144; at 1M the lane is TERMINAL (no fallback hop)
+SWIFT_TP2_TP = "2"                          # EQUALS the pod claim (cross-channel law)
+SWIFT_TP2_TP_WIRE = "wht6"                  # the TP2 family grammar (one card splits nothing;
+#                        # two cards split the wire — the pair precedent)
+SWIFT_TP2_CLAIM_COUNT = "2"                 # both R9700 cards: claim-exclusive of every other
+#                        # 2/2 claimant, exactly one UP at a time (the pair-exclusivity law)
+SWIFT_TP2_NGRAM_PLACEMENT = "disk"          # the BF16 PLE table streams through the bounded
+#                        # row cache, shared across ranks, never pod RSS
+SWIFT_TP2_PREFIX_CACHE_MIB = "16384"        # the family figure
+SWIFT_TP2_PREFIX_CACHE_TTL = "0"            # the fleet-wide retention era (D26)
+SWIFT_TP2_NUM_SPECULATIVE_TOKENS = "3"      # mirror q435-tp2: drafting ON. The native-MTP
+#                        # drafter's depth is boot-print-adjudicated (the q435 pair's 0/3 were
+#                        # for DFlash2; depth 0 is always safe). Dated risk rider, not an AC.
+SWIFT_TP2_MAX_NUM_SEQS = "16"               # mirror q435-tp2 D55 (the concurrent-sessions
+#                        # ruling); above the fallback 8, so the byte is commanded and the
+#                        # D-16 receipt bar resolves to 16 through it
+SWIFT_TP2_TEMP = "1.0"                      # the vendor set, the TP1 sibling's — same model,
+SWIFT_TP2_TOP_P = "0.95"                    # same quantized-pack loop experiment already run;
+SWIFT_TP2_TOP_K = "20"                      # this lane does not re-run it (the D59 restore).
+SWIFT_TP2_MIN_P = "0.0"
+SWIFT_TP2_MEMORY_REQUEST = "40Gi"           # mirror q435-tp2 D57 (the raised reservation face)
+SWIFT_TP2_MEMORY_LIMIT = "60Gi"             # the raised cgroup ceiling; the BF16 PLE table is
+#                        # still NOT an addend (disk placement streams it)
+SWIFT_TP2_REPLICAS = 0                      # PARKED (disk deferred — the resting-lane law,
+#                        # no boot-now exception this time)
+SWIFT_TP2_PEER_FLOOR = 0                    # the ruled trio's default rung (named 1/0/0 —
+#                        # mirrors the TP1's 0 by ruling, the q435/-tp2 precedent)
+SWIFT_TP2_CATALOG_PRIOS = {"urgent": 1, "default": 0, "low": 0}   # mirrors the TP1's 1 —
+#                        # the Swift PAIR shares urgent rung 1 (one model family, the mirror
+#                        # precedent); re-ranking the pair is the owner's lever alone
+SWIFT_TP2_ROSTER = {"namespace": "default", "ServerSideApply": "false", "chart": "radiance"}
+SWIFT_TP2_PEER_URL = f"http://{SWIFT_TP2_RELEASE}.default.svc.cluster.local:8000"   # NO /v1
+SWIFT_TP2_PEERS_EVIDENCE = (
+    REPO_ROOT / "charts" / "llama-swap" / "tests" / "evidence" / "radiance-swift-tp2-peers-expected.yaml"
+)
+
+
+def swift_tp2_profile() -> dict:
+    """The eleventh lane's ruled profile, DERIVED from its TP1 sibling's dict by
+    EXACTLY the authored deltas the lane carries (the q435_tp2_profile idiom):
+    --tp 1->2 with the tp-wire JOINING as the only structurally ADDED leaf (the
+    TP2 family grammar), --max-num-seqs 12->16 (the D54/D55 concurrent-sessions
+    ruling), --num-speculative-tokens 0->3 (drafting ON), and the served id.
+    --max-model-len is NOT a delta: the owner's 1M-on-both ruling puts BOTH pair
+    members at 1048576 (this TP2 DIVERGES from the q435-tp2's 262144 sibling, but
+    within THIS pair the window is shared). --model is NOT a delta: the pair stages
+    the SAME djeddyau pack byte-for-byte (shared marker, zero fetch). The UNAUTHORED
+    families stay the pair's shared law: kv i4r on both, disk ngram, tier 16384,
+    TTL 0, the sampler four — a shared value is NOT a delta."""
+    return {**swift_profile(), "--tp": SWIFT_TP2_TP, "--tp-wire": SWIFT_TP2_TP_WIRE,
+            "--max-num-seqs": SWIFT_TP2_MAX_NUM_SEQS,
+            "--num-speculative-tokens": SWIFT_TP2_NUM_SPECULATIVE_TOKENS,
+            "--served-model-name": SWIFT_TP2_SERVED_ID}
+
 # The KV dtype vocabulary (RESEARCH §4, 2.4.1): accepted for our families and
 # refused. The refused set is a BAN list for rendered configs AND chart bytes;
 # the accepted set is what the i4r acceptance spec may name.
@@ -1829,6 +2020,50 @@ LANES = {
         # row first carried was superseded the same day — see the block header)
         "resting": True,
     },
+    # [2026-12-12 cf-255 owner batched-round answers, dated: the TENTH + ELEVENTH
+    # lanes — the STOCK Swift Qwen4-35B-A3B IQ4R PAIR (radiance-swift TP1 W7900 +
+    # radiance-swift-tp2 TP2 R9700). BOTH PARK at replicas 0 (disk deferred — boot +
+    # PVC expansion are post-review owner legs), so both join resting TRUE and the
+    # fleet census reads ELEVEN lanes with exactly TWO default boots (long-context +
+    # q435) — the one-110+-class-boot law is untouched (both Swift lanes are small-class).]
+    SWIFT_APP_NAME: {
+        "release": SWIFT_RELEASE,
+        "ctx": SWIFT_CTX,
+        "served_id": SWIFT_SERVED_ID,
+        "memory": SWIFT_MEMORY_LIMIT,       # the ceiling face (a SPLIT pair; the request
+        #                        # face is SWIFT_MEMORY_REQUEST, riding Q9_PAIR_TABLE — per-side
+        #                        # legs derive, never this scalar on the request face)
+        "claim": SWIFT_CLAIM_COUNT,
+        "floor": SWIFT_PEER_FLOOR,
+        "prios": SWIFT_CATALOG_PRIOS,
+        "roster": SWIFT_ROSTER,
+        "peer_url": SWIFT_PEER_URL,
+        "evidence": SWIFT_PEERS_EVIDENCE,
+        "pack": SWIFT_PACK,                 # the djeddyau IQ4R pack — a REAL fetch on the
+        #                        # first boot of whichever pair member comes up (the pair
+        #                        # stages it once; the TP2 sibling's marker is shared)
+        "resting": True,
+    },
+    SWIFT_TP2_APP_NAME: {
+        "release": SWIFT_TP2_RELEASE,
+        "ctx": SWIFT_TP2_CTX,             # the owner's 1M-on-both ruling — NOT the
+        #                        # q435-tp2's 262144; at 1M the lane is TERMINAL (no
+        #                        # context_window_fallbacks hop — the litellm chunk's law)
+        "served_id": SWIFT_TP2_SERVED_ID,
+        "memory": SWIFT_TP2_MEMORY_LIMIT,  # the ceiling face (a SPLIT pair; the request
+        #                        # face is SWIFT_TP2_MEMORY_REQUEST, riding Q9_PAIR_TABLE)
+        "claim": SWIFT_TP2_CLAIM_COUNT,    # 2 of the 2-unit r9700 pool: claim-exclusive
+        #                        # of every other 2/2 claimant, exactly one UP at a time
+        "floor": SWIFT_TP2_PEER_FLOOR,
+        "prios": SWIFT_TP2_CATALOG_PRIOS,  # the ruled MIRROR trio 1/0/0 (urgent mirrors the
+        #                        # TP1 sibling by ruling — the owner's re-ranking lever stands)
+        "roster": SWIFT_TP2_ROSTER,
+        "peer_url": SWIFT_TP2_PEER_URL,
+        "evidence": SWIFT_TP2_PEERS_EVIDENCE,
+        "pack": SWIFT_TP2_PACK,            # cf-255: the TP1 sibling's pack shared byte-for-byte
+        # (shared marker, first boot fetches NOTHING — the q435 pair precedent)
+        "resting": True,
+    },
 }
 NEW_LANE_NAMES = tuple(LANES)
 
@@ -1890,6 +2125,13 @@ D29_DEFAULT_REPLICAS = {
                                  # landing commit carries no boot-now exception at all, so the
                                  # dict stays at exactly ONE booted row (the 110+-class depth
                                  # lane) and the D27 schedule-block law is untouched.
+    # [2026-12-12 cf-255 owner batched-round answers, dated: the TENTH + ELEVENTH
+    # rows — the Swift PAIR both PARK at landing (disk deferred: boot + PVC expansion
+    # are post-review owner legs). Both rest at 0, so the dict stays at exactly ONE
+    # 110+-class booted row and the D27 schedule-block law is untouched (both Swift
+    # lanes are small-class).]
+    SWIFT_APP_NAME: 0,
+    SWIFT_TP2_APP_NAME: 0,
 }
 
 # The AUTHORED kv input per lane (owner 2026-11-30): every lane passes its
@@ -1909,6 +2151,11 @@ LANE_KV_AUTHORED = {
     # the same rotated 4-bit trunk class (the owner's "r9700 set at i4"; the rows
     # resolve at both ranks because each rank keeps one KV head at ratio 8).]
     Q435_TP2_APP_NAME: Q435_TP2_KV_DTYPE,
+    # [2026-12-12 cf-255 owner batched-round answers, dated: the TENTH + ELEVENTH
+    # lanes — the Swift PAIR both author i4r (the owner's 1M-on-both ruling keeps the
+    # fleet ladder's KV rung; the pair shares the rotated 4-bit trunk class).]
+    SWIFT_APP_NAME: SWIFT_KV_DTYPE,
+    SWIFT_TP2_APP_NAME: SWIFT_TP2_KV_DTYPE,
 }
 ALL_LANE_NAMES = ("radiance", Q27_APP_NAME) + NEW_LANE_NAMES
 assert set(LANE_KV_AUTHORED) == set(ALL_LANE_NAMES), (
@@ -1938,14 +2185,17 @@ assert set(LANE_KV_AUTHORED) == set(ALL_LANE_NAMES), (
 # lanes now ship at 0, so the "no W7900 lane marked up" leg admits no exception at
 # all. Its membership is unchanged: the lane keeps its W7900 claim, its TP1
 # geometry and its routed id while it rests.]
-TP1_LANE_NAMES = (Q27_APP_NAME, FLASH_TP1_APP_NAME, Q435_APP_NAME)
+TP1_LANE_NAMES = (Q27_APP_NAME, FLASH_TP1_APP_NAME, Q435_APP_NAME, SWIFT_APP_NAME)
+# [2026-12-12 cf-255 owner batched-round answers, dated: the Swift TP1 sibling joins
+# the W7900 alternation — FOUR claimants on the one-card pool now (q27, flash-tp1,
+# q435, swift), at most one UP at 1 of 1. The TP2 tuple below grows to SEVEN.]
 # [2026-12-10 cf-161 D55, dated: the q435 TP2 sibling joins — SIX TP2 lanes now,
 # all six 2/2 claimants on the r9700 pair; the at-most-one-2/2-up arithmetic runs
 # on the CLAIM, so the pool's exclusivity list grew by exactly one name (the
 # values hop-comment and the roster pair-law sentence name the same five
 # siblings + this lane).]
 TP2_LANE_NAMES = ("radiance", Q27_TP2_APP_NAME, Q27_I4R_APP_NAME, I4R_APP_NAME,
-                  LONGCTX_APP_NAME, Q435_TP2_APP_NAME)
+                  LONGCTX_APP_NAME, Q435_TP2_APP_NAME, SWIFT_TP2_APP_NAME)
 LANE_POOL_CLAIM = {
     **{lane: W7900_CLAIM for lane in TP1_LANE_NAMES},
     **{lane: GPU_CLAIM for lane in TP2_LANE_NAMES},
@@ -1981,6 +2231,13 @@ LANE_CONTEXT = {
     # model sits at 1048576 on its TP1 sibling and 262144 here without either
     # move being drift.]
     Q435_TP2_APP_NAME: Q435_TP2_CTX,
+    # [2026-12-12 cf-255 owner batched-round answers, dated: the TENTH + ELEVENTH
+    # rows — the Swift PAIR both serve the owner's 1M window (1048576 on BOTH; the
+    # TP2 DIVERGES from the q435-tp2's 262144 family figure and at 1M it is TERMINAL,
+    # no context_window_fallbacks hop). A different-context lane is a ROW here, not a
+    # new law — these two rows are the pair's shared native window.]
+    SWIFT_APP_NAME: SWIFT_CTX,
+    SWIFT_TP2_APP_NAME: SWIFT_TP2_CTX,
 }
 # [cf-161 C01-minor2]: the registry's per-spec ctx and the LANE_CONTEXT row
 # are one fact stated twice — they must agree wherever both surfaces carry a
@@ -2641,6 +2898,11 @@ COMPOSITION_LANES = {
     # [2026-12-10 cf-161 D55, dated: the ninth lane rides the same resolver pair
     # as its siblings — derived profile, block render for the docs.]
     Q435_TP2_APP_NAME: (q435_tp2_profile, lambda: render_lane(Q435_TP2_APP_NAME)[0]),
+    # [2026-12-12 cf-255 owner batched-round answers, dated: the TENTH + ELEVENTH
+    # lanes — the Swift PAIR ride the same resolver pair as their q435 siblings:
+    # derived profile, block render for the docs.]
+    SWIFT_APP_NAME: (swift_profile, lambda: render_lane(SWIFT_APP_NAME)[0]),
+    SWIFT_TP2_APP_NAME: (swift_tp2_profile, lambda: render_lane(SWIFT_TP2_APP_NAME)[0]),
 }
 
 
@@ -3236,6 +3498,26 @@ FLASH_PAIR_LAW = {
                                                           "num-speculative-tokens"},
                                          "added_leaves": {"tp-wire"}, "authored": 6,
                                          "fifth_plant": (ENV_KV_CACHE_DTYPE, "i8")},
+    # [2026-12-12 cf-255 owner batched-round answers, dated: the Swift PAIR joins as
+    # DATA, mirroring the q435 TP pair's shape — same finetune family at two ranks,
+    # the tp-wire the only structurally ADDED leaf (the TP2 family grammar). The pair
+    # is NOT q435-identical on the ctx axis: the owner's 1M-on-both ruling puts BOTH
+    # members at 1048576, so max-model-len does NOT diff (it was a q435-pair value
+    # leaf only because that TP2 shipped the 262144 family figure). The moved leaves
+    # are therefore three — tp (1->2), max-num-seqs (12->16, the D54/D55 session
+    # rulings), num-speculative-tokens (0->3, drafting ON) — plus the added tp-wire
+    # plus the folded identity = 5. The twins SHARE the djeddyau pack byte-for-byte
+    # (shared marker, the D55a pack-share idiom), so the model leaf does not diff
+    # either — this is the fleet's strictest twin test: everything declared is
+    # serve-shape, nothing is identity-by-pack. fifth_plant: the pair DECLARES the
+    # seqs axis, so the default seqs plant would not bite; the plant moves the KV
+    # class to i8 — identical (i4r) on both members and undeclared by this pair, so a
+    # planted per-lane kv move lands outside the declared set exactly like a smuggled
+    # profile would.]
+    (SWIFT_APP_NAME, SWIFT_TP2_APP_NAME): {"value_leaves": {"tp", "max-num-seqs",
+                                                            "num-speculative-tokens"},
+                                           "added_leaves": {"tp-wire"}, "authored": 5,
+                                           "fifth_plant": (ENV_KV_CACHE_DTYPE, "i8")},
 }
 
 

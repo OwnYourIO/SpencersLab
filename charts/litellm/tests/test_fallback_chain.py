@@ -327,6 +327,37 @@ def test_router_settings_rest():
     assert not errs, f"C02 router_settings posture failure: {errs}"
 
 
+# [2026-12-12 cf-255 C02, dated: the Swift PAIR is TERMINAL at the owner's 1M-on-
+# both ruling — both lane rows sit at the 1048576 top rung, so NEITHER takes a
+# context_window_fallbacks hop (the rung is terminal; overflow errors are the
+# documented shape). This leg pins the absence: it fails if the rows are missing
+# (designed-red naming C02's dev — the pair is unroutable) AND if a chain entry is
+# ever added for either lane (the terminal law — check_chain's own "terminal rung
+# must not fall back" arm is the generic backstop; this is the pair-specific pin).]
+SWIFT_TERMINAL_LANES = ("lane-swift", "lane-swift-tp2")
+
+
+def test_c02_swift_pair_is_terminal_no_fallback_hop():
+    """cf-255 C02: both Swift lane rows exist at the 1048576 terminal rung and take
+    NO context_window_fallbacks entry (the owner's 1M-on-both ruling makes them
+    terminal, unlike the 262144 lane-q435-tp2 sibling which falls to
+    lane-long-context). Designed-red until C02 lands the rows."""
+    cfg = _cfg()
+    groups = set(A.group_names(cfg))
+    for name in SWIFT_TERMINAL_LANES:
+        assert name in groups, (
+            f"cf-255 C02: terminal Swift lane {name!r} is absent from the model_list — "
+            "designed-red naming C02's dev (the pair is unroutable)")
+        assert A.rung_of_group(cfg, name) == 1048576, (
+            f"cf-255 C02: {name} rung is {A.rung_of_group(cfg, name)!r}, want the 1048576 "
+            "terminal rung (the owner's 1M-on-both ruling)")
+    chain = A.normalize_fallbacks(cfg.get("router_settings") or {})
+    touched = {n for src, targets in chain.items() for n in (src, *targets)} & set(SWIFT_TERMINAL_LANES)
+    assert not touched, (
+        f"cf-255 C02: terminal Swift lane(s) {sorted(touched)} sit in context_window_fallbacks — "
+        "the 1048576 rung is terminal, overflow errors are the documented shape, no hop is ruled")
+
+
 def test_tokenizer_and_salt_stance():
     cfg = _cfg()
     errs = check_tokenizer_stance(cfg)

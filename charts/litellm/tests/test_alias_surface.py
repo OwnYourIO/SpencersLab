@@ -280,7 +280,10 @@ def check_timeouts_global(cfg) -> list[str]:
     return errs
 
 
-LANE_ROW_COUNT = 9  # one lane-* deployment per gpu-radiance* release (EXPLORE §1 roster)
+LANE_ROW_COUNT = 11  # one lane-* deployment per gpu-radiance* release (EXPLORE §1 roster)
+# [2026-12-12 cf-255, dated: 9 -> 11 — the Swift PAIR (lane-swift + lane-swift-tp2)
+# joins the radiance-only census with C02; the census counts derive from this
+# constant + the authorized route-suffix set, so the two new lane rows ride it.]
 
 
 def check_radiance_only(cfg) -> list[str]:
@@ -403,6 +406,66 @@ def test_ac1_lane_deployments_and_hosts():
     assert lanes, "teeth impossible pre-C02 — main arm above is already red"
     lanes[0]["litellm_params"]["timeout"] = 600
     assert check_lane_groups(planted, lane_hosts, A.lane_context_rungs()), "teeth: a planted 600s timeout escaped the D10 checker"
+
+
+# [2026-12-12 cf-255 C02, dated: the STOCK Swift Qwen4-35B-A3B IQ4R PAIR's two
+# lane rows + aliases, pinned EXPLICITLY (the derived checkers above cover the
+# host/rung/reachability shape generically; this leg pins the pair's own bytes —
+# wire ids, direct api_base, the 1048576 terminal rung, the alias mappings). The
+# owner's 1M-on-both ruling puts BOTH rows at the 1048576 terminal rung, so NEITHER
+# takes a context_window_fallbacks hop (the test_fallback_chain terminal arm owns
+# that half). Designed-red until C02's dev lands the rows; the derived census
+# (LANE_ROW_COUNT 11) and the host/rung checkers go green with them.]
+SWIFT_PAIR_ROWS = {
+    "lane-swift": {
+        "model": "hosted_vllm/swift-qwen4-35b-radiance",
+        "api_base": "http://gpu-radiance-swift.default.svc.cluster.local:8000/v1",
+    },
+    "lane-swift-tp2": {
+        "model": "hosted_vllm/swift-qwen4-35b-radiance-tp2",
+        "api_base": "http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1",
+    },
+}
+SWIFT_PAIR_ALIASES = {
+    "swift-qwen4-35b-radiance": "lane-swift",
+    "swift-qwen4-35b-radiance-tp2": "lane-swift-tp2",
+}
+SWIFT_TERMINAL_RUNG = 1048576
+
+
+def test_c02_swift_pair_lane_rows_and_aliases():
+    """cf-255 C02: both Swift lane rows render with the exact litellm_params +
+    model_info (hosted_vllm wire id, DIRECT api_base :8000/v1 — never the
+    llama-swap router, EXPLORE §9), the 7200 D10 timeout pair, the 1048576 terminal
+    rung and supports_reasoning; and both public-id aliases resolve to their lane
+    (the D37 grammar beside the q435 pair). Designed-red until C02 lands."""
+    cfg = _cfg()
+    lanes = A.lane_entries(cfg)
+    aliases = A.alias_map(cfg)
+    for name, want in SWIFT_PAIR_ROWS.items():
+        entry = lanes.get(name)
+        assert entry is not None, (
+            f"cf-255 C02: lane row {name!r} absent from the rendered model_list — "
+            "the Swift pair is unroutable; designed-red naming C02's dev")
+        p = entry.get("litellm_params") or {}
+        assert p.get("model") == want["model"], (
+            f"cf-255 C02: {name} model is {p.get('model')!r}, want {want['model']!r} "
+            "(the hosted_vllm/ provider tag + the lane's RADIANCE_SERVED_ID wire id)")
+        assert p.get("api_base") == want["api_base"], (
+            f"cf-255 C02: {name} api_base is {p.get('api_base')!r}, want {want['api_base']!r} — "
+            "LiteLLM routes DIRECTLY at the lane Service, never through the llama-swap router")
+        assert A.num(p.get("timeout")) >= 7200 and A.num(p.get("stream_timeout")) >= 7200, (
+            f"cf-255 C02: {name} timeouts {p.get('timeout')}/{p.get('stream_timeout')} below 7200 (D10)")
+        mi = entry.get("model_info") or {}
+        assert mi.get("max_input_tokens") == SWIFT_TERMINAL_RUNG, (
+            f"cf-255 C02: {name} max_input_tokens is {mi.get('max_input_tokens')!r}, want the "
+            f"{SWIFT_TERMINAL_RUNG} terminal rung (the owner's 1M-on-both ruling)")
+        assert mi.get("supports_reasoning") is True, (
+            f"cf-255 C02: {name} supports_reasoning is {mi.get('supports_reasoning')!r}, want true")
+    for public, lane in SWIFT_PAIR_ALIASES.items():
+        assert aliases.get(public) == lane, (
+            f"cf-255 C02: model_group_alias[{public!r}] is {aliases.get(public)!r}, want {lane!r} "
+            "(the D37 alias grammar beside the q435 pair)")
 
 
 def test_ac3_context_rungs_match_catalog():

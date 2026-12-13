@@ -71,6 +71,19 @@ NEW_TRIOS = {
     # routed row count moves 24 -> 27.]
     R.Q435_TP2_SERVED_ID: ((R.Q435_TP2_CATALOG_PRIOS["urgent"], R.Q435_TP2_CATALOG_PRIOS["default"],
                             R.Q435_TP2_CATALOG_PRIOS["low"]), R.Q435_TP2_CTX),
+    # [2026-12-12 cf-255 owner batched-round answers, dated: the TENTH + ELEVENTH
+    # trios — the STOCK Swift Qwen4-35B-A3B IQ4R PAIR, rungs 1/0/0 on BOTH ids (the
+    # Swift PAIR shares urgent rung 1 by the mirror precedent — one model family, like
+    # q435/q435-tp2 sharing rung 2; the urgent ladder 9/8/7/6/5/4/3/2 is exhausted, so
+    # rung 1 is the strict next rung; default 0 == low 0 by the dated NAMED no-cheap-
+    # queue amendment, the FIFTH named lane). ctx 1048576 on BOTH (the owner's 1M-on-
+    # both ruling — the TP2 DIVERGES from the q435-tp2's 262144 family figure and at 1M
+    # it is TERMINAL, no context_window_fallbacks hop). The routed row count moves
+    # 27 -> 33.]
+    R.SWIFT_SERVED_ID: ((R.SWIFT_CATALOG_PRIOS["urgent"], R.SWIFT_CATALOG_PRIOS["default"],
+                         R.SWIFT_CATALOG_PRIOS["low"]), R.SWIFT_CTX),
+    R.SWIFT_TP2_SERVED_ID: ((R.SWIFT_TP2_CATALOG_PRIOS["urgent"], R.SWIFT_TP2_CATALOG_PRIOS["default"],
+                             R.SWIFT_TP2_CATALOG_PRIOS["low"]), R.SWIFT_TP2_CTX),
 }
 
 
@@ -223,7 +236,14 @@ def test_default_column_named_zero_law():
     default is unique" — the two named rungs may share the floor)."""
     rows = R.catalog_rows()
     named_zero = {R.I4R_SERVED_ID, R.LONGCTX_SERVED_ID, R.Q435_SERVED_ID,
-                  R.Q435_TP2_SERVED_ID}
+                  R.Q435_TP2_SERVED_ID,
+                  # [2026-12-12 cf-255 owner batched-round answers, dated: the Swift
+                  # PAIR joins the named no-cheap-queue set with its ruled 1/0/0 (default
+                  # == low == 0 by the dated amendment, the FIFTH named lane — the pair
+                  # shares urgent rung 1 by the mirror precedent). The law is unchanged:
+                  # default collapses into low ONLY on the named lanes; an unnamed collapse
+                  # still reddens.]
+                  R.SWIFT_SERVED_ID, R.SWIFT_TP2_SERVED_ID}
     # [2026-12-08 cf-161 D40, dated: the named no-cheap-queue set grows to THREE
     # lanes — q435 joins with its ruled 2/0/0 (default == low == 0 by the dated
     # amendment, the third named exception per owner ladder ruling O1, D18/Q1

@@ -1031,7 +1031,15 @@ RESTING_RADIANCE_LANES = ("radiance-flash-tp1", "radiance-q27-tp2", "radiance-q2
                            # — PARKED AT LANDING at replicas 0 by the ruling ("that
                            # scale=0"), so it belongs here from its landing commit,
                            # the first lane that needs no boot-now carve at all.]
-                           "radiance-q435-tp2")
+                           "radiance-q435-tp2",
+                           # [2026-12-12 cf-255 owner batched-round answers, dated: the
+                           # TENTH + ELEVENTH lanes — the STOCK Swift Qwen4-35B-A3B IQ4R
+                           # PAIR (radiance-swift TP1 W7900 + radiance-swift-tp2 TP2
+                           # R9700) — both PARK at replicas 0 (disk deferred: boot + PVC
+                           # expansion are post-review owner legs), so both join the
+                           # resting tuple with their OWN evidence files from their
+                           # landing commit (the D55 posture, no boot-now carve).]
+                           "radiance-swift", "radiance-swift-tp2")
 
 # [2026-12-08 cf-161 D40, dated: the EIGHTH lane carries a per-lane evidence file
 # exactly like the resting five, but it was NOT resting then — the owner's

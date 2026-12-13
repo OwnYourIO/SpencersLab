@@ -116,8 +116,12 @@ hazard receipt) must PASS before the item 14 GO/NO-GO decision.
     datasourceUid prometheus). After the sync run:
       expr: count by (__name__)({__name__=~"litellm_.*"})
     expect the litellm_* families present for the gpu-litellm pods (D-8 scrape green).
- 2. Lane replicas: expect long-context 1/1 and q435 1/1, six others 0/0 (baseline
-    read live 2026-12-09 via readonly-gpu-kubernetes). Re-read:
+ 2. Lane replicas: expect long-context 1/1 and q435 1/1, nine others 0/0 (baseline
+    read live 2026-12-09 via readonly-gpu-kubernetes; [cf-255 re-derivation
+    2026-12-12, dated: the resting count grew with the D55 q435-tp2 park and the
+    cf-255 Swift PAIR's two parked lanes — the fleet now reads TWO booted
+    (long-context + q435) + NINE resting (replicas 0), the two Swift lanes
+    (gpu-radiance-swift, gpu-radiance-swift-tp2) among the nine]. Re-read:
       kubectl --context gpu -n default get deploy -l 'app.kubernetes.io/instance' \
         -o custom-columns=NAME:.metadata.name,SPEC:.spec.replicas,READY:.status.readyReplicas
     (or readonly-gpu-kubernetes resources_get apps/v1 Deployment per gpu-radiance-*).
@@ -134,10 +138,11 @@ hazard receipt) must PASS before the item 14 GO/NO-GO decision.
         https://ai-router.spencerslab.com/v1/models | jq -r '.data[].id' | sort > /tmp/ai-router-models.txt
       # radiance-ONLY census (D42a, 2026-12-11 — passthrough RETIRED, consumers
       # hit llama-swap directly): every alias + lane-group name appears EXACTLY
-      # ONCE — 78 ids = the 69 model_name rows (9 lane-* + 60 route:*) PLUS the 9 compat
-      # model_group_alias ids (LiteLLM lists non-hidden aliases; hidden unset on all 9;
+      # ONCE — 82 ids = the 71 model_name rows (11 lane-* + 60 route:*) PLUS the 11 compat
+      # model_group_alias ids (LiteLLM lists non-hidden aliases; hidden unset on all 11;
       # repo law airouter_testlib.exposed_surface(), router registry semantics — AM-25a/
-      # round-11 correction of the earlier "19" claim) — compared against the
+      # round-11 correction of the earlier "19" claim; cf-255 re-pin 2026-12-12: the
+      # Swift PAIR's two lane rows + two aliases grow the census 78 -> 82) — compared against the
       # rendered config surface: bash tests/litellm-catalog/surface.sh c1 is the set),
       # and unauthenticated:
       curl -sS -o /dev/null -w '%{http_code}\n' https://ai-router.spencerslab.com/v1/models   # expect 401
@@ -401,11 +406,12 @@ if not m2 or hashlib.sha256(m2.group(0).encode()).hexdigest() != PRE_PL:
     errs.append("HUB-LLAMA-DRIFT: the proxy-local llama hub entry moved")
 models_src = open(cat_p).read()
 body_rows = len(re.findall(r'\"body\":\s*\{\s*\"priority\"', models_src))
-# 27 live trio rows + 3 commented vllm rows share the grep shape (AM-15 era
-# 2026-12-10: main #213's ninth trio rode the owner-ruled cf-179 rebase onto
-# origin/main c31bcd99b into the base — the pre-rebase era pinned 24+3=27)
-if body_rows != 30:
-    errs.append(f"CATALOG-TRIOS: body.priority row-lines are {body_rows}, want 30 (27 live trio rows + 3 commented vllm, AM-15 era) — D16 keeps them through the transition")
+# 33 live trio rows + 3 commented vllm rows share the grep shape (cf-255 era
+# 2026-12-12: the Swift PAIR's two trios landed with C01 — 9 -> 11 trios, 27 ->
+# 33 live rows; the AM-15-era 27+3=30 pinned main #213's ninth trio, the
+# pre-rebase era 24+3=27)
+if body_rows != 36:
+    errs.append(f"CATALOG-TRIOS: body.priority row-lines are {body_rows}, want 36 (33 live trio rows + 3 commented vllm, cf-255 era) — D16 keeps them through the transition")
 print(";".join(errs) if errs else "untouched-ok")
 sys.exit(1 if errs else 0)
 PY
@@ -430,7 +436,7 @@ PY
   else
     fail "c2 teeth harness: openaiBaseApiUrl text moved shape (re-anchor via the test session)"
   fi
-  ok "c2: Open WebUI still rides gpu-llama-swap, the gpu llama ingress + proxy-local llama hub + gpu-ai values are byte-identical to the recorded pre-chunk fingerprints, and the catalog still carries the 9 trios — merging changes nothing for consumers (D14/D16/D18; AM-15 era)"
+  ok "c2: Open WebUI still rides gpu-llama-swap, the gpu llama ingress + proxy-local llama hub + gpu-ai values are byte-identical to the recorded pre-chunk fingerprints, and the catalog still carries the 11 trios (36 body.priority row-lines — cf-255 Swift PAIR included) — merging changes nothing for consumers (D14/D16/D18; cf-255 era)"
 fi
 
 # --- c3: alias contract (delegates to the C04 parity suite) ---------------------------
@@ -560,7 +566,7 @@ colons = [i for i in ids if ":" in i]
 print(f"live-ok: {len(ids)} ids, {len(colons)} colon-spelled — colon verdict: {'ALIVE' if colons else 'DEAD, run the hyphen sweep'}")
 sys.exit(0 if colons else 1)
 PY
-    ok "live5: /v1/models answers 401 unauthenticated; every alias+lane-group id appears exactly once with the key (78-id radiance-only census = 69 rows + 9 aliases, D42a/AM-25a)"
+    ok "live5: /v1/models answers 401 unauthenticated; every alias+lane-group id appears exactly once with the key (82-id radiance-only census = 71 rows + 11 aliases, D42a/AM-25a/cf-255)"
     skip "live items 1-4 + 6-12 are MCP/curl-with-payload probes documented verbatim under 'checklist'; item 13 is the owner-leg-1 delivery VERIFY (four live LOGIN items — key/salt/pg/sso — plus ES x2 Synced, CNPG Ready, SSO 302 + zero-DB-row posture) and lands BEFORE items 5-12/15a (a not-yet-keyed router 401s misleadingly); item 14 is the go/no-go line; item 15 is the /metrics label-census (D25) gate run before item 14"
   fi
 fi
