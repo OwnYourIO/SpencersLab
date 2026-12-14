@@ -3,7 +3,9 @@
 # the charts: map of the top-level services values files must actually
 # extract through renovate.json's "Update Charts - key as chart name"
 # manager (or its "Update Charts - explicit chart field" twin for the
-# chart:-field shape).
+# chart:-field shape). AD-166 C02 adds the appset-side twin (g5): every
+# tracked services/<cat>/<env>/templates/appset.yaml must extract through the
+# baseChartVersion manager.
 #
 # Why the pins need a net:
 #  - The inline `# renovate: datasource=helm registryUrl=` syntax is parsed
@@ -27,12 +29,21 @@
 #    scanned lines, never pinned as literals: a Renovate bump PR edits the
 #    pin in place and must keep this suite green (the pair law is the point,
 #    as in chart-lock-consistency.sh k3).
+#  - g5 (AD-166 C02) covers the appset side, where a different adjacency is
+#    load-bearing: `# appName:`, then the `# renovate: datasource=helm ...`
+#    line, then `baseChartVersion: <digits>`, whitespace only between. In
+#    services/dev/prod, services/gpu/prod and services/gpu-ai/prod hand-written
+#    bump-history comments sit inside that window, so the manager sees 8 of the
+#    11 appsets and those three clusters get no base-chart bump PR at all. The
+#    leg is designed-RED at 8/11 until C02 moves the history blocks above the
+#    `# appName:` line.
 #
 # AC trace: g1[managers present and their file patterns cover the scanned
 # files] g2[the owner's named grafana pin extracts] g3[full coverage: every
 # scanned enabled version+repository trio extracts with the correct triple]
 # g4[anti-pattern: no enabled version pin carries a trailing `# renovate:`
-# comment].
+# comment] g5[AD-166 C02: every appset extracts through the baseChartVersion
+# manager, depName base, currentValue the file's own pin].
 #
 # Purely static — no network, no live registry. Usage (from anywhere in the
 # worktree):
@@ -241,5 +252,90 @@ then
   fail "g4: see the g4 detail above"
 fi
 ok 'g4: no enabled charts version pin carries a trailing # renovate: comment'
+
+# --- g5 [AD-166 C02]: every appset extracts through baseChartVersion ----------
+if ! python3 - "$RENOVATE" <<'PY'
+import glob, json, re, sys
+
+cfg = json.load(open(sys.argv[1]))
+legs = cfg.get('customManagers') or []
+mgr = [l for l in legs if isinstance(l, dict)
+       and l.get('description') == 'Update baseChartVersion with inline renovate comment']
+if len(mgr) != 1:
+    print('FAIL: g5: expected exactly one customManager with description "Update baseChartVersion '
+          f'with inline renovate comment", found {len(mgr)} — the leg identifies its managers by '
+          'description, not index', file=sys.stderr)
+    sys.exit(1)
+mgr = mgr[0]
+
+files = sorted(glob.glob('services/*/*/templates/appset.yaml'))
+if len(files) != 11:
+    print(f'FAIL: g5: found {len(files)} appset templates, expected the 11 tracked ones (the census '
+          f'literal moves with the tree): {files}', file=sys.stderr)
+    sys.exit(1)
+
+# The pattern probe is the g1 shape: strip the / delimiters before re.search
+# over the repo-relative path.
+uncovered = [f for f in files
+             if not any(re.compile(p[1:-1]).search(f) for p in mgr.get('managerFilePatterns') or [])]
+if uncovered:
+    print(f'FAIL: g5: appsets outside the managerFilePatterns: {uncovered} — asserting extraction for '
+          'them would prove nothing about what Renovate sees', file=sys.stderr)
+    sys.exit(1)
+
+# JS named-group form converted for python re at run time (never duplicated).
+extract = re.compile(re.sub(r'\(\?<(?=\w)', '(?P<', mgr['matchStrings'][0]))
+
+
+def why_not_adjacent(lines):
+    """Name the line window that breaks the appName / annotation / pin adjacency."""
+    app = next((i for i, l in enumerate(lines) if re.search(r'#\s*appName:', l)), None)
+    ann = next((i for i, l in enumerate(lines) if re.search(r'#\s*renovate:\s*datasource=helm', l)), None)
+    if app is None or ann is None:
+        missing = '# appName:' if app is None else '# renovate: datasource=helm ...'
+        return f'no {missing} line — the pair the manager reads is not in the file'
+    if ann < app:
+        return f'the # renovate: line (L{ann + 1}) sits above # appName: (L{app + 1})'
+    nxt = lines[ann + 1].strip() if ann + 1 < len(lines) else '<EOF>'
+    tail = '' if re.match(r'^baseChartVersion:\s*[\d.]+$', nxt) else \
+        f'; the line below the annotation is {nxt!r}, not baseChartVersion: <digits>'
+    gap = ann - app - 1
+    if gap == 0:
+        return f'the annotation line and the pin line are not adjacent{tail}'
+    return (f'{gap} line(s) sit between # appName: (L{app + 1}) and the # renovate: line '
+            f'(L{ann + 1}), and the manager allows whitespace only{tail}')
+
+
+blind, wrong = [], []
+for f in files:
+    lines = open(f).read().split('\n')
+    hits = {(m.group('depName'), m.group('currentValue')) for m in extract.finditer('\n'.join(lines))}
+    pin = re.search(r'(?m)^[ \t]*baseChartVersion:[ \t]*([\d.]+)[ \t]*$', '\n'.join(lines))
+    if pin is None:
+        wrong.append(f'{f}: no baseChartVersion: <digits> line to compare the extraction against')
+    elif not hits:
+        blind.append(f'{f} (pin {pin.group(1)}): {why_not_adjacent(lines)}')
+    elif hits != {('base', pin.group(1))}:
+        wrong.append(f'{f}: extracts {sorted(hits)}, expected exactly [("base", "{pin.group(1)}")]')
+
+if blind or wrong:
+    print(f'FAIL: g5: {len(files) - len(blind) - len(wrong)}/{len(files)} appsets extract (base, '
+          "the file's own baseChartVersion pin) through the manager's own matchStrings",
+          file=sys.stderr)
+    for b in blind:
+        print(f'  blind: {b}', file=sys.stderr)
+    for w in wrong:
+        print(f'  wrong: {w}', file=sys.stderr)
+    print('  designed-RED until AD-166 C02 moves each blind file\'s bump-history block above its '
+          '# appName: line; the moved lines stay byte-identical, only their position changes',
+          file=sys.stderr)
+    sys.exit(1)
+print('census: %d/%d appsets extract through the baseChartVersion manager (%s)'
+      % (len(files), len(files), ', '.join(f.split('/')[1] for f in files)))
+PY
+then
+  fail "g5: see the g5 detail above"
+fi
+ok "g5: all 11 appsets extract as base@<the file's own baseChartVersion pin>, and the manager's file patterns cover every one of them"
 
 printf 'PASS: chart-pin-extraction-guard checks (%d ok)\n' "$checks"

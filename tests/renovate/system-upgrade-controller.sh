@@ -5,7 +5,7 @@
 # Pins chunks/C04.md "## Tests": the new regex custom manager in
 # renovate.json's customManagers — depNameTemplate, git-tags datasource, the
 # file pattern scoped to exactly the SUC manifest, the matchStrings capturing
-# the CURRENT v0.14.2 pin (a manual drift of the pin without the config =
+# the CURRENT v0.21.1 pin (a manual drift of the pin without the config =
 # loud), and the target file still carrying a plain `targetRevision:` line
 # for the regex to bite.
 #
@@ -18,15 +18,15 @@
 #
 # AC trace: t1[C04 AC1-AC2 — manager shape pins + file-pattern scoping]
 # t2[AC2 — exactly one extraction of rancher/system-upgrade-controller @
-# v0.14.2] t3[AC4 — the manifest keeps the plain targetRevision line; the
+# v0.21.1] t3[AC4 — the manifest keeps the plain targetRevision line; the
 # pin is not hand-moved in this ticket].
 #
 # Red posture: t1/t2 DESIGNED RED until C04 dev lands the manager (verified
 # absent at authoring 2026-11-01 — no system-upgrade-controller depName in
 # renovate.json; the reds name the missing manager, never a harness fault).
 # t3 is GREEN at base and HOLD: it turns red the moment someone moves the
-# pin by hand (the no-hand-bump rule) or comments the line so the regex
-# stops matching.
+# pin by hand (the no-hand-bump rule), a renovate bump lands without this
+# literal following it, or the line is commented so the regex stops matching.
 #
 # Usage:
 #   bash tests/renovate/system-upgrade-controller.sh          # t1 t2 t3
@@ -36,7 +36,7 @@ cd "$(git rev-parse --show-toplevel)" || { echo "fail: cannot resolve repo root"
 
 RENOVATE="renovate.json"
 SUC="charts/base/templates/k3s-system-upgrade-controller.yaml"
-PIN="v0.14.2"
+PIN="v0.21.1"
 DEP="rancher/system-upgrade-controller"
 
 # node comes from nvm in this environment; a login shell may not have it.
@@ -67,9 +67,9 @@ want() { [ -n "${WANT[$1]:-}" ]; }
 
 # --- t3: the manifest stays plain and un-moved (green now, HOLD) --------------------
 if want t3; then
-  grep -qE "^[[:space:]]*targetRevision:[[:space:]]*v0\.14\.2[[:space:]]*$" "$SUC" \
-    || fail "t3[C04 AC4]: $SUC no longer carries a plain 'targetRevision: v0.14.2' line — either the pin moved by hand (forbidden — renovate PRs future bumps, the no-hand-bump rule) or the line was reshaped so the manager's regex can no longer bite; C04 keeps the manifest byte-quiet"
-  ok "t3[C04 AC4]: the SUC manifest still carries the plain targetRevision: v0.14.2 line (no hand-bump, regex-bitable)"
+  grep -qE "^[[:space:]]*targetRevision:[[:space:]]*v0\.21\.1[[:space:]]*$" "$SUC" \
+    || fail "t3[C04 AC4]: $SUC no longer carries a plain 'targetRevision: v0.21.1' line — either the pin moved by hand (forbidden — renovate PRs future bumps, the no-hand-bump rule) or the line was reshaped so the manager's regex can no longer bite; C04 keeps the manifest byte-quiet"
+  ok "t3[C04 AC4]: the SUC manifest still carries the plain targetRevision: v0.21.1 line (no hand-bump, regex-bitable)"
 fi
 
 # --- t1: the manager block itself -----------------------------------------------------
@@ -146,11 +146,11 @@ if (extracted.length !== 1)
   bad(`t2[C04 AC2]: the manager extracts ${JSON.stringify(extracted)} from the SUC manifest — want EXACTLY one dep at the current pin (a doubled capture means the pattern over-matches the file)`);
 else if (extracted[0] !== PIN)
   bad(`t2[C04 AC2]: extracted currentValue ${JSON.stringify(extracted[0])} != the manifest's ${PIN} — the matchStrings drifted from the pin; the capture must track the CURRENT pin so a hand-move stays loud (the no-hand-bump rule)`);
-if (!rc) console.log('ok: t2 — matchStrings extract exactly one rancher/system-upgrade-controller @ v0.14.2 from the target file');
+if (!rc) console.log('ok: t2 — matchStrings extract exactly one rancher/system-upgrade-controller @ v0.21.1 from the target file');
 process.exit(rc);
 EOF
   then fail "t2[C04 AC2]: the extraction contract failed (reason above)"; fi
-  ok "t2[C04 AC2]: the manager extracts rancher/system-upgrade-controller at the pinned v0.14.2"
+  ok "t2[C04 AC2]: the manager extracts rancher/system-upgrade-controller at the pinned v0.21.1"
 fi
 
 printf 'PASS: renovate system-upgrade-controller management checks (%d ok)\n' "$checks"

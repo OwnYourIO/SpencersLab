@@ -9,4 +9,3 @@ dependencies:
 - name: mariadb-operator
   version: 26.10.2
   repository: oci://ghcr.io/mariadb-operator/charts
-    # sourceUrl: https://github.com/mariadb-operator/mariadb-operator

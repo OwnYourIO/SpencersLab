@@ -39,12 +39,10 @@ dependencies:
 - name: wekan
   version: 12.99.0
   repository: https://wekan.github.io/charts/
-  # changelog: https://github.com/wekan/wekan
 # Have to split wekan into 2 pods to handle 2 urls. 
 - name: wekan
   version: 12.99.0
   repository: https://wekan.github.io/charts/
-  # changelog: https://github.com/wekan/wekan
   alias: boards
 
 - name: app-template

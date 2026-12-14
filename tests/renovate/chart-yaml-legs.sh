@@ -1,15 +1,32 @@
 #!/usr/bin/env bash
 # C01 acceptance checks (2026-11-cf-95-bug-fix-renovate), AC3: the contracts
-# of the Chart.yaml-side custom manager (#9 "Override changelog/source URL")
-# and of the renovate.json packageRules, plus the permanent dead-annotation
-# enumeration gate over tracked Dockerfiles.
+# of the renovate.json packageRules over the Chart.yaml dependency pins, plus
+# the permanent dead-annotation enumeration gates (Chart.yaml comment grammar
+# and tracked Dockerfiles).
 #
-#  - #9 registryUrl capture (card failures #1/#2): the generic \S+ capture
-#    grabbed mariadb-operator's `repository: oci://...` line and fed the OCI
-#    URL to the helm datasource, which fetches <registryUrl>/index.yaml — the
-#    card's `ERROR: cannot parse url`. The RE2-safe fix scopes the capture to
-#    https?:// (DECISIONS D6): no lookahead the runner's RE2 would reject,
-#    and an oci:// dependency block then produces NO match at all.
+# AD-166 C01 retired the manager this suite used to centre on (#9 "Override
+# changelog/source URL") and with it legs k1-k6, which pinned its registryUrl
+# capture (card failures #1/#2: the generic \S+ capture had fed
+# mariadb-operator's `repository: oci://...` line to the helm datasource, which
+# fetches <registryUrl>/index.yaml — the card's
+# `ERROR: cannot parse url` — until the RE2-safe https?:// scoping fix,
+# DECISIONS D6). It could not do its stated job either: a regex manager copies
+# only the groups named in its validMatchFields whitelist, so its sourceUrl
+# capture was dropped in silence and the '# changelog:' annotation never reached
+# the changelog fetcher (AD-166 DECISIONS D08). The release-notes contract is
+# packageRules-side now (k11-k15); the ids k1-k6 stay retired instead of being
+# renumbered, because the chunk's Tests section and the review notes cite k11
+# upward.
+#
+#  - the release-notes packageRules (AD-166 C01 AC1/AC6, amended by C03 D33):
+#    22 rules appended after the `.agents/**` kill-switch, split 19 literal
+#    `sourceUrl` / 2 `changelogUrl` (the dashboards rule is the only templated
+#    one) / 1 digest rule with `fetchChangeLogs: "off"`, each carrying nothing
+#    outside that vocabulary plus `versioning`, which exactly two rules carry —
+#    wekan and seaweedfs, both `semver-coerced` (D33-1A, extended by D35). The
+#    wekan rule stays
+#    scoped to `services/home/prod/**`, where
+#    the built-in helmv3 manager reads the dep names the rule matches.
 #  - the `.agents/**` packageRule (card failure #3): vendored hash-locked
 #    skill content must never receive dependency PRs (DECISIONS D2); its
 #    template placeholders are not published packages.
@@ -24,7 +41,7 @@
 # The regexes under test are extracted from renovate.json at run time (never
 # duplicated here) and executed over the real Chart.yaml / .agents files in
 # node, so the checks bind to the config that dev actually writes, not to a
-# copy of it. Mutation checks (k6) prove the exclusion assertions are live,
+# copy of it. Mutation checks (k15) prove the count assertions are live,
 # per the RE2-safety convention in DECISIONS.md (the local repro had no RE2
 # and fell back to RegExp — patterns are validated by Node RegExp emulation).
 #
@@ -56,8 +73,8 @@ fi
 [ -f "$HOME_CHART" ] || { echo "fail: precondition: $HOME_CHART is missing"; exit 1; }
 command -v node >/dev/null 2>&1 || { echo "fail: node is not available (PATH and nvm)"; exit 1; }
 
-mapfile -t OCI_CHARTS < <(git ls-files | grep -E '(^|/)Chart\.yaml$' | xargs grep -l 'repository: oci://' 2>/dev/null)
-[ "${#OCI_CHARTS[@]}" -ge 1 ] || { echo "fail: precondition: no tracked Chart.yaml carries a repository: oci:// line"; exit 1; }
+mapfile -t CHART_YAMLS < <(git ls-files | grep -E '(^|/)Chart\.yaml$')
+[ "${#CHART_YAMLS[@]}" -ge 1 ] || { echo "fail: precondition: no tracked Chart.yaml files"; exit 1; }
 mapfile -t REAL_DOCKERFILES < <(git ls-files 'containers' | grep -E '(^|/)Dockerfile$')
 [ "${#REAL_DOCKERFILES[@]}" -ge 1 ] || { echo "fail: precondition: no tracked Dockerfiles under containers/"; exit 1; }
 mapfile -t AGENTS_FILES < <(git ls-files '.agents')
@@ -73,7 +90,7 @@ import { readFileSync } from 'node:fs';
 
 const argv = process.argv.slice(2);
 const cfgPath = argv[0];
-// Grouped positional args: --oci <files> --home <file> --dockerfiles <files> --agents <files>
+// Grouped positional args: --charts <files> --home <file> --dockerfiles <files> --agents <files>
 function group(flag) {
   const out = [];
   const i = argv.indexOf(flag);
@@ -81,7 +98,7 @@ function group(flag) {
   for (let j = i + 1; j < argv.length && !argv[j].startsWith('--'); j++) out.push(argv[j]);
   return out;
 }
-const ociCharts = group('--oci');
+const chartYamls = group('--charts');
 const dockerfiles = group('--dockerfiles');
 const agentsFiles = group('--agents');
 const homeChart = argv[argv.indexOf('--home') + 1];
@@ -98,16 +115,6 @@ const matchStringsOf = (m) =>
   (Array.isArray(m.matchStrings) ? m.matchStrings : []).map((s) => (typeof s === 'string' ? s : s.match));
 const patternsOf = (m) => (Array.isArray(m.managerFilePatterns) ? m.managerFilePatterns : []);
 
-// The "Override changelog/source URL" manager (#9) is identified by its
-// capture contract — a helm-datasource regex manager whose matchString
-// requires the changelog|sourceUrl comment line — which both the broken and
-// the fixed config share, unlike the description text.
-const mgr9 = managers.find(
-  (m) => m.customType === 'regex' && m.datasourceTemplate === 'helm'
-    && matchStringsOf(m).some((s) => s.includes('changelog|sourceUrl')),
-);
-const MARIADB = ociCharts.find((p) => p.endsWith('charts/mariadb-operator/Chart.yaml'));
-const EXPECTED_WEKAN = { depName: 'wekan', registryUrl: 'https://wekan.github.io/charts/', currentValue: '12.99.0', sourceUrl: 'https://github.com/wekan/wekan' };
 const key = (d) => `${d.depName || ''}|${d.registryUrl || ''}|${d.currentValue || ''}|${d.sourceUrl || ''}`;
 
 function runPatterns(pats, text) {
@@ -122,67 +129,6 @@ function runPatterns(pats, text) {
     }
   }
   return { deps };
-}
-
-// --- k1: the manager exists ------------------------------------------------
-if (!mgr9) {
-  bad('k1: manager #9 not found (no regex custom manager with datasourceTemplate=helm and a changelog|sourceUrl matchString) — every #9 check below is unassessable');
-} else {
-  ok(`k1: manager #9 present (${JSON.stringify(matchStringsOf(mgr9).length)} matchString(s))`);
-
-  const pats9 = matchStringsOf(mgr9);
-
-  // --- k2 [AC3]: the registryUrl capture is https?://-scoped ----------------
-  const SCOPED = '(?<registryUrl>https?://\\S+)';
-  if (pats9.every((p) => p.includes(SCOPED))) {
-    ok(`k2: every #9 matchString scopes the registryUrl capture to ${SCOPED} (RE2-safe OCI exclusion — D6)`);
-  } else {
-    bad(`k2: #9 registryUrl capture is not ${SCOPED}-scoped in: ${pats9.join(' | ')} — a generic \\S+ captures oci:// registryUrls and feeds them to the helm datasource (card ERROR "cannot parse url" on index.yaml)`);
-  }
-
-  // --- k3 [AC3]: the mariadb OCI block extracts NO dep ---------------------
-  if (!MARIADB) {
-    bad('k3: precondition — charts/mariadb-operator/Chart.yaml is not among the oci://-carrying Chart.yaml files detected');
-  } else {
-    const res = runPatterns(pats9, read(MARIADB));
-    if (res.error) bad(`k3: ${res.error}`);
-    else if (res.deps.length === 0) ok(`k3: #9 extracts 0 deps from ${MARIADB} (the oci:// repository block produces no match)`);
-    else bad(`k3: #9 extracts ${res.deps.length} dep(s) from ${MARIADB} (${res.deps.map(key).join(' ; ')}) — the oci:// registryUrl would be fed to the helm datasource: the card's ERROR + mariadb-operator no-result`);
-  }
-
-  // --- k4 [AC3]: every other oci://-carrying Chart.yaml extracts 0 ---------
-  for (const p of ociCharts.filter((x) => x !== MARIADB)) {
-    const res = runPatterns(pats9, read(p));
-    if (res.error) bad(`k4: ${p}: ${res.error}`);
-    else if (res.deps.length === 0) ok(`k4: #9 extracts 0 deps from ${p}`);
-    else bad(`k4: #9 extracts ${res.deps.length} dep(s) from ${p} (${res.deps.map(key).join(' ; ')}) — an OCI repository line must never reach the helm datasource`);
-  }
-
-  // --- k5 [AC3]: the healthy https legs are byte-unchanged ------------------
-  {
-    const res = runPatterns(pats9, read(homeChart));
-    if (res.error) bad(`k5: ${homeChart}: ${res.error}`);
-    else if (res.deps.length !== 2) bad(`k5: #9 extracts ${res.deps.length} deps from ${homeChart}, expected the 2 split wekan legs (${res.deps.map(key).join(' ; ') || '<none>'})`);
-    else if (!res.deps.every((d) => key(d) === key(EXPECTED_WEKAN))) bad(`k5: #9 wekan tuples changed: ${res.deps.map(key).join(' ; ')} — expected 2x ${key(EXPECTED_WEKAN)} (C01 keeps every currently-healthy leg unchanged)`);
-    else ok(`k5: #9 extracts exactly the 2 wekan deps from ${homeChart}, tuples unchanged`);
-  }
-
-  // --- k6 mutation [AC3]: swapping the capture back to \S+ re-yields the
-  // mariadb oci:// dep — the exclusion in k3/k4 is live, not vacuous.
-  {
-    const mutated = pats9.map((p) => p.replace(SCOPED, '(?<registryUrl>\\S+)'));
-    if (mutated.join('') === pats9.join('')) {
-      bad(`k6: mutation not runnable — no ${SCOPED} capture present to widen (this line goes green only once k2's shape lands)`);
-    } else if (!MARIADB) {
-      bad('k6: mutation not runnable — mariadb Chart.yaml missing');
-    } else {
-      const res = runPatterns(mutated, read(MARIADB));
-      const hit = !res.error && res.deps.find((d) => d.depName === 'mariadb-operator' && d.registryUrl.startsWith('oci://'));
-      if (res.error) bad(`k6: mutation regex invalid: ${res.error}`);
-      else if (hit) ok(`k6: mutation live — a generic \\S+ capture re-extracts ${key(hit)} with an oci:// registryUrl (k3 would fail)`);
-      else bad('k6: mutation dead — widening the capture re-yields no mariadb oci:// dep (the exclusion has nothing to exclude; the test would pass vacuously)');
-    }
-  }
 }
 
 // --- k7 [AC3]: exactly one blanket .agents/** silence rule ------------------
@@ -268,12 +214,141 @@ const SUPPORTED = ['github-tags', 'github-releases', 'git-refs', 'node-version',
   else ok(`k10: all ${counted} "# renovate:" annotations across ${dockerfiles.length} tracked Dockerfiles carry a datasource the legs capture (D10 gate)`);
 }
 
+// --- k11 [C01 T1/AC1]: the release-notes rule census -------------------------
+// AD-166's 22 rules are the tail of packageRules (C01 appended them behind the
+// .agents/** kill-switch, C03 deleted the no-op golang rule) and share one
+// vocabulary: a match scope, a description, and exactly one of sourceUrl /
+// changelogUrl / fetchChangeLogs, split 19 / 2 / 1 (plan "What lands", AD-166
+// D25 + D33-1A/D35's two-rule `versioning` exception: wekan, seaweedfs).
+const rules = Array.isArray(cfg.packageRules) ? cfg.packageRules : [];
+const NOTES_KEYS = ['description', 'matchDatasources', 'matchUpdateTypes', 'matchPackageNames',
+  'matchFileNames', 'sourceUrl', 'changelogUrl', 'fetchChangeLogs', 'versioning'];
+const atIdx = (rs, pred) => rs.map((r, i) => (r && pred(r) ? i : -1)).filter((i) => i >= 0);
+const census = (rs) => ({
+  src: atIdx(rs, (r) => typeof r.sourceUrl === 'string'),
+  link: atIdx(rs, (r) => typeof r.changelogUrl === 'string'),
+  off: atIdx(rs, (r) => r.fetchChangeLogs === 'off'),
+});
+const censusText = (c) => `sourceUrl ${c.src.length} / changelogUrl ${c.link.length} / fetchChangeLogs-off ${c.off.length}`;
+const shapeOk = (c) => c.src.length === 19 && c.link.length === 2 && c.off.length === 1;
+{
+  const c = census(rules);
+  const problems = [];
+  if (rules.length !== 34) problems.push(`packageRules has ${rules.length} entries, expected 34 (the 11 pre-AD-166 rules, main's run-454 gpt-researcher python-base hold, plus the 22 AD-166 release-notes rules appended after the .agents/** kill-switch — C03 deleted the no-op golang rule)`);
+  if (!shapeOk(c)) problems.push(`expected 19 sourceUrl + 2 changelogUrl + 1 fetchChangeLogs-off rule, got ${censusText(c)}`);
+  const killIdx = rules.findIndex((r) => Array.isArray(r.matchFileNames) && r.matchFileNames.includes('.agents/**'));
+  const notesIdx = [...c.src, ...c.link, ...c.off];
+  const ahead = notesIdx.filter((i) => killIdx >= 0 && i < killIdx);
+  if (ahead.length) problems.push(`rules ${ahead} carry a release-notes field but sit before the .agents/** kill-switch — T1 appends at the END so the earlier rules keep the slots the count and byte-identity pins in forgejo-move-config.sh and services-values-pins.sh rely on`);
+  for (const i of notesIdx) {
+    const outside = Object.keys(rules[i]).filter((k) => !NOTES_KEYS.includes(k));
+    if (outside.length) problems.push(`rule ${i} carries ${outside.join(', ')} — no key outside ${NOTES_KEYS.join('/')} may appear in a new rule (T1)`);
+    if (!(typeof rules[i].description === 'string' && rules[i].description.trim())) problems.push(`rule ${i} carries no description — every rule in this file has one, and descriptions are what explain_config shows`);
+  }
+  const templatedSrc = c.src.filter((i) => rules[i].sourceUrl.includes('{{'));
+  if (templatedSrc.length) problems.push(`rules ${templatedSrc} template their sourceUrl — T1 requires literals: packageRule-stage template resolution for sourceUrl is unverified in 44.181.5 (RESEARCH Q2)`);
+  const templatedLink = c.link.filter((i) => rules[i].changelogUrl.includes('{{'));
+  if (templatedLink.length !== 1) problems.push(`${templatedLink.length} changelogUrl rules are templated, expected exactly 1 — the custom.grafana-dashboards {{packageName}} link; the Loki rule is a literal URL`);
+  const looseOff = c.off.filter((i) => JSON.stringify(rules[i].matchUpdateTypes) !== JSON.stringify(['digest']));
+  if (looseOff.length) problems.push(`rules ${looseOff} set fetchChangeLogs off without scoping matchUpdateTypes to exactly ["digest"] — the hygiene rule (D16) must not silence version updates`);
+  // D33-1A widened the vocabulary with `versioning`; D35 ruled the carrying
+  // set to exactly {wekan, seaweedfs}, both coerced. The census keeps the
+  // exception bounded — an unbounded key is a silent hole.
+  const vers = notesIdx.filter((i) => rules[i].versioning !== undefined);
+  const versOk = vers.length === 2
+    && vers.every((i) => rules[i].versioning === 'semver-coerced')
+    && JSON.stringify(vers.map((i) => rules[i].matchPackageNames).sort()) === JSON.stringify([['seaweedfs'], ['wekan']]);
+  if (!versOk) problems.push(`notes rules carrying versioning: ${JSON.stringify(vers.map((i) => [rules[i].matchPackageNames, rules[i].versioning]))} — exactly wekan + seaweedfs, both "semver-coerced" (D33-1A, D35)`);
+  if (problems.length) for (const pr of problems) bad(`k11: ${pr}`);
+  else ok(`k11: the 22 appended rules are ${censusText(c)}, sit after the .agents/** kill-switch, and stay inside the T1 key vocabulary with versioning on the ruled pair only (wekan, seaweedfs — D33-1A + D35)`);
+}
+
+// --- k12 [C01 T2/AC6]: the dead override manager must not come back ----------
+{
+  const offenders = [];
+  managers.forEach((m, i) => {
+    for (const text of matchStringsOf(m)) {
+      if (text.includes('sourceUrl')) offenders.push(`leg ${i} captures sourceUrl (${text})`);
+      else if (/changelog/i.test(text)) offenders.push(`leg ${i} parses the retired "# changelog:" grammar (${text})`);
+    }
+  });
+  if (offenders.length) for (const o of offenders) bad(`k12: ${o} — a regex manager copies only its validMatchFields groups, so the capture is dropped in silence: the annotation reads as wired and delivers no notes (AD-166 D08)`);
+  else ok(`k12: none of the ${managers.length} customManager legs captures sourceUrl or the retired "# changelog:" grammar — packageRules are the only release-notes override`);
+}
+
+// --- k13 [C01 T3/AC6]: no retired-annotation line survives a Chart.yaml ------
+{
+  const hits = [];
+  for (const f of chartYamls) {
+    read(f).split('\n').forEach((line, i) => {
+      if (/#\s*(changelog|sourceUrl)\s*:/.test(line)) hits.push(`${f}:${i + 1}: ${line.trim()}`);
+    });
+  }
+  if (hits.length) for (const h of hits) bad(`k13: ${h} — no manager reads it since C01 deleted leg #9, so it is inert config: delete the line (T3) or, for prose, reword it away from the annotation grammar (T4)`);
+  else ok(`k13: no "# changelog:" or "# sourceUrl:" comment line in any of the ${chartYamls.length} tracked Chart.yaml files`);
+}
+
+// --- k14 [C01 T1 rule 1]: the wekan rule names the home chart's helm deps ----
+// The built-in helmv3 manager sets depName to the dependency's name field and
+// ignores the alias, so the rule must name wekan and be scoped to the file that
+// declares the split wekan pods (OQ4, D10). D35 adds the seaweedfs counterpart
+// here: the rule located by its upstream sourceUrl must carry the same
+// semver-coerced versioning (0/6 tag pairs under the helm default, 6/6
+// coerced; compare-links-only, the same fix class as wekan).
+{
+  const wk = rules.filter((r) => Array.isArray(r.matchPackageNames) && r.matchPackageNames.includes('wekan')
+    && typeof r.sourceUrl === 'string');
+  const sw = rules.filter((r) => Array.isArray(r.matchPackageNames) && r.matchPackageNames.includes('seaweedfs')
+    && r.sourceUrl === 'https://github.com/seaweedfs/seaweedfs');
+  const ENTRY = /^\s*-\s+name:/;
+  const home = read(homeChart).split('\n');
+  const deps = [];
+  for (let i = 0; i < home.length; i++) {
+    if (!/^\s*-\s+name:\s*wekan\s*$/.test(home[i])) continue;
+    let version = '', repository = '';
+    for (let j = i + 1; j < home.length && !ENTRY.test(home[j]); j++) {
+      const v = /^\s*version:\s*(\S+)\s*$/.exec(home[j]);
+      if (v) version = v[1];
+      const rep = /^\s*repository:\s*(\S+)\s*$/.exec(home[j]);
+      if (rep) repository = rep[1];
+    }
+    deps.push({ line: i + 1, version, repository });
+  }
+  const problems = [];
+  if (wk.length !== 1) problems.push(`${wk.length} packageRules name wekan and carry a sourceUrl, expected exactly 1 (T1 rule 1)`);
+  if (!deps.length) problems.push(`${homeChart} declares no "- name: wekan" dependency — the scoped rule would be dead config`);
+  const malformed = deps.filter((d) => !/^\d[\w.+-]*$/.test(d.version) || !/^https?:\/\//.test(d.repository));
+  if (malformed.length) problems.push(`${homeChart} wekan deps ${JSON.stringify(malformed)} are not the name/version/repository trio the built-in helmv3 manager tracks`);
+  if (wk.length === 1 && !problems.length) {
+    if (JSON.stringify(wk[0].matchDatasources) !== JSON.stringify(['helm'])) problems.push(`the wekan rule's matchDatasources is ${JSON.stringify(wk[0].matchDatasources)}, expected ["helm"]`);
+    if (JSON.stringify(wk[0].matchFileNames) !== JSON.stringify(['services/home/prod/**'])) problems.push(`the wekan rule's matchFileNames is ${JSON.stringify(wk[0].matchFileNames)}, expected ["services/home/prod/**"] (OQ4 keeps the compare-links-only rule on this file)`);
+    if (wk[0].sourceUrl !== 'https://github.com/wekan/wekan') problems.push(`the wekan rule's sourceUrl is ${JSON.stringify(wk[0].sourceUrl)}, expected "https://github.com/wekan/wekan"`);
+    if (wk[0].versioning !== 'semver-coerced') problems.push(`the wekan rule's versioning is ${JSON.stringify(wk[0].versioning)}, expected "semver-coerced" (D33-1A: under the inherited helm default 0 of 29 tag pairs resolve, which is what suppresses the whole Release Notes section)`);
+  }
+  if (sw.length !== 1) problems.push(`${sw.length} packageRules name seaweedfs with sourceUrl https://github.com/seaweedfs/seaweedfs, expected exactly 1 (D35)`);
+  else if (sw[0].versioning !== 'semver-coerced') problems.push(`the seaweedfs rule's versioning is ${JSON.stringify(sw[0].versioning)}, expected "semver-coerced" (D35: 0 of 6 tag pairs resolve under the inherited helm default — the wekan lesson)`);
+  if (problems.length) for (const pr of problems) bad(`k14: ${pr}`);
+  else ok(`k14: the wekan rule (${wk[0].sourceUrl}, ${JSON.stringify(wk[0].matchFileNames)}) names the ${deps.length} wekan deps of ${homeChart} (version ${deps.map((d) => d.version).join('/')}), and the seaweedfs rule is semver-coerced (D35)`);
+}
+
+// --- k15 mutation [C01 AC1]: the k11 census is live, not vacuous -------------
+{
+  const c = census(rules);
+  if (!shapeOk(c)) bad(`k15: mutation not runnable — the k11 shape (19/2/1) has not landed (${censusText(c)}); this line goes green in the commit k11 does`);
+  else {
+    const without = (i) => census(rules.filter((_, j) => j !== i));
+    const after = [without(c.src[0]), without(c.link[0]), without(c.off[0])];
+    if (after.some(shapeOk)) bad(`k15: mutation dead — dropping one release-notes rule still reads ${after.map(censusText).join(' ; ')}; the census would pass on a config that is missing rules`);
+    else ok(`k15: mutation live — dropping one sourceUrl / changelogUrl / digest-off rule reads ${after.map(censusText).join(' ; ')} (k11 reddens on each)`);
+  }
+}
+
 console.log(`=== chart-yaml-legs: ${pass} passed, ${fail} failed ===`);
 process.exit(fail === 0 ? 0 : 1);
 EOF
 
 node "$TMPDIR_LEGS/check.mjs" "$RENOVATE" \
-  --oci "${OCI_CHARTS[@]}" \
+  --charts "${CHART_YAMLS[@]}" \
   --home "$HOME_CHART" \
   --dockerfiles "${REAL_DOCKERFILES[@]}" \
   --agents "${AGENTS_FILES[@]}"

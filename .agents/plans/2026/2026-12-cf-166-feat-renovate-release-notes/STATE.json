@@ -1,0 +1,209 @@
+{
+  "feature": "AD-166 Renovate Release Notes",
+  "folder": ".agents/plans/2026/2026-12-cf-166-feat-renovate-release-notes",
+  "plan_status": "complete (incl. rework round: C03 + D35; final re-review APPROVED fab8d374a..90b0d7310, zero findings)",
+  "approved_at": "2026-12-03T13:35:00+00:00",
+  "updated_at": "2026-12-06T22:10:00+00:00",
+  "claim_rework": { "set_id": "29f5b8c7-fa08-476f-8005-3b5e78644cc1", "at": "2026-12-06T16:30:00+00:00", "note": "REWORK-ROUND CLAIM CHAIN: 01dec71f (reopen claim) -> 8f4bb861 / 0471cb66 / ca5daace / 8b9d700a (4 sanctioned own-row takeovers after restart sweeps stamped the row dead; no foreign occupant ever appeared) -> firewall RUN SUPERSEDED on 2026-12-06 write attempt -> ONE sanctioned question asked, user answered YES -> steady-state row 29f5b8c7 (takeover:true). Card remained in Executing throughout; reconciler never moved it. Restart churn + 4x orphaned question forms recorded in FRICTION; owner fork (D33) delivered via text + card comment LkdLGmm7Po58oiBqp, answered 'Go for it' (= 1A/2A/3A recommended)." },
+  "explore_rework": {
+    "session": "ses_dc6a3213effey9bHEC1MeduLF7",
+    "at": "2026-12-05T09:30:00+00:00",
+    "summary": "Rework-round scout DONE (cooperative sub-run, no claim; shell died on harness restarts, used reads + Code-Mode fetch). EXPLORE.md REWRITTEN for rework state (old Dec-3 scout file preserved at a81fc330a, cited in header): both config shapes (main 13/11 vs branch 12/34), fresh Dec-5 PR inventory via anon Forgejo API: 110 renovate PRs, 64 RN / 46 NO-RN (full no-RN table), global-renovate live (configContent-inline shape; fetchChangeLogs enum off|branch|pr confirmed again), 8-suite harness facts.",
+    "ledger_impact": "NO-RN set grew 45 -> 46 since the Dec-3 baseline (new PRs Dec 4-5): C03 plan must re-baseline the ledger on the Dec-5 inventory (EXPLORE.md new section) before the audit; AC7 recount becomes 46 = FIXED + LINKED + CARRY-OVER.",
+    "environment_notes": "global-renovate/dev-renovate namespaces churn across restarts — retry after restart before concluding outage; MCP legs stay configContent-inline (server FS-isolated)."
+  },
+  "research_round2": {
+    "session": "ses_dc272a4e9ffeIkDxP7FdMVSduz",
+    "at": "2026-12-03T18:30:00+00:00",
+    "trigger": "Owner disputed Q2 causality at the post-release report ('it was the tags; sourceUrl captures were not dropped; do more research'). Card re-claimed setId 01dec71f, moved back to Executing.",
+    "verdict": "V3-partial: MECHANISM CONFIRMED and stronger — regex managers CANNOT deliver sourceUrl in 44.181.5 (real npm-installed 44.181.5 CLI hard-ERRORS on sourceUrl/sourceUrlTemplate inside customManagers; named captures outside validMatchFields are silently dropped; 0 hits for customFieldTemplates-as-escape/sourceUrlTemplate/regexTokens at tag). BUT ROUND-1 ROOT CAUSE FOR PR 87 WAS WRONG: wekan upgrades already carry sourceUrl from the helm datasource itself (index.yaml has sources on 446/446 entries), and in 44.181.5 'sourceUrl present + zero tag correspondence' yields NO Release Notes section at all (not even compare links). wekan resolves 0/29 tag pairs under real helm versioning vs 38/38 under semver-coerced. Owner's tag-placement instinct is RIGHT about PR 87; the annotation never worked anyway (mariadb oci:// case never even matched the regex).",
+    "evidence_legs": "codeload 44.181.5 tag source + npm i renovate@44.181.5 real-CLI runs (extract: regex deps have NO sourceUrl; control config errors 'Custom Manager contains disallowed fields: sourceUrl[/Template]'); verbatim m9 regex exec (2 wekan matches w/ capture; 0 mariadb — oci:// fails https?://); lookup runs (wekan already gets sourceUrl from datasource); compiled-versioning tagpair checks (helm 0/29 vs semver-coerced 38/38; CONTROL ok); git ls-remote wekan 2663 refs; Forgejo API 108 PRs 63 RN/45 NO-RN, 11 no-RN PRs provably had sourceUrl; workflow history: pinned 44.181.5 since creation (93e37f9d2), older-version-working ruled out; latest 45.14.1 docs: capability unchanged.",
+    "implications": "(1) The landed 20-rule packageRules shape stays the ONLY working mechanism (44.181.5 AND 45.14.1) — regex-annotation re-plan is OFF the table. (2) DECISIONS/plan 'manager #9 caused PR 87' story must be amended (D32). (3) wekan landed rule is a NO-OP as landed (datasource already supplies sourceUrl; failure is tag correspondence) — fork: versioning semver-coerced (38/38 verified, changes update resolution — needs own validation leg) vs changelogUrl link vs accept-unfixable. (4) golang rule also provably no-op (datasource supplies sourceUrl). (5) Acceptance expectation: 'compare-links-only section' does NOT exist for zero-correspondence deps — deps with zero tag correspondence get NO section; ledger's per-dep expectations need the tag-correspondence audit (11/108 open PRs had sourceUrl yet no RN — same class).",
+    "next": "One batched owner fork (wekan leg / no-op rules / audit+amendment scope) -> then agent-plan folds outcome as chunk C03; test/dev/review re-run; card back to Review."
+  },
+  "kickoff": {
+    "card": "CWWz87QBW83x2B4wv",
+    "card_number": 166,
+    "board": "TNQJ2BrXenZovngTS",
+    "slug": "cf-166-feat-renovate-release-notes",
+    "type": "feat",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "priority": { "raw": 5, "class": "default", "note": "unset at claim; stamped 5 at post-plan write-back 2026-12-03T13:16Z (D20 visibility stamp, default class unchanged)" },
+    "plan_approval": { "approved_at": "2026-12-03T13:35:00+00:00", "card_comment": "H5iDebBuhphfRNH3W", "writeback": "slug-stack line appended, Priority stamped 5, 34 unchecked checklist items deleted (checked survivors = on-card record; Type survivor is the user's own bug tick, run type feat per D01), CARD.yaml written from claim-time get_card_details payload" },
+    "models": {
+      "plan": "gpu-ai/qwen3.8-flash-next-radiance-i4r-urgent",
+      "code": "gpu-ai/qwen3.8-flash-next-radiance-i4r-urgent",
+      "local": true,
+      "note": "Owner direction 2026-12-03 (binding): EVERY surface incl. coordinator runs this exact literal, variant default. Explicit owner request per pipeline-models quant clause; overrides blank-Model(s) default and the Qwen-Flash-check combination rule (same family, urgent quant). SUPERSEDED 2026-12-06 by D36: gpu-ai/qwen3.8-flash-next-radiance-i4r-urgent endpoint persistently down (3x final-review proxy failures + session restarts) -> new binding literal below."
+    },
+    "models_binding_2026_12_06": {
+      "model": "gpu-ai/qwen3.8-flash-next-radiance-long-context",
+      "note": "D36 owner ruling 2026-12-06: 'Use the model you're currently using instead. This is what to use for all work going forward.' All subagent launches from this point (final re-review onward) use this literal; the i4r-urgent literal stands as history for everything already run."
+    },
+    "worktree": "/home/coder/.local/share/opencode/worktree/e32e19/cf-166-feat-renovate-release-notes",
+    "branch": "cf-166-feat-renovate-release-notes",
+    "branch_source": "kickoff-mint-branch.sh MINTED fab8d374ad6428554aff9e0a43e286d07268e684",
+    "origin_dir": "/home/coder/SpencersLab",
+    "coord_session": "ses_dc6b3c14affexpOTSbosOTgjRI",
+    "commits": "local-only (coord is sole committer; -local variant, never push)",
+    "claim": {
+      "set_id": "ed5d21fd-f905-4d6f-b8af-15c91b831afc",
+      "pipelines": null,
+      "note": "2026-12-03: original claim 2690bea9; explore scout hit the zombie firewall mid-run, asked once, user answered YES, scout took over as dfd57a8d; scout completed, coordinator re-registered (7cc9e30c refreshed=true) — takeover chain recorded per firewall doctrine; scout did no board moves/commits. ROUND 2: plan session hit the firewall on rework writes, sanctioned question, user YES, plan session re-registered fresh as 2a2d28c8; file work only, no board moves/commits. Coordinator reclaim after round 2 settled on row ed5d21fd (coordinator live, plan session recorded superseded) — steady state: coordinator holds the card. PLAN APPROVED 2026-12-03 by the user via the coordinator (single approve on the reworked plan; OQ round answered 10 confirmed + 3 deviations, all RESOLVED in plan)."
+    },
+    "variant": "agent-board-coord-local (Deployment ticked on live card but launch brief rules: commit local, never push; deploy-fixer is the reconciler's top-level spawn after final review)",
+    "stages": ["Kickoff", "Exploration", "Agent Decides Research", "Planning", "Test Writing", "Chunk Development", "Chunk Review", "Final Review", "Deployment-report"],
+    "hitl_stops": ["Final Review"],
+    "board_context": { "swimlane": "jLzy39L7djCRr67SF", "lists": { "Not Started": "XhDyShvuwhGWzWH2z", "Executing": "qZ9CLZqCRbv7NQQ6R", "Review": "2B6wWGJ8Tetp5QWDJ", "Rework": "y9tsvb3AguKWhzCoF", "Low Priority": "M4JS9LfaypJbB97At", "Finished": "DHw56fMKy3qyfudz4", "Awaiting Answers": "W39pzZXaTrNepMWAY", "Timeout": "j8oCkEMX2Y2r8BiYS" }, "fields": { "slug": "RaNeqvh9YoT4bnkZ8", "Priority": "fp5vnD5YrA7oAxPiK" } },
+    "preload": { "at": "2026-12-03T00:41Z", "tool": "preload_board", "cards": 23, "degraded": false, "note": "swimlane_titles=[In Process]; with_checklists not advertised by deployed build; ids re-resolved OK; card had no dependency edges (gate satisfied); snapshot count from launch board block" }
+  },
+  "fix_inventory": {
+    "recorded_at": "2026-12-03",
+    "source": "EXPLORE.md section 4 (anonymous Forgejo API, git.spencerslab.com)",
+    "open_renovate_prs": 108,
+    "with_release_notes": 63,
+    "missing_release_notes": 45,
+    "detection": "body contains '### Release Notes' (no dependencyChangelogsStart marker exists in any body)"
+  },
+  "current_wave": 2,
+  "waves": [["C01", "C02"], ["C03"]],
+  "chunks": {
+    "C01": {
+      "title": "Release-notes packageRules + retire inert manager #9",
+      "size": "M",
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_dc3cd8286ffeu3cB62xPAmt3Wy",
+      "review_session": "ses_dc3c27736ffewssE2dmEux3h6v",
+      "last_verdict": "APPROVED (review ses_dc3c27736ffewssE2dmEux3h6v, round 1)",
+      "handoffs": [
+        {
+          "role": "dev", "session": "ses_dc3cd8286ffeu3cB62xPAmt3Wy", "at": "2026-12-03T15:05:00+00:00",
+          "status": "DONE", "chunk": "C01",
+          "files_changed": ["renovate.json", "services/home/prod/Chart.yaml", "charts/mariadb-operator/Chart.yaml", "charts/base/Chart.yaml"],
+          "commands_run": "8 suites: all pass EXCEPT chart-pin-extraction-guard expected-red (g5 8/11, C02's leg); chart-yaml-legs 9 ok (k11 census 20/2/1, k13 clean, k15 mutation-live); forgejo-move-config 8 ok (34/12/13-key); kubernetes-mcp floor 7 ok (k3 Option-A allowed line); services-values-pins 8 ok; both helm lints pass (re-run after T4 reword); check_setup ok (44.181.5 exact, zero platform tokens); validate_config pass; lint_config pass-as-attributed (4 pre-existing automerge warnings byte-identical PRE vs POST, zero attributable to C01); resolve_config BEFORE 13-key/11-rules/13-legs -> AFTER 757 resolved rules/14 managers; resolve_config_diff => fieldsChanged 0, arraysChanged 2, +23 packageRules / -1 customManager, nothing else; test_package_rules x23 all match+emit expected (cross-matches only config:recommended presets + the D27-sanctioned floor coexistence); dry_run => env-limited (no platform token; host node ENOENT) = designed pass shape per cf-77; json.load pass; AC6 eyeball clean; aislop 0/0",
+          "deviations": "MCP legs inline-configContent (server cannot see worktree FS) with canonical-JSON fnv1a fidelity proof PRE 9bb66c30ad3a9063 / POST 4720acf67827b871; rules 7/9/13 descriptions carry the chunk-spec grounding notes; mariadb Chart.yaml line-12 removal byte-exact single-line diff; lint warnings pre-existing, out of scope; no commits (coord commits)",
+          "friction": "global-renovate FS isolation + re2 fallback + dry_run node ENOENT (resolved: configContent-inline + canonical hash proof); one harness denial on scratch fixture (abandoned route)",
+          "open_questions": "none — AC7 ledger recount + PR-31 body re-check are review/C02-owned"
+        },
+        {
+          "role": "review", "session": "ses_dc3c27736ffewssE2dmEux3h6v", "at": "2026-12-03T15:40:00+00:00",
+          "status": "DONE", "chunk": "C01", "verdict": "APPROVED",
+          "summary": "Fresh-session round-1: own-run 7/8 suites green (g5 only-red = C02 leg); helm lints pass; validate_config valid; lint_config PRE==POST byte-identical 4 pre-existing warnings (attribution verified); resolve_config_diff exactly +23/-1/fieldsChanged-0; test_package_rules x12 own picks spanning all classes incl. wekan off-scope negative + floor-17 coexist; dry_run env-limited designed shape; fnv1a fidelity independently recomputed (dev's literals unreproducible, substance proven); diff byte-identical outside spec, kill-switch placement verified; AC5 recount 22/5/18 exact set-equality; PR-31 body live-checked RN-present (D22 closed). Deferred: D27-A owner bless at Final Review; nightly live-notes leg owner-owned.",
+          "friction": "dev fnv1a literals unreproducible under 60+ canonicalizations (resolved via own recompute); dry_run node ENOENT (designed)"
+        }
+      ]
+    },
+    "C03": {
+      "title": "Wekan semver-coerced + drop golang no-op + Dec-5 ledger re-baseline audit",
+      "size": "M",
+      "status": "done",
+      "wave": 2,
+      "depends_on": [],
+      "plan_session": "ses_db424a880ffeZ6VJtibQ5BEdZr",
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "dev_session": "ses_db41527cdffesZH3xMIvO7F7N2",
+      "review_session": "ses_db400b9d9ffeWUjS7LcH4i3IFY",
+      "last_verdict": "APPROVED (review ses_db400b9d9ffeWUjS7LcH4i3IFY, round 1)",
+      "handoffs": [
+        {
+          "role": "plan", "session": "ses_db424a880ffeZ6VJtibQ5BEdZr", "at": "2026-12-06T17:20:00+00:00",
+          "status": "DONE", "chunk": "C03 planning",
+          "summary": "chunks/C03.md written (T1 wekan +versioning semver-coerced + D33-grounded description + candidate-sorting leg; T2 golang rule verbatim deletion 34->33 byte-identity; T3 audit leg with compiled-44.181.5 findTagOfRelease/getExactReleaseMatch rig + ls-remote + releases.atom + CHANGELOG-heading + helm-index method, classification >=2 refs+notes=EMBEDDED / refs-only=COMPARE / <2=NO-SECTION->CARRY-OVER; T4/T5 rationale + Commands re-run). Plan file: Goal/Commands/Chunks/Waves/What-lands/AC5-AC10 updated, Dec-3 ledger annotated historical, NEW Dec-6 46-row re-baseline (16 FIXED / 5 LINKED / 25 CARRY-OVER expected shape, set-equality machine-verified). Test re-pin list grep-verified leg-by-leg: m5/v3/k2 34->33, k11 +versioning vocab + 19/2/1 census + exactly-one-versioning sub-leg, k14 wekan versioning pin, k15 message; k3 + all other suites proven unaffected.",
+          "deviations": "Candidate pipeline: audit-discovered wekan-class deps (seaweedfs expected) get ready amendment + OWNER GO decision, never a silent C03 edit (keeps 33/one-versioning test pins deterministic); AC7 purity criterion added; 3 anonymous ls-remote planning probes per D12 precedent marked [P]/expected.",
+          "open_questions": "OQ-C03-1 seaweedfs semver-coerced: batched owner question at/after dev. D34/D35 DECISIONS lines land with the audit."
+        },
+        {
+          "role": "test", "session": "ses_dc3e75512ffe6ZbnYly4wVwoKr", "at": "2026-12-06T18:10:00+00:00",
+          "status": "DONE", "chunk": "C03 test-wave-2",
+          "summary": "Wave-2 re-pins DONE per chunks/C03.md Tests: m5 34->33 (+msg 22 notes), v3 33 '12th-33rd', k2 CONDITION line !=34->!=33 (KEY CATCH: the condition sits apart from the message and was NOT in the planner's line-ranges — message-only edit would have left a silent false-pass) + bad() msg + ok-line, k11 NOTES_KEYS+versioning + census 19 + count 33 + NEW exactly-one-versioning-is-wekan-semver-coerced sub-leg, k14 wk[0].versioning pin, k15 (19/2/1). ORIG_RULES/k1/k3/k4/v2/k7-k10/k12/k13 untouched (k3 proven unaffected — wekan outside TARGET). Matrix today's tree: 5 suites fully green, designed-red ONLY on C03 pins (m5,v3,k2,k11,k14,k15). SIM-PROOF /tmp/opencode/w2sim/renovate-postC03.json (33/12 exact C03 shape): 8/8 GREEN. NEGATIVE probe (sim minus wekan versioning): exactly k11-subleg+k14 red — guards live not vacuous. Sweep greps empty. aislop 0/0/0. Ops note: first wave-2 attempt (pre-compaction) never landed — detected (tree clean at HEAD), fully redone with git-diff+reread persistence checks per batch.",
+          "deviations": "none",
+          "friction": "k2 condition-line near-miss (planner line-ranges incomplete) caught by leg-level reading; lost pre-compaction workstream detected via clean-tree check",
+          "open_questions": "none"
+        },
+        {
+          "role": "dev", "session": "ses_db41527cdffesZH3xMIvO7F7N2", "at": "2026-12-06T19:40:00+00:00",
+          "status": "DONE", "chunk": "C03",
+          "note": "First attempt died silently mid-run (left correct T1/T2 + audit in tree, no RESULT); resumed same session, self-audited leftovers, re-ran EVERYTHING fresh (fnv1a re-match proved byte-identity).",
+          "files_changed": ["renovate.json", "chunks/C03.md (Audit results signed complete)"],
+          "commands_run": "git diff vs HEAD/deb2270cf => exactly two rule hunks 3+/12- byte-identity elsewhere; shape re-assert => 13 keys/33 rules/12 managers, wekan versioning after sourceUrl, census 19/2/1, exactly-one-versioning; audit 46-row set-equality => missing 0 dup 0 extra 0; ALL 8 suites PASS (m5/v3/k2 33 green, k11 sub-leg green, k14 versioning pin green, k15 19/2/1); helm lints x2 pass; check_setup ok (FS-isolated known); validate_config pass; lint_config PRE==POST (4 pre-existing automerge warnings); resolve_config_diff => fieldsChanged 0, arraysChanged 1, +1/-2 (golang -, wekan old -, wekan new +) nothing else; test_package_rules x4 (wekan@home emits versioning+sourceUrl, wekan@backups no-match OQ4 scope intact, golang POST no sourceUrl-emitting rule = no-op removal proven harmless, k8s-mcp floor coexist); dry_run env-limited designed shape; aislop 100/0/0",
+          "audit_summary": "46/46 classified exactly once: FIXED 16 (EMBEDDED 15 + COMPARE 1 = wekan via D33-1A) / LINKED 5 / CARRY-OVER 25 = expected 16/5/25, ZERO class moves vs [P]. wekan rig: POST semver-coerced 46/46 pairs (47 refs) vs PRE helm 0/36 — D33-1A vindicated. T1 update-resolution leg: rank order + update target IDENTICAL (13.46.0) — versioning change provably does not move the update.",
+          "deviations": "description uses chunk's dev-prose-tightening license (clauses kept); live-state deltas evidence-only (PR 87 target 13.46.0; PR 74/75 0.77.0 still EMBEDDED; PR 69 n8n sourceUrl-present/zero-correspondence class example); R2's external-dns literal control unreproducible on today's tags -> four passing controls documented; NEW FACT for AD-167: frappe/helm carries BARE 8.0.9x tags (Dec-3 note 'tags stop at 1.0.x' corrected) — class stays CARRY-OVER but sourceUrl->frappe/helm is a live AD-167 fix option (6/6 hypothetical)",
+          "friction": "global-renovate FS isolation (3rd ticket hit — standing plan-note warranted); rig sort leg fixed via source-order isVersion-filter (itself evidencing the coerced delta); pkill self-match idiom",
+          "open_questions": "OWNER DECISION (D33-1A guard, recorded NOT landed): seaweedfs CONFIRMED wekan-class — helm 0/6 pairs -> semver-coerced 6/6 (7 refs), expect compare-links-only, rule effective end-to-end (index sources 0/111); ready 1-key amendment recorded verbatim in chunks/C03.md 'WEKAN-CLASS candidate'; k11 sub-leg needs per-ruled-set wording if landed. Plus AD-167 informational notes (n8n tag-prefix mismatch; frappe/helm bare tags; llama-swap OCI wrong-target reconfirmed)."
+        },
+        {
+          "role": "test", "session": "ses_dc3e75512ffe6ZbnYly4wVwoKr", "at": "2026-12-06T20:20:00+00:00",
+          "status": "DONE", "chunk": "C03 test-wave-2-ext (D35)",
+          "summary": "k11 sub-leg re-coded: exactly TWO versioning carriers, both semver-coerced, set-equality {seaweedfs, wekan}; k14 seaweedfs pin (sw lookup by matchPackageNames + exact sourceUrl, message 0/6->6/6); header/ok-lines to ruled-pair wording. m5/v3/k2/k15 verified untouched (counts unchanged). Matrix: designed-red EXACTLY k11-subleg+k14 until dev lands; SIM postD35 8/8 green; negative probe (minus seaweedfs versioning) exactly those two red — guards live. aislop 0/0/0. Phrasing sweep clean. First sim one-liner corrupted output pre-write; rebuilt + sanity-checked (33 rules, versioning pair only).",
+          "deviations": "re-derived state from disk (tree had advanced past hand-backs)",
+          "friction": "none new",
+          "open_questions": "none"
+        },
+        {
+          "role": "dev", "session": "ses_db41527cdffesZH3xMIvO7F7N2", "at": "2026-12-06T20:50:00+00:00",
+          "status": "DONE", "chunk": "C03-ext (D35 landed)",
+          "summary": "Seaweedfs 1-key amendment applied verbatim (versioning after sourceUrl; no description change per ruling — supersession recorded). diff = exactly 4 hunks total (wekan desc+versioning, seaweedfs versioning, golang deletion), 33/12, census 19/2/1, versioning carriers exactly the ruled pair. UPDATE-RESOLUTION LEG: index 111 -> helm-valid 97 vs coerced-valid 111; delta = 14 legacy 2-segment versions (3.42-3.55) ranked into correct slots, ZERO reorder on the 97 shared-valid; update target identical 4.56.0; PR 61 window = 6 versions = audit's 6 pairs. ALL 8 suites GREEN (widened k11 pair sub-leg + k14 pin satisfied); validate_config pass; resolve_config_diff POST->POST2 exactly +1/-1 one-rule; test_package_rules seaweedfs emits pair; fnv1a POST2 25ce92f4f490832d; aislop 100.",
+          "deviations": "candidate-section micro-wave note (desc amendment) superseded by D35 verbatim ruling — followed the ruling",
+          "friction": "none new",
+          "open_questions": "none"
+        }
+      ]
+    },
+    "C02": {
+      "title": "baseChartVersion adjacency fix — dev/gpu/gpu-ai appsets",
+      "size": "S",
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_dc3b79973ffeKURhnHKjIizJqc",
+      "review_session": "ses_dc3b00a22ffeAszvp5ikwxMWq1",
+      "last_verdict": "APPROVED (review ses_dc3b00a22ffeAszvp5ikwxMWq1, round 1)",
+      "handoffs": [
+        {
+          "role": "dev", "session": "ses_dc3b79973ffeKURhnHKjIizJqc", "at": "2026-12-03T16:10:00+00:00",
+          "status": "DONE", "chunk": "C02",
+          "files_changed": ["services/dev/prod/templates/appset.yaml", "services/gpu/prod/templates/appset.yaml", "services/gpu-ai/prod/templates/appset.yaml"],
+          "commands_run": "baseline 8 suites pre-change => 7 green + g5 designed-red; byte-preserving block rotation (python3, multiset+pin asserts) => pass; T2 extraction via manager's own regex => 11/11 (dev base@1.0.201, gpu/gpu-ai base@1.0.198, eight base@1.0.202); all 8 suites post-change => ALL PASS (g5 11/11); helm lint x3 appset parents => pass; sorted-line-equality sha256 per file => pass 3/3 (position-only); git diff audit => 6 +/- lines all comment; aislop 100/0/0",
+          "deviations": "block moved to directly ABOVE # appName: per chunk-spec/D23; git renders minimal-diff equivalent, resulting bytes identical (sorted-equality + 11/11); move script's first run aborted at its own pre-write guard, files untouched",
+          "friction": "scratch script rotation bug caught pre-write; `file` absent (CR-check via grep, files LF)",
+          "open_questions": "none"
+        },
+        {
+          "role": "review", "session": "ses_dc3b00a22ffeAszvp5ikwxMWq1", "at": "2026-12-03T16:45:00+00:00",
+          "status": "DONE", "chunk": "C02", "verdict": "APPROVED",
+          "summary": "Fresh-session round-1: own-run 8/8 suites GREEN (designed end-state reached; g5 11/11), 3 helm lints pass, aislop 100/0/0. Purity proven 3 ways (sorted-line sha256, block-relocation reconstruction == worktree, non-comment diff empty); T1 stays-put line-number audit pass; independent extraction via renovate.json matchStrings 11/11 (HEAD control 8/11 — the delta IS C02). AC4 blast radius SIGNED: at most 3 new base-chart PRs, none automerged (test_package_rules with real matchers: zero automerge rules match appset paths). CORRECTION to AC4: latest published base is 2026.11.1 (calendar, 2026-11-26) not 1.0.202 — next base bump is a major for all 11 appsets and minor/patch families will not automerge it; base groups onto one branch (18976eb7f precedent), zero open appset PRs today.",
+          "deferred_owner": "automerge rules 0/1 matchFileNames chart/base + service/proxy are dead paths (repo has charts/base, services/proxy-*); base 1.0.x->2026.11.1 major discontinuity; D27-A bless at Final Review.",
+          "friction": "global-renovate FS isolation again (inline configContent); extends floods test_package_rules (tested the 4 automerge rules alone); 21k-line index.yaml (curl-to-file + targeted parse)"
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [],
+  "test_session": "ses_dc3e75512ffe6ZbnYly4wVwoKr",
+  "test_notes": "Wave-1 test session DONE: m5/v3 re-pinned, k1-k6 retired -> k11-k15, g5 appset leg added. TWO PRE-EXISTING REDS (k2 count, v5/v7 from 7cbc1e51a): re-pinned in-wave per cf-96 precedent e082d0e66. RULE-17 COLLISION ruled OPTION A (2026-12-03): floor suite re-aimed at the allowedVersions-bearing rule; second-claimant check narrowed to version-affecting fields (sourceUrl-only rules allowed) — incident hazard preserved, approved plan kept intact; DISCLOSE AT FINAL REVIEW HITL STOP for owner bless/reject. Designed-red until chunks: m5, v3, k2(count), k11-k15, k13 (T3/T4), g5 (C02). Sim reference (no authority): /tmp/opencode/sim/renovate.json.",
+  "final_review": {
+    "session": "ses_dc395401cffedvK4kKjfYzw4gj",
+    "at": "2026-12-03T17:00:00+00:00",
+    "verdict": "APPROVED — whole plan, fab8d374a..899f4f999, zero findings (no blockers/majors/minors/nits)",
+    "summary": "Fresh-session whole-plan review: own-run 8/8 suites + 5/5 helm lints + aislop 100 green on final tree; MCP legs on final config with canonical-hash fidelity (validate pass, lint PRE==POST 4 pre-existing warnings, resolve_config_diff 0 fields/2 arrays/+23 rules/-1 manager exactly, test_package_rules x11 all faithful incl. wekan out-of-scope negative + D27-A live coexist); AC1-AC7 all hold (AC4: all 21 files inside plan-declared net, merge-base verified; AC7: 22+5+18 == 45 NO-RN exact); D01-D30 sweep clean; hygiene: nothing pushed, no bumps, no secrets, no lock touches. Disclosure package verified for the HITL stop: (1) D27-A floor-suite narrowing — owner bless/reject; (2) D29 base 2026.11.1 major discontinuity, <=3 PRs conservative; (3) D30 dead automerge paths (owner-deferred, recommend a card); (4) nightly re-renders open PR bodies in place — first live proof owner-side post-merge.",
+    "coord_fixes_applied": "updated_at restamped; final_review filled; C01 review_session symmetry key added. Plan-file line-3 CARD.yaml wording NOT fixed: the approved plan file is permission-FROZEN (edit denied twice — by design, plan of record immutable post-approval); corrected fact lives here in kickoff.plan_approval.writeback (CARD.yaml WAS written).",
+    "hitl_outcome": "2026-12-03T17:30Z owner answers at the Final Review stop: D27-A BLESSED; close-out GO (summary comment + card->Review + release done). D29/D30 noted, merge + nightly spot-check owner-owned. D31.",
+    "round2": {
+      "session": "ses_db3d83046ffeGOCu9HAB7sx6sc",
+      "at": "2026-12-06T22:00:00+00:00",
+      "scope": "fab8d374a..90b0d7310 (whole run incl. rework: C03 + D35 extension; model per D36 literal)",
+      "verdict": "APPROVED — zero new findings (no blockers/majors/minors/nits). 8/8 suites + 5/5 helm lints + aislop 100 own-run; resolve_config_diff PRE(11/13)->POST(33/12) = 0 fields / 2 arrays / +22 rules / -1 manager exactly; lint PRE==POST 4 pre-existing warnings; test_package_rules x11 all faithful incl. golang both-sides proof + D27-A live coexist; fnv1a64 dual-implementation fidelity (3 historical literals reproduced); ledger set-equality EXPLORE==plan==audit (46; 17/5/24; sole delta PR61 = D35); D01-D36 sweep clean; never pushed; D29 re-confirmed live (base 2026.11.1, zero open appset PRs).",
+      "attempts_note": "3 prior attempts died on the retired i4r-urgent endpoint (peer proxy refused; outage family = the run's restart churn) -> D36 owner re-point -> clean run.",
+      "open_nits_carried": "chart-yaml-legs.sh:26-28 comment re-wrap; chunks/C03.md:245 '3.42...3.55-style' illustrative -> 3.42...3.56 (3.50 absent, count 14 exact). Both cosmetic, non-blocking.",
+      "closeout_package": "Ships: C01 23-rules+manager#9-retirement; C02 appset adjacency 11/11; C03+D33/D35 ruled-pair semver-coerced + golang drop + ledger 17/5/24. Nightly post-merge (owner spot-check): 15 embedded + 2 compare-links (87,61) + 5 [changelog] links, bodies re-render in place, <=3 new base PRs none automerged. AD-167: 24 CARRY-OVER rows + 3 discoveries (n8n class, frappe/helm bare-tags option, llama-swap OCI wrong-target). Owner items: merge/PR, nightly proof, D30 dead automerge paths (recommend card), re-validate on Renovate 45.x (#124), renovate.json trailing-newline 1-byte hygiene as separate change."
+    }
+  }
+}

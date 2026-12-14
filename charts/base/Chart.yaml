@@ -15,8 +15,8 @@ dependencies:
 # channel serves). The condition key is default-off in values.yaml; helm
 # loads a conditioned subchart when the condition path is ABSENT, so the key
 # must stay present there. Renovate's built-in helm manager tracks this dep
-# (HTTP repo, like argo-cd/cert-manager above) — no # sourceUrl: annotation,
-# the repo's override manager would double-extract it.
+# (HTTP repo, like argo-cd/cert-manager above); upstream-source overrides live
+# in renovate.json packageRules, so this dep carries no inline annotation.
 - name: gateway-api-crds
   version: 1.3.1
   repository: https://charts.christianhuth.de

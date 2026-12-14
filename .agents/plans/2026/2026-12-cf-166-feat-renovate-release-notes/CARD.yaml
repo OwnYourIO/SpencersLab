@@ -1,0 +1,161 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-03T00:41:00+00:00, from get_card_details via agent-board-coord-local ses_dc6b3c14affexpOTSbosOTgjRI
+# writer: agent-board-coord-local ses_dc6b3c14affexpOTSbosOTgjRI   role: claimed card of this run
+id: CWWz87QBW83x2B4wv
+card_number: 166
+title: Renovate Release Notes
+description: |
+  Owner-directed card 2026-12-03 (config-side approach). Sibling: 'Renovate Release Notes Agent - OpenChamber scheduled task' (approach B: an agent loop that researches and comments release notes after the fact). Neither depends on the other - deliberately NO dependency edge, since an outbound related-to would gate one behind the other; both can start independently and the approaches are complementary.
+
+  ## Work shape (owner-directed, in order)
+  1. Explore: the current Renovate setup - renovate.json (incl. the annotation-consumed pins: appset baseChartVersion lines, Dockerfile pins, grafana revision annotations per AGENTS.md References) plus the .forgejo/workflows/renovate.yaml schedule - and enumerate the currently OPEN Renovate PRs on the forge.
+  2. Identify which open Renovate PRs carry NO release notes; that set is the fix inventory (PR, dependency, version) - record it in the plan folder BEFORE changing config.
+  3. Research configuring external sources for release notes: how Renovate fetches notes today (built-in fetchers, fetchChangeLogs behavior), and which knobs actually move for this repo's managers and the lab Forgejo - per-manager/package changelog URL overrides, custom/external release-notes sources, GitHub-vs-Forgejo differences, and what the self-hosted setup can reach.
+  4. Bring exploration + research together into the plan, then implement the config change.
+
+  ## Acceptance
+  - Fix inventory recorded up front (which PRs lacked notes at start).
+  - Config change validated: a global-renovate dry-run (config valid, no schema errors) and, where feasible, at least one updated/new PR showing release notes sourced via the configured external source.
+  - PRs the config change cannot fix retroactively are listed as carry-over for the sibling card's agent loop.
+
+  ## Model ruling (owner direction 2026-12-03)
+  Every surface of the run for this card - the coordinator session AND every subagent it launches (explore, research, plan, test, dev, review) - runs on gpu-ai/qwen3.8-flash-next-radiance-i4r-urgent (variant: default): the reconciler's own live runner model at card-authoring time, per the owner's explicit direction to use it for all pipeline work here. This is the explicit owner request the pipeline-models rule requires for a non-default quant, so it overrides the blank-Model(s) default literal (gpu-ai/qwen3.8-flash-next-radiance). Record it in STATE.json kickoff.models and in the claim comment.
+
+  ## Facts
+  - Repo: SpencersLab. Services: dev, agent context. Type: feat. Priority: unset. Provider intent: Local (gpu-ai model; owner applies the label - labels stay human-owned).
+  - MCP surfaces: global-renovate (dry-run + config validation); forge reads for PR enumeration; admin tier only with explicit owner confirmation.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -13
+parent_id: null
+label_ids: [NHvBk5, PnhFKk, 25Mfu5]
+labels:
+  NHvBk5: "Pipeline: CICD"
+  PnhFKk: "Provider: Local"
+  25Mfu5: "Bucket: CICD"
+custom_fields:
+  "slug": null
+  "session": null
+  "Priority": null
+slug_stack: []
+current_slug: null
+checklists:
+  - id: KNoZ2fmfMDY4C8mHT
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: true
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: ooHmtaCQ6SFhiCwDA
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: true
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: true
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CurateForest.com"
+        finished: false
+  - id: 6NrN6cZhTo8qi46bD
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: true
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: JKg42w4C8Fn5Rw2fN
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: true
+      - title: "Exploration"
+        finished: true
+      - title: "Agent Decides Research"
+        finished: true
+      - title: "Planning"
+        finished: true
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+  - id: L2QnH2a2QWP5jZ3bZ
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+dependencies: []

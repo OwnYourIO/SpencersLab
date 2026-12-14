@@ -17,7 +17,6 @@ spec:
                 - serviceName: gpu-ai
                   ServerSideApply: "true"
                   # This is needed so renovate pick's up the version
-                  # appName: base
                   # bumped 2026-10-17 1.0.196 → 1.0.197 (parity with gpu):
                   # values identical; the only behavioral change is the
                   # ArgoCD SSO issuer ExternalSecret moving to the
@@ -27,6 +26,7 @@ spec:
                   # argocd-cm Plan /status ignoreDifferences — stops selfHeal
                   # re-apply churn on the system-upgrade Plans re-firing
                   # k3s-killing upgrade jobs (gpu incident 2026-10-20 01:40).
+                  # appName: base
                   # renovate: datasource=helm registryUrl=https://ownyourio.github.io/SpencersLab/
                   baseChartVersion: 1.0.198
                   values: {{ index $ "Values" | default dict | toJson }}

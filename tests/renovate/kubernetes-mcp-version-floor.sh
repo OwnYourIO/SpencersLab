@@ -100,10 +100,14 @@ try:
     rules = cfg.get('packageRules')
     if not isinstance(rules, list):
         bad(f'k1: {cfg_path} has no packageRules list (JSON5/JSON parse succeeded; the envelope is missing)')
+    # The floor IS the rule that bounds the version, so the floor predicate
+    # reads allowedVersions: AD-166 C01 appends a sourceUrl-only rule naming the
+    # same image, which cannot move a version and is not a second floor.
     hits = [(i, r) for i, r in enumerate(rules)
-            if isinstance(r.get('matchPackageNames'), list) and r['matchPackageNames'] == EXPECT_NAMES]
+            if isinstance(r.get('matchPackageNames'), list) and r['matchPackageNames'] == EXPECT_NAMES
+            and 'allowedVersions' in r]
     if len(hits) != 1:
-        bad(f'k1: {len(hits)} packageRules carry matchPackageNames == {EXPECT_NAMES!r}, expected exactly 1 — AC1 uniqueness')
+        bad(f'k1: {len(hits)} packageRules carry matchPackageNames == {EXPECT_NAMES!r} together with an allowedVersions key, expected exactly 1 — AC1 uniqueness of the floor')
     i, rule = hits[0]
     hold_idx = [j for j, r in enumerate(rules)
                 if isinstance(r.get('description'), str)
@@ -134,10 +138,17 @@ PY
   fi
 fi
 
-# k2 [AC2] — rule count == 8 and the seven baseline bodies byte-intact at
-# their positions around the floor (the six C02-era originals plus the
-# llama-swap scope rule, appended after authoring by the llama-swap
-# echo-proxy ticket's pin chunk at a14c4c8c8).
+# k2 [AC2] — rule count == 34 and the eight baseline bodies byte-intact at
+# their positions around the floor (the six C02-era originals, the cf-6 run -4
+# docker.io/alpine/helm hold at index 5, and the llama-swap scope rule that the
+# llama-swap echo-proxy ticket's pin chunk appended at a14c4c8c8).
+# The count is a snapshot literal: cf-96's drift re-pin moved it 7→8, AD-166
+# moves it to 33 (C01's 23 release-notes rules, then C03 deletes the no-op
+# golang rule, D33-2A), and main's run-454 gpt-researcher python-base hold
+# moves the merged tree to 34. Those rules append behind everything pinned
+# here, so the bodies and their positions hold; the count alone re-pins to
+# the merged value — the same posture forgejo-move-config.sh m5 and
+# services-values-pins.sh v3 take.
 # The rule bodies are embedded as literals: today's renovate.json IS the
 # baseline, and "no other rule lost or changed" is provable only against it
 # (same convention as dev-mcp-fleet.sh's pinned literals; if an unrelated
@@ -214,6 +225,12 @@ ORIG_RULES = [
         "allowedVersions": "/^v3\\./"
     },
     {
+        "description": "Hold docker.io/alpine/helm — the forgejo-runner bake's helm tool stage (containers/forgejo-runner/Dockerfile) — on the v3 line: the docker-datasource twin of the helm/helm hold above, whose law it mirrors because ArgoCD renders this repo's charts with helm v3 (D38). Slash-wrapped: docker tags carry no v prefix, so a bare ^3. is not a valid range.",
+        "matchPackageNames": ["docker.io/alpine/helm"],
+        "matchDatasources": ["docker"],
+        "allowedVersions": "/^3\\./"
+    },
+    {
         "description": "Hold kubectl to the lab cluster minor (k3s v1.36.x per charts/base/templates/k3s-version.yaml); a cluster minor upgrade must bump this pattern together with the Dockerfile pin. The pattern is slash-wrapped: a bare ^v1.36. is not a valid semver range, so renovate would error this dep at lookup with no updates.",
         "matchPackageNames": ["kubernetes/kubernetes"],
         "allowedVersions": "/^v1\\.36\\./"
@@ -228,25 +245,26 @@ ORIG_RULES = [
 
 try:
     rules = load_cfg(cfg_path).get('packageRules') or []
-    if len(rules) != 8:
-        bad(f'k2: packageRules count is {len(rules)}, expected 8 (the seven baseline rules + exactly the new floor rule)')
+    if len(rules) != 34:
+        bad(f'k2: packageRules count is {len(rules)}, expected 34 (the eight baseline rules pinned below + the floor rule + the 25 rules later tickets appended behind them — cf-6\'s calendar rule, main\'s run-454 gpt-researcher python-base hold, the .agents/** kill-switch, and AD-166\'s 22 release-notes rules, C03 having dropped the no-op golang rule per D33-2A)')
     floor_idx = [i for i, r in enumerate(rules)
-                 if isinstance(r.get('matchPackageNames'), list) and r['matchPackageNames'] == [TARGET]]
+                 if isinstance(r.get('matchPackageNames'), list) and r['matchPackageNames'] == [TARGET]
+                 and 'allowedVersions' in r]
     if len(floor_idx) != 1:
-        bad(f'k2: {len(floor_idx)} rules carry matchPackageNames == [{TARGET!r}], expected exactly 1 — the floor is this leg\'s position-shift anchor')
+        bad(f'k2: {len(floor_idx)} rules carry matchPackageNames == [{TARGET!r}] together with an allowedVersions key, expected exactly 1 — the floor is this leg\'s position-shift anchor')
     fi = floor_idx[0]
     for j, want_rule in enumerate(ORIG_RULES):
         i = j if j < fi else j + 1
         if rules[i] != want_rule:
             bad(f'k2: packageRules[{i}] drifted from the baseline body (description {want_rule["description"][:40]!r}...): C02 forbids touching any other rule — got {rules[i]!r}')
-    ok('k2: exactly 8 packageRules; the seven baseline rule bodies are byte-intact at their positions around the floor (C02 AC2)')
+    ok('k2: exactly 34 packageRules; the eight baseline rule bodies are byte-intact at their positions around the floor (C02 AC2)')
 
     descs = [r.get('description') for r in rules]
     for want_rule in ORIG_RULES:
         n = descs.count(want_rule['description'])
         if n != 1:
             bad(f'k2: baseline description {want_rule["description"][:60]!r}... occurs {n} times, expected exactly once')
-    ok('k2: each of the seven baseline descriptions is present exactly once (C02 AC2)')
+    ok('k2: each of the eight baseline descriptions is present exactly once (C02 AC2)')
     with open(count_file, 'w') as f:
         f.write(str(ok_n))
 except SystemExit:
@@ -262,11 +280,19 @@ PY
 fi
 
 # k3 [AC3] — matching exclusivity: the floor binds ONE package and nothing
-# else claims it. Static exact-name semantics here; the live proof is the
+# else claims it FOR VERSION CONTROL. Static exact-name semantics here; the live
 # MCP test_package_rules triple (header). The prefix variant and other ghcr
 # images must NOT match — matchPackageNames is exact-membership, so a
 # wildcard or slash-wrapped (regex-flavored) entry would silently widen the
 # hold to every kubernetes-mcp-server-anything tag.
+# The second-claimant law is scoped to the hazard this leg exists for: the
+# 2026-10-25 crashloop, where a bump crossed the v0.0.68 boundary that dropped
+# the CLI flags charts/hivetools' --config args depend on (the floor landed at
+# PR #704) — i.e. a rule letting a version in that ArgoCD cannot run. A
+# rule naming the image therefore fails ONLY when it carries a version-affecting
+# field (VERSION_FIELDS below). Changelog metadata cannot move a version, so
+# AD-166 C01 rule 17 — a sourceUrl-only rule for exactly this image — is allowed
+# and earns its own pass line (ruled for AD-166; disclosed at Final Review).
 if want k3; then
   if python3 - "$RENOVATE" "$WORK/k3-count" <<'PY'
 import json, re, sys
@@ -290,6 +316,9 @@ def load_cfg(path):
 
 TARGET = 'ghcr.io/containers/kubernetes-mcp-server'
 NEGATIVES = [TARGET + '-old', 'ghcr.io/ownyourio/wekan-mcp']
+# Fields that can bound, force or disable an update: the ways a rule can defeat
+# the floor. sourceUrl/changelogUrl/description are lookup and display metadata.
+VERSION_FIELDS = ('allowedVersions', 'versioning', 'enabled', 'automerge', 'matchUpdateTypes')
 
 def pattern_matches(p, dep):
     # Renovate matchPackagePatterns are JS regexes, optionally /.../ wrapped.
@@ -303,9 +332,10 @@ def pattern_matches(p, dep):
 try:
     rules = load_cfg(cfg_path).get('packageRules') or []
     floor_idx = [i for i, r in enumerate(rules)
-                 if isinstance(r.get('matchPackageNames'), list) and TARGET in r['matchPackageNames']]
+                 if isinstance(r.get('matchPackageNames'), list) and TARGET in r['matchPackageNames']
+                 and 'allowedVersions' in r]
     if len(floor_idx) != 1:
-        bad(f'k3: expected exactly one rule naming {TARGET} in matchPackageNames, found indices {floor_idx} (the floor rule is absent — nothing claims the package)')
+        bad(f'k3: expected exactly one rule naming {TARGET} with an allowedVersions key, found indices {floor_idx} (the floor rule is absent — nothing bounds the package)')
     fi = floor_idx[0]
 
     names = rules[fi]['matchPackageNames']
@@ -322,12 +352,15 @@ try:
     for r in others:
         mpn = r.get('matchPackageNames') or []
         mpp = r.get('matchPackagePatterns') or []
-        if TARGET in mpn:
-            bad(f'k3: a SECOND rule names {TARGET} in matchPackageNames ({r.get("description", "<no description>")[:60]!r}...) — only the floor may claim it')
+        moved = [f for f in VERSION_FIELDS if f in r]
+        if TARGET in mpn and moved:
+            bad(f'k3: a SECOND rule names {TARGET} and carries version-affecting {", ".join(moved)} ({r.get("description", "<no description>")[:60]!r}...) — a second claimant could override or intersect the floor')
+        elif TARGET in mpn:
+            ok(f'k3: a second rule names {TARGET} for changelog metadata only ({r.get("description", "<no description>")[:60]!r}...; none of {", ".join(VERSION_FIELDS)}) — allowed, it cannot move the floor')
         for p in mpp:
             if pattern_matches(p, TARGET):
                 bad(f'k3: non-floor rule ({r.get("description", "<no description>")[:60]!r}...) has matchPackagePatterns entry {p!r} that also matches {TARGET!r} — an unaccounted second matcher could override or intersect the floor (k3 proves exclusivity statically; MCP test_package_rules is the live triple)')
-    ok(f'k3: no other rule matches {TARGET} via literal names or patterns ({len(others)} other rules checked) (C02 AC3)')
+    ok(f'k3: no other rule takes {TARGET} for version control via literal names or patterns ({len(others)} other rules checked) (C02 AC3)')
     with open(count_file, 'w') as f:
         f.write(str(ok_n))
 except SystemExit:
@@ -371,9 +404,10 @@ TARGET = 'ghcr.io/containers/kubernetes-mcp-server'
 try:
     rules = load_cfg(cfg_path).get('packageRules') or []
     hits = [r for r in rules
-            if isinstance(r.get('matchPackageNames'), list) and TARGET in r['matchPackageNames']]
+            if isinstance(r.get('matchPackageNames'), list) and TARGET in r['matchPackageNames']
+            and 'allowedVersions' in r]
     if len(hits) != 1:
-        bad(f'k4: floor rule not uniquely present (found {len(hits)}) — structural sanity is unassessable (missing-fix state)')
+        bad(f'k4: the floor rule (the {TARGET} rule carrying allowedVersions) is not uniquely present (found {len(hits)}) — structural sanity is unassessable (missing-fix state)')
     rule = hits[0]
     av = rule.get('allowedVersions')
     if not isinstance(av, str):

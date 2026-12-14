@@ -84,16 +84,16 @@ const GPTR_DIGEST = '5cdad9cb434754188b78bd998df18dd8d502cf7e';
 // Criterion 2, verbatim. registryUrl '' means the comment has no
 // registryUrl attribute (only the forgejo-cli line does).
 const EXPECTED_NEW = [
-  { datasource: 'node-version', depName: 'node', registryUrl: '', currentValue: '26.12.1' },
+  { datasource: 'node-version', depName: 'node', registryUrl: '', currentValue: '26.15.0' },
   { datasource: 'golang-version', depName: 'golang', registryUrl: '', currentValue: '1.27.3' },
   { datasource: 'forgejo-releases', depName: 'forgejo-contrib/forgejo-cli', registryUrl: 'https://codeberg.org', currentValue: 'v0.7.0' },
-  { datasource: 'npm', depName: '@opencode/cli', registryUrl: '', currentValue: '2.1.4' },
-  { datasource: 'npm', depName: '@openchamber/web', registryUrl: '', currentValue: '2.5.1' },
+  { datasource: 'npm', depName: '@opencode/cli', registryUrl: '', currentValue: '2.5.1' },
+  { datasource: 'npm', depName: '@openchamber/web', registryUrl: '', currentValue: '2.9.0' },
 ];
 const EXPECTED_GITPIN = [
-  { datasource: 'github-releases', depName: 'helm/helm', registryUrl: '', currentValue: 'v3.22.1' },
-  { datasource: 'github-releases', depName: 'kubernetes/kubernetes', registryUrl: '', currentValue: 'v1.36.5' },
-  { datasource: 'github-releases', depName: 'astral-sh/uv', registryUrl: '', currentValue: '0.13.5' },
+  { datasource: 'github-releases', depName: 'helm/helm', registryUrl: '', currentValue: 'v3.22.2' },
+  { datasource: 'github-releases', depName: 'kubernetes/kubernetes', registryUrl: '', currentValue: 'v1.36.8' },
+  { datasource: 'github-releases', depName: 'astral-sh/uv', registryUrl: '', currentValue: '0.13.15' },
 ];
 // AC2: the two git-refs legs capture the pinned commit as a DIGEST, never as
 // a version — the version field carries the branch (A) or 'main' (B) via

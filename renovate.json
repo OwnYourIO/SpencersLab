@@ -121,18 +121,6 @@
     },
     {
       "customType": "regex",
-      "description": "Override changelog/source URL for Helm chart deps via inline '# changelog:' or '# sourceUrl:' comment on the line after the repository line. Lets us point Renovate at upstream GitHub releases when the helm index.yaml lacks a sources field.",
-      "managerFilePatterns": [
-        "/Chart\\.ya?ml$/",
-        "/values\\.ya?ml$/"
-      ],
-      "matchStrings": [
-        "-\\s*name:\\s*(?<depName>[a-zA-Z0-9_-]+)\\s*\\n\\s*version:\\s*(?<currentValue>[\\d.]+)\\s*\\n\\s*repository:\\s*(?<registryUrl>https?://\\S+)\\s*\\n\\s*#\\s*(changelog|sourceUrl):\\s*(?<sourceUrl>\\S+)"
-      ],
-      "datasourceTemplate": "helm"
-    },
-    {
-      "customType": "regex",
       "description": "Pinned tools in containers/*/Dockerfile: the \"# renovate:\" comment line directly above an ARG line. The datasource capture is narrowed to node-version|golang-version|forgejo-releases|npm so the github-tags/github-releases/git-refs ARG lines stay with the existing git-pin manager instead of double-matching it (duplicate-dependency warnings).",
       "managerFilePatterns": [
         "/(^|/)containers/[^/]+/Dockerfile$/"
@@ -344,6 +332,226 @@
         ".agents/**"
       ],
       "enabled": false
+    },
+    {
+      "description": "Give wekan the semver-coerced versioning so the changelog fetcher resolves tags: GitHub tags are 2-segment (v13.37) against 3-segment chart versions (13.37.0), and under the default helm versioning that resolves 0 of 29 pairs - zero correspondence suppresses the whole Release Notes section in 44.181.5, compare links included. semver-coerced resolves 38 of 38 (AD-166 D33-1A/R2). Expect a compare-links-only section: wekan's CHANGELOG.md headings and GitHub release tags are 2-segment, so no version string ever matches for embedded text.",
+      "matchDatasources": [
+        "helm"
+      ],
+      "matchPackageNames": [
+        "wekan"
+      ],
+      "matchFileNames": [
+        "services/home/prod/**"
+      ],
+      "sourceUrl": "https://github.com/wekan/wekan",
+      "versioning": "semver-coerced"
+    },
+    {
+      "description": "Point the changelog fetcher at external-dns upstream, which publishes external-dns-helm-chart-<version> releases.",
+      "matchDatasources": [
+        "helm"
+      ],
+      "matchPackageNames": [
+        "external-dns"
+      ],
+      "sourceUrl": "https://github.com/kubernetes-sigs/external-dns"
+    },
+    {
+      "description": "Point the changelog fetcher at seaweedfs upstream (releases named 4.56-style).",
+      "matchDatasources": [
+        "helm"
+      ],
+      "matchPackageNames": [
+        "seaweedfs"
+      ],
+      "sourceUrl": "https://github.com/seaweedfs/seaweedfs",
+      "versioning": "semver-coerced"
+    },
+    {
+      "description": "Point the changelog fetcher at the Reloader upstream (releases named chart-v2.2.21-style).",
+      "matchDatasources": [
+        "helm"
+      ],
+      "matchPackageNames": [
+        "reloader"
+      ],
+      "sourceUrl": "https://github.com/stakater/Reloader"
+    },
+    {
+      "description": "Point the changelog fetcher at the supabase/postgres-meta upstream; the image carries no OCI source label.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "supabase/postgres-meta"
+      ],
+      "sourceUrl": "https://github.com/supabase/postgres-meta"
+    },
+    {
+      "description": "Point the changelog fetcher at the supabase/realtime upstream; the image carries no OCI source label.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "supabase/realtime"
+      ],
+      "sourceUrl": "https://github.com/supabase/realtime"
+    },
+    {
+      "description": "Point the changelog fetcher at the supabase/gotrue upstream; the repo 301-moved, so releases live on the canonical supabase/auth (v2.199.0-style).",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "supabase/gotrue"
+      ],
+      "sourceUrl": "https://github.com/supabase/auth"
+    },
+    {
+      "description": "Point the changelog fetcher at the supabase/postgres upstream; the image carries no OCI source label.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "supabase/postgres"
+      ],
+      "sourceUrl": "https://github.com/supabase/postgres"
+    },
+    {
+      "description": "Point the changelog fetcher at the toolhive-operator upstream; stacklok is the live org (containers/toolhive is a 404), releases named v0.70.1-style.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "toolhive-operator",
+        "toolhive-operator-crds"
+      ],
+      "sourceUrl": "https://github.com/stacklok/toolhive"
+    },
+    {
+      "description": "Point the changelog fetcher at the neo4j upstream; the image carries no OCI source label.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "neo4j"
+      ],
+      "sourceUrl": "https://github.com/neo4j/neo4j"
+    },
+    {
+      "description": "Point the changelog fetcher at the unclecode/crawl4ai upstream; the image carries no OCI source label.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "unclecode/crawl4ai"
+      ],
+      "sourceUrl": "https://github.com/unclecode/crawl4ai"
+    },
+    {
+      "description": "Point the changelog fetcher at the ghcr.io/actualbudget/actual-server upstream; the image carries no OCI source label.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/actualbudget/actual-server"
+      ],
+      "sourceUrl": "https://github.com/actualbudget/actual"
+    },
+    {
+      "description": "Point the changelog fetcher at the frappe/erpnext upstream, image only; the erpnext chart's 8.0.x line has no matching upstream tag line and stays unruled.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "frappe/erpnext"
+      ],
+      "sourceUrl": "https://github.com/frappe/erpnext"
+    },
+    {
+      "description": "Point the changelog fetcher at the ghcr.io/gitroomhq/postiz-app upstream; the image carries no OCI source label.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/gitroomhq/postiz-app"
+      ],
+      "sourceUrl": "https://github.com/GitroomHQ/Postiz-App"
+    },
+    {
+      "description": "Point the changelog fetcher at the privatebin/nginx-fpm-alpine upstream; the image carries no OCI source label.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "privatebin/nginx-fpm-alpine"
+      ],
+      "sourceUrl": "https://github.com/PrivateBin/PrivateBin"
+    },
+    {
+      "description": "Point the changelog fetcher at the mcr.microsoft.com/playwright/mcp upstream; the image carries no OCI source label.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "mcr.microsoft.com/playwright/mcp"
+      ],
+      "sourceUrl": "https://github.com/microsoft/playwright-mcp"
+    },
+    {
+      "description": "Point the changelog fetcher at the ghcr.io/containers/kubernetes-mcp-server upstream; the image carries no OCI source label.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/containers/kubernetes-mcp-server"
+      ],
+      "sourceUrl": "https://github.com/containers/kubernetes-mcp-server"
+    },
+    {
+      "description": "Point the changelog fetcher at the markbeep/audiobookrequest upstream; the image carries no OCI source label.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "markbeep/audiobookrequest"
+      ],
+      "sourceUrl": "https://github.com/markbeep/AudioBookRequest"
+    },
+    {
+      "description": "Grafana dashboards have no fetchable changelog; link the dashboard page instead.",
+      "matchDatasources": [
+        "custom.grafana-dashboards"
+      ],
+      "changelogUrl": "https://grafana.com/grafana/dashboards/{{packageName}}"
+    },
+    {
+      "description": "Digest-only updates change no version, so the changelog fetcher returns early; off documents the class structurally.",
+      "matchUpdateTypes": [
+        "digest"
+      ],
+      "fetchChangeLogs": "off"
+    },
+    {
+      "description": "No GitHub repo carries the Loki chart's 7.x tag line and grafana.com cannot be fetched; link the Loki release-notes page. Not version-pinned: no chart-to-app version map is published.",
+      "matchDatasources": [
+        "helm"
+      ],
+      "matchPackageNames": [
+        "loki"
+      ],
+      "changelogUrl": "https://grafana.com/docs/loki/latest/release-notes/"
+    },
+    {
+      "description": "The npm registry entry for @openchamber/web carries no repository field, so no sourceUrl is auto-derived; name the upstream (releases v2.8.1-style).",
+      "matchDatasources": [
+        "npm"
+      ],
+      "matchPackageNames": [
+        "@openchamber/web"
+      ],
+      "sourceUrl": "https://github.com/openchamber/openchamber"
     }
   ]
 }
