@@ -523,6 +523,17 @@
       "sourceUrl": "https://github.com/markbeep/AudioBookRequest"
     },
     {
+      "description": "Point the changelog fetcher at the MariaDB server upstream; the image's source repo (MariaDB/mariadb-docker) publishes no GitHub releases or tags, so notes can only come from MariaDB/server (releases tagged mariadb-<version>, body links the per-version docs release notes). Exact tag match verified: mariadb-13.1.2 endsWith 13.1.2 and matches the mariadb name pattern in both 44.181.5 and 45.28.5.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "mariadb"
+      ],
+      "sourceUrl": "https://github.com/MariaDB/server",
+      "changelogUrl": "https://mariadb.com/docs/release-notes/community-server"
+    },
+    {
       "description": "Grafana dashboards have no fetchable changelog; link the dashboard page instead.",
       "matchDatasources": [
         "custom.grafana-dashboards"

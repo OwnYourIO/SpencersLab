@@ -9,9 +9,9 @@
 # Secret erp-next-db (ExternalSecret erp-next-db-secret, Bitwarden item
 # `erp-next-db`).
 #
-# Image: MariaDB 10.6 LTS — the series the frappe chart's own mariadb-sts
-# ships for ERPNext v16; newer series are not what upstream validates
-# against. Pinned patch tag per operator best practice.
+# Image: MariaDB 13.1 — a rolling release series (unlike the LTS lines),
+# pinned to an exact patch tag per operator best practice for database
+# images.
 apiVersion: k8s.mariadb.com/v1alpha1
 kind: MariaDB
 metadata:
@@ -25,7 +25,7 @@ spec:
     # OutOfSync forever (the only defaulted field that shows in the diff).
     generate: false
   # renovate: datasource=docker depName=mariadb
-  image: mariadb:13.0.2
+  image: mariadb:13.1.2
   replicas: 1
   port: 3306
   storage:

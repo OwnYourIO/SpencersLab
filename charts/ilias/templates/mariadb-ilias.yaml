@@ -14,14 +14,18 @@ spec:
     # OutOfSync forever (the only defaulted field that shows in the diff).
     generate: false
   # renovate: datasource=docker depName=mariadb
-  image: mariadb:13.0.2
+  image: mariadb:13.1.2
   replicas: 1 # standalone — grow is single-node (no Galera/replication)
   port: 3306
-  # ILIAS requires a 3-byte utf8 (utf8mb3) server collation.
+  # ILIAS requires a 3-byte utf8 (utf8mb3) server collation. MariaDB 13.1+
+  # dropped UTF8_IS_UTF8MB3 from the old_mode default (MDEV-30041), which would
+  # make the utf8 alias resolve to utf8mb4 — the explicit old_mode keeps the
+  # alias resolution stable across that bump.
   myCnf: |
     [mysqld]
     character-set-server = utf8
     collation-server = utf8_general_ci
+    old_mode = UTF8_IS_UTF8MB3
   storage:
     # local-path CANNOT expand — sized up front (was the 10Gi ilias-mysql PVC
     # in the original sidecar design).
