@@ -1,0 +1,22 @@
+{
+  "written_by": "agent-test",
+  "written_at": "2026-12-14T16:30-07:00",
+  "files_changed": [
+    "tests/containers/forgejo-host-runner.sh",
+    "tests/services/forgejo-renovate.sh"
+  ],
+  "red_first_evidence": {
+    "C01_t1": "RED before the dev Dockerfile bump: 'FAIL: t1: no node:26 base (netlify-cli needs Node >=22.13.0; the shape pins 26-bookworm-slim)' against the current node:22-bookworm-slim Dockerfile line 17",
+    "C01_t4": "GREEN immediately after re-pin (owner OVERRIDE Q3 drive-by; the assertion was wrong, not the pin — Dockerfile:23 already carries ARG HUGO_VERSION=0.172.2); no red-first window applies",
+    "C02_t8": "RED before the dev renovate.json rule: 'FAIL: t8: packageRules has 36 entries, expected 37' — the drift-repair re-pin (34 was cf-135/AD-166-era, AD-217's two rules arrived without a re-pin, cf-224's node changelogUrl rule is the 37th)"
+  },
+  "green_evidence": {
+    "C01": "t2..t11 all green at the branch base after the t4 re-pin (bash tests/containers/forgejo-host-runner.sh t2 t3 t4 t5 t6 t7 t8 t9 t10 t11 => PASS, 10 ok; t9 hadolint no-errors, t10 no-daemon CI-deferred designed shape). Full suite goes green once dev lands the Dockerfile line 17 bump + comment refresh.",
+    "C02": "RENOVATE_CONFIG pointed at a simulated final renovate.json (36 base rules + the plan's candidate node changelogUrl rule = 37) runs the FULL suite green: t1..t8, t10, t11 ok, t9 default-OFF skip. Suite proves t8-green-at-37 and no regression in the other legs; dev must still land the real rule in renovate.json in the SAME commit (pair-whole law)."
+  },
+  "how_dev_proves": [
+    "C01: edit containers/forgejo-host-runner/Dockerfile (line 17 -> node:26-bookworm-slim, lines 33-34 comment refresh) in ONE commit with the already-re-pinned suite; run bash tests/containers/forgejo-host-runner.sh — the FULL suite t1..t11 must PASS (t1 asserts node:26[-a-z]*, t4 asserts 0.172.2).",
+    "C02: append the plan's packageRule to renovate.json in the SAME commit; run bash tests/services/forgejo-renovate.sh — PASS (t8 green at 37 packageRules, 13 customManagers legs untouched); then global-renovate MCP validate_config on the edited renovate.json (dev validation surface, not a suite leg)."
+  ],
+  "aislop": "npx aislop scan --changes and --include tests/** => 0 errors, 0 warnings; aislop engines cover TypeScript only, the two shell suites have no engine — comment discipline applied by hand (plan-mandated derivation messages only)."
+}

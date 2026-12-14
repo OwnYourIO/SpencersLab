@@ -14,7 +14,7 @@
 # renovate: datasource=docker depName=forgejo/runner registryUrl=https://data.forgejo.org
 FROM data.forgejo.org/forgejo/runner:13.3.0 AS runner-src
 
-FROM docker.io/library/node:22-bookworm-slim
+FROM docker.io/library/node:26-bookworm-slim
 
 # hugo EXTENDED at the site's exact netlify.toml pin: the runner build must
 # reproduce Netlify's output, and SCSS/.Resize only exist in the extended
@@ -30,8 +30,8 @@ ARG HUGO_VERSION=0.172.2
 # reason as HUGO_VERSION's note above.
 # renovate: datasource=golang-version depName=golang
 ARG GO_VERSION=1.27.3
-# Deploy CLI. Requires Node >=22.13.0; the pinned base resolves to 22.23.4,
-# so the engine floor holds while the 22.x line stays at/above 22.13.
+# Deploy CLI. Its engines floor (>=22.13.0) is open-ended, so the node:26
+# base satisfies it — a node major bump needs no netlify-cli change.
 # renovate: datasource=npm depName=netlify-cli
 ARG NETLIFY_CLI_VERSION=27.29.0
 

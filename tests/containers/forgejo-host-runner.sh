@@ -7,7 +7,7 @@
 # (ruled 2026-10-28, cf-77; AGENTS "Pipeline specifics in this repo").
 #
 # AC trace (chunks/C02.md): t1[AC3 FROM pins] t2[AC3 renovate annotations]
-# t3[AC5 USER/HOME] t4[AC3+image contract hugo extended 0.151.0] t5[AC5
+# t3[AC5 USER/HOME] t4[AC3+image contract hugo extended 0.172.2] t5[AC5
 # binary paths — the C03 chart command contract; wrappers RUN-generated
 # (repo bin/ dropped) per rework 2026-11-06] t6[AC2 no secrets, no COPY
 # . .] t7[.dockerignore excludes tests] t8[C01 regression guard] t9[AC1
@@ -86,9 +86,9 @@ if want t1; then
   runner_tag=$(printf '%s' "$runner_from" | sed -E 's#.*forgejo/runner:([0-9][0-9a-zA-Z._-]*).*#\1#')
   awk -v t="$runner_tag" 'BEGIN { split(t, p, "."); exit !(p[1] >= 13 && (p[1] > 13 || p[2] >= 2)) }' ||
     fail "t1: runner donor tag $runner_tag is below the 13.2 floor (C02 shape pins 13.2.1)"
-  printf '%s\n' "$froms" | grep -qE 'node:22[-a-z]*' ||
-    fail "t1: no node:22 base (netlify-cli needs Node >=18.14; the shape pins 22-bookworm-slim)"
-  ok "t1: $n_from FROM lines all carry concrete pins; runner donor $runner_tag >= 13.2; node 22 base"
+  printf '%s\n' "$froms" | grep -qE 'node:26[-a-z]*' ||
+    fail "t1: no node:26 base (netlify-cli needs Node >=22.13.0; the shape pins 26-bookworm-slim)"
+  ok "t1: $n_from FROM lines all carry concrete pins; runner donor $runner_tag >= 13.2; node 26 base"
 fi
 
 # --- t2: renovate annotations on every ARG version pin (AC3) ------------------
@@ -129,13 +129,13 @@ fi
 
 # --- t4: hugo EXTENDED at the site pin -----------------------------------------
 if want t4; then
-  grep -qE '^ARG HUGO_VERSION=0\.151\.0$' "$DF" ||
-    fail "t4: ARG HUGO_VERSION is not pinned to 0.151.0 (netlify.toml's exact pin — the render must reproduce Netlify's output)"
+  grep -qE '^ARG HUGO_VERSION=0\.172\.2$' "$DF" ||
+    fail "t4: ARG HUGO_VERSION is not pinned to 0.172.2 (netlify.toml's exact pin — the render must reproduce Netlify's output)"
   grep -qE 'hugo_extended' "$DF" ||
     fail "t4: the hugo download does not name the EXTENDED edition — .Resize/SCSS work needs extended, not the base binary"
   grep -qE '\$\{?HUGO_VERSION\}?[^ ]*linux-amd64|linux-amd64[^ ]*hugo_extended' "$DF" ||
     fail "t4: the hugo asset URL is not the linux-amd64 release asset shape"
-  ok "t4: hugo extended 0.151.0 linux-amd64"
+  ok "t4: hugo extended 0.172.2 linux-amd64"
 fi
 
 # --- t5: image contract paths C03's chart command assumes ----------------------
