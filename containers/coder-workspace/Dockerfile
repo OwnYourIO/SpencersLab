@@ -81,7 +81,7 @@ ARG FJ_VERSION=v0.7.0
 # renovate: datasource=npm depName=@opencode/cli
 ARG OPENCODE_VERSION=2.5.1
 # renovate: datasource=npm depName=@openchamber/web
-ARG OPENCHAMBER_VERSION=2.9.0
+ARG OPENCHAMBER_VERSION=2.10.0
 
 # Without a locale the agent and terminal sessions mangle non-ASCII output from
 # git, jq and the Coder CLI.
