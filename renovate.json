@@ -555,6 +555,17 @@
         "@openchamber/web"
       ],
       "sourceUrl": "https://github.com/openchamber/openchamber"
+    },
+    {
+      "description": "AD-218: dotnet runtime+sdk images carry no OCI source label; Renovate's curated source-urls.json already resolves them to github.com/dotnet/{runtime,sdk}, but dotnet/runtime publishes no v11 GitHub release (tags only) and the tag families (docker 11.0 vs v11.0.x / SDK-band v11.0.101) never match, so embedded notes are unreachable — link the monorepo releases page instead (link-only, zero lookup impact).",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "mcr.microsoft.com/dotnet/runtime",
+        "mcr.microsoft.com/dotnet/sdk"
+      ],
+      "changelogUrl": "https://github.com/dotnet/dotnet/releases"
     }
   ]
 }

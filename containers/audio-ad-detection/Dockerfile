@@ -1,8 +1,9 @@
-# Multi-stage: framework-dependent .NET 10 publish on the sdk, then the lean
+# Multi-stage: framework-dependent .NET 11 publish on the sdk, then the lean
 # runtime image (no ASP.NET Core shared framework — R3 §1: the health/metrics
-# surface is a plain System.Net.HttpListener, no Kestrel). Both 10.0 tags
-# resolve to 10.0.15 on noble (amd64; the repo build is single-arch amd64).
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# surface is a plain System.Net.HttpListener, no Kestrel). The 11.0 moving
+# tags resolve on Ubuntu 26.04 (amd64; the repo build is single-arch): SDK
+# 11.0.101, runtime 11.0.1.
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 # The restore layer is isolated from the app code so a csproj-only change
 # does not bust the publish layer — the first cold forge build risks the
@@ -12,7 +13,7 @@ RUN dotnet restore
 COPY src/ ./
 RUN dotnet publish -c Release -r linux-x64 --self-contained false -o /app/publish
 
-FROM mcr.microsoft.com/dotnet/runtime:10.0
+FROM mcr.microsoft.com/dotnet/runtime:11.0
 # renovate: datasource=github-releases depName=snapcast/snapcast
 ARG SNAPCAST_VERSION=0.35.0
 WORKDIR /app
@@ -21,7 +22,7 @@ COPY --from=build /app/publish ./
 # --sampleformat option exists) and pulls no audio-server dependency (R2 §4).
 # The deb's version string is <ver>-1, so the URL stays version-stable under
 # the ARG pin above. The runtime base carries no wget or curl (layer-
-# verified against the runtime:10.0 image — the 2026-11-27 CI fetch leg
+# verified against the dotnet runtime image — the 2026-11-27 CI fetch leg
 # died on it, exit 127), so the fetch is a zero-binary ADD (the okd-enketo
 # idiom); the 592 KB deb persists as its ADD layer — not removable in a
 # later RUN.

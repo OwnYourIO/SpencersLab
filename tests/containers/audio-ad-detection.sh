@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # C01-C05 contract (ticket 2026/2026-11-cf-133-feat-audio-ad-detection) for
-# containers/audio-ad-detection (the headless .NET 10 worker that taps the
+# containers/audio-ad-detection (the headless .NET 11 worker that taps the
 # home snapcast stream, fingerprints it with SoundFingerprinting 18.0.0, and
 # publishes ad events to Home Assistant over MQTT), charts/audio-ad-detection
 # (app-template 5.0.1, calendar version), and the services/home/prod wiring.
@@ -28,8 +28,8 @@
 # AC trace (per-chunk "## Tests" lists):
 # t1-t9   C01  Dockerfile pins (two pinned FROMs, renovate comment-above-ARG,
 #             version-stable deb URL, apt shape, non-root + ENTRYPOINT/no CMD),
-#             csproj pins (net10.0, NAudio.Core 3.3.0, SoundFingerprinting
-#             18.0.0, MQTTnet 5.2.0.1603, M.E.Logging 10.x, no NAudio
+#             csproj pins (net11.0, NAudio.Core 3.3.0, SoundFingerprinting
+#             18.0.0, MQTTnet 5.2.0.1603, M.E.Logging 11.x, no NAudio
 #             meta-package), supervisor shape (foreground file-player argv,
 #             stderr drain, 4-byte parity, watchdog 500ms/grace/Reconnecting/
 #             SIGKILL/3-per-5-min escalation), HttpListener /healthz /readyz
@@ -181,17 +181,17 @@ if want t1; then
     from1=$(grep -E '^FROM[[:space:]]' "$DF" | sed -n 1p)
     from2=$(grep -E '^FROM[[:space:]]' "$DF" | sed -n 2p)
     case "$from1" in
-      'FROM mcr.microsoft.com/dotnet/sdk:10.0'*) : ;;
-      *) fail "t1: the first FROM line is '$from1', expected the mcr.microsoft.com/dotnet/sdk:10.0 build stage (10.0.15 noble amd64; R3)" ;;
+      'FROM mcr.microsoft.com/dotnet/sdk:11.0'*) : ;;
+      *) fail "t1: the first FROM line is '$from1', expected the mcr.microsoft.com/dotnet/sdk:11.0 build stage (11.0 resolves to SDK 11.0.101 on Ubuntu 26.04, amd64; AD-218)" ;;
     esac
     case "$from2" in
-      'FROM mcr.microsoft.com/dotnet/runtime:10.0'*) : ;;
-      *) fail "t1: the second FROM line is '$from2', expected the mcr.microsoft.com/dotnet/runtime:10.0 runtime stage (framework-dependent publish)" ;;
+      'FROM mcr.microsoft.com/dotnet/runtime:11.0'*) : ;;
+      *) fail "t1: the second FROM line is '$from2', expected the mcr.microsoft.com/dotnet/runtime:11.0 runtime stage (framework-dependent publish; 11.0 resolves to runtime 11.0.1)" ;;
     esac
     if grep -qE ':latest' "$DF"; then
-      fail "t1: ':latest' appears in $DF — mutable base tags are banned (the 10.0 pins are the ruled shape)"
+      fail "t1: ':latest' appears in $DF — mutable base tags are banned (the 11.0 pins are the ruled shape)"
     fi
-    if [ "$fail_count" -eq "$A" ]; then ok "t1: two pinned FROM lines (sdk:10.0 -> runtime:10.0), no :latest anywhere"; fi
+    if [ "$fail_count" -eq "$A" ]; then ok "t1: two pinned FROM lines (sdk:11.0 -> runtime:11.0), no :latest anywhere"; fi
   else
     fail "t1: $DF does not exist (C01 not implemented)"
   fi
@@ -264,20 +264,35 @@ fi
 if want t5; then
   A=$fail_count
   if [ -f "$CSPROJ" ]; then
-    grep -qE '<TargetFramework>net10\.0</TargetFramework>' "$CSPROJ" ||
-      fail "t5: csproj does not target net10.0"
+    grep -qE '<TargetFramework>net11\.0</TargetFramework>' "$CSPROJ" ||
+      fail "t5: csproj does not target net11.0"
     grep -qE '<PackageReference Include="NAudio\.Core" Version="3\.3\.0"' "$CSPROJ" ||
       fail "t5: NAudio.Core 3.3.0 not pinned (the low-level WdlResampler needs 3.3.0; R3 §2)"
     grep -qE '<PackageReference Include="SoundFingerprinting" Version="18\.0\.0"' "$CSPROJ" ||
       fail "t5: SoundFingerprinting not pinned at 18.0.0 (Q4; the 17.4.x fallback is a recorded one-line swap, not the default)"
     grep -qE '<PackageReference Include="MQTTnet" Version="5\.2\.0\.1603"' "$CSPROJ" ||
       fail "t5: MQTTnet not pinned at 5.2.0.1603"
-    grep -qE '<PackageReference Include="Microsoft\.Extensions\.Logging" Version="10\.' "$CSPROJ" ||
-      fail "t5: Microsoft.Extensions.Logging not pinned at 10.x"
+    grep -qE '<PackageReference Include="Microsoft\.Extensions\.Logging" Version="11\.' "$CSPROJ" ||
+      fail "t5: Microsoft.Extensions.Logging not pinned at 11.x"
+    # AC3: the three M.E.* refs land at ONE identical 11.0.x pin — a split-
+    # version tree is the half-landed state the paired bump exists to prevent
+    # (roll-forward does not cross majors; RESEARCH.md round 2). The patch
+    # number is dev's pick (newest 11.0.x the feed resolves); the test pins
+    # the major and the uniformity, not the patch.
+    n_me=$(grep -cE '<PackageReference Include="Microsoft\.Extensions\.(Hosting|Logging|Logging\.Console)"' "$CSPROJ" || true)
+    [ "$n_me" -eq 3 ] ||
+      fail "t5: found $n_me Microsoft.Extensions.{Hosting,Logging,Logging.Console} refs, expected exactly 3 (AD-218 AC3)"
+    me_vers=$(grep -oE '<PackageReference Include="Microsoft\.Extensions\.(Hosting|Logging|Logging\.Console)" Version="[^"]+"' "$CSPROJ" | grep -oE 'Version="[^"]+"' | sed -E 's/^Version="//; s/"$//' | sort -u)
+    [ "$(printf '%s\n' "$me_vers" | wc -l)" -eq 1 ] ||
+      fail "t5: the three M.E.* refs are not at one identical version: $(printf '%s\n' "$me_vers" | tr '\n' ' ')"
+    case "$me_vers" in
+      11.*) : ;;
+      *) fail "t5: the shared M.E.* version '$me_vers' is not an 11.0.x servicing pin (AD-218 AC3)" ;;
+    esac
     if grep -qE '<PackageReference Include="NAudio"[[:space:]>]' "$CSPROJ"; then
       fail "t5: the NAudio meta-package is referenced — the meta-package drags the IIR-only provider surface; the contract is NAudio.Core only"
     fi
-    if [ "$fail_count" -eq "$A" ]; then ok "t5: csproj targets net10.0 with the pinned set (NAudio.Core 3.3.0, SoundFingerprinting 18.0.0, MQTTnet 5.2.0.1603, M.E.Logging 10.x), no NAudio meta-package"; fi
+    if [ "$fail_count" -eq "$A" ]; then ok "t5: csproj targets net11.0 with the pinned set (NAudio.Core 3.3.0, SoundFingerprinting 18.0.0, MQTTnet 5.2.0.1603, the three M.E.* refs at one 11.0.x), no NAudio meta-package"; fi
   else
     fail "t5: $CSPROJ does not exist (C01 not implemented)"
   fi

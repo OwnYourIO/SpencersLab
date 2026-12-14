@@ -1,0 +1,161 @@
+{
+  "feature": "2026/2026-12-cf-218-dep-dotnet-monorepo-v11",
+  "plan_status": "complete",
+  "coord_session": "ses_d89a64114ffetSIII16wdx0TYm",
+  "test_session": "ses_d8987d30bffeXsbdCx38MXYIYD",
+  "current_wave": 1,
+  "updated_at": "2026-12-14T14:30:40-07:00",
+  "kickoff": {
+    "slug": "cf-218-dep-dotnet-monorepo-v11",
+    "type": "dep",
+    "card": "gKATQQtJ4RC7FQ32Z",
+    "card_number": 218,
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/cf-218-dep-dotnet-monorepo-v11",
+    "branch": "cf-218-dep-dotnet-monorepo-v11",
+    "branch_point": "7fd5f519ba1a340335c445ddbf6ffc476d3f7b26",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "origin_dir": "/home/coder/SpencersLab",
+    "session_model": "route:plan-easy",
+    "resolved_models": {
+      "route": "owner directive (easy variants)",
+      "plan": "route:plan-easy",
+      "code": "route:dev-easy",
+      "context": null
+    },
+    "local": true,
+    "priority": {
+      "raw": null,
+      "class": "default"
+    },
+    "board_context": {
+      "at": "2026-12-14T13:59",
+      "claim_set_id": "e05a9470-5da8-4aa4-a69f-0cb328e66a35"
+    },
+    "preload": {
+      "at": "2026-12-14",
+      "tool": "dev-boards preload_board (swimlane In Process)",
+      "cards": 139,
+      "degraded": false
+    },
+    "card_details": {
+      "at": "2026-12-14",
+      "tool": "dev-boards get_card_details",
+      "degraded": false
+    },
+    "lifecycle_checked": [
+      "Kickoff (rename + worktree)",
+      "Agent Decides Research",
+      "Planning",
+      "Test Writing",
+      "Chunk Development",
+      "Chunk Review",
+      "Final Review"
+    ],
+    "hitl_checked": [
+      "Final Review"
+    ]
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d8982f4ecffeOVFisDAseC0tG0",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "from": "dev",
+          "status": "DONE",
+          "summary": "Paired .NET 11 bump in one commit 7136d7c (Dockerfile 11.0 pins, csproj net11.0, M.E.* uniform 11.0.1, test t1/t5 at 11.0 via parity commit); full suite 31/31 green; AC2 grep clean; docker build CI-deferred (cf-77 shape) with honest MCR facts; one deviation: Dockerfile line-25 comment rephrased to drop the banned :10.0 token, historical fact preserved.",
+          "commit": "7136d7c9305df653eaf3be39f60f2fc7f9bc92dc"
+        },
+        {
+          "from": "review",
+          "session": "ses_d89812822ffehmMLYQ3HeY4U84",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "summary": "31/31 green re-run; AC2 sweep empty; parity law honoured; MCR facts independently re-probed (11.0.1/11.0.101/26.04); deviation adjudicated as required (banned token removed, fact preserved); zero findings."
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d8982f4ecffeOVFisDAseC0tG0",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "from": "dev",
+          "status": "DONE",
+          "summary": "One appended packageRule (docker mcr dotnet runtime/sdk, link-only changelogUrl -> github.com/dotnet/dotnet/releases, AD-218 description); all four AC checks green (json.tool, validate_config full merged config valid:true, single-rule diff, grep); no versioning/extractVersion/sourceUrl touched; commit a382853.",
+          "commit": "a38285346f729bc02ae9a7bd27fce3e5b39c3004"
+        },
+        {
+          "from": "review",
+          "session": "ses_d897d436dffenVIhID7fLXO9v3",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "summary": "All four AC checks pass; test_package_rules confirms both packages match, aspnet negative probe does not; AD-207 trap list honoured; zero findings."
+        }
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01", "C02"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d8982f4ecffeOVFisDAseC0tG0",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "from": "dev",
+          "status": "DONE",
+          "summary": "COMMENT-PR125.md drafted (23 lines): Round 1 verdict (no viable embedded source; OWNER NOTE condition unmet; C02's link-only rule is the utilization path), Round 2 verdict (roll-forward law, base-OS jump, support parity), landed-state summary (M.E.* 11.0.1, commits 7136d7c + a382853), cpuinfo verification command. Not posted — coord posts at run end. Commit a05d562.",
+          "commit": "a05d5627d39786ffeffad107527ce293d8227092"
+        },
+        {
+          "from": "review",
+          "session": "ses_d897a2f09ffe9PAoG7avTIirpH",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "summary": "Every factual claim traces to RESEARCH.md and the landed commits; OWNER NOTE named and closed; cpuinfo command byte-exact; 23 lines under cap; zero findings."
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [],
+  "plan_handoffs": [
+    {
+      "stage": "research",
+      "session": "ses_d89a1fe9fffeARj1FB86vF8xIv",
+      "status": "DONE",
+      "summary": "RESEARCH.md written: R1 no viable embedded changelog source (link-only changelogUrl rule validated); R2 PR #125 alone breaks the live worker (net10.0 app on 11.0-only runtime, roll-forward cannot cross majors) — NEEDS CONFIGURATION CHANGES, paired chunk; do not merge PR in isolation."
+    },
+    {
+      "stage": "plan",
+      "session": "ses_d89968700ffeho5f9iSH0DxP2K",
+      "status": "DONE",
+      "summary": "Plan of record minted (C01/C02/C03); batched round folded (Q1 move-to-11, Q2 coord posts PR comment, Q3 cpuinfo hand-back, Q4 record-only); approved at the approval pause with the owner's -pr directive (agent-dev-pr implementer + coord PR creation via global-forgejo)."
+    },
+    {
+      "stage": "test",
+      "session": "ses_d8987d30bffeXsbdCx38MXYIYD",
+      "status": "DONE",
+      "summary": "All chunks' validations written: tests/containers/audio-ad-detection.sh t1/t5 pins moved to 11.0 (Authored-RED posture, cf-133 idiom; t30 rides red as cascade until C01 lands); C02/C03 carry Test notes only; test_results.json + per-chunk Test notes in the ticket folder. Test file left uncommitted for C01's parity commit."
+    },
+    {
+      "stage": "final-review",
+      "session": "ses_d89790a91ffeJrFP2Vq8t25Kg7",
+      "status": "DONE",
+      "verdict": "APPROVED",
+      "summary": "Full suite 31/31 at final tip; renovate.json valid; AC2 sweep empty; 6-commit diff coherent, nothing fell between chunks; COMMENT-PR125.md accurate; -pr directive recorded."
+    }
+  ]
+}

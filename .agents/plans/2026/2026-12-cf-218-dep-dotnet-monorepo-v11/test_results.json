@@ -1,0 +1,55 @@
+{
+  "ticket": "cf-218-dep-dotnet-monorepo-v11",
+  "test_session": "agent-test (fresh session, launched 2026-12-14 after plan approval; waves C01/C02 -> C03)",
+  "tip_at_authoring": {
+    "branch": "cf-218-dep-dotnet-monorepo-v11",
+    "branch_point": "7fd5f519ba1a340335c445ddbf6ffc476d3f7b26",
+    "worktree": ".agents/worktrees/cf-218-dep-dotnet-monorepo-v11"
+  },
+  "suite": "tests/containers/audio-ad-detection.sh — the existing cf-133 contract file; C01 updates its version-bearing pins, no new tests authored (chunk Tests sections; C02/C03 carry no test file by design)",
+  "updated_arms": {
+    "t1": "FROM case patterns -> sdk:11.0 / runtime:11.0; fail messages refreshed with the resolved facts (SDK 11.0.101 / runtime 11.0.1, Ubuntu 26.04 base); :latest ban and ok line moved to 11.0",
+    "t5": "TFM net11.0; M.E.Logging 11.x prefix; NEW AC3 leg — exactly three Microsoft.Extensions.{Hosting,Logging,Logging.Console} refs at ONE identical 11.* version (major + uniformity pinned, patch number left to dev)",
+    "header": "'.NET 10 worker' -> '.NET 11 worker'; AC-trace csproj pins net11.0 / M.E.Logging 11.x"
+  },
+  "per_chunk_red_arms": {
+    "C01": [
+      "t1 — DESIGNED RED on the pre-dev Dockerfile (2 fail lines: both FROM pins)",
+      "t5 — DESIGNED RED on the pre-dev csproj (3 fail lines: TFM, Logging prefix, shared-version case)",
+      "t30 — cascade red until C01 lands (re-enters t1..t29)"
+    ],
+    "C02": [
+      "no designed red — no test file; the AC commands are review's first step: json.tool (baseline PASS at test tip), validate_config on the merged config post-dev, single-rule diff (the file carries three changelogUrl rules today — the dotnet rule is the fourth), changelogUrl grep"
+    ],
+    "C03": [
+      "no designed red — no test file (documentation artifact); COMMENT-PR125.md existence, draft-vs-RESEARCH/landed-diff accuracy, and the AC3 post-leg record are review's checks"
+    ]
+  },
+  "teeth_verification": {
+    "method": "the t5 M.E.* grep pipeline run against synthetic csprojs in /tmp/opencode (implementation files untouched; scratch removed after)",
+    "uniform_11": "three refs all 11.0.7 -> n_me=3, uniq=1, version case passes (the post-dev green shape)",
+    "split_11": "11.0.1/11.0.2/11.0.3 -> uniq=3, uniqueness leg fails",
+    "missing_ref": "two M.E.* refs -> n_me=2, count leg fails",
+    "pre_dev_csproj": "uniform 10.0.15 -> version case fails ('not an 11.0.x servicing pin')"
+  },
+  "baseline": {
+    "pre_test_tip": "full suite 31 ok / 0 fail, after `helm dependency build charts/audio-ad-detection` (the fresh worktree lacked the app-template dep; charts/**/charts is gitignored, tree stays clean)",
+    "ac2_grep": "the test file is AC2-clean at test tip (no net10.0 / :10.0 / 10.0.15); the remaining AC2 hits are dev's sweep scope — Dockerfile lines 4/5/15/24, csproj lines 5/17/18/19"
+  },
+  "commands_at_test_tip": {
+    "pass": [
+      "bash -n tests/containers/audio-ad-detection.sh",
+      "bash tests/containers/audio-ad-detection.sh t2 t3 t4 t9 (regression arms green untouched; hadolint available here)",
+      "python3 -m json.tool renovate.json (C02 baseline)"
+    ],
+    "designed_red": [
+      "bash tests/containers/audio-ad-detection.sh t1 t5 (0 ok, 5 fail lines, exit 1)",
+      "full suite: 28 ok arms; t1/t5 red + t30 cascade; no other arm regressed"
+    ]
+  },
+  "notes": [
+    "t5's three-ref uniformity leg exceeds the chunk Tests summary ('M.E.Logging 11. prefix') — added because AC3 reads 'the three M.E.* refs at one identical 11.0.x version' and a Logging-only check dilutes it; recorded in C01 Test notes for review visibility",
+    "the test file's cf-133 Authored-RED header paragraph was left untouched per the plan's minimal-refresh scope; the cf-218 red posture (t1/t5 + t30 cascade) is recorded here and in C01 Test notes",
+    "no pytest suite for this container (plan Commands); the suite runs from the repo root, offline, file-content-only"
+  ]
+}
