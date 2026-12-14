@@ -206,8 +206,13 @@ jobs:
 
   build-charts:
     # Same for the chart builder (the per-object charts/<name> tag-ledger
-    # detection inside replaces the retired paths filter).
-    if: contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')
+    # detection inside replaces the retired paths filter). PROD-ONLY caller —
+    # owner ruling 2026-12-14: dev publishes nothing, and arming the lane on
+    # dev only ran detect + an eager all-charts matrix that every write cell
+    # then skipped (the dev forge holds no charts ledger tags, so first-fire
+    # announced the WHOLE fleet on every mirror push). The callee's guard
+    # bytes are unchanged (write jobs prod-only).
+    if: contains(vars.ROLE, 'prod')
     uses: ./.forgejo/workflows/build-charts.yaml
     secrets: inherit
 

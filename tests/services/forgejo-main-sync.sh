@@ -241,10 +241,14 @@ def need(cond, msg):
 
 
 need(isinstance(jobs, dict), 'no jobs: mapping')
-JOBS_WORK = {'build-containers', 'build-charts'}
+JOBS_WORK = {'build-containers'}
+# Owner ruling 2026-12-14: the chart caller dropped its dev arm (dev
+# publishes nothing; the empty dev ledger announced the whole fleet per
+# mirror push), so build-charts joins a PROD-guard class of its own.
+JOBS_PROD = {'build-charts'}
 JOBS_GATED = {'push-argocd', 'push-argocd-release', 'push-coder-templates'}
 JOBS_PUSH = {'push-mirrors'}
-JOBS = JOBS_WORK | JOBS_GATED | JOBS_PUSH
+JOBS = JOBS_WORK | JOBS_PROD | JOBS_GATED | JOBS_PUSH
 need(set(jobs) == JOBS,
      f'jobs keys are {sorted(jobs)}, expected exactly {sorted(JOBS)} (C28 AC1 + the owner correction 2026-12-11: the six-job shape — D43 deleted push-gh wholesale, C28/D81 deleted the marker writer, and the correction added the LATE sync caller push-argocd-release; a seventh job, a missing one, or a resurrected push-gh/advance-marker means an unpinned orchestration surface)')
 for gone in ('sync-fanout', 'push-dev-upstream', 'push-proxy-backup', 'push-gh', 'advance-marker'):
@@ -259,6 +263,7 @@ need('advance-marker' not in raw,
 need('hook-relay' not in raw,
      'the retired hook-relay name survives in the file — no relay-era identifier may linger')
 GUARD_WORK = "contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')"
+GUARD_PROD = "contains(vars.ROLE, 'prod')"
 
 
 def needs_of(name):
@@ -280,6 +285,8 @@ for name in sorted(JOBS):
         want = needs_scoped_arm(needs_of(name))
     elif name in JOBS_WORK:
         want = GUARD_WORK
+    elif name in JOBS_PROD:
+        want = GUARD_PROD
     else:
         want = None  # the push class carries NO guard (owner ruling 2026-12-04)
     need(got == want,
@@ -306,7 +313,7 @@ PY
 then
   fail "t3: see the t3 detail above"
 fi
-ok "t3: exactly six jobs — the two plain WORK jobs byte-guarded contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'), the THREE gated callers byte-guarded the C19 needs-scoped arm DERIVED from their own needs lists (a success-or-skipped clause per need in needs order, headed by !cancelled(), tailed by GUARD_WORK byte-identical — the needs list IS the gate because the run-wide failure verdict on this Forgejo reads every job, D60/run #438; C28/D81 left push-argocd sole, the owner ruling 2026-12-05 arms push-coder-templates on build-containers because the coder templates reference the images that lane publishes, and the owner correction 2026-12-11 splits the fleet sync into the EARLY push-argocd (chart release) and the LATE push-argocd-release (both builders, the converging second sweep)), the ONE push job push-mirrors carries NO if: guard (owner ruling 2026-12-04 supersedes D14's prod-only class — role-agnostic fire, the unconfigured fleet warn-greens inside the callee script); the sync-fanout/push-dev-upstream/push-proxy-backup/push-gh/advance-marker names are GONE file-wide; no hook-relay residue, no equality-form guard, no ROLE == null widening, no server_url"
+ok "t3: exactly six jobs — the ONE plain WORK job (build-containers) byte-guarded contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'), the PROD-guarded build-charts caller (owner ruling 2026-12-14: dev publishes nothing), the THREE gated callers byte-guarded the C19 needs-scoped arm DERIVED from their own needs lists (a success-or-skipped clause per need in needs order, headed by !cancelled(), tailed by GUARD_WORK byte-identical — the needs list IS the gate because the run-wide failure verdict on this Forgejo reads every job, D60/run #438; C28/D81 left push-argocd sole, the owner ruling 2026-12-05 arms push-coder-templates on build-containers because the coder templates reference the images that lane publishes, and the owner correction 2026-12-11 splits the fleet sync into the EARLY push-argocd (chart release) and the LATE push-argocd-release (both builders, the converging second sweep)), the ONE push job push-mirrors carries NO if: guard (owner ruling 2026-12-04 supersedes D14's prod-only class — role-agnostic fire, the unconfigured fleet warn-greens inside the callee script); the sync-fanout/push-dev-upstream/push-proxy-backup/push-gh/advance-marker names are GONE file-wide; no hook-relay residue, no equality-form guard, no ROLE == null widening, no server_url"
 
 # --- t4: no force --------------------------------------------------------------
 if ! python3 - "$WF" <<'PY'
@@ -1191,7 +1198,9 @@ def need(cond, msg):
         sys.exit(1)
 
 
-WORK = ('build-containers', 'build-charts')
+WORK = ('build-containers',)
+PROD_JOB = ('build-charts',)  # owner ruling 2026-12-14: the chart lane is prod-only
+GUARD_PROD = "contains(vars.ROLE, 'prod')"
 GATED = ('push-argocd', 'push-argocd-release', 'push-coder-templates')
 PUSH = ('push-mirrors',)
 GUARD_WORK = "contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')"
@@ -1216,20 +1225,23 @@ def gated_arm(needs):
 # function of that caller's needs.
 NEEDS = {name: needs_of(name) for name in GATED}
 FORMS_GATED = {name: gated_arm(NEEDS[name]) for name in GATED}
-need(set(jobs) == set(WORK) | set(GATED) | set(PUSH),
-     f'jobs keys are {sorted(jobs)}, expected exactly {sorted(set(WORK) | set(GATED) | set(PUSH))} — the partition is meaningless over a changed job set (t3 owns the set red)')
+need(set(jobs) == set(WORK) | set(PROD_JOB) | set(GATED) | set(PUSH),
+     f'jobs keys are {sorted(jobs)}, expected exactly {sorted(set(WORK) | set(PROD_JOB) | set(GATED) | set(PUSH))} — the partition is meaningless over a changed job set (t3 owns the set red)')
 # One consistent idiom: the file carries EXACTLY the house guard forms — the
 # plain work guard shared by the two WORK jobs, no guard at all on the push
 # member, and one needs-scoped arm per armed caller (D46(4): the role guard
 # rides byte-identical inside its own parens, full parenthesization because the
 # engine's precedence is exactly what D9's lesson says never to assume;
 # obsE/P-1 is the data, not a formality).
-forms = {name: str((jobs.get(name) or {}).get('if') or '') for name in set(WORK) | set(GATED) | set(PUSH)}
-need(set(forms.values()) <= {GUARD_WORK, ''} | set(FORMS_GATED.values()),
+forms = {name: str((jobs.get(name) or {}).get('if') or '') for name in set(WORK) | set(PROD_JOB) | set(GATED) | set(PUSH)}
+need(set(forms.values()) <= {GUARD_WORK, GUARD_PROD, ''} | set(FORMS_GATED.values()),
      f'the guard forms are {sorted(set(forms.values()))} — a form beyond the house shapes entered the file (one consistent idiom per class; the push class house form is NO guard at all — owner ruling 2026-12-04; the ${{ }}-wrapped / equality / comma-list / run-wide-read forms all redden)')
 for name in WORK:
     need(forms.get(name) == GUARD_WORK,
          f'{name}.if is {forms.get(name)!r}, expected the work-class shape {GUARD_WORK!r} (D13: the fan runs on the prod AND dev stages; the needs-scoped arm belongs to the armed callers only — the roster is t3\'s and an armed job beyond it is drift)')
+for name in PROD_JOB:
+    need(forms.get(name) == GUARD_PROD,
+         f'{name}.if is {forms.get(name)!r}, expected the prod-only byte {GUARD_PROD!r} (owner ruling 2026-12-14: the chart lane is prod-only end to end — the dev forge holds no charts ledger tags, so a dev-armed lane announced the whole fleet per mirror push and skipped every write cell)')
 for name in GATED:
     need(forms.get(name) == FORMS_GATED[name],
          f'{name}.if is {forms.get(name)!r}, expected the C19 needs-scoped arm {FORMS_GATED[name]!r} byte-for-byte, derived from its own needs list {NEEDS[name]!r} (C19/D60: a success-or-skipped clause per need because the run-wide failure read let an unrelated red leg freeze the tail — run #438; FINDING-1 froze the belt for 20+ runs behind the PLAIN guard, and both readings are banned now)')
@@ -1256,7 +1268,7 @@ for name in PUSH:
 # No dev-only job: a work job carrying a dev-only guard would fire the
 # fan's machinery on a dev instance without the prod work (the forms check
 # already excludes it — the explicit pin names the mutation).
-for name in WORK + GATED:
+for name in WORK + PROD_JOB + GATED:
     ifv = forms.get(name) or ''
     if "'dev'" in ifv and "'prod'" not in ifv:
         print(f'FAIL: t20: {name}.if is {ifv!r} — a dev-only guard (D13: no job is dev-ONLY; work runs on prod or dev, pushes on prod only)', file=sys.stderr)
@@ -1268,7 +1280,7 @@ PY
 then
   fail "t20: see the t20 detail above"
 fi
-ok "t20: the guard-class partition exact over all six jobs — the two plain WORK jobs on the prod-or-dev contains() shape, the THREE armed callers on the C19 needs-scoped arm DERIVED from their own needs lists (house forms = the plain work guard, the guardless push, and one arm per armed caller; coverage legs prove a clause per own-need, no clause for a non-need, two .result tokens per need, the !cancelled() head and the GUARD_WORK tail byte-identical — C19-D1 one law by shape, D60 why, C28/D81 + the owner ruling 2026-12-05 + the owner correction 2026-12-11 who is armed), the ONE push job push-mirrors GUARDLESS (owner ruling 2026-12-04 supersedes D14 — role-agnostic fire, warn-green when unconfigured), one consistent idiom per class, no dev-only job, no ROLE == null widening (D13/D15/C19/C28; D14 superseded)"
+ok "t20: the guard-class partition exact over all six jobs — the ONE plain WORK job on the prod-or-dev contains() shape and the PROD-guarded build-charts caller (owner ruling 2026-12-14), the THREE armed callers on the C19 needs-scoped arm DERIVED from their own needs lists (house forms = the plain work guard, the prod guard, the guardless push, and one arm per armed caller; coverage legs prove a clause per own-need, no clause for a non-need, two .result tokens per need, the !cancelled() head and the GUARD_WORK tail byte-identical — C19-D1 one law by shape, D60 why, C28/D81 + the owner ruling 2026-12-05 + the owner correction 2026-12-11 who is armed), the ONE push job push-mirrors GUARDLESS (owner ruling 2026-12-04 supersedes D14 — role-agnostic fire, warn-green when unconfigured), one consistent idiom per class, no dev-only job, no ROLE == null widening (D13/D15/C19/C28; D14 superseded)"
 
 # --- t21: every main-sync line cite resolves (C12 fold, D44(7) anchor law) --------
 # The t18 discipline generalized: push-coder-template.yaml cites
@@ -1468,10 +1480,11 @@ for _consumer, names in gated.items():
 # steps./matrix. context (C16-3). The guard must also come from the shipped
 # byte-roster — the widened root form, the narrow (no-null) form, the prod
 # form, or the caller's prod-or-dev work form — so a hand-widened or
-# hand-narrowed spelling cannot slip in. The work form joined the roster on
-# 2026-12-08 for build-charts' changes root alone: dev-role fans died at
-# graph build when the prod-guarded root skipped without registering its
-# outputs (see the rider in the workflow and per_job below).
+# hand-narrowed spelling cannot slip in. The 2026-12-08 rider (the work byte
+# on build-charts' changes root) is RETIRED by the owner ruling 2026-12-14:
+# the main-sync chart caller is prod-only, the root is back on the file's
+# prod byte, and the work form stays in the roster for main-sync's own
+# work-class jobs.
 WIDE = "vars.ROLE == null || contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')"
 NARROW = "contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')"
 PROD = "contains(vars.ROLE, 'prod')"
@@ -1517,18 +1530,15 @@ for fname in sorted(callee_files):
         if expr is None:
             continue
         per_file = {'build-containers.yaml': WIDE, 'push-coder-template.yaml': NARROW, 'build-charts.yaml': PROD}
-        # 2026-12-08 graph-feed rider: build-charts' changes root carries the
-        # WORK byte — the caller arms the call on dev too, and a skipped root
-        # registers no outputs while Forgejo evaluates build's
-        # strategy.matrix eagerly (the dev-role fan died at graph build).
-        # The write jobs stay on the file's PROD byte.
-        per_job = {('build-charts.yaml', 'changes'): WORK}
+         # The 2026-12-08 graph-feed rider (the WORK byte on the changes root)
+         # is retired by the owner ruling 2026-12-14: the main-sync chart
+         # caller is prod-only, so the whole file sits on its PROD byte.
+         per_job = {}
         if fname in per_file:
             want = per_job.get((fname, jid), per_file[fname])
             need(str(expr) == want,
                  f'{fname}: job {jid} job-level if: {expr!r}, expected the roster byte {want!r} (C16 AC2 byte-roster: '
-                 'containers carries the widened root form, coder the narrow no-null form, charts the prod form '
-                 'with the changes root on the work byte)')
+                  'containers carries the widened root form, coder the narrow no-null form, charts every job on the prod form)')
         else:
             need(str(expr) in ROLE_GUARDS,
                  f'{fname}: job {jid} job-level if: {expr!r} is outside the role-guard byte-roster {sorted(ROLE_GUARDS)} — '
@@ -1540,16 +1550,14 @@ for fname in sorted(callee_files):
     # unconstrained. For every FIRING role (dev, prod, 'dev,prod') EVERY
     # declared job of the called file must materialize. PASS is expected of
     # build-containers.yaml and push-coder-template.yaml for every role;
-    # build-charts.yaml passes for prod-containing roles; since the
-    # 2026-12-08 graph-feed rider its changes root materializes on the
-    # pure-dev role too (feeding build's eagerly-evaluated matrix), while
-    # the write jobs' prod guards read FALSE there — that is the
-    # ALLOW-LISTED recorded
-    # residual (C15 review note 7 / OQ-C16-a coord-accepted: main-sync gates
-    # the build-charts CALL on prod, so a firing prod fan never leaves a
-    # charts child unmaterialized; the two sanctioned levers — narrow the
-    # caller to prod or widen the lane — are owner rulings, DECISIONS
-    # OQ-C16-a). The citation lives here, in the allow-list, per AC3.
+     # build-charts.yaml passes for prod-containing roles; on the pure-dev
+     # role its PROD-guarded jobs read FALSE — the ALLOW-LISTED recorded
+     # residual (C15 review note 7 / OQ-C16-a). The rider-era widening of
+     # the changes root is retired by the owner ruling 2026-12-14 (the
+     # sanctioned lever taken: the main-sync chart caller is PROD-only), so
+     # on dev no charts child is expected to materialize at all; the
+     # allow-list entry stays for byte-stability and the prod-role closure
+     # is unchanged. The citation lives here, in the allow-list, per AC3.
     for role in ('dev', 'prod', 'dev,prod'):
         for jid, jd in sorted(cj.items()):
             expr = (jd or {}).get('if')
