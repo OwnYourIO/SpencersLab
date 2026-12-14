@@ -1,0 +1,142 @@
+---
+name: dependency-management
+description: Use when researching or acting on a Renovate dependency-update PR in this repo, tracing where a container/image/chart version is pinned, working out why Renovate shows no Release Notes for a dep, configuring Renovate changelog/release-notes tracking, or validating a renovate.json change. Primary worked example is ghcr.io/mostlygeek/llama-swap on the Forgejo-hosted lab (git.spencerslab.com), but the mechanics generalize to any docker/chart dep.
+---
+
+# Dependency Management
+
+Knowledge base for dependency-update research in this repo, seeded from card AD-207
+(llama-swap `unified-vulkan-266` → `unified-vulkan-281`, Renovate PR #240, 2026-12-11/13).
+It captures **where versions live, how Renovate's changelog tracking actually behaves, the
+traps that silently kill notes or updates, and the MCP tooling that validates it all.**
+This is a growing reference — expand it as new deps are worked.
+
+## When to use
+
+- A Renovate PR opened for a docker/chart/image bump and you need to research it.
+- "Why does this dep's PR have no Release Notes / changelog?"
+- Locating every pin for an image before a bump (chart values **and** Dockerfile **and** tests).
+- Deciding whether a bump is config-safe vs needs-review vs needs-config-changes.
+- Editing `renovate.json` (packageRules, versioning, sourceUrl, changelog options) and needing
+  to validate the change.
+
+## The dependency-update research workflow (what this run did, and why)
+
+1. **Identify the dep + PR.** Read the PR body's Updates table (it lists every pin Renovate
+   caught) and its `<!--renovate-debug:-->` footer for the running Renovate version.
+2. **Find every pin.** Grep the repo for the image name (`mostlygeek/llama-swap`) — pins hide in
+   chart values, Dockerfiles, and version-pinned tests. A repo-wide sweep outside
+   tests/evidence/archived-workflows is the authoritative set.
+3. **Round 1 — changelog source.** Does upstream maintain a changelog? Is the source repo
+   accessible? Can Renovate fetch/embed it? (See "Renovate changelog mechanics" below — this is
+   where the traps live.)
+4. **Round 2 — version-change analysis.** Diff the config schema between the two versions, read
+   the release notes, ground risks in how THIS repo deploys the dep. Produce a recommendation:
+   **safe to merge / needs review / needs configuration changes.**
+5. **Deliver.** Post findings as a comment on the PR (Forgejo), not as a code change — the merge
+   decision is human-owned.
+
+## Where versions are pinned (this repo)
+
+| Surface | Location pattern | llama-swap instance (AD-207) |
+|---|---|---|
+| Chart image pin | `charts/<name>/values.yaml` — `repository:` + `tag:` + inline `# renovate: datasource=docker depName=…` | `charts/llama-swap/values.yaml:1005-1007` |
+| Dockerfile pin | `containers/<name>/Dockerfile` — `FROM <image>:<tag> AS supervisor`; a later `COPY --from=supervisor <binary>` harvests the artifact | `containers/strata/Dockerfile:52` (harvest at `:119`) |
+| Renovate rule | `renovate.json` packageRules — `matchPackageNames`, `versioning` | the `^unified-vulkan-(?<major>\d+)$` versioning rule |
+| Version-pinned test | `charts/<name>/tests/*` — a `*_TAG = "…"` constant asserted against the Dockerfile | `charts/llama-swap/tests/strata_testlib.py:1077` (`CF141_SUPERVISOR_TAG`) |
+| Vendored schema | `charts/<name>/tests/schema/*.json` (+ `PROVENANCE.json` sha256 pin) | `config-schema.v266.json` |
+
+**A bump must update every pin consistently** (chart + Dockerfile + the pinned test), or the
+pinned test reddens. In this repo CI does **not** run the chart pytest suite (the only workflow
+that did is archived; `.forgejo/workflows/build-charts.yaml` runs `helm lint` + package smoke
+only), so a stale pin will NOT block the merge — it is a human/discretion leg.
+
+## Renovate changelog mechanics (and the traps)
+
+How Renovate decides to embed Release Notes: it resolves a `sourceUrl` for the dep, checks the
+platform is supported, looks for Releases metadata / known changelog filenames, filters releases
+to the PR's version, and embeds. Two independent defects can each silently produce a note-less PR:
+
+1. **Wrong-repo `sourceUrl`.** The docker datasource reads `sourceUrl` from the
+   `org.opencontainers.image.source` / `org.label-schema.vcs-url` label of the **latest-stable**
+   tag. A sibling tag's stray label leaks it. For llama-swap the `unified-vulkan-*` manifests carry
+   **no** source label, but the `cpu` tag carries `…source: https://github.com/ggml-org/llama.cpp`
+   — so Renovate links the dep to llama.cpp, not llama-swap. Renovate's curated `source-urls.json`
+   has no entry for it, so the wrong URL is label-derived. **Fix:** a packageRule `sourceUrl`
+   override (the lab's GitHub donor token is already wired for github.com fetches).
+
+2. **Version-string mismatch.** The docker tag family (`unified-vulkan-N`) and the GitHub release
+   tag family (`vN`) are structurally different strings. Renovate 45.28.5's matcher
+   (`release-notes.ts` `getReleaseNotes`) tries `tag.endsWith(version)`, then `r.tag === version`,
+   `r.tag === 'v'+version`, `r.tag === gitRef` — none bridge `unified-vulkan-281` to `v281`. This
+   is the same class as the wekan finding in cf-166: a tag-vs-version mismatch yields **no section
+   at all**, not even compare links.
+
+**`extractVersion` is NOT a safe bridge here.** It transforms only the datasource's releases, never
+`currentValue`; no single `versioning` satisfies both the lookup `isValid` gate (needs
+`unified-vulkan-266`) and the release matcher (needs extracted `281`). Simulated on live GHCR tags:
+`extractVersion` + the existing versioning regex → **allVersions empty → the dep is skipped → the
+update PR itself disappears.** Never reach for it on a dep whose GHCR tags don't match its GitHub
+release tags.
+
+**The honest, safe config improvement** (what AD-207 shipped): keep `versioning` unchanged, add
+`sourceUrl` + a **link-only** `changelogUrl` — `changelogUrl` is pure PR-body link rendering
+(`pr/body/index.ts`), zero lookup impact, so zero regression risk. It surfaces the releases page;
+it does **not** embed notes. Embedded notes for this dep would require an upstream change (publish
+GHCR tags in a `vN`-matching form, or tag GitHub releases `unified-vulkan-N`).
+
+## Renovate config options that matter
+
+| Option | Scope | What it does |
+|---|---|---|
+| `fetchChangeLogs` | top-level | When to fetch changelogs; defaults to `pr` (enabled) in 44.x/45.x — the repo sets nothing and already runs `pr`. Don't assume it's "off". |
+| `changelogUrl` | packageRules | Adds a link-only `[changelog]` reference to the PR body; does not fetch/embed. |
+| `sourceUrl` | packageRules | Overrides the resolved source repo (fixes a wrong-repo link). |
+| `extractVersion` | lookup | Extracts a version from the tag — see the warning above; unsafe for mismatched tag families. |
+| `versioning` | packageRules | e.g. `regex:^unified-vulkan-(?<major>\d+)$` when built-in docker versioning can't parse the tag. Keep it unchanged when adding changelog options. |
+
+## Tooling (MCP surfaces)
+
+- **`global-renovate`** — `validate_config`, `test_package_rules`, `resolve_config`, `dry_run`,
+  `check_setup`. **Gotchas:** it runs in an isolated filesystem — `configPath` / `dry_run(repoPath)`
+  fail with "File does not exist"; validate an **inline `configContent`** instead. It bundles Renovate
+  **44.181.5** while prod runs **45.28.5** — ground schema/mechanics claims in the live version's
+  source tree, using the 44.x validator only for the schema checkbox.
+- **`readonly-forgejo`** — PR/CI reads: `get_pull_request_by_index`, `list_pull_request_files`,
+  `get_pull_request_diff`, `list_repo_pull_requests`.
+- **`global-forgejo`** — prod-forge writes (owner directive 2026-12-12): `create_pull_request`,
+  `create_issue_comment` (a PR comment = an issue comment; PRs are issues), `create_pull_review`.
+  Boundary is the mounted PAT's write scopes.
+
+## Known findings: llama-swap `unified-vulkan-266` → `unified-vulkan-281` (AD-207)
+
+- **GHCR tag family:** `unified-vulkan-N` (also `unified-cuda-N`, `cpu`, `rocm`, …). **No plain
+  `vN` tag exists** (6,943 tags, zero `^v\d+$`). The "v281" in the PR title is Renovate shorthand.
+- **Config schema is backward-compatible** v266→v281: zero removals, zero new required fields,
+  `peers.<name>.models` relaxed to optional. **No config change required** for the bump to function.
+  (Schema moved root → `docs/config-schema.json` in v280; the v281 root URL 404s.)
+- **Binary path stable:** `/usr/local/bin/llama-swap` in both versions — the strata Dockerfile
+  harvest is safe.
+- **Bundled llama.cpp moved to a fork** (v274): commit `e3797b18`/`b11810` (v266) → `26f27a09`
+  (v281). The repo's own practice is to re-audit the chart's llama-server flags when the engine
+  moves — this is the one genuine pre-merge gate (production router, sole public inference host).
+- **v277 = security fix** (reject cross-site Basic-auth requests) — relevant, the host is public.
+- **v280 = LiteLLM fix** (loading-state chunks carry `choices[].index: 0`; LiteLLM had been crashing
+  the stream) — relevant, the lab runs an `ai-router` LiteLLM front.
+- **v278 changed `/metrics` definitions** — no in-repo scrape config found; external Grafana/Alloy
+  dependence is unverified.
+- **v281 auth refactor** — low risk here (chart runs `apiKeys: []`).
+- **Recommendation: NEEDS REVIEW** — not "needs config changes" (config is compatible), not a blind
+  "safe to merge" (flag re-audit + monitoring check first). Upside (security + LiteLLM fixes) argues
+  for merging soon.
+
+## Prior art
+
+- **cf-166** — the lab's earlier Renovate-release-notes research
+  (`.agents/plans/2026/2026-12-cf-166-feat-renovate-release-notes/RESEARCH.md`, branch
+  `origin/cf-166-feat-renovate-release-notes`, **not merged**). It established the changelog-fetch
+  mechanics for this Forgejo lab and listed llama-swap as a candidate. **Caution:** its round-1 claim
+  that llama-swap tags "match via `r.tag === version`" is **wrong** (AD-207 refuted it against live
+  data + the 45.28.5 source); its round-2 wekan finding (tag mismatch ⇒ no section) is the correct
+  precedent. Its mechanics were verified against 44.181.5 — re-verify anything load-bearing against
+  the running version.

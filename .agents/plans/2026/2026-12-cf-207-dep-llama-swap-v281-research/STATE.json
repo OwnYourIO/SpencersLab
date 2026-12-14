@@ -1,0 +1,135 @@
+{
+  "feature": "2026/2026-12-cf-207-dep-llama-swap-v281-research",
+  "plan_status": "complete",
+  "coord_session": "ses_d98580c16ffeFR9x7KnbdpI1qZ",
+  "test_session": "ses_d935e0098ffeRRjtgofgurK4Te",
+  "current_wave": 1,
+  "updated_at": "2026-12-14T07:26:00-07:00",
+  "end_state": {
+    "outcome": "done",
+    "closed": "2026-12-14 by owner directive 'Re-register, open the PR, wrap the card' (the sanctioned fifth RUN SUPERSEDED question).",
+    "delivered": [
+      "PR #240 comment 1877 (research deliverable) — https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/240#issuecomment-1877",
+      "renovate.json Variant B fix (sourceUrl + link-only changelogUrl), commit 55a334aa6, pushed",
+      "skills/dependency-management/SKILL.md, commit 83f796c55 — owner-requested reference skill",
+      "PR #280 — https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/280 (branch -> main: renovate.json fix + skill + ticket folder)"
+    ],
+    "uncommitted_leftovers": "none — this final STATE commit is the last commit on the branch"
+  },
+  "kickoff": {
+    "card": "NEfrbp5tp9FPgR4M2",
+    "card_number": 207,
+    "card_link": "https://wekan.spencerslab.com/b/TNQJ2BrXenZovngTS/ai-dev/NEfrbp5tp9FPgR4M2",
+    "slug": "cf-207-dep-llama-swap-v281-research",
+    "type": "dep",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "session_link": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d98580c16ffeFR9x7KnbdpI1qZ",
+    "priority": { "raw": null, "class": "default" },
+    "session_model": "gpu-ai/qwen4-35b-radiance",
+    "resolved_models": {
+      "route": "gpu-ai",
+      "plan": "gpu-ai/qwen4-35b-radiance",
+      "code": "gpu-ai/qwen4-35b-radiance",
+      "context": "gpu-ai/qwen4-35b-radiance"
+    },
+    "model_ruling": "owner 2026-12-11: gpu-ai/qwen4-35b-radiance for EVERY tier (coord + all plan/test/dev/review/explore/research subagents). Card Model(s) checklist was EMPTY, so this owner directive overrides the default routing. Never use the bare qwen3.8-flash-next-radiance literal.",
+    "coord_session_id": "ses_d98580c16ffeFR9x7KnbdpI1qZ",
+    "claim": {
+      "set_id": "423a4c35-57cb-4758-b4a4-67f0690effaa",
+      "pipelines": null,
+      "note": "Standalone board run kicked off by the reconciler (ses_da6c1e807ffetPtSR3J9oolmc5) on OWNER DIRECTIVE 2026-12-11; original setId 92fb9c98 claimed before any board move, card moved Low Priority -> Executing. FIVE RUN SUPERSEDED stops, every one from the row going stale while the session sat idle — NO competing run ever took the card: (1) 2026-12-12 setId 92fb9c98 dead -> owner YES -> setId 201c11e2; (2) 2026-12-13 setId 201c11e2 stale -> owner YES -> setId ec4dfda2 (takeover:true); (3) an implementer-subagent cascade registered AD-207 under its own session (setId 7eae8fc7) while the coord row was stale — coord re-registered (setId 50abd820, refreshed:true); (4)+(5) 2026-12-13/14 self:null during overnight idles -> owner YES (batched with the wrap-up question) -> re-registered setId 423a4c35 (refreshed:true). The card stayed in Executing throughout. Plan approved on the owner's proceed directive; changelog fix approved 2026-12-13 (link-only rule); run wrapped 2026-12-14 on the owner's 'open the PR, wrap the card' directive."
+    },
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/cf-207-dep-llama-swap-v281-research",
+    "branch": "cf-207-dep-llama-swap-v281-research",
+    "branch_source": "kickoff-mint-branch.sh (git worktree add --detach fallback: the opencode worktree_create tool is absent from this session's opencode namespace)",
+    "commits": "fdea19818 (ticket folder) + 55a334aa6 (renovate.json fix, pushed) + 694cf53f8 (origin sync merge) + 83f796c55 (skill) + dfea17e65 (record) — all on cf-207-dep-llama-swap-v281-research, pushed",
+    "origin_dir": "/home/coder/SpencersLab",
+    "lifecycle_stages": [
+      "Kickoff (rename + worktree)",
+      "Agent Decides Research",
+      "Planning",
+      "Test Writing",
+      "Chunk Development",
+      "Chunk Review",
+      "Final Review"
+    ],
+    "lifecycle_not_stages": ["Exploration", "Deployment", "Single Session"],
+    "hitl_stop": "Final Review",
+    "variant": "local (commit-only, no push — Deployment unchecked)",
+    "deliverable": "A COMMENT on PR #240 (https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/240) carrying Round 1 + Round 2 findings — NOT a code change. Forgejo access required to post; if unavailable, ask the owner rather than silently skipping."
+  },
+  "research": {
+    "session": "ses_d98494ff3ffeR9Hq0yzgHQ7EGL",
+    "status": "DONE",
+    "file": "RESEARCH.md",
+    "recommendation": "NEEDS REVIEW",
+    "current_pin": "unified-vulkan-266 (charts/llama-swap/values.yaml:1007 + containers/strata/Dockerfile:52) -> unified-vulkan-281 (15 releases v267-v281)",
+    "round1_bottom_line": "Upstream maintains a changelog and the repo is public, but Renovate produces NO Release Notes for this dep: (a) sourceUrl resolves to the WRONG repo (ggml-org/llama.cpp, leaked from the cpu tag's OCI label) and (b) even with a correct sourceUrl the version string unified-vulkan-281 can never match GitHub tag v281 under Renovate 45.28.5's matcher. Corrects cf-166's tag-match claim. A fix needs a sourceUrl override PLUS an unverified extractVersion bridge - a separate card, not a rider on #240. Cheapest honest improvement today: a link-only changelogUrl rule.",
+    "round2_bottom_line": "Config schema is backward-compatible (zero removals, zero new required fields, peers relaxed) - NO config change required; binary path stable. Real risks are operational: bundled llama.cpp moved to a fork (e3797b18 -> 26f27a09, chart flags warrant re-audit), v278 changed /metrics (no in-repo scrape found), v281 refactored auth (low risk, apiKeys: []). Upside: v277 security fix + v280 LiteLLM loading-state fix. Version-pinned test CF141_SUPERVISOR_TAG goes stale but CI does not run the pytest suite.",
+    "open_questions": [
+      "Does any EXTERNAL Grafana/Alloy pipeline scrape llama-swap /metrics (v278 changed metric definitions; no in-repo scrape found)?",
+      "Do the chart's llama-server flags still behave on the v281 bundled llama.cpp (26f27a09 vs the b11810 they were audited against)?",
+      "Is the extractVersion version-bridge viable on Renovate 45.28.5 (needs validate_config + live dry-run)?",
+      "Does the owner want the Round-1 changelog fix pursued (separate card) or is a link-only changelogUrl enough?"
+    ],
+    "result_status": "DONE",
+    "result_chunk": "research",
+    "result_files_changed": [".agents/plans/2026/2026-12-cf-207-dep-llama-swap-v281-research/RESEARCH.md"],
+    "result_deviations": "ran the storm method inline (single agent, no subagent fan-out) because the launch rule is 'produce RESEARCH.md only'; RESEARCH.md left UNCOMMITTED for the coordinator (sole committer).",
+    "result_next_suggested": "coord posts Round 1 + Round 2 to PR #240 as the comment deliverable; merge disposition is 'needs review' (flag re-audit + monitoring check); Round-1 changelog fix is a separate follow-up card if the owner wants embedded notes."
+  },
+  "plan": {
+    "session": "ses_d981e1ceffferN2mUKtDNd7rXJ",
+    "status": "DONE",
+    "file": "2026-12-11-dep-cf-207-dep-llama-swap-v281-research.md",
+    "shape": "single chunk C01 — compose the PR #240 research comment as PR240-COMMENT.md (faithful composition of RESEARCH.md; no code/chart change; posting leg is open question OQ-1, not a chunk)",
+    "result_status": "DONE",
+    "result_chunk": "plan",
+    "result_files_changed": [
+      ".agents/plans/2026/2026-12-cf-207-dep-llama-swap-v281-research/2026-12-11-dep-cf-207-dep-llama-swap-v281-research.md",
+      ".agents/plans/2026/2026-12-cf-207-dep-llama-swap-v281-research/chunks/C01.md",
+      ".agents/plans/2026/2026-12-cf-207-dep-llama-swap-v281-research/DECISIONS.md"
+    ],
+    "result_deviations": "STATE.json intentionally NOT written by the planner (coord-owned); bootstrap skill list included helm/gitops skills, evaluated as not relevant to a research card and not loaded; files left uncommitted for the coord (sole committer, local variant).",
+    "open_questions": [
+      "OQ-1 posting mechanics — no Forgejo MCP/write surface in this session; best guess: PR240-COMMENT.md is the deliverable artifact, posting is owner/coord-owned; card 'done' = composed + ready.",
+      "OQ-2 comment shape — best guess: decision-first, PR-readable, condensed vs RESEARCH.md but complete enough to act.",
+      "OQ-3 external /metrics scrape? — best guess: none in-repo (verified), external unknown; comment carries it as a pre-merge gate.",
+      "OQ-4 do the chart's llama-server flags still behave on v281's bundled llama.cpp (26f27a09)? — best guess: unlikely to break but repo practice is to re-audit; comment carries it as gate 1.",
+      "OQ-5 is the extractVersion version-bridge viable on Renovate 45.28.5? — best guess: UNVERIFIED, needs validate_config + live dry-run; comment flags it and routes the changelog fix to a separate card.",
+      "OQ-6 does the owner want the Round-1 changelog fix (separate card) or is link-only changelogUrl enough? — best guess: owner decision; comment presents both and defers."
+    ],
+    "result_next_suggested": "coord runs the batched question round (OQ-1–OQ-6), relaunches the plan session with answers for final approval (plan_status -> approved), then Test Writing -> Chunk Development -> Chunk Review -> Final Review (HITL stop)."
+  },
+  "pr_comment": {
+    "status": "POSTED",
+    "pr": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/240",
+    "comment_id": 1877,
+    "comment_url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/240#issuecomment-1877",
+    "posted": "2026-12-12 by coord directly via global-forgejo create_issue_comment — the owner's 'add changelog tracking' directive superseded the C01 compose-then-post shape; the comment IS the deliverable.",
+    "content": "v267-v281 changelog + highlights (v277 security fix, v280 LiteLLM fix, v274 fork move, v278 /metrics change, v281 auth refactor) + backward-compatible config verdict + full release list + NEEDS REVIEW recommendation with 2 pre-merge gates."
+  },
+  "changelog_fix": {
+    "session": "ses_d933734eaffemQvyIxIPCmp9lK",
+    "verdict": "BLOCKED — the requested sourceUrl+extractVersion bridge is structurally broken, not merely unverified",
+    "finding": "applyExtractVersion (45.28.5) transforms only datasource releases, never currentValue; no single versioning satisfies both the lookup isValid gate (needs unified-vulkan-266) and the release matcher (needs extracted 281). Simulated on live GHCR tags: extractVersion+existing versioning => dep skipped (regresses the very update path PR #240 exists for); extractVersion+bare versioning => invalid-value; status quo => works. Embedded Release Notes are INFEASIBLE via repo config in 45.28.5 (structural unified-vulkan-N vs vN mismatch) — would need an upstream change.",
+    "validated_alternative": "Variant B — keep versioning unchanged, add sourceUrl (github.com/mostlygeek/llama-swap) + link-only changelogUrl (…/releases). validate_config + test_package_rules both pass. Fixes the wrong-repo link + surfaces the releases page; does NOT embed notes; zero regression risk.",
+    "pushed": "commit 55a334aa6 on cf-207-dep-llama-swap-v281-research (pushed 2026-12-12); now rides PR #280",
+    "recommendation": "owner directive 2026-12-12 put the changelog fix in scope; ship validated Variant B as its own change, never the extractVersion bridge.",
+    "owner_decision": "2026-12-13: owner chose 'Ship the link-only rule'. Implementer session (ses_d933734eaffemQvyIxIPCmp9lK) resumed to merge Variant B (sourceUrl + changelogUrl, versioning unchanged) into the existing llama-swap packageRule, re-validate, commit, and push the ticket branch."
+  },
+  "chunks": {
+    "C01": {
+      "title": "Compose the PR #240 research comment (PR240-COMMENT.md)",
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": "superseded — the owner's 'add changelog tracking' directive (2026-12-12) turned the direct comment posting into the deliverable; no PR240-COMMENT.md composition round ran",
+      "handoffs": []
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}
