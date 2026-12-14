@@ -1,0 +1,11 @@
+# Friction
+
+Append-only. Never delete entries — re-status them: open → fixed (cause repaired) or ignored (accepted). Agents read this at run start so known workarounds are not rediscovered.
+
+Friction = anything an agent could not find or had no access to, crashes/tool/MCP failures, stale docs/plans, forced repeats or workarounds — each with the resolution actually used. Agents report via RESULT `friction:`; coord appends (its own items included).
+
+- 2026-12-14 · research(plan) · readonly-forgejo `get_file_content` rejects `file_path` — the parameter is `filePath` — and its Result comes back double-JSON-encoded (a JSON string inside a JSON string), so a naive read yields escaped text instead of file content · resolution: call with `filePath` and JSON-decode the Result twice before parsing · open
+- 2026-12-14 · research(plan) · global-renovate `test_package_rules` dumps a huge `unmatchedRules` list for the full renovate.json, burying the one matched-rule verdict that matters · resolution: read only the matched-rule verdict (rule index + triggered actions), ignore `unmatchedRules` · open
+- 2026-12-14 · test(C01) · `npx aislop` cannot scan shell or JSON surfaces (0 files scanned on tests/renovate) · resolution: non-applicability explained per the plan's own aislop-on-JSON risk note, not suppressed · open
+- 2026-12-14 · test(C01) · pre-existing reds on main (identical with C01's test edit stashed): services-values-pins.sh v7 (values files carry `playwright/mcp:v0.0.87`, pin expects `v0.0.83`) and forgejo-renovate.sh t8 (expects 12 packageRules, config carries 34 — stale since the cf-166 wave) — the plan's literal "suites green" Commands cannot all pass · resolution: coord ruled known-red, out of C01 scope (DECISIONS.md 2026-12-14 gate ruling); done-gate amended to red→green + no-new-reds; the re-pins are a separate concern, owner-visible at run end · open
+- 2026-12-14 · dev(C01) · the execute runtime has no filesystem access, so global-renovate's inline `configContent` needed a byte-exact transfer of the 23.5KB renovate.json — hand-typed base64 truncated twice · resolution: one-shot localhost http.server + in-execute fetch (read-back via ruleCount + sourceUrl), server stopped after · open

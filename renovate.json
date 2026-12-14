@@ -270,14 +270,15 @@
       "allowedVersions": "/^v3\\./"
     },
     {
-      "description": "Hold docker.io/alpine/helm — the forgejo-runner bake's helm tool stage (containers/forgejo-runner/Dockerfile) — on the v3 line: the docker-datasource twin of the helm/helm hold above, whose law it mirrors because ArgoCD renders this repo's charts with helm v3 (D38). Slash-wrapped: docker tags carry no v prefix, so a bare ^3. is not a valid range.",
+      "description": "Hold docker.io/alpine/helm — the forgejo-runner bake's helm tool stage (containers/forgejo-runner/Dockerfile) — on the v3 line: the docker-datasource twin of the helm/helm hold above, whose law it mirrors because ArgoCD renders this repo's charts with helm v3 (D38). Slash-wrapped: docker tags carry no v prefix, so a bare ^3. is not a valid range. sourceUrl points at helm/helm because the image's OCI label names alpine-docker/helm, an auto-build repo with no releases and no changelog; helm/helm GitHub Releases are the only viable source, and the tag families match (v3.22.2 ↔ 3.22.2), so release notes embed.",
       "matchPackageNames": [
         "docker.io/alpine/helm"
       ],
       "matchDatasources": [
         "docker"
       ],
-      "allowedVersions": "/^3\\./"
+      "allowedVersions": "/^3\\./",
+      "sourceUrl": "https://github.com/helm/helm"
     },
     {
       "description": "Hold kubectl to the lab cluster minor (k3s v1.36.x per charts/base/templates/k3s-version.yaml); a cluster minor upgrade must bump this pattern together with the Dockerfile pin. The pattern is slash-wrapped: a bare ^v1.36. is not a valid semver range, so renovate would error this dep at lookup with no updates.",

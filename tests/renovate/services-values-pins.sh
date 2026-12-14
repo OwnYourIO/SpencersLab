@@ -47,9 +47,9 @@
 #    (?<name>) form; python re needs (?P<name> — converted at run time, never
 #    duplicated here (FRICTION 2026-11-16 plan-rework, 10th-rule gotcha).
 #
-# AC trace: v1[AC1-json] v2[AC1-patterns] v3[AC1-rules + run-4 C01 AC6 hold]
-# v4[AC2-files] v5[AC2-17-lines] v6[AC2-ownyourio-pins] v7[AC2-other-org]
-# v8[AC3-behavior].
+# AC trace: v1[AC1-json] v2[AC1-patterns] v3[AC1-rules + run-4 C01 AC6 hold +
+# cf-214 C01 AC1 sourceUrl] v4[AC2-files] v5[AC2-17-lines]
+# v6[AC2-ownyourio-pins] v7[AC2-other-org] v8[AC3-behavior].
 #
 # Purely static — no network, no live registry. Usage (from anywhere in the
 # worktree):
@@ -168,6 +168,14 @@ need(hold.get('matchDatasources') == ['docker'],
      f'index-5 hold matchDatasources is {hold.get("matchDatasources")!r}, expected ["docker"] — the docker datasource names the stage image where the github-releases hold above names the release line')
 need(hold.get('allowedVersions') == '/^3\\./',
      f'index-5 hold allowedVersions is {hold.get("allowedVersions")!r}, expected the slash-wrapped /^3\\./ — docker tags carry no v prefix, and a bare ^3. is not a valid semver range (the lookup-error lesson the parent rule documents)')
+# cf-214 C01 AC 1: without the override Renovate resolves the changelog from
+# the image's OCI label (alpine-docker/helm — an auto-build repo with no
+# releases and no changelog), so the PR carries no notes; helm/helm is the
+# only viable source and the tag families match, so the notes embed.
+need(hold.get('sourceUrl') == 'https://github.com/helm/helm',
+     f'index-5 hold sourceUrl is {hold.get("sourceUrl")!r}, expected "https://github.com/helm/helm" '
+     '(cf-214 C01 AC 1: the label-derived alpine-docker/helm has no releases and no changelog; the '
+     'override is the sole viable changelog source)')
 need('helm/helm' in (hold.get('description') or ''),
      'the index-5 hold does not name the helm/helm hold as its parent law in its description (C01 AC6)')
 # Identified by scope, not index: the .agents/** disable rule sits behind the
@@ -369,11 +377,11 @@ for f in files:
 EXPECTED = sorted([
     ('services/dev/prod/values.yaml', 'git.b4mad.industries/agentic-forges/forgejo-mcp:v3.7.1'),
     ('services/dev/prod/values.yaml', 'isokoliuk/mcp-searxng:2.13.0'),
-    ('services/dev/prod/values.yaml', 'mcr.microsoft.com/playwright/mcp:v0.0.83'),
+    ('services/dev/prod/values.yaml', 'mcr.microsoft.com/playwright/mcp:v0.0.87'),
     ('services/gpu/prod/values.yaml', 'grafana/mcp-grafana:2.8.0'),
     ('services/gpu/prod/values.yaml', 'grafana/mcp-grafana:2.8.0'),
     ('services/gpu/prod/values.yaml', 'isokoliuk/mcp-searxng:2.13.0'),
-    ('services/gpu/prod/values.yaml', 'mcr.microsoft.com/playwright/mcp:v0.0.83'),
+    ('services/gpu/prod/values.yaml', 'mcr.microsoft.com/playwright/mcp:v0.0.87'),
     ('services/gpu/prod/values.yaml', 'zorak1103/ha-mcp:2026.12.1'),
     ('services/gpu/prod/values.yaml', 'zorak1103/ha-mcp:2026.12.1'),
     ('services/home/prod/values.yaml', 'sstefanov/actual-mcp:v1.15.1'),

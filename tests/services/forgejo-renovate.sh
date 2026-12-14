@@ -372,12 +372,13 @@ bot_hits = [i for i, leg in enumerate(legs)
 need(not bot_hits,
      f'customManagers legs {bot_hits} mention renovatebot — two managers claiming the image '
      'line is the double-match the owner ruling rejected (DECISIONS D13)')
-# 9 was the cf-135 count; cf-6's calendar packageRule (landed on this
-# branch by run -0) is the 10th — re-pinned by cf-6 run -2's C02 ruling —
-# run -4's alpine/helm v3 hold (C01 AC6) is the 11th and the run-454
-# gpt-researcher python-base hold is the 12th: the count re-pin lands in
-# the same commit as the rule (pair-whole law).
-need(len(rules) == 12, f'packageRules has {len(rules)} entries, expected 12 (9 since cf-135, the calendar rule cf-6 carries on this branch, the run -4 alpine/helm hold, and the run-454 gpt-researcher python-base hold)')
+# 9 was the cf-135 count; cf-6's calendar packageRule is the 10th, the run -4
+# alpine/helm v3 hold the 11th and the run-454 gpt-researcher python-base hold
+# the 12th; AD-166's release-notes rules are the 13th-34th (23 arrived with
+# C01; C03 deleted the no-op golang rule per D33-2A). The count re-pin lands
+# in the same commit as the rules — pair-whole law.
+need(len(rules) == 34,
+     f'packageRules has {len(rules)} entries, expected 34 (cf-135 D14\'s 9 + cf-6\'s calendar rule + the run -4 alpine/helm hold; the run-454 gpt-researcher python-base hold is the 12th; AD-166\'s release-notes rules — 23 arrived with C01, C03 deleted the no-op golang rule per D33-2A — are the 13th–34th, pair-whole law)')
 need(len(legs) == 13, f'customManagers has {len(legs)} legs, expected 13 (no-net-additions invariant)')
 PY
 then

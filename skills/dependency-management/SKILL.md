@@ -130,6 +130,40 @@ GHCR tags in a `vN`-matching form, or tag GitHub releases `unified-vulkan-N`).
   "safe to merge" (flag re-audit + monitoring check first). Upside (security + LiteLLM fixes) argues
   for merging soon.
 
+## Known findings: docker.io/alpine/helm 3.22.1 → 3.22.2 (AD-214)
+
+- **The OCI-label trap:** the image's `org.opencontainers.image.source` label points Renovate at
+  `alpine-docker/helm` — an auto-trigger build repo (README: cron checks upstream releases,
+  rebuilds on a new one) with **zero GitHub releases and no CHANGELOG file**. The served image
+  carries the label, but the master Dockerfile has **no `LABEL` directive** — the build pipeline
+  injects it. Renovate reads the served image, so PR #177 had no Release Notes because the source
+  repo has nothing to fetch, not because the fetcher was off.
+- **The viable source is helm/helm GitHub Releases:** helm/helm has **no root CHANGELOG.md** at
+  any tag — the release notes ARE the changelog, and a github `sourceUrl` fetcher reads GitHub
+  Releases (the wekan/external-dns/seaweedfs pattern already in renovate.json).
+- **Tag families MATCH — AD-207's link-only ceiling does NOT transfer:** dep version `3.22.2` vs
+  release tag `v3.22.2` matches on two of the four 45.28.5 matcher paths
+  (`tag.endsWith(version)`, `r.tag === 'v'+version`), so `sourceUrl` alone yields **embedded**
+  release notes (the v3.22.2 security-release body), not merely a link. AD-207's structural
+  mismatch (`unified-vulkan-N` vs `vN`) caused its ceiling; no `extractVersion` bridge is needed
+  or wanted here.
+- **Shipped fix shape:** `sourceUrl` on the EXISTING renovate.json index-5 docker.io/alpine/helm
+  hold rule + a one-sentence description extension. No new packageRule (count pins stay at 34),
+  no `versioning`/`extractVersion` change, no top-level `fetchChangeLogs` (default `pr` already
+  on), no `changelogUrl` (redundant second link).
+- **Two pre-existing suite reds re-pinned in the same wave** (services-values-pins.sh v7
+  playwright `v0.0.83`→`v0.0.87`; forgejo-renovate.sh t8 rule count 12→34, stale since cf-166).
+  Lesson: a count re-pin must ride every rule-adding wave, or the suite reds out and masks real
+  regressions. (Resolved on the cf-214 branch — C02.)
+- **Execute-runtime configContent transfer friction:** `global-renovate validate_config` runs in
+  an isolated filesystem (no `configPath`), so the 23.5KB renovate.json had to be transferred as
+  inline `configContent` — hand-typed base64 corrupted twice. Resolutions: one-shot localhost
+  http.server + in-execute byte-exact fetch pre-push; post-push, push-then-read via
+  `readonly-forgejo get_file_content` (param is `filePath`, not `file_path`; Result is
+  double-JSON-encoded) — content flows forge→execute with zero transcription. C04's recorded
+  decision: `.agents/plans/2026/2026-12-cf-214-dep-alpine-helm-v3-22-2/DECISIONS.md`; the durable
+  fix (execute runtime filesystem access) is a separate agent-context card candidate.
+
 ## Prior art
 
 - **cf-166** — the lab's earlier Renovate-release-notes research
@@ -140,3 +174,7 @@ GHCR tags in a `vN`-matching form, or tag GitHub releases `unified-vulkan-N`).
   data + the 45.28.5 source); its round-2 wekan finding (tag mismatch ⇒ no section) is the correct
   precedent. Its mechanics were verified against 44.181.5 — re-verify anything load-bearing against
   the running version.
+- **cf-214 (AD-214)** — alpine/helm changelog-source research
+  (`.agents/plans/2026/2026-12-cf-214-dep-alpine-helm-v3-22-2/`): the link-only-ceiling
+  counterexample — when tag families match, a `sourceUrl` override embeds notes; see the AD-214
+  Known findings above.
