@@ -80,14 +80,16 @@ CANONICAL_SETS = [
     "--set", "bitwardenIds.litellm_sso=test-uuid",
 ]
 
-IMAGE = "ghcr.io/berriai/litellm:1.113.2"  # D9 pin — never latest/main; 1.113.2 since AM-25
-# (main's renovate fleet bump d8fa4161c rode the D42a rebase; the shipped tag
-# spelling is the BARE renovate form 1.113.2 — upstream publishes bare and
-# v-prefixed tags alike, the pin mirrors the shipped string. The source digs
-# cited across this suite and the shipped comments are tagged at the prior
-# 1.113.0 pin — patch drift within the series, upstream release notes confirm
-# no prometheus/validator/health-loop/MCP changes in 1.113.1-2, and the live
-# authority for metric/label truth remains the C07 item-15 census).
+IMAGE = "ghcr.io/berriai/litellm:1.113.4"  # D9 pin — never latest/main; 1.113.4 since the cf-205 C08-era
+# main sync (2026-12-13, dated re-pin per the AM-25 precedent: main's renovate d79d18a0f bumped
+# the shipped tag to the bare form 1.113.4 and test_render AC4 grades the pin against the render;
+# upstream release notes for 1.113.3/1.113.4 verified 2026-12-13 touch spend-ledger delivery,
+# FIPS images, Bedrock web_search and MCP tools/list SPEED — zero change to the prometheus label
+# tables, the Router.__init__ key validator, the health loop or the MCP name law this suite pins,
+# so the D25_EMITTED/D36/D41 tables stay valid patch-series citations; a MINOR bump still forces
+# re-derivation). Upstream publishes bare and v-prefixed tags alike, the pin mirrors the shipped
+# string; the older digs are tagged at 1.113.0 and remain the live authority with the C07
+# item-15 census.
 PORT = 4000
 # The cf-178 addressing law moved down a layer: every exposed name resolves.
 # The bare `gpu-radiance` release (chart key `radiance`, no lane suffix) is
@@ -96,46 +98,189 @@ PORT = 4000
 LANE_HOST_RE = re.compile(r"^http://(gpu-radiance|gpu-radiance-[a-z0-9-]+)\.default\.svc\.cluster\.local:8000/v1$")
 PASSTHROUGH_BASE = "http://gpu-llama-swap.default.svc.cluster.local:8080/v1"
 
+# --- cf-205: the lane rename SNAPSHOT (owner rulings D-P34/D-P35; cf-255; D-P38..D-P41) --
+# FOUR ERAS live in this table's shape and the checker must read all of them:
+#   pre-C08  — the nine `lane-*` dash deployments (banned ever after by LANE_NAME_HISTORY);
+#   C08/D-P35 — the nine pipe values (`lane:<name>`, the Q1 word `lane:1m` settled);
+#   cf-255    — the Swift PAIR joined the render directly as `lane-swift`/
+#              `lane-swift-tp2` (dash style, names IN their own era);
+#   C13/D-P38 — owner law `lane:<model>[-i4r]-<tp>-<window>`: the pipe was a MISREAD
+#              (model|tp|ctx vocabulary, not literals), every name carries
+#              model+tp+window and `-i4r` only breaks a KV-class collision. The KEYS
+#              below are the C12-close spellings (nine pipes + the two cf-255 dashes),
+#              the VALUES are the three-slot finals every lane/chain/alias arm grades
+#              the render against. The PIPE BOOT PROBE the C08 header said LOUD stays
+#              MOOTED BY SUPERSESSION (D-P38): these names carry only the colon form
+#              the booted router already serves (route:* precedent).
+# Every hop sibling SURVIVES (zero backends retired), so each row's engine wire id and
+# api_base host ride every re-snap byte-unchanged — that pairing is what the alias/chain
+# arms grade against this table, and why a name is always asked BY ENGINE. The
+# model_group_alias KEYS (the raw served ids) are byte-unchanged: clients keep
+# addressing them. The chain's hop/terminal literals are DERIVED from this table, never
+# recalled (the C07-era derivation law).
+LANE_RENAME: dict[str, tuple[str, str, str]] = {
+    # C12-close name        -> (C13 three-slot name, engine wire id, api_base host)
+    "lane:flash":      ("lane:flash-tp2-262k",   "qwen3.8-flash-next-radiance",              "gpu-radiance"),
+    "lane:flash|tp1":  ("lane:flash-tp1-524k",   "qwen3.8-flash-next-radiance-tp1",          "gpu-radiance-flash-tp1"),
+    "lane:flash|i4r":  ("lane:flash-i4r-tp2-262k", "qwen3.8-flash-next-radiance-i4r",        "gpu-radiance-i4r"),
+    "lane:27b":        ("lane:27b-tp1-262k",     "qwen3.8-27b-radiance",                     "gpu-radiance-q27"),
+    "lane:27b|tp2":    ("lane:27b-tp2-262k",     "qwen3.8-27b-radiance-tp2",                 "gpu-radiance-q27-tp2"),
+    "lane:27b|i4r":    ("lane:27b-i4r-tp2-262k", "qwen3.8-27b-radiance-i4r",                 "gpu-radiance-q27-i4r"),
+    "lane:524k":       ("lane:flash-tp2-524k",   "qwen3.8-flash-next-radiance-long-context", "gpu-radiance-long-context"),
+    "lane:1m":         ("lane:35b-tp1-1m",       "qwen4-35b-radiance",                       "gpu-radiance-q435"),
+    "lane:tp2-262k":   ("lane:35b-tp2-1m",       "qwen4-35b-radiance-tp2",                   "gpu-radiance-q435-tp2"),
+    # cf-255 era: the Swift pair's dash names join as KEYS, their identity retired by the three-slot law:
+    "lane-swift":      ("lane:swift-tp1-1m",     "swift-qwen4-35b-radiance",                 "gpu-radiance-swift"),
+    "lane-swift-tp2":  ("lane:swift-tp2-1m",     "swift-qwen4-35b-radiance-tp2",             "gpu-radiance-swift-tp2"),
+}
+LANE_NAMES = {old: new for old, (new, _engine, _host) in LANE_RENAME.items()}
+# Every spelling the lane surface has ever carried, oldest era first. The rename and
+# chain arms ban all of them, so a half-swept row or a stale-era chain target reddens
+# two eras after its own rename instead of quietly surviving the next re-snap.
+LANE_NAME_HISTORY: tuple[str, ...] = (
+    "lane-flash-next", "lane-flash-next-tp1", "lane-flash-next-i4r",
+    "lane-q27", "lane-q27-tp2", "lane-q27-i4r",
+    "lane-long-context", "lane-q435", "lane-q435-tp2",
+    *LANE_RENAME,
+)
+# The engine column is the era-invariant handle: a lane's wire id never moves across a
+# rename, its name always does, so every arm that needs a lane NAME asks by ENGINE.
+LANE_BY_ENGINE = {engine: new for (new, engine, _host) in LANE_RENAME.values()}
+
+
+def lane_name(engine: str) -> str:
+    """The SNAPSHOT's current name for a lane engine wire id (KeyError on an engine no
+    lane row carries — the C12 derivation law, homed here so no arm spells a literal)."""
+    return LANE_BY_ENGINE[engine]
+
+# --- cf-205 C13: the route rows' BACKEND legs (owner rulings D-P40 + D-P42) -------------
+# The 70 grammar rows ride exactly two BACKENDS after this wave: the 30 q435-family rows
+# move to the Swift TP2 leg (D-P40) and the 40 long-context-family rows to the flash TP1
+# 524k leg (D-P42). Each leg carries the PACK whose effort vocabulary and priority ladder
+# its rows' bytes were authored against — D-P42 words the carry ("the flash vocabulary
+# carries — same pack family") and D-P40 leaves every effort/stamp byte untouched — plus
+# the RUNG, which is the family's own (524288 / 1048576): no rung moves, so neither the
+# catalog limits nor the chain membership move with the retargets (D-P43).
+# A PACK key is one of the two lanes RESEARCH R1 §1 probed (`long-context`, `q435`), not
+# a claim that the leg below is that lane: the two lanes the retargets leave behind keep
+# their lane rows and their chain roles with zero route consumers (D-P42: "per owner
+# ruling, NOT omission").
+ROUTE_LEGS_CF205_C13: dict[str, tuple[str, str, str, int]] = {
+    # leg -> (pack, engine wire id, api_base host, rung)
+    "flash-tp1": ("long-context", "qwen3.8-flash-next-radiance-tp1",
+                  "gpu-radiance-flash-tp1", 524288),
+    "swift-tp2": ("q435", "swift-qwen4-35b-radiance-tp2",
+                  "gpu-radiance-swift-tp2", 1048576),
+}
+LEG_BY_HOST = {host: leg for leg, (_pack, _engine, host, _rung) in ROUTE_LEGS_CF205_C13.items()}
+LEG_BY_PACK = {pack: leg for leg, (pack, _engine, _host, _rung) in ROUTE_LEGS_CF205_C13.items()}
+
+
+def leg_parts(leg: str) -> tuple[str, str, str, int]:
+    """(pack, engine wire id, api_base host, rung) of a route backend leg."""
+    return ROUTE_LEGS_CF205_C13[leg]
+
+
+def route_leg_of_host(host) -> str | None:
+    """The route leg an api_base host belongs to, or None (a lane the grammar rows do
+    not ride — including the two legs D-P40/D-P42 vacated)."""
+    return LEG_BY_HOST.get(str(host or ""))
+
+# Lane group-name grammar, era-tolerant: every `lane-*`/`lane:*` spelling matches, so a
+# census classifier holds green across a rename window while the exact bytes stay the
+# LANE_RENAME SNAPSHOT's job. The pipe inside the class is a literal.
+LANE_NAME_RE = re.compile(r"^lane[:-][a-z0-9][a-z0-9|-]*$")
+
+
+def is_lane_name(name) -> bool:
+    return LANE_NAME_RE.match(str(name)) is not None
+
 # C02 alias contract — suffixes, not full literals: the colon spelling is
 # probe-gated (OQ-8) and the hyphen fallback must not need test edits, so the
 # separator is always DERIVED from the rendered config (route_sep), never
 # hardcoded by a test.
 #
-# cf-205 groups the authorized set by the chunk that lands it (chunks/C02.md,
-# chunks/C03.md, chunks/C07.md). The grouping is not decoration: a census that
-# is short by one group must name WHICH chunk owes it, so the wave-window reds
-# read as "C07 role×tier rows pending" and never as alias drift.
-ROUTE_SUFFIXES_PRE_CF205 = (
-    "planning", "research", "explore", "code", "runner", "flash-local",
-    "urgent", "low", "large-context", "dense-local",
+# cf-205 C09 (owner rulings D-P34/D-P35, 2026-12-13): the authorized route
+# surface is EXACTLY the 70-row grammar — 10 bases × 7 keys (base + six
+# variants), derived from the two tuples below so the census
+# (want_routes = len(ROUTE_SUFFIXES)) and every matrix arm follow the plan of
+# record and no count is recalled.
+#
+# HISTORY (v1/v2 groups, retired to this comment per chunks/C09.md Tests; the
+# waves C02/C03/C07 authored them by the same derive-don't-recall law):
+# ROUTE_SUFFIXES was ROUTE_SUFFIXES_PRE_CF205 (planning, research, explore,
+# code, runner, flash-local, urgent, low, large-context, dense-local) + 18
+# role×difficulty rows (C02) + 8 standalone tier rows (C03) + 24 role×tier
+# rows (C07) = 60. D-P34 folds research/explore/code in as grammar bases,
+# keeps the 41 surviving v1/v2 rows byte-identical, and moves the 16 rows
+# named in ROUTE_RETIRED_CF205_V3 out. The grouping stays data (not prose) in
+# ROUTE_ADDED_CF205_V3 / ROUTE_RETIRED_CF205_V3 because the C09 ledger arm
+# DERIVES the 44/16/26 split from them — the wave-window reds keep reading as
+# plan order, never as alias drift.
+ROUTE_ROLES_CF205_V3 = ("coord", "explore", "research", "plan", "test", "code",
+                        "dev", "review", "deploy", "debug")  # the owner's order (D-P34)
+ROUTE_VARIANTS_CF205_V3 = ("", "-low", "-high", "-urgent", "-interactive", "-hard", "-easy")
+ROUTE_SUFFIXES_CF205_V3 = tuple(
+    f"{role}{variant}"
+    for role in ROUTE_ROLES_CF205_V3
+    for variant in ROUTE_VARIANTS_CF205_V3
 )
-# The grammar's role x difficulty surface (`<role>[-<hard|easy>]`, roles per
-# the card's role list) — the matrix of chunks/C02.md.
-ROUTE_SUFFIXES_CF205_ROLES = tuple(
-    f"{role}{suffix}"
-    for role in ("coord", "dev", "test", "review", "deploy", "debug")
-    for suffix in ("-easy", "", "-hard")
-)
-# The five urgency tiers per serving lane (chunks/C03.md, owner ruling D-P13):
-# the long-context set reuses the two landed tier names byte-untouched, so only
-# the three minted names and the whole -q435 set are new rows here.
-ROUTE_SUFFIXES_CF205_TIERS = (
+ROUTE_SUFFIXES = ROUTE_SUFFIXES_CF205_V3
+
+# chunks/C09.md "Retire (16 rows)": keys that leave model_list AND the
+# context_window_fallbacks map with C09. Legacy seven — planning (superseded
+# by route:plan), flash-local, dense-local, runner, urgent, low, and
+# large-context LAST (the OLD D15 target; C08 re-pointed the chain to
+# lane:524k/lane:1m, so retiring the row breaks no chain — the chain arms
+# grade that zero-reference fact). Standalone tiers eight: D-P34 removes
+# standalone urgency addressing — tiers ride the composed role rows from here
+# on. Plus the C07 leftover coord-normal: no -normal variant exists (the base
+# IS Normal).
+ROUTE_RETIRED_CF205_V3 = (
+    "planning", "flash-local", "dense-local", "runner", "urgent", "low", "large-context",
     "interactive", "high", "normal",
     "interactive-q435", "urgent-q435", "high-q435", "normal-q435", "low-q435",
+    "coord-normal",
 )
-# The role×tier composed rows (chunks/C07.md, owner ruling D-P32): the urgency
-# leg at each role's BASE difficulty, riding the base row's lane. The minus-rows
-# ARE the ruling — coord's base sits on its lane's top rung (the High tier), the
-# other five bases sit at Normal/unstamped — so coord omits `-high` and the
-# other five omit `-normal`.
-ROUTE_SUFFIXES_CF205_ROLE_TIERS = tuple(
-    f"{role}-{tier}"
-    for role in ("coord", "dev", "test", "review", "deploy", "debug")
-    for tier in (("interactive", "urgent", "normal", "low") if role == "coord"
-                 else ("interactive", "urgent", "high", "low"))
+
+# chunks/C09.md "Add (26 rows)": coord-high (the C07 minus-row law is dead —
+# the uniform grammar gives every role all four tier rows) + the six variants
+# each for explore/research/code (their base rows already exist, folded in) +
+# all seven keys for plan (route:plan is a NEW key copying the route:planning
+# bytes). KEPT = len(ROUTE_SUFFIXES) - len(ROUTE_ADDED_CF205_V3) == 44.
+ROUTE_ADDED_CF205_V3 = (
+    "coord-high",
+    *(f"{role}{variant}" for role in ("explore", "research", "code")
+      for variant in ROUTE_VARIANTS_CF205_V3 if variant),
+    *(f"plan{variant}" for variant in ROUTE_VARIANTS_CF205_V3),
 )
-ROUTE_SUFFIXES = (ROUTE_SUFFIXES_PRE_CF205 + ROUTE_SUFFIXES_CF205_ROLES
-                  + ROUTE_SUFFIXES_CF205_TIERS + ROUTE_SUFFIXES_CF205_ROLE_TIERS)
+
+# The grammar's lane law (D-P35, Q2 settled: the new roles mirror the landed
+# six-role pattern): a base and its tier variants ride the role's base family;
+# -easy switches to the q435 family, -hard to the long-context family. The values
+# are PACK families (the R1 §1 keys the effort and ladder tables are keyed by);
+# route_lane_v3 answers the C13 backend LEG each family currently rides, so a
+# backend re-pin (a D-P40 or D-P42 shape) moves ROUTE_LEGS_CF205_C13 alone. The
+# chain census and the SNAPSHOT tables both derive from this law, so the expected
+# 524288-rung source count is arithmetic, never a recalled number.
+ROLE_BASE_LANE_CF205_V3 = {
+    "coord": "q435", "explore": "long-context", "research": "long-context",
+    "plan": "long-context", "test": "q435", "code": "long-context",
+    "dev": "long-context", "review": "long-context", "deploy": "q435",
+    "debug": "q435",
+}
+
+
+def route_lane_v3(suffix: str) -> str:
+    """The backend LEG (ROUTE_LEGS_CF205_C13) a V3 grammar suffix renders on."""
+    role = next((r for r in ROLE_BASE_LANE_CF205_V3 if suffix.startswith(r)), None)
+    assert role is not None, f"suffix {suffix!r} names no grammar role"
+    variant = suffix[len(role):]
+    if variant == "-easy":
+        return LEG_BY_PACK["q435"]
+    if variant == "-hard":
+        return LEG_BY_PACK["long-context"]
+    return LEG_BY_PACK[ROLE_BASE_LANE_CF205_V3[role]]
 
 # --- cf-205 C01: per-lane reasoning-effort vocabularies (RESEARCH R1 §1) -------
 # The words are the radiance template's own accepted set (vendor card + the
@@ -146,9 +291,16 @@ ROUTE_SUFFIXES = (ROUTE_SUFFIXES_PRE_CF205 + ROUTE_SUFFIXES_CF205_ROLES
 # would red a row that the engine actually accepts. `off` is engine-side
 # thinking-off handling (`none`/`minimal`/`off` all read the same), the word a
 # client variant carries for "no thinking", never an alias default.
+# [cf-205 C13, dated 2026-12-13 (D-P40/D-P42): the KEYS of the two tables below are PACK
+# FAMILIES, named for the lane RESEARCH R1 §1 probed them on. A route row's vocabulary
+# follows its pack, not the host it happens to ride, and the C13 retargets move backends
+# only — so each leg of ROUTE_LEGS_CF205_C13 maps to its pack here, derived rather than
+# spelled twice. The two lanes the retargets vacate keep their own entries: their lane
+# rows still serve, and an effort byte placed there by a future era grades the same way.]
 RADIANCE_LANE_BY_HOST = {
     "gpu-radiance-long-context": "long-context",
     "gpu-radiance-q435": "q435",
+    **{host: pack for (pack, _engine, host, _rung) in ROUTE_LEGS_CF205_C13.values()},
 }
 EFFORT_VOCABULARY = {
     "long-context": ("low", "medium", "xhigh"),
@@ -349,7 +501,8 @@ def route_alias_entries(cfg: dict) -> dict[str, dict]:
 
 
 def lane_entries(cfg: dict) -> dict[str, dict]:
-    """model_name -> entry for the lane-* radiance deployments."""
+    """model_name -> entry for the radiance lane deployments. Host-based on
+    purpose: the classifier survives the cf-205 C08 rename (lane-* -> lane:*)."""
     out = {}
     for e in model_list(cfg):
         p = (e.get("litellm_params") or {})
@@ -555,6 +708,34 @@ def lane_context_rungs() -> dict[str, int]:
     return out
 
 
+# [cf-205 C12, dated 2026-12-13, owner rulings D-P39/D-P41 (serve face) + D-P43
+# (catalog face): the two reconfigured lanes carry RUNGS the raw catalog trios
+# deliberately do NOT mirror. radiance-flash-tp1 ships 524288 via yarn:2 (D-P41,
+# the fleet's SECOND rope byte) and radiance-q435-tp2 ships the native 1048576
+# (D-P39 "BOTH FACES" — litellm lane row + serving env land atomically), while
+# D-P43 rules their raw trios UNMOVED (the client-facing ladder stays the
+# declared-era figure; a follow-the-serve move would be its own dated era).
+# So the RENDERED lane rows grade against these ruled figures, the catalog
+# suites keep grading the catalog as shipped, and the lag is ruled law — never
+# drift. When a future era moves the trios, these values equal lane_context_rungs()
+# again and this overlay retires.]
+LANE_RUNG_RULINGS: dict[str, int] = {
+    "qwen3.8-flash-next-radiance-tp1": 524288,   # D-P41 yarn:2 524k
+    "qwen4-35b-radiance-tp2": 1048576,           # D-P39 native 1M
+}
+
+
+def lane_row_rungs() -> dict[str, int]:
+    """engine -> the rung every row on that engine must render: the live catalog
+    trio figure, overlaid by the owner-ruled serve rungs above. From cf-205 C13 the
+    overlay is not lane-row-only — D-P42 moves 40 grammar rows onto
+    qwen3.8-flash-next-radiance-tp1, whose served 524288 is the yarn:2 ruling and
+    whose raw trio stays at 262144 by D-P43 — so a route row resolves through the
+    overlay too, and the rung it must render is the figure its family held before
+    the move."""
+    return {**lane_context_rungs(), **LANE_RUNG_RULINGS}
+
+
 def vision_catalog_ids() -> list[str]:
     return sorted(k for k, v in catalog_gpu_models().items()
                   if re.search(r":(caption|tags)$", str(v.get("modelID", ""))))
@@ -571,7 +752,11 @@ def lane_top_rungs() -> dict[str, int]:
     """lane -> the lane's top engine rung, READ live as its catalog trio's
     `-urgent` rung (cf-205 D-P3: the urgency tiers collapse onto exactly this
     rung, so a tier value is never recalled — a ladder re-ruling moves the
-    catalog first and the tier arms follow or red on the disagreement)."""
+    catalog first and the tier arms follow or red on the disagreement).
+    [cf-205 C13: the keys are the PACK families, and the source stays each pack's
+    probed-lane trio after D-P40/D-P42 move the route rows' BACKENDS — both rulings
+    leave every extra_body.priority byte untouched, so the stamp a row carries is
+    still its family's ladder top, whatever leg it rides.]"""
     trios = catalog_trio_table()
     out: dict[str, int] = {}
     for lane, model_id in (("long-context", "qwen3.8-flash-next-radiance-long-context"),

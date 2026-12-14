@@ -166,7 +166,13 @@ def test_lane_headers_agree_with_their_authorities():
     diags: list[str] = []
     for lane in R.ALL_LANE_NAMES:
         diags += _check_lane(lane, R.SERVICE_VALUES.read_text())
-    assert not diags, "lane-header prose disagrees with its authorities:\n  " + "\n  ".join(diags)
+    assert not diags, ("lane-header prose disagrees with its authorities:\n  " + "\n  ".join(diags)
+                       + "\n  [cf-205 C12 era, dated: radiance-q435-tp2's header still claims the D55 "
+                         "family figure while lane_context() now serves the native 1M (D-P39) — "
+                         "designed-red naming C12 until the dated supersession rider lands; the "
+                         "rider must state the native (seven-digit) figure and keep the superseded "
+                         "six-digit number out of ctx/window sentences, or the claim reader "
+                         "regenerates the red]")
 
 
 def test_guard_covers_every_registered_lane():
@@ -332,7 +338,14 @@ def test_c04_lane_block_windows_partition_the_file():
     # absence is not authoring. Matching the env-list line is the faithful read.]
     authors = [l for l in R.ALL_LANE_NAMES
                if re.search(r"name:\s*" + re.escape(rope) + r"\b", R.lane_block_text(l))]
-    assert authors == [R.LONGCTX_APP_NAME], (
-        f"the rotary env token is authored on {authors}, want exactly the depth lane — "
-        "one authoring lane, and the block reader cannot fake it with neighbour bleed"
+    # [2026-12-13 owner ruling D-P41 (cf-205 C12), dated — THE AUTHOR SET MOVES TO
+    # TWO: radiance-flash-tp1 authors yarn:2 beside its moved LEN (the fleet's
+    # second rope byte), joining the depth lane. The bleed law is UNCHANGED: only
+    # an authored env LINE counts, naming an absence never does, and the set is
+    # exactly the two ruling lanes. DESIGNED-RED naming C12 until the flash-TP1
+    # env line lands.]
+    assert sorted(authors) == sorted([R.LONGCTX_APP_NAME, R.FLASH_TP1_APP_NAME]), (
+        f"the rotary env token is authored on {authors}, want exactly the two ruled authors "
+        "(radiance-long-context since D18, radiance-flash-tp1 by D-P41) — the block reader "
+        "cannot fake it with neighbour bleed"
     )

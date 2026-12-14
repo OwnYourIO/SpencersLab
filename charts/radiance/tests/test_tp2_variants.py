@@ -223,6 +223,10 @@ def test_c04_pair_delta_sets_are_generalized_data_all_pairs_green_at_once():
             f"cf-161 C04 pair data [{base}↔{var}]: value leaves {sorted(moved)}, want exactly "
             f"{sorted(row['value_leaves'])} — a fifth leaf is a duplicated profile or a "
             "smuggled per-lane arm, and a missing one is a lane that lost its own axis"
+            "\n  [cf-205 C12 era, dated: radiance-q435↔radiance-q435-tp2 co-render the native 1M "
+            "only once the D-P39 reconfig bytes land — until then this pair's extra "
+            "max-model-len leaf is a DESIGNED-RED naming C12; drift on any other pair is a "
+            "regression.]"
         )
         authored = len(moved) + len(added) + 1  # +1: the folded served identity (D1/D2)
         assert authored == row["authored"], (

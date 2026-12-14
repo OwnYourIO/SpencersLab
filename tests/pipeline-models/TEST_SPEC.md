@@ -325,3 +325,69 @@ that owns it. `tests/kickoff-branch/surface.sh` m6's class-table anchor moved in
 the same act (literal header row → structural Card-`Priority` + engine-scoped
 column predicate) because the ruling rewrites that row; its strip-check proves
 the predicate still fires.
+
+## 8. The cf-205 C11 doctrine-rewrite era (2026-12-13, owner ruling D-P34): M1 re-pins, E205 verified, E205B new
+
+C11 rewrites the pipeline-models doctrine to the 70-row grammar. The test act here
+touches NO doctrine byte (source or mirror) — it re-pins the two M1 legs that read
+the alias table, VERIFIES M8-E205 survives the rewrite, and adds one M8-only leg
+for the composed addressing. Everything was proven against the simulated end state
+(`.agents/plans/2026/2026-12-cf-205-feat-urgency-and-model-updates/chunks/C11.md`;
+sim home /tmp/opencode/cf205-c11-sim/, built to the chunk's row template: 70
+unique live-shaped grammar rows, owner order, 16 dated retirement rows, the
+composed ladder, the lane-law table) — green on the sim, green-or-designed-red on
+the current file, plants biting in both eras.
+
+- **M1 tier-table leg era-tolerant re-pin.** The planning-lineage key is read as
+  `route:plan` when the table carries it, else `route:planning` (D-P34 supersession,
+  dated in-line). The leg's law is untouched — the owner's "for everything" ruling
+  (D4/D16) still means planning and code resolve to the same served long-context
+  lane — and the bare M1..M7 set holds green across the rewrite window both ways.
+- **M1[AC4] window needle-set RE-ANCHOR (not a widening).** The old pair
+  (`dense` + `openrouter/qwen/qwen3.8-27b`) was the placement probe: its duty was
+  the dense-row↔hosted-row adjacency (span 594/600 — the number that ordered the
+  C04/C07 rows to land ABOVE `route:dense-local`, an insertion measured 3736).
+  D-P34 retires the dense row itself, the pair re-measured **4647** on the sim, so
+  the adjacency is gone by ruling; the placement law moved to
+  `charts/litellm/tests/test_alias_surface.py::test_cf205_alias_trio_parity`
+  (grammar rows strictly above `(hosted)`, owner order, census, dated ledger).
+  The window now pins what it always also pinned — the `Qwen Dense`↔`qwen/qwen3.8-27b`
+  picker mapping at its own home (measured min span **19** in BOTH eras; the 600
+  window size kept, so no needle got easier) — and gained teeth: a copy stripped of
+  every `qwen/qwen3.8-27b` line must close the window (proven on both files).
+- **M8-E205 verified-survives (the scope-confirmation duty).** The class-lane
+  section checker printed `cf205-class-ok` on the sim untouched: chunks/C11.md
+  Tasks-4 rules the five-tier Priority cut SURVIVES byte-coherent (intervals,
+  q27 ledger ids, the `10+` background leg, the Option-A arithmetic), and the
+  tier-ADDRESS re-pointing happens in the GRAMMAR-section ladder, which E205
+  never read. No E205 edit was owed; none was made. The M8-E row-needle legs and
+  the favorited/polarity/floor sentences likewise verified green on the sim.
+- **M8-E205B (new, M8-only): the composed per-role tier addressing.** Sections,
+  not scattered needles: the grammar-section window (heading as content anchor)
+  must carry the five-row ladder in D-P14 order with the composed `route:<role>-<tier>`
+  addressing (template or literal roles) for interactive/urgent/high/low, the
+  Normal row re-pointed to the role's BASE row (no `-normal` — D-P34), no
+  standalone/`-q435` alias addressing left anywhere in the ladder, the Option-A
+  rung cells kept (`3 / 2` top tiers, `0 / 0` below), and the "urgency addresses
+  PER ROLE" sentence present. Five plants (restore-standalone, normal-composed,
+  ladder-rung-borrow, drop-composed, drop-tier-word) re-run the SHIPPED checker;
+  pre-dev the ladder reads designed-red naming C11 (the standalone addressing is
+  still in it) and the plants report the honest nothing-to-yet skip. Like every
+  cf-205 M-leg it is NOT in the bare set, and M8's live run still stops at the
+  documented PRE-EXISTING M8-B ctx needle (owner's restatement leg) — the E205B
+  legs were therefore exercised out-of-band against the extracted checker text
+  (clean on the sim, red on the current file, all five plants bite).
+- **cf179 c3 era re-pin lives in that suite** (`tests/cf179-router-doctrine/`,
+  header note dated): planning-lineage-tolerant existence tuple
+  (plan↔planning) + kept keys (code/coord/coord-hard/dev) + the D17 runner law
+  read from the dated retirement row once the live row retires. cf178-model-routes,
+  kickoff-branch m6, legacy-agent-routes t5 and rulesync-surface c11 verified
+  GREEN zero-edit on the sim (the retirement rows keep the served-id law via the
+  line-join reader; the m6 table anchors and Card-`Priority` header survive; the
+  c11 boards windows read the untouched boards pair).
+- **Red posture for the C11 review.** Bare `bash tests/pipeline-models/surface.sh`
+  green (9 ok) BEFORE and AFTER the rewrite; `M9` green before and after; `M8`
+  stops at M8-B (pre-existing) in both eras. The designed-red C11 inventory is:
+  pytest `test_cf205_alias_trio_parity` (doctrine legs, one arm) + the M8-E205B
+  legs (M8-gated). At the dev bytes + rulesync regen everything flips green and
+  the trio closes: chart == catalog == doctrine, 70 each.

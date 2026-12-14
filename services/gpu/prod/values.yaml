@@ -211,6 +211,9 @@ charts:
   # names gpu-radiance-flash-tp1 and gpu-radiance-q27-tp2 from these
   # keys; the peers hops below route to those names, so a key drift silently
   # breaks those routes. Both rest at zero replicas like the q27 lane.
+  # [2026-12-13 cf-205 D-P44 owner ruling, dated: that sentence's flash-TP1
+  # half moved — the boot-state switch rules this lane replicas 1 (its subtree
+  # carries the rider); q27-TP2 still rests at zero like the q27 lane.]
   radiance-flash-tp1:
     namespace: default
     ServerSideApply: "false"
@@ -823,6 +826,12 @@ llama-swap:
       # replicas 0, so while they rest each hop fails with a 502 peer proxy
       # error (no endpoints; llama-swap neither health-checks nor hides peers)
       # — loud, never silent. Nothing routes here by default.
+      # [2026-12-13 cf-205 D-P44 owner ruling, dated: that idle law's
+      # flash-TP1 half is now era record — the boot-state switch rules that
+      # lane replicas 1 as the fleet's one 110+-class boot, so its hop carries
+      # endpoints from the sync that lands the switch (the TP1 + 524288 yarn:2
+      # first-boot receipt is an owner leg — loud 502 until UP). q27-TP2 still
+      # rests at zero and its hop keeps answering the loud 502 above.]
       radiance-flash-tp1:
         proxy: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000
         models:
@@ -951,6 +960,14 @@ llama-swap:
       # two-card pool and their host sums run 110 + 110 + ~25 over the
       # 137.5-class premise, so at most one of them can ever be UP — and
       # nothing routes here by default.
+      # [2026-12-13 cf-205 D-P44 owner ruling, dated: the idle law above is
+      # live again — the boot-state switch evicts this lane from its D35
+      # default boot (replicas 1 -> 0) so radiance-swift-tp2 can take the
+      # R9700 pair, and this hop answers the loud 502 above while the lane
+      # rests. Its ROUTER rows stand over a DOWN pod — the fleet-default ids
+      # and the chain's 524k-fallback target lane:flash-tp2-524k answer the
+      # loud resting-lane shape until the pools alternate back, owner-accepted
+      # at ruling.]
       # [2026-12-07 cf-178 owner ruling (this ticket's DECISIONS D35): the
       # peers.radiance hop is RETIRED and this lane-named hop is the SOLE
       # provider of qwen3.8-flash-next-radiance-long-context.] The pinned
@@ -1012,6 +1029,14 @@ llama-swap:
       # fleet's one exception — the lane booted at replicas 1, so while this hop
       # served, the radiance-q27 hop answered 502. The boot receipt closed that
       # ruling; the paragraph above is the live state.]
+      # [2026-12-13 cf-205 D-P44 owner ruling, dated: a fourth dated state for
+      # this hop's book — the boot-state switch evicts this lane (replicas
+      # 1 -> 0, the D46 boot-by-sync state ends) so radiance-flash-tp1 can
+      # take the single W7900 card: at most one 1/1 claimant UP. The STEADY
+      # STATE paragraph above is live again; the catalog trio and this hop are
+      # UNTOUCHED, so the q435 raw trio and the fleet-default ids answer the
+      # loud 502-while-resting class until the pools alternate back — that law
+      # stands, owner-accepted at ruling.]
       radiance-q435:
         proxy: http://gpu-radiance-q435.default.svc.cluster.local:8000
         models:
@@ -1150,6 +1175,14 @@ llama-swap:
       # co-boot only with a W7900 claimant (radiance-q27, radiance-flash-tp1,
       # radiance-q435, radiance-swift), and at most one of those is UP on its
       # own single card.
+      # [2026-12-13 cf-205 D-P44 owner ruling, dated: "this lane rests at
+      # replicas 0" is era record — the boot-state switch rules this lane
+      # replicas 1 ("Swift TP2 (feeds the 30 agents)"), the fleet's ruled
+      # small-class boot; radiance-long-context is evicted from the pair in
+      # the same commit or this pod Pends forever. The 1M tight-KV geometry
+      # is a FIRST boot of an adjudicated shape — boot-print-adjudicated,
+      # receipt an owner leg, loud 502 until UP — and the cf-255 disk/PVC
+      # legs ride that owner boot.]
       radiance-swift-tp2:
         proxy: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000
         models:
@@ -2783,6 +2816,13 @@ radiance-q27:
 # [2026-11-30 cf-161 C04, dated]: with the W7900 repoint the twins ALSO
 # claim-block each other — both claim 1 of the single-card amd.com/gpu-w7900
 # pool, so at most ONE TP1 lane is UP whatever the RAM says.
+# [2026-12-13 cf-205 C12 owner ruling D-P41, dated — this twin's serve face
+# moves: it now authors the doubled window with the fleet's SECOND rope byte
+# (RADIANCE_ROPE_SCALING yarn:2 beside its RADIANCE_MAX_MODEL_LEN, the same
+# YaRN x2 extension the depth lane ships — the figures and the landing-era
+# ceilings ride the env comments below). TP1+rope is a NEW fleet combination:
+# boot-print-adjudicated, the boot an OWNER leg. The lane stays PARKED on the
+# W7900 — the park and every claim-row above are unmoved by this ruling.]
 radiance-flash-tp1:
   app-template:
     # THE SINGLE-CARD TWIN (OQ-F): the cf-143 TP1-era recipe as a SECOND
@@ -2840,7 +2880,16 @@ radiance-flash-tp1:
         # r9700 pair, this lane 1 W7900) and is RAM-blocked alone:
         # 110 + 110 + ~25 > 137.5]). The
         # scale act is the runbook's down-then-up dance, never a git default.
-        replicas: 0
+        # [2026-12-13 cf-205 D-P44 owner ruling, dated — THIS is the owner
+        # flip that discipline reserves: replicas 0 -> 1. The boot-state
+        # switch rules this lane UP as the fleet's exactly-ONE-110+-class
+        # boot (the identity moves here from radiance-long-context, the law
+        # itself preserved), and it evicts radiance-q435 from the single
+        # W7900 card in the same commit — at most one 1/1 claimant UP, or the
+        # new pod Pends. The D-P41 reconfig makes this a FIRST boot of an
+        # adjudicated shape — TP1 + 524288 via yarn:2 — so the boot print and
+        # its receipt are an OWNER leg; loud 502 until UP.]
+        replicas: 1
         containers:
           radiance:
             # The lane's serving SPECIFICS (D43): env entries the chart-owned
@@ -2916,8 +2965,29 @@ radiance-flash-tp1:
               # Closes: C04, by dated annotation, only if every receipt item
               # is present (D8). Memory untouched (D7/D10): the 110Gi pair
               # stays print-gated.
+              # [2026-12-13 cf-205 C12 owner ruling D-P41, dated — SUPERSESSION
+              # at the serve face, annotate never rewrite: the trained-ceiling
+              # record above stands as the landing-era reading of a lane served
+              # AT trained length, rope_scaling absent because there was then
+              # nothing to extend. What moves is the served face: YaRN x2 (the
+              # rope entry beside this one) makes the doubled window legal
+              # exactly as the depth lane ships it, and this lane becomes the
+              # fleet's SECOND authored rope byte. Boot print adjudicates the
+              # new TP1+rope combination — an OWNER leg, the lane stays PARKED.
+              # The raw catalog trio keeps the family rung (D-P43 closed law).]
               - name: RADIANCE_MAX_MODEL_LEN
-                value: "262144"
+                value: "524288"
+              # THE ROTARY OVERRIDE — the fleet's second rope byte (D-P41), the
+              # depth lane's authored shape at TP1: the FORM's opts arm renders
+              # rope-scaling "yarn:2" into the model entry, quoted (a bare
+              # yarn:2 is a YAML mapping-values shape, D2(c)), and lanes that
+              # author no value here render without the key at all — the
+              # absent-means-absent law is unchanged, this lane is its second
+              # live user. Whether the bundled drafter inherits the factor at
+              # TP1 is this lane's boot-print receipt to print (U-2's depth-lane
+              # analogue, owner leg).
+              - name: RADIANCE_ROPE_SCALING
+                value: "yarn:2"
               - name: RADIANCE_PLACEMENT
                 value: expert_tiered
               - name: RADIANCE_HOST_POOL_MIB
@@ -4016,7 +4086,16 @@ radiance-long-context:
         # this boot — else expect ONE CrashLoop cycle ("cannot be held in
         # memory as a locked copy") on the lane the fleet-default id routes
         # to.]
-        replicas: 1
+        # [2026-12-13 cf-205 D-P44 owner ruling, dated — the boot-state
+        # switch EVICTS this lane: replicas 1 -> 0. radiance-swift-tp2 takes
+        # the R9700 pair in the same commit (at most one 2/2 claimant UP, or
+        # the new pod Pends), so the D35 default-boot era closes and the
+        # RESTING STATE above is live again. The lane's shape and its ROUTER
+        # rows stand UNTOUCHED over a DOWN pod — the fleet-default ids and
+        # the chain's 524k-fallback target lane:flash-tp2-524k answer the
+        # loud resting-lane shape until the pools alternate back, owner-
+        # accepted at ruling; the loud-502-while-resting law stands.]
+        replicas: 0
         containers:
           radiance:
             # The lane's serving SPECIFICS (D43): fn's fourteen-entry env
@@ -4435,7 +4514,15 @@ radiance-q435:
         # q27 and radiance-flash-tp1 both stay at 0 and at most one W7900 lane is
         # UP. SCHEDULABILITY at 1 is unchanged from the reading below: 120 + 24 +
         # 22.60 = 166.60 of 172.65 allocatable, cpu 24.94 of 28 with q27 resting.
-        replicas: 1
+        # [2026-12-13 cf-205 D-P44 owner ruling, dated — the boot-state
+        # switch EVICTS this lane: replicas 1 -> 0. radiance-flash-tp1 takes
+        # the single W7900 card in the same commit (at most one 1/1 claimant
+        # UP — pool law), so the D46 boot-by-sync state ends and the park
+        # above is the live state again. The catalog trio and the peers hop
+        # are UNTOUCHED: the q435 raw trio and the fleet-default ids answer
+        # the loud 502-while-resting class until the pools alternate back,
+        # owner-accepted at ruling; the loud-502-while-resting law stands.]
+        replicas: 0
         containers:
           radiance:
             # The lane's serving SPECIFICS (D43 shape, like every sibling): FOURTEEN
@@ -4844,7 +4931,7 @@ radiance-q435:
 # [2026-12-10 cf-161 D55, G4 prose law] the header states this lane’s own
 # authority figures so the prose guard can bind them: this pair twin claims 2
 # of the amd.com/gpu-r9700 pool, authors kv-cache-dtype i4r, and serves the
-# 262144-token context. The two-of-two claim is what binds the
+# 1048576-token context. The two-of-two claim is what binds the
 # at-most-one-pair-claimant-up law for this lane; the same figures ship below
 # as env and resources DATA, and the guard reddens prose that drifts by lane
 # name. Catalog rungs 2 / 0 / 0, the ruled mirror of the W7900 lane's rung and
@@ -4872,6 +4959,13 @@ radiance-q435:
 # authority figures above (pool, KV, served window, catalog) are UNCHANGED by
 # this ruling, and the drafting byte and its pair remain as written except that
 # the -mtp alternative named above is itself an iq5r file and so is barred too.]
+# [2026-12-13 cf-205 C12 owner ruling D-P39, dated — the served-window figure
+# above moved WITH the serve face (annotate never rewrite; the G4 cell mirrors
+# DATA): this lane now authors the model's NATIVE window — no rope byte, the
+# native needs no extension — and BOTH FACES land in one commit (the litellm
+# lane row rides the same rung, chain-TERMINAL there per D-P43). The raw
+# catalog trio keeps the family rung by the same ruling. The lane stays
+# PARKED at replicas 0; the boot is an owner leg, print adjudicates.]
 radiance-q435-tp2:
   app-template:
     # THE TP2 SIBLING OF THE q435 LANE (cf-161 D55, owner rulings 2026-12-09/10:
@@ -5089,8 +5183,18 @@ radiance-q435-tp2:
               # ~0.63 GiB/rank of paged full-attention KV (262144 tokens × 10
               # full-attention layers × 1 KV head × 260 B) and is the comfortable
               # first window at this world.
+              # [2026-12-13 cf-205 C12 owner ruling D-P39, dated — the SERVE face
+              # moves to the native figure below (annotate never rewrite: the
+              # family-figure pricing above is the D55-era record of the served
+              # rung, and its tight-vs-comfortable pair-geometry reading is the
+              # same ruling the owner made for cf-255's swift-tp2 at this
+              # geometry). The window now sits AT the trained length, so the
+              # no-rope reasoning above holds by its own terms — the native
+              # needs no extension and no rope byte is authored. The lane is
+              # chain-TERMINAL at this rung, declare-solvable but tight against
+              # the buffers, and the boot print adjudicates (owner leg; parked).]
               - name: RADIANCE_MAX_MODEL_LEN
-                value: "262144"
+                value: "1048576"
               # MAX-NUM-SEQS 16 — THE SESSION COUNT, BY OWNER RULING ("on the R9700
               # tp 2 do 16 lanes"; the owner's "lanes" is CONCURRENT SESSIONS, the
               # same knob the D34/D37 chain reads per lane). Authored, not composed:
@@ -5108,6 +5212,10 @@ radiance-q435-tp2:
               # fallback — read honestly: those lanes are 110-120 GiB hosts of a
               # RAM-resident table at a wider window, and this lane pins nothing, so
               # 16 here is bounded by the print, not by that era's pool math.
+              # [2026-12-13 cf-205 C12 owner ruling D-P39, dated: with the window
+              # at the native figure the worst-case ask re-prices to 16 × 1048576
+              # ~ 16.8M tokens — the boot print adjudicates; the 16 × 262144 line
+              # above is the D55-era record.]
               - name: RADIANCE_MAX_NUM_SEQS
                 value: "16"
               # THE N-GRAM (PLE) TABLE — disk, and at two ranks this byte carries
@@ -5513,7 +5621,18 @@ radiance-swift-tp2:
         # claims 2 of the 2-unit pool, so it boots only after the lane holding
         # the pair is DOWN, and a pod that arrives second sits Pending, never
         # co-resident. The exclusivity is CLAIM-based, never RAM-based.
-        replicas: 0
+        # [2026-12-13 cf-205 D-P44 owner ruling, dated — THIS is the owner
+        # flip that discipline reserves: replicas 0 -> 1, "Swift TP2 (feeds
+        # the 30 agents)" ruled explicitly over stock q435-tp2 — the fleet's
+        # ruled small-class boot. The cf-255 rider precedent carries it: the
+        # ruling moves the byte, the park above stands as the landing era.
+        # radiance-long-context is evicted from the pair in the same commit
+        # or this pod Pends forever, and the cf-255 disk/PVC legs ride this
+        # boot: the 1M tight-KV geometry (~13.1 GiB KV/rank + ~10.5 GiB
+        # weights against 29.30 claimable) is a FIRST boot of an adjudicated
+        # shape — boot-print-adjudicated, receipt an OWNER leg, loud 502
+        # until UP.]
+        replicas: 1
         containers:
           radiance:
             # The lane's serving SPECIFICS (D43 shape, like every sibling):

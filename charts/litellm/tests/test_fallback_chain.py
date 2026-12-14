@@ -115,8 +115,10 @@ def check_chain(cfg) -> list[str]:
                     errs.append(f"non-monotonic hop {src}({rung}) -> {t}({tr}) — down-rung or same-rung entries are forbidden (AC4)")
                 elif rung in LADDER and LADDER.index(rung) + 1 < len(LADDER) and tr != LADDER[LADDER.index(rung) + 1]:
                     errs.append(f"chain hop {src}({rung}) -> {t}({tr}) skips a rung — the ladder is 262144->524288->1048576")
-    # every chat group below the top rung must HAVE a chain entry (D15:
-    # every 262k group falls to 524k, every 524k group falls to large-context)
+    # every chat group below the top rung must HAVE a chain entry (D15,
+    # re-targeted by cf-205 C08/D-P34: every 262k group falls to the 524k lane,
+    # every 524k group falls to the terminal 1M lane — the VALUES the C08 arm
+    # grades, this law stays rung-shape only)
     for name in groups:
         if name in passthrough:
             continue
@@ -334,7 +336,10 @@ def test_router_settings_rest():
 # (designed-red naming C02's dev — the pair is unroutable) AND if a chain entry is
 # ever added for either lane (the terminal law — check_chain's own "terminal rung
 # must not fall back" arm is the generic backstop; this is the pair-specific pin).]
-SWIFT_TERMINAL_LANES = ("lane-swift", "lane-swift-tp2")
+# Resolved ENGINE-KEYED through the LANE_RENAME SNAPSHOT: cf-205 C13 (D-P38/D-P39)
+# renames the pair into the three-slot grammar, its wire ids never move.
+SWIFT_TERMINAL_ENGINES = ("swift-qwen4-35b-radiance", "swift-qwen4-35b-radiance-tp2")
+SWIFT_TERMINAL_LANES = tuple(A.lane_name(eng) for eng in SWIFT_TERMINAL_ENGINES)
 
 
 def test_c02_swift_pair_is_terminal_no_fallback_hop():
@@ -347,7 +352,7 @@ def test_c02_swift_pair_is_terminal_no_fallback_hop():
     for name in SWIFT_TERMINAL_LANES:
         assert name in groups, (
             f"cf-255 C02: terminal Swift lane {name!r} is absent from the model_list — "
-            "designed-red naming C02's dev (the pair is unroutable)")
+            "designed-red naming the cf-205 C13 rename (the pair is unroutable)")
         assert A.rung_of_group(cfg, name) == 1048576, (
             f"cf-255 C02: {name} rung is {A.rung_of_group(cfg, name)!r}, want the 1048576 "
             "terminal rung (the owner's 1M-on-both ruling)")
@@ -367,3 +372,235 @@ def test_tokenizer_and_salt_stance():
 def test_doctrine_comments_in_values_source():
     errs = check_doctrine_comments()
     assert not errs, f"AC4 documentation failure (comments live in the values SOURCE): {errs}"
+
+
+# --- C08: the D15 chain re-target (owner rulings D-P34/D-P35, chunks/C08.md) -----------
+#
+# The chain leaves the retired route:large-context terminal behind: every 262k
+# provider hops to the renamed 524k lane, every 524k provider hops to the
+# renamed terminal 1M lane, and the 1M rungs stay entry-free. The hop/terminal
+# LITERALS derive from the lib LANE_NAMES SNAPSHOT — never recalled (the C07-era
+# derivation law). The route ROWS keep their chain sources this chunk (route
+# retires are C09); only the TARGET side and the renamed lane sources move.
+
+
+def check_chain_retarget(cfg) -> list[str]:
+    errs: list[str] = []
+    rs = cfg.get("router_settings") or {}
+    chain = A.normalize_fallbacks(rs)
+    if "__shape__" in chain:
+        return [f"context_window_fallbacks shape: {chain['__shape__']}"]
+    hop524 = A.lane_name("qwen3.8-flash-next-radiance-long-context")
+    terminal = A.lane_name("qwen4-35b-radiance")
+    banned = set(A.LANE_NAME_HISTORY) | {"route:large-context"}
+    passthrough = set(A.passthrough_entries(cfg))
+    for src, targets in sorted(chain.items()):
+        for t in targets:
+            if t in banned:
+                errs.append(f"chain target {t!r} of {src} is a retired reference — C08 retargets every hop "
+                            "onto the renamed lane rows (no target may name an old lane-* row or route:large-context)")
+    for e in A.model_list(cfg):
+        name = str(e.get("model_name"))
+        if name in passthrough:
+            continue
+        rung = A.rung_of_group(cfg, name)
+        if rung is None:
+            continue
+        want = {LADDER[0]: [hop524], LADDER[1]: [terminal]}.get(rung)
+        got = chain.get(name)
+        if want is None:
+            if got is not None:
+                errs.append(f"terminal-rung group {name} carries chain entry {got!r} — the top rung errors, it does not hop")
+        elif got != want:
+            errs.append(f"chain {name}({rung}) is {got!r}, want {want} — D-P34 retarget: 262k->({hop524}), "
+                        "524k->terminal, and the source name moves with the lane rename")
+    return errs
+
+
+def _retargeted_chain_cfg(cfg: dict) -> dict:
+    """The simulated C08 end state over a copy: lane rows renamed per the SNAPSHOT,
+    the chain rebuilt by the RUNG LAW (262k->[the 524k hop], 524k->[the 1M terminal],
+    1M entries refused), route sources kept (C09 removes them). Both literals resolve
+    ENGINE-KEYED, so the rebuild follows the C13 three-slot names unchanged."""
+    good = copy.deepcopy(cfg)
+    for e in A.model_list(good):
+        n = str(e.get("model_name"))
+        if n in A.LANE_NAMES:
+            e["model_name"] = A.LANE_NAMES[n]
+    rungs = {str(e.get("model_name")): (e.get("model_info") or {}).get("max_input_tokens")
+             for e in A.model_list(good)}
+    hop524 = A.lane_name("qwen3.8-flash-next-radiance-long-context")
+    terminal = A.lane_name("qwen4-35b-radiance")
+    new_chain = []
+    for src, rung in sorted(rungs.items()):
+        if src in A.passthrough_entries(good) or rung not in (LADDER[0], LADDER[1]):
+            continue
+        new_chain.append({src: [hop524 if rung == LADDER[0] else terminal]})
+    good.setdefault("router_settings", {})["context_window_fallbacks"] = new_chain
+    return good
+
+
+def test_c08_d15_chain_retarget():
+    """DESIGNED-RED until C08 lands the chain rewrite (chunks/C08.md AC1, owner
+    rulings D-P34/D-P35, targets re-spelled by D-P38..D-P43): the whole target side
+    reads the 524k hop / the 1M terminal by rung, no target anywhere names a retired
+    spelling (`lane-long-context`, `lane-q435`, the C12 pipes) or
+    `route:large-context` (the row itself survives to C09 — only chain
+    references to it die here), and the renamed lane sources carry their entries."""
+    cfg = _cfg()
+    errs = check_chain_retarget(cfg)
+    good = _retargeted_chain_cfg(cfg)
+    assert not check_chain_retarget(good), \
+        f"the retargeted chain cannot satisfy the pin — the checker is broken: {check_chain_retarget(good)}"
+    # Falsifier (chunks/C08.md Tests): a stale route:large-context target in a
+    # copy must redden the same checker.
+    stale = copy.deepcopy(good)
+    rs = stale["router_settings"]
+    chain = A.normalize_fallbacks(rs)
+    src524 = next(s for s, ts in chain.items() if ts == [A.lane_name("qwen4-35b-radiance")])
+    rs["context_window_fallbacks"] = [{k: (["route:large-context"] if k == src524 else v)}
+                                      for k, v in chain.items()]
+    caught = check_chain_retarget(stale)
+    assert any("route:large-context" in e for e in caught), \
+        f"teeth: the planted stale route:large-context target escaped: {caught}"
+    # Teeth: an unrenamed lane-q435 reference planted as a target must redden.
+    stale2 = copy.deepcopy(good)
+    rs2 = stale2["router_settings"]
+    chain2 = A.normalize_fallbacks(rs2)
+    src262 = next(s for s, ts in chain2.items() if ts == [A.lane_name("qwen3.8-flash-next-radiance-long-context")])
+    rs2["context_window_fallbacks"] = [{k: (["lane-q435"] if k == src262 else v)}
+                                       for k, v in chain2.items()]
+    assert any("lane-q435" in e for e in check_chain_retarget(stale2)), \
+        "teeth: the planted unrenamed lane-q435 target escaped the banned-reference leg"
+    # Falsifier (chunks/C12.md Tests-3): an entry naming the q435-TP2 lane and pointing
+    # at the 1M terminal must redden in BOTH windows — pre-C12 the lane is a 262k source
+    # whose ruled target is the 524k hop (wrong-slot plant), and once the D-P39 reconfig
+    # lands the lane is ITSELF terminal, so the stale 262k-source entry shape is refused
+    # outright. Names resolve ENGINE-keyed through the SNAPSHOT: the lane's name moves
+    # with each era, its wire id never does (the derivation law).
+    q435tp2_name = next(new for (new, engine, _h) in A.LANE_RENAME.values()
+                        if engine == "qwen4-35b-radiance-tp2")
+    terminal_name = next(new for (new, engine, _h) in A.LANE_RENAME.values()
+                         if engine == "qwen4-35b-radiance")
+    stale3 = copy.deepcopy(good)
+    rs3 = stale3["router_settings"]
+    chain3 = A.normalize_fallbacks(rs3)
+    rows3 = [{k: ([terminal_name] if k == q435tp2_name else v)} for k, v in chain3.items()]
+    if q435tp2_name not in chain3:
+        rows3.append({q435tp2_name: [terminal_name]})
+    rs3["context_window_fallbacks"] = rows3
+    caught3 = check_chain_retarget(stale3)
+    assert any(q435tp2_name in e for e in caught3), \
+        f"teeth: the planted entry on {q435tp2_name} escaped the rung-VALUE retarget checker: {caught3}"
+    assert not errs, (f"D15 chain-retarget failure — designed-red until the era's chain bytes land "
+                      f"(the C08 rung law, re-targeted by C13's three-slot names: chunks/C13.md AC1): {errs}")
+
+
+# --- C09: the route-grammar chain census (owner ruling D-P34, chunks/C09.md Tests) -------
+#
+# The C08 rung-VALUE arm above walks the RENDER and auto-follows the new rows;
+# this arm adds the GRAMMAR-side expectation: the set of below-terminal-rung route
+# sources DERIVED from the lib's V3 law (A.route_lane_v3 → the leg, the leg's rung —
+# 40 rows at C13: six flash-family bases + ten hards + twenty-four tier cells) must
+# each carry exactly one chain entry, the 30 rows on the terminal rung must carry
+# none, no retired key may source the chain, and the expected ENTRY TOTAL derives
+# from that arithmetic + the rendered lane rungs — never a recalled number
+# (chunks/C09.md Tests: "count literals derived, not recalled"). Cf-205 C13 moves
+# which BACKEND each family rides and no entry: both legs keep their family's rung
+# (D-P43), so this census is retarget-invariant and holds green across the wave.
+
+
+def check_chain_grammar_census(cfg) -> list[str]:
+    errs: list[str] = []
+    rs = cfg.get("router_settings") or {}
+    chain = A.normalize_fallbacks(rs)
+    if "__shape__" in chain:
+        return [f"context_window_fallbacks shape: {chain['__shape__']}"]
+    sep = A.route_sep(cfg) or ":"
+    # Chain membership is a RUNG fact, not a name fact: the rows that hop are exactly
+    # the grammar rows whose C13 leg renders below the top rung (D-P43 keeps both legs
+    # on their family's rung, so the retargets move no entry). A.route_lane_v3 answers
+    # the leg, leg_parts its rung — the counts stay derived, never recalled.
+    top_rung = max(A.leg_parts(leg)[3] for leg in A.ROUTE_LEGS_CF205_C13)
+    below = {leg for leg, parts in A.ROUTE_LEGS_CF205_C13.items() if parts[3] < top_rung}
+    terminal_legs = {leg for leg, parts in A.ROUTE_LEGS_CF205_C13.items() if parts[3] == top_rung}
+    lc_want = {f"route{sep}{s}" for s in A.ROUTE_SUFFIXES if A.route_lane_v3(s) in below}
+    q435_rows = {f"route{sep}{s}" for s in A.ROUTE_SUFFIXES if A.route_lane_v3(s) in terminal_legs}
+    missing = sorted(k for k in lc_want if k not in chain)
+    if missing:
+        errs.append(f"524288-rung grammar rows with no chain entry: {missing} — designed-red naming "
+                    "C09 (chunks/C09.md Add: every new long-context row owes one entry)")
+    extra = sorted(k for k in chain if k in q435_rows)
+    if extra:
+        errs.append(f"terminal-rung grammar rows carrying chain entries: {extra} — the "
+                    f"{top_rung} rung errors, it does not hop (AC4 class)")
+    stale = sorted(k for k in chain if k.split(":", 1)[-1] in set(A.ROUTE_RETIRED_CF205_V3))
+    if stale:
+        errs.append(f"chain sources naming C09-retired rows: {stale} — the 16 rows leave the map too "
+                    "(chunks/C09.md AC2; designed-red naming C09 until the deletions land)")
+    # Expected total: the derived grammar count + every LANE row below the top
+    # rung (lane rungs read from the render — the lane census is C08's job).
+    lane_sources = sorted(str(e.get("model_name")) for e in A.model_list(cfg)
+                          if A.is_lane_name(e.get("model_name", ""))
+                          and A.rung_of_group(cfg, str(e.get("model_name"))) in LADDER[:2])
+    want_total = len(lc_want) + len(lane_sources)
+    if len(chain) != want_total:
+        errs.append(f"chain carries {len(chain)} entries, want {want_total} "
+                    f"(= {len(lc_want)} long-context grammar rows + {len(lane_sources)} lane sources "
+                    f"{lane_sources}; the 30 q435 grammar rows are terminal) — count derived from the "
+                    "V3 lane law and the rendered lane rungs, never recalled")
+    return errs
+
+
+def test_c09_chain_grammar_census():
+    """DESIGNED-RED until C09 lands the grammar rows + their 21 chain entries
+    (chunks/C09.md AC2): the source set == the grammar's long-context cells ∪
+    the below-terminal lane rows, zero q435 entries, zero retired sources, and
+    the entry count DERIVED (36 -> 48 across C09). Falsifiers, per the chunk's
+    Tests line: a stale `route:large-context` source and a dropped new-row
+    entry must both redden the same checker."""
+    cfg = _cfg()
+    errs = check_chain_grammar_census(cfg)
+    # Teeth on the SIMULATED end state (a copy rebuilt to the grammar shape):
+    # prove satisfiability, then break it two ways.
+    sim = copy.deepcopy(cfg)
+    rs = sim.setdefault("router_settings", {})
+    sep = A.route_sep(sim) or ":"
+    hop_legs = {leg for leg, parts in A.ROUTE_LEGS_CF205_C13.items()
+                if parts[3] < max(p[3] for p in A.ROUTE_LEGS_CF205_C13.values())}
+    want_sources = ({f"route{sep}{s}" for s in A.ROUTE_SUFFIXES if A.route_lane_v3(s) in hop_legs}
+                    | {str(e.get("model_name")) for e in A.model_list(sim)
+                       if A.is_lane_name(e.get("model_name", ""))
+                       and A.rung_of_group(sim, str(e.get("model_name"))) in LADDER[:2]})
+    rs["context_window_fallbacks"] = [
+        {src: ["route-placeholder-target"]} for src in sorted(want_sources)]
+    # the target side is the C08 arm's law; here only the SOURCE census grades,
+    # so neutral placeholder targets cannot perturb it — but the C08 banned leg
+    # would refuse them, which is the point of the placeholder.
+    census = check_chain_grammar_census(sim)
+    assert not census, f"the grammar census cannot be satisfied by the end-state shape: {census}"
+    stale = copy.deepcopy(sim)
+    chain = A.normalize_fallbacks(stale["router_settings"])
+    stale["router_settings"]["context_window_fallbacks"] = [{k: v} for k, v in chain.items()] + \
+        [{"route:large-context": [A.lane_name("qwen4-35b-radiance")]}]
+    caught = check_chain_grammar_census(stale)
+    assert any("route:large-context" in e for e in caught), \
+        f"teeth: a stale route:large-context chain source escaped: {caught}"
+    dropped = copy.deepcopy(sim)
+    ch = A.normalize_fallbacks(dropped["router_settings"])
+    victim = f"route{sep}plan"
+    assert victim in ch, "teeth harness: the new plan base is not in the simulated census"
+    dropped["router_settings"]["context_window_fallbacks"] = [
+        {k: v} for k, v in ch.items() if k != victim]
+    caught2 = check_chain_grammar_census(dropped)
+    assert any(victim in e for e in caught2), \
+        f"teeth: dropping the new plan base's chain entry escaped: {caught2}"
+    terminal = copy.deepcopy(sim)
+    ch2 = A.normalize_fallbacks(terminal["router_settings"])
+    terminal["router_settings"]["context_window_fallbacks"] = [{k: v} for k, v in ch2.items()] + \
+        [{"route:coord": [A.lane_name("qwen3.8-flash-next-radiance-long-context")]}]
+    caught3 = check_chain_grammar_census(terminal)
+    assert any("route:coord" in e for e in caught3), \
+        f"teeth: a chain entry planted on a terminal q435 grammar row escaped: {caught3}"
+    assert not errs, (f"C09 chain-grammar census failure — designed-red until the C09 chain entries "
+                      f"land (chunks/C09.md AC2, D-P34): {errs}")

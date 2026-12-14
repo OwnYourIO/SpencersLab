@@ -1,0 +1,100 @@
+{
+  "chunk": "C14",
+  "wave": 14,
+  "era": "C14 (D-P44) boot-state switch: flash-tp1 + swift-tp2 UP, q435 + long-context evicted (pool exclusivity)",
+  "written_at": "2026-12-13",
+  "session": "agent-test C14 wave (final wave)",
+  "base_verified_at": "bf694d79c (branch tip, C13 close; H6 fork point origin/main fa69a2db9)",
+  "anchor_reverification": {
+    "method": "git diff --stat 889ac368d bf694d79c -- charts/radiance tests services/gpu .agents/notes",
+    "result": "ZERO drift in the graded surfaces since the chunk's anchor pass (C13 landed on the litellm face, doctrine, golden and five surface.sh admits only)",
+    "corrections": [
+      "receipt_gate.py flash-TP1 entry is :81-83, not :84 (:84 is radiance-q27-tp2); long-context :87, q435 :88, swift-tp2 :91 stand",
+      "test_resting_lanes.py small-class pin is the assert at :351 (:352 is its message line)"
+    ],
+    "dev_anchors_verified": "services/gpu/prod/values.yaml replicas :2850 flash-tp1 (0), :4047 long-context (1), :4466 q435 (1), :5565 swift-tp2 (0); lane-block comments :2836/:4040-4046/:4458-4465/:5556-5564; registry header sentence :213; peers hop keys :826/:976/:1015/:1153 with Idle-law/STEADY-STATE sentences :822/:948/:1012/:1139; roster note sentences :49/:102-103 and row cells :138/:142/:144/:159"
+  },
+  "files_changed": [
+    "charts/radiance/tests/radiance_testlib.py",
+    "charts/radiance/tests/test_resting_lanes.py",
+    "charts/radiance/tests/receipt_gate.py",
+    "tests/services/radiance-relocation.sh",
+    "tests/notes/radiance-roster.sh",
+    ".agents/plans/2026/2026-12-cf-205-feat-urgency-and-model-updates/chunks/C14.md (Test notes only)",
+    ".agents/plans/2026/2026-12-cf-205-feat-urgency-and-model-updates/chunks/C14.test_results.json"
+  ],
+  "data_moves": {
+    "D29_DEFAULT_REPLICAS": "FLASH_TP1 0->1, LONGCTX 1->0, Q435 1->0, SWIFT_TP2 0->1, each a dated D-P44 cell rider; dict-head era paragraph names the NEW two-boot identities and re-derives the schedule face 110 + 40 + 22.60 = 172.60 <= 172.65",
+    "LANES_resting_flags": "FLASH_TP1 True->False, LONGCTX False->True, Q435 False->True, SWIFT_TP2 True->False (the :2011 dict+flag together-law obeyed)",
+    "scalars": "Q435_REPLICAS 1->0, SWIFT_TP2_REPLICAS 0->1; consumer audit proved ZERO readers for either (only Q27_REPLICAS is consumed, test_q27_lane.py:102) and the dict carries literals, so there is no third source",
+    "receipt_gate": "note-comment riders on the four lane entries; LANES tuple unchanged at 11 (boot-independent membership, no leg reads replicas)",
+    "relocation_p4": "TABLE replicas cells flash-tp1 0->1, long-context 1->0, q435 1->0, swift-tp2 0->1 + the two non-table boot-state pins the file carries (the p4 error string and the ok-line display truth) re-pinned to the new pair, D35/D46 chain kept as era record",
+    "roster_guard": "era riders only for the prose legs (header + D40/D46 paragraphs + the two value-bound-loop brackets); expectations stay tree-derived, so the guard needed NO re-pin for the switch"
+  },
+  "roster_teeth_repair": {
+    "defect": "T2 graded Claim and Replicas with `value in cells[1:]` (whole-row membership). D-P44 gives radiance-flash-tp1 Claim == Replicas (1/1), so a falsified CLAIM cell is blessed by the replicas digit. The simulated end state failed T4 exactly there: 'a radiance-flash-tp1 row falsified in its claim column passed the checker'.",
+    "fix": "both reads are now POSITIONAL (col 2 Claim, col 3 Replicas - the order the table header fixes, the way the memory pair was already graded); a row with fewer than 3 cells is an error, never a pass; T4 gains a `replicas` plant arm (mode replicas -> col 2, PLANT_TO 9) with its own reason check",
+    "posture": "strengthening, not dilution: no assertion widened, both plants proven to redden BY NAME (live 5 ok, sim 5 ok)"
+  },
+  "designed_red_naming_C14": [
+    "charts/radiance/tests/test_resting_lanes.py::test_c05_lane_rests_at_zero_replicas[radiance-long-context]",
+    "charts/radiance/tests/test_resting_lanes.py::test_c05_lane_rests_at_zero_replicas[radiance-q435]",
+    "charts/radiance/tests/test_resting_lanes.py::test_d29_booted_lane_defaults_to_one_replica[radiance-flash-tp1]",
+    "charts/radiance/tests/test_resting_lanes.py::test_d29_booted_lane_defaults_to_one_replica[radiance-swift-tp2]",
+    "charts/radiance/tests/test_w7900_reprice.py::test_c04_no_lane_marked_up_for_the_w7900_move",
+    "tests/services/radiance-relocation.sh p4 (suite stops at 3 ok; p5-p8 unreached until dev's bytes land)"
+  ],
+  "derived_legs_left_green_by_design": [
+    "test_resting_lanes.py::test_d29_default_shape_boots_exactly_one_lane (dict vs spec flags, both moved together)",
+    "RESTING_LANE_NAMES / BOOTED_LANE_NAMES parametrisations (test_resting_lanes.py:96-97 derive from the dict)",
+    "test_receipt_gate.py held-set/count arms (11, boot-independent)",
+    "tests/notes/radiance-roster.sh T1-T5 (tree-read guard; note untouched)",
+    "test_c03_generic_shell.py:740 ruled-replicas arm - MOVING_LANES is {radiance, radiance-q27} only, so no C14 lane passes through it (Tests-7 answered: unchanged, and its two params are pre-existing reds)"
+  ],
+  "teeth_proven": [
+    "tree-side planted third boot (radiance-swift -> 1): reddens test_c05_lane_rests_at_zero_replicas[radiance-swift] + test_c04_no_lane_marked_up_for_the_w7900_move + relocation p4, each by name",
+    "half-applied switch (long-context left at 1): reddens its resting leg",
+    "note lagging the bytes (flash-tp1 row rolled back to 0): roster T2 FAILs - dev's one-commit law is machine-enforced",
+    "data-side plant, second 110+-class row in D29_DEFAULT_REPLICAS: shape leg reddens (len(big_booted)==1 arm)",
+    "data-side plant, dict/spec resting-flag split: shape leg reddens at :317",
+    "roster T4 claim plant and new replicas plant each redden with the reason check satisfied (pre-fix, the claim plant was vacuous at the switched state)"
+  ],
+  "sim_at_dev_bytes": {
+    "shape": "git worktree add --detach /tmp/opencode/cf205-c14-sim HEAD (shared object DB: a `git init` copy false-reddens eight transcribed-profile legs that read e7536b2c9^), working tree copied over it, charts/{base,litellm,llama-swap,radiance}/charts vendored tgz copied per FRICTION",
+    "simulated_dev_edits": "services/gpu/prod/values.yaml replicas x4 (:2850 -> 1, :4047 -> 0, :4466 -> 0, :5565 -> 1) + roster note four row cells + the two 'boots TWO releases by default' sentences",
+    "results": {
+      "pytest charts/radiance/tests": "15 failed / 482 passed (exact documented pre-existing baseline, zero new reds)",
+      "tests/services/radiance-relocation.sh": "PASS 8 ok",
+      "tests/notes/radiance-roster.sh": "PASS 5 ok",
+      "pytest charts/litellm/tests": "64 passed (untouched)",
+      "pytest charts/llama-swap/tests": "3 failed / 527 passed / 9 skipped (baseline)",
+      "tests/cf178-hop/surface.sh h6": "PASS"
+    },
+    "torn_down": true
+  },
+  "h6": {
+    "state": "GREEN at the fork point with this wave's edits (tests/cf178-hop/surface.sh 17 ok) and GREEN in the sim on top of dev's simulated bytes",
+    "admits": "no extension owed: radiance_testlib.py, test_resting_lanes.py and receipt_gate.py are already in C13's nine-file named list (test_receipt_gate.py among them); dev's paths (services/gpu/prod/values.yaml, .agents/notes/**) sit outside the protected array, which names services/gpu-ai and never .agents/notes",
+    "note": "services/gpu/prod/values.yaml appears only in H6's informational 'C03-owned paths already changed' line, never as a violation"
+  },
+  "untouched_postures_flagged": [
+    "charts/llama-swap/tests/llama_swap_testlib.py:1027/:1063 - RESTING_RADIANCE_LANES still names flash-tp1/long-context/swift-tp2 and BOOT_NOW_RADIANCE_LANES still names q435. AC1 bars every charts/llama-swap/** byte this chunk, and no leg there reads replicas (wave sets read EVIDENCED_RADIANCE_LANES, the union), so the suite is green either way. cf-161's D40/D42/D46 precedent moved these tuples in the commit that moved the byte; the truth-move needs a wave whose scope admits the file (coord/owner call).",
+    "charts/radiance/templates/NOTES.txt:49 (+ the D46 marker at :73) - 'the fleet therefore boots TWO releases by default - radiance-long-context ... and this lane'. Rendered chart surface inside the H6 charts/radiance freeze, outside C14's file scope, graded by no leg; its style is an append-only dated era chain, so a new marker needs an owner ruling plus a named-file admit."
+  ],
+  "battery_at_this_wave": {
+    "pytest charts/radiance/tests": "20 failed / 477 passed (15 pre-existing + 5 designed-red naming C14)",
+    "pytest charts/litellm/tests": "64 passed",
+    "pytest charts/llama-swap/tests": "3 failed / 527 passed / 9 skipped",
+    "bash tests/services/radiance-relocation.sh": "3 ok then p4 FAIL (designed-red)",
+    "bash tests/notes/radiance-roster.sh": "PASS 5 ok",
+    "bash tests/cf178-hop/surface.sh": "PASS 17 ok",
+    "bash tests/services/ai-router-contract.sh": "PASS 6 ok",
+    "bash tests/pipeline-models/surface.sh": "PASS 9 ok",
+    "bash tests/litellm-catalog/surface.sh": "PASS 9 ok",
+    "bash tests/cf179-router-doctrine/surface.sh": "PASS 5 ok",
+    "bash tests/cf178-model-routes/surface.sh": "PASS 13 ok",
+    "npx aislop ci --changes": "score 100 Healthy, 0 errors / 0 warnings"
+  },
+  "litellm_independence_proof": "grep shows 'replicas' only in three live-probe HEADER comments (airouter_testlib.py:35, test_alias_surface.py:29, test_fallback_chain.py:19). The suite does read services/gpu/prod/values.yaml at test_alias_surface.py:145/:466, but for lane HOSTS and the charts: roster - never a replicas key - and it ran 64/0 unchanged at the switched tree, so AC5's 'unaided' posture holds.",
+  "dev_handoff": "four bytes + dated riders + roster note rows in ONE commit (Card: AD-205). Nothing in this wave needs undoing: zero implementation bytes from the test lane. Boot receipts (flash-tp1 TP1+524k+yarn, swift-tp2 1M tight-KV) stay owner legs."
+}

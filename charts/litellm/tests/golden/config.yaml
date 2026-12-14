@@ -98,7 +98,7 @@ model_list:
   model_info:
     max_input_tokens: 262144
     supports_reasoning: true
-  model_name: lane-flash-next
+  model_name: lane:flash-tp2-262k
 - litellm_params:
     api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
@@ -106,9 +106,9 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 262144
+    max_input_tokens: 524288
     supports_reasoning: true
-  model_name: lane-flash-next-tp1
+  model_name: lane:flash-tp1-524k
 - litellm_params:
     api_base: http://gpu-radiance-i4r.default.svc.cluster.local:8000/v1
     api_key: none
@@ -118,7 +118,7 @@ model_list:
   model_info:
     max_input_tokens: 262144
     supports_reasoning: true
-  model_name: lane-flash-next-i4r
+  model_name: lane:flash-i4r-tp2-262k
 - litellm_params:
     api_base: http://gpu-radiance-q27.default.svc.cluster.local:8000/v1
     api_key: none
@@ -128,7 +128,7 @@ model_list:
   model_info:
     max_input_tokens: 262144
     supports_reasoning: true
-  model_name: lane-q27
+  model_name: lane:27b-tp1-262k
 - litellm_params:
     api_base: http://gpu-radiance-q27-tp2.default.svc.cluster.local:8000/v1
     api_key: none
@@ -138,7 +138,7 @@ model_list:
   model_info:
     max_input_tokens: 262144
     supports_reasoning: true
-  model_name: lane-q27-tp2
+  model_name: lane:27b-tp2-262k
 - litellm_params:
     api_base: http://gpu-radiance-q27-i4r.default.svc.cluster.local:8000/v1
     api_key: none
@@ -148,7 +148,7 @@ model_list:
   model_info:
     max_input_tokens: 262144
     supports_reasoning: true
-  model_name: lane-q27-i4r
+  model_name: lane:27b-i4r-tp2-262k
 - litellm_params:
     api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
     api_key: none
@@ -158,7 +158,7 @@ model_list:
   model_info:
     max_input_tokens: 524288
     supports_reasoning: true
-  model_name: lane-long-context
+  model_name: lane:flash-tp2-524k
 - litellm_params:
     api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
     api_key: none
@@ -168,7 +168,7 @@ model_list:
   model_info:
     max_input_tokens: 1048576
     supports_reasoning: true
-  model_name: lane-q435
+  model_name: lane:35b-tp1-1m
 - litellm_params:
     api_base: http://gpu-radiance-q435-tp2.default.svc.cluster.local:8000/v1
     api_key: none
@@ -176,9 +176,9 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 262144
+    max_input_tokens: 1048576
     supports_reasoning: true
-  model_name: lane-q435-tp2
+  model_name: lane:35b-tp2-1m
 - litellm_params:
     api_base: http://gpu-radiance-swift.default.svc.cluster.local:8000/v1
     api_key: none
@@ -188,7 +188,7 @@ model_list:
   model_info:
     max_input_tokens: 1048576
     supports_reasoning: true
-  model_name: lane-swift
+  model_name: lane:swift-tp1-1m
 - litellm_params:
     api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
@@ -198,22 +198,11 @@ model_list:
   model_info:
     max_input_tokens: 1048576
     supports_reasoning: true
-  model_name: lane-swift-tp2
+  model_name: lane:swift-tp2-1m
 - litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
-    reasoning_effort: xhigh
-    stream_timeout: 7200
-    timeout: 7200
-  model_info:
-    max_input_tokens: 524288
-    supports_reasoning: true
-  model_name: route:planning
-- litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
-    api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
     reasoning_effort: medium
     stream_timeout: 7200
     timeout: 7200
@@ -222,9 +211,9 @@ model_list:
     supports_reasoning: true
   model_name: route:research
 - litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
     reasoning_effort: medium
     stream_timeout: 7200
     timeout: 7200
@@ -233,9 +222,9 @@ model_list:
     supports_reasoning: true
   model_name: route:explore
 - litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
     stream_timeout: 7200
     timeout: 7200
   model_info:
@@ -243,77 +232,11 @@ model_list:
     supports_reasoning: true
   model_name: route:code
 - litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
-    api_key: none
-    extra_body:
-      priority: 3
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
-    stream_timeout: 7200
-    timeout: 7200
-  model_info:
-    max_input_tokens: 524288
-    supports_reasoning: true
-  model_name: route:runner
-- litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
-    api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
-    stream_timeout: 7200
-    timeout: 7200
-  model_info:
-    max_input_tokens: 524288
-    supports_reasoning: true
-  model_name: route:flash-local
-- litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
-    api_key: none
-    model: hosted_vllm/qwen4-35b-radiance
-    stream_timeout: 7200
-    timeout: 7200
-  model_info:
-    max_input_tokens: 1048576
-    supports_reasoning: true
-  model_name: route:large-context
-- litellm_params:
-    api_base: http://gpu-radiance-q27.default.svc.cluster.local:8000/v1
-    api_key: none
-    model: hosted_vllm/qwen3.8-27b-radiance
-    stream_timeout: 7200
-    timeout: 7200
-  model_info:
-    max_input_tokens: 262144
-    supports_reasoning: true
-  model_name: route:dense-local
-- litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
-    api_key: none
-    extra_body:
-      priority: 3
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
-    stream_timeout: 7200
-    timeout: 7200
-  model_info:
-    max_input_tokens: 524288
-    supports_reasoning: true
-  model_name: route:urgent
-- litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
-    api_key: none
-    extra_body:
-      priority: 0
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
-    stream_timeout: 7200
-    timeout: 7200
-  model_info:
-    max_input_tokens: 524288
-    supports_reasoning: true
-  model_name: route:low
-- litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -322,11 +245,11 @@ model_list:
     supports_reasoning: true
   model_name: route:coord-easy
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -335,11 +258,11 @@ model_list:
     supports_reasoning: true
   model_name: route:coord
 - litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 3
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -348,9 +271,9 @@ model_list:
     supports_reasoning: true
   model_name: route:coord-hard
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -359,9 +282,9 @@ model_list:
     supports_reasoning: true
   model_name: route:dev-easy
 - litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
     stream_timeout: 7200
     timeout: 7200
   model_info:
@@ -369,9 +292,9 @@ model_list:
     supports_reasoning: true
   model_name: route:dev
 - litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -380,9 +303,9 @@ model_list:
     supports_reasoning: true
   model_name: route:dev-hard
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -391,9 +314,9 @@ model_list:
     supports_reasoning: true
   model_name: route:test-easy
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -402,9 +325,9 @@ model_list:
     supports_reasoning: true
   model_name: route:test
 - litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -413,9 +336,9 @@ model_list:
     supports_reasoning: true
   model_name: route:test-hard
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     stream_timeout: 7200
     timeout: 7200
   model_info:
@@ -423,9 +346,9 @@ model_list:
     supports_reasoning: true
   model_name: route:review-easy
 - litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
     stream_timeout: 7200
     timeout: 7200
   model_info:
@@ -433,9 +356,9 @@ model_list:
     supports_reasoning: true
   model_name: route:review
 - litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -444,9 +367,9 @@ model_list:
     supports_reasoning: true
   model_name: route:review-hard
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -455,9 +378,9 @@ model_list:
     supports_reasoning: true
   model_name: route:deploy-easy
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -466,9 +389,9 @@ model_list:
     supports_reasoning: true
   model_name: route:deploy
 - litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -477,9 +400,9 @@ model_list:
     supports_reasoning: true
   model_name: route:deploy-hard
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -488,9 +411,9 @@ model_list:
     supports_reasoning: true
   model_name: route:debug-easy
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -499,9 +422,9 @@ model_list:
     supports_reasoning: true
   model_name: route:debug
 - litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -510,107 +433,11 @@ model_list:
     supports_reasoning: true
   model_name: route:debug-hard
 - litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
-    api_key: none
-    extra_body:
-      priority: 3
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
-    stream_timeout: 7200
-    timeout: 7200
-  model_info:
-    max_input_tokens: 524288
-    supports_reasoning: true
-  model_name: route:interactive
-- litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
-    api_key: none
-    extra_body:
-      priority: 3
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
-    stream_timeout: 7200
-    timeout: 7200
-  model_info:
-    max_input_tokens: 524288
-    supports_reasoning: true
-  model_name: route:high
-- litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
-    api_key: none
-    extra_body:
-      priority: 0
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
-    stream_timeout: 7200
-    timeout: 7200
-  model_info:
-    max_input_tokens: 524288
-    supports_reasoning: true
-  model_name: route:normal
-- litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen4-35b-radiance
-    stream_timeout: 7200
-    timeout: 7200
-  model_info:
-    max_input_tokens: 1048576
-    supports_reasoning: true
-  model_name: route:interactive-q435
-- litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
-    api_key: none
-    extra_body:
-      priority: 2
-    model: hosted_vllm/qwen4-35b-radiance
-    stream_timeout: 7200
-    timeout: 7200
-  model_info:
-    max_input_tokens: 1048576
-    supports_reasoning: true
-  model_name: route:urgent-q435
-- litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
-    api_key: none
-    extra_body:
-      priority: 2
-    model: hosted_vllm/qwen4-35b-radiance
-    stream_timeout: 7200
-    timeout: 7200
-  model_info:
-    max_input_tokens: 1048576
-    supports_reasoning: true
-  model_name: route:high-q435
-- litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
-    api_key: none
-    extra_body:
-      priority: 0
-    model: hosted_vllm/qwen4-35b-radiance
-    stream_timeout: 7200
-    timeout: 7200
-  model_info:
-    max_input_tokens: 1048576
-    supports_reasoning: true
-  model_name: route:normal-q435
-- litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
-    api_key: none
-    extra_body:
-      priority: 0
-    model: hosted_vllm/qwen4-35b-radiance
-    stream_timeout: 7200
-    timeout: 7200
-  model_info:
-    max_input_tokens: 1048576
-    supports_reasoning: true
-  model_name: route:low-q435
-- litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
-    api_key: none
-    extra_body:
-      priority: 2
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -619,11 +446,11 @@ model_list:
     supports_reasoning: true
   model_name: route:coord-interactive
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -632,24 +459,11 @@ model_list:
     supports_reasoning: true
   model_name: route:coord-urgent
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 0
-    model: hosted_vllm/qwen4-35b-radiance
-    reasoning_effort: high
-    stream_timeout: 7200
-    timeout: 7200
-  model_info:
-    max_input_tokens: 1048576
-    supports_reasoning: true
-  model_name: route:coord-normal
-- litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
-    api_key: none
-    extra_body:
-      priority: 0
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -658,11 +472,11 @@ model_list:
     supports_reasoning: true
   model_name: route:coord-low
 - litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 3
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
     stream_timeout: 7200
     timeout: 7200
   model_info:
@@ -670,11 +484,11 @@ model_list:
     supports_reasoning: true
   model_name: route:dev-interactive
 - litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 3
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
     stream_timeout: 7200
     timeout: 7200
   model_info:
@@ -682,11 +496,11 @@ model_list:
     supports_reasoning: true
   model_name: route:dev-urgent
 - litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 3
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
     stream_timeout: 7200
     timeout: 7200
   model_info:
@@ -694,11 +508,11 @@ model_list:
     supports_reasoning: true
   model_name: route:dev-high
 - litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 0
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
     stream_timeout: 7200
     timeout: 7200
   model_info:
@@ -706,11 +520,11 @@ model_list:
     supports_reasoning: true
   model_name: route:dev-low
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -719,11 +533,11 @@ model_list:
     supports_reasoning: true
   model_name: route:test-interactive
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -732,11 +546,11 @@ model_list:
     supports_reasoning: true
   model_name: route:test-urgent
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -745,11 +559,11 @@ model_list:
     supports_reasoning: true
   model_name: route:test-high
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 0
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -758,11 +572,11 @@ model_list:
     supports_reasoning: true
   model_name: route:test-low
 - litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 3
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
     stream_timeout: 7200
     timeout: 7200
   model_info:
@@ -770,11 +584,11 @@ model_list:
     supports_reasoning: true
   model_name: route:review-interactive
 - litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 3
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
     stream_timeout: 7200
     timeout: 7200
   model_info:
@@ -782,11 +596,11 @@ model_list:
     supports_reasoning: true
   model_name: route:review-urgent
 - litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 3
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
     stream_timeout: 7200
     timeout: 7200
   model_info:
@@ -794,11 +608,11 @@ model_list:
     supports_reasoning: true
   model_name: route:review-high
 - litellm_params:
-    api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 0
-    model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
     stream_timeout: 7200
     timeout: 7200
   model_info:
@@ -806,11 +620,11 @@ model_list:
     supports_reasoning: true
   model_name: route:review-low
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -819,11 +633,11 @@ model_list:
     supports_reasoning: true
   model_name: route:deploy-interactive
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -832,11 +646,11 @@ model_list:
     supports_reasoning: true
   model_name: route:deploy-urgent
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -845,11 +659,11 @@ model_list:
     supports_reasoning: true
   model_name: route:deploy-high
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 0
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -858,11 +672,11 @@ model_list:
     supports_reasoning: true
   model_name: route:deploy-low
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -871,11 +685,11 @@ model_list:
     supports_reasoning: true
   model_name: route:debug-interactive
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -884,11 +698,11 @@ model_list:
     supports_reasoning: true
   model_name: route:debug-urgent
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -897,11 +711,11 @@ model_list:
     supports_reasoning: true
   model_name: route:debug-high
 - litellm_params:
-    api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 0
-    model: hosted_vllm/qwen4-35b-radiance
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -909,96 +723,434 @@ model_list:
     max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:debug-low
+- litellm_params:
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 2
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
+    reasoning_effort: high
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 1048576
+    supports_reasoning: true
+  model_name: route:coord-high
+- litellm_params:
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 0
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+    reasoning_effort: medium
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:explore-low
+- litellm_params:
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 3
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+    reasoning_effort: medium
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:explore-high
+- litellm_params:
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 3
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+    reasoning_effort: medium
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:explore-urgent
+- litellm_params:
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 3
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+    reasoning_effort: medium
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:explore-interactive
+- litellm_params:
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+    reasoning_effort: xhigh
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:explore-hard
+- litellm_params:
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
+    reasoning_effort: high
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 1048576
+    supports_reasoning: true
+  model_name: route:explore-easy
+- litellm_params:
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 0
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+    reasoning_effort: medium
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:research-low
+- litellm_params:
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 3
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+    reasoning_effort: medium
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:research-high
+- litellm_params:
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 3
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+    reasoning_effort: medium
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:research-urgent
+- litellm_params:
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 3
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+    reasoning_effort: medium
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:research-interactive
+- litellm_params:
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+    reasoning_effort: xhigh
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:research-hard
+- litellm_params:
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
+    reasoning_effort: high
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 1048576
+    supports_reasoning: true
+  model_name: route:research-easy
+- litellm_params:
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+    reasoning_effort: xhigh
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:plan
+- litellm_params:
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 0
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+    reasoning_effort: xhigh
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:plan-low
+- litellm_params:
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 3
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+    reasoning_effort: xhigh
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:plan-high
+- litellm_params:
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 3
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+    reasoning_effort: xhigh
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:plan-urgent
+- litellm_params:
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 3
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+    reasoning_effort: xhigh
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:plan-interactive
+- litellm_params:
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+    reasoning_effort: xhigh
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:plan-hard
+- litellm_params:
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
+    reasoning_effort: high
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 1048576
+    supports_reasoning: true
+  model_name: route:plan-easy
+- litellm_params:
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 0
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:code-low
+- litellm_params:
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 3
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:code-high
+- litellm_params:
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 3
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:code-urgent
+- litellm_params:
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+    api_key: none
+    extra_body:
+      priority: 3
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:code-interactive
+- litellm_params:
+    api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+    reasoning_effort: xhigh
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: route:code-hard
+- litellm_params:
+    api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/swift-qwen4-35b-radiance-tp2
+    reasoning_effort: high
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 1048576
+    supports_reasoning: true
+  model_name: route:code-easy
 router_settings:
   context_window_fallbacks:
-  - lane-flash-next:
-    - lane-long-context
-  - lane-flash-next-tp1:
-    - lane-long-context
-  - lane-flash-next-i4r:
-    - lane-long-context
-  - lane-q27:
-    - lane-long-context
-  - lane-q27-tp2:
-    - lane-long-context
-  - lane-q27-i4r:
-    - lane-long-context
-  - lane-q435-tp2:
-    - lane-long-context
-  - route:dense-local:
-    - lane-long-context
-  - lane-long-context:
-    - route:large-context
-  - route:planning:
-    - route:large-context
+  - lane:flash-tp2-262k:
+    - lane:flash-tp2-524k
+  - lane:flash-i4r-tp2-262k:
+    - lane:flash-tp2-524k
+  - lane:27b-tp1-262k:
+    - lane:flash-tp2-524k
+  - lane:27b-tp2-262k:
+    - lane:flash-tp2-524k
+  - lane:27b-i4r-tp2-262k:
+    - lane:flash-tp2-524k
+  - lane:flash-tp2-524k:
+    - lane:35b-tp1-1m
+  - lane:flash-tp1-524k:
+    - lane:35b-tp1-1m
   - route:research:
-    - route:large-context
+    - lane:35b-tp1-1m
   - route:explore:
-    - route:large-context
+    - lane:35b-tp1-1m
   - route:code:
-    - route:large-context
-  - route:runner:
-    - route:large-context
-  - route:flash-local:
-    - route:large-context
-  - route:urgent:
-    - route:large-context
-  - route:low:
-    - route:large-context
+    - lane:35b-tp1-1m
   - route:coord-hard:
-    - route:large-context
+    - lane:35b-tp1-1m
   - route:dev:
-    - route:large-context
+    - lane:35b-tp1-1m
   - route:dev-hard:
-    - route:large-context
+    - lane:35b-tp1-1m
   - route:test-hard:
-    - route:large-context
+    - lane:35b-tp1-1m
   - route:review:
-    - route:large-context
+    - lane:35b-tp1-1m
   - route:review-hard:
-    - route:large-context
+    - lane:35b-tp1-1m
   - route:deploy-hard:
-    - route:large-context
+    - lane:35b-tp1-1m
   - route:debug-hard:
-    - route:large-context
-  - route:interactive:
-    - route:large-context
-  - route:high:
-    - route:large-context
-  - route:normal:
-    - route:large-context
+    - lane:35b-tp1-1m
   - route:dev-interactive:
-    - route:large-context
+    - lane:35b-tp1-1m
   - route:dev-urgent:
-    - route:large-context
+    - lane:35b-tp1-1m
   - route:dev-high:
-    - route:large-context
+    - lane:35b-tp1-1m
   - route:dev-low:
-    - route:large-context
+    - lane:35b-tp1-1m
   - route:review-interactive:
-    - route:large-context
+    - lane:35b-tp1-1m
   - route:review-urgent:
-    - route:large-context
+    - lane:35b-tp1-1m
   - route:review-high:
-    - route:large-context
+    - lane:35b-tp1-1m
   - route:review-low:
-    - route:large-context
+    - lane:35b-tp1-1m
+  - route:explore-low:
+    - lane:35b-tp1-1m
+  - route:explore-high:
+    - lane:35b-tp1-1m
+  - route:explore-urgent:
+    - lane:35b-tp1-1m
+  - route:explore-interactive:
+    - lane:35b-tp1-1m
+  - route:explore-hard:
+    - lane:35b-tp1-1m
+  - route:research-low:
+    - lane:35b-tp1-1m
+  - route:research-high:
+    - lane:35b-tp1-1m
+  - route:research-urgent:
+    - lane:35b-tp1-1m
+  - route:research-interactive:
+    - lane:35b-tp1-1m
+  - route:research-hard:
+    - lane:35b-tp1-1m
+  - route:plan:
+    - lane:35b-tp1-1m
+  - route:plan-low:
+    - lane:35b-tp1-1m
+  - route:plan-high:
+    - lane:35b-tp1-1m
+  - route:plan-urgent:
+    - lane:35b-tp1-1m
+  - route:plan-interactive:
+    - lane:35b-tp1-1m
+  - route:plan-hard:
+    - lane:35b-tp1-1m
+  - route:code-low:
+    - lane:35b-tp1-1m
+  - route:code-high:
+    - lane:35b-tp1-1m
+  - route:code-urgent:
+    - lane:35b-tp1-1m
+  - route:code-interactive:
+    - lane:35b-tp1-1m
+  - route:code-hard:
+    - lane:35b-tp1-1m
   cooldown_time: 15
   enable_health_check_routing: true
   enable_pre_call_checks: true
   max_fallbacks: 3
   model_group_alias:
-    qwen3.8-27b-radiance: lane-q27
-    qwen3.8-27b-radiance-i4r: lane-q27-i4r
-    qwen3.8-27b-radiance-tp2: lane-q27-tp2
-    qwen3.8-flash-next-radiance: lane-flash-next
-    qwen3.8-flash-next-radiance-i4r: lane-flash-next-i4r
-    qwen3.8-flash-next-radiance-long-context: lane-long-context
-    qwen3.8-flash-next-radiance-tp1: lane-flash-next-tp1
-    qwen4-35b-radiance: lane-q435
-    qwen4-35b-radiance-tp2: lane-q435-tp2
-    swift-qwen4-35b-radiance: lane-swift
-    swift-qwen4-35b-radiance-tp2: lane-swift-tp2
+    qwen3.8-27b-radiance: lane:27b-tp1-262k
+    qwen3.8-27b-radiance-i4r: lane:27b-i4r-tp2-262k
+    qwen3.8-27b-radiance-tp2: lane:27b-tp2-262k
+    qwen3.8-flash-next-radiance: lane:flash-tp2-262k
+    qwen3.8-flash-next-radiance-i4r: lane:flash-i4r-tp2-262k
+    qwen3.8-flash-next-radiance-long-context: lane:flash-tp2-524k
+    qwen3.8-flash-next-radiance-tp1: lane:flash-tp1-524k
+    qwen4-35b-radiance: lane:35b-tp1-1m
+    qwen4-35b-radiance-tp2: lane:35b-tp2-1m
+    swift-qwen4-35b-radiance: lane:swift-tp1-1m
+    swift-qwen4-35b-radiance-tp2: lane:swift-tp2-1m
   num_retries: 2
   retry_after: 2
   routing_strategy: simple-shuffle

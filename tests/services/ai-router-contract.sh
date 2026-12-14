@@ -36,8 +36,11 @@
 # c5 (cf-205, 2026-12-11) is the offline census guard: it renders the router
 # config and pins the /v1/models counts the checklist and the live5 receipt
 # state, so a chunk that grows the route surface re-pins the prose in its own
-# commit (chunks/C02.md, C03.md, C07.md) instead of leaving the owner a stale
-# number.
+# commit (chunks/C02.md, C03.md, C07.md; the C09 era D-P34 rewrote the surface
+# to the 70-row grammar — 45→54→78→88 ids across C02/C03/C07/C09; cf-255's
+# merged Swift pair grew the render to 92 — the cf-205 C12 wave re-pinned the
+# prose 88→92 as the branch-green repair chunks/C12.md Tests-1 commands)
+# instead of leaving the owner a stale number.
 set -euo pipefail
 export PATH=$HOME/.local/bin:$PATH
 
@@ -138,20 +141,44 @@ hazard receipt) must PASS before the item 14 GO/NO-GO decision.
         https://ai-router.spencerslab.com/v1/models | jq -r '.data[].id' | sort > /tmp/ai-router-models.txt
       # radiance-ONLY census (D42a, 2026-12-11 — passthrough RETIRED, consumers
       # hit llama-swap directly): every alias + lane-group name appears EXACTLY
-      # ONCE — 82 ids = the 71 model_name rows (11 lane-* + 60 route:*) PLUS the 11 compat
+      # ONCE — 92 ids = the 81 model_name rows (11 lane:* + 70 route:*) PLUS the 11 compat
       # model_group_alias ids (LiteLLM lists non-hidden aliases; hidden unset on all 11;
       # repo law airouter_testlib.exposed_surface(), router registry semantics — AM-25a/
-      # round-11 correction of the earlier "19" claim; cf-255 re-pin 2026-12-12: the
-      # Swift PAIR's two lane rows + two aliases grow the census 78 -> 82) — compared against the
+      # round-11 correction of the earlier "19" claim; cf-205 C09/D-P34 re-pin: the 70-row
+      # grammar replaces the 60-row v1/v2 surface) — compared against the
+      # [2026-12-13 sync (D-P40 law): cf-255's 2026-12-12 re-pin read 82 = 71 rows
+      # (11 lane-* + 60 route:*) + 11 aliases on ITS base — the Swift PAIR's two lane
+      # rows + two aliases grew that census 78 -> 82. Every count figure above is
+      # transient-stale against the merged render; the C12 wave re-pins, per ruling.]
+      # [2026-12-13 cf-205 C12 wave, dated — that ruling re-pin LANDED: the merged tree
+      # answers 92 = 81 rows (11 lane + 70 route) + 11 aliases — cf-255's Swift pair (two
+      # lane rows + two aliases) on the 70-row grammar. The 88/79/9/70/9 prose was the
+      # pre-cf-255 era; the branch-red is this sentence's repair, chunks/C12.md Tests-1.]
       # rendered config surface: bash tests/litellm-catalog/surface.sh c1 is the set),
       # and unauthenticated:
       curl -sS -o /dev/null -w '%{http_code}\n' https://ai-router.spencerslab.com/v1/models   # expect 401
     If colon ids are absent/refused: run the hyphen sweep (C02 block + C04 block
     + prose needles) — mechanical, both blocks contiguous by design.
- 6. Observed route for one planning completion:
+    Lane-name note (re-pinned by cf-205 C13, owner ruling D-P38 2026-12-13): the eleven
+    lane rows are named lane:<model>[-i4r]-<tp>-<window> (lane:flash-tp1-524k shape) —
+    every name carries model + tp + window, -i4r only breaks a KV-class collision. The
+    C08/D-P35 pipe note (nine pipe-qualified names, lane:flash|tp1 shape, an OWNER
+    pipe-boot probe gating the sync) is RETIRED HISTORY: D-P38 ruled the pipe a MISREAD
+    of the model|tp|ctx vocabulary, so the probe is MOOTED BY SUPERSESSION and the
+    hyphen-qualifier fallback never runs. Names carry only the colon form the booted
+    router already serves (route:* precedent); an optional colon-name receipt stays an
+    owner leg, never a gate.
+    Backend posture while the C13 retargets stand (owner rulings D-P40/D-P42, dated
+    2026-12-13): all 70 route rows ride PARKED legs — the 30 grammar rows the Swift TP2
+    lane (cf-255's disk-deferred boot leg) and the 40 the flash TP1 lane (parked since
+    cf-161). Until the OWNER boots them these routes answer the loud 502-class on the
+    llama-swap path and the cooled 429/502-class on the router; items 6/9 below are
+    therefore owed AFTER the boot, and no agent scales anything.
+ 6. Observed route for one plan-role completion (cf-205 C09/D-P34: the route:planning
+    alias was superseded by route:plan, same lane and effort bytes):
       curl -sS -D- -o /dev/null -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
         -H 'Content-Type: application/json' \
-        -d '{"model":"<route planning alias>","messages":[{"role":"user","content":"ping"}],"max_tokens":8,"stream":false}' \
+        -d '{"model":"<route plan alias>","messages":[{"role":"user","content":"ping"}],"max_tokens":8,"stream":false}' \
         https://ai-router.spencerslab.com/v1/chat/completions
     response headers x-litellm-model-id + x-litellm-model-api-base show the
     RESOLVED lane (observed route, not config text).
@@ -187,10 +214,12 @@ hazard receipt) must PASS before the item 14 GO/NO-GO decision.
    RETIRED with the llama-swap rows; audio/tag shapes now hit llama-swap
    directly at gpu-llama-swap:8080, not through the router). Prove the
    radiance-only surface instead, one call each with the bearer key:
-     a. lane completion: model=lane-q27 chat completion -> 200, served by the
-        q27 lane (Loki route line, item 6 grammar);
-     b. alias completion: model=route:planning -> 200 with the OQ-9 effort
-        injection visible in the request log (item 11 grammar);
+     a. lane completion: model=lane:27b-tp1-262k chat completion -> 200, served by the
+        q27 lane (Loki route line, item 6 grammar; cf-205 C13/D-P38 renamed the lane
+        rows into the three-slot grammar — run it once the lane is booted, owner leg);
+     b. alias completion: model=route:plan -> 200 with the OQ-9 effort
+        injection visible in the request log (item 11 grammar; cf-205 C09/D-P34:
+        route:plan superseded the retired route:planning, same xhigh byte);
      c. chain step: a >262144-token prompt on a 262k route (or the 262143
         synthetic boundary) served from the 524288 rung — the D15 ladder
         witness, same receipt shape as item 8a.
@@ -218,14 +247,16 @@ hazard receipt) must PASS before the item 14 GO/NO-GO decision.
     carry, 2026-12-09; the offline suite pins the CONFIG, this proves the WIRE):
       curl -sS -D /tmp/opencode/hdrs.txt -o /tmp/opencode/plan-body.json \
         -H "Authorization: Bearer $LITELLM_MASTER_KEY" -H 'Content-Type: application/json' \
-        -d '{"model":"<route planning alias>","messages":[{"role":"user","content":"ping"}],"max_tokens":8,"stream":false}' \
+        -d '{"model":"<route plan alias>","messages":[{"role":"user","content":"ping"}],"max_tokens":8,"stream":false}' \
         https://ai-router.spencerslab.com/v1/chat/completions
       CALL=$(grep -i '^x-litellm-call-id:' /tmp/opencode/hdrs.txt | tr -d '\r' | awk '{print $2}')
       # Loki join on the call id (readonly-global-grafana query_loki_logs,
       # datasourceUid P8E80F9AEF21F6940):
       logql: '{app_kubernetes_io_name="litellm"} |="'"$CALL"'"' | json
     expect the StandardLoggingPayload-shaped line's model_parameters to show
-    the PLANNING alias default (high) applied with the client sending nothing
+    the PLAN alias default (xhigh — the D-P17 re-word carried by route:plan,
+    the cf-205 C09/D-P34 successor of the retired route:planning) applied with
+    the client sending nothing
     (S11/S13); repeat with the code alias and expect NO override (lane
     default, D21). The budget reaching the ENGINE (not just the proxy) rides
     item 7's accepted-request capture shape.
@@ -241,8 +272,10 @@ hazard receipt) must PASS before the item 14 GO/NO-GO decision.
         -d "{\"model\":\"<route research alias>\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"reasoning_effort\":\"$LV\",\"max_tokens\":8}" \
         https://ai-router.spencerslab.com/v1/chat/completions; done
     record ACCEPT / CLAMP / REJECT per level (HTTP code + the item-11 Loki
-    line's applied budget); repeat once over the large-context alias for the
-    q435 lane's own vocabulary. Pinning model_info.reasoning_effort_levels +
+    line's applied budget); repeat once over the route:coord alias (q435-lane;
+    cf-205 C09/D-P34: the retired route:large-context was the q435 probe
+    before the grammar folded the standalone rows) for the q435 lane's own
+    vocabulary. Pinning model_info.reasoning_effort_levels +
     reasoning_effort_rounding (S31) rides a follow-on card ONLY on this
     receipt — an unbacked pin is exactly what D23 deferred.
 13. OWNER LEG 1 — mint delivery, FOUR LIVE LOGIN ITEMS + deploy posture
@@ -475,12 +508,12 @@ text = open(sys.argv[1], encoding="utf8").read()
 want = json.loads(sys.argv[2])
 tuple_want = (want["total"], want["rows"], want["lanes"], want["routes"], want["aliases"])
 errs = []
-m = re.search(r"(\d+) ids = the (\d+) model_name rows \((\d+) lane-\* \+ (\d+) route:\*\) PLUS the (\d+) compat", text)
+m = re.search(r"(\d+) ids = the (\d+) model_name rows \((\d+) lane:\* \+ (\d+) route:\*\) PLUS the (\d+) compat", text)
 if not m:
     errs.append("checklist item 5 carries no parseable census claim (the re-pin must keep the sentence shape)")
 elif tuple(int(g) for g in m.groups()) != tuple_want:
     errs.append(f"checklist item 5 says {tuple(int(g) for g in m.groups())}, the rendered config answers "
-                f"{tuple_want} (total, model_name rows, lane-*, route:*, compat aliases)")
+                f"{tuple_want} (total, model_name rows, lane:*, route:*, compat aliases)")
 m2 = re.search(r"\((\d+)-id radiance-only census = (\d+) rows \+ (\d+) aliases", text)
 if not m2:
     errs.append("the live5 receipt carries no parseable census claim")
@@ -507,7 +540,10 @@ for d in yaml.safe_load_all(out.stdout):
 if cfg is None:
     raise SystemExit("no ConfigMap carries config.yaml")
 names = [str(e.get("model_name")) for e in (cfg.get("model_list") or [])]
-lanes = [n for n in names if n.startswith("lane-")]
+# Era-tolerant lane classifier (cf-205 C08, D-P34/D-P35): pre-rename rows are lane-*,
+# C08 renames them to lane:<name>; the ruled hyphen fallback keeps the lane: prefix, so
+# both spellings above cover every sanctioned shape. The census COUNT is rename-invariant.
+lanes = [n for n in names if n.startswith(("lane-", "lane:"))]
 routes = [n for n in names if n.startswith("route")]
 aliases = len((cfg.get("router_settings") or {}).get("model_group_alias") or {})
 print(json.dumps({"total": len(set(names)) + aliases, "rows": len(set(names)),
@@ -516,9 +552,9 @@ PY
     census=$(python3 "$WORK/c5census.py") \
       || fail "c5: the rendered census could not be read (harness fault, not a contract red)"
     python3 "$WORK/c5check.py" "$SELF" "$census" \
-      || fail "c5 (cf-205): the ai-router census this suite states no longer matches the render — re-pin the checklist text with the chunk that grew the route surface (reason above; the pytest census arm owns the row set)"
-    python3 - "$SELF" "$WORK/c5-planted.sh" <<'PY' \
-      || fail "c5 teeth harness: could not build the planted copy"
+      || fail "c5 (cf-205): the ai-router census this suite states no longer matches the render — re-pin the checklist text with the chunk that grew the route surface (reason above; the pytest census arm owns the row set). The cf-205 C09 window CLOSED at cad821a1d; the C10/C11 eras are CATALOG/doctrine-side and never move this RENDER census; cf-255's merged Swift pair grew it 88->92 and the cf-205 C12 wave re-pinned prose+live5 TOGETHER to 92/81/11/70/11 (chunks/C12.md Tests-1, render-derived) — any mismatch from here on is drift, not a designed window"
+    python3 - "$SELF" "$WORK/c5-planted.sh" "$WORK/c5-planted2.sh" <<'PY' \
+      || fail "c5 teeth harness: could not build the planted copies"
 import re, sys
 text = open(sys.argv[1], encoding="utf8").read()
 # Bump the census digit in the checklist sentence itself. A regex (not a
@@ -535,11 +571,27 @@ stamped = pat.sub(lambda m: f"{int(m.group(1)) + 1}{m.group(2)}", text, count=1)
 if stamped == text:
     sys.exit(1)
 open(sys.argv[2], "w", encoding="utf8").write(stamped)
+# Second plant (chunks/C12.md Tests-1 "teeth twice"): WRONG-SLOT digit — the
+# total stays truthful, the lane count inside the tuple moves. A total-only
+# bump could be waved through by a checker that only re-reads the first digit;
+# the lane-slot plant proves every tuple member is graded. The digit-anchored
+# pattern skips the checker's own escaped source (a ")" precedes its "lane:").
+pat2 = re.compile(r"(\d+)( lane:\* \+ \d+ route)")
+if not pat2.search(text):
+    print("c5 teeth: no lane-slot digit to move — re-anchor the plant via the test session")
+    sys.exit(1)
+slot = pat2.sub(lambda m: f"{int(m.group(1)) - 1}{m.group(2)}", text, count=1)
+if slot == text:
+    sys.exit(1)
+open(sys.argv[3], "w", encoding="utf-8").write(slot)
 PY
     if python3 "$WORK/c5check.py" "$WORK/c5-planted.sh" "$census" >/dev/null 2>&1; then
       fail "c5 teeth: a planted stale census still passed — the census arm is text-blind"
     fi
-    ok "c5: the /v1/models census the checklist states ($census) matches the rendered config exactly, and a planted stale census reddens the same checker (cf-205 C02/C03/C07 re-pin law)"
+    if python3 "$WORK/c5check.py" "$WORK/c5-planted2.sh" "$census" >/dev/null 2>&1; then
+      fail "c5 teeth: a planted WRONG-SLOT lane digit still passed — the census arm grades only the total"
+    fi
+    ok "c5: the /v1/models census the checklist states ($census) matches the rendered config exactly, and BOTH plants (stale total, wrong-slot lane digit) redden the same checker (cf-205 C02/C03/C07/C08/C09/C12 re-pin law)"
   fi
 fi
 
@@ -566,7 +618,10 @@ colons = [i for i in ids if ":" in i]
 print(f"live-ok: {len(ids)} ids, {len(colons)} colon-spelled — colon verdict: {'ALIVE' if colons else 'DEAD, run the hyphen sweep'}")
 sys.exit(0 if colons else 1)
 PY
-    ok "live5: /v1/models answers 401 unauthenticated; every alias+lane-group id appears exactly once with the key (82-id radiance-only census = 71 rows + 11 aliases, D42a/AM-25a/cf-255)"
+    # [2026-12-13 sync (D-P40 law): cf-255's era graded this census as 82 ids =
+    # 71 rows + 11 aliases on ITS base (the Swift PAIR grew 78 -> 82); the merged
+    # render's figure re-pins with the C12 wave — transient-stale by ruling.]
+    ok "live5: /v1/models answers 401 unauthenticated; every alias+lane-group id appears exactly once with the key (92-id radiance-only census = 81 rows + 11 aliases, D42a/AM-25a + cf-205 C09/D-P34 grammar + cf-255 Swift pair, re-pinned by cf-205 C12)"
     skip "live items 1-4 + 6-12 are MCP/curl-with-payload probes documented verbatim under 'checklist'; item 13 is the owner-leg-1 delivery VERIFY (four live LOGIN items — key/salt/pg/sso — plus ES x2 Synced, CNPG Ready, SSO 302 + zero-DB-row posture) and lands BEFORE items 5-12/15a (a not-yet-keyed router 401s misleadingly); item 14 is the go/no-go line; item 15 is the /metrics label-census (D25) gate run before item 14"
   fi
 fi

@@ -1,0 +1,71 @@
+{
+  "chunk": "C12",
+  "wave": 12,
+  "era": "amended C12 (D-P38..D-P43), serving reconfigs + merged-tree era repair",
+  "written_at": "2026-12-13",
+  "session": "agent-test C12 wave (4th reopen)",
+  "files_changed": [
+    "charts/litellm/tests/airouter_testlib.py",
+    "charts/litellm/tests/test_alias_surface.py",
+    "charts/litellm/tests/test_fallback_chain.py",
+    "charts/litellm/tests/TEST_SPEC.md",
+    "charts/radiance/tests/radiance_testlib.py",
+    "charts/radiance/tests/receipt_gate.py",
+    "charts/radiance/tests/test_receipt_gate.py",
+    "charts/radiance/tests/test_rope_channel.py",
+    "charts/radiance/tests/test_catalog_family.py",
+    "charts/radiance/tests/test_resting_lanes.py",
+    "charts/radiance/tests/test_c03_generic_shell.py",
+    "charts/radiance/tests/test_tp2_variants.py",
+    "charts/radiance/tests/test_lane_prose_authority.py",
+    "tests/services/ai-router-contract.sh",
+    "tests/services/radiance-relocation.sh",
+    "tests/cf178-hop/surface.sh"
+  ],
+  "repaired_green_this_wave": {
+    "contract c5": "prose+live5 -> {92,81,11,70,11}, teeth twice (stale-total + wrong-slot)",
+    "test_c08_lane_rename_snapshot": "LANE_RENAME 11 pairs (9 pipes + 2 cf-255 identities), stale-leg identity exemption, LANE_ROW_COUNT 11 verified",
+    "receipt ctx census leg": "block-vs-table FIVE/TWICE/FOUR (both test-surface)"
+  },
+  "designed_reds_naming_C12": {
+    "charts/litellm": ["test_ac3_context_rungs_match_catalog (serve-run ruling overlay, 2 rung cells)"],
+    "charts/radiance": [
+      "test_c03_composed_argv_equals_the_ruled_profile[radiance-flash-tp1]",
+      "test_c03_composed_argv_equals_the_ruled_profile[radiance-q435-tp2]",
+      "test_c03_rendered_env_is_the_single_sizing_authority[radiance-flash-tp1]",
+      "test_c03_rendered_env_is_the_single_sizing_authority[radiance-q435-tp2]",
+      "test_c05_lane_composes_its_transcribed_profile[radiance-flash-tp1]",
+      "test_c05_lane_composes_its_transcribed_profile[radiance-q435-tp2]",
+      "test_c01_shipped_lane_composes_without_rope_and_its_leaves_are_pinned[radiance-flash-tp1]",
+      "test_c05_rope_witness_is_positive_both_ways (flash-TP1 NO_ROPE leg)",
+      "test_c04_pair_delta_sets_are_generalized_data_all_pairs_green_at_once (q435 pair ctx leaf)",
+      "test_lane_headers_agree_with_their_authorities (q435-tp2 header ctx claim)",
+      "test_c04_lane_block_windows_partition_the_file (rope author set 1 -> 2)"
+    ],
+    "bash": ["tests/services/radiance-relocation.sh p4 (two ctx cells; stale-ctx plant tooth armed)"]
+  },
+  "c13_window_owned": [
+    "LANE_RENAME three-slot re-snap + chain/alias NAME literals (targets keep pipe names until C13 dev; arms resolve engine-keyed and follow)",
+    "ROLE/TIER SNAPSHOT backend cells + route_lane_v3 law move",
+    "contract item 9a + lane-vocabulary prose",
+    "H6 base move + d34 RAW_PICK_CENSUS 110 -> 116 (cf178-hop Tests-6)"
+  ],
+  "chain_math": "47 = 5x262k lanes -> lane:524k + 42x524k sources (lane:524k + lane:flash|tp1 + 40 lc routes) -> lane:1m; q435-tp2 terminal, entry drops; verified 47 on the simulated dev render",
+  "sim_proof": "throwaway worktree @ HEAD with Tasks C/D env edits + 2 rung bytes + chain rewrite + golden re-capture + minimal D-P39 header rider: charts/litellm 62/0; charts/radiance 15/482 == the documented PRE-EXISTING baseline (zero C12 reds left); relocation 8 ok; roster 5 ok; contract green",
+  "suites_run_post_wave_main": {
+    "pytest charts/litellm/tests": "61 pass / 1 designed-red C12",
+    "pytest charts/radiance/tests": "26 fail (15 pre-existing + 11 designed-red C12) / 471 pass",
+    "pytest charts/llama-swap/tests": "3 pre-existing / 527 pass (zero new)",
+    "ai-router-contract.sh": "PASS 6 ok (all green)",
+    "ai-router-trio.sh": "PASS 9 ok",
+    "litellm-catalog surface.sh": "PASS 9 ok",
+    "pipeline-models surface.sh": "PASS 9 ok (M9 ctx legs untouched per D-P43)",
+    "cf179-router-doctrine surface.sh": "PASS 5 ok",
+    "radiance-roster.sh": "PASS 5 ok",
+    "radiance-relocation.sh": "p4 designed-red C12 (suite stops there; p1-p3/p5-p7 green)",
+    "cf178-hop surface.sh": "H6 red = pre-existing base drift, C13 Tests-6 disposition; my six era files admitted (verified: at sync base fa69a2db9 the ONLY complaint left is the d34 110/116 constant)",
+    "standalone-agents/openchamber-project/kickoff-branch": "12/4/7 ok",
+    "aislop ci --changes": "0 errors / 0 warnings"
+  },
+  "routed": "roster NOTE rows for the two lanes: .agents/notes/** is floor-DENIED to the test lane; no suite grades it (roster.sh green unchanged); dated riders are a dev/coord-surface prose task"
+}

@@ -159,3 +159,561 @@ doctrine says so where it matters (dated provision note + grammar section, mutua
 {base,easy,hard} + 5 tiers × 2 lanes + 24 composed role×tier rows, rungs via `extra_body.priority`,
 effort via lane-word variants, picker names exactly per D-P29/D-P32 — with every surface consistent,
 every shipped guard green, and the whole diff byte-disciplined. **APPROVED.**
+
+---
+
+# FINAL-REVIEW — whole-plan review, ROUND 4 (post-third-reopen re-review: waves C08–C11)
+
+reviewer: fresh agent-review session, 2026-12-13 (round 4; the round-1–3 dossier above stands untouched)
+scope: the WHOLE C08–C11 diff `git diff 2de6280fe...HEAD` (26 files, 4292+/1392−) against owner law
+D-P34 + D-P35 (governing) with D-P36 for the one dashboards byte, and the history rows D-P29/D-P32 for
+the survivors. Trigger: the 3rd reopen (D-P34) restructured the whole surface after round 3 approved
+the pre-reopen plan (C01–C07, landed on main at `2de6280fe` via #264/#267). Base `2de6280fe` (main tip
+at wave start, C01–C07 inside it), HEAD `122407190` (waves + all four chunk-close records; the launch
+brief's `7549fcc95` + the uncommitted C11-close record committed as `122407190`). Working tree clean
+bar the known stray `llama-swap.tar.gz` (held aside + restored bit-identical for the scope trio,
+sha256 `c9b3083552ce9da8…46036f` verified at both ends). origin/`cf-205-…` == HEAD; branch 0 behind
+main. Every byte below was re-derived by this reviewer from a fresh render / fresh parse, never from
+suite trust.
+
+## VERDICT: **APPROVED**
+
+The plan may flip `plan_status: complete` and the successor PR may be minted. No blockers, no majors.
+Five minors (three bookkeeping, two out-of-ticket prose) and four nits; none blocks. The owner owes the
+PIPE BOOT PROBE before the sync of this chart build (§8).
+
+---
+
+## 1. The owner grammar end-state, three ways (D-P34/D-P35) — EXACT
+
+**Render** (`helm template litellm charts/litellm` + the canonical `--set` sextet, parsed independently):
+`model_list` = 79 rows, names unique = **9 pipe lanes + exactly 70 route rows**, zero other rows, zero
+`lane-*`/`route:large-context` strings anywhere in the config JSON. The nine lane names byte-equal the
+D-P35 table (`lane:flash`, `lane:flash|tp1`, `lane:flash|i4r`, `lane:27b`, `lane:27b|tp2`, `lane:27b|i4r`,
+`lane:524k`, `lane:1m`, `lane:tp2-262k`); `model_group_alias` = 9 keys == the raw served ids byte-unchanged,
+all nine values == the new names, every value resolving inside `model_list`.
+
+**Grammar law, re-derived row by row (not suite-read):** route keys == the 10×7 cross of
+{coord, explore, research, plan, test, code, dev, review, deploy, debug} × {"", -low, -high, -urgent,
+-interactive, -hard, -easy} — set-equal, zero extras, zero missing; no `*-normal` substring anywhere;
+no 3-segment (difficulty×urgency) name. Lane law: 40 long-context rows (all 524288) + 30 q435 rows (all
+1048576); every `-easy` on q435, every `-hard` on long-context, every tier row on its role's BASE lane
+(0 violations). Rung VALUE law: 0 violations (interactive/urgent/high = lane top 3 lc / 2 q435; low = 0).
+**Stamps: 43 rows** = 40 tier rows + the coord lineage {base 2, easy 2, hard 3} — exactly the
+`stamp_allowed()` rule (`airouter_testlib`-independent re-implementation agrees, 0 divergences);
+`route:coord` = 2 (the D-P34 intake ruling) and no other base/difficulty row stamped (27 unstamped).
+Per-lane effort words all legal ({low,medium,xhigh} lc / {low,high,xhigh} q435), the OMIT group exactly
+the 16 code/dev/review base+tier legs + `review-easy` (D-P11 idiom preserved).
+**Keep/ledger:** vs the parent blob the 44 kept route rows are `dict`-identical (44/44), including the
+three folded bases `route:research`/`route:explore`/`route:code` (zero bytes for base status); 26 added;
+the 16 retired keys absent from `model_list` AND from the fallback map in both positions (they survive in
+values.yaml only inside five dated provenance comments — `values.yaml:787,1093,1275` etc.).
+`route:plan` carries the retired `route:planning` bytes (lc/`xhigh`) with the key as the only delta;
+`route:plan-hard` is byte-identical to its base except the key (D-P35's intentional addressable name);
+`route:coord-high` = q435/`high`/2 mirroring `route:coord-urgent`.
+
+**Catalog** (`.opencode/opencode.jsonc`, comment-stripped strict JSON): **exactly 70 route picks**, key
+order == the owner law exactly (roles in owner order × base,[Low],[High],[Urgent],[Interactive],Hard,Easy),
+block contiguous at the `gpu-ai` map head (keys 0–69), every `name` byte-equal
+`"<Role>"`/`"<Role> [Tier]"`/`"<Role> Hard"`/`"<Role> Easy"`, `modelID == key` on all 70,
+`limit.context` == that alias's rendered `max_input_tokens` on all 70 (524288/1048576 split 40/30),
+`variants` == the lane word set + `off` with `body.reasoning_effort == id` on all 70 twins (folded bases
+included); banned-word audit over all 70 names returns only the sanctioned bracket word `High`;
+zero `variants` on any raw pick. **Raw 110 frozen:** the 110 non-route picks are key-order-identical and
+value-identical to `2de6280fe` (deep-compare, 110/110), the 27-row `body.priority` trio census and 24
+`:caption`/`:tags` rows inside it, `whisper-large-v3` present, and the runner served literal
+`qwen3.8-flash-next-radiance-long-context` still a pick (D-P35 Q3 keep).
+**Catalog byte discipline:** 254 removed lines = 200 route-block-shaped + 54 `//` comment-provenance,
+ZERO unclassified; 394 added lines ZERO unclassified — nothing outside the cf-205 block moved.
+
+**Doctrine** (`.rulesync/skills/pipeline-models/SKILL.md` + regen mirror): live alias table == **70 rows**,
+opens `route:coord`, `(hosted)` row stays the ceiling with all 70 strictly above it, every target a RAW
+served id equal to its rendered lane engine (0 mismatches), in the owner's role order; each row's
+`grammar \`<key>\`` cell carries the lane word, the effort word (or the lane-default wording for the 16
+OMIT rows) and the rung number — all 70 cells re-graded against the render with **zero problems**.
+Retirement ledger == 16 dated `2026-12-13, D-P34` rows set-equal to `ROUTE_RETIRED_CF205_V3`, plus the
+untouched `route:fn` (2026-12-07) precedent; the `route:runner` row keeps the D17 effective-at-transition
+law + the recorded `route:coord` successor recommendation. Lane-law section: the 9-row pipe table's names
+AND served windows byte-match the render 9/9, and its chain prose re-derives exactly onto the rendered
+`context_window_fallbacks`. Class-lane table: the section diff vs base is ONE appended dated addendum
+sentence — table rows, intervals, q27 ledger ids, polarity sentences byte-identical. Source/mirror: alias
+table + lane-law section byte-equal; `npx rulesync generate --check` → "All files are up to date".
+**Doctrine-vs-bytes verdict: no claim in the grammar/lane/retirement sections contradicts the bytes.**
+
+## 2. D15 chain end state — EXACT
+
+48 entries, independently re-derived from the rung VALUE law (not the SNAPSHOT): 7×262144 providers
+(six 262k lane rows + `lane:tp2-262k`; `route:dense-local` gone with its entry) → `[lane:524k]`;
+41×524288 providers (`lane:524k` + the 40 long-context route rows) → `[lane:1m]`; zero 1048576 sources
+(`lane:1m` is terminal). Key set AND values equal my derivation (mismatches/missing/extra all empty);
+every target names a live `model_list` entry; targets are only `lane:524k`/`lane:1m`;
+`route:large-context` is absent from the whole render (retired last, zero references proven, C08→C09 order
+honoured). Chain-era delta vs parent: 36 → 48 (+21 grammar sources, −9 retired sources), matching the
+chunk's own arithmetic.
+
+## 3. Owner-directive literal fidelity (the suites cannot grade this)
+
+- **"capitalize the words and put the urgency in [Low|High|Urgent|Interactive]"** — graded against all 70
+  landed names: role word capitalized, urgency words capitalized INSIDE square brackets for exactly the
+  four urgency variants, difficulty spelled plain (`Coord Hard`/`Coord Easy`) per the D-P34 scheme, base
+  plain (`Coord`). 70/70 exact. No lane/model/effort/LiteLLM word in any name.
+- **The lane format string `lane:flash|27b|35b-tp1|tp2-262k|524k|1m`** — every token consumed except
+  `35b-tp1`, which the owner's own Q1 answer killed (`lane:1m` names the q435-TP1 lane, D-P35: "the
+  `35b-tp1` alternative is dead"); the `|` is used as the hop-qualifier separator for the parked siblings
+  (`lane:flash|tp1`, `lane:27b|i4r`). Pipe-qualified form = the owner's "LANES = pipe form" ruling.
+- **Owner order / variant order** — graded literally in the catalog key order (§1) and in the doctrine
+  table order (§1); `stamp scope`, `coord base 2`, the four-tiers-per-role uniformity and the
+  no-`-normal` rule all trace to D-P34's numbered directives, and the 26-add/16-retire/44-keep split
+  traces to directive 3 exactly.
+
+## 4. Cross-surface consistency (ledgers the eras share)
+
+`airouter_testlib.ROUTE_RETIRED_CF205_V3` (16) == doctrine dated retirement rows (16, +`route:fn`)
+== H6 `d34_era.V3_RETIRED` (16) — symmetric difference empty; no retired key survives as a catalog key,
+a `model_list` row or a chain entry. `stamp_allowed()` rule == the 43 stamped render rows == the doctrine
+rung cells (three-way agreement, 0 divergences). Census agreement re-derived by this reviewer: render
+{79 rows = 9 lanes + 70 routes} + 9 compat aliases = **88 ids**, window census 7/41/31 == contract c5's
+checked `{total 88, rows 79, lanes 9, routes 70, aliases 9}`. Golden == CAPTURE (fresh
+`safe_dump(cfg, sort_keys=True)` byte-identical, sha256 `2dabfca8a1064866…`, matching the C09 record).
+
+## 5. Battery — all run FRESH here (`PATH=$HOME/.local/bin:$PATH`)
+
+| command | result |
+|---|---|
+| `helm lint charts/litellm` | PASS (icon INFO only) |
+| `helm template charts/litellm` · canonical seat render | PASS (1436 / 1895 lines) |
+| `python3 -m pytest charts/litellm/tests -q` | **59 passed / 0 failed** (designed-red set EMPTY) |
+| `… -k trio_parity` (chart==catalog==doctrine) | PASS standalone |
+| `tests/litellm-catalog/surface.sh` | PASS 9 ok, **`c1-ok 70 rows`**, c2 all-70 rung cross-check + tooth, c3 27/9 |
+| `tests/services/ai-router-contract.sh` | PASS 6 ok, c5 **{88,79,9,70,9}** + stale-census tooth; `checklist` prints |
+| `tests/services/ai-router-trio.sh` | PASS 9 ok |
+| `tests/services/litellm-dashboards.sh` | PASS 5 ok |
+| `tests/pipeline-models/surface.sh` bare | PASS 9 ok |
+| `… m9` | PASS (nine-trio ladder + the C10 70-pick era) |
+| `… m8` | red ONLY at **M8-B** (pre-existing, see below); E205 + **E205B** + NOTE verified through the shipped extract-run disposition (one assert neutralized in a /tmp copy): **12 ok PASS**, cf205 class-table 4/4 teeth + tier-address 5/5 teeth biting on source AND mirror |
+| `tests/cf179-router-doctrine/surface.sh` | PASS 5 ok (c3 reads the dated runner retirement row; c4 loops frozen) |
+| `tests/cf178-model-routes/surface.sh` | PASS 13 ok (R1/R7 model:-free agents; R2 `order-ok`) |
+| `tests/cf178-vocabulary/surface.sh` · `tests/legacy-agent-routes/surface.sh` | PASS 12 ok · 7 ok |
+| `tests/cf178-hop/surface.sh` bare AND `CHUNK_BASE=2de6280fe` | PASS 17 ok each; `d34-teeth-ok` always-run; ledger = 394+/254− with the named-16 removals admitted and raw 110 proven equal |
+| `tests/kickoff-branch/surface.sh` · `tests/standalone-agents/surface.sh` · `tests/openchamber-project/surface.sh` | PASS 7 · 12 · 4 ok |
+| scope trio `CHUNK_BASE=2de6280fe` (tarball held+restored) | agents-md **14 ok**, rulesync-surface **27 ok** (c8 dashboards admit exact-path, neighbours probed OUT), gate **t17-only** |
+| `npx rulesync generate --check` | "All files are up to date" |
+| `npx aislop ci --changes` | **0 errors / 0 warnings / 0 fixable** (171 files) |
+
+**Pre-existing reds, re-proven here, unchanged in disposition:** (a) M8-B — the `.opencode/opencode.jsonc`
+3200-char radiance commentary window already lacked `200000` at `2de6280fe`, `30e21c432`, `95148f347` and
+HEAD (this reviewer's own window replay at all four refs), the mover being main's AD-197; the ticket
+touches zero `charts/radiance`/`charts/llama-swap`/gpu-seat bytes (path-scoped diff empty). (b) gate t17 —
+`agent-coord-pr.md` empty diff vs base + the SHELL13 literal family (main-line drift); the wave touches
+zero `.rulesync/subagents` bytes. (c) provider-loops t6 / coord-inwork i5 — NOT re-run by this reviewer;
+carried on the C05/C07/C11 records' dispositions (t6 names `charts/okd/Chart.yaml`, main-line bytes with
+zero commits in `2de6280fe..HEAD`; i5's verdict is base-carried, the template sha-identical at base and
+HEAD). The `c2 teeth` planning-row skip is the pre-authored inert half — the shipped q435-rung tooth fired
+in my run.
+
+## 6. Byte discipline and scope
+
+`git diff --name-only 2de6280fe..HEAD` = 26 files, all attributable to C08–C11 or the ticket's own records:
+the chart (6: `values.yaml`, the golden, `airouter_testlib.py`, `test_alias_surface.py`,
+`test_fallback_chain.py`, `charts/litellm/tests/TEST_SPEC.md`), the catalog (1), the two doctrine surfaces
+(source + regen mirror), the D-P36 dashboards file (**one line, inside the `chain_view` panel
+`description` only**, all 16 `expr`s untouched, the new text re-derived onto
+`262k→lane:524k / 524k→lane:1m`), nine suite files (8 `surface.sh`/`sh` scripts +
+`tests/pipeline-models/TEST_SPEC.md`) and the 7 ticket records (plan, STATE, DECISIONS, chunks C08–C11). **ZERO bytes** in `charts/litellm/Chart.yaml` (no hand version bump), `.agents/loops/`,
+`services/gpu*/`, `custom-values/`, `containers/`, `.forgejo/`, `.rulesync/subagents/`, `charts/radiance`,
+`charts/llama-swap`. Golden re-capture byte-identical (§4). No secret values (`api_key: none` throughout;
+catalog c5 secret-shape arm green). Nothing advanced or pushed `main` (`origin/main` == `2de6280fe`, an
+ancestor of HEAD). Trailer audit over `2de6280fe..HEAD` (16 commits): every commit carries
+`Card: AD-205 cf-205-feat-urgency-and-model-updates` except `2e51652ba`, the `main`-sync merge commit,
+which carries no ticket bytes of its own (the same disposition as the round-3 era's `749c4d8ac`).
+
+## 7. Records honesty (STATE / DECISIONS / FRICTION)
+
+All 11 chunk rows `done`, `plan_status: approved`, each wave's `handoffs` naming the dev/test/review
+sessions + commits + verdicts; the shas quoted (C08 `7c8e94f6a`/`a0079563c`, C09 `cad821a1d`/`bf1287ab8`/
+`a821d9d4b`, C10 `95148f347`/`8fa3a6a25`, C11 `c043b9043`/`7549fcc95`, closes `11291d8df`/`2d0b08dff`/
+`c61f6b129`/`122407190`) all exist with the claimed stats (numstat spot-read: C08 62+/62− + 86+/63−,
+C09 328+/174− + 415+/228− + 1/1, C10 394+/254−, C11 122+/73− ×2). DECISIONS carries every mid-wave
+ruling: **D-P34** (six directives), **D-P35** (Q1/Q2/Q3 settled + the #267-merged/PR-consumed fact),
+**D-P36** (the dashboards byte into C09 scope); the D15 chain, mirror-pattern and raw-keep rulings are
+each cited where the bytes moved. `blocked: []`; no unresolved `NEEDS_INFO`; the deferred list is all
+owner legs.
+
+## 8. What the OWNER must do next
+
+1. **PIPE BOOT PROBE gates the sync** (the waves' one LOUD, deliberate deferral, D-P34/Q1 + D-P35):
+   sync the rendered config to `gpu-litellm`, confirm pod Ready + `GET /v1/models` lists the NINE pipe
+   names + one synthetic request naming `lane:524k`. If LiteLLM refuses `|` in `model_name`, the ruled
+   fallback is the **hyphen-qualifier form as a one-token sweep** (`lane:flash-tp1`, `lane:1m` unchanged)
+   across `values.yaml` + the testlib SNAPSHOT + the doctrine lane table — no third style. Until that
+   receipt, the alias surface stays **provisioned-inert** (D-P16): no client reaches `route:*` today, the
+   gpu-ai endpoint still rides llama-swap.
+2. **Merge + sync are owner-owned**, and the **successor PR** is owed: #267 is merged/consumed (D-P35),
+   so mint a fresh PR for `cf-205-feat-urgency-and-model-updates` @ `122407190` (already pushed, 0 behind
+   main). The chart lane bumps itself on the main fan — no hand bump.
+3. **T1 legs UNCHANGED** (unchanged by these waves): endpoint flip to `ai-router`, clients to `route:*`,
+   the 8 `body.priority` trios deleted LAST, the 110 raw picks removed only at T1 (the thrice-routed
+   standing ask), the loop runner literal moved per D17 with `route:coord` recorded as the successor,
+   scheduler toggle/fingerprint owner-owned. Still owed: `/server_info` vocabulary+default receipts
+   (closes the `reasoning_effort_levels` clamp deferral, D-P19) and probes P1–P6.
+4. **Option B ladder** stays declined-for-this-run (D-P12); strict 5-way ordering needs a fresh ruling.
+5. Stray `llama-swap.tar.gz` at the repo root: owner cleanup (no agent `rm` grant).
+
+## Findings
+
+**Minor — bookkeeping, coord's flip-to-complete leg (no code bytes):**
+1. `STATE.json:23` `current_wave: 8` is stale against waves 9–11 done, and `final_review` has no
+   `round4` entry; refresh `round4` + `verdict: "APPROVED (round 4, post-third-reopen)"` + `plan_status:
+   complete` + `updated_at`, and point `landing` at the new PR (§8.2) in the flip commit.
+2. `STATE.json` chunks C08–C11 carry the session ids/commits only inside `handoffs` prose — C01–C07 rows
+   also carry the structured `dev_session`/`dev_commit`(+`dev_commits`)/`review_session` keys (C07 started
+   the drift, the reopen waves continued it). Restore the structured keys for the four wave rows so the
+   machine ledger stays machine-readable.
+3. `FRICTION.md` still ends at 2026-12-11. The reopen waves re-derived known workarounds that belong in
+   the log so the next run does not: the scope trio needs the stray tarball held aside + restored (sha
+   re-verified both ends), `M8` is only gradeable through the extract-run disposition (one assert
+   neutralized in a /tmp copy), and a stale LOCAL `main` ref mis-briefed the C08 fork point — the truth is
+   `origin/main` (`2de6280fe`), always resolve `CHUNK_BASE` against the remote ref.
+
+**Minor — out-of-ticket prose drift, owner batch round (NOT a C08–C11 byte defect; both surfaces are
+explicitly outside directive 6's scope and are pinned by shipped needles):**
+4. `.rulesync/skills/pipeline-kickoff/SKILL.md:26` and `.rulesync/skills/boards/SKILL.md:401,403` (both
+   mirrors included) still resolve the picker combinations through `route:flash-local` / `route:dense-local`
+   — aliases D-P34 retired with dated dispositions ("Flash+Local IS the fleet-default long-context lane",
+   "no route in the 70-row grammar — explicit raw-trio request only"). They cannot be re-pointed inside
+   this ticket: `tests/pipeline-models/surface.sh:537` (M2) and `:759,761` (M5) window-needle those exact
+   strings, and chunks/C11.md's own scope guard forbids editing the two skills (the NEEDS_INFO branch was
+   correctly not fired). Required outcome: a follow-up ruling/chunk that re-points the two combination
+   bullets to the D-P34 dispositions and re-pins those two needles in one commit.
+5. `tests/services/ai-router-contract.sh:26` and `:380` (the printed T1 owner-legs list) still name
+   `gpu-ai/route:runner` as the loop row's T1 target, while the doctrine's retirement row now records
+   `route:coord` as the successor (the cf-179 transition-contract note `.agents/notes/2026-12-10-…:77,275`
+   says the same). Each half is dated to D17 and the doctrine row owns the current law, so no surface
+   lies — but at T1 the two answers differ. Required outcome: the owner settles the runner successor at
+   the transition round and the checklist + contract note re-cite it in one dated edit (both are
+   owner/test-lane prose, ungraded by any needle).
+
+**Nits (no action requested):** (a) `charts/litellm/tests/TEST_SPEC.md:907,984` still print the
+`69 rows = 9 lane + 60 route:*` figures inside dated act prose — correct as history, and §5ter carries
+the current 79/70/88; (b) `tests/litellm-catalog/surface.sh:322`'s skip text names the retired `planning`
+row as the plant source (the shipped q435 tooth is the live half); (c) the six-vs-seven 262k-lane
+parenthetical carried since the C08 review — the governing rung-VALUE law (seven) is what landed and what
+the chain grades; (d) the Favorited-models inventory (`SKILL.md:242-254`) carries no
+`qwen4-35b-radiance` row even though 30 grammar rows and `lane:1m` ride that lane — the gap is
+byte-pre-existing (0 q435 rows in the section at `2de6280fe` too, and C11 deleted none), directive 6 never
+asked for the row, and the new lane-law section now documents the lane's pack/window/hop, so doctrine
+describes the lane where a lane-seeker looks; recorded so a later inventory pass can add the row.
+
+## Conventions / safety sweep
+
+No secrets; no hand version bumps; no `kubectl`; nothing advanced `main`; loops byte-frozen; the
+five-tier class-lane Priority cut survives intact with only the dated addressing addendum; the design note
+untouched (M8-NOTE green); the board `Priority` semantics and the boards/kickoff skills untouched (M7 leak
+guard). The alias surface remains author-only until T1, and doctrine, chunk records and the catalog header
+comment all say so consistently.
+
+**Bottom line (round 4):** the 3rd-reopen restructure is delivered exactly as the owner ruled it —
+9 `lane:<name>` pipe rows with every hop kept and every backend byte-untouched, the 70-row route grammar
+(44 kept byte-identical + 26 matrix-exact adds + 16 dated retirements), the D15 chain re-targeted by VALUE
+onto `lane:524k`/`lane:1m` terminal, a 70-pick owner-ordered catalog with the raw 110 frozen, and doctrine
+that matches the bytes it describes — with the whole battery green fresh, the pre-existing reds unchanged
+in disposition, and the diff byte-disciplined. **APPROVED.**
+
+---
+
+# FINAL-REVIEW — whole-plan review, ROUND 5 (post-4th-reopen re-review: waves C12–C14 + the cf-255 main tail)
+
+reviewer: fresh agent-review session, 2026-12-13 (round 5; rounds 1–4 above stand byte-untouched)
+scope: the WHOLE 4th-reopen diff `git diff 2de6280fe...HEAD` — 68 files, 11118+/1874−, 64 commits —
+HEAD `7a8142751`, fork point `origin/main fa69a2db9` (branch 60 ahead / 0 behind, verified), the
+cf-255 Swift pair + the three release-lane bumps carried inside the tail as the **accepted foreign
+side**. Governing law: owner rulings **D-P38..D-P45 read IN FULL** (the literal words are law), the
+plan's §Lane grammar law + §Third-reopen restructure + §4th-reopen flags, `chunks/C12.md`/`C13.md`/
+`C14.md` incl. all three round-1 approvals. Working tree clean bar the known stray `llama-swap.tar.gz`
+(held aside + restored bit-identical for the scope trio — sha256 `c9b3083552ce9da8…46036f` verified at
+BOTH ends). Every byte below was re-derived by this reviewer from a fresh `helm template` + a fresh
+YAML/JSONC parse of my own; **no testlib anywhere in the grading.**
+
+## VERDICT: **APPROVED**
+
+`plan_status` may flip `complete` and PR #273 may be finalised (body → the C08–C14 full tail). No
+blockers, no majors. Four minors (all prose/bookkeeping, none graded by any leg) + three nits.
+The owner owes: the two FIRST-BOOT receipts + ArgoCD sync + the merge leg (§8). The C08-era PIPE BOOT
+PROBE stays **mooted by supersession** (D-P38) — an optional receipt, never a gate.
+
+## 1. Final render truth — own helm render + own parse, EXACT
+
+Fresh `helm template litellm charts/litellm` with the canonical `--set` sextet, parsed by me:
+`model_list` = **81 rows = exactly 11 `lane:*` + exactly 70 `route:*`, zero other rows**;
+`router_settings.model_group_alias` = **11 entries**; total exposed ids = **92** — my own render
+confirms the contract's **c5 {92, 81, 11, 70, 11}** independently.
+
+- **The 11 lane names, byte-exact and in table order:** `lane:flash-tp2-262k`, `lane:flash-tp1-524k`,
+  `lane:flash-i4r-tp2-262k`, `lane:27b-tp1-262k`, `lane:27b-tp2-262k`, `lane:27b-i4r-tp2-262k`,
+  `lane:flash-tp2-524k`, `lane:35b-tp1-1m`, `lane:35b-tp2-1m`, `lane:swift-tp1-1m`, `lane:swift-tp2-1m`.
+  A grammar regex `^lane:(flash|27b|35b|swift)(-i4r)?-(tp1|tp2)-(262k|524k|1m)$` passes 11/11. ZERO old
+  spellings anywhere in `values.yaml` or the golden (grep counts: `lane:flash|` 0, `lane:27b|` 0,
+  `lane:524k` 0, `lane:1m` 0, `lane:tp2-262k` 0, `lane-swift` 0 — even the comments spell only finals;
+  the `model|tp|ctx` citation names the VOCABULARY, not a name, exactly as D-P38 re-read it).
+- **Serving-data cross-grade (my own parse of `services/gpu/prod/values.yaml`, all 11 lane subtrees):**
+  every lane row's engine == that release's `RADIANCE_SERVED_ID`, host == `gpu-<release>`, rung ==
+  `RADIANCE_MAX_MODEL_LEN`, and the **name's tp/window slots == the authored `RADIANCE_TP` / LEN** on
+  11/11. The four rulings' shapes verified at the byte: **flash-tp1** `TP=1 524288 yarn:2 i8
+  W7900×1`; **q435-tp2** `TP=2 1048576, NO rope byte, i4r, r9700×2` (native, D-P39 both faces);
+  **swift pair** both `1048576`, TP1 W7900 / TP2 r9700; **long-context** `TP=2 524288 yarn:2 i4r`.
+  **Rope authors = exactly TWO** (the fleet's second rope byte landed, D-P41).
+- **`-i4r` collision-breaker law:** the word appears on exactly the two lanes whose (model,tp,window)
+  tuple collides (`lane:flash-i4r-tp2-262k`, `lane:27b-i4r-tp2-262k`). The i4r-KV lanes with a unique
+  tuple — `lane:flash-tp2-524k`, `lane:35b-tp1-1m`, `lane:35b-tp2-1m`, both swift legs — carry no word.
+  The owner's "collision-breaker, not a decoration" sentence reproduces byte-exactly.
+- **Alias map:** 11 keys == the raw served ids byte-unchanged AND key-order-stable; **all 11 values
+  moved to the finals**; values-set == the rendered lane set; every value resolves inside `model_list`.
+- **Boot census (tree truth, C14):** replicas == 1 on EXACTLY `radiance-flash-tp1` + `radiance-swift-tp2`;
+  the other NINE at 0, `radiance-q435` + `radiance-long-context` included (evicted). Non-radiance rows
+  unmoved (forgejo-runner-gpu 10). D-P44's two "scaled to 1" sentences grade EXACT.
+- **Route census:** **40 rows** @ `hosted_vllm/qwen3.8-flash-next-radiance-tp1` @
+  `gpu-radiance-flash-tp1…:8000/v1` + **30 rows** @ `hosted_vllm/swift-qwen4-35b-radiance-tp2` @
+  `gpu-radiance-swift-tp2…:8000/v1`, **ZERO elsewhere** — no route row on the q435 TP1, long-context TP2
+  or plain-flash engines (the vacated legs survive only as lane rows + alias keys, D-P42 "not omission").
+  Flash-40 = {code,dev,explore,plan,research,review}×6 + coord/test/deploy/debug `-hard`; Swift-30 =
+  {coord,test,deploy,debug}×6 + the six long-context-family `-easy` cells — D-P40/D-P42's engine-ride
+  law, set-equal. Rungs 524288×40 + 1048576×30; effort words legal per pack ({low,medium,xhigh}+off /
+  {low,high,xhigh}+off); **43 stamped rows** = 40 tier + coord lineage {base 2, easy 2, hard 3}, zero
+  other stamps; no `-normal`, no 3-segment name, 70-row key law set-equal.
+- **Chain:** **47 entries**, targets `lane:flash-tp2-524k` ×5 (exactly the five 262144-rung lanes) +
+  `lane:35b-tp1-1m` ×42 (both 524k lanes + the 40 route rows); 1M rung entry-free; every target a live
+  row; single-target only. My independent rung-VALUE re-derivation reproduces the map with **zero
+  mismatches, zero missing, zero extra**.
+
+**Owner sentences, each graded against those bytes:** vocabulary-not-literals ✓ (six tokens decompose
+into model×tp×window); "both context and tp in every lane name" ✓ 11/11; `lane:1m` dead + pipes out +
+hyphenated hops ✓; "35b-tp2 … 1m not 262k" ✓ (both faces); "swift tag, 2 backends (1M), agents
+targetting 35b target swift" ✓; "not the tp1 backend, the tp2" ✓ (30/30 on the `-tp2` engine+host);
+"flash agents … tp1 524k" ✓ (40/40); "scaled to 1" ×2 ✓; D-P43 terminal + raw trios ✓.
+
+- **Catalog** (own comment-stripped JSONC parse): **186 rows = 70 route picks + 116 raw**; route keys
+  **contiguous at the map head and in the owner's order exactly** (roles coord…debug × base,[Low],[High],
+  [Urgent],[Interactive],Hard,Easy); every `name` byte-exact; `modelID == key` on 70/70;
+  **`limit.context` == that alias's rendered rung on ALL 70** (40×524288 + 30×1048576); `variants` ==
+  the lane word-set + `off` with `body.reasoning_effort == id` on all 70; a banned-word audit over all
+  70 names returns ZERO. **Zero lane-name dependencies:** no raw pick carries a `lane:` string, no raw
+  pick carries `variants`, and the route twins resolve on `route:` keys only. **Raw freeze:** the 116
+  raw picks are key-order-identical and **deep-equal to the fork point `fa69a2db9`** (116/116), so every
+  trio sits at its pre-ticket ruled figure — the C12-reconfigured lanes' trios stay at their **D-P43
+  262144** (`qwen3.8-flash-next-radiance-tp1{,-urgent,-low}`, `qwen4-35b-radiance-tp2{,-urgent,-low}`),
+  the cf-255 Swift trios at their native 1048576, the depth trio at 524288; the trio census reads
+  11 trios / 33 live rows (36 `body.priority` row-lines with cf-255's three commented vLLM lines).
+  `git diff fa69a2db9..HEAD -- .opencode/opencode.jsonc` = **ZERO** (the 394+/254− is the approved C10
+  era inside the whole-ticket tail).
+
+## 2. Doctrine == render, and the mirror is honest
+
+`.rulesync/skills/pipeline-models/SKILL.md`: the lane-law table is **11 rows, names + rung cells
+byte-matching my render 11/11**, count claims ("40 ride it" / "30 ride it" / "zero route rows")
+matching my census; the alias table is **70 live rows in the owner's exact order**, every served-id cell
+equal to its route row's rendered engine — **40 × `qwen3.8-flash-next-radiance-tp1` + 30 ×
+`swift-qwen4-35b-radiance-tp2`, zero cells left naming the q435/long-context backends**; the rope
+sentence names exactly the two authors, dated D-P41; the D-P43 sentence names the hop
+`lane:flash-tp2-524k`, the terminal that **STAYS** `lane:35b-tp1-1m`, 47 = 5+42, multi-target refused
+— all matching the bytes. Retirement ledger: **16 `2026-12-13, D-P34`-dated rows == the lib
+`ROUTE_RETIRED_CF205_V3` (16) == H6 `d34_era.V3_RETIRED` (16)**, symmetric difference empty, plus the
+untouched `route:fn` (2026-12-07) precedent; zero retired key survives in `model_list`, the chain, or
+the catalog. **Source and mirror bodies are byte-equal** (263 lines each, modulo the rulesync
+frontmatter fold) and `npx rulesync generate --check` → "All files are up to date".
+
+## 3. Cross-era consistency — one truth across the shared ledgers (pairs I spot-crossed myself)
+
+1. **roster note ⇄ tree:** all 11 claim-table rows' Claim/Replicas/Served-id cells re-derived against
+   my own values parse — **zero mismatches** (flash-tp1 `1/1/…-tp1`, swift-tp2 `2/1/swift-…-tp2`,
+   long-context `2/0`, q435 `1/0`), and both "the fleet boots TWO releases by default" sentences carry
+   the dated D-P44 rider naming the NEW pair.
+2. **relocation `p4` TABLE ⇄ tree:** 11 rows' tp/claim/replicas/ctx cells re-derived — **zero mismatches**;
+   the two out-of-table pins (error string + ok-line) name the new pair with the D35/D46 chain as record.
+3. **radiance test-era ⇄ tree:** `D29_DEFAULT_REPLICAS` (11 cells) and `LANES[*].resting` (9 entries)
+   agree with the tree's replicas on every lane, booted set `{radiance-flash-tp1, radiance-swift-tp2}`
+   identical both sides; `LANE_CONTEXT` in `receipt_gate.py` and `radiance_testlib.py` == each lane's
+   authored `RADIANCE_MAX_MODEL_LEN` on 11/11 (524288 for flash-tp1, 1048576 for q435-tp2);
+   `Q435_REPLICAS=0`, `SWIFT_TP2_REPLICAS=1`.
+4. **lane ledgers ⇄ render:** `LANE_RENAME`'s 11 pairs (name, engine, host) resolve exactly onto my
+   render; `LANE_BY_ENGINE` and `ROUTE_LEGS_CF205_C13` (flash-tp1 → 524288, swift-tp2 → 1048576) match
+   the bytes; `LANE_NAME_HISTORY`'s 20 retired spellings contain no live name.
+5. **`RAW_PICK_CENSUS = 116`** (H6 d34 ledger) == my own raw-pick count and == the fork-point truth
+   (cf-255's six picks), the 110→116 era move documented rather than papered over.
+
+## 4. Byte discipline of the three waves (own dict-diffs)
+
+- **C12 dev `6e4d166d8`** — `services/gpu/prod/values.yaml` non-comment delta is **exactly** flash-tp1
+  LEN `262144→524288` + the new `RADIANCE_ROPE_SCALING "yarn:2"` pair beside it (the :4138 shape) +
+  q435-tp2 LEN `262144→1048576`; every other deleted line is a dated comment ADD; replicas untouched
+  (D-P44 not peeked). Chart delta = the two lane rungs + the chain re-value only. Golden sha `05ca484d3e…`.
+- **C13 dev `140a42480`** — 4 files; route rows: my per-row parent→head dict-diff says the changed-cell
+  set is **`{model, api_base}` on 70/70** and nothing else (effort/stamp/rung/timeout/api_key/model_info
+  byte-kept); lane rows: **only `model_name`** moved, engines/hosts/rungs dict-equal; alias keys +
+  order unchanged with all 11 values moved; the parent's chain map with `LANE_RENAME` applied is
+  **LIST- and CONTENT-identical** to the head map (47 → 47, literal move only); **catalog + services
+  ZERO bytes**. Golden sha `6fb9cdc0126e…`.
+- **C14 dev `e5495a004`** — 3 files; `services/gpu/prod/values.yaml` value delta is **exactly 4 replica
+  bytes** (0→1, 1→0, 1→0, 0→1); all lane/hop subtrees otherwise dict-equal; dashboards delta = 1 JSON
+  path (`panels[11].description`), re-graded by me against the rendered chain (5 named 262k sources ==
+  the five real 262k lanes; 524k pair → terminal; 1M entry-free; the D-P44 rider's "both chain targets'
+  pods resting" matches the tree).
+- **Golden:** I re-ran the CAPTURE recipe twice into /tmp from my own helm invocation + own ConfigMap
+  extraction — both reproductions sha `6fb9cdc0126e4ac9…` == the committed golden == the sha C13
+  records. Never hand-edited; `git log -- golden` shows the bump only in C12-dev/C13-dev.
+- **Scope:** branch-side `fa69a2db9..HEAD` = **49 files, 100 % ticket-shaped** (chart/golden/chart-tests,
+  doctrine source+mirror, catalog, `services/gpu/prod`, the one dashboards file, nine suites, the roster
+  note, the ticket's own records) — **zero** files outside it; `charts/*/Chart.yaml`, `.agents/loops/`,
+  `custom-values/`, `containers/`, `.forgejo/`, `services/gpu-ai/` = **ZERO bytes branch-side**. The 19
+  main-side-only files (the cf-255 plan folder ×10, the three release bumps, the two Swift peer
+  evidence files, the llama-swap golden + testlib, `ai-router-trio.sh`, radiance `Chart.yaml` +
+  `test_i4r_acceptance.py`) are the **accepted foreign side**, attributed exactly. DECISIONS/plan/STATE
+  deltas are add-only where the law demands it (DECISIONS 0 deletions across the whole tail).
+- **Trailers:** all 11 C12/C13/C14 commits (test + dev + close records) carry
+  `Card: AD-205 cf-205-feat-urgency-and-model-updates`. The only trailer-less commits in
+  `2de6280fe..HEAD` are the 3 release-lane bumps + `8a8a846b7` (cf-255's own merge) + the two `main`
+  sync merges — no ticket bytes of their own (the same disposition as `749c4d8ac`/`2e51652ba` in
+  rounds 3/4).
+
+## 5. Battery — all run FRESH here (`export PATH=$HOME/.local/bin:$PATH`)
+
+| command | result |
+|---|---|
+| `helm lint`/`helm template` × {litellm, radiance, llama-swap} · `helm template gpu services/gpu/prod --set …` | PASS (1456 / 1895-line renders) |
+| `python3 -m pytest charts/litellm/tests -q` | **64 passed / 0 failed** (designed-red set EMPTY) |
+| `python3 -m pytest charts/radiance/tests -q` | **15 failed / 482 passed** = the documented baseline exactly (12× retired-`.github` FileNotFoundError, 2× curl 8.23-vs-8.24 pin drift, 1× ServiceMonitor drift); ZERO wave-named |
+| `python3 -m pytest charts/llama-swap/tests -q` | **3 failed / 527 passed / 9 skipped** = baseline |
+| `tests/services/ai-router-contract.sh` (+ `checklist`) | PASS 6 ok, c5 **{92,81,11,70,11}** + BOTH plants live, c2 trio census 11 trios / 36 row-lines; checklist rc=0 |
+| `tests/litellm-catalog/surface.sh` · `tests/services/ai-router-trio.sh` · `tests/services/litellm-dashboards.sh` | PASS 9 · 9 · 5 ok |
+| `tests/pipeline-models/surface.sh` bare · `m9` | PASS 9 ok · PASS (eleven-trio ladder, ctx per row, D-P43/D-P44 posture legs) |
+| `… m8` | red ONLY at **M8-B**; shipped extract-run disposition (one assert neutralised in a /tmp copy; repo script verified byte-identical after) → **12 ok PASS** |
+| `tests/cf179-router-doctrine/surface.sh` · `tests/cf178-model-routes/surface.sh` · `tests/cf178-vocabulary/surface.sh` | PASS 5 · 13 · 12 ok |
+| `tests/cf178-hop/surface.sh` (H6) | **PASS 17 ok at the DEFAULT base** (fork point `origin/main`) — healed state holds three eras on |
+| `tests/legacy-agent-routes/surface.sh` · `tests/services/radiance-relocation.sh` · `tests/notes/radiance-roster.sh` | PASS 7 · 8 · 5 ok |
+| `tests/standalone-agents/…` · `tests/openchamber-project/…` · `tests/kickoff-branch/…` | PASS 12 · 4 · 7 ok |
+| agent-board-coord trio @ `CHUNK_BASE=fa69a2db9` (tarball held + restored) | agents-md **14 ok**, rulesync-surface **27 ok**, gate **t17-only** |
+| `npx rulesync generate --check` | "All files are up to date" |
+| `npx aislop ci --changes` | **0 errors / 0 warnings / 0 fixable** (171 files) |
+
+**Pre-existing reds re-proven here, dispositions unchanged:** (a) **M8-B** — I replayed the leg's own
+window logic on `2de6280fe`, `fa69a2db9` AND `HEAD`: the pre-move `200000` figure is absent from the
+3200-char radiance window at all three (identically red at the fork point; the mover is main's AD-197;
+`262144` present at all three). (b) **gate t17** — `.rulesync/subagents/agent-coord-pr.md` has an
+**empty diff vs the fork point** and its last touch is `2de6280fe` (main-side AD-254): the SHELL13
+literal family is main-line drift, zero ticket bytes. (c) radiance/llama-swap baselines unchanged and
+zero-wave-named (the 15-red class enumerated above). (d) provider-loops t6 / coord-inwork i5 — not
+re-run here; carried on the C05/C07/C11 records' proven dispositions, both base-carried.
+
+## 6. Owner-consequence audit (D-P44, the sharpest edge of this round)
+
+- **Acceptance RECORDED, not assumed.** D-P44's own words carry it ("Owner was shown the consequence
+  and chose it: … PODS are down — overflow traffic answers the loud resting-lane shape until the pools
+  alternate back; the q435 raw trio + fleet-default ids likewise"), and the record repeats at every
+  byte that moves: the four `services` replica riders (:2883/:4089/:4517/:5624), the four hop-block
+  riders, the roster rows for `radiance-long-context` (:151) and `radiance-q435` (:165), the
+  `receipt_gate` parked/booted riders, the relocation `p4` riders, and the dashboards `chain_view`
+  rider. **Swift-TP2's first-boot debt is recorded as owed receipts**: D-P44's boot-receipt clause +
+  roster :106 ("the pair's cf-255 disk/PVC owner legs ride the swift-tp2 boot") + `receipt_gate` :95 +
+  the lane's 58.30 GiB shared-pack note and tight-KV pricing.
+- **Fleet default + runner literal verified unaffected in the repo sense:** the catalog still carries
+  `qwen3.8-flash-next-radiance-long-context` (trio at 524288) and the loop files' served literal is
+  byte-frozen (`cf179` c4 + `legacy-agent-routes` t7 both PASS with their plants); doctrine :250 keeps
+  the "llama-swap path stays live law for this row's clients" sentence. What the switch does change is
+  the *pod*, and that is exactly the accepted consequence above — no repo mechanism routes around it,
+  and no client path silently believes a parked lane is up (the alias surface stays inert until T1).
+- **No functional surface depends on a DOWN lane being UP.** Every pin that reads replicas was re-pinned
+  with the bytes (§3 pairs 1–3) and every suite is green; the D15 chain's resting targets are the
+  owner-accepted loud shape. What DID fall between the waves is **prose** — see minors M1/M2.
+
+## 7. STATE / DECISIONS honesty
+
+`plan_status: approved` with C12/C13/C14 all `done`, each row's `handoffs` naming its sessions, commits
+and verdicts; every sha I spot-checked exists with the claimed shape (test waves `9f34e63f1` 18 files /
+`be2141272` 12 files / `0231dbd67` 8 files; devs `6e4d166d8` 4 files / `140a42480` 4 files /
+`e5495a004` 3 files; golden shas `05ca484d3e` → `6fb9cdc0126e` exactly as recorded). D-P38→D-P45
+chronology is intact and each is cited at the bytes it moved (D-P38 the name law, D-P39/40 the faces +
+the TP2 correction, D-P41 the rope/reconfig, D-P42/43 the closed Q-A/Q-B, D-P44 the switch, D-P45 the
+dispositions). `blocked: []`; no unresolved `NEEDS_INFO`; the pipe-probe moot reads honestly in all
+three places that state it (D-P38, plan Commands, `TEST_SPEC:1340`). `FRICTION.md` is CURRENT through
+the reopen era (the floor-trap, the stale-`main`-ref lesson, the M8 extract-run disposition, the
+`hash()`-salt lesson) — round 4's bookkeeping minor #3 landed.
+
+## 8. What the OWNER must do next
+
+1. **Two FIRST-BOOT receipts (the round's real legs):** `radiance-flash-tp1` (TP1 + 524288 via `yarn:2`
+   — a new fleet combination, boot-print-adjudicated) and `radiance-swift-tp2` (native 1M on the R9700
+   pair, tight KV, 58.30 GiB pack fetch + the cf-255 disk/PVC legs). Both land with the sync; until they
+   are UP the 70 grammar rows answer the loud-502/cooled-429 class, and the chain's two targets answer
+   the loud resting shape — all accepted in D-P44.
+2. **Merge PR #273 + ArgoCD sync are owner-owned**; the chart lane bumps itself on the main fan (no hand
+   bump). The **pipe boot probe is MOOT** (D-P38 supersession): colon-only names, the `route:*` precedent
+   the router already boots; a colon-name receipt is optional, and the hyphen sweep never runs.
+3. **T1 legs UNCHANGED** (endpoint flip, clients → `route:*`, the 11 trios deleted LAST, the 116 raw
+   picks removed only at T1, the loop runner successor, scheduler toggles/fingerprints), plus the
+   `/server_info` vocabulary/default receipts (closes the D-P19 clamp deferral) and probes P1–P6.
+4. Stray `llama-swap.tar.gz` at the repo root: owner cleanup (no agent `rm` grant; sha recorded §Preamble).
+
+## Findings
+
+**Minor — prose drift created by C14, ungraded by any leg (fix = a dated rider, not a byte move):**
+1. `.rulesync/skills/pipeline-models/SKILL.md:173` and `:174` (mirror `.opencode/…:176`/`:177`) still
+   read "the long-context lane (YaRN ×2, **live 1/1**)" and "the q435 lane (**live 1/1**)" for the two
+   lanes C14 evicted to `replicas 0`; and `:181`/`:23` (mirror `:184`/`:26`) still say the 30/40 rows'
+   legs are "**PARKED (replicas 0)** … until the OWNER boots them (**the D-P44 switch set is the owner's
+   own leg**)" — the switch set has now LANDED, so the reader is told the inverse in both directions.
+   Same class at `charts/litellm/values.yaml:449-456` ("EVERY grammar route row rides a PARKED leg …
+   no replica flipped: boot state is the owner's D-P44 switch set"), `:616-617`, `:685`, `:924`, `:1246`.
+   C14's AC1 deliberately barred `.rulesync/**`/`charts/litellm/**` bytes, so no wave owned the
+   annotation; recommend one dated "boot posture as C14 landed it" rider per surface at the next doctrine
+   era (or fold it into the PR-body finalisation note). Nothing functional depends on it — the router is
+   inert pre-T1 and no leg reads these cells.
+2. `tests/services/ai-router-contract.sh:122-127` (live-checklist item 2) still tells the owner to
+   "**expect long-context 1/1 and q435 1/1, nine others 0/0**" — inverted by C14, i.e. the post-merge
+   validation would report a false failure at exactly the sync that lands the switch. The file's own
+   convention is a dated re-derivation bracket (the cf-255 one at `:123-127` is the model); one rider
+   line with the D-P44 pair is the whole fix. The `:17` header line is a 2026-12-09 dated record and
+   stands.
+3. `STATE.json:19` `landing.pr_head: "122407190 (branch tip; 0 behind main 2de6280fe)"` and `:14`
+   `final_review` (no `round5` row) and `:24` `current_wave: 12` are the pre-round-5 stamps; refresh
+   `pr_head → 7a8142751` (0 behind `fa69a2db9`), `current_wave → 14`, `final_review.round5` + `verdict`
+   and `plan_status → complete` **in the flip commit**, plus the PR-body update to the C08–C14 tail (§0).
+4. `STATE.json` `deferred` (6 rows) and `DECISIONS.md` "## Deferred" (4 bullets) do not carry four known
+   legs the reopen era created: **the two D-P44 boot receipts**, the **D-P45 historical-posture
+   dispositions**, the **D-P37 prose-drift pair** (kickoff/boards combination bullets + the
+   `route:runner` T1 target — D-P37 says they "join the Deferred section", the section does not list
+   them), and the **stray-tarball cleanup** (only in `friction_log_coord`). Fold all four into the
+   deferred lists at the flip so a fresh session sees the whole debt in one place.
+
+**Nits (no action requested):** (a) `charts/litellm/tests/TEST_SPEC.md:1025-1031` + the AC-trace line
+`:1540` still describe the pipe-boot probe as a live C08 owner leg (dated-era section; `:977`/`:1340`
+carry the moot — the three read consistently only if you reach `:1340`); (b) the doctrine's D-P43
+sentence still calls `lane:35b-tp1-1m` "the only bootable 1M lane", which post-D-P44 reads as an era
+rationale (D-P43 was ruled before the switch set existed) — covered by minor 1's rider; (c) the C13
+chunk's N1 mnemonic parenthetical is already fixed in place with its dated N1 note (verified), so
+nothing is owed there.
+
+**Deferred (out of this ticket's scope, recorded for the next round):** the two D-P37 prose-drift
+surfaces (`pipeline-kickoff`/`boards` picker-combination bullets on retired aliases, pinned by
+`pipeline-models` M2/M5 needles) and the `route:runner` T1-successor settlement — all owner-round items,
+unchanged in disposition since round 4.
+
+## Conventions / safety sweep (round 5)
+
+No secrets (`api_key: none` throughout; catalog c5 secret-shape arm green); no hand version bumps
+(zero branch-side `Chart.yaml` bytes); no `kubectl`, nothing advanced or pushed `main` (`origin/main`
+`fa69a2db9` is an ancestor of HEAD, branch 0 behind); loops byte-frozen (`cf179` c4 + `cf178-loops`
+posture intact); the five-tier class-lane Priority cut and the design note untouched; the `boards`/
+`kickoff` skills untouched (M7 leak guard); the pool-exclusivity law holds in the shipped bytes (exactly
+one 1/1 claimant and one 2/2 claimant UP — `radiance-flash-tp1` + `radiance-swift-tp2`); the D15
+chain's resting targets are the owner-accepted shape, not a silent hole.
+
+**Bottom line (round 5):** the 4th reopen is delivered exactly as the owner's literal words ruled it —
+11 three-slot `lane:<model>[-i4r]-<tp>-<window>` rows whose engines, hosts, rungs, TP/window/KV and
+rope bytes match the serving data 11-for-11, an 11-key alias map onto those finals, the boot census
+`flash-tp1 + swift-tp2 = 1` and nine at rest, 40 + 30 route retargets with ZERO rows on the vacated
+legs, a 47-entry chain that re-derives clean off the rung-VALUE law onto the ruled terminal, a
+70-pick catalog that matches the render on names/order/limits/variants with the raw 116 byte-frozen
+(the reconfigured lanes' trios still at their D-P43 262144), doctrine that equals the bytes it
+describes with a byte-equal mirror, every wave byte-disciplined to its file list, the whole battery
+green fresh against the documented baselines, and the D-P44 consequence recorded rather than assumed.
+The only residue is dated prose that C14's switch outran (minors 1–2) and the coord's flip bookkeeping
+(minors 3–4). **APPROVED.**

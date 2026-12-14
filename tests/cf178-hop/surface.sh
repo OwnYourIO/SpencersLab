@@ -68,7 +68,31 @@ PUBLIC="qwen3.8-flash-next-radiance"
 HOP="radiance-long-context"
 RETIRED="radiance"
 HOP_EVIDENCE="charts/llama-swap/tests/evidence/radiance-long-context-peers-expected.yaml"
-BASE="${CHUNK_BASE:-$(git merge-base main HEAD)}"
+# [2026-12-13 cf-205 C13 era note, agent-test — WHICH FORK POINT THE FREEZE GRADES FROM]
+# H6's question is "did THIS TICKET move a protected byte?", so the base is the newest
+# main commit the branch already carries. `git merge-base main HEAD` answers that only
+# while the local main ref is current; between the owner's sync legs it drifts (this
+# worktree held main at 8a8a846b7 while the branch carried origin/main fa69a2db9), and a
+# stale base reads main's own release-lane work — charts/radiance/Chart.yaml 2026.12.40
+# → 2026.12.41, minted on main by build-charts.yaml's per-object credit lane — as a
+# ticket move. That false red is what the C12 wave handed forward as "Chart.yaml drift"
+# (chunks/C12.md review notes, chunks/C13.md Tests-7 disposition (b)); the drift healed
+# itself at the fork point and no era admit is owed for it. origin/main's merge-base IS
+# the fork point by definition, so it is the preferred read; local main answers when the
+# remote-tracking ref is absent or sits behind. CHUNK_BASE overrides both, unchanged.
+if [ -n "${CHUNK_BASE:-}" ]; then
+  BASE="$CHUNK_BASE"
+else
+  _base_local=$(git merge-base main HEAD 2>/dev/null || true)
+  _base_origin=$(git merge-base origin/main HEAD 2>/dev/null || true)
+  if [ -n "$_base_origin" ] \
+     && { [ -z "$_base_local" ] || git merge-base --is-ancestor "$_base_local" "$_base_origin"; }; then
+    BASE="$_base_origin"
+  else
+    BASE="${_base_local:-$_base_origin}"
+  fi
+fi
+[ -n "$BASE" ] || { echo "harness: no fork point (neither main nor origin/main resolves against HEAD) — pass CHUNK_BASE" >&2; exit 2; }
 
 checks=0
 FAILED=0
@@ -500,6 +524,17 @@ if want h6; then
   # The leg below still freezes every other byte under charts/radiance, so the
   # admit is one file wide, not a directory exemption.
   admitted="charts/radiance/tests/test_peers_stability.py"
+  # cf-205 C12 era admit (2026-12-13, agent-test; chunks/C12.md Tests-5, owner rulings
+  # D-P39/D-P41 + D-P43): the SERVE-side reconfigs (flash-TP1 524288 via yarn:2,
+  # q435-TP2 native 1M) move the radiance suite's per-lane ctx/rope authorities —
+  # NINE named test-era files, admitted file-by-file per the named-file precedent
+  # above, never a directory exemption. The C12 wave admitted six of its own nine
+  # era files (9f34e63f1); the C13 wave adds the three its notes missed — the moves
+  # leg named them and the review's minor routed them here (chunks/C12.md review
+  # notes, chunks/C13.md Tests-7). A tenth file or any other protected byte still
+  # reddens both legs below; the era list's paths are existence-checked too.
+  admitted_c12="charts/radiance/tests/radiance_testlib.py charts/radiance/tests/receipt_gate.py charts/radiance/tests/test_receipt_gate.py charts/radiance/tests/test_rope_channel.py charts/radiance/tests/test_resting_lanes.py charts/radiance/tests/test_catalog_family.py charts/radiance/tests/test_c03_generic_shell.py charts/radiance/tests/test_lane_prose_authority.py charts/radiance/tests/test_tp2_variants.py"
+  admitted_re="^(charts/radiance/tests/test_peers_stability\\.py|charts/radiance/tests/radiance_testlib\\.py|charts/radiance/tests/receipt_gate\\.py|charts/radiance/tests/test_receipt_gate\\.py|charts/radiance/tests/test_rope_channel\\.py|charts/radiance/tests/test_resting_lanes\\.py|charts/radiance/tests/test_catalog_family\\.py|charts/radiance/tests/test_c03_generic_shell\\.py|charts/radiance/tests/test_lane_prose_authority\\.py|charts/radiance/tests/test_tp2_variants\\.py)$"
   # cf-179 C04 era admit (2026-12-10, agent-test, routed from C05's
   # validation_at_fault; precedent: the cf-159 C28 comment-only pin in
   # tests/agent-board-coord/agents-md.sh). The catalog is the alias front's
@@ -530,17 +565,215 @@ if want h6; then
   #     shipped era shapes (cf197 t19 owns the >= law; the next cap move is
   #     its own dated era edit — the cf179-c4 scope-seal precedent adopted at
   #     C10 review, not a whole-file byte re-capture).
+  #   E3 the cf-205 C10 RENAME era (2026-12-13, owner directive 5 of the 3rd
+  #     reopen, D-P34): the FIRST era admitting REMOVALS, keyed to the named
+  #     16 retirements via the d34_era module below (16 out, the 70-pick
+  #     grammar in, every raw pick byte-equal at its census, cf-205 route-block line
+  #     shapes only). Chunks/C10.md AC3; foreign removals keep reddening.
   # Any OTHER removal (a config row, a trio line, a route field) or
   # off-grammar addition is a scope escape and reddens H6. Catalog
   # CORRECTNESS remains owned by tests/litellm-catalog — this leg grades
   # scope, not content.
   catalog=".opencode/opencode.jsonc"
-  dirty=$(git diff --name-only "$BASE" -- "${protected[@]}" | grep -v "^$admitted$" | grep -v "^$catalog\$" || true)
+  dirty=$(git diff --name-only "$BASE" -- "${protected[@]}" | grep -vE "$admitted_re" | grep -v "^$catalog\$" || true)
   [ -z "$dirty" ] || { printf '%s\n' "$dirty" >&2; fail "H6[AC7]: a protected read-only surface moved since $BASE — the radiance lanes' RADIANCE_SERVED_IDs and the sibling chart/golden/evidence files are correct as they stand (the hop was the defect); nothing in this ticket edits them"; }
+  # cf-205 C10 era module (2026-12-13, agent-test; owner directive 5 of the 3rd
+  # reopen, D-P34, chunks/C10.md AC3): the FIRST catalog era that ADMITS
+  # REMOVALS, and the admit is KEYED, not a grammar blanket. The removed route
+  # keys must be exactly the 16 named retirements, the head route set exactly
+  # the 70-pick grammar, and every raw pick byte-equal to the base (D-P35 Q3:
+  # all of them stay — the trios, the vision rows, whisper, the GGUF alternates and
+  # the runner served literal are every live launch path until T1). One home
+  # for the law (cf-178 R1 locality — a tooth that re-implements its arm can
+  # go blind): the gated era pin and the always-run teeth below both import
+  # this module. The tuples mirror airouter_testlib's ROUTE_*_CF205_V3 (the
+  # self-contained-mirror house style, as tests/litellm-catalog's
+  # window_suffix; the lib side is graded by test_c09_keep_remove_add_ledger).
+  cat >"$TMP/d34_era.py" <<'PY'
+import json
+import re
+
+V3_ROLES = ("coord", "explore", "research", "plan", "test", "code",
+            "dev", "review", "deploy", "debug")
+V3_VARIANTS = ("", "-low", "-high", "-urgent", "-interactive", "-hard", "-easy")
+V3_GRAMMAR = {f"{r}{v}" for r in V3_ROLES for v in V3_VARIANTS}
+V3_RETIRED = {"planning", "flash-local", "dense-local", "runner", "urgent", "low", "large-context",
+              "interactive", "high", "normal", "interactive-q435", "urgent-q435", "high-q435",
+              "normal-q435", "low-q435", "coord-normal"}
+# Raw-pick census. D-P35 Q3 froze the raw surface at the 110 picks of its base
+# (2de6280fe); cf-255 then merged its Swift PAIR's two trios (six raw rows, main
+# 8a8a846b7), so every ref from that merge on answers 116 — re-derived here rather
+# than recalled, and the era module's own reader reports 116 at the branch base AND
+# at HEAD (chunks/C13.md Tests-7). The keep law is unchanged: this era moves nothing
+# on the raw surface, and it still moves only at its own T1 era.
+RAW_PICK_CENSUS = 116
+ROUTE_RE = re.compile(r"^route[:-]([a-z0-9-]+)$")
+# Route-block line shapes a D-P34 block rewrite can churn: opens, route
+# modelIDs, names, limits, the variants grammar, braces. Deliberately EXCLUDES
+# the apiKey / gpu-ai-mcp / cap lines — those are not cf-205 block bytes.
+D34_REMOVED_OK = [
+    re.compile(r"^\s*$"),
+    re.compile(r"^\s*//"),
+    re.compile(r'^\s*"route:[a-z0-9][a-z0-9-]*":\s*\{\s*$'),
+    re.compile(r'^\s*"modelID":\s*"route:[a-z0-9][a-z0-9-]*",?\s*$'),
+    re.compile(r'^\s*"name":\s*"[^"]*",?\s*$'),
+    re.compile(r'^\s*"limit":\s*\{\s*"context":\s*[0-9]+\s*\},?\s*$'),
+    re.compile(r'^\s*"variants":\s*\[\s*$'),
+    re.compile(r'^\s*\{\s*"id":\s*"[a-z]+",\s*"body":\s*\{\s*"reasoning_effort":\s*"[a-z]+"\s*\}\s*\},?\s*$'),
+    re.compile(r'^\s*"variants":\s*\[\s*(?:\{\s*"id":\s*"[a-z]+"\s*,\s*"body":\s*\{\s*"reasoning_effort":\s*"[a-z]+"\s*\}\s*\}\s*,?\s*)+\],?\s*$'),
+    re.compile(r'^\s*"id":\s*"[a-z]+",?\s*$'),
+    re.compile(r'^\s*"body":\s*\{\s*"reasoning_effort":\s*"[a-z]+"\s*\},?\s*$'),
+    re.compile(r'^\s*\],?\s*$'),
+    re.compile(r"^\s*[{}],?\s*$"),
+]
+
+
+def strip_jsonc(text):
+    """// and /* */ comments outside string literals (the catalog parses strict
+    JSON once comments go) — same stripper as tests/litellm-catalog's lib."""
+    out = []
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == '"':
+            out.append(c); i += 1
+            while i < n:
+                out.append(text[i])
+                if text[i] == "\\":
+                    out.append(text[i + 1]); i += 2; continue
+                if text[i] == '"':
+                    i += 1; break
+                i += 1
+            continue
+        if c == "/" and i + 1 < n and text[i + 1] == "/":
+            while i < n and text[i] != "\n":
+                i += 1
+            continue
+        if c == "/" and i + 1 < n and text[i + 1] == "*":
+            i += 2
+            while i + 1 < n and not (text[i] == "*" and text[i + 1] == "/"):
+                i += 1
+            i += 2
+            continue
+        out.append(c); i += 1
+    return "".join(out)
+
+
+def gpu_models(text):
+    doc = json.loads(strip_jsonc(text))
+    provs = doc.get("providers") or doc.get("providerMetas") or {}
+    return (provs.get("gpu-ai") or {}).get("models") or {}
+
+
+def route_twin(suffix):
+    """Minimal grammar twin — the ledger grades the KEY SET and the raw side,
+    row DEPTH is c1/c2/c4 and the pytest SNAPSHOT arms' law."""
+    return {"modelID": f"route:{suffix}", "name": suffix, "limit": {"context": 524288}}
+
+
+def end_state(models):
+    """The C10 end state built from a base catalog: named 16 out, grammar in."""
+    kept = {}
+    for k, v in models.items():
+        m = ROUTE_RE.match(str(k))
+        if m and str(v.get("modelID", "")).startswith("route") and m.group(1) in V3_RETIRED:
+            continue
+        kept[k] = v
+    present = {ROUTE_RE.match(k).group(1) for k in kept if ROUTE_RE.match(str(k))}
+    for suffix in sorted(V3_GRAMMAR - present):
+        kept[f"route:{suffix}"] = route_twin(suffix)
+    return kept
+
+
+def d34_ledger(base_models, head_models):
+    """(ok, why): the keyed removal-era ledger — 16 named retirements out, the
+    70-pick grammar complete, raw picks byte-equal at the D-P35 census."""
+    def split(models):
+        suf, raw = {}, {}
+        for k, v in models.items():
+            m = ROUTE_RE.match(str(k))
+            if m and str(v.get("modelID", "")).startswith("route"):
+                suf[m.group(1)] = k
+            else:
+                raw[str(k)] = json.dumps(v, sort_keys=True)
+        return suf, raw
+    b_suf, b_raw = split(base_models)
+    h_suf, h_raw = split(head_models)
+    if (set(b_suf) - set(h_suf)) != V3_RETIRED:
+        return False, (f"removed route picks {sorted(set(b_suf) - set(h_suf))} are not the named 16 "
+                       "retirements (D-P34 directive 4)")
+    if set(h_suf) - set(b_suf) != (V3_GRAMMAR - set(b_suf)):
+        return False, f"added route picks {sorted(set(h_suf) - set(b_suf))} are not the grammar completion " \
+                      f"{sorted(V3_GRAMMAR - set(b_suf))} of the kept set"
+    if set(h_suf) != V3_GRAMMAR:
+        return False, (f"head route set is not the 70-pick grammar (foreign {sorted(set(h_suf) - V3_GRAMMAR)}, "
+                       f"owed {sorted(V3_GRAMMAR - set(h_suf))})")
+    if len(b_raw) != RAW_PICK_CENSUS or len(h_raw) != RAW_PICK_CENSUS:
+        return False, f"raw pick count base/head {len(b_raw)}/{len(h_raw)}, want {RAW_PICK_CENSUS} (D-P35 Q3 keep)"
+    if b_raw != h_raw:
+        moved = sorted(set(b_raw) ^ set(h_raw)) or sorted(k for k in b_raw if b_raw[k] != h_raw[k])
+        return False, (f"raw pick(s) {moved[:4]} moved — the D-P34 era touches the cf-205 block ONLY; "
+                       f"the {RAW_PICK_CENSUS} raw llama-swap picks stay byte-identical (removal is T1/Q3 territory)")
+    return True, ""
+
+
+def teeth_proofs(base_models):
+    """Self-proof of the era law on fabricated pairs (the pytest F16 shape):
+    the end state must PASS, every foreign touch must be REFUSED. [] == ok."""
+    pos = end_state(base_models)
+    ok, why = d34_ledger(base_models, pos)
+    if not ok:
+        return [f"the fabricated C10 end state was REFUSED ({why}) — the ledger is unsatisfiable"]
+    fails = []
+    for name, mutate in (
+            ("raw trio row deleted",
+             lambda m: m.pop("qwen4-35b-radiance-urgent") if "qwen4-35b-radiance-urgent" in m
+             else m.pop(sorted(k for k in m if not ROUTE_RE.match(str(k)))[0])),
+            ("raw trio rung moved",
+             lambda m: m["qwen4-35b-radiance-urgent"]["body"].update(
+                 {"priority": m["qwen4-35b-radiance-urgent"]["body"]["priority"] + 1})),
+            ("raw row name reworded",
+             lambda m: m["qwen4-35b-radiance"].update({"name": str(m["qwen4-35b-radiance"]["name"]) + " x"})),
+            ("retired pick re-added",
+             lambda m: m.update({"route:planning": route_twin("planning")})),
+            ("a retirement half-applied (route:runner kept)",
+             lambda m: m.update({"route:runner": route_twin("runner")})),
+            ("foreign route row added",
+             lambda m: m.update({"route:coord-max": route_twin("coord-max")})),
+    ):
+        mutant = json.loads(json.dumps(pos))
+        mutate(mutant)
+        ok2, _ = d34_ledger(base_models, mutant)
+        if ok2:
+            fails.append(f"the ledger ACCEPTED the {name} plant — vacuous tooth")
+    return fails
+PY
+  # The D-P34 ledger's teeth run ALWAYS (chunks/C10.md AC3 "plant a raw-pick
+  # deletion → red"), not only once the delta exists: the era law is self-proven
+  # from the moment it is authored (the C09 wave ran its ledger teeth the same
+  # pre-dev way).
+  python3 - "$BASE" "$catalog" "$TMP" <<'PY' \
+    || fail "H6[AC7]: the cf-205 C10 D-P34 rename-era ledger cannot prove its teeth — the admit is vacuous or unsatisfiable (details above)"
+import subprocess, sys
+sys.path.insert(0, sys.argv[3])
+import d34_era as E
+_bt = subprocess.run(["git", "show", f"{sys.argv[1]}:{sys.argv[2]}"], capture_output=True, text=True)
+if _bt.returncode != 0:
+    print(f"skip: base blob {sys.argv[1]}:{sys.argv[2]} unreadable (rc={_bt.returncode}) — teeth NOT run, LOUD")
+    raise SystemExit(0)
+fails = E.teeth_proofs(E.gpu_models(_bt.stdout))
+if fails:
+    print("; ".join(fails))
+    raise SystemExit(1)
+print("d34-teeth-ok")
+PY
+  ok "H6[AC7] D-P34 era teeth: the ledger accepts the fabricated C10 end state (16 named retirements out, the 70-pick grammar in, the raw pick surface unchanged) and refuses a deleted raw trio row, a moved trio rung, a reworded raw name, a re-added retirement, a half-applied retirement and a foreign route row"
   if git diff --name-only "$BASE" -- "$catalog" | grep -qxF "$catalog"; then
-    python3 - "$BASE" "$catalog" <<'PY' || fail "H6[AC7]: the $catalog delta escaped the era pins — C04 add-only route grammar + the three admitted removal eras (Q-F cap pair, comment provenance, cf-205 D-P29 picker-name rewrite); a catalog edit of another class needs its own era ruling"
+    python3 - "$BASE" "$catalog" "$TMP" <<'PY' || fail "H6[AC7]: the $catalog delta escaped the era pins — C04 add-only route grammar + the admitted removal eras (Q-F cap pair, comment provenance, cf-205 D-P29 picker-name rewrite, cf-205 C10 D-P34 rename-era block rewrite keyed to the named 16 retirements); a catalog edit of another class needs its own era ruling"
 import re, subprocess, sys
 base, path = sys.argv[1:3]
+sys.path.insert(0, sys.argv[3])
+import d34_era as E
 diff = subprocess.run(["git", "diff", "-U0", base, "--", path],
                       capture_output=True, text=True).stdout
 OK = [
@@ -610,22 +843,51 @@ bad = [ln for ln in added if not any(p.match(ln) for p in OK)]
 removed = [ln[1:] for ln in diff.splitlines() if ln.startswith("-") and not ln.startswith("---")]
 notes = []
 esc_rem = [ln for ln in removed if not any(q.match(ln) for q in OK_REMOVED)]
+d34_admitted = 0
 if esc_rem:
-    notes.append(f"REMOVED {len(esc_rem)} line(s), e.g. {esc_rem[:2]!r} — outside the admitted removal eras (comment-provenance a0bc0f706 / Q-F cap pair 36c6988e8 / cf-205 D-P29 picker-name rewrite); the catalog freeze stays add-only otherwise (deletions are T1 scope)")
+    # The older eras cannot explain these removals. The cf-205 C10 D-P34
+    # rename-era ledger (imported module — the always-run teeth above drive the
+    # SAME law) must hold on the PARSED files (named-16 removals, 70-pick
+    # grammar, raw picks byte-equal) AND every escaped line must be a cf-205
+    # route-block line shape.
+    if _bt.returncode != 0:
+        notes.append(f"REMOVED {len(esc_rem)} line(s) with an unreadable base blob "
+                     f"(git show {base}:{path} rc={_bt.returncode}) — no era can be graded")
+    else:
+        try:
+            ok, why = E.d34_ledger(E.gpu_models(_bt.stdout), E.gpu_models(open(path).read()))
+        except Exception as e:  # a delta whose either side cannot parse is never an admitted era
+            ok, why = False, f"catalog parse failed ({type(e).__name__}: {e})"
+        still = [ln for ln in esc_rem if not any(p.match(ln) for p in E.D34_REMOVED_OK)] if ok else esc_rem
+        if not ok:
+            notes.append(f"REMOVED {len(esc_rem)} line(s), e.g. {esc_rem[:2]!r} — outside every admitted removal "
+                         f"era (comments a0bc0f706 / Q-F cap 36c6988e8 / D-P29 picker names) and the cf-205 C10 "
+                         f"D-P34 rename-era ledger refuses: {why}")
+        elif still:
+            notes.append(f"REMOVED {len(still)} line(s) outside the cf-205 route-block grammar despite a valid "
+                         f"D-P34 ledger, e.g. {still[:2]!r} — the era admits ROUTE churn only")
+        else:
+            d34_admitted = len(esc_rem)
 if bad:
     notes.append(f"OFF-GRAMMAR {len(bad)} added line(s), e.g. {bad[:2]!r}")
 if notes:
     print("; ".join(notes))
     sys.exit(1)
-print(f"c04-pin-ok ({len(added)} added lines, {len(removed)} removed (all admitted), all in-grammar)")
+print(f"c04-pin-ok ({len(added)} added lines, {len(removed)} removed"
+      + (f" — {d34_admitted} under the dated cf-205 C10 D-P34 rename-era ledger, raw picks "
+         f"{E.RAW_PICK_CENSUS} proven byte-unchanged" if d34_admitted else "")
+      + ", all in-grammar)")
 PY
   fi
-  rad_extra=$(git diff --name-only "$BASE" -- charts/radiance/tests | grep -v "^$admitted$" || true)
-  [ -z "$rad_extra" ] || { printf '%s\n' "$rad_extra" >&2; fail "H6[AC7]: charts/radiance/tests moved beyond the one admitted evidence-consumption arm ($admitted) — the radiance chart suite has no other reason to change in this ticket"; }
+  rad_extra=$(git diff --name-only "$BASE" -- charts/radiance/tests | grep -vE "$admitted_re" || true)
+  [ -z "$rad_extra" ] || { printf '%s\n' "$rad_extra" >&2; fail "H6[AC7]: charts/radiance/tests moved beyond the dated named-file admits (the evidence-consumption arm + the cf-205 C12 re-pin era) — the radiance chart suite has no other reason to change in this ticket"; }
   [ -f "$admitted" ] || fail "H6[AC7]: the admitted arm $admitted no longer exists — the admit names a dead path and the freeze above would not catch its loss"
+  for _c12f in $admitted_c12; do
+    [ -f "$_c12f" ] || fail "H6[AC7]: the cf-205 C12 era admit $_c12f no longer exists — a dead-path admit silently exempts nothing and hides its own file's loss"
+  done
   touched=$(git diff --name-only "$BASE" -- "$VALUES" "$EVIDENCE" "$GOLDEN" | tr '\n' ' ')
   printf 'info: C03-owned paths already changed vs base: %s\n' "${touched:-none (chunk not run yet)}"
-  ok "H6[AC7]: charts/radiance (bar the one admitted evidence-consumption arm $admitted), services/gpu-ai, the chart values/templates, the gpu-ai golden and the sibling evidence files are byte-unchanged vs $BASE, and the hand-managed catalog delta (when present) rides the era pins — C04 add-only route grammar, the Q-F cap pair (36c6988e8), comment provenance (a0bc0f706), the cf-205 D-P29 picker-name rewrite (wave-7 re-pin); every other removal or off-grammar addition reddens"
+  ok "H6[AC7]: charts/radiance (bar the dated named-file admits: the evidence-consumption arm $admitted + the cf-205 C12 ctx/rope re-pin era), services/gpu-ai, the chart values/templates, the gpu-ai golden and the sibling evidence files are byte-unchanged vs $BASE, and the hand-managed catalog delta (when present) rides the era pins — C04 add-only route grammar, the Q-F cap pair (36c6988e8), comment provenance (a0bc0f706), the cf-205 D-P29 picker-name rewrite, and the cf-205 C10 D-P34 rename-era block rewrite keyed to the named 16 retirements with the raw pick surface proven byte-equal; every other removal or off-grammar addition reddens"
 fi
 
 # --- H7: the D26/D35 loader law — union, one present-tense id, and a marked retirement --

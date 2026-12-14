@@ -296,7 +296,17 @@ def test_d29_default_shape_boots_exactly_one_lane():
     of standing co-tenant requests (46 non-radiance pods), so 120 + 40 + 22.60
     = 182.60 > 172.65 allocatable — the pair fits only a DRAINED node (160 <=
     172.65); the exactly-one-boot law is unchanged, the radiance_testlib Q9
-    rider is the ledger home.]"""
+    rider is the ledger home.]
+    [2026-12-13 cf-205 D-P44 owner ruling, dated: the boot-state SWITCH moves both
+    identities this leg mechanics never named — the 110+-class boot is now
+    radiance-flash-tp1 and the small-class boot radiance-swift-tp2, with
+    radiance-q435 and radiance-long-context evicted to rest by pool exclusivity in
+    the same commit. Nothing here is re-spelled. This leg grades the RULED DATA, so
+    its teeth are data-side: a second 110+-class row in D29_DEFAULT_REPLICAS, or a
+    dict/spec resting-flag split, reddens it here. Drift in the SHIPPED bytes is the
+    boot/rest parametrisations' and the guards' (radiance-relocation p4, roster T2),
+    which read the tree — together the three classes refuse a stale name, a half-
+    applied switch and an unruled boot.]"""
     assert set(R.D29_DEFAULT_REPLICAS) == {"radiance", R.Q27_APP_NAME} | set(LANE_NAMES), (
         f"D29 table lane set {sorted(R.D29_DEFAULT_REPLICAS)} != the seven-lane roster — "
         "a lane missing from the ruled defaults hides its boot state from every leg"
@@ -348,10 +358,17 @@ def test_d29_default_shape_boots_exactly_one_lane():
     # so a second small-class lane booting by default still reddens here, and
     # booted above still derives from D29_DEFAULT_REPLICAS: a small-class lane at
     # replicas 1 with no row in that table is drift and stays refused.]
-    assert small_booted == [R.Q435_APP_NAME], (
-        f"D29: booted small-class rows {small_booted}, want EXACTLY {[R.Q435_APP_NAME]} per the "
-        "[2026-12-08 cf-161 D46] owner scale ruling (the [2026-12-08 cf-161 D42] park that "
-        "emptied this set is the record between them) — a small-class default-boot lane is a "
+    # [2026-12-13 cf-205 D-P44 owner ruling, dated: the set is radiance-swift-tp2 —
+    # the boot-state switch ("Swift TP2 (feeds the 30 agents)" ruled over the stock
+    # q435-tp2 lane) moves the fleet's one small-class default boot off radiance-q435,
+    # which the same commit evicts for the W7900 card. The pin stays a ruled SET, so a
+    # second small-class boot still reddens here, and the 110+-class arm above now
+    # resolves to radiance-flash-tp1 by the same data.]
+    assert small_booted == [R.SWIFT_TP2_APP_NAME], (
+        f"D29: booted small-class rows {small_booted}, want EXACTLY {[R.SWIFT_TP2_APP_NAME]} per the "
+        "[2026-12-13 cf-205 D-P44] owner boot-state switch (the [2026-12-08 cf-161 D46] ruling that "
+        "pinned this set to radiance-q435, and the [2026-12-08 cf-161 D42] park that emptied it before "
+        "that, are the record between them) — a small-class default-boot lane is a "
         "ruling, never drift (every lane's boot state is DATA in D29_DEFAULT_REPLICAS)"
     )
 
@@ -489,7 +506,11 @@ def test_c05_flash_tp1_profile_is_the_cf143_tp1_array_with_exactly_four_values_s
     # the four sanctioned swaps: the lane's own id, the context ruling, the
     # cf-161 dtype ruling, the cf-161 Q3 pack swap.
     want["--served-model-name"] = R.lane(R.FLASH_TP1_APP_NAME)["served_id"]
-    want["--max-model-len"] = "262144"
+    # [2026-12-13 owner ruling D-P41, dated — the ctx swap carries the D-P41 digit
+    # (524288, yarn:2-extended; the fleet's SECOND rope byte) and ONE more ruled KEY
+    # ADDITION joins the D26 TTL below: --rope-scaling. Still four MOVED values — the
+    # digit move is not a fifth. Designed-red naming C12 until the env lands.]
+    want["--max-model-len"] = "524288"
     want["--kv-cache-dtype"] = "i8"
     want["--model"] = R.MODEL_PATH
     # [2026-12-03, D26]: the retention channel lands as ONE sanctioned KEY
@@ -498,6 +519,7 @@ def test_c05_flash_tp1_profile_is_the_cf143_tp1_array_with_exactly_four_values_s
     # this lane's absence law, and the total equality below keeps biting on
     # any further added or moved key.
     want["--prefix-cache-ttl"] = "0"
+    want["--rope-scaling"] = R.LONGCTX_ROPE
     got = {f: str(v) for f, v in R.lane_profile(R.FLASH_TP1_APP_NAME).items()}
     assert got == want, (
         "C05: the flash-TP1 ruled profile is NOT the TP1 array with exactly the id, the "
@@ -529,6 +551,14 @@ def test_c05_flash_tp1_profile_is_the_cf143_tp1_array_with_exactly_four_values_s
     assert stale != got, (
         "cf-161 Q3 teeth: a profile still pointing at the startup-REFUSED 1.x trunk passed "
         "the four-swap equality — the pack swap arm cannot bite"
+    )
+    # [2026-12-13 owner ruling D-P41, dated — third stale-direction tooth:] a profile
+    # still carrying the pre-D-P41 context digit must refuse the equality.
+    stale = dict(want)
+    stale["--max-model-len"] = "262144"
+    assert stale != got, (
+        "D-P41 teeth: a profile still at the pre-reconfig 262144 passed the equality — "
+        "the ctx swap arm cannot bite"
     )
 
 
@@ -629,6 +659,9 @@ def test_c05_lane_composes_its_transcribed_profile(name):
     assert not missing and not extra, (
         f"C05/D43 [{name}]: rendered RADIANCE_* env diverges from the ruled profile\n"
         f"  missing/incorrect: {missing}\n  extra: {extra}"
+        "\n  [cf-205 C12 era, dated: the flash-TP1/q435-TP2 profiles now carry the D-P39/D-P41 "
+        "reconfig authority (524288 + yarn:2 / native 1M) — designed-red naming C12 on those "
+        "two lanes until the env bytes land; elsewhere a divergence is a regression.]"
     )
     rendered = R.lane_rendered_config(name)
     res = R.profile_config_check(name, rendered)

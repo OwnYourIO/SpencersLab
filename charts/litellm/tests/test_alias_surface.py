@@ -7,8 +7,16 @@
 # the role×difficulty and tier SNAPSHOT tables, the priority stamp scope, the
 # client-side variant law and the chart↔catalog↔doctrine trio check. The C07
 # wave-7 addendum (2026-12-12, owner ruling D-P32) adds the role×tier
-# composed-matrix SNAPSHOT of chunks/C07.md. Its arms are
-# `test_c0N_*`/`test_cf205_*` and each names the chunk that turns it green.
+# composed-matrix SNAPSHOT of chunks/C07.md. The C09 wave-9 addendum
+# (2026-12-13, owner ruling D-P34) rewrites the whole cf-205 era to the 70-row
+# grammar: the standalone-tier arms retire with their rows, the SNAPSHOTs grow
+# to 30 base/difficulty + 40 tier cells, the stamp scope becomes a RULE, and a
+# keep/remove/add ledger arm grades the 44/16/26 restructure. The C10 wave-10
+# addendum (2026-12-13, owner directive 5 of the 3rd reopen, D-P34) lands the
+# CATALOG side: the folded-bases variants cell C09 delegated is pinned (all 70
+# twins carry the lane word set) and the pick block is graded as the owner's
+# ordered name ledger. Its arms are `test_c0N_*`/`test_c1N_*`/`test_cf205_*`
+# and each names the chunk that turns it green.
 #
 #
 # Name-derivation law (OQ-8): the `route:` colon spelling is probe-gated and
@@ -53,16 +61,55 @@ def _cfg():
 def _owed_by(missing) -> str:
     """Name the chunk that owes each missing alias group. The wave-window reds
     (later chunks' rows are written before dev lands them) must read as the
-    plan's order — "C03 tier rows still owed" — and never as alias drift."""
-    groups = (("pre-cf-205 legacy surface (regression — nothing in this plan removes a row)",
-               A.ROUTE_SUFFIXES_PRE_CF205),
-              ("cf-205 C02 role×difficulty rows", A.ROUTE_SUFFIXES_CF205_ROLES),
-              ("cf-205 C03 urgency-tier rows", A.ROUTE_SUFFIXES_CF205_TIERS),
-              ("cf-205 C07 role×tier rows", A.ROUTE_SUFFIXES_CF205_ROLE_TIERS))
+    plan's order — "C09 grammar rows still owed" — and never as alias drift.
+    C09 (D-P34) lands the whole 70-row chart surface in ONE chunk, so the
+    grouping collapses to the ledger split of the derived suffixes."""
     owed = {str(m) for m in missing}
-    parts = [f"{label}: {sorted(owed & set(group))}"
-             for label, group in groups if owed & set(group)]
+    added = sorted(owed & set(A.ROUTE_ADDED_CF205_V3))
+    kept = sorted(owed - set(A.ROUTE_ADDED_CF205_V3))
+    parts = []
+    if kept:
+        parts.append(f"cf-205 C09 kept rows (regression — after C09 lands nothing removes a row): {kept}")
+    if added:
+        parts.append(f"cf-205 C09 grammar additions (chunks/C09.md 'Add (26 rows)'): {added}")
     return " — designed-red, still owed by " + "; ".join(parts) if parts else ""
+
+
+# --- cf-205 C09 (D-P34): the retirement ledger, the single home for "which rows must be gone" ---
+# STANDALONE_TIER_SUFFIXES and LEGACY_RETIRED_SUFFIXES are defined beside
+# TIER_WORDS below (they derive from the tier words). Together with
+# coord-normal the three lists cover exactly A.ROUTE_RETIRED_CF205_V3 (urgent
+# and low sit in both the legacy seven and the ten standalone tier names —
+# union 7+10-2+1 == 16); test_c09_keep_remove_add_ledger grades that set
+# identity, so no list can drift.
+
+
+def check_retired_absent(cfg) -> list[str]:
+    """The 16 keys of ROUTE_RETIRED_CF205_V3 leave BOTH the alias surface and
+    the context_window_fallbacks map with C09 (chunks/C09.md AC2). A retired
+    key surviving anywhere names C09 pre-dev; a stranger key is NOT this
+    checker's business (check_alias_groups grades drift)."""
+    errs: list[str] = []
+    aliases = A.route_alias_entries(cfg)
+    present = [s for s in A.ROUTE_RETIRED_CF205_V3 if s in aliases]
+    if present:
+        errs.append(f"C09-retired route rows still on the alias surface (designed-red until the "
+                    f"D-P34 restructure lands): {present}")
+    chain = A.normalize_fallbacks(cfg.get("router_settings") or {})
+    stale_src = sorted(k for k in chain
+                       if str(k).split(":", 1)[-1] in set(A.ROUTE_RETIRED_CF205_V3))
+    if stale_src:
+        errs.append(f"chain sources still naming retired rows: {stale_src} (chunks/C09.md AC2 — "
+                    "the 16 rows leave the fallback map too)")
+    return errs
+
+
+def _retired_note(extra) -> tuple[list, list]:
+    """Split unexpected suffixes into the C09 retirement ledger (designed-red
+    naming C09 — dev removes them) and true drift."""
+    retired = [s for s in extra if str(s) in set(A.ROUTE_RETIRED_CF205_V3)]
+    drift = [s for s in extra if str(s) not in set(A.ROUTE_RETIRED_CF205_V3)]
+    return retired, drift
 
 
 def check_alias_groups(cfg) -> list[str]:
@@ -75,7 +122,12 @@ def check_alias_groups(cfg) -> list[str]:
         errs.append(f"route alias suffixes missing: {missing}{_owed_by(missing)}")
     extra = [s for s in aliases if s not in A.ROUTE_SUFFIXES]
     if extra:
-        errs.append(f"unexpected route alias suffixes: {extra}")
+        retired, drift = _retired_note(extra)
+        if retired:
+            errs.append(f"C09-retired alias suffixes still authorized-off-surface: {retired} "
+                        "— designed-red, removed by the D-P34 restructure (chunks/C09.md)")
+        if drift:
+            errs.append(f"unexpected route alias suffixes: {drift}")
     return errs
 
 
@@ -106,7 +158,9 @@ def check_lane_groups(cfg, lane_hosts, rungs) -> list[str]:
 
 def check_rungs(cfg, rungs) -> list[str]:
     """AC3: every chat lane/alias declares model_info.max_input_tokens equal
-    to its lane's rung; the rung source is the live catalog (limit.context)."""
+    to its lane's rung; the rung source is the live catalog (limit.context)
+    overlaid by the owner-ruled serve rungs (A.LANE_RUNG_RULINGS — cf-205 C12,
+    D-P39/D-P41 serve faces whose raw trios D-P43 rules to stay put)."""
     errs = []
     for e in A.model_list(cfg):
         base = str((e.get("litellm_params") or {}).get("api_base", ""))
@@ -188,7 +242,8 @@ def check_metrics(cfg) -> list[str]:
 
 
 # D25 pinned-label truth (C06 review notes, source digs at the v1.113.0 tag;
-# pin is v1.113.2 since AM-25 — patch series, tables unchanged per upstream
+# pin is v1.113.4 since the cf-205 wave-8 main-sync re-pin (v1.113.2 at AM-25) —
+# patch series, tables unchanged per upstream
 # release notes): the per-family label
 # sets from types/integrations/prometheus.py class PrometheusMetricLabels
 # (rows cited per family there) as re-read by the review, corroborated by the
@@ -241,19 +296,22 @@ def check_label_truth(cfg) -> list[str]:
 
 
 def check_class_rungs(cfg, urgent_want, low_want) -> list[str]:
-    """AC7: class aliases carry extra_body.priority at the lane's own catalog
-    trio rungs (higher-wins radiance scale, injected engine-side per D4).
-    0 is a real rung — compare presence + value, never truthiness."""
+    """AC7, re-anchored by cf-205 C09 (owner ruling D-P34): the standalone
+    `route:urgent`/`route:low` class aliases retired with urgency addressing
+    per-role through the composed rows, so the same live-rung law (higher-wins
+    radiance scale, injected engine-side per D4) is graded on the long-context
+    composed pair. 0 is a real rung — compare presence + value, never
+    truthiness."""
     errs = []
     aliases = A.route_alias_entries(cfg)
-    for suffix, want in (("urgent", urgent_want), ("low", low_want)):
+    for suffix, want in (("research-urgent", urgent_want), ("research-low", low_want)):
         e = aliases.get(suffix)
         if e is None:
-            errs.append(f"class alias route:{suffix} missing (suffix set is separator-derived)")
+            errs.append(f"grammar tier row route:{suffix} missing{_owed_by([suffix])}")
             continue
         eb = (e.get("litellm_params") or {}).get("extra_body")
         if not isinstance(eb, dict) or "priority" not in eb:
-            errs.append(f"class alias route:{suffix} has no extra_body.priority: {eb!r}")
+            errs.append(f"grammar tier row route:{suffix} has no extra_body.priority: {eb!r}")
         elif eb["priority"] != want:
             errs.append(f"route:{suffix} extra_body.priority {eb['priority']} != catalog trio rung {want} (D4/AC7)")
     return errs
@@ -280,7 +338,9 @@ def check_timeouts_global(cfg) -> list[str]:
     return errs
 
 
-LANE_ROW_COUNT = 11  # one lane-* deployment per gpu-radiance* release (EXPLORE §1 roster)
+LANE_ROW_COUNT = 11  # one lane deployment per gpu-radiance* release (EXPLORE §1 roster; names lane-*
+                     # until C08, lane:* pipes after, + the cf-255 dash pair — 11 since main
+                     # 8a8a846b7, rename-invariant through C13's three-slot era)
 # [2026-12-12 cf-255, dated: 9 -> 11 — the Swift PAIR (lane-swift + lane-swift-tp2)
 # joins the radiance-only census with C02; the census counts derive from this
 # constant + the authorized route-suffix set, so the two new lane rows ride it.]
@@ -291,11 +351,13 @@ def check_radiance_only(cfg) -> list[str]:
     commit a1ca26e5e, 2026-12-11: the owner ruling removed the llama-swap
     passthrough rows; consumers hit llama-swap directly): the router serves
     EXACTLY the lane×9 + route-surface census, with ZERO llama-swap-upstream
-    rows. The route count DERIVES from the authorized suffix set (the cf-205
-    waves grow that set in airouter_testlib, so the census follows the plan of
-    record and no number is recalled): 10 pre-cf-205 + 18 role rows (C02) +
-    8 tier rows (C03) + 24 role×tier rows (C07) = 60 routes / 69 rows at the end
-    of the ticket."""
+    rows. The route count DERIVES from the authorized suffix set (the lib's
+    grammar tuples drive it — cf-205 C09/D-P34 rewrote them to the 70-row
+    grammar, so the census follows the plan of record and no number is
+    recalled): 70 grammar rows + 9 lane rows = 79 at the end of C09. The lane
+    classifier is era-tolerant on purpose (cf-205 C08 renames the lane rows
+    lane-* -> lane:*, D-P34/D-P35: the census COUNT survives the rename, only
+    the spelling moves)."""
     errs = []
     ml = A.model_list(cfg)
     if any(A.is_passthrough(e) for e in ml):
@@ -304,21 +366,26 @@ def check_radiance_only(cfg) -> list[str]:
     if any(A.PASSTHROUGH_BASE in str((e.get("litellm_params") or {}).get("api_base", "")) for e in ml):
         errs.append("a llama-swap api_base row survived D42a — no router row may address gpu-llama-swap")
     names = [str(e.get("model_name")) for e in ml]
-    lanes = sorted(n for n in names if n.startswith("lane-"))
+    lanes = sorted(n for n in names if A.is_lane_name(n))
     routes = sorted(n for n in names if n.startswith("route"))
     other = sorted(n for n in names if n not in lanes and n not in routes)
     want_routes = len(A.ROUTE_SUFFIXES)
     want_rows = LANE_ROW_COUNT + want_routes
+    want_rows_note = ("" if not _retired_note(sorted(set(A.route_alias_entries(cfg))
+                                                       - set(A.ROUTE_SUFFIXES)))[0]
+                      else " — plus C09-retired rows still present (see the alias-surface arm)")
     if len(ml) != want_rows or len(set(names)) != want_rows:
         errs.append(f"model_list is {len(ml)} rows / {len(set(names))} unique, want the {want_rows}-row radiance-only "
-                    f"census ({LANE_ROW_COUNT} lane-* + {want_routes} route:*, D42a census law)"
-                    + _owed_by(sorted(set(A.ROUTE_SUFFIXES) - set(A.route_alias_entries(cfg)))))
+                    f"census ({LANE_ROW_COUNT} lane rows + {want_routes} route:*, D42a census law)"
+                    + _owed_by(sorted(set(A.ROUTE_SUFFIXES) - set(A.route_alias_entries(cfg))))
+                    + want_rows_note)
     if len(lanes) != LANE_ROW_COUNT or len(set(lanes)) != LANE_ROW_COUNT:
-        errs.append(f"lane-* rows are {sorted(set(lanes))} — want the nine lane groups")
+        errs.append(f"lane rows are {sorted(set(lanes))} — want the {LANE_ROW_COUNT} lane groups "
+                    "(lane-*/lane:* eras both match; cf-255 grew the census nine -> eleven)")
     if len(routes) != want_routes or len(set(routes)) != want_routes:
         errs.append(f"route:* rows are {sorted(set(routes))} — want the {want_routes} authorized aliases")
     if other:
-        errs.append(f"census-exceeding rows (passthrough class or drift): {other} — D42a permits only lane-*/route:*")
+        errs.append(f"census-exceeding rows (passthrough class or drift): {other} — D42a permits only lane rows/route:*")
     return errs
 
 
@@ -327,9 +394,10 @@ def test_radiance_only_d42a():
     passthrough census inverted — ZERO llama-swap rows now, and the radiance
     census is exact. The old arm's name and law live on as history in the
     TEST_SPEC ledger. cf-205 grew the authorized route surface from 10 to 60
-    (chunks/C02.md + C03.md + C07.md), so the census counts derive from the
-    lib's suffix groups; until the newest chunk lands the row is designed-red
-    and the message names the chunk that owes the rows."""
+    (chunks/C02.md + C03.md + C07.md) and the D-P34 restructure (C09) rewrote
+    it to the 70-row grammar, so the census counts derive from the lib's
+    suffix set; until the newest chunk lands the row is designed-red and the
+    message names the chunk that owes the rows."""
     cfg = _cfg()
     errs = check_radiance_only(cfg)
     assert not errs, f"D42a radiance-only failure: {errs}"
@@ -377,13 +445,17 @@ def test_ac1_alias_groups_present():
     cfg = _cfg()
     errs = check_alias_groups(cfg)
     assert not errs, f"AC1 alias-surface failure (C02): {errs}"
-    # teeth: dropping the planning alias reddens the same checker
+    # teeth: dropping a REAL grammar alias reddens the same checker. The victim
+    # is value-derived (C09-era: route:planning retired — a removed key can no
+    # longer serve as the removal-control victim).
     planted = copy.deepcopy(cfg)
+    aliases = A.route_alias_entries(planted)
+    victim = next((s for s in A.ROUTE_SUFFIXES if s in aliases), None)
+    assert victim, "teeth impossible — no authorized alias on the surface; the main arm is already red"
     planted["model_list"] = [e for e in planted["model_list"]
-                             if not re.match(r"^route[:-]planning$", str(e.get("model_name", "")))]
-    assert any("planning" in e for e in check_alias_groups(planted)) or check_alias_groups(planted), (
-        "teeth: removing route:planning did not redden the alias checker — vacuous"
-    )
+                             if str(e.get("model_name", "")) != f"route{A.route_sep(cfg)}{victim}"]
+    assert any(victim in e for e in check_alias_groups(planted)), \
+        f"teeth: removing route:{victim} did not redden the alias checker — vacuous"
 
 
 def _gpu_lane_hosts() -> set[str]:
@@ -414,21 +486,23 @@ def test_ac1_lane_deployments_and_hosts():
 # wire ids, direct api_base, the 1048576 terminal rung, the alias mappings). The
 # owner's 1M-on-both ruling puts BOTH rows at the 1048576 terminal rung, so NEITHER
 # takes a context_window_fallbacks hop (the test_fallback_chain terminal arm owns
-# that half). Designed-red until C02's dev lands the rows; the derived census
-# (LANE_ROW_COUNT 11) and the host/rung checkers go green with them.]
+# that half). cf-205 C13 re-pin (D-P38/D-P39): the pair's names enter the three-slot
+# grammar as `lane:swift-tp1-1m`/`lane:swift-tp2-1m` — keys and engines unchanged,
+# only the row names move, which is why this pin stays spelled out: cf-255's rows sat
+# outside every earlier rename table and the pair's bytes are its owner's ruling.]
 SWIFT_PAIR_ROWS = {
-    "lane-swift": {
+    "lane:swift-tp1-1m": {
         "model": "hosted_vllm/swift-qwen4-35b-radiance",
         "api_base": "http://gpu-radiance-swift.default.svc.cluster.local:8000/v1",
     },
-    "lane-swift-tp2": {
+    "lane:swift-tp2-1m": {
         "model": "hosted_vllm/swift-qwen4-35b-radiance-tp2",
         "api_base": "http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1",
     },
 }
 SWIFT_PAIR_ALIASES = {
-    "swift-qwen4-35b-radiance": "lane-swift",
-    "swift-qwen4-35b-radiance-tp2": "lane-swift-tp2",
+    "swift-qwen4-35b-radiance": "lane:swift-tp1-1m",
+    "swift-qwen4-35b-radiance-tp2": "lane:swift-tp2-1m",
 }
 SWIFT_TERMINAL_RUNG = 1048576
 
@@ -438,7 +512,8 @@ def test_c02_swift_pair_lane_rows_and_aliases():
     model_info (hosted_vllm wire id, DIRECT api_base :8000/v1 — never the
     llama-swap router, EXPLORE §9), the 7200 D10 timeout pair, the 1048576 terminal
     rung and supports_reasoning; and both public-id aliases resolve to their lane
-    (the D37 grammar beside the q435 pair). Designed-red until C02 lands."""
+    (the D37 grammar beside the q435 pair). Re-snapped into the three-slot grammar by
+    cf-205 C13: designed-red naming C13 until the lane renames land."""
     cfg = _cfg()
     lanes = A.lane_entries(cfg)
     aliases = A.alias_map(cfg)
@@ -446,7 +521,7 @@ def test_c02_swift_pair_lane_rows_and_aliases():
         entry = lanes.get(name)
         assert entry is not None, (
             f"cf-255 C02: lane row {name!r} absent from the rendered model_list — "
-            "the Swift pair is unroutable; designed-red naming C02's dev")
+            "the Swift pair is unroutable; designed-red naming the cf-205 C13 rename")
         p = entry.get("litellm_params") or {}
         assert p.get("model") == want["model"], (
             f"cf-255 C02: {name} model is {p.get('model')!r}, want {want['model']!r} "
@@ -470,15 +545,67 @@ def test_c02_swift_pair_lane_rows_and_aliases():
 
 def test_ac3_context_rungs_match_catalog():
     cfg = _cfg()
-    rungs = A.lane_context_rungs()
-    assert rungs, "catalog trio table empty — reader broken"
+    # [cf-205 C12, dated D-P39/D-P41/D-P43: the two reconfigured lanes (flash-TP1
+    # 524288 via yarn:2, q435-TP2 at the native 1M) grade against the ruled serve
+    # rungs through the lib overlay — their raw catalog trios STAY at the declared
+    # family figure (D-P43 closed law), so the catalog-sourced map alone would
+    # chase a drift that is actually the ruling. cf-205 C13 (D-P42) moves 40 grammar
+    # rows onto flash-TP1: they resolve through the SAME overlay entry, because the
+    # rung a row must render is its family's serve figure and the retarget moves no
+    # rung — the raw 262144 trios stay the catalog's own truth, graded by the
+    # litellm-catalog and pipeline-models suites against the catalog, never here.]
+    rungs = A.lane_row_rungs()
+    assert rungs, "rung map empty — catalog trio reader broken"
     errs = check_rungs(cfg, rungs)
-    assert not errs, f"AC3 rung failure (262144/524288/1048576 by lane, catalog-sourced): {errs}"
-    planted = copy.deepcopy(cfg)
-    alias = A.route_alias_entries(planted).get("planning")
-    assert alias, "teeth impossible pre-C02 — main arm above is already red"
+    # Era-tolerant satisfiability proof (the C08-era sim pattern): over a copy with
+    # the two ruled rungs applied, the whole checker must go green — the overlay is
+    # not an always-red.
+    good = copy.deepcopy(cfg)
+    for e in A.model_list(good):
+        ruled = A.LANE_RUNG_RULINGS.get(A.engine_id(e))
+        if ruled is not None:
+            e.setdefault("model_info", {})["max_input_tokens"] = ruled
+    assert not check_rungs(good, rungs), \
+        f"the C12 ruling cannot be satisfied by a matching config — the checker is broken: {check_rungs(good, rungs)}"
+    # Teeth twice (chunks/C12.md Tests-4): a stale 262144 plant on EACH reconfigured
+    # LANE ROW must redden — the moved rung cells keep their bite. Scoped to lane rows
+    # by name class so the C13 retargets (route rows joining the same engines) cannot
+    # turn this harness count into an era pin.
+    victims = [str(e.get("model_name")) for e in A.model_list(good)
+               if A.engine_id(e) in A.LANE_RUNG_RULINGS and A.is_lane_name(e.get("model_name", ""))]
+    assert len(victims) == 2, \
+        f"teeth harness: expected exactly the two reconfigured lane rows, found {victims}"
+    for name in victims:
+        stale = copy.deepcopy(good)
+        for e in A.model_list(stale):
+            if str(e.get("model_name")) == name:
+                e.setdefault("model_info", {})["max_input_tokens"] = 262144
+        assert any(name in e for e in check_rungs(stale, rungs)), \
+            f"teeth: the stale 262144 plant on {name} escaped the rung checker"
+    # C13 tooth (chunks/C13.md AC1: rungs untouched by the retargets): a route row on a
+    # ruled engine is graded by the same checker, so a rung left at the raw trio figure
+    # on a retargeted row reddens — the overlay never exempts route rows.
+    moved = [str(e.get("model_name")) for e in A.model_list(good)
+             if A.engine_id(e) in A.LANE_RUNG_RULINGS and not A.is_lane_name(e.get("model_name", ""))]
+    if moved:  # pre-C13 no grammar row rides a ruled engine, so there is nothing to plant
+        victim = moved[0]
+        raw = copy.deepcopy(good)
+        for e in A.model_list(raw):
+            if str(e.get("model_name")) == victim:
+                e.setdefault("model_info", {})["max_input_tokens"] = 262144
+        assert any(victim in e for e in check_rungs(raw, rungs)), \
+            f"teeth: the raw-trio 262144 rung left on retargeted row {victim} escaped the checker"
+    # C09-era: the victim is value-derived (route:planning retired); any chat
+    # alias on the 524288 rung grades the same rung checker.
+    planted = copy.deepcopy(good)
+    alias = next((e for s, e in A.route_alias_entries(planted).items()
+                  if A.rung_of_group(planted, f"route{A.route_sep(planted)}{s}") == 524288), None)
+    assert alias, "teeth impossible — no 524288-rung alias rendered; the main arm is already red"
     alias.setdefault("model_info", {})["max_input_tokens"] = 131072
     assert check_rungs(planted, rungs), "teeth: a planted wrong rung escaped the checker"
+    assert not errs, (f"AC3 rung failure (262144/524288/1048576 by lane, catalog-sourced with the "
+                      f"C12 serve-run ruling overlay) — designed-red until the C12 reconfig bytes "
+                      f"land (chunks/C12.md AC2, D-P39/D-P41): {errs}")
 
 
 def test_ac5_reasoning_effort_placement():
@@ -490,37 +617,38 @@ def test_ac5_reasoning_effort_placement():
     e.setdefault("model_info", {})["default_reasoning_effort"] = "high"
     assert any("default_reasoning_effort" in x for x in check_reasoning_placement(planted)), "teeth vacuous"
     planted2 = copy.deepcopy(cfg)
-    e2 = [x for x in planted2["model_list"] if str(x.get("model_name")).endswith(("planning", "planning:"))]
-    assert e2, "teeth impossible pre-C02 — main arm above is already red"
+    e2 = [x for x in planted2["model_list"] if str(x.get("model_name")).startswith("route")]
+    assert e2, "teeth impossible — no route alias rendered; main arm above is already red"
     e2[0].setdefault("model_info", {})["reasoning_effort"] = "high"
     assert any("outside litellm_params" in x for x in check_reasoning_placement(planted2)), "teeth vacuous"
 
 
 def check_budgets(aliases) -> list[str]:
     """OQ-9 approved table + coord ruling 2026-12-09 (DECISIONS D21), re-worded
-    by cf-205 C01 (owner ruling D-P17): planning = `xhigh`, research/explore =
-    `medium` — all three are legal words of the flash lane the three rows pin
-    (RESEARCH R1 §1). The pre-cf-205 `high` was the lane's loud-400 word and is
-    the byte this chunk exists to fix; code / runner / flash-local
-    carry NO injected effort param — D21 rules flash-local the lane default
-    (the kickoff combination route, outside the OQ-9 role-route table).
-    Suffix keys come from the separator-derived alias surface (OQ-8-safe)."""
+    by cf-205 C01 (owner ruling D-P17) and re-anchored to the grammar by cf-205
+    C09 (D-P34): the plan rung's bytes moved from the retired `route:planning`
+    to its supersending base row `route:plan` (long-context `xhigh`),
+    research/explore stay `medium` — all legal words of the flash lane the rows
+    pin (RESEARCH R1 §1). `code` keeps NO injected effort param (D21); the
+    other retired names (runner, flash-local) left with the rows — the whole-
+    surface vocabulary arm (`test_c01_effort_lane_vocabulary`) still grades
+    every effort byte that exists. Suffix keys come from the separator-derived
+    alias surface (OQ-8-safe)."""
     errs = []
-    for suffix, effort in (("planning", "xhigh"), ("research", "medium"), ("explore", "medium")):
+    for suffix, effort in (("plan", "xhigh"), ("research", "medium"), ("explore", "medium")):
         e = aliases.get(suffix)
         if e is None:
-            errs.append(f"route alias {suffix} missing")
+            errs.append(f"route alias {suffix} missing{_owed_by([suffix])}")
             continue
         got = (e.get("litellm_params") or {}).get("reasoning_effort")
         if got != effort:
-            errs.append(f"route:{suffix} reasoning_effort {got!r}, want {effort!r} (OQ-9)")
-    for suffix in ("code", "runner", "flash-local"):
+            errs.append(f"route:{suffix} reasoning_effort {got!r}, want {effort!r} (OQ-9/D-P34 base bytes)")
+    for suffix in ("code",):
         e = aliases.get(suffix)
         if e is None:
-            errs.append(f"route alias {suffix} missing")
+            errs.append(f"route alias {suffix} missing{_owed_by([suffix])}")
         elif "reasoning_effort" in (e.get("litellm_params") or {}):
-            errs.append(f"route:{suffix} injects reasoning_effort — the lane default stands "
-                        "(OQ-9 for code/runner; D21 coord ruling 2026-12-09 for flash-local)")
+            errs.append(f"route:{suffix} injects reasoning_effort — the lane default stands (OQ-9)")
     return errs
 
 
@@ -530,17 +658,18 @@ def test_ac5_per_role_budgets():
     assert aliases, "route alias surface absent (C02 not landed)"
     errs = check_budgets(aliases)
     assert not errs, f"AC5/OQ-9/D21 budget-table failure: {errs}"
-    # teeth: an injected flash-local override and a flipped planning effort
-    # must each redden the same checker
-    assert "planning" in aliases and "flash-local" in aliases, "teeth impossible pre-C02 — main arm above is already red"
+    # teeth: an injected effort on the OMIT row and a flipped plan effort must
+    # each redden the same checker
+    assert "code" in aliases and "plan" in aliases, \
+        "teeth impossible pre-C09 — the plan/code grammar bases have not landed; the main arm is already red"
     planted = copy.deepcopy(cfg)
     pa = A.route_alias_entries(planted)
-    pa["flash-local"]["litellm_params"]["reasoning_effort"] = "medium"
-    assert any("flash-local" in e for e in check_budgets(pa)), "teeth: a planted flash-local override escaped (D21)"
+    pa["code"]["litellm_params"]["reasoning_effort"] = "medium"
+    assert any("code" in e for e in check_budgets(pa)), "teeth: a planted code override escaped (D21)"
     planted2 = copy.deepcopy(cfg)
     pb = A.route_alias_entries(planted2)
-    pb["planning"]["litellm_params"]["reasoning_effort"] = "max"
-    assert any("planning" in e for e in check_budgets(pb)), "teeth: a flipped planning effort escaped"
+    pb["plan"]["litellm_params"]["reasoning_effort"] = "max"
+    assert any("plan" in e for e in check_budgets(pb)), "teeth: a flipped plan effort escaped"
 
 
 def test_ac6_metrics_block():
@@ -558,8 +687,8 @@ def test_ac6_metrics_block():
 def test_d25_label_truth_allow_list_is_emitted_only():
     """DESIGNED-RED until the C02 config repair (D25 action) lands (green since):
     the shipped allow-list names labels the 1.113 series does not emit per
-    family (source digs at the v1.113.0 tag; pin v1.113.2 since AM-25, tables
-    unchanged per upstream release notes), and
+    family (source digs at the v1.113.0 tag; pin v1.113.4 since the cf-205
+    wave-8 main-sync re-pin, tables unchanged per upstream release notes), and
     LiteLLM validates that at PrometheusLogger init (ValueError, or the
     prometheus callback dropped — both kill D11's guard and the C06 dashboard).
     Teeth both ways first: a D25-compliant per-family split passes the SAME
@@ -603,9 +732,11 @@ def test_d25_label_truth_allow_list_is_emitted_only():
 
 
 def test_ac7_class_priority_rungs():
-    """Class aliases inject the long-context trio's OWN urgent/low rungs, read
-    live from the catalog (3/0 today — D16 keeps the trios as the snapshot
-    source, so the test follows the catalog, never a remembered number)."""
+    """Class rungs read live off the catalog trio table — never the remembered
+    2/3 (D16 keeps the trios as the snapshot source, so the test follows the
+    catalog). cf-205 C09 (D-P34) moved the graded pair from the retired
+    standalone `route:urgent`/`route:low` onto the long-context composed
+    research rows — the same rung law on the surviving addressing."""
     cfg = _cfg()
     trios = A.catalog_trio_table()
     lc = trios.get("qwen3.8-flash-next-radiance-long-context")
@@ -616,8 +747,8 @@ def test_ac7_class_priority_rungs():
     assert not errs, f"AC7 class-rung failure (D4 injected ladder): {errs}"
     planted = copy.deepcopy(cfg)
     a = A.route_alias_entries(planted)
-    assert "urgent" in a, "teeth impossible pre-C02 — main arm above is already red"
-    a["urgent"]["litellm_params"]["extra_body"] = {"priority": 9}
+    assert "research-urgent" in a, "teeth impossible pre-C09 — the composed research rows have not landed; main arm is already red"
+    a["research-urgent"]["litellm_params"]["extra_body"] = {"priority": 9}
     assert check_class_rungs(planted, urgent_want, low_want), "teeth: a planted 9 (LiteLLM-inverted trap) escaped"
 
 
@@ -659,79 +790,122 @@ def test_compat_aliases_and_wildcards():
 # before dev lands anything, so each names the chunk that turns it green.
 # ---------------------------------------------------------------------------
 
-LANE_HOSTS = {"long-context": "gpu-radiance-long-context", "q435": "gpu-radiance-q435"}
-LANE_ENGINE_IDS = {"long-context": "qwen3.8-flash-next-radiance-long-context",
-                   "q435": "qwen4-35b-radiance"}
+# The route rows' BACKEND legs (cf-205 C13, owner rulings D-P40 + D-P42) come from the
+# lib's ROUTE_LEGS_CF205_C13 — one table for the two SNAPSHOTs, every fabrication and
+# the render checker, so a leg re-pin cannot leave a stale engine or host behind here.
+# PACK_OF_LEG names the lane whose effort vocabulary and priority ladder a leg's rows
+# carry (the pair D-P40/D-P42 leave untouched); TOP_ROUTE_RUNG is the chain's terminal
+# rung, derived as the highest leg rung so no arm recalls 1048576.
+ROUTE_LEGS = A.ROUTE_LEGS_CF205_C13
+PACK_OF_LEG = {leg: parts[0] for leg, parts in ROUTE_LEGS.items()}
+TOP_ROUTE_RUNG = max(parts[3] for parts in ROUTE_LEGS.values())
 
-# chunks/C02.md "Authored matrix": suffix -> (lane, reasoning_effort|None,
-# extra_body.priority|None). The effort cells are the card's words RE-SPELLED
-# onto each lane's legal vocabulary (D-P11), and `coord-hard` carries the
-# owner's TYPO ruling (D-P10): `xhigh` stands where the card byte read
-# `flash medium`. The C01 vocabulary arm alone would ACCEPT `medium` on flash —
-# this cell is the byte that pins the ruling, which is why it is SNAPSHOT data
-# and not a vocabulary check.
+# chunks/C02.md "Authored matrix", grown by cf-205 C09 (owner rulings
+# D-P34/D-P35, chunks/C09.md) to the grammar's base/difficulty surface:
+# 10 bases × {base, -easy, -hard} = 30 rows. The 18 cf-205 v1 cells are the
+# byte-frozen KEPT rows (the reviewer re-pins them against the merge-parent
+# blob); the 12 new-role cells follow D-P35 (Q2 settled): base bytes from the
+# legacy rows (explore/research long-context `medium`, code long-context
+# effort-OMIT, plan a NEW key copying the retired route:planning bytes
+# long-context `xhigh`), -easy = q435 + `high`, -hard = long-context + `xhigh`
+# — plan-hard INTENTIONALLY byte-identical to plan's base (an addressable
+# name, mirroring the dev/dev-hard omit-vs-stamp shape). The effort cells are
+# the card's words RE-SPELLED onto each pack's legal vocabulary (D-P11), and
+# `coord-hard` carries the owner's TYPO ruling (D-P10): `xhigh` stands where
+# the card byte read `flash medium`.
+#
+# COLUMN 1 is the row's BACKEND LEG (cf-205 C13, owner directives D-P40 + D-P42,
+# 2026-12-13 — an owner-directive re-pin of all 30 cells here and all 40 in the tier
+# matrix below, NOT drift): the 30 q435-family cells moved `q435` → `swift-tp2` and
+# the 40 long-context-family cells `long-context` → `flash-tp1`. The effort, stamp and
+# rung cells did not move — each leg keeps its family's rung, which is why the retargets
+# are census-, chain- and catalog-invariant. The leg column cross-checks the lib's
+# route_lane_v3 law in test_c09_keep_remove_add_ledger, so table and law cannot drift
+# apart.
 ROLE_MATRIX_SNAPSHOT: dict[str, tuple[str, str | None, int | None]] = {
-    "coord-easy":  ("q435", "high", 2),
-    "coord":       ("q435", "high", 2),
-    "coord-hard":  ("long-context", "xhigh", 3),
-    "dev-easy":    ("q435", "high", None),
-    "dev":         ("long-context", None, None),
-    "dev-hard":    ("long-context", "xhigh", None),
-    "test-easy":   ("q435", "high", None),
-    "test":        ("q435", "xhigh", None),
-    "test-hard":   ("long-context", "xhigh", None),
-    "review-easy": ("q435", None, None),
-    "review":      ("long-context", None, None),
-    "review-hard": ("long-context", "xhigh", None),
-    "deploy-easy": ("q435", "high", None),
-    "deploy":      ("q435", "xhigh", None),
-    "deploy-hard": ("long-context", "xhigh", None),
-    "debug-easy":  ("q435", "high", None),
-    "debug":       ("q435", "xhigh", None),
-    "debug-hard":  ("long-context", "xhigh", None),
+    "coord-easy":  ("swift-tp2", "high", 2),
+    "coord":       ("swift-tp2", "high", 2),
+    "coord-hard":  ("flash-tp1", "xhigh", 3),
+    "dev-easy":    ("swift-tp2", "high", None),
+    "dev":         ("flash-tp1", None, None),
+    "dev-hard":    ("flash-tp1", "xhigh", None),
+    "test-easy":   ("swift-tp2", "high", None),
+    "test":        ("swift-tp2", "xhigh", None),
+    "test-hard":   ("flash-tp1", "xhigh", None),
+    "review-easy": ("swift-tp2", None, None),
+    "review":      ("flash-tp1", None, None),
+    "review-hard": ("flash-tp1", "xhigh", None),
+    "deploy-easy": ("swift-tp2", "high", None),
+    "deploy":      ("swift-tp2", "xhigh", None),
+    "deploy-hard": ("flash-tp1", "xhigh", None),
+    "debug-easy":  ("swift-tp2", "high", None),
+    "debug":       ("swift-tp2", "xhigh", None),
+    "debug-hard":  ("flash-tp1", "xhigh", None),
+    # cf-205 C09 (D-P34 Add, D-P35 Q2): the four new-role base/difficulty legs.
+    "explore-easy":  ("swift-tp2", "high", None),
+    "explore":       ("flash-tp1", "medium", None),
+    "explore-hard":  ("flash-tp1", "xhigh", None),
+    "research-easy": ("swift-tp2", "high", None),
+    "research":      ("flash-tp1", "medium", None),
+    "research-hard": ("flash-tp1", "xhigh", None),
+    "plan-easy":     ("swift-tp2", "high", None),
+    "plan":          ("flash-tp1", "xhigh", None),
+    "plan-hard":     ("flash-tp1", "xhigh", None),
+    "code-easy":     ("swift-tp2", "high", None),
+    "code":          ("flash-tp1", None, None),
+    "code-hard":     ("flash-tp1", "xhigh", None),
 }
 
-# chunks/C03.md tier table (the eight NEW aliases): suffix -> (lane, priority,
-# tier). Option A's rung collapse (D-P12) puts tiers 1/2/3 on the lane's top
-# rung and tiers 4/5 on its unstamped 0; the tier index rides the message only.
-TIER_MATRIX_SNAPSHOT: dict[str, tuple[str, int, int]] = {
-    "interactive":      ("long-context", 3, 1),
-    "high":             ("long-context", 3, 3),
-    "normal":           ("long-context", 0, 4),
-    "interactive-q435": ("q435", 2, 1),
-    "urgent-q435":      ("q435", 2, 2),
-    "high-q435":        ("q435", 2, 3),
-    "normal-q435":      ("q435", 0, 4),
-    "low-q435":         ("q435", 0, 5),
-}
-# Tiers 2 and 5 reuse the landed names BYTE-UNTOUCHED (D-P13): (lane, priority)
-# with no effort key, exactly as charts/litellm/values.yaml ships them today.
-TIER_FROZEN_SNAPSHOT: dict[str, tuple[str, int]] = {
-    "urgent": ("long-context", 3),
-    "low":    ("long-context", 0),
-}
+# TIER_MATRIX_SNAPSHOT / TIER_FROZEN_SNAPSHOT — RETIRED by cf-205 C09 (owner
+# ruling D-P34, chunks/C09.md Tests): the eight standalone tier rows and the
+# two reused tier names (route:urgent, route:low) leave the surface — D-P34
+# removes standalone urgency addressing. The Option-A rung law they pinned
+# (tiers interactive/urgent/high at the lane's live top rung, low at a stamped
+# 0) SURVIVES inside the composed ROLE_TIER_MATRIX_SNAPSHOT arms and the
+# pipeline-models class-lane doctrine table (C11 era). The retirement is graded
+# by check_retired_absent with re-plant teeth (F16 non-vacuity law).
+# The five doctrine tier words (D-P14 ladder order: Interactive, Urgent, High,
+# Normal, Low). The V3 grammar authors four of them per role (NO -normal — the
+# base IS Normal); `normal` stays listed because the rung order and the stamp
+# rule read this tuple, and a later owner-ruled -normal combo lands as a tier
+# word without a test edit.
 TIER_WORDS = ("interactive", "urgent", "high", "normal", "low")
 
-# Rows allowed to carry extra_body.priority once the ticket is done (C03 Notes:
-# "never stamp priority outside coord/runner/tier rows"): the three coord role
-# rows (D-P6), the reconcile route (D-P6), all ten tier aliases, and — since the
-# D-P32 ruling, the one leg that ruling INTENTIONALLY moves — the 24 composed
-# role×tier rows. Every composed row stamps its rung, the explicit 0s included
-# (the landed route:normal idiom), and check_stamp_scope grades EVERY model_list
-# row patternly, so an unlisted row that stamps silently assigns a tier.
-STAMPED_SUFFIXES = ({"coord", "coord-easy", "coord-hard", "runner"}
-                    | set(A.ROUTE_SUFFIXES_CF205_TIERS)
-                    | set(A.ROUTE_SUFFIXES_CF205_ROLE_TIERS)
-                    | set(TIER_FROZEN_SNAPSHOT))
+# The ten standalone tier names (five D-P14 words over both lanes) and the
+# seven chunks/C09.md legacy retirements — see the pointer comment above
+# check_retired_absent for the ledger arithmetic (union with coord-normal ==
+# the 16-key A.ROUTE_RETIRED_CF205_V3).
+STANDALONE_TIER_SUFFIXES = tuple(sorted(set(TIER_WORDS) | {f"{w}-q435" for w in TIER_WORDS}))
+LEGACY_RETIRED_SUFFIXES = ("planning", "flash-local", "dense-local", "runner", "urgent", "low",
+                           "large-context")
+# D-P13's reused pair, kept as a HISTORY key (the frozen-bytes law they carried
+# retired with the rows at D-P34 — the live ladder truth is the 27/9 trio census).
+TIER_FROZEN_HISTORY = ("urgent", "low")
+
+# Stamp scope is a RULE since cf-205 C09 (chunks/C09.md Tests — rule-based so
+# the owner's later difficulty×urgency combo play does not redden it): a suffix
+# may carry extra_body.priority iff it names a tier word (every composed tier
+# row stamps its rung, the explicit 0s included — the landed route:normal
+# idiom) OR starts with coord (the coordinator's High-default lineage: base and
+# easy carry the q435 top rung 2, coord-hard the long-context top rung 3).
+# check_stamp_scope grades EVERY model_list row patternly, so a row that the
+# rule bars and that stamps anyway silently assigns a tier.
+def stamp_allowed(suffix: str) -> bool:
+    if suffix.startswith("coord"):
+        return True
+    tail = suffix.rsplit("-", 1)[-1] if "-" in suffix else ""
+    return tail in TIER_WORDS
 
 
-def _fabricated_alias(suffix: str, lane: str, effort=None, priority=None, sep: str = ":") -> dict:
+def _fabricated_alias(suffix: str, leg: str, effort=None, priority=None, sep: str = ":") -> dict:
     """One model_list row built exactly per the matrix — the fabrication the
     non-vacuity controls grade, so a checker is proven to fire on shapes the
-    tree does not carry yet (pre-C02 there is nothing to plant INTO)."""
+    tree does not carry yet (pre-C02 there is nothing to plant INTO). The row is
+    built on its leg's engine + host (cf-205 C13, D-P40/D-P42)."""
+    _pack, engine, host, _rung = A.leg_parts(leg)
     params = {
-        "model": f"hosted_vllm/{LANE_ENGINE_IDS[lane]}",
-        "api_base": f"http://{LANE_HOSTS[lane]}.default.svc.cluster.local:8000/v1",
+        "model": f"hosted_vllm/{engine}",
+        "api_base": f"http://{host}.default.svc.cluster.local:8000/v1",
         "api_key": "none",
         "timeout": LANE_TIMEOUT,
         "stream_timeout": LANE_TIMEOUT,
@@ -744,12 +918,14 @@ def _fabricated_alias(suffix: str, lane: str, effort=None, priority=None, sep: s
 
 
 def _matrix_cfg() -> dict:
-    """A config whose route surface is the two SNAPSHOT tables, cell-perfect."""
-    rows = [_fabricated_alias(s, lane, effort, pri)
-            for s, (lane, effort, pri) in ROLE_MATRIX_SNAPSHOT.items()]
-    rows += [_fabricated_alias(s, lane, None, pri) for s, (lane, pri, _) in TIER_MATRIX_SNAPSHOT.items()]
-    rows += [_fabricated_alias(s, lane, None, pri) for s, (lane, pri) in TIER_FROZEN_SNAPSHOT.items()]
-    rows.append(_fabricated_alias("planning", "long-context", "xhigh"))
+    """A config whose route surface is the two SNAPSHOT tables, cell-perfect —
+    the full 70-row grammar (30 base/difficulty + 40 composed tier cells; the
+    C09-era fabrication replaces the pre-C09 standalone-tier slice + legacy
+    planning row)."""
+    rows = [_fabricated_alias(s, leg, effort, pri)
+            for s, (leg, effort, pri) in ROLE_MATRIX_SNAPSHOT.items()]
+    rows += [_fabricated_alias(s, leg, effort, pri)
+             for s, (leg, effort, pri) in ROLE_TIER_MATRIX_SNAPSHOT.items()]
     return {"model_list": rows}
 
 
@@ -819,9 +995,9 @@ def test_c01_effort_lane_vocabulary():
     assert any(q435 in e for e in check_effort_lane_vocabulary(bad2)[0]), \
         f"teeth: `medium` planted on {q435} escaped — the q435 lane rejects it (R1 §1)"
     lane_rows = [e for e in A.model_list(cfg)
-                 if str(e.get("model_name", "")).startswith("lane-")
+                 if A.is_lane_name(e.get("model_name", ""))
                  and A.effort_lane((e.get("litellm_params") or {}).get("api_base"))]
-    assert lane_rows, "teeth: no lane-* deployment sits on a probed lane — the whole-surface claim is unproven"
+    assert lane_rows, "teeth: no lane deployment sits on a probed lane — the whole-surface claim is unproven"
     victim = str(lane_rows[0].get("model_name"))
     bad3 = copy.deepcopy(cfg)
     for e in A.model_list(bad3):
@@ -829,7 +1005,7 @@ def test_c01_effort_lane_vocabulary():
             e.setdefault("litellm_params", {})["reasoning_effort"] = "max"
             break
     assert any(victim in e for e in check_effort_lane_vocabulary(bad3)[0]), \
-        f"teeth: an effort planted on {victim} (a lane-* deployment row) escaped — the checker is alias-scoped"
+        f"teeth: an effort planted on {victim} (a lane deployment row) escaped — the checker is alias-scoped"
     assert not errs, f"C01 lane-vocabulary failure ({graded} bytes graded; unprobed: {notes or 'none'}): {errs}"
 
 
@@ -839,37 +1015,51 @@ def test_c01_effort_lane_vocabulary():
 def check_role_matrix(cfg, top_rungs: dict[str, int]) -> list[str]:
     errs: list[str] = []
     aliases = A.route_alias_entries(cfg)
-    for suffix, (lane, effort, priority) in ROLE_MATRIX_SNAPSHOT.items():
+    for suffix, (leg, effort, priority) in ROLE_MATRIX_SNAPSHOT.items():
         entry = aliases.get(suffix)
         if entry is None:
             errs.append(f"route:{suffix} missing{_owed_by([suffix])}")
             continue
         params = entry.get("litellm_params") or {}
-        got_lane = A.effort_lane(params.get("api_base"))
-        if got_lane != lane:
-            errs.append(f"route:{suffix} pins lane {got_lane!r}, matrix says {lane!r} "
-                        f"(api_base {params.get('api_base')})")
+        errs += _backend_cell(suffix, entry, leg)
         got_effort = params.get("reasoning_effort")
         if got_effort != effort:
             errs.append(f"route:{suffix} reasoning_effort {got_effort!r}, matrix cell {effort!r}"
                         + (" — the omission IS the matrix cell: the lane default stands (D-P11)"
                            if effort is None else ""))
-        errs += _priority_cell(suffix, params, priority, lane, top_rungs)
+        errs += _priority_cell(suffix, params, priority, PACK_OF_LEG[leg], top_rungs)
     return errs
 
 
-def _priority_cell(suffix: str, params: dict, want, lane: str, top_rungs: dict[str, int]) -> list[str]:
+def _backend_cell(suffix: str, entry: dict, leg: str) -> list[str]:
+    """The C13 backend pair (chunks/C13.md AC1: model + api_base, per row): the row must
+    ride its leg's engine wire id on its leg's host. Grading both bytes is what catches
+    a retarget that moved one face and left the other on the vacated lane."""
+    _pack, engine, host, _rung = A.leg_parts(leg)
+    params = entry.get("litellm_params") or {}
+    errs = []
+    if A.engine_id(entry) != engine:
+        errs.append(f"route:{suffix} model {A.engine_id(entry)!r}, {leg} leg pins {engine!r} "
+                    f"(D-P40/D-P42 move both faces together — designed-red naming C13)")
+    if A.lane_host(params.get("api_base")) != host:
+        errs.append(f"route:{suffix} api_base {params.get('api_base')!r}, {leg} leg pins "
+                    f"http://{host}… (designed-red naming C13)")
+    return errs
+
+
+def _priority_cell(suffix: str, params: dict, want, pack: str, top_rungs: dict[str, int]) -> list[str]:
     got = (params.get("extra_body") or {}).get("priority") if isinstance(params.get("extra_body"), dict) else None
     if want is None:
         return [] if got is None else [
             f"route:{suffix} stamps extra_body.priority {got!r} — the matrix cell is empty, so the "
-            "row is Normal and the engine's unstamped 0 answers it (C03 Notes: stamp only coord/runner/tier rows)"]
+            "row is Normal and the engine's unstamped 0 answers it (stamp rule: tier words and the "
+            "coord lineage only, chunks/C09.md Tests)"]
     if got != want:
         return [f"route:{suffix} extra_body.priority {got!r}, matrix says {want} "
-                f"(the {lane} lane's top rung, live {top_rungs.get(lane)})"]
-    if got != top_rungs.get(lane):
+                f"(the {pack} pack's top rung, live {top_rungs.get(pack)})"]
+    if got != top_rungs.get(pack):
         return [f"route:{suffix} matches the SNAPSHOT but not the LIVE catalog rung "
-                f"({got} vs {top_rungs.get(lane)}) — the lane ladder moved, which is an owner act: "
+                f"({got} vs {top_rungs.get(pack)}) — the ladder moved, which is an owner act: "
                 "re-pin this table through the test session, never silently"]
     return []
 
@@ -909,112 +1099,84 @@ def test_c02_coord_priority_is_the_live_top_rung():
     aliases = A.route_alias_entries(cfg)
     missing = [s for s in ("coord", "coord-easy", "coord-hard") if s not in aliases]
     assert not missing, f"coord role rows missing{_owed_by(missing)}"
-    for suffix, (lane, _effort, priority) in ROLE_MATRIX_SNAPSHOT.items():
+    for suffix, (leg, _effort, priority) in ROLE_MATRIX_SNAPSHOT.items():
         if priority is None or not suffix.startswith("coord"):
             continue
+        pack = PACK_OF_LEG[leg]
         got = ((aliases[suffix].get("litellm_params") or {}).get("extra_body") or {}).get("priority")
-        assert got == priority == rungs[lane], (
-            f"route:{suffix} priority {got!r} != SNAPSHOT {priority} != live {lane} top rung {rungs[lane]} "
-            "(highers-wins engine scale, D-P3: the top rung IS the High tier)")
+        assert got == priority == rungs[pack], (
+            f"route:{suffix} priority {got!r} != SNAPSHOT {priority} != live {pack} top rung "
+            f"{rungs[pack]} (highers-wins engine scale, D-P3: the top rung IS the High tier; "
+            "D-P40/D-P42 move the leg, never the stamp)")
 
 
-# --- C03: the five urgency tiers ----------------------------------------------
+# --- C03: the five urgency tiers — RETIRED standalone surface (cf-205 C09) -----
+#
+# check_tier_matrix / check_frozen_tiers / check_tier_names and the two tier
+# SNAPSHOT dicts retired with their rows at owner ruling D-P34 (chunks/C09.md
+# Tests): the ten standalone tier aliases (the long-context five incl. the
+# reused urgent/low pair, and the five -q435) leave model_list. The Option-A
+# rung law they graded survives on the composed 40-cell tier matrix
+# (test_c07_role_tier_matrix_snapshot) and in the class-lane doctrine table
+# (C11 era); the stamp rule keeps tier words as its discriminator. The slots
+# below stay addressable in the cited inventory and now grade the ABSENCE the
+# ruling orders, each with a re-plant tooth (the F16 non-vacuity law).
 
 
-def check_tier_matrix(cfg, top_rungs: dict[str, int]) -> list[str]:
+def check_standalone_tiers_absent(cfg) -> list[str]:
     errs: list[str] = []
     aliases = A.route_alias_entries(cfg)
-    for suffix, (lane, priority, tier) in TIER_MATRIX_SNAPSHOT.items():
-        entry = aliases.get(suffix)
-        if entry is None:
-            errs.append(f"tier alias route:{suffix} missing{_owed_by([suffix])}")
-            continue
-        params = entry.get("litellm_params") or {}
-        got_lane = A.effort_lane(params.get("api_base"))
-        if got_lane != lane:
-            errs.append(f"tier alias route:{suffix} pins lane {got_lane!r}, table says {lane!r}")
-        if "reasoning_effort" in params:
-            errs.append(f"tier alias route:{suffix} authors reasoning_effort "
-                        f"{params['reasoning_effort']!r} — tier rows carry NO effort byte (C03 AC5): "
-                        "the lane default answers and a client variant overrides per request (S32)")
-        got = (params.get("extra_body") or {}).get("priority") if isinstance(params.get("extra_body"), dict) else None
-        want = top_rungs[lane] if tier <= 3 else 0
-        if priority != want:
-            errs.append(f"route:{suffix} SNAPSHOT rung {priority} is not Option A's rung for tier {tier} "
-                        f"on the {lane} lane (live top rung {top_rungs[lane]}, else 0) — the ladder moved, "
-                        "which is an owner act: re-pin this table through the test session")
-        if got != want:
-            errs.append(f"route:{suffix} extra_body.priority {got!r}, want {want} "
-                        f"(tier {tier} on the {lane} lane under Option A/D-P12)")
+    present = [s for s in STANDALONE_TIER_SUFFIXES if s in aliases]
+    if present:
+        errs.append(f"standalone tier aliases still on the surface (D-P34 retires them — designed-red "
+                    f"until the C09 bytes land): {present}")
     return errs
 
 
 def test_c03_tier_rung_snapshot():
-    """DESIGNED-RED until C03 lands the eight tier rows (chunks/C03.md AC1):
-    alias → (lane, rung) as a SNAPSHOT, plus the no-effort byte law."""
-    cfg = _cfg()
-    rungs = A.lane_top_rungs()
-    errs = check_tier_matrix(cfg, rungs)
-    good = _matrix_cfg()
-    assert not check_tier_matrix(good, rungs), f"the tier SNAPSHOT is unsatisfiable: {check_tier_matrix(good, rungs)}"
-    bogus = _matrix_cfg()
-    A.route_alias_entries(bogus)["interactive"]["litellm_params"]["extra_body"] = {"priority": 4}
-    assert any("route:interactive " in e for e in check_tier_matrix(bogus, rungs)), \
-        "teeth: rung 4 on route:interactive escaped — no live lane owns a 4 rung (Option A)"
-    effored = _matrix_cfg()
-    A.route_alias_entries(effored)["normal-q435"]["litellm_params"]["reasoning_effort"] = "low"
-    assert any("reasoning_effort" in e and "normal-q435" in e for e in check_tier_matrix(effored, rungs)), \
-        "teeth: an effort byte planted on a tier row escaped (C03 AC5)"
-    assert not errs, f"C03 tier-rung SNAPSHOT failure (chunks/C03.md AC1/AC5): {errs}"
-
-
-def check_frozen_tiers(cfg, top_rungs: dict[str, int]) -> list[str]:
-    """Tiers 2 and 5 ride the landed names: (lane, rung, no effort byte), the
-    rung cross-read live so a ladder move reddens here instead of quietly
-    retargeting the tier onto a rung the lane no longer owns."""
-    errs: list[str] = []
-    aliases = A.route_alias_entries(cfg)
-    for suffix, (lane, priority) in TIER_FROZEN_SNAPSHOT.items():
-        entry = aliases.get(suffix)
-        if entry is None:
-            errs.append(f"route:{suffix} vanished — D-P13 keeps it as tier {TIER_WORDS.index(suffix) + 1}")
-            continue
-        params = entry.get("litellm_params") or {}
-        if A.effort_lane(params.get("api_base")) != lane:
-            errs.append(f"route:{suffix} left the {lane} lane (api_base {params.get('api_base')})")
-        if params.get("reasoning_effort") is not None:
-            errs.append(f"route:{suffix} gained an effort byte {params.get('reasoning_effort')!r} — "
-                        "the frozen pair carries none")
-        got = (params.get("extra_body") or {}).get("priority") if isinstance(params.get("extra_body"), dict) else None
-        want = top_rungs[lane] if suffix == "urgent" else 0
-        if priority != want or got != want:
-            errs.append(f"route:{suffix} extra_body.priority {got!r}, frozen {priority} "
-                        f"(live {lane} top rung {top_rungs[lane]} for tier 2, 0 for tier 5)")
-    return errs
+    """RETIRED by cf-205 C09 (D-P34) — the slot keeps the retired rung-SNAPSHOT
+    class alive as a self-proven guard: a fabricated standalone tier row MUST
+    redden the absence checker, a grammar-clean surface must pass it, and the
+    ten standalone names must sit on the retirement ledger with none
+    re-authorized. The live-render absence is graded single-owned by
+    test_c09_keep_remove_add_ledger (one red per missing byte); the Option-A
+    rung law itself lives on in the composed 40-cell matrix, and the ladder
+    bytes in the 27/9 trio census."""
+    fabricated = {"model_list": [_fabricated_alias("interactive", "flash-tp1", None, 3)]}
+    caught = check_standalone_tiers_absent(fabricated)
+    assert any("interactive" in e for e in caught), \
+        "teeth: a fabricated standalone tier row escaped the retirement checker"
+    clean = {"model_list": [_fabricated_alias("coord", "swift-tp2", "high", 2)]}
+    assert not check_standalone_tiers_absent(clean), \
+        "teeth: the checker reddened a grammar-only surface — blanket"
+    assert set(STANDALONE_TIER_SUFFIXES) <= set(A.ROUTE_RETIRED_CF205_V3), \
+        "a standalone tier name left the retirement ledger"
+    assert not set(STANDALONE_TIER_SUFFIXES) & set(A.ROUTE_SUFFIXES), \
+        "a standalone tier name is back on the authorized grammar"
 
 
 def test_c03_frozen_tier_bytes():
-    """Tiers 2 and 5 reuse the landed names (D-P13): route:urgent / route:low
-    stay the (lane, rung, no-effort) pair they ship today — the ledger proof
-    this ticket moved no ladder byte."""
-    cfg = _cfg()
-    rungs = A.lane_top_rungs()
-    errs = check_frozen_tiers(cfg, rungs)
-    planted = copy.deepcopy(cfg)
-    A.route_alias_entries(planted)["urgent"]["litellm_params"]["extra_body"] = {"priority": 5}
-    assert any("route:urgent " in e for e in check_frozen_tiers(planted, rungs)), \
-        "teeth: a rung move planted on the frozen route:urgent escaped"
-    planted2 = copy.deepcopy(cfg)
-    A.route_alias_entries(planted2)["low"]["litellm_params"]["reasoning_effort"] = "low"
-    assert any("route:low " in e for e in check_frozen_tiers(planted2, rungs)), \
-        "teeth: an effort byte planted on the frozen route:low escaped"
-    assert not errs, f"C03 byte-freeze failure on route:urgent/route:low (chunks/C03.md AC1): {errs}"
+    """RETIRED by cf-205 C09 (D-P34) — the slot now guards the retired pair's
+    lib-side history law: route:urgent and route:low (tiers 2/5, byte-frozen
+    reuse names from D-P13) must sit on the retirement ledger and NEVER return
+    to the authorized grammar (a lib edit that re-authorizes one reddens
+    here). Their rendered-surface absence and the chain-side ledger are graded
+    single-owned by test_c09_keep_remove_add_ledger, whose re-plant teeth prove
+    the guard fires; the ladder itself stays byte-frozen (census 27/9)."""
+    assert set(TIER_FROZEN_HISTORY) <= set(A.ROUTE_RETIRED_CF205_V3), \
+        "the reused tier pair left the retirement ledger — D-P34 retired them, nothing re-authorizes"
+    assert not set(TIER_FROZEN_HISTORY) & set(A.ROUTE_SUFFIXES), \
+        f"a reused standalone tier is back on the authorized grammar: {TIER_FROZEN_HISTORY}"
 
 
 def check_stamp_scope(cfg) -> list[str]:
-    """extra_body.priority appears on the coord rows, the reconcile route and
-    the ten tier aliases — nowhere else. The engine's unstamped 0 IS the Normal
-    class, so an unlisted row that stamps silently assigns a tier (C03 Notes)."""
+    """The stamp RULE (cf-205 C09, chunks/C09.md Tests): extra_body.priority
+    may sit on tier-word rows and the coord lineage only — stamp_allowed is the
+    law, so a future owner-ruled combo row follows it without a test edit.
+    Rows still on the C09 retirement ledger are exempt HERE (their presence is
+    check_retired_absent's single-owned red, so the same missing byte never
+    reddens two arms with different words). The engine's unstamped 0 IS the
+    Normal class, so a barred row that stamps silently assigns a tier."""
     errs: list[str] = []
     for e in A.model_list(cfg):
         params = e.get("litellm_params") or {}
@@ -1023,24 +1185,27 @@ def check_stamp_scope(cfg) -> list[str]:
             continue
         m = re.match(r"^route[:-]([a-z0-9-]+)$", str(e.get("model_name")))
         suffix = m.group(1) if m else str(e.get("model_name"))
-        if suffix not in STAMPED_SUFFIXES:
-            errs.append(f"{e.get('model_name')}: stamps extra_body.priority {eb['priority']!r} — "
-                        f"only {sorted(STAMPED_SUFFIXES)} may carry a stamp")
+        if m and suffix in set(A.ROUTE_RETIRED_CF205_V3):
+            continue
+        if not stamp_allowed(suffix):
+            errs.append(f"{e.get('model_name')}: stamps extra_body.priority {eb['priority']!r} — the stamp "
+                        "rule allows tier-word suffixes and the coord lineage only (chunks/C09.md Tests)")
     return errs
 
 
 def test_c03_priority_stamp_scope():
-    """Stamp scope (chunks/C03.md AC2 + Notes): extra_body.priority appears on
-    the coord rows, the reconcile route and the tier aliases — NOWHERE else.
-    route:planning/code/research/explore/flash-local stay unstamped Normal.
-    Designed-red only while a row that OWES a stamp is missing — that leg is
-    test_c03_tier_rung_snapshot's, so this one holds green across C01/C02."""
+    """Stamp scope (chunks/C03.md AC2 + Notes, law RULED at C09/D-P34):
+    extra_body.priority appears on tier-word rows and the coord lineage —
+    NOWHERE else. route:plan/code/research/explore bases and every hard/easy
+    difficulty row stay unstamped Normal. A retired row that still stamps is
+    named by the ledger arm, not here, so this arm holds green across the C09
+    window while the missing-row legs go red."""
     cfg = _cfg()
     errs = check_stamp_scope(cfg)
     planted = copy.deepcopy(cfg)
     A.route_alias_entries(planted)["research"]["litellm_params"]["extra_body"] = {"priority": 2}
     assert any("route:research" in e for e in check_stamp_scope(planted)), \
-        "teeth: a priority stamp planted on route:research (a Normal row) escaped"
+        "teeth: a priority stamp planted on route:research (a Normal base row) escaped"
     planted2 = copy.deepcopy(cfg)
     planted2["model_list"].append({"model_name": "lane-cf205-plant",
                                    "litellm_params": {"model": "hosted_vllm/x",
@@ -1051,47 +1216,43 @@ def test_c03_priority_stamp_scope():
     assert not errs, f"C03 stamp-scope failure: {errs}"
 
 
-def check_tier_names(aliases: dict[str, dict]) -> list[str]:
-    """Every tier word over both lanes present on the alias surface (chunks/
-    C03.md Tests: derived from the word list, not recalled from the table)."""
-    derived = set(TIER_WORDS) | {f"{w}-q435" for w in TIER_WORDS}
-    return [f"tier alias route:{s} missing from the rendered alias surface{_owed_by([s])}"
-            for s in sorted(derived - set(aliases))]
-
-
 def test_c03_tier_name_completeness():
-    """All five tier words exist for BOTH lanes, and the lib's authorized C03
-    group is exactly the five words over both lanes minus the two landed names
-    (so a lib edit that drops a tier word reddens here, not only downstream)."""
+    """RETIRED by cf-205 C09 (D-P34) — the slot keeps the lib-consistency leg
+    the old completeness arm guarded: the ten standalone tier names derive from
+    TIER_WORDS (a lib edit that flips a word reddens HERE, not downstream) and
+    all ten sit on the retirement ledger, so no standalone tier address can
+    silently return to the authorized surface. The per-role tier completeness
+    is now the composed 40-cell matrix's law."""
     derived = set(TIER_WORDS) | {f"{w}-q435" for w in TIER_WORDS}
-    assert set(A.ROUTE_SUFFIXES_CF205_TIERS) == derived - set(TIER_FROZEN_SNAPSHOT), (
-        f"the C03 suffix group must be the five words over both lanes minus the two landed names, "
-        f"got {sorted(A.ROUTE_SUFFIXES_CF205_TIERS)}")
-    cfg = _cfg()
-    aliases = A.route_alias_entries(cfg)
-    errs = check_tier_names(aliases)
-    stripped = {k: v for k, v in aliases.items() if k != "high-q435"}
-    assert any("high-q435" in e for e in check_tier_names(stripped)), \
-        "teeth: dropping the q435 High tier escaped the completeness check"
-    assert not errs, f"C03 tier completeness failure: {errs}"
+    assert set(STANDALONE_TIER_SUFFIXES) == derived, \
+        f"the standalone-tier ledger must be the five words over both lanes, got {STANDALONE_TIER_SUFFIXES}"
+    assert derived <= set(A.ROUTE_RETIRED_CF205_V3), \
+        f"standalone tier names missing from the C09 retirement ledger: {sorted(derived - set(A.ROUTE_RETIRED_CF205_V3))}"
+    assert not (derived & set(A.ROUTE_SUFFIXES)), \
+        f"a standalone tier name is back on the authorized grammar: {sorted(derived & set(A.ROUTE_SUFFIXES))}"
+    # The live-render absence is graded single-owned by the C09 ledger arm
+    # (one red per missing byte, per the C03-era stamp-scope discipline).
 
 
 def test_c03_no_composed_alias_names():
     """Non-composition regression (chunks/C03.md Tests, RESEARCH R2 §3): the
-    grammar's two axes never concatenate into a model_name — LiteLLM aliases do
-    not compose, and a `route:dev-hard-high` row is the 90-row explosion the
-    plan rejected. The difficulty leg also never lands on a tier row.
+    grammar's difficulty and urgency axes never concatenate into a model_name —
+    LiteLLM aliases do not compose, and a `route:dev-hard-high` row is the
+    90-row explosion the plan rejected.
 
-    Amended by the owner ruling of 2026-12-12 (D-P32, chunks/C07.md): the ruled
-    `route:<role>-<tier>` surface composes role+URGENCY at the role's BASE
-    difficulty and is authorized as a set, so the suffix leg defers to
-    ROUTE_SUFFIXES_CF205_ROLE_TIERS — authorized membership wins. Difficulty×tier
-    concatenation stays the rejected class: the `-(easy|hard)-` middle leg and
-    the 3-segment model_list leg are kept, and an UNAUTHORIZED composed name
-    (a stray `route:coord-max`, a planted `route:coord-easy-urgent`) still
-    reddens — the teeth below pin both sides of that boundary."""
-    roles = {"coord", "dev", "test", "review", "deploy", "debug"}
-    authorized = set(A.ROUTE_SUFFIXES_CF205_ROLE_TIERS)
+    Amended by the owner rulings of 2026-12-12 (D-P32) and 2026-12-13 (D-P34,
+    chunks/C09.md): the authorized surface is the 70-row grammar — role + ONE
+    variant — so the suffix leg defers to ROUTE_SUFFIXES membership (all 70
+    authorized; two-segment role-tier names included). The C09 law also bars
+    every `*-normal` name (the base IS Normal — no -normal variant exists in
+    the grammar, and the retired coord-normal must not return), while
+    difficulty×urgency concatenation stays the rejected class: the
+    `-(easy|hard)-` middle leg and the 3-segment model_list leg are kept, and
+    an UNAUTHORIZED name (a stray `route:coord-max`, a planted
+    `route:coord-easy-urgent`) still reddens — the teeth below pin both sides
+    of that boundary."""
+    roles = set(A.ROUTE_ROLES_CF205_V3)
+    authorized = set(A.ROUTE_SUFFIXES)
 
     def unauth_composed(names):
         return [s for s in names
@@ -1100,25 +1261,29 @@ def test_c03_no_composed_alias_names():
                     and s.split("-")[-1] in TIER_WORDS and s.split("-")[0] in roles)]
 
     composed = unauth_composed(A.ROUTE_SUFFIXES)
-    assert not composed, f"the authorized suffix set carries an UNAUTHORIZED composed role×tier name: {composed}"
-    # Teeth on the amended leg: the D-P32 tuple is a BOUND set, not a blanket
+    assert not composed, f"the authorized suffix set carries an UNAUTHORIZED composed name: {composed}"
+    assert not [s for s in A.ROUTE_SUFFIXES if s.endswith("-normal")], \
+        "a *-normal suffix is back on the authorized grammar — D-P34: NO -normal variant exists"
+    # Teeth on the amended leg: the grammar is a BOUND set, not a blanket
     # exemption — `coord-urgent` (authorized) must pass, the 3-segment plants
-    # must not. `coord-max` names no tier word, so the suffix leg cannot see
-    # it; the model_list-side tooth below proves the alias-surface arm catches
-    # that shape instead.
-    leaked = unauth_composed(["coord-urgent", "dev-low", "coord-easy-urgent", "dev-hard-high"])
-    assert leaked == ["coord-easy-urgent", "dev-hard-high"], (
+    # must not, and the RETIRED `coord-normal` (a real two-segment name until
+    # C09) must read as unauthorized on any future lib slip. `coord-max` names
+    # no tier word, so the suffix leg cannot see it; the model_list-side tooth
+    # below proves the alias-surface arm catches that shape instead.
+    leaked = unauth_composed(["coord-urgent", "dev-low", "coord-normal",
+                              "coord-easy-urgent", "dev-hard-high"])
+    assert leaked == ["coord-normal", "coord-easy-urgent", "dev-hard-high"], (
         f"teeth: the amended suffix leg mis-graded the plant set: {leaked}")
     cfg = _cfg()
     names = [str(e.get("model_name")) for e in A.model_list(cfg)]
     bad = [n for n in names if re.search(r"[:-](easy|hard)[:-](low|normal|high|urgent|interactive)$", n)]
     assert not bad, f"concatenated alias rows in model_list: {bad}"
     planted = copy.deepcopy(cfg)
-    planted["model_list"].append(_fabricated_alias("dev-hard-high", "long-context", "xhigh", 3))
+    planted["model_list"].append(_fabricated_alias("dev-hard-high", "flash-tp1", "xhigh", 3))
     assert any("dev-hard-high" in e for e in check_alias_groups(planted)), \
         "teeth: the concatenated row route:dev-hard-high escaped the alias-surface arm"
     planted2 = copy.deepcopy(cfg)
-    planted2["model_list"].append(_fabricated_alias("coord-max", "q435", "high", 2))
+    planted2["model_list"].append(_fabricated_alias("coord-max", "swift-tp2", "high", 2))
     assert any("coord-max" in e for e in check_alias_groups(planted2)), \
         "teeth: the unauthorized role×tier-shape row route:coord-max escaped — the D-P32 tuple is the only authorized composed set"
 
@@ -1126,7 +1291,9 @@ def test_c03_no_composed_alias_names():
 # --- C04: client-side effort variants -----------------------------------------
 
 
-def _lane_of_alias_key(cfg, key: str):
+def _pack_of_alias_key(cfg, key: str):
+    """The PACK family a rendered alias row belongs to (its effort word set), read off
+    its api_base host; None when the row is absent or rides an unprobed pack."""
     entry = next((e for e in A.model_list(cfg) if str(e.get("model_name")) == key), None)
     if entry is None:
         return None
@@ -1135,34 +1302,42 @@ def _lane_of_alias_key(cfg, key: str):
 
 def check_catalog_variants(cfg, catalog: dict) -> list[str]:
     """The two axes compose CLIENT-side (D-P1): every cf-205 route row carries
-    its lane's effort words + `off` as variants, each variant body is exactly
-    `{reasoning_effort: <word>}`, and NO pre-cf-205 catalog row (route or trio)
-    gains a variants key (ruling Q13/D-P22 — the trio census era stays intact)."""
+    its pack's effort words + `off` as variants, each variant body is exactly
+    `{reasoning_effort: <word>}`, and NO pre-cf-205 catalog row (trio or the
+    raw surface) gains a variants key (ruling Q13/D-P22 — the trio census era
+    stays intact). The graded set is the FULL 70-row grammar: cf-205 C09
+    (D-P34) left the three folded legacy bases (route:research/explore/code)
+    unpinned and delegated that cell to C10, whose chunk rules it with the
+    data-mirror law — "data points keep the established shape: modelID == key,
+    limit.context mirrors the rendered rung, variants per lane word set"
+    (chunks/C10.md Goal), so the folded bases carry their pack's word set like
+    every other pick. A graded row whose catalog twin is absent is the designed
+    C09→C10 window (the catalog side lands with the C10 dev)."""
     errs: list[str] = []
     sep = A.route_sep(cfg)
     if not sep:
         return ["no route alias surface in the rendered config — the variant law has no lane source"]
-    added = (A.ROUTE_SUFFIXES_CF205_ROLES + A.ROUTE_SUFFIXES_CF205_TIERS
-             + A.ROUTE_SUFFIXES_CF205_ROLE_TIERS)
-    for suffix in added:
+    graded = tuple(A.ROUTE_SUFFIXES)
+    for suffix in graded:
         key = f"route{sep}{suffix}"
-        lane = _lane_of_alias_key(cfg, key)
-        if lane is None:
-            errs.append(f"{key}: not on the rendered alias surface{_owed_by([suffix])} (no lane to grade)")
+        pack = _pack_of_alias_key(cfg, key)
+        if pack is None:
+            errs.append(f"{key}: not on the rendered alias surface{_owed_by([suffix])} (no pack to grade)")
             continue
         row = catalog.get(key)
         if row is None:
-            errs.append(f"{key}: no catalog row (c1 parity is the set arbiter)")
+            errs.append(f"{key}: no catalog row (c1 parity is the set arbiter — the C09 grammar rows get "
+                        "their catalog twins with C10; designed-red naming C10, chunks/C10.md)")
             continue
         variants = row.get("variants")
         if not isinstance(variants, list) or not variants:
-            errs.append(f"{key}: carries no variants list (the lane {lane} word set "
-                        f"{list(A.variant_words(lane))} is how the difficulty/urgency axes compose)")
+            errs.append(f"{key}: carries no variants list (the {pack} pack word set "
+                        f"{list(A.variant_words(pack))} is how the difficulty/urgency axes compose)")
             continue
-        want = set(A.variant_words(lane))
+        want = set(A.variant_words(pack))
         got_ids = [str(v.get("id")) for v in variants if isinstance(v, dict)]
         if set(got_ids) != want or len(got_ids) != len(set(got_ids)):
-            errs.append(f"{key}: variant ids {sorted(got_ids)} != the {lane} word set {sorted(want)}")
+            errs.append(f"{key}: variant ids {sorted(got_ids)} != the {pack} word set {sorted(want)}")
         for v in variants:
             if not isinstance(v, dict) or set(v) != {"id", "body"}:
                 errs.append(f"{key}: variant {v!r} is not exactly {{id, body}}")
@@ -1175,46 +1350,47 @@ def check_catalog_variants(cfg, catalog: dict) -> list[str]:
                 errs.append(f"{key} variant {v.get('id')!r}: body.reasoning_effort {body.get('reasoning_effort')!r} "
                             f"is not the lane-legal word it names")
     for key, row in catalog.items():
-        if key in {f"route{sep}{s}" for s in added}:
+        if key in {f"route{sep}{s}" for s in graded}:
             continue
         if "variants" in row:
-            errs.append(f"{key}: a pre-cf-205 catalog row carries variants — ruling Q13/D-P22 admits the "
-                        "key on the 50 cf-205 route rows only (H6 grades the same scope on the diff)")
+            errs.append(f"{key}: a catalog row outside the graded grammar carries variants — Q13/D-P22 admits "
+                        "the key on the cf-205 route rows (H6 grades the same scope on the diff)")
     return errs
 
 
 def _fabricated_variant_case() -> tuple[dict, dict]:
-    """(cfg, catalog) for a compliant slice: EVERY cf-205 alias rendered per the
-    three SNAPSHOT tables, each with its lane's variant set, plus the legacy
-    `route:planning` row and one q435 trio row — the two shapes the absence half
-    of the law must keep out of the variants set."""
-    rows = [_fabricated_alias(s, lane, effort, pri)
-            for s, (lane, effort, pri) in ROLE_MATRIX_SNAPSHOT.items()]
-    rows += [_fabricated_alias(s, lane, None, pri) for s, (lane, pri, _) in TIER_MATRIX_SNAPSHOT.items()]
-    rows += [_fabricated_alias(s, lane, None, pri) for s, (lane, pri) in TIER_FROZEN_SNAPSHOT.items()]
-    rows += [_fabricated_alias(s, lane, effort, pri)
-             for s, (lane, effort, pri) in ROLE_TIER_MATRIX_SNAPSHOT.items()]
-    rows.append(_fabricated_alias("planning", "long-context", "xhigh"))
+    """(cfg, catalog) for a compliant slice: the full 70-row grammar rendered
+    per the two SNAPSHOT tables, EVERY graded row with its lane's variant set
+    (the C10 data-mirror cell included — the three folded bases carry their
+    lane's word set like the other 67), plus one q435 trio row — the shape the
+    absence half of the law must keep out of the variants set."""
+    rows = [_fabricated_alias(s, leg, effort, pri)
+            for s, (leg, effort, pri) in ROLE_MATRIX_SNAPSHOT.items()]
+    rows += [_fabricated_alias(s, leg, effort, pri)
+             for s, (leg, effort, pri) in ROLE_TIER_MATRIX_SNAPSHOT.items()]
     cfg = {"model_list": rows}
+    graded = set(A.ROUTE_SUFFIXES)
     catalog = {}
     for entry in rows:
-        suffix = str(entry["model_name"]).split(":", 1)[1]
-        lane = A.effort_lane(entry["litellm_params"]["api_base"])
-        row = {"modelID": str(entry["model_name"]), "name": f"{suffix} route",
-               "limit": {"context": 524288 if lane == "long-context" else 1048576}}
-        if suffix in (set(A.ROUTE_SUFFIXES_CF205_ROLES) | set(A.ROUTE_SUFFIXES_CF205_TIERS)
-                      | set(A.ROUTE_SUFFIXES_CF205_ROLE_TIERS)):
-            row["variants"] = [{"id": w, "body": {"reasoning_effort": w}} for w in A.variant_words(lane)]
-        catalog[str(entry["model_name"])] = row
+        name = str(entry["model_name"])
+        suffix = name.split(":", 1)[1]
+        leg = A.route_leg_of_host(A.lane_host(entry["litellm_params"]["api_base"]))
+        pack, _engine, _host, rung = A.leg_parts(leg)
+        row = {"modelID": name, "name": f"{suffix} route", "limit": {"context": rung}}
+        if suffix in graded:
+            row["variants"] = [{"id": w, "body": {"reasoning_effort": w}} for w in A.variant_words(pack)]
+        catalog[name] = row
     catalog["qwen4-35b-radiance-urgent"] = {"modelID": "qwen4-35b-radiance", "name": "q435 urgent trio",
                                             "limit": {"context": 1048576}, "body": {"priority": 2}}
     return cfg, catalog
 
 
 def test_c04_catalog_variant_vocabulary():
-    """DESIGNED-RED until C04 wires the variants (chunks/C04.md Tests): the
-    per-lane word sets on the new rows only, the exact `{reasoning_effort}`
-    body, and the trio/legacy rows untouched."""
+    """Window: green since the C04 catalog wiring, DESIGNED-RED again until
+    C10 lands the 70-pick restructure (chunks/C10.md AC1/AC3): the per-lane
+    word sets on every grammar twin — the three folded bases included, the
+    cell C09 delegated to this chunk's data-mirror law — the exact
+    `{reasoning_effort}` body, and the trio/legacy rows untouched."""
     cfg = _cfg()
     errs = check_catalog_variants(cfg, A.catalog_gpu_models())
     fcfg, fcatalog = _fabricated_variant_case()
@@ -1234,13 +1410,22 @@ def test_c04_catalog_variant_vocabulary():
     stripped["route:review"] = {k: v for k, v in fcatalog["route:review"].items() if k != "variants"}
     assert any("route:review" in e for e in check_catalog_variants(fcfg, stripped)), \
         "teeth: a new row stripped of its variants escaped"
+    # The C10 cell: the folded bases joined the graded set with the data-mirror
+    # ruling (chunks/C10.md Goal) — a stripped route:research must redden too.
+    folded = dict(fcatalog)
+    folded["route:research"] = {k: v for k, v in fcatalog["route:research"].items() if k != "variants"}
+    assert any("route:research" in e for e in check_catalog_variants(fcfg, folded)), \
+        "teeth: a folded base stripped of its variants escaped — the C10 era grades all 70 twins"
     assert not errs, f"C04 variant-vocabulary failure (chunks/C04.md AC3): {errs}"
 
 
 def test_c04_variant_presence_scope_is_catalog_wide():
     """The absence half of the same law, graded on the LIVE catalog alone: the
-    gpu-ai rows carrying `variants` are exactly the cf-205 route rows — 26 since
-    C04, 50 once C07's twins land — never a trio, never a legacy route row."""
+    gpu-ai rows carrying `variants` are never a trio and never an off-grammar
+    row — under the C10 catalog era (D-P34) all 70 grammar twins carry variants
+    (the variant arm above grades presence), and this leg keeps the key off
+    every raw pick, trio included (D-P35 Q3: the 110 raw picks stay
+    byte-untouched this run)."""
     catalog = A.catalog_gpu_models()
     stray = sorted(k for k, row in catalog.items()
                    if "variants" in row and not str(row.get("modelID", "")).startswith("route:"))
@@ -1256,13 +1441,27 @@ def test_c04_variant_presence_scope_is_catalog_wide():
 
 PM_SRC = A.REPO_ROOT / ".rulesync" / "skills" / "pipeline-models" / "SKILL.md"
 DOCTRINE_ROW = re.compile(r"^\|\s*`(route:[a-z0-9-]+)`\s*\|(.*)$")
-# The alias table's combination/class rows, in the shipped order. M1[AC4] of
-# tests/pipeline-models/surface.sh requires 'Qwen Dense' and the hosted
-# openrouter row inside one 600-char window, and the current span is 594 — a
-# cf-205 row inserted BETWEEN them reddens the bare doctrine suite (measured
-# 3736). Hence this placement law, enforced where the rows are graded.
-DOCTRINE_DENSE_ANCHOR = "| `route:dense-local` |"
+# The alias table's placement law, cf-205 C11 era (owner ruling D-P34, dated
+# 2026-12-13): every grammar row sits STRICTLY ABOVE the `(hosted)` row, the
+# table opens with the owner-order head `route:coord`, and the rows follow the
+# derived ROUTE_SUFFIXES order. HISTORY (this anchor retired WITH the row it
+# named): the C04/C07 law was "the cf-205 rows land ABOVE `route:dense-local`"
+# — a product of the M1[AC4] 600-char `Qwen Dense`↔hosted window, span 594 at
+# the C07 era, 3736 if a row inserted itself between dense and hosted. D-P34
+# retires route:dense-local itself, so the pair re-measures 4647 in the C11
+# shape (test-session sim, 2026-12-13) and M1's window re-anchored onto the
+# picker mapping; placement is graded here, where the rows are.
+DOCTRINE_DENSE_ANCHOR = "| `route:dense-local` |"  # retired dated 2026-12-13 (D-P34) — history name only
 DOCTRINE_HOSTED_ANCHOR = "| (hosted) |"
+DOCTRINE_FIRST_ROW_ANCHOR = "| `route:coord` |"
+# The dated-retirement row shape is the shipped route:fn precedent ("| `route:fn`
+# (retired 2026-12-07) |"): the closing backtick is followed by the retirement
+# note, so retirement rows NEVER match DOCTRINE_ROW — the live-census and the
+# per-row legs grade the live table alone.
+DOCTRINE_RETIREMENT_ROW = re.compile(
+    r"^\|\s*`(route:[a-z0-9-]+)`\s*\(retired\s+(\d{4}-\d{2}-\d{2})[^)]*\)\s*\|(.*)$")
+DOCTRINE_RUNG_TEXT = re.compile(r"rung\s+(\d+)")
+DOCTRINE_RETIREMENT_DATE = "2026-12-13"  # the D-P34 retirement round (chunks/C11.md Tasks-2)
 
 
 def doctrine_alias_rows(text: str) -> dict[str, list[str]]:
@@ -1277,51 +1476,155 @@ def doctrine_alias_rows(text: str) -> dict[str, list[str]]:
 
 
 def check_doctrine_placement(text: str) -> list[str]:
-    errs = []
+    """The C11 placement law: grammar rows strictly above `(hosted)`, opening
+    with the owner-order head route:coord, in the derived ROUTE_SUFFIXES order
+    (subset-tolerant on the tail so the rewrite window reads as owed rows, not
+    as a broken law)."""
     lines = text.splitlines()
-    dense = next((i for i, l in enumerate(lines) if l.startswith(DOCTRINE_DENSE_ANCHOR)), None)
     hosted = next((i for i, l in enumerate(lines) if l.startswith(DOCTRINE_HOSTED_ANCHOR)), None)
-    if dense is None or hosted is None or dense > hosted:
-        return [f"the alias table's anchor rows moved (dense-local at {dense}, hosted at {hosted}) — "
-                "M1[AC4]'s dense↔hosted co-location window has no home; re-anchor via the test session"]
-    between = [str(i) for i, l in enumerate(lines)
-               if DOCTRINE_ROW.match(l) and dense < i < hosted
-               and DOCTRINE_ROW.match(l).group(1).split(":", 1)[1]
-               in (set(A.ROUTE_SUFFIXES_CF205_ROLES) | set(A.ROUTE_SUFFIXES_CF205_TIERS)
-                   | set(A.ROUTE_SUFFIXES_CF205_ROLE_TIERS))]
-    if between:
-        errs.append(f"{len(between)} cf-205 role/tier alias row(s) sit between `route:dense-local` and the "
-                    "hosted row — that insertion reddens tests/pipeline-models/surface.sh M1[AC4] (the "
-                    "600-char window is already at 594); land the new rows ABOVE route:dense-local or "
-                    "AFTER the hosted row")
+    if hosted is None:
+        return ["the alias table lost the `(hosted)` anchor row — the C11 placement law has no "
+                "ceiling; re-anchor via the test session"]
+    parsed = [(i, DOCTRINE_ROW.match(l).group(1).split(":", 1)[1])
+              for i, l in enumerate(lines) if DOCTRINE_ROW.match(l)]
+    grammar = [(i, s) for i, s in parsed if s in set(A.ROUTE_SUFFIXES)]
+    if not grammar:
+        return ["the alias table carries no parseable grammar rows — the placement law is unenforceable "
+                "(the trio per-row legs are already red naming C11)"]
+    errs = []
+    below = [s for i, s in grammar if i > hosted]
+    if below:
+        errs.append(f"{len(below)} grammar alias row(s) filed at/below the `(hosted)` row: {sorted(below)} — "
+                    "the C11 law (chunks/C11.md AC1/AC4) puts every grammar row ABOVE the hosted row; "
+                    "the `(hosted)` row stays the table's last row")
+    first = next((i for i, l in enumerate(lines) if l.startswith(DOCTRINE_FIRST_ROW_ANCHOR)), None)
+    if first is None or first > hosted:
+        errs.append("the owner-order head row `route:coord` is absent or below the hosted row — the C11 "
+                    "rewrite lands the table in the owner's role order (D-P34), opening with coord")
+    seen, order = set(), []
+    for _i, s in grammar:
+        if s not in seen:
+            seen.add(s)
+            order.append(s)
+    want = [s for s in A.ROUTE_SUFFIXES if s in seen]
+    if order != want:
+        errs.append("the alias table's grammar rows are not in the owner's role order (D-P34: roles "
+                    "coord,explore,research,plan,test,code,dev,review,deploy,debug × variants "
+                    "base,-low,-high,-urgent,-interactive,-hard,-easy) — designed-red naming C11: the "
+                    "C04-era table opened `coord-easy` and grouped the composed rows last; the rewrite "
+                    "re-cuts the block (chunks/C11.md Tasks-1)")
+    return errs
+
+
+def check_doctrine_live_census(rows: dict) -> list[str]:
+    """chunks/C11.md AC1: the LIVE alias table is exactly the 70 grammar rows —
+    a retired key (or any stranger) filed in live shape is the retired-string
+    ban's red. The 16 retirements belong to the dated RETIREMENT ledger, whose
+    row shape this parser cannot see (see DOCTRINE_RETIREMENT_ROW)."""
+    extra = sorted(set(rows) - set(A.ROUTE_SUFFIXES))
+    if extra:
+        return [f"{len(extra)} non-grammar key(s) on the live alias table: {extra} — designed-red naming "
+                "C11 (chunks/C11.md AC1: zero retired-key rows in the live table; the 16 retirements move "
+                "to the dated retirement ledger)"]
+    return []
+
+
+def check_doctrine_retirements(text: str) -> list[str]:
+    """AC1 + chunks/C11.md Tasks-2: every ROUTE_RETIRED_CF205_V3 key carries
+    exactly one dated 2026-12-13 (D-P34) retirement row. The runner record
+    additionally keeps the D17 effective-at-transition law and records the T1
+    successor recommendation `route:coord` (the reconcile-High lineage) — the
+    chunk names both, so both are gradeable bytes of the doctrine."""
+    recs: dict[str, list[tuple[str, str]]] = {}
+    for line in text.splitlines():
+        m = DOCTRINE_RETIREMENT_ROW.match(line)
+        if m:
+            recs.setdefault(m.group(1).split(":", 1)[1], []).append((m.group(2), m.group(3)))
+    errs = []
+    for key in A.ROUTE_RETIRED_CF205_V3:
+        hits = recs.get(key, [])
+        if len(hits) != 1:
+            errs.append(f"route:{key} has {len(hits)} retirement rows, want exactly 1 dated row — "
+                        "designed-red naming C11 (chunks/C11.md AC1: retirements recorded dated)")
+            continue
+        date, _rest = hits[0]
+        if date != DOCTRINE_RETIREMENT_DATE:
+            errs.append(f"route:{key} retirement row dated {date}, want {DOCTRINE_RETIREMENT_DATE} "
+                        "(the D-P34 round of the 3rd reopen)")
+    stranger = sorted(set(recs) - set(A.ROUTE_RETIRED_CF205_V3) - {"fn"})
+    if stranger:
+        errs.append(f"retirement ledger carries non-D-P34 keys {stranger} — a grammar row is retired; "
+                    "only the 16-key ledger and the pre-existing dated fn row may stand")
+    runner = recs.get("runner", [])
+    if len(runner) == 1:
+        _date, rest = runner[0]
+        if "transition" not in rest.lower():
+            errs.append("route:runner retirement row lost the D17 effective-at-transition law "
+                        "(the loop row keeps the served literal until T1)")
+        if "`route:coord`" not in rest:
+            errs.append("route:runner retirement row lost the recorded T1 successor recommendation "
+                        "`route:coord` (chunks/C11.md Tasks-2 — the recommendation this run leaves T1)")
+    return errs
+
+
+def check_doctrine_rungs(text: str, aliases: dict) -> list[str]:
+    """AC4 rung law: a rung number stated in a grammar row must equal that row's
+    rendered extra_body.priority (the unstamped engine 0 reads as 0), and every
+    row that RENDERS a stamp must state its rung — the ladder doctrine and the
+    chart bytes are one fact. Pre-existing era rows already read this way, so
+    the leg holds green across the rewrite window."""
+    errs = []
+    rows = doctrine_alias_rows(text)
+    for suffix in A.ROUTE_SUFFIXES:
+        hits = rows.get(suffix, [])
+        entry = aliases.get(suffix)
+        if len(hits) != 1 or entry is None:
+            continue  # the per-row trio legs own missing/duplicate reporting
+        nums = DOCTRINE_RUNG_TEXT.findall(hits[0])
+        eb = (entry.get("litellm_params") or {}).get("extra_body")
+        rendered = eb.get("priority") if isinstance(eb, dict) else None
+        if nums:
+            want = 0 if rendered is None else rendered
+            for n in nums:
+                if int(n) != want:
+                    errs.append(f"route:{suffix} doctrine row states rung {n}, the render answers "
+                                f"extra_body.priority={rendered!r} (AC4: rung text vs rendered byte)")
+        elif rendered is not None:
+            errs.append(f"route:{suffix} renders extra_body.priority={rendered} but the doctrine row "
+                        f"states no rung — every stamped row names its rung text (AC4): {hits[0][:90]!r}")
     return errs
 
 
 def test_cf205_alias_trio_parity():
-    """DESIGNED-RED until C04 (chunks/C04.md AC1/AC4, C05 task 5), red again for
-    C07's 24 rows until chunks/C07.md lands: for each of the 50 cf-205 aliases
-    the three surfaces agree — the chart alias row pins a lane, its catalog
-    twin exists (c1's set arbiter), and the pipeline-models
-    alias table names it EXACTLY ONCE resolving to that lane's RAW served id.
-    A row pointing at `gpu-ai/route:*` is T1's flip, not this run's (c3 law)."""
+    """The trio rule over the 70-row grammar (cf-205 C04/C05 era, re-scoped by
+    C09/D-P34 to iterate A.ROUTE_SUFFIXES; the doctrine legs land with C11):
+    for each authorized alias the three surfaces agree — the chart alias row
+    pins a lane, its catalog twin exists (c1's arbiter, landed by C10), and the
+    pipeline-models alias table names it EXACTLY ONCE resolving to that lane's
+    RAW served id. The C11 wave adds the doctrine-table laws to the same arm:
+    live census (the 70 grammar rows only — the retired-string ban), owner role
+    order, the 16 dated retirement rows (runner's carrying the D17 transition
+    law + the `route:coord` recommendation), and the AC4 rung-text-vs-render
+    equality. A row pointing at `gpu-ai/route:*` stays T1's flip (c3 law)."""
     cfg = _cfg()
     aliases = A.route_alias_entries(cfg)
     catalog = A.catalog_route_rows()
     text = PM_SRC.read_text(encoding="utf8")
     rows = doctrine_alias_rows(text)
     errs: list[str] = []
-    for suffix in (A.ROUTE_SUFFIXES_CF205_ROLES + A.ROUTE_SUFFIXES_CF205_TIERS
-                   + A.ROUTE_SUFFIXES_CF205_ROLE_TIERS):
+    for suffix in A.ROUTE_SUFFIXES:
         entry = aliases.get(suffix)
         if entry is None:
             errs.append(f"route:{suffix} absent from the rendered alias surface{_owed_by([suffix])}")
             continue
         served = A.engine_id(entry)
         if f"route:{suffix}" not in catalog and f"route-{suffix}" not in catalog:
-            errs.append(f"route:{suffix} has no catalog row (c1 parity)")
+            errs.append(f"route:{suffix} has no catalog row (c1 parity — the catalog twin lands with C10; "
+                        "designed-red naming C10, chunks/C10.md)")
         hits = rows.get(suffix, [])
         if len(hits) != 1:
-            errs.append(f"route:{suffix} appears {len(hits)}× in the alias table, want exactly 1 (C04 AC1)")
+            errs.append(f"route:{suffix} appears {len(hits)}× in the alias table, want exactly 1 "
+                        "(the doctrine row lands with C11 — designed-red naming C11, chunks/C11.md)")
             continue
         rest = hits[0]
         if f"gpu-ai/{served}" not in rest:
@@ -1329,61 +1632,197 @@ def test_cf205_alias_trio_parity():
                         f"(want gpu-ai/{served}): {rest[:90]!r}")
         if "gpu-ai/route:" in rest:
             errs.append(f"route:{suffix} resolves to a route: id — the flip is T1's (c3 law)")
-    planted = text.replace("| `route:coord` | `gpu-ai/qwen4-35b-radiance`",
-                           "| `route:coord` | `gpu-ai/route:planning`", 1)
+    errs += check_doctrine_placement(text)
+    errs += check_doctrine_live_census(rows)
+    errs += check_doctrine_retirements(text)
+    errs += check_doctrine_rungs(text, aliases)
+    # --- teeth (the F16 non-vacuity law, every one era-robust: each plant must
+    # redden its checker in the pre-C11 table AND the C11 rewrite) -----------
+    # The flipped-row plant reads the served id OFF THE RENDER, so it survives every
+    # backend move (D-P40/D-P42 change what `route:coord` rides; the law it must not
+    # ride is a route: id, and that is what the plant tests).
+    coord_served = f"`gpu-ai/{A.engine_id(aliases['coord'])}`" if "coord" in aliases else None
+    planted = (text.replace(f"| `route:coord` | {coord_served}",
+                            "| `route:coord` | `gpu-ai/route:planning`", 1)
+               if coord_served else text)
     if planted != text:
         prows = doctrine_alias_rows(planted)
         assert prows.get("coord") and "gpu-ai/route:" in prows["coord"][0], \
             "teeth harness: the flipped-row plant did not land"
-    dense_line = next(l for l in text.splitlines() if l.startswith(DOCTRINE_DENSE_ANCHOR))
-    misfiled = text.replace(dense_line, dense_line + "\n"
-                            + "| `route:coord` | `gpu-ai/qwen4-35b-radiance` → fail loud | misplaced plant |", 1)
-    assert any("route:dense-local" in e for e in check_doctrine_placement(misfiled)), \
-        "teeth: a cf-205 row filed between route:dense-local and the hosted row escaped the placement law"
-    errs += check_doctrine_placement(text)
+    else:
+        assert "route:coord" not in rows, \
+            "teeth: no `route:coord` row carrying the rendered served id to flip — the doctrine table drifted from the chart"
+    hosted_line = next(l for l in text.splitlines() if l.startswith(DOCTRINE_HOSTED_ANCHOR))
+    misfiled = text.replace(hosted_line, hosted_line + "\n"
+                            + "| `route:coord-low` | `gpu-ai/qwen4-35b-radiance` → fail loud | misplaced plant |", 1)
+    assert any("at/below the `(hosted)` row" in e for e in check_doctrine_placement(misfiled)), \
+        "teeth: a grammar row filed below the hosted row escaped the C11 placement law"
+    # Order tooth: swap the first ADJACENT pair of grammar rows (retired rows
+    # may interleave the early table, so adjacency is sought, not assumed).
+    # The pre-C11 table reads already-broken to this leg (its order leg is the
+    # designed C11 red), so the assert proves the leg FIRES; at the C11 bytes
+    # the same plant is what a one-row mis-sort looks like.
+    lines = text.splitlines()
+    is_grammar = [bool(DOCTRINE_ROW.match(l)) and
+                  DOCTRINE_ROW.match(l).group(1).split(":", 1)[1] in set(A.ROUTE_SUFFIXES)
+                  for l in lines]
+    pair = next(((lines[i], lines[i + 1]) for i in range(len(lines) - 1)
+                 if is_grammar[i] and is_grammar[i + 1]), None)
+    assert pair, "teeth impossible — the alias table holds no adjacent grammar rows yet"
+    swapped = text.replace(pair[0] + "\n" + pair[1], pair[1] + "\n" + pair[0], 1)
+    assert swapped != text and any("owner's role order" in e for e in check_doctrine_placement(swapped)), \
+        "teeth: swapping two adjacent grammar rows escaped the owner-order leg"
+    retired_back = text.replace(hosted_line, "| `route:planning` | "
+                                "`gpu-ai/qwen3.8-flash-next-radiance-long-context` → fail loud "
+                                "| re-added plant |\n" + hosted_line, 1)
+    assert any("non-grammar key" in e for e in check_doctrine_live_census(doctrine_alias_rows(retired_back))), \
+        "teeth: a retired key re-filed in live-table shape escaped the census ban (chunks/C11.md AC1)"
+    # The retirement ledger: a fabricated complete ledger passes (the pin is
+    # satisfiable), dropping one row or re-dating one reddens the same checker.
+    ledger = "| Route | Retired id | Disposition |\n|---|---|---|\n" + "\n".join(
+        f"| `route:{k}` (retired {DOCTRINE_RETIREMENT_DATE}, D-P34) | `gpu-ai/qwen4-35b-radiance` | "
+        f"fabricated disposition — transition law, recommendation `route:coord` |"
+        for k in A.ROUTE_RETIRED_CF205_V3)
+    assert not check_doctrine_retirements(ledger), \
+        f"the retirement ledger cannot be satisfied — the checker is broken: {check_doctrine_retirements(ledger)}"
+    assert any("want exactly 1 dated row" in e for e in check_doctrine_retirements(
+        ledger.replace(f"| `route:coord-normal` (retired {DOCTRINE_RETIREMENT_DATE}, D-P34)",
+                       f"| `route:coord-normal` (retired {DOCTRINE_RETIREMENT_DATE}"))), \
+        "teeth: a retirement row whose dated note was mangled escaped the ledger (the regex must see the date)"
+    assert any("want exactly 1 dated row" in e
+               for e in check_doctrine_retirements("\n".join(
+                   l for l in ledger.splitlines() if not l.startswith("| `route:runner`")))), \
+        "teeth: a dropped retirement row escaped the ledger"
+    assert any(DOCTRINE_RETIREMENT_DATE in e for e in check_doctrine_retirements(
+        ledger.replace(f"(retired {DOCTRINE_RETIREMENT_DATE}, D-P34)", "(retired 2026-12-07, D-P34)", 1))), \
+        "teeth: a re-dated retirement row escaped the dated-ledger law"
+    rung_planted, rung_subs = re.subn(r"(route:coord-urgent`[^\n]*?rung )2", r"\g<1>9", text, count=1)
+    assert rung_subs == 1 and any("coord-urgent" in e for e in check_doctrine_rungs(rung_planted, aliases)), \
+        "teeth: a rung number flipped away from the rendered priority escaped the AC4 rung law"
     assert not errs, f"cf-205 trio-rule parity failure: {errs}"
 
 
-# --- C07: the role×tier composed matrix (owner ruling D-P32, chunks/C07.md) ----
+# --- C07/C09: the composed role×tier matrix (owner rulings D-P32, D-P34/D-P35) --
 #
 # The urgency leg at each role's BASE difficulty. Deliberately its own SNAPSHOT
 # dict, not extra cells of ROLE_MATRIX_SNAPSHOT: `check_role_matrix` and
 # `test_c02_coord_priority_is_the_live_top_rung` iterate that table's exact keys,
-# and the 24 C07 keys must never enter them (chunks/C07.md Tests-6).
+# and the composed keys must never enter them (chunks/C07.md Tests-6).
+#
+# cf-205 C09 (D-P34) grows the table from C07's 24 rows to the 40 tier cells of
+# the grammar (10 roles × {interactive, urgent, high, low} — no -normal): the 23
+# surviving C07 cells are byte-frozen, `route:coord-high` returns to the
+# uniform grid (q435 `high` at rung 2, mirroring the landed coord-urgent shape
+# — the C07 minus-row law is superseded), and the four new roles add 16 legs
+# (D-P35 Q2: tier rows COPY the base effort byte exactly — explore/research
+# `medium`, plan `xhigh`, code OMITTED so the lane default answers — with the
+# long-context rungs 3/3/3/0 in tier order interactive/urgent/high/low).
 #
 # Each row copies its role's BASE-row lane + effort byte exactly — coord high,
-# dev/review OMIT (the base rows carry no effort byte and the lane default
-# stands), test/deploy/debug xhigh — with `extra_body.priority` at the Option-A
-# rung for the tier, the explicit 0s STAMPED (the landed route:normal idiom).
-# The KNOWN ACCEPTED LIMIT (owner-accepted, D-P32): a composed DIFFICULTY+tier
+# dev/review/code OMIT, test/deploy/debug xhigh, explore/research medium, plan
+# xhigh — with `extra_body.priority` at the Option-A rung for the tier, the
+# explicit 0s STAMPED (the landed route:normal idiom). The KNOWN ACCEPTED LIMIT
+# (owner-accepted, D-P32, continued by D-P34): a composed DIFFICULTY+tier
 # request rides the base row's lane — the client effort-variant override works
 # through LiteLLM, a lane-switch does not.
 ROLE_TIER_MATRIX_SNAPSHOT: dict[str, tuple[str, str | None, int]] = {
-    "coord-interactive":  ("q435", "high", 2),
-    "coord-urgent":       ("q435", "high", 2),
-    "coord-normal":       ("q435", "high", 0),
-    "coord-low":          ("q435", "high", 0),
-    "dev-interactive":    ("long-context", None, 3),
-    "dev-urgent":         ("long-context", None, 3),
-    "dev-high":           ("long-context", None, 3),
-    "dev-low":            ("long-context", None, 0),
-    "test-interactive":   ("q435", "xhigh", 2),
-    "test-urgent":        ("q435", "xhigh", 2),
-    "test-high":          ("q435", "xhigh", 2),
-    "test-low":           ("q435", "xhigh", 0),
-    "review-interactive": ("long-context", None, 3),
-    "review-urgent":      ("long-context", None, 3),
-    "review-high":        ("long-context", None, 3),
-    "review-low":         ("long-context", None, 0),
-    "deploy-interactive": ("q435", "xhigh", 2),
-    "deploy-urgent":      ("q435", "xhigh", 2),
-    "deploy-high":        ("q435", "xhigh", 2),
-    "deploy-low":         ("q435", "xhigh", 0),
-    "debug-interactive":  ("q435", "xhigh", 2),
-    "debug-urgent":       ("q435", "xhigh", 2),
-    "debug-high":         ("q435", "xhigh", 2),
-    "debug-low":          ("q435", "xhigh", 0),
+    "coord-interactive":    ("swift-tp2", "high", 2),
+    "coord-urgent":         ("swift-tp2", "high", 2),
+    "coord-high":           ("swift-tp2", "high", 2),
+    "coord-low":            ("swift-tp2", "high", 0),
+    "explore-interactive":  ("flash-tp1", "medium", 3),
+    "explore-urgent":       ("flash-tp1", "medium", 3),
+    "explore-high":         ("flash-tp1", "medium", 3),
+    "explore-low":          ("flash-tp1", "medium", 0),
+    "research-interactive": ("flash-tp1", "medium", 3),
+    "research-urgent":      ("flash-tp1", "medium", 3),
+    "research-high":        ("flash-tp1", "medium", 3),
+    "research-low":         ("flash-tp1", "medium", 0),
+    "plan-interactive":     ("flash-tp1", "xhigh", 3),
+    "plan-urgent":          ("flash-tp1", "xhigh", 3),
+    "plan-high":            ("flash-tp1", "xhigh", 3),
+    "plan-low":             ("flash-tp1", "xhigh", 0),
+    "test-interactive":     ("swift-tp2", "xhigh", 2),
+    "test-urgent":          ("swift-tp2", "xhigh", 2),
+    "test-high":            ("swift-tp2", "xhigh", 2),
+    "test-low":             ("swift-tp2", "xhigh", 0),
+    "code-interactive":     ("flash-tp1", None, 3),
+    "code-urgent":          ("flash-tp1", None, 3),
+    "code-high":            ("flash-tp1", None, 3),
+    "code-low":             ("flash-tp1", None, 0),
+    "dev-interactive":      ("flash-tp1", None, 3),
+    "dev-urgent":           ("flash-tp1", None, 3),
+    "dev-high":             ("flash-tp1", None, 3),
+    "dev-low":              ("flash-tp1", None, 0),
+    "review-interactive":   ("flash-tp1", None, 3),
+    "review-urgent":        ("flash-tp1", None, 3),
+    "review-high":          ("flash-tp1", None, 3),
+    "review-low":           ("flash-tp1", None, 0),
+    "deploy-interactive":   ("swift-tp2", "xhigh", 2),
+    "deploy-urgent":        ("swift-tp2", "xhigh", 2),
+    "deploy-high":          ("swift-tp2", "xhigh", 2),
+    "deploy-low":           ("swift-tp2", "xhigh", 0),
+    "debug-interactive":    ("swift-tp2", "xhigh", 2),
+    "debug-urgent":         ("swift-tp2", "xhigh", 2),
+    "debug-high":           ("swift-tp2", "xhigh", 2),
+    "debug-low":            ("swift-tp2", "xhigh", 0),
 }
+
+
+def test_c09_keep_remove_add_ledger():
+    """The chunks/C09.md ledger as ONE arm (C08 SNAPSHOT pattern): the grammar
+    derives 70 = 44 KEPT + 26 ADDED, the 16 RETIRED keys are disjoint from it
+    and land in model_list AND the fallback map NOWHERE, and every kept/added
+    cell agrees with the lib's lane law (route_lane_v3). Byte-equality of the
+    44 kept rows against the merge-parent blob is the reviewer's law (AC1);
+    the rendered bytes of all 70 cells are graded by the two matrix arms.
+    Designed-red naming C09 until the restructure lands: pre-dev the 26 added
+    rows are absent and the 16 retired rows (and 9 of their chain entries) are
+    still present."""
+    cfg = _cfg()
+    kept = [s for s in A.ROUTE_SUFFIXES if s not in set(A.ROUTE_ADDED_CF205_V3)]
+    assert len(A.ROUTE_SUFFIXES) == 70 and len(A.ROUTE_ADDED_CF205_V3) == 26 and len(kept) == 44, \
+        (f"grammar arithmetic moved: {len(A.ROUTE_SUFFIXES)} authorized, "
+         f"{len(A.ROUTE_ADDED_CF205_V3)} added, {len(kept)} kept — want 70/26/44")
+    assert len(A.ROUTE_RETIRED_CF205_V3) == 16, f"retirement ledger is {len(A.ROUTE_RETIRED_CF205_V3)}, want 16"
+    assert not set(A.ROUTE_RETIRED_CF205_V3) & set(A.ROUTE_SUFFIXES), \
+        "a retired key is back on the authorized grammar"
+    assert set(A.ROUTE_ADDED_CF205_V3) <= set(A.ROUTE_SUFFIXES), "an added key left the grammar"
+    assert (set(LEGACY_RETIRED_SUFFIXES) | set(STANDALONE_TIER_SUFFIXES) | {"coord-normal"}
+            == set(A.ROUTE_RETIRED_CF205_V3)), "the three retirement lists are no longer the 16-key ledger"
+    # The SNAPSHOT leg columns agree with the lib's backend law (table-vs-law).
+    for table in (ROLE_MATRIX_SNAPSHOT, ROLE_TIER_MATRIX_SNAPSHOT):
+        for suffix, (leg, _effort, _pri) in table.items():
+            assert A.route_lane_v3(suffix) == leg, \
+                f"route:{suffix}: SNAPSHOT backend leg {leg!r} disagrees with the grammar law " \
+                f"{A.route_lane_v3(suffix)!r}"
+    assert set(ROLE_MATRIX_SNAPSHOT) | set(ROLE_TIER_MATRIX_SNAPSHOT) == set(A.ROUTE_SUFFIXES), \
+        "the two SNAPSHOT tables no longer cover the grammar exactly"
+    # The 16 retired keys absent from model_list AND the fallback map.
+    errs = check_retired_absent(cfg)
+    # Fabricated controls (F16): a re-planted retired row AND a re-planted
+    # retired chain source must both redden the same checker; a stranger row
+    # must not be named by it (the ledger is keyed, not blanket). The victim is
+    # coord-normal — absent from today's render AND chain, so the plants
+    # discriminate in BOTH windows (pre-dev it is nowhere; post-dev it must
+    # stay nowhere).
+    planted_row = copy.deepcopy(cfg)
+    planted_row["model_list"].append(_fabricated_alias("coord-normal", "swift-tp2", "high", 0))
+    assert any("coord-normal" in e for e in check_retired_absent(planted_row)), \
+        "teeth: a re-planted route:coord-normal row escaped the retirement ledger"
+    planted_src = copy.deepcopy(cfg)
+    rs = planted_src.setdefault("router_settings", {})
+    chain = A.normalize_fallbacks(rs)
+    assert "__shape__" not in chain and chain, "teeth harness: no chain to plant into"
+    rs["context_window_fallbacks"] = [{k: v} for k, v in chain.items()] + \
+        [{"route:coord-normal": [A.lane_name("qwen4-35b-radiance")]}]
+    assert any("route:coord-normal" in e for e in check_retired_absent(planted_src)), \
+        "teeth: a re-planted retired chain source escaped the retirement ledger"
+    stranger = copy.deepcopy(cfg)
+    stranger["model_list"].append(_fabricated_alias("coord-max", "swift-tp2", "high", 2))
+    assert check_retired_absent(stranger) == check_retired_absent(cfg), \
+        "teeth: the ledger named a stranger row — it must be keyed to the 16, not blanket"
+    assert not errs, f"C09 keep/remove/add ledger failure (chunks/C09.md AC1/AC2): {errs}"
 
 
 def check_role_tier_matrix(cfg, top_rungs: dict[str, int]) -> list[str]:
@@ -1396,22 +1835,20 @@ def check_role_tier_matrix(cfg, top_rungs: dict[str, int]) -> list[str]:
     every wanted cell against the live TOP rung; half of these cells want 0.)"""
     errs: list[str] = []
     aliases = A.route_alias_entries(cfg)
-    for suffix, (lane, effort, priority) in ROLE_TIER_MATRIX_SNAPSHOT.items():
+    for suffix, (leg, effort, priority) in ROLE_TIER_MATRIX_SNAPSHOT.items():
+        pack = PACK_OF_LEG[leg]
         tier = suffix.rsplit("-", 1)[1]
-        want = top_rungs[lane] if TIER_WORDS.index(tier) < 3 else 0
+        want = top_rungs[pack] if TIER_WORDS.index(tier) < 3 else 0
         if priority != want:
             errs.append(f"route:{suffix} SNAPSHOT rung {priority} is not Option A's rung for tier {tier} "
-                        f"on the {lane} lane (live top rung {top_rungs[lane]}, else 0) — the ladder moved, "
+                        f"on the {pack} pack (live top rung {top_rungs[pack]}, else 0) — the ladder moved, "
                         "which is an owner act: re-pin this table through the test session")
         entry = aliases.get(suffix)
         if entry is None:
             errs.append(f"route:{suffix} missing{_owed_by([suffix])}")
             continue
         params = entry.get("litellm_params") or {}
-        got_lane = A.effort_lane(params.get("api_base"))
-        if got_lane != lane:
-            errs.append(f"route:{suffix} pins lane {got_lane!r}, the C07 matrix says {lane!r} — the row "
-                        f"rides its role's BASE lane (api_base {params.get('api_base')})")
+        errs += _backend_cell(suffix, entry, leg)
         got_effort = params.get("reasoning_effort")
         if got_effort != effort:
             errs.append(f"route:{suffix} reasoning_effort {got_effort!r}, base-row byte {effort!r}"
@@ -1422,50 +1859,66 @@ def check_role_tier_matrix(cfg, top_rungs: dict[str, int]) -> list[str]:
         got_pri = eb.get("priority") if isinstance(eb, dict) else None
         if got_pri != want:
             errs.append(f"route:{suffix} extra_body.priority {got_pri!r}, want {want} (tier {tier} on the "
-                        f"{lane} lane under Option A/D-P12; a 0 rung is STAMPED, the landed route:normal idiom)")
+                        f"{pack} pack under Option A/D-P12; a 0 rung is STAMPED, the landed route:normal idiom)")
     return errs
 
 
 def check_role_tier_fallbacks(cfg) -> list[str]:
-    """D15 chain duty (chunks/C07.md AC2): each composed row rendered on the
-    524288 rung — the eight dev/review rows — carries exactly one
-    `context_window_fallbacks` entry hopping to route:large-context; a q435 row
-    is terminal on the 1048576 rung and takes none (a terminal-rung entry is
-    itself the AC4 error class test_fallback_chain grades)."""
+    """D15 chain duty, re-scoped by cf-205 C09 (D-P34/D-P35) and re-legged by C13
+    (D-P40/D-P42): each composed row rendered BELOW the top rung — the 24 rows on the
+    524288 leg (dev, review, explore, research, plan, code × four tiers) — carries
+    exactly one `context_window_fallbacks` entry hopping to the chain TERMINAL; the 16
+    rows on the 1048576 leg are terminal and take none (a terminal-rung entry is itself
+    the AC4 error class test_fallback_chain grades). Membership reads the leg RUNG, not
+    a leg name: both C13 legs keep their family's rung, which is exactly why the
+    retargets move no chain entry (D-P43). The terminal literal is resolved ENGINE-KEYED
+    through the LANE_RENAME SNAPSHOT — the q435 lane's name moves with each rename era,
+    its wire id never does."""
     rs = cfg.get("router_settings") or {}
     chain = A.normalize_fallbacks(rs)
     if "__shape__" in chain:
         return [f"context_window_fallbacks shape broken (C07 leg): {chain['__shape__']}"]
     sep = A.route_sep(cfg) or ":"
-    target = f"route{sep}large-context"
+    target = A.lane_name("qwen4-35b-radiance")
     errs = []
-    for suffix, (lane, _effort, _priority) in ROLE_TIER_MATRIX_SNAPSHOT.items():
+    for suffix, (leg, _effort, _priority) in ROLE_TIER_MATRIX_SNAPSHOT.items():
         src = f"route{sep}{suffix}"
-        want = [target] if lane == "long-context" else None
+        want = [target] if A.leg_parts(leg)[3] < TOP_ROUTE_RUNG else None
         got = chain.get(src)
         if want is not None and got != want:
-            errs.append(f"{src}: D15 entry {got!r}, want {want} — the row renders on the 524288 rung "
-                        "(chunks/C07.md AC2: dev×4 + review×4 entries)")
+            errs.append(f"{src}: D15 entry {got!r}, want {want} — the row renders on the "
+                        f"{A.leg_parts(leg)[3]} rung (the chain walks by rung VALUE; the C09 grammar "
+                        "rows owe their entries to chunks/C09.md)")
         elif want is None and got is not None:
-            errs.append(f"{src}: carries fallback {got!r} — the q435 rung is terminal, AC2 admits no entry")
+            errs.append(f"{src}: carries fallback {got!r} — the {TOP_ROUTE_RUNG} rung is terminal, "
+                        "AC2 admits no entry")
     return errs
 
 
 def _role_tier_cfg() -> dict:
-    """A config whose C07 slice is cell-perfect: the 24 rows built per the
-    SNAPSHOT plus exactly the eight D15 entries the long-context rows owe."""
-    rows = [_fabricated_alias(s, lane, effort, pri)
-            for s, (lane, effort, pri) in ROLE_TIER_MATRIX_SNAPSHOT.items()]
-    chain = [{f"route:{s}": ["route:large-context"]}
-             for s, (lane, _e, _p) in ROLE_TIER_MATRIX_SNAPSHOT.items() if lane == "long-context"]
+    """A config whose composed-tier slice is cell-perfect: the 40 grammar rows built per
+    the SNAPSHOT plus exactly the entries the below-terminal rows owe, at the terminal
+    the SNAPSHOT names for the 1M pack."""
+    rows = [_fabricated_alias(s, leg, effort, pri)
+            for s, (leg, effort, pri) in ROLE_TIER_MATRIX_SNAPSHOT.items()]
+    terminal = A.lane_name("qwen4-35b-radiance")
+    chain = [{f"route:{s}": [terminal]}
+             for s, (leg, _e, _p) in ROLE_TIER_MATRIX_SNAPSHOT.items()
+             if A.leg_parts(leg)[3] < TOP_ROUTE_RUNG]
     return {"model_list": rows, "router_settings": {"context_window_fallbacks": chain}}
 
 
 def test_c07_role_tier_matrix_snapshot():
-    """DESIGNED-RED until C07 lands the 24 composed rows (chunks/C07.md AC1/AC2,
-    owner ruling D-P32): lane / effort-or-omission / stamped Option-A priority
-    read as bytes against the rendered config, plus the 8 D15 entries and the
-    16 terminal-rung refusals graded on the rendered router_settings."""
+    """The composed tier matrix read as bytes (owner rulings D-P32, grown by
+    D-P34/D-P35 to the 40 grammar cells — chunks/C07.md AC1/AC2 + C09.md):
+    lane / effort-or-omission / stamped Option-A priority against the rendered
+    config, plus the 24 D15 entries and the 16 terminal-rung refusals graded on
+    the rendered router_settings. The C08 wave re-pointed the fallback target
+    onto the 1M terminal (engine-keyed through the lib SNAPSHOT, derived); the C09
+    wave grows the table, so
+    the 16 new-role legs + coord-high are designed-red naming C09 until the
+    grammar rows land, and the fallback leg follows them (the chain gains their
+    entries with the same chunk)."""
     cfg = _cfg()
     rungs = A.lane_top_rungs()
     errs = check_role_tier_matrix(cfg, rungs) + check_role_tier_fallbacks(cfg)
@@ -1493,8 +1946,453 @@ def test_c07_role_tier_matrix_snapshot():
         "teeth: a missing D15 entry for a 524288-rung composed row escaped (chunks/C07.md AC2)"
     terminal = _role_tier_cfg()
     terminal["router_settings"]["context_window_fallbacks"].append(
-        {"route:test-high": ["route:large-context"]})
+        {"route:test-high": [A.lane_name("qwen4-35b-radiance")]})
     assert any("route:test-high" in e for e in check_role_tier_fallbacks(terminal)), \
         "teeth: a fallback entry planted on a terminal q435 composed row escaped (AC2: q435 rows take none)"
     assert not errs, f"C07 role×tier SNAPSHOT failure (chunks/C07.md AC1/AC2): {errs}"
 
+
+# --- C08: the lane pipe renames (owner rulings D-P34/D-P35, chunks/C08.md) -------------
+#
+# The 9 lane deployment rows rename lane-* -> lane:<name> (pipe form, the Q1 word
+# lane:1m SETTLED that same day, three-slot re-spelled by C13); the hop siblings
+# SURVIVE, so every renamed row must
+# still carry its ruled engine wire id and api_base host, and model_group_alias
+# keeps its raw-served-id KEYS with the new names as VALUES. The arm grades the
+# lib LANE_RENAME SNAPSHOT against the rendered config — the C08 chunk's "zero
+# other byte changes to any lane row" law read as bytes, not prose.
+
+
+def check_lane_rename(cfg) -> list[str]:
+    errs: list[str] = []
+    # lane_entries is HOST-derived and the route aliases ride the SAME radiance
+    # hops, so the name class filters the eleven lane rows for this checker.
+    lanes = {n: e for n, e in A.lane_entries(cfg).items() if A.is_lane_name(n)}
+    backends = {new: (engine, host) for (new, engine, host) in A.LANE_RENAME.values()}
+    # The SNAPSHOT's backend column must agree with the live catalog trio table:
+    # a drift here means the SNAPSHOT went stale, not that the config moved.
+    trio_ids = set(A.lane_context_rungs())
+    if {engine for (_new, engine, _host) in A.LANE_RENAME.values()} != trio_ids:
+        return ["LANE_RENAME's engine column disagrees with the catalog trio table — "
+                "the SNAPSHOT needs a test-session re-pin against the live ids, never a silent config chase"]
+    # [cf-205 C13, dated: every LANE_RENAME key is a retired spelling now — the C12
+    # wave's two cf-255 IDENTITY rows moved with the three-slot law, so all eleven keys
+    # are stale names and any one of them on the lane surface is a half-landed rename.]
+    stale = sorted(set(lanes) & {old for old, new in A.LANE_NAMES.items() if old != new})
+    if stale:
+        errs.append(f"lane rows still carry retired-era names: {stale} — the D-P38..D-P41 "
+                    "three-slot rename has not landed (designed-red naming C13)")
+    missing = sorted(set(backends) - set(lanes))
+    if missing:
+        errs.append(f"ruled lane names absent from the surface: {missing}")
+    extra = sorted(set(lanes) - set(backends))
+    if extra:
+        errs.append(f"lane rows outside the ruled eleven: {extra}")
+    for name, e in lanes.items():
+        if name not in backends:
+            continue
+        want_engine, want_host = backends[name]
+        if A.engine_id(e) != want_engine:
+            errs.append(f"{name}: engine {A.engine_id(e)!r}, ruled backend {want_engine!r} — the rename "
+                        "keeps every hop (zero backends retire)")
+        if not str((e.get("litellm_params") or {}).get("api_base", "")).startswith(f"http://{want_host}."):
+            errs.append(f"{name}: api_base left hop {want_host} ({(e.get('litellm_params') or {}).get('api_base')!r})")
+    alias = A.alias_map(cfg)
+    if set(alias) != trio_ids:
+        errs.append(f"model_group_alias keys moved ({sorted(set(alias) ^ trio_ids)}) — the keys are the raw "
+                    "served ids and stay byte-unchanged (C08 AC1: clients keep addressing them)")
+    want_alias = {engine: new for (new, engine, _host) in A.LANE_RENAME.values()}
+    for key, val in sorted(alias.items()):
+        target = val.get("model") if isinstance(val, dict) else val
+        if key in want_alias and str(target) != want_alias[key]:
+            errs.append(f"alias {key} targets {target!r}, ruled {want_alias[key]!r} — the eleven VALUES are the "
+                        "new lane names (keys intact)")
+    return errs
+
+
+def _renamed_lane_cfg(cfg: dict) -> dict:
+    """The simulated C08 end state over a copy: lane rows carry the SNAPSHOT's new
+    names on their ruled backends and the alias VALUES follow — the non-vacuity
+    control proving the pin is satisfiable (and the shape the hyphen-fallback
+    sweep would replace wholesale, per the ruled two-style law)."""
+    good = copy.deepcopy(cfg)
+    for e in A.model_list(good):
+        n = str(e.get("model_name"))
+        if n in A.LANE_NAMES:
+            e["model_name"] = A.LANE_NAMES[n]
+    amap = good.setdefault("router_settings", {}).setdefault("model_group_alias", {})
+    want_alias = {engine: new for (new, engine, _host) in A.LANE_RENAME.values()}
+    for key in list(amap):
+        if key in want_alias:
+            amap[key] = want_alias[key]
+    return good
+
+
+def test_c08_lane_rename_snapshot():
+    """The lane rename SNAPSHOT arm (chunks/C08.md AC1 owner rulings D-P34/D-P35;
+    re-snapped to eleven pairs by C12 per chunks/C12.md Tests-2; RE-SNAPPED again by
+    the cf-205 C13 wave to the three-slot finals per chunks/C13.md Tests-1 — keys are
+    the C12-close pipes plus the cf-255 dashes, values the D-P38..D-P41 names): the
+    lane surface is EXACTLY the SNAPSHOT's current names, each still on its ruled
+    backend (host + wire id byte-unchanged — the hops serve on), and model_group_alias
+    keeps the raw-served-id keys with those ELEVEN finals as values. Every earlier
+    spelling must be gone from the lane surface, so the arm grades two plants: the
+    just-retired pipe form and the pre-C08 dash form.
+    Designed-red until the C13 bytes land (chunks/C13.md AC1)."""
+    cfg = _cfg()
+    errs = check_lane_rename(cfg)
+    good = _renamed_lane_cfg(cfg)
+    assert not check_lane_rename(good), \
+        f"the C13 SNAPSHOT cannot be satisfied by the renamed surface — the checker is broken: {check_lane_rename(good)}"
+    # Teeth: a lane row and its alias left on the spelling the C13 rename retires
+    # (the C12-close pipe name) must redden — the keys are the banned set.
+    retired_pipe = "lane:1m"
+    stale = copy.deepcopy(good)
+    for e in A.model_list(stale):
+        if str(e.get("model_name")) == A.lane_name("qwen4-35b-radiance"):
+            e["model_name"] = retired_pipe
+            break
+    stale["router_settings"]["model_group_alias"]["qwen4-35b-radiance"] = retired_pipe
+    caught = check_lane_rename(stale)
+    assert any(retired_pipe in e for e in caught), \
+        f"teeth: the unrenamed {retired_pipe!r} reference escaped the rename checker: {caught}"
+    # Teeth: the pre-C08 dash spelling must redden too (two eras retired, both banned).
+    stale_dash = copy.deepcopy(good)
+    for e in A.model_list(stale_dash):
+        if str(e.get("model_name")) == A.lane_name("qwen4-35b-radiance"):
+            e["model_name"] = "lane-q435"
+            break
+    assert any("lane-q435" in e for e in check_lane_rename(stale_dash)), \
+        "teeth: a pre-C08 lane-q435 row name escaped the rename checker"
+    # Teeth: a rename that MOVES a hop (engine swapped between two lane rows) must redden.
+    swapped = copy.deepcopy(good)
+    rows = [e for e in A.model_list(swapped) if str(e.get("model_name")) in
+            {A.lane_name("qwen3.8-27b-radiance"), A.lane_name("qwen3.8-flash-next-radiance")}]
+    assert len(rows) == 2, "teeth harness: the two victim lane rows vanished"
+    me = rows[0]["litellm_params"]["model"]
+    rows[0]["litellm_params"]["model"] = rows[1]["litellm_params"]["model"]
+    rows[1]["litellm_params"]["model"] = me
+    assert any("ruled backend" in e for e in check_lane_rename(swapped)), \
+        "teeth: a hop swap between lane rows escaped — the rename must be name-bytes-only"
+    assert not errs, (f"C13 lane-rename SNAPSHOT failure — designed-red until the C13 bytes land "
+                      f"(chunks/C13.md AC1, D-P38..D-P41): {errs}")
+
+
+# --- C10: the catalog pick block (owner directive 5 of the 3rd reopen, D-P34) ---------
+#
+# AC1 of chunks/C10.md grades the cf-205 route picks as an ORDERED, NAMED ledger:
+# exactly the 70 keys, in the owner's role order × the ruled variant order
+# (base, [Low], [High], [Urgent], [Interactive], Hard, Easy — exactly
+# ROUTE_VARIANTS_CF205_V3), names byte-matching the capitalised scheme with the
+# urgency bracketed and Hard/Easy plain. The D-P29 picker law survives bracketing
+# as the word bar below: no lane, model, effort or LiteLLM text in a picker name.
+# Both halves derive from the lib's grammar tuples — the arm recalls no key and
+# no name string of its own.
+
+PICK_TIER_TAILS = {"": "", "-low": " [Low]", "-high": " [High]", "-urgent": " [Urgent]",
+                   "-interactive": " [Interactive]", "-hard": " Hard", "-easy": " Easy"}
+
+# Substrings a picker name may never contain (the D-P29 law, restated for the
+# bracketed scheme; the owner's own tier/difficulty words are the only extras
+# beyond the role). "normal" is barred because the grammar has no -normal pick
+# — the base row IS Normal and carries the bare role name.
+PICK_NAME_BANNED = ("route", "alias", "litellm", "llama", "flash", "radiance", "q435",
+                    "35b", "27b", "long-context", "context", "thinking", "budget", "rung",
+                    "lane", "medium", "xhigh", "normal")
+
+
+def _pick_name(suffix: str) -> str:
+    role, _, variant = suffix.partition("-")
+    tail = PICK_TIER_TAILS.get(f"-{variant}" if variant else "")
+    assert tail is not None, f"suffix {suffix!r} names no grammar variant"
+    return role.capitalize() + tail
+
+
+def check_catalog_pick_block(rows: dict) -> list[str]:
+    """Grade the cf-205 route picks as the owner's ordered name ledger. `rows`
+    is the catalog's route picks in FILE order (the catalog readers return
+    insertion-ordered dicts, so the parsed order IS the file order). Set drift
+    and ordering drift report separately — the C09 window and the C10 pre-dev
+    state carry known set drift (retired picks still live, twins owed), which
+    the message names as the C10 design, while any FOREIGN key stays plain
+    drift."""
+    errs: list[str] = []
+    order: list[str] = []
+    found: dict[str, dict] = {}
+    for key, row in rows.items():
+        m = re.match(r"^route[:-]([a-z0-9-]+)$", str(key))
+        if m:
+            order.append(m.group(1))
+            found[m.group(1)] = row
+    want = list(A.ROUTE_SUFFIXES)
+    if order != want:
+        detail = (" — pure ordering drift (right keys, wrong sequence)"
+                  if set(order) == set(want)
+                  else f" — set drift: owed {sorted(set(want) - set(order))}, "
+                       f"foreign-or-retired still present {sorted(set(order) - set(want))}")
+        errs.append(f"the catalog route picks are not the owner's 70-key order (roles "
+                    f"{list(A.ROUTE_ROLES_CF205_V3)} × variants base,-low,-high,-urgent,-interactive,"
+                    f"-hard,-easy):{detail} — designed-red naming C10 until the block rewrite lands "
+                    "(chunks/C10.md AC1)")
+    for suffix in want:
+        row = found.get(suffix)
+        if row is None:
+            continue  # the set-drift line above already names a missing twin — one error, one cause
+        name = row.get("name")
+        want_name = _pick_name(suffix)
+        if name != want_name:
+            errs.append(f"route:{suffix}: name {name!r}, the owner's scheme says {want_name!r} "
+                        "(capitalised role, urgency bracketed, Hard/Easy plain) — designed-red "
+                        "naming C10 until the block rewrite lands (chunks/C10.md AC1)")
+        hits = [w for w in PICK_NAME_BANNED if w in str(name or "").lower()]
+        if hits:
+            errs.append(f"route:{suffix}: name {name!r} carries barred lane/model/effort/LiteLLM "
+                        f"text {hits} — the D-P29 picker law survives the bracketing")
+    return errs
+
+
+def _fabricated_pick_block(suffixes) -> dict:
+    """The C10 end-state ledger as the checker reads it: `suffixes` in file
+    order, each twin carrying exactly the scheme name (the row's other fields
+    are c1/c2/c4's law, not this arm's). The `route:` separator mirrors the
+    live catalog keys (the checker itself is separator-tolerant, OQ-8 law)."""
+    return {f"route:{s}": {"modelID": f"route:{s}", "name": _pick_name(s)} for s in suffixes}
+
+
+def test_c10_catalog_pick_order_and_names():
+    """DESIGNED-RED until C10 rewrites the pick block (chunks/C10.md AC1,
+    owner ruling D-P34): the 70 route picks stand in the owner's role/variant
+    order with byte-exact scheme names. Today's 60-pick catalog fails both
+    halves — the legacy/tier keys still sit live and the role tails read
+    lowercase (`Coord easy`) — and every error self-labels the C10 window."""
+    errs = check_catalog_pick_block(A.catalog_route_rows())
+    good = _fabricated_pick_block(A.ROUTE_SUFFIXES)
+    assert not check_catalog_pick_block(good), \
+        f"the C10 ledger cannot be satisfied as designed — the checker is broken: {check_catalog_pick_block(good)}"
+    seq = list(A.ROUTE_SUFFIXES)
+    seq[0], seq[1] = seq[1], seq[0]
+    assert any("ordering" in e for e in check_catalog_pick_block(_fabricated_pick_block(seq))), \
+        "teeth: a coord/coord-low block swap escaped — the owner's variant order is graded data (AC1)"
+    lower = _fabricated_pick_block(A.ROUTE_SUFFIXES)
+    lower["route:coord-easy"]["name"] = "Coord easy"
+    assert any("Coord Easy" in e for e in check_catalog_pick_block(lower)), \
+        "teeth: the pre-D-P34 lowercase tail `Coord easy` escaped the name law"
+    plain = _fabricated_pick_block(A.ROUTE_SUFFIXES)
+    plain["route:coord-urgent"]["name"] = "Coord Urgent"
+    assert any("[Urgent]" in e for e in check_catalog_pick_block(plain)), \
+        "teeth: an unbracketed tier name escaped — the ruling brackets the urgency word"
+    laned = _fabricated_pick_block(A.ROUTE_SUFFIXES)
+    laned["route:coord"]["name"] = "Coord (q435 alias)"
+    assert any("barred" in e for e in check_catalog_pick_block(laned)), \
+        "teeth: a lane/model-word-bearing name escaped the D-P29 word bar"
+    relict = _fabricated_pick_block(list(A.ROUTE_SUFFIXES))
+    relict["route:planning"] = {"modelID": "route:planning", "name": "Planning"}
+    assert any("set drift" in e and "planning" in e for e in check_catalog_pick_block(relict)), \
+        "teeth: a re-added retired pick escaped — the 16 retirements are part of this ledger"
+    assert not errs, (f"C10 catalog pick-block failure — designed-red until the C10 dev rewrites the "
+                      f"block (chunks/C10.md AC1, D-P34): {errs}")
+
+
+
+# --- C13: the route-row BACKEND census and the doctrine lane law ------------------
+#
+# chunks/C13.md AC1 grades the retarget as a CENSUS, not only cell by cell: after
+# D-P40 (30 q435-family rows → Swift TP2) and D-P42 (40 long-context-family rows →
+# flash TP1 524k) every one of the 70 grammar rows rides one of the two legs and
+# NOTHING rides the two legs the retargets vacate — nor the plain-flash engine the
+# planner's ∅ finding proved empty. The counts derive from the lib's grammar law
+# (A.route_lane_v3 over A.ROUTE_SUFFIXES), never from a recalled 40/30, and the
+# vacated set is derived from the render's own lane rows, so a lane added or retired
+# later joins the zero-check on its own.
+#
+# The same chunk's Tasks-3 moves the doctrine's lane-law section to the three-slot
+# table and re-words the rope sentence (the fleet's SECOND rope byte, D-P41), which
+# the legs at the bottom of this section grade against the render and the SNAPSHOT.
+
+DOCTRINE_LANE_SECTION = re.compile(r"(?ms)^## Lane rows[^\n]*\n.*?(?=^## |\Z)")
+# The rope law is one sentence naming how many lanes on the fleet author a rope byte.
+# D-P41 (2026-12-13) ruled the SECOND one, so the sentence must count two and carry the
+# ruling; a stale "one rope byte" sentence is doctrine drift about the serving tree.
+DOCTRINE_ROPE_COUNT = re.compile(r"\b(two|2)\b[^.]*\brope\b|\brope\b[^.]*\b(two|2)\b", re.I)
+
+
+def check_route_backend_census(cfg) -> list[str]:
+    errs: list[str] = []
+    aliases = A.route_alias_entries(cfg)
+    sep = A.route_sep(cfg) or ":"
+    want: dict[str, set[str]] = {leg: set() for leg in ROUTE_LEGS}
+    for suffix in A.ROUTE_SUFFIXES:
+        want[A.route_lane_v3(suffix)].add(f"route{sep}{suffix}")
+    got: dict[str, set[str]] = {leg: set() for leg in ROUTE_LEGS}
+    vacated: dict[str, set[str]] = {}
+    leg_engines = {A.leg_parts(leg)[1] for leg in ROUTE_LEGS}
+    for suffix, entry in sorted(aliases.items()):
+        if suffix not in set(A.ROUTE_SUFFIXES):
+            continue  # a retired or foreign key is the C09 ledger arm's red, not a census cell
+        engine, host = A.engine_id(entry), A.lane_host((entry.get("litellm_params") or {}).get("api_base"))
+        leg = A.route_leg_of_host(host)
+        name = f"route{sep}{suffix}"
+        if leg is None:
+            vacated.setdefault(f"{engine}@{host}", set()).add(name)
+            continue
+        if A.leg_parts(leg)[1] != engine:
+            errs.append(f"{name}: rides host {host} (leg {leg}) with engine {engine!r} — the retarget "
+                        f"moves BOTH faces together, {leg} pins {A.leg_parts(leg)[1]!r}")
+        got[leg].add(name)
+    for leg in sorted(ROUTE_LEGS):
+        if got[leg] != want[leg]:
+            errs.append(f"leg {leg}: {len(got[leg])} rows, law says {len(want[leg])} "
+                        f"(off the set: left {sorted(want[leg] - got[leg])[:6]}, "
+                        f"extra {sorted(got[leg] - want[leg])[:6]}) — D-P40/D-P42 retarget "
+                        "set-equal-exact, designed-red naming C13 (chunks/C13.md AC1)")
+    for backend, names in sorted(vacated.items()):
+        errs.append(f"{len(names)} route row(s) still ride {backend}, a backend no leg names "
+                    f"(e.g. {sorted(names)[:4]}) — after C13 zero grammar rows may ride it")
+    # Every lane row's engine that no grammar row rides is the vacated pair D-P42 keeps
+    # as a lane and as a chain target ("per owner ruling, NOT omission") — the census
+    # states it, so a future partial move shows up as a row count here, not as prose.
+    return errs
+
+
+def test_c13_route_backend_census():
+    """The 40/30/0/0 census (chunks/C13.md AC1 + Tests-2's cross-grade): the flash-TP1
+    leg carries exactly the 40 rows the grammar law names, the Swift-TP2 leg exactly the
+    30, and zero rows ride a backend no leg names — the vacated long-context TP2 and
+    plain-flash engines among them. Designed-red naming C13 until the retargets land."""
+    cfg = _cfg()
+    errs = check_route_backend_census(cfg)
+    # Satisfiability: the cell-perfect fabrication of both SNAPSHOTs is a legal census.
+    assert not check_route_backend_census(_matrix_cfg()), \
+        "the C13 census cannot be satisfied by a matrix-exact config — the checker is broken"
+    # Falsifier (chunks/C13.md Tests-2 "wrong-backend plant"): one row LEFT on the
+    # backend its family vacates must redden the census with that row's name.
+    left = copy.deepcopy(cfg)
+    stay = next(s for s in A.ROUTE_SUFFIXES if A.route_lane_v3(s) == "swift-tp2")
+    _pack, _engine, host, _rung = A.leg_parts("swift-tp2")
+    for e in A.model_list(left):
+        if str(e.get("model_name")) == f"route:{stay}":
+            e["litellm_params"]["api_base"] = "http://gpu-radiance-q435.default.svc.cluster.local:8000/v1"
+            e["litellm_params"]["model"] = "hosted_vllm/qwen4-35b-radiance"
+            break
+    caught = check_route_backend_census(left)
+    assert any(stay in e for e in caught), \
+        f"teeth: route:{stay} left on its pre-C13 backend escaped the census: {caught[:3]}"
+    # Falsifier: one row CROSSED to the other leg (right class of backend, wrong family).
+    crossed = copy.deepcopy(cfg)
+    go = next(s for s in A.ROUTE_SUFFIXES if A.route_lane_v3(s) == "flash-tp1")
+    for e in A.model_list(crossed):
+        if str(e.get("model_name")) == f"route:{go}":
+            e["litellm_params"]["api_base"] = f"http://{host}.default.svc.cluster.local:8000/v1"
+            e["litellm_params"]["model"] = f"hosted_vllm/{_engine}"
+            break
+    caught2 = check_route_backend_census(crossed)
+    assert any(go in e for e in caught2), \
+        f"teeth: route:{go} crossed onto the swift-tp2 leg escaped the census: {caught2[:3]}"
+    # Falsifier: a one-face move (host moved, engine left behind) is its own class.
+    half = copy.deepcopy(cfg)
+    _p2, eng2, host2, _r2 = A.leg_parts("flash-tp1")
+    for e in A.model_list(half):
+        if str(e.get("model_name")) == "route:coord":
+            e["litellm_params"]["api_base"] = f"http://{host2}.default.svc.cluster.local:8000/v1"
+            break
+    caught3 = check_route_backend_census(half)
+    assert any("route:coord" in e and "BOTH faces" in e for e in caught3), \
+        f"teeth: a host-only retarget of route:coord escaped — the census grades model AND api_base: {caught3[:3]}"
+    assert not errs, (f"C13 route-backend census failure — designed-red until the C13 retargets land "
+                      f"(chunks/C13.md AC1, D-P40/D-P42): {errs}")
+
+
+def check_doctrine_lane_law(text: str, cfg) -> list[str]:
+    """chunks/C13.md Tasks-3/AC3: the doctrine's lane-law section carries the eleven
+    three-slot names — exactly the SNAPSHOT's values, no pipe-era spelling — with each
+    lane's rung as the render answers it, and its chain sentence names the hop and the
+    terminal the SNAPSHOT resolves for those rungs."""
+    errs: list[str] = []
+    sec = DOCTRINE_LANE_SECTION.search(text)
+    if sec is None:
+        return ["the doctrine lost its `## Lane rows …` section — the lane law has no home "
+                "(chunks/C13.md Tasks-3)"]
+    body = sec.group(0)
+    named = set(re.findall(r"^\|\s*`(lane:[a-z0-9|-]+)`\s*\|", body, re.M))
+    finals = set(A.LANE_BY_ENGINE.values())
+    if named != finals:
+        errs.append(f"the doctrine lane table names {len(named)} lanes, want the SNAPSHOT's eleven "
+                    f"three-slot finals (missing {sorted(finals - named)}, foreign {sorted(named - finals)}) "
+                    "— designed-red naming C13 (chunks/C13.md AC3)")
+    stale = sorted(t for t in re.findall(r"lane:[A-Za-z0-9_|\\-]+", body) if "|" in t)
+    if stale:
+        errs.append(f"pipe-era lane spelling(s) survive in the lane-law section: {stale} — D-P38 "
+                    "retires the pipe (hyphenated hops), the doctrine must read the three-slot law")
+    for name in sorted(named & finals):
+        rung = A.rung_of_group(cfg, name)
+        if rung is None:
+            continue  # the rename/chain arms own a missing lane row
+        cells = re.findall(rf"^\|\s*`{re.escape(name)}`\s*\|(.*)$", body, re.M)
+        if not any(str(rung) in c for c in cells):
+            errs.append(f"doctrine lane row `{name}` states no {rung} rung (the render answers "
+                        f"{rung} — chunks/C13.md AC3: table==render line for line)")
+    if A.lane_name("qwen3.8-flash-next-radiance-long-context") not in body:
+        errs.append(f"the lane-law section lost the chain's 262k hop "
+                    f"`{A.lane_name('qwen3.8-flash-next-radiance-long-context')}` (D-P43 keeps it)")
+    if A.lane_name("qwen4-35b-radiance") not in body:
+        errs.append(f"the lane-law section lost the chain terminal "
+                    f"`{A.lane_name('qwen4-35b-radiance')}` — D-P43 rules the terminal STAYS")
+    if not any(DOCTRINE_ROPE_COUNT.search(ln) and "D-P41" in ln for ln in body.splitlines()):
+        errs.append("the lane-law section carries no dated D-P41 rope sentence counting TWO rope bytes "
+                    "on the fleet (chunks/C13.md Tasks-3: the flash-TP1 yarn:2 byte is the fleet's "
+                    "second — designed-red naming C13)")
+    return errs
+
+
+def test_c13_doctrine_lane_law():
+    """The doctrine side of the same wave (chunks/C13.md AC3): the lane-law section reads
+    the eleven three-slot names with their rendered rungs, the D-P43 chain sentence names
+    the hop and the terminal the SNAPSHOT resolves, and the rope sentence counts the
+    fleet's two rope bytes under its D-P41 date. Designed-red naming C13 until dev lands
+    the doctrine (the mirror is M6's byte-equality problem, not a second red)."""
+    text = PM_SRC.read_text(encoding="utf8")
+    cfg = _cfg()
+    errs = check_doctrine_lane_law(text, cfg)
+    # Satisfiability + teeth, all on fabricated text so the arms bite in BOTH windows.
+    # The fabric's rung cells come from the RENDER keyed by ENGINE — the lane names move
+    # with each rename era, the wire ids never do, so the fabricated table is the true
+    # end state whether or not the C13 names have landed yet.
+    hop = A.lane_name("qwen3.8-flash-next-radiance-long-context")
+    terminal = A.lane_name("qwen4-35b-radiance")
+    lane_rungs = {A.engine_id(e): A.rung_of_group(cfg, str(e.get("model_name")))
+                  for e in A.model_list(cfg) if A.is_lane_name(e.get("model_name", ""))}
+    assert len(lane_rungs) >= 9, f"teeth harness: too few lane rungs read from the render: {lane_rungs}"
+
+    def row(engine: str, note: str) -> str:
+        name = A.LANE_BY_ENGINE[engine]
+        return f"| `{name}` | {note} | {lane_rungs.get(engine, 262144)} |"
+
+    rows = "\n".join(row(eng, "the lane its name spells")
+                     for eng in A.LANE_BY_ENGINE if eng not in
+                     ("qwen3.8-flash-next-radiance-long-context", "qwen4-35b-radiance"))
+    rows += "\n" + row("qwen3.8-flash-next-radiance-long-context", "the 524k hop")
+    rows += "\n" + row("qwen4-35b-radiance", "the terminal")
+    fabric = ("## Lane rows and the D15 context chain\n\n"
+              "Chain: 262k → " + hop + " → " + terminal + " terminal.\n\n" + rows + "\n\n"
+              "Two lanes on this fleet author a rope byte (dated 2026-12-13, D-P41).\n\n## Next\n")
+    assert not check_doctrine_lane_law(fabric, cfg), \
+        f"the lane-law law cannot be satisfied — the checker is broken: {check_doctrine_lane_law(fabric, cfg)}"
+    no_rope = fabric.replace("Two lanes on this fleet author a rope byte", "One lane on this fleet authors a rope byte")
+    assert any("rope" in e for e in check_doctrine_lane_law(no_rope, cfg)), \
+        "teeth: a one-author rope sentence escaped the D-P41 leg"
+    # The doctrine is markdown, so the planted pipe name carries its escape (the shape
+    # the C12-era table actually shipped) — the leg must catch it either way.
+    stale_pipe = fabric.replace(f"| `{terminal}` |", "| `lane:27b\\|tp2` |", 1)
+    assert any("pipe-era" in e for e in check_doctrine_lane_law(stale_pipe, cfg)), \
+        "teeth: a pipe-era lane spelling escaped the retired-spelling leg"
+    hop_row = row("qwen3.8-flash-next-radiance-long-context", "the 524k hop")
+    wrong_rung = fabric.replace(hop_row, hop_row.replace(f"| {lane_rungs['qwen3.8-flash-next-radiance-long-context']} |",
+                                                         "| 262144 |"), 1)
+    assert wrong_rung != fabric and any("rung" in e for e in check_doctrine_lane_law(wrong_rung, cfg)), \
+        "teeth: a doctrine rung cell off the render escaped the table==render leg"
+    lost_terminal = fabric.replace(terminal, "lane:gone")
+    assert lost_terminal != fabric and any("terminal" in e
+                                           for e in check_doctrine_lane_law(lost_terminal, cfg)), \
+        "teeth: a lane-law section that lost the D-P43 terminal name escaped the chain leg"
+    assert not errs, (f"C13 doctrine lane-law failure — designed-red until the C13 doctrine lands "
+                      f"(chunks/C13.md AC3): {errs}")

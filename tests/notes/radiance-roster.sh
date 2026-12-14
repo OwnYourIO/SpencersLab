@@ -51,7 +51,10 @@
 # is verified, not asserted — and every SEVEN-claimant phrase below is now era
 # record, eight is the fleet (the boot-now exception is the only replicas-1 lane
 # outside the depth lane, and it is a small-class lane, so the one-110+-class-boot
-# schedule law stands).
+# schedule law stands). [2026-12-13 cf-205 D-P44, dated: BOTH names in that pair have
+# since moved — the 110+-class boot is radiance-flash-tp1 and the small-class boot
+# radiance-swift-tp2 — and the one-boot-per-class schedule law this sentence states is
+# exactly what still holds; the two names are this round's record, not today's census.]
 #
 # cf-161 D42 (owner ruling 2026-12-08) moves ONE cell of that binding: the
 # radiance-q435 replicas value re-pins 1 -> 0 — the park, on the boot receipt (no
@@ -70,6 +73,12 @@
 # heading rider, not in a column. Nothing else in this checker changes: the small
 # class of the booted row is what the one-110+-class-boot schedule law allows, and
 # the third W7900 claimant stays the alternation, not a co-boot.
+# [2026-12-13 cf-205 D-P44, dated: the cell this paragraph moved back to 1 moves to 0
+# again, by a DIFFERENT ruling — not a boot refusal but the boot-state switch evicting
+# this lane so radiance-flash-tp1 can claim the W7900 card. The loop still reads the byte,
+# so no expectation here moved; the D40/D42/D46 chain above is the era record of the three
+# earlier moves of this one cell. What the switch did force is the positional-column
+# repair in the checker (the header paragraph names it).]
 #
 # cf-161 D55 (owner rulings 2026-12-09/10) widens the roster to NINE: the ninth
 # claimant radiance-q435-tp2 joins T1's named set, T2's Q9 pair table (20Gi/40Gi —
@@ -92,6 +101,18 @@
 # roster note. Designed-RED at authoring: the TP1 repoint is C04-dev's byte.
 # Like T2, the checker carries a values-copy plant (a TP2 lane planted onto
 # the W7900 pool must redden BY NAME) — both directions of the pairing law.
+#
+# cf-205 D-P44 (owner ruling 2026-12-13, the BOOT-STATE SWITCH) moves FOUR replicas
+# values in services/gpu/prod/values.yaml — radiance-flash-tp1 0 -> 1 and
+# radiance-swift-tp2 0 -> 1, with radiance-q435 1 -> 0 and radiance-long-context 1 -> 0
+# evicted in the same commit by pool exclusivity (one 1/1 claimant UP on the W7900, one
+# 2/2 claimant UP on the R9700 pair, or the new pods Pend forever). T2 READS the replicas
+# cell from the tree and compares it to the note's row, so no expectation moved: the note's
+# four cells ride the same dev commit and a note that lags the tree reddens by name (proved
+# in the cf-205 C14 sim). The one change this switch forced HERE is a teeth repair, not an
+# era re-pin: the switch gives radiance-flash-tp1 Claim == Replicas (1/1), which makes the
+# old row-wide membership reads vacuous, so both columns are now graded POSITIONALLY (see
+# the checker comment). The boot census the prose legs recite below is era record.
 #
 # Run from the repo root:
 #   bash tests/notes/radiance-roster.sh          # T1..T5
@@ -344,7 +365,10 @@ rows = {}
 # Its replicas cell binds to 1 (the boot-now ruling), which is what makes this
 # loop the machine check of that ruling rather than a prose promise. The loop
 # reads the byte, so [2026-12-08 cf-161 D42]'s park needs no edit here: the same
-# loop is now the machine check of the resting ruling.]
+# loop is now the machine check of the resting ruling. [2026-12-13 cf-205 D-P44,
+# dated: the same holds for this cell's fourth state — the boot-state switch evicts
+# the lane to 0, the loop reads it, and the note's row must move in the same commit
+# or T2 reddens the pair by name.]
 for key in ("radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2",
             "radiance-q27-i4r",
             "radiance-i4r", "radiance-long-context", "radiance-q435",
@@ -358,7 +382,10 @@ for key in ("radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2"
             # ELEVENTH lanes — the STOCK Swift Qwen4-35B-A3B IQ4R PAIR — join the
             # value-bound loop; both PARK at replicas 0 (disk deferred), so this
             # loop is the machine check of the two parks the same way it became the
-            # check of the D40 boot and the D55 park.]
+            # check of the D40 boot and the D55 park. [2026-12-13 cf-205 D-P44,
+            # dated: TP2's cell moves 0 -> 1 — the switch rules it in as the fleet's
+            # small-class boot and its cf-255 disk/PVC legs ride that boot; the TP1
+            # sibling's park stands, so this sentence is era for one row of the pair.]
             "radiance-swift", "radiance-swift-tp2"):
     rows[key] = lane(doc, key)
 
@@ -390,14 +417,24 @@ for key, want in rows.items():
     # SKIP the cell check, so a future read-break would bless any row). Empty is
     # a broken reader, never an absence. From cf-160 C02 the reads come from
     # the GPU file: absent lanes are the designed red of the pre-landing wave.
+    # [2026-12-13 cf-205 D-P44, dated — POSITIONAL columns, the row-wide membership
+    # test retired on these two reads. The boot-state switch puts radiance-flash-tp1's
+    # Claim and Replicas cells at the SAME digit (1/1), so `value in cells[1:]` blesses
+    # a falsified claim cell by finding the replicas digit — the T4 claim plant went
+    # vacuous on exactly that shape. The table's header fixes the order (Claim, then
+    # Replicas), so each value now grades its OWN cell, the way the memory pair already
+    # does; a row too short to carry a column is an error, never a pass.]
+    if len(cells) < 3:
+        errs.append(f"{key}: row has {len(cells)} cell(s), want at least Claim + Replicas columns — the row shape moved and these two reads cannot be graded")
+        continue
     if not want["claim"]:
         errs.append(f"{key}: the gpu-tree read yielded no {pool_of(key)!r} claim for this claimant — the claim is REQUIRED and an empty read is a broken reader (or the relocation has not landed); this row cannot be machine-checked")
-    elif want["claim"] not in cells[1:]:
-        errs.append(f"{key}: row {cells} does not carry the shipped claim count {want['claim']!r}")
+    elif cells[1] != want["claim"]:
+        errs.append(f"{key}: row {cells} does not carry the shipped claim count {want['claim']!r} in its CLAIM column (col 2, positional since [2026-12-13 cf-205 D-P44])")
     if not want["replicas"]:
         errs.append(f"{key}: the gpu-tree read yielded no replicas for this claimant — REQUIRED; an empty read is a broken reader, not an absence; this row cannot be machine-checked")
-    elif want["replicas"] not in cells[1:]:
-        errs.append(f"{key}: row {cells} does not carry the shipped replicas {want['replicas']!r}")
+    elif cells[2] != want["replicas"]:
+        errs.append(f"{key}: row {cells} does not carry the shipped replicas {want['replicas']!r} in its REPLICAS column (col 3, positional since [2026-12-13 cf-205 D-P44] — the cell the boot-state switch moves)")
     if want["radiance"]:
         if not want["served"]:
             errs.append(f"{key}: the lane env carries no {served_env} — the env is the served-id authority (D43), so this row cannot be machine-checked")
@@ -546,17 +583,23 @@ fi
 if want t4; then
   require_note T4
   probe=$(mktemp)
-  # plant_redden <claimant-key> <claim|served|bind> <diagnostic-pattern>
-  # Falsifies one CELL of the keyed row (the claim column; the served-id column
-  # replaced by a SIBLING lane's suffixed id; or the CLAIMANT cell itself,
-  # renamed to another lane), then demands that check_rows redden AND name the
-  # reason. The reason check is the arm's own teeth (D49): the original plant
-  # substituted the first bare "1" on the line, hit the key token "tp1" instead
-  # of the claim cell, and the checker reddened because the row VANISHED — a
-  # wrong-reason red that hid the vacuous served read for a whole round.
+  # plant_redden <claimant-key> <claim|replicas|served|bind> <diagnostic-pattern>
+  # Falsifies one CELL of the keyed row (the claim column; the replicas column;
+  # the served-id column replaced by a SIBLING lane's suffixed id; or the
+  # CLAIMANT cell itself, renamed to another lane), then demands that check_rows
+  # redden AND name the reason. The reason check is the arm's own teeth (D49):
+  # the original plant substituted the first bare "1" on the line, hit the key
+  # token "tp1" instead of the claim cell, and the checker reddened because the
+  # row VANISHED — a wrong-reason red that hid the vacuous served read for a
+  # whole round.
+  # [2026-12-13 cf-205 D-P44, dated: the REPLICAS column gets its own plant. The
+  # switch is a four-cell replicas move, and the claim/replicas reads are now
+  # positional precisely so a planted replicas digit cannot be blessed by the
+  # claim digit (nor a planted claim by replicas, which is what the flash-tp1 1/1
+  # row used to do to this harness).]
   plant_redden() {
     cp "$NOTE" "$probe"
-    NOTE_PATH="$probe" PLANT_KEY="$1" PLANT_MODE="$2" PLANT_TO="$( case "$2" in claim) printf '9' ;; bind) printf 'radiance-flash-tp1' ;; *) printf 'qwen3.8-flash-next-radiance-tp1' ;; esac )" python3 - <<'PY' || fail "T4: the $2 plant found no $1 row/cell to falsify — the probe table shape moved and the teeth silently vanished with it"
+    NOTE_PATH="$probe" PLANT_KEY="$1" PLANT_MODE="$2" PLANT_TO="$( case "$2" in claim|replicas) printf '9' ;; bind) printf 'radiance-flash-tp1' ;; *) printf 'qwen3.8-flash-next-radiance-tp1' ;; esac )" python3 - <<'PY' || fail "T4: the $2 plant found no $1 row/cell to falsify — the probe table shape moved and the teeth silently vanished with it"
 import os, sys
 
 path = os.environ["NOTE_PATH"]
@@ -567,7 +610,7 @@ for i, ln in enumerate(lines):
         stripped = ln.strip().strip("|")
         if stripped.split("|")[0].strip().strip("`") == key:
             cells = stripped.split("|")
-            col = {"claim": 1, "served": 3, "bind": 0}[mode]   # claimant cell / claim column / served id column
+            col = {"claim": 1, "replicas": 2, "served": 3, "bind": 0}[mode]   # claimant / claim / replicas / served id
             if len(cells) <= col:
                 raise SystemExit(f"probe: {key} row has no {mode} column")
             cells[col] = f" `{to} `" if mode == "bind" else f" {to} "
@@ -577,13 +620,14 @@ else:
     raise SystemExit(f"probe: no roster table row keyed {key!r} to falsify")
 open(path, "w").write("\n".join(lines) + "\n")
 PY
-    rc=0
-    diag=$(check_rows "$probe" 2>&1) || rc=$?
-    [ "$rc" -ne 0 ] || fail "T4: a $1 row falsified in its $2 column passed the checker — T2 is an always-pass and cannot bless the table"
-    printf '%s' "$diag" | grep -qE "$3" \
-      || fail "T4: the $1/$2 plant reddened for the WRONG reason — diagnostic must match '$3', said: $diag"
+        rc=0
+        diag=$(check_rows "$probe" 2>&1) || rc=$?
+        [ "$rc" -ne 0 ] || fail "T4: a $1 row falsified in its $2 column passed the checker — T2 is an always-pass and cannot bless the table"
+        printf '%s' "$diag" | grep -qE "$3" \
+          || fail "T4: the $1/$2 plant reddened for the WRONG reason — diagnostic must match '$3', said: $diag"
   }
   plant_redden radiance-flash-tp1 claim 'radiance-flash-tp1: row .* does not carry the shipped claim count'
+  plant_redden radiance-flash-tp1 replicas 'radiance-flash-tp1: row .* does not carry the shipped replicas'
   plant_redden radiance served 'radiance: row does not name its served id'
   # The binding law itself (C06-review NIT B, re-aimed by cf-160: strata no
   # longer owns a table row, so the binding plant moves onto a relocated lane):
@@ -608,7 +652,7 @@ PY
   [ "$rc" -ne 0 ] || fail "T4: a fn limits memory skewed to 128Gi passed the AC5 pair checker — the pair table is an always-pass"
   printf '%s' "$diag" | grep -qE 'radiance: (gpu values memory pair .* != the batched-Q9 re-pin table|roster row does not carry)' \
     || fail "T4: the pair-skew plant reddened for the WRONG reason: $diag"
-  ok "T4: the row checker reddens, naming the reason, on a planted claim-count mismatch, a planted sibling served id, a planted claimant-cell rename (teeth on both channels AND the row-binding law), and a planted fn pair-table skew reddens the AC5 memory checker"
+  ok "T4: the row checker reddens, naming the reason, on a planted claim-count mismatch, a planted replicas digit (the column the [2026-12-13 cf-205 D-P44] switch moves — positional columns since then, so the two digits cannot bless each other), a planted sibling served id, a planted claimant-cell rename (teeth on both channels AND the row-binding law), and a planted fn pair-table skew reddens the AC5 memory checker"
 fi
 
 # --- T5: claim-math parity NOTES <-> roster <-> values claims (cf-161 C04) -------

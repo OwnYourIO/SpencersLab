@@ -1,0 +1,86 @@
+{
+  "chunk": "C13",
+  "wave": 13,
+  "era": "C13 (D-P38..D-P43), three-slot lane rename + all-70 route retarget + doctrine era pins",
+  "written_at": "2026-12-13",
+  "session": "agent-test C13 wave (4th reopen)",
+  "base_verified_at": "8260eb26b (branch tip; H6 fork point origin/main fa69a2db9)",
+  "files_changed": [
+    "charts/litellm/tests/airouter_testlib.py",
+    "charts/litellm/tests/test_alias_surface.py",
+    "charts/litellm/tests/test_fallback_chain.py",
+    "charts/litellm/tests/test_config_golden.py",
+    "charts/litellm/tests/TEST_SPEC.md",
+    "tests/cf178-hop/surface.sh",
+    "tests/pipeline-models/surface.sh",
+    "tests/cf179-router-doctrine/surface.sh",
+    "tests/cf178-model-routes/surface.sh",
+    "tests/services/ai-router-contract.sh",
+    ".agents/plans/2026/2026-12-cf-205-feat-urgency-and-model-updates/chunks/C13.md (Test notes only)"
+  ],
+  "h6_repair": {
+    "status": "GREEN at the sync base, proved this wave (tests/cf178-hop/surface.sh, 17 ok)",
+    "moves": [
+      "BASE default now takes the fork point from origin/main when it resolves and is not behind local main; CHUNK_BASE still overrides. The C12-handforward 'Chart.yaml drift' is main's own release bump (2026.12.40 -> 2026.12.41, fa69a2db9) read against a stale local main (8a8a846b7): at the true fork point charts/radiance/Chart.yaml is untouched, so NO era admit is owed and the protected list never widens.",
+      "C12-era named-file admit SIX -> NINE: + test_c03_generic_shell.py, test_lane_prose_authority.py, test_tp2_variants.py (the three era files 9f34e63f1 moved but did not admit; named-file precedent, existence-checked, no directory exemption).",
+      "d34_era RAW_PICK_CENSUS 110 -> 116: cf-255's six raw Swift picks ride the base; the era module's own reader reports 116 at base AND head (verified 8a8a846b7/fa69a2db9/HEAD); keep law unchanged."
+    ],
+    "teeth_reproven": [
+      "charts/radiance/Chart.yaml version bump -> moves leg RED (protected file NOT exempted by the base fix)",
+      "non-admitted charts/radiance/tests file (test_w7900_reprice.py) -> moves leg RED",
+      "one raw pick deleted from the catalog -> era ledger RED: 'raw pick count base/head 116/115, want 116'"
+    ]
+  },
+  "era_literals_re_pinned": {
+    "lane_rename_snapshot": "keys = eleven C12-close names (nine pipes + lane-swift, lane-swift-tp2), values = the eleven three-slot finals; engine/host columns byte-unchanged; four eras in the dated header",
+    "new_lib_homes": "LANE_BY_ENGINE + lane_name(ENGINE) (engine-keyed name resolution), LANE_NAME_HISTORY (20 retired spellings, one ban home), ROUTE_LEGS_CF205_C13 + LEG_BY_HOST/LEG_BY_PACK/leg_parts (leg -> pack/engine/host/rung), RADIANCE_LANE_BY_HOST derived from the legs (pack families), route_lane_v3 answers LEGs -> derives 40 flash-tp1 + 30 swift-tp2",
+    "snapshot_cells": "ROLE_MATRIX_SNAPSHOT 30 + ROLE_TIER_MATRIX_SNAPSHOT 40 = ALL 70 backend cells re-pinned to the legs, dated owner-directive headers; _backend_cell now grades model AND api_base per row",
+    "chain": "hop/terminal resolve ENGINE-keyed; banned target set = LANE_NAME_HISTORY + route:large-context; grammar census reads leg RUNGS (retarget-invariant, D-P43); SWIFT_TERMINAL_LANES resolved through the SNAPSHOT; 47-entry count still derived, never hand-listed",
+    "explicit_pins": "SWIFT_PAIR_ROWS/SWIFT_PAIR_ALIASES (test_alias_surface) + SWIFT_GOLDEN_ROWS/SWIFT_GOLDEN_ALIASES (test_config_golden) -> three-slot finals (golden side engine-keyed)",
+    "contract": "item 5 lane-name note rewritten to the three-slot law (pipe note retired dated, probe MOOTED) + the D-P40/D-P42 parked-backend posture line (routes loud until the owner boots) + item 9a probe name lane:27b-tp1-262k; c5 counts UNCHANGED {92,81,11,70,11}"
+  },
+  "new_arms": {
+    "test_c13_route_backend_census": "40 flash-tp1 / 30 swift-tp2 / ZERO on any backend no leg names (vacated long-context TP2, q435, plain-flash); falsifiers: one row left on its pre-C13 backend, one row crossed to the other leg, one host-only (model-left-behind) move",
+    "test_c13_doctrine_lane_law": "doctrine lane-law section == the eleven three-slot finals with rendered rungs (engine-keyed fabric), pipe-era spellings banned, D-P43 hop+terminal sentence required, D-P41 rope sentence counting TWO authors; plants: one-author rope, escaped pipe name, off-render rung, vanished terminal"
+  },
+  "era_proofed_needles_not_designed_red": {
+    "pipeline-models M1": "the two default-tier rows' expected id is READ from charts/litellm/values.yaml (the ruling is ONE lane for both, not which lane)",
+    "cf179 c3": "served leg counts rows resolving to ANY raw gpu-ai/ id; flip-plant built from the live table instead of a long-context literal",
+    "cf178-model-routes R2": "live route:code expectation read from the chart; the two dated retirement records keep the id they retired from",
+    "test_ac3_context_rungs_match_catalog": "victims pin scoped to lane NAME class; route-row stale-rung tooth armed at dev bytes (conditional pre-dev)",
+    "trio-parity flip-plant": "reads route:coord's served id off the render"
+  },
+  "catalog_duty6": "ZERO-DIFF verified. No arm conflates route-pick limits with lane rungs: tests/litellm-catalog c1/c2 and the pytest rung arms compare a pick's limit.context with the RENDERED ROUTE ROW's max_input_tokens, and the raw-trio arms (test_catalog_family, test_rope_channel._expected_catalog_ctx, M8-A2/M9 ctx legs) read the CATALOG. The retargeted picks stay CORRECT with no limit.context move because both legs keep their family rung (verified at base and in the sim: 40 rows @ 524288, 30 @ 1048576, before and after).",
+  "designed_reds_naming_C13": [
+    "test_c08_lane_rename_snapshot (lane names + the eleven alias VALUES)",
+    "test_c02_swift_pair_lane_rows_and_aliases (pair names three-slot)",
+    "test_c02_swift_pair_is_terminal_no_fallback_hop (pair names, via SWIFT_TERMINAL_LANES)",
+    "test_golden_carries_the_swift_pair (golden re-capture carries the finals)",
+    "test_c02_role_matrix_snapshot (30 backend cells)",
+    "test_c07_role_tier_matrix_snapshot (40 backend cells)",
+    "test_c13_route_backend_census (the 40/30/0 census)",
+    "test_c08_d15_chain_retarget (targets read the three-slot finals)",
+    "test_c13_doctrine_lane_law (doctrine lane table + rope sentence)"
+  ],
+  "battery_at_this_wave": {
+    "pytest charts/litellm/tests": "55 pass / 9 designed-red (all self-labelled C13)",
+    "pytest charts/radiance/tests": "15 failed / 482 passed — the documented pre-existing baseline, unchanged",
+    "pytest charts/llama-swap/tests": "3 failed / 527 passed / 9 skipped — pre-existing, unchanged",
+    "tests/services/ai-router-contract.sh": "c1/c2/c3/c5/c6 green (c5 census {92,81,11,70,11} + both plants); c4 red ONLY by delegation to the two designed-red chain arms",
+    "tests/litellm-catalog/surface.sh": "9 ok",
+    "tests/services/ai-router-trio.sh": "9 ok",
+    "tests/pipeline-models/surface.sh": "M1..M7 9 ok; M9 green; M8 12 ok on the shipped extract-run disposition (pre-existing M8-B 200000-prose needle unchanged)",
+    "tests/cf179-router-doctrine/surface.sh": "5 ok",
+    "tests/cf178-hop/surface.sh": "17 ok — H6 GREEN at the fork point",
+    "tests/cf178-model-routes/surface.sh": "13 ok",
+    "tests/standalone-agents / openchamber-project / kickoff-branch / notes-radiance-roster / services-radiance-relocation": "12 / 4 / 7 / 5 / 8 ok",
+    "rulesync generate --check": "clean",
+    "npx aislop ci --changes": "0 errors / 0 warnings"
+  },
+  "sim_at_dev_bytes": {
+    "method": "throwaway worktree at 8260eb26b carrying this test wave + simulated C13 dev bytes: values.yaml 11 renames (model_name + alias VALUES + chain literals) and 70 retargets (70 model + 70 api_base bytes, route rows only), doctrine alias served-id cells (70 live rows, retirement ledger untouched), lane-law section rewritten (11 three-slot rows, D-P43 chain sentence, D-P41 two-author rope sentence), rulesync mirror regen, golden CAPTURE x2 (sha-identical)",
+    "render_facts": "route engines {flash-tp1: 40, swift-tp2: 30}; eleven three-slot lane names; alias values == lane names; chain 47 = 5x262k -> lane:flash-tp2-524k + 42x524k -> lane:35b-tp1-1m; zero stale pipe/dash spellings",
+    "result": "pytest charts/litellm/tests 64 pass / 0 failed; contract rc=0 (c4 green again); catalog 9 ok; trio 9 ok; pipeline-models 9 ok + M9 + M8 extract-run 12 ok; cf179 5 ok; cf178-hop 17 ok; cf178-model-routes 13 ok; roster 5 ok; relocation 8 ok; c5 census {92,81,11,70,11} unchanged; radiance 15/482 and llama-swap 3/527 unchanged pre-existing",
+    "teardown": "sim worktrees removed after the run (repo untouched; the real tree carries only the test-era edits)"
+  }
+}

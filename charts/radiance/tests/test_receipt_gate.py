@@ -899,7 +899,15 @@ def test_c05_rope_witness_is_positive_both_ways(tmp_path):
     D49): long-context without the rope line refuses; any of the other six
     printing a rope line refuses (a rope byte leaking between siblings is
     exactly what only a per-lane witness can catch); a missing ITEM10
-    refuses. Designed-red until C05 lands the witness."""
+    refuses. Designed-red until C05 lands the witness.
+    [2026-12-13 owner ruling D-P41, dated — the expected set: the fleet now
+    ships TWO rope authors, radiance-long-context and radiance-flash-tp1
+    (yarn:2 by ruling — the "other six" above was the seven-lane era). The
+    third leg below drives the NEW authoring sibling from the NO_ROPE side:
+    once the C12 bytes land, a flash-TP1 print claiming NO_ROPE must refuse
+    (its authored block carries the rope channel). DESIGNED-RED naming C12
+    until the reconfig lands — before it the lane authors nothing and the
+    print is honest.]"""
     lc = R.LONGCTX_APP_NAME
     prints = _complete_prints()
     prints[lc] = _lane_print(lc, rope=False)
@@ -911,6 +919,15 @@ def test_c05_rope_witness_is_positive_both_ways(tmp_path):
     diags, _ = _run_gate(tmp_path, prints)
     assert any(d.startswith(G.FN_LANE) and "ROPE" in d.upper() for d in diags), \
         f"C05 AC4: a rope line on a native-window lane must refuse (byte leak class): {diags}"
+    # [2026-12-13 D-P41, dated: the second rope author's direction — designed-red naming
+    # C12 until radiance-flash-tp1 authors yarn:2 (its NO_ROPE plant is the shape the
+    # witness exists to catch once the ruling's byte lands).]
+    prints = _complete_prints()
+    prints[R.FLASH_TP1_APP_NAME] = _lane_print(R.FLASH_TP1_APP_NAME, rope=False)
+    diags, _ = _run_gate(tmp_path, prints)
+    assert any(d.startswith(R.FLASH_TP1_APP_NAME) and "ROPE" in d.upper() for d in diags), \
+        (f"D-P41: the flash-TP1 lane prints NO_ROPE — designed-red naming C12 while the "
+         f"lane still authors no rope byte; a refusal required once it does: {diags}")
     prints = _complete_prints()
     prints["radiance-q27"] = _lane_print("radiance-q27", with_items_10_11=False)
     diags, _ = _run_gate(tmp_path, prints)
@@ -1005,7 +1022,11 @@ def test_c05_block_surface_nine_lanes_both_ctx_and_both_items():
     the 1048576 seat grows one -> three (q435 TP1 + both Swift members share the
     native 1M window), the family figure stays seven and 524288 stays exactly
     once. The function name keeps its era spelling (test-inventory citation
-    stability); the counts below are the live truth.]"""
+    stability); the counts below are the live truth.]
+    [2026-12-13 owner rulings D-P39/D-P41 (cf-205 C12), dated: the census moves —
+    flash-TP1 joins the 524288 seat (yarn:2, D-P41) and q435-TP2 joins the native
+    1M (D-P39): family figure FIVE, 524288 TWICE, 1048576 FOUR. Block and table
+    are both test-surface, so this leg is green at the re-pin, not dev-gated.]"""
     block = G.RECEIPT_COMMAND_BLOCK
     for lane in (*G.LANES, R.I4R_APP_NAME, R.LONGCTX_APP_NAME):
         assert f'"{lane}|' in block, f"C05 AC7: the block does not enumerate {lane}"
@@ -1032,12 +1053,16 @@ def test_c05_block_surface_nine_lanes_both_ctx_and_both_items():
         f"C05 AC7: the block spells {len(spec_lines)} name|held|id|ctx spec lines, want "
         "EXACTLY 11 — the census walker reads every lane, never a band-digit subset")
     ctxs = [_rx.match(r"\s*(\d+)", ln.split("|")[3]).group(1) for ln in spec_lines]
-    assert ctxs.count(str(R.FULL_PROFILE["--max-model-len"])) == 7 \
-        and ctxs.count(str(R.LONGCTX_CTX)) == 1 \
-        and ctxs.count(str(R.Q435_CTX)) == 3, \
-        f"C05 AC7: ctx census {sorted(ctxs)}, want the family figure seven times, the 524288 " \
-        f"EXACTLY once, and the 1048576 THREE times (q435 TP1 + the Swift PAIR) — every ctx " \
-        f"divergence spelled, never a fleet collapse"
+    # [2026-12-13 cf-205 C12 (D-P39/D-P41), dated: FIVE family, 524288 TWICE
+    # (long-context D18 + flash-TP1 yarn:2), 1048576 FOUR (q435 TP1, q435-TP2
+    # by D-P39, the Swift PAIR by cf-255) — every divergence spelled, the
+    # seven/one/three cf-255-era count is record.]
+    assert ctxs.count(str(R.FULL_PROFILE["--max-model-len"])) == 5 \
+        and ctxs.count(str(R.LONGCTX_CTX)) == 2 \
+        and ctxs.count(str(R.Q435_CTX)) == 4, \
+        f"C05 AC7: ctx census {sorted(ctxs)}, want the family figure five times, the 524288 " \
+        f"TWICE and the 1048576 FOUR times (q435 TP1 + q435-TP2 by D-P39 + the Swift PAIR) — " \
+        f"every ctx divergence spelled, never a fleet collapse"
     assert "ITEM10" in block and "ITEM11" in block, "C05 AC7: the witness item lines are absent"
     assert "NO_ROPE" in block, "C05 AC7: the block must EMIT the explicit NO_ROPE marker when absent"
     assert 'if [ "$name" = "radiance" ]' in block, "C05 AC7/D9(b): the smoke stays fn-only"

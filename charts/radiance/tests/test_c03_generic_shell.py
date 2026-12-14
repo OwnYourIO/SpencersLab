@@ -127,6 +127,10 @@ def test_c03_composed_argv_equals_the_ruled_profile(name):
     assert not res["missing"], (
         f"C03 AC1 [{name}]: the rendered config diverges from the ruled profile\n"
         f"  missing/incorrect: {res['missing']}"
+        "\n  [cf-205 C12 era, dated: for radiance-flash-tp1/radiance-q435-tp2 the ruled authority "
+        "moved by owner rulings D-P39/D-P41 (524288 via yarn:2 / native 1M) — on those two lanes "
+        "this is a DESIGNED-RED naming C12 until the reconfig env bytes land; a divergence on "
+        "any other lane is a regression.]"
     )
     assert not res["extra"], (
         f"C03 AC1/D43 [{name}]: the rendered config carries keys the ruled profile does not: "
@@ -494,6 +498,9 @@ def test_c03_rendered_env_is_the_single_sizing_authority(name):
     assert not missing and not extra, (
         f"C03/D43 [{name}]: rendered RADIANCE_* env diverges from the ruled contract\n"
         f"  missing/incorrect: {missing}\n  extra (second-channel or unmapped): {extra}"
+        "\n  [cf-205 C12 era, dated: radiance-flash-tp1 gains RADIANCE_ROPE_SCALING and the 524288 "
+        "digit, radiance-q435-tp2 the 1048576 digit (D-P39/D-P41) — designed-red naming C12 on "
+        "those two lanes until the env lands; elsewhere a divergence is a regression.]"
     )
     unmapped = [k for k in got
                 if k.startswith(R.ENV_PREFIX) and k not in R.ENV_TO_FLAG

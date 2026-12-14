@@ -179,6 +179,16 @@
 # cf-205 C05's bar is `bash tests/pipeline-models/surface.sh M8 M9` on top of
 # the bare M1..M7 set — M1..M7 stay green through C01..C05 (chunks/C02.md AC4
 # and C03.md AC3 both run the bare suite and must see zero edits there).
+# cf-205 C11 posture (2026-12-13, owner ruling D-P34 doctrine rewrite): the
+# bare M1..M7 set stays green across the C11 window BY DESIGN — the two legs
+# that read the pipeline-models ALIAS TABLE (the tier-table planning lineage,
+# era-tolerant route:plan↔route:planning; and M1[AC4]'s window, re-anchored
+# from the retired dense↔hosted adjacency onto the picker mapping) were
+# re-pinned era-tolerantly in the C11 test act. The C11 designed-red lives in
+# M8's new M8-E205B leg (grammar-section composed per-role tier addressing —
+# red naming C11 until the doctrine rewrite lands) and in pytest's
+# test_cf205_alias_trio_parity doctrine legs; M8-E205 itself was verified to
+# survive the rewrite untouched (cf205-class-ok on the simulated end state).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -373,27 +383,46 @@ if want m1; then
     # literal, so it is excluded by construction.
     # Tier table (chunk AC1's first sentence, checked structurally). C04's prose
     # replaced the per-role default table with the Routes table, so the two
-    # DEFAULT-model tiers are now the `route:planning` and `route:code` rows
-    # rather than two `agent-*` rows. The ruling this leg pins is unchanged: the
-    # owner's "for everything" means planning and code resolve to the same served
-    # lane. Asserting the id here is locality-legal — pipeline-models is the ONE
-    # file AC1 allows an id in.
+    # DEFAULT-model tiers are rows there rather than two `agent-*` rows. The
+    # ruling this leg pins is unchanged: the owner's "for everything" means
+    # planning and code resolve to the same served lane. cf-205 C11 era re-pin
+    # (owner ruling D-P34, 2026-12-13): the planning lineage moves from the
+    # retired `route:planning` to the grammar base `route:plan` (chunks/C11.md
+    # Tasks-2: superseded, same lane same `xhigh` byte), so the key is read
+    # era-tolerantly — the bare M1..M7 set holds green across the rewrite
+    # window, and the same served-lane law grades both eras. Asserting the id
+    # here is locality-legal — pipeline-models is the ONE file AC1 allows an id in.
     if ! python3 - "$f" <<'PY'
 import re, sys
+import yaml
 rows = {}
 for line in open(sys.argv[1], encoding="utf8").read().splitlines():
     m = re.match(r"^\|\s*`(route:[a-z-]+)`\s*\|(.*)$", line)
     if m:
         rows[m.group(1)] = m.group(2)
-missing = [r for r in ("route:planning", "route:code") if r not in rows]
+plan_key = "route:plan" if "route:plan" in rows else "route:planning"  # D-P34 supersession, dated 2026-12-13
+missing = [r for r in (plan_key, "route:code") if r not in rows]
 if missing:
     print("routes table lacks " + ", ".join(missing)); sys.exit(1)
-SERVED = "qwen3.8-flash-next-radiance-long-context"
-bad = [r for r in ("route:planning", "route:code") if SERVED not in rows[r]]
+# [cf-205 C13, dated 2026-12-13: the sanctioned id is READ from the chart, not spelled.
+# D-P42 moved the planning-lineage and code rows off the long-context lane onto the
+# flash TP1 leg, and a lane re-pin moves again; what this leg owns is the owner's
+# "for everything" ruling — both rows resolve to ONE and the SAME flash-pack backend,
+# which is the same lane the chart pins them on.]
+cfg = yaml.safe_load(open("charts/litellm/values.yaml", encoding="utf8"))["config"]
+served = {e["model_name"]: str(e["litellm_params"]["model"]).rsplit("/", 1)[-1]
+          for e in cfg["model_list"] if str(e.get("model_name", "")).startswith("route:")}
+want = {k: served.get(k) for k in (plan_key, "route:code")}
+if None in want.values():
+    print("chart pins no engine for " + ", ".join(k for k, v in want.items() if v is None)); sys.exit(1)
+if len(set(want.values())) > 1:
+    print(f"the chart splits the two default-model rows: {want} — D4/D16 'for everything' is ONE lane"); sys.exit(1)
+served_id = want[plan_key]
+bad = [r for r in (plan_key, "route:code") if f"gpu-ai/{served_id}" not in rows[r]]
 if bad:
-    print("default-tier routes not on the served lane: " + ", ".join(bad)); sys.exit(1)
+    print(f"default-tier routes do not name the engine the chart pins ({served_id}): " + ", ".join(bad)); sys.exit(1)
 PY
-    then fail "M1[AC1 re-pinned cf-178 C04]: $f's routes table does not put the served long-context lane on BOTH default-model routes (route:planning + route:code — the owner's 'for everything' ruling, DECISIONS D4/D16; the table shape moved to aliases, the ruling did not)"; fi
+    then fail "M1[AC1 re-pinned cf-178 C04 + cf-205 C11/D-P34, backend read cf-205 C13/D-P42]: $f's routes table does not put the engine the chart pins on BOTH default-model routes (the planning-lineage row — route:plan in the grammar era, route:planning before C11 — plus route:code; the owner's 'for everything' ruling, DECISIONS D4/D16; the id is read from charts/litellm/values.yaml so a lane retarget moves no needle here)"; fi
     # The provider-posture sentence still describing the default as the local
     # DENSE route is stale prose about the very row C02 moves.
     phrased 'the local dense route for both tiers' "$f" \
@@ -455,15 +484,27 @@ PY
     # Window 500 -> 600 (cf-178 C04): the mapping itself is unchanged and still
     # asserted by co-location; C04's routes table inserted lines between the
     # dense row and the hosted row, pushing the pair just past the old span.
-    # cf-205 PLACEMENT LAW (dated 2026-12-11, test-owner note, NOT a widening):
-    # C04 appends the 18 role + 8 tier alias rows to this same table, and this
-    # window's duty IS the dense-row ↔ hosted-row adjacency (measured: rows
-    # inserted between them push the span to 3736 and redden this leg). The
-    # cf-205 rows therefore land ABOVE `route:dense-local`; the order is pinned
-    # where it is authored — charts/litellm/tests/test_alias_surface.py::
-    # test_cf205_alias_trio_parity — so the actionable red names the fix.
-    python3 "$TMP/win.py" --ci "$f" 600 'dense' 'openrouter/qwen/qwen3.8-27b' \
-      || fail "M1[AC4 cf-106 C02]: $f no longer maps an explicit Qwen Dense check (no Local) to openrouter/qwen/qwen3.8-27b — the rename keeps the id, only the label moves; if cf-205 C04 landed, its role/tier rows must sit ABOVE route:dense-local (see the placement law above)"
+    # cf-205 C11 NEEDLE-SET RE-ANCHOR (owner ruling D-P34, dated 2026-12-13 —
+    # a re-anchor, not a widening): the old pair ('dense' + 'openrouter/qwen/
+    # qwen3.8-27b') was really the PLACEMENT probe — its duty was the dense-row
+    # ↔ hosted-row adjacency (span 594 of 600; a cf-205 row inserted between
+    # them measured 3736 and reddened the bare suite, which is how the C04/C07
+    # rows came to land ABOVE route:dense-local). D-P34 retires the dense row
+    # itself, so the pair's C11-shape minimum span measures 4647 (test-session
+    # sim, 2026-12-13) — the adjacency is gone BY RULING. Placement moved to
+    # charts/litellm/tests/test_alias_surface.py::test_cf205_alias_trio_parity
+    # (grammar rows strictly above `(hosted)`, owner role order, census +
+    # dated retirement ledger, rung-vs-render). This window now pins what it
+    # always also pinned — the Qwen Dense → qwen3.8-27b picker mapping — at
+    # its own home, the size-order list in Kickoff picker mapping (measured
+    # min span 19 chars in BOTH eras; the 600 window size is kept untouched).
+    python3 "$TMP/win.py" --ci "$f" 600 'Qwen Dense' 'qwen/qwen3.8-27b' \
+      || fail "M1[AC4 cf-106 C02, needle-set re-anchored cf-205 C11/D-P34]: $f no longer pairs Qwen Dense with qwen/qwen3.8-27b in one passage — the picker mapping itself is untouched by C11 (only the alias table's dense row retired with a date), so this red means the mapping moved or a label changed"
+    # Teeth: strip every line naming the picker id from a copy — the window
+    # must close (the pair is load-bearing, not an always-pass co-location).
+    grep -vF 'qwen/qwen3.8-27b' "$f" >"$TMP/m1-window-stripped.md"
+    python3 "$TMP/win.py" --ci "$TMP/m1-window-stripped.md" 600 'Qwen Dense' 'qwen/qwen3.8-27b' >/dev/null 2>&1 \
+      && fail "M1[AC4 cf-205 C11 teeth]: a copy stripped of every qwen/qwen3.8-27b line still passes the window — the re-anchored needle is inert"
     # Favorited-models table order (cf-106 C02, OQ-7): local rows FIRST, ids and
     # verification notes unchanged — the re-order IS the posture, so it is
     # pinned structurally (first gpu-ai/gpu-moe row precedes the first
@@ -1187,41 +1228,93 @@ const CF205_BASE_KEYS = CF179_C04_BASE_KEYS.concat(
      "route:review-interactive", "route:review-urgent", "route:review-high", "route:review-low",
      "route:deploy-interactive", "route:deploy-urgent", "route:deploy-high", "route:deploy-low",
      "route:debug-interactive", "route:debug-urgent", "route:debug-high", "route:debug-low"]);
-// cf-255 RE-FREEZE (2026-12-12, same precedent, one step up on the cf-205 base):
-// gains the Swift PAIR's six catalog rows (the TENTH + ELEVENTH trios land WITH
-// their lanes — swift-qwen4-35b-radiance + -tp2, base/urgent/low each), so the
-// live delta stays EMPTY added + the vllm trio removed, and a seventh trio still
-// refuses. The cf-205 rows never moved.
-const CF255_BASE_KEYS = CF205_BASE_KEYS.concat(
-    ["swift-qwen4-35b-radiance", "swift-qwen4-35b-radiance-urgent",
-     "swift-qwen4-35b-radiance-low",
-     "swift-qwen4-35b-radiance-tp2", "swift-qwen4-35b-radiance-tp2-urgent",
-     "swift-qwen4-35b-radiance-tp2-low"]);
+// cf-205 C10 RE-FREEZE (2026-12-13, owner directive 5 of the 3rd reopen, D-P34;
+// chunks/C10.md Tests): the FIRST era in this lane's history that ADMITS
+// REMOVALS — by owner ruling, not drift. The 16 retired route picks (legacy
+// seven incl. large-context, standalone tiers eight, coord-normal) LEAVE the
+// catalog and the 26 grammar twins (coord-high + explore/research/code ×6 +
+// plan ×7) complete the owner's 70-pick block; the 50-row cf-205 set above is
+// dated history. The delta law keeps its exact-equality teeth against the NEW
+// base: a 71st row refuses, and a row gone OUTSIDE the named 16 refuses on the
+// removed half (wantRemoved stays the vllm trio alone). Raw picks: 110,
+// byte-untouched this era (D-P35 Q3 keep ruling — T1 owns the raw surface).
+const CF205_V3_RETIRED = ["route:planning", "route:flash-local", "route:dense-local", "route:runner",
+    "route:urgent", "route:low", "route:large-context", "route:interactive", "route:high", "route:normal",
+    "route:interactive-q435", "route:urgent-q435", "route:high-q435", "route:normal-q435", "route:low-q435",
+    "route:coord-normal"];
+const CF205_V3_ADDED = ["route:coord-high",
+    "route:explore-low", "route:explore-high", "route:explore-urgent", "route:explore-interactive",
+    "route:explore-hard", "route:explore-easy",
+    "route:research-low", "route:research-high", "route:research-urgent", "route:research-interactive",
+    "route:research-hard", "route:research-easy",
+    "route:code-low", "route:code-high", "route:code-urgent", "route:code-interactive",
+    "route:code-hard", "route:code-easy",
+    "route:plan", "route:plan-low", "route:plan-high", "route:plan-urgent", "route:plan-interactive",
+    "route:plan-hard", "route:plan-easy"];
+const CF205_C10_BASE_KEYS = CF205_BASE_KEYS.filter(k => !CF205_V3_RETIRED.includes(k)).concat(CF205_V3_ADDED);
+// cf-255 RE-FREEZE (2026-12-12, same precedent, one step up on the cf-205 base)
+// UNION at the 2026-12-13 sync (D-P40 law): their era admitted the Swift PAIR's
+// six catalog rows (the TENTH + ELEVENTH trios land WITH their lanes —
+// swift-qwen4-35b-radiance + -tp2, base/urgent/low each) on top of the C07 base;
+// merged, the six join the C10 re-frozen base, so a seventh trio or a foreign
+// row still refuses and the route era stays the owner's 70 picks.
+const CF255_SWIFT_SIX = ["swift-qwen4-35b-radiance", "swift-qwen4-35b-radiance-urgent",
+    "swift-qwen4-35b-radiance-low",
+    "swift-qwen4-35b-radiance-tp2", "swift-qwen4-35b-radiance-tp2-urgent",
+    "swift-qwen4-35b-radiance-tp2-low"];
+const CF255_MERGED_BASE_KEYS = CF205_C10_BASE_KEYS.concat(CF255_SWIFT_SIX);
 const liveKeys = Object.keys(models).sort();
-const added = liveKeys.filter(k => !CF255_BASE_KEYS.includes(k));
-const removed = CF255_BASE_KEYS.filter(k => !liveKeys.includes(k));
+const added = liveKeys.filter(k => !CF255_MERGED_BASE_KEYS.includes(k));
+const removed = CF255_MERGED_BASE_KEYS.filter(k => !liveKeys.includes(k));
 const wantAdded = [].sort();
 const wantRemoved = ['qwen3.8-27b-vllm', 'qwen3.8-27b-vllm-urgent', 'qwen3.8-27b-vllm-low'].sort();
 const deltaOk = (add, rem) =>
   JSON.stringify(add) === JSON.stringify(wantAdded) && JSON.stringify(rem) === JSON.stringify(wantRemoved);
+// Era-transition ledger: arithmetic over the TWO frozen lists (green before dev
+// AND after — it grades the admission itself): exactly -16 named retirements,
+// +26 named twins, and the route era now numbers 70 picks.
+const eraGone = CF205_BASE_KEYS.filter(k => !CF205_C10_BASE_KEYS.includes(k)).sort();
+const eraNew = CF205_C10_BASE_KEYS.filter(k => !CF205_BASE_KEYS.includes(k)).sort();
+if (JSON.stringify(eraGone) !== JSON.stringify(CF205_V3_RETIRED.slice().sort()))
+  errs.push(`C10 era-transition ledger: the base would lose ${JSON.stringify(eraGone)}, want exactly the named 16 retirements`);
+if (JSON.stringify(eraNew) !== JSON.stringify(CF205_V3_ADDED.slice().sort()))
+  errs.push(`C10 era-transition ledger: the base would gain ${JSON.stringify(eraNew)}, want exactly the named 26 twins`);
+if (CF205_C10_BASE_KEYS.filter(k => k.startsWith('route:')).length !== 70)
+  errs.push(`C10 era-transition ledger: the re-frozen route era counts ${CF205_C10_BASE_KEYS.filter(k => k.startsWith('route:')).length}, want 70 picks (chunks/C10.md)`);
 // The two halves report separately: during the cf-205 wave the added side is
 // clean and the REMOVED side carries the owed rows, and a message that prints
 // "added are [], want NONE" while the delta is broken elsewhere reads as a
 // harness fault instead of naming the chunk that owes the rows.
+// C10 window classifier: pre-C10-dev the catalog still carries the 16 retired
+// picks (they read as `added` against the new base) and misses the 26 twins
+// (`removed`); that exact pair self-labels the DESIGNED C10 window (chunks/
+// C10.md), while any foreign key keeps the bare drift reading — the window
+// never covers drift (the tests/litellm-catalog window_suffix pattern).
+// Set-compared order-free: `removed` follows the base list's own order (the
+// era-concat tail), not a sort.
+const sortedJson = (xs) => JSON.stringify(xs.slice().sort());
+const c10Window = sortedJson(added) === sortedJson(CF205_V3_RETIRED)
+  && sortedJson(removed) === sortedJson(CF205_V3_ADDED.concat(wantRemoved));
+const c10Note = c10Window
+  ? ' — DESIGNED catalog window red naming C10 (the test wave re-froze the era at the 70-pick base; the 26 twins land and the 16 retirements leave with the C10 dev):'
+  : '';
 if (JSON.stringify(added) !== JSON.stringify(wantAdded))
-  errs.push(`live catalog rows added vs the cf-255 re-frozen base are ${JSON.stringify(added)}, want NONE (the base carries the C05 six, the C04 six, the D40 trio, the D55 trio, the cf-255 Swift PAIR six, the ten cf-179 route rows and the 50 cf-205 role/tier rows; the frozen delta bars an extra row as firmly as it bars a missing one; all eleven trios live inside the re-frozen base)`);
+  errs.push(`live catalog rows added vs the cf-205 C10 re-frozen base + cf-255 Swift six are ${JSON.stringify(added)}, want NONE (the merged base carries the eleven trios, the raw picks and the owner's 70 route picks — 44 kept + 26 C10 twins + the Swift PAIR six; the frozen delta bars an extra row as firmly as it bars a missing one)` + c10Note);
 if (JSON.stringify(removed) !== JSON.stringify(wantRemoved))
-  errs.push(`live catalog rows removed vs the cf-255 re-frozen base are ${JSON.stringify(removed)}, want exactly the vllm trio (the 24 cf-205 C07 role×tier rows show here UNTIL C07 lands their catalog twins — the designed catalog-red window; the C02/C03 rows landed, and every other row stays live, strata AND all eleven radiance trios AND the ten cf-179 route rows included)`);
+  errs.push(`live catalog rows removed vs the cf-205 C10 re-frozen base + cf-255 Swift six are ${JSON.stringify(removed)}, want exactly the vllm trio (the 26 cf-205 C10 catalog twins and the Swift six all live inside the merged base — every other row stays live, strata AND all eleven radiance trios AND the owner's 70 route picks included)` + c10Note);
 // Teeth (M9-A2's philosophy carried onto the freeze): the planted seventh row
 // MUST fail the equality. If a future edit loosens the gate to a superset
-// check, this arm reddens first — a delta that cannot refuse growth is a
-// inventory print, not a freeze.
+// check, this arm reddens first — a delta that cannot refuse growth is an
+// inventory print, not a freeze. Since C10 the removal half carries the same
+// tooth: a planted foreign removal (a row beyond the named 16) must refuse.
 if (deltaOk(added.concat(['qwen3.8-planted-seventh']).sort(), removed))
   errs.push('M8-A2 is vacuous: a planted seventh row passed the frozen-delta equality');
+if (deltaOk(added, removed.concat(['qwen3.8-flash-next-strata-q4']).sort()))
+  errs.push('M8-A2 is vacuous: a planted foreign removal passed the frozen-delta equality');
 if (errs.length) { console.log(errs.join('; ')); process.exit(1); }
 JS
   node "$TMP/rad-catalog.js" "$CAT" \
-    || fail "M8: the radiance catalog contract is violated (NINE trios under one ladder: fn 9/5/1 + q27 8/4/0 + flash-tp1 7/3/2 + q27-tp2 6/2/1 + q27-i4r 5/1/0 + i4r 4/0/0 + long-context 3/0/0 + q435 2/0/0 + q435-tp2 2/0/0 (the D55 ruled MIRROR of the q435 rung — the named qwen4 pair, not a ladder rung) via M9 — shared modelIDs, higher-wins un-inverted, ctx 262144 the owner's trained figure on seven lanes with the long-context trio the FIRST divergence at 524288 and the q435 trio the SECOND at 1048576, the served 200000 reconciled in prose (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure), input [text,image], tools true; frozen delta vs the cf-179 C04 re-frozen base (the cf-161 D55 trio inside it) (added == NONE, an extra row refuses) — chunks/C05.md Tests + chunks/C15.md T5 + M8 header)"
+    || fail "M8: the radiance catalog contract is violated (NINE trios under one ladder: fn 9/5/1 + q27 8/4/0 + flash-tp1 7/3/2 + q27-tp2 6/2/1 + q27-i4r 5/1/0 + i4r 4/0/0 + long-context 3/0/0 + q435 2/0/0 + q435-tp2 2/0/0 (the D55 ruled MIRROR of the q435 rung — the named qwen4 pair, not a ladder rung) via M9 — shared modelIDs, higher-wins un-inverted, ctx 262144 the owner's trained figure on seven lanes with the long-context trio the FIRST divergence at 524288 and the q435 trio the SECOND at 1048576, the served 200000 reconciled in prose (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure), input [text,image], tools true; frozen delta vs the cf-205 C10 re-frozen base (the 70-pick route era inside it — the first era admitting the named 16 removals, D-P34) (added == NONE, an extra row refuses) — chunks/C05.md Tests + chunks/C15.md T5 + chunks/C10.md Tests + M8 header)"
   # M8-B: the ctx axis, both ends + the documented divergence. The cf-143 leg
   # asserted catalog ctx == the shipped maxModelLen; the owner's 2026-11-22
   # catalog edit (b3d7fada8, D27) makes the two figures deliberately different,
@@ -1616,6 +1709,120 @@ PY
     fi
   done
 
+  # --- M8-E205B (cf-205 C11, owner ruling D-P34): the five-tier ladder, now
+  # addressed PER ROLE. chunks/C11.md Tasks-4 re-points the grammar-section
+  # tier-ladder addressing from the ten retired standalone tier aliases
+  # (route:interactive … route:low-q435 — D-P34 removed standalone urgency
+  # addressing) to the composed `route:<role>-<tier>` rows; the five-tier CUT
+  # itself is unchanged (the order and the Option-A rung arithmetic stay, and
+  # E205 above keeps grading the CLASS-LANE table's five rows untouched —
+  # chunks/C11.md says the cut survives byte-coherent, verified against the
+  # simulated end state: cf205-class-ok on both eras). Read as a SECTION like
+  # E205 (the grammar-section window): scattered needles could not tell a
+  # re-pointed ladder from one whose retired aliases were merely deleted, and
+  # the per-role sentence is part of what the rewrite owes. DESIGNED-RED
+  # naming C11 until the doctrine rewrite lands (M8-only, like every cf-205 leg).
+  cat >"$TMP/cf205-tier-address.py" <<'PY'
+import re, sys
+path = sys.argv[1]
+text = open(path, encoding="utf8").read()
+m = re.search(r"(?ms)^## The role/difficulty/urgency grammar[^\n]*\n.*?(?=^## |\Z)", text)
+if not m:
+    print("no '## The role/difficulty/urgency grammar' section — the C11 composed-addressing arms "
+          "have no home (the heading is the content anchor, m6 style)")
+    sys.exit(1)
+sec = m.group(0)
+errs = []
+ladder = [ln for ln in sec.splitlines()
+          if re.match(r"^\|\s*`?[1-5]`?\s+`?(interactive|urgent|high|normal|low)`?\s*\|", ln, re.I)]
+if len(ladder) != 5:
+    errs.append(f"grammar-section tier ladder is {len(ladder)} rows, want 5 (Interactive, Urgent, High, "
+                "Normal, Low — the D-P14 five-tier cut survives C11, only its addressing moves)")
+TIERS = ["interactive", "urgent", "high", "normal", "low"]
+for ln, tier in zip(ladder, TIERS):
+    cells = [c.lower() for c in ln.strip().strip("|").split("|")]
+    alias_cell = " | ".join(cells[1:-1]) if len(cells) > 2 else ""
+    if tier not in cells[0]:
+        errs.append(f"ladder row {cells[0]!r} is not the {tier} tier row — ladder rows moved out of "
+                    "tier order (D-P14 order law)")
+        continue
+    if re.search(r"route:[a-z<>.-]*-normal(?![a-z])", alias_cell) or re.search(r"route:normal(?![a-z-])", alias_cell):
+        errs.append(f"the {tier} ladder row ADDRESSES through a `-normal`/normal alias — D-P34: the "
+                    f"base IS Normal, no -normal variant exists: {ln}")
+    if "-q435" in alias_cell:
+        errs.append(f"the {tier} ladder row still carries the retired `-q435` standalone name (the "
+                    f"standalone tier aliases retired 2026-12-13, D-P34): {ln}")
+    if tier == "normal":
+        if not re.search(r"route:<role>|base row|\broute:(coord|explore|research|plan|test|code|dev|review|deploy|debug)\b", alias_cell):
+            errs.append(f"the Normal ladder row does not re-point its addressing to the role's BASE "
+                        f"row (the base IS Normal, D-P34): {ln}")
+        if not re.search(r"0\s*/\s*0", ln):
+            errs.append(f"the Normal ladder row lost the 0 / 0 rung pair (D-P14 cut unchanged): {ln}")
+        continue
+    if not re.search(r"route:(?:<role>|[a-z]+)-" + tier + r"(?![-a-z])", alias_cell):
+        errs.append(f"the {tier} ladder row lacks the composed `route:<role>-{tier}` addressing — "
+                    "D-P34 directive 2 addresses urgency PER ROLE (designed-red naming C11): " + ln)
+    if re.search(r"route:" + tier + r"(?![-a-z<])", alias_cell):
+        errs.append(f"the {tier} ladder row still addresses the retired standalone tier alias "
+                    f"(retired 2026-12-13, D-P34 — the dated row in the RETIRED table is its only "
+                    f"surviving home): {ln}")
+    if tier == "low":
+        if not re.search(r"\b0\b", ln):
+            errs.append(f"the Low ladder row lost its explicit 0 rung (D-P12/D-P34 — low is the "
+                        f"stamped 0): {ln}")
+        continue
+    if not re.search(r"3\s*/\s*2", ln):
+        errs.append(f"the {tier} ladder row lost the Option-A live-lane rung cell 3 / 2 (tiers 1-3 ride "
+                    "the lane top rung, D-P12 — the CUT is unchanged by C11): " + ln)
+if not re.search(r"urgency[^.\n]{0,90}per[- ]role|per[- ]role[^.\n]{0,90}urgency", sec, re.I):
+    errs.append("the grammar section never states the D-P34 urgency-per-role sentence ('urgency addresses "
+                "PER ROLE' — chunks/C11.md Tasks-3: the standalone tier addressing retired with the rows)")
+print("; ".join(errs) if errs else "cf205-tier-address-ok")
+sys.exit(1 if errs else 0)
+PY
+  cat >"$TMP/cf205-tier-plant.py" <<'PY'
+import re, sys
+mode, src, dst = sys.argv[1:4]
+text = open(src, encoding="utf8").read()
+m = re.search(r"(?ms)^## The role/difficulty/urgency grammar[^\n]*\n.*?(?=^## |\Z)", text)
+if not m:
+    print("no grammar section"); sys.exit(3)
+sec = m.group(0)
+cut = sec
+if mode == "restore-standalone":
+    cut = sec.replace("route:<role>-interactive", "route:interactive", 1)
+elif mode == "normal-composed":
+    cut = sec.replace("`route:<role>` — NO `-normal`", "`route:<role>-normal` — `-normal`", 1)
+elif mode == "ladder-rung-borrow":
+    cut = re.sub(r"(\|\s*`?2`?\s+Urgent[^|]*\|[^|]*\|)\s*top / top \(3 / 2\)", r"\g<1> top / top (4 / 2)", sec, count=1)
+    if cut == sec:
+        cut = re.sub(r"(^\|\s*`?2`?.*?3) / 2", r"\g<1> / 4", sec, count=1, flags=re.M)
+elif mode == "drop-composed":
+    cut = sec.replace("`route:<role>-low`", "`-low`", 1)
+elif mode == "drop-tier-word":
+    cut = sec.replace("urgency addresses PER ROLE", "urgency addresses the lane", 1)
+else:
+    print(f"unknown mode {mode}"); sys.exit(3)
+if cut == sec:
+    print(f"nothing to plant for mode {mode}")
+    sys.exit(3)
+open(dst, "w", encoding="utf8").write(text.replace(sec, cut, 1))
+PY
+  for f in "$PM_SRC" "$PM_GEN"; do
+    python3 "$TMP/cf205-tier-address.py" "$f" \
+      || fail "M8[cf-205 C11] (designed-red until the doctrine rewrite lands): $f's grammar section does not carry the composed per-role tier addressing of D-P34 (diagnostics above)"
+  done
+  for mode in restore-standalone normal-composed ladder-rung-borrow drop-composed drop-tier-word; do
+    if python3 "$TMP/cf205-tier-plant.py" "$mode" "$PM_SRC" "$TMP/cf205ta-$mode.md" >/dev/null 2>&1; then
+      if python3 "$TMP/cf205-tier-address.py" "$TMP/cf205ta-$mode.md" >/dev/null 2>&1; then
+        fail "M8[cf-205 C11] teeth: the planted '$mode' copy still passed the tier-addressing checker — the leg is vacuous"
+      fi
+      ok "M8[cf-205 C11] teeth: the planted '$mode' ladder reddens the same checker"
+    else
+      skip "M8[cf-205 C11] teeth: '$mode' has nothing to plant yet — the composed addressing has not landed (the main leg is already red naming C11)"
+    fi
+  done
+
   # --- M8-NOTE (cf-205 C05, card deliverable 5): the urgency design note shape.
   # Grep-level per the suite's needle style: the note must STATE the queue laws,
   # the bump/never-buy pair, Option B as the owner path and the pending levers,
@@ -1674,7 +1881,7 @@ PY
   else
     skip "M8[cf-205 C05] teeth: the note is absent or names Option B differently — the main leg above is already red"
   fi
-  ok "M8[cf-205 C05]: the class-lane table carries the five tiers + the background leg in order with the Option-A rung arithmetic on source AND mirror, four planted drifts redden it, and the urgency design note states the queue laws, the buy/never-buy pair, Option B and the pending levers"
+  ok "M8[cf-205 C05 + C11]: the class-lane table carries the five tiers + the background leg in order with the Option-A rung arithmetic on source AND mirror, four planted drifts redden it, the grammar-section ladder addresses the tiers per role through the composed rows (C11/D-P34, five planted drifts redden it), and the urgency design note states the queue laws, the buy/never-buy pair, Option B and the pending levers"
   python3 -c '
 import re, sys
 for f in (".rulesync/skills/pipeline-kickoff/SKILL.md", ".rulesync/skills/boards/SKILL.md"):
@@ -2298,9 +2505,10 @@ JS
   # M9-B: the frozen-delta law, re-frozen at the pre-ticket catalog (the cf-143
   # C15 precedent): base := the C15 base + the q27 trio, so the delta is exactly
   # the SIX new trio rows and nothing else. A seventh row can only arrive as a
-  # deliberate later wave.
+  # deliberate later wave. (cf-205 C10 re-froze this era to the 70-pick route
+  # catalog below — the first removal-admitting era, keyed to the D-P34 16.)
   python3 - "$CAT" <<'PY' \
-    || fail "M9[C05 + cf-161 C04/D40/D55]: the live gpu-ai row set is not the re-frozen base plus NO added rows (D19 delta contract, D40/D55 re-freeze)"
+    || fail "M9[C05 + cf-161 C04/D40/D55 + cf-205 C10]: the live gpu-ai row set is not the re-frozen base plus NO added rows (D19 delta contract, D40/D55 re-freeze, cf-205 C10 era re-freeze per D-P34)"
 import re, subprocess, sys
 # Parse the gpu-ai model keys with the same eval-as-object-literal trick the
 # node legs use, but from python via node (single parser, no second dialect).
@@ -2375,10 +2583,38 @@ base |= {"route:coord-interactive", "route:coord-urgent", "route:coord-normal", 
          "route:review-interactive", "route:review-urgent", "route:review-high", "route:review-low",
          "route:deploy-interactive", "route:deploy-urgent", "route:deploy-high", "route:deploy-low",
          "route:debug-interactive", "route:debug-urgent", "route:debug-high", "route:debug-low"}
+# cf-205 C10 re-freeze (2026-12-13, owner directive 5 of the 3rd reopen, D-P34;
+# chunks/C10.md Tests): M8-A2's law restated at M9's parse point — the same
+# era, one step up, the FIRST catalog era that ADMITS REMOVALS and the admit is
+# keyed to the D-P34-named set: the 16 retired route picks LEAVE the base (the
+# removed half of the delta keeps refusing anything else), the 26 grammar
+# twins JOIN it (coord-high + explore/research/code ×6 + plan ×7), and the
+# route era now numbers the owner's 70 picks over the untouched raw 110
+# (D-P35 Q3 keep ruling — T1 owns the raw surface). Until the C10 dev lands,
+# the twins read as `removed` and the retirements as `added`: the designed
+# catalog-red window, self-labelled below; a foreign key keeps the bare drift
+# reading.
+CF205_V3_RETIRED = {"route:planning", "route:flash-local", "route:dense-local", "route:runner",
+                    "route:urgent", "route:low", "route:large-context", "route:interactive",
+                    "route:high", "route:normal", "route:interactive-q435", "route:urgent-q435",
+                    "route:high-q435", "route:normal-q435", "route:low-q435", "route:coord-normal"}
+CF205_V3_ADDED = {"route:coord-high",
+                  "route:explore-low", "route:explore-high", "route:explore-urgent",
+                  "route:explore-interactive", "route:explore-hard", "route:explore-easy",
+                  "route:research-low", "route:research-high", "route:research-urgent",
+                  "route:research-interactive", "route:research-hard", "route:research-easy",
+                  "route:code-low", "route:code-high", "route:code-urgent",
+                  "route:code-interactive", "route:code-hard", "route:code-easy",
+                  "route:plan", "route:plan-low", "route:plan-high", "route:plan-urgent",
+                  "route:plan-interactive", "route:plan-hard", "route:plan-easy"}
+assert CF205_V3_RETIRED <= base, ("M9-B era ledger: a named retirement is already absent from the 50-row "
+                                  "history base — the M8-A2 and M9-B era lists disagree")
+base = (base - CF205_V3_RETIRED) | CF205_V3_ADDED
 # cf-255 re-freeze (2026-12-12, same precedent, one step up on the cf-205 C07
-# base): the Swift PAIR's six catalog rows land WITH their lanes (the TENTH +
-# ELEVENTH trios), so the base carries them and the live delta stays EMPTY — a
-# seventh trio or a fourth vllm-class row still refuses the exact equality.
+# base) UNION at the 2026-12-13 sync (D-P40 law): the Swift PAIR's six catalog
+# rows land WITH their lanes (the TENTH + ELEVENTH trios), so the merged base
+# carries them on top of the C10 era and the live delta stays EMPTY — a seventh
+# trio or a fourth vllm-class row still refuses the exact equality.
 base |= {"swift-qwen4-35b-radiance", "swift-qwen4-35b-radiance-urgent",
           "swift-qwen4-35b-radiance-low",
           "swift-qwen4-35b-radiance-tp2", "swift-qwen4-35b-radiance-tp2-urgent",
@@ -2386,12 +2622,20 @@ base |= {"swift-qwen4-35b-radiance", "swift-qwen4-35b-radiance-urgent",
 want_removed = {"qwen3.8-27b-vllm", "qwen3.8-27b-vllm-urgent", "qwen3.8-27b-vllm-low"}
 added = set(live) - base
 removed = base - set(live)
-assert added == want_added, (f"rows added vs the cf-205 re-frozen base: {sorted(added)} — want NONE "
+# The C10 window is exactly "the 16 retirements still live AND the 26 twins
+# still owed" — self-label it; any other shape stays a plain red.
+c10_window = added == CF205_V3_RETIRED and removed == (want_removed | CF205_V3_ADDED)
+c10_note = (" — DESIGNED catalog window red naming C10 (the test wave re-froze the era at the 70-pick "
+            "base; the twins land and the 16 retirements leave with the C10 dev, chunks/C10.md)"
+            if c10_window else "")
+assert added == want_added, (f"rows added vs the cf-205 C10 re-frozen base: {sorted(added)} — want NONE "
                              "(the base carries the C05 six, the C04 six, the D40 trio, the D55 trio, the ten "
-                             "cf-179 route rows and the 50 cf-205 role/tier rows; a row beyond them is a wave "
-                             "the test session did not author)")
-assert removed == want_removed, (f"rows removed vs the frozen base: {sorted(removed)} — want only the cf-143 "
-                                 "vllm disable (the 24 cf-205 C07 role×tier rows sit here until C07 lands them)")
+                             "cf-179 route rows and the owner's 70 route picks — the C10 era's 44 kept + 26 "
+                             "twins; a row beyond them is a wave the test session did not author)" + c10_note)
+assert removed == want_removed, (f"rows removed vs the cf-205 C10 re-frozen base: {sorted(removed)} — want only "
+                                 "the cf-143 vllm disable (the first era admitting removals keyed them to the "
+                                 "named 16, D-P34 directive 4 — a 17th gone row is drift, never the era)"
+                                 + c10_note)
 PY
   # M9-C: peers <-> evidence for the two new lanes, in law order, plus the KEEP
   # half (fn 5 / q27 4 floors and the strata lane unchanged — an additive wave

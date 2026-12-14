@@ -786,6 +786,16 @@ if want c8; then
 # rules/skill prose re-cites they force, and the owner-ruling plan file join as
 # DIR + exact paths. Scope only; content is pinned by forgejo-ci-surface t1/t2,
 # the aislop-pin-parity test and t4/x3/x5.
+# cf-205 C09 (2026-12-13, agent-test repair round; owner ruling D-P36):
+# services/monitoring/prod/dashboards/litellm.json joins as an EXACT path — the
+# D-P36 ruling put the chain_view panel's lane-id retarget (stale pre-C08 lane
+# names -> the D-P35 pipe names, display-only, no suite needles the text) into
+# the C09 dev scope, which dev landed at cad821a1d; the same per-file
+# dashboard-entry class cf-179 C06/AM-17 carry in the agents-md c7 union (c7
+# holds the dashboards DIR from AM-17; c8/t14 admit the ONE file only). The
+# sibling services/monitoring/prod/values.yaml, the umbrella configmap template
+# and any future dashboards sibling join the probe loop below — the admit is
+# surgical, never a glob.
   c8_admits() {
     case "$1" in
       "$SKILL_SRC"|"$AGENT_SRC"|"$CMD_SRC"|"$PERM_SRC"|"$RULES_SRC"|\
@@ -876,7 +886,8 @@ if want c8; then
       .github_old/*|.forgejo/workflows/rulesync.yaml|.forgejo/workflows/aislop.yaml|\
       .rulesync/rules/00-comments-and-slop.md|skills/seaweedfs-debug/*|\
       .agents/notes/2026-12-11-cf-205-urgency-tier-design-note.md|\
-      .agents/plans/2026-12-09-chore-retire-github-actions.md) return 0 ;;
+      .agents/plans/2026-12-09-chore-retire-github-actions.md|\
+      services/monitoring/prod/dashboards/litellm.json) return 0 ;;
       *) return 1 ;;
     esac
   }
@@ -920,12 +931,15 @@ if want c8; then
            charts/loki/Chart.lock \
            custom-values/gpu/prod-values.yaml \
            containers/renovate-mcp/README.md \
-           containers/forgejo-host-runner/Dockerfile charts/forgejo/values.yaml; do
+           containers/forgejo-host-runner/Dockerfile charts/forgejo/values.yaml \
+           services/monitoring/prod/values.yaml \
+           services/monitoring/prod/dashboards/radiance.json \
+           services/monitoring/prod/templates/configmap-grafana-dashboards-litellm.yaml; do
     if c8_admits "$p"; then
       fail "c8: the admit list admits $p — a serving widening grew into a catch-all (scope teeth lost)"
     fi
   done
-  ok "c8: changed paths limited to the ticket's in-scope files incl. the tests-edit-perms D4/D9, cf-75 (skills/wekan-mcp, the card runner plugin, own plan folder), cf-83 D6 (plan folder), cf-85 (own plan folder), cf-72 (own plan folder), the merge-round own-folder admits (cf-68, board-tick-cleanup, cf-88 surface-grants doc), cf-86 (plan folder + declared serving trio + its chart tests tree + its two pinned docs + its C07 image-build surfaces), cf-90 (plan folder + skills/wekan-board-provision admits), cf-96 (plan folder + C09 coder-template pair), the cf-106/cf-123 own-folder admits, the cf-143 radiance admits (plan folder, the two new chart trees, the vllm TEST tree only, three render workflows, three notes docs) and the cf-55 chart-half admits (own folder, Forgejo release builder + composed deleted GitHub twin, C04 infra values file, helm-chart-creation skill, renovate-mcp Dockerfile) + the cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + the cf-123 own-folder admit (bug-board-preload-lean-consumer) + the cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + the cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) + the cf-159 C28 push-argocd comment-only admit (the build-charts.yaml re-cite, comment-only per the agents-md.sh c7 pin) — charts/vllm/values.yaml, the loki sibling lock, services/gpu, sibling custom-values, the act-base sibling container and the Forgejo-instance chart, and unadmitted container files stay probed OUT; undeclared serving paths still rejected the cf-140 C03 card runner plugin-dir admit (the c7/t14 unions carry it since C01; c8's enumeration predates the ticket — its plan folder joins on the D9 once-per-ticket rule, cf-123/cf-106 precedent; the cf-178 C04 templates/STATE.json line is a scope admit for the kickoff.* keys, not a content exemption — R5 pins that file's shape) (base: $BASE)"
+  ok "c8: changed paths limited to the ticket's in-scope files incl. the tests-edit-perms D4/D9, cf-75 (skills/wekan-mcp, the card runner plugin, own plan folder), cf-83 D6 (plan folder), cf-85 (own plan folder), cf-72 (own plan folder), the merge-round own-folder admits (cf-68, board-tick-cleanup, cf-88 surface-grants doc), cf-86 (plan folder + declared serving trio + its chart tests tree + its two pinned docs + its C07 image-build surfaces), cf-90 (plan folder + skills/wekan-board-provision admits), cf-96 (plan folder + C09 coder-template pair), the cf-106/cf-123 own-folder admits, the cf-143 radiance admits (plan folder, the two new chart trees, the vllm TEST tree only, three render workflows, three notes docs) and the cf-55 chart-half admits (own folder, Forgejo release builder + composed deleted GitHub twin, C04 infra values file, helm-chart-creation skill, renovate-mcp Dockerfile) + the cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + the cf-123 own-folder admit (bug-board-preload-lean-consumer) + the cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + the cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) + the cf-159 C28 push-argocd comment-only admit (the build-charts.yaml re-cite, comment-only per the agents-md.sh c7 pin) + the cf-205 C09 D-P36 services/monitoring/prod/dashboards/litellm.json per-file admit (the chain_view panel lane-id retarget landed with the C09 dev commit, dev cad821a1d; EXACT file only — the dashboards dir, its sibling values.yaml, a .bak look-alike and the umbrella template are in the probe loop) — charts/vllm/values.yaml, the loki sibling lock, services/gpu, sibling custom-values, the act-base sibling container, the Forgejo-instance chart, the monitoring-dashboard neighbours and unadmitted container files stay probed OUT; undeclared serving paths still rejected the cf-140 C03 card runner plugin-dir admit (the c7/t14 unions carry it since C01; c8's enumeration predates the ticket — its plan folder joins on the D9 once-per-ticket rule, cf-123/cf-106 precedent; the cf-178 C04 templates/STATE.json line is a scope admit for the kickoff.* keys, not a content exemption — R5 pins that file's shape) (base: $BASE)"
 fi
 
 # --- c9: skill self-declaration + agent skeleton loads (C02 AC5, C03 AC4) -----

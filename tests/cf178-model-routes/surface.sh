@@ -200,6 +200,20 @@ fi
 # --- R2: preference order after C03 (AC2) ----------------------------------------------
 if want r2; then
   ALIASES_JSON=$(python3 "$TMP/aliases.py" "$PM_SRC")
+  # [2026-12-13 cf-205 C13 era note, agent-test: the LIVE grammar row route:code now
+  # resolves to the engine the CHART pins for it (owner directive D-P42 moved the 40
+  # long-context-family rows to the flash TP1 leg), so its expectation is READ from
+  # charts/litellm/values.yaml instead of recalled — the honest-id law this arm guards
+  # is "the alias names the id its route actually serves", which is exactly what the
+  # chart says. The two retired-era keys keep the literal $SERVED: their rows are dated
+  # retirement records, and a record's id never moves (chunks/C11.md Tasks-2).]
+  CODE_SERVED=$(python3 - <<'CODEPY'
+import yaml
+cfg = yaml.safe_load(open("charts/litellm/values.yaml", encoding="utf8"))["config"]
+row = next(e for e in cfg["model_list"] if e.get("model_name") == "route:code")
+print("gpu-ai/" + str(row["litellm_params"]["model"]).rsplit("/", 1)[-1])
+CODEPY
+) || fail "R2[AC2]: could not read route:code's served id from charts/litellm/values.yaml (harness fault)"
   # The order predicate lives in its own file so the control below re-runs THE
   # SHIPPED ARM. Its superseded copy carried only the preference-order leg and
   # none of the dated-retired-sentence leg, so gutting that leg left both the
@@ -209,13 +223,19 @@ import json, re, sys
 aliases = json.loads(sys.argv[1])
 text = open(sys.argv[2], encoding="utf8").read()
 served, public = sys.argv[3], sys.argv[4]
+code_served = sys.argv[5] if len(sys.argv) > 5 else served
 errs = []
+# route:planning / route:flash-local are dated retirement RECORDS and keep the id they
+# retired from; route:code is a live grammar row, so its honest id is the one the chart
+# pins today (cf-205 C13, D-P42).
+WANT = {"route:planning": served, "route:flash-local": served, "route:code": code_served}
 for alias in ("route:planning", "route:code", "route:flash-local"):
     cand = aliases.get(alias)
+    want = WANT[alias]
     if not cand:
         errs.append(f"{alias} absent from the table")
-    elif cand[0] != served:
-        errs.append(f"{alias} first candidate is {cand[0]!r}, want {served!r} (post-C03 the served id leads every radiance alias)")
+    elif cand[0] != want:
+        errs.append(f"{alias} first candidate is {cand[0]!r}, want {want!r} (the served id leads every radiance alias — for a live row, the id the chart pins)")
 # the retired public id may appear only inside a sentence carrying retired/alias
 # wording AND a date (so an old card/STATE reader can resolve what ran, and a
 # fresh reader sees WHY it is dead)
@@ -231,13 +251,15 @@ if errs:
     print("; ".join(errs)); sys.exit(1)
 print("order-ok")
 ORDERPY
-  if ! python3 "$TMP/r2_order.py" "$ALIASES_JSON" "$PM_SRC" "$SERVED" "$PUBLIC"
-  then fail "R2[AC2]: the alias table's preference order is wrong or the retired public id floats undated (regression: first candidate on planning/code/flash-local must be $SERVED, and $PUBLIC survives ONLY in a dated retired-alias sentence — OQ-21)"; fi
+  if ! python3 "$TMP/r2_order.py" "$ALIASES_JSON" "$PM_SRC" "$SERVED" "$PUBLIC" "$CODE_SERVED"
+  then fail "R2[AC2]: the alias table's preference order is wrong or the retired public id floats undated (regression: the retired records lead with $SERVED, live route:code with the chart's $CODE_SERVED, and $PUBLIC survives ONLY in a dated retired-alias sentence — OQ-21)"; fi
   # Control: promote the public id to first candidate in a table copy.
   rc2=0
   python3 - "$PM_SRC" "$TMP/r2-demoted.md" "$SERVED" "$PUBLIC" <<'PY' || rc2=$?
 import sys
 src, dst, served, public = sys.argv[1:5]
+# The swap is deliberately blind to CODE_SERVED: promoting the PUBLIC id anywhere in the
+# table must redden the same shipped arm, whichever row it lands on.
 t = open(src, encoding="utf8").read()
 t2 = t.replace(served, "@@TMP@@", 200).replace(public, served, 200).replace("@@TMP@@", public, 200)
 if t2 == t:
@@ -246,7 +268,7 @@ open(dst, "w", encoding="utf8").write(t2)
 PY
   if [ "$rc2" -eq 0 ]; then
     ALIASES_CTRL=$(python3 "$TMP/aliases.py" "$TMP/r2-demoted.md")
-    if python3 "$TMP/r2_order.py" "$ALIASES_CTRL" "$TMP/r2-demoted.md" "$SERVED" "$PUBLIC" >/dev/null 2>&1; then
+    if python3 "$TMP/r2_order.py" "$ALIASES_CTRL" "$TMP/r2-demoted.md" "$SERVED" "$PUBLIC" "$CODE_SERVED" >/dev/null 2>&1; then
       fail "R2 control: swapping served/public in the table still passes the SHIPPED order checker — the order arm is vacuous"
     fi
     ok "R2 control: promoting the public id to first candidate reddens the same order arm"

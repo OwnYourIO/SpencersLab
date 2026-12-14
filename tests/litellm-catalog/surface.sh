@@ -130,6 +130,40 @@ def render_config():
 
 SEP_RE = re.compile(r"^route([:-])[a-z0-9-]+$")
 
+# cf-205 C09→C10 window classifier (owner ruling D-P34, chunks/C09.md AC5):
+# C09 restructures the CHART to the 70-row grammar and C10 lands the catalog
+# side — between the chunks, the c1/c2 set/rung deltas are designed-red and
+# must self-name C10, while foreign keys in a diff keep the bare drift reading
+# (the window never covers drift). The ledger mirrors the V3 tuples of
+# charts/litellm/tests/airouter_testlib.py — this suite is self-contained by
+# house style, and test_c09_keep_remove_add_ledger grades the tuples
+# themselves against this same ledger shape.
+V3_ROLES = ("coord", "explore", "research", "plan", "test", "code",
+            "dev", "review", "deploy", "debug")
+V3_VARIANTS = ("", "-low", "-high", "-urgent", "-interactive", "-hard", "-easy")
+V3_GRAMMAR = {f"{r}{v}" for r in V3_ROLES for v in V3_VARIANTS}
+V3_RETIRED = {"planning", "flash-local", "dense-local", "runner", "urgent", "low", "large-context",
+              "interactive", "high", "normal", "interactive-q435", "urgent-q435", "high-q435",
+              "normal-q435", "low-q435", "coord-normal"}
+
+
+def window_suffix(keys):
+    """'' when the diff holds no window keys; else the C10 label + the windowed
+    keys, plus a named off-ledger remainder if any (drift never borrows the
+    window's cover)."""
+    win, drift = [], []
+    for k in sorted(str(x) for x in keys):
+        suffix = re.sub(r"^route[:-]", "", k)
+        (win if suffix in V3_RETIRED or suffix in V3_GRAMMAR else drift).append(k)
+    note = ""
+    if win:
+        note = (" — DESIGNED window red naming C10 (D-P34 order: C09 lands the grammar rows, C10 "
+                f"lands the catalog twins and deletes the retired picks): {win}")
+    if drift:
+        note += f"; off-ledger rows stay a plain red: {drift}"
+    return note
+
+
 def surface(cfg):
     names = {str(e.get("model_name")) for e in (cfg.get("model_list") or [])}
     alias = {str(a) for a in ((cfg.get("router_settings") or {}).get("model_group_alias") or {})}
@@ -169,7 +203,7 @@ def rung_mismatches(models, cfg):
         want = runks.get(k)
         if want is None:
             if k not in surface(cfg):
-                bad.append(f"{k}: no config surface (see c1)")
+                bad.append(f"{k}: no config surface (see c1){window_suffix([k])}")
         elif got != want:
             bad.append(f"{k}: limit.context {got} != rendered max_input_tokens {want}")
     return bad
@@ -193,9 +227,11 @@ if cfg is None:
     raise SystemExit("CHART-ABSENT: charts/litellm not rendered — parity has no arbiter (C01/C02 not landed, AM-17 rename era)")
 missing, extra, _ = lib.parity(models, cfg)
 if missing:
-    raise SystemExit(f"CAT-BOGUS: catalog route rows absent from the rendered surface (model_name ∪ model_group_alias): {missing}")
+    raise SystemExit(f"CAT-BOGUS: catalog route rows absent from the rendered surface (model_name ∪ model_group_alias): {missing}"
+                     + lib.window_suffix(missing))
 if extra:
-    raise SystemExit(f"CAT-INCOMPLETE: rendered route aliases with no catalog row (rows are built FROM the config): {extra}")
+    raise SystemExit(f"CAT-INCOMPLETE: rendered route aliases with no catalog row (rows are built FROM the config): {extra}"
+                     + lib.window_suffix(extra))
 bad = [k for k in cat_routes if models[k].get("modelID") != k or not models[k].get("name")]
 if bad:
     raise SystemExit(f"CAT-SHAPE: route rows missing modelID==key or name: {bad}")

@@ -69,8 +69,11 @@ NEW_TRIOS = {
     # lane; re-ranking the qwen4 pair is the owner's lever) at the FAMILY ctx
     # figure 262144 (the pair geometry prices the window, not the model). The
     # routed row count moves 24 -> 27.]
+    # [2026-12-13 owner rulings D-P39/D-P43, dated: the ctx cell reads the CATALOG
+    # family figure constant — the SERVE face moved to the native 1M (D-P39) while
+    # D-P43 rules the raw trio UNMOVED; a catalog move would be its own dated era.]
     R.Q435_TP2_SERVED_ID: ((R.Q435_TP2_CATALOG_PRIOS["urgent"], R.Q435_TP2_CATALOG_PRIOS["default"],
-                            R.Q435_TP2_CATALOG_PRIOS["low"]), R.Q435_TP2_CTX),
+                            R.Q435_TP2_CATALOG_PRIOS["low"]), R.Q435_TP2_CATALOG_CTX),
     # [2026-12-12 cf-255 owner batched-round answers, dated: the TENTH + ELEVENTH
     # trios — the STOCK Swift Qwen4-35B-A3B IQ4R PAIR, rungs 1/0/0 on BOTH ids (the
     # Swift PAIR shares urgent rung 1 by the mirror precedent — one model family, like

@@ -223,8 +223,22 @@ TABLE = {
                          # lfs d57d1428…); the sibling rows below stay on dflash by
                          # the same non-move ruling.]
                          "pack": "qwen3.8-27b-iq4r-l-v4.rad", "lfs": "d57d1428"},
-    "radiance-flash-tp1": {"tp": "1", "claim": "1", "replicas": 0, "mem": ("110Gi", "110Gi"),
-                         "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9"},
+    # [2026-12-13 owner ruling D-P41, dated — the ctx cell JOINS this row and the
+    # default flips for it: radiance-flash-tp1 moves RADIANCE_MAX_MODEL_LEN
+    # 262144 -> 524288 AND authors RADIANCE_ROPE_SCALING yarn:2 beside it (the
+    # fleet's SECOND rope byte; the flash-next pack trains at 262144, YaRN x2 makes
+    # 524288 legal — the long-context lane's own shape at TP1). The lane stays
+    # PARKED (replicas cell unmoved); the TP1+rope boot is an owner leg. The p4 ctx
+    # arm grades the byte; the rope byte's rendering is the radiance chart suite's
+    # (rope-channel/receipt) law. Designed-red naming C12 until the env lands.]
+    # [2026-12-13 cf-205 D-P44 owner ruling, dated: the REPLICAS cell moves with the
+    # boot-state switch — 0 -> 1. This lane is now the fleet's one 110+-class default
+    # boot (the identity moves off radiance-long-context, D29's exactly-one law
+    # unchanged); the same commit evicts radiance-q435 for the W7900 card. The bind-
+    # the-byte law is the same one the D35 riders below bind: an unruled flip reddens.]
+    "radiance-flash-tp1": {"tp": "1", "claim": "1", "replicas": 1, "mem": ("110Gi", "110Gi"),
+                         "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9",
+                         "ctx": "524288"},
     "radiance-q27-tp2": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("20Gi", "40Gi"),
                          # [2026-12-07 cf-161 TEST-micro, dated: 40Gi/40Gi ->
                          # the ruled split, DECISIONS D39 scope amendment]
@@ -246,7 +260,11 @@ TABLE = {
     # RADIANCE_MAX_MODEL_LEN divergence in the fleet (524288 via yarn:2).
     # [2026-12-05 D36: mem cell 110Gi -> 120Gi, owner RAM-ngram ruling on the
     # boot lane (DECISIONS D36, CHOICE D36-A) — see the TABLE-head rider.]
-    "radiance-long-context": {"tp": "2", "claim": "2", "replicas": 1, "mem": ("120Gi", "120Gi"),
+    # [2026-12-13 cf-205 D-P44 owner ruling, dated: the REPLICAS cell moves with the
+    # boot-state switch — 1 -> 0. R9700 pair exclusivity: this lane steps down so
+    # radiance-swift-tp2 can claim BOTH cards; the D35 default-boot identity above is
+    # the era record and the lane's shape (120Gi pair, yarn:2, seqs 3) is untouched.]
+    "radiance-long-context": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("120Gi", "120Gi"),
                               "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9",
                               "ctx": "524288"},
     # [2026-12-08 cf-161 D40, dated: the eighth row. TP1 on the W7900 pool at
@@ -266,7 +284,12 @@ TABLE = {
     # (no automated syncPolicy fights it, so the lane boots BY SYNC). The law is
     # the same one the D40 and D42 riders bind: an unruled flip either way reddens
     # here.]
-    "radiance-q435": {"tp": "1", "claim": "1", "replicas": 1, "mem": ("24Gi", "40Gi"),
+    # [2026-12-13 cf-205 D-P44 owner ruling, dated: the REPLICAS cell moves with the
+    # boot-state switch — 1 -> 0. The W7900 single card goes to radiance-flash-tp1 (one
+    # 1/1 claimant UP per pool), so this lane's third ruling in the D40/D42/D46 chain is
+    # an eviction, not a refusal: nothing about the lane's shape changed and its hop goes
+    # endpointless (the loud 502) while it rests.]
+    "radiance-q435": {"tp": "1", "claim": "1", "replicas": 0, "mem": ("24Gi", "40Gi"),
                       "pack": "qwen4-35b-a3b-iq4r-v4-df2.rad", "lfs": "22a77600",
                       "ctx": "1048576"},
     # [2026-12-10 cf-161 D55 owner rulings, dated: the NINTH row — the q435 TP2
@@ -291,8 +314,16 @@ TABLE = {
     # you'll need to increase that." The pod exceeded the 40Gi limit; the cell rises
     # to 40Gi/60Gi (the Q9_PAIR_TABLE twin re-pinned the same round; the tp/claim/
     # replicas/pack cells are untouched by the ruling).]
+    # [2026-12-13 owner ruling D-P39, dated — the row GETS A CTX CELL: the "no ctx
+    # cell: 262144 is the row-less default" D55 shape above is era record — this lane
+    # now serves the model's NATIVE 1M ("BOTH FACES": the litellm lane row and this
+    # env move together), no rope byte (native), PARKED, boot owner leg, declare-
+    # solvable but tight against the buffers (the cf-255 swift-tp2 precedent class).
+    # The raw catalog trio keeps the family figure (D-P43) — that surface is not
+    # this table. Designed-red naming C12 until the env lands.]
     "radiance-q435-tp2": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("40Gi", "60Gi"),
-                          "pack": "qwen4-35b-a3b-iq4r-v4-df2.rad", "lfs": "22a77600"},
+                          "pack": "qwen4-35b-a3b-iq4r-v4-df2.rad", "lfs": "22a77600",
+                          "ctx": "1048576"},
     # [2026-12-12 cf-255 owner batched-round answers, dated: the TENTH + ELEVENTH
     # rows — the STOCK Swift Qwen4-35B-A3B IQ4R PAIR. BOTH ride the djeddyau
     # swift-qwen4-iq4r-v4-bf16ple.rad pack (62,602,891,264 B = 58.30 GiB, lfs
@@ -305,7 +336,12 @@ TABLE = {
     "radiance-swift": {"tp": "1", "claim": "1", "replicas": 0, "mem": ("24Gi", "40Gi"),
                        "pack": "swift-qwen4-iq4r-v4-bf16ple.rad", "lfs": "f72cfdae",
                        "ctx": "1048576"},
-    "radiance-swift-tp2": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("40Gi", "60Gi"),
+    # [2026-12-13 cf-205 D-P44 owner ruling, dated: the REPLICAS cell moves with the
+    # boot-state switch — 0 -> 1. "Swift TP2 (feeds the 30 agents)" is ruled over the
+    # stock q435-tp2 lane, so this becomes the fleet's one small-class default boot and
+    # radiance-long-context is evicted for the R9700 pair in the same commit; the cf-255
+    # disk/PVC owner legs ride the boot.]
+    "radiance-swift-tp2": {"tp": "2", "claim": "2", "replicas": 1, "mem": ("40Gi", "60Gi"),
                            "pack": "swift-qwen4-iq4r-v4-bf16ple.rad", "lfs": "f72cfdae",
                            "ctx": "1048576"},
 }
@@ -343,7 +379,7 @@ for lane, want in TABLE.items():
                     "(the claim COUNT is the TP shape and never moved; the pool KEY is per-lane since "
                     "cf-161 C04: TP1 lanes ride the W7900 pool, TP2 lanes the R9700 pool)")
     if str(ctrl.get("replicas")) != str(want["replicas"]):
-        errs.append(f"{lane}: replicas {ctrl.get('replicas')!r}, want {want['replicas']} ([2026-12-05 D35]: long-context is the one 110+-class boot (i4r rests); [2026-12-08 D46]: q435 boots by rule again at 1 — the owner scale ruling reopened the D42 park; the rest park)")
+        errs.append(f"{lane}: replicas {ctrl.get('replicas')!r}, want {want['replicas']} ([2026-12-13 cf-205 D-P44]: flash-tp1 is the one 110+-class boot and swift-tp2 the ruled small-class boot; long-context and q435 are evicted to rest by pool exclusivity; the D35/D46 pair this line used to name is the era record; the rest park)")
     envs = {e.get("name"): str(e.get("value")) for e in cont.get("env") or []}
     if envs.get("RADIANCE_TP") != want["tp"]:
         errs.append(f"{lane}: RADIANCE_TP {envs.get('RADIANCE_TP')!r}, want {want['tp']!r}")
@@ -351,6 +387,10 @@ for lane, want in TABLE.items():
     # figure that moves with the bug ticket, never silently here); the depth
     # lane's row states its ruled 524288 in the TABLE — the first fleet
     # divergence, D18. No per-lane key in the row means the family figure.
+    # [2026-12-13 owner rulings D-P39/D-P41, dated: the table now states per-lane
+    # figures for THREE lanes — long-context 524288 (D18), flash-TP1 524288 via
+    # yarn:2 (D-P41) and q435-TP2 native 1M (D-P39); the rest ride the family
+    # figure as before. The row-less default stays 262144.]
     want_len = want.get("ctx", "262144")
     if envs.get("RADIANCE_MAX_MODEL_LEN") != want_len:
         errs.append(f"{lane}: RADIANCE_MAX_MODEL_LEN {envs.get('RADIANCE_MAX_MODEL_LEN')!r}, want {want_len!r} — "
@@ -392,6 +432,19 @@ if want p4; then
   [ "$rc" -ne 0 ] || fail "p4 teeth: a fn memory skew to 128Gi passed the AC5 checker — the pair table is an always-pass"
   printf '%s' "$diag" | grep -qE 'radiance: memory pair .* != the Q9 table' \
     || fail "p4 teeth: the pair skew reddened for the WRONG reason: $diag"
+  # [2026-12-13 cf-205 C12, dated — STALE-CTX plant (chunks/C12.md Tests-5): every
+  # RADIANCE_MAX_MODEL_LEN byte in the temp copy moves to an unrulled 331776; the
+  # diagnostic must carry the PLANTED figure by name. Anchoring on 331776 keeps the
+  # tooth non-vacuous in every window: a designed-red on the two reconfig lanes (the
+  # pre-dev tree) cannot manufacture the planted digit — only reading the plant can.]
+  cprobe=$(mktemp)
+  sed '/name: RADIANCE_MAX_MODEL_LEN/{n;s/"262144"/"331776"/}' "$GPU_VALS" > "$cprobe"
+  grep -q '"331776"' "$cprobe" || { rm -f "$cprobe"; fail "p4 teeth: the ctx plant found no family-figure MAX_MODEL_LEN byte to move — the env shape moved and the tooth silently vanished"; }
+  rc=0; cdiag=$(pair_check "$cprobe" 2>&1) || rc=$?
+  rm -f "$cprobe"
+  [ "$rc" -ne 0 ] || fail "p4 teeth: a fleet-wide ctx skew to 331776 passed the AC5 checker — the per-lane ctx arm is an always-pass"
+  printf '%s' "$cdiag" | grep -q '331776' \
+    || fail "p4 teeth: the ctx plant reddened WITHOUT naming the planted figure — the ctx arm did not read the plant: $cdiag"
   # [2026-12-03 D27/D29, dated]: the DISPLAYED pair truth re-derives with the
   # rulings — the q27 trio rides the 40Gi band (D27) and the replicas law is
   # D29's (fn rests 0, i4r boots 1, five park). Comparison logic byte-identical;
@@ -402,7 +455,10 @@ if want p4; then
   # [2026-12-08 cf-161 D46 owner ruling, dated: the display replicas truth is TWO
   # booted rows again — long-context and q435. Display only; the p4 comparison
   # reads the table above, which re-pinned with the ruling.]
-  ok "p4: the relocated lanes carry EXACTLY the Q9 pair table (fn 110/110, q27 20/40 per [2026-12-07 D39-B], flash-TP1 110/110, q27-TP2 20/40 AND q27-i4r 20/40 per the [2026-12-07 D39-B scope amendment] TEST-micro re-pin, i4r + long-context 120/120, q435 24/40 per [2026-12-08 D40 owner option A], q435-tp2 20/40 per [2026-12-10 D55 — the q27 TP2 class band at the ninth lane]; replicas per [2026-12-05 D35] + [2026-12-08 D46]: long-context 1 (the one 110+-class boot), q435 1 (the [2026-12-08 D46] owner scale ruling — the second dated boot-now use of the resting-law yield, the D42 park between it and the D40 original is record), the rest 0 including the D55 ninth (PARKED AT LANDING, ruling with no exception) — D29's i4r-boot era is record) with TP/claims/replicas/MAX_MODEL_LEN/packs byte-moved, the premise arithmetic at the site, and the planted pair skew reddened by name (C02 AC5)"
+  # [2026-12-13 cf-205 D-P44 owner ruling, dated: still TWO booted rows, NEW identities —
+  # flash-tp1 (the 110+-class boot) and swift-tp2 (the ruled small-class boot); the D46
+  # pair above is the era record between it and today. Display only, same as then.]
+  ok "p4: the relocated lanes carry EXACTLY the Q9 pair table (fn 110/110, q27 20/40 per [2026-12-07 D39-B], flash-TP1 110/110, q27-TP2 20/40 AND q27-i4r 20/40 per the [2026-12-07 D39-B scope amendment] TEST-micro re-pin, i4r + long-context 120/120, q435 24/40 per [2026-12-08 D40 owner option A], q435-tp2 20/40 per [2026-12-10 D55 — the q27 TP2 class band at the ninth lane]; replicas per [2026-12-13 cf-205 D-P44]: flash-tp1 1 (the one 110+-class boot, the identity moved off long-context) and swift-tp2 1 (\"Swift TP2 (feeds the 30 agents)\", ruled over stock q435-tp2 — the small-class boot the D46 era named q435), long-context and q435 evicted to 0 by pool exclusivity in the same commit (the [2026-12-05 D35] + [2026-12-08 D46] chain above is that era record), the rest 0 including the D55 ninth (PARKED AT LANDING, ruling with no exception) — D29's i4r-boot era is record) with TP/claims/replicas/MAX_MODEL_LEN/packs byte-moved, the premise arithmetic at the site, and the planted pair skew reddened by name (C02 AC5)"
 fi
 
 # --- p5: Q11 stay-300Gi — the relocation introduces no 500Gi on the GPU side ----

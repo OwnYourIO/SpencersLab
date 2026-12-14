@@ -17,9 +17,19 @@
 # `[a-z-]+` regex cannot see) is graded by
 # charts/litellm/tests/test_alias_surface.py::test_cf205_alias_trio_parity,
 # which reads the same table and cross-checks it against the rendered alias and
-# the catalog row — the trio rule no grep subset could state. c3's own needles
-# (and the `→ fail loud` byte its teeth sed anchors on) stay untouched by
-# cf-205 C04/C05.
+# the catalog row — the trio rule no grep subset could state.
+#
+# cf-205 C11 era re-pin (2026-12-13, owner ruling D-P34, chunks/C11.md AC2):
+# the doctrine rewrite retires the seven legacy routes to DATED retirement rows
+# (route:planning→route:plan supersession, the runner row's D17 law recorded on
+# its retirement row, route:large-context out with the D-P34 chain re-target).
+# c3's existence tuple therefore reads the planning lineage era-tolerantly and
+# keeps the keys the rewrite keeps (code, coord, coord-hard, dev); the D17
+# runner law is graded on the live row BEFORE C11 and on its dated retirement
+# record AFTER (transition law + the recorded `route:coord` T1-successor
+# recommendation). The `→ fail loud` byte the teeth sed anchors on survives on
+# the long-context grammar rows (chunks/C11.md AC2 verified — the sim of the
+# rewrite carries it on every one of the 40 long-context rows).
 #
 # Run from the repo root:
 #   bash tests/cf179-router-doctrine/surface.sh           # c1..c4
@@ -123,39 +133,68 @@ for ln in lines:
     m = re.match(r"^\|\s*`(route:[a-z-]+)`\s*\|(.*)$", ln)
     if m:
         rows[m.group(1)] = m.group(2)
-need = ("route:planning", "route:code", "route:runner", "route:dense-local", "route:flash-local")
+planning_key = "route:plan" if "route:plan" in rows else "route:planning"  # D-P34 supersession, dated 2026-12-13
+need = (planning_key, "route:code", "route:coord", "route:coord-hard", "route:dev")
 missing = [r for r in need if r not in rows]
 if missing:
     errs.append(f"alias table rows missing: {missing}")
 flipped = [r for r, rest in rows.items() if re.search(r"gpu-ai/route:", rest)]
 if flipped:
     errs.append(f"alias rows resolving to a route: id ({flipped}) — the flip is the TRANSITION card's (T1), live targets stay raw served ids this run")
-served = [r for r, rest in rows.items() if "qwen3.8-flash-next-radiance-long-context" in rest or "qwen3.8-27b-radiance" in rest]
-if len(served) < 5:
-    errs.append(f"fewer than 5 alias rows resolve to raw served ids: {sorted(rows)}")
+served = [r for r, rest in rows.items() if re.search(r"gpu-ai/(?!route:)[A-Za-z0-9._-]+", rest)]
+if len(served) < len(rows):
+    errs.append(f"{len(rows) - len(served)} of {len(rows)} alias rows resolve to nothing but a route: id "
+                f"or an empty target — raw served ids live on both sides of T1 ({sorted(rows)[:4]})")
 note = "\n".join(lines)
 if not (re.search(r"route:\*", note) and re.search(r"provision", note, re.I)):
     errs.append("no 'catalog now provisions route:* alias rows' dated note beside the table (C05 AC5) — the inertness window is the ordering hazard the prose must state")
 if not re.search(r"transition", note, re.I):
     errs.append("the provision note does not name the transition as the flip point (D19-T1)")
-runner = rows.get("route:runner", "")
-if "2026-12-09" not in runner:
-    errs.append("the route:runner row carries no dated 2026-12-09 ruling about the loop runner moving to gpu-ai/route:runner AT TRANSITION (D17)")
+if "route:runner" in rows:
+    runner = rows["route:runner"]
+    if "2026-12-09" not in runner:
+        errs.append("the route:runner row carries no dated 2026-12-09 ruling about the loop runner moving to gpu-ai/route:runner AT TRANSITION (D17)")
+else:
+    # cf-205 C11 (D-P34, chunks/C11.md Tasks-2): the runner row moves to the dated
+    # retirement table. Both facts the live row carried must survive there: the D17
+    # effective-at-transition law (the loop row keeps the served literal until T1)
+    # and the recorded T1 successor recommendation `route:coord` (reconcile-High).
+    rec = next((ln for ln in lines
+                if re.match(r"^\|\s*`route:runner`\s*\(retired \d{4}-\d{2}-\d{2}", ln)), None)
+    if rec is None:
+        errs.append("route:runner is neither a live row nor a dated retirement row — the D17 record must survive the C11 rewrite")
+    elif "transition" not in rec.lower() or "`route:coord`" not in rec:
+        errs.append("the route:runner retirement row lost the D17 effective-at-transition law or the recorded route:coord T1-successor recommendation")
 print(";".join(errs) if errs else "c3-ok")
 sys.exit(1 if errs else 0)
 PY
   python3 "$WORK/c3check.py" "$SRC" || fail "c3[AC5] (C05 pending until green): the alias table or the provisioned-alias note is off the ruled shape (reason above)"
-  # Teeth: flip one row's target to a route: id in a copy -> the same checker reds.
-  sed 's|`gpu-ai/qwen3\.8-flash-next-radiance-long-context` → fail loud|`gpu-ai/route:planning` → fail loud|' "$SRC" >"$WORK/c3-plant.md"
-  if grep -q 'gpu-ai/route:planning' "$WORK/c3-plant.md"; then
-    if python3 "$WORK/c3check.py" "$WORK/c3-plant.md" >/dev/null 2>&1; then
-      fail "c3 teeth: a row flipped to gpu-ai/route:planning still passed — the served-id pin is vacuous"
+  # Teeth: flip one LIVE row's target to a route: id in a copy -> the same checker reds.
+  # The victim is READ from the table (cf-205 C13 re-pin: D-P40/D-P42 move which raw id
+  # each row names, so no id literal may anchor this plant).
+  if python3 - "$SRC" "$WORK/c3-plant.md" <<'PY'
+import re, sys
+src, dst = sys.argv[1:3]
+text = open(src, encoding="utf8").read()
+m = re.search(r"(?m)^\|\s*`route:[a-z0-9-]+`\s*\|\s*`gpu-ai/(?P<id>[A-Za-z0-9._-]+)`", text)
+if m is None or m.group("id").startswith("route:"):
+    print("c3 teeth: no live alias row names a raw gpu-ai/ id to flip")
+    sys.exit(3)
+open(dst, "w").write(text[:m.start("id")] + "route:planning" + text[m.end("id"):])
+PY
+  then
+    if grep -q 'gpu-ai/route:planning' "$WORK/c3-plant.md"; then
+      if python3 "$WORK/c3check.py" "$WORK/c3-plant.md" >/dev/null 2>&1; then
+        fail "c3 teeth: a row flipped to gpu-ai/route:planning still passed — the served-id pin is vacuous"
+      fi
+      ok "c3 teeth: the flipped row reddens the same checker (that flip is T1's, not this run's)"
+    else
+      fail "c3 teeth harness: the plant produced no flipped row — the alias table shape moved, re-anchor via the test session"
     fi
-    ok "c3 teeth: the flipped row reddens the same checker (that flip is T1's, not this run's)"
   else
-    fail "c3 teeth harness: could not plant a flipped row (alias table shape moved — re-anchor the sed via the test session)"
+    fail "c3 teeth harness: could not build a flipped-row plant (alias table shape moved — re-anchor via the test session)"
   fi
-  ok "c3[AC5]: all alias rows still resolve to raw served ids, the provisioned route:* note names the transition, and the runner row carries the dated D17 ruling without moving a live literal"
+  ok "c3[AC5, era re-pinned cf-205 C11/D-P34]: all alias rows still resolve to raw served ids, the provisioned route:* note names the transition, and the D17 runner law stands — on the live row pre-C11, on its dated retirement row (transition law + route:coord recommendation) after"
 fi
 
 # --- c4: loop-file scheduler state immutable (AC3, D17; C10-repin scope) ----------

@@ -3,25 +3,27 @@
   "plan_status": "complete",
   "coord_session": "ses_d984ead75ffel1i0rkt31Z6U1z",
   "test_session": "ses_d97b50b83ffe14UQe4SyuOPlUN",
-  "reopener": "2026-12-12 owner rulings, 2nd reopen (D-P32): agent routes carry the urgency leg — chunk C07 (role×tier, 24 rows, base-lane accepted limit owner-accepted). CLOSED same day: C07 dev 1321fe95a + test wave 61491ebd6, chunk-approved round 1, final whole-plan review round 3 APPROVED; branch tip = PR #267 head 61491ebd6. Prior reopen (C06 picker names, D-P29) closed at 4622c2dfc.",
+  "reopener": "2026-12-13 owner law, 4th reopen (D-P38): LANE NAMES AGAIN - the C08/D-P35 pipe table was a MISREAD (format string = vocabulary model|tp|ctx, not literals); law lane:<model>[-i4r]-<tp>-<window>, every name carries model+tp+window, i4r only as collision-breaker KV slot; lane:1m wrong, pipes ruled out (hyphenated hops). Chunk C12 wave 12 (depends C11): 9 chart renames + 48 chain targets (262k->lane:flash-tp2-524k; 524288->lane:35b-tp1-1m) + doctrine lane law + golden; ZERO other files (catalog untouched - zero lane rows, counts {88,79,9,70,9} invariant; H6 base 2de6280fe, no new era). Pipe boot probe mooted by supersession (names colon-only, route:* precedent). Dashboard chain_view prose FLAGGED not touched. C01-C11 ledgers untouched; PR #267 MERGED, C12 rides PR #273; plan_status approved for C12's run, coord restores complete after review (round-5 final, base 2de6280fe). Prior reopens closed: D-P29 (C06), D-P32 (C07), D-P34/35/36 (C08-C11, round-4 APPROVED at 122407190). AMENDMENT same reopen (D-P39..D-P41 + cf-255 merged at 73052cdda): C12 SPLIT by planner call into C12=serving-side (flash-tp1 524k-yarn + q435-tp2 1m, BOTH FACES, chain 48->47, radiance-era + merge-drift repairs contract-c5 {92,81,11,70,11} + LANE_RENAME 11-pair) and C13=litellm-side (11 three-slot names, 30 q435 rows -> swift-tp2 per D-P40, doctrine; catalog ZERO-diff - plain-flash retarget set verified EMPTY; no new H6 era). Final 11-lane table in plan §Lane grammar law. Two flags to the owner batch round: Q-A chain-terminal literal, Q-B raw-trio ctx posture. PR #273.",
   "final_review": {
     "round1": "ses_d9536440bffeHmlcaHyhighGym CHANGES_REQUESTED (F-1 chart-admit gap t14/c8, F-2 TEST_SPEC stale word, F-3 STATE stale PENDING row; F-4/F-5 closed dispositions) - repairs landed 24ab37fc0 via test-lane mechanical route",
     "round2": "ses_d95049500ffesaa6d6A6Sb8qSJ APPROVED - trio green at whole-ticket base 7bf255875 (only t17/c26 documented pre-existing), 53/0, M8 M9 green with teeth, c5 end-state, loops frozen, all 12 commits Card:-trailered, zero functional bytes in the repair. NOTE: origin/main advanced to 092b6e65b (2 unrelated owner merges); branch 2 behind - rebase is an owner leg (pushed branch needs owner OK for forced update).",
     "round3": "ses_d933e84a2ffeSWaZEBIouKggx0 APPROVED (post-C07 whole-plan re-review at 61491ebd6 vs base 7dabf7a61) - 18 role rows + 5 tier rows + 24 composed rows byte-exact three-way (render/catalog/doctrine); D-P29/P32 names 50/50; minus-rows absent; byte discipline exact (32 jsonc deletions == 26+6 admitted, 4 SKILL deletions == grammar amendment, values/golden 0-deletions, golden == CAPTURE); battery green fresh incl. c5 {78,69,9,60,9} and M9 at 50-row era; M8-B re-proven pre-existing across 4 refs, all other M8 legs pass per probe. Dossier chunks/FINAL-REVIEW.md. Two bookkeeping minors fixed in the flip-to-complete commit (chunks/C06.md backfill, landing.pr_head refresh).",
-    "verdict": "APPROVED (round 3, post-C07)"
+    "round4": "ses_d8f8b4967ffecdP7uGvmK5qBFt APPROVED (C08-C11 reopen waves, whole-ticket base 2de6280fe at 122407190) - three-way byte grade: 79 rendered rows = 9 pipe lanes + exactly 70 grammar routes (no -normal, no combos, 43 stamps, rung VALUE law zero violations); catalog 70 picks byte-exact owner names/order/limits/variants with raw 110 frozen; doctrine 70 raw-id rows + 16 dated retirements set-equal to both ledgers; D15 chain 48 exact. Battery fresh: pytest 59/0, all suites green, M8 extract-run 12 ok, aislop 0/0. Zero blockers; minors = coord bookkeeping (this commit) + two out-of-ticket prose drifts recorded in DECISIONS for the next owner round.",
+    "round5": "ses_d8e6809deffeV7kwDDGLMEWiNP APPROVED (4th-reopen tail C12-C14, whole-ticket base 2de6280fe at 7a8142751, cf-255 main side attributed foreign) - final truth re-derived from own render: 81 rows = 11 three-slot lanes (grammar 11/11, serving-data match 11/11) + 70 routes (40 @ flash-tp1 + 30 @ swift-tp2, zero elsewhere); boot census exactly flash-tp1=1 + swift-tp2=1; chain 47 (5->lane:flash-tp2-524k, 42->lane:35b-tp1-1m); catalog 70 picks owner order + raw 116 deep-equal fork point with reconfigured lanes' trios at D-P43 262144; doctrine==render==mirror; 5 cross-era spot-crosses; wave byte-discipline proven (C12 3 env deltas, C13 {model,api_base}-only 70/70, C14 4 replica leaves + 1 JSON path); battery ALL green (64/0, 15/482, 3/527, H6 17 unaided, c5 {92,81,11,70,11}, aislop 0/0); owner-consequence audit: D-P44 acceptance + both first-boot receipts RECORDED, no silent dependency on a down lane. Minors 1-4 non-blocking (prose riders next era; bookkeeping = this commit). Dossier chunks/FINAL-REVIEW.md round-5 section (+299/0).",
+    "verdict": "APPROVED (round 5, 2026-12-13: C01-C14 complete across all four reopens)"
   },
   "landing": {
-    "pr": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/267",
+    "pr": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/273",
     "pr264": "MERGED by owner as b21955555 (squash at head 8d5440667 - pre-C06); litellm chart release bump ad5ff5157 followed on main",
-    "tail_fix": "2026-12-12 owner directive 'pull in main + fix the weird PR': ticket branch merged main 7dabf7a61 (749c4d8ac; 6 conflicts resolved - ticket records ours = post-C06 superset, catalog + 3 rewritten suites theirs = squash already carried my approved content; zero conflict markers proven), then the two unlanded C06 commits replayed clean (a6b91abb1 names 26+/26-, 6a7fabf4c headers 10+/6- - byte-identical stats to originals 0eca0498d/a53de68de); pushed 6a7fabf4c; follow-up PR #267 created via the owner-granted global-forgejo MCP lane (mergeable true, read back on readonly-forgejo).",
-    "pr_head": "61491ebd6a09eccebc7dbd10326daa86c2ce5e8e",
-    "pr_base": "main @ 7dabf7a61b48f945e9bed60d009856dc7d8762ab",
-    "merge_pullin": "DONE in-branch (was skipped pre-merge; now moot - server-side mergeable true)",
-    "merge": "owner-owned (#267)",
-    "argocd_sync": "owner-owned (post-merge)"
+    "pr267": "MERGED + synced by owner (merge commit 93163b016, head 61491ebd6 = C06+C07 tail); main chart lane published charts/litellm 2026.12.9 (0ff00b953) + 2026.12.10 (8d98130c6)",
+    "reopen_waves": "TWO reopens on this PR. (a) C08-C11 (D-P34/35/36, round-4 APPROVED): 70-row route grammar + 70-pick catalog + doctrine rewrite. (b) C12-C14 (D-P38..D-P45, round-5 APPROVED at 7a8142751): 11 three-slot lane finals (lane:<model>[-i4r]-<tp>-<window>), q435-tp2 + flash-tp1 serving reconfigs (524288+yarn:2 / native 1048576, both FACES), 70/70 route retargets (40 -> flash-tp1, 30 -> swift-TP2 per D-P40), chain 48->47, D-P44 boot switch (flash-tp1 + swift-tp2 UP, q435 + long-context evicted to 0), cf-255 Swift pair synced in at 73052cdda. PIPE BOOT PROBE MOOTED by supersession (colon-only names, route:* precedent). OWNER LEGS: merge, sync, and the two FIRST-BOOT receipts (D-P44).",
+    "pr_head": "feb5bd847 (records tip; reviewed bytes at 7a8142751 - round-5 scope base 2de6280fe; 0 behind main fa69a2db9)",
+    "pr_base": "main @ 2de6280fe",
+    "merge": "owner-owned (successor PR)",
+    "argocd_sync": "owner-owned (post-merge; also applies the two boot-state lanes)"
   },
-  "current_wave": 7,
-  "updated_at": "2026-12-12T17:35:00-07:00",
+  "current_wave": 14,
+  "updated_at": "2026-12-13T11:50:01-07:00",
   "kickoff": {
     "slug": "cf-205-feat-urgency-and-model-updates",
     "type": "feat",
@@ -77,7 +79,9 @@
   "chunks": {
     "test_wave": {
       "status": "done",
-      "handoffs": ["agent-test RESULT 2026-12-11: 10 test files written; pytest 43 pass / 10 designed-red naming chunks C01-C04; all 11 surface suites pass bare-set, M8/M9 red-by-design pending C02-C05; simulated green end-state in throwaway worktree 53/53; deviations+§5ter duties recorded in DECISIONS T-1/T-2"]
+      "handoffs": [
+        "agent-test RESULT 2026-12-11: 10 test files written; pytest 43 pass / 10 designed-red naming chunks C01-C04; all 11 surface suites pass bare-set, M8/M9 red-by-design pending C02-C05; simulated green end-state in throwaway worktree 53/53; deviations+§5ter duties recorded in DECISIONS T-1/T-2"
+      ]
     },
     "C01": {
       "status": "done",
@@ -98,7 +102,9 @@
     "C02": {
       "status": "done",
       "wave": 2,
-      "depends_on": ["C01"],
+      "depends_on": [
+        "C01"
+      ],
       "dev_session": "ses_d97695f38ffeA2nFuCBmm224Z5",
       "dev_commit": "64e219c36",
       "dev_pushed": true,
@@ -116,7 +122,9 @@
     "C03": {
       "status": "done",
       "wave": 3,
-      "depends_on": ["C02"],
+      "depends_on": [
+        "C02"
+      ],
       "dev_session": "ses_d95b1614cffe5q4FWcI29RvmPE",
       "dev_commit": "e27fc4bc1",
       "dev_pushed": true,
@@ -134,7 +142,9 @@
     "C04": {
       "status": "done",
       "wave": 4,
-      "depends_on": ["C03"],
+      "depends_on": [
+        "C03"
+      ],
       "dev_session": "ses_d958bf3c6ffeGxwPjbYICpRdlg",
       "dev_commit": "d8f0777d6",
       "dev_pushed": true,
@@ -150,7 +160,9 @@
     "C05": {
       "status": "done",
       "wave": 5,
-      "depends_on": ["C04"],
+      "depends_on": [
+        "C04"
+      ],
       "dev_session": "ses_d955dc55bffer64DBTqf7BuunE",
       "dev_commit": "0e4ed03b0",
       "dev_pushed": true,
@@ -168,10 +180,15 @@
     "C06": {
       "status": "done",
       "wave": 6,
-      "depends_on": ["C04"],
+      "depends_on": [
+        "C04"
+      ],
       "spec": "Owner D-P29 rework: rename ONLY the 26 cf-205 catalog name strings in .opencode/opencode.jsonc: 18 role rows -> \"Coord\"/\"Coord easy\"/\"Coord hard\"/\"Dev\"/\"Dev easy\"/\"Dev hard\"/\"Test\"/\"Test easy\"/\"Test hard\"/\"Review\"/\"Review easy\"/\"Review hard\"/\"Deploy\"/\"Deploy easy\"/\"Deploy hard\"/\"Debug\"/\"Debug easy\"/\"Debug hard\"; 8 tier rows -> \"Interactive\"/\"High\"/\"Normal\" (long-context) and \"Interactive\"/\"Urgent\"/\"High\"/\"Normal\"/\"Low\" (q435). No lane/model/effort/LiteLLM text; keys, modelIDs, limits, variants, everything else byte-identical; legacy 10 rows + raw model rows UNTOUCHED.",
       "dev_session": "ses_d9377f1ffffe6IH4LkwV8l2B3j",
-      "dev_commits": ["0eca0498d (26 name rewrites)", "a53de68de (header-comment sync)"],
+      "dev_commits": [
+        "0eca0498d (26 name rewrites)",
+        "a53de68de (header-comment sync)"
+      ],
       "dev_pushed": true,
       "review_session": "ses_d9373b45dffeDn5nquWxZO15rd",
       "last_verdict": "APPROVED (round 1, all six checks)",
@@ -185,7 +202,9 @@
     "C07": {
       "status": "done",
       "wave": 7,
-      "depends_on": ["C04"],
+      "depends_on": [
+        "C04"
+      ],
       "dev_session": "ses_d934c62daffe4keBnqsmVdr0eb",
       "dev_commit": "1321fe95a",
       "dev_pushed": true,
@@ -198,6 +217,114 @@
         "DEV ses_d934c62daffe4keBnqsmVdr0eb: DONE 1321fe95a (values 341+/0-: 24 composed rows + 8 D15 entries; jsonc 275+/0-: 24 bracketed-name twins + copied variants; doctrine 24 rows + grammar amendment + mirror via rulesync; golden CAPTURE byte-identical). pytest 54/0 (all five C07 reds flipped); c5 green {78,69,9,60,9}; M9-B green at 50-row era; trio 27/9 untouched; loops frozen; H6 add-only at 7dabf7a61; aislop 0/0. RESIDUAL: surface.sh M8 final ok blocked by PRE-EXISTING radiance ctx-axis leg (200000 prose moved out of window by main's AD-197 catalog rewrite; byte-proven red at HEAD pre-C07) - documented pre-existing, with t17/c26/y1. Test wave left uncommitted for coord.",
         "REVIEW ses_d93458c61ffeXvmlP3zzCz16zB: APPROVED round 1 - 24/24 rows matrix-exact (OMIT cells + stamped 0s), exactly 24 (minus-rows absent), 8 fallbacks dev x4 + review x4 only, twins base-deep-equal variants + rendered-rung limits, 0 pre-existing rows touched, doctrine raw-ids above route:dense-local, values/jsonc/golden 0 deletions, T-3 admit bounded (26+6 admitted / 0 unadmitted), M8-B pre-existing reproduced at 4 shas. One routed repair: cf178-hop/surface.sh:610 stale \"0 removed\" print text (test lane, text-only, done in-session as a follow-up). PR 267 read back open + mergeable, head already absorbed 1321fe95a."
       ]
+    },
+    "C08": {
+      "status": "done",
+      "wave": 8,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (round 1, six focus areas, reviewer-side independent re-derivation)",
+      "handoffs": [
+        "TEST-WAVE ses_d90190537ffenTM0mlgn3XFIgN: 6 files (lane SNAPSHOT + D15 chain-retarget arms, era-tolerant classifiers, c5 notation re-pin, IMAGE re-pin 1.113.4 baseline-drift repair per AM-25 precedent). 53/3 designed-reds all naming C08; pipe-boot probe recorded as owner leg TEST_SPEC 5ter-C08 + contract item 5.",
+        "DEV ses_d900dc279ffeHQ4ZxrWhPS1zQ5: DONE 7c8e94f6a (9 pipe renames, alias values, 36-entry D15 retarget 8x262k->lane:524k + 28x524k->lane:1m, dated headers, golden 1ffe1ab93c65 byte-identical x2; c5 {78,69,9,60,9} holds; H6 add-only; aislop 0/0). Residual: test_c08_lane_rename_snapshot NameError + over-broad lanes filter -> ROUTED mechanical repair to test session (two text-only edits, sim-proven config-green).",
+        "COORD NOTES: (a) dashboards JSON services/monitoring/prod/dashboards/litellm.json:503 chain_view panel text names OLD lane ids -> ruled into C09 dev scope (D-P36); (b) true fork point for CHUNK_BASE is origin/main 2de6280fe (stale local main ref misled the brief; trio fine at true base, t17-only documented); (c) pipe-boot probe stays an OWNER sync gate per D-P35 - hyphen sweep is the only sanctioned fallback.",
+        "REVIEW ses_d9004d3fdffe0ydIrCM4Aw3UWv: APPROVED round 1 - renames byte-exact vs D-P35 table (row-dict equality vs parent), 36-entry fallback map EQUAL to independent rung-VALUE re-derivation (8x262144 -> lane:524k incl. dense-local, 28x524288 -> lane:1m, zero 1M sources, zero stale targets), golden third-capture byte-identical, all deletions rename-region, scope zero-elsewhere, full battery green at CHUNK_BASE=2de6280fe (M8-B re-proven pre-existing at parent in throwaway worktree; trio agents-md 14 ok + rulesync-surface 27 ok, t17-only documented), rulesync clean, aislop 0/0, trailers on both commits. One nit: chunk parenthetical six-vs-seven 262k lanes (code correct per the governing law)."
+      ]
+    },
+    "C09": {
+      "status": "done",
+      "wave": 9,
+      "depends_on": [
+        "C08"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (round 1, all focus areas independently re-derived)",
+      "handoffs": [
+        "TEST-WAVE ses_d8fff7198ffe7PaLU8TbvjttSu: 6 files committed bf1287ab8 - ROUTE_SUFFIXES v3 grammar derivation, ROUTE_RETIRED/ADDED + ROLE_BASE_LANE ledgers, ROLE_MATRIX 30 + ROLE_TIER_MATRIX 40 SNAPSHOTs, keep/remove/add ledger arm, chain grammar census (rung-law derived, 48), stamp_allowed rule, c5 {88,79,9,70,9} render-derived, C10-window catalog classifier, era arms left at 50 catalog rows per chunk law (C10 owns the freeze).",
+        "DEV ses_d8fe65334ffeYSsxOyoedO25n6: DONE cad821a1d (values: 16 retired incl. large-context last with zero refs proven, 26 added matrix-exact, 44 keeps 53/53 dict-equal to parent, stamp scope 43 rule-exact; chain 36->48 rung-derived; census 88/79/9/70/9; dashboards chain_view text D-P36 retarget text-only; golden 2dabfca8a1 x2). pytest 56/2 = C10/C11-window only, zero C09-named. RESIDUAL ROUTED: c8/t14 dashboards path-admit (mechanical, test session).",
+        "COORD NOTES: residual window posture per plan: catalog twin c1/c2 + variant-vocab + trio-parity stay self-labeled C10/C11-window until those chunks land; contract full-run c3 = pure delegation of catalog c1 (C10).",
+        "REVIEW ses_d8fd78964ffe7rbVrX58En7dDR: APPROVED round 1 - 70-row grammar set-equal zero extras/missing, 53/53 keeps byte-identical (dict+raw), 26/26 adds matrix-exact (coord-high q435/high/2, plan-provenance, code effort-omitted, plan-hard==plan-base intentional), chain 48==48 value-law re-derivation (+21/-9 exact), 43-row stamp scope rule-exact, dashboards one-line text-only, golden sha256-identical repro, full battery fresh with ONLY the two window reds + pre-existing M8/t17 (M8 re-proven at chunk base), zero off-scope."
+      ]
+    },
+    "C10": {
+      "status": "done",
+      "wave": 10,
+      "depends_on": [
+        "C09"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (round 1, all five focus areas independently re-derived)",
+      "handoffs": [
+        "TEST-WAVE ses_d8fd1eb71ffesOUOC0GaBxCw1X: 5 files (c1/c2 auto-follow VERIFIED zero-edit, sim 58/1 end-state proof, H6 first removal-era D-P34 admit keyed to the named 16 with always-on teeth incl. raw-trio-deletion plant, M8-A2/M9-B re-freeze 50->70 with era-transition ledger, variant checker to all 70 twins + folded-base tooth, trio-parity wording sim-measured, raw-110 triple teeth).",
+        "DEV ses_d8fc03df8ffeiyPCwIQIMXsvKN: DONE 95148f347 (.opencode/opencode.jsonc ONLY: 70 picks one-pass regenerated 394+/254-, owner order proven, modelID==key, limits from rendered rungs, lane word-sets + off on all 70 incl. folded bases, raw 110 sha256-proven byte-unchanged, trio census + runner literal intact). Flips: variant-vocab + pick-order-names GREEN, catalog c1/c2 GREEN, M8-A2/M9-B GREEN, contract fully green; residual = trio-parity with 28 doctrine-row errors all self-labeling C11 (catalog legs zero). pytest 58/1.",
+        "REVIEW ses_d8fb8eb67ffebvUo3s8XEwzMDh: APPROVED round 1 - own parse: 70 picks set-equal to render + exact owner order + byte-exact scheme names + banned-word audit clean + limits == rendered rungs on ALL 70 + variants law every twin + zero variants on raws; raw freeze sha256 4ff7306a vs 2de6280fe; d34_era refused 9 independent plants, 190 removals admitted live x2 runs; M8-A2 teeth code-verified, M9 green, M8 pre-existing stop only; battery all green fresh, pytest 58/1 C11-only; 22-file scope census accounted. C11 = last wave (doctrine 70-row rewrite closes trio-parity)."
+      ]
+    },
+    "C11": {
+      "status": "done",
+      "wave": 11,
+      "depends_on": [
+        "C10"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (round 1, no findings at any severity)",
+      "handoffs": [
+        "TEST-WAVE ses_d8fb320feffeSQ6PVTCBJ9pxU9: 5 files - doctrine checkers era-tolerant + sim target-shape (70 rows owner order raw ids, 16 dated retirements incl. adopted coord-normal, single-level parentheticals law), E205 survival pre-verified, cf179 c3 era re-pin with teeth-bytes verified, M8-E205B new arm. Coord ADOPTED the 16-row ledger reading.",
+        "DEV ses_d8f9f7880ffeHQNPiI12vAQGuT: DONE c043b9043 (SKILL.md source rewrite + rulesync mirror regen check-clean: alias table 70 owner-order raw-id rows above the hosted ceiling with rung cells vs render; 16 dated retirements + route:fn precedent + runner D17/T1-successor route:coord; grammar per-role urgency, no -normal, coord base High, collision sentence updated, picker-name<->key tie; NEW lane-law section (pipe 9-row table, chain 262k->lane:524k->lane:1m, router-internal law, pipe-boot owed-owner leg); class table byte-identical + dated addressing addendum). FLIPS: trio-parity GREEN, E205B GREEN. pytest 59/0 LIVE. DESIGNED-RED SET EMPTY; residual reds only the documented pre-existing (M8-B, gate t17, provider-loops t6, coord-inwork i5 - stash-proven).",
+        "REVIEW ses_d8f91c19effeiBPMMi73PW09P0: APPROVED round 1 - 70-row table row-by-row cross-graded vs fresh render (40 lc + 30 q435, 43 stamped, coord base 2), ledger set-equal to ROUTE_RETIRED incl. coord-normal + R2-readable ids, grammar/lane/class-table all re-derived, mirror check clean, battery 59/0 + twelve suites green + E205/E205B teeth bite src+mirror, zero findings at any severity."
+      ]
+    },
+    "C12": {
+      "status": "done",
+      "wave": 12,
+      "depends_on": [
+        "C11"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (round 1, chain 47 + serving bytes independently re-derived)",
+      "handoffs": [
+        "PLAN (amended): C12 scoped to serving-side reconfigs + merge-drift repairs; split as C12=serving/C13=litellm sweep+doctrine per planner call (rung-VALUE chain needs both faces of a lane atomic). C12 verified the render at 73052cdda: 11 lanes, 48 chain entries (47 after C12), 70 routes, zero plain-flash rows. Open questions Q-A (1M chain terminal, 4 candidate providers) and Q-B (raw catalog trio ctx after reconfigs) BOTH RULED by owner: D-P42 (40 longctx rows -> flash-tp1-524k) + D-P43 (terminal STAYS lane:35b-tp1-1m; raw trios UNMOVED). 1e58b7d86, bfc4466f1.",
+        "TEST-WAVE ses_d8f41db52ffeBEMU7WMkoh7vcg (committed 9f34e63f1, 18 files): both branch-reds repaired to green (c5 -> render-derived {92,81,11,70,11} with teeth twice; LANE_RENAME re-snapped to 11 pairs with cf-255 Swift as IDENTITY rows). 12 designed-reds all self-labelling C12: litellm ac3 context-rungs via new LANE_RUNG_RULINGS overlay + 11 radiance-era sites (rope-leaf pin, rope-witness, q435 pair fold 6->5, prose-authority/rope-author-set 1->2, generic-shell argv+sizing x{flash-tp1,q435-tp2}, transcribed-profile x2) + relocation p4. Sim at dev bytes: litellm 62/0, radiance back to 15/471 pre-existing baseline, relocation 8 ok, contract green, chain=47. H6 dated named-file admits added; the ONE remaining sync-base H6 complaint is the d34 raw-pick constant = C13 Tests-6, untouched by design. Catalog + doctrine + services/gpu + values.yaml = ZERO bytes from this wave.",
+        "DEV ses_d8f1a183effeiZLuS4L2pMmLL4: DONE 6e4d166d8 (services/gpu radiance-flash-tp1 LEN 524288 + yarn:2 beside LEN in the long-context :3976 shape, radiance-q435-tp2 LEN 1048576 native no rope + seven-digit header figure; charts/litellm two lane rungs + chain 48->47 by rung VALUE law (q435-tp2 source dropped); roster note riders; golden CAPTURE x2 sha 05ca484d3e). litellm 62/0; radiance back to 15/482 pre-existing; contract green {92,81,11,70,11}. FLAGGED: H6 moves-leg reds on THREE unadmitted test-wave files + Chart.yaml drift (admit-scope, C13 Tests-6/7 owns).",
+        "REVIEW ses_d8f0755baffediUXCLIWQGfP0R: APPROVED round 1 - serving delta exactly the two lanes (replicas untouched, D-P44 not peeked); chain 47 re-derived zero mismatches; catalog zero-byte vs sync base raw trios 262144 (D-P43); golden CAPTURE sha-identical x2; ac3 overlay proven a ruling mirror not a loophole; all 11 radiance era moves dated pins/additions (witness leg ADDED, pair-fold 6->5 data); H6 anatomy graded admit-scope with exact repair list (3 era files + Chart.yaml disposition + RAW_PICK_CENSUS 110->116) - MUST ride C13's wave."
+      ]
+    },
+    "C13": {
+      "status": "done",
+      "wave": 13,
+      "depends_on": [
+        "C12"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (round 1, owner-law audit clean, one non-blocking nit)",
+      "handoffs": [
+        "TEST-WAVE ses_d8eef616dffe5r9l9WTlBM22Js (committed be2141272): H6 HEALED at fork point (base default from origin/main - Chart.yaml was stale-ref phantom; six->nine named admits; RAW_PICK_CENSUS 110->116; all teeth re-proven); LANE_RENAME re-snap keys=C12 names values=three-slot finals + LANE_NAME_HISTORY 20 banned spellings; ROUTE_LEGS_CF205_C13 backend ledger; 70 SNAPSHOT cells re-legged with both-face grading; NEW test_c13_route_backend_census (40/30/0/0, 3 falsifiers) + test_c13_doctrine_lane_law (11-row table, pipe ban, 4 plants); vocab/ladder keys stay PACK-FAMILIES (stamp bytes frozen per rulings); sim 64/0 at dev bytes.",
+        "DEV ses_d8ec90eddffelXsU5fR2aplvLe: DONE 140a42480 (4 files: 11 model_name finals + 11 alias values; 70x(model,api_base) retargets = 40 flash-tp1-524k + 30 swift-tp2-1m, dict-diff proves ONLY those cells, effort/stamp/rung/timeout byte-kept; chain 47 re-spelled 5->lane:flash-tp2-524k + 42->lane:35b-tp1-1m; doctrine 11-row table + 70 served-id cells + 2-author rope sentence + mirror via rulesync; golden CAPTURE sha 6fb9cdc0126e). litellm 64/0 (all nine reds flipped); contract all green; H6 unaided 17 ok; every suite green; radiance/llama-swap baselines unchanged; comment literals re-spelled to finals with dated era records.",
+        "REVIEW ses_d8eb93f13ffeg71w0nt2YOap15: APPROVED round 1 - own-parse: 11 finals byte-exact (lane diffs = model_name ONLY), 40/30/0/0 census exact with every parent traced (all 40 from long-context, all 30 from q435), chain 47 reproduces under the rename-map list-identical, doctrine 70 cells == render, mirror clean, golden sha-identical x2, catalog/services zero-byte, full battery fresh, OWNER-LAW AUDIT vs D-P38..D-P44 literal words: no residual mismatch. Nit N1: chunk (E)(1)/(E)(2) mnemonic parentheticals say -easy where the grid's sixth lc cell is -hard - governing words + render exact; routed to planner one-word fix."
+      ],
+      "note": "amended for D-P42/P43 (2026-12-13 batched round): 40 longctx rows re-target to qwen3.8-flash-next-radiance-tp1 @ gpu-radiance-flash-tp1 (rung-invariant 524288, chain membership unchanged) alongside the 30 q435->swift-tp2 rows = all 70 routes retargeted; SNAPSHOT re-pins cover all 70; terminal stays lane:35b-tp1-1m; raw trios UNMOVED; catalog stays zero-diff; H6 verified RED at 73052cdda on charts/radiance/Chart.yaml release-bump drift (not C13 churn) - heal via main-sync or dated one-file admit per chunks/C13.md Tests item 7."
+    },
+    "C14": {
+      "status": "done",
+      "wave": 14,
+      "depends_on": [
+        "C12"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (round 1, four-leaf value diff proven by own YAML dict-diff)",
+      "handoffs": [
+        "TEST-WAVE ses_d8eaae246ffeYEyc8CdD1KH9rA (committed 0231dbd67): D29 dict 4 cells + booted-identity era paragraph, LANES resting flags x4, small-class boot pin [Q435]->[SWIFT_TP2], receipt-gate riders x4 (held set stays 11), relocation p4 + both out-of-table boot pins, roster era riders; FOUND+FIXED a real guard defect (roster T4 whole-row membership grading blessed a falsified 1/1 claim - now positional + new plant); sim 15/482 + 8ok + 5ok + 64/0 at switch bytes; D-P45 dispositions: llama-swap tuples + NOTES.txt stay historical.",
+        "DEV ses_d8e84ca20ffekLwukPvWmvSJGk: DONE e5495a004 (services/gpu 4 replica bytes flash-tp1 1 / swift-tp2 1 / q435 0 / long-context 0 + dated riders + header + 4 hop prose blocks + 4 replicas comments; roster note rows+sentences; dashboards chain_view three-slot retarget text-only per D-P36). Flip table 5/5 green; radiance 15/482 baseline; relocation 8 ok; roster 5 ok; H6 17 ok unaided; litellm 64/0; boot census own-parse: exactly two lanes at 1 (flash-tp1, swift-tp2), nine at 0; aislop 0/0.",
+        "REVIEW ses_d8e744fc7ffe7oPuy963wKn3Q4: APPROVED round 1 - own YAML dict-diff: EXACTLY 4 value leaves moved, all lane/hop subtrees dict-equal (filters/env/resources frozen); roster T4 old-test vacuity mechanically reproduced, positional fix + plants proven reddening by name; dashboards diff = 1 JSON path, claims re-verified vs rendered chain; D-P44 verbatim match incl. swift-tp2-over-stock choice; full battery fresh green at the documented baselines; minors M1 (pair-inclusive panel prose) + M2 (D-P45 historical surfaces) non-blocking, no repair routed."
+      ],
+      "note": "D-P44 boot-state switch: services replicas flash-tp1 0->1 + swift-tp2 0->1, q435 1->0 + long-context 1->0 (pool-exclusivity evictions, one dev commit + dated riders + roster note rows + radiance test-era re-pins; anchors in chunks/C14.md). Dependent-free of C13 (files disjoint) but RUNS AFTER C13 for one-wave-at-a-time branch serialization. Zero litellm/catalog/doctrine bytes (render doesn't read replicas). H6 currently RED on the C12-era charts/radiance/tests set + Chart.yaml drift - admit-extension is C13 Tests-7's duty; C14 lands on a healed/admitted H6. Boots = owner legs."
     }
   },
   "blocked": [],
@@ -211,6 +338,11 @@
     "Q11 --sched-policy/--prefill-room-gate: RULED LEAVE-UNTOUCHED this run (D-P23, 2026-12-12) - was PENDING at this row's first write; levers documented in the design note, owner territory",
     "T1 client endpoint flip llama.spencerslab.com -> ai-router.spencerslab.com (owner transition card pCWPF8AXwMu22mhS8)",
     "Option B ladder re-ruling for strict 5-way ordering — DECLINED by the owner batched round 2026-12-11 (Q3/D-P12); documented alternative only (design note + DECISIONS)",
-    "Live probes P1-P6 + /server_info receipts (owner-gated, listed in plan Commands, never agent-run)"
+    "Live probes P1-P6 + /server_info receipts (owner-gated, listed in plan Commands, never agent-run)",
+    "BOOT RECEIPTS owed (D-P44): radiance-flash-tp1 FIRST boot at TP1+524k+yarn:2 (new combo, W7900, boot-print-adjudicated) and radiance-swift-tp2 FIRST boot at native 1M (tight-KV class per cf-255 rider; 58.30 GiB pack fetch once for the swift pair) - owner legs; until they are UP the 30 swift routes answer the loud resting-lane shape, and the chain's hop/terminal targets (lane:flash-tp2-524k pod DOWN, lane:35b-tp1-1m pod DOWN) answer loud for overflow - owner-accepted D-P44",
+    "Round-5 minors 1-2: doctrine 'live 1/1' + PARKED-legs sentences (SKILL source+mirror) and litellm values pre-C14 posture comments + contract checklist item 2 boot-pair expectation - all one-line dated prose riders, ride the next doctrine/chart-prose era (no functional drift)",
+    "D-P37 pair: pipeline-kickoff/boards combo bullets name retired routes; contract T1 lines name route:runner successor - dated test-era moves owed in those files' own eras",
+    "Stray untracked llama-swap.tar.gz at repo root (sha c9b3083552…46036f): owner cleanup; scope trio reddens while present (hold+restore recipe in FRICTION)",
+    "D-P45 historical surfaces: charts/llama-swap/tests/llama_swap_testlib.py RESTING/BOOT_NOW tuples + charts/radiance/templates/NOTES.txt boot-count prose RULED to stay as landed era record - no wave"
   ]
 }

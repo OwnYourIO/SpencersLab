@@ -28,6 +28,11 @@ identity law itself is untouched: an UNRULED move still reddens it.
 [2026-12-03 D27: second dated re-pin BY RULING — the q27 trio's tier byte
 flips 4096 -> 16384 (owner band ruling, DECISIONS D27; the trio's 40Gi pair
 rides with it); flash-tp1's mib ABSENCE law stands unchanged.]]
+[2026-12-13 owner ruling D-P41, cf-205 C12: third dated re-pin BY RULING —
+radiance-flash-tp1 becomes the fleet's SECOND rope author (yarn:2) and its
+SERVE face moves to 524288; its pin carries the rope leaf and the moved digit
+(designed-red naming C12 until the reconfig lands). The absence law stays the
+law — it just follows the AUTHORED env, where it always pointed.]
 """
 
 from __future__ import annotations
@@ -97,7 +102,13 @@ PRE_CHUNK_LEAVES = {
         "models.<ID>.host-pool-mib": "43000",
         "models.<ID>.kv-cache-dtype": "i8",
         "models.<ID>.kv-resident": "32768",
-        "models.<ID>.max-model-len": "262144",
+        # [2026-12-13 owner ruling D-P41, dated — ruled re-pin BY RULING: the lane's
+        # SERVE face moves to 524288 and authors RADIANCE_ROPE_SCALING yarn:2 (the
+        # fleet's SECOND rope byte — the rope leaf joins this pin beside the ctx digit;
+        # the 262144/no-rope shape above is the pre-D-P41 era record at the other rows).
+        # Designed-red naming cf-205 C12 until the reconfig bytes land.]
+        "models.<ID>.max-model-len": "524288",
+        "models.<ID>.rope-scaling": "yarn:" + "2",
         "models.<ID>.max-num-batched-tokens": "4096",
         "models.<ID>.max-num-seqs": "8",
         "models.<ID>.model": "/models/radiance/qwen3.8-next-flash-iqr-v4.rad",
@@ -151,17 +162,30 @@ ROPE_SENTINEL = "yarn:" + "3"       # ruled by NO lane — the sourcing tooth
 def test_c01_shipped_lane_composes_without_rope_and_its_leaves_are_pinned(lane):
     """No shipped lane authors the rope env, so the key is absent AND the
     whole folded leaf set equals the pin — the byte-identity law the C03 AC7
-    re-assertion inherits, re-pinned once BY RULING (D26, dated above)."""
+    re-assertion inherits, re-pinned once BY RULING (D26, dated above).
+    [2026-12-13 owner ruling D-P41, dated: the ABSENCE direction is now read from
+    the lane's authored env (the receipt-gate witness law — direction from data,
+    never a site list): radiance-flash-tp1 authors yarn:2 from the C12 wave and
+    its leaf pin carries the rope byte; every still-unauthored lane keeps the
+    absence assert unchanged.]"""
     leaves = R.config_leaf_paths(R.lane_rendered_config(lane)["cfg"])
-    assert "models.<ID>.rope-scaling" not in leaves, (
-        f"C01 AC1: {lane} composes rope-scaling without authoring the env — a shipped "
-        "rotary default is exactly the hidden FORM value this channel replaces"
-    )
+    if ROPE_ENV in R.lane_authored_env_names(lane):
+        assert leaves.get("models.<ID>.rope-scaling") == ROPE_PLANT, (
+            f"D-P41: {lane} authors the rope env but the config carries "
+            f"{leaves.get('models.<ID>.rope-scaling')!r} — the authored byte must render quoted-verbatim"
+        )
+    else:
+        assert "models.<ID>.rope-scaling" not in leaves, (
+            f"C01 AC1: {lane} composes rope-scaling without authoring the env — a shipped "
+            "rotary default is exactly the hidden FORM value this channel replaces"
+        )
     assert leaves == PRE_CHUNK_LEAVES[lane], (
         f"C01 AC1: {lane} leaf set drifted from the pre-chunk pin — "
         f"added {sorted(set(leaves) - set(PRE_CHUNK_LEAVES[lane]))}, "
         f"dropped {sorted(set(PRE_CHUNK_LEAVES[lane]) - set(leaves))}, "
         f"moved {sorted(p for p in set(leaves) & set(PRE_CHUNK_LEAVES[lane]) if leaves[p] != PRE_CHUNK_LEAVES[lane][p])}"
+        " [cf-205 C12 era, dated: radiance-flash-tp1's pin carries the D-P41 reconfig (524288 + "
+        "the yarn:2 rope leaf) — designed-red naming C12 until the env bytes land]"
     )
 
 
@@ -355,8 +379,13 @@ def _expected_catalog_ctx(row_key: str) -> int:
     # FAMILY figure 262144 — the pair geometry (two R9700s) is what prices the
     # window under the model's trained 1M, so the same model legitimately reads
     # 1048576 on the TP1 sibling and 262144 here; neither figure is drift.]
+    # [2026-12-13 owner rulings D-P39/D-P43, dated: the SERVE face moved to the
+    # native 1M but the RAW TRIO STAYS at the family figure (D-P43 closed law —
+    # the client-facing ladder is a separate surface), so this arm reads the
+    # CATALOG constant, not the serve ctx. The flash-TP1 trio likewise stays on
+    # the base figure below while its serve face reads 524288 (D-P41/D-P43).]
     if row_key.startswith(R.Q435_TP2_SERVED_ID):
-        return R.Q435_TP2_CTX
+        return R.Q435_TP2_CATALOG_CTX
     # [2026-12-08 cf-161 D40, dated: the eighth lane's family prefix is
     # qwen4-35b-radiance — the Qwen4 model family at its native 1M window, the
     # second ctx divergence the owner ruled. The 1048576 figure is 7 digits, so

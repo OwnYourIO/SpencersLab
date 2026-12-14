@@ -1420,7 +1420,13 @@ Q435_MEMORY_REQUEST = "24Gi"                 # [2026-12-08 cf-161 D40-A, dated: 
 #                        # 24 + 22.60 co-tenants = 166.60 <= 172.65; a 40Gi request would sum
 #                        # 182.60 and Pend (the D36 class).]
 Q435_MEMORY_LIMIT = "40Gi"                   # the cgroup ceiling — keeps the >= 4 GiB PIN-law slack
-Q435_REPLICAS = 1                            # [2026-12-08 cf-161 D46 owner ruling, dated: 0 -> 1 —
+Q435_REPLICAS = 0                            # [2026-12-13 cf-205 D-P44 owner ruling, dated: 1 -> 0 —
+#                        # the boot-state switch EVICTS this lane: pool exclusivity lets only one
+#                        # 1/1 W7900 claimant be UP, and the switch rules radiance-flash-tp1 over it.
+#                        # No shape byte moves; the lane's raw trio and the fleet-default ids answer
+#                        # the loud resting-lane shape until the pools alternate back. The D46/D42
+#                        # chain below is the era record of the two earlier moves of this one cell.]
+#                        # [2026-12-08 cf-161 D46 owner ruling, dated: 0 -> 1 —
 #                        # "set the scale for q435 to 1". The park below answered a kernel-scope refusal
 #                        # the 2.7.0 bump closed; what stopped the lane after the bump is a LOAD-phase
 #                        # placement fault, and the lane now carries the byte that clears it (the hc
@@ -1544,7 +1550,14 @@ def q435_profile() -> dict:
 # THE WINDOW sits UNDER the model's trained 1048576 at the FAMILY figure (pair
 # geometry prices it: ~0.63 GiB/rank of paged KV at 262144 vs ~13.1 GiB/rank at
 # native 1M) — the lane is NOT a ctx divergence, no rope byte, and the catalog
-# trio maps through the family figure. SPEC 3 is the DFlash2 block law (drafts + 1
+# trio maps through the family figure. [2026-12-13 owner ruling D-P39, dated —
+# THE SERVED FACE MOVED: this lane now serves the NATIVE 1M (1048576, Q435_TP2_CTX
+# above — "BOTH FACES" with the litellm lane row), so the two sentences above are
+# the D55-era record: the lane IS a ctx divergence BY RULING, the catalog trio
+# still maps through the family figure (D-P43, Q435_TP2_CATALOG_CTX), and the rope
+# byte stays unauthored — native needs no extension. The 13.1 GiB/rank pricing the
+# family figure was avoiding is now accepted, declare-solvable but tight against
+# the buffers (the cf-255 swift-tp2 precedent class, same geometry).] SPEC 3 is the DFlash2 block law (drafts + 1
 # power of two; the legal set {0,1,3,7}, the D42/U-46 boot receipt — drafting ON:
 # libr4d registers the drafter's windowed rows this card needs, the family libr3d
 # lacks). SEQS AUTHORED 16 (D54's concurrent-sessions ruling; above the fallback,
@@ -1576,8 +1589,18 @@ Q435_TP2_PACK = Q435_PACK                    # (modelPath, repo, 43,512,446,976 
 Q435_TP2_KV_DTYPE = "i4r"                    # the owner's "r9700 set at i4": the rotated
 #                        # 4-bit cache, rows source-proven at the TP2 geometry (each rank
 #                        # holds one KV head, ratio 8, r4d_rows.cpp:998-1009)
-Q435_TP2_CTX = 262144                        # the FAMILY figure, under the trained 1M —
-#                        # NOT a ctx divergence: the pair geometry prices the window
+Q435_TP2_CTX = 1048576                       # [2026-12-13 owner ruling D-P39, dated — the SERVED face
+#                        # moves to the model's NATIVE 1M ("BOTH FACES": the litellm lane row rung and this
+#                        # env move in one chunk): the D55 pair-geometry pricing (below) is the era record,
+#                        # the window is now the trained length. NO rope byte — native, nothing to reach
+#                        # past. The lane stays PARKED; the boot is an owner leg.]
+#                        # The FAMILY figure 262144 (~0.63 GiB/rank paged KV vs ~13.1 GiB/rank at 1M, the
+#                        # pair geometry pricing the window UNDER the trained 1M) is the D55-day record:
+Q435_TP2_CATALOG_CTX = 262144                # [2026-12-13 owner batched round, dated — D-P43: the RAW catalog
+#                        # trio KEEPS the family figure while the served face moves. The client-facing ladder
+#                        # is a separate surface; a follow-the-serve trio move would be its own dated era and
+#                        # the batch round ruled it UNMOVED. The catalog-row ctx expectations read through
+#                        # this constant; the serve-side ctx reads Q435_TP2_CTX above.]
 Q435_TP2_TP = "2"                            # EQUALS the pod claim (cross-channel law)
 Q435_TP2_TP_WIRE = "wht6"                    # the TP2 family grammar (5 TP2 siblings before
 #                        # this lane authored it, zero TP1 lanes; one card splits nothing)
@@ -1596,7 +1619,9 @@ Q435_TP2_MAX_NUM_SEQS = "16"                 # [2026-12-10 cf-161 D54/D55 owner 
 #                        # "on the R9700 tp 2 do 16 lanes" — CONCURRENT SESSIONS; above the
 #                        # fallback 8 so the byte is commanded and the receipt bar resolves
 #                        # to 16 through it (D-16); the print adjudicates (16 x 262144 ~
-#                        # 4.2M tokens worst case against the pool-backs line)]
+#                        # 4.2M tokens worst case against the pool-backs line). [2026-12-13
+#                        # D-P39, dated: the window move re-prices the arithmetic — 16 x
+#                        # 1048576 ~ 16.8M tokens worst case; print adjudicates.]]
 Q435_TP2_TEMP = "1.0"                        # the vendor set, the TP1 sibling's — same model,
 Q435_TP2_TOP_P = "0.95"                      # same quantized-pack loop experiment already
 Q435_TP2_TOP_K = "20"                        # run; this lane does not re-run it. [2026-12-12
@@ -1805,7 +1830,13 @@ SWIFT_TP2_MIN_P = "0.0"
 SWIFT_TP2_MEMORY_REQUEST = "40Gi"           # mirror q435-tp2 D57 (the raised reservation face)
 SWIFT_TP2_MEMORY_LIMIT = "60Gi"             # the raised cgroup ceiling; the BF16 PLE table is
 #                        # still NOT an addend (disk placement streams it)
-SWIFT_TP2_REPLICAS = 0                      # PARKED (disk deferred — the resting-lane law,
+SWIFT_TP2_REPLICAS = 1                      # [2026-12-13 cf-205 D-P44 owner ruling, dated: 0 -> 1 —
+#                        # the boot-state switch ("Swift TP2 (feeds the 30 agents)" ruled over the stock
+#                        # q435-tp2 lane). R9700 pair exclusivity evicts radiance-long-context in the
+#                        # SAME commit, and the cf-255 disk/PVC owner legs ride this boot, so the
+#                        # first-boot receipt is owed at the sync that lands the switch. The parked
+#                        # wording below is the cf-255 landing record.]
+#                        # PARKED (disk deferred — the resting-lane law,
 #                        # no boot-now exception this time)
 SWIFT_TP2_PEER_FLOOR = 0                    # the ruled trio's default rung (named 1/0/0 —
 #                        # mirrors the TP1's 0 by ruling, the q435/-tp2 precedent)
@@ -1861,7 +1892,13 @@ KV_SENTINEL = "bf16"
 LANES = {
     FLASH_TP1_APP_NAME: {
         "release": FLASH_TP1_RELEASE,
-        "ctx": 262144,
+        # [2026-12-13 owner ruling D-P41, dated: 262144 -> 524288 — the lane authors
+        # RADIANCE_ROPE_SCALING yarn:2 beside the moved LEN (the fleet's SECOND rope
+        # byte; the flash-next pack trains at 262144 and the YaRN extension makes the
+        # doubled window legal, exactly the long-context lane's shape). TP1+rope is a
+        # NEW fleet combination — boot-print-adjudicated, owner leg; the lane stays
+        # PARKED. The old figure is the pre-D-P41 era record.]
+        "ctx": 524288,
         "served_id": FLASH_TP1_SERVED_ID,
         "memory": FLASH_TP1_MEMORY,
         "claim": FLASH_TP1_CLAIM_COUNT,
@@ -1871,7 +1908,12 @@ LANES = {
         "peer_url": FLASH_TP1_PEER_URL,
         "evidence": FLASH_TP1_PEERS_EVIDENCE,
         "pack": (MODEL_PATH, PACK_REPO, PACK_BYTES, PACK_LFS_SHA),
-        "resting": True,
+        # [2026-12-13 cf-205 D-P44 owner ruling, dated: True -> False — the boot-state switch raises
+        # this lane to replicas 1. It takes the fleet's one 110+-class default-boot slot (the law is
+        # D29's, only the identity moves off radiance-long-context); the W7900 eviction of
+        # radiance-q435 funds the card. This flag and D29_DEFAULT_REPLICAS move together, and the
+        # TP1+524k+yarn boot receipt is an owner leg.]
+        "resting": False,
     },
     Q27_TP2_APP_NAME: {
         "release": Q27_TP2_RELEASE,
@@ -1959,7 +2001,11 @@ LANES = {
         "pack": LONGCTX_PACK,
         # [2026-12-05 D35, dated]: False — the D29 default-boot identity moved
         # to this lane (replicas 0 -> 1); the D35 generic-route home.
-        "resting": False,
+        # [2026-12-13 cf-205 D-P44 owner ruling, dated: False -> True — the boot-state switch evicts
+        # this lane so radiance-swift-tp2 can claim the R9700 pair (claim-exclusivity: one 2/2 lane
+        # UP). The lane's shape rests intact and the D35 generic-route home keeps its ROUTER rows over
+        # a DOWN pod — the owner-accepted loud resting-lane shape until the pools alternate back.]
+        "resting": True,
     },
     Q435_APP_NAME: {
         "release": Q435_RELEASE,
@@ -1993,7 +2039,11 @@ LANES = {
         # exception closed itself and the lane rests like its seven siblings. Its
         # w7900 pool alternation with radiance-q27 and radiance-flash-tp1 is
         # unchanged law: whichever of the three goes UP, the other two rest.
-        "resting": False,
+        # [2026-12-13 cf-205 D-P44 owner ruling, dated: False -> True — the boot-state switch evicts
+        # this lane from the W7900 card: radiance-flash-tp1 takes the single-card slot in the commit
+        # that boots it. Nothing else about the lane moves; its raw trio and the fleet-default ids
+        # answer the loud resting-lane shape, and the q435 hop goes endpointless (502-loud).]
+        "resting": True,
     },
     # [2026-12-10 cf-161 D55 owner rulings, dated: the NINTH lane, the TP2 sibling
     # of q435 on the R9700 pair, PARKED AT LANDING at replicas 0 by the ruling
@@ -2001,8 +2051,10 @@ LANES = {
     # joins resting TRUE and the shape leg reads it with no small-class boot.]
     Q435_TP2_APP_NAME: {
         "release": Q435_TP2_RELEASE,
-        "ctx": Q435_TP2_CTX,             # the FAMILY figure — not a divergence; the
-        #                        # pair geometry (two R9700s) is what prices the window
+        "ctx": Q435_TP2_CTX,             # [2026-12-13 D-P39, dated: now the NATIVE 1M serve
+        #                        # face — the pair geometry priced the D55 family figure, the
+        #                        # owner reconfigured the lane to its trained window (catalog
+        #                        # trio stays at Q435_TP2_CATALOG_CTX per D-P43)
         "served_id": Q435_TP2_SERVED_ID,
         "memory": Q435_TP2_MEMORY_LIMIT,  # the ceiling face (a SPLIT pair; the request
         #                        # face is Q435_TP2_MEMORY_REQUEST, riding Q9_PAIR_TABLE —
@@ -2062,7 +2114,11 @@ LANES = {
         "evidence": SWIFT_TP2_PEERS_EVIDENCE,
         "pack": SWIFT_TP2_PACK,            # cf-255: the TP1 sibling's pack shared byte-for-byte
         # (shared marker, first boot fetches NOTHING — the q435 pair precedent)
-        "resting": True,
+        # [2026-12-13 cf-205 D-P44 owner ruling, dated: True -> False — the boot-state switch boots
+        # this lane ("Swift TP2 (feeds the 30 agents)"), the fleet's one small-class default boot now
+        # that radiance-q435 rests. R9700 pair exclusivity evicts radiance-long-context in the same
+        # commit; the cf-255 disk/PVC legs ride this boot and its 1M tight-KV receipt is an owner leg.]
+        "resting": False,
     },
 }
 NEW_LANE_NAMES = tuple(LANES)
@@ -2083,10 +2139,23 @@ NEW_LANE_NAMES = tuple(LANES)
 # 0 -> 1, owner ruling after the real-workload days); the exactly-ONE-110+-
 # class-boot law this dict encodes is UNCHANGED — fn 0 and the five zeros stand,
 # the booted slot just names a different lane. D29's own wording above is era.]
+# [2026-12-13 cf-205 D-P44 owner ruling, dated — THE BOOT-STATE SWITCH. The dict's TWO booted rows
+# are now radiance-flash-tp1 (the one 110+-class boot — the identity moves off radiance-long-context,
+# D29's exactly-one-110+-class law itself unchanged) and radiance-swift-tp2 (the one small-class boot
+# — the identity moves off radiance-q435, the D46-era pin). Pool exclusivity forces the evictions in
+# the SAME commit that boots the new pair — radiance-q435 1 -> 0 frees the W7900 single card,
+# radiance-long-context 1 -> 0 frees the R9700 pair — or the new pods Pend forever. The owner was
+# shown and accepted the consequence: the chain's 524k hop and its 1M terminal keep their ROUTER rows
+# over DOWN pods, and so do the q435 raw trio and the fleet-default ids — the loud resting-lane shape
+# until the pools alternate back. Schedule face: 110 + 40 + 22.60 = 172.60 <= 172.65 allocatable, the
+# D27/D36 co-tenant term included, so the pair fits undrained. Both first-boot shapes
+# (flash-tp1 TP1+524k+yarn, swift-tp2 1M tight-KV) are owner receipts, loud 502 until UP.]
 D29_DEFAULT_REPLICAS = {
     "radiance": 0,               # the fn lane — rests by default since D29
     Q27_APP_NAME: 0,
-    FLASH_TP1_APP_NAME: 0,
+    FLASH_TP1_APP_NAME: 1,       # [2026-12-13 cf-205 D-P44, dated: 0 -> 1 — the switch's 110+-class
+                                 # boot; TP1 + 524288 via yarn:2 is a first boot of an adjudicated
+                                 # shape, so the receipt is an owner leg at the sync that lands it]
     Q27_TP2_APP_NAME: 0,
     Q27_I4R_APP_NAME: 0,
     I4R_APP_NAME: 0,             # [2026-12-05 D35]: 1 -> 0 — the lane RESTS;
@@ -2094,11 +2163,18 @@ D29_DEFAULT_REPLICAS = {
                                  # seqs 4 stay intact as its boot shape
                                  # [2026-12-06 cf-161 D37: the authored seqs
                                  # digit above is 3 since the cap step]
-    LONGCTX_APP_NAME: 1,         # [2026-12-05 D35]: 0 -> 1 — the default-boot
+    LONGCTX_APP_NAME: 0,         # [2026-12-13 cf-205 D-P44, dated: 1 -> 0 — evicted by R9700 pair
+                                 # exclusivity so radiance-swift-tp2 can boot; the lane's shape and
+                                 # its D35 generic-route ROUTER rows stand over a DOWN pod]
+                                 # [2026-12-05 D35]: 0 -> 1 — the default-boot
                                  # lane identity MOVED here (the D29 law itself
                                  # is PRESERVED: exactly ONE 110+-class lane
                                  # boots by default; the five-zero shape holds)
-    Q435_APP_NAME: 1,            # [2026-12-08 cf-161 D46 owner ruling, dated]: 0 -> 1 — the scale
+    Q435_APP_NAME: 0,            # [2026-12-13 cf-205 D-P44, dated: 1 -> 0 — evicted from the W7900
+                                 # single card by the switch's flash-tp1 boot. The D46 rider below is
+                                 # the era record of "the dict now holds TWO booted rows": the TWO are
+                                 # now flash-tp1 (110+-class) and swift-tp2 (small-class).]
+                                 # [2026-12-08 cf-161 D46 owner ruling, dated]: 0 -> 1 — the scale
                                  # ruling "set the scale for q435 to 1". The park below is the record
                                  # of the refusal that caused it, and that refusal (no gfx1100 kernel
                                  # for the trunk op forms) closed at the 2.7.0 bump; what stopped the
@@ -2131,7 +2207,10 @@ D29_DEFAULT_REPLICAS = {
     # 110+-class booted row and the D27 schedule-block law is untouched (both Swift
     # lanes are small-class).]
     SWIFT_APP_NAME: 0,
-    SWIFT_TP2_APP_NAME: 0,
+    SWIFT_TP2_APP_NAME: 1,       # [2026-12-13 cf-205 D-P44, dated: 0 -> 1 — the switch's small-class
+                                 # boot ("Swift TP2 (feeds the 30 agents)"), ruling it over the stock
+                                 # q435-tp2 lane. The cf-255 disk/PVC owner legs ride this boot and
+                                 # its 1M tight-KV receipt is owed at the sync that lands it]
 }
 
 # The AUTHORED kv input per lane (owner 2026-11-30): every lane passes its
@@ -2214,7 +2293,10 @@ assert set(LANE_POOL_CLAIM) == set(ALL_LANE_NAMES), (
 LANE_CONTEXT = {
     "radiance": 262144,
     Q27_APP_NAME: 262144,
-    FLASH_TP1_APP_NAME: 262144,
+    # [2026-12-13 owner ruling D-P41, dated: the flash-TP1 row moves 262144 -> 524288 —
+    # the lane authors yarn:2 (the fleet's SECOND rope byte) and serves the doubled
+    # window; the spec row above carries the full ruling. PARKED lane, boot owner leg.]
+    FLASH_TP1_APP_NAME: 524288,
     Q27_TP2_APP_NAME: 262144,
     Q27_I4R_APP_NAME: 262144,
     I4R_APP_NAME: 262144,
@@ -2229,7 +2311,10 @@ LANE_CONTEXT = {
     # a divergence row — the same qwen4 model served at world 2 prices the window
     # by pair geometry (~0.63 GiB/rank paged KV at 262144), which is how the same
     # model sits at 1048576 on its TP1 sibling and 262144 here without either
-    # move being drift.]
+    # move being drift.] [2026-12-13 owner ruling D-P39, dated: the SERVED face moves
+    # to the native 1M — this row follows Q435_TP2_CTX (now 1048576); the divergence
+    # this row states is SERVE-side, the raw catalog trio keeps the family figure
+    # (Q435_TP2_CATALOG_CTX, D-P43). The D55 recitation above is era record.]
     Q435_TP2_APP_NAME: Q435_TP2_CTX,
     # [2026-12-12 cf-255 owner batched-round answers, dated: the TENTH + ELEVENTH
     # rows — the Swift PAIR both serve the owner's 1M window (1048576 on BOTH; the
@@ -2731,7 +2816,10 @@ def flash_tp1_profile() -> dict:
     e7536b2c9^ is immutable (ctx 200000, dtype fp8, fn-era id, 1.x pack), so
     this leg is never again described as verbatim and no FIFTH value may move.
     git absence or a source that does not resolve fails the legs loudly (the
-    transcription has no other authority)."""
+    transcription has no other authority). [2026-12-13 owner ruling D-P41, dated:
+    the ctx swap now carries 524288 and ONE more ruled KEY ADDITION joins the TTL —
+    --rope-scaling yarn:2 (the fleet's second rope byte); the four ruled swaps
+    stay inviolate, the "262144" above is the D5/D9-era digit.]"""
     commit, path = FLASH_TP1_TRANSCRIPTION
     assert shutil.which("git"), "D43: git binary absent — the transcription source cannot resolve"
     shown = subprocess.run(["git", "show", f"{commit}:{path}"], capture_output=True, text=True,
@@ -2758,11 +2846,18 @@ def flash_tp1_profile() -> dict:
     # a moved transcription value — the four ruled swaps above stay inviolate
     # and --prefix-cache-mib stays this lane's absence law (no mib env, no
     # mib flag; the TTL alone joins the vector).
+    # [2026-12-13 owner ruling D-P41, dated — the SECOND sanctioned KEY ADDITION
+    # joins on the same mechanism: --rope-scaling yarn:2 (the fleet's second rope
+    # byte, the long-context lane's own constant — the flash-next pack trains at
+    # 262144 and YaRN x2 makes the doubled window legal). Still NO fifth MOVED
+    # value: the ctx swap just carries its digit 262144 -> 524288; the rope byte is
+    # the one added leaf beside the TTL. TP1+rope is a new fleet combination —
+    # boot-print-adjudicated, owner leg, lane stays PARKED.]
     return {**{f: (FLASH_TP1_SERVED_ID if f == "--served-model-name"
-                   else "262144" if f == "--max-model-len"
+                   else "524288" if f == "--max-model-len"
                    else "i8" if f == "--kv-cache-dtype"
                    else MODEL_PATH if f == "--model" else v) for f, v in want.items()},
-            "--prefix-cache-ttl": "0"}
+            "--prefix-cache-ttl": "0", "--rope-scaling": LONGCTX_ROPE}
 
 
 def q27_tp2_profile() -> dict:
@@ -3493,10 +3588,18 @@ FLASH_PAIR_LAW = {
     # share makes its fold the strictest twin test in the file: everything the pair
     # declares is serve-shape, nothing is identity-by-pack. fifth_plant unchanged
     # and STILL bites: the KV axis remains outside every declared set of this row.]
-    (Q435_APP_NAME, Q435_TP2_APP_NAME): {"value_leaves": {"tp", "max-model-len",
-                                                          "max-num-seqs",
+    # [2026-12-13 owner ruling D-P39, dated — THE ROW'S DATA MOVES BECAUSE ONE MEMBER
+    # MOVED: the q435-tp2 serve face rises to the native 1048576, so the twins now render
+    # the SAME --max-model-len — the ctx leaf VANISHES from the fold (rendered values, the
+    # D34 mechanism). value_leaves drops max-model-len and the authored count follows the
+    # row's own grammar: 3 moved (tp, seqs, spec) + 1 added (tp-wire) + the folded identity
+    # = 5, the swift pair's shape exactly (that row's 2026-12-12 note — "a q435-pair leaf
+    # only because that TP2 shipped the 262144 family figure" — is now history for both
+    # pairs). fifth_plant unchanged and STILL bites: the KV axis remains outside every
+    # declared set of this row.]
+    (Q435_APP_NAME, Q435_TP2_APP_NAME): {"value_leaves": {"tp", "max-num-seqs",
                                                           "num-speculative-tokens"},
-                                         "added_leaves": {"tp-wire"}, "authored": 6,
+                                         "added_leaves": {"tp-wire"}, "authored": 5,
                                          "fifth_plant": (ENV_KV_CACHE_DTYPE, "i8")},
     # [2026-12-12 cf-255 owner batched-round answers, dated: the Swift PAIR joins as
     # DATA, mirroring the q435 TP pair's shape — same finetune family at two ranks,
