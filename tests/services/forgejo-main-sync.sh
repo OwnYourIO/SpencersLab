@@ -1481,10 +1481,9 @@ for _consumer, names in gated.items():
 # byte-roster — the widened root form, the narrow (no-null) form, the prod
 # form, or the caller's prod-or-dev work form — so a hand-widened or
 # hand-narrowed spelling cannot slip in. The 2026-12-08 rider (the work byte
-# on build-charts' changes root) is RETIRED by the owner ruling 2026-12-14:
-# the main-sync chart caller is prod-only, the root is back on the file's
-# prod byte, and the work form stays in the roster for main-sync's own
-# work-class jobs.
+# on build-charts' changes root) STAYS: the owner ruling 2026-12-14 narrowed
+# the main-sync CALLER prod-only, but the workflow's own dispatch arm
+# (C25/D66) still expands the matrix on dev, so the root keeps the byte.
 WIDE = "vars.ROLE == null || contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')"
 NARROW = "contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')"
 PROD = "contains(vars.ROLE, 'prod')"
@@ -1530,10 +1529,12 @@ for fname in sorted(callee_files):
         if expr is None:
             continue
         per_file = {'build-containers.yaml': WIDE, 'push-coder-template.yaml': NARROW, 'build-charts.yaml': PROD}
-         # The 2026-12-08 graph-feed rider (the WORK byte on the changes root)
-         # is retired by the owner ruling 2026-12-14: the main-sync chart
-         # caller is prod-only, so the whole file sits on its PROD byte.
-         per_job = {}
+         # The 2026-12-08 graph-feed rider STAYS on the changes root even
+         # after the owner ruling 2026-12-14 narrowed the main-sync CALLER
+         # to prod: the workflow's own dispatch arm (C25/D66) expands the
+         # matrix eagerly on any role, so a skipped root would die at graph
+         # build with no outputs registered.
+         per_job = {('build-charts.yaml', 'changes'): WORK}
         if fname in per_file:
             want = per_job.get((fname, jid), per_file[fname])
             need(str(expr) == want,
@@ -1551,13 +1552,12 @@ for fname in sorted(callee_files):
     # declared job of the called file must materialize. PASS is expected of
     # build-containers.yaml and push-coder-template.yaml for every role;
      # build-charts.yaml passes for prod-containing roles; on the pure-dev
-     # role its PROD-guarded jobs read FALSE — the ALLOW-LISTED recorded
-     # residual (C15 review note 7 / OQ-C16-a). The rider-era widening of
-     # the changes root is retired by the owner ruling 2026-12-14 (the
-     # sanctioned lever taken: the main-sync chart caller is PROD-only), so
-     # on dev no charts child is expected to materialize at all; the
-     # allow-list entry stays for byte-stability and the prod-role closure
-     # is unchanged. The citation lives here, in the allow-list, per AC3.
+     # role its PROD-guarded write jobs read FALSE — the ALLOW-LISTED
+     # recorded residual (C15 review note 7 / OQ-C16-a). The owner ruling
+     # 2026-12-14 narrowed the main-sync CALLER prod-only (no called fire
+     # on dev leaves a child unmaterialized); the changes root keeps the
+     # rider's WORK byte for the workflow's own dispatch arm (C25/D66).
+     # The citation lives here, in the allow-list, per AC3.
     for role in ('dev', 'prod', 'dev,prod'):
         for jid, jd in sorted(cj.items()):
             expr = (jd or {}).get('if')

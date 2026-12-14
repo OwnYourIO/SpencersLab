@@ -149,17 +149,17 @@ on:
 
 jobs:
   changes:
-    # Chart-lane prod-only ruling (2026-12-14): main-sync's build-charts
-    # CALLER dropped to prod-only, so dev-role fans no longer expand this
-    # lane at all — the 2026-12-08 graph-feed rider (a skipped root plus
-    # Forgejo's eager matrix evaluation killed dev-role fans at graph
-    # build when the caller still armed on dev) is moot now that the
-    # caller never arms there, and the root returns to the file's prod
-    # byte like every other job in it. Detection stays pure-read (the
-    # scripts/forgejo-tag-state.sh tag-ledger walk — no secrets, no
-    # writes); the lane's narrow-on-unset law governs every job byte, and
-    # the empty-ledger first-fire no longer announces the fleet on dev.
-    if: contains(vars.ROLE, 'prod')
+    # The caller narrows to prod (owner ruling 2026-12-14: dev mirror
+    # pushes announced the whole fleet and skipped every write cell), but
+    # the 2026-12-08 rider stays on this root: this file's own dispatch
+    # arm (C25/D66) carries no caller guard, and a dev-role dispatch
+    # evaluates build's matrix eagerly — a skipped root registers no
+    # outputs and the graph build dies before any job runs. Detection is
+    # pure-read (the scripts/forgejo-tag-state.sh ledger walk; no
+    # secrets, no writes); the WRITE jobs stay prod-only, so the
+    # narrow-on-unset law still governs everything touching main or the
+    # registries, and dev's empty ledger no longer fans out.
+    if: contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')
     timeout-minutes: 10
     runs-on: ubuntu-24.04
     # Display name (the family display law, owner ruling 2026-12-06).

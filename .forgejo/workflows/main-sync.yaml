@@ -211,7 +211,7 @@ jobs:
     # dev only ran detect + an eager all-charts matrix that every write cell
     # then skipped (the dev forge holds no charts ledger tags, so first-fire
     # announced the WHOLE fleet on every mirror push). The callee's guard
-    # bytes are unchanged (write jobs prod-only).
+    # bytes are unchanged for the write jobs; the changes root keeps the prod-or-dev rider byte for the workflow's own dispatch arm (C25/D66).
     if: contains(vars.ROLE, 'prod')
     uses: ./.forgejo/workflows/build-charts.yaml
     secrets: inherit
