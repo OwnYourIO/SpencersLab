@@ -1,6 +1,6 @@
 apiVersion: v2
 name: erp-next
-version: 2026.12.1
+version: 2026.12.2
 appVersion: v16.34.2
 dependencies:
 - name: erpnext
