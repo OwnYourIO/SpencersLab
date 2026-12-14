@@ -17,7 +17,14 @@
 #   p3  the Q7 collapse cross-check — llama-moe survives in prose ONLY as a
 #       retirement record, plus the literal-preservation bar (AC5): provider
 #       name gpu-ai, the runner/loop ids and the Model(s) checklist label
-#       "Local (gpu-ai)" byte-untouched.
+#       "Local (gpu-ai)" byte-untouched. [2026-12-14 cf-205 C15 era moves,
+#       dated: the dispatch-literal leg became the cf-140 Q-B retirement bar
+#       (the dispatcher file is gone); the provider-config leg is re-anchored
+#       PROVIDER-SCOPED — gpu-ai baseURL == the ai-router front (T1 EXECUTED,
+#       D-P46) and llama.spencerslab.com keeps its live referent under the
+#       keyless gpu-llama provider (D-P47 — a whole-file llama-absence needle
+#       is forbidden law). The baseURL leg is DESIGNED-RED naming C15 until
+#       the dev flip lands.]
 #
 # Designed-RED at test-write: the pointer legs are red until C05 lands (notes
 # not yet annotated); p3's literal pins are green now and must STAY green.
@@ -159,16 +166,43 @@ $bad"
     && fail "p3 teeth: the dated retirement-record line was flagged — C05's own annotations would red this leg at review"
   # Literal-preservation bar (AC5): the owner-gated surfaces stay byte-intact.
   grep -qF 'gpu-ai/qwen3.8-flash-next-radiance' .agents/loops/pipeline-worker.md \
-    || fail "p3 (C05 AC5): the runner literal moved in the loop file — literals move ONLY by a fresh owner ruling; cf-160 repoints the endpoint, never the id"
-  grep -qF 'gpu-ai/qwen3.8-flash-next-strata-q4' .agents/loops/pipeline-dispatch.md \
-    || fail "p3 (C05 AC5): the dispatch literal moved — it keeps resolving through gpu's cross-cluster strata hop"
-  grep -qF '"gpu-ai"' .opencode/opencode.jsonc \
-    && grep -qF 'baseURL: https://llama.spencerslab.com/v1' .opencode/opencode.jsonc \
-    || grep -qF 'https://llama.spencerslab.com/v1' .opencode/opencode.jsonc \
-    || fail "p3 (C05 AC5 / cf-143 D27): the gpu-ai provider name or baseURL hostname moved in the repo provider config — this ticket repoints clusters, not providers"
+    || fail "p3 (C05 AC5): the runner literal moved in the loop file — literals move ONLY by a fresh owner ruling; cf-160 repoints the clusters, never the id"
+  # [2026-12-14 cf-205 C15 test-lane repair, pre-existing-red disposition]: this
+  # leg formerly DEMANDED the strata-q4 literal inside .agents/loops/pipeline-dispatch.md
+  # — the dispatcher's loop file the cf-140 owner ruling Q-B deleted at C17
+  # (7a3aa3e30). The leg was unsatisfiable from that commit on (the suite sits
+  # outside the per-chunk batteries, which is why no wave surfaced it). Converted
+  # to the dated retirement bar, the same law the loop roster keeps elsewhere: the
+  # file stays GONE and its literal returns with nothing — a re-add needs a fresh
+  # owner ruling and its own era move, it does not silently re-legitimise.
+  [ ! -e .agents/loops/pipeline-dispatch.md ] \
+    || fail "p3 (cf-140 Q-B/C17 retirement, dated re-pin 2026-12-14): .agents/loops/pipeline-dispatch.md is back — the dispatcher retired with its loop file; restoring it (or its literal) is a fresh owner ruling, never a silent re-add"
+  # cf-205 C15 re-anchor (2026-12-14, owner rulings D-P46/D-P47, chunks/C15.md
+  # Tests-4): the old fallback leg — grep the WHOLE file for the llama baseURL
+  # string — passes post-flip ONLY because the keyless gpu-llama provider keeps
+  # that host (D-P47's keep-via-second-provider), i.e. it went vacuous exactly
+  # when the flip it guarded landed. Re-anchored provider-scoped: gpu-ai's OWN
+  # baseURL is the ai-router front (T1 EXECUTED), and the llama host retains a
+  # LIVE provider-scoped referent under gpu-llama (D-P47 — the guard means what
+  # it guarded without ever asserting the host's whole-file absence, which the
+  # D-P47 law forbids). DESIGNED-RED naming C15 until the dev flip + the
+  # gpu-llama block land; node eval over the JSONC is the M3/H5 method.
+  node -e '
+    const fs = require("fs");
+    const o = eval("(" + fs.readFileSync(".opencode/opencode.jsonc", "utf8") + ")");
+    const provs = o.providerMetas || o.providers || {};
+    const gpu = provs["gpu-ai"];
+    if (!gpu) { console.log("the gpu-ai provider row vanished — this ticket repoints clusters/endpoints, not providers"); process.exit(1); }
+    if (!gpu.settings || gpu.settings.baseURL !== "https://ai-router.spencerslab.com/v1") {
+      console.log("gpu-ai baseURL is " + (gpu.settings && gpu.settings.baseURL) + ", want the ai-router front (T1 EXECUTED under D-P46) — DESIGNED-RED naming C15"); process.exit(1); }
+    const ll = provs["gpu-llama"];
+    if (!ll || !ll.settings || ll.settings.baseURL !== "https://llama.spencerslab.com/v1") {
+      console.log("the llama host has no live referent under gpu-llama (D-P47: gpu-llama carries llama.spencerslab.com) — DESIGNED-RED naming C15"); process.exit(1); }
+    console.log("p3-baseurl-ok");
+  ' || fail "p3 (C05 AC5 / cf-143 D27 / cf-205 D-P46+D-P47): the gpu-ai provider/endpoint posture or the llama-host live referent is not the C15 end-state — endpoint moves are dated era legs; the D-P47 law keeps llama.spencerslab.com REFERENCED (never absence-asserted)"
   grep -qF 'Local (gpu-ai)' scripts/provision-board.py \
     || fail "p3 (C05 AC5): the Model(s) checklist label 'Local (gpu-ai)' was renamed — it names the PROVIDER/class, not the cluster; the batched round left it owned by the owner, so cf-160 keeps it byte-unchanged"
-  ok "p3: llama-moe appears in prose only as retirement record; the runner/dispatch literals, the gpu-ai provider row and the board checklist label are byte-untouched (C05 AC3/AC5, Q7 collapse cross-check)"
+  ok "p3: llama-moe appears in prose only as retirement record; the runner literal and the board checklist label are byte-untouched, the dispatcher file keeps its cf-140 Q-B retirement, and the provider-config bar reads C15-shaped (gpu-ai baseURL == ai-router, T1 EXECUTED per D-P46; the llama host live under gpu-llama per D-P47) (C05 AC3/AC5, Q7 collapse cross-check)"
 fi
 
 printf 'PASS: cf-160 prose-surface checks (%d ok)\n' "$checks"

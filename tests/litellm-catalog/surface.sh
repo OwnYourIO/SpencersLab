@@ -108,6 +108,27 @@ def gpu(path=None):
     g = provs.get("gpu-ai") or {}
     return g
 
+def all_models(path=None):
+    """UNION of every provider's models map. Authored by the cf-205 C15 test
+    wave (2026-12-14, owner rulings D-P46/D-P47, chunks/C15.md Tests-2): the T1
+    flip PROVIDER-MOVES the 83 llama-swap-only picks into the keyless `gpu-llama`
+    provider, so a gpu-ai-scoped survival check would phantom-red rows that are
+    byte-present. Reads here are SURVIVAL arms (vision :caption/:tags, whisper,
+    the commented-vllm absence), which are whole-catalog laws — the union is
+    what they always meant to grade. Global id uniqueness is asserted, the
+    D-P47 'move, not a copy' law; era-wise the union reads IDENTICALLY pre-flip
+    (one provider), so this is an era-tolerant re-scope, not a designed-red."""
+    doc = load_catalog(path)
+    provs = doc.get("providers") or doc.get("providerMetas") or {}
+    merged = {}
+    for pname, p in provs.items():
+        for k, v in ((p or {}).get("models") or {}).items():
+            if k in merged:
+                raise SystemExit(f"id {k} registered in two providers — D-P47 makes catalog ids globally unique "
+                                 "(the C15 move never copies a row)")
+            merged[k] = v
+    return merged
+
 def render_config():
     """Canonical litellm render -> parsed LiteLLM config (plan Commands;
     AM-17 rename era: chart charts/litellm, release litellm — the parity
@@ -372,11 +393,19 @@ PY
 }
 
 arm_c3() {
-  python3 - "$WORK/lib.py" <<'PY' || fail "c3 (AC3/D16): a preserved catalog surface moved — trio DELETION is transition-card T1 scope, not this run's (reason above)"
+  python3 - "$WORK/lib.py" <<'PY' || fail "c3 (AC3/D16): a preserved catalog surface moved — trio DELETION is not this run's (the trios are the C15 KEPT set, D-P47; reason above)"
 import sys
 sys.path.insert(0, sys.argv[1].rsplit("/", 1)[0])
 import lib
-models = (lib.gpu()).get("models") or {}
+# cf-205 C15 era re-scope (2026-12-14, D-P46/D-P47, chunks/C15.md Tests-2): the
+# survival arms read the PROVIDER UNION. The trio census is UNMOVED (the 11 trios
+# are exactly the 33 rows C15 keeps under gpu-ai, and no moved row carries
+# body.priority, so the census reads identically either scope — the union read
+# just makes the note true by construction). The vision :caption/:tags 24,
+# whisper-large-v3 and the vllm-absence bar are whole-catalog survival laws and
+# the first two MOVE with the 83 — a gpu-ai-scoped read would phantom-red rows
+# that are byte-present under gpu-llama.
+models = lib.all_models()
 body_rows = {k: v["body"]["priority"] for k, v in models.items()
              if isinstance(v.get("body"), dict) and isinstance(v.get("body").get("priority"), int)}
 trios = {}
@@ -449,19 +478,20 @@ PY
 import sys
 sys.path.insert(0, sys.argv[1].rsplit("/", 1)[0])
 import lib
-doc = lib.load_catalog(sys.argv[2])
-models = (doc.get("providers") or doc.get("providerMetas") or {})["gpu-ai"]["models"]
+# Union scope, mirroring the main arm (C15 era, D-P47): the victim plant deletes a
+# trio row — a KEPT gpu-ai row in both eras — and the union census must drop to 32.
+models = lib.all_models(sys.argv[2])
 body_rows = [v for v in models.values() if isinstance(v.get("body"), dict) and isinstance(v.get("body").get("priority"), int)]
 sys.exit(0 if len(body_rows) == 33 else 1)
 PY
     then
       fail "c3 teeth: a deleted trio row still counted 33 — the D16 census is vacuous"
     fi
-    ok "c3 teeth: a deleted trio row reddens the 33-row census"
+    ok "c3 teeth: a deleted trio row reddens the 33-row census (union scope, mirroring the main arm)"
   else
     fail "c3 teeth harness: could not build the deleted-trio copy"
   fi
-  ok "c3: the 11 body.priority trios (33 rows at the ruled rungs, cf-255 era — the Swift PAIR's two 1/0/0 trios included), the 24 vision :caption/:tags rows, whisper-large-v3 and the commented vllm trio all survive byte-true (D16 additive law)"
+  ok "c3: the 11 body.priority trios (33 rows at the ruled rungs, cf-255 era — the Swift PAIR's two 1/0/0 trios included) survive byte-true gpu-ai-scoped, and the 24 vision :caption/:tags rows, whisper-large-v3 and the commented-vllm absence are graded on the PROVIDER UNION (C15 era, D-P47: those rows move to gpu-llama at T1 — the union read is true in both eras) (D16 additive law)"
 }
 
 arm_c4() {
@@ -494,8 +524,18 @@ text = (lib.ROOT / ".opencode/opencode.jsonc").read_text()
 gpu = lib.gpu()
 settings = gpu.get("settings") or {}
 errs = []
-if settings.get("baseURL") != "https://llama.spencerslab.com/v1":
-    errs.append(f"baseURL moved to {settings.get('baseURL')!r} — the endpoint move is transition-card T1 (D14)")
+# cf-205 C15 era move (2026-12-14, owner ruling D-P46, chunks/C15.md Tests-2):
+# T1 EXECUTED — the gpu-ai front is the ai-router. This pin is DESIGNED-RED until
+# the C15 dev commit lands the flip. D-P47 law: the llama string does NOT vanish
+# repo-wide — the keyless gpu-llama provider keeps llama.spencerslab.com as its
+# baseURL (verified provider-scoped by charts/llama-swap/tests/
+# test_catalog_contract.py::test_c15_second_provider_shape and the H6 move
+# ledger); no arm here may assert that host's whole-file absence.
+if settings.get("baseURL") != "https://ai-router.spencerslab.com/v1":
+    errs.append(f"gpu-ai baseURL is {settings.get('baseURL')!r}, want https://ai-router.spencerslab.com/v1 — "
+                "T1 EXECUTED under D-P46 (this was the D14 'inert until T1' pin): DESIGNED-RED naming C15 until the dev flip lands")
+# SECRET-LITERAL rule: RAW whole-file scan — provider-agnostic BY DESIGN,
+# C15-verified to stay so across the second provider block.
 if re.search(r"sk-[A-Za-z0-9]", text):
     errs.append("SECRET-LITERAL: an sk- shaped value sits in the catalog — only env interpolation may reference the master key (D8)")
 PRESERVED = ("baseURL", "headerTimeout", "chunkTimeout")
@@ -532,13 +572,20 @@ PY
   # main arm's SECRET-LITERAL rule (raw whole-text regex), which is the rule
   # whose teeth these are. Both directions proven: plant fires the rule, the
   # shipped file does not (no false positive).
-  python3 - "$CAT" "$WORK/cat-secret.json" <<'PY' || fail "c5 teeth harness: could not write the planted copy"
+  # cf-205 C15 re-anchor (2026-12-14, D-P46, chunks/C15.md Tests-2): the OLD
+  # anchor (the llama baseURL line) was a VACUITY TRAP post-flip — the literal
+  # survives under gpu-llama, so the plant would have landed in the WRONG
+  # provider while the whole-file rule still caught it. Re-anchored onto the
+  # gpu-ai ai-router line (the C15 end-state shape): pre-flip the anchor is
+  # absent and this harness fails as part of the arm's designed-red window;
+  # post-flip both directions are re-proven (CAUGHT + no-FALSE, verdicts below).
+  python3 - "$CAT" "$WORK/cat-secret.json" <<'PY' || fail "c5 teeth harness: could not write the planted copy (pre-C15-dev this is the designed-red: the ai-router baseURL line is the post-flip anchor)"
 import sys
 src, dst = sys.argv[1:3]
 t = open(src).read()
-t2 = t.replace('"baseURL": "https://llama.spencerslab.com/v1",',
-               '"baseURL": "https://llama.spencerslab.com/v1",\n        "apiKey": "sk-planted-not-real",', 1)
-assert t2 != t, "no baseURL anchor to plant beside"
+t2 = t.replace('"baseURL": "https://ai-router.spencerslab.com/v1",',
+               '"baseURL": "https://ai-router.spencerslab.com/v1",\n        "apiKey": "sk-planted-not-real",', 1)
+assert t2 != t, "no ai-router baseURL anchor to plant beside (C15 dev has not landed the flip yet — designed-red window)"
 open(dst, "w").write(t2)
 PY
   verdict=$(python3 - "$CAT" "$WORK/cat-secret.json" <<'PY'
@@ -557,7 +604,7 @@ PY
     FALSE)  fail "c5 teeth: the shipped catalog already trips the sk- rule — the no-secret detector false-positives" ;;
     *)      fail "c5 teeth harness: unexpected verdict '$verdict'" ;;
   esac
-  ok "c5: no secret value anywhere in the catalog; any key source sits in the {env:NAME} shape beside ONLY the three preserved settings keys; baseURL is still https://llama.spencerslab.com/v1 (D8/D14, inert until T1)"
+  ok "c5: no secret value anywhere in the catalog (raw whole-file rule, provider-agnostic); any key source sits in the {env:NAME} shape beside ONLY the three preserved gpu-ai settings keys; gpu-ai baseURL is the ai-router front — T1 EXECUTED under D-P46 (the llama host keeps its live referent under gpu-llama, D-P47; teeth plant anchored on the gpu-ai line, both directions)"
 }
 
 # --- dispatcher: default = fail-fast (identical to the pre-carry behavior);

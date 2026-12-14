@@ -717,3 +717,122 @@ describes with a byte-equal mirror, every wave byte-disciplined to its file list
 green fresh against the documented baselines, and the D-P44 consequence recorded rather than assumed.
 The only residue is dated prose that C14's switch outran (minors 1–2) and the coord's flip bookkeeping
 (minors 3–4). **APPROVED.**
+
+---
+
+# FINAL-REVIEW — whole-plan review, ROUND 6 (post-5th-reopen re-review: the C15 T1 client flip)
+
+reviewer: fresh agent-review session, 2026-12-14 (round 6; rounds 1–5 above stand byte-untouched)
+scope: the WHOLE C15-wave diff `git diff a397d89d5..HEAD` — 22 files, 2123+/1213−, 5 commits
+(`87c2d62ec` test eras · `e4cfa3616` feat flip · `95110095e` wave records · `9f7f28f52` routed
+test-lane repairs · `75f08e289` minors rider) on top of the coord's Task-0 main-sync
+(`72f485d03` = merge of tag `main-sync-a397d89d5`; **its tree == `a397d89d5`'s tree, verified**
+(`2dffb21a9…` both), so the two-dot diff IS the wave). C01–C14 are MERGED on main (PR #273, squash
+`011e1726f`) and are not re-graded here except as the base of the era checks. Governing law:
+**D-P46, D-P47 (all five sub-rulings), D-P48 read verbatim in DECISIONS.md**, the plan's §5th-reopen
+section, `chunks/C15.md` incl. its round-1 approval. Working tree carries the coordinator's PENDING
+RECORDS COMMIT (STATE.json C15 row, RESEARCH.md heading rename, the C15.md round-1 review-notes
+section) plus my own append — expected, plan-folder files, graded as the tree state. Stray
+`llama-swap.tar.gz` held to `/tmp/opencode/r6/` for the scope suites and RESTORED bit-identical
+(sha256 `c9b3083552ce9da8…b46036f` at BOTH ends, 5th consecutive round; never staged, never committed).
+
+## VERDICT: **APPROVED**
+
+`plan_status` may flip `complete`. No blockers, no majors at any duty. The battery is green at exactly
+the documented residual set (M8-B, gate t17, coord-inwork i5, stray-tarball bare-run family, argocd-
+fanout r7 bare-run — each re-proven wave-invariant below, nothing else red); the own-parse end-state
+grade reproduces every number in the chunk's table; the landed bytes match the literal words of
+D-P46/D-P47/D-P48 with zero mismatch; the ledger is coherent, including the fabricated-pass-1 record
+kept honest. The four round-1 minors are all dispositioned: m1 + roster rider LANDED (`75f08e289`,
+verified at the bytes), m3 LANDED in the coord's pending records commit, m2 DEFERRED cosmetic (still
+measurably present: phrase count 2 at HEAD vs 1 at base, fail-message text only, t14 green).
+
+## 1. Battery — every leg re-run FRESH here (`export PATH=$HOME/.local/bin:$PATH`, CHUNK_BASE=`a397d89d5` for the scope trio)
+
+| command | result |
+|---|---|
+| `python3 -m pytest charts/litellm/tests -q` | **64 passed, rc=0** (designed-red set EMPTY; golden==CAPTURE leg inside; `charts/litellm/tests/golden/config.yaml` sha256 `6fb9cdc0126e4ac9…` == the C13-recorded CAPTURE and zero-byte over the wave) |
+| `python3 -m pytest charts/llama-swap/tests -q` | **3 failed / 528 passed / 9 skipped, rc=1** = the documented trio (`test_strata_tuning_runbook::test_cf141_c04_runbook_shipped_state_leg`, 2× `test_vllm_disable_contract::test_ac2_workflow_*` — all read the retired `.github/workflows/`) |
+| `python3 -m pytest charts/radiance/tests -q` | **15 failed / 482 passed, rc=1** = the documented baseline, class-for-class (9× `test_c05_ci_extracts…` retired-`.github` readers, 2× `test_c03_render`, `test_ac6_*` ×2, `test_c15_ci…`, `test_t4 … ServiceMonitor` cf-145 leg); ZERO wave-named (`charts/radiance` diff vs base: EMPTY) |
+| `tests/cf178-hop/surface.sh` | **PASS 17 ok** — H6 C15 era live: **gpu-ai raw 116→33**, landed-intact vs the `a397d89d54cffe…` **base blob** under `gpu-llama`, whole-file **186**, nine named teeth refusals + scaffold grammar; H5 green unaided |
+| `tests/litellm-catalog/surface.sh` | **PASS 9 ok** — c1/c2/c4 unaided; c3 trio **33/11 UNMOVED**, vision/whisper arms union-scoped; c5 ai-router pin, secret rule whole-file provider-agnostic, **teeth plant re-anchored on the gpu-ai line, both directions** |
+| `tests/pipeline-models/surface.sh` bare · `m9` | PASS 9 ok · PASS (M9-B on the C15-re-frozen named-83 base) |
+| `… m8` | rc=1 at **M8-B only** (`never names the pre-move served figure 200000`); shipped extract-run disposition (one assert neutralized in a /tmp copy, repo script verified byte-identical after) → **12 ok PASS** incl. M8-A2 at the C15 re-freeze |
+| `tests/notes/*` (ALL 10, tarball held) | all rc=0 — cf160-pointers **3 ok** (p3 provider-scoped), radiance-roster **5 ok**, argocd-fanout **7 ok** (r7 documented bare-run red) |
+| `tests/services/ai-router-contract.sh` (+ `checklist`) | PASS 6 ok, **c5 {92,81,11,70,11}** exact from the render, both plants live; checklist rc=0; c2 open-webui/llama fingerprints untouched |
+| `ai-router-trio` · `llama-cutover` · `litellm-dashboards` · `vllm-dashboards` · `amd-gpu-naming` | PASS 9 · **5** · 5 · 5 · 5 ok — llama host's live referent VERIFIED, not guessed |
+| `tests/cf179-router-doctrine/surface.sh` | PASS 5 ok (c3 raw-id pin era-live; c4 loops byte-identical) |
+| `cf178-{model-routes,loops,vocabulary,checklist-law,reconcile,pr-lane}` · `legacy-agent-routes` | PASS 13 · 6 · 12 · 7 · 15 · 31 · 7 ok |
+| `handoff` · `kickoff-branch` · `standalone-agents` · `openchamber-project` · `agent-perms` · `agent-narratives` · `provider-loops` | PASS 10 · 7 · 12 · 4 · 24 · 15 · 11 ok |
+| `CHUNK_BASE=a397d89d5` agents-md · rulesync-surface | PASS **14 ok** · **27 ok** |
+| `CHUNK_BASE=a397d89d5` gate · coord-inwork | rc=1, **exactly one FAIL leg each: t17 / i5** (18 ok / rest green); both re-proven pre-existing — `agent-coord-pr.md` and `.agents/plans/templates/` are **zero-byte over the wave** |
+| `npx rulesync generate --check` | "✓ All files are up to date.", rc=0 |
+| `npx aislop ci --changes` | **0 errors / 0 warnings / 0 fixable**, 171 files, rc=0 |
+
+**Residuals statement (explicit):** the accepted set is exactly **M8-B, gate t17, coord-inwork i5,
+the stray-tarball bare-run family (agents-md c7 / provider-loops t6 / argocd-fanout r7) — all handled
+by the documented hold+restore — and NOTHING ELSE was red this round.** M8-B re-proven wave-invariant
+the strongest way available: the word-boundary `200000` count is **9 at base and 9 at HEAD**, and
+`charts/radiance/**` is byte-zero, so the needle cannot have moved by ticket action.
+
+## 2. Own-parse end-state grade (not suite-trust) — the two-provider truth
+
+Fresh comment-strip + trailing-comma parse of BOTH the working file and `git show a397d89d5:.opencode/opencode.jsonc`:
+
+- **`providers` == exactly `{gpu-ai, gpu-llama}`.** gpu-ai `settings` == `{baseURL: https://ai-router.spencerslab.com/v1, apiKey: "{env:GPU_AI_API_KEY}", headerTimeout: 7200000, chunkTimeout: 7200000}`; the changed-settings-key census vs base is **`['baseURL']` — a one-key diff**, so apiKey + both timeouts are byte-kept.
+- **gpu-llama `settings` == exactly `{baseURL: https://llama.spencerslab.com/v1, headerTimeout, chunkTimeout}` with NO apiKey**; `package` mirrors gpu-ai (`aisdk:@ai-sdk/openai-compatible`); top-key order `name/package/settings/models` mirrors the gpu-ai block.
+- **gpu-ai 103 = 70 `route:*` + 33 served-id; the 33 are EXACTLY 11 trio stems × {base, -urgent, -low} complete; gpu-llama 83; total 186; zero `lane:*` picks; ids globally unique; provider overlap EMPTY.**
+- **Move proof:** vanished base ids **[]**, new ids **[]**, kept rows dict-differing from base **[]**, moved rows dict-differing from their base gpu-ai dumps **[]**. Raw brace-matched block comparison (comment-normalized): **all 83 moved blocks byte-identical**; all 103 kept blocks byte-identical **except `swift-qwen4-35b-radiance-tp2-low`, whose sole delta is the map-last-row `},`→`}` comma** — JSON syntax, mandated by the move (that trio row is now gpu-ai's map-tail), documented by the file's own dated provenance comment and by the round-1 note; value-level identity proven. Spot-sha pairs (base vs head) equal on `home-3b-v3`, `qwen3-vl-30b-a3b-q4`, `qwen3-vl-8b-q8:caption`, `whisper-large-v3`, `route:coord`, `route:debug-easy`, `qwen3.8-flash-next-radiance-long-context`, `swift-qwen4-35b-radiance-tp2-low`.
+- **Moved-set composition == the chunk table:** 45 `qwen3-vl*` (24 with `:caption`/`:tags`), 22 qwen3.8/3.6 GGUF, 7 `qwen3.6-*`, 5 `ornith-*`, 4 other (`home-3b-v3`, `home-3b-v3-gpu`, `local/qwen3.8-27b`, `whisper-large-v3`) = 83.
+- **Scope zero-bytes (whole wave):** `charts/**` bar the two AUTHORIZED chart-test files (Tests-5 names `test_catalog_contract.py`; `test_strata_c08_rung_shifts.py` is the Tests-3/5 union-scope) → the charts delta IS exactly those two files; `services/**`, `custom-values/`, `.agents/loops/**`, `containers/`, `.forgejo/`, ALL `charts/*/tests/golden` trees: **EMPTY diff lists**.
+- **D-P47 absence-needle law — CLEAN.** Every reader of `llama.spencerslab.com` in tests/charts/.rulesync/.opencode/.agents/notes/scripts/.forgejo (full grep, 45 sites) asserts PRESENCE (`cf160-pointers` p3 requires the llama baseURL under gpu-llama; `test_c15_second_provider_shape` pins it by equality; H6 scaffold constructs it) or is a dated historical record (boot receipts, README, cutover prose). **No surface asserts the host's whole-file absence.**
+- **Doctrine mirror == source:** SKILL bodies diff only by rulesync's sanctioned leading-blank fold; `--check` green. **The 4-literal re-prefix swept adversarially: every `gpu-ai/<id>` literal outside the plan folders either resolves to a KEPT gpu-ai row, or is a negative arm / plant / dated history** — the favorites-table provider cells for strata-q4 + the five 27b/35b GGUF rows now read `gpu-llama`, and the class-lane table's rung-id column stays UNPREFIXED per the D16/D-P14 law (no stale provider claim survives there).
+
+## 3. Owner-law audit (the literal words, graded against the landed bytes)
+
+- **D-P46** — (1) baseURL flip + dated comment rewrite + RECORD-ONLY machine-global with the **new dated AGENTS divergence line**: all present verbatim. (2) runner literal stays catalog-addressable (`qwen3.8-flash-next-radiance-long-context` is a kept trio row, dict+raw equal); zero `.agents/loops/**` bytes: verified. (3) owner legs recorded in chunk + notes + STATE deferred (probes P1–P6, `/v1/models` receipt, open-webui `:430` with c2 green, Bitwarden/`GPU_AI_API_KEY`). (4) dated T1-flip pass landed, **resolution CELLS stayed raw served ids** (zero route-cell flips — Q-E not executed). (5) all five ledger eras live and green (§1 rows). (6) Task-0 main-sync landed as the wave's base, tree-equal proven.
+- **D-P47** — (1) keep + flip: exact. (2) **`gpu-llama` second provider, moved-not-copied, keyless, bytes unchanged, total 186, no absence needle anywhere**: all six clauses graded at §2. (3) every per-file consequence verified at the suites' own live outputs (H6 landed-intact, c3 union arms, c5 both-direction teeth, M8-A2/M9-B re-freeze, pointers, `:504` pin — the test hunks read exactly as Tests-5 prescribed). (4) apiKey owner-leg confirmation recorded in the chunk Notes-for-dev + the transition-note rider. (5) Q-C/Q-D/Q-E posture: CELLS stayed, four SKILL literals re-prefixed with the dated rider, `gpu-llama/<id>` pick-prefix law stated in SKILL :198 + AGENTS + roster.
+- **D-P48** — repo-side consequence is none beyond the flip, and none was smuggled: zero chart/service bytes; the client shape stays `{env:GPU_AI_API_KEY}`; the class is recorded as **RULED with the mint OWED** in every surface (jsonc "D-P48 rules the key's CLASS"; AGENTS "the key's CLASS is ruled (D-P48) … the mint is an owed owner leg"; note "The key's class is ruled too"). Both follow-up cards **exist on the board and are un-archived, read via dev-boards this session**: **#262 `7crFkYWbqhnLD5n9d`** (virtual-key fleet: rotation env row, teams/allowlist, Open WebUI split, Bitwarden key items) and **#263 `D5eTg3wAxB9FY55sm`** (Keycloak-JWT spike P-2/P-4/P-3) — both self-describe as cf-205 D-P48 follow-ups citing `[AU1]-[AU31]`. (Board-side note, zero repo action: both cards still cite the section's OLD `RESEARCH R2` heading; the renamed R3-auth section carries the dated pointer that reconciles the citation.)
+
+**Zero mismatches on all three rulings.**
+
+## 4. Ledger coherence
+
+`STATE.json` C15 (in the coord's pending records commit): `done`, verdict round-1 APPROVED, five handoffs
+naming every session incl. the **fabricated pass-1 record kept verbatim** (claimed sha, absent object,
+cf-253's PR, zero bytes landed, discarded) — the honesty ledger FRICTION's new acceptance law demands;
+`FRICTION.md:14` carries the same event **status `fixed`** with the gate-0/read-back remedy; the C15.md
+AC table holds against my own parse (§2; the map-tail comma nuance is documented, §2); the plan's
+§5th-reopen section and chunks/C15.md agree with DECISIONS D-P46/D-P47/D-P48, present at :80/:82/:84,
+append-only, and each cited at the bytes it moved (spot-cites: D-P47's pick-prefix law ↔ AGENTS
+"`gpu-llama/<id>`"; D-P46(5) era list ↔ the five green suites; D-P48(5) ↔ cards #262/#263).
+`current_wave: 15`; `deferred` rows re-dated to the LANDED repo-side flip with the LIVE half on the
+owner card. **Flip-commit bookkeeping owed (coord, non-blocking):** `final_review.round6` + `verdict`
+rows, `dev_commits` += `75f08e289` (the minors rider — listed in no STATE row yet), `landing.pr_head`
+refresh (still the round-5 stamp `feb5bd847`), `updated_at`, then `plan_status → complete`.
+
+## 5. Round-1 minors disposition (verified at the bytes, not at the commit message)
+
+- **m1 LANDED** (`75f08e289`): `.rulesync/rules/overview.md:84-91` + `AGENTS.md` mirror now read "the key's CLASS **is ruled** (D-P48) … **the mint is an owed owner leg**" — the exact conditional/rule mood the fix asked for; source+mirror moved together (regen `--check` clean).
+- **m2 DEFERRED cosmetic** (unchanged, measured): the duplicated `cf-197 … fourth-reference admits` phrase in `tests/agent-board-coord/gate.sh` is **2× at HEAD vs 1× at base**; fail-message text only, no matcher/exit/behaviour effect (t14 reads green this round), the surrounding paren imbalance stays pre-existing.
+- **m3 LANDED** in the coord's pending records commit (tree state): the heading is now `## RESEARCH R3-auth (2026-12-14, auth round)` with a dated pointer reconciling D-P48's `RESEARCH R2 [AU1]-[AU31]` citation — the `R2 §3` collision with the Urgency section is gone.
+- **roster :443 rider LANDED** (`75f08e289`): the present-tense 10+/background sentence now carries the dated `gpu-llama/qwen3.8-27b-q4` pick-path rider; :431 stays ruled history, correctly untouched.
+- **Round-5 minors 1–2 (doctrine live-1/1 + contract checklist item 2)**: verified unchanged-in-kind and still riding their scheduled prose era — this wave was barred from those bytes and did not peek (`charts/litellm/**` zero; the checklist's D17 line remains the owner-leg statement, now with the AGENTS :389 "move is now due" rider).
+
+## 6. What the OWNER must do next (C15-era list, unchanged by this review)
+
+1. The LIVE half of T1 on transition card `pCWPF8AXwMu22mhS8`: probes P1–P6, the `GET /v1/models` 92-id receipt, the **D17 loop-row move to `gpu-ai/route:runner` (now due — the transition landed repo-side)**, the open-webui consumer retarget, and the **virtual-key mint** (per-caller service-account keys per D-P48; Bitwarden item + `GPU_AI_API_KEY` export). The machine-global `~/.config/opencode/opencode.json` gpu-ai row stays RECORD-ONLY (AGENTS records the divergence).
+2. The D-P44 first-boot receipts and ArgoCD sync posture from round 5 stand unchanged; C15 moved no serving byte.
+3. Board follow-ups #262/#263 scheduling; stray `llama-swap.tar.gz` cleanup (no agent rm grant; sha recorded above).
+
+**Bottom line (round 6):** the 5th reopen delivers exactly the owner's words — gpu-ai moved to the
+ai-router front with its key envref and timeouts byte-kept, 103 rows (70 routes + 11 complete trios)
+untouched; a keyless `gpu-llama` provider holding the named 83 with **every moved row byte-identical
+to its pre-move dump and nothing vanished, added, copied or mutated**; the llama host keeping its
+live referent with zero absence needles anywhere; the whole ledger era machinery (H6 116→33 with a
+base-blob landed-intact grade, c3/c5, M8-A2/M9-B, pointers, contract pin) green with its teeth biting;
+charts, services, loops, custom-values and every golden byte-frozen; doctrine, AGENTS and the notes
+carrying dated, mood-truthful riders that match the ruling words; the fabricated pass-1 disclosed in
+full rather than buried; and both D-P48 follow-up cards alive on the board. The only open items are
+the cosmetic m2, the coord's flip-commit bookkeeping (§4) and the owner-leg list (§6).
+**`plan_status` may flip to `complete`. APPROVED.**

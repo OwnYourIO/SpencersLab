@@ -570,6 +570,22 @@ if want h6; then
   #     16 retirements via the d34_era module below (16 out, the 70-pick
   #     grammar in, every raw pick byte-equal at its census, cf-205 route-block line
   #     shapes only). Chunks/C10.md AC3; foreign removals keep reddening.
+  #     DATED HISTORY since E4: the post-sync base already carries the 70-pick
+  #     grammar, so the named-16 delta cannot re-fire against the live fork point.
+  #   E4 the cf-205 C15 T1-FLIP era (2026-12-14, owner rulings D-P46/D-P47,
+  #     chunks/C15.md Tests-1): gpu-ai's baseURL moves to the ai-router front and
+  #     the NAMED 83 llama-swap-only raw picks PROVIDER-MOVE into the keyless
+  #     `gpu-llama` provider (keep-via-second-provider — the strict deletion the
+  #     D-P46 draft carried was REJECTED). The era module reads
+  #     providers["gpu-ai"].models, so the gpu-ai raw census moves even though the
+  #     file loses no row: base 116 -> head 33. The ledger keys the delta to the
+  #     named set, proves the 83 dumps landed BYTE-EQUAL under
+  #     providers["gpu-llama"].models (landed-intact — a stronger law than the C10
+  #     removal era got), and holds the whole-file census at 186 with globally
+  #     unique ids. Foreign removals/mutations keep reddening: an 84th gpu-ai raw
+  #     key gone un-named, a moved row that landed MUTATED, a foreign line inside
+  #     the new block — and no needle anywhere may assert llama.spencerslab.com
+  #     whole-file absence (D-P47 law: the host keeps a live referent).
   # Any OTHER removal (a config row, a trio line, a route field) or
   # off-grammar addition is a scope escape and reddens H6. Catalog
   # CORRECTNESS remains owned by tests/litellm-catalog — this leg grades
@@ -577,19 +593,27 @@ if want h6; then
   catalog=".opencode/opencode.jsonc"
   dirty=$(git diff --name-only "$BASE" -- "${protected[@]}" | grep -vE "$admitted_re" | grep -v "^$catalog\$" || true)
   [ -z "$dirty" ] || { printf '%s\n' "$dirty" >&2; fail "H6[AC7]: a protected read-only surface moved since $BASE — the radiance lanes' RADIANCE_SERVED_IDs and the sibling chart/golden/evidence files are correct as they stand (the hop was the defect); nothing in this ticket edits them"; }
-  # cf-205 C10 era module (2026-12-13, agent-test; owner directive 5 of the 3rd
-  # reopen, D-P34, chunks/C10.md AC3): the FIRST catalog era that ADMITS
-  # REMOVALS, and the admit is KEYED, not a grammar blanket. The removed route
-  # keys must be exactly the 16 named retirements, the head route set exactly
-  # the 70-pick grammar, and every raw pick byte-equal to the base (D-P35 Q3:
-  # all of them stay — the trios, the vision rows, whisper, the GGUF alternates and
-  # the runner served literal are every live launch path until T1). One home
-  # for the law (cf-178 R1 locality — a tooth that re-implements its arm can
+  # cf-205 era module (authored 2026-12-13 for the C10 rename era, D-P34; RE-AIMED
+  # 2026-12-14 by the C15 test wave for the T1 client flip, owner rulings
+  # D-P46/D-P47, chunks/C15.md Tests-1). The law stays KEYED, never a grammar
+  # blanket. LIVE era (E4): the named 83 llama-swap-only raw picks PROVIDER-MOVE
+  # from providers["gpu-ai"].models into the new keyless `gpu-llama` provider and
+  # gpu-ai's baseURL flips to ai-router — so the PROVIDER-SCOPED census this module
+  # reads moves (base 116 -> head 33) even though the file loses no row. The
+  # landed-intact check (the 83 dumps byte-equal under providers["gpu-llama"]) and
+  # the whole-file census (186 rows, globally unique ids) are what make this a
+  # MOVE ledger, not a deletion one. The C10-era route law survives as the grammar
+  # check (the head route set must be the 70-pick grammar; removals outside the
+  # dated named 16 refuse — and with the post-sync base already carrying the
+  # grammar, the named-16 delta is DATED HISTORY that cannot re-fire, which is why
+  # the always-run teeth now fabricate the C15 end state, not the C10 one). One
+  # home for the law (cf-178 R1 locality — a tooth that re-implements its arm can
   # go blind): the gated era pin and the always-run teeth below both import
   # this module. The tuples mirror airouter_testlib's ROUTE_*_CF205_V3 (the
   # self-contained-mirror house style, as tests/litellm-catalog's
   # window_suffix; the lib side is graded by test_c09_keep_remove_add_ledger).
   cat >"$TMP/d34_era.py" <<'PY'
+import copy
 import json
 import re
 
@@ -600,13 +624,64 @@ V3_GRAMMAR = {f"{r}{v}" for r in V3_ROLES for v in V3_VARIANTS}
 V3_RETIRED = {"planning", "flash-local", "dense-local", "runner", "urgent", "low", "large-context",
               "interactive", "high", "normal", "interactive-q435", "urgent-q435", "high-q435",
               "normal-q435", "low-q435", "coord-normal"}
-# Raw-pick census. D-P35 Q3 froze the raw surface at the 110 picks of its base
+# Raw-pick census, per era and per PROVIDER (gpu_models() reads
+# providers["gpu-ai"].models, so a provider MOVE moves the census even though the
+# file loses no row). D-P35 Q3 froze the raw surface at the 110 picks of its base
 # (2de6280fe); cf-255 then merged its Swift PAIR's two trios (six raw rows, main
-# 8a8a846b7), so every ref from that merge on answers 116 — re-derived here rather
-# than recalled, and the era module's own reader reports 116 at the branch base AND
-# at HEAD (chunks/C13.md Tests-7). The keep law is unchanged: this era moves nothing
-# on the raw surface, and it still moves only at its own T1 era.
-RAW_PICK_CENSUS = 116
+# 8a8a846b7), so every ref from that merge on answers 116 — re-derived rather than
+# recalled (chunks/C13.md Tests-7), and the base blob of the C15 era (the
+# main-sync'd fork point) reads 116 (task-0 re-verification, chunks/C15.md
+# Tests-1). C15 (T1 flip, D-P46/D-P47) then PROVIDER-MOVES the named 83 out of
+# gpu-ai, so the gpu-ai HEAD census becomes 33 — while the whole-file census
+# C15_WHOLE_FILE_TOTAL stays 186: the move lands, nothing leaves.
+RAW_PICK_CENSUS_BASE = 116
+RAW_PICK_CENSUS_HEAD = 33
+C15_WHOLE_FILE_TOTAL = 186
+# The eleven body.priority trio bases (c3's 33-row census, D16 through T1): every
+# row of every trio STAYS under gpu-ai after the flip, byte-identical — incl. the
+# 22 modelID==base stamps and the scheduler runner's served-literal trio.
+TRIO_BASES = ("qwen3.8-flash-next-radiance", "qwen3.8-27b-radiance",
+              "qwen3.8-flash-next-radiance-tp1", "qwen3.8-27b-radiance-tp2",
+              "qwen3.8-27b-radiance-i4r", "qwen3.8-flash-next-radiance-i4r",
+              "qwen3.8-flash-next-radiance-long-context", "qwen4-35b-radiance",
+              "qwen4-35b-radiance-tp2", "swift-qwen4-35b-radiance",
+              "swift-qwen4-35b-radiance-tp2")
+C15_KEPT_RAW = frozenset(b + s for b in TRIO_BASES for s in ("", "-urgent", "-low"))
+# The NAMED 83 (chunks/C15.md provider table, verified against the post-sync base
+# at test-write: 45 qwen3-vl vision incl. the 24 colon variants, 22 qwen3.8
+# GGUF/alias rows, 7 qwen3.6, 5 ornith, 4 other). The era admits exactly this
+# provider move and nothing else.
+C15_MOVED = frozenset((
+    "home-3b-v3", "home-3b-v3-gpu", "local/qwen3.8-27b", "ornith-1.5-122b-q3",
+    "ornith-1.5-122b-q4", "ornith-1.5-122b-q5", "ornith-1.5-122b-q6",
+    "ornith-1.5-122b-strata-q4", "qwen3-vl-2b-bf16", "qwen3-vl-2b-bf16:caption",
+    "qwen3-vl-2b-bf16:tags", "qwen3-vl-2b-q4", "qwen3-vl-2b-q4:caption", "qwen3-vl-2b-q4:tags",
+    "qwen3-vl-2b-q8", "qwen3-vl-2b-q8:caption", "qwen3-vl-2b-q8:tags", "qwen3-vl-30b-a3b",
+    "qwen3-vl-30b-a3b-bf16", "qwen3-vl-30b-a3b-bf16:caption", "qwen3-vl-30b-a3b-bf16:tags",
+    "qwen3-vl-30b-a3b-q4", "qwen3-vl-30b-a3b-q4:caption", "qwen3-vl-30b-a3b-q4:tags",
+    "qwen3-vl-30b-a3b-q8", "qwen3-vl-30b-a3b-q8:caption", "qwen3-vl-30b-a3b-q8:tags",
+    "qwen3-vl-30b-a3b-thinking-bf16", "qwen3-vl-30b-a3b-thinking-q4",
+    "qwen3-vl-30b-a3b-thinking-q8", "qwen3-vl-4b", "qwen3-vl-4b-bf16",
+    "qwen3-vl-4b-bf16:caption", "qwen3-vl-4b-bf16:tags", "qwen3-vl-4b-q4",
+    "qwen3-vl-4b-q4:caption", "qwen3-vl-4b-q4:tags", "qwen3-vl-4b-q8",
+    "qwen3-vl-4b-q8:caption", "qwen3-vl-4b-q8:tags", "qwen3-vl-4b-thinking-bf16",
+    "qwen3-vl-4b-thinking-q4", "qwen3-vl-4b-thinking-q8", "qwen3-vl-8b", "qwen3-vl-8b-bf16",
+    "qwen3-vl-8b-bf16:caption", "qwen3-vl-8b-bf16:tags", "qwen3-vl-8b-q4",
+    "qwen3-vl-8b-q4:caption", "qwen3-vl-8b-q4:tags", "qwen3-vl-8b-q8",
+    "qwen3-vl-8b-q8:caption", "qwen3-vl-8b-q8:tags", "qwen3.6-27b-q6", "qwen3.6-27b-q8",
+    "qwen3.6-35b-a3b-1m", "qwen3.6-35b-a3b-bf16", "qwen3.6-35b-a3b-q6", "qwen3.6-35b-a3b-q8",
+    "qwen3.6-35b-a3b-q8-visual", "qwen3.8", "qwen3.8-27b-bf16", "qwen3.8-27b-q4",
+    "qwen3.8-27b-q6", "qwen3.8-27b-q8", "qwen3.8-27b-q8-1m", "qwen3.8-27b-q8-visual",
+    "qwen3.8-flash-next-heretic-q4", "qwen3.8-flash-next-orca-q6", "qwen3.8-flash-next-q3",
+    "qwen3.8-flash-next-q4", "qwen3.8-flash-next-strata", "qwen3.8-flash-next-strata-orca",
+    "qwen3.8-flash-next-strata-q4", "qwen36-heretic", "qwen36-huihui", "qwen38-ara",
+    "qwen38-heretic", "qwen38-humanlike", "qwen38-orca", "qwen38-orca-f16", "qwen38-rana",
+    "whisper-large-v3",
+))
+# Authoring-time self-check: 83 distinct, disjoint from the kept trio rows. A
+# broken ledger fails the SUITE LOAD, not silently the verdict.
+assert len(C15_MOVED) == 83 and not (C15_MOVED & C15_KEPT_RAW), \
+    "the C15 named-83 ledger is broken at authoring time"
 ROUTE_RE = re.compile(r"^route[:-]([a-z0-9-]+)$")
 # Route-block line shapes a D-P34 block rewrite can churn: opens, route
 # modelIDs, names, limits, the variants grammar, braces. Deliberately EXCLUDES
@@ -626,6 +701,48 @@ D34_REMOVED_OK = [
     re.compile(r'^\s*\],?\s*$'),
     re.compile(r"^\s*[{}],?\s*$"),
 ]
+# cf-205 C15 era line shapes (2026-12-14, D-P46/D-P47, chunks/C15.md Tests-1).
+# Raw-ROW grammar mirroring the C10-era STYLE: shape patterns, not a key list.
+# The 2026-12-14 sim proved git RE-ANCHORS an unchanged kept trio row as churned
+# add/remove pairs whenever blocks are cut from mid-file and pasted at the block
+# end — exactly what a cut-and-paste move must diff like — so a key-restricted
+# pattern would fail the honest dev byte, not a lie. The NAMED-set keying is the
+# LEDGER\'s law (c15_ledger compares the parsed provider maps key-by-key: a key
+# outside C15_MOVED can never pass it, an 84th departure or a foreign scaffold row
+# refuses there); these shapes are the second gate, the same division of labour
+# as the E3 era. The trio rows\' inline capabilities/body lines join the
+# multi-line shapes as diff-anchor victims. The removal list also carries the
+# SUPERSEDED pre-T1 baseURL literal (an era-shape pin, the Q-F cap-pair style);
+# the flip itself is graded provider-scoped by tests/litellm-catalog c5 and
+# charts/llama-swap/tests/test_catalog_contract.py, not by line grammar. The
+# scaffold shapes are literal-pinned era shapes per the gpu-ai-mcp url precedent
+# above: a llama-host move or a timeout change is its OWN dated era edit.
+_ID_CHARS = r"[A-Za-z0-9._:/-]+"
+_C15_RAW_ROW_OK = [
+    re.compile(rf'^\s*"{_ID_CHARS}":\s*\{{\s*$'),
+    re.compile(rf'^\s*"modelID":\s*"{_ID_CHARS}",?\s*$'),
+    re.compile(r'^\s*"capabilities":\s*\{\s*$'),
+    re.compile(r'^\s*"capabilities":\s*\{\s*"input":\s*\["text"(?:,\s*"image")?\],\s*"output":\s*\["text"\],\s*"tools":\s*true\s*\},?\s*$'),
+    re.compile(r'^\s*"(?:input|output)":\s*\["text"(?:,\s*"image")?\],?\s*$'),
+    re.compile(r'^\s*"tools":\s*true,?\s*$'),
+    re.compile(r'^\s*"limit":\s*\{\s*$'),
+    re.compile(r'^\s*"context":\s*[0-9]+,?\s*$'),
+    re.compile(r'^\s*"body":\s*\{\s*"priority":\s*[0-9]+\s*\}\s*$'),
+]
+C15_REMOVED_OK = [re.compile(r'^\s*"baseURL":\s*"https://llama\.spencerslab\.com/v1",?\s*$')] + _C15_RAW_ROW_OK
+C15_ADDED_OK = [
+    re.compile(r'^\s*"gpu-llama":\s*\{\s*$'),
+    re.compile(r'^\s*"package":\s*"aisdk:@ai-sdk/openai-compatible",?\s*$'),
+    re.compile(r'^\s*"settings":\s*\{\s*$'),
+    re.compile(r'^\s*"models":\s*\{\s*$'),
+    re.compile(r'^\s*"baseURL":\s*"https://llama\.spencerslab\.com/v1",?\s*$'),
+    re.compile(r'^\s*"baseURL":\s*"https://ai-router\.spencerslab\.com/v1",?\s*$'),
+    re.compile(r'^\s*"(?:headerTimeout|chunkTimeout)":\s*7200000,?\s*$'),
+] + _C15_RAW_ROW_OK
+# What the era gate admits as removable once a ledger has PASSED (the C10 classes
+# plus the dated C15 class — the named-set keying lives in the ledger; the line
+# grammar is the second gate, exactly as in the C10 era).
+REMOVED_OK = D34_REMOVED_OK + C15_REMOVED_OK
 
 
 def strip_jsonc(text):
@@ -659,10 +776,16 @@ def strip_jsonc(text):
     return "".join(out)
 
 
-def gpu_models(text):
+def providers_of(text):
+    """The whole providers map — the C15 ledger needs BOTH sides (the moved rows
+    land under gpu-llama), while gpu_models() stays the provider-scoped reader
+    the census law is stated against."""
     doc = json.loads(strip_jsonc(text))
-    provs = doc.get("providers") or doc.get("providerMetas") or {}
-    return (provs.get("gpu-ai") or {}).get("models") or {}
+    return doc.get("providers") or doc.get("providerMetas") or {}
+
+
+def gpu_models(text):
+    return (providers_of(text).get("gpu-ai") or {}).get("models") or {}
 
 
 def route_twin(suffix):
@@ -671,89 +794,155 @@ def route_twin(suffix):
     return {"modelID": f"route:{suffix}", "name": suffix, "limit": {"context": 524288}}
 
 
-def end_state(models):
-    """The C10 end state built from a base catalog: named 16 out, grammar in."""
-    kept = {}
+def _split(models):
+    suf, raw = {}, {}
     for k, v in models.items():
         m = ROUTE_RE.match(str(k))
-        if m and str(v.get("modelID", "")).startswith("route") and m.group(1) in V3_RETIRED:
-            continue
-        kept[k] = v
-    present = {ROUTE_RE.match(k).group(1) for k in kept if ROUTE_RE.match(str(k))}
-    for suffix in sorted(V3_GRAMMAR - present):
-        kept[f"route:{suffix}"] = route_twin(suffix)
-    return kept
+        if m and str(v.get("modelID", "")).startswith("route"):
+            suf[m.group(1)] = k
+        else:
+            raw[str(k)] = json.dumps(v, sort_keys=True)
+    return suf, raw
 
 
-def d34_ledger(base_models, head_models):
-    """(ok, why): the keyed removal-era ledger — 16 named retirements out, the
-    70-pick grammar complete, raw picks byte-equal at the D-P35 census."""
-    def split(models):
-        suf, raw = {}, {}
-        for k, v in models.items():
-            m = ROUTE_RE.match(str(k))
-            if m and str(v.get("modelID", "")).startswith("route"):
-                suf[m.group(1)] = k
-            else:
-                raw[str(k)] = json.dumps(v, sort_keys=True)
-        return suf, raw
-    b_suf, b_raw = split(base_models)
-    h_suf, h_raw = split(head_models)
-    if (set(b_suf) - set(h_suf)) != V3_RETIRED:
-        return False, (f"removed route picks {sorted(set(b_suf) - set(h_suf))} are not the named 16 "
-                       "retirements (D-P34 directive 4)")
-    if set(h_suf) - set(b_suf) != (V3_GRAMMAR - set(b_suf)):
-        return False, f"added route picks {sorted(set(h_suf) - set(b_suf))} are not the grammar completion " \
-                      f"{sorted(V3_GRAMMAR - set(b_suf))} of the kept set"
+def c15_ledger(base_provs, head_provs):
+    """(ok, why): the T1 client-flip MOVE ledger (D-P46/D-P47, chunks/C15.md
+    Tests-1). gpu-ai keeps the 70-pick route grammar byte-equal plus the 33 trio
+    rows byte-equal; the named 83 leave gpu-ai and land byte-equal under
+    gpu-llama; the whole file keeps 186 rows with globally unique ids and exactly
+    the two providers. Teeth by construction (exact-set equalities, no subset
+    leniency): an 84th gpu-ai raw key gone un-named, a survivor of the named set
+    still live under gpu-ai, a moved row that landed MUTATED, a foreign row
+    inside the new block, or a row left in BOTH providers all refuse."""
+    b = (base_provs.get("gpu-ai") or {}).get("models") or {}
+    h = (head_provs.get("gpu-ai") or {}).get("models") or {}
+    b_suf, b_raw = _split(b)
+    h_suf, h_raw = _split(h)
     if set(h_suf) != V3_GRAMMAR:
-        return False, (f"head route set is not the 70-pick grammar (foreign {sorted(set(h_suf) - V3_GRAMMAR)}, "
-                       f"owed {sorted(V3_GRAMMAR - set(h_suf))})")
-    if len(b_raw) != RAW_PICK_CENSUS or len(h_raw) != RAW_PICK_CENSUS:
-        return False, f"raw pick count base/head {len(b_raw)}/{len(h_raw)}, want {RAW_PICK_CENSUS} (D-P35 Q3 keep)"
-    if b_raw != h_raw:
-        moved = sorted(set(b_raw) ^ set(h_raw)) or sorted(k for k in b_raw if b_raw[k] != h_raw[k])
-        return False, (f"raw pick(s) {moved[:4]} moved — the D-P34 era touches the cf-205 block ONLY; "
-                       f"the {RAW_PICK_CENSUS} raw llama-swap picks stay byte-identical (removal is T1/Q3 territory)")
+        return False, (f"head gpu-ai route set is not the 70-pick grammar (foreign {sorted(set(h_suf) - V3_GRAMMAR)}, "
+                       f"owed {sorted(V3_GRAMMAR - set(h_suf))}) — T1 moves raw rows, never routes")
+    if not (set(b_suf) - set(h_suf)) <= V3_RETIRED:
+        return False, (f"route picks {sorted(set(b_suf) - set(h_suf) - V3_RETIRED)} left outside the dated D-P34 "
+                       "retirements — this era removes no route rows")
+    for suffix in set(b_suf) & set(h_suf):
+        if json.dumps(b[b_suf[suffix]], sort_keys=True) != json.dumps(h[h_suf[suffix]], sort_keys=True):
+            return False, (f"route row {b_suf[suffix]} mutated — the flip touches the baseURL line and the raw "
+                           "rows only; every route twin stays byte-kept")
+    if len(b_raw) != RAW_PICK_CENSUS_BASE:
+        return False, f"base raw pick count {len(b_raw)}, want {RAW_PICK_CENSUS_BASE} (the 116-pick sync-era surface)"
+    if len(h_raw) != RAW_PICK_CENSUS_HEAD:
+        return False, (f"gpu-ai head raw pick count {len(h_raw)}, want {RAW_PICK_CENSUS_HEAD} "
+                       "(C15 keeps exactly the 11 trios' 33 rows under gpu-ai, D-P47)")
+    gone = set(b_raw) - set(h_raw)
+    if gone != set(C15_MOVED):
+        return False, (f"raw picks {sorted(gone - C15_MOVED)[:4]} left gpu-ai OUTSIDE the named 83 (an 84th "
+                       f"departure is drift, not the era), and {sorted(C15_MOVED - gone)[:4]} of the named set are "
+                       "still live under gpu-ai")
+    if set(h_raw) != set(C15_KEPT_RAW):
+        return False, (f"gpu-ai kept raw set is not the 33 trio rows (foreign {sorted(set(h_raw) - C15_KEPT_RAW)[:4]}, "
+                       f"missing {sorted(C15_KEPT_RAW - set(h_raw))[:4]})")
+    for k in h_raw:
+        if b_raw[k] != h_raw[k]:
+            return False, f"kept raw pick {k} mutated — the era moves rows and edits none"
+    lm = (head_provs.get("gpu-llama") or {}).get("models") or {}
+    if not lm:
+        return False, ('providers["gpu-llama"].models missing/empty — the named 83 have no landing place '
+                       "(the D-P47 shape is a provider MOVE, never a deletion)")
+    if set(lm) != set(C15_MOVED):
+        return False, (f"gpu-llama row set != the named 83 (foreign {sorted(set(lm) - C15_MOVED)[:4]}, "
+                       f"missing {sorted(set(C15_MOVED) - set(lm))[:4]})")
+    for k in sorted(C15_MOVED):
+        if json.dumps(lm[k], sort_keys=True) != b_raw[k]:
+            return False, (f"moved row {k} landed MUTATED — the C15 law is cut-and-paste (byte-equal dump vs the "
+                           "base gpu-ai shape), never a re-type")
+    union = {}
+    for pname, p in head_provs.items():
+        for k in (p or {}).get("models") or {}:
+            if k in union:
+                return False, f"id {k} lives in two providers ({union[k]} and {pname}) — a move, not a copy (D-P47)"
+            union[k] = pname
+    if len(union) != C15_WHOLE_FILE_TOTAL:
+        return False, f"whole-file catalog rows {len(union)}, want {C15_WHOLE_FILE_TOTAL} (nothing leaves the file)"
+    if set(head_provs) != {"gpu-ai", "gpu-llama"}:
+        return False, f'providers keys {sorted(head_provs)}, want exactly ["gpu-ai", "gpu-llama"]'
     return True, ""
 
 
-def teeth_proofs(base_models):
+# The era gate calls the module's standing entry point; the C10 rename-era law is
+# dated history (the base carries the grammar) and survives inside c15_ledger as
+# the route-side checks.
+def d34_ledger(base_provs, head_provs):
+    return c15_ledger(base_provs, head_provs)
+
+
+def end_state(base_provs):
+    """The C15 end state built from a base providers map: the named 83 move out of
+    gpu-ai into the keyless gpu-llama scaffold (rows verbatim — a move, not a
+    re-type) and gpu-ai's baseURL flips to the ai-router front (T1 EXECUTED under
+    D-P46)."""
+    provs = copy.deepcopy(base_provs)
+    gpu = provs["gpu-ai"]
+    moved = {k: gpu["models"].pop(k) for k in sorted(C15_MOVED)}
+    gpu["settings"]["baseURL"] = "https://ai-router.spencerslab.com/v1"
+    provs["gpu-llama"] = {
+        "name": "GPU-AI llama-swap (local GGUF)",
+        "package": gpu["package"],
+        "settings": {"baseURL": "https://llama.spencerslab.com/v1",
+                     "headerTimeout": 7200000, "chunkTimeout": 7200000},
+        "models": moved,
+    }
+    return provs
+
+
+def teeth_proofs(base_provs):
     """Self-proof of the era law on fabricated pairs (the pytest F16 shape):
-    the end state must PASS, every foreign touch must be REFUSED. [] == ok."""
-    pos = end_state(base_models)
-    ok, why = d34_ledger(base_models, pos)
+    the fabricated C15 end state must PASS, every foreign touch must be REFUSED.
+    [] == ok."""
+    pos = end_state(base_provs)
+    ok, why = c15_ledger(base_provs, pos)
     if not ok:
-        return [f"the fabricated C10 end state was REFUSED ({why}) — the ledger is unsatisfiable"]
+        return [f"the fabricated C15 end state was REFUSED ({why}) — the ledger is unsatisfiable"]
     fails = []
     for name, mutate in (
-            ("raw trio row deleted",
-             lambda m: m.pop("qwen4-35b-radiance-urgent") if "qwen4-35b-radiance-urgent" in m
-             else m.pop(sorted(k for k in m if not ROUTE_RE.match(str(k)))[0])),
-            ("raw trio rung moved",
-             lambda m: m["qwen4-35b-radiance-urgent"]["body"].update(
-                 {"priority": m["qwen4-35b-radiance-urgent"]["body"]["priority"] + 1})),
-            ("raw row name reworded",
-             lambda m: m["qwen4-35b-radiance"].update({"name": str(m["qwen4-35b-radiance"]["name"]) + " x"})),
-            ("retired pick re-added",
-             lambda m: m.update({"route:planning": route_twin("planning")})),
-            ("a retirement half-applied (route:runner kept)",
-             lambda m: m.update({"route:runner": route_twin("runner")})),
-            ("foreign route row added",
-             lambda m: m.update({"route:coord-max": route_twin("coord-max")})),
+            ("an 84th gpu-ai raw key gone un-named (kept trio row deleted)",
+             lambda p: p["gpu-ai"]["models"].pop("qwen3.8-27b-radiance-tp2-urgent")),
+            ("a named-83 row still live in gpu-ai (the 104th-survivor shape)",
+             lambda p: p["gpu-ai"]["models"].__setitem__(
+                 "whisper-large-v3", json.loads(json.dumps(p["gpu-llama"]["models"]["whisper-large-v3"])))),
+            ("a moved row landed MUTATED (name reworded under gpu-llama)",
+             lambda p: p["gpu-llama"]["models"]["whisper-large-v3"].update({"name": "mutated"})),
+            ("a moved row did not land (vanished from gpu-llama)",
+             lambda p: p["gpu-llama"]["models"].pop("whisper-large-v3")),
+            ("a foreign row joined the gpu-llama block",
+             lambda p: p["gpu-llama"]["models"].__setitem__(
+                 "qwen3.9-planted-row", {"modelID": "qwen3.9-planted-row", "name": "planted",
+                                         "limit": {"context": 262144}})),
+            ("a kept trio rung moved (kept row edited in place)",
+             lambda p: p["gpu-ai"]["models"]["qwen4-35b-radiance-urgent"]["body"].update(
+                 {"priority": p["gpu-ai"]["models"]["qwen4-35b-radiance-urgent"]["body"]["priority"] + 1})),
+            ("a route row mutated (limit.context moved)",
+             lambda p: p["gpu-ai"]["models"]["route:coord"]["limit"].update({"context": 262144})),
+            ("retired pick re-added (route:planning)",
+             lambda p: p["gpu-ai"]["models"].update({"route:planning": route_twin("planning")})),
+            ("foreign route row added (route:coord-max)",
+             lambda p: p["gpu-ai"]["models"].update({"route:coord-max": route_twin("coord-max")})),
     ):
         mutant = json.loads(json.dumps(pos))
         mutate(mutant)
-        ok2, _ = d34_ledger(base_models, mutant)
+        ok2, _ = c15_ledger(base_provs, mutant)
         if ok2:
             fails.append(f"the ledger ACCEPTED the {name} plant — vacuous tooth")
     return fails
 PY
-  # The D-P34 ledger's teeth run ALWAYS (chunks/C10.md AC3 "plant a raw-pick
-  # deletion → red"), not only once the delta exists: the era law is self-proven
-  # from the moment it is authored (the C09 wave ran its ledger teeth the same
-  # pre-dev way).
+  # The era ledger's teeth run ALWAYS (chunks/C10.md AC3 "plant a raw-pick
+  # deletion → red" carried onto C15's stronger shape: an 84th un-named departure,
+  # a mutant landing, a missing landing and a foreign scaffold row must all
+  # REFUSE), not only once the delta exists: the era law is self-proven from the
+  # moment it is authored (the C09 wave ran its ledger teeth the same pre-dev
+  # way). They are fabricated from the BASE blob, so they grade the law, never
+  # dev's progress: green at the pre-flip tree AND at the landed one.
   python3 - "$BASE" "$catalog" "$TMP" <<'PY' \
-    || fail "H6[AC7]: the cf-205 C10 D-P34 rename-era ledger cannot prove its teeth — the admit is vacuous or unsatisfiable (details above)"
+    || fail "H6[AC7]: the cf-205 C15 T1-flip era ledger cannot prove its teeth — the admit is vacuous or unsatisfiable (details above)"
 import subprocess, sys
 sys.path.insert(0, sys.argv[3])
 import d34_era as E
@@ -761,15 +950,15 @@ _bt = subprocess.run(["git", "show", f"{sys.argv[1]}:{sys.argv[2]}"], capture_ou
 if _bt.returncode != 0:
     print(f"skip: base blob {sys.argv[1]}:{sys.argv[2]} unreadable (rc={_bt.returncode}) — teeth NOT run, LOUD")
     raise SystemExit(0)
-fails = E.teeth_proofs(E.gpu_models(_bt.stdout))
+fails = E.teeth_proofs(E.providers_of(_bt.stdout))
 if fails:
     print("; ".join(fails))
     raise SystemExit(1)
 print("d34-teeth-ok")
 PY
-  ok "H6[AC7] D-P34 era teeth: the ledger accepts the fabricated C10 end state (16 named retirements out, the 70-pick grammar in, the raw pick surface unchanged) and refuses a deleted raw trio row, a moved trio rung, a reworded raw name, a re-added retirement, a half-applied retirement and a foreign route row"
+  ok "H6[AC7] C15 era teeth: the ledger accepts the fabricated C15 end state (named 83 out of gpu-ai, landed byte-equal under gpu-llama, baseURL flipped, whole-file 186) and refuses an 84th un-named raw departure, a named-row survivor under gpu-ai, a moved row landed MUTATED, a moved row that never landed, a foreign row in the gpu-llama block, a kept trio rung moved, a mutated route row, a re-added retirement and a foreign route row"
   if git diff --name-only "$BASE" -- "$catalog" | grep -qxF "$catalog"; then
-    python3 - "$BASE" "$catalog" "$TMP" <<'PY' || fail "H6[AC7]: the $catalog delta escaped the era pins — C04 add-only route grammar + the admitted removal eras (Q-F cap pair, comment provenance, cf-205 D-P29 picker-name rewrite, cf-205 C10 D-P34 rename-era block rewrite keyed to the named 16 retirements); a catalog edit of another class needs its own era ruling"
+    python3 - "$BASE" "$catalog" "$TMP" <<'PY' || fail "H6[AC7]: the $catalog delta escaped the era pins — C04 add-only route grammar + the admitted eras (Q-F cap pair, comment provenance, cf-205 D-P29 picker-name rewrite, cf-205 C10 D-P34 rename-era block rewrite keyed to the named 16 retirements, cf-205 C15 T1-flip move keyed to the named 83 with the gpu-llama scaffold grammar); a catalog edit of another class needs its own era ruling"
 import re, subprocess, sys
 base, path = sys.argv[1:3]
 sys.path.insert(0, sys.argv[3])
@@ -816,6 +1005,12 @@ OK = [
     # E2 (Q-F era): the shipped 200000 cap line, value pinned — an era shape.
     re.compile(r'^\s*"max_bytes":\s*200000\s*$'),
 ]
+# cf-205 C15 era (2026-12-14, D-P46/D-P47, chunks/C15.md Tests-1): the added-line
+# class for the T1 flip — the keyless gpu-llama scaffold (literal-pinned era
+# shapes), the flipped baseURL line, and the named-83 rows landing byte-equal
+# there (openers/modelIDs restricted to the named keys by the module list). A
+# foreign line in the new block is OFF-GRAMMAR here; the ledger keys the move.
+OK += E.C15_ADDED_OK
 # E1/E2 removal grammar: comments reword freely; the admitted removable config
 # lines are the superseded cap (the old half of the Q-F pair) and, since the
 # cf-205 wave-7 addendum below, the D-P29 picker-name rewrite's old strings.
@@ -845,27 +1040,29 @@ notes = []
 esc_rem = [ln for ln in removed if not any(q.match(ln) for q in OK_REMOVED)]
 d34_admitted = 0
 if esc_rem:
-    # The older eras cannot explain these removals. The cf-205 C10 D-P34
-    # rename-era ledger (imported module — the always-run teeth above drive the
-    # SAME law) must hold on the PARSED files (named-16 removals, 70-pick
-    # grammar, raw picks byte-equal) AND every escaped line must be a cf-205
-    # route-block line shape.
+    # The older eras cannot explain these removals. The cf-205 C15 T1-flip
+    # MOVE ledger (imported module — the always-run teeth above drive the SAME
+    # law) must hold on the PARSED provider maps (named-83 provider move, gpu-ai
+    # raw 116->33, the 70-pick grammar and the 33 kept trio rows byte-equal, the
+    # landed 83 byte-equal under providers["gpu-llama"], whole-file 186 unique)
+    # AND every escaped line must ride the module's dated removal grammar.
     if _bt.returncode != 0:
         notes.append(f"REMOVED {len(esc_rem)} line(s) with an unreadable base blob "
                      f"(git show {base}:{path} rc={_bt.returncode}) — no era can be graded")
     else:
         try:
-            ok, why = E.d34_ledger(E.gpu_models(_bt.stdout), E.gpu_models(open(path).read()))
+            ok, why = E.d34_ledger(E.providers_of(_bt.stdout), E.providers_of(open(path).read()))
         except Exception as e:  # a delta whose either side cannot parse is never an admitted era
             ok, why = False, f"catalog parse failed ({type(e).__name__}: {e})"
-        still = [ln for ln in esc_rem if not any(p.match(ln) for p in E.D34_REMOVED_OK)] if ok else esc_rem
+        still = [ln for ln in esc_rem if not any(p.match(ln) for p in E.REMOVED_OK)] if ok else esc_rem
         if not ok:
             notes.append(f"REMOVED {len(esc_rem)} line(s), e.g. {esc_rem[:2]!r} — outside every admitted removal "
-                         f"era (comments a0bc0f706 / Q-F cap 36c6988e8 / D-P29 picker names) and the cf-205 C10 "
-                         f"D-P34 rename-era ledger refuses: {why}")
+                         f"era (comments a0bc0f706 / Q-F cap 36c6988e8 / D-P29 picker names) and the cf-205 C15 "
+                         f"T1-flip move ledger refuses: {why}")
         elif still:
-            notes.append(f"REMOVED {len(still)} line(s) outside the cf-205 route-block grammar despite a valid "
-                         f"D-P34 ledger, e.g. {still[:2]!r} — the era admits ROUTE churn only")
+            notes.append(f"REMOVED {len(still)} line(s) outside the admitted line grammar despite a valid "
+                         f"C15 ledger, e.g. {still[:2]!r} — the era admits the NAMED 83 raw rows, the superseded "
+                         f"llama baseURL line, and route-block churn only")
         else:
             d34_admitted = len(esc_rem)
 if bad:
@@ -874,8 +1071,10 @@ if notes:
     print("; ".join(notes))
     sys.exit(1)
 print(f"c04-pin-ok ({len(added)} added lines, {len(removed)} removed"
-      + (f" — {d34_admitted} under the dated cf-205 C10 D-P34 rename-era ledger, raw picks "
-         f"{E.RAW_PICK_CENSUS} proven byte-unchanged" if d34_admitted else "")
+      + (f" — {d34_admitted} under the dated cf-205 C15 T1-flip ledger (named-83 provider move, "
+         f"gpu-ai raw {E.RAW_PICK_CENSUS_BASE}->{E.RAW_PICK_CENSUS_HEAD}, the moved rows landed byte-equal "
+         f"under providers[\"gpu-llama\"], whole file {E.C15_WHOLE_FILE_TOTAL} rows unique"
+         if d34_admitted else "")
       + ", all in-grammar)")
 PY
   fi
@@ -887,7 +1086,7 @@ PY
   done
   touched=$(git diff --name-only "$BASE" -- "$VALUES" "$EVIDENCE" "$GOLDEN" | tr '\n' ' ')
   printf 'info: C03-owned paths already changed vs base: %s\n' "${touched:-none (chunk not run yet)}"
-  ok "H6[AC7]: charts/radiance (bar the dated named-file admits: the evidence-consumption arm $admitted + the cf-205 C12 ctx/rope re-pin era), services/gpu-ai, the chart values/templates, the gpu-ai golden and the sibling evidence files are byte-unchanged vs $BASE, and the hand-managed catalog delta (when present) rides the era pins — C04 add-only route grammar, the Q-F cap pair (36c6988e8), comment provenance (a0bc0f706), the cf-205 D-P29 picker-name rewrite, and the cf-205 C10 D-P34 rename-era block rewrite keyed to the named 16 retirements with the raw pick surface proven byte-equal; every other removal or off-grammar addition reddens"
+  ok "H6[AC7]: charts/radiance (bar the dated named-file admits: the evidence-consumption arm $admitted + the cf-205 C12 ctx/rope re-pin era), services/gpu-ai, the chart values/templates, the gpu-ai golden and the sibling evidence files are byte-unchanged vs $BASE, and the hand-managed catalog delta (when present) rides the era pins — C04 add-only route grammar, the Q-F cap pair (36c6988e8), comment provenance (a0bc0f706), the cf-205 D-P29 picker-name rewrite, the cf-205 C10 D-P34 rename-era block rewrite keyed to the named 16 retirements, and the cf-205 C15 T1-flip move keyed to the named 83 (gpu-ai raw 116->33, landed-intact under gpu-llama, whole-file 186, scaffold grammar); every other removal or off-grammar addition reddens"
 fi
 
 # --- H7: the D26/D35 loader law — union, one present-tense id, and a marked retirement --

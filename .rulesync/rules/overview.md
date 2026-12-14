@@ -78,12 +78,20 @@ container images (`containers/`). **ArgoCD applies everything — never
   Budget MCP servers (`readonly-home-wuulf-budget` / `admin-home-wuulf-budget`,
   project-scoped — budget access exists only in this repo's sessions; no client
   credential, server-side auth only),
-  the gpu-ai provider (this repo's llama endpoint,
-  `llama.spencerslab.com`, served by the **gpu** cluster's llama-swap since
-  cf-160, 2026-11-28: the radiance fleet relocated with the GPU VM, batched
-  Q7 made this the SOLE public inference host and retired `llama-moe`
-  fleet-side per owner ruling; its model catalog churns with this repo's
-  llama-swap work), permissions, skills paths and the default agent.
+  the two local-inference providers (cf-205 C15, 2026-12-14: transition card T1
+  executed, the endpoint split is per-provider now). `gpu-ai` addresses the
+  LiteLLM alias front `ai-router.spencerslab.com` and carries the 70 `route:*`
+  picks plus the 33 served-id trio rows; the key's CLASS is ruled (D-P48):
+  per-caller service-account virtual keys, never the master key as a workload
+  credential — the mint is an owed owner leg. `gpu-llama` addresses
+  `llama.spencerslab.com` — the **gpu**
+  cluster's llama-swap, which served that host since cf-160, 2026-11-28 (the
+  radiance fleet relocated with the GPU VM, batched Q7 made it the SOLE public
+  llama host and retired `llama-moe` fleet-side per owner ruling) — and carries
+  the 83 llama-swap-only GGUF/vision/whisper picks moved out of `gpu-ai`
+  keyless (D-P47), so that host keeps a live referent and a pick there is
+  `gpu-llama/<id>`. Both catalogs churn with this repo's llama-swap and
+  litellm work), permissions, skills paths and the default agent.
   Merged over the machine-global config (project entries win; non-conflicting
   global settings are preserved), so this repo sees the regular fleet too.
 - `~/.config/opencode/opencode.json` — machine-local global OpenCode config,
@@ -96,7 +104,15 @@ container images (`containers/`). **ArgoCD applies everything — never
   `llama-moe.spencerslab.com` is gone — the move retired `llama-moe`
   fleet-side — so that row's disposition (drop it, or repoint it at
   `llama.spencerslab.com`) is the owner's alone (cf-143 D27, leg U-5); this
-  line RECORDS the fact, no agent edits the machine-local file.
+  line RECORDS the fact, no agent edits the machine-local file. cf-205 C15
+  rider (2026-12-14): transition card T1 executed, and the repoint option is
+  settled by the project's new `gpu-llama` provider — which carries that host —
+  so the row's disposition stays the owner's either way.
+  cf-205 C15 record (2026-12-14): a `gpu-ai` row in this machine-local file
+  DIVERGES from the project config now — the repo moved `gpu-ai` to the
+  ai-router front and put the llama-swap set under `gpu-llama`, and this file
+  is not part of that move. RECORD ONLY, owner-owned, exactly the cf-143 D27
+  U-5 pattern above: no agent edits the machine-local file to close the gap.
   `~/.config/kilo/kilo.jsonc` is a separate machine-local file with an older
   fleet copy.
 - `.aislop/` — quality-gate config (`.aislop/config.yml`) consumed by
@@ -373,7 +389,9 @@ dispatcher's file after cf-140 C01 flipped the row). One dated addendum
 (owner AD-179 batched round, 2026-12-09, cf-179 D17): the LiteLLM front
 `ai-router` is provisioned, and this row's move to `gpu-ai/route:runner` is
 ruled EFFECTIVE AT TRANSITION — until the owner's transition card lands, the
-live row keeps this served literal. Each tick
+live row keeps this served literal. cf-205 C15 record (2026-12-14): the
+transition landed repo-side, so that move is now due — it stays the owner's
+edit, and every agent run keeps the loop files byte-frozen either way. Each tick
 either forwards its text to the live reconciler session (the proxy
 forward — end with the `delegated` marker) or the reconciler itself
 walks `Rework → Not Started → Low Priority`, pre-filters candidates by

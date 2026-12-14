@@ -200,7 +200,10 @@ is itself an iq5r file, so that alternative is barred too and the real choice is
 
 Peer URLs are the Application-name Service routes without a `/v1` suffix (request
 paths append verbatim); the public chain stays `https://llama.spencerslab.com/v1`
-through the outer llama-swap only. The fn lane's keyless posture (cf-143 D8) is every
+through the outer llama-swap only. Dated 2026-12-14 (cf-205 C15, D-P46/D-P47):
+that host is now the `gpu-llama` provider's chain — a llama-swap pick addresses
+`gpu-llama/<id>` — while the `gpu-ai` provider's chain moved to the ai-router
+front; the host keeps a live referent either way. The fn lane's keyless posture (cf-143 D8) is every
 radiance lane's posture — no key, no ExternalSecret, no ingress on any lane.
 
 The i4r acceptance bar (cf-161 C03 AC6, owner rulings 2026-11-30): no published
@@ -440,6 +443,10 @@ restore step.
 - The `10+` background leg stays `gpu-ai/qwen3.8-27b-q4` — that is the llama.cpp
   outer-swap lane inside llama-swap, not a radiance release; this ticket's surface leg
   (surface.sh) REQUIRES it and it is not part of the D20 row.
+  [2026-12-14 cf-205 C15, dated: the pick path is `gpu-llama/qwen3.8-27b-q4` now —
+  the llama-swap ids left the `gpu-ai` provider at T1 (D-P47 pick-prefix law) — and
+  what the outer swap can hold under the D-P44 boot pair is an owner boot choice, so
+  an unresident rung is a posture fact, never a catalog defect.]
 - Catalog classes per D19's full-trio registration, on the higher-wins ladder: fn
   9/5/1, q27 8/4/0, flash-TP1 7/3/2, q27-TP2 6/2/1, i4r 5/1/0 (the D-22 rung, re-adopted
   for the rebased lane by cf-161 C03 — the ladder grows downward, ranks never stolen) —

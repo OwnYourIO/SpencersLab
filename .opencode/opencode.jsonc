@@ -5,8 +5,10 @@
   // repo also sees the regular MCP fleet defined globally.
   //
   // Version-controlled here: the dev-cluster MCP servers
-  // (mcp.dev.scifi.farm) and the gpu-ai provider (this repo's llama
-  // endpoint, llama.spencerslab.com). The regular MCP fleet, the gpu-moe
+  // (mcp.dev.scifi.farm) and the two local-inference providers — gpu-ai
+  // addresses the LiteLLM alias front (ai-router.spencerslab.com) and gpu-llama
+  // addresses llama-swap directly (llama.spencerslab.com); the endpoint split
+  // dated 2026-12-14, cf-205 C15. The regular MCP fleet, the gpu-moe
   // provider, agents and global permissions live in the machine-local
   // global config (~/.config/opencode/opencode.json, NOT version-
   // controlled); ~/.config/kilo/kilo.jsonc keeps its own older fleet copy.
@@ -217,14 +219,18 @@
       "name": "GPU-AI",
       "package": "aisdk:@ai-sdk/openai-compatible",
       "settings": {
-        "baseURL": "https://llama.spencerslab.com/v1",
-        // cf-179 D8/OQ-2 (2026-12-09): bearer key source for the ai-router
-        // front — env interpolation only, never a value in Git. INERT against
-        // today's keyless llama-swap front; REQUIRED once the endpoint reaches
-        // ai-router (master-key auth: the proxy refuses to start keyless).
-        // baseURL stays on llama.spencerslab.com until the transition card T1
-        // moves it (D14); the key's Bitwarden item + UUID leg and the
-        // machine-local ~/.config/opencode row are owner legs (D8/D24/U-5).
+        "baseURL": "https://ai-router.spencerslab.com/v1",
+        // T1 EXECUTED at this line (cf-205 C15, owner directive 2026-12-14,
+        // D-P46): the gpu-ai front is the LiteLLM alias front — the endpoint
+        // move cf-179 D14 held for transition card T1. The route picks resolve
+        // here through the front's alias table; the llama-swap ids this front
+        // does not route moved to the gpu-llama provider below (D-P47). The key
+        // was cf-179 D8's "INERT until T1" interpolation and is live-required
+        // now: its Bitwarden item + UUID and the GPU_AI_API_KEY export are owner
+        // legs, and so is the machine-global ~/.config/opencode row (RECORD-ONLY,
+        // cf-143 D27 U-5). D-P48 rules the key's CLASS — a per-caller
+        // service-account virtual key, never the master key as a workload
+        // credential. Probes P1-P6 and the loop runner-row move stay owner legs.
         "apiKey": "{env:GPU_AI_API_KEY}",
         // Deep-context prefills exceed OpenCode's 300s default
         // headerTimeout (llama-server sends no headers until prefill
@@ -262,6 +268,13 @@
         // 110 raw llama-swap picks below stay byte-untouched this run (D-P35 Q3
         // keep): every live launch path still rides raw ids until T1, so trio
         // DELETION and the runner-literal pick are T1 scope, not this block's.
+        // [2026-12-14 cf-205 C15, owner directive of the same day: T1 EXECUTED
+        // (D-P46), so this block is LAUNCHABLE — the baseURL above is the alias
+        // front and a route pick resolves at discovery. The raw-pick sentence
+        // above is pre-T1 history: those picks left this map as the named 83 and
+        // live under gpu-llama (D-P47 keep-via-provider), they were not deleted.
+        // The 33 trio rows stay here and the runner literal keeps its served id;
+        // the loop row's move to its successor is an owner leg.]
         "route:coord": {
           "modelID": "route:coord",
           "name": "Coord",
@@ -1032,6 +1045,561 @@
           ],
           "limit": { "context": 1048576 }
         },
+        // cf-143 radiance class rows (owner Q4/D7 + Q2 + Q8): one wire model in
+        // three priority classes — modelID is shared and only body.priority
+        // differs, the shape the commented vllm trio at the foot of this map
+        // left behind. That lane is charts/vllm, the magiccodingman
+        // vllm-radiance FORK, a different engine. Radiance ranks HIGHER-WINS
+        // (RESEARCH RQ2): urgent 9 / default 5 / low 1, the OPPOSITE of its
+        // 1/5/9, so those numbers must never be ported here. The default-class
+        // floor is server-side in peers.radiance's filters.setParams
+        // "priority?" (services/gpu-ai/prod/values.yaml); rows carry their
+        // class value unconditionally — the set-if-undefined floor operator
+        // never rides a row. Context 262144 is what the pod serves
+        // (RADIANCE_MAX_MODEL_LEN in services/gpu/prod/values.yaml,
+        // composed into --max-model-len by charts/radiance/values.yaml),
+        // the trained ceiling. Image
+        // input is the Q8 ruling: the vision tower ships in the pack (RQ0), and
+        // the runbook's image-smoke leg retires the claim if it fails on target.
+        "qwen3.8-flash-next-radiance": {
+          "modelID": "qwen3.8-flash-next-radiance",
+          "name": "Qwen 3.8 Flash Next (Radiance, R9700) - default priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 5 }
+        },
+        "qwen3.8-flash-next-radiance-urgent": {
+          "modelID": "qwen3.8-flash-next-radiance",
+          "name": "Qwen 3.8 Flash Next (Radiance, R9700) - urgent",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 9 }
+        },
+        "qwen3.8-flash-next-radiance-low": {
+          "modelID": "qwen3.8-flash-next-radiance",
+          "name": "Qwen 3.8 Flash Next (Radiance, R9700) - low priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 1 }
+        },
+        // cf-143 C15 q27 class rows (D54/D56(5), the fn trio's shape cloned
+        // one family down): the pod-swap lane's wire model in three
+        // priority classes — shared modelID, only body.priority differs.
+        // The ranks 8/4/0 sit STRICTLY BELOW fn's 9/5/1 under the SAME
+        // higher-wins polarity (RESEARCH RQ2 — radiance ranks higher-wins
+        // since cf-143): the polarity is NOT inverted here and fn's ranks
+        // are NOT stolen (urgent 8 < 9, default 4 < 5, low 0 < 1). The
+        // default-class floor is server-side in peers.radiance-q27's
+        // filters.setParams "priority?" (services/gpu-ai/prod/values.yaml),
+        // 4 = q27's default class; rows carry their class value
+        // unconditionally, the set-if-undefined operator never rides a row.
+        // Context 262144 is q27's PER-SESSION ceiling (--max-model-len in
+        // the q27 subtree) — the pool's ~335-409K aggregate is a
+        // CONCURRENCY caveat, not a context number (§R19-Q1: dense q27
+        // cannot stream, attention context is VRAM-only at ~32 KiB/token
+        // fp8, so 8x200K is addressed worst-case, never funded).
+        // Pod-swap law, code sourced at D57: while q27 rests at replicas 0,
+        // the peers.radiance-q27 hop fails with a 502 peer proxy error (the
+        // Service has no endpoints; llama-swap neither health-checks nor
+        // hides peers) — loud, never silent. Routing here before the owner
+        // scales the pod up is the idle lane refusing, not an outage.
+        // MEASUREMENT-CONDITIONAL: nothing
+        // routes here by default and the pipeline runner-model literal
+        // does NOT move — these rows exist for the owner's opt-in, and the
+        // lane joins the runner pool only after a receipt on THIS box.
+        // Speed prose stays attributed (§R19-Q4 — this ticket has been
+        // charged twice for shipping a figure without its condition): 122
+        // is the model card's TP1 SINGLE-stream mixed-prompt mean (prose
+        // leg 77), 280 is the card's 4-stream TOTAL, 116 is Wilde's
+        // third-party n=4 at 64K on a Gen4 board; fn TP1 radiance has NO
+        // published speed. priority-0 semantics are UNVERIFIED (plan
+        // OQ-16): C16's smoke read confirms them; a correction re-pins via
+        // a DECISIONS line, never a silent retarget. Vision input is the
+        // Q8 pattern again: the tower ships in the .rad (§R19-S1), and
+        // C16's image-smoke leg retires the claim on failure.
+        "qwen3.8-27b-radiance": {
+          "modelID": "qwen3.8-27b-radiance",
+          "name": "Qwen 3.8 27B (Radiance, R9700 swap lane) - default priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 4 }
+        },
+        "qwen3.8-27b-radiance-urgent": {
+          "modelID": "qwen3.8-27b-radiance",
+          "name": "Qwen 3.8 27B (Radiance, R9700 swap lane) - urgent",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 8 }
+        },
+        "qwen3.8-27b-radiance-low": {
+          "modelID": "qwen3.8-27b-radiance",
+          "name": "Qwen 3.8 27B (Radiance, R9700 swap lane) - low priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 0 }
+        },
+        // cf-radiance C05 (D19 + the coordinator's follow-up ruling, resolved
+        // in tests/pipeline-models/TEST_SPEC.md §3): the tensor-parallel pair
+        // enters the catalog as two full trios beside the live lanes — four
+        // trios under ONE higher-wins polarity (urgent > default > low;
+        // RESEARCH RQ2), lane ladder fn 9/5/1 · q27 8/4/0 · flash-TP1 7/3/2 ·
+        // 27b-TP2 6/2/1. The new urgent/def columns sit strictly below both
+        // live lanes and stay cross-lane unique; the 27b-TP2 low 1 TIES fn's
+        // low 1 by accepted ruling — four engines, four separate queues, each
+        // peer's setParams "priority?" floor is per lane, so the tie never
+        // competes for a slot. No rung is negative: the catalog ships only
+        // non-negative priority (the live six span 0..9 with the CI smoke as
+        // the semantics receipt; a correction re-pins via a DECISIONS line,
+        // never a silent retarget). Shared modelID per trio, only
+        // body.priority differs — the fn/q27 shape cloned. The default-class
+        // floor is server-side in each lane's peers filters.setParams
+        // "priority?" (services/gpu-ai/prod/values.yaml): 3 for flash-TP1, 2
+        // for 27b-TP2, each lane's OWN default row, never a stolen rank; the
+        // set-if-undefined operator never rides a row. limit.context is the
+        // family figure: the trained 262,144 window the CLIENT budgets
+        // against. Served admission is the other number, the lane's own
+        // RADIANCE_MAX_MODEL_LEN 200000, which charts/radiance composes into
+        // --max-model-len. The pod refuses a request past it, so a client that
+        // fills the trained window meets a loud refusal: the cost the owner
+        // accepted for one family-wide figure, as the fn/q27 rows state.
+        // Re-pinned from 200000 to 262144 by owner ruling 2026-11-23 (C05
+        // authored these six at 200000).
+        // [2026-12-03 cf-161 D26 knob-truth — annotate, never rewrite: the
+        // sentences above naming RADIANCE_MAX_MODEL_LEN 200000 as what the
+        // pod serves, and the loud-refusal cost they accept, are RETIRED BY
+        // RECEIPT, not only by the re-pin. The live i4r boot prints
+        // "qwen4exp ... 262144 ctx" with --max-model-len 262144 scoped to
+        // the lane's models entry, and prompts of 204371 and 216484 tokens
+        // are served on it today (prefix-cache hits to 180224). No clamp
+        // exists in the engine: it serves max-model-len as authored, and
+        // past the trained positions it WARNS, never truncates — so at these
+        // rows' 262144 ceiling client budget and served admission are the
+        // same figure and the refusal class above never fires. The depth
+        // lane is the family's one divergence upward, not downward: its
+        // rope-scaling yarn:2 (YaRN x2 over the trained 262144) reaches
+        // 524288, and its rows carry that figure.]
+        // Nothing routes here by default and
+        // the runner-model literal
+        // does NOT move: both lanes rest at replicas 0 (git resting state,
+        // flipped only by an owner scale act), so while a lane rests its
+        // peers hop fails with a 502 peer proxy error — the Service has no
+        // endpoints and llama-swap neither health-checks nor hides peers —
+        // loud, never silent. These rows exist for the owner's opt-in only.
+        // The 27b-TP2 lane can NEVER co-boot with flash-TP1 (2+1 > 2 cards):
+        // the claim math lives in the lane subtrees, not here.
+        "qwen3.8-flash-next-radiance-tp1": {
+          "modelID": "qwen3.8-flash-next-radiance-tp1",
+          "name": "Qwen 3.8 Flash Next (Radiance TP1 lane, R9700) - default priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 3 }
+        },
+        "qwen3.8-flash-next-radiance-tp1-urgent": {
+          "modelID": "qwen3.8-flash-next-radiance-tp1",
+          "name": "Qwen 3.8 Flash Next (Radiance TP1 lane, R9700) - urgent",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 7 }
+        },
+        "qwen3.8-flash-next-radiance-tp1-low": {
+          "modelID": "qwen3.8-flash-next-radiance-tp1",
+          "name": "Qwen 3.8 Flash Next (Radiance TP1 lane, R9700) - low priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 2 }
+        },
+        "qwen3.8-27b-radiance-tp2": {
+          "modelID": "qwen3.8-27b-radiance-tp2",
+          "name": "Qwen 3.8 27B (Radiance TP2 lane, R9700) - default priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 2 }
+        },
+        "qwen3.8-27b-radiance-tp2-urgent": {
+          "modelID": "qwen3.8-27b-radiance-tp2",
+          "name": "Qwen 3.8 27B (Radiance TP2 lane, R9700) - urgent",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 6 }
+        },
+        "qwen3.8-27b-radiance-tp2-low": {
+          "modelID": "qwen3.8-27b-radiance-tp2",
+          "name": "Qwen 3.8 27B (Radiance TP2 lane, R9700) - low priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 1 }
+        },
+        // cf-161 C03 (owner Q4 ruling 2026-11-30: TWO TP2 versions coexist — the
+        // current-KV lane above keeps i8, this lane is the smaller-KV one): the
+        // fifth trio registers the rebased radiance-q27-i4r lane under the D-22
+        // ladder (2026-11-24, re-adopted for the rebased lane) — 5/1/0, strictly
+        // below 27b-TP2's 6/2/1 with the urgent and default columns cross-lane
+        // unique and the whole radiance urgent ladder staying 9/8/7/6/5. The low
+        // rung 0 ties q27's low 0 as the SECOND NAMED tie (five engines, five
+        // separate queues, each hop's setParams "priority?" floor is per lane, so
+        // a tie never competes for a slot — the four-queues law D19 recorded
+        // extends literally to five). The twelve existing rows never moved to
+        // make room: the ladder grows downward, ranks are never stolen.
+        // D47's ctx pair stays stated where the rows sit: the row carries the
+        // TRAINED window, 262144, because that is what a client budgets against;
+        // the served-admission figure the family commentary above still names,
+        // 200000, is the superseded pre-C02 number — every radiance lane now
+        // composes 262144 (D4/D14, boot print pending), so for this lane trained
+        // and served are equal and no truncation class exists at the row's
+        // ceiling. Nothing routes here by default: the lane rests at replicas 0,
+        // so while it rests its peers hop answers the loud 502 peer-proxy error,
+        // and as a TP2 shape it claims BOTH cards — at most one of the two TP2
+        // variants can be UP, which is claim math in the lane subtrees, not a
+        // rule that lives here. These rows exist for the owner's opt-in only, and
+        // before this id serves anything the i4r acceptance bar must be on record
+        // (the roster note publishes it: tool-calling A/B against the i8 sibling
+        // plus the printed-M capacity comparison; a miss is a one-line edit of the
+        // lane's kv input to the fallback i6r, never a re-rank or a new row).
+        "qwen3.8-27b-radiance-i4r": {
+          "modelID": "qwen3.8-27b-radiance-i4r",
+          "name": "Qwen 3.8 27B (Radiance TP2 smaller-KV lane, R9700) - default priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 1 }
+        },
+        "qwen3.8-27b-radiance-i4r-urgent": {
+          "modelID": "qwen3.8-27b-radiance-i4r",
+          "name": "Qwen 3.8 27B (Radiance TP2 smaller-KV lane, R9700) - urgent",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 5 }
+        },
+        "qwen3.8-27b-radiance-i4r-low": {
+          "modelID": "qwen3.8-27b-radiance-i4r",
+          "name": "Qwen 3.8 27B (Radiance TP2 smaller-KV lane, R9700) - low priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 0 }
+        },
+        // cf-161 C04 (DECISIONS D12/D18/D19, owner final round 2026-12-01): the
+        // SIXTH and SEVENTH trios register the two flash lanes — radiance-i4r
+        // (fn's KV sibling at the native window) and radiance-long-context
+        // (the YaRN-scaled depth lane) — under the ruled SWAP: i4r 4 / 0 / 0,
+        // long-context 3 / 0 / 0. i4r is the concurrency lane with the higher
+        // expected traffic, so it ranks above the depth specialist (the
+        // owner's word, D18). The urgent column grows downward as ever (the
+        // ladder reads 9/8/7/6/5/4/3, cross-lane unique, ranks never stolen);
+        // the two new trios carry default 0 == low 0, and that shape is a
+        // dated NAMED AMENDMENT naming BOTH lanes — the no-cheap-queue pair:
+        // both sit at the zero-low floor and default 1 is fn's rung, so one
+        // of them could not be rung-legal otherwise. The amendment is a named
+        // exception, not a law weakening: the five existing trios stay
+        // strictly decreasing within the lane, and a THIRD un-named
+        // default==low trio still reddens the ladder legs. ACCEPTED_LOW_TIES
+        // closes the zero-low set pairwise (D19): FIVE new named pairs over
+        // q27 / q27-i4r / radiance-i4r / radiance-long-context join the
+        // shipped q27↔q27-i4r tie — a pairwise tie law reddens on the one
+        // pair nobody enumerated. Floors: both peers hops carry their OWN
+        // default class, 0; the long-context byte lands 0 and the i4r hop's
+        // inert C03 1 flips to 0 in this same commit (floor, rows and prose
+        // move together — the floor is never a free knob). The ctx pair (D47)
+        // stays stated where these rows sit: the trained window is 262144,
+        // the superseded served-admission figure 200000. The i4r trio carries
+        // the family figure 262144 — trained and served equal, like its
+        // parent fn (D4/D14). The long-context trio is the family's FIRST ctx
+        // divergence: limit.context 524288 on all three rows — the served
+        // window reached by rope-scaling yarn:2 over the trained positions
+        // (G1 ruling; RESEARCH §2/§3, upstream-validated at exactly this
+        // factor). One family lane at 524288 among the seven trios, the other
+        // six stay at 262144; a client budgets against each row's own figure.
+        // Idle law as ever: both lanes rest at replicas 0, a resting lane's
+        // hop answers the loud 502 peer-proxy error, and these rows exist for
+        // the owner's opt-in only. Acceptance before an id routes anything:
+        // i4r carries the STRICT pair bar (printed M over fn's, plus the
+        // owner-run tool-calling A/B; a miss is the one-line i6r data edit,
+        // never a re-rank); long-context carries the NAMED accepted-
+        // M-shortfall (floor 4, ruling 2026-11-30) adjudicated by the receipt
+        // gate — never a silent pass, never a bar move.
+        "qwen3.8-flash-next-radiance-i4r": {
+          "modelID": "qwen3.8-flash-next-radiance-i4r",
+          "name": "Qwen 3.8 Flash Next (Radiance TP2 smaller-KV lane, R9700) - default priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 0 }
+        },
+        "qwen3.8-flash-next-radiance-i4r-urgent": {
+          "modelID": "qwen3.8-flash-next-radiance-i4r",
+          "name": "Qwen 3.8 Flash Next (Radiance TP2 smaller-KV lane, R9700) - urgent",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 4 }
+        },
+        "qwen3.8-flash-next-radiance-i4r-low": {
+          "modelID": "qwen3.8-flash-next-radiance-i4r",
+          "name": "Qwen 3.8 Flash Next (Radiance TP2 smaller-KV lane, R9700) - low priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 0 }
+        },
+        "qwen3.8-flash-next-radiance-long-context": {
+          "modelID": "qwen3.8-flash-next-radiance-long-context",
+          "name": "Qwen 3.8 Flash Next (Radiance TP2 long-context lane, R9700) - default priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 524288 },
+          "body": { "priority": 0 }
+        },
+        "qwen3.8-flash-next-radiance-long-context-urgent": {
+          "modelID": "qwen3.8-flash-next-radiance-long-context",
+          "name": "Qwen 3.8 Flash Next (Radiance TP2 long-context lane, R9700) - urgent",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 524288 },
+          "body": { "priority": 3 }
+        },
+        "qwen3.8-flash-next-radiance-long-context-low": {
+          "modelID": "qwen3.8-flash-next-radiance-long-context",
+          "name": "Qwen 3.8 Flash Next (Radiance TP2 long-context lane, R9700) - low priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 524288 },
+          "body": { "priority": 0 }
+        },
+        // cf-161 D40 (DECISIONS D40, owner batched round 2026-12-08): the EIGHTH
+        // trio registers radiance-q435 — Qwen4-35B-A3B on the single-card W7900
+        // pool — under the ruled ladder option O1: urgent 2 / default 0 / low 0,
+        // peers floor 0. It is the THIRD lane carried by the dated NAMED
+        // no-cheap-queue amendment (D18's shape, widened by the owner's ruling):
+        // default 0 == low 0 is legal ONLY because the amendment names this lane.
+        // The rung arithmetic is why it must be named — the urgent ladder reads
+        // 9/8/7/6/5/4/3/2 (cross-lane unique, strictly decreasing, ranks never
+        // stolen) and the five unnamed lanes have consumed defaults 5/4/3/2/1, so
+        // an eighth STRICT trio needs a rung and a strictly lower rung below its
+        // urgent and none are free: it could only be made by moving a landed row,
+        // which the ruling declined. The zero-low set is five lanes, so
+        // the pairwise closure is C(5,2) plus the rung-1 fn-low ↔ q27-TP2-low
+        // pair, eleven named pairs over eight engines and eight separate queues.
+        // D47's ctx pair, stated where these rows sit: this trio carries
+        // limit.context 1048576 on all three rows — the window the model is
+        // TRAINED at and the window the lane serves (RADIANCE_MAX_MODEL_LEN
+        // 1048576 authored with NO rotary override), so the family figure 262144
+        // does not reach here and the served-admission figure the family
+        // commentary still names, 200000, is the superseded pre-C02 number: this
+        // lane's trained and served windows are one figure and no truncation
+        // class exists at the row's ceiling. A client budgets against each row's
+        // own number — the depth trio's 524288 and this trio's 1048576 are the
+        // family's two divergences, the other six trios stay at 262144.
+        // Idle law, with this lane's exception stated: it is one of TWO releases
+        // that BOOT at replicas 1 by owner ruling (radiance-long-context since
+        // D35, this lane since D40) and the first whose LANDING COMMIT carries
+        // 1, so its hop serves from the first sync rather than answering the
+        // loud 502 peer-proxy error
+        // its resting siblings do. The card it serves on is the same one-card
+        // W7900 that qwen3.8-27b-radiance claims, so those two lanes ALTERNATE:
+        // while this one serves, the q27 hop is endpointless, and every sync
+        // re-applies git over a hand-scale. The claim arithmetic lives in the lane
+        // subtrees, never here. The family's acceptance law rides this id too —
+        // the owner-run quality A/B before an id carries real traffic, published
+        // in the roster note — and the first boot's print is this lane's receipt
+        // for the window and the drafter its rows assume.
+        "qwen4-35b-radiance": {
+          "modelID": "qwen4-35b-radiance",
+          "name": "Qwen 4 35B A3B (Radiance TP1 lane, W7900) - default priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 1048576 },
+          "body": { "priority": 0 }
+        },
+        "qwen4-35b-radiance-urgent": {
+          "modelID": "qwen4-35b-radiance",
+          "name": "Qwen 4 35B A3B (Radiance TP1 lane, W7900) - urgent",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 1048576 },
+          "body": { "priority": 2 }
+        },
+        "qwen4-35b-radiance-low": {
+          "modelID": "qwen4-35b-radiance",
+          "name": "Qwen 4 35B A3B (Radiance TP1 lane, W7900) - low priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 1048576 },
+          "body": { "priority": 0 }
+        },
+        // cf-161 D55 (owner rulings 2026-12-09/10): the NINTH trio registers
+        // radiance-q435-tp2 — the same model at TP2 on the two-card R9700 pair, on
+        // the bf16-PLE pack — under 0 / 2 / 0 with peers floor 0. The rung arithmetic
+        // is a MIRROR ruling, not a derived one, and it is flagged as such: the
+        // urgent ladder reads 9/8/7/6/5/4/3/2 across the eight landed trios, so a
+        // strict next rung would be 1, and the wave ruled 2 instead — this lane's
+        // urgent TIES its TP1 sibling's, reading the two qwen4 rows as one model
+        // family sharing a rung rather than two competitors for it. The tie is safe
+        // for the same reason every floor tie here is: each lane queues on its own
+        // pod, so a shared digit never arbitrates between them. Re-ranking the pair
+        // (giving the pair lane 1, or moving either lane) is the owner's lever
+        // alone, and the M9 ladder authority re-pins whichever way it goes.
+        // Default 0 == low 0 makes this the FOURTH lane carried by the dated NAMED
+        // no-cheap-queue amendment (D18's shape, widened by the owner's ruling) —
+        // legal only because the amendment names the lane, and the zero-low set is
+        // now six lanes, so the pairwise closure the M9 arm reads grows with it.
+        // Context: limit.context 262144 on all three rows — this lane serves the
+        // FAMILY figure, not the TP1 trio's native 1048576: the pair geometry costs
+        // the window in per-rank KV and 262144 is the figure that funds drafting and
+        // 16 sessions at once. It is the seventh row-set at the family figure, the
+        // depth trio's 524288 and the q435 trio's 1048576 staying the two
+        // divergences. Idle law: this lane RESTS at replicas 0 by the D55 ruling, so
+        // its hop answers the loud 502 peer-proxy error until an owner scales it up,
+        // and the pair claim means a boot here requires the R9700 pair to be free —
+        // the claim arithmetic lives in the lane subtree, never here.
+        "qwen4-35b-radiance-tp2": {
+          "modelID": "qwen4-35b-radiance-tp2",
+          "name": "Qwen 4 35B A3B (Radiance TP2 lane, R9700) - default priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 0 }
+        },
+        "qwen4-35b-radiance-tp2-urgent": {
+          "modelID": "qwen4-35b-radiance-tp2",
+          "name": "Qwen 4 35B A3B (Radiance TP2 lane, R9700) - urgent",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 2 }
+        },
+        "qwen4-35b-radiance-tp2-low": {
+          "modelID": "qwen4-35b-radiance-tp2",
+          "name": "Qwen 4 35B A3B (Radiance TP2 lane, R9700) - low priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 0 }
+        },
+        // cf-255 C01 (owner batched-round answers 2026-12-12: "We actually need
+        // 2 instances of the deployment tp2 for the R9700s and tp1 for the
+        // w7900" + "Qwen4 35b is 1m kv, so switft would be too. Would like to
+        // keep that."): the TENTH and ELEVENTH trios register the STOCK Swift
+        // Qwen4-35B-A3B (ukisai finetune) IQ4R PAIR — swift-qwen4-35b-radiance
+        // (TP1, single-card W7900) and swift-qwen4-35b-radiance-tp2 (TP2,
+        // two-card R9700) — under the ruled 1/0/0 on BOTH ids, the FIFTH lane
+        // named by the dated NAMED no-cheap-queue amendment (D18's shape,
+        // widened by the owner's ruling): default 0 == low 0 is legal ONLY
+        // because the amendment names the pair. The rung arithmetic is why it
+        // must be named — the urgent ladder reads 9/8/7/6/5/4/3/2 across the
+        // eight landed trios (q435 and q435-tp2 tie at 2 by the D55 mirror),
+        // so the strict next rung is 1, and the Swift PAIR shares rung 1 by the
+        // MIRROR precedent (one model family sharing a rung, like q435/q435-tp2
+        // sharing rung 2; per-pod queues make the tie operationally safe, and
+        // re-ranking the pair is the owner's lever alone). Each trio's peers
+        // hop carries its OWN default-class floor 0 (the D45/D-22 floor law;
+        // D18 parity: each row-set and its hop floor move together).
+        // Context: limit.context 1048576 on all six rows — the owner's 1M-on-
+        // both ruling, the window the model is TRAINED at and the window both
+        // lanes serve (RADIANCE_MAX_MODEL_LEN 1048576 authored with NO rotary
+        // override), so the family figure 262144 does not reach here and the
+        // superseded served-admission figure the family commentary still names,
+        // 200000, is the pre-C02 number: these rows' trained and served windows
+        // are one figure and no truncation class exists at the row's ceiling.
+        // The TP2 sibling is TERMINAL at 1M — it takes no context-window-
+        // fallbacks hop (the litellm chunk's law, cf-255 C02). A client
+        // budgets against each row's own number — the depth trio's 524288, the
+        // q435 trio's 1048576 and these six rows are the family's ctx
+        // divergences. Idle law as ever: BOTH lanes rest at replicas 0 (disk
+        // deferred — boot + PVC expansion are post-review owner legs), so while
+        // they rest their hops answer the loud 502 peer-proxy error, and these
+        // rows exist for the owner's opt-in only. The pack is the djeddyau
+        // 2.9.0-built IQ4R (58.30 GiB BF16-PLE, native MTP block-40 head);
+        // the lane subtrees and the peers hops carry the pack truth, never
+        // these rows.
+        "swift-qwen4-35b-radiance": {
+          "modelID": "swift-qwen4-35b-radiance",
+          "name": "Swift Qwen4 35B A3B (Radiance TP1 lane, W7900) - default priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 1048576 },
+          "body": { "priority": 0 }
+        },
+        "swift-qwen4-35b-radiance-urgent": {
+          "modelID": "swift-qwen4-35b-radiance",
+          "name": "Swift Qwen4 35B A3B (Radiance TP1 lane, W7900) - urgent",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 1048576 },
+          "body": { "priority": 1 }
+        },
+        "swift-qwen4-35b-radiance-low": {
+          "modelID": "swift-qwen4-35b-radiance",
+          "name": "Swift Qwen4 35B A3B (Radiance TP1 lane, W7900) - low priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 1048576 },
+          "body": { "priority": 0 }
+        },
+        // The TP2 sibling's trio MIRRORS the TP1's 1/0/0 by ruling — the Swift
+        // PAIR shares urgent rung 1 by the mirror precedent (one model family,
+        // the q435/-tp2 precedent); the -tp2 lane is claim-exclusive of every
+        // other 2/2 claimant on the two-card R9700 pool (the pair-exclusivity
+        // law lives in the lane subtree, never here), and it is TERMINAL at
+        // the 1048576 row ceiling — no context-window-fallbacks hop.
+        "swift-qwen4-35b-radiance-tp2": {
+          "modelID": "swift-qwen4-35b-radiance-tp2",
+          "name": "Swift Qwen4 35B A3B (Radiance TP2 lane, R9700) - default priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 1048576 },
+          "body": { "priority": 0 }
+        },
+        "swift-qwen4-35b-radiance-tp2-urgent": {
+          "modelID": "swift-qwen4-35b-radiance-tp2",
+          "name": "Swift Qwen4 35B A3B (Radiance TP2 lane, R9700) - urgent",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 1048576 },
+          "body": { "priority": 1 }
+        },
+        "swift-qwen4-35b-radiance-tp2-low": {
+          "modelID": "swift-qwen4-35b-radiance-tp2",
+          "name": "Swift Qwen4 35B A3B (Radiance TP2 lane, R9700) - low priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 1048576 },
+          "body": { "priority": 0 }
+        }
+        // cf-143 C01 (owner Q3 ruling, DECISIONS D6): the three vllm rows are
+        // disabled commented-out — vllm here is charts/vllm, the
+        // magiccodingman/vllm-radiance FORK lane, NOT the cf-143 radiance
+        // engine. Strict JSON forbids the dangling comma after
+        // whisper-large-v3, so the row separator lives inside the comment
+        // below: re-enable is a pure uncomment (no other edit).
+        // [2026-12-14 cf-205 C15: the map's last live row is now the
+        // swift-qwen4-35b-radiance-tp2 trio — whisper-large-v3 moved to
+        // gpu-llama with the named 83. The separator rule above reads against
+        // that row and is unchanged by the move.]
+        // ,"qwen3.8-27b-vllm": {
+        //   "modelID": "qwen3.8-27b-vllm",
+        //   "name": "Qwen3.8 27B (vLLM, R9700) - default priority",
+        //   "capabilities": { "input": ["text"], "output": ["text"], "tools": true },
+        //   "limit": { "context": 262144 },
+        //   "body": { "priority": 5 }
+        // },
+        // "qwen3.8-27b-vllm-urgent": {
+        //   "modelID": "qwen3.8-27b-vllm",
+        //   "name": "Qwen3.8 27B (vLLM, R9700) - urgent",
+        //   "capabilities": { "input": ["text"], "output": ["text"], "tools": true },
+        //   "limit": { "context": 262144 },
+        //   "body": { "priority": 1 }
+        // },
+        // "qwen3.8-27b-vllm-low": {
+        //   "modelID": "qwen3.8-27b-vllm",
+        //   "name": "Qwen3.8 27B (vLLM, R9700) - low priority",
+        //   "capabilities": { "input": ["text"], "output": ["text"], "tools": true },
+        //   "limit": { "context": 262144 },
+        //   "body": { "priority": 9 }
+        // }
+      }
+    },
+    // cf-205 C15 (2026-12-14, owner ruling D-P47 "Keep via second provider",
+    // executed with transition card T1): the second provider. gpu-ai's baseURL
+    // is the LiteLLM alias front now, which routes the 70 route picks and the
+    // 11 served-id trios and nothing else — llama-swap's own ids are not names
+    // that front answers. They move here rather than leave the catalog: the
+    // workload `:caption`/`:tags` aliases, the Strata arenas and the llama.cpp
+    // quants keep their rows byte-for-byte (ids, names, limits, capabilities),
+    // so a client pick of this set is `gpu-llama/<id>`. NO apiKey: llama-swap is
+    // keyless (cf-179 D8 shipped the gpu-ai key as INERT against this very
+    // front until T1), so the two providers carry different credential classes
+    // by design, and llama.spencerslab.com keeps a live referent. The timeouts
+    // pair mirrors gpu-ai's: the same cold-prefill budget applies to an engine
+    // that sends no headers until prefill ends.
+    "gpu-llama": {
+      "name": "GPU-AI llama-swap (local GGUF)",
+      "package": "aisdk:@ai-sdk/openai-compatible",
+      "settings": {
+        "baseURL": "https://llama.spencerslab.com/v1",
+        "headerTimeout": 7200000,
+        "chunkTimeout": 7200000
+      },
+      "models": {
         "home-3b-v3": {
           "modelID": "home-3b-v3",
           "name": "Home 3B v3 (Q4_K_M) - CPU",
@@ -1641,506 +2209,6 @@
             "context": 262144
           }
         },
-        // cf-143 radiance class rows (owner Q4/D7 + Q2 + Q8): one wire model in
-        // three priority classes — modelID is shared and only body.priority
-        // differs, the shape the commented vllm trio at the foot of this map
-        // left behind. That lane is charts/vllm, the magiccodingman
-        // vllm-radiance FORK, a different engine. Radiance ranks HIGHER-WINS
-        // (RESEARCH RQ2): urgent 9 / default 5 / low 1, the OPPOSITE of its
-        // 1/5/9, so those numbers must never be ported here. The default-class
-        // floor is server-side in peers.radiance's filters.setParams
-        // "priority?" (services/gpu-ai/prod/values.yaml); rows carry their
-        // class value unconditionally — the set-if-undefined floor operator
-        // never rides a row. Context 262144 is what the pod serves
-        // (RADIANCE_MAX_MODEL_LEN in services/gpu/prod/values.yaml,
-        // composed into --max-model-len by charts/radiance/values.yaml),
-        // the trained ceiling. Image
-        // input is the Q8 ruling: the vision tower ships in the pack (RQ0), and
-        // the runbook's image-smoke leg retires the claim if it fails on target.
-        "qwen3.8-flash-next-radiance": {
-          "modelID": "qwen3.8-flash-next-radiance",
-          "name": "Qwen 3.8 Flash Next (Radiance, R9700) - default priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 5 }
-        },
-        "qwen3.8-flash-next-radiance-urgent": {
-          "modelID": "qwen3.8-flash-next-radiance",
-          "name": "Qwen 3.8 Flash Next (Radiance, R9700) - urgent",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 9 }
-        },
-        "qwen3.8-flash-next-radiance-low": {
-          "modelID": "qwen3.8-flash-next-radiance",
-          "name": "Qwen 3.8 Flash Next (Radiance, R9700) - low priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 1 }
-        },
-        // cf-143 C15 q27 class rows (D54/D56(5), the fn trio's shape cloned
-        // one family down): the pod-swap lane's wire model in three
-        // priority classes — shared modelID, only body.priority differs.
-        // The ranks 8/4/0 sit STRICTLY BELOW fn's 9/5/1 under the SAME
-        // higher-wins polarity (RESEARCH RQ2 — radiance ranks higher-wins
-        // since cf-143): the polarity is NOT inverted here and fn's ranks
-        // are NOT stolen (urgent 8 < 9, default 4 < 5, low 0 < 1). The
-        // default-class floor is server-side in peers.radiance-q27's
-        // filters.setParams "priority?" (services/gpu-ai/prod/values.yaml),
-        // 4 = q27's default class; rows carry their class value
-        // unconditionally, the set-if-undefined operator never rides a row.
-        // Context 262144 is q27's PER-SESSION ceiling (--max-model-len in
-        // the q27 subtree) — the pool's ~335-409K aggregate is a
-        // CONCURRENCY caveat, not a context number (§R19-Q1: dense q27
-        // cannot stream, attention context is VRAM-only at ~32 KiB/token
-        // fp8, so 8x200K is addressed worst-case, never funded).
-        // Pod-swap law, code sourced at D57: while q27 rests at replicas 0,
-        // the peers.radiance-q27 hop fails with a 502 peer proxy error (the
-        // Service has no endpoints; llama-swap neither health-checks nor
-        // hides peers) — loud, never silent. Routing here before the owner
-        // scales the pod up is the idle lane refusing, not an outage.
-        // MEASUREMENT-CONDITIONAL: nothing
-        // routes here by default and the pipeline runner-model literal
-        // does NOT move — these rows exist for the owner's opt-in, and the
-        // lane joins the runner pool only after a receipt on THIS box.
-        // Speed prose stays attributed (§R19-Q4 — this ticket has been
-        // charged twice for shipping a figure without its condition): 122
-        // is the model card's TP1 SINGLE-stream mixed-prompt mean (prose
-        // leg 77), 280 is the card's 4-stream TOTAL, 116 is Wilde's
-        // third-party n=4 at 64K on a Gen4 board; fn TP1 radiance has NO
-        // published speed. priority-0 semantics are UNVERIFIED (plan
-        // OQ-16): C16's smoke read confirms them; a correction re-pins via
-        // a DECISIONS line, never a silent retarget. Vision input is the
-        // Q8 pattern again: the tower ships in the .rad (§R19-S1), and
-        // C16's image-smoke leg retires the claim on failure.
-        "qwen3.8-27b-radiance": {
-          "modelID": "qwen3.8-27b-radiance",
-          "name": "Qwen 3.8 27B (Radiance, R9700 swap lane) - default priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 4 }
-        },
-        "qwen3.8-27b-radiance-urgent": {
-          "modelID": "qwen3.8-27b-radiance",
-          "name": "Qwen 3.8 27B (Radiance, R9700 swap lane) - urgent",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 8 }
-        },
-        "qwen3.8-27b-radiance-low": {
-          "modelID": "qwen3.8-27b-radiance",
-          "name": "Qwen 3.8 27B (Radiance, R9700 swap lane) - low priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 0 }
-        },
-        // cf-radiance C05 (D19 + the coordinator's follow-up ruling, resolved
-        // in tests/pipeline-models/TEST_SPEC.md §3): the tensor-parallel pair
-        // enters the catalog as two full trios beside the live lanes — four
-        // trios under ONE higher-wins polarity (urgent > default > low;
-        // RESEARCH RQ2), lane ladder fn 9/5/1 · q27 8/4/0 · flash-TP1 7/3/2 ·
-        // 27b-TP2 6/2/1. The new urgent/def columns sit strictly below both
-        // live lanes and stay cross-lane unique; the 27b-TP2 low 1 TIES fn's
-        // low 1 by accepted ruling — four engines, four separate queues, each
-        // peer's setParams "priority?" floor is per lane, so the tie never
-        // competes for a slot. No rung is negative: the catalog ships only
-        // non-negative priority (the live six span 0..9 with the CI smoke as
-        // the semantics receipt; a correction re-pins via a DECISIONS line,
-        // never a silent retarget). Shared modelID per trio, only
-        // body.priority differs — the fn/q27 shape cloned. The default-class
-        // floor is server-side in each lane's peers filters.setParams
-        // "priority?" (services/gpu-ai/prod/values.yaml): 3 for flash-TP1, 2
-        // for 27b-TP2, each lane's OWN default row, never a stolen rank; the
-        // set-if-undefined operator never rides a row. limit.context is the
-        // family figure: the trained 262,144 window the CLIENT budgets
-        // against. Served admission is the other number, the lane's own
-        // RADIANCE_MAX_MODEL_LEN 200000, which charts/radiance composes into
-        // --max-model-len. The pod refuses a request past it, so a client that
-        // fills the trained window meets a loud refusal: the cost the owner
-        // accepted for one family-wide figure, as the fn/q27 rows state.
-        // Re-pinned from 200000 to 262144 by owner ruling 2026-11-23 (C05
-        // authored these six at 200000).
-        // [2026-12-03 cf-161 D26 knob-truth — annotate, never rewrite: the
-        // sentences above naming RADIANCE_MAX_MODEL_LEN 200000 as what the
-        // pod serves, and the loud-refusal cost they accept, are RETIRED BY
-        // RECEIPT, not only by the re-pin. The live i4r boot prints
-        // "qwen4exp ... 262144 ctx" with --max-model-len 262144 scoped to
-        // the lane's models entry, and prompts of 204371 and 216484 tokens
-        // are served on it today (prefix-cache hits to 180224). No clamp
-        // exists in the engine: it serves max-model-len as authored, and
-        // past the trained positions it WARNS, never truncates — so at these
-        // rows' 262144 ceiling client budget and served admission are the
-        // same figure and the refusal class above never fires. The depth
-        // lane is the family's one divergence upward, not downward: its
-        // rope-scaling yarn:2 (YaRN x2 over the trained 262144) reaches
-        // 524288, and its rows carry that figure.]
-        // Nothing routes here by default and
-        // the runner-model literal
-        // does NOT move: both lanes rest at replicas 0 (git resting state,
-        // flipped only by an owner scale act), so while a lane rests its
-        // peers hop fails with a 502 peer proxy error — the Service has no
-        // endpoints and llama-swap neither health-checks nor hides peers —
-        // loud, never silent. These rows exist for the owner's opt-in only.
-        // The 27b-TP2 lane can NEVER co-boot with flash-TP1 (2+1 > 2 cards):
-        // the claim math lives in the lane subtrees, not here.
-        "qwen3.8-flash-next-radiance-tp1": {
-          "modelID": "qwen3.8-flash-next-radiance-tp1",
-          "name": "Qwen 3.8 Flash Next (Radiance TP1 lane, R9700) - default priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 3 }
-        },
-        "qwen3.8-flash-next-radiance-tp1-urgent": {
-          "modelID": "qwen3.8-flash-next-radiance-tp1",
-          "name": "Qwen 3.8 Flash Next (Radiance TP1 lane, R9700) - urgent",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 7 }
-        },
-        "qwen3.8-flash-next-radiance-tp1-low": {
-          "modelID": "qwen3.8-flash-next-radiance-tp1",
-          "name": "Qwen 3.8 Flash Next (Radiance TP1 lane, R9700) - low priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 2 }
-        },
-        "qwen3.8-27b-radiance-tp2": {
-          "modelID": "qwen3.8-27b-radiance-tp2",
-          "name": "Qwen 3.8 27B (Radiance TP2 lane, R9700) - default priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 2 }
-        },
-        "qwen3.8-27b-radiance-tp2-urgent": {
-          "modelID": "qwen3.8-27b-radiance-tp2",
-          "name": "Qwen 3.8 27B (Radiance TP2 lane, R9700) - urgent",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 6 }
-        },
-        "qwen3.8-27b-radiance-tp2-low": {
-          "modelID": "qwen3.8-27b-radiance-tp2",
-          "name": "Qwen 3.8 27B (Radiance TP2 lane, R9700) - low priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 1 }
-        },
-        // cf-161 C03 (owner Q4 ruling 2026-11-30: TWO TP2 versions coexist — the
-        // current-KV lane above keeps i8, this lane is the smaller-KV one): the
-        // fifth trio registers the rebased radiance-q27-i4r lane under the D-22
-        // ladder (2026-11-24, re-adopted for the rebased lane) — 5/1/0, strictly
-        // below 27b-TP2's 6/2/1 with the urgent and default columns cross-lane
-        // unique and the whole radiance urgent ladder staying 9/8/7/6/5. The low
-        // rung 0 ties q27's low 0 as the SECOND NAMED tie (five engines, five
-        // separate queues, each hop's setParams "priority?" floor is per lane, so
-        // a tie never competes for a slot — the four-queues law D19 recorded
-        // extends literally to five). The twelve existing rows never moved to
-        // make room: the ladder grows downward, ranks are never stolen.
-        // D47's ctx pair stays stated where the rows sit: the row carries the
-        // TRAINED window, 262144, because that is what a client budgets against;
-        // the served-admission figure the family commentary above still names,
-        // 200000, is the superseded pre-C02 number — every radiance lane now
-        // composes 262144 (D4/D14, boot print pending), so for this lane trained
-        // and served are equal and no truncation class exists at the row's
-        // ceiling. Nothing routes here by default: the lane rests at replicas 0,
-        // so while it rests its peers hop answers the loud 502 peer-proxy error,
-        // and as a TP2 shape it claims BOTH cards — at most one of the two TP2
-        // variants can be UP, which is claim math in the lane subtrees, not a
-        // rule that lives here. These rows exist for the owner's opt-in only, and
-        // before this id serves anything the i4r acceptance bar must be on record
-        // (the roster note publishes it: tool-calling A/B against the i8 sibling
-        // plus the printed-M capacity comparison; a miss is a one-line edit of the
-        // lane's kv input to the fallback i6r, never a re-rank or a new row).
-        "qwen3.8-27b-radiance-i4r": {
-          "modelID": "qwen3.8-27b-radiance-i4r",
-          "name": "Qwen 3.8 27B (Radiance TP2 smaller-KV lane, R9700) - default priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 1 }
-        },
-        "qwen3.8-27b-radiance-i4r-urgent": {
-          "modelID": "qwen3.8-27b-radiance-i4r",
-          "name": "Qwen 3.8 27B (Radiance TP2 smaller-KV lane, R9700) - urgent",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 5 }
-        },
-        "qwen3.8-27b-radiance-i4r-low": {
-          "modelID": "qwen3.8-27b-radiance-i4r",
-          "name": "Qwen 3.8 27B (Radiance TP2 smaller-KV lane, R9700) - low priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 0 }
-        },
-        // cf-161 C04 (DECISIONS D12/D18/D19, owner final round 2026-12-01): the
-        // SIXTH and SEVENTH trios register the two flash lanes — radiance-i4r
-        // (fn's KV sibling at the native window) and radiance-long-context
-        // (the YaRN-scaled depth lane) — under the ruled SWAP: i4r 4 / 0 / 0,
-        // long-context 3 / 0 / 0. i4r is the concurrency lane with the higher
-        // expected traffic, so it ranks above the depth specialist (the
-        // owner's word, D18). The urgent column grows downward as ever (the
-        // ladder reads 9/8/7/6/5/4/3, cross-lane unique, ranks never stolen);
-        // the two new trios carry default 0 == low 0, and that shape is a
-        // dated NAMED AMENDMENT naming BOTH lanes — the no-cheap-queue pair:
-        // both sit at the zero-low floor and default 1 is fn's rung, so one
-        // of them could not be rung-legal otherwise. The amendment is a named
-        // exception, not a law weakening: the five existing trios stay
-        // strictly decreasing within the lane, and a THIRD un-named
-        // default==low trio still reddens the ladder legs. ACCEPTED_LOW_TIES
-        // closes the zero-low set pairwise (D19): FIVE new named pairs over
-        // q27 / q27-i4r / radiance-i4r / radiance-long-context join the
-        // shipped q27↔q27-i4r tie — a pairwise tie law reddens on the one
-        // pair nobody enumerated. Floors: both peers hops carry their OWN
-        // default class, 0; the long-context byte lands 0 and the i4r hop's
-        // inert C03 1 flips to 0 in this same commit (floor, rows and prose
-        // move together — the floor is never a free knob). The ctx pair (D47)
-        // stays stated where these rows sit: the trained window is 262144,
-        // the superseded served-admission figure 200000. The i4r trio carries
-        // the family figure 262144 — trained and served equal, like its
-        // parent fn (D4/D14). The long-context trio is the family's FIRST ctx
-        // divergence: limit.context 524288 on all three rows — the served
-        // window reached by rope-scaling yarn:2 over the trained positions
-        // (G1 ruling; RESEARCH §2/§3, upstream-validated at exactly this
-        // factor). One family lane at 524288 among the seven trios, the other
-        // six stay at 262144; a client budgets against each row's own figure.
-        // Idle law as ever: both lanes rest at replicas 0, a resting lane's
-        // hop answers the loud 502 peer-proxy error, and these rows exist for
-        // the owner's opt-in only. Acceptance before an id routes anything:
-        // i4r carries the STRICT pair bar (printed M over fn's, plus the
-        // owner-run tool-calling A/B; a miss is the one-line i6r data edit,
-        // never a re-rank); long-context carries the NAMED accepted-
-        // M-shortfall (floor 4, ruling 2026-11-30) adjudicated by the receipt
-        // gate — never a silent pass, never a bar move.
-        "qwen3.8-flash-next-radiance-i4r": {
-          "modelID": "qwen3.8-flash-next-radiance-i4r",
-          "name": "Qwen 3.8 Flash Next (Radiance TP2 smaller-KV lane, R9700) - default priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 0 }
-        },
-        "qwen3.8-flash-next-radiance-i4r-urgent": {
-          "modelID": "qwen3.8-flash-next-radiance-i4r",
-          "name": "Qwen 3.8 Flash Next (Radiance TP2 smaller-KV lane, R9700) - urgent",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 4 }
-        },
-        "qwen3.8-flash-next-radiance-i4r-low": {
-          "modelID": "qwen3.8-flash-next-radiance-i4r",
-          "name": "Qwen 3.8 Flash Next (Radiance TP2 smaller-KV lane, R9700) - low priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 0 }
-        },
-        "qwen3.8-flash-next-radiance-long-context": {
-          "modelID": "qwen3.8-flash-next-radiance-long-context",
-          "name": "Qwen 3.8 Flash Next (Radiance TP2 long-context lane, R9700) - default priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 524288 },
-          "body": { "priority": 0 }
-        },
-        "qwen3.8-flash-next-radiance-long-context-urgent": {
-          "modelID": "qwen3.8-flash-next-radiance-long-context",
-          "name": "Qwen 3.8 Flash Next (Radiance TP2 long-context lane, R9700) - urgent",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 524288 },
-          "body": { "priority": 3 }
-        },
-        "qwen3.8-flash-next-radiance-long-context-low": {
-          "modelID": "qwen3.8-flash-next-radiance-long-context",
-          "name": "Qwen 3.8 Flash Next (Radiance TP2 long-context lane, R9700) - low priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 524288 },
-          "body": { "priority": 0 }
-        },
-        // cf-161 D40 (DECISIONS D40, owner batched round 2026-12-08): the EIGHTH
-        // trio registers radiance-q435 — Qwen4-35B-A3B on the single-card W7900
-        // pool — under the ruled ladder option O1: urgent 2 / default 0 / low 0,
-        // peers floor 0. It is the THIRD lane carried by the dated NAMED
-        // no-cheap-queue amendment (D18's shape, widened by the owner's ruling):
-        // default 0 == low 0 is legal ONLY because the amendment names this lane.
-        // The rung arithmetic is why it must be named — the urgent ladder reads
-        // 9/8/7/6/5/4/3/2 (cross-lane unique, strictly decreasing, ranks never
-        // stolen) and the five unnamed lanes have consumed defaults 5/4/3/2/1, so
-        // an eighth STRICT trio needs a rung and a strictly lower rung below its
-        // urgent and none are free: it could only be made by moving a landed row,
-        // which the ruling declined. The zero-low set is five lanes, so
-        // the pairwise closure is C(5,2) plus the rung-1 fn-low ↔ q27-TP2-low
-        // pair, eleven named pairs over eight engines and eight separate queues.
-        // D47's ctx pair, stated where these rows sit: this trio carries
-        // limit.context 1048576 on all three rows — the window the model is
-        // TRAINED at and the window the lane serves (RADIANCE_MAX_MODEL_LEN
-        // 1048576 authored with NO rotary override), so the family figure 262144
-        // does not reach here and the served-admission figure the family
-        // commentary still names, 200000, is the superseded pre-C02 number: this
-        // lane's trained and served windows are one figure and no truncation
-        // class exists at the row's ceiling. A client budgets against each row's
-        // own number — the depth trio's 524288 and this trio's 1048576 are the
-        // family's two divergences, the other six trios stay at 262144.
-        // Idle law, with this lane's exception stated: it is one of TWO releases
-        // that BOOT at replicas 1 by owner ruling (radiance-long-context since
-        // D35, this lane since D40) and the first whose LANDING COMMIT carries
-        // 1, so its hop serves from the first sync rather than answering the
-        // loud 502 peer-proxy error
-        // its resting siblings do. The card it serves on is the same one-card
-        // W7900 that qwen3.8-27b-radiance claims, so those two lanes ALTERNATE:
-        // while this one serves, the q27 hop is endpointless, and every sync
-        // re-applies git over a hand-scale. The claim arithmetic lives in the lane
-        // subtrees, never here. The family's acceptance law rides this id too —
-        // the owner-run quality A/B before an id carries real traffic, published
-        // in the roster note — and the first boot's print is this lane's receipt
-        // for the window and the drafter its rows assume.
-        "qwen4-35b-radiance": {
-          "modelID": "qwen4-35b-radiance",
-          "name": "Qwen 4 35B A3B (Radiance TP1 lane, W7900) - default priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 1048576 },
-          "body": { "priority": 0 }
-        },
-        "qwen4-35b-radiance-urgent": {
-          "modelID": "qwen4-35b-radiance",
-          "name": "Qwen 4 35B A3B (Radiance TP1 lane, W7900) - urgent",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 1048576 },
-          "body": { "priority": 2 }
-        },
-        "qwen4-35b-radiance-low": {
-          "modelID": "qwen4-35b-radiance",
-          "name": "Qwen 4 35B A3B (Radiance TP1 lane, W7900) - low priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 1048576 },
-          "body": { "priority": 0 }
-        },
-        // cf-161 D55 (owner rulings 2026-12-09/10): the NINTH trio registers
-        // radiance-q435-tp2 — the same model at TP2 on the two-card R9700 pair, on
-        // the bf16-PLE pack — under 0 / 2 / 0 with peers floor 0. The rung arithmetic
-        // is a MIRROR ruling, not a derived one, and it is flagged as such: the
-        // urgent ladder reads 9/8/7/6/5/4/3/2 across the eight landed trios, so a
-        // strict next rung would be 1, and the wave ruled 2 instead — this lane's
-        // urgent TIES its TP1 sibling's, reading the two qwen4 rows as one model
-        // family sharing a rung rather than two competitors for it. The tie is safe
-        // for the same reason every floor tie here is: each lane queues on its own
-        // pod, so a shared digit never arbitrates between them. Re-ranking the pair
-        // (giving the pair lane 1, or moving either lane) is the owner's lever
-        // alone, and the M9 ladder authority re-pins whichever way it goes.
-        // Default 0 == low 0 makes this the FOURTH lane carried by the dated NAMED
-        // no-cheap-queue amendment (D18's shape, widened by the owner's ruling) —
-        // legal only because the amendment names the lane, and the zero-low set is
-        // now six lanes, so the pairwise closure the M9 arm reads grows with it.
-        // Context: limit.context 262144 on all three rows — this lane serves the
-        // FAMILY figure, not the TP1 trio's native 1048576: the pair geometry costs
-        // the window in per-rank KV and 262144 is the figure that funds drafting and
-        // 16 sessions at once. It is the seventh row-set at the family figure, the
-        // depth trio's 524288 and the q435 trio's 1048576 staying the two
-        // divergences. Idle law: this lane RESTS at replicas 0 by the D55 ruling, so
-        // its hop answers the loud 502 peer-proxy error until an owner scales it up,
-        // and the pair claim means a boot here requires the R9700 pair to be free —
-        // the claim arithmetic lives in the lane subtree, never here.
-        "qwen4-35b-radiance-tp2": {
-          "modelID": "qwen4-35b-radiance-tp2",
-          "name": "Qwen 4 35B A3B (Radiance TP2 lane, R9700) - default priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 0 }
-        },
-        "qwen4-35b-radiance-tp2-urgent": {
-          "modelID": "qwen4-35b-radiance-tp2",
-          "name": "Qwen 4 35B A3B (Radiance TP2 lane, R9700) - urgent",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 2 }
-        },
-        "qwen4-35b-radiance-tp2-low": {
-          "modelID": "qwen4-35b-radiance-tp2",
-          "name": "Qwen 4 35B A3B (Radiance TP2 lane, R9700) - low priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 0 }
-        },
-        // cf-255 C01 (owner batched-round answers 2026-12-12: "We actually need
-        // 2 instances of the deployment tp2 for the R9700s and tp1 for the
-        // w7900" + "Qwen4 35b is 1m kv, so switft would be too. Would like to
-        // keep that."): the TENTH and ELEVENTH trios register the STOCK Swift
-        // Qwen4-35B-A3B (ukisai finetune) IQ4R PAIR — swift-qwen4-35b-radiance
-        // (TP1, single-card W7900) and swift-qwen4-35b-radiance-tp2 (TP2,
-        // two-card R9700) — under the ruled 1/0/0 on BOTH ids, the FIFTH lane
-        // named by the dated NAMED no-cheap-queue amendment (D18's shape,
-        // widened by the owner's ruling): default 0 == low 0 is legal ONLY
-        // because the amendment names the pair. The rung arithmetic is why it
-        // must be named — the urgent ladder reads 9/8/7/6/5/4/3/2 across the
-        // eight landed trios (q435 and q435-tp2 tie at 2 by the D55 mirror),
-        // so the strict next rung is 1, and the Swift PAIR shares rung 1 by the
-        // MIRROR precedent (one model family sharing a rung, like q435/q435-tp2
-        // sharing rung 2; per-pod queues make the tie operationally safe, and
-        // re-ranking the pair is the owner's lever alone). Each trio's peers
-        // hop carries its OWN default-class floor 0 (the D45/D-22 floor law;
-        // D18 parity: each row-set and its hop floor move together).
-        // Context: limit.context 1048576 on all six rows — the owner's 1M-on-
-        // both ruling, the window the model is TRAINED at and the window both
-        // lanes serve (RADIANCE_MAX_MODEL_LEN 1048576 authored with NO rotary
-        // override), so the family figure 262144 does not reach here and the
-        // superseded served-admission figure the family commentary still names,
-        // 200000, is the pre-C02 number: these rows' trained and served windows
-        // are one figure and no truncation class exists at the row's ceiling.
-        // The TP2 sibling is TERMINAL at 1M — it takes no context-window-
-        // fallbacks hop (the litellm chunk's law, cf-255 C02). A client
-        // budgets against each row's own number — the depth trio's 524288, the
-        // q435 trio's 1048576 and these six rows are the family's ctx
-        // divergences. Idle law as ever: BOTH lanes rest at replicas 0 (disk
-        // deferred — boot + PVC expansion are post-review owner legs), so while
-        // they rest their hops answer the loud 502 peer-proxy error, and these
-        // rows exist for the owner's opt-in only. The pack is the djeddyau
-        // 2.9.0-built IQ4R (58.30 GiB BF16-PLE, native MTP block-40 head);
-        // the lane subtrees and the peers hops carry the pack truth, never
-        // these rows.
-        "swift-qwen4-35b-radiance": {
-          "modelID": "swift-qwen4-35b-radiance",
-          "name": "Swift Qwen4 35B A3B (Radiance TP1 lane, W7900) - default priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 1048576 },
-          "body": { "priority": 0 }
-        },
-        "swift-qwen4-35b-radiance-urgent": {
-          "modelID": "swift-qwen4-35b-radiance",
-          "name": "Swift Qwen4 35B A3B (Radiance TP1 lane, W7900) - urgent",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 1048576 },
-          "body": { "priority": 1 }
-        },
-        "swift-qwen4-35b-radiance-low": {
-          "modelID": "swift-qwen4-35b-radiance",
-          "name": "Swift Qwen4 35B A3B (Radiance TP1 lane, W7900) - low priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 1048576 },
-          "body": { "priority": 0 }
-        },
-        // The TP2 sibling's trio MIRRORS the TP1's 1/0/0 by ruling — the Swift
-        // PAIR shares urgent rung 1 by the mirror precedent (one model family,
-        // the q435/-tp2 precedent); the -tp2 lane is claim-exclusive of every
-        // other 2/2 claimant on the two-card R9700 pool (the pair-exclusivity
-        // law lives in the lane subtree, never here), and it is TERMINAL at
-        // the 1048576 row ceiling — no context-window-fallbacks hop.
-        "swift-qwen4-35b-radiance-tp2": {
-          "modelID": "swift-qwen4-35b-radiance-tp2",
-          "name": "Swift Qwen4 35B A3B (Radiance TP2 lane, R9700) - default priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 1048576 },
-          "body": { "priority": 0 }
-        },
-        "swift-qwen4-35b-radiance-tp2-urgent": {
-          "modelID": "swift-qwen4-35b-radiance-tp2",
-          "name": "Swift Qwen4 35B A3B (Radiance TP2 lane, R9700) - urgent",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 1048576 },
-          "body": { "priority": 1 }
-        },
-        "swift-qwen4-35b-radiance-tp2-low": {
-          "modelID": "swift-qwen4-35b-radiance-tp2",
-          "name": "Swift Qwen4 35B A3B (Radiance TP2 lane, R9700) - low priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 1048576 },
-          "body": { "priority": 0 }
-        },
         "ornith-1.5-122b-strata-q4": {
           "modelID": "ornith-1.5-122b-strata-q4",
           "name": "Ornith 1.5 122B (Strata q36 UD-Q4_K_XL arena, R9700)",
@@ -2234,33 +2302,6 @@
           "modelID": "whisper-large-v3",
           "name": "Whisper Large v3"
         }
-        // cf-143 C01 (owner Q3 ruling, DECISIONS D6): the three vllm rows are
-        // disabled commented-out — vllm here is charts/vllm, the
-        // magiccodingman/vllm-radiance FORK lane, NOT the cf-143 radiance
-        // engine. Strict JSON forbids the dangling comma after
-        // whisper-large-v3, so the row separator lives inside the comment
-        // below: re-enable is a pure uncomment (no other edit).
-        // ,"qwen3.8-27b-vllm": {
-        //   "modelID": "qwen3.8-27b-vllm",
-        //   "name": "Qwen3.8 27B (vLLM, R9700) - default priority",
-        //   "capabilities": { "input": ["text"], "output": ["text"], "tools": true },
-        //   "limit": { "context": 262144 },
-        //   "body": { "priority": 5 }
-        // },
-        // "qwen3.8-27b-vllm-urgent": {
-        //   "modelID": "qwen3.8-27b-vllm",
-        //   "name": "Qwen3.8 27B (vLLM, R9700) - urgent",
-        //   "capabilities": { "input": ["text"], "output": ["text"], "tools": true },
-        //   "limit": { "context": 262144 },
-        //   "body": { "priority": 1 }
-        // },
-        // "qwen3.8-27b-vllm-low": {
-        //   "modelID": "qwen3.8-27b-vllm",
-        //   "name": "Qwen3.8 27B (vLLM, R9700) - low priority",
-        //   "capabilities": { "input": ["text"], "output": ["text"], "tools": true },
-        //   "limit": { "context": 262144 },
-        //   "body": { "priority": 9 }
-        // }
       }
     }
   },

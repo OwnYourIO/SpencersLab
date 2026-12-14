@@ -146,7 +146,15 @@ def test_c08_abliterated_id_absent_from_every_live_surface():
 def test_c08_catalog_drops_the_abliterated_entry_and_flips_the_orca_name():
     raw = S.read(S.REPO_ROOT / ".opencode" / "opencode.jsonc", "C08 deletes one entry, flips one name")
     stripped = re.sub(r"^\s*//.*$", "", raw, flags=re.M)
-    models = ((json.loads(stripped).get("providers") or {}).get("gpu-ai") or {}).get("models") or {}
+    # cf-205 C15 era re-scope (2026-12-14, owner rulings D-P46/D-P47): the orca
+    # arena id rides the named 83 that T1 PROVIDER-MOVES into the keyless
+    # gpu-llama provider, so the SURVIVAL read is the provider union (the
+    # abliterated id's ABSENCE must hold repo-wide too). Era-tolerant: one
+    # provider pre-flip, the union reads identically; ids are globally unique
+    # post-move (D-P47), asserted by the C15 fixture in test_catalog_contract.
+    models = {}
+    for _prov in (json.loads(stripped).get("providers") or {}).values():
+        models.update((_prov or {}).get("models") or {})
     assert S.ABL_ID not in models, "the catalog still routes the removed arena"
     orca = models.get(S.ORCA_INNER_ID)
     assert orca is not None, "the frozen orca id must SURVIVE (REPLACE shape — no id churn)"

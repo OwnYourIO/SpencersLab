@@ -112,13 +112,35 @@ def _strip_jsonc_comments(text: str) -> str:
 
 @pytest.fixture(scope="module")
 def catalog() -> dict:
+    """The whole-catalog row map — the PROVIDER UNION.
+
+    cf-205 C15 era re-scope (2026-12-14, owner rulings D-P46/D-P47): the T1 client
+    flip PROVIDER-MOVES the 83 llama-swap-only picks into the new keyless
+    `gpu-llama` provider while gpu-ai keeps the 70 route picks + the 33 trio rows.
+    Every law this suite grades is whole-catalog: the PRESENCE arms ask served
+    ids (the ornith/strata arenas, the card-ask quants — all in the moved set),
+    so a gpu-ai-scoped reader would demand a catalog row per served id from the
+    WRONG side of the move; the NO-PHANTOM arm runs catalog→authority (a moved
+    row is still routed — the same llama-swap render serves it), and its parity
+    leg reads route rows, which stay gpu-ai's alone. Global id uniqueness is
+    D-P47's move-not-copy law, asserted here so a copy cannot silently
+    double-register. Era-tolerant: pre-flip the union reads exactly the old
+    gpu-ai map (one provider)."""
     raw = OPENCODE_JSONC.read_text()
     try:
         doc = json.loads(_strip_jsonc_comments(raw))
     except json.JSONDecodeError as exc:
         pytest.fail(f".opencode/opencode.jsonc does not parse (plan Commands parse check): {exc}")
-    models = ((doc.get("providers") or {}).get("gpu-ai") or {}).get("models")
-    assert isinstance(models, dict) and models, "providers.gpu-ai.models missing or empty"
+    provs = doc.get("providers") or {}
+    gpu_ai = (provs.get("gpu-ai") or {}).get("models")
+    assert isinstance(gpu_ai, dict) and gpu_ai, "providers.gpu-ai.models missing or empty"
+    models, owner = {}, {}
+    for pname, prov in provs.items():
+        for key, row in ((prov or {}).get("models") or {}).items():
+            assert key not in models, (f"{key}: registered in two providers ({owner.get(key)} and {pname}) — "
+                                       "D-P47's provider move never copies a row (ids stay globally unique)")
+            models[key] = row
+            owner[key] = pname
     return models
 
 
@@ -497,17 +519,83 @@ def test_c05_trio_scope_is_strata_ids_only():
 
 def test_c05_provider_settings_and_default_agent_untouched(catalog):
     """C05 touches the models map ONLY: the cold-start timeouts that absorb a
-    Strata pin, and the default agent, are byte-stable."""
+    Strata pin, and the default agent, are byte-stable.
+
+    cf-205 C15 era move (2026-12-14, owner ruling D-P46, chunks/C15.md Tests-5):
+    the baseURL pin follows the T1 flip — the gpu-ai front IS the ai-router now
+    (DESIGNED-RED naming C15 until the dev lands it). The timeouts pair and the
+    default_agent are untouched law."""
     doc = json.loads(_strip_jsonc_comments(OPENCODE_JSONC.read_text()))
     prov = doc["providers"]["gpu-ai"]
     settings = prov["settings"]
-    assert settings["baseURL"] == "https://llama.spencerslab.com/v1"
+    assert settings["baseURL"] == "https://ai-router.spencerslab.com/v1", (
+        f"gpu-ai baseURL is {settings['baseURL']!r}, want https://ai-router.spencerslab.com/v1 — "
+        "T1 EXECUTED under D-P46 (this was the 'inert until T1' llama pin): DESIGNED-RED naming C15"
+    )
     assert settings["headerTimeout"] == 7200000 and settings["chunkTimeout"] == 7200000, (
         f"timeout surface changed: {settings}"
     )
     assert doc.get("default_agent") == "plan", (
         f"default_agent = {doc.get('default_agent')!r} — C05 edits the gpu-ai models map only"
     )
+
+
+def test_c15_second_provider_shape(catalog):
+    """cf-205 C15 AC1 (chunks/C15.md, owner rulings D-P46/D-P47): the two-provider
+    end state. providers == {gpu-ai, gpu-llama}; gpu-ai = 70 route picks + the 33
+    trio rows (its apiKey + timeouts byte-kept), gpu-llama = 83 raw picks under a
+    KEYLESS settings block — exactly {baseURL llama, headerTimeout, chunkTimeout},
+    NO apiKey (llama-swap is keyless: the C04 'INERT against today's keyless
+    llama-swap front' comment + the keyless open-webui ride per contract c2).
+    Whole-file 186 with globally unique ids (the fixture asserts uniqueness).
+    The named-83 BYTE equality (the landed-intact law: moved rows identical to
+    their pre-move dumps) is graded by one home — tests/cf178-hop H6's c15_ledger
+    against the base blob — not restated here (cf-178 R1 locality).
+
+    If a client stack ever rejects the apiKey-less block, the ruled fallback
+    (chunks/C15.md Notes-for-dev, Q-F contingency) duplicates the inert
+    "{env:GPU_AI_API_KEY}" interpolation — that is a DATED era move with this
+    pin following, never a silent edit; the strict settings equality below is the
+    tripwire that keeps it out of the silent class."""
+    doc = json.loads(_strip_jsonc_comments(OPENCODE_JSONC.read_text()))
+    provs = doc.get("providers") or {}
+    assert set(provs) == {"gpu-ai", "gpu-llama"}, (
+        f"providers keys {sorted(provs)}, want exactly gpu-ai + gpu-llama (D-P47): DESIGNED-RED naming C15"
+    )
+    gpu_ai, llama = provs["gpu-ai"], provs["gpu-llama"]
+    gpu_models = (gpu_ai.get("models") or {})
+    llama_models = (llama.get("models") or {})
+    assert len(gpu_ai["models"]) == 103, f"gpu-ai rows {len(gpu_models)}, want 103 (70 route + 33 trio)"
+    assert len(llama_models) == 83, f"gpu-llama rows {len(llama_models)}, want 83 (the named move set)"
+    assert len(catalog) == 186, f"whole-file rows {len(catalog)}, want 186 — the move deletes nothing"
+    route_rows = sorted(k for k, v in gpu_models.items() if str(v.get("modelID", "")).startswith("route"))
+    assert len(route_rows) == 70, f"gpu-ai route picks {len(route_rows)}, want 70 (the alias front stays gpu-ai's)"
+    assert not any(str(v.get("modelID", "")).startswith("route") for v in llama_models.values()), (
+        "a route pick landed under gpu-llama — routes resolve at the litellm alias front, they never move")
+    # The 11 trios (incl. the runner literal's) are the KEPT set, intact under gpu-ai.
+    trios = {str(v["modelID"]) for v in gpu_models.values()
+             if isinstance(v.get("body"), dict) and isinstance(v["body"].get("priority"), int)}
+    assert len(trios) == 11 and sum(
+        1 for v in gpu_models.values() if isinstance(v.get("body"), dict)) == 33, (
+        f"kept trio census moved: {len(trios)} modelIDs, want 11 trios / 33 rows (D16 through T1, D-P47)")
+    # Provider surface: package mirrors gpu-ai; settings keyless and exact.
+    assert llama.get("package") == gpu_ai.get("package"), (
+        f"gpu-llama package {llama.get('package')!r} != gpu-ai's {gpu_ai.get('package')!r} (c15.md table)")
+    assert llama.get("name"), "gpu-llama carries no picker label"
+    assert llama.get("settings") == {
+        "baseURL": "https://llama.spencerslab.com/v1",
+        "headerTimeout": 7200000,
+        "chunkTimeout": 7200000,
+    }, f"gpu-llama settings must be exactly the keyless llama front (D-P47): {llama.get('settings')!r}"
+    assert "apiKey" not in (llama.get("settings") or {}), (
+        "gpu-llama carries an apiKey outside the ruled Q-F fallback — llama-swap is keyless; the fallback "
+        "is a dated era move with this pin following (chunks/C15.md Notes-for-dev)")
+    assert gpu_ai["settings"].get("apiKey") == "{env:GPU_AI_API_KEY}", (
+        f"gpu-ai apiKey moved: {gpu_ai['settings'].get('apiKey')!r} — kept live-required post-T1 (owner leg)")
+    # Every moved-set row keeps its raw shape: modelID == key (the trios'
+    # modelID==base stamps are the only shared-modelID rows and they stay kept).
+    stray = sorted(k for k, v in llama_models.items() if v.get("modelID") != k)
+    assert not stray, f"gpu-llama rows whose modelID != key: {stray} — the move is byte-preserving"
 
 
 # --- conditional Q4-default arm: absence guard (not executed) ----------------
@@ -521,13 +609,22 @@ def test_c05_default_route_flip_not_applied_without_a_repin():
     -q4-precise): deleting or re-keying the default route without a test-
     session re-pin still reds here."""
     text = PIPELINE_MODELS_SKILL.read_text()
-    assert "gpu-ai/qwen3.8-flash-next-strata-q4" in text, (
+    # cf-205 C15 era re-anchor (2026-12-14, owner ruling D-P47, chunks/C15.md
+    # Tests-3; routed repair from the C15 dev wave): the alternate's pick id is
+    # gpu-llama/qwen3.8-flash-next-strata-q4 now that T1 executed — the doctrine
+    # re-prefixed its provider cell/prefix under the dated T1-flip pass. The law
+    # this arm guards (the documented alternate SURVIVES, keyed and routed only
+    # through the alias-front prose) is provider-prefix-independent, so the
+    # needles read the gpu-(ai|llama) pair — the same shape re-anchor
+    # tests/pipeline-models/surface.sh M1/M8-F carry.
+    import re as _re
+    assert _re.search(r"gpu-(?:ai|llama)/qwen3\.8-flash-next-strata-q4", text), (
         "pipeline-models default route changed without the approved flip + "
         "surface.sh re-pin (test-session property) — route this to coord"
     )
-    rows = [ln for ln in text.splitlines() if ln.startswith("| `gpu-ai`")]
+    rows = [ln for ln in text.splitlines() if ln.startswith("| `gpu-ai`") or ln.startswith("| `gpu-llama`")]
     assert rows and any("qwen3.8-flash-next-strata-q4" in r for r in rows), (
-        f"no gpu-ai favorites row routes to the Strata q4 default: {rows}"
+        f"no gpu-ai/gpu-llama favorites row carries the Strata q4 alternate: {rows}"
     )
 
 

@@ -427,20 +427,27 @@ PY
     # DENSE route is stale prose about the very row C02 moves.
     phrased 'the local dense route for both tiers' "$f" \
       && fail "M1[AC1 cf-radiance C02]: $f still calls the blank-Model(s) answer 'the local dense route for both tiers' — C02 re-words the posture sentence for the radiance MoE lane"
-    grep -qF '| `gpu-ai` | `qwen3.8-flash-next-strata-q4` |' "$f" \
-      || fail "M1[AC3]: $f's favorited table has no gpu-ai row keyed qwen3.8-flash-next-strata-q4 (owner ruling 2026-11-09 re-keys the row; a q3 or plain-strata row is stale)"
+    # cf-205 C15 era re-anchor (2026-12-14, owner ruling D-P47, chunks/C15.md
+    # Tests-3): the favorited row's PROVIDER cell follows the pick-id law —
+    # `gpu-ai` pre-T1, `gpu-llama` once the flip moves the row's provider (the
+    # client pick becomes gpu-llama/<id>). The ROW, its id and its clauses are the
+    # law; the provider cell is era data — the pair reads keep this green across
+    # the flip window without weakening anything (the row must exist EXACTLY once
+    # for the strix leg below to hold its single-home law).
+    grep -qE '\| `(gpu-ai|gpu-llama)` \| `qwen3.8-flash-next-strata-q4` \|' "$f" \
+      || fail "M1[AC3, provider-pair re-anchored cf-205 C15/D-P47]: $f's favorited table has no row keyed qwen3.8-flash-next-strata-q4 under gpu-ai (pre-T1) or gpu-llama (post-flip) — a q3 or plain-strata row is stale (owner ruling 2026-11-09 re-keys the row)"
     python3 "$TMP/win.py" --ci "$f" 400 'qwen3.8-flash-next-strata' 'peers' 'arena' \
       || fail "M1[AC3]: $f's strata row lacks the peers/arena operations clause (dedicated Strata pod through the outer llama-swap peers seam; the IQ3_S arena pin makes cold start minutes-long — the serving truth D4 records)"
     # Inverted from the cf-58 q3+solo window: a peer-served model is invisible
     # to the outer matrix's SOLO-eviction semantics, so that claim may no
     # longer sit on the default route's row (D4 — it describes only the
     # legacy q3/q4 solo-set rungs).
-    grep -F '| `gpu-ai` | `qwen3.8-flash-next-strata-q4` |' "$f" | grep -qiF 'solo' \
-      && fail "M1[AC3]: $f's strata-q4 row still claims SOLO/matrix eviction — the clause must be the peers/arena one (cf-83 D4)"
+    grep -E '\| `(gpu-ai|gpu-llama)` \| `qwen3.8-flash-next-strata-q4` \|' "$f" | grep -qiF 'solo' \
+      && fail "M1[AC3]: the strata-q4 row still claims SOLO/matrix eviction — the clause must be the peers/arena one (cf-83 D4)"
     # cf-radiance C02: the inventory rows keep their ids but not the DEFAULT
     # claims. The Strata row loses "the Flash+Local default" prose; the radiance
     # row loses "opt-in for now" (it IS the default now, D16/D27).
-    grep -F '| `gpu-ai` | `qwen3.8-flash-next-strata-q4` |' "$f" | grep -qiE 'flash\+local (default|combo)' \
+    grep -E '\| `(gpu-ai|gpu-llama)` \| `qwen3.8-flash-next-strata-q4` \|' "$f" | grep -qiE 'flash\+local (default|combo)' \
       && fail "M1[AC1 cf-radiance C02]: $f's strata-q4 favorited row still calls it the Flash+Local default/combo route — 2026-11-22 moves that default to the radiance lane; the row keeps its serving prose, drops the default claim"
     grep -F '| `gpu-ai` | `qwen3.8-flash-next-radiance` |' "$f" | grep -qiF 'opt-in for now' \
       && fail "M1[AC1 cf-radiance C02]: $f's radiance favorited row still says 'opt-in for now' — the lane is the runner default since the 2026-11-22 ruling (D16)"
@@ -459,8 +466,8 @@ PY
     # clause ONLY — never as a row, never in route syntax, never elsewhere.
     grep -qF 'gpu-ai/qwen3.8-flash-next-strata-strix' "$f" \
       && fail "M1[AC3]: $f gives -strix the gpu-ai/ route form — strix is never agent-routable (Q3/D7)"
-    grep -F 'strix' "$f" | grep -vF '| `gpu-ai` | `qwen3.8-flash-next-strata-q4` |' | grep -q . \
-      && fail "M1[AC3]: $f names strix outside the strata-q4 row's operations clause (Q3: that clause is strix's one location)"
+    grep -F 'strix' "$f" | grep -Ev '\| `(gpu-ai|gpu-llama)` \| `qwen3.8-flash-next-strata-q4` \|' | grep -q . \
+      && fail "M1[AC3]: $f names strix outside the strata-q4 row's operations clause (Q3: that clause is strix's one location; C15 note: the row's provider cell moves gpu-ai -> gpu-llama at T1, the strix sibling string stays gpu-ai-prefixed history — D-P45 historical-surface posture, a re-prefix there would red the bar two lines above)"
     python3 "$TMP/win.py" --ci "$f" 400 'qwen3.8-27b-q6' 'alternate' \
       || fail "M1[AC1]: $f's q6 row was not re-labelled the verified alternate (C06 Tasks)"
     # cf-106 C02 (OQ-7 ruling, ask 10): the ROUTING default flips local-first —
@@ -614,9 +621,23 @@ function load(p) {
 function gpuModels(o) {
   const provs = o.providerMetas || o.providers || null;
   if (!provs) throw new Error('no providers map found — re-pin the reader');
-  const g = provs['gpu-ai'];
-  if (!g) throw new Error('no gpu-ai provider found');
-  return g.models || {};
+  if (!provs['gpu-ai']) throw new Error('no gpu-ai provider found');
+  // cf-205 C15 era re-scope (2026-12-14, owner rulings D-P46/D-P47, chunks/C15.md
+  // Tests-3/5): the HOLD rows this leg pins (qwen3.8-27b-q4 and the flash-next
+  // q3/q4/strata alternates) ride the named 83 that T1 PROVIDER-MOVES into the
+  // keyless gpu-llama provider. Presence is a whole-catalog law and the vllm
+  // ABSENCE bar must hold across EVERY provider, so the reader unions; global id
+  // uniqueness is D-P47's move-not-copy law (era-tolerant: one provider pre-flip,
+  // the union reads identically).
+  const merged = {};
+  for (const pname of Object.keys(provs)) {
+    const mm = (provs[pname] || {}).models || {};
+    for (const k of Object.keys(mm)) {
+      if (merged[k]) throw new Error(`${k}: registered in two providers — D-P47 makes catalog ids globally unique`);
+      merged[k] = mm[k];
+    }
+  }
+  return merged;
 }
 const cur = gpuModels(load(process.argv[2]));
 let errs = [];
@@ -1263,9 +1284,75 @@ const CF255_SWIFT_SIX = ["swift-qwen4-35b-radiance", "swift-qwen4-35b-radiance-u
     "swift-qwen4-35b-radiance-tp2", "swift-qwen4-35b-radiance-tp2-urgent",
     "swift-qwen4-35b-radiance-tp2-low"];
 const CF255_MERGED_BASE_KEYS = CF205_C10_BASE_KEYS.concat(CF255_SWIFT_SIX);
+// cf-205 C15 RE-FREEZE (2026-12-14, owner rulings D-P46/D-P47, chunks/C15.md
+// Tests-3): the T1 CLIENT FLIP moves the catalog from ONE provider to TWO. The
+// named 83 llama-swap-only picks below PROVIDER-MOVE out of providers["gpu-ai"]
+// into the new keyless `gpu-llama` block (keep-via-second-provider — the D-P46
+// draft's strict deletion was REJECTED by D-P47), and gpu-ai flips its baseURL to
+// the ai-router front. Second era in this lane admitting rows OFF the gpu-ai base
+// — by owner ruling, not drift, on the C10-era template, and keyed to the named
+// set. The rows do not leave the FILE: the whole-file union census below keeps
+// refusing a row that merely vanishes, and tests/cf178-hop H6's c15_ledger holds
+// the landed-intact byte equality under providers["gpu-llama"].models. Until the
+// C15 dev lands, the 83 read as `added` against the re-frozen base: the designed
+// catalog-red window, self-labelled; an 84th disappearance (removed beyond the
+// vllm trio) or a 104th survivor (a named row still live => `added`) refuses.
+const CF205_C15_MOVED = [
+    "home-3b-v3", "home-3b-v3-gpu", "local/qwen3.8-27b", "ornith-1.5-122b-q3",
+    "ornith-1.5-122b-q4", "ornith-1.5-122b-q5", "ornith-1.5-122b-q6",
+    "ornith-1.5-122b-strata-q4", "qwen3-vl-2b-bf16", "qwen3-vl-2b-bf16:caption",
+    "qwen3-vl-2b-bf16:tags", "qwen3-vl-2b-q4", "qwen3-vl-2b-q4:caption",
+    "qwen3-vl-2b-q4:tags", "qwen3-vl-2b-q8", "qwen3-vl-2b-q8:caption", "qwen3-vl-2b-q8:tags",
+    "qwen3-vl-30b-a3b", "qwen3-vl-30b-a3b-bf16", "qwen3-vl-30b-a3b-bf16:caption",
+    "qwen3-vl-30b-a3b-bf16:tags", "qwen3-vl-30b-a3b-q4", "qwen3-vl-30b-a3b-q4:caption",
+    "qwen3-vl-30b-a3b-q4:tags", "qwen3-vl-30b-a3b-q8", "qwen3-vl-30b-a3b-q8:caption",
+    "qwen3-vl-30b-a3b-q8:tags", "qwen3-vl-30b-a3b-thinking-bf16",
+    "qwen3-vl-30b-a3b-thinking-q4", "qwen3-vl-30b-a3b-thinking-q8", "qwen3-vl-4b",
+    "qwen3-vl-4b-bf16", "qwen3-vl-4b-bf16:caption", "qwen3-vl-4b-bf16:tags",
+    "qwen3-vl-4b-q4", "qwen3-vl-4b-q4:caption", "qwen3-vl-4b-q4:tags", "qwen3-vl-4b-q8",
+    "qwen3-vl-4b-q8:caption", "qwen3-vl-4b-q8:tags", "qwen3-vl-4b-thinking-bf16",
+    "qwen3-vl-4b-thinking-q4", "qwen3-vl-4b-thinking-q8", "qwen3-vl-8b", "qwen3-vl-8b-bf16",
+    "qwen3-vl-8b-bf16:caption", "qwen3-vl-8b-bf16:tags", "qwen3-vl-8b-q4",
+    "qwen3-vl-8b-q4:caption", "qwen3-vl-8b-q4:tags", "qwen3-vl-8b-q8",
+    "qwen3-vl-8b-q8:caption", "qwen3-vl-8b-q8:tags", "qwen3.6-27b-q6", "qwen3.6-27b-q8",
+    "qwen3.6-35b-a3b-1m", "qwen3.6-35b-a3b-bf16", "qwen3.6-35b-a3b-q6", "qwen3.6-35b-a3b-q8",
+    "qwen3.6-35b-a3b-q8-visual", "qwen3.8", "qwen3.8-27b-bf16", "qwen3.8-27b-q4",
+    "qwen3.8-27b-q6", "qwen3.8-27b-q8", "qwen3.8-27b-q8-1m", "qwen3.8-27b-q8-visual",
+    "qwen3.8-flash-next-heretic-q4", "qwen3.8-flash-next-orca-q6", "qwen3.8-flash-next-q3",
+    "qwen3.8-flash-next-q4", "qwen3.8-flash-next-strata", "qwen3.8-flash-next-strata-orca",
+    "qwen3.8-flash-next-strata-q4", "qwen36-heretic", "qwen36-huihui", "qwen38-ara",
+    "qwen38-heretic", "qwen38-humanlike", "qwen38-orca", "qwen38-orca-f16", "qwen38-rana",
+    "whisper-large-v3",
+];
+const CF205_C15_MOVED_SET = new Set(CF205_C15_MOVED);
+if (CF205_C15_MOVED_SET.size !== 83)
+  errs.push(`C15 era ledger: the moved list numbers ${CF205_C15_MOVED_SET.size} distinct names, want 83 (chunks/C15.md provider table)`);
+if (CF205_C15_MOVED.some(k => k.startsWith('route:')))
+  errs.push('C15 era ledger: a route pick sits on the moved list — T1 moves RAW picks, the 70 route picks stay under gpu-ai');
+const CF205_C15_BASE_KEYS = CF255_MERGED_BASE_KEYS.filter(k => !CF205_C15_MOVED_SET.has(k));
+if (CF205_C15_BASE_KEYS.length !== CF255_MERGED_BASE_KEYS.length - 83)
+  errs.push(`C15 era ledger: the re-frozen base shed ${CF255_MERGED_BASE_KEYS.length - CF205_C15_BASE_KEYS.length} names, want exactly the named 83`);
+if (CF205_C15_BASE_KEYS.filter(k => k.startsWith('route:')).length !== 70)
+  errs.push(`C15 era ledger: the re-frozen route era counts ${CF205_C15_BASE_KEYS.filter(k => k.startsWith('route:')).length}, want 70 picks (unchanged by T1)`);
+if (CF205_C15_BASE_KEYS.filter(k => !k.startsWith('route:')).length !== 36)
+  errs.push(`C15 era ledger: the re-frozen gpu-ai raw base counts ${CF205_C15_BASE_KEYS.filter(k => !k.startsWith('route:')).length}, want 36 (the 33 trio rows + the 3 commented vllm rows)`);
+// D-P47 whole-file law: the flip MOVES rows, it deletes none — every provider's
+// keys unioned must keep the 186-pick census with globally unique ids (reads
+// 186 today under the single gpu-ai provider, and 103+83 after the move).
+const c15Union = new Set();
+let c15Dupes = 0;
+for (const pname of Object.keys(provs)) {
+  for (const k of Object.keys((provs[pname] || {}).models || {})) {
+    if (c15Union.has(k)) c15Dupes++;
+    c15Union.add(k);
+  }
+}
+if (c15Dupes) errs.push(`catalog ids not globally unique: ${c15Dupes} duplicate(s) — D-P47's move never copies`);
+if (c15Union.size !== 186)
+  errs.push(`whole-file catalog rows ${c15Union.size}, want 186 (gpu-ai 103 + gpu-llama 83 post-T1; nothing leaves the file)`);
 const liveKeys = Object.keys(models).sort();
-const added = liveKeys.filter(k => !CF255_MERGED_BASE_KEYS.includes(k));
-const removed = CF255_MERGED_BASE_KEYS.filter(k => !liveKeys.includes(k));
+const added = liveKeys.filter(k => !CF205_C15_BASE_KEYS.includes(k));
+const removed = CF205_C15_BASE_KEYS.filter(k => !liveKeys.includes(k));
 const wantAdded = [].sort();
 const wantRemoved = ['qwen3.8-27b-vllm', 'qwen3.8-27b-vllm-urgent', 'qwen3.8-27b-vllm-low'].sort();
 const deltaOk = (add, rem) =>
@@ -1285,23 +1372,22 @@ if (CF205_C10_BASE_KEYS.filter(k => k.startsWith('route:')).length !== 70)
 // clean and the REMOVED side carries the owed rows, and a message that prints
 // "added are [], want NONE" while the delta is broken elsewhere reads as a
 // harness fault instead of naming the chunk that owes the rows.
-// C10 window classifier: pre-C10-dev the catalog still carries the 16 retired
-// picks (they read as `added` against the new base) and misses the 26 twins
-// (`removed`); that exact pair self-labels the DESIGNED C10 window (chunks/
-// C10.md), while any foreign key keeps the bare drift reading — the window
-// never covers drift (the tests/litellm-catalog window_suffix pattern).
-// Set-compared order-free: `removed` follows the base list's own order (the
-// era-concat tail), not a sort.
+// C15 window classifier (the C10-era classifier is dated history — the base
+// moved past it at the C15 re-freeze): pre-C15-dev the catalog still carries the
+// named 83 under gpu-ai (they read as `added` against the re-frozen base) and the
+// vllm trio is the only `removed` row-set; that exact pair self-labels the
+// DESIGNED C15 window (chunks/C15.md), while any other shape keeps the bare drift
+// reading — the window never covers drift. Set-compared order-free.
 const sortedJson = (xs) => JSON.stringify(xs.slice().sort());
-const c10Window = sortedJson(added) === sortedJson(CF205_V3_RETIRED)
-  && sortedJson(removed) === sortedJson(CF205_V3_ADDED.concat(wantRemoved));
-const c10Note = c10Window
-  ? ' — DESIGNED catalog window red naming C10 (the test wave re-froze the era at the 70-pick base; the 26 twins land and the 16 retirements leave with the C10 dev):'
+const c15Window = added.length === 83 && added.every(k => CF205_C15_MOVED_SET.has(k))
+  && sortedJson(removed) === sortedJson(wantRemoved);
+const c10Note = c15Window
+  ? ' — DESIGNED catalog window red naming C15 (the test wave re-froze the era at the post-move gpu-ai base; the named 83 leave gpu-ai for the keyless gpu-llama provider with the C15 dev):'
   : '';
 if (JSON.stringify(added) !== JSON.stringify(wantAdded))
-  errs.push(`live catalog rows added vs the cf-205 C10 re-frozen base + cf-255 Swift six are ${JSON.stringify(added)}, want NONE (the merged base carries the eleven trios, the raw picks and the owner's 70 route picks — 44 kept + 26 C10 twins + the Swift PAIR six; the frozen delta bars an extra row as firmly as it bars a missing one)` + c10Note);
+  errs.push(`live gpu-ai catalog rows added vs the cf-205 C15 re-frozen base are ${JSON.stringify(added)}, want NONE (the base carries the owner's 70 route picks and the 33 trio rows only — the named 83 raw picks live under gpu-llama from T1 on; the frozen delta bars a survivor as firmly as it bars a foreign row)` + c10Note);
 if (JSON.stringify(removed) !== JSON.stringify(wantRemoved))
-  errs.push(`live catalog rows removed vs the cf-205 C10 re-frozen base + cf-255 Swift six are ${JSON.stringify(removed)}, want exactly the vllm trio (the 26 cf-205 C10 catalog twins and the Swift six all live inside the merged base — every other row stays live, strata AND all eleven radiance trios AND the owner's 70 route picks included)` + c10Note);
+  errs.push(`live gpu-ai catalog rows removed vs the cf-205 C15 re-frozen base are ${JSON.stringify(removed)}, want exactly the vllm trio (a second gone row is an 84th departure — drift, never the era; the 83 moved rows are NOT 'removed' — they left the base when it re-froze)` + c10Note);
 // Teeth (M9-A2's philosophy carried onto the freeze): the planted seventh row
 // MUST fail the equality. If a future edit loosens the gate to a superset
 // check, this arm reddens first — a delta that cannot refuse growth is an
@@ -1311,10 +1397,17 @@ if (deltaOk(added.concat(['qwen3.8-planted-seventh']).sort(), removed))
   errs.push('M8-A2 is vacuous: a planted seventh row passed the frozen-delta equality');
 if (deltaOk(added, removed.concat(['qwen3.8-flash-next-strata-q4']).sort()))
   errs.push('M8-A2 is vacuous: a planted foreign removal passed the frozen-delta equality');
+// C15-era teeth (D-P46/D-P47): the era must keep refusing BOTH wrong shapes —
+// an 84th disappearance (a KEPT trio row beyond the named 83 vanishing) and a
+// 104th survivor (a named row kept live under gpu-ai reads as `added`).
+if (deltaOk(added, removed.concat(['qwen3.8-27b-radiance-urgent']).sort()))
+  errs.push('M8-A2 is vacuous: a planted 84th removal (kept trio row) passed the frozen-delta equality');
+if (deltaOk(added.concat(['qwen3.8-27b-q4']).sort(), removed))
+  errs.push('M8-A2 is vacuous: a planted named-83 survivor (row still live under gpu-ai) passed the frozen-delta equality');
 if (errs.length) { console.log(errs.join('; ')); process.exit(1); }
 JS
   node "$TMP/rad-catalog.js" "$CAT" \
-    || fail "M8: the radiance catalog contract is violated (NINE trios under one ladder: fn 9/5/1 + q27 8/4/0 + flash-tp1 7/3/2 + q27-tp2 6/2/1 + q27-i4r 5/1/0 + i4r 4/0/0 + long-context 3/0/0 + q435 2/0/0 + q435-tp2 2/0/0 (the D55 ruled MIRROR of the q435 rung — the named qwen4 pair, not a ladder rung) via M9 — shared modelIDs, higher-wins un-inverted, ctx 262144 the owner's trained figure on seven lanes with the long-context trio the FIRST divergence at 524288 and the q435 trio the SECOND at 1048576, the served 200000 reconciled in prose (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure), input [text,image], tools true; frozen delta vs the cf-205 C10 re-frozen base (the 70-pick route era inside it — the first era admitting the named 16 removals, D-P34) (added == NONE, an extra row refuses) — chunks/C05.md Tests + chunks/C15.md T5 + chunks/C10.md Tests + M8 header)"
+    || fail "M8: the radiance catalog contract is violated (NINE trios under one ladder: fn 9/5/1 + q27 8/4/0 + flash-tp1 7/3/2 + q27-tp2 6/2/1 + q27-i4r 5/1/0 + i4r 4/0/0 + long-context 3/0/0 + q435 2/0/0 + q435-tp2 2/0/0 (the D55 ruled MIRROR of the q435 rung — the named qwen4 pair, not a ladder rung) via M9 — shared modelIDs, higher-wins un-inverted, ctx 262144 the owner's trained figure on seven lanes with the long-context trio the FIRST divergence at 524288 and the q435 trio the SECOND at 1048576, the served 200000 reconciled in prose (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure), input [text,image], tools true; frozen delta vs the cf-205 C15 re-frozen base (the C10 70-pick route era re-frozen AGAIN at the T1 client flip — the named-83 provider move, D-P46/D-P47, with the whole-file 186 census) (added == NONE, an extra row refuses) — chunks/C05.md Tests + chunks/C15.md T5 + chunks/C10.md Tests + chunks/C15.md Tests-3 + M8 header)"
   # M8-B: the ctx axis, both ends + the documented divergence. The cf-143 leg
   # asserted catalog ctx == the shipped maxModelLen; the owner's 2026-11-22
   # catalog edit (b3d7fada8, D27) makes the two figures deliberately different,
@@ -1546,10 +1639,15 @@ if "never port" not in low_t:
     errs.append("'never port those numbers to radiance' is missing (Q2 verbatim guard)")
 if not re.search(r'peers\.radiance-q27[^\n]{0,80}priority\?[^\n]{0,30}= ?4|priority\?[^\n]{0,40}=? ?4[^\n]{0,120}peers\.radiance-q27', low_t):
     errs.append('the floor sentence is not re-pinned to peers.radiance-q27.filters.setParams "priority?" = 4 — the C04 default-class move carries the set-if-undefined floor citation onto the q27 lane (verify, never re-derive: the serving floor already stands at 4, M8-C15)')
-def favrow(cell):
+def favrow(cell, providers=("gpu-ai",)):
+    # cf-205 C15 (D-P47): the strata-q4 row's PROVIDER cell moves gpu-ai ->
+    # gpu-llama at T1 (its pick id becomes gpu-llama/<id>); the radiance rows'
+    # cells are gpu-ai law (kept trios). The provider tuple is the era pair, not a
+    # widening: every caller still demands the row's EXISTENCE under its stated
+    # provider(s).
     for ln in lines:
         cells = [c.strip().strip("`").strip() for c in ln.strip().strip("|").split("|")]
-        if cell in cells and "gpu-ai" in cells:
+        if cell in cells and any(prov in cells for prov in providers):
             return ln
     return None
 if not favrow("qwen3.8-flash-next-radiance"):
@@ -1561,8 +1659,8 @@ if not favrow("qwen3.8-flash-next-radiance"):
 # and the runner-model literal does not move — D54(4)).
 if not favrow("qwen3.8-27b-radiance"):
     errs.append("favorited models: no gpu-ai row keyed qwen3.8-27b-radiance (C15/D6 adds the q27 lane as a measured opt-in candidate)")
-if not favrow("qwen3.8-flash-next-strata-q4"):
-    errs.append("favorited models: the strata-q4 row vanished — Q5 says it STAYS (still the default)")
+if not favrow("qwen3.8-flash-next-strata-q4", providers=("gpu-ai", "gpu-llama")):
+    errs.append("favorited models: the strata-q4 row vanished — Q5 says it STAYS, and D-P47 says it STAYS under its flipped provider (gpu-ai pre-T1, gpu-llama post-flip)")
 vllm_rows = [ln for ln in lines if "qwen3.8-27b-vllm" in ln]
 if vllm_rows:
     errs.append(f"the vllm rows are still live TABLE rows in pipeline-models ({len(vllm_rows)} lines) — retirement footnotes must sit outside the tables")
@@ -1586,10 +1684,14 @@ PY
 import re, sys
 path = sys.argv[1]
 text = re.sub(r"\s+", " ", open(path).read())
-if "gpu-ai/qwen3.8-flash-next-strata-q4" not in text:
-    print("the strata-q4 id vanished from pipeline-models — the 2026-11-22 ruling DEMOTES the Strata default to one documented alternate; deleting the lane's inventory is not part of that ruling"); sys.exit(1)
-if "assume Qwen Flash Next: `gpu-ai/qwen3.8-flash-next-strata-q4`" in text:
-    print("strata-q4 is still the ROUTED form — the combination rule must route gpu-ai/qwen3.8-flash-next-radiance (D4/D16)"); sys.exit(1)
+# cf-205 C15 era re-anchor (2026-12-14, D-P47): the alternate's prefix moves to
+# gpu-llama/ when the flip lands (SKILL :214's dated re-prefix is dev task 3) —
+# the id-survives law and the routed-form bar are prefix-independent, so both
+# needles read the provider pair.
+if not re.search(r"gpu-(?:ai|llama)/qwen3\.8-flash-next-strata-q4", text):
+    print("the strata-q4 id vanished from pipeline-models — the 2026-11-22 ruling DEMOTES the Strata default to one documented alternate; deleting the lane's inventory is not part of that ruling (D-P47 moves only its gpu-llama/ prefix)"); sys.exit(1)
+if re.search(r"assume Qwen Flash Next: `gpu-(?:ai|llama)/qwen3\.8-flash-next-strata-q4`", text):
+    print("strata-q4 is still the ROUTED form — the combination rule must route gpu-ai/qwen3.8-flash-next-radiance (D4/D16); the provider prefix of the barred literal is era data"); sys.exit(1)
 PY
   done
   # --- M8-E205 (cf-205 C05, owner ruling D-P14): the five-tier class-lane cut,
@@ -2508,7 +2610,7 @@ JS
   # deliberate later wave. (cf-205 C10 re-froze this era to the 70-pick route
   # catalog below — the first removal-admitting era, keyed to the D-P34 16.)
   python3 - "$CAT" <<'PY' \
-    || fail "M9[C05 + cf-161 C04/D40/D55 + cf-205 C10]: the live gpu-ai row set is not the re-frozen base plus NO added rows (D19 delta contract, D40/D55 re-freeze, cf-205 C10 era re-freeze per D-P34)"
+    || fail "M9[C05 + cf-161 C04/D40/D55 + cf-205 C10/C15]: the live gpu-ai row set is not the re-frozen base plus NO added rows (D19 delta contract, D40/D55 re-freeze, cf-205 C10 era re-freeze per D-P34, cf-205 C15 provider-move re-freeze per D-P46/D-P47)"
 import re, subprocess, sys
 # Parse the gpu-ai model keys with the same eval-as-object-literal trick the
 # node legs use, but from python via node (single parser, no second dialect).
@@ -2619,23 +2721,79 @@ base |= {"swift-qwen4-35b-radiance", "swift-qwen4-35b-radiance-urgent",
           "swift-qwen4-35b-radiance-low",
           "swift-qwen4-35b-radiance-tp2", "swift-qwen4-35b-radiance-tp2-urgent",
           "swift-qwen4-35b-radiance-tp2-low"}
+# cf-205 C15 re-freeze (2026-12-14, owner rulings D-P46/D-P47; chunks/C15.md
+# Tests-3): the same era law at the same parse point, one step up — the T1 client
+# flip PROVIDER-MOVES the named 83 llama-swap-only picks OUT of gpu-ai into the
+# keyless `gpu-llama` provider (C10-era template: a REMOVAL-admitting era keyed to
+# a named set, BY OWNER RULING not drift). Rows are moved, never deleted: the
+# whole-file 186 census and the landed-intact byte equality under
+# providers["gpu-llama"].models are graded by tests/cf178-hop H6's c15_ledger and
+# charts/llama-swap/tests/test_catalog_contract.py::test_c15_second_provider_shape;
+# this leg keeps the gpu-ai FREEZE law: after the re-freeze the base carries the
+# owner's 70 route picks and the 33 trio rows (plus the 3 commented vllm rows),
+# and until the C15 dev lands the 83 read as `added` — the designed catalog-red
+# window, self-labelled; an 84th disappearance (removed beyond the vllm trio) or
+# a 104th survivor (a named row still live under gpu-ai) keeps refusing the exact
+# equalities.
+CF205_C15_MOVED = {
+    "home-3b-v3", "home-3b-v3-gpu", "local/qwen3.8-27b", "ornith-1.5-122b-q3", 
+    "ornith-1.5-122b-q4", "ornith-1.5-122b-q5", "ornith-1.5-122b-q6", 
+    "ornith-1.5-122b-strata-q4", "qwen3-vl-2b-bf16", "qwen3-vl-2b-bf16:caption", 
+    "qwen3-vl-2b-bf16:tags", "qwen3-vl-2b-q4", "qwen3-vl-2b-q4:caption", 
+    "qwen3-vl-2b-q4:tags", "qwen3-vl-2b-q8", "qwen3-vl-2b-q8:caption", 
+    "qwen3-vl-2b-q8:tags", "qwen3-vl-30b-a3b", "qwen3-vl-30b-a3b-bf16", 
+    "qwen3-vl-30b-a3b-bf16:caption", "qwen3-vl-30b-a3b-bf16:tags", 
+    "qwen3-vl-30b-a3b-q4", "qwen3-vl-30b-a3b-q4:caption", 
+    "qwen3-vl-30b-a3b-q4:tags", "qwen3-vl-30b-a3b-q8", 
+    "qwen3-vl-30b-a3b-q8:caption", "qwen3-vl-30b-a3b-q8:tags", 
+    "qwen3-vl-30b-a3b-thinking-bf16", "qwen3-vl-30b-a3b-thinking-q4", 
+    "qwen3-vl-30b-a3b-thinking-q8", "qwen3-vl-4b", "qwen3-vl-4b-bf16", 
+    "qwen3-vl-4b-bf16:caption", "qwen3-vl-4b-bf16:tags", "qwen3-vl-4b-q4", 
+    "qwen3-vl-4b-q4:caption", "qwen3-vl-4b-q4:tags", "qwen3-vl-4b-q8", 
+    "qwen3-vl-4b-q8:caption", "qwen3-vl-4b-q8:tags", "qwen3-vl-4b-thinking-bf16", 
+    "qwen3-vl-4b-thinking-q4", "qwen3-vl-4b-thinking-q8", "qwen3-vl-8b", 
+    "qwen3-vl-8b-bf16", "qwen3-vl-8b-bf16:caption", "qwen3-vl-8b-bf16:tags", 
+    "qwen3-vl-8b-q4", "qwen3-vl-8b-q4:caption", "qwen3-vl-8b-q4:tags", 
+    "qwen3-vl-8b-q8", "qwen3-vl-8b-q8:caption", "qwen3-vl-8b-q8:tags", 
+    "qwen3.6-27b-q6", "qwen3.6-27b-q8", "qwen3.6-35b-a3b-1m", 
+    "qwen3.6-35b-a3b-bf16", "qwen3.6-35b-a3b-q6", "qwen3.6-35b-a3b-q8", 
+    "qwen3.6-35b-a3b-q8-visual", "qwen3.8", "qwen3.8-27b-bf16", "qwen3.8-27b-q4", 
+    "qwen3.8-27b-q6", "qwen3.8-27b-q8", "qwen3.8-27b-q8-1m", 
+    "qwen3.8-27b-q8-visual", "qwen3.8-flash-next-heretic-q4", 
+    "qwen3.8-flash-next-orca-q6", "qwen3.8-flash-next-q3", "qwen3.8-flash-next-q4", 
+    "qwen3.8-flash-next-strata", "qwen3.8-flash-next-strata-orca", 
+    "qwen3.8-flash-next-strata-q4", "qwen36-heretic", "qwen36-huihui", 
+    "qwen38-ara", "qwen38-heretic", "qwen38-humanlike", "qwen38-orca", 
+    "qwen38-orca-f16", "qwen38-rana", "whisper-large-v3"
+}
+assert len(CF205_C15_MOVED) == 83, "C15 era ledger: the moved list must number 83 distinct names"
+assert not any(k.startswith("route:") for k in CF205_C15_MOVED), \
+    "C15 era ledger: T1 moves raw picks, never route picks — the 70-pick era stays under gpu-ai"
+assert CF205_C15_MOVED <= base, ("C15 era ledger: a named move is already absent from the history base — "
+                                 "the M8-A2 and M9-B era lists disagree")
+base = base - CF205_C15_MOVED
+assert len([k for k in base if not k.startswith("route:")]) == 36, \
+    "C15 era ledger: the re-frozen gpu-ai raw base must be the 33 trio rows + the 3 commented vllm rows"
 want_removed = {"qwen3.8-27b-vllm", "qwen3.8-27b-vllm-urgent", "qwen3.8-27b-vllm-low"}
 added = set(live) - base
 removed = base - set(live)
-# The C10 window is exactly "the 16 retirements still live AND the 26 twins
-# still owed" — self-label it; any other shape stays a plain red.
-c10_window = added == CF205_V3_RETIRED and removed == (want_removed | CF205_V3_ADDED)
-c10_note = (" — DESIGNED catalog window red naming C10 (the test wave re-froze the era at the 70-pick "
-            "base; the twins land and the 16 retirements leave with the C10 dev, chunks/C10.md)"
-            if c10_window else "")
-assert added == want_added, (f"rows added vs the cf-205 C10 re-frozen base: {sorted(added)} — want NONE "
-                             "(the base carries the C05 six, the C04 six, the D40 trio, the D55 trio, the ten "
-                             "cf-179 route rows and the owner's 70 route picks — the C10 era's 44 kept + 26 "
-                             "twins; a row beyond them is a wave the test session did not author)" + c10_note)
-assert removed == want_removed, (f"rows removed vs the cf-205 C10 re-frozen base: {sorted(removed)} — want only "
-                                 "the cf-143 vllm disable (the first era admitting removals keyed them to the "
-                                 "named 16, D-P34 directive 4 — a 17th gone row is drift, never the era)"
-                                 + c10_note)
+# The C15 window is exactly "the named 83 still live under gpu-ai and the vllm
+# trio the only gone rows" — self-label it; any other shape stays a plain red
+# (the C10-era classifier is dated history: the base moved past it).
+c15_window = added == CF205_C15_MOVED and removed == want_removed
+c15_note = (" — DESIGNED catalog window red naming C15 (the test wave re-froze the era at the post-move "
+            "gpu-ai base; the named 83 leave for the keyless gpu-llama provider with the C15 dev, "
+            "chunks/C15.md)"
+            if c15_window else "")
+assert added == want_added, (f"rows added vs the cf-205 C15 re-frozen base: {sorted(added)[:6]}… — want NONE "
+                             "(the base carries the owner's 70 route picks, the 33 trio rows and the 3 commented "
+                             "vllm rows; the named 83 live under gpu-llama from T1 on — a survivor or a foreign "
+                             "row is a wave the test session did not author)" + c15_note)
+assert removed == want_removed, (f"rows removed vs the cf-205 C15 re-frozen base: {sorted(removed)} — want only "
+                                 "the cf-143 vllm disable (the removal-admitting eras keyed their deltas to named "
+                                 "sets — D-P34's 16, D-P47's 83 PROVIDER-MOVES; an 84th gone row is drift, never "
+                                 "the era)"
+                                 + c15_note)
 PY
   # M9-C: peers <-> evidence for the two new lanes, in law order, plus the KEEP
   # half (fn 5 / q27 4 floors and the strata lane unchanged — an additive wave
@@ -2838,7 +2996,7 @@ PY
     python3 "$TMP/win.py" --ci "$f" 900 'qwen3.8-27b-radiance-tp2' '502' \
       || fail "M9[C05]: $f names the 27b-TP2 lane without the 502-while-idle law (the resting lane refuses loudly — same sentence q27's row carries)"
   done
-  ok "M9[C05 + cf-161 C03/C04/D40/D55 + cf-255]: eleven-trio radiance fleet — five strict trios + six named no-cheap-queue trios (fn 9/5/1 · q27 8/4/0 · flash-tp1 7/3/2 · q27-tp2 6/2/1 · q27-i4r 5/1/0 · radiance-i4r 4/0/0 · long-context 3/0/0 · q435 2/0/0 · q435-tp2 2/0/0 · swift-qwen4-35b-radiance 1/0/0 · swift-qwen4-35b-radiance-tp2 1/0/0 — the urgent column cross-lane unique outside the D55/cf-255 NAMED mirror rungs (the qwen4 pair shares rung 2 and the Swift PAIR rung 1 by ruling) and strictly decreasing between rungs, the def column unique outside the six NAMED zero lanes (AC5; a planted seventh non-strict trio refuses), no negative rung, ALL TWENTY-NINE low-column pairs named pairwise per D-19/D-22 + the D19/D40/D55/cf-255 zero-low closure, floors 5/4/3/2/1 + the six named 0s == each lane's own default row; D47 ctx PER ROW: the family figure on the strict lanes, the depth trio at its ruled 524288 (the family's first divergence, D18), the q435 trio + the Swift PAIR's two trios at their native 1048576 (the second divergence, D40; cf-255 1M-on-both), both figures named in the governing commentary, four ctx teeth self-proven (planted 200000, planted depth-collapse, planted native-collapse, stripped prose); radiance census 33 rows = 15 → 21 at C04 → 24 at D40 → 27 at D55 → 33 at cf-255; frozen delta vs the cf-255-re-frozen base == NO added rows + evidence-first peers unit for all ELEVEN floors (no /v1, no apiKey, roster-derived hosts, strata wave kept) + shadow/matrix bars for every new wire id + serving-authority guard + the PM opt-in/502-while-idle sentences on source and mirror (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure))"
+  ok "M9[C05 + cf-161 C03/C04/D40/D55 + cf-255]: eleven-trio radiance fleet — five strict trios + six named no-cheap-queue trios (fn 9/5/1 · q27 8/4/0 · flash-tp1 7/3/2 · q27-tp2 6/2/1 · q27-i4r 5/1/0 · radiance-i4r 4/0/0 · long-context 3/0/0 · q435 2/0/0 · q435-tp2 2/0/0 · swift-qwen4-35b-radiance 1/0/0 · swift-qwen4-35b-radiance-tp2 1/0/0 — the urgent column cross-lane unique outside the D55/cf-255 NAMED mirror rungs (the qwen4 pair shares rung 2 and the Swift PAIR rung 1 by ruling) and strictly decreasing between rungs, the def column unique outside the six NAMED zero lanes (AC5; a planted seventh non-strict trio refuses), no negative rung, ALL TWENTY-NINE low-column pairs named pairwise per D-19/D-22 + the D19/D40/D55/cf-255 zero-low closure, floors 5/4/3/2/1 + the six named 0s == each lane's own default row; D47 ctx PER ROW: the family figure on the strict lanes, the depth trio at its ruled 524288 (the family's first divergence, D18), the q435 trio + the Swift PAIR's two trios at their native 1048576 (the second divergence, D40; cf-255 1M-on-both), both figures named in the governing commentary, four ctx teeth self-proven (planted 200000, planted depth-collapse, planted native-collapse, stripped prose); radiance census 33 rows = 15 → 21 at C04 → 24 at D40 → 27 at D55 → 33 at cf-255; frozen delta vs the cf-205 C15-re-frozen base (gpu-ai 70 routes + 33 trio rows + the vllm trio gone; the named 83 provider-moved to gpu-llama at T1) == NO added rows + evidence-first peers unit for all ELEVEN floors (no /v1, no apiKey, roster-derived hosts, strata wave kept) + shadow/matrix bars for every new wire id + serving-authority guard + the PM opt-in/502-while-idle sentences on source and mirror (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure))"
 fi
 
 printf 'PASS: pipeline-models contract checks (%d ok)\n' "$checks"

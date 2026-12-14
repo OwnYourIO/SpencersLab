@@ -683,7 +683,7 @@ if want c7; then
       .rulesync/rules/00-comments-and-slop.md|skills/seaweedfs-debug/*|\
       .agents/notes/2026-12-11-cf-205-urgency-tier-design-note.md|\
       .agents/plans/2026-12-09-chore-retire-github-actions.md) : ;;
-      *) fail "c7: path outside C04's in-scope set: $p (base: $BASE; cf-124 plan-folder + cf-143 radiance + cf-55 chart-half + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits and cf-161 plan-folder admit and cf-159 C28 push-argocd comment-only admit in the union and cf-178 plan-folder admit and cf-178 C04 templates/STATE.json admit and the 2026-12-09 GitHub-Actions-retirement admits and cf-179 plan-folder + charts/ai-router chart-tree admits (C01 review M1, cf-143 radiance precedent) and cf-179 C03 custom-values/gpu leg admit (C03 review M1, cf-55 precedent) and cf-179 C06 services/monitoring dashboard-entry admit (C06 hand-back) and cf-179 C07 transition-runbook note admit (C07 carry) and cf-179 AM-17 owner-review renames admit (charts/litellm tree + monitoring dashboard delivery) and cf-179 AM-22 D38 CNPG-rail admits (pg-litellm.yaml + pg-litellm-secret.yaml umbrella templates) and cf-196 own-plan-folder + charts/wekan directory admit and cf-197 own-plan-folder + plans-root PERMISSIONS-INVENTORY.md admits and cf-205 C05 urgency design-note admit on the cf-179 C07 per-file .agents/notes class and cf-205 own-plan-folder directory admit (the ticket's own folder, cf-196/cf-178 precedent) and cf-254 own-plan-folder directory admit (the ticket's own folder, same precedent) in the union)" ;;
+      *) fail "c7: path outside C04's in-scope set: $p (base: $BASE; cf-124 plan-folder + cf-143 radiance + cf-55 chart-half + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits and cf-161 plan-folder admit and cf-159 C28 push-argocd comment-only admit in the union and cf-178 plan-folder admit and cf-178 C04 templates/STATE.json admit and the 2026-12-09 GitHub-Actions-retirement admits and cf-179 plan-folder + charts/ai-router chart-tree admits (C01 review M1, cf-143 radiance precedent) and cf-179 C03 custom-values/gpu leg admit (C03 review M1, cf-55 precedent) and cf-179 C06 services/monitoring dashboard-entry admit (C06 hand-back) and cf-179 C07 transition-runbook note admit (C07 carry) and cf-179 AM-17 owner-review renames admit (charts/litellm tree + monitoring dashboard delivery) and cf-179 AM-22 D38 CNPG-rail admits (pg-litellm.yaml + pg-litellm-secret.yaml umbrella templates) and cf-196 own-plan-folder + charts/wekan directory admit and cf-197 own-plan-folder + plans-root PERMISSIONS-INVENTORY.md admits and cf-205 C05 urgency design-note + cf-205 C15 transition-contract note admits on the cf-179 C07 per-file .agents/notes class and cf-205 own-plan-folder directory admit (the ticket's own folder, cf-196/cf-178 precedent) and cf-254 own-plan-folder directory admit (the ticket's own folder, same precedent) in the union)" ;;
     esac
   done <"$TMP/changed.txt"
   # cf-159 C28 era pin: the push-argocd.yaml admit is COMMENT-ONLY — the one
@@ -852,15 +852,21 @@ if want c11; then
       || fail "c11[cf-106 C10 AC4, re-pinned 2026-11-22]: $f's runner-model sentence lost the chain origin (cf-106 OQ-14) — the 2026-11-22 ruling supersedes 2026-11-09, which superseded OQ-14; the paragraph keeps the chain"
     python3 "$TMP/negwin.py" --ci "$f" 900 'loop' 'one' 'pipeline-worker.md' \
       || fail "c11[cf-106 C10 AC4]: $f still describes the loop surface as a pair — the paragraph must name the single pipeline-worker.md runner"
-    # Shell-level alternation: negwin.py's needles are literal (str.find),
-    # so a grep-E-style 'per-card|per card|rout' string was satisfiable only
-    # by the pipe string itself — one honest spelling per window call.
-    if ! { python3 "$TMP/negwin.py" --ci "$f" 900 'provider' 'per-card' \
-        || python3 "$TMP/negwin.py" --ci "$f" 900 'provider' 'per card' \
-        || python3 "$TMP/negwin.py" --ci "$f" 900 'provider' 'rout'; } \
+    # cf-205 C15 dated re-anchor of what this arm proves (2026-12-14, routed
+    # repair; the older discipline — literal negwin needles, one honest spelling
+    # per window call — stands): the provider+rout DISJUNCTION went vacuous when
+    # the two-provider paragraph landed — that prose legitimately co-locates
+    # "providers" with "route:*"/"ai-router" within 900 chars, so the loose
+    # 'rout' spelling satisfied the arm even in the routing-deleted control copy
+    # (the control caught it: the needle was the lie, not the prose — no
+    # AGENTS.md contortions). The arm now pins the Provider-label routing
+    # SENTENCE itself, the exact shape the vacuity control locates and deletes:
+    # its two clauses must co-locate, and neither string exists anywhere else in
+    # the two files.
+    if ! python3 "$TMP/negwin.py" --ci "$f" 900 'per-card routing inside the run' 'no provider filter' \
         >"$TMP/c11-route.out" 2>&1; then
       cat "$TMP/c11-route.out" >&2
-      fail "c11[cf-106 C10 AC4]: $f never says Provider is per-card routing inside the run (no per-card / per card / rout spelling within 900 chars of provider) — the scheduler split is retired"
+      fail "c11[cf-106 C10 AC4, re-pinned cf-178 C07, needle tightened cf-205 C15]: $f does not state the Provider-label routing law (the per-card routing sentence and its no-provider-filter clause must co-locate) — the scheduler split is retired, and so is the loose rout spelling the two-provider prose made vacuous"
     fi
     strays=$(grep -inE 'pipeline-worker-local|two loop (files|tasks)|both loop tasks' "$f" || true)
     [ -z "$strays" ] || { printf '%s\n' "$strays" >&2; fail "c11[cf-106 C10 AC4]: $f still names the retired second loop task in current-state prose"; }
@@ -911,16 +917,17 @@ PY
   then
     fail "c11 control: the routing-deleted copy could not be fabricated (fixture fault)"
   fi
-  if { python3 "$TMP/negwin.py" --ci "$TMP/rules-noroute.md" 900 'provider' 'per-card' \
-      || python3 "$TMP/negwin.py" --ci "$TMP/rules-noroute.md" 900 'provider' 'per card' \
-      || python3 "$TMP/negwin.py" --ci "$TMP/rules-noroute.md" 900 'provider' 'rout'; } >"$TMP/noroute.out" 2>&1; then
-    fail "c11 control: the routing-passage-deleted copy still satisfies the per-card routing arm — the alternation is inert"
+  # cf-205 C15: the control runs the SAME tightened needle pair as the live arm
+  # (a control probing a looser law than the arm is exactly the drift class D83
+  # warns about — the pair is exact).
+  if python3 "$TMP/negwin.py" --ci "$TMP/rules-noroute.md" 900 'per-card routing inside the run' 'no provider filter' >"$TMP/noroute.out" 2>&1; then
+    fail "c11 control: the routing-passage-deleted copy still satisfies the per-card routing arm — the needle is inert"
   fi
-  if ! grep -qE 'missing needle: (per-card|per card|rout)' "$TMP/noroute.out"; then
+  if ! grep -qE 'missing needle: (per-card routing inside the run|no provider filter)' "$TMP/noroute.out"; then
     cat "$TMP/noroute.out" >&2
-    fail "c11 control: the deleted copy failed the arm without a missing-needle naming one of the three alternatives — the failure is not the arm's"
+    fail "c11 control: the deleted copy failed the arm without a missing-needle naming one of the two sentence clauses — the failure is not the arm's"
   fi
-  ok "c11[cf-106 C10 AC4, re-pinned cf-178 C07]: the worker paragraph names one loop file, the served gpu-ai/qwen3.8-flash-next-radiance-long-context runner row with its dated ruling chain (2026-11-22 row it superseded and the 2026-12-07 move to it), and per-card Provider routing on rules source and generated AGENTS.md — a copy carrying the superseded prefix id reddens the needle, a fabricated pair sentence is rejected, and deleting the routing sentence reddens the routing arm"
+  ok "c11[cf-106 C10 AC4, re-pinned cf-178 C07, routing needle tightened cf-205 C15]: the worker paragraph names one loop file, the served gpu-ai/qwen3.8-flash-next-radiance-long-context runner row with its dated ruling chain (2026-11-22 row it superseded and the 2026-12-07 move to it), and the Provider-label routing SENTENCE (per-card routing inside the run + no provider filter, co-located — not the loose rout co-location the two-provider prose can fake) on rules source and generated AGENTS.md — a copy carrying the superseded prefix id reddens the needle, a fabricated pair sentence is rejected, and deleting the routing sentence reddens the routing arm"
 fi
 
 # --- c12: cf-124 C05 — the feature-branch hard rule gains the gated-mint clause --

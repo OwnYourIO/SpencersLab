@@ -12,6 +12,19 @@ gates on. The machine-checked half stays
 commands; the suite is the test lane's artifact and this doc never restates its
 verdicts — it sequences them).
 
+**Dated status 2026-12-14 (cf-205 C15, owner rulings D-P46/D-P47/D-P48): §4 step 2
+EXECUTED repo-side.** The project `.opencode/opencode.jsonc` carries
+`gpu-ai.settings.baseURL = https://ai-router.spencerslab.com/v1` with the
+`{env:GPU_AI_API_KEY}` row kept, and a SECOND provider `gpu-llama` — the
+llama-swap front at `https://llama.spencerslab.com/v1`, keyless — took the 83
+llama-swap-only picks the alias front does not answer (D-P47 "Keep via second
+provider": the §5 trio-deletion lane is CLOSED by ruling, no trio and no raw pick
+leaves the file; the catalog census stays 186, gpu-ai 103 + gpu-llama 83). The
+key's class is ruled too (D-P48): a per-caller service-account virtual key, not
+the LiteLLM deployment credential, which no workload may hold. Still owner-owned after this commit: §2's probe set P1–P6 and the
+`/v1/models` receipt, §4 step 3 (the machine-local row, U-5 record-only), step 5's
+Open WebUI retarget, step 6, and step 7's loop-row move to the D17 successor.
+
 | surface | what it grades | how to run |
 |---|---|---|
 | contract static arms c1–c4 | merge-time posture: the new seats render as C03 shipped AND every existing consumer surface provably untouched (D14's promise, machine-checked) | `bash tests/services/ai-router-contract.sh` → `PASS ... (5 ok)`, offline |
@@ -50,6 +63,10 @@ surfaces are cited below D33-era.)*
    resolve only once the endpoint reaches ai-router. `baseURL` is still
    `https://llama.spencerslab.com/v1`; `apiKey` already rides
    `{env:GPU_AI_API_KEY}` (D8: env interpolation only, never a value in Git).
+   Dated 2026-12-14 (cf-205 C15): this paragraph is the pre-T1 record — the
+   grammar block replaced those ten rows, `baseURL` is the ai-router front now,
+   and the llama-swap ids this front does not answer sit under `gpu-llama`
+   (D-P47).
    The nine `body.priority` trios (27 live rows; +3 commented vllm rows share
    the grep shape — census 30; the ninth rode the owner-ruled rebase, AM-15)
    stay byte-unchanged (D16). Check: c2 census +
@@ -267,13 +284,13 @@ step 8 (§7). Actor `agent` = the T1 card's pipeline lane; `owner` = human-only.
 | # | surface · site | move | actor | precondition |
 |---|---|---|---|---|
 | 1 | T1 card lane | branch off fresh `main`; scope = D19-T1 + this runbook | agent | item 14 GO recorded in the ticket |
-| 2 | project `.opencode/opencode.jsonc`, gpu-ai `settings.baseURL` | `https://llama.spencerslab.com/v1` → `https://ai-router.spencerslab.com/v1` (one line; the `{env:GPU_AI_API_KEY}` row shipped in C04) | agent | item 5 settled the spelling; the workspace exports `GPU_AI_API_KEY` (key delivery stays outside git, D8) |
+| 2 | project `.opencode/opencode.jsonc`, gpu-ai `settings.baseURL` | `https://llama.spencerslab.com/v1` → `https://ai-router.spencerslab.com/v1` (one line; the `{env:GPU_AI_API_KEY}` row shipped in C04) — **EXECUTED 2026-12-14 by cf-205 C15 (D-P46), with the keyless `gpu-llama` provider added for the ids the front does not answer (D-P47)** | agent | item 5 settled the spelling; the workspace exports `GPU_AI_API_KEY` (key delivery stays outside git, D8) |
 | 3 | machine-local `~/.config/opencode/opencode.json` gpu-ai row + coder-workspace envs; `gpu-moe` disposition U-5 | same endpoint + key leg, machine-local; the AGENTS.md fleet-table record rides the same change | **owner only** (U-5 class — no agent edits machine-local config) | step 2 verified for at least one workspace |
 | 4 | `pipeline-models` routes table + pins + loud-502 prose (`.rulesync/` sources → rulesync regen) | resolution targets flip from raw served ids to the `route:*` alias ids; the test lane re-pins (M8/M9 chain head, `cf178-model-routes`; a hyphen verdict adds the §3 step-5 colon-literal sites); loud-502 prose retires path-wide scoped + dated (D15); C05's MINOR-1/NIT-1 stale phrases land here | agent (pins: test-lane carry) | steps 2–3 green per consuming workspace: discovery lists the aliases and one completion rides the item-6 header shape |
 | 5 | Open WebUI `services/gpu/prod/values.yaml:1036` | `openaiBaseApiUrl` → `http://gpu-litellm.default.svc.cluster.local:4000/v1`; auth via the D18 in-cluster `secretKeyRef` to Secret `litellm` key `LITELLM_MASTER_KEY` (ExternalSecret `litellm` renders it in namespace `default`, `charts/litellm/templates/secret-litellm.yaml` — no second Bitwarden item) | agent (ArgoCD syncs) | item 13 landed (the Secret exists); the contract-c2 `openaiBaseApiUrl` arm re-pins with this commit (test lane) |
 | 6 | Pictaria in-app LLM config | re-point endpoint + master key (not repo state) | owner | step 5 green (same key, same host shape) |
 | 7 | `.agents/loops/card-reconcile.md:5` `model:` | served literal → `gpu-ai/route:runner`; the dated owner ruling of 2026-12-09 (D17) is the sole authority; loop files stay byte-frozen until this step; scheduler toggle + fingerprint stay owner-owned | agent edits, owner approves the row | `route:runner` resolves at discovery on the new endpoint (steps 2–4) |
-| 8 | catalog trios | delete the eight `body.priority` trios (§5) — LAST leg | agent (census re-pins: test lane) | every client rides aliases and has soaked |
+| 8 | catalog trios | delete the eight `body.priority` trios (§5) — LAST leg — **CLOSED BY RULING 2026-12-14 (D-P47): the owner chose keep-via-second-provider, so nothing deletes — the raw picks moved to `gpu-llama` and all 11 trios (33 rows) stay under `gpu-ai`** | agent (census re-pins: test lane) | every client rides aliases and has soaked |
 
 ## 5. Trio-deletion lane (D16 second half — T1 scope)
 

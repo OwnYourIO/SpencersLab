@@ -886,6 +886,7 @@ if want c8; then
       .github_old/*|.forgejo/workflows/rulesync.yaml|.forgejo/workflows/aislop.yaml|\
       .rulesync/rules/00-comments-and-slop.md|skills/seaweedfs-debug/*|\
       .agents/notes/2026-12-11-cf-205-urgency-tier-design-note.md|\
+      .agents/notes/2026-12-10-cf-179-ai-router-transition-contract.md|\
       .agents/plans/2026-12-09-chore-retire-github-actions.md|\
       services/monitoring/prod/dashboards/litellm.json) return 0 ;;
       *) return 1 ;;
