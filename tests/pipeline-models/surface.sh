@@ -550,13 +550,16 @@ if want m2; then
     grep -qF '`Qwen Flash Next`' "$f" && fail "M2[AC2]: $f gained a 'Qwen Flash Next' option — Q6 veto"
     grep -qF '`Qwen 27b`' "$f" && fail "M2[AC1,AC3 cf-106 C02]: $f still offers the retired 'Qwen 27b' label — the picker's only dense row must read Qwen Dense (OQ-6)"
     grep -qF 'pipeline-models' "$f" || fail "M2[AC2]: $f no longer cites pipeline-models as the mapping authority"
-    # Derivation reads as ALIAS ROUTES + the inherit case (cf-178 C04). The
-    # superseded needles demanded the two id literals here, which is exactly the
-    # shape AC1/R1 retired: ids live in pipeline-models alone, and every other
-    # skill cites the alias. Co-windowed so the routes and the inherit case read
-    # as one derivation passage rather than three scattered hits.
-    python3 "$TMP/win.py" --ci "$f" 400 'route:flash-local' 'route:dense-local' 'inherit' \
-      || fail "M2[AC2 re-pinned cf-178 C04]: $f's derivation does not carry both alias routes beside the inherit case (blank Model(s) → pass no \`model\`; explicit checks → route:*) — pipeline-models owns the ids, this file cites them"
+    # Derivation reads as the Kickoff picker mapping CITATION + the inherit case
+    # (cf-267 C02 re-pin, 2026-12-14: the route:flash-local / route:dense-local
+    # aliases retired 2026-12-13, D-P34, and C02 removed those literals from
+    # this file by ruling — the superseded needle positively pinned the retired
+    # shape). ids and rules live in pipeline-models alone; this file cites the
+    # mapping section. Co-windowed so the citation and the inherit case read as
+    # one derivation passage rather than scattered hits (min span 547 B at the
+    # re-pin; the window keeps the era's ~600).
+    python3 "$TMP/win.py" --ci "$f" 600 'kickoff picker mapping' 'inherit' \
+      || fail "M2[AC2 re-pinned cf-267 C02]: $f's derivation does not carry the Kickoff picker mapping citation beside the inherit case (blank Model(s) → pass no \`model\`; the combos route through pipeline-models' picker-mapping rules, the aliases retired 2026-12-13 D-P34) — pipeline-models owns the ids and the rules, this file cites them"
     # Locality teeth (AC1/R1 law, asserted here so this arm cannot drift back to
     # the retired shape unnoticed): a served-id literal on the kickoff pair is a
     # second authority, which is what R1 exists to prevent.
@@ -584,7 +587,7 @@ if want m2; then
     grep -qF 'qwen3.8-27b-q6' "$f" && fail "M2[AC2]: $f still cites qwen3.8-27b-q6 as the Local default (stale after C06)"
     grep -qF 'qwen3.8-flash-q6' "$f" && fail "M2[AC2]: $f still cites the dropped flash-q6 mapping"
   done
-  ok "M2[AC1–AC3, re-pinned cf-radiance C02]: kickoff keeps the four pinned options, cites pipeline-models, and its derivation routes the Local/blank default to gpu-ai/qwen3.8-flash-next-radiance and explicit Dense+Local to gpu-ai/qwen3.8-27b-radiance, with no strata-q4/q3/q4/strix/27b-q4 restatement and no stale q6 claims"
+  ok "M2[AC1–AC3, re-pinned cf-radiance C02 + cf-267 C02]: kickoff keeps the four pinned options, cites pipeline-models, and its derivation cites the Kickoff picker mapping beside the inherit case, with no served-id, strata-q4/q3/q4/strix/27b-q4 restatement and no stale q6 claims"
 fi
 
 # --- M3: gpu-ai provider catalog — presence HOLD (DECISIONS D5 re-base) --------
@@ -785,18 +788,23 @@ PY
       fail "M5[AC1 cf-106 C02]: $f mentions 'Qwen 27b' $n27 times — only the alias sentence may carry the retired label, every other current-state use must read Qwen Dense"
     fi
     ok "M5[AC3 cf-106 C02]: $f's only 'Qwen 27b' mention is the alias (alias sentence present, temporary-cited, and the retired label appears nowhere else)"
-    # Routing-paragraph combination clauses (cf-178 C04 re-pin): the combos are
-    # ROUTES here, and the Local-only answer is the inherit case. The
-    # superseded needle demanded the 'flash-next-radiance' + 'assume' clause,
-    # i.e. an id literal in a second file — precisely the shape AC1/R1 retired
-    # (boards is id-free by design; 'assume' is pipeline-models' phrasing and
-    # M1 pins it there).
-    python3 "$TMP/win.py" --ci "$f" 600 'qwen flash' 'local' 'route:flash-local' 'route:dense-local' \
-      || fail "M5[AC1 re-pinned cf-178 C04]: $f's routing paragraph does not resolve the Flash+Local and Dense+Local combos through the alias routes (the combinations must read as route:* citations, not as id literals)"
-    # Tight window (200): the Dense+Local row, the Local-only inherit case and
-    # its "pass no model" wording must be one passage, not scattered mentions.
-    python3 "$TMP/win.py" --ci "$f" 200 'route:dense-local' 'inherit' 'pass no' \
-      || fail "M5[AC1 cf-178 C04]: $f's Local-only answer is not the inherit case beside the route table (blank/Local-only → pass no \`model\`, per pipeline-models D35c)"
+    # Routing-paragraph combination clauses (cf-178 C04 re-pin; cf-267 C02
+    # re-pin, 2026-12-14): the combos are ROUTES here, and the Local-only answer
+    # is the inherit case. The superseded needle demanded the
+    # 'flash-next-radiance' + 'assume' clause, i.e. an id literal in a second
+    # file — precisely the shape AC1/R1 retired (boards is id-free by design;
+    # 'assume' is pipeline-models' phrasing and M1 pins it there). The cf-267
+    # needle set replaces the retired alias literals (D-P34, 2026-12-13) with
+    # the Kickoff picker mapping citation + the lane descriptors the combos
+    # resolve to; boards stays id-free and the min span measures 254 B.
+    python3 "$TMP/win.py" --ci "$f" 600 'qwen flash' 'qwen dense' 'kickoff picker mapping' 'fleet-default long-context lane' 'q27 lane' \
+      || fail "M5[AC1 re-pinned cf-267 C02]: $f's routing paragraph does not resolve the Flash+Local and Dense+Local combos through the Kickoff picker mapping citation (the combinations read as the mapping citation + lane descriptors, not as id literals — the route aliases retired 2026-12-13, D-P34)"
+    # Tight window (250 — re-measured at the cf-267 C02 re-pin: the q27-lane
+    # row → pass no spans 227 B): the Dense+Local row, the Local-only inherit
+    # case and its "pass no model" wording must be one passage, not scattered
+    # mentions.
+    python3 "$TMP/win.py" --ci "$f" 250 'qwen dense' 'q27 lane' 'inherit' 'pass no' \
+      || fail "M5[AC1 re-pinned cf-267 C02]: $f's Local-only answer is not the inherit case beside the dense row (blank/Local-only → pass no \`model\`, per pipeline-models D35c; the Dense+Local route is the q27-lane citation now — the alias retired 2026-12-13, D-P34)"
     # Locality teeth: boards carries NO served-id literal (R1 scans it too;
     # asserted here so a re-introduced literal is named by this arm as well).
     grep -qF 'gpu-ai/qwen3.8-' "$f" \
@@ -811,11 +819,13 @@ PY
       && fail "M5[AC2]: $f names qwen3.8-flash-next-q3 — the named alternate lives only in the pipeline-models bullet (red before C01)"
     grep -qF 'strix' "$f" \
       && fail "M5[AC3]: $f names strix — only the pipeline-models strata row clause may name it (Q3)"
-    # cf-178 C04 re-pin: same D20 ruling, alias shape — boards cites
-    # route:dense-local and keeps its unless-another-quant escape. The id itself
-    # is pipeline-models' to carry (AC1/R1 locality: boards is id-free by design).
-    python3 "$TMP/win.py" --ci "$f" 400 'dense' 'local' 'route:dense-local' 'unless' \
-      || fail "M5[AC2 re-pinned cf-178 C04]: $f's routing paragraph lacks the Dense + Local → route:dense-local unless-another-quant escape (owner ruling 2026-11-22 D20 stands; only the spelling moved to the alias)"
+    # cf-267 C02 re-pin: same D20 ruling, citation shape — boards cites the q27
+    # lane through the Kickoff picker mapping (the route:dense-local alias
+    # retired 2026-12-13, D-P34) and keeps its unless-another-quant escape. The
+    # id itself is pipeline-models' to carry (AC1/R1 locality: boards is id-free
+    # by design). Min span measures 67 B at the re-pin.
+    python3 "$TMP/win.py" --ci "$f" 400 'dense' 'local' 'q27 lane' 'unless' \
+      || fail "M5[AC2 re-pinned cf-267 C02]: $f's routing paragraph lacks the Dense + Local → q27-lane unless-another-quant escape (owner ruling 2026-11-22 D20 stands; the alias retired 2026-12-13, D-P34 — the citation is the Kickoff picker mapping)"
     grep -qF 'qwen3.8-27b-q4' "$f" \
       && fail "M5[AC2 re-pinned cf-radiance C02]: $f still routes a Local answer to qwen3.8-27b-q4 — every boards route string moves into the radiance family (D4/D16/D20); the class table's background leg lives in pipeline-models alone"
     # The blank-Model(s) card default: either it names the radiance lane or it
@@ -836,7 +846,7 @@ PY
     then fail "M5[AC2 re-pinned cf-radiance C02]: $f's blank-Model(s) card default resolves to nothing current (red until C02: it must name a radiance lane or cite pipeline-models)"; fi
     grep -qF 'qwen3.8-27b-q6' "$f" && fail "M5[AC2]: $f still routes only-Local to qwen3.8-27b-q6 (stale default after C06)"
   done
-  ok "M5[AC1–AC3, re-pinned cf-radiance C02 + cf-178 C02/D18]: boards Model(s) line names the canonical four with NOTHING arriving checked (no fifth, no default-check literal); the temporary alias sentence binds a live Qwen 27b check and is the retired label's only survivor on the pair; the routing paragraph carries the radiance combination clause and the D20 Dense+Local unless-clause with no strata/q3/strix/27b-q4 restatement, and the blank-card default resolves through a radiance lane or the pipeline-models citation"
+  ok "M5[AC1–AC3, re-pinned cf-radiance C02 + cf-178 C02/D18 + cf-267 C02]: boards Model(s) line names the canonical four with NOTHING arriving checked (no fifth, no default-check literal); the temporary alias sentence binds a live Qwen 27b check and is the retired label's only survivor on the pair; the routing paragraph carries the Kickoff-picker-mapping combination citations and the D20 Dense+Local unless-clause with no strata/q3/strix/27b-q4 restatement, and the blank-card default resolves through a radiance lane or the pipeline-models citation"
 fi
 
 # --- M6: mirror integrity + regeneration contract (AC5) ----------------------------

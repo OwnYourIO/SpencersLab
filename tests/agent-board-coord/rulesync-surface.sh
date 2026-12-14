@@ -1104,11 +1104,16 @@ fi
   # locality, pinned by tests/cf178-model-routes R1, which scans this mirror).
   # 'assume' is pipeline-models' phrasing and stays pinned there; the boards
   # clause is the route citation, and D20's unless-another-quant escape rides it.
-  python3 "$TMP/window.py" --ci "$SKILL_GEN" 600 'flash' 'local' 'route:flash-local' \
-    || fail "c11[C06, re-pinned cf-178 C04]: the routing paragraph does not resolve Flash+Local through route:flash-local (the runner-literal chain cf-106 OQ-14 -> 2026-11-09 strata-q4 -> 2026-11-22 radiance moved this needle twice; C04 moves the SPELLING to the alias, not the ruling)"
-  python3 "$TMP/window.py" --ci "$SKILL_GEN" 400 'local' 'route:dense-local' 'unless' 'quant' \
-    || fail "c11[C06, re-pinned cf-178 C04]: the routing paragraph lacks the Qwen Dense+Local -> route:dense-local unless-another-quant clause (owner ruling 2026-11-22 D20 stands; only the spelling moved to the alias)"
-  ok "c11: five checklist titles with full item sets — Services = regenerated ls services/ folders ∪ the fixed six exactly (unlisted tokens rejected); Lifecycle's twelve items (cf-178 C02) + the eight-name nothing-checked default + the untouched two-member OPT-IN sentence; Model(s) four options arriving unchecked (no default-check literal), source and mirror agreeing and the retired label surviving only as the alias; HITL items mirror the eleven stop-point names + Final Review default; combination clauses present on the 2026-11-22 radiance routes (D16/D20 re-pin)"
+  # cf-267 C02 re-pin (2026-12-14): the alias spelling retired 2026-12-13
+  # (D-P34) and left this file by ruling — the windows pin the Kickoff picker
+  # mapping citation + the lane descriptors (Flash -> the fleet-default
+  # long-context lane, Dense -> the q27 lane); D20's escape rides the Dense
+  # clause unchanged. Min spans measure 129 / 72 B at the re-pin.
+  python3 "$TMP/window.py" --ci "$SKILL_GEN" 600 'flash' 'local' 'kickoff picker mapping' 'fleet-default long-context lane' \
+    || fail "c11[C06, re-pinned cf-267 C02]: the routing paragraph does not resolve Flash+Local through the Kickoff picker mapping citation (the chain cf-106 OQ-14 -> 2026-11-09 strata-q4 -> 2026-11-22 radiance -> 2026-12-13 D-P34 moved this needle three times; the citation shape is the ruled end state)"
+  python3 "$TMP/window.py" --ci "$SKILL_GEN" 400 'local' 'q27 lane' 'unless' 'quant' \
+    || fail "c11[C06, re-pinned cf-267 C02]: the routing paragraph lacks the Qwen Dense+Local -> q27-lane unless-another-quant clause (owner ruling 2026-11-22 D20 stands; the alias retired 2026-12-13, D-P34)"
+  ok "c11: five checklist titles with full item sets — Services = regenerated ls services/ folders ∪ the fixed six exactly (unlisted tokens rejected); Lifecycle's twelve items (cf-178 C02) + the eight-name nothing-checked default + the untouched two-member OPT-IN sentence; Model(s) four options arriving unchecked (no default-check literal), source and mirror agreeing and the retired label surviving only as the alias; HITL items mirror the eleven stop-point names + Final Review default; combination clauses present on the Kickoff-picker-mapping citation shape (cf-267 C02 re-pin; D-P34 alias retirement, D20 unless-escape rides)"
 fi
 
 # --- c12: slug/session custom fields, cf- slugs, session-origin URL, no run tag (C02 AC1, cf-50 r2 re-pin) --

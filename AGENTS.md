@@ -404,8 +404,11 @@ forward — end with the `delegated` marker) or the reconciler itself
 walks `Rework → Not Started → Low Priority`, pre-filters candidates by
 registry and **Executing** membership, and spawns a fresh TOP-LEVEL
 `agent-board-coord-local`/`agent-board-coord-pr` session per pickable
-card — setting that coordinator's variant from the card's checked
-Lifecycle `Deployment` bit and its model tiers from the Model(s)
+card — defaulting that coordinator's variant to `agent-board-coord-pr`
+unless the card or launch explicitly asks for the commit-only
+`agent-board-coord-local` (owner directive 2026-12-14; the checked
+Lifecycle `Deployment` bit keeps its PR end-state depth and its
+deploy-fixer meaning), setting its model tiers from the Model(s)
 checklist, and handing it the pre-resolved launch brief; the reconciler
 never CLAIMS — it runs no `pipeline_claim` for itself, the spawned coord
 performs the registration, so the registered holder stays the working

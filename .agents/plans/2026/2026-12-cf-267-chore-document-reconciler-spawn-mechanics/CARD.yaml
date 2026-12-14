@@ -1,0 +1,193 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-14T10:02-0700, from get_card_details via agent-board-coord-local coord session ses_d8a84cf92ffeHwD3Ob3KRxe3X3
+# writer: agent-board-coord-local   role: claimed card of this run
+id: zifL8BNZQ9f5vKaBe
+card_number: 267
+title: "Document reconciler spawn mechanics: session-create location shape, prompt body shape/ceiling, HANDOFF route"
+description: |
+  FRICTION RECORD (owner-directed, 2026-12-14) — filed by the reconciler session ses_d8abfe069ffeCCfcSZPxTCoIuY at the AD-212/213/214 owner-directed kickoff (cards AD-212 wKoCx67hXyLSK5MbP, AD-213 eXgSy564yHps8NXzm, AD-214 ebZsaMeoQvaRc2gsT). Three engine/skill-doc friction items from the reconciler's spawn leg; none is addressed by AD-259 (board-schema work). Fix = documentation in the .rulesync sources (boards skill Reconcile spawn contract + long-form handoff subsection; operational notes), then rulesync generate — never hand-edit generated surfaces.
+
+  ## 1. Session-create honors ONLY location:{"directory": <absolute path>} — every other shape is SILENTLY ignored
+
+  POST /api/session accepts and ignores (201, no error) these body fields for directory placement: "directory", "root", "parentDirectory", "projectID", and a ?directory= query param. A session created without the exact location shape lands in the SERVER DEFAULT project (/home/coder here) — the wrong project means no repo AGENTS.md, no dev-boards MCP, no card-runner plugin, no pipeline_* tools, no agent definition: a spawned board-coord is dead on arrival at pipeline_claim. PATCH cannot move location afterwards (silently ignored; directory is creation-only). The schema was only discoverable via deliberate 400s ("Expected Location.PublicRef | null" at ["location"], then "Expected AbsolutePath" at ["location"]["directory"]).
+  ASK: document the exact working shape + the silent-ignore failure mode + the 8-stray-session cost warning in the boards skill's Reconcile spawn contract (and the agent file's spawn roster bullet). Working create call shape (verified 2026-12-14): opencode api post /api/session -d '{"agent": <name>, "title": <slug>, "location": {"directory": "/abs/repo/root"}, "model": {"providerID": ..., "id": ..., "variant": "default"}, "metadata": {...}}'.
+
+  ## 2. Prompt endpoint: flat {"text": ...} body, and long bodies fail opaquely
+
+  POST /api/session/:id/prompt takes a FLAT {"text": "..."} body — a parts-shaped body fails with "Missing key at [\"text\"]" (misleading). Bodies beyond roughly 1.2-3 KB fail with a bare "Expected a valid JSON body" — the real cause is the caller's tool-call argument truncation before the shell sees the command, so the error names neither cause. Practical ceiling: keep each shell command under ~1.2 KB of payload. Working route for long launch briefs: the boards skill's HANDOFF file route (HANDOFF.md in the ticket folder, pointer message to the coord) — proven 2026-12-14 on all three cards; the skill frames HANDOFF as the escape for content the brief "cannot hold" but never names the ceiling.
+  ASK: record the flat-text shape, the truncation failure mode and the ~1.2 KB ceiling in the boards skill (Reconcile spawn contract / long-form handoff subsection) so the next reconciler goes straight to the chunked/HANDOFF route.
+
+  ## 3. Shell grants are literal-prefix matches (minor)
+
+  The session-API grants match the command string PREFIX only: a leading "echo" or any other token before "opencode api ..." falls through to the shell deny even when the rest matches an allow row. Unquoted /api/session paths are denied (already documented in the agent file); variable expansion inside an allowed prefix works. No doc change proposed beyond the existing note — recorded for completeness.
+
+  ## Constraints for the fix run
+
+  - Edit .rulesync/ sources (rules/skills), regenerate with rulesync generate, commit sources + generated output together.
+  - Keep every agent's question explicitly allowed.
+  - No board structure changes needed; this is agent-context documentation only.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -19
+parent_id: ""
+label_ids: ["3PGnrD", "PnhFKk", "jXX4GM"]
+labels:
+  3PGnrD: "Pipeline: Context"
+  PnhFKk: "Provider: Local"
+  jXX4GM: "Bucket: Context"
+custom_fields:
+  "slug": null
+  "Priority": null
+slug_stack: []
+current_slug: null
+checklists:
+  - id: 46m5oEf9ryrnndgyp
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: zqyrPAMBJ2yWLd3xj
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: fxjgj9kYLNk284juC
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: MtcrLNZ33qH54kpbz
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: xeBNDM5Ymk7xEY9uf
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+dependencies: []
+comments:
+  items:
+    - id: eWw4HTukikKi9X5KJ
+      comment: "FRICTION ADDENDUM (2026-12-14, reconciler ses_d8abfe069ffeCCfcSZPxTCoIuY, same launch round as AD-258/AD-259): item 4 — the boards skill's Model(s) routing citation \"Qwen Flash + Local checked -> route:flash-local\" does NOT resolve on the served catalog: spawning AD-258/AD-259 with gpu-ai/route:flash-local failed instantly with provider.no-route \"Model unavailable\" on BOTH sessions (the served gpu-ai catalog is the cf-205 C10 role grammar {coord,explore,research,plan,test,code,dev,review,deploy,debug} x variants — no flash-local alias). Both runs were recreated with INHERIT (no model pinned), which is the D35c blank-answer default and satisfied the owner's \"defaults for models\" directive. ASK: the skill's route citation (and the pipeline-models alias table it points at) needs reconciling against the served catalog — a stale route literal costs a dead spawn per launch until fixed. Both failed sessions were archived."
+      author_id: kmgkchZY7s6sC7AbP
+      author_name: null
+      created_at: null
+      modified_at: null
+    - id: 3QBDXNfdqDhc7GbGB
+      comment: "CLAIM 2026-12-14T10:02-0700 (TAKEOVER): this run supersedes the stopped generation ses_d8a8867b0ffeaxlNcyiFV3MoRe (interrupted+archived; its orphaned registry row re-registered fresh after the owner's continuation — setId f79bbd02-553d-4f60-83cb-f9702d3211f4). Card was already in Executing; no move made. Session: https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d8a84cf92ffeHwD3Ob3KRxe3X3 Models: OWNER DIRECTIVE — every subagent on gpu-ai/route:coord (pinned at coord session). Checklist answers consumed: all five blank -> standard default loop (8 stages) + HITL default Final Review; Provider: Local from the card label (Provider ask dropped — the card carries it); Priority unset (default class). Slug: cf-267-chore-document-reconciler-spawn-mechanics (provisional — Type unchecked, joins the one batched round with the slug confirmation). Plan folder: .agents/plans/2026/2026-12-cf-267-chore-document-reconciler-spawn-mechanics/"
+      author_id: kmgkchZY7s6sC7AbP
+      author_name: null
+      created_at: null
+      modified_at: null
+    - id: z9rTqd5fYYqZD6wnK
+      comment: "MODEL ROUTING OVERRIDE (owner, 2026-12-14): supersedes the claim comment's all-subagents-on-route:coord line — subagents now launch on the model paired with their role (explore->route:explore, plan->route:plan, test->route:test, dev->route:dev, review->route:review), per pipeline-models. The coord session itself stays pinned on route:coord."
+      author_id: kmgkchZY7s6sC7AbP
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 3
+  overflow: 0
+  timestamps: unavailable

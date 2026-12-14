@@ -1,0 +1,93 @@
+{
+  "feature": ".agents/plans/2026/2026-12-cf-267-chore-document-reconciler-spawn-mechanics",
+  "plan_status": "complete",
+  "coord_session": "ses_d8a84cf92ffeHwD3Ob3KRxe3X3",
+  "test_session": "ses_d8a66e983ffeWikKDvjPa7aBAX",
+  "current_wave": 1,
+  "updated_at": "2026-12-14T14:18-0700",
+  "final_review": {
+    "session": "ses_d89b11e0bffeElNoTRKvCgStFE",
+    "verdict": "APPROVED",
+    "at": "2026-12-14T14:18-0700",
+    "tip": "62ac46f33",
+    "note": "full battery at tip: 39 pass / 9 red = leg-for-leg the ledger, zero new reds; TS lane 530/530; mutation battery reproduces every pin; card's four items + fix constraints all verified"
+  },
+  "batch_round": {
+    "at": "2026-12-14T10:22-0700",
+    "answers": {
+      "plan_approval": "approved",
+      "Q1_type": "chore (recommended taken)",
+      "Q2_slug": "keep cf-267-chore-document-reconciler-spawn-mechanics (recommended taken)",
+      "Q3_dense_local_scope": "include in C02 (recommended taken)"
+    }
+  },
+  "kickoff": {
+    "card": "zifL8BNZQ9f5vKaBe",
+    "card_number": 267,
+    "slug": "cf-267-chore-document-reconciler-spawn-mechanics",
+    "slug_provisional": "Type unchecked — chore best guess (plan Open questions Q1/Q2)",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "run_tag": null,
+    "priority": { "raw": null, "class": "default", "stamp": "skipped — set_card_custom_field cannot express NUMBER fields per its typed schema (int 5 law needs raw REST, outside the agent surface); unset is already the default class" },
+    "provider": "Local",
+    "models": { "plan": "gpu-ai/route:plan", "code": "gpu-ai/route:dev", "local": true },
+    "session_model": { "providerID": "gpu-ai", "id": "route:coord", "variant": "default" },
+    "resolved_models": {
+      "route": "role-pairing owner override (card comment z9rTqd5fYYqZD6wnK, 2026-12-14) — no single alias route; per-role paired ids: explore gpu-ai/route:explore, plan gpu-ai/route:plan, test gpu-ai/route:test, dev/code gpu-ai/route:dev, review gpu-ai/route:review; coord session stays route:coord",
+      "plan": "gpu-ai/route:plan",
+      "code": "gpu-ai/route:dev",
+      "context": "declared-vs-effective pair not carried in the coord session-record read (2026-12-14T10:14-0700, GET /api/session/ses_d8a84cf92ffeHwD3Ob3KRxe3X3 — no limit.context field in the answer); pipeline-models names the report-the-pair law, roles read their own launch record"
+    },
+    "coord_session": "ses_d8a84cf92ffeHwD3Ob3KRxe3X3",
+    "worktree": ".agents/worktrees/cf-267-chore-document-reconciler-spawn-mechanics",
+    "branch": "cf-267-chore-document-reconciler-spawn-mechanics",
+    "branch_source": "launch brief; HEAD observed at base 7fd5f519b (git log, 2026-12-14)",
+    "origin_dir": "/home/coder/SpencersLab",
+    "commits": "as-chunked",
+    "claim": {
+      "set_id": "f79bbd02-553d-4f60-83cb-f9702d3211f4",
+      "pipelines": null,
+      "note": "takeover of stopped generation ses_d8a8867b0ffeaxlNcyiFV3MoRe (interrupted+archived) after owner continuation 2026-12-14"
+    },
+    "board_context": null,
+    "preload": { "at": "claim-time", "tool": "preload_board", "scope": "In Process swimlane", "persisted": false, "note": "claim-time scoped read, not persisted per lean law (launch brief)" },
+    "card_details": { "at": "2026-12-14T10:02-0700", "tool": "get_card_details", "degraded": "comments-block absent -> list_comments leg joined (CARD.yaml stamp)" },
+    "variant": "local",
+    "depth": 0
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 2,
+      "review_rounds": 2,
+      "dev_session": "ses_d8a612f7effeR1ke6uOFbDjQsE",
+      "review_session": "ses_d8a5126f8ffejBEZNNf6X3RYVV",
+      "last_verdict": "APPROVED (round 2, ses_d8a018fe7ffeqyvNpADgfgRMUH) — blocker + nit-1 closed, zero new reds, nit-2 ruled into C02",
+      "handoffs": [
+        "RESULT chunk C01 (dev ses_d8a612f7effeR1ke6uOFbDjQsE, 2026-12-14): DONE — placement law + prompt-body law appended to boards spawn contract ¶; Long-form Route framing sentence; cite-only clause in agent-card-reconcile Spawn roster lead (frontmatter byte-identical, question allows intact); item-3 confirm-only no-edit; rulesync generate x2 (2nd no-op) + --check green; s1-s6 green (s7 red = C02 designed), four referenced suites green (boards ratchet 155319/157088), aislop ci --changes pass (note: aislop has no markdown engine — 'Languages: none', prose quality via comment-slop by hand); files: .rulesync/skills/boards/SKILL.md, .rulesync/subagents/agent-card-reconcile.md + 2 regenerated mirrors; uncommitted for coord; friction: s3 blend-belt sentence-split discipline + aislop scan single-dir arg (both resolved).",
+        "REVIEW chunk C01 round 1 (ses_d8a5126f8ffejBEZNNf6X3RYVV): CHANGES_REQUESTED — ACs met, but C01 prose reddened dispatcher D4/D15 first-occurrence window pins; two verified prose bends + nit-1 recorded in chunks/C01.md Review notes; no validation_at_fault.",
+        "RESULT chunk C01 fix round 2 (dev ses_d8a612f7effeR1ke6uOFbDjQsE, 2026-12-14): DONE — both bends + nit-1 applied exactly as ruled, tests untouched, dispatcher FULL green (31 ok incl. d4/d15), s1-s6 green, s7 designed-red stands, four suites green (boards 155317/157088 — 1771 B left for C02), aislop pass; friction: heredoc patch timeout left one bend silently unapplied — caught by line-index patch + direct string re-read before regen.",
+        "REVIEW chunk C01 round 2 (ses_d8a018fe7ffeqyvNpADgfgRMUH): APPROVED — blocker 1 + nit-1 closed verbatim, full battery green, zero new reds, ACs re-checked; nit-2 (delivery-table clause counts) ruled into C02 as a rider with the reviewer's exact wording."
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d89e79777ffed0kk3G2XOwdAmW",
+      "review_session": "ses_d89c31bfbffeZeqRxCaw1Hf7hq",
+      "last_verdict": "APPROVED (ses_d89c31bfbffeZeqRxCaw1Hf7hq) — census zero-hit, authority HOLD proven, nit-2 rider verbatim+count-true, test repairs mutation-tested; non-blocking: minor 1 (M2 combo-window pin gap) + nit 1 (lead sentence) deferred test-side",
+      "handoffs": [
+        "RESULT chunk C02 (dev ses_d89e79777ffed0kk3G2XOwdAmW, 2026-12-14): DONE — boards models bullet + pipeline-kickoff line 26 re-anchored on 'Kickoff picker mapping' with D-P34 dated provenance, zero alias literals in sources+mirrors; nit-2 rider verbatim (wake-rows count claim true, D4/D15 stay green); boards 155,429/157,088 (+112 of 1,771 B); cf267 s1-s9 ALL green, dispatcher 31 ok, four suites green; three foreign-era legs newly red and unfixable dev-side (tests read-only; pins positively demand the censused literals): pipeline-models M2(:558)/M5(:794,:798,:817), legacy-agent-routes t5(:264), agent-board-coord c11(:1107,:1109, needs CHUNK_BASE); measured re-size spans supplied; friction: fixed-string anchor must sit inside one source line (rulesync mirrors verbatim) + edit-tool exact-match indent trap (cat -A first) + plan battery omits the suites pinning this ticket's prose (second instance of the C01 class).",
+        "TEST repair (test ses_d8a66e983ffeWikKDvjPa7aBAX, 2026-12-14): DONE — mechanical re-pin of the three foreign-era legs onto the new prose (M2 400→600 B, M5 windows re-sized per measured spans, t5 needle → 'Kickoff picker mapping' per its own cf-178 comment law, c11×2 re-pinned); all three suites green, cf267 s1-s9 stay green, no NEEDS_INFO trigger; battery 39 pass / 9 red with ZERO attributable to cf-267 (pre-existing/input-side: cf140-retire j9 + noop-marker N3 proven identical base↔worktree, cf96-tz t3 greps an absent plugin, cf96-deploy t3, litellm-catalog c1, cf178-hop H0 env prereq; structurally-red-on-foreign-branch: cf254 s6, provider-loops t6; plus a latent suite bug — coord-inwork i5 red-by-construction at any fork point since the cf-254 landing, report-only).",
+        "REVIEW chunk C02 (ses_d89c31bfbffeZeqRxCaw1Hf7hq): APPROVED — validations all green (cf267 9 ok, dispatcher 31, ratchet 155,429/157,088), census zero-hit with pipeline-models HOLD proven by empty diff at HEAD and merge-base, nit-2 rider verbatim+count-true, test repairs mutation-tested (restoring aliases / striking citations both redden); non-blocking minor 1 (M2 leaves pipeline-kickoff combo rows unpinned) + nit 1 (lead sentence) + c8 ledger addition — all deferred test-side."
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

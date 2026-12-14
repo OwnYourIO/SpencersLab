@@ -126,6 +126,17 @@ BOARDS_SRC_PRE_C04=$((149875))   # addendum-era measurement (mirror +51 B) — h
 # re-pin: 200000 - 150,943 = 49,057 B (mirror, the copy that loads).
 BOARDS_SRC_PRE_C04=$((150892))   # cf-254 C01-tip measurement (mirror +51 B)
 BOARDS_SRC_MAX=$((BOARDS_SRC_PRE_C04 + 4096))   # cf-254 era budget: C03 + C04
+# cf-267 era (2026-12-14, C01/C02 test-wave re-pin; cf-254 C01 precedent): the
+# boards source measured 152,992 B at the cf-267 test tip (base 7fd5f519b;
+# mirror 153,043 B — the same +51 B re-wrap delta). C01 appends the spawn-
+# mechanics laws to the Reconcile spawn contract (~1.2-1.5 KB target), C02
+# aligns the stale route citations (size-neutral-ish); the era baseline
+# re-measures HERE so the +4096 budget spans both chunks and dev never edits
+# tests. Ledgered in the ticket's FRICTION.md (agent-test pre-re-pin entry)
+# and the tests/cf267-spawn-docs header. Headroom at this re-pin:
+# 200000 - 153,043 = 46,957 B (mirror, the copy that loads).
+BOARDS_SRC_PRE_C04=$((152992))   # cf-267 test-tip measurement (mirror +51 B)
+BOARDS_SRC_MAX=$((BOARDS_SRC_PRE_C04 + 4096))   # cf-267 era budget: C01 + C02
 MIN_CAP=200000              # C07 Q4 working value (~1.36x the boards size)
 CAP_HEADROOM=10000          # C07: the cap clears the boards bytes "with room left"
 
@@ -718,8 +729,8 @@ if want t17; then
     || fail "t17[C04 AC1]: the boards Reconcile section never says the reconciler holds no in-session subagent privs (the word 'subagent' does not appear in it) — that mirror is C04's doc leg, in minimal lines"
   bytes=$(wc -c <"$BD_SRC")
   [ "$bytes" -le "$BOARDS_SRC_MAX" ] \
-    || fail "t17[C04 AC6, cf-254-era ratchet]: $BD_SRC is $bytes bytes, over the ratchet $BOARDS_SRC_MAX ($BOARDS_SRC_PRE_C04 measured at the cf-254 C01 tip + the ~4 KB era budget sized for C03 + C04) — every growth era must stay a minimal-lines era; restructuring or splitting the file is out of scope (the owner ruled the cap raise instead, C07), and an approach on the 200,000 B tool_output cap is exactly what this alarm exists for"
-  ok "t17[C04 AC1/AC6, cf-254-era ratchet]: the boards Reconcile section carries the roster and the no-subagent fact at $bytes bytes (ratchet $BOARDS_SRC_MAX, headroom vs the 200000 B tool_output cap: $((200000 - bytes)) B)"
+    || fail "t17[C04 AC6, byte ratchet]: $BD_SRC is $bytes bytes, over the ratchet $BOARDS_SRC_MAX ($BOARDS_SRC_PRE_C04 is the era's test-tip re-pin + the ~4 KB era budget) — every growth era must stay a minimal-lines era; restructuring or splitting the file is out of scope (the owner ruled the cap raise instead, C07), and an approach on the 200,000 B tool_output cap is exactly what this alarm exists for"
+  ok "t17[C04 AC1/AC6, byte ratchet]: the boards Reconcile section carries the roster and the no-subagent fact at $bytes bytes (ratchet $BOARDS_SRC_MAX, headroom vs the 200000 B tool_output cap: $((200000 - bytes)) B)"
 fi
 
 # t18 [C04 AC7]: permissions.md stops teaching the underscore respelling and

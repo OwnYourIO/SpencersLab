@@ -261,11 +261,15 @@ if want t5; then
   # puts ids in pipeline-models alone), so the old $FLASH-in-kickoff demand pinned
   # the retired shape. What must survive is the alias-route derivation plus the
   # inherit case — that IS the posture, spelled the current way.
-  grep -qF 'route:dense-local' "$PK" \
-    || fail "t5[AC3 re-pinned cf-178 C04]: $PK lost the alias-route derivation — the kickoff posture moved to route:* citations; ids belong to pipeline-models"
+  # cf-267 C02 re-pin (2026-12-14): the alias spelling itself retired
+  # 2026-12-13 (D-P34) and left this file by ruling — the derivation now cites
+  # pipeline-models' Kickoff picker mapping; that citation IS the posture,
+  # spelled the current way.
+  grep -qF 'Kickoff picker mapping' "$PK" \
+    || fail "t5[AC3 re-pinned cf-267 C02]: $PK lost the picker-mapping derivation citation — the kickoff posture moved to the Kickoff picker mapping citation (aliases retired 2026-12-13, D-P34); ids and rules belong to pipeline-models"
   grep -qiF 'inherit' "$PK" \
     || fail "t5[AC3 re-pinned cf-178 C04]: $PK lost the inherit case for a blank Model(s) answer (ruling 8 + D35c)"
-  ok "t5[AC3]: posture intact on both files — pipeline-models keeps the explicit-choice openrouter sentence, the hosted dense row and the radiance ids; pipeline-kickoff keeps the alias-route derivation and the inherit case (no id literal there: AC1 locality)"
+  ok "t5[AC3]: posture intact on both files — pipeline-models keeps the explicit-choice openrouter sentence, the hosted dense row and the radiance ids; pipeline-kickoff keeps the Kickoff-picker-mapping derivation citation and the inherit case (no id literal there: AC1 locality)"
 fi
 
 # --- t6 [scope fence]: the agent-* family carries no model row at all —
