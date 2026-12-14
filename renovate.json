@@ -577,6 +577,14 @@
         "mcr.microsoft.com/dotnet/sdk"
       ],
       "changelogUrl": "https://github.com/dotnet/dotnet/releases"
+    },
+    {
+      "description": "MinusPod changelog source: image tags are <ver>-cpu on Docker Hub while upstream publishes GitHub releases as v<ver> — point the changelog fetcher at the GitHub repo (link-only changelogUrl; sourceUrl enables fetching, embedding blocked by the tag-family mismatch).",
+      "matchPackageNames": [
+        "ttlequals0/minuspod"
+      ],
+      "sourceUrl": "https://github.com/ttlequals0/MinusPod",
+      "changelogUrl": "https://github.com/ttlequals0/MinusPod/releases"
     }
   ]
 }

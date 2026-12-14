@@ -34,7 +34,9 @@ This is a growing reference — expand it as new deps are worked.
    the release notes, ground risks in how THIS repo deploys the dep. Produce a recommendation:
    **safe to merge / needs review / needs configuration changes.**
 5. **Deliver.** Post findings as a comment on the PR (Forgejo), not as a code change — the merge
-   decision is human-owned.
+   decision is human-owned. One exception: the standing add-without-asking changelog-rule policy
+   below ("Renovate changelog mechanics") — a missing `sourceUrl`/`changelogUrl` rule is added,
+   never asked about.
 
 ## Where versions are pinned (this repo)
 
@@ -84,6 +86,11 @@ release tags.
 (`pr/body/index.ts`), zero lookup impact, so zero regression risk. It surfaces the releases page;
 it does **not** embed notes. Embedded notes for this dep would require an upstream change (publish
 GHCR tags in a `vN`-matching form, or tag GitHub releases `unified-vulkan-N`).
+
+**Standing policy — add the changelog-source rule without asking** (owner directive 2026-12-14,
+in-session): when a dependency-updated dep has an upstream changelog source but its renovate.json
+rule lacks `sourceUrl`/`changelogUrl` — or has no rule at all — add the validated packageRule
+(the shape above: `sourceUrl` + link-only `changelogUrl`) as part of the work. No question.
 
 ## Renovate config options that matter
 

@@ -1,0 +1,210 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-14T21:01Z, from get_card_details via agent-board-coord-local (cf-216 run)
+# writer: agent-board-coord-local   role: claimed card of this run
+id: DnHd5uuWmewYTtAG4
+card_number: 216
+title: "Research dependency update: Update ttlequals0/minuspod Docker tag to v2.104.17"
+description: |
+  ## Dependency Update Research
+
+  **PR:** [#129](https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/129)
+  **Branch:** `renovate/ttlequals0-minuspod-2.x`
+
+  ## Research Tasks
+
+  ### Round 1: External Changelog Source Investigation
+  Investigate whether there is a viable source of external changelogs for this dependency. Renovate supports changelog tracking - research how this could be configured to fill the gap.
+
+  ## Renovate Changelog Tracking Research
+
+  **How Renovate detects changelogs:**
+  1. Identifies a source URL from the datasource response for a package
+  2. Checks if the source URL is on a supported platform (e.g. GitHub)
+  3. Looks for "Releases" metadata and commonly known "changelog" file names
+  4. Filters releases to only include versions being updated by the current PR
+  5. Formats and embeds results into the PR body
+
+  **Configuration options:**
+  - `fetchChangeLogs`: Top-level config controlling when to fetch changelogs (can be "off" or "branch")
+  - `changelogUrl`: Adds a link to the PR body but doesn't fetch the changelog itself
+
+  **For non-GitHub platforms (like Forgejo):**
+  - Most open source packages are on github.com
+  - Fetching changelogs from github.com requires a GitHub token
+  - Running Renovate on self-hosted platforms needs a GitHub.com Personal Access Token
+
+  **Key insight:** Renovate CAN track external changelogs if the source repository is accessible and follows conventions. For dependencies where Renovate doesn't provide changelogs, we need to manually investigate the source repository's release notes or changelog files.
+
+  **Questions to answer:**
+  - Does the upstream project maintain a changelog (CHANGELOG.md, RELEASES.md, etc.)?
+  - Is the source repository accessible (GitHub, GitLab, etc.)?
+  - Could Renovate be configured to fetch changelogs for this dependency?
+  - What would the `changelogUrl` or `fetchChangeLogs` configuration look like?
+
+  ### Round 2: Version Change Analysis
+  Find the changes between the current version and the updated version.
+
+  **Tasks:**
+  1. Report the changes between versions (release notes, commit logs, etc.)
+  2. Highlight any changes that are HIGH RISK for needing configuration changes
+  3. Identify breaking changes, deprecations, or migration requirements
+  4. Note any security fixes or critical patches
+
+  **Deliverables:**
+  - Summary of changes between versions
+  - Risk assessment highlighting configuration-breaking changes
+  - Recommendation: safe to merge, needs review, or needs configuration changes
+
+  ## Additional Instructions
+
+  **Important:** After completing your research, post a comment on the PR (link above) with the information you find. This includes:
+  - Round 1 findings: whether a viable external changelog source exists and how Renovate could be configured to fill the gap
+  - Round 2 findings: summary of changes between versions, risk assessment highlighting configuration-breaking changes, and your recommendation
+list_id: M4JS9LfaypJbB97At
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: 9
+parent_id: null
+label_ids: [PnhFKk, vwu4tW]
+labels:
+  PnhFKk: "Provider: Local"
+  vwu4tW: "Pipeline: Dependencies"
+custom_fields:
+  "slug": null
+  "Priority": null
+slug_stack: []
+current_slug: null
+checklists:
+  - id: hgMtcehXpJwkAz9Kn
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: CtTCjpBDQLjnkWajn
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: XJZ5csj4goFnyEPbH
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: true
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: rwytXLWmqD7v3y7hR
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: true
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: true
+      - title: "Planning"
+        finished: true
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+      - title: "Follow-up cards created"
+        finished: false
+      - title: "Human in the Loop"
+        finished: false
+  - id: kRpfLJuwh4xDENkE7
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+dependencies: []
+comments:
+  items:
+    - id: rTqtY9zt5HdG8YAE8
+      comment: "Claim comment — see the live card thread (posted by this run after the details read)."
+      author_id: null
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 1
+  overflow: 0
+  timestamps: unavailable

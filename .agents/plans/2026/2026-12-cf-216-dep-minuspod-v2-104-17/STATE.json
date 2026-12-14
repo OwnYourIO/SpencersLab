@@ -1,0 +1,107 @@
+{
+  "feature": "2026/2026-12-cf-216-dep-minuspod-v2-104-17",
+  "plan_status": "complete",
+  "coord_session": "ses_d89a6416cffenC1oiIKtJiyKVF",
+  "test_session": "ses_d898879ebffezQzepFoMKjZM9f",
+  "current_wave": 1,
+  "updated_at": "2026-12-14T14:52:00-07:00",
+  "kickoff": {
+    "slug": "cf-216-dep-minuspod-v2-104-17",
+    "card": "DnHd5uuWmewYTtAG4",
+    "card_number": 216,
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "claim": {"set_id": "80d39ecc-049f-43d0-b057-2e5916bce108", "pipelines": null, "note": null},
+    "preload": {"at": "2026-12-14T21:00Z", "tool": "preload_board(swimlane_titles=[In Process])", "cards": 0, "degraded": false},
+    "card_details": {"at": "2026-12-14T21:00Z", "tool": "get_card_details", "degraded": false},
+    "worktree": ".agents/worktrees/cf-216-dep-minuspod-v2-104-17",
+    "branch": "cf-216-dep-minuspod-v2-104-17",
+    "branched_at": "7fd5f519b",
+    "origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "origin_dir": "/home/coder/SpencersLab",
+    "local": true,
+    "local_note": "Owner directive for this run fixed the model tiers: coord=route:coord, all other roles their -easy routes; catalog-confirmed. Overrides the Model(s) checklist (none checked).",
+    "session_model": "route:coord",
+    "resolved_models": {
+      "route": "route:coord",
+      "plan": "route:plan-easy",
+      "code": "route:dev-easy",
+      "context": null
+    },
+    "lifecycle_checked": [
+      "Kickoff (rename + worktree)",
+      "Agent Decides Research",
+      "Planning",
+      "Test Writing",
+      "Chunk Development",
+      "Chunk Review",
+      "Final Review"
+    ],
+    "hitl_checked": ["Final Review"],
+    "type": "dep",
+    "services": [],
+    "priority": {"raw": null, "class": "default"},
+    "run_tag": null
+  },
+  "chunks": {
+    "C01": {
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "status": "done",
+      "last_verdict": "APPROVED (fresh review ses_d8980378fffemsPiGvKtmwO7GJ; surface.sh 6 checks pass; one cosmetic nit recorded in chunks/C01.md Review notes)",
+      "handoffs": [
+        {
+          "role": "test",
+          "session": "ses_d898879ebffezQzepFoMKjZM9f",
+          "status": "DONE",
+          "summary": "Validation suite tests/cf-216-dep-minuspod/surface.sh (X1-X6, 1:1 with C01 ACs); X1/X5 designed-red pre-dev, X2/X3/X4 green, X6 conditional-skip; aislop clean.",
+          "at": "2026-12-14T15:20:00-07:00"
+        },
+        {
+          "role": "dev",
+          "session": "ses_d898518edffeqQ8bbuCPelzzTc",
+          "status": "NEEDS_INFO",
+          "summary": "C01 unimplementable on the dev lane: edit .agents/plans/*/* deny (designed) walls the ticket folder. Draft staged needle-verified at /tmp/opencode/cf-216-c01-outcome-draft.md; PR#129 comment verified present (id 2136); X2/X3/X4 green; no commit.",
+          "at": "2026-12-14T15:35:00-07:00"
+        },
+        {
+          "role": "implementer",
+          "session": "ses_d8981bfb9ffeqz70Jt3USydEP8",
+          "status": "DONE",
+          "summary": "code-pr placed OUTCOME.md (draft reviewed verbatim against ACs + RESEARCH Rounds 1-3, PR#129 comment record re-verified); surface.sh PASS 6 checks (X1-X5 green, X6 skip); AC2/AC3 greps pass; AC4 clean; no commits.",
+          "at": "2026-12-14T15:50:00-07:00"
+        }
+      ],
+      "dev_session": "ses_d8981bfb9ffeqz70Jt3USydEP8"
+    },
+    "C02": {
+      "status": "pending",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "status": "done",
+      "last_verdict": "APPROVED (fresh review ses_d896c635effeeMdsf2n0W7TGAr; C02 suite 5/5; validate valid:true; lint identical-to-HEAD; aislop clean; implementer commit 4e3adf429)",
+      "handoffs": [
+        {
+          "role": "test",
+          "session": "ses_d898879ebffezQzepFoMKjZM9f",
+          "status": "DONE",
+          "summary": "Sibling suite tests/cf-216-dep-minuspod-c02/surface.sh (X1-X5); X1/X5 designed-red pre-dev, X2/X3/X4 green; AC2 is the MCP leg via dev commands_run; C01 suite untouched.",
+          "at": "2026-12-14T16:30:00-07:00"
+        },
+        {
+          "role": "implementer",
+          "session": "ses_d896f1121ffet4Sql5RgDwEtrI",
+          "status": "DONE",
+          "summary": "renovate.json MinusPod rule (line 561) + SKILL.md policy (line 90); suite 5/5; validate valid:true; lint clean-relative-to-diff (4 pre-existing warns proven identical at HEAD); aislop 100; commit 4e3adf429, no push; C02 suite left uncommitted for coord.",
+          "at": "2026-12-14T16:50:00-07:00"
+        }
+      ],
+      "dev_session": "ses_d896f1121ffet4Sql5RgDwEtrI"
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

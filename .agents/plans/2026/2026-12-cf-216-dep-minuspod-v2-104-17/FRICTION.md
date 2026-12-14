@@ -1,0 +1,10 @@
+# Friction
+
+Append-only. Never delete entries — re-status them: open → fixed (cause repaired) or ignored (accepted). Agents read this at run start so known workarounds are not rediscovered.
+
+Friction = anything an agent could not find or had no access to, crashes/tool/MCP failures, stale docs/plans, forced repeats or workarounds — each with the resolution actually used. Agents report via RESULT `friction:`; coord appends (its own items included).
+
+- none yet
+- 2026-12-14 open — coord: `subagent agent=agent-dev-local` denied twice (`Permission denied: subagent`) although the roster row and the agent file's allow row (`.opencode/agents/agent-board-coord-local.md`, frontmatter + Callable subagents) both grant it, and the file is byte-identical to main — runtime permission drift against a rostered name. `code` denied for the same reason. Resolution: the session's effective roster is the -pr class; C01 routed to `agent-dev-pr`, recorded in DECISIONS.md. The spawn-metadata (`coordRole: agent-board-coord-local`) vs effective-roster divergence is owner-visible (agents-sync audit territory), not fixed here.
+- 2026-12-14 open — agent-dev-pr: C01 unimplementable on ANY dev lane — the shipped `edit .agents/plans/*/* → deny` row (deliberate, Twin-law-commented: matcher `*` crosses `/`, depth ≥ 2 closed, name-shaped allow impossible) walls the ticket folder where a docs-only chunk's deliverable lives, and all four coords carry bookkeeping-name-only allows. Resolution used: coord re-routed C01 to `code-pr` (`.agents/plans/**` edit allow) with the no-commits instruction and the dev's needle-verified staged draft; the design-vs-docs-chunk gap is owner-visible (agents-sync territory), not fixed here.
+- 2026-12-14 fixed — agent-dev-pr (C02): hand-transcribing a 570-line JSON into an MCP `configContent` inline proved 10 chars off; resolution: transient `python3 -m http.server` at the repo root + Code-Mode fetch gives byte-faithful content (server killed after). Recorded for the sibling-suite/MCP-validation convention.
