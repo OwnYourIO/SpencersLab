@@ -1,0 +1,706 @@
+{
+ "schema": "wekan-board-snapshot/3",
+ "collected_at": "2026-12-14T21:20:00Z",
+ "provenance": "cf-259 C02 board-apply leg, POST-APPLY re-capture of the live AI-Dev board (skill step 4 verify): read-only list_boards -> get_board -> list_swimlanes -> list_lists -> list_rules -> get_rule (enabled v12.99 createCard rule) -> list_custom_fields -> get_custom_field per field, taken AFTER the owner-confirmed Leg 1 apply (13 create_custom_field calls, board TNQJ2BrXenZovngTS) and AFTER the owner-confirmed Leg 2 backfill. The engine must emit ZERO actions on it. custom_fields records each dropdown's stored option NAMES in stored order: the deployed v12.99 document keeps items as {_id, name} objects (v9.99 bare strings are rejected), and the engine's diff plus the a1 arm compare option text lists. Structure sections (swimlanes/lists/labels/rules/checklist_extras) are byte-equal to SNAPSHOT-pre-apply.json, asserted by the generator that wrote this file - that equality is the evidence no list, label or rule was touched.",
+ "board": {
+  "id": "TNQJ2BrXenZovngTS",
+  "title": "AI-Dev"
+ },
+ "custom_fields": {
+  "slug": {
+   "type": "text"
+  },
+  "Priority": {
+   "type": "number"
+  },
+  "Difficulty": {
+   "type": "dropdown",
+   "settings": {
+    "dropdownItems": [
+     "Default",
+     "Easy",
+     "Hard",
+     "Small",
+     "Medium",
+     "Large"
+    ]
+   }
+  },
+  "Effort: coord": {
+   "type": "dropdown",
+   "settings": {
+    "dropdownItems": [
+     "Default",
+     "Easy",
+     "Hard",
+     "Low",
+     "High",
+     "Urgent",
+     "Interactive",
+     "Skip"
+    ]
+   }
+  },
+  "Effort: explore": {
+   "type": "dropdown",
+   "settings": {
+    "dropdownItems": [
+     "Default",
+     "Easy",
+     "Hard",
+     "Low",
+     "High",
+     "Urgent",
+     "Interactive",
+     "Skip"
+    ]
+   }
+  },
+  "Effort: research": {
+   "type": "dropdown",
+   "settings": {
+    "dropdownItems": [
+     "Default",
+     "Easy",
+     "Hard",
+     "Low",
+     "High",
+     "Urgent",
+     "Interactive",
+     "Skip"
+    ]
+   }
+  },
+  "Effort: plan": {
+   "type": "dropdown",
+   "settings": {
+    "dropdownItems": [
+     "Default",
+     "Easy",
+     "Hard",
+     "Low",
+     "High",
+     "Urgent",
+     "Interactive",
+     "Skip"
+    ]
+   }
+  },
+  "Effort: test": {
+   "type": "dropdown",
+   "settings": {
+    "dropdownItems": [
+     "Default",
+     "Easy",
+     "Hard",
+     "Low",
+     "High",
+     "Urgent",
+     "Interactive",
+     "Skip"
+    ]
+   }
+  },
+  "Effort: code": {
+   "type": "dropdown",
+   "settings": {
+    "dropdownItems": [
+     "Default",
+     "Easy",
+     "Hard",
+     "Low",
+     "High",
+     "Urgent",
+     "Interactive",
+     "Skip"
+    ]
+   }
+  },
+  "Effort: review-chunk": {
+   "type": "dropdown",
+   "settings": {
+    "dropdownItems": [
+     "Default",
+     "Easy",
+     "Hard",
+     "Low",
+     "High",
+     "Urgent",
+     "Interactive",
+     "Skip"
+    ]
+   }
+  },
+  "Effort: review": {
+   "type": "dropdown",
+   "settings": {
+    "dropdownItems": [
+     "Default",
+     "Easy",
+     "Hard",
+     "Low",
+     "High",
+     "Urgent",
+     "Interactive",
+     "Skip"
+    ]
+   }
+  },
+  "Effort: deploy": {
+   "type": "dropdown",
+   "settings": {
+    "dropdownItems": [
+     "Default",
+     "Easy",
+     "Hard",
+     "Low",
+     "High",
+     "Urgent",
+     "Interactive",
+     "Skip"
+    ]
+   }
+  },
+  "Interactive": {
+   "type": "dropdown",
+   "settings": {
+    "dropdownItems": [
+     "Real Time",
+     "Async",
+     "None"
+    ]
+   }
+  },
+  "Max sessions": {
+   "type": "dropdown",
+   "settings": {
+    "dropdownItems": [
+     "1",
+     "2",
+     "4",
+     "6",
+     "8"
+    ]
+   }
+  },
+  "Provider": {
+   "type": "dropdown",
+   "settings": {
+    "dropdownItems": [
+     "Local",
+     "OpenRouter"
+    ]
+   }
+  }
+ },
+ "swimlanes": {
+  "In Process": "jLzy39L7djCRr67SF",
+  "Backlog": "MoZHQz3C4dSW4Atya",
+  "Farm": "BkNBQgMLJBvmCgMAQ",
+  "Planning": "hFgncuRJ8Pkvpt8ki"
+ },
+ "lists": {
+  "jLzy39L7djCRr67SF": [
+   "Not Started",
+   "Executing",
+   "Review",
+   "Rework",
+   "Finished",
+   "Low Priority",
+   "Test",
+   "Resume Later",
+   "Awaiting Answers",
+   "Timeout"
+  ],
+  "MoZHQz3C4dSW4Atya": [
+   "Context",
+   "Features",
+   "Research",
+   "Outside Process",
+   "Dev Env",
+   "Home Assistant",
+   "CICD",
+   "Wekan",
+   "Inbox",
+   "AI"
+  ],
+  "BkNBQgMLJBvmCgMAQ": [
+   "Context",
+   "Home Assistant",
+   "Dev Env",
+   "Outside Proccess",
+   "Research",
+   "Features"
+  ],
+  "hFgncuRJ8Pkvpt8ki": [
+   "Context",
+   "CICD",
+   "Home Assistant",
+   "Dev Env",
+   "Research",
+   "Features",
+   "CurateForest.com",
+   "CICD",
+   "Outside Process",
+   "Wekan",
+   "AI"
+  ],
+  "__none__": [
+   "Cancelled"
+  ]
+ },
+ "labels": {
+  "Research": "yellow",
+  "Ready for Work": "green",
+  "Pipeline: Local": "white",
+  "Pipeline: CICD": "white",
+  "Bucket Color": "darkgreen",
+  "Pipeline: Context": "white",
+  "Pipeline: Home Assistant": "orange",
+  "Provider: Local": "indigo",
+  "Provider: API": "gold",
+  "Pipeline: AI": "red",
+  "Bucket: Features": "darkgreen",
+  "Bucket: Context": "darkgreen",
+  "Bucket: Research": "darkgreen",
+  "Bucket: Outside Process": "darkgreen",
+  "Pipeline: Wekan": "purple",
+  "Bucket: Dev Env": "darkgreen",
+  "Bucket: Home Assistant": "darkgreen",
+  "Bucket: CICD": "darkgreen",
+  "Bucket: Wekan": "darkgreen",
+  "Research: Parallel": "orange",
+  "Bucket: AI": "darkgreen",
+  "Pipeline: Dependencies": "blue"
+ },
+ "rules": [
+  {
+   "title": "Auto-label: cards moved into Research get the Research label",
+   "enabled": true,
+   "trigger": {
+    "activityType": "moveCard",
+    "listName": "Research"
+   },
+   "action": {
+    "actionType": "addLabel",
+    "addLabel": "Research"
+   }
+  },
+  {
+   "title": "Std checklists + defaults (Model(s): Qwen Flash, Research: Agent Decides, HITL: Plan)",
+   "enabled": false,
+   "trigger": {
+    "activityType": "createCard"
+   },
+   "action": {
+    "actionType": "addChecklistWithItems",
+    "checklistName": "Model(s)",
+    "checklistItems": [
+     "Qwen Large",
+     "Qwen 27b",
+     "Qwen Flash",
+     "Local (gpu-ai)"
+    ]
+   }
+  },
+  {
+   "title": "Bucket: Context — createCard",
+   "enabled": true,
+   "trigger": {
+    "activityType": "createCard",
+    "listName": "Context",
+    "swimlaneName": "Planning"
+   },
+   "action": {
+    "actionType": "addLabel",
+    "addLabel": "Bucket: Context"
+   }
+  },
+  {
+   "title": "Bucket: Context — moveCard",
+   "enabled": true,
+   "trigger": {
+    "activityType": "moveCard",
+    "listName": "Context",
+    "swimlaneName": "Planning"
+   },
+   "action": {
+    "actionType": "addLabel",
+    "addLabel": "Bucket: Context"
+   }
+  },
+  {
+   "title": "Bucket: Features — createCard",
+   "enabled": true,
+   "trigger": {
+    "activityType": "createCard",
+    "listName": "Features",
+    "swimlaneName": "Planning"
+   },
+   "action": {
+    "actionType": "addLabel",
+    "addLabel": "Bucket: Features"
+   }
+  },
+  {
+   "title": "Bucket: Features — moveCard",
+   "enabled": true,
+   "trigger": {
+    "activityType": "moveCard",
+    "listName": "Features",
+    "swimlaneName": "Planning"
+   },
+   "action": {
+    "actionType": "addLabel",
+    "addLabel": "Bucket: Features"
+   }
+  },
+  {
+   "title": "Bucket: Research — createCard",
+   "enabled": true,
+   "trigger": {
+    "activityType": "createCard",
+    "listName": "Research",
+    "swimlaneName": "Planning"
+   },
+   "action": {
+    "actionType": "addLabel",
+    "addLabel": "Bucket: Research"
+   }
+  },
+  {
+   "title": "Bucket: Research — moveCard",
+   "enabled": true,
+   "trigger": {
+    "activityType": "moveCard",
+    "listName": "Research",
+    "swimlaneName": "Planning"
+   },
+   "action": {
+    "actionType": "addLabel",
+    "addLabel": "Bucket: Research"
+   }
+  },
+  {
+   "title": "Bucket: Outside Process — createCard",
+   "enabled": true,
+   "trigger": {
+    "activityType": "createCard",
+    "listName": "Outside Process",
+    "swimlaneName": "Planning"
+   },
+   "action": {
+    "actionType": "addLabel",
+    "addLabel": "Bucket: Outside Process"
+   }
+  },
+  {
+   "title": "Bucket: Outside Process — moveCard",
+   "enabled": true,
+   "trigger": {
+    "activityType": "moveCard",
+    "listName": "Outside Process",
+    "swimlaneName": "Planning"
+   },
+   "action": {
+    "actionType": "addLabel",
+    "addLabel": "Bucket: Outside Process"
+   }
+  },
+  {
+   "title": "Bucket: Dev Env — createCard",
+   "enabled": true,
+   "trigger": {
+    "activityType": "createCard",
+    "listName": "Dev Env",
+    "swimlaneName": "Planning"
+   },
+   "action": {
+    "actionType": "addLabel",
+    "addLabel": "Bucket: Dev Env"
+   }
+  },
+  {
+   "title": "Bucket: Dev Env — moveCard",
+   "enabled": true,
+   "trigger": {
+    "activityType": "moveCard",
+    "listName": "Dev Env",
+    "swimlaneName": "Planning"
+   },
+   "action": {
+    "actionType": "addLabel",
+    "addLabel": "Bucket: Dev Env"
+   }
+  },
+  {
+   "title": "Bucket: Home Assistant — createCard",
+   "enabled": true,
+   "trigger": {
+    "activityType": "createCard",
+    "listName": "Home Assistant",
+    "swimlaneName": "Planning"
+   },
+   "action": {
+    "actionType": "addLabel",
+    "addLabel": "Bucket: Home Assistant"
+   }
+  },
+  {
+   "title": "Bucket: Home Assistant — moveCard",
+   "enabled": true,
+   "trigger": {
+    "activityType": "moveCard",
+    "listName": "Home Assistant",
+    "swimlaneName": "Planning"
+   },
+   "action": {
+    "actionType": "addLabel",
+    "addLabel": "Bucket: Home Assistant"
+   }
+  },
+  {
+   "title": "Bucket: CICD — createCard",
+   "enabled": true,
+   "trigger": {
+    "activityType": "createCard",
+    "listName": "CICD",
+    "swimlaneName": "Planning"
+   },
+   "action": {
+    "actionType": "addLabel",
+    "addLabel": "Bucket: CICD"
+   }
+  },
+  {
+   "title": "Bucket: CICD — moveCard",
+   "enabled": true,
+   "trigger": {
+    "activityType": "moveCard",
+    "listName": "CICD",
+    "swimlaneName": "Planning"
+   },
+   "action": {
+    "actionType": "addLabel",
+    "addLabel": "Bucket: CICD"
+   }
+  },
+  {
+   "title": "Bucket: Wekan — createCard",
+   "enabled": true,
+   "trigger": {
+    "activityType": "createCard",
+    "listName": "Wekan",
+    "swimlaneName": "Planning"
+   },
+   "action": {
+    "actionType": "addLabel",
+    "addLabel": "Bucket: Wekan"
+   }
+  },
+  {
+   "title": "Bucket: Wekan — moveCard",
+   "enabled": true,
+   "trigger": {
+    "activityType": "moveCard",
+    "listName": "Wekan",
+    "swimlaneName": "Planning"
+   },
+   "action": {
+    "actionType": "addLabel",
+    "addLabel": "Bucket: Wekan"
+   }
+  },
+  {
+   "title": "Std checklists + defaults (Model(s): Qwen Dense, 11-item Lifecycle + HITL mirror)",
+   "enabled": false,
+   "trigger": {
+    "activityType": "createCard"
+   },
+   "action": {
+    "actionType": "addChecklistWithItems",
+    "checklistName": "Model(s)",
+    "checklistItems": [
+     "Qwen Large",
+     "Qwen Dense",
+     "Qwen Flash",
+     "Local (gpu-ai)"
+    ]
+   }
+  },
+  {
+   "title": "Bucket: AI — createCard",
+   "enabled": true,
+   "trigger": {
+    "activityType": "createCard",
+    "listName": "AI",
+    "swimlaneName": "Planning"
+   },
+   "action": {
+    "actionType": "addLabel",
+    "addLabel": "Bucket: AI"
+   }
+  },
+  {
+   "title": "Bucket: AI — moveCard",
+   "enabled": true,
+   "trigger": {
+    "activityType": "moveCard",
+    "listName": "AI",
+    "swimlaneName": "Planning"
+   },
+   "action": {
+    "actionType": "addLabel",
+    "addLabel": "Bucket: AI"
+   }
+  },
+  {
+   "title": "Std checklists + defaults (v12.77 · 13 items)",
+   "enabled": false,
+   "trigger": {
+    "activityType": "createCard"
+   },
+   "action": {
+    "actionType": "addChecklistWithItems",
+    "checklistName": "Model(s)",
+    "checklistItems": [
+     "Qwen Large",
+     "Qwen Dense",
+     "Qwen Flash",
+     "Local (gpu-ai)"
+    ]
+   }
+  },
+  {
+   "title": "Std checklists + defaults (v12.78 · kickoff merged)",
+   "enabled": false,
+   "trigger": {
+    "activityType": "createCard"
+   },
+   "action": {
+    "actionType": "addChecklistWithItems",
+    "checklistName": "Model(s)",
+    "checklistItems": [
+     "Qwen Large",
+     "Qwen Dense",
+     "Qwen Flash",
+     "Local (gpu-ai)"
+    ]
+   }
+  },
+  {
+   "title": "Std checklists + defaults (v12.78 · kickoff merged)",
+   "enabled": false,
+   "trigger": {
+    "activityType": "createCard"
+   },
+   "action": {
+    "actionType": "addChecklistWithItems",
+    "checklistName": "Model(s)",
+    "checklistItems": [
+     "Qwen Large",
+     "Qwen Dense",
+     "Qwen Flash",
+     "Local (gpu-ai)"
+    ]
+   }
+  },
+  {
+   "title": "Std checklists + defaults (v12.99 · research rounds, no default check)",
+   "enabled": true,
+   "trigger": {
+    "activityType": "createCard"
+   },
+   "action": {
+    "actionType": "addChecklistWithItems",
+    "checklistName": "Model(s)",
+    "checklistItems": [
+     "Qwen Large",
+     "Qwen Dense",
+     "Qwen Flash",
+     "Local (gpu-ai)"
+    ]
+   }
+  }
+ ],
+ "checklist_extras": {
+  "Model(s)": {
+   "items": [
+    "Qwen Large",
+    "Qwen Dense",
+    "Qwen Flash",
+    "Local (gpu-ai)"
+   ],
+   "checked": []
+  },
+  "Services": {
+   "items": [
+    "backups",
+    "dev",
+    "gpu",
+    "gpu-ai",
+    "grow",
+    "home",
+    "infra",
+    "media",
+    "monitoring",
+    "personal",
+    "proxy-backup",
+    "proxy-local",
+    "proxy-remote",
+    "home-assistant",
+    "agent context",
+    "HomeAssistant",
+    "Home-Assistant-Label-based-Features",
+    "brother-ptouch-automation",
+    "CuratedForest.com"
+   ],
+   "checked": []
+  },
+  "Type": {
+   "items": [
+    "feat",
+    "bug",
+    "debug",
+    "dep",
+    "refactor",
+    "chore",
+    "docs"
+   ],
+   "checked": []
+  },
+  "Lifecycle": {
+   "items": [
+    "Kickoff (rename + worktree)",
+    "Exploration",
+    "Agent Decides Research",
+    "Pre Plan Research",
+    "Planning",
+    "Post Plan Research",
+    "Test Writing",
+    "Chunk Development",
+    "Chunk Review",
+    "Final Review",
+    "Deployment",
+    "Single Session"
+   ],
+   "checked": []
+  },
+  "Human in the Loop": {
+   "items": [
+    "Exploration",
+    "Agent Decides Research",
+    "Pre Plan Research",
+    "Planning",
+    "Post Plan Research",
+    "Test Writing",
+    "Chunk Development",
+    "Chunk Review",
+    "Final Review",
+    "Deployment",
+    "Single Session"
+   ],
+   "checked": []
+  }
+ }
+}

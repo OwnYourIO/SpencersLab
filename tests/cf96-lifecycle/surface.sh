@@ -55,7 +55,7 @@ if [ "$#" -eq 0 ]; then
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^t[1-7]$ ]] || fail "unknown check id '$a' (expected t1..t7)"
+    [[ "$lc" =~ ^t[1-8]$ ]] || fail "unknown check id '$a' (expected t1..t8)"
     WANT["$lc"]=1
   done
 fi
@@ -433,6 +433,63 @@ if body(sys.argv[1]) != body(sys.argv[2]):
 print("ok")
 PY
   ok "t7[C07 AC6]: boards mirror equals the rewritten source (whitespace-normalized)"
+fi
+
+# --- t8 [cf-259 C05 g7]: Skip removes the stage — the Stage-map precedence -----
+#
+# Opt-in until C05 is reviewed. The ruled precedence (Q10/D22): an `Effort:
+# <role>` cell set to Skip REMOVES that role's stage from this run even when
+# the Lifecycle box is checked, and the removal is named in the claim comment.
+if want t8; then
+  python3 - "$SRC" <<'PY' || fail "t8[cf-259 C05 AC4]: the Stage map does not carry the Skip-removes-the-stage precedence with the claim-comment report (designed red until C05 dev)"
+import re, sys
+text = re.sub(r"\s+", " ", open(sys.argv[1], encoding="utf-8").read()).lower()
+m = re.search(r"skip", text)
+if not m:
+    print("no Skip mention at all"); sys.exit(1)
+window = text[max(0, m.start() - 600): m.start() + 1400]
+if not re.search(r"(removes?|subtract)", window):
+    print("the Skip sentence does not say the field REMOVES/SUBTRACTS the stage"); sys.exit(1)
+if not re.search(r"claim comment", window):
+    print("the Skip precedence does not name the claim-comment report"); sys.exit(1)
+if not re.search(r"(outranks?|wins|overrides?|even when[^.]{0,60}checked|checked[^.]{0,60}skip)", window):
+    print("the Skip-vs-checked-Lifecycle precedence is not stated"); sys.exit(1)
+print("skip-precedence-ok")
+PY
+  # Teeth: a copy where the Lifecycle check WINS over Skip must redden the ban.
+  printf '%s\n' "Stage map: a checked Lifecycle box always wins — an Effort cell set to Skip is advisory only (plant)." >"$TMP/t8-lifecycle-wins.md"
+  rc=0
+  python3 - "$TMP/t8-lifecycle-wins.md" <<'PY' || rc=$?
+import re, sys
+text = re.sub(r"\s+", " ", open(sys.argv[1], encoding="utf-8").read()).lower()
+sys.exit(1 if re.search(r"lifecycle[^.]{0,60}(always )?wins[^.]{0,40}skip|skip is advisory", text) else 0)
+PY
+  [ "$rc" -ne 0 ] || fail "t8 teeth: the Lifecycle-wins copy did not match the ban regex (harness fault)"
+  # The Effort: coord Skip no-op clause: the self-collapsing case is a REPORTED
+  # no-op, never a stood-down run.
+  python3 - "$SRC" <<'PY' || fail "t8[cf-259 C05 AC4]: the Effort: coord = Skip no-op clause is missing — the run cannot skip its own brain (reported contradiction, continues)"
+import re, sys
+text = re.sub(r"\s+", " ", open(sys.argv[1], encoding="utf-8").read()).lower()
+m = re.search(r"effort:\s*coord", text)
+if not m:
+    print("no 'Effort: coord' mention"); sys.exit(1)
+window = text[max(0, m.start() - 300): m.start() + 900]
+if not re.search(r"no-?op|contradiction|reported", window):
+    print("the coord-Skip clause is not a reported no-op"); sys.exit(1)
+if re.search(r"coord[^.]{0,60}skip[^.]{0,80}(stands down|terminates the run|retires the run)", window):
+    print("the clause stands the run down instead of reporting"); sys.exit(1)
+print("coord-skip-ok")
+PY
+  # Teeth: a copy silently standing down the run must redden the ban.
+  printf '%s\n' "Effort: coord set to Skip stands down the run and terminates it (plant)." >"$TMP/t8-standdown.md"
+  rc=0
+  python3 - "$TMP/t8-standdown.md" <<'PY' || rc=$?
+import re, sys
+text = re.sub(r"\s+", " ", open(sys.argv[1], encoding="utf-8").read()).lower()
+sys.exit(1 if re.search(r"coord[^.]{0,60}skip[^.]{0,80}(stands down|terminates the run|retires the run)", text) else 0)
+PY
+  [ "$rc" -ne 0 ] || fail "t8 teeth: the stand-down copy did not match the ban regex (harness fault)"
+  ok "t8[cf-259 C05 AC4]: the Stage map carries Skip-removes-the-stage with the claim-comment report, the checked-box precedence and the coord-Skip reported no-op; the Lifecycle-wins and stand-down copies redden"
 fi
 
 printf 'PASS: cf-96 Lifecycle-redesign checks (%d ok)\n' "$checks"

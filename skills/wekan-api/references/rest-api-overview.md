@@ -125,7 +125,7 @@ Response: `{ "_id": "<newBoardId>", "defaultSwimlaneId": "..." }`.
 
 Body: `{"title": "New title"}`. Gate at v12.65: `checkBoardAdmin` (board admin or site admin) — a normal member gets **HTTP 403** and the title is unchanged (v9.88 was looser: board write access sufficed; verified 2026-10-30). Response: `{"_id": "<boardId>", "title": "<new title>"}`.
 
-The handler `$set`s the title only, so the board `_id` and the per-board `cardNumber` sequence survive a rename by construction — the counter lives in the `Counters` collection (`_id = "cardNumber-<boardId>"`), not on the board document, so every list/card/swimlane id and `cf-<cardNumber>` slug rides through untouched.
+The handler `$set`s the title only, so the board `_id` and the per-board `cardNumber` sequence survive a rename by construction — the counter lives in the `Counters` collection (`_id = "cardNumber-<boardId>"`), not on the board document, so every list/card/swimlane id and `<boardKey lowercased>-<cardNumber>` slug (AI-Dev's board `key` is `AD`, so `ad-<cardNumber>-…`) rides through untouched.
 
 **There is no bare `PUT /api/boards/:id`** — it answers **405** at v9.88, v12.65 and v12.74 (upstream #5299); do not fetch-modify-put a full board document, none is writable. Board `color`, `permission` and `key` are set at create only and are REST-immutable afterwards.
 

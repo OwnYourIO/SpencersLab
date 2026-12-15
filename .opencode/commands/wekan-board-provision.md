@@ -1,8 +1,9 @@
 ---
 description: >-
   Provision or update the AI-Dev board structure (Backlog→Planning list mirror,
-  Bucket labels + per-list rule pairs, Provider labels, Inbox ensure) through
-  the wekan-board-provision skill
+  Bucket labels + per-list rule pairs, the `Provider:` and `Research: Parallel`
+  label ensures, Inbox ensure, the thirteen-dropdown custom-field roster ensure
+  with its option-drift report) through the wekan-board-provision skill
 ---
 Scope note (optional): $ARGUMENTS
 

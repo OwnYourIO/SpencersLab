@@ -353,7 +353,10 @@ config:
     # key and both target literals; the rung-VALUE census is rename-invariant
     # at 47, and the route retargets (D-P40/D-P42) move NO chain entry — every
     # retargeted row keeps its family rung (D-P43), so the 40 rows on the
-    # flash-TP1 524k leg stay 524288 sources of the same hop.]
+    # flash-TP1 524k leg stay 524288 sources of the same hop.
+    # 2026-12-14 cf-259 C03, dated Q12/D18+D19: the 11th grammar base moves the
+    # derived figure to 48 — one -hard cell lands on the 524288 rung, the six
+    # q435-pack cells stay terminal and entry-free.]
     - route:explore-low:
       - lane:35b-tp1-1m
     - route:explore-high:
@@ -395,6 +398,14 @@ config:
     - route:code-interactive:
       - lane:35b-tp1-1m
     - route:code-hard:
+      - lane:35b-tp1-1m
+    # cf-259 C03 (owner ruling Q12 / DECISIONS D18+D19, dated 2026-12-14): the
+    # 11th base adds ONE source here, not seven. review-chunk rides the q435
+    # pack, so six of its cells sit on the terminal 1048576 rung and stay
+    # entry-free (that rung errors, it does not hop — D-P43); only -hard drops
+    # to the flash-TP1 524288 rung and so owes the same hop every other
+    # below-terminal row carries. The census stays DERIVED from the rung VALUE.
+    - route:review-chunk-hard:
       - lane:35b-tp1-1m
     # Health-check routing (S19) is REQUIRED so a lane that just failed a real
     # request stays out of the chain instead of stalling every hop on it. Since
@@ -1559,6 +1570,95 @@ config:
       timeout: 7200
       stream_timeout: 7200
       reasoning_effort: high
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  # cf-259 C03 (owner ruling Q12, DECISIONS D18, dated 2026-12-14): the grammar's
+  # 11th base `review-chunk` — per-chunk review as its own addressable family, so a
+  # card's `Effort: review-chunk` cell resolves without borrowing route:review's
+  # generic meaning. The ruled steer is "use the review-easy model": the base rides
+  # the q435 pack on the Swift-TP2 leg at route:review-easy's bytes (lane-default
+  # effort, unstamped Normal, the leg's 1048576 rung), the four tier cells copy the
+  # base effort byte per D-P35 and stamp the q435 ladder's top rung (0 for Low), and
+  # -hard is the only cell off the q435 leg — it follows the uniform lane law to the
+  # long-context pack on flash-TP1 at 524288, which is what earns this family its
+  # single context_window_fallbacks source entry (the rung-VALUE law, D-P43).
+  - model_name: route:review-chunk
+    litellm_params:
+      model: hosted_vllm/swift-qwen4-35b-radiance-tp2
+      api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:review-chunk-low
+    litellm_params:
+      model: hosted_vllm/swift-qwen4-35b-radiance-tp2
+      api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      extra_body:
+        priority: 0
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:review-chunk-high
+    litellm_params:
+      model: hosted_vllm/swift-qwen4-35b-radiance-tp2
+      api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      extra_body:
+        priority: 2
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:review-chunk-urgent
+    litellm_params:
+      model: hosted_vllm/swift-qwen4-35b-radiance-tp2
+      api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      extra_body:
+        priority: 2
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:review-chunk-interactive
+    litellm_params:
+      model: hosted_vllm/swift-qwen4-35b-radiance-tp2
+      api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      extra_body:
+        priority: 2
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: route:review-chunk-hard
+    litellm_params:
+      model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+      api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+      reasoning_effort: xhigh
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  - model_name: route:review-chunk-easy
+    litellm_params:
+      model: hosted_vllm/swift-qwen4-35b-radiance-tp2
+      api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
     model_info:
       max_input_tokens: 1048576
       supports_reasoning: true

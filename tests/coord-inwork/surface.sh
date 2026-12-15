@@ -773,9 +773,14 @@ if want i3; then
     if grep -qF 'metadata.openchamber' "$f" || grep -qF 'openchamber.work' "$f"; then
       fail "i3: $f leaks the work-state key path (metadata.openchamber/openchamber.work) — the contract is single-sourced in pipeline-kickoff"
     fi
-    for s in 'session_rename' 'cf-<card' 'Session origin:' 'VSCODE_PROXY_URI' '?session='; do
+    for s in 'session_rename' 'Session origin:' 'VSCODE_PROXY_URI' '?session='; do
       grep -qF "$s" "$f" || fail "i3: $f lost the carry-set string '$s' (card-driven kickoff must survive the added line)"
     done
+    # cf-259 D11 re-pin: the board-key slug derivation replaced the cf- literal.
+    grep -qE 'ad-<card|boardKey' "$f" \
+      || fail "i3[cf-259 D11]: $f carries no board-key slug derivation (ad-<card…/boardKey)"
+    grep -qF 'cf-<card' "$f" \
+      && fail "i3[cf-259 D11]: $f still carries the cf-<card slug literal as the active derivation"
     if grep -qF 'openchamber--dev-thehackmeister-coder' "$f"; then
       fail "i3: $f re-introduces the proven-dead host literal (cf-50 D25 r2: absence is correctness)"
     fi

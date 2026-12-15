@@ -854,6 +854,13 @@ ROLE_MATRIX_SNAPSHOT: dict[str, tuple[str, str | None, int | None]] = {
     "code-easy":     ("swift-tp2", "high", None),
     "code":          ("flash-tp1", None, None),
     "code-hard":     ("flash-tp1", "xhigh", None),
+    # cf-259 C03 (Q12/D18): the 11th base's base/difficulty cells — the card's
+    # "review-easy model" steer rides the q435/Swift-TP2 leg on the base (the
+    # review family carries no effort word, so the cells carry none), and
+    # -hard follows the uniform lane law to the long-context family.
+    "review-chunk":      ("swift-tp2", None, None),
+    "review-chunk-easy": ("swift-tp2", None, None),
+    "review-chunk-hard": ("flash-tp1", "xhigh", None),
 }
 
 # TIER_MATRIX_SNAPSHOT / TIER_FROZEN_SNAPSHOT — RETIRED by cf-205 C09 (owner
@@ -1766,6 +1773,14 @@ ROLE_TIER_MATRIX_SNAPSHOT: dict[str, tuple[str, str | None, int]] = {
     "debug-urgent":         ("swift-tp2", "xhigh", 2),
     "debug-high":           ("swift-tp2", "xhigh", 2),
     "debug-low":            ("swift-tp2", "xhigh", 0),
+    # cf-259 C03 (Q12/D18): the review-chunk tier cells ride the q435 leg —
+    # the live q435 top rung is 2 (the catalog trio's -urgent rung, read live
+    # by lane_top_rungs), low stamps 0, and the effort word follows the review
+    # family's None posture (the variant law grades the catalog word sets).
+    "review-chunk-interactive": ("swift-tp2", None, 2),
+    "review-chunk-urgent":      ("swift-tp2", None, 2),
+    "review-chunk-high":        ("swift-tp2", None, 2),
+    "review-chunk-low":         ("swift-tp2", None, 0),
 }
 
 
@@ -1778,12 +1793,25 @@ def test_c09_keep_remove_add_ledger():
     the rendered bytes of all 70 cells are graded by the two matrix arms.
     Designed-red naming C09 until the restructure lands: pre-dev the 26 added
     rows are absent and the 16 retired rows (and 9 of their chain entries) are
-    still present."""
+    still present.
+    cf-259 C03 re-pin (2026-12-14, Q12/D18): the era is 77 = 44 KEPT + 26 + 7
+    — the arithmetic DERIVES over both dated ADDED ledgers, no recalled total,
+    and the cf-205 ledgers stay byte-frozen (the d6 arm grades that)."""
     cfg = _cfg()
-    kept = [s for s in A.ROUTE_SUFFIXES if s not in set(A.ROUTE_ADDED_CF205_V3)]
-    assert len(A.ROUTE_SUFFIXES) == 70 and len(A.ROUTE_ADDED_CF205_V3) == 26 and len(kept) == 44, \
-        (f"grammar arithmetic moved: {len(A.ROUTE_SUFFIXES)} authorized, "
-         f"{len(A.ROUTE_ADDED_CF205_V3)} added, {len(kept)} kept — want 70/26/44")
+    # cf-259 C03 re-pin (Q12/D18): the arithmetic derives over BOTH dated
+    # ADDED ledgers — the cf-205 wave's 26 keys plus the cf-259 wave's seven —
+    # never over a recalled total (the derive-don't-recall law; d6 grades the
+    # absence of a hardcoded census count here).
+    total = len(A.ROUTE_ROLES_CF205_V3) * len(A.ROUTE_VARIANTS_CF205_V3)
+    added_205, added_259 = len(A.ROUTE_ADDED_CF205_V3), len(A.ROUTE_ADDED_CF259_V3)
+    kept = [s for s in A.ROUTE_SUFFIXES
+            if s not in set(A.ROUTE_ADDED_CF205_V3) | set(A.ROUTE_ADDED_CF259_V3)]
+    assert len(A.ROUTE_SUFFIXES) == total and added_205 == 26 and added_259 == 7 \
+        and len(kept) == total - added_205 - added_259, \
+        (f"grammar arithmetic moved: {len(A.ROUTE_SUFFIXES)} authorized "
+         f"({len(A.ROUTE_ROLES_CF205_V3)} bases x {len(A.ROUTE_VARIANTS_CF205_V3)} keys), "
+         f"added {added_205}+{added_259} across the two dated ledgers, kept {len(kept)} — "
+         f"want the derived total and the named ledger sizes")
     assert len(A.ROUTE_RETIRED_CF205_V3) == 16, f"retirement ledger is {len(A.ROUTE_RETIRED_CF205_V3)}, want 16"
     assert not set(A.ROUTE_RETIRED_CF205_V3) & set(A.ROUTE_SUFFIXES), \
         "a retired key is back on the authorized grammar"
@@ -2102,8 +2130,12 @@ PICK_NAME_BANNED = ("route", "alias", "litellm", "llama", "flash", "radiance", "
 
 
 def _pick_name(suffix: str) -> str:
-    role, _, variant = suffix.partition("-")
-    tail = PICK_TIER_TAILS.get(f"-{variant}" if variant else "")
+    # cf-259 C03: the role resolves as the LONGEST grammar base — partition("-")
+    # splits `review-chunk-easy` at the base's own hyphen and crashed the
+    # ledger the moment the 11th base joined the tuple.
+    role = max((r for r in A.ROUTE_ROLES_CF205_V3 if suffix.startswith(r)), key=len)
+    variant = suffix[len(role):]
+    tail = PICK_TIER_TAILS.get(variant if variant else "")
     assert tail is not None, f"suffix {suffix!r} names no grammar variant"
     return role.capitalize() + tail
 
@@ -2396,3 +2428,216 @@ def test_c13_doctrine_lane_law():
         "teeth: a lane-law section that lost the D-P43 terminal name escaped the chain leg"
     assert not errs, (f"C13 doctrine lane-law failure — designed-red until the C13 doctrine lands "
                       f"(chunks/C13.md AC3): {errs}")
+
+
+# --- cf-259 C03: the 11th base `review-chunk` (owner Q12 / DECISIONS D18) ------
+#
+# The grammar grows one base (70 -> 77 rows); every count here DERIVES from the
+# tuples (the suite's derive-don't-recall law), so these arms pin the ERA facts
+# the derivation cannot state by itself: the base exists, the cf-205 ledgers
+# stay dated history, the census arms carry no recalled literal, and the seven
+# client picks ride their review twins' variant word sets. Designed red until
+# the C03 dev lands the wave (chunks/C03.md Tests d1/d6/d8).
+
+REVIEW_CHUNK_CELLS = tuple(f"review-chunk{v}" for v in A.ROUTE_VARIANTS_CF205_V3)
+
+
+def check_review_chunk_grammar(cfg, roles) -> list[str]:
+    """The rendered route surface == the derived grammar, set-equal in BOTH
+    directions, with the 11th base's seven cells named when the roles carry it.
+    Pure over (cfg, roles) so the teeth fabricate both eras."""
+    errs: list[str] = []
+    sep = A.route_sep(cfg) or ":"
+    derived = {f"{role}{variant}" for role in roles for variant in A.ROUTE_VARIANTS_CF205_V3}
+    rendered: set[str] = set()
+    for e in A.model_list(cfg):
+        n = str(e.get("model_name", ""))
+        if n.startswith("route") and sep in n:
+            rendered.add(n.split(sep, 1)[1])
+    missing = sorted(derived - rendered)
+    extra = sorted(rendered - derived)
+    if missing:
+        errs.append(f"grammar rows absent from the render: {missing} — designed-red naming C03 until "
+                    "the seven review-chunk cells land (chunks/C03.md AC2)")
+    if extra:
+        errs.append(f"rendered route rows outside the authorized grammar: {extra} — a row with no "
+                    "tuple behind it is the silent-lane defect the trio-parity arms exist to catch")
+    if "review-chunk" in roles:
+        for cell in REVIEW_CHUNK_CELLS:
+            if cell not in rendered:
+                errs.append(f"route:{cell}: the 11th base owes all seven cells (D18: a lone "
+                            "variantless row leaves six field options unresolved)")
+    return errs
+
+
+def test_cf259_d1_review_chunk_grammar_census():
+    """d1 [AC2/AC6]: the grammar set DERIVES 77 from the tuples AND every name
+    renders — a copy with review-chunk in the tuple but not in values (or the
+    reverse) fails BOTH directions."""
+    cfg = _cfg()
+    roles = A.ROUTE_ROLES_CF205_V3
+    errs: list[str] = []
+    if "review-chunk" not in roles:
+        errs.append("route:review-chunk is not in ROUTE_ROLES_CF205_V3 — the C03 dev has not landed "
+                    "the 11th base (chunks/C03.md AC2/AC6, designed red)")
+    errs += check_review_chunk_grammar(cfg, roles)
+    # Satisfiability + both-direction teeth on a fabricated post-dev state:
+    # rebuild the render to the derived set, then break it one way per direction.
+    sep = A.route_sep(cfg) or ":"
+    roles_with = tuple(roles) if "review-chunk" in roles else tuple(roles) + ("review-chunk",)
+    fabric = copy.deepcopy(cfg)
+    keep = [e for e in fabric["model_list"] if not str(e.get("model_name", "")).startswith("route")]
+    derived = {f"{role}{v}" for role in roles_with for v in A.ROUTE_VARIANTS_CF205_V3}
+    have = {str(e.get("model_name", "")).split(sep, 1)[-1] for e in keep if str(e.get("model_name", "")).startswith("route")}
+    for cell in sorted(derived - have):
+        keep.append({"model_name": f"route{sep}{cell}"})
+    fabric["model_list"] = keep
+    assert not check_review_chunk_grammar(fabric, roles_with), \
+        "the post-dev shape cannot satisfy the census — the checker is broken"
+    dropped = copy.deepcopy(fabric)
+    dropped["model_list"] = [e for e in dropped["model_list"]
+                             if str(e.get("model_name", "")).split(sep, 1)[-1] != "review-chunk"]
+    assert any("review-chunk" in e for e in check_review_chunk_grammar(dropped, roles_with)), \
+        "teeth: the tuple carries review-chunk but the render lacks it — and no error fired"
+    foreign = copy.deepcopy(fabric)
+    foreign["model_list"] = foreign["model_list"] + [{"model_name": f"route{sep}review-chunk-hard-urgent"}]
+    assert any("outside the authorized grammar" in e for e in check_review_chunk_grammar(foreign, roles_with)), \
+        "teeth: a stitched row outside the grammar escaped — the anti-silent-lane arm is inert"
+    assert not errs, (f"cf-259 d1 grammar-census failure — designed-red until the C03 dev lands the "
+                      f"11th base (chunks/C03.md AC2/AC6): {errs}")
+
+
+def _ledger_tuple_dump(src: str, name: str):
+    import ast
+    tree = ast.parse(src)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign) and any(
+                isinstance(t, ast.Name) and t.id == name for t in node.targets):
+            return ast.dump(node.value)
+    return None
+
+
+def check_cf259_ledger_hygiene(suite_src: str, testlib_src: str, base_testlib_src: str) -> list[str]:
+    """d6 [AC6]: census arms carry no recalled route-count literal; the cf-259
+    wave's ledger tuple exists as its own dated entry; the cf-205 ledgers are
+    byte-identical to the base blob (dated history, never edited)."""
+    errs: list[str] = []
+    code = [ln for ln in suite_src.splitlines() if not ln.lstrip().startswith("#")]
+    literals = [ln.strip() for ln in code
+                if re.search(r"ROUTE_SUFFIXES\)?\s*==\s*(?:70|77)\b", ln)]
+    if literals:
+        errs.append(f"census arms hardcode a recalled route count: {literals} — the derive law wants "
+                    "len(ROUTE_SUFFIXES) arithmetic, never 70 or 77 (chunks/C03.md AC6)")
+    if not re.search(r"\bROUTE_ADDED_CF259\w*", testlib_src):
+        errs.append("no ROUTE_ADDED_CF259* ledger tuple in airouter_testlib.py — the cf-259 wave's "
+                    "seven added keys must join the keep/add arithmetic as their OWN dated entry")
+    for name in ("ROUTE_ADDED_CF205_V3", "ROUTE_RETIRED_CF205_V3"):
+        if _ledger_tuple_dump(testlib_src, name) != _ledger_tuple_dump(base_testlib_src, name):
+            errs.append(f"{name} moved from the base blob — the cf-205 ledgers are dated history and "
+                        "are never edited (chunks/C03.md AC6)")
+    return errs
+
+
+def test_cf259_d6_ledger_hygiene():
+    """d6 [AC6]: ledger hygiene — derivation-only census counts, the separate
+    dated cf-259 ledger entry, and the cf-205 ledgers byte-frozen against the
+    merge-base blob (read from git, never recalled)."""
+    import subprocess
+    repo = A.REPO_ROOT
+    suite_src = (repo / "charts/litellm/tests/test_alias_surface.py").read_text(encoding="utf8")
+    testlib_path = repo / "charts/litellm/tests/airouter_testlib.py"
+    testlib_src = testlib_path.read_text(encoding="utf8")
+    base_ref = subprocess.run(["git", "merge-base", "main", "HEAD"], cwd=repo,
+                              capture_output=True, text=True, check=True).stdout.strip()
+    base_src = subprocess.run(["git", "show", f"{base_ref}:charts/litellm/tests/airouter_testlib.py"],
+                              cwd=repo, capture_output=True, text=True, check=True).stdout
+    errs = check_cf259_ledger_hygiene(suite_src, testlib_src, base_src)
+    # Teeth: a seeded literal and an appended cf-205 ledger entry must both
+    # redden the checker (fabricated sources, runnable at HEAD).
+    seeded = suite_src + "\nassert len(A.ROUTE_" + "SUFFIXES) ==" + " 77  # plant\n"
+    assert any("recalled route count" in e for e in check_cf259_ledger_hygiene(seeded, testlib_src, base_src)), \
+        "teeth: a planted == 77 literal escaped the derive-law leg"
+    appended = testlib_src.replace(
+        'ROUTE_ADDED_CF205_V3 = (', 'ROUTE_ADDED_CF205_V3 = (\n    "review-chunk",', 1)
+    assert appended != testlib_src and any("byte-identical" in e or "dated history" in e
+                                           for e in check_cf259_ledger_hygiene(suite_src, appended, base_src)), \
+        "teeth: appending to the cf-205 ledger escaped the dated-history leg"
+    assert not errs, (f"cf-259 d6 ledger-hygiene failure — designed-red until the C03 dev lands the "
+                      f"cf-259 ledger tuple and re-pins the census literals (chunks/C03.md AC6): {errs}")
+
+
+def check_review_chunk_catalog(rows: dict) -> list[str]:
+    """d8 [AC9]: the seven client picks exist and each carries its OWN LEG's
+    variant word set — D18 puts the base + tier cells on the q435 leg (the
+    route:review-easy pack) and -hard on the long-context leg (the
+    route:review-hard pack). Comparing the same-suffix route:review twin
+    across packs would grade the wrong word set: five of the seven cells ride
+    q435 while their same-variant twins ride flash-tp1 (measured 2026-12-14)."""
+    errs: list[str] = []
+    q435_leg = A.LEG_BY_PACK["q435"]
+
+    def find(suffix: str):
+        for key in (f"route:{suffix}", f"route-{suffix}"):
+            if key in rows:
+                return rows[key]
+        return None
+
+    for v in A.ROUTE_VARIANTS_CF205_V3:
+        suffix = f"review-chunk{v}"
+        new = find(suffix)
+        if new is None:
+            errs.append(f"route:{suffix}: no catalog pick — a new alias costs two committed "
+                        "layers (chart row + client pick), chunks/C03.md AC9")
+            continue
+        leg = A.route_lane_v3(suffix)
+        twin = find("review-easy" if leg == q435_leg else "review-hard")
+        if twin is None:
+            errs.append(f"route:{suffix}: its leg twin ({'review-easy' if leg == q435_leg else 'review-hard'}) is absent")
+            continue
+        if new.get("variants") != twin.get("variants"):
+            errs.append(f"route:{suffix}: variants {new.get('variants')!r} != its leg twin's "
+                        f"{twin.get('variants')!r} — the variant word set rides the lane law, not the "
+                        "new base's preference")
+    return errs
+
+
+def test_cf259_d8_review_chunk_catalog_parity():
+    """d8 [AC8/AC9]: catalog parity for the 7 new picks — existence, twin
+    variant word sets, and the ordered-pick ledger position (the ledger arm
+    derives its order from the tuples, so position follows the role order
+    automatically once review-chunk joins it)."""
+    cfg = _cfg()
+    rows = A.catalog_route_rows()
+    errs = [] if "review-chunk" in A.ROUTE_ROLES_CF205_V3 else [
+        "route:review-chunk is not in ROUTE_ROLES_CF205_V3 — the C03 dev has not landed the 11th "
+        "base (chunks/C03.md AC9, designed red)"]
+    errs += check_review_chunk_catalog(rows)
+    # Teeth: a pick stripped of its variants and a missing pick must redden.
+    fabric = {k: copy.deepcopy(v) for k, v in rows.items()}
+    stripped_ok = True
+    for v in A.ROUTE_VARIANTS_CF205_V3:
+        for spelling in (f"route:review-chunk{v}", f"route-review-chunk{v}"):
+            if spelling in fabric and fabric[spelling].get("variants") is not None:
+                fabric[spelling]["variants"] = []
+                break
+        else:
+            stripped_ok = False
+    if stripped_ok:
+        assert check_review_chunk_catalog(fabric), \
+            "teeth: a review-chunk pick stripped of its variants escaped the parity checker"
+    # Wrong-leg tooth: the -hard cell given the q435 word set must redden —
+    # the leg-keyed twin comparison refuses a cross-pack word set.
+    wrongleg = {k: copy.deepcopy(v) for k, v in rows.items()}
+    hard_key = next((k for k in ("route:review-chunk-hard", "route-review-chunk-hard")
+                     if k in wrongleg), None)
+    q435_key = next((k for k in ("route:review-chunk-easy", "route-review-chunk-easy")
+                     if k in wrongleg), None)
+    if hard_key and q435_key and wrongleg[hard_key].get("variants") is not None:
+        wrongleg[hard_key]["variants"] = copy.deepcopy(wrongleg[q435_key]["variants"])
+        assert check_review_chunk_catalog(wrongleg), \
+            "teeth: a cross-pack word set on the -hard cell escaped the leg-keyed parity checker"
+    missing = check_review_chunk_catalog({})
+    assert any("no catalog pick" in e for e in missing), \
+        "teeth: an absent review-chunk pick escaped the parity checker"
+    assert not errs, (f"cf-259 d8 catalog-parity failure — designed-red until the C03 dev lands the "
+                      f"seven gpu-ai picks (chunks/C03.md AC9): {errs}")

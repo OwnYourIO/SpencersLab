@@ -141,7 +141,7 @@ hazard receipt) must PASS before the item 14 GO/NO-GO decision.
         https://ai-router.spencerslab.com/v1/models | jq -r '.data[].id' | sort > /tmp/ai-router-models.txt
       # radiance-ONLY census (D42a, 2026-12-11 — passthrough RETIRED, consumers
       # hit llama-swap directly): every alias + lane-group name appears EXACTLY
-      # ONCE — 92 ids = the 81 model_name rows (11 lane:* + 70 route:*) PLUS the 11 compat
+      # ONCE — 99 ids = the 88 model_name rows (11 lane:* + 77 route:*) PLUS the 11 compat
       # model_group_alias ids (LiteLLM lists non-hidden aliases; hidden unset on all 11;
       # repo law airouter_testlib.exposed_surface(), router registry semantics — AM-25a/
       # round-11 correction of the earlier "19" claim; cf-205 C09/D-P34 re-pin: the 70-row
@@ -154,6 +154,12 @@ hazard receipt) must PASS before the item 14 GO/NO-GO decision.
       # answers 92 = 81 rows (11 lane + 70 route) + 11 aliases — cf-255's Swift pair (two
       # lane rows + two aliases) on the 70-row grammar. The 88/79/9/70/9 prose was the
       # pre-cf-255 era; the branch-red is this sentence's repair, chunks/C12.md Tests-1.]
+      # [2026-12-14 cf-259 C03 era, dated — owner ruling Q12/D18 adds the 11th grammar
+      # base (review-chunk, 7 rows): the render owes 99 = 88 rows (11 lane + 77 route)
+      # + 11 aliases once the wave lands; this sentence is the re-pin the C03 dev
+      # completes in the same commit as the seven values.yaml rows (chunks/C03.md Tests,
+      # render-derived — c5check grades the sentence against the render, so the red
+      # window is the era itself).]
       # rendered config surface: bash tests/litellm-catalog/surface.sh c1 is the set),
       # and unauthenticated:
       curl -sS -o /dev/null -w '%{http_code}\n' https://ai-router.spencerslab.com/v1/models   # expect 401
@@ -621,7 +627,7 @@ PY
     # [2026-12-13 sync (D-P40 law): cf-255's era graded this census as 82 ids =
     # 71 rows + 11 aliases on ITS base (the Swift PAIR grew 78 -> 82); the merged
     # render's figure re-pins with the C12 wave — transient-stale by ruling.]
-    ok "live5: /v1/models answers 401 unauthenticated; every alias+lane-group id appears exactly once with the key (92-id radiance-only census = 81 rows + 11 aliases, D42a/AM-25a + cf-205 C09/D-P34 grammar + cf-255 Swift pair, re-pinned by cf-205 C12)"
+    ok "live5: /v1/models answers 401 unauthenticated; every alias+lane-group id appears exactly once with the key (99-id radiance-only census = 88 rows + 11 aliases, D42a/AM-25a + cf-259 Q12/D18 77-row grammar, re-pin era of 2026-12-14)"
     skip "live items 1-4 + 6-12 are MCP/curl-with-payload probes documented verbatim under 'checklist'; item 13 is the owner-leg-1 delivery VERIFY (four live LOGIN items — key/salt/pg/sso — plus ES x2 Synced, CNPG Ready, SSO 302 + zero-DB-row posture) and lands BEFORE items 5-12/15a (a not-yet-keyed router 401s misleadingly); item 14 is the go/no-go line; item 15 is the /metrics label-census (D25) gate run before item 14"
   fi
 fi

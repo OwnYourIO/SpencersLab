@@ -633,10 +633,12 @@ V3_RETIRED = {"planning", "flash-local", "dense-local", "runner", "urgent", "low
 # main-sync'd fork point) reads 116 (task-0 re-verification, chunks/C15.md
 # Tests-1). C15 (T1 flip, D-P46/D-P47) then PROVIDER-MOVES the named 83 out of
 # gpu-ai, so the gpu-ai HEAD census becomes 33 — while the whole-file census
-# C15_WHOLE_FILE_TOTAL stays 186: the move lands, nothing leaves.
+# C15_WHOLE_FILE_TOTAL stays 186: the move lands, nothing leaves. cf-259 C03
+# re-pin (2026-12-14, Q12/D18): the seven review-chunk route picks JOIN
+# gpu-ai — the whole file reads 193 (110 + 83); the move still deletes none.
 RAW_PICK_CENSUS_BASE = 116
 RAW_PICK_CENSUS_HEAD = 33
-C15_WHOLE_FILE_TOTAL = 186
+C15_WHOLE_FILE_TOTAL = 193
 # The eleven body.priority trio bases (c3's 33-row census, D16 through T1): every
 # row of every trio STAYS under gpu-ai after the flip, byte-identical — incl. the
 # 22 modelID==base stamps and the scheduler runner's served-literal trio.

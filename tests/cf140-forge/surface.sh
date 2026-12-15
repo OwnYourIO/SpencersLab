@@ -171,17 +171,20 @@ if want f11; then
     fail "f11[cf-140 C13 AC8]: $PLUGIN missing — the forge leg is C13's new surface (designed red before dev, not a harness fault)"
   fi
   [ -f "$BOARDS_SRC" ] || fail "f11: $BOARDS_SRC missing (harness fault)"
-  grep -qF 'exactly TWO board-level fields' "$BOARDS_SRC" \
-    || fail "f11[cf-140 C13 AC8]: the boards skill's custom-field roster no longer says 'exactly TWO board-level fields' — C13 adds NO new WeKan custom field (the roster stays two: slug + Priority)"
-  grep -qF 'exactly TWO board-level fields' ".opencode/skills/boards/SKILL.md" \
-    || fail "f11[cf-140 C13 AC8]: the boards skill MIRROR's custom-field roster no longer says 'exactly TWO board-level fields' — the roster stays two (mirrors regenerate with the source)"
+  # cf-259 Q11/D18 re-pin (2026-12-14, dated): the roster is the ruled
+  # FIFTEEN-field surface — the needle moves with it (the old 'exactly TWO'
+  # literal now only ever matched a historical quote, effectively vacuous).
+  grep -qF 'exactly FIFTEEN board-level fields' "$BOARDS_SRC" \
+    || fail "f11[cf-259 Q11/D18]: the boards skill's custom-field roster no longer says 'exactly FIFTEEN board-level fields' — cf-259 Q11 rules the fifteen-field roster (slug + Priority + the thirteen dropdowns)"
+  grep -qF 'exactly FIFTEEN board-level fields' ".opencode/skills/boards/SKILL.md" \
+    || fail "f11[cf-259 Q11/D18]: the boards skill MIRROR's custom-field roster no longer says 'exactly FIFTEEN board-level fields' — the mirror regenerates with the source"
   # Fabricated-drift control: a boards copy with the roster law weakened must fail.
-  python3 "$TMP/stripcopy.py" "$BOARDS_SRC" "$TMP/f11-off.md" 'exactly TWO board-level fields' \
+  python3 "$TMP/stripcopy.py" "$BOARDS_SRC" "$TMP/f11-off.md" 'exactly FIFTEEN board-level fields' \
     || fail "f11 control: could not fabricate the drift copy (anchor missing — the live pin is vacuous)"
-  if grep -qF 'exactly TWO board-level fields' "$TMP/f11-off.md"; then
+  if grep -qF 'exactly FIFTEEN board-level fields' "$TMP/f11-off.md"; then
     fail "f11 control: the copy with the roster law stripped still passed — the pin is vacuous"
   fi
-  ok "f11[cf-140 C13 AC8]: the module carries no labels= (X6) and no FORGEJO_* env read (O4); the boards custom-field roster stays exactly two (source + mirror); the stripped roster copy reddens"
+  ok "f11[cf-140 C13 AC8, roster leg re-pinned cf-259 Q11/D18]: the module carries no labels= (X6) and no FORGEJO_* env read (O4); the boards custom-field roster is the ruled fifteen (source + mirror); the stripped roster copy reddens"
 fi
 
 printf 'PASS: cf140-forge doctrine checks (%d ok)\n' "$checks"

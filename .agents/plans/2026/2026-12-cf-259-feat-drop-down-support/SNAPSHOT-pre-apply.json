@@ -1,0 +1,81 @@
+{
+ "schema": "wekan-board-snapshot/3",
+ "collected_at": "2026-12-14T20:35:00Z",
+ "provenance": "cf-259 C02 board-apply leg, PRE-APPLY capture of the live AI-Dev board. Collected read-only through the dev-boards MCP surface by this run's agent-dev-pr session ($OPENCODE_SESSION_ID), branch cf-259-feat-drop-down-support, card AD-259 (Me5zrCGQdWZ29nWCk), board TNQJ2BrXenZovngTS. Call order per the wekan-board-provision skill step 1: list_boards (title AI-Dev) -> get_board -> list_swimlanes -> list_lists -> list_rules -> get_rule on the createCard rule -> list_custom_fields -> get_custom_field per field. checklist_extras come from the ENABLED Std checklists + defaults rule (v12.99 research rounds, CoM7AmLF95bcY7tmJ); the five disabled legacy twins are recorded in rules[] but never win the capture (the skill's capture law). Rules are normalized per the skill: \"*\" matchers omitted, addLabel ids resolved to label names. lists keys are swimlane ids; the `__none__` key holds the one list the deployed list_lists projection returned with an empty swimlane_id (Cancelled). FINDING for C04: the deployed get_board projection keys are [id,title,permission,color,archived,labels] - it carries NO `key`, which plan D11 names as the source of the future board-key slug prefix.",
+ "board": { "id": "TNQJ2BrXenZovngTS", "title": "AI-Dev" },
+ "swimlanes": {
+  "In Process": "jLzy39L7djCRr67SF",
+  "Backlog": "MoZHQz3C4dSW4Atya",
+  "Farm": "BkNBQgMLJBvmCgMAQ",
+  "Planning": "hFgncuRJ8Pkvpt8ki"
+ },
+ "lists": {
+  "jLzy39L7djCRr67SF": ["Not Started", "Executing", "Review", "Rework", "Finished", "Low Priority", "Test", "Resume Later", "Awaiting Answers", "Timeout"],
+  "MoZHQz3C4dSW4Atya": ["Context", "Features", "Research", "Outside Process", "Dev Env", "Home Assistant", "CICD", "Wekan", "Inbox", "AI"],
+  "BkNBQgMLJBvmCgMAQ": ["Context", "Home Assistant", "Dev Env", "Outside Proccess", "Research", "Features"],
+  "hFgncuRJ8Pkvpt8ki": ["Context", "CICD", "Home Assistant", "Dev Env", "Research", "Features", "CurateForest.com", "CICD", "Outside Process", "Wekan", "AI"],
+  "__none__": ["Cancelled"]
+ },
+ "labels": {
+  "Research": "yellow",
+  "Ready for Work": "green",
+  "Pipeline: Local": "white",
+  "Pipeline: CICD": "white",
+  "Bucket Color": "darkgreen",
+  "Pipeline: Context": "white",
+  "Pipeline: Home Assistant": "orange",
+  "Provider: Local": "indigo",
+  "Provider: API": "gold",
+  "Pipeline: AI": "red",
+  "Bucket: Features": "darkgreen",
+  "Bucket: Context": "darkgreen",
+  "Bucket: Research": "darkgreen",
+  "Bucket: Outside Process": "darkgreen",
+  "Pipeline: Wekan": "purple",
+  "Bucket: Dev Env": "darkgreen",
+  "Bucket: Home Assistant": "darkgreen",
+  "Bucket: CICD": "darkgreen",
+  "Bucket: Wekan": "darkgreen",
+  "Research: Parallel": "orange",
+  "Bucket: AI": "darkgreen",
+  "Pipeline: Dependencies": "blue"
+ },
+ "rules": [
+  { "title": "Auto-label: cards moved into Research get the Research label", "enabled": true, "trigger": { "activityType": "moveCard", "listName": "Research" }, "action": { "actionType": "addLabel", "addLabel": "Research" } },
+  { "title": "Std checklists + defaults (Model(s): Qwen Flash, Research: Agent Decides, HITL: Plan)", "enabled": false, "trigger": { "activityType": "createCard" }, "action": { "actionType": "addChecklistWithItems", "checklistName": "Model(s)", "checklistItems": ["Qwen Large", "Qwen 27b", "Qwen Flash", "Local (gpu-ai)"] } },
+  { "title": "Bucket: Context — createCard", "enabled": true, "trigger": { "activityType": "createCard", "listName": "Context", "swimlaneName": "Planning" }, "action": { "actionType": "addLabel", "addLabel": "Bucket: Context" } },
+  { "title": "Bucket: Context — moveCard", "enabled": true, "trigger": { "activityType": "moveCard", "listName": "Context", "swimlaneName": "Planning" }, "action": { "actionType": "addLabel", "addLabel": "Bucket: Context" } },
+  { "title": "Bucket: Features — createCard", "enabled": true, "trigger": { "activityType": "createCard", "listName": "Features", "swimlaneName": "Planning" }, "action": { "actionType": "addLabel", "addLabel": "Bucket: Features" } },
+  { "title": "Bucket: Features — moveCard", "enabled": true, "trigger": { "activityType": "moveCard", "listName": "Features", "swimlaneName": "Planning" }, "action": { "actionType": "addLabel", "addLabel": "Bucket: Features" } },
+  { "title": "Bucket: Research — createCard", "enabled": true, "trigger": { "activityType": "createCard", "listName": "Research", "swimlaneName": "Planning" }, "action": { "actionType": "addLabel", "addLabel": "Bucket: Research" } },
+  { "title": "Bucket: Research — moveCard", "enabled": true, "trigger": { "activityType": "moveCard", "listName": "Research", "swimlaneName": "Planning" }, "action": { "actionType": "addLabel", "addLabel": "Bucket: Research" } },
+  { "title": "Bucket: Outside Process — createCard", "enabled": true, "trigger": { "activityType": "createCard", "listName": "Outside Process", "swimlaneName": "Planning" }, "action": { "actionType": "addLabel", "addLabel": "Bucket: Outside Process" } },
+  { "title": "Bucket: Outside Process — moveCard", "enabled": true, "trigger": { "activityType": "moveCard", "listName": "Outside Process", "swimlaneName": "Planning" }, "action": { "actionType": "addLabel", "addLabel": "Bucket: Outside Process" } },
+  { "title": "Bucket: Dev Env — createCard", "enabled": true, "trigger": { "activityType": "createCard", "listName": "Dev Env", "swimlaneName": "Planning" }, "action": { "actionType": "addLabel", "addLabel": "Bucket: Dev Env" } },
+  { "title": "Bucket: Dev Env — moveCard", "enabled": true, "trigger": { "activityType": "moveCard", "listName": "Dev Env", "swimlaneName": "Planning" }, "action": { "actionType": "addLabel", "addLabel": "Bucket: Dev Env" } },
+  { "title": "Bucket: Home Assistant — createCard", "enabled": true, "trigger": { "activityType": "createCard", "listName": "Home Assistant", "swimlaneName": "Planning" }, "action": { "actionType": "addLabel", "addLabel": "Bucket: Home Assistant" } },
+  { "title": "Bucket: Home Assistant — moveCard", "enabled": true, "trigger": { "activityType": "moveCard", "listName": "Home Assistant", "swimlaneName": "Planning" }, "action": { "actionType": "addLabel", "addLabel": "Bucket: Home Assistant" } },
+  { "title": "Bucket: CICD — createCard", "enabled": true, "trigger": { "activityType": "createCard", "listName": "CICD", "swimlaneName": "Planning" }, "action": { "actionType": "addLabel", "addLabel": "Bucket: CICD" } },
+  { "title": "Bucket: CICD — moveCard", "enabled": true, "trigger": { "activityType": "moveCard", "listName": "CICD", "swimlaneName": "Planning" }, "action": { "actionType": "addLabel", "addLabel": "Bucket: CICD" } },
+  { "title": "Bucket: Wekan — createCard", "enabled": true, "trigger": { "activityType": "createCard", "listName": "Wekan", "swimlaneName": "Planning" }, "action": { "actionType": "addLabel", "addLabel": "Bucket: Wekan" } },
+  { "title": "Bucket: Wekan — moveCard", "enabled": true, "trigger": { "activityType": "moveCard", "listName": "Wekan", "swimlaneName": "Planning" }, "action": { "actionType": "addLabel", "addLabel": "Bucket: Wekan" } },
+  { "title": "Std checklists + defaults (Model(s): Qwen Dense, 11-item Lifecycle + HITL mirror)", "enabled": false, "trigger": { "activityType": "createCard" }, "action": { "actionType": "addChecklistWithItems", "checklistName": "Model(s)", "checklistItems": ["Qwen Large", "Qwen Dense", "Qwen Flash", "Local (gpu-ai)"] } },
+  { "title": "Bucket: AI — createCard", "enabled": true, "trigger": { "activityType": "createCard", "listName": "AI", "swimlaneName": "Planning" }, "action": { "actionType": "addLabel", "addLabel": "Bucket: AI" } },
+  { "title": "Bucket: AI — moveCard", "enabled": true, "trigger": { "activityType": "moveCard", "listName": "AI", "swimlaneName": "Planning" }, "action": { "actionType": "addLabel", "addLabel": "Bucket: AI" } },
+  { "title": "Std checklists + defaults (v12.77 · 13 items)", "enabled": false, "trigger": { "activityType": "createCard" }, "action": { "actionType": "addChecklistWithItems", "checklistName": "Model(s)", "checklistItems": ["Qwen Large", "Qwen Dense", "Qwen Flash", "Local (gpu-ai)"] } },
+  { "title": "Std checklists + defaults (v12.78 · kickoff merged)", "enabled": false, "trigger": { "activityType": "createCard" }, "action": { "actionType": "addChecklistWithItems", "checklistName": "Model(s)", "checklistItems": ["Qwen Large", "Qwen Dense", "Qwen Flash", "Local (gpu-ai)"] } },
+  { "title": "Std checklists + defaults (v12.78 · kickoff merged)", "enabled": false, "trigger": { "activityType": "createCard" }, "action": { "actionType": "addChecklistWithItems", "checklistName": "Model(s)", "checklistItems": ["Qwen Large", "Qwen Dense", "Qwen Flash", "Local (gpu-ai)"] } },
+  { "title": "Std checklists + defaults (v12.99 · research rounds, no default check)", "enabled": true, "trigger": { "activityType": "createCard" }, "action": { "actionType": "addChecklistWithItems", "checklistName": "Model(s)", "checklistItems": ["Qwen Large", "Qwen Dense", "Qwen Flash", "Local (gpu-ai)"] } }
+ ],
+ "checklist_extras": {
+  "Model(s)": { "items": ["Qwen Large", "Qwen Dense", "Qwen Flash", "Local (gpu-ai)"], "checked": [] },
+  "Services": { "items": ["backups", "dev", "gpu", "gpu-ai", "grow", "home", "infra", "media", "monitoring", "personal", "proxy-backup", "proxy-local", "proxy-remote", "home-assistant", "agent context", "HomeAssistant", "Home-Assistant-Label-based-Features", "brother-ptouch-automation", "CuratedForest.com"], "checked": [] },
+  "Type": { "items": ["feat", "bug", "debug", "dep", "refactor", "chore", "docs"], "checked": [] },
+  "Lifecycle": { "items": ["Kickoff (rename + worktree)", "Exploration", "Agent Decides Research", "Pre Plan Research", "Planning", "Post Plan Research", "Test Writing", "Chunk Development", "Chunk Review", "Final Review", "Deployment", "Single Session"], "checked": [] },
+  "Human in the Loop": { "items": ["Exploration", "Agent Decides Research", "Pre Plan Research", "Planning", "Post Plan Research", "Test Writing", "Chunk Development", "Chunk Review", "Final Review", "Deployment", "Single Session"], "checked": [] }
+ },
+ "custom_fields": {
+  "slug": { "type": "text" },
+  "Priority": { "type": "number" }
+ }
+}

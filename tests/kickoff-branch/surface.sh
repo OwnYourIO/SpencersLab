@@ -993,9 +993,14 @@ if want m3; then
     if grep -qF 'bash scripts/kickoff-mint-branch.sh' "$f"; then
       fail "m3: $f restates the mint COMMAND — boards cites, never restates mechanics (C02 task: D12 posture)"
     fi
-    for s in 'session_rename' 'cf-<card' 'Session origin:' 'VSCODE_PROXY_URI' '?session='; do
+    for s in 'session_rename' 'Session origin:' 'VSCODE_PROXY_URI' '?session='; do
       grep -qF "$s" "$f" || fail "m3: $f lost the boards carry-set string '$s' (c12/i3 must hold through the added line)"
     done
+    # cf-259 D11 re-pin: the board-key slug derivation replaced the cf- literal.
+    grep -qE 'ad-<card|boardKey' "$f" \
+      || fail "m3[cf-259 D11]: $f carries no board-key slug derivation (ad-<card…/boardKey)"
+    grep -qF 'cf-<card' "$f" \
+      && fail "m3[cf-259 D11]: $f still carries the cf-<card slug literal as the active derivation"
     if grep -qE 'metadata\.openchamber|openchamber\.work' "$f"; then
       fail "m3: $f leaks the work-state key path (i3 single-source rule must survive C02)"
     fi

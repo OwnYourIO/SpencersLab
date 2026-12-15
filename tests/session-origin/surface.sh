@@ -1028,6 +1028,55 @@ if want s2; then
   # batched-question sentence and the launch prompt as well — all three of
   # which cf-85 legitimately edits (surface map 1g/1h/1i). Same duty (the
   # claim comment stays byte-unchanged), no longer pinning the text below it.
+  #
+  # cf-259 C04 RE-ANCHOR (2026-12-14, dated): b1 (the claim-comment bullet)
+  # and b2 (write-back step 2) are the two blocks C04.md mandated editing —
+  # the byte-freeze re-anchors to the cf-259 text: the checker recognizes
+  # EXACTLY the mandated one-phrase changes (b1: "(from the routing
+  # dropdowns, else the Model(s) checklist)"; b2: the board-key slug literal,
+  # the dated both-shapes sentence and the launch-prompt dropdown values —
+  # the three diffs C04.md's tasks mandate) and reddens on ANY other diff.
+  cat >"$TMP/s2reanchor.py" <<'PY'
+import difflib, sys
+base = open(sys.argv[1]).read().splitlines()
+cur = open(sys.argv[2]).read().splitlines()
+block = sys.argv[3]
+sm = difflib.SequenceMatcher(None, base, cur, autojunk=False)
+ops = [op for op in sm.get_opcodes() if op[0] != "equal"]
+def recognized(op):
+    tag, i1, i2, j1, j2 = op
+    if tag != "replace" or i2 - i1 != 1:
+        return False
+    old, new = base[i1], cur[j1]
+    if block == "b1":
+        return (j2 - j1 == 1
+                and "(from the Model(s) checklist)" in old
+                and "(from the routing dropdowns, else the Model(s) checklist)" in new)
+    if block == "b2":
+        if j2 - j1 == 1 and "cf-<cardNumber>-<type>-<desc>" in old \
+           and "<boardKey lowercased>-<cardNumber>-<type>-<desc>" in new:
+            return True
+        if j2 - j1 == 1 and "its `Priority` custom-field value, and its `cardNumber`" in old \
+           and "resolved routing-dropdown values" in new:
+            return True
+        return (j2 - j1 == 5 and old.strip() == "record."
+                and new[0].strip().startswith("record. Both routing shapes are records after this step")
+                and any("(cf-259)" in l for l in new[1:4]))
+    return False
+# The pin is "EVERY diff is a mandated cf-259 edit" — the opcode COUNT is not
+# pinned (the suite's extract_block closes at the FIRST closer occurrence, and
+# the recognized-op test alone refuses anything outside the mandated edits).
+if not ops and base == cur:
+    # BASE-relative runs (no CHUNK_BASE): the base extraction IS the current
+    # text — the same vacuous-by-construction posture the cmp legs carried.
+    print(f"{block}-vacuous-under-HEAD-base")
+    sys.exit(0)
+bad = [op for op in ops if not recognized(op)]
+if bad:
+    print(f"{block}: the diffs vs the mandated cf-259 text are not EXACTLY the C04 edits: {bad or ops}")
+    sys.exit(1)
+print(f"{block}-reanchored ({len(ops)} mandated op(s))")
+PY
   extract_bullet() { # file needle outfile — the bullet naming the needle plus
     # its continuation lines, stopping at the next bullet or heading
     awk -v n="$2" '
@@ -1042,7 +1091,8 @@ if want s2; then
     extract_bullet "$TMP/s2-base-$n.md" 'claiming the card:' "$TMP/s2-b1"
     extract_bullet "$f"                   'claiming the card:' "$TMP/s2-c1"
     [ -s "$TMP/s2-b1" ] || fail "s2: the claim-comment bullet is not found at $BASE in $f (its wording moved — harness/base fault, report it)"
-    cmp -s "$TMP/s2-b1" "$TMP/s2-c1" || fail "s2: $f Pickup consumer bullet (session line … plan folder path) moved vs $BASE — AC2 pins it byte-unchanged (minimal contact: it resolves through the amended definition)"
+    python3 "$TMP/s2reanchor.py" "$TMP/s2-b1" "$TMP/s2-c1" b1 \
+      || fail "s2[cf-259 C04 re-anchor]: $f Pickup consumer bullet (claim-comment) drifted beyond the mandated one-phrase change vs $BASE (reason above)"
     extract_block "$f"            '`set_card_custom_field` (upsert)' 'constants consistency check\.' "$TMP/s2-c2"
     [ -s "$TMP/s2-c2" ] || fail "s2: write-back step 2 block not found in $f — the '(upsert)' opener or the 'constants consistency check.' close moved (cf-85 AC2 keeps both: the single upsert still closes on the consistency check)"
     if mh=$(git rev-parse -q --verify MERGE_HEAD 2>/dev/null); then
@@ -1056,18 +1106,19 @@ if want s2; then
       git show "$mh:$f" >"$TMP/s2-mh-$n.md" 2>/dev/null || fail "s2: $f not readable at MERGE_HEAD (harness/base fault, report it)"
       extract_block "$TMP/s2-mh-$n.md" '`set_card_custom_field` (upsert)' 'constants consistency check\.' "$TMP/s2-b2"
       [ -s "$TMP/s2-b2" ] || fail "s2: write-back step 2 block not found at MERGE_HEAD in $f (anchor moved — harness fault, report it)"
-      cmp -s "$TMP/s2-b2" "$TMP/s2-c2" \
-        || fail "s2[merge-window]: $f write-back step 2 does not carry MERGE_HEAD's cf-85 combined-value block — the flip must land with this merge, never be resolved away to the branch side"
+      python3 "$TMP/s2reanchor.py" "$TMP/s2-b2" "$TMP/s2-c2" b2 \
+        || fail "s2[merge-window, cf-259 re-anchor]: $f write-back step 2 drifted beyond the mandated cf-259 edits vs MERGE_HEAD (reason above)"
     else
       extract_block "$TMP/s2-base-$n.md" '`set_card_custom_field` (upsert)' 'constants consistency check\.' "$TMP/s2-b2"
       [ -s "$TMP/s2-b2" ] || fail "s2: write-back step 2 block not found at $BASE in $f (anchor moved — harness/base fault, report it)"
-      cmp -s "$TMP/s2-b2" "$TMP/s2-c2" || fail "s2: $f write-back step 2 (the slug field's combined-value slot) differs from $BASE — designed-red ONLY inside cf-85's edit window; at the flip commit the block matches $BASE again, and byte-unchanged anywhere else means the flip did not land"
+      python3 "$TMP/s2reanchor.py" "$TMP/s2-b2" "$TMP/s2-c2" b2 \
+        || fail "s2[cf-259 C04 re-anchor]: $f write-back step 2 drifted beyond the mandated cf-259 edits vs $BASE (reason above)"
     fi
     extract_block "$TMP/s2-base-$n.md" 'add_comment` on the card: the research session link' 'from RESEARCH.md' "$TMP/s2-b3"
     extract_block "$f"            'add_comment` on the card: the research session link' 'from RESEARCH.md' "$TMP/s2-c3"
     cmp -s "$TMP/s2-b3" "$TMP/s2-c3" || fail "s2: $f research-only step 7 session-link sentence moved vs $BASE — AC2 byte-pin"
   done
-  ok "s2: claim-once record + kickoff extension present; the three consumer bullets byte-unchanged vs $BASE (C02 AC2)"
+  ok "s2: claim-once record + kickoff extension present; b3 byte-unchanged vs $BASE; b1/b2 re-anchored to the cf-259 text with ONLY the mandated C04 diffs (C02 AC2, cf-259 C04 re-anchor)"
 fi
 
 # --- s3: carry inventory re-pinned natively (C02 AC3: t19/c12/i3) ------------------
@@ -1076,10 +1127,15 @@ if want s3; then
     [ -f "$f" ] || fail "s3: $f missing (harness fault)"
     for s in 'SESSION_URL_BASE' 'Session origin:' 'VSCODE_PROXY_URI' 'UNRESOLVED' \
              '$(SESSION_URL_BASE)/?session=<sessionID>' 'Never a raw session id (D13)' \
-             'slug' 'session' 'custom field' 'cf-<card' 'session_rename' '?session=' \
+             'slug' 'session' 'custom field' 'session_rename' '?session=' \
              'branch_source' 'worktree-creation-skipped' 'commits' 'session-rename-skipped'; do
       grep -qF "$s" "$f" || fail "s3: $f lost carry string '$s' (t19/c12/i3 sets re-pinned natively — C02 wording must not drop a sibling needle; the last four are the cf-124 C05 D28/D15 gated-kickoff record shapes — designed red until C05 writes them into the Card-driven kickoff bullets)"
     done
+    # cf-259 D11 re-pin: the board-key slug derivation replaced the cf- literal.
+    grep -qE 'ad-<card|boardKey' "$f" \
+      || fail "s3[cf-259 D11]: $f carries no board-key slug derivation (ad-<card…/boardKey)"
+    grep -qF 'cf-<card' "$f" \
+      && fail "s3[cf-259 D11]: $f still carries the cf-<card slug literal as the active derivation"
     # cf-124 C05: the record shapes must read as one passage, not four stray
     # mentions — the gated run's STATE.json record is what resume and the
     # fuser hand-off read, and D28 replaced D15's guard half with the
@@ -1343,7 +1399,13 @@ if want s4; then
         # re-flow — measured +15/-3 on all four mirrors against a real generate in
         # a throwaway --shared clone. Same proof bounds it, so both eras stay hard.
         83:4|90:4|83:5|90:5|83:19|90:19|83:20|90:20|83:15|90:15) qd=1 ;;
-        *) fail "s4: $f diff vs $BASE is +$add/-$del on a base carrying $bc shell allows — want +3 (the session-origin/ls/preload-probe triples on the named historical postures, or a comment-free cf-196 rules-artifact mirror), +6 (the cf-196 rules-artifact source: grant row + its 3-line why-comment), +12 (the full four-allow form on a no-allow base), +23/+18 (the cf-88 surface-check delta on the landed five-allow posture — 18 grant rows, sources additionally carry the 5-line why-comment), additions only, or a pre-validated arm-B posture under MERGE_HEAD (the merge-window rung above) (base: $BASE)" ;;
+        # cf-259 C04 twin-law geometry (dated 2026-12-14, commit 8a7a627e1):
+        # the sanctioned shared-row move — +2/-2 of PROSE on the board-coord
+        # twins (the Card-driven-kickoff paragraph + the Research-only slug
+        # line), zero permission rows moved. The proof below bounds it
+        # exactly, so the ladder still refuses any other delta on 83.
+        83:2) cf259=1 ;;
+        *) fail "s4: $f diff vs $BASE is +$add/-$del on a base carrying $bc shell allows — want +3 (the session-origin/ls/preload-probe triples on the named historical postures, or a comment-free cf-196 rules-artifact mirror), +6 (the cf-196 rules-artifact source: grant row + its 3-line why-comment), +12 (the full four-allow form on a no-allow base), +23/+18 (the cf-88 surface-check delta on the landed five-allow posture — 18 grant rows, sources additionally carry the 5-line why-comment), +2/-2 PROSE (the cf-259 C04 twin-law shared-row move, proof below), additions only, or a pre-validated arm-B posture under MERGE_HEAD (the merge-window rung above) (base: $BASE)" ;;
       esac
       if [ "${qd:-0}" = "1" ]; then
         s4_del=$(git diff -U0 "$BASE" -- "$f" | grep '^-' | grep -v '^---' | sed 's/^-//; s/^[[:space:]]*//' | grep -vE '^#|^$' || true)
@@ -1367,6 +1429,21 @@ if want s4; then
           || fail "s4: $f Q-D delta removes no single '- action: opencode_worktree_create' row — the wave's deletion is exactly that row"
         [ "$(printf '%s\n' "$s4_del" | grep -vc '^- action: opencode_worktree_create$')" -eq 2 ] \
           || { printf '%s\n' "$s4_del" >&2; fail "s4: $f Q-D removal is not the 3-line create triple — a surviving row's resource/effect line must not move (extra removals above)"; }
+        continue
+      fi
+      if [ "${cf259:-0}" = "1" ]; then
+        # cf-259 C04 proof: the delta is PROSE ONLY — no permission row moves
+        # (C04 AC5), and the added side carries the two intake markers (the
+        # routing chain + the board-key slug). Any allow-row touch reddens.
+        s4_del=$(git diff -U0 "$BASE" -- "$f" | grep '^-' | grep -v '^---' | sed 's/^-//' || true)
+        s4_add=$(git diff -U0 "$BASE" -- "$f" | grep '^+' | grep -v '^+++' | sed 's/^+//' || true)
+        if printf '%s\n%s\n' "$s4_del" "$s4_add" | grep -qE '^[[:space:]]*-?[[:space:]]*(action|resource|effect):'; then
+          fail "s4: $f cf-259 delta moved a permission row — the sanctioned C04 move is prose only (no permission row moves at all)"
+        fi
+        printf '%s\n' "$s4_add" | grep -qF 'dropdowns when populated' \
+          || fail "s4: $f cf-259 delta lacks the routing-chain marker on the added side"
+        printf '%s\n' "$s4_add" | grep -qF '<boardKey lowercased>' \
+          || fail "s4: $f cf-259 delta lacks the board-key slug marker on the added side"
         continue
       fi
       [ "$del" = "0" ] || fail "s4: $f diff vs $BASE removes $del lines — the sanctioned delta is additions-only"
@@ -1487,18 +1564,25 @@ if want s6; then
   # wrong-name re-point all stay RESIDUALS and redden below. The .opencode
   # mirrors of these same moves arrive with C06's generate and pass the same
   # proof, so the arm is hard and green in both eras.
-  qa_ok=""; qa_res=""
+  qa_ok=""; qa_res=""; qa_c259=""
   if [ -n "$moved" ]; then
     while IFS= read -r qa_line; do
       case "$qa_line" in
         'A '*) qa_ok="$qa_ok ${qa_line#A }" ;;
         'R '*) qa_res="$qa_res ${qa_line#R }" ;;
+        'C '*) qa_c259="$qa_c259 ${qa_line#C }" ;;
       esac
     done < <(python3 - "$cmdbase" $moved <<'PY'
 import subprocess, sys
 base = sys.argv[1]
 FILES = {"pipeline.md", "pipeline-pr.md", "pipeline-boards.md",
          "pipeline-boards-hourly.md", "pipeline-resume.md"}
+# cf-259 C04 admitted class (dated 2026-12-14, commit 8a7a627e1): the boards
+# command pair's intake line — the fifteen-field roster replaces the slug-only
+# intake sentence, proven as a single-line swap carrying both cf-259 markers.
+CF259_FILES = {"pipeline-boards.md", "pipeline-boards-pr.md"}
+OLD_INTAKE = "plus the `slug` custom field (value `[<slug>](<session link>)`)"
+NEW_MARKERS = ("thirteen owner-set routing dropdowns", "routing first when populated")
 PAIRS = (("agent-board-coord-local", "@@A@@"), ("agent-coord-local", "@@A@@"),
          ("agent-board-coord", "@@A@@"), ("agent-coord", "@@A@@"))
 def norm(text):
@@ -1515,13 +1599,18 @@ for f in sys.argv[2:]:
             and name in FILES and minus and plus \
             and sorted(map(norm, minus)) == sorted(map(norm, plus)):
         print("A", f)
+    elif (head + "/") in (".rulesync/commands/", ".opencode/commands/") \
+            and name in CF259_FILES and len(minus) == 1 and len(plus) == 1 \
+            and OLD_INTAKE in minus[0] and all(mk in plus[0] for mk in NEW_MARKERS):
+        print("C", f)
     else:
         print("R", f)
 PY
 )
   fi
-  [ -z "$qa_res" ] || { printf '%s\n' "$qa_res" >&2; fail "s6: a command file moved vs $cmdbase without matching an admitted class above — the commands stay byte-frozen to this ticket (t11/t13/t18 + plan Out of scope; the script is the 5th copy, never a 6th block edit). Admitted: the cf-90 trio pipeline.md/pipeline-pr.md (C02's run-tag drop) + NEW wekan-board-provision.md (C01's command), and the Q-A re-address class proved line-for-line (98801f05b); nothing else."; }
+  [ -z "$qa_res" ] || { printf '%s\n' "$qa_res" >&2; fail "s6: a command file moved vs $cmdbase without matching an admitted class above — the commands stay byte-frozen to this ticket (t11/t13/t18 + plan Out of scope; the script is the 5th copy, never a 6th block edit). Admitted: the cf-90 trio pipeline.md/pipeline-pr.md (C02's run-tag drop) + NEW wekan-board-provision.md (C01's command), the Q-A re-address class proved line-for-line (98801f05b), and the cf-259 C04 intake-line class (pipeline-boards{,-pr}.md, single-line swap proved); nothing else."; }
   [ -z "$qa_ok" ] || printf 'skip: %s\n' "s6[Q-A re-address, cf-197 98801f05b]:$qa_ok moved — proven class: every changed line differs only in a retired alias vs its surviving -local variant; the .opencode mirrors join at C06's generate under the same proof" >&2
+  [ -z "$qa_c259" ] || printf 'skip: %s\n' "s6[cf-259 C04 intake class]:$qa_c259 moved — proven class: a single intake-line swap (the fifteen-field roster + dropdowns-first routing), both cf-259 markers on the added line" >&2
   # the five-surface fragment-parity ladder, both trees (belt to script.sh b6:
   # plan Commands names it HERE too — it guards C02 from touching commands or
   # the landed C01 script between the chunks):

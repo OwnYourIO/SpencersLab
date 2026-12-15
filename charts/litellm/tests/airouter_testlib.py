@@ -204,7 +204,9 @@ def is_lane_name(name) -> bool:
 # surface is EXACTLY the 70-row grammar — 10 bases × 7 keys (base + six
 # variants), derived from the two tuples below so the census
 # (want_routes = len(ROUTE_SUFFIXES)) and every matrix arm follow the plan of
-# record and no count is recalled.
+# record and no count is recalled. [cf-259 C03, dated 2026-12-14: the era is
+# now 77 rows — 11 bases × 7 keys (Q12/D18 appends `review-chunk`); the
+# derivation below is unchanged and the census still recalls nothing.]
 #
 # HISTORY (v1/v2 groups, retired to this comment per chunks/C09.md Tests; the
 # waves C02/C03/C07 authored them by the same derive-don't-recall law):
@@ -218,7 +220,12 @@ def is_lane_name(name) -> bool:
 # DERIVES the 44/16/26 split from them — the wave-window reds keep reading as
 # plan order, never as alias drift.
 ROUTE_ROLES_CF205_V3 = ("coord", "explore", "research", "plan", "test", "code",
-                        "dev", "review", "deploy", "debug")  # the owner's order (D-P34)
+                        "dev", "review", "deploy", "debug",
+                        # cf-259 Q12/D18 (2026-12-14): the 11th base APPENDS —
+                        # the doctrine table and the catalog pick block both land
+                        # it after `debug`, and route_lane_v3's longest-base match
+                        # keeps `review-chunk` off the `review` family's leg.
+                        "review-chunk")
 ROUTE_VARIANTS_CF205_V3 = ("", "-low", "-high", "-urgent", "-interactive", "-hard", "-easy")
 ROUTE_SUFFIXES_CF205_V3 = tuple(
     f"{role}{variant}"
@@ -248,11 +255,22 @@ ROUTE_RETIRED_CF205_V3 = (
 # each for explore/research/code (their base rows already exist, folded in) +
 # all seven keys for plan (route:plan is a NEW key copying the route:planning
 # bytes). KEPT = len(ROUTE_SUFFIXES) - len(ROUTE_ADDED_CF205_V3) == 44.
+# [cf-259 C03, dated 2026-12-14: with ROUTE_ADDED_CF259_V3's seven keys the
+# era arithmetic is KEPT = 77 − 26 − 7 == 44 — the same 44 kept rows, one
+# more dated added ledger between the derivation and the total.]
 ROUTE_ADDED_CF205_V3 = (
     "coord-high",
     *(f"{role}{variant}" for role in ("explore", "research", "code")
       for variant in ROUTE_VARIANTS_CF205_V3 if variant),
     *(f"plan{variant}" for variant in ROUTE_VARIANTS_CF205_V3),
+)
+
+# cf-259 C03 (owner ruling Q12 / DECISIONS D18, 2026-12-14): the 11th base
+# `review-chunk` joins the grammar as its OWN dated wave — a separate ledger
+# tuple, because ROUTE_ADDED_CF205_V3/ROUTE_RETIRED_CF205_V3 are dated history
+# and are never edited. KEPT = len(ROUTE_SUFFIXES) - 26 - 7.
+ROUTE_ADDED_CF259_V3 = tuple(
+    f"review-chunk{variant}" for variant in ROUTE_VARIANTS_CF205_V3
 )
 
 # The grammar's lane law (D-P35, Q2 settled: the new roles mirror the landed
@@ -268,12 +286,22 @@ ROLE_BASE_LANE_CF205_V3 = {
     "plan": "long-context", "test": "q435", "code": "long-context",
     "dev": "long-context", "review": "long-context", "deploy": "q435",
     "debug": "q435",
+    # cf-259 Q12/D18: the card's "review-easy model" steer is a BACKEND steer —
+    # the base and its tier cells ride the q435 (Swift-TP2) family, -hard keeps
+    # the uniform lane law's long-context hop (route_lane_v3's variant rules).
+    "review-chunk": "q435",
 }
 
 
 def route_lane_v3(suffix: str) -> str:
-    """The backend LEG (ROUTE_LEGS_CF205_C13) a V3 grammar suffix renders on."""
-    role = next((r for r in ROLE_BASE_LANE_CF205_V3 if suffix.startswith(r)), None)
+    """The backend LEG (ROUTE_LEGS_CF205_C13) a V3 grammar suffix renders on.
+
+    Role resolution matches the LONGEST base: `review` is a strict prefix of
+    `review-chunk`, and a first-match scan would send every review-chunk cell
+    to the review family's leg — silently, with -easy on the wrong backend
+    (cf-259 C03)."""
+    role = max((r for r in ROLE_BASE_LANE_CF205_V3 if suffix.startswith(r)),
+               key=len, default=None)
     assert role is not None, f"suffix {suffix!r} names no grammar role"
     variant = suffix[len(role):]
     if variant == "-easy":

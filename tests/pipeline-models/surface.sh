@@ -218,7 +218,7 @@ if [ "$#" -eq 0 ]; then
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^m[1-9]$ ]] || fail "unknown check id '$a' (expected M1..M9)"
+    [[ "$lc" =~ ^m([1-9]|1[0-5])$ ]] || fail "unknown check id '$a' (expected M1..M15)"
     WANT["$lc"]=1
   done
 fi
@@ -912,12 +912,19 @@ if want m7; then
   for f in "$BD_SRC" "$BD_GEN"; do
     [ -f "$f" ] || fail "M7[AC3]: $f missing"
     # Roster: the Custom-fields bullet names BOTH board fields, resolved by name.
-    python3 "$TMP/win.py" "$f" 500 'slug' 'Priority' 'list_custom_fields' \
+    # cf-259 C04 re-pin (dated): the bullet grows to the ruled FIFTEEN-field
+    # roster (slug + Priority in full, the thirteen dropdowns by
+    # CUSTOM_FIELD_SPEC reference) — the same needles, the span widened to
+    # carry the grown bullet; the two fields and their resolver still lead.
+    python3 "$TMP/win.py" "$f" 1200 'slug' 'Priority' 'list_custom_fields' \
       || fail "M7[AC3]: $f's Custom-fields bullet does not name both board fields (slug + Priority) with list_custom_fields name-resolution in one span (designed-red before C04)"
-    # The D12 carve-out: Priority is a serving-class field; model choice still
-    # rides the Model(s) checklist.
-    python3 "$TMP/win.py" --ci "$f" 500 'serving-class' 'choice still rides the model(s) checklist' \
-      || fail "M7[AC3]: $f lacks the D12 carve-out (Priority is a serving-class field consumed at kickoff; model choice still rides the Model(s) checklist)"
+    # The D12 carve-out, re-pinned cf-259 C04 (dated): the retirement of
+    # "There is no `models` custom field" is DATED inside the same span — the
+    # fields exist, the Model(s) checklist stays live through the transition,
+    # and the negation pairing (agent-perms A9's grep + neg12.py's law) must
+    # stay readable. The 'serving-class' nature of Priority does not move.
+    python3 "$TMP/win.py" --ci "$f" 1400 'serving-class' 'cf-259' \
+      || fail "M7[AC3, re-pinned cf-259 C04]: $f lacks the dated cf-259 retirement of the D12 'no models custom field' carve-out in the roster span (the fields exist; the checklist stays live through the transition; the negation must stay readable)"
     # Retired-field roster semantics survive the re-pin.
     python3 "$TMP/win.py" --ci "$f" 400 'session' 'retired' \
       || fail "M7[AC3]: $f lost the 'legacy session field retired' roster semantic"
@@ -1346,9 +1353,27 @@ if (CF205_C15_BASE_KEYS.filter(k => k.startsWith('route:')).length !== 70)
   errs.push(`C15 era ledger: the re-frozen route era counts ${CF205_C15_BASE_KEYS.filter(k => k.startsWith('route:')).length}, want 70 picks (unchanged by T1)`);
 if (CF205_C15_BASE_KEYS.filter(k => !k.startsWith('route:')).length !== 36)
   errs.push(`C15 era ledger: the re-frozen gpu-ai raw base counts ${CF205_C15_BASE_KEYS.filter(k => !k.startsWith('route:')).length}, want 36 (the 33 trio rows + the 3 commented vllm rows)`);
+// cf-259 RE-FREEZE (2026-12-14, owner ruling Q12 / DECISIONS D18, chunks/C03.md
+// Tests): the 11th grammar base `review-chunk` adds its seven picks to the
+// route era — the same removal-admitting template one step up, keyed to the
+// named seven. The C15-era arithmetic above stays dated history (it grades the
+// T1 move, which the cf-259 wave does not touch); THIS era grades 77 route
+// picks over the same 36 raw rows. Until the C03 dev lands the seven catalog
+// picks they read as `removed`: the designed catalog-red window, self-labelled
+// below; an eighth review-chunk-shaped departure keeps refusing the exact
+// equality.
+const CF259_REVIEW_CHUNK_SEVEN = ["route:review-chunk", "route:review-chunk-low",
+    "route:review-chunk-high", "route:review-chunk-urgent", "route:review-chunk-interactive",
+    "route:review-chunk-hard", "route:review-chunk-easy"];
+const CF259_BASE_KEYS = CF205_C15_BASE_KEYS.concat(CF259_REVIEW_CHUNK_SEVEN);
+if (CF259_BASE_KEYS.filter(k => k.startsWith('route:')).length !== 77)
+  errs.push(`cf-259 era ledger: the re-frozen route era counts ${CF259_BASE_KEYS.filter(k => k.startsWith('route:')).length}, want 77 picks (70 + the named seven, chunks/C03.md)`);
 // D-P47 whole-file law: the flip MOVES rows, it deletes none — every provider's
-// keys unioned must keep the 186-pick census with globally unique ids (reads
-// 186 today under the single gpu-ai provider, and 103+83 after the move).
+// keys unioned must keep the census with globally unique ids (reads 186 under
+// the single gpu-ai provider, and 103+83 after the move). cf-259 C03 re-pin
+// (2026-12-14, Q12/D18): the seven review-chunk picks JOIN gpu-ai (110 raw +
+// route) — the file grows, nothing leaves: 193 = 110 + 83.
+const CF259_WHOLE_FILE_TOTAL = 193;
 const c15Union = new Set();
 let c15Dupes = 0;
 for (const pname of Object.keys(provs)) {
@@ -1358,13 +1383,14 @@ for (const pname of Object.keys(provs)) {
   }
 }
 if (c15Dupes) errs.push(`catalog ids not globally unique: ${c15Dupes} duplicate(s) — D-P47's move never copies`);
-if (c15Union.size !== 186)
-  errs.push(`whole-file catalog rows ${c15Union.size}, want 186 (gpu-ai 103 + gpu-llama 83 post-T1; nothing leaves the file)`);
+if (c15Union.size !== CF259_WHOLE_FILE_TOTAL)
+  errs.push(`whole-file catalog rows ${c15Union.size}, want ${CF259_WHOLE_FILE_TOTAL} (gpu-ai 110 + gpu-llama 83, cf-259 era; nothing leaves the file)`);
 const liveKeys = Object.keys(models).sort();
-const added = liveKeys.filter(k => !CF205_C15_BASE_KEYS.includes(k));
-const removed = CF205_C15_BASE_KEYS.filter(k => !liveKeys.includes(k));
+const added = liveKeys.filter(k => !CF259_BASE_KEYS.includes(k));
+const removed = CF259_BASE_KEYS.filter(k => !liveKeys.includes(k));
 const wantAdded = [].sort();
 const wantRemoved = ['qwen3.8-27b-vllm', 'qwen3.8-27b-vllm-urgent', 'qwen3.8-27b-vllm-low'].sort();
+const cf259Removed = wantRemoved.concat(CF259_REVIEW_CHUNK_SEVEN.slice().sort()).sort();
 const deltaOk = (add, rem) =>
   JSON.stringify(add) === JSON.stringify(wantAdded) && JSON.stringify(rem) === JSON.stringify(wantRemoved);
 // Era-transition ledger: arithmetic over the TWO frozen lists (green before dev
@@ -1388,16 +1414,24 @@ if (CF205_C10_BASE_KEYS.filter(k => k.startsWith('route:')).length !== 70)
 // vllm trio is the only `removed` row-set; that exact pair self-labels the
 // DESIGNED C15 window (chunks/C15.md), while any other shape keeps the bare drift
 // reading — the window never covers drift. Set-compared order-free.
+// cf-259 re-freeze (2026-12-14, Q12/D18): the window classifier moves with the
+// base — the pre-C03-dev shape is "added NONE, removed = the vllm trio + the
+// named seven review-chunk picks", and that exact pair self-labels the DESIGNED
+// cf-259 window; any other shape keeps the bare drift reading.
 const sortedJson = (xs) => JSON.stringify(xs.slice().sort());
 const c15Window = added.length === 83 && added.every(k => CF205_C15_MOVED_SET.has(k))
   && sortedJson(removed) === sortedJson(wantRemoved);
-const c10Note = c15Window
+const cf259Window = added.length === 0
+  && sortedJson(removed) === sortedJson(cf259Removed);
+const c10Note = cf259Window
+  ? ' — DESIGNED catalog window red naming cf-259 C03 (the test wave re-froze the era at the 77-pick base; the named seven review-chunk picks join gpu-ai with the C03 dev, chunks/C03.md):'
+  : c15Window
   ? ' — DESIGNED catalog window red naming C15 (the test wave re-froze the era at the post-move gpu-ai base; the named 83 leave gpu-ai for the keyless gpu-llama provider with the C15 dev):'
   : '';
 if (JSON.stringify(added) !== JSON.stringify(wantAdded))
-  errs.push(`live gpu-ai catalog rows added vs the cf-205 C15 re-frozen base are ${JSON.stringify(added)}, want NONE (the base carries the owner's 70 route picks and the 33 trio rows only — the named 83 raw picks live under gpu-llama from T1 on; the frozen delta bars a survivor as firmly as it bars a foreign row)` + c10Note);
+  errs.push(`live gpu-ai catalog rows added vs the cf-259 re-frozen base are ${JSON.stringify(added)}, want NONE (the base carries the owner's 77 route picks — 70 + the named cf-259 seven — and the 33 trio rows only; the frozen delta bars a survivor as firmly as it bars a foreign row)` + c10Note);
 if (JSON.stringify(removed) !== JSON.stringify(wantRemoved))
-  errs.push(`live gpu-ai catalog rows removed vs the cf-205 C15 re-frozen base are ${JSON.stringify(removed)}, want exactly the vllm trio (a second gone row is an 84th departure — drift, never the era; the 83 moved rows are NOT 'removed' — they left the base when it re-froze)` + c10Note);
+  errs.push(`live gpu-ai catalog rows removed vs the cf-259 re-frozen base are ${JSON.stringify(removed)}, want exactly the vllm trio pre-C03-dev window and NOTHING beyond it (a departure outside the named eras is drift, never the window)` + c10Note);
 // Teeth (M9-A2's philosophy carried onto the freeze): the planted seventh row
 // MUST fail the equality. If a future edit loosens the gate to a superset
 // check, this arm reddens first — a delta that cannot refuse growth is an
@@ -2784,26 +2818,48 @@ assert CF205_C15_MOVED <= base, ("C15 era ledger: a named move is already absent
 base = base - CF205_C15_MOVED
 assert len([k for k in base if not k.startswith("route:")]) == 36, \
     "C15 era ledger: the re-frozen gpu-ai raw base must be the 33 trio rows + the 3 commented vllm rows"
+# cf-259 re-freeze (2026-12-14, owner ruling Q12 / DECISIONS D18; chunks/C03.md
+# Tests): the 11th base `review-chunk` adds its seven picks to the route era —
+# the same removal-admitting template one step up, keyed to the named seven.
+# Until the C03 dev lands the seven catalog picks they read as `removed`: the
+# designed catalog-red window, self-labelled below.
+CF259_REVIEW_CHUNK_SEVEN = {"route:review-chunk", "route:review-chunk-low",
+                            "route:review-chunk-high", "route:review-chunk-urgent",
+                            "route:review-chunk-interactive", "route:review-chunk-hard",
+                            "route:review-chunk-easy"}
+base |= CF259_REVIEW_CHUNK_SEVEN
+assert len([k for k in base if k.startswith("route:")]) == 77, \
+    "cf-259 era ledger: the re-frozen route era must number 77 picks (70 + the named seven)"
 want_removed = {"qwen3.8-27b-vllm", "qwen3.8-27b-vllm-urgent", "qwen3.8-27b-vllm-low"}
+cf259_removed = want_removed | CF259_REVIEW_CHUNK_SEVEN
 added = set(live) - base
 removed = base - set(live)
 # The C15 window is exactly "the named 83 still live under gpu-ai and the vllm
 # trio the only gone rows" — self-label it; any other shape stays a plain red
-# (the C10-era classifier is dated history: the base moved past it).
+# (the C10-era classifier is dated history: the base moved past it). The cf-259
+# window is "added NONE, removed = the trio + the named seven" — the same
+# discipline one era up.
 c15_window = added == CF205_C15_MOVED and removed == want_removed
-c15_note = (" — DESIGNED catalog window red naming C15 (the test wave re-froze the era at the post-move "
+cf259_window = not added and removed == cf259_removed
+c15_note = (" — DESIGNED catalog window red naming cf-259 C03 (the test wave re-froze the era at "
+            "the 77-pick base; the named seven review-chunk picks join gpu-ai with the C03 dev, "
+            "chunks/C03.md)"
+            if cf259_window else
+            " — DESIGNED catalog window red naming C15 (the test wave re-froze the era at the post-move "
             "gpu-ai base; the named 83 leave for the keyless gpu-llama provider with the C15 dev, "
             "chunks/C15.md)"
             if c15_window else "")
-assert added == want_added, (f"rows added vs the cf-205 C15 re-frozen base: {sorted(added)[:6]}… — want NONE "
-                             "(the base carries the owner's 70 route picks, the 33 trio rows and the 3 commented "
-                             "vllm rows; the named 83 live under gpu-llama from T1 on — a survivor or a foreign "
-                             "row is a wave the test session did not author)" + c15_note)
-assert removed == want_removed, (f"rows removed vs the cf-205 C15 re-frozen base: {sorted(removed)} — want only "
-                                 "the cf-143 vllm disable (the removal-admitting eras keyed their deltas to named "
-                                 "sets — D-P34's 16, D-P47's 83 PROVIDER-MOVES; an 84th gone row is drift, never "
-                                 "the era)"
-                                 + c15_note)
+assert added == want_added, (f"rows added vs the cf-259 re-frozen base: {sorted(added)[:6]}… — want NONE "
+                             "(the base carries the owner's 77 route picks — 70 + the named cf-259 "
+                             "seven — the 33 trio rows and the 3 commented vllm rows; a survivor or a "
+                             "foreign row is a wave the test session did not author)" + c15_note)
+assert removed == want_removed, (
+    f"rows removed vs the cf-259 re-frozen base: {sorted(removed)} — want only "
+    "the cf-143 vllm disable (the removal-admitting eras keyed their deltas to named "
+    "sets — D-P34's 16, D-P47's 83 PROVIDER-MOVES, cf-259's seven; the pre-C03-dev "
+    "window is the trio PLUS the named seven, and an 84th or eighth-departure beyond "
+    "a named set is drift, never the era)"
+    + c15_note)
 PY
   # M9-C: peers <-> evidence for the two new lanes, in law order, plus the KEEP
   # half (fn 5 / q27 4 floors and the strata lane unchanged — an additive wave
@@ -3007,6 +3063,237 @@ PY
       || fail "M9[C05]: $f names the 27b-TP2 lane without the 502-while-idle law (the resting lane refuses loudly — same sentence q27's row carries)"
   done
   ok "M9[C05 + cf-161 C03/C04/D40/D55 + cf-255]: eleven-trio radiance fleet — five strict trios + six named no-cheap-queue trios (fn 9/5/1 · q27 8/4/0 · flash-tp1 7/3/2 · q27-tp2 6/2/1 · q27-i4r 5/1/0 · radiance-i4r 4/0/0 · long-context 3/0/0 · q435 2/0/0 · q435-tp2 2/0/0 · swift-qwen4-35b-radiance 1/0/0 · swift-qwen4-35b-radiance-tp2 1/0/0 — the urgent column cross-lane unique outside the D55/cf-255 NAMED mirror rungs (the qwen4 pair shares rung 2 and the Swift PAIR rung 1 by ruling) and strictly decreasing between rungs, the def column unique outside the six NAMED zero lanes (AC5; a planted seventh non-strict trio refuses), no negative rung, ALL TWENTY-NINE low-column pairs named pairwise per D-19/D-22 + the D19/D40/D55/cf-255 zero-low closure, floors 5/4/3/2/1 + the six named 0s == each lane's own default row; D47 ctx PER ROW: the family figure on the strict lanes, the depth trio at its ruled 524288 (the family's first divergence, D18), the q435 trio + the Swift PAIR's two trios at their native 1048576 (the second divergence, D40; cf-255 1M-on-both), both figures named in the governing commentary, four ctx teeth self-proven (planted 200000, planted depth-collapse, planted native-collapse, stripped prose); radiance census 33 rows = 15 → 21 at C04 → 24 at D40 → 27 at D55 → 33 at cf-255; frozen delta vs the cf-205 C15-re-frozen base (gpu-ai 70 routes + 33 trio rows + the vllm trio gone; the named 83 provider-moved to gpu-llama at T1) == NO added rows + evidence-first peers unit for all ELEVEN floors (no /v1, no apiKey, roster-derived hosts, strata wave kept) + shadow/matrix bars for every new wire id + serving-authority guard + the PM opt-in/502-while-idle sentences on source and mirror (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure))"
+fi
+
+# --- cf-259 C03: the field → alias section + the 11th base (M10..M15) ---------
+#
+# Opt-in ids (the M8/M9 posture): the bare M1..M7 default set is the plan's
+# Commands regression line and stays byte-green across the wave; C03 dev and
+# the reviewers run `bash tests/pipeline-models/surface.sh M10 M11 M12 M13
+# M14 M15`. Designed red until the C03 dev lands the doctrine section and the
+# review-chunk wave (chunks/C03.md Tests d2..d5, d9, d10).
+
+# The new section, extracted once per arm; a missing section is the designed
+# red (C03's first doctrine task), never a silent pass.
+pm_section() {
+  python3 - "$PM_SRC" "$TMP/pm-section.md" <<'PY' || return 1
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+m = re.search(r"(?ms)^#{1,4}[^\n]*Board routing dropdowns[^\n]*\n(.*?)(?=^#{1,4} |\Z)", text)
+if not m:
+    print("no 'Board routing dropdowns' section in pipeline-models — designed red until C03 dev lands it")
+    sys.exit(1)
+open(sys.argv[2], "w", encoding="utf-8").write(m.group(0))
+PY
+}
+
+# The chart's derived route suffix set — the same derivation the litellm census
+# uses, read off the render's source so the doctrine names only real rows.
+chart_route_suffixes() {
+  grep -oE 'model_name: route[:\-][a-z0-9-]+' charts/litellm/values.yaml \
+    | sed -E 's/model_name: route[:\-]//' | sort -u
+}
+
+if want m10; then
+  pm_section || fail "M10[cf-259 C03 AC2]: the doctrine section is missing (designed red until C03 dev)"
+  chart_route_suffixes >"$TMP/chart-routes.txt"
+  # The checker lives in a FILE so the teeth run the SAME program against a
+  # planted copy (the earlier inline mini-checker had inverted polarity: it
+  # exited 0 on DETECTING the plant, under `&& fail` — so the teeth fired on
+  # success).
+  cat >"$TMP/m10check.py" <<'PY'
+import re, sys
+sec = open(sys.argv[1], encoding="utf-8").read()
+chart = set(open(sys.argv[2]).read().split())
+names = set()
+for m in re.finditer(r"route[:\-]([a-z0-9-]+)", sec):
+    names.add(m.group(1))
+errs = []
+if not names:
+    errs.append("the section names no route: alias at all — the FIELD → NAME step is its job")
+stray = sorted(n for n in names if n not in chart)
+if stray:
+    errs.append(f"the section names aliases no rendered row carries: {stray} — every alias the section names must resolve to a model_list row (AC2)")
+if "large" in names:
+    errs.append("route:large appears in the section — the hosted leg is DEFERRED (Q14/D19); an alias with no chart row is exactly the drift the discovery-first law exists to catch")
+if "planning" in names:
+    errs.append("route:planning appears — retired by D-P34, the section may not resurrect it")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+print(f"all-{len(names)}-resolve")
+PY
+  python3 "$TMP/m10check.py" "$TMP/pm-section.md" "$TMP/chart-routes.txt" \
+    || fail "M10[cf-259 C03 AC1/AC2]: the section's route names fail the derived-set pins (reason above)"
+  # Teeth: a planted route:large (and a planted retired route:planning) each
+  # must make the SAME checker exit nonzero.
+  python3 - "$TMP/pm-section.md" "$TMP/m10-large.md" <<'PY'
+import sys
+t = open(sys.argv[1], encoding="utf-8").read()
+open(sys.argv[2], "w", encoding="utf-8").write(t + "\nLarge resolves to `route:large`.\n")
+PY
+  python3 - "$TMP/pm-section.md" "$TMP/m10-planning.md" <<'PY'
+import sys
+t = open(sys.argv[1], encoding="utf-8").read()
+open(sys.argv[2], "w", encoding="utf-8").write(t + "\nSuperseded by `route:planning` (plant).\n")
+PY
+  python3 "$TMP/m10check.py" "$TMP/m10-large.md" "$TMP/chart-routes.txt" >/dev/null 2>&1 \
+    && fail "M10 teeth: a seeded route:large passed the checker — the ban is inert"
+  python3 "$TMP/m10check.py" "$TMP/m10-planning.md" "$TMP/chart-routes.txt" >/dev/null 2>&1 \
+    && fail "M10 teeth: a seeded retired route:planning passed the checker — the ban is inert"
+  grep -q 'review-chunk' "$TMP/chart-routes.txt" \
+    || fail "M10[cf-259 C03 AC2]: the chart carries no route:review-chunk row — the C03 dev has not landed the 7 rows (designed red)"
+  ok "M10[cf-259 C03 AC1/AC2]: every route: name the section carries resolves to a rendered row; route:large/route:planning banned with same-checker teeth"
+fi
+
+if want m11; then
+  pm_section || fail "M11[cf-259 C03 AC3]: the doctrine section is missing (designed red until C03 dev)"
+  # The collapse, stated: Easy≡Small→-easy, Medium→base, Default→no override,
+  # Large→inherit-and-report naming the follow-up card.
+  python3 "$TMP/win.py" --ci "$TMP/pm-section.md" 700 'small' 'easy' \
+    || fail "M11[cf-259 C03 AC3/D3]: the section does not collapse Small onto the -easy cell in one passage"
+  python3 "$TMP/win.py" --ci "$TMP/pm-section.md" 700 'medium' 'base' \
+    || fail "M11[cf-259 C03 AC3/D3]: the section does not state Medium as the role's BASE row"
+  python3 "$TMP/win.py" --ci "$TMP/pm-section.md" 700 'default' 'override' \
+    || fail "M11[cf-259 C03 AC3]: the section does not state Default as no lane override"
+  python3 "$TMP/win.py" --ci "$TMP/pm-section.md" 1200 'large' 'inherit' \
+    || fail "M11[cf-259 C03 AC3/Q14]: the section does not resolve Large to inherit-and-report (the deferred hosted leg)"
+  # Teeth on fabricated sections (runnable at HEAD): the correct collapse
+  # passes a section checker, a Medium→-hard swap fails it.
+  cat >"$TMP/collapse.py" <<'PY'
+# The collapse checker as a pure function of the section text: each ruling's
+# needle group must co-locate. Exit 0 = the collapse is stated.
+import re, sys
+text = re.sub(r"\s+", " ", open(sys.argv[1], encoding="utf-8").read()).lower()
+groups = [("small", "easy"), ("medium", "base"), ("default", "override"),
+          ("large", "inherit")]
+def window_ok(a, b, span=1200):
+    ia = [m.start() for m in re.finditer(re.escape(a), text)]
+    ib = [m.start() for m in re.finditer(re.escape(b), text)]
+    return any(abs(x - y) <= span for x in ia for y in ib)
+missing = [f"{a}->{b}" for a, b in groups if not window_ok(a, b)]
+if missing:
+    print(f"collapse not stated: {missing}"); sys.exit(1)
+print("collapse-ok")
+PY
+  printf '%s\n' "Difficulty: Easy and Small both resolve to route:<role>-easy. Medium resolves to the role's base row. Default is no lane override. Large has no served endpoint this ticket: a Large card resolves to inherit and the run reports the missing endpoint, naming the follow-up card." >"$TMP/m11-good.md"
+  python3 "$TMP/collapse.py" "$TMP/m11-good.md" >/dev/null \
+    || fail "M11 teeth: the correct collapse copy failed its own checker — the checker is broken"
+  printf '%s\n' "Difficulty: Easy and Small both resolve to route:<role>-easy. Medium resolves to route:<role>-hard. Default is no lane override. Large resolves to inherit." >"$TMP/m11-swap.md"
+  python3 "$TMP/collapse.py" "$TMP/m11-swap.md" >/dev/null 2>&1 \
+    && fail "M11 teeth: a copy swapping Medium onto -hard passed the collapse checker"
+  ok "M11[cf-259 C03 AC3]: the collapse is stated (Easy≡Small→-easy, Medium→base, Default→no override, Large→inherit-and-report); the Medium→hard swap reddens"
+fi
+
+if want m12; then
+  pm_section || fail "M12[cf-259 C03 AC4]: the doctrine section is missing (designed red until C03 dev)"
+  python3 "$TMP/win.py" --ci "$TMP/pm-section.md" 900 'skip' 'routes nothing' \
+    || python3 "$TMP/win.py" --ci "$TMP/pm-section.md" 900 'skip' 'stage' \
+    || fail "M12[cf-259 C03 AC4/D4]: Skip is not recorded as a non-routing stage-skip in one passage"
+  python3 "$TMP/win.py" --ci "$TMP/pm-section.md" 900 'skip' 'boards' \
+    || fail "M12[cf-259 C03 AC4]: the Skip row does not cite the boards Lifecycle precedence (cited, never restated)"
+  # Teeth: a copy routing Skip to any alias must redden the non-routing pin.
+  printf '%s\n' "Effort: test set to Skip resolves to route:test-hard (plant)." >"$TMP/m12-bad.md"
+  if python3 "$TMP/win.py" --ci "$TMP/m12-bad.md" 900 'skip' 'routes nothing' >/dev/null 2>&1 \
+     || python3 "$TMP/win.py" --ci "$TMP/m12-bad.md" 900 'skip' 'stage' >/dev/null 2>&1; then
+    fail "M12 teeth: a copy routing Skip to an alias passed the non-routing pin"
+  fi
+  ok "M12[cf-259 C03 AC4]: Skip routes NOTHING and cites the boards precedence; the alias-routing copy reddens"
+fi
+
+if want m13; then
+  pm_section || fail "M13[cf-259 C03 AC5]: the doctrine section is missing (designed red until C03 dev)"
+  # Precedence, ORDERED: the chains are positional laws (fields before
+  # Model(s); the field before the label), so the checker grades sequence,
+  # not mere co-location.
+  cat >"$TMP/precedence.py" <<'PY'
+import re, sys
+text = re.sub(r"\s+", " ", open(sys.argv[1], encoding="utf-8").read()).lower()
+errs = []
+def first(pat):
+    m = re.search(pat, text)
+    return m.start() if m else None
+# chain 1: dropdowns when populated -> else the checked Model(s) -> else inherit
+d, m_, i = first(r"dropdowns[^.]{0,40}populated"), first(r"model\(s\)"), first(r"inherit")
+if not (d is not None and m_ is not None and i is not None and d < m_ < i):
+    errs.append(f"the routing chain does not read fields -> Model(s) -> inherit in order (d={d}, m={m_}, i={i})")
+# chain 2: Provider field -> label -> ask-on-unlabeled
+p, l, a = first(r"provider.{0,4}field"), first(r"provider.{0,4}:?.{0,3}label"), first(r"ask[- ]on[- ]unlabeled")
+if p is None or l is None or a is None:
+    errs.append("the provider chain needles are absent (field / label / ask-on-unlabeled)")
+elif not (p < l < a):
+    errs.append(f"the provider chain does not read field -> label -> ask in order (p={p}, l={l}, a={a})")
+# lane-wins + tier-as-client-variant
+if not re.search(r"(wins the lane|difficulty[^.]{0,80}lane)", text):
+    errs.append("no 'Difficulty wins the lane' statement")
+if not re.search(r"client[- ]side[^.]{0,60}variant|effort variant", text):
+    errs.append("no tier-as-client-side-effort-variant statement")
+# Large outranks Provider
+if not re.search(r"large[^.]{0,120}outranks|outranks[^.]{0,120}provider", text):
+    errs.append("no 'Difficulty: Large outranks the Provider field' statement")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+print("precedence-ok")
+PY
+  python3 "$TMP/precedence.py" "$TMP/pm-section.md" \
+    || fail "M13[cf-259 C03 AC5]: the precedence sentences fail the ordered-chain pins (reason above)"
+  # Teeth: a copy reversing fields-vs-Model(s) order must redden.
+  printf '%s\n' "Routing resolves the checked Model(s) checklist first, else the dropdowns when populated, else inherit. The Provider: label wins, then the provider\` field, then ask-on-unlabeled. Difficulty wins the lane and the tier word arrives client-side as an effort variant. Difficulty: Large outranks the Provider field." >"$TMP/m13-reversed.md"
+  python3 "$TMP/precedence.py" "$TMP/m13-reversed.md" >/dev/null 2>&1 \
+    && fail "M13 teeth: a copy reversing the fields-vs-Model(s) order passed the precedence checker"
+  ok "M13[cf-259 C03 AC5]: both chains ordered (fields→Model(s)→inherit; field→label→ask), lane-wins + tier-as-variant + Large-outranks-Provider stated; the reversed copy reddens"
+fi
+
+if want m14; then
+  pm_section || fail "M14[cf-259 C03 AC10]: the doctrine section is missing (designed red until C03 dev)"
+  cat >"$TMP/m14check.py" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+errs = []
+if re.search(r"dropdownItems", text):
+    errs.append("the section carries a dropdownItems-style enumeration — the option lists live in CUSTOM_FIELD_SPEC, cited not duplicated (AC10)")
+if re.search(r"swift-qwen|qwen4-35b|qwen3\.8-flash-next|hosted_vllm", text, re.I):
+    errs.append("a served model id appears in the section — the route-ids-only law holds; the VALUES file is the chart (AC10)")
+if "CUSTOM_FIELD_SPEC" not in text:
+    errs.append("the section does not cite CUSTOM_FIELD_SPEC as the roster's home")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+print("no-duplication")
+PY
+  python3 "$TMP/m14check.py" "$TMP/pm-section.md" \
+    || fail "M14[cf-259 C03 AC10]: the section duplicates what it must cite (reason above)"
+  # Teeth: a copy pasting the Difficulty option list or a served id must make
+  # the SAME checker exit nonzero (the inline mini-checker's first cut had
+  # inverted polarity — it exited 0 on detecting the plant, under `if`).
+  cat "$TMP/pm-section.md" >"$TMP/m14-paste.md"
+  printf '%s\n' "Stored options: Default, Easy, Hard, Small, Medium, Large. Backend: hosted_vllm/swift-qwen4-35b-radiance-tp2." >>"$TMP/m14-paste.md"
+  python3 "$TMP/m14check.py" "$TMP/m14-paste.md" >/dev/null 2>&1 \
+    && fail "M14 teeth: a copy pasting the option list + a served id passed the no-duplication pin"
+  ok "M14[cf-259 C03 AC10]: the section cites CUSTOM_FIELD_SPEC and names no served id; the paste mutant is rejected by the same checker"
+fi
+
+if want m15; then
+  pm_section || fail "M15[cf-259 C03 AC11]: the doctrine section is missing (designed red until C03 dev)"
+  # The dated grammar-era move: the intro sentence names the 77-row grammar and
+  # the cf-259 addition, keeping the D-P34/D-P35 attribution.
+  python3 "$TMP/win.py" --ci "$PM_SRC" 600 '77' 'cf-259' \
+    || fail "M15[cf-259 C03]: the grammar-era sentence does not carry the dated 77-row/cf-259 move (designed red until C03 dev)"
+  # route:review's Used-by gains the dated note that chunk review rides the new base.
+  python3 "$TMP/win.py" --ci "$PM_SRC" 500 'route:review' 'review-chunk' \
+    || fail "M15[cf-259 C03]: route:review's Used-by carries no dated note pointing chunk review at route:review-chunk"
+  # The alias table carries the seven rows in the grammar's order.
+  n_rows=$(grep -cE '^\| `route:review-chunk(-|[`])' "$PM_SRC" || true)
+  [ "$n_rows" -eq 7 ] \
+    || fail "M15[cf-259 C03]: the alias table carries $n_rows route:review-chunk rows, want exactly 7 (base + six variants)"
+  # Byte-freeze leg (reviewer-gated): FREEZE_REF set to the C03-era base ref ->
+  # boards + AGENTS.md untouched by the chunk. generate --check itself is M6's
+  # arm (same suite, default set) — not duplicated here.
+  if [ -n "${FREEZE_REF:-}" ]; then
+    git diff --quiet "$FREEZE_REF" -- .rulesync/skills/boards/SKILL.md AGENTS.md \
+      || fail "M15[cf-259 C03 AC11]: boards/AGENTS.md moved inside the C03 window — the byte-freeze is C04's budget (FREEZE_REF=$FREEZE_REF)"
+  else
+    skip "M15: FREEZE_REF unset — the boards/AGENTS byte-freeze leg skipped (reviewer sets it to the C03 base ref)"
+  fi
+  ok "M15[cf-259 C03 AC6/AC11]: the dated 77-row era sentence, the route:review Used-by note and the 7 alias rows are pinned; the freeze leg rides FREEZE_REF"
 fi
 
 printf 'PASS: pipeline-models contract checks (%d ok)\n' "$checks"

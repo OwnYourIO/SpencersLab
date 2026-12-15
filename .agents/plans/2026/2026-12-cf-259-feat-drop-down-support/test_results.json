@@ -1,0 +1,32 @@
+{
+  "written_by": "agent-test (cf-259 Test Writing stage)",
+  "at": "2026-12-14",
+  "baseline_ref": "7fd5f519ba1a340335c445ddbf6ffc476d3f7b26",
+  "red_posture": "designed red at authoring — dev lands the implementation to satisfy them; review re-runs",
+  "commands_run": [
+    {"cmd": "bash tests/wekan-board-provision/surface.sh f1..f9 (per id)", "result": "f5,f9 green (regression); f1-f4,f6-f8 red naming the missing engine/skill surface"},
+    {"cmd": "bash tests/wekan-board-provision/apply-readback.sh a1..a6 (per id)", "result": "all red on missing C02 evidence; a3/a4 seeded-violation controls rejected at authoring (pure-data checkers)"},
+    {"cmd": "python3 -m pytest charts/litellm/tests/ -q (after helm dependency build charts/litellm)", "result": "4 failed (cf259 d1/d6/d7/d8, designed red), 64 passed (baseline held)"},
+    {"cmd": "bash tests/pipeline-models/surface.sh M10..M15 (per id)", "result": "all red — the doctrine section does not exist yet; M15 teeth self-proven"},
+    {"cmd": "bash tests/pipeline-models/surface.sh M7", "result": "red — the dated cf-259 retirement is not in the boards roster span yet (re-pinned leg)"},
+    {"cmd": "bash tests/pipeline-models/surface.sh M8 / M9", "result": "red, self-labelled DESIGNED cf-259 window (frozen-pick ledger re-froze at the 77-pick era in both twins)"},
+    {"cmd": "bash tests/services/ai-router-contract.sh c5", "result": "red — stated census 99/88/11/77/11 vs render 92/81/11/70/11 until the seven rows land"},
+    {"cmd": "CHUNK_BASE=$(git merge-base main HEAD) bash tests/agent-board-coord/rulesync-surface.sh c12 c16 c19 c27 c30", "result": "red — board-key needles / FIFTEEN roster / precedence chain / needle parity not landed yet"},
+    {"cmd": "CHUNK_BASE=... bash tests/agent-board-coord/rulesync-surface.sh c28 c29", "result": "green — HOLD arms (write-back census + twin law hold at authoring)"},
+    {"cmd": "CHUNK_BASE=... bash tests/agent-board-coord/gate.sh t22", "result": "green — the cf-259 admit sits windowed in t14/c8/c7 and provider-loops t6 is green on the changed set"},
+    {"cmd": "CHUNK_BASE=... bash tests/agent-board-coord/agents-md.sh c3 c15 c16", "result": "c3,c15 red (board-key derivation not landed); c16 green (neg12 + RETIRED ban hold)"},
+    {"cmd": "bash tests/cf197-permissions-audit/surface.sh t35", "result": "green — the dated re-pin comment carries measurement + Q7 budget; t17/t19 re-run green; stale-budget mutant rejected"},
+    {"cmd": "bash tests/cf96-coord/surface.sh t1 t9..t18 (per id)", "result": "t1,t9-t14,t17 red (C05 prose not landed); t15,t16,t18 green (HOLD/regression)"},
+    {"cmd": "bash tests/cf96-lifecycle/surface.sh t8", "result": "red — the Skip precedence is not in the Stage map yet"},
+    {"cmd": "bash tests/provider-loops/surface.sh t11", "result": "red — the provider chain wording is not landed yet"},
+    {"cmd": "bash -n on every edited suite + py_compile on both litellm test files", "result": "pass — no broken arms, every red is a designed failure with a named surface"},
+    {"cmd": "fixture loop in surface.sh (json.load on all 8 fixtures)", "result": "pass — the three schema-3 fixtures parse"}
+  ],
+  "files": {
+    "C01": ["tests/wekan-board-provision/surface.sh (f1-f9 + header contract)", "tests/wekan-board-provision/fixtures/ai-dev-schema3-matching.json", "tests/wekan-board-provision/fixtures/ai-dev-schema3-missing-fields.json", "tests/wekan-board-provision/fixtures/ai-dev-schema3-option-drift.json"],
+    "C02": ["tests/wekan-board-provision/apply-readback.sh (a1-a6, new file in the provision suite home)"],
+    "C03": ["charts/litellm/tests/test_alias_surface.py (d1,d6,d8)", "charts/litellm/tests/test_fallback_chain.py (d7)", "tests/pipeline-models/surface.sh (M10-M15 + frozen-pick 77-era re-pin)", "tests/services/ai-router-contract.sh (c5 census re-pin 99/88/77)"],
+    "C04": ["tests/agent-board-coord/gate.sh (t14 admit + t22/e11)", "tests/agent-board-coord/rulesync-surface.sh (c8 admit; c12/c16/c19 re-pins; c27-c30)", "tests/agent-board-coord/agents-md.sh (c7 admit; c3 re-pin; c15/c16)", "tests/cf197-permissions-audit/surface.sh (t17 re-pin + t35/e9)", "tests/coord-inwork/surface.sh (i3 needle)", "tests/kickoff-branch/surface.sh (m3 needle)", "tests/session-origin/surface.sh (s3 needle)", "tests/pipeline-models/surface.sh (M7 re-pin)"],
+    "C05": ["tests/cf96-coord/surface.sh (t1 re-pin; t7/e2, t8/e6; t9-t18)", "tests/cf96-lifecycle/surface.sh (t8/g7)"]
+  }
+}

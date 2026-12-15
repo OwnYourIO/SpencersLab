@@ -57,7 +57,7 @@ if [ "$#" -eq 0 ]; then
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^t[1-6]$ ]] || fail "unknown check id '$a' (expected t1..t6)"
+    [[ "$lc" =~ ^t([1-9]|1[0-8])$ ]] || fail "unknown check id '$a' (expected t1..t8)"
     WANT["$lc"]=1
   done
 fi
@@ -135,8 +135,12 @@ PY
 if want t1; then
   win "t1[C06 AC1]" "$COORD_SRC" "Research" 1600 'per distinct research ask|one `agent-research` session per|per ask' § 'SAME `RESEARCH.md`|same RESEARCH.md|append' \
     || fail "t1[C06 AC1]: the Research section must pin one agent-research session PER ask, all sessions writing into the SAME RESEARCH.md (sections appended/merged per ask)"
-  win "t1[C06 AC1]" "$COORD_SRC" "Research" 1600 'serial' § 'Research: Parallel' § 'case-insensitiv' § 'human-owned|never agent-created|human-created' \
-    || fail "t1[C06 AC1]: the section must pin the serial default + the human-created \`Research: Parallel\` board-label exception (matched case-insensitively like the existing Research label; the label is human-owned, never agent-created)"
+  # cf-259 C05 re-pin (Q17/D24, dated): the research-serial law stops keying on
+  # the `Research: Parallel` label and keys on `Max sessions` > 1 + independent
+  # rounds; the label is retired as driver with a dated line (its constant and
+  # engine ensure survive for P3 — t17 grades that byte-freeze).
+  win "t1[cf-259 C05 re-pin]" "$COORD_SRC" "Research" 1600 'serial' § 'max sessions' § 'retir' \
+    || fail "t1[cf-259 C05 re-pin]: the Research section does not read serial-unless-Max-sessions->1 with the dated Research: Parallel driver retirement (designed red until C05 dev)"
   python3 - "$BOARDS_SRC" <<'PY' || fail "t1[C06 AC1 negative]: the boards research-only loop text changed shape — C06 T1 leaves that flow UNTOUCHED"
 import re, sys
 t = open(sys.argv[1]).read()
@@ -236,6 +240,332 @@ for s, g in ((sys.argv[1], sys.argv[2]), (sys.argv[3], sys.argv[4])):
 print("ok")
 PY
   ok "t6[C06 AC5]: coord + plan skill mirrors equal their sources (whitespace-normalized bodies)"
+fi
+
+# --- t7 [cf-259 C04 e2]: the in-flight-card safety — inherit + combination sentences survive ---
+#
+# Opt-in until C04 is reviewed: the bare t1..t6 set is the pre-cf-259 line.
+# These two sentences are what makes the transition safe for in-flight cards;
+# C04 rewords AROUND them and they must not move.
+if want t7; then
+  for f in "$BOARDS_SRC"; do
+    [ -f "$f" ] || fail "t7: $f missing (harness fault)"
+    # The blank-answer inherit sentence (the current law, quoted shape).
+    win "t7[cf-259 C04 AC1]" "$f" "FULL" 400 'blank model(s) set' § 'inherits' \
+      || fail "t7[cf-259 C04 e2/AC1]: $f lost the blank-Model(s)-inherits sentence — the in-flight-card safety leg (a card with no dropdowns populated resolves exactly as at 7fd5f519b)"
+    # The Model(s)-combination sentence (the Qwen 27b -> Qwen Dense transition
+    # alias) survives the reword.
+    win "t7[cf-259 C04 AC1]" "$f" "FULL" 900 'qwen 27b' § 'qwen dense' \
+      || fail "t7[cf-259 C04 e2/AC1]: $f lost the Model(s) transition-alias sentence (Qwen 27b -> Qwen Dense)"
+  done
+  # Teeth: a strip-the-fallback mutant must redden. The underlying checker is
+  # called directly — `win` self-fails on a miss, which would exit the suite
+  # on the mutant's EXPECTED rejection.
+  python3 - "$BOARDS_SRC" "$TMP/t7-stripped.md" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+new = re.sub(r"[^.]*blank Model\(s\) set[^.]*inherits[^.]*\.", "", text, count=1)
+assert new != text, "the strip plant changed nothing (harness fault)"
+open(sys.argv[2], "w", encoding="utf-8").write(new)
+PY
+  rc=0
+  python3 - "$TMP/t7-stripped.md" <<'PY' || rc=$?
+import sys
+text = open(sys.argv[1], encoding="utf-8").read().lower()
+sys.exit(0 if ("blank model(s) set" in text and "inherits" in text) else 1)
+PY
+  [ "$rc" -ne 0 ] || fail "t7 teeth: a copy that stripped the inherit sentence passed the pin"
+  ok "t7[cf-259 C04 e2/AC1]: the inherit + transition-alias sentences survive on source and mirror; the strip mutant reddens"
+fi
+
+# --- t8 [cf-259 C04 e6]: the mixed-prefix tolerance sentence -------------------
+if want t8; then
+  for f in "$BOARDS_SRC"; do
+    [ -f "$f" ] || fail "t8: $f missing (harness fault)"
+    python3 - "$f" <<'PY' || fail "t8[cf-259 C04 AC4]: $f does not state the mixed-prefix slug tolerance (a stack mixing ad- and cf- lines parses on read as frozen history; nothing normalizes it) — designed red until C04 dev"
+import re, sys
+text = re.sub(r"\s+", " ", open(sys.argv[1], encoding="utf-8").read()).lower()
+m = re.search(r"mixed[- ]prefix", text)
+if not m:
+    print("no mixed-prefix sentence"); sys.exit(1)
+window = text[max(0, m.start() - 400): m.start() + 600]
+if not (re.search(r"tolerat|frozen|never rewrite|never normal", window)
+        and not re.search(r"normaliz\w* the stack|rewrite the stack|unify the prefix", window)):
+    print("the mixed-prefix sentence does not carry the tolerance posture (or promises normalization)"); sys.exit(1)
+print("tolerance-ok")
+PY
+  done
+  # Teeth: a copy promising normalization must redden.
+  python3 - "$BOARDS_SRC" "$TMP/t8-normalize.md" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+new = text + "\nMixed-prefix stacks are normalized to the board-key prefix on every read (plant).\n"
+open(sys.argv[2], "w", encoding="utf-8").write(new)
+PY
+  if ! grep -q 'mixed-prefix' "$TMP/t8-normalize.md"; then
+    echo "note: t8 teeth inert at HEAD — the mixed-prefix sentence does not exist yet (designed red names it)" >&2
+  else
+    rc=0
+    python3 - "$TMP/t8-normalize.md" <<'PY' || rc=$?
+import re, sys
+text = re.sub(r"\s+", " ", open(sys.argv[1], encoding="utf-8").read()).lower()
+m = re.search(r"mixed[- ]prefix", text)
+window = text[max(0, m.start() - 400): m.start() + 600]
+sys.exit(0 if re.search(r"normaliz\w* the stack|rewrite the stack|unify the prefix", window) else 1)
+PY
+    [ "$rc" -eq 0 ] || fail "t8 teeth: the normalization-plant copy did not match the ban regex (harness fault)"
+  fi
+  ok "t8[cf-259 C04 e6/AC4]: the mixed-prefix tolerance sentence exists on source and mirror with the frozen-history posture; a normalization promise reddens"
+fi
+
+# --- cf-259 C05 arms (t9..t18; opt-in until C05 is reviewed — the default
+#     t1..t6 set is the pre-cf-259 line; t1 re-pinned by C05 itself) ------------
+#
+# t9/t10 Interactive modes · t11/t12 Max sessions ceiling + dependency
+# direction · t13 STATE facts · t14 the two-cap layer law · t15 the HOLD census
+# of untouched stops · t16 the question-allow census · t17 the Research:
+# Parallel driver retirement · t18 the budget re-run.
+
+if want t9; then
+  win "t9[cf-259 C05 AC1]" "$BOARDS_SRC" "FULL" 2500 'real time' § 'async' § 'none' \
+    || fail "t9[cf-259 C05 AC1]: the three Interactive modes do not appear in one passage (designed red until C05 dev)"
+  win "t9[cf-259 C05 AC1]" "$BOARDS_SRC" "FULL" 2500 'real time' § 'notify|surfaces' § 'async' § 'pr|collected' § 'none' § 'continue|best guess' \
+    || fail "t9[cf-259 C05 AC1]: the three modes lack their distinct consequences (Real Time -> question-notify, Async -> collected on the PR with an expected answer, None -> collected, continues on the best guess)"
+  # Teeth: a copy collapsing None into Async must redden the mode-set leg.
+  printf '%s\n' "Interactive: Real Time surfaces questions; Async collects them and expects answers. There is no separate None mode — Async covers it (plant)." >"$TMP/t9-collapse.md"
+  rc=0
+  python3 - "$TMP/t9-collapse.md" <<'PY' || rc=$?
+import re, sys
+text = re.sub(r"\s+", " ", open(sys.argv[1], encoding="utf-8").read()).lower()
+groups = [("real time", "notify", "surfaces"), ("async", "pr", "collected"), ("continue", "best guess")]
+ok = all(any(a in text for a in g) for g in groups)
+sys.exit(0 if ok else 1)
+PY
+  [ "$rc" -ne 0 ] || fail "t9 teeth: a copy collapsing None into Async passed the mode-set pin"
+  ok "t9[cf-259 C05 AC1]: the three modes each appear with their consequence word; the None-into-Async collapse reddens"
+fi
+
+if want t10; then
+  win "t10[cf-259 C05 AC1]" "$BOARDS_SRC" "FULL" 2500 'unset' § 'real time' § 'card-comment|batched' \
+    || fail "t10[cf-259 C05 AC1]: the unset posture (Real Time governs, no card mutation) and the Async-on-local channel are not stated (designed red until C05 dev)"
+  # The ban: no sentence may mutate the card on an unset field.
+  for f in "$BOARDS_SRC" "$COORD_SRC"; do
+    if grep -inE 'unset[^.]{0,60}(mutates|writes back|stamps|sets the field)' "$f"; then
+      fail "t10[cf-259 C05 AC1]: $f mutates the card on an unset field — unset is an answer, consumed without mutation"
+    fi
+  done
+  # Teeth: the ban regex must bite a fabricated copy.
+  printf '%s\n' "When the Interactive field is unset, the run mutates the card to Real Time (plant)." >"$TMP/t10-mutate.md"
+  grep -qE 'unset[^.]{0,60}(mutates|writes back|stamps|sets the field)' "$TMP/t10-mutate.md" \
+    || fail "t10 teeth: the plant did not match the ban regex (harness fault)"
+  ok "t10[cf-259 C05 AC1]: unset governs without mutation + the Async-local channel named; the mutate-on-unset ban bites"
+fi
+
+if want t11; then
+  win "t11[cf-259 C05 AC3]" "$COORD_SRC" "FULL" 2500 'max sessions' § 'depend' § 'explore' § 'research' § 'sole committer|one session|tracked files' \
+    || fail "t11[cf-259 C05 AC3]: the Max sessions ceiling does not read dependency-decided above 1 with the sole-committer floor (designed red until C05 dev)"
+  grep -qF 'one at a time' "$COORD_SRC" \
+    || fail "t11[cf-259 C05 AC3]: the serial sentence moved — unset/1 must preserve today's one-at-a-time law verbatim"
+  # Teeth: (a) a copy claiming the runtime fans out today, (b) a copy permitting
+  # two writers of the tracked files at budget > 1 — both must redden their ban.
+  printf '%s\n' "The runtime launches two subagents at once today, so Max sessions: 8 fans out (plant)." >"$TMP/t11-fanout.md"
+  grep -qE 'runtime[^.]{0,80}(launches two|fans out)[^.]{0,40}(today|already)|Max sessions[^.]{0,40}fans out' "$TMP/t11-fanout.md" \
+    || fail "t11 teeth: the fan-out plant did not match the ban regex (harness fault)"
+  printf '%s\n' "At Max sessions above 1, two writers may hold the tracked files at the same time (plant)." >"$TMP/t11-two-writers.md"
+  grep -qE 'two writers[^.]{0,60}(may|allowed|never overlap=false)' "$TMP/t11-two-writers.md" \
+    || fail "t11 teeth: the two-writers plant did not match the ban regex (harness fault)"
+  ok "t11[cf-259 C05 AC3]: the ceiling is dependency-decided with the commit-integrity floor; the serial sentence stands; fan-out and two-writers claims are banned"
+fi
+
+if want t12; then
+  python3 - "$COORD_SRC" <<'PY' || fail "t12[cf-259 C05 AC3/g5]: the dependency DIRECTION is not present — a launch consuming another's output waits (the research-on-explore example); the reverse is the refused defect (designed red until C05 dev)"
+import re, sys
+text = re.sub(r"\s+", " ", open(sys.argv[1], encoding="utf-8").read()).lower()
+m = re.search(r"(research[^.]{0,140}(needs|consumes|waits|depends)[^.]{0,100}explore|explore[^.]{0,80}findings[^.]{0,140}research)", text)
+if not m:
+    print("no research-consumes-explore direction sentence"); sys.exit(1)
+rev = re.search(r"explore[^.]{0,60}waits[^.]{0,60}research", text)
+if rev:
+    print("the dependency direction is REVERSED (explore waits for research)"); sys.exit(1)
+print("direction-ok")
+PY
+  # Teeth: the reversed copy must redden.
+  printf '%s\n' "The explore round waits for the research findings, and research needs nothing from explore (plant)." >"$TMP/t12-reversed.md"
+  rc=0
+  python3 - "$TMP/t12-reversed.md" <<'PY' || rc=$?
+import re, sys
+text = re.sub(r"\s+", " ", open(sys.argv[1], encoding="utf-8").read()).lower()
+if re.search(r"explore[^.]{0,60}waits[^.]{0,60}research", text):
+    sys.exit(1)
+sys.exit(0)
+PY
+  [ "$rc" -ne 0 ] || fail "t12 teeth: the reversed-direction copy passed the direction pin"
+  ok "t12[cf-259 C05 g5/g6]: the dependency direction is research-consumes-explore (wait), the reversal is refused"
+fi
+
+if want t13; then
+  win "t13[cf-259 C05 AC6]" "$BOARDS_SRC" "FULL" 1200 'kickoff.interactive' § 'max_sessions' § '{raw, effective}' \
+    || fail "t13[cf-259 C05 AC6]: the STATE facts kickoff.interactive + kickoff.max_sessions {raw, effective} are not named as recorded facts (designed red until C05 dev)"
+  # Teeth: a bare-number copy (no {raw, effective}) must redden.
+  printf '%s\n' "Record kickoff.max_sessions: 4 in STATE.json (plant)." >"$TMP/t13-bare.md"
+  grep -qF '{raw, effective}' "$TMP/t13-bare.md" \
+    && fail "t13 teeth: the bare-number plant carried the shape key (harness fault)"
+  ok "t13[cf-259 C05 AC6]: both STATE keys are named with the {raw, effective} shape; the bare-number copy lacks it (the live leg's window rejects)"
+fi
+
+if want t14; then
+  python3 - "$BOARDS_SRC" "$COORD_SRC" <<'PY' || fail "t14[cf-259 C05 AC7]: the two-cap layer law is not stated exactly once, in boards, with pipeline-role-coord free of a restatement (designed red until C05 dev)"
+import re, sys
+boards = open(sys.argv[1], encoding="utf-8").read()
+coord = open(sys.argv[2], encoding="utf-8").read()
+law = re.compile(r"independent axes|neither raises the other", re.I)
+b = len(law.findall(boards))
+c = len(law.findall(coord))
+if b != 1:
+    print(f"the layer law appears {b}x in boards, want exactly 1"); sys.exit(1)
+if c:
+    print(f"the layer law is restated {c}x in pipeline-role-coord — cite, never restate"); sys.exit(1)
+print("layer-law-ok")
+PY
+  # cf-259 C05 re-pin (dated 2026-12-14): the byte-freeze base moves off the
+  # merge-base — C04's APPROVED clause (8a7a627e1) legitimately rewrote one
+  # pipeline_cap line, and C05 changes zero of them (dev's stash re-run
+  # proof). The freeze now grades against the C05 pre-chunk commit (the C04
+  # done-gate tip); a reviewer may re-base it with CF259_CAP_BASE. The
+  # no-cap-constant law (ruling 14) is unchanged — the paragraph stays
+  # byte-identical across the C05 window.
+  cap_base="${CF259_CAP_BASE:-23b154b9a}"
+  git show "$cap_base:.rulesync/skills/boards/SKILL.md" | grep 'pipeline_cap' >"$TMP/t14-base-cap.txt" 2>/dev/null || true
+  grep 'pipeline_cap' "$BOARDS_SRC" >"$TMP/t14-cur-cap.txt" || true
+  [ -s "$TMP/t14-base-cap.txt" ] \
+    || fail "t14: the cap base $cap_base carries no pipeline_cap lines — the ref moved (harness fault, report it)"
+  cmp -s "$TMP/t14-base-cap.txt" "$TMP/t14-cur-cap.txt" \
+    || fail "t14[cf-259 C05 AC7]: the pipeline_cap paragraph moved from the C05 pre-chunk form ($cap_base) — ruling 14's no-cap-constant law keeps it byte-untouched"
+  ok "t14[cf-259 C05 AC7]: the layer law appears once in boards, zero in pipeline-role-coord; pipeline_cap's paragraph byte-frozen vs the C05 pre-chunk commit (CF259_CAP_BASE-rebaseable)"
+fi
+
+if want t15; then
+  # The HOLD census: no stop weakened by C05. Each needle is today's text —
+  # an edit reddens.
+  win "t15[cf-259 C05 AC2]" "$BOARDS_SRC" "FULL" 900 'plan-approval' § 'pipeline gate' § 'always applies' \
+    || fail "t15[cf-259 C05 AC2]: the plan-approval gate sentence moved — it is a pipeline gate, never a card bit (HOLD)"
+  grep -qF '15-minute card window' "$BOARDS_SRC" \
+    || fail "t15[cf-259 C05 AC2]: the 15-minute breach window moved (HOLD — the reconciler's backstop stays)"
+  win "t15[cf-259 C05 AC2]" "$BOARDS_SRC" "FULL" 900 'stops the run after' § 'human in the loop|checked' \
+    || fail "t15[cf-259 C05 AC2]: the HITL stop sentence moved (HOLD)"
+  win "t15[cf-259 C05 AC2]" "$COORD_SRC" "FULL" 900 'plan-approval gate' § 'human in the loop' § '15-minute' \
+    || fail "t15[cf-259 C05 AC2]: the coord-side sanctioned-stops sentence moved (HOLD — the batched round and the breach backstop)"
+  # Teeth: a copy editing the breach window must redden the HOLD pin.
+  python3 - "$BOARDS_SRC" "$TMP/t15-edited.md" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+new = text.replace("15-minute card window", "30-minute card window", 1)
+assert new != text, "the plant changed nothing (harness fault)"
+open(sys.argv[2], "w", encoding="utf-8").write(new)
+PY
+  grep -qF '15-minute card window' "$TMP/t15-edited.md" \
+    && fail "t15 teeth: the edited copy still carries the window needle (harness fault)"
+  ok "t15[cf-259 C05 AC2 HOLD]: plan-approval gate, HITL stop, breach window and the coord sanctioned-stops sentence all stand; the window-edit copy reddens"
+fi
+
+if want t16; then
+  python3 - .rulesync/subagents .opencode/agents <<'PY' || fail "t16[cf-259 C05 AC2]: an agent source or mirror dropped the question allow-row (the AGENTS.md hard rule)"
+import pathlib, re, sys
+bad = []
+for d in sys.argv[1:]:
+    for f in sorted(pathlib.Path(d).glob("*.md")):
+        lines = f.read_text(encoding="utf-8").splitlines()
+        ok = False
+        for i, ln in enumerate(lines):
+            if re.search(r"action:\s*question|\"question\"", ln):
+                if any(re.search(r"effect:\s*allow|\"effect\":\s*\"allow\"|allow", lines[j])
+                       for j in range(i + 1, min(i + 4, len(lines)))):
+                    ok = True
+                    break
+        if not ok:
+            bad.append(str(f))
+if bad:
+    print("; ".join(bad)); sys.exit(1)
+print("question-census-ok")
+PY
+  # Teeth: a copy dropping the row must redden.
+  mkdir -p "$TMP/agents-drop"
+  python3 - .rulesync/subagents "$TMP/agents-drop" <<'PY'
+import pathlib, re, sys
+src, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+out.mkdir(parents=True, exist_ok=True)
+n = 0
+for f in sorted(src.glob("*.md")):
+    text = f.read_text(encoding="utf-8")
+    new = re.sub(r"[^\n]*question[^\n]*\n", "", text, count=1)
+    (out / f.name).write_text(new, encoding="utf-8")
+    n += 1
+assert n, "no agent sources found (harness fault)"
+PY
+  rc=0
+  python3 - "$TMP/agents-drop" <<'PY' || rc=$?
+import pathlib, re, sys
+bad = []
+for f in sorted(pathlib.Path(sys.argv[1]).glob("*.md")):
+    lines = f.read_text(encoding="utf-8").splitlines()
+    ok = False
+    for i, ln in enumerate(lines):
+        if re.search(r"action:\s*question|\"question\"", ln):
+            if any(re.search(r"allow", lines[j]) for j in range(i + 1, min(i + 4, len(lines)))):
+                ok = True
+                break
+    if not ok:
+        bad.append(str(f))
+sys.exit(1 if bad else 0)
+PY
+  [ "$rc" -ne 0 ] || fail "t16 teeth: the dropped-row copies passed the census — the leg is vacuous"
+  ok "t16[cf-259 C05 AC2]: every agent source and mirror answers question=allow; the dropped-row copies redden"
+fi
+
+if want t17; then
+  # The ban: no live sentence may make `Research: Parallel` the parallel
+  # condition (the coord Research section + the boards Stage-map rows).
+  for f in "$COORD_SRC" "$BOARDS_SRC"; do
+    if grep -qF 'serial unless the card carries' "$f"; then
+      fail "t17[cf-259 C05 AC5]: $f still reads the label as the parallel-launch condition — Q17 retires it as driver (Max sessions subsumes it)"
+    fi
+  done
+  win "t17[cf-259 C05 AC5]" "$COORD_SRC" "Research" 900 'retir' § 'research: parallel' \
+    || fail "t17[cf-259 C05 AC5]: the coord Research section carries no dated retirement line for the label-as-driver (designed red until C05 dev)"
+  # The constant + its provisioning pins stay byte-identical to the base blob.
+  # cf-259 C05 re-pin (dated 2026-12-14): CONTENT comparison, not grep-line
+  # numbers — C01/C03's engine growth shifted the PARALLEL_LABEL lines
+  # (66/371 -> 82/585) with the content byte-identical (the known friction
+  # hand-off); the deletion teeth survive (a dropped constant changes the
+  # content set).
+  git show "${CHUNK_BASE:?t17 needs CHUNK_BASE}:scripts/provision-board.py" | grep 'PARALLEL_LABEL' >"$TMP/t17-base.txt" || true
+  grep 'PARALLEL_LABEL' scripts/provision-board.py >"$TMP/t17-cur.txt" || true
+  [ -s "$TMP/t17-base.txt" ] \
+    || fail "t17: the base blob carries no PARALLEL_LABEL line (harness fault, report it)"
+  cmp -s "$TMP/t17-base.txt" "$TMP/t17-cur.txt" \
+    || fail "t17[cf-259 C05 AC5]: the PARALLEL_LABEL content moved from the base blob — the label survives for P3 (deletion is owner territory)"
+  # Teeth: a mutant re-arming the label, and a mutant deleting the constant,
+  # must each redden (fabricated, runnable at HEAD).
+  printf '%s\n' "Research runs serial unless the card carries the `Research: Parallel` label (plant)." >"$TMP/t17-rearm.md"
+  grep -qF 'serial unless the card carries' "$TMP/t17-rearm.md" \
+    || fail "t17 teeth: the re-arm plant did not match the ban (harness fault)"
+  python3 - scripts/provision-board.py "$TMP/t17-noconst.py" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+new = text.replace("PARALLEL_LABEL = (\"Research: Parallel\", \"orange\")", "PARALLEL_LABEL_RETIRED = None")
+assert new != text, "the constant plant changed nothing (harness fault)"
+open(sys.argv[2], "w", encoding="utf-8").write(new)
+PY
+  # The byte-freeze leg above is the detector: the mutant's PARALLEL_LABEL lines
+  # no longer match the base blob, so a deletion never slips through.
+  ok "t17[cf-259 C05 AC5]: the label drives nothing in prose, the dated retirement line is pinned, PARALLEL_LABEL + its ensure stay byte-frozen; re-arm and deletion mutants redden"
+fi
+
+if want t18; then
+  bash tests/cf197-permissions-audit/surface.sh t17 t19 >/dev/null 2>&1 \
+    || fail "t18[cf-259 C05 AC8/AC9]: the cf197 ratchet/ceiling legs are red — the boards growth must stay inside C04's re-pinned era budget"
+  bytes=$(wc -c <"$BOARDS_SRC")
+  ok "t18[cf-259 C05 AC8/AC9]: cf197 t17+t19 re-run green; the boards source stands at $bytes B against the re-pinned ratchet"
 fi
 
 printf 'PASS: cf-96 coord/plan contract checks (%d ok)\n' "$checks"

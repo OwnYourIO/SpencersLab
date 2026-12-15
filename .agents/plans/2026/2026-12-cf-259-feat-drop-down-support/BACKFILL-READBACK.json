@@ -1,0 +1,5497 @@
+{
+ "collected_at": "2026-12-14T21:20:00Z",
+ "notes": "cf-259 C02 Leg 2 read-back: a fresh per-card read of the live board taken after the backfill, through dev-boards get_card (the only deployed projection that carries real label_ids; list_cards_in_list answers label_ids [] and filters archived cards). labels carries the Provider-tier label only - the graded axis. custom_fields carries the thirteen graded dropdown cells keyed by field name with the raw stored value (the dropdown option id, per the Q3 probe); slug and Priority are out of this leg's scope (D15) and are not recorded here. dropdownItems carries the stored {_id, name} document plus a text alias equal to name, because the harness resolver reads text; v12.99 names the label key name. Every target card's every cell was compared against the ruled value in the same pass: zero mismatches; every non-target card was compared for absence of the thirteen values: zero carriers. Archived rows are a sample (31 of 50).",
+ "fields": [
+  {
+   "id": "jET57ce259kTBLZYs",
+   "name": "Difficulty",
+   "type": "dropdown",
+   "dropdownItems": [
+    {
+     "_id": "cf259a0",
+     "name": "Default",
+     "text": "Default"
+    },
+    {
+     "_id": "cf259a1",
+     "name": "Easy",
+     "text": "Easy"
+    },
+    {
+     "_id": "cf259a2",
+     "name": "Hard",
+     "text": "Hard"
+    },
+    {
+     "_id": "cf259a3",
+     "name": "Small",
+     "text": "Small"
+    },
+    {
+     "_id": "cf259a4",
+     "name": "Medium",
+     "text": "Medium"
+    },
+    {
+     "_id": "cf259a5",
+     "name": "Large",
+     "text": "Large"
+    }
+   ]
+  },
+  {
+   "id": "r3QuyJ3BT9utTPLtJ",
+   "name": "Effort: coord",
+   "type": "dropdown",
+   "dropdownItems": [
+    {
+     "_id": "cf259b0",
+     "name": "Default",
+     "text": "Default"
+    },
+    {
+     "_id": "cf259b1",
+     "name": "Easy",
+     "text": "Easy"
+    },
+    {
+     "_id": "cf259b2",
+     "name": "Hard",
+     "text": "Hard"
+    },
+    {
+     "_id": "cf259b3",
+     "name": "Low",
+     "text": "Low"
+    },
+    {
+     "_id": "cf259b4",
+     "name": "High",
+     "text": "High"
+    },
+    {
+     "_id": "cf259b5",
+     "name": "Urgent",
+     "text": "Urgent"
+    },
+    {
+     "_id": "cf259b6",
+     "name": "Interactive",
+     "text": "Interactive"
+    },
+    {
+     "_id": "cf259b7",
+     "name": "Skip",
+     "text": "Skip"
+    }
+   ]
+  },
+  {
+   "id": "z4y5Xjxhzph962JNf",
+   "name": "Effort: explore",
+   "type": "dropdown",
+   "dropdownItems": [
+    {
+     "_id": "cf259c0",
+     "name": "Default",
+     "text": "Default"
+    },
+    {
+     "_id": "cf259c1",
+     "name": "Easy",
+     "text": "Easy"
+    },
+    {
+     "_id": "cf259c2",
+     "name": "Hard",
+     "text": "Hard"
+    },
+    {
+     "_id": "cf259c3",
+     "name": "Low",
+     "text": "Low"
+    },
+    {
+     "_id": "cf259c4",
+     "name": "High",
+     "text": "High"
+    },
+    {
+     "_id": "cf259c5",
+     "name": "Urgent",
+     "text": "Urgent"
+    },
+    {
+     "_id": "cf259c6",
+     "name": "Interactive",
+     "text": "Interactive"
+    },
+    {
+     "_id": "cf259c7",
+     "name": "Skip",
+     "text": "Skip"
+    }
+   ]
+  },
+  {
+   "id": "Qxcy7SWTKwAFcRara",
+   "name": "Effort: research",
+   "type": "dropdown",
+   "dropdownItems": [
+    {
+     "_id": "cf259d0",
+     "name": "Default",
+     "text": "Default"
+    },
+    {
+     "_id": "cf259d1",
+     "name": "Easy",
+     "text": "Easy"
+    },
+    {
+     "_id": "cf259d2",
+     "name": "Hard",
+     "text": "Hard"
+    },
+    {
+     "_id": "cf259d3",
+     "name": "Low",
+     "text": "Low"
+    },
+    {
+     "_id": "cf259d4",
+     "name": "High",
+     "text": "High"
+    },
+    {
+     "_id": "cf259d5",
+     "name": "Urgent",
+     "text": "Urgent"
+    },
+    {
+     "_id": "cf259d6",
+     "name": "Interactive",
+     "text": "Interactive"
+    },
+    {
+     "_id": "cf259d7",
+     "name": "Skip",
+     "text": "Skip"
+    }
+   ]
+  },
+  {
+   "id": "EKFEZJ895dx38KXF4",
+   "name": "Effort: plan",
+   "type": "dropdown",
+   "dropdownItems": [
+    {
+     "_id": "cf259e0",
+     "name": "Default",
+     "text": "Default"
+    },
+    {
+     "_id": "cf259e1",
+     "name": "Easy",
+     "text": "Easy"
+    },
+    {
+     "_id": "cf259e2",
+     "name": "Hard",
+     "text": "Hard"
+    },
+    {
+     "_id": "cf259e3",
+     "name": "Low",
+     "text": "Low"
+    },
+    {
+     "_id": "cf259e4",
+     "name": "High",
+     "text": "High"
+    },
+    {
+     "_id": "cf259e5",
+     "name": "Urgent",
+     "text": "Urgent"
+    },
+    {
+     "_id": "cf259e6",
+     "name": "Interactive",
+     "text": "Interactive"
+    },
+    {
+     "_id": "cf259e7",
+     "name": "Skip",
+     "text": "Skip"
+    }
+   ]
+  },
+  {
+   "id": "Fab6k3HjWG2WK5oBn",
+   "name": "Effort: test",
+   "type": "dropdown",
+   "dropdownItems": [
+    {
+     "_id": "cf259f0",
+     "name": "Default",
+     "text": "Default"
+    },
+    {
+     "_id": "cf259f1",
+     "name": "Easy",
+     "text": "Easy"
+    },
+    {
+     "_id": "cf259f2",
+     "name": "Hard",
+     "text": "Hard"
+    },
+    {
+     "_id": "cf259f3",
+     "name": "Low",
+     "text": "Low"
+    },
+    {
+     "_id": "cf259f4",
+     "name": "High",
+     "text": "High"
+    },
+    {
+     "_id": "cf259f5",
+     "name": "Urgent",
+     "text": "Urgent"
+    },
+    {
+     "_id": "cf259f6",
+     "name": "Interactive",
+     "text": "Interactive"
+    },
+    {
+     "_id": "cf259f7",
+     "name": "Skip",
+     "text": "Skip"
+    }
+   ]
+  },
+  {
+   "id": "qnJuybATj5jdpiKqn",
+   "name": "Effort: code",
+   "type": "dropdown",
+   "dropdownItems": [
+    {
+     "_id": "cf259g0",
+     "name": "Default",
+     "text": "Default"
+    },
+    {
+     "_id": "cf259g1",
+     "name": "Easy",
+     "text": "Easy"
+    },
+    {
+     "_id": "cf259g2",
+     "name": "Hard",
+     "text": "Hard"
+    },
+    {
+     "_id": "cf259g3",
+     "name": "Low",
+     "text": "Low"
+    },
+    {
+     "_id": "cf259g4",
+     "name": "High",
+     "text": "High"
+    },
+    {
+     "_id": "cf259g5",
+     "name": "Urgent",
+     "text": "Urgent"
+    },
+    {
+     "_id": "cf259g6",
+     "name": "Interactive",
+     "text": "Interactive"
+    },
+    {
+     "_id": "cf259g7",
+     "name": "Skip",
+     "text": "Skip"
+    }
+   ]
+  },
+  {
+   "id": "cG5WLkhFn8XcnfER9",
+   "name": "Effort: review-chunk",
+   "type": "dropdown",
+   "dropdownItems": [
+    {
+     "_id": "cf259h0",
+     "name": "Default",
+     "text": "Default"
+    },
+    {
+     "_id": "cf259h1",
+     "name": "Easy",
+     "text": "Easy"
+    },
+    {
+     "_id": "cf259h2",
+     "name": "Hard",
+     "text": "Hard"
+    },
+    {
+     "_id": "cf259h3",
+     "name": "Low",
+     "text": "Low"
+    },
+    {
+     "_id": "cf259h4",
+     "name": "High",
+     "text": "High"
+    },
+    {
+     "_id": "cf259h5",
+     "name": "Urgent",
+     "text": "Urgent"
+    },
+    {
+     "_id": "cf259h6",
+     "name": "Interactive",
+     "text": "Interactive"
+    },
+    {
+     "_id": "cf259h7",
+     "name": "Skip",
+     "text": "Skip"
+    }
+   ]
+  },
+  {
+   "id": "RKeoxQyccMZ4CRqmy",
+   "name": "Effort: review",
+   "type": "dropdown",
+   "dropdownItems": [
+    {
+     "_id": "cf259i0",
+     "name": "Default",
+     "text": "Default"
+    },
+    {
+     "_id": "cf259i1",
+     "name": "Easy",
+     "text": "Easy"
+    },
+    {
+     "_id": "cf259i2",
+     "name": "Hard",
+     "text": "Hard"
+    },
+    {
+     "_id": "cf259i3",
+     "name": "Low",
+     "text": "Low"
+    },
+    {
+     "_id": "cf259i4",
+     "name": "High",
+     "text": "High"
+    },
+    {
+     "_id": "cf259i5",
+     "name": "Urgent",
+     "text": "Urgent"
+    },
+    {
+     "_id": "cf259i6",
+     "name": "Interactive",
+     "text": "Interactive"
+    },
+    {
+     "_id": "cf259i7",
+     "name": "Skip",
+     "text": "Skip"
+    }
+   ]
+  },
+  {
+   "id": "GktAW7fumGJtC9Knf",
+   "name": "Effort: deploy",
+   "type": "dropdown",
+   "dropdownItems": [
+    {
+     "_id": "cf259j0",
+     "name": "Default",
+     "text": "Default"
+    },
+    {
+     "_id": "cf259j1",
+     "name": "Easy",
+     "text": "Easy"
+    },
+    {
+     "_id": "cf259j2",
+     "name": "Hard",
+     "text": "Hard"
+    },
+    {
+     "_id": "cf259j3",
+     "name": "Low",
+     "text": "Low"
+    },
+    {
+     "_id": "cf259j4",
+     "name": "High",
+     "text": "High"
+    },
+    {
+     "_id": "cf259j5",
+     "name": "Urgent",
+     "text": "Urgent"
+    },
+    {
+     "_id": "cf259j6",
+     "name": "Interactive",
+     "text": "Interactive"
+    },
+    {
+     "_id": "cf259j7",
+     "name": "Skip",
+     "text": "Skip"
+    }
+   ]
+  },
+  {
+   "id": "jJJnXREPpZKsC7sbW",
+   "name": "Interactive",
+   "type": "dropdown",
+   "dropdownItems": [
+    {
+     "_id": "cf259k0",
+     "name": "Real Time",
+     "text": "Real Time"
+    },
+    {
+     "_id": "cf259k1",
+     "name": "Async",
+     "text": "Async"
+    },
+    {
+     "_id": "cf259k2",
+     "name": "None",
+     "text": "None"
+    }
+   ]
+  },
+  {
+   "id": "Lbm8reGeh67wsvwM4",
+   "name": "Max sessions",
+   "type": "dropdown",
+   "dropdownItems": [
+    {
+     "_id": "cf259l0",
+     "name": "1",
+     "text": "1"
+    },
+    {
+     "_id": "cf259l1",
+     "name": "2",
+     "text": "2"
+    },
+    {
+     "_id": "cf259l2",
+     "name": "4",
+     "text": "4"
+    },
+    {
+     "_id": "cf259l3",
+     "name": "6",
+     "text": "6"
+    },
+    {
+     "_id": "cf259l4",
+     "name": "8",
+     "text": "8"
+    }
+   ]
+  },
+  {
+   "id": "gH27Gc2pGB5tRXYbZ",
+   "name": "Provider",
+   "type": "dropdown",
+   "dropdownItems": [
+    {
+     "_id": "cf259m0",
+     "name": "Local",
+     "text": "Local"
+    },
+    {
+     "_id": "cf259m1",
+     "name": "OpenRouter",
+     "text": "OpenRouter"
+    }
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "id": "EQgCC2cY6iE83QMFN",
+   "list_title": "Not Started",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "fkyABCrAhLdZbM2RT",
+   "list_title": "Not Started",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "cZgg84FM42JmhrbEv",
+   "list_title": "Not Started",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "bJiHDeH2GdiFhQqYx",
+   "list_title": "Not Started",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "fyNzWeZWtvq4MaXXt",
+   "list_title": "Not Started",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "Lw6S3nfjE8WxDrMQS",
+   "list_title": "Executing",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "qdRyjr8sSsQaHPHZa",
+   "list_title": "Executing",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "Doemobde4mcJbz3wg",
+   "list_title": "Executing",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "m6SqFC6w882q58wnK",
+   "list_title": "Executing",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "Me5zrCGQdWZ29nWCk",
+   "list_title": "Executing",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "udSELqKtaAucruh6N",
+   "list_title": "Executing",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "eXgSy564yHps8NXzm",
+   "list_title": "Executing",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "Esd2szwGMoMFBwGFf",
+   "list_title": "Executing",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "yRLKCEH2AnjdJ9wAq",
+   "list_title": "Executing",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "mLEc4bzxLo2ehCpWy",
+   "list_title": "Executing",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "SPpJ9sdkKqGfbtJGr",
+   "list_title": "Executing",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "j9qiAd8hbAhQHsAoM",
+   "list_title": "Review",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "B3T58rRcriZjsmeGf",
+   "list_title": "Review",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "jpJzqiApgp5R9yP8M",
+   "list_title": "Review",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "NdXHe5yN8pddNzuBw",
+   "list_title": "Review",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "ij5Fg6DMaWKoCZuPb",
+   "list_title": "Review",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "gKATQQtJ4RC7FQ32Z",
+   "list_title": "Review",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "DnHd5uuWmewYTtAG4",
+   "list_title": "Review",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "zifL8BNZQ9f5vKaBe",
+   "list_title": "Review",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "wKoCx67hXyLSK5MbP",
+   "list_title": "Review",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "qp6umNBrCyGd29m87",
+   "list_title": "Review",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "ebZsaMeoQvaRc2gsT",
+   "list_title": "Review",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "NEfrbp5tp9FPgR4M2",
+   "list_title": "Review",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "tBhei3SatrdTCtnhJ",
+   "list_title": "Review",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "c5BG2fg56Kxb6SqjB",
+   "list_title": "Review",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "oAZb63wTwyTKbgj4h",
+   "list_title": "Review",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "Lk7Ao8EcmyTLqNBBS",
+   "list_title": "Review",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "83kfMKzd5BtohTnP3",
+   "list_title": "Review",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "v6c8SruQKhnFBamrs",
+   "list_title": "Review",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "itMHzqvEWzc6LAWvh",
+   "list_title": "Review",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "b6cg9XYGMe8MqLWF8",
+   "list_title": "Review",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "DPGsAMQ9pt8PhZxjg",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "asWh9K8qSxWwbRhfF",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "BdMdZ5ia7kemwTB5x",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "n7khRwJN3SLdiKCLc",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "u45Wi6M94W8Q42ToF",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "J6SESBcoebQtvvodf",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "t4N5D4eZ9Nc2MoAZd",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "7dAgENe75dBt2FZY6",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "grj3HFxsi3WzM5y96",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "4NyPcY7WTHaG7TsT8",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "Cnf563PDBmBoDLSaS",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "LKkfeLquDtrDjTMMp",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "qMMB5XRQpX9JXdbxZ",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "Na5LxMaY3ptABWhAy",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "xdrvXPW3LeF2TGpGD",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "Rvrb4aLWXzJMpFhFZ",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "MS8e8uoF27R2dk73e",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "xJSxCDv3sqqgyHwDq",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "eBNQjuTRWgHXdzkRX",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "En98XdBL255NgRpAx",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "ZE6K3iQBn8kBnSCdZ",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "sYoFwL73kZzZH55dQ",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "prBBEA8JnJDx7cHfy",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "H9RyH3jp5W6uSMfoK",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "YufBw64enRxzTyB9s",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "Qi2hWPhXHxRter5PR",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "phrhiExtY4B9TAZmg",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "DNoEkqdDJ3YJjuwbg",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "ZPP55zX4GEfesPbnL",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "uDTEEpnqEahASJjJN",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "eA8hd82XxaxCcdwye",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "gCcXSu3DZd6NEp97v",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "BhukC6WP3t5MfX2Gr",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "kWCcqDcJ8M2PvsDEw",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "Wg93SkHZ7bMLWJYBA",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "TwKcLi7FBstbQB7xC",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "p6G4WByHL4uC6L3D8",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "xG4ucCJRWEny5mBYX",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "Yb9sccTQ3wq2445ib",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "uiMiWq3CYWgCBtyoF",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "oXdkpERQERft9x9bi",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "j6iuM5XnhrJdi5YEL",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "Kw4TGuRr5m8j5oET2",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "cLhezr7wtXzmefnoP",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "SouMZ2fbd8vDbz2m3",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "Ru3CzNiyaEQH7YFcr",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "LGdKfs8K6czjviQ9o",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "fWAw8RKWjcDpmrQf5",
+   "list_title": "Finished",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "Z6HDrDkgMHwzoX345",
+   "list_title": "Context",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "MAFEqjq59vYZRJF9c",
+   "list_title": "Context",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m1"
+   }
+  },
+  {
+   "id": "ttv3k8b45fXXRynM8",
+   "list_title": "Context",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "KgXgYg795swtZd7GM",
+   "list_title": "Context",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "Wg4YsvjNzgDMPw9fX",
+   "list_title": "Context",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "S78iY2FCGzeuogHM9",
+   "list_title": "Context",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "tKYtAdX87PgQDEggZ",
+   "list_title": "Context",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "GrhdNeZRrBBSqkhRo",
+   "list_title": "Features",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "svsb5npaKbiW8toiX",
+   "list_title": "Features",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "5RuS8SupLNTp7YNSv",
+   "list_title": "Features",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "wQ2TWytNbREtJwWuT",
+   "list_title": "Features",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "MHr9Db4qeHX66T97g",
+   "list_title": "Features",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "7XN9e8EsFiTGLdiJ2",
+   "list_title": "Features",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "dwnWmyF2m5jhgcXi4",
+   "list_title": "Research",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "82oY7vNG6cwS5BRq3",
+   "list_title": "Research",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "WwvW7TWcgnhTPyDRM",
+   "list_title": "Research",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "HbRbRprocH3xjm5WW",
+   "list_title": "Research",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "m8Hj8Srpy3JvTsG4H",
+   "list_title": "Research",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "7fhRQb8TcrptdWYud",
+   "list_title": "Research",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "vW3JpHae6XMftJDgG",
+   "list_title": "Research",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "zr9N2ve4YetPrXH3R",
+   "list_title": "Research",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "u2M93vLJQj5SaAiRd",
+   "list_title": "Research",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "MLuLyauxzomvknm6i",
+   "list_title": "Research",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "Nbd7Lmzag75ApGcXd",
+   "list_title": "Research",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "NmPhNPpEEaCq86LWf",
+   "list_title": "Outside Process",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "5EjQRxqzamQcxR27E",
+   "list_title": "Outside Process",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "3Eh6jZPh27YmdJmdB",
+   "list_title": "Outside Process",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "5XyNbGx7KRZTohiSv",
+   "list_title": "Outside Process",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "AR8DoafWjKSkHL2hx",
+   "list_title": "Outside Process",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "sE56NRvpgdM6krK2f",
+   "list_title": "Dev Env",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "H8QbAr5MdLoac6kaT",
+   "list_title": "Dev Env",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "HhiinjT5hdi8D6fCY",
+   "list_title": "Dev Env",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "k8kf5orP4vGRxgKGk",
+   "list_title": "Home Assistant",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "aKRuqiTFvqgvTHMnF",
+   "list_title": "Home Assistant",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "DwgLEygCPAHJ99za7",
+   "list_title": "Home Assistant",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "fi56Cffm3B3xkPbGc",
+   "list_title": "Home Assistant",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "3YbqJhjJD7ACspRFK",
+   "list_title": "Home Assistant",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "9xxQ3BQxeg9sgRr5m",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "tyaw7CtM22GXsQJCa",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "HQNzn4b8mzYF4Jtef",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "dWNZLDRepaP2sZYFA",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "E3NP2ubC2TzEvcCSJ",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "B4o6yrRRuRZ5qZsY6",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "JH8MJ7iGvr3viDvtd",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "yH7PKw5ref953LZmD",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "F8zQNLoj9s5qpNpJ4",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "NDnEmB7rwjFhf3zfy",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "4b2yvMF6gGkTCy3wf",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "yYWGXF9S66ZgEqYdQ",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "kF3y5h6Mew6TwHPbA",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "QCZn2P7p4h8k9ucRy",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "rMbEMEXHvm4NCLPJR",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "2NiQ5BFr88P3z7tPj",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "FjYSNBvwDMyZijCmo",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "duNWCRjPXqu5W5MF7",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "H8EiwJ63Cua6RysHp",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "XNaJsKvfJhpvyzCsN",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "E93so6QNS9X7XmZBS",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "qbpmMvdHWTj3oTjsP",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "gdkBCeALrzs6r8RqW",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "EuetTDFwbTDZ8DoKA",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "dQxQjz6EihWq42uat",
+   "list_title": "Low Priority",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "J69S68xri8FigaXNG",
+   "list_title": "Home Assistant",
+   "swimlane": "Farm",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "FSaosHSSnpAWpFx2k",
+   "list_title": "Home Assistant",
+   "swimlane": "Farm",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "dRR9NyzfSieYBeQEy",
+   "list_title": "Home Assistant",
+   "swimlane": "Farm",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "S7nDZgY3qs3xKYZJR",
+   "list_title": "Home Assistant",
+   "swimlane": "Farm",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "WYejAQQ89XtNxdfsj",
+   "list_title": "Home Assistant",
+   "swimlane": "Farm",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "5h5G8QriNBdowFTSQ",
+   "list_title": "Home Assistant",
+   "swimlane": "Farm",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "K5RAMhfvxfjnXL5Yn",
+   "list_title": "Home Assistant",
+   "swimlane": "Farm",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "3FbWHcKmv3soMpFk4",
+   "list_title": "Dev Env",
+   "swimlane": "Farm",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "kWT2mqwEnosgz3zkh",
+   "list_title": "Features",
+   "swimlane": "Farm",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "Ft5aSZQ3oioD2WK6F",
+   "list_title": "Features",
+   "swimlane": "Farm",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "uzHJTPNhRxTPCwcn7",
+   "list_title": "CICD",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m1"
+   }
+  },
+  {
+   "id": "Eev5WkDieH6TH2pEW",
+   "list_title": "CICD",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m1"
+   }
+  },
+  {
+   "id": "ypAboc6emd83E53jY",
+   "list_title": "CICD",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "nXcqwub83D4zRjbsr",
+   "list_title": "CICD",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "jAqu7yecMo9eYnHEP",
+   "list_title": "CICD",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "47pYGdQsBXu6cq8Au",
+   "list_title": "CICD",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "v3B7DTPW76raAwh5q",
+   "list_title": "CICD",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "N7FZ5GysqyGhnBBmM",
+   "list_title": "CICD",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "iWn6xs7rtzbbbtZkL",
+   "list_title": "CICD",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "nsSHEjWc9LoPZcD3k",
+   "list_title": "CICD",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "NSJdtS7FkQpryhSAr",
+   "list_title": "Test",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "nyFm6H49zSiwW3s6y",
+   "list_title": "Test",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "wGhMnandyQdTReX8C",
+   "list_title": "Test",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "BNTdfrpTK5HRR2W5w",
+   "list_title": "Test",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "Tmoqg6Cj62cbhNrs8",
+   "list_title": "Test",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "yzaKBabEzknsBhfaE",
+   "list_title": "Test",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "KJERuwGaafRWc6jWT",
+   "list_title": "Test",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "CWWz87QBW83x2B4wv",
+   "list_title": "Test",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "6yXNGtzzjz3R4TFx2",
+   "list_title": "Test",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "cPTnBWLwYmdyABZ3g",
+   "list_title": "Test",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "zKf2GkiwPgeDmfpu2",
+   "list_title": "Test",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "PpN4g7xQDD4LXEuPW",
+   "list_title": "Test",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "JixKJ5g9yiWHmgakN",
+   "list_title": "Test",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "QZPzjuGT4u6aQvq6C",
+   "list_title": "Test",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "mxnEsiC2SwtLKZE9i",
+   "list_title": "Test",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "pjLoQbzXpT2NemCSm",
+   "list_title": "Test",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "iD4WjWQZrCykSe6Aj",
+   "list_title": "Test",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "Q7Sg7H4dicTALAp8q",
+   "list_title": "Test",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "DArAam9YGd4phBkZ4",
+   "list_title": "Context",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "J8qJWJ878AhNR42b5",
+   "list_title": "Context",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "5nMdjEc4dvTLYW8oQ",
+   "list_title": "Context",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m1"
+   }
+  },
+  {
+   "id": "3WumuuiR2LiLKWy6x",
+   "list_title": "Context",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "cJzj4C4jPH4BY3qQB",
+   "list_title": "Context",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "rBzh4R8QeFeSxK3w6",
+   "list_title": "Context",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "WMPkQJQZYn7NPBTZe",
+   "list_title": "Context",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "mCCZT83tshh7uwQEK",
+   "list_title": "Context",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "wbQzwpmesRZ6dPRJA",
+   "list_title": "Context",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "Ch2tMQQTbNawW8jjP",
+   "list_title": "Context",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "v8priYKMuuWLCoFDq",
+   "list_title": "Context",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "rQCRHsLB86Ci6oJki",
+   "list_title": "Context",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "igToA96TH8aYJHWKf",
+   "list_title": "Context",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "ZkduYpGkJPxci9gZe",
+   "list_title": "Context",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "XRG8uTY2JkD8xEMkn",
+   "list_title": "Context",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "twxv5aQGK4dLKwj2G",
+   "list_title": "Home Assistant",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "XBDcJTTLnaGWyLcpX",
+   "list_title": "Home Assistant",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "QBhrA5mzZd8FtEpzR",
+   "list_title": "Home Assistant",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "d494ze8EREYvL5PT9",
+   "list_title": "Home Assistant",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "GAzm3n9sDugXyx9Wg",
+   "list_title": "Home Assistant",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "uTDSjQShEmiNPWjTN",
+   "list_title": "Dev Env",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "CqufKTJ9x98kP4Xue",
+   "list_title": "Dev Env",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "RJg9Sdc54Bn3rkFEx",
+   "list_title": "Dev Env",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "d3QaHJWtstG5ZxCt3",
+   "list_title": "Dev Env",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "y5YEMrCH7rfHyMKbH",
+   "list_title": "Cancelled",
+   "swimlane": "(no swimlane)",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "tiwGojZz3faRaQ4b7",
+   "list_title": "Cancelled",
+   "swimlane": "(no swimlane)",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "8vioodG5qCeCrWLgd",
+   "list_title": "Cancelled",
+   "swimlane": "(no swimlane)",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "Qtg6ugujrHLhZHQXQ",
+   "list_title": "Cancelled",
+   "swimlane": "(no swimlane)",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "Cwv6gxBn3fA4bAXdT",
+   "list_title": "Cancelled",
+   "swimlane": "(no swimlane)",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "uhPq6TRd9bEQ8Gnoc",
+   "list_title": "Cancelled",
+   "swimlane": "(no swimlane)",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "y6PxArduWZhjF2Gaq",
+   "list_title": "Cancelled",
+   "swimlane": "(no swimlane)",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "vD7nERo2r573bQRpN",
+   "list_title": "Cancelled",
+   "swimlane": "(no swimlane)",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "sQnogKaMiPRFmNiiT",
+   "list_title": "Cancelled",
+   "swimlane": "(no swimlane)",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "9cDgd2QtotjNaETyg",
+   "list_title": "Inbox",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "TB7w5pPmrkG5SxLYh",
+   "list_title": "Inbox",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "7crFkYWbqhnLD5n9d",
+   "list_title": "Inbox",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "D5eTg3wAxB9FY55sm",
+   "list_title": "Inbox",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "vPCS7gmKEQ9wH8gke",
+   "list_title": "Inbox",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "wdEX2KNozY9KdRnkr",
+   "list_title": "Inbox",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "Qb3avbiqtHsHJNXar",
+   "list_title": "Inbox",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "eh8dKtazcBMZN6WLJ",
+   "list_title": "Inbox",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "cCMQhgtf2btTLnDD2",
+   "list_title": "CurateForest.com",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "n5MjQ9iNFoqKN8WLH",
+   "list_title": "CICD",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m1"
+   }
+  },
+  {
+   "id": "q6x9jp5dy2Wg93cFk",
+   "list_title": "CICD",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "iscKeNfY8qjdMfupP",
+   "list_title": "CICD",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "B72dXGJbjdh8zC4tS",
+   "list_title": "CICD",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "85mX6knSgLA93Fi7r",
+   "list_title": "CICD",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "abkP2XsbuuPuuvri6",
+   "list_title": "CICD",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "HPh2fE8Xv9suJr7GN",
+   "list_title": "CICD",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "78oE9dQpM3fM4aTRR",
+   "list_title": "CICD",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m1"
+   }
+  },
+  {
+   "id": "PLtfM4C9MvcP684PZ",
+   "list_title": "CICD",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "HBtAhaa2xdbfneqcS",
+   "list_title": "CICD",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "2rqA6j9hEw5WCsGiG",
+   "list_title": "CICD",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m1"
+   }
+  },
+  {
+   "id": "iaJq5bgWHHDHotcBY",
+   "list_title": "CICD",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m1"
+   }
+  },
+  {
+   "id": "NHgP5NscGsboaNk8u",
+   "list_title": "CICD",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "oBB5KtteQodi7FYtT",
+   "list_title": "CICD",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "MogiWe94eKC3Ht7ny",
+   "list_title": "CICD",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "XLfuqsHPnnppFAj2T",
+   "list_title": "CICD",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "6HRcSunhGoNYC9Gjo",
+   "list_title": "Wekan",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "NHncCLjx9uKFnj8BM",
+   "list_title": "Wekan",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "YDmYPHYcwCMrZ2xdd",
+   "list_title": "Wekan",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "tTQbr5NyfJKgHEat9",
+   "list_title": "Wekan",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "SEadqvfPHA6T2MwJS",
+   "list_title": "AI",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m1"
+   }
+  },
+  {
+   "id": "qCgmQZJbPKdFhHxFw",
+   "list_title": "AI",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "saLixJw3vnvzfhGmW",
+   "list_title": "AI",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "urCQQ7xWkxDHK894Z",
+   "list_title": "AI",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "pvJsE8WcHHJEDuKSL",
+   "list_title": "AI",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "RMyFYks8FdnNzniiZ",
+   "list_title": "AI",
+   "swimlane": "Backlog",
+   "archived": false,
+   "labels": [],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0"
+   }
+  },
+  {
+   "id": "R4EjaHtDeHMjAkDpf",
+   "list_title": "Resume Later",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m1"
+   }
+  },
+  {
+   "id": "unDxRqcrNTfahp656",
+   "list_title": "Resume Later",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m1"
+   }
+  },
+  {
+   "id": "xavCA6TypZhpZZ4rK",
+   "list_title": "AI",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "DssTEgqFCXNnDbTuX",
+   "list_title": "AI",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "pCWPF8AXwMu22mhS8",
+   "list_title": "AI",
+   "swimlane": "Planning",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {
+    "Difficulty": "cf259a0",
+    "Effort: coord": "cf259b0",
+    "Effort: explore": "cf259c0",
+    "Effort: research": "cf259d0",
+    "Effort: plan": "cf259e0",
+    "Effort: test": "cf259f0",
+    "Effort: code": "cf259g0",
+    "Effort: review-chunk": "cf259h0",
+    "Effort: review": "cf259i0",
+    "Effort: deploy": "cf259j0",
+    "Interactive": "cf259k0",
+    "Max sessions": "cf259l0",
+    "Provider": "cf259m0"
+   }
+  },
+  {
+   "id": "Y3vPeX4nhtDbsdwCg",
+   "list_title": "Awaiting Answers",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "f2zQ9NF74AB6Akc5N",
+   "list_title": "Awaiting Answers",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "3wb5ejxZj36juM2a9",
+   "list_title": "Timeout",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "TismxTZmcfLRfB6pY",
+   "list_title": "Timeout",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "NPuFqZkaYDtCcCeaB",
+   "list_title": "Timeout",
+   "swimlane": "In Process",
+   "archived": false,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "db3PJnqyCrm3DSWt2",
+   "list_title": "Not Started",
+   "swimlane": "In Process",
+   "archived": true,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "wKtDffyvL3FK8Lm56",
+   "list_title": "Not Started",
+   "swimlane": "In Process",
+   "archived": true,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "YGqYPMPLdtjbuZ5M9",
+   "list_title": "Not Started",
+   "swimlane": "In Process",
+   "archived": true,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "mgGs2WaYSfxGjGnov",
+   "list_title": "Not Started",
+   "swimlane": "In Process",
+   "archived": true,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "mZEaTzMoGWpDX99q2",
+   "list_title": "Not Started",
+   "swimlane": "In Process",
+   "archived": true,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "uCDRQe2CACYKPdnSk",
+   "list_title": "Not Started",
+   "swimlane": "In Process",
+   "archived": true,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "ccaqEd5DyFAwZRteG",
+   "list_title": "Not Started",
+   "swimlane": "In Process",
+   "archived": true,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "AR5EjDnamJcqesoCN",
+   "list_title": "Not Started",
+   "swimlane": "In Process",
+   "archived": true,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "iWjx2EALzm6nh27NL",
+   "list_title": "Not Started",
+   "swimlane": "In Process",
+   "archived": true,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "FnQFbfaaN3rJDJydD",
+   "list_title": "Not Started",
+   "swimlane": "In Process",
+   "archived": true,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "rNyW65koPySffKKf9",
+   "list_title": "Not Started",
+   "swimlane": "In Process",
+   "archived": true,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "NT67a8J7jhDyjXLee",
+   "list_title": "Not Started",
+   "swimlane": "In Process",
+   "archived": true,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "3GZBDsrre2yLhemkc",
+   "list_title": "Inbox",
+   "swimlane": "Backlog",
+   "archived": true,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "oH9af8Fb9RRnqq7FJ",
+   "list_title": "Inbox",
+   "swimlane": "Backlog",
+   "archived": true,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "yS8S7gB9v6ry4pcei",
+   "list_title": "Inbox",
+   "swimlane": "Backlog",
+   "archived": true,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "XWmbjyetAeHzuPFZm",
+   "list_title": "Inbox",
+   "swimlane": "Backlog",
+   "archived": true,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "HtxeXSR57i5hoBp8i",
+   "list_title": "Inbox",
+   "swimlane": "Backlog",
+   "archived": true,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "sLK4MmTxGiaCk3uLq",
+   "list_title": "Inbox",
+   "swimlane": "Backlog",
+   "archived": true,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "T2AXwrGLRb5yowQM9",
+   "list_title": "Inbox",
+   "swimlane": "Backlog",
+   "archived": true,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "qGFkR9vW2F6jX5WCh",
+   "list_title": "Inbox",
+   "swimlane": "Backlog",
+   "archived": true,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "DYiJjRQbMwqpj7BTj",
+   "list_title": "Inbox",
+   "swimlane": "Backlog",
+   "archived": true,
+   "labels": [
+    "Provider: API"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "ecqE93nEuEkm2tRRn",
+   "list_title": "Inbox",
+   "swimlane": "Backlog",
+   "archived": true,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "L8PsHxQBPFyR9iYKr",
+   "list_title": "Inbox",
+   "swimlane": "Backlog",
+   "archived": true,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "6fQXgNuvByJCyxvrJ",
+   "list_title": "Inbox",
+   "swimlane": "Backlog",
+   "archived": true,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "svwfpKoQMrjBsJCtM",
+   "list_title": "Wekan",
+   "swimlane": "Planning",
+   "archived": true,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "Er6kErqSngqpJBzN6",
+   "list_title": "Wekan",
+   "swimlane": "Planning",
+   "archived": true,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  },
+  {
+   "id": "WN83kv5pYpLe4DJJ4",
+   "list_title": "Context",
+   "swimlane": "Planning",
+   "archived": true,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "NKiWEkNMLaNqNZXj6",
+   "list_title": "Context",
+   "swimlane": "Planning",
+   "archived": true,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "mCuScBrNLAW99zFMG",
+   "list_title": "Context",
+   "swimlane": "Planning",
+   "archived": true,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "BywTteyyeSjwqLHFG",
+   "list_title": "Context",
+   "swimlane": "Planning",
+   "archived": true,
+   "labels": [],
+   "custom_fields": {}
+  },
+  {
+   "id": "r3ghE7qGj75HTnghH",
+   "list_title": "CICD",
+   "swimlane": "Planning",
+   "archived": true,
+   "labels": [
+    "Provider: Local"
+   ],
+   "custom_fields": {}
+  }
+ ]
+}

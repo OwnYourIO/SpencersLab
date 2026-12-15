@@ -232,7 +232,7 @@ if [ "$#" -eq 0 ]; then
   for i in $(seq 1 21); do WANT["t$i"]=1; done
 else
   for a in "$@"; do
-    [[ "$a" =~ ^t([1-9]|1[0-9]|2[0-2])$ ]] || fail "unknown check id '$a' (expected t1..t21)"
+    [[ "$a" =~ ^t([1-9]|1[0-9]|2[0-2])$ ]] || fail "unknown check id '$a' (expected t1..t22)"
     WANT["$a"]=1
   done
 fi
@@ -1200,6 +1200,7 @@ if want t14; then
       .agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/*|\
       .agents/plans/2026/2026-12-cf-205-feat-urgency-and-model-updates/*|\
       .agents/plans/2026/2026-12-cf-254-refactor-agent-context-tuning/*|\
+      .agents/plans/2026/2026-12-cf-259-feat-drop-down-support/*|\
       services/proxy-local/prod/values.yaml|services/proxy-remote/prod/values.yaml|\
       .github/workflows/llama-swap-tools-tests.yaml|\
       .agents/notes/radiance-multi-instance-roster.md|\
@@ -1718,6 +1719,49 @@ PY
   grep -qxF -- "printf 'GATE: LIVE %s (%ss) %s\n' "\$id" "\$age" "\$title"" "$TMP/gate-mod.sh" \
     && fail "t21 control: a gate copy with the LIVE verdict truncated still matched the byte-exact pin — the pin is vacuous"
   ok "t21[cf-106 C03b AC3]: the gate script's three verdict emissions are byte-exact (control-proven) and it carries no marker/archive/session-write text"
+fi
+
+# --- t22 [cf-259 C04 e11]: the own-plan-folder admit sits inside each block ----
+#
+# Opt-in (not in the default seq): the reviewer runs `t22` with CHUNK_BASE set
+# at C04 review. The arm grades the four admit BLOCKS' literals windowed (not
+# file-global — agent-perms A9's law), then runs provider-loops t6 (the gate
+# subset that surfaces t14) on the same changed set. Control: the literal
+# stripped from one block reddens that block's pin.
+if want t22; then
+  cat >"$TMP/t22win.py" <<'PY'
+import re, sys
+suite, arm, literal = sys.argv[1], sys.argv[2], sys.argv[3]
+text = open(suite, encoding="utf-8").read()
+m = re.search(rf"if want {arm}; then(.*?)\nfi\b", text, re.S)
+if not m:
+    print(f"no `if want {arm}` block in {suite}"); sys.exit(1)
+if literal not in m.group(1):
+    print(f"the {arm} block of {suite} does not admit {literal} inside its own window"); sys.exit(1)
+print("admitted")
+PY
+  LITERAL='.agents/plans/2026/2026-12-cf-259-feat-drop-down-support/*'
+  python3 "$TMP/t22win.py" tests/agent-board-coord/gate.sh t14 "$LITERAL" \
+    || fail "t22[cf-259 C04 e11]: gate.sh t14 does not admit this ticket's plan folder inside its if-want block (FRICTION 2026-12-14: without the admit every check cascades red)"
+  python3 "$TMP/t22win.py" tests/agent-board-coord/rulesync-surface.sh c8 "$LITERAL" \
+    || fail "t22[cf-259 C04 e11]: rulesync-surface.sh c8 does not admit the plan folder inside its own block"
+  python3 "$TMP/t22win.py" tests/agent-board-coord/agents-md.sh c7 "$LITERAL" \
+    || fail "t22[cf-259 C04 e11]: agents-md.sh c7 does not admit the plan folder inside its own block"
+  # Teeth: the literal stripped from the gate block must redden the pin.
+  python3 - tests/agent-board-coord/gate.sh "$TMP/gate-noliteral.sh" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+new = text.replace("      .agents/plans/2026/2026-12-cf-259-feat-drop-down-support/*|\\\n", "", 1)
+assert new != text, "the strip plant changed nothing (harness fault)"
+open(sys.argv[2], "w", encoding="utf-8").write(new)
+PY
+  python3 "$TMP/t22win.py" "$TMP/gate-noliteral.sh" t14 "$LITERAL" >/dev/null 2>&1 \
+    && fail "t22 teeth: the admit literal stripped from the t14 block passed the windowed pin"
+  # The provider-loops gate subset (t6 runs gate.sh as an ID SUBSET excluding
+  # t17) must be green on the same changed set — the cascade FRICTION names.
+  bash tests/provider-loops/surface.sh t6 >/dev/null 2>&1 \
+    || fail "t22[cf-259 C04 e11]: provider-loops t6 (the gate subset) is red on this changed set — the own-folder admit cascade FRICTION 2026-12-14 names"
+  ok "t22[cf-259 C04 e11]: the cf-259 plan-folder admit sits inside the t14/c8/c7 blocks (windowed, strip-control reddens) and provider-loops t6 is green on the same changed set"
 fi
 
 printf 'PASS: agent-board-coord gate contract checks (%d ok)\n' "$checks"

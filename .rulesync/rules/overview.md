@@ -324,16 +324,27 @@ role × permission matrix is in the `agents-sync` skill references
   AI-Dev board replaces the live kickoff — pickup walks
   `Rework → Not Started → Low Priority` (top card first), the
   Services/Type/Model(s)/Lifecycle/Human in the Loop checklists plus the
-  `slug` custom field's append-only stack of combined `[<slug>](<session link>)`
-  values (newest LAST — this run's slug is its last non-empty line) supply the
+  fifteen-field custom-field roster (the `slug` field's append-only stack of
+  combined `[<slug>](<session link>)`
+  values — newest LAST, this run's slug is its last non-empty line — and the
+  `Priority` NUMBER, the only two an agent writes, beside the thirteen
+  owner-set routing dropdowns) supply the
   kickoff answers — the
   checked Lifecycle items are the stages the run executes
   (checked-stages-only; the 12-item checklist leads with the merged
   `Kickoff (rename + worktree)` stage and keeps `Single Session` as an
   opt-in, and nothing checked runs the standard default loop — the `boards`
   Stage map's Blank defaults section names its eight default stage names,
-  the same nine legs the old nine-name list covered), the Model(s) checklist
-  alone routes models, `cf-<card-number>-<type>-<desc>` slugs name the feature
+  the same nine legs the old nine-name list covered), the routing dropdowns
+  route models first when populated with the Model(s) checklist still live as
+  the fallback (the cf-259 transition; `pipeline-models` owns the mapping),
+  those fields drive BEHAVIOUR as well (the `Interactive` field is question
+  handling, `Max sessions` the per-run subagent ceiling, and the board's
+  coord-RUN cap stays the separate board-wide axis — `boards` owns both caps),
+  and the `Research: Parallel` label is retired as a driver (cf-259 Q17, its
+  label ensure still owner-deletable in P3),
+  `<boardKey lowercased>-<card-number>-<type>-<desc>` slugs (this board mints
+  `ad-<card-number>-…`) name the feature
   folder, worktree, branch and session alike;
   run tags are retired for every flavor (cf-90) — both families name the
   run's surfaces from the slug alone; the hourly
@@ -402,8 +413,10 @@ card — defaulting that coordinator's variant to `agent-board-coord-pr`
 unless the card or launch explicitly asks for the commit-only
 `agent-board-coord-local` (owner directive 2026-12-14; the checked
 Lifecycle `Deployment` bit keeps its PR end-state depth and its
-deploy-fixer meaning), setting its model tiers from the Model(s)
-checklist, and handing it the pre-resolved launch brief; the reconciler
+deploy-fixer meaning), setting its model tiers from the routing
+dropdowns with the Model(s) checklist as the live fallback
+(`pipeline-models` owns the mapping), and handing it the pre-resolved
+launch brief; the reconciler
 never CLAIMS — it runs no `pipeline_claim` for itself, the spawned coord
 performs the registration, so the registered holder stays the working
 session — and its board writes are bounded to the Reconcile duties: the

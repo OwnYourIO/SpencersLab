@@ -2050,7 +2050,9 @@ fi
 # the Pipeline: labels are human-owned board organization (C17 doctrine)
 # and the engine never reads them. The roster fence is re-pinned to the
 # D12 carve-out shape (exactly two: slug + live serving-class Priority;
-# the OQ-15 "Priority undeclared" wording is superseded).
+# the OQ-15 "Priority undeclared" wording is superseded) — cf-259 Q11/D18
+# (2026-12-14) re-pins the COUNT leg to the ruled fifteen-field roster;
+# the fence's other legs are unchanged.
 if want a15; then
   if [ ! -f .opencode/plugin/card-runner/index.ts ]; then
     skip "a15: card-runner plugin absent (pre-C15) — the cf-140 C16 check engages from the card-runner surface (the cf-76 lock surface is retired)"
@@ -2114,21 +2116,24 @@ PY
         && fail "A15[C07]: $f references $CFN — the custom-field route was retired with D19; the worker only READS Pipeline: labels"
     done
     # cf-85 RE-PIN of cf-76's roster fence (AC1/AC3), re-cut by cf-106 C01
-    # (OQ-15) and re-pinned by cf-140 C16 to the D12 carve-out shape: the
-    # OQ-15 "Priority undeclared" wording is SUPERSEDED — Priority is a live
-    # serving-class field (the D12 carve-out), the roster counts exactly two
-    # (slug + Priority), the retired `session` field is named never read /
-    # never written. The fence's MEANING is unchanged: it pins the
-    # agent-facing surface, not the live board's field count (the count pin
-    # 'exactly two' IS the no-third-field negation in the D12 shape; the
-    # shape aligns with C13's f11 pin).
+    # (OQ-15), re-pinned by cf-140 C16 to the D12 carve-out shape, and
+    # re-pinned AGAIN cf-259 Q11/D18 (2026-12-14, dated): the roster is the
+    # owner-ruled FIFTEEN-field surface — `slug` + `Priority` as the only
+    # agent-written pair beside the thirteen owner-set dropdowns — and the
+    # count pin IS the no-sixteenth-field negation (the reject set now also
+    # refuses fourteen/sixteen). Every other leg stands: the serving-class
+    # scope, the named `slug` + combined value, the retired `session`
+    # never-read/never-written clauses, and the D12 `models` / D19 `pipeline`
+    # negations. The fence's MEANING is unchanged: it pins the agent-facing
+    # surface, not the live board's field count (the shape aligns with
+    # C13's f11 pin, re-dated the same day).
     roster=$(grep -m1 -Ei '^[-*][[:space:]]+Custom fields:' .rulesync/skills/boards/SKILL.md || true)
     [ -n "$roster" ] \
       || fail "A15[cf-106 C01 AC6]: the boards skill has no 'Custom fields:' roster bullet — the fence's anchor moved (harness fault, report it)"
-    echo "$roster" | grep -Eiq 'exactly two' \
-      || fail "A15[cf-106 C01 AC6]: the roster does not say 'exactly two' — the D12 carve-out count (slug + live serving-class Priority) is the law (C13 f11 pins the same shape)"
-    echo "$roster" | grep -Eiq 'exactly (one|three|four)' \
-      && fail "A15[cf-106 C01 AC6]: the roster counts a field out of the two — the fence is about the agent-facing set, not a live board count (the retired session field never counts)"
+    echo "$roster" | grep -Eiq 'exactly fifteen' \
+      || fail "A15[cf-259 Q11/D18]: the roster does not say 'exactly fifteen' — the ruled count (slug + Priority + the thirteen dropdowns) is the law (C13 f11 pins the same shape)"
+    echo "$roster" | grep -Eiq 'exactly (one|two|three|four|fourteen|sixteen)' \
+      && fail "A15[cf-259 Q11/D18]: the roster counts a field out of the fifteen — the fence is about the agent-facing set, not a live board count (the retired session field never counts)"
     echo "$roster" | grep -Eiq 'serving-class|agent-facing|for the agent' \
       || fail "A15[cf-106 C01 AC6]: the roster bullet does not scope the fields to the agent-facing surface (serving-class / agent-facing wording)"
     echo "$roster" | grep -qF '`slug`' \

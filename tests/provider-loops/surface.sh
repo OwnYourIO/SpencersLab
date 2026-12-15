@@ -77,7 +77,7 @@ if [ "$#" -eq 0 ]; then
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^t([1-9]|10)$ ]] || fail "unknown check id '$a' (expected t1..t10)"
+    [[ "$lc" =~ ^t([1-9]|1[0-1])$ ]] || fail "unknown check id '$a' (expected t1..t11)"
     WANT["$lc"]=1
   done
 fi
@@ -610,6 +610,29 @@ window = text[max(0, i - 250): i + 250]
 assert re.search(r"enabled\s*:\s*false", window), f"the legacy task is not named enabled:false within 250 chars of its mention: {window!r}"
 PY
   ok "t10[cf-123 C02 AC5]: the legacy task is named enabled:false (the 2026-11-07 live state) and the 'also enabled' phrasing is gone"
+fi
+
+# --- t11 [cf-259 C04 e3]: the provider chain — field -> label -> ask -----------
+#
+# Opt-in until C04 is reviewed. The chain is the transition's provider half:
+# the `Provider` field wins when populated, else the `Provider:` label, else
+# the ask-on-unlabeled kickoff question (which stays, never weakened).
+if want t11; then
+  BD=".rulesync/skills/boards/SKILL.md"
+  [ -f "$BD" ] || fail "t11: $BD missing (harness fault)"
+  python3 "$TMP/win.py" --ci "$BD" 2500 'provider` field' 'provider:` label' 'ask-on-unlabeled' \
+    || fail "t11[cf-259 C04 AC2]: $BD does not read the provider chain (Provider field -> Provider: label -> ask-on-unlabeled) as one passage (designed red until C04 dev)"
+  # Teeth: a copy that removed the ask-on-unlabeled leg must fail loudly.
+  python3 - "$BD" "$TMP/t11-noask.md" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+new = text.replace("ask-on-unlabeled", "ask-when-unlabeled")
+assert new != text, "the strip plant changed nothing (harness fault)"
+open(sys.argv[2], "w", encoding="utf-8").write(new)
+PY
+  python3 "$TMP/win.py" --ci "$TMP/t11-noask.md" 2500 'provider` field' 'provider:` label' 'ask-on-unlabeled' >/dev/null 2>&1 \
+    && fail "t11 teeth: a copy that removed the ask-on-unlabeled leg passed the chain pin"
+  ok "t11[cf-259 C04 e3/AC2]: the provider chain reads field -> label -> ask-on-unlabeled in one passage; the ask-leg-stripped copy reddens"
 fi
 
 printf 'PASS: provider loop-tasks contract checks (%d ok)\n' "$checks"

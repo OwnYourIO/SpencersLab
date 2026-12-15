@@ -41,6 +41,13 @@
 #   {"action":"create_rule","title":"Bucket: <list> — <activityType>",
 #    "trigger":{"activityType":<createCard|moveCard>,"listName":<str>,
 #               "swimlaneName":"Planning"},"label":"Bucket: <list>"}
+# cf-259 C01 adds the two field actions (f1/f3 grade the shape):
+#   {"action":"create_custom_field","name":<str>,"type":"dropdown",
+#    "settings":{"dropdownItems":[<option strings>]},"automatically_on_card":true}
+#   {"action":"custom_field_options_drift","name":<str>,
+#    "got":[<stored option strings>],"want":[<spec option strings>]}
+# — drift is HUMAN-EXECUTED in --format text (it leads with `HUMAN-EXECUTED:`
+# like the update_createcard_checklists line), never applicable by the engine.
 # in that shape, in any order (t2 compares order-normalized; t1 pins that a
 # given snapshot always renders byte-identical). --format text renders one
 # human-readable line per action; content shape is dev's, determinism is not.
@@ -52,6 +59,23 @@
 # AC1's recorded action set (2 create_list / 8 bucket labels / 16 rules /
 # 2 provider labels + 1 Research: Parallel ensure since the cf-96 C08 spec grew), the EXPECTED SET below re-pins via the test owner —
 # never by relaxing a count here.
+#
+# cf-259 C01 (2026-12-14, agent-test): the custom-field vocabulary wave — the
+# engine gains schema `wekan-board-snapshot/3` (= schema 2 + a top-level
+# `custom_fields` map), a `create_custom_field` ensure per absent spec field and
+# a HUMAN-EXECUTED `custom_field_options_drift` action (dev-boards registers no
+# field-update/delete verb, so option drift is reportable and never applicable).
+# New f1..f9 pin chunks/C01.md "## Tests" + AC1-AC9; t1..t9/p1..p5 stay green
+# (the checklist and list/label/rule vocabulary did not move — C01 AC8).
+# SCHEMA-3 FIXTURE CONTRACT (the fixtures below are the interface, same
+# posture as the ENGINE JSON CONTRACT): `custom_fields` maps field NAME ->
+# `{"type": <str>}` for non-dropdowns and NAME -> `{"type": "dropdown",
+# "settings": {"dropdownItems": [<option strings>]}}` for dropdowns — the
+# get_custom_field capture the wekan-board-provision skill step 1 renders
+# (call-shapes: dropdown options live in settings.dropdownItems). A schema-3
+# snapshot WITHOUT the map is a collector bug: fail loudly, never guess "no
+# fields". Schema 1/2 plans stay byte-identical to the pre-cf-259 engine
+# (f4 re-pins them by sha256) and carry the UNVERIFIABLE field note on stderr.
 #
 # Red posture: everything here is designed-red until C01 dev lands
 # scripts/provision-board.py + the skill + the command; every red names the
@@ -67,8 +91,8 @@
 # no credentials, anywhere in this suite either.
 #
 # Usage:
-#   bash tests/wekan-board-provision/surface.sh           # t1..t9, p1..p5
-#   bash tests/wekan-board-provision/surface.sh t2 t8 p1  # subset
+#   bash tests/wekan-board-provision/surface.sh           # t1..t9, p1..p5, f1..f9
+#   bash tests/wekan-board-provision/surface.sh t2 t8 p1 f3   # subset
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -92,22 +116,28 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 NOAWAIT_FX="$FXDIR/ai-dev-no-awaiting-answers.json"
 PROV_FX="$FXDIR/ai-dev-awaiting-answers-provisioned.json"
+# cf-259 C01 schema-3 fixtures (the field-vocabulary legs; f1-f6 consume them).
+S3_MATCH_FX="$FXDIR/ai-dev-schema3-matching.json"
+S3_MISSING_FX="$FXDIR/ai-dev-schema3-missing-fields.json"
+S3_DRIFT_FX="$FXDIR/ai-dev-schema3-option-drift.json"
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
   for i in 1 2 3 4 5 6 7 8 9; do WANT["t$i"]=1; done
   for i in 1 2 3 4 5; do WANT["p$i"]=1; done
+  for i in 1 2 3 4 5 6 7 8 9; do WANT["f$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^(t[1-9]|p[1-5])$ ]] || fail "unknown check id '$a' (expected t1..t9 or p1..p5)"
+    [[ "$lc" =~ ^(t[1-9]|p[1-5]|f[1-9])$ ]] || fail "unknown check id '$a' (expected t1..t9, p1..p5 or f1..f9)"
     WANT["$lc"]=1
   done
 fi
 want() { [ -n "${WANT[$1]:-}" ]; }
 
 # Fixtures are this suite's own data: validate them before blaming dev.
-for fx in "$LIVE_FX" "$FULL_FX" "$NOINBOX_FX" "$NOAWAIT_FX" "$PROV_FX"; do
+for fx in "$LIVE_FX" "$FULL_FX" "$NOINBOX_FX" "$NOAWAIT_FX" "$PROV_FX" \
+          "$S3_MATCH_FX" "$S3_MISSING_FX" "$S3_DRIFT_FX"; do
   python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$fx" \
     || fail "harness: $fx is not valid JSON — the test data itself is broken (report, do not blame dev)"
 done
@@ -720,6 +750,456 @@ PY
       && fail "p5[cf-140 C09 AC5]: $f still carries the retired 'still landing via the D22 follow-up card' Timeout wording — the engine-ensure truth (owner-applied at C19) replaces it"
   done
   ok "p5[cf-140 C09 AC5]: the boards skill (source + mirror) In Process enumeration names both lists with the ownership law + the jsonl degrade law; the old Timeout wording is gone; the stripped copy reddens"
+fi
+
+# --- cf-259 C01: the custom-field vocabulary (f1..f9; designed red until C01
+#     dev lands schema 3 + CUSTOM_FIELD_SPEC + the skill's Custom-fields bullet) ---
+#
+# The roster is RULED DATA (chunk C01 Tasks, owner Q1/Q2/Q11): thirteen
+# dropdowns in spec order — Difficulty, the nine Effort cells (coord FIRST),
+# Interactive, Max sessions, Provider. Every dev-facing arm below embeds that
+# roster once; nothing recalls a count the fixture itself does not carry.
+
+# engine_run <out-name> <fixture> <extra args...> — captures rc in RC instead
+# of tripping set -e: the designed-red state IS a nonzero exit (schema 3 is
+# refused today), and the arm decides what a nonzero means.
+RC=0
+engine_run() {
+  local name="$1" fx="$2"; shift 2
+  RC=0
+  python3 "$ENGINE" --fixture "$fx" "$@" >"$TMP/$name.out" 2>"$TMP/$name.err" || RC=$?
+}
+
+# The ruled roster as data — the single source for the f-family expectations.
+cat >"$TMP/roster.py" <<'PY'
+# cf-259 C01 ruled roster (chunk Tasks): the thirteen dropdowns in spec order.
+DIFFICULTY = ["Default", "Easy", "Hard", "Small", "Medium", "Large"]
+EFFORT = ["Default", "Easy", "Hard", "Low", "High", "Urgent", "Interactive", "Skip"]
+EFFORT_ROLES = ["coord", "explore", "research", "plan", "test", "code",
+                "review-chunk", "review", "deploy"]
+SPEC = [("Difficulty", DIFFICULTY)] + \
+       [(f"Effort: {r}", EFFORT) for r in EFFORT_ROLES] + \
+       [("Interactive", ["Real Time", "Async", "None"]),
+        ("Max sessions", ["1", "2", "4", "6", "8"]),
+        ("Provider", ["Local", "OpenRouter"])]
+
+def expected_creates():
+    # cf-259 F1 (dated 2026-12-14, engine commit 6c4485a83): the v12.99 server
+    # rejects bare option strings, so every dropdownItems entry is the
+    # engine's positional mint {_id: cf259<letter><index>, name: <option>} —
+    # letter = the field's spec position, index = the option position. The
+    # equality stays ORDERED and the drop-one-option control still bites.
+    prefix = "cf259"
+    return [{"action": "create_custom_field", "name": name, "type": "dropdown",
+             "settings": {"dropdownItems": [
+                 {"_id": f"{prefix}{chr(ord('a') + field)}{index}", "name": label}
+                 for index, label in enumerate(opts)]},
+             "automatically_on_card": True}
+            for field, (name, opts) in enumerate(SPEC)]
+PY
+
+# check_creates.py <got-plan.json> <expect.json> — exact ORDERED set equality
+# of the create_custom_field actions (AC1: names in spec order, type,
+# dropdownItems deep-equal, automatically_on_card true, nothing else).
+cat >"$TMP/check_creates.py" <<'PY'
+import json, sys
+def load(path):
+    try:
+        return json.load(open(path))
+    except (json.JSONDecodeError, OSError) as exc:
+        print(f"cannot read a parsable plan from {path}: {exc} — the engine produced no JSON "
+              "(designed red: schema 3 is refused until C01 dev lands)")
+        sys.exit(1)
+got = load(sys.argv[1])
+want = load(sys.argv[2])
+if not isinstance(got, list):
+    print(f"plan must be a JSON array, got {type(got).__name__}"); sys.exit(1)
+if got != want:
+    gnames = [a.get("name") for a in got if isinstance(a, dict)]
+    wnames = [a.get("name") for a in want]
+    diffs = [f"{a.get('name')}: {json.dumps(a.get('settings'), sort_keys=True)}"
+             for a, b in zip(got, want) if a != b]
+    print(f"create set drifted: got {len(got)} actions {gnames}, want {len(want)} {wnames}"
+          + (f"; first differing cell: {diffs[0]}" if diffs else ""))
+    sys.exit(1)
+print(f"exact-{len(want)}")
+PY
+
+python3 - "$TMP/roster.py" "$TMP/expect13.json" <<'PY'
+import importlib.util, json, sys
+sp = importlib.util.spec_from_file_location("roster", sys.argv[1])
+mod = importlib.util.module_from_spec(sp); sp.loader.exec_module(mod)
+json.dump(mod.expected_creates(), open(sys.argv[2], "w"), indent=2)
+PY
+
+# --- f1 [AC1/AC2]: missing-fields -> EXACTLY the thirteen creates, in order ----
+if want f1; then
+  engine_run f1 "$S3_MISSING_FX" --format json \
+    || fail "f1[cf-259 C01 AC1]: engine exited nonzero on the schema-3 missing-fields fixture — '$(head -1 "$TMP/f1.err")' (designed red: schema-3 support is C01's first task, not a harness fault)"
+  python3 "$TMP/check_creates.py" "$TMP/f1.out" "$TMP/expect13.json" \
+    || fail "f1[cf-259 C01 AC1]: the missing-fields fixture did not emit exactly the thirteen create_custom_field actions in spec order (reason above)"
+  # AC2: --dry-run is the no-op shape — both invocations agree; two text runs
+  # byte-identical; the text form carries one line per action.
+  engine_run f1d "$S3_MISSING_FX" --dry-run --format json || fail "f1: plan-Commands dry-run shape nonzero"
+  cmp -s "$TMP/f1.out" "$TMP/f1d.out" \
+    || fail "f1[cf-259 C01 AC2]: --dry-run output differs from the plain run on the schema-3 fixture"
+  engine_run f1t "$S3_MISSING_FX" --format text || fail "f1: text run nonzero"
+  engine_run f1t2 "$S3_MISSING_FX" --format text || fail "f1: second text run nonzero"
+  cmp -s "$TMP/f1t.out" "$TMP/f1t2.out" \
+    || fail "f1[cf-259 C01 AC2]: two text runs on the schema-3 fixture are not byte-identical"
+  nlines=$(grep -c . "$TMP/f1t.out")
+  [ "$nlines" -eq 13 ] || fail "f1[cf-259 C01 AC2]: the text form printed $nlines non-empty lines, want 13 (one per action)"
+  # Control: the checker must REJECT a plan with one option dropped from one
+  # field — pure-data discrimination, runnable before the engine exists.
+  python3 - "$TMP/expect13.json" "$TMP/expect13-dropped.json" <<'PY'
+import json, sys
+plan = json.load(open(sys.argv[1]))
+plan[0]["settings"]["dropdownItems"] = plan[0]["settings"]["dropdownItems"][:-1]
+json.dump(plan, open(sys.argv[2], "w"))
+PY
+  python3 "$TMP/check_creates.py" "$TMP/expect13.json" "$TMP/expect13-dropped.json" >/dev/null 2>&1 \
+    && fail "f1 control: a plan with one option dropped from Difficulty PASSED the exact-set checker — the arm is vacuous"
+  ok "f1[cf-259 C01 AC1/AC2]: missing-fields -> EXACTLY the thirteen ordered creates (byte-equal option lists), dry-run/plain/text determinism, one-option-drop control rejected"
+fi
+
+# --- f2 [AC3]: matching fixture -> zero actions; the matcher reads NAMES -------
+if want f2; then
+  engine_run f2 "$S3_MATCH_FX" --format json \
+    || fail "f2[cf-259 C01 AC3]: engine exited nonzero on the schema-3 matching fixture — '$(head -1 "$TMP/f2.err")' (designed red: schema-3 support)"
+  if ! python3 - "$TMP/f2.out" <<'PY'
+import json, sys
+try:
+    got = json.load(open(sys.argv[1]))
+except (json.JSONDecodeError, OSError) as exc:
+    print(f"no parsable plan ({exc}) — designed red: schema 3 is refused until C01 dev lands")
+    sys.exit(1)
+if got:
+    print(f"the fifteen-field matching fixture must emit ZERO actions; got {len(got)}: {json.dumps(got)[:300]}")
+    sys.exit(1)
+print("zero")
+PY
+  then fail "f2[cf-259 C01 AC3]: the matching fixture produced actions — the zero-action verify must be reachable for the field spec (reason above)"; fi
+  # Control: rename one field in a fixture copy -> exactly ONE create for the
+  # spec name (the matcher reads names, not fixture size). Engine-gated: a
+  # no-op at HEAD while schema 3 is refused (p4 posture).
+  python3 - "$S3_MATCH_FX" "$TMP/f2-renamed.json" <<'PY'
+import json, sys
+fx = json.load(open(sys.argv[1]))
+fx["custom_fields"]["Difficultyy"] = fx["custom_fields"].pop("Difficulty")
+json.dump(fx, open(sys.argv[2], "w"))
+PY
+  engine_run f2r "$TMP/f2-renamed.json" --format json || true
+  if [ "$RC" -eq 0 ]; then
+    if ! python3 - "$TMP/f2r.out" <<'PY'
+import json, sys
+got = json.load(open(sys.argv[1]))
+hits = [a for a in got if a.get("action") == "create_custom_field"]
+if len(hits) != 1 or hits[0].get("name") != "Difficulty":
+    print(f"renaming one field must yield EXACTLY one create for 'Difficulty', got {json.dumps(got)[:300]}")
+    sys.exit(1)
+PY
+    then fail "f2 control: the renamed-field fixture did not yield exactly one create for the spec name — the matcher is not name-keyed"; fi
+  else
+    echo "note: f2 control inert at HEAD — the engine refuses schema 3 (designed red names it)" >&2
+  fi
+  ok "f2[cf-259 C01 AC3]: fifteen-field matching fixture -> zero actions; name-keyed matcher control armed"
+fi
+
+# --- f3 [AC4]: option drift -> exactly one HUMAN-EXECUTED drift, zero creates --
+if want f3; then
+  engine_run f3 "$S3_DRIFT_FX" --format json \
+    || fail "f3[cf-259 C01 AC4]: engine exited nonzero on the schema-3 option-drift fixture — '$(head -1 "$TMP/f3.err")' (designed red: schema-3 support)"
+  if ! python3 - "$TMP/f3.out" "$TMP/roster.py" <<'PY'
+import importlib.util, json, sys
+try:
+    got = json.load(open(sys.argv[1]))
+except (json.JSONDecodeError, OSError) as exc:
+    print(f"no parsable plan ({exc}) — designed red: schema 3 is refused until C01 dev lands")
+    sys.exit(1)
+sp = importlib.util.spec_from_file_location("roster", sys.argv[2])
+mod = importlib.util.module_from_spec(sp); sp.loader.exec_module(mod)
+spec_opts = dict(mod.SPEC)["Difficulty"]
+creates = [a for a in got if a.get("action") == "create_custom_field"]
+drift = [a for a in got if a.get("action") == "custom_field_options_drift"]
+if creates:
+    print(f"the drifted fixture carries every field — zero creates expected, got {json.dumps(creates)[:200]}"); sys.exit(1)
+if len(drift) != 1:
+    print(f"exactly ONE custom_field_options_drift expected, got {len(drift)}: {json.dumps(got)[:300]}"); sys.exit(1)
+d = drift[0]
+if d.get("name") != "Difficulty":
+    print(f"the drift names {d.get('name')!r}, want 'Difficulty'"); sys.exit(1)
+if d.get("want") != spec_opts:
+    print(f"drift 'want' {d.get('want')} != the spec list {spec_opts}"); sys.exit(1)
+if d.get("got") == spec_opts or "Medium" in (d.get("got") or []):
+    print(f"drift 'got' {d.get('got')} must carry the STORED list (Medium dropped), not the spec list"); sys.exit(1)
+print("one-drift")
+PY
+  then fail "f3[cf-259 C01 AC4]: the option-drift fixture did not emit exactly one named drift with both lists (reason above)"; fi
+  engine_run f3t "$S3_DRIFT_FX" --format text || fail "f3: text run nonzero"
+  grep -q 'HUMAN-EXECUTED:' "$TMP/f3t.out" \
+    || fail "f3[cf-259 C01 AC4]: the text rendering does not lead the drift line with HUMAN-EXECUTED: (raw-REST/owner territory, named as such — the update_createcard_checklists style)"
+  # Control: equalize the stored list in a fixture copy -> the drift action
+  # must disappear (the arm is not vacuous). Engine-gated (p4 posture).
+  python3 - "$S3_DRIFT_FX" "$TMP/f3-fixed.json" <<'PY'
+import json, sys
+fx = json.load(open(sys.argv[1]))
+fx["custom_fields"]["Difficulty"]["settings"]["dropdownItems"] = \
+    ["Default", "Easy", "Hard", "Small", "Medium", "Large"]
+json.dump(fx, open(sys.argv[2], "w"))
+PY
+  engine_run f3c "$TMP/f3-fixed.json" --format json || true
+  if [ "$RC" -eq 0 ]; then
+    grep -q 'custom_field_options_drift' "$TMP/f3c.out" \
+      && fail "f3 control: the equalized-list fixture still reported option drift — the drift arm is vacuous"
+  else
+    echo "note: f3 control inert at HEAD — the engine refuses schema 3 (designed red names it)" >&2
+  fi
+  ok "f3[cf-259 C01 AC4]: drifted options -> EXACTLY one HUMAN-EXECUTED custom_field_options_drift (name + got + want), zero creates; equalized-list control armed"
+fi
+
+# --- f4 [AC5]: schema tolerance — every pre-existing plan is byte-stable -------
+if want f4; then
+  # sha256 of the pre-cf-259 engine's --format json stdout, measured at
+  # authoring 2026-12-14 (the plans below carry NO field actions; C01 must not
+  # move them — a schema-1/2 snapshot gains a stderr note, never a plan cell).
+  cat >"$TMP/f4hashes.txt" <<'EOF'
+ai-dev-live-2026-10-31 c604f3bcdb36234d
+ai-dev-full-provisioned 97014bb6402e5499
+ai-dev-no-inbox 426c60967cb3feb0
+ai-dev-no-awaiting-answers 97014bb6402e5499
+ai-dev-awaiting-answers-provisioned 37517e5f3dc66819
+ai-dev-schema2-matching 97014bb6402e5499
+ai-dev-schema2-drift 8ca8652ef4cd9c51
+ai-dev-schema2-labelcase 97014bb6402e5499
+ai-dev-schema2-no-parallel-label 0ffa38622d2986d2
+EOF
+  while read -r fxname want_hash; do
+    fx="$FXDIR/$fxname.json"
+    engine_run f4 "$fx" --format json || fail "f4[cf-259 C01 AC5]: engine nonzero on the pre-existing fixture $fxname"
+    got_hash=$(sha256sum "$TMP/f4.out" | cut -c1-16)
+    [ "$got_hash" = "$want_hash" ] \
+      || fail "f4[cf-259 C01 AC5]: $fxname's plan moved under the field spec (sha256 $got_hash != the recorded pre-cf-259 $want_hash) — schema 1/2 plans gain NO field actions"
+    grep -q 'create_custom_field\|custom_field_options_drift' "$TMP/f4.out" \
+      && fail "f4[cf-259 C01 AC5]: $fxname (schema ${fxname#*-} snapshot) emitted a field action — schema 1/2 snapshots carry the UNVERIFIABLE note, never an action"
+  done <"$TMP/f4hashes.txt"
+  # The UNVERIFIABLE field note fires for schema 1 AND 2 on stderr, and NOT
+  # for schema 3 (mirrors print_checklist_note's posture: a note is not an
+  # action, so the zero-action verify stays deterministic).
+  for fx in "$LIVE_FX" "$FXDIR/ai-dev-schema2-matching.json"; do
+    engine_run f4n "$fx" --format json || true
+    python3 - "$TMP/f4n.err" "$fx" <<'PY' || fail "f4[cf-259 C01 AC5]: $(basename "$fx") stderr carries no UNVERIFIABLE custom-field note (reason above) — schema 1/2 snapshots must print it, mirroring print_checklist_note"
+import re, sys
+err = open(sys.argv[1]).read()
+if not (re.search(r"UNVERIFIABLE", err) and re.search(r"custom[-_ ]?field", err, re.I)):
+    print(f"stderr lacks the field-spec UNVERIFIABLE note: {err[:200]!r}"); sys.exit(1)
+print("note-present")
+PY
+  done
+  engine_run f4n3 "$S3_MATCH_FX" --format json || true
+  grep -qi 'UNVERIFIABLE' "$TMP/f4n3.err" \
+    && fail "f4[cf-259 C01 AC5]: a schema-3 snapshot printed the UNVERIFIABLE field note — the note is for snapshots that failed to look; schema 3 carries the map" || true
+  ok "f4[cf-259 C01 AC5]: all nine pre-existing plans byte-stable (sha256-pinned, no field actions) and the UNVERIFIABLE field note fires for schema 1+2 only"
+fi
+
+# --- f5 [AC7]: the offline law extended over the whole file ---------------------
+if want f5; then
+  # t4's method re-run as a reusable checker: the WHOLE engine source stays
+  # stdlib-offline after the field vocabulary lands (no network import, no
+  # credential argument, no env read) — the new code path inherits the law.
+  cat >"$TMP/offline.py" <<'PY'
+import ast, re, sys
+src = open(sys.argv[1]).read()
+tree = ast.parse(src)
+mods = set()
+for n in ast.walk(tree):
+    if isinstance(n, ast.Import):
+        mods.update(a.name.split(".")[0] for a in n.names)
+    elif isinstance(n, ast.ImportFrom) and n.module:
+        mods.add(n.module.split(".")[0])
+banned = {"socket", "ssl", "urllib", "http", "httpx", "requests", "urllib3",
+          "aiohttp", "ftplib", "smtplib", "telnetlib", "websocket"}
+hit = sorted(mods & banned)
+if hit:
+    print(f"network-capable imports: {hit}"); sys.exit(1)
+for n in ast.walk(tree):
+    if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) \
+       and n.value.id == "os" and n.attr in ("environ", "getenv", "env"):
+        print(f"credential env read: os.{n.attr} at line {n.lineno}"); sys.exit(1)
+cred = re.compile(r"^--?[a-z-]*(token|password|secret|credential|api.?key|auth)", re.I)
+opts = [c for c in ast.walk(tree) if isinstance(c, ast.Constant)
+        if isinstance(c.value, str) and cred.match(c.value)]
+if opts:
+    print(f"credential-shaped CLI arguments: {[o.value for o in opts]}"); sys.exit(1)
+print("offline")
+PY
+  python3 "$TMP/offline.py" "$ENGINE" \
+    || fail "f5[cf-259 C01 AC7]: the engine is not credential-free/offline after the field wave (reason above)"
+  # Control: a seeded-import mutant copy must REDDEN — the checker bites.
+  python3 - "$ENGINE" "$TMP/f5-mutant.py" <<'PY'
+import sys
+src = open(sys.argv[1], encoding="utf-8").read()
+open(sys.argv[2], "w", encoding="utf-8").write(src.replace("import argparse", "import argparse\nimport urllib.request", 1))
+PY
+  python3 "$TMP/offline.py" "$TMP/f5-mutant.py" >/dev/null 2>&1 \
+    && fail "f5 control: an engine copy with a seeded network import PASSED the offline checker — the arm is vacuous"
+  ok "f5[cf-259 C01 AC7]: the offline/credential-free law holds over the whole engine source (seeded-import control rejected)"
+fi
+
+# --- f6 [AC6]: schema 3 without custom_fields fails loudly ----------------------
+if want f6; then
+  python3 - "$S3_MATCH_FX" "$TMP/f6-nocf.json" <<'PY'
+import json, sys
+fx = json.load(open(sys.argv[1]))
+del fx["custom_fields"]
+json.dump(fx, open(sys.argv[2], "w"))
+PY
+  engine_run f6 "$TMP/f6-nocf.json" --format json || true
+  [ "$RC" -ne 0 ] \
+    || fail "f6[cf-259 C01 AC6]: a schema-3 snapshot WITHOUT the custom_fields map exited zero — a collector blind spot must fail loudly, never guess an empty roster"
+  grep -qi 'custom_fields' "$TMP/f6.err" \
+    || fail "f6[cf-259 C01 AC6]: the refusal does not name custom_fields ('$TMP/f6.err': $(head -1 "$TMP/f6.err")) — the collector bug must be named, mirroring the checklist_extras refusal"
+  # The carrying fixture must NOT hit that refusal (schema 3 + map is valid).
+  engine_run f6b "$S3_MATCH_FX" --format json || true
+  grep -qi 'no .*custom_fields.*object\|without the' "$TMP/f6b.err" \
+    && fail "f6[cf-259 C01 AC6]: the fixture CARRYING the map was refused as missing it" || true
+  ok "f6[cf-259 C01 AC6]: schema-3-without-custom_fields exits nonzero naming the collector bug; the carrying fixture is not refused on that ground"
+fi
+
+# --- f7 [AC9]: the skill's Custom-fields spec bullet (controls-first) -----------
+if want f7; then
+  cat >"$TMP/skillfields.py" <<'PY'
+# The hand-managed provision skill must state the thirteen dropdowns BY NAME,
+# the creation-finality law, and the capture + human-executed-drift legs.
+import re, sys
+sys.path.insert(0, sys.argv[2])
+import roster
+text = open(sys.argv[1], encoding="utf-8").read()
+missing = [name for name, _ in roster.SPEC if name not in text]
+if missing:
+    print(f"the skill does not name {missing}"); sys.exit(1)
+flat = re.sub(r"\s+", " ", text)
+if not re.search(r"final at creation", flat, re.I):
+    print("the skill never states the options are FINAL AT CREATION through the sanctioned surface")
+    sys.exit(1)
+if "list_custom_fields" not in text or "get_custom_field" not in text:
+    print("the capture leg does not name list_custom_fields/get_custom_field (step 1)")
+    sys.exit(1)
+if not re.search(r"HUMAN-EXECUTED", text) or not re.search(r"drift", text, re.I):
+    print("the apply leg does not state the HUMAN-EXECUTED options-drift recipe")
+    sys.exit(1)
+print("ok")
+PY
+  # Controls first (p4 posture): a copy missing one field name, the finality
+  # sentence or the capture leg must FAIL — at HEAD the bullet is absent, so
+  # the mutations are no-ops and the live pin reddens first.
+  for defect in onefield finality capture; do
+    rc=0
+    python3 - "$SKILL" "$TMP/f7-$defect.md" "$defect" <<'PY' || rc=$?
+import sys
+src, out, defect = sys.argv[1], sys.argv[2], sys.argv[3]
+text = open(src, encoding="utf-8").read()
+if defect == "onefield":
+    new = text.replace("Effort: deploy", "Effort: shipping", 1)
+elif defect == "finality":
+    new = text.replace("final at creation", "final-ish", 1)
+else:
+    new = text.replace("list_custom_fields", "list_things", 1)
+if new == text:
+    print(f"note: the '{defect}' mutation is a no-op at HEAD (the pinned text does not exist yet)")
+    sys.exit(3)
+open(out, "w", encoding="utf-8").write(new)
+PY
+    if [ "$rc" -eq 0 ]; then
+      python3 "$TMP/skillfields.py" "$TMP/f7-$defect.md" "$TMP" >/dev/null 2>&1 \
+        && fail "f7 control: a skill copy missing the '$defect' leg PASSED the pin — the arm is vacuous"
+    fi
+  done
+  python3 "$TMP/skillfields.py" "$SKILL" "$TMP" \
+    || fail "f7[cf-259 C01 AC9]: the provision skill's Custom-fields spec is not the ruled roster (reason above; designed red before C01 dev)"
+  ok "f7[cf-259 C01 AC9]: the skill names all thirteen dropdowns, the final-at-creation law and the capture + human-executed-drift legs"
+fi
+
+# --- f8 [AC9 parity]: engine spec == skill bullet, option lists per field ------
+if want f8; then
+  cat >"$TMP/parity.py" <<'PY'
+# The cf96 Lifecycle-equality pattern extended to the field roster: the option
+# lists in CUSTOM_FIELD_SPEC equal the lists the skill bullet writes, per
+# field. Read by import (the engine is a script, not a package).
+import importlib.util, re, sys
+sp = importlib.util.spec_from_file_location("pb", sys.argv[1])
+mod = importlib.util.module_from_spec(sp)
+try:
+    sp.loader.exec_module(mod)
+except AttributeError as exc:
+    print(f"CUSTOM_FIELD_SPEC unreadable in the engine: {exc}"); sys.exit(1)
+spec = getattr(mod, "CUSTOM_FIELD_SPEC", None)
+if spec is None:
+    print("the engine carries no CUSTOM_FIELD_SPEC — C01's spec constant has not landed"); sys.exit(1)
+if len(spec) != 13:
+    print(f"CUSTOM_FIELD_SPEC carries {len(spec)} fields, want the ruled 13"); sys.exit(1)
+text = re.sub(r"\s+", " ", open(sys.argv[2], encoding="utf-8").read())
+errs = []
+for entry in spec:
+    name, opts = entry["name"], [str(o) for o in entry["options"]]
+    if name not in text:
+        errs.append(f"{name}: absent from the skill text"); continue
+    joined = ", ".join(opts)
+    if joined not in text and not all(re.search(re.escape(o), text) for o in opts):
+        errs.append(f"{name}: the skill bullet does not carry its option list ({joined})")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+print("parity-ok")
+PY
+  # Control: a fabricated engine spec + skill copy pair with ONE option changed
+  # must FAIL the parity checker — runnable at HEAD (it never reads the live
+  # engine), proving the checker discriminates before dev lands both sides.
+  python3 - "$TMP/f8-fake-engine.py" <<'PY'
+import sys
+spec = """CUSTOM_FIELD_SPEC = [
+    {"name": "Difficulty", "type": "dropdown", "options": ["Default", "Easy", "Hard", "Small", "Medium", "Large"]},
+] + [
+    {"name": f"Effort: {r}", "type": "dropdown",
+     "options": ["Default", "Easy", "Hard", "Low", "High", "Urgent", "Interactive", "Skip"]}
+    for r in ["coord", "explore", "research", "plan", "test", "code", "review-chunk", "review", "deploy"]
+] + [
+    {"name": "Interactive", "type": "dropdown", "options": ["Real Time", "Async", "None"]},
+    {"name": "Max sessions", "type": "dropdown", "options": ["1", "2", "4", "6", "8"]},
+    {"name": "Provider", "type": "dropdown", "options": ["Local", "OpenRouter"]},
+]
+"""
+open(sys.argv[1], "w").write(spec)
+PY
+  python3 - "$TMP/f8-broken-skill.md" <<'PY'
+import sys
+# The fabricated bullet carries the ruled roster with Difficulty's `Medium`
+# renamed — the one-option divergence the parity arm exists to catch. Every
+# field name is spelled out so the ONLY defect is the renamed option.
+lines = ["- **Custom fields:** thirteen dropdowns, options final at creation.",
+         "  Difficulty: Default, Easy, Hard, Small, Mediocre, Large."]
+for r in ["coord", "explore", "research", "plan", "test", "code", "review-chunk", "review", "deploy"]:
+    lines.append(f"  Effort: {r}: Default, Easy, Hard, Low, High, Urgent, Interactive, Skip.")
+lines += ["  Interactive: Real Time, Async, None.",
+          "  Max sessions: 1, 2, 4, 6, 8.",
+          "  Provider: Local, OpenRouter.",
+          "  Capture: list_custom_fields + get_custom_field per field; drift is HUMAN-EXECUTED."]
+open(sys.argv[1], "w").write("\n".join(lines) + "\n")
+PY
+  python3 "$TMP/parity.py" "$TMP/f8-fake-engine.py" "$TMP/f8-broken-skill.md" >/dev/null 2>&1 \
+    && fail "f8 control: a skill copy with Difficulty's Medium renamed to Mediocre PASSED the parity checker — the arm is vacuous"
+  python3 "$TMP/parity.py" "$ENGINE" "$SKILL" \
+    || fail "f8[cf-259 C01 AC9 parity]: engine CUSTOM_FIELD_SPEC and the skill bullet disagree (reason above; designed red before C01 dev)"
+  ok "f8[cf-259 C01 AC9]: the engine spec and the skill bullet carry ONE option-list generation (one-option-divergence control rejected at HEAD)"
+fi
+
+# --- f9 [regression]: the sibling suites stay green (C01 must not move them) ---
+if want f9; then
+  for sib in checklist-cutover.sh backfill.sh lane-inert.sh; do
+    if ! bash "tests/wekan-board-provision/$sib" >"$TMP/f9-$sib.log" 2>&1; then
+      tail -5 "$TMP/f9-$sib.log" >&2
+      fail "f9[cf-259 C01 regression]: tests/wekan-board-provision/$sib went red — C01's field vocabulary must not move the checklist/backfill/lane surfaces"
+    fi
+  done
+  ok "f9[cf-259 C01 regression]: checklist-cutover + backfill + lane-inert still pass unchanged"
 fi
 
 printf 'PASS: board-provisioning engine/skill/command contract checks (%d ok)\n' "$checks"

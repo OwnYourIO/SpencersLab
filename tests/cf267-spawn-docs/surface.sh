@@ -355,14 +355,21 @@ if want s9; then
         || fail "s9[C02 AC3 HOLD]: $f carries '$lit' $n time(s), want exactly 1 — the retired-table rows are the authority's dated history and C02 must leave pipeline-models untouched"
     done
   done
-  FORK=$(git merge-base main HEAD 2>/dev/null || true)
-  if [ -n "$FORK" ]; then
-    git diff --quiet "$FORK" -- "$PM_SRC" "$PM_GEN" \
-      || fail "s9[C02 AC3]: pipeline-models source or mirror moved vs the fork point ($FORK) — C02 aligns the citations, it never edits the authority (the literals' only home)"
+  # cf-267 scope re-pin (dated 2026-12-15, post-rebase test-lane route-back):
+  # the belt grades cf-267's OWN commit, not "everything since the fork" —
+  # `git merge-base main HEAD` is structurally wrong for every later branch
+  # (cf-259 C03 legitimately moved pipeline-models after any older fork point,
+  # reddening this belt on work that is not cf-267's). The substance is
+  # preserved: cf-267's commit never edited the authority, and the literal
+  # census above (retired-row literals exactly once per home) is untouched.
+  CF267_COMMIT=64c4fd38f
+  if git rev-parse -q --verify "$CF267_COMMIT" >/dev/null 2>&1; then
+    git diff --quiet "$CF267_COMMIT^" "$CF267_COMMIT" -- "$PM_SRC" "$PM_GEN" \
+      || fail "s9[C02 AC3]: cf-267's own commit ($CF267_COMMIT) edited pipeline-models — it aligns the citations, never the authority (the literals' only home)"
   else
-    skip "s9[C02 AC3]: fork point unresolvable here — the byte-unchanged belt stands down; the token census above still ran"
+    skip "s9[C02 AC3]: cf-267 commit $CF267_COMMIT unresolvable here — the belt stands down; the token census above still ran"
   fi
-  ok "s9[C02 AC3 HOLD]: the retired-table rows stand exactly once per pipeline-models home and the pair is unchanged vs the fork point"
+  ok "s9[C02 AC3 HOLD]: the retired-table rows stand exactly once per pipeline-models home and cf-267's own commit never edited the pair"
 fi
 
 printf 'cf267-spawn-docs surface: %d checks passed\n' "$checks"

@@ -229,7 +229,16 @@ carries exactly this one pinned note line as the first trailing comment:
 ```
 
 Labels come from `get_board`, custom fields from `list_custom_fields` (items
-carry `{id, name, type}` — the key is `name`, not `title`). Board structure
+carry `{id, name, type}` — the key is `name`, not `title`). The AI-Dev roster is
+FIFTEEN fields since cf-259 (2026-12-14): the two the pipeline writes (`slug`
+text, `Priority` number) plus thirteen owner-set dropdowns whose names and option
+lists live as data in `scripts/provision-board.py`'s `CUSTOM_FIELD_SPEC` — cite
+that constant, never retype a list here. A dropdown's stored card value is the
+OPTION ID, not its label (live create + read-back, cf-259 C02), and the create
+path stores the caller's option objects verbatim, so ids are caller-minted: no
+consumer may hardcode or memorize one, and id → label resolves through
+`get_custom_field`'s `settings.dropdownItems`, whose option objects carry the
+label under `name` (v12.99 names that key `name`, not `text`/`value`). Board structure
 is human-owned and drifts (a non-pipeline list appeared in the AI-Dev
 "In Process" swimlane during 2026-10), so the block is a snapshot with its
 collection stamp, never a freeze — the re-resolve footer is part of the

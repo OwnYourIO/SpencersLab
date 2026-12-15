@@ -1,0 +1,288 @@
+{
+  "feature": ".agents/plans/2026/2026-12-cf-259-feat-drop-down-support",
+  "plan": "2026-12-14-feat-drop-down-support.md",
+  "plan_status": "complete",
+  "final_review": {
+    "verdict": "APPROVED",
+    "session": "ses_d88218394ffeyr4S02XVMHSgab",
+    "at": "eb2044070",
+    "minors_recorded_not_blocking": ["provision-board.py PARALLEL_LABEL comment — CLOSED 8ab8055fb (dated clause, AST-identical)", "skills/wekan-api cf-<cardNumber> mention — CLOSED 8ab8055fb (D11 derivation)", "cf197 ratchet baseline — CLOSED 62403694b (dated 163,747 re-pin, Q7 budget untouched, cf267-spawn-docs s9 belt scoped to cf-267's own commit)", "cf254 s6 validation_at_fault routed to cf-254's owner (red on main too)", "nits: airouter_testlib:156 header + pipeline-models Effort:review comma-splice left open (recorded, non-blocking); chunks/C01.md EOF blank line left (coord tooling cannot trim it without a full rewrite)"],
+    "integration_note": "branch 10 commits behind main; main's 64c4fd38f rewrote the same overview.md reconciler-spawn sentence — rebase must keep BOTH the -pr-default directive and the dropdowns-first chain, then re-check agents-md c11"
+  },
+  "coord_session": "ses_d8a84cfb8ffeyxoq2DZuDClHPv",
+  "test_session": "ses_d89bbb96cffediY1TuH8oIjka5",
+  "pr_end_state": {
+    "pr": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/306",
+    "head_sha": "e3116ce363c217e45887814f198d89affa49b453",
+    "ci": "GREEN — runs 1415 + 1416 (pull_request tier) success on head sha, read back through readonly-forgejo",
+    "owner_gate": "Push + PR authorized in-session (Final Review HITL question, 2026-12-15)"
+  },
+  "current_wave": 1,
+  "updated_at": "2026-12-14T13:05:00-0700",
+  "kickoff": {
+    "card": "Me5zrCGQdWZ29nWCk",
+    "card_number": 259,
+    "board_key": "AD",
+    "slug": "cf-259-feat-drop-down-support",
+    "slug_note": "owner-pre-resolved in the launch brief; the board-key derivation fix (ad-<n>-) this ticket lands applies to FUTURE runs only (DECISIONS D11)",
+    "type": "feat",
+    "services": [
+      "agent context"
+    ],
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "run_tag": null,
+    "variant": "pr",
+    "priority": {
+      "raw": null,
+      "class": "default",
+      "stamped_by_run": null,
+      "note": "default stamp SKIPPED: dev-boards set_card_custom_field value contract forces string, the stamp law pins int 5 — permissive write dropped, degrade recorded"
+    },
+    "provider": "Local",
+    "provider_source": "label (Provider: Local); the Provider custom field does not exist on the board yet",
+    "lifecycle_checked": [
+      "Kickoff (rename + worktree)",
+      "Exploration",
+      "Agent Decides Research",
+      "Planning",
+      "Test Writing",
+      "Chunk Development",
+      "Chunk Review",
+      "Final Review",
+      "Deployment"
+    ],
+    "hitl_checked": [
+      "Final Review",
+      "Deployment"
+    ],
+    "models": {
+      "route": "paired-role-routes (owner directive 2026-12-14)",
+      "plan": "route:plan",
+      "code": "route:dev",
+      "local": true,
+      "note_2026_12_14": "approved plan adds route:review-chunk as the 11th grammar base (C03/Q12): chunk review resolves route:review-chunk[-variant]; final whole-plan review stays route:plan (Q8/plan shape unchanged)"
+    },
+    "models_note": "subagents launch on their PAIRED role routes — route:plan (planning), route:review (chunk review), route:dev (dev), route:test (test), route:deploy (deploy), route:research (research). Model(s) checklist: NONE checked (blank = inherit), and the live card carries a fifth 'Swift' item that is owner drift outside CHECKLIST_SPEC (EXPLORE 8) — recorded, not mutated.",
+    "session_model": {
+      "providerID": "gpu-ai",
+      "id": "route:coord",
+      "variant": "default"
+    },
+    "resolved_models": {
+      "route": "paired-role-routes (owner directive 2026-12-14)",
+      "plan": "route:plan",
+      "code": "route:dev",
+      "context": "read from the session record at the kickoff read (pipeline-kickoff Hand-off): GET /api/session/$OPENCODE_SESSION_ID -> data.model.{providerID,id,variant} + limit.context — declared-vs-effective pair, never re-derived from prose"
+    },
+    "coord_session": "ses_d8a84cfb8ffeyxoq2DZuDClHPv",
+    "worktree": ".agents/worktrees/cf-259-feat-drop-down-support",
+    "branch": "cf-259-feat-drop-down-support",
+    "branch_source": "minted at kickoff; HEAD 7fd5f519b at plan time",
+    "origin_dir": "/home/coder/SpencersLab",
+    "commits": "as-chunked",
+    "claim": {
+      "set_id": "ae039798-d620-4210-b1cb-3ad2acd45471",
+      "pipelines": null,
+      "note": "registered before the Executing move; retry round — prior generation stopped pre-claim, no takeover"
+    },
+    "board_context": null,
+    "preload": {
+      "at": "2026-12-14T17:08:00Z",
+      "tool": "preload_board (swimlane_titles [In Process], pre-arg build — with_checklists not advertised, called without)",
+      "cards": "In Process scoped",
+      "degraded": false
+    },
+    "card_details": {
+      "at": "2026-12-14T17:21:42Z",
+      "tool": "get_card_details",
+      "degraded": "comments block absent on deployed build (pre-cf-169) — rendered honestly in CARD.yaml"
+    },
+    "cap": null,
+    "depth": 0
+  },
+  "run_surfaces_note": "worktree and branch already minted before this plan; coord session recorded above; Deployment checked => the -pr variant with the reconciler deploy follow-up",
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d89936ce2ffegmR0P3f0jIe5rp",
+      "last_verdict": null,
+      "handoffs": [
+        {
+          "from": "agent-dev-pr",
+          "status": "DONE",
+          "commit": "ba9052c1741de88ca998e8135be2391fe61aba83",
+          "files_changed": ["scripts/provision-board.py", "skills/wekan-board-provision/SKILL.md"],
+          "commands_run": ["provision-board.py fixture dry-runs (13 creates / zero / one HUMAN-EXECUTED drift) => pass", "tests/wekan-board-provision/surface.sh => pass 25 (16+f1-f9)", "checklist-cutover => pass 11", "backfill.sh => pass 8", "lane-inert.sh => pass 4", "cf178-vocabulary => pass 12", "cf178-checklist-law => pass 7", "cf140-handoff => pass 3", "cf160-pointers => pass 3", "rulesync generate --check => pass", "py_compile => pass", "aislop ci --changes => pass (1 non-fixable pre-existing file-too-large warning)", "commit on cf-259-feat-drop-down-support => pass"],
+          "deviations": "checklist-extras leg runs for schema 2 AND 3 (schema 3 requires checklist_extras); fixtures pre-existing (read-only); TEXT_RENDERERS map (aislop-prescribed); ruff reflow ~10 formatting lines; file-too-large warning predates chunk; no board write / no .rulesync edit",
+          "friction": "cf96-coord t17 PARALLEL_LABEL grep-line freeze reddens on engine growth (C05 hand-off: re-pin to content compare); ruff off default PATH; cf96-deploy t3 pre-existing red (41 vs 39 tools, proven at HEAD); surface.sh f7 exact-once couplings noted for C04/C05",
+          "open_questions": "commands/wekan-board-provision.md description enumerates only old ensures — fold into C04 prose wave?; boards 'exactly TWO fields' sentence assumed C04"
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": [
+        "C01"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d893afee9ffeSxLU2cqRN0OxFN",
+      "last_verdict": "APPROVED (review ses_d88ca5de7ffeHcIxHRtLDM4Re0; evidence independently re-derived — ledger arithmetic closes 172×12+92=2,156, zero ruled-value violations, resume repairs exact, both gates question-recorded, no probe residue). Two minor findings ACCEPTED as recorded-here: (1) APPLY-LOG 'Landing note' is stale post-copy-in (points at /tmp); (2) §6 suite receipts are placeholders and three citations point at never-landed /tmp files — no criterion rests on them (reviewer re-derived all). Evidence artifacts are frozen; corrections live in this record.",
+      "handoffs": [
+        {
+          "from": "agent-dev-pr",
+          "status": "DONE",
+          "commit": null,
+          "summary": "Board applied + backfilled under both sanctioned owner gates (question-tool confirms). 13 field creates (15 fields after), dropdown-value probe CONFIRMED option-ID storage (Q3), automatically_on_card attaches nothing to existing cards (probe 2), backfill 2,156 writes over 172 cards (80 Provider skips, excluded lists honored, resume pass recovered exactly 7 flake losses), zero-action verify green, structure diff IDENTICAL, apply-readback a1-a6 green at default location (evidence copied in via test session — dev lane's edit grant denies the ticket folder), findings F1-F7 recorded and F1/F3/F4/F7 routed to C04, F2 to the test session. No repo source changed (chunk names none); no commit from dev.",
+          "files_changed": ["SNAPSHOT-pre-apply.json", "SNAPSHOT-post-apply.json", "BACKFILL-PROGRESS.jsonl", "BACKFILL-READBACK.json", "APPLY-LOG.md"],
+          "open_questions_coord_answers": "(a) coord copy-in: DONE (evidence committed by coord). (b) F1/F4 to C04: DONE (routed as addendum). (c) F3 law: routed to C04 as a law candidate. (d) F2: test-session routing — folded into the C05 test work. (e) F7: recorded as owner-confirmed intent (Gate 2 showed the drafts; a3 requires the reading)."
+        }
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": [
+        "C01"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d893afee7ffeRyNAyzzJxPZGIP",
+      "last_verdict": "APPROVED (review ses_d89039098ffeCc872rjSpQW3fu; combined diff b2a4d6e17+7efcda2a4+9a7e66a4a, AC1-AC12 all met)",
+      "handoffs": [
+        {
+          "from": "agent-dev-pr",
+          "status": "BLOCKED",
+          "commit": "b2a4d6e1793633044c7300f5f9f774d0e57c327b (source half only, NOT pushed)",
+          "files_changed": ["charts/litellm/values.yaml", ".opencode/opencode.jsonc", ".rulesync/skills/pipeline-models/SKILL.md", ".opencode/skills/pipeline-models/SKILL.md"],
+          "summary": "7 route:review-chunk rows on q435/Swift-TP2 steer (render census 88/48/99 verified), 7 client picks, doctrine Board-routing section + 70→77 era rows; rulesync mirror clean. BLOCKED: AC5/AC6/AC8 name charts/litellm/tests/** + tests/pipeline-models/surface.sh which the dev-pr floor denies; six cf-259 arms unsatisfiable as written (M10/M14 inverted polarity, M15 backtick regex, d6 self-matching teeth, d8 twin-comparison keys the wrong pack). Ready-to-apply census spec + arm fixes in its open_questions (Q-C03-a/b); no further source work needed.",
+          "interim_reds_accepted": "pytest 11 failed (4 designed + 7 census-lag), ai-router-contract c4, plus M7 (C04) and cf96-coord t1 (C05) designed reds"
+        },
+        {
+          "from": "agent-test (census-half route-back)",
+          "status": "DONE",
+          "commits": ["7efcda2a4 (test files only)", "9a7e66a4a (test note)"],
+          "summary": "census half landed + six faulty arms repaired: airouter_testlib (append-after-debug per committed doctrine placement, ROUTE_ADDED_CF259_V3, q435 base lane, longest-base resolution), test_alias_surface (both SNAPSHOT tables +7, derived C09 arithmetic, d6 seed concat, d8 leg-keyed twin + cross-pack tooth), golden re-captured, TEST_SPEC §5ter-cf259, M9 186→193, M10/M14/M15 re-cut. pytest 68/0, c5 {99,88,11,77,11}, M1-M6+M9-M15 green. Remaining reds all belong to C04/C05/C02 or are pre-existing at merge-base (M8, cf178-hop H6, gate t17).",
+          "files_changed": ["charts/litellm/tests/airouter_testlib.py", "charts/litellm/tests/test_alias_surface.py", "charts/litellm/tests/golden/config.yaml", "charts/litellm/tests/TEST_SPEC.md", "tests/pipeline-models/surface.sh", "tests/cf178-hop/surface.sh"]
+        }
+      ]
+    },
+    "C04": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": [
+        "C03"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d88ee0053ffeOMweKJcMJHC4M2",
+      "last_verdict": "APPROVED (review ses_d8866f974ffesxQmDhJUj1VIsC; combined diff 8a7a627e1+6c4485a83+b53c923ec, AC1-AC9 met, twin delta identical to base, F1 idempotence proven on server-shape replay)",
+      "handoffs": [
+        {
+          "from": "agent-dev-pr",
+          "status": "BLOCKED",
+          "commit": "8a7a627e1a26bca085f75135d21043037d34516e (19 files, not pushed)",
+          "summary": "FIFTEEN-field roster + D12 dated retirement, fields-first chains in boards/twins/commands, D11 ad- slug derivation with F4's BOARD_KEY fallback, F1/F3/F7 as law, C03 fold-ins landed. Ratchet 152,992→158,539 B (Q7 headroom for C05: 2,645 B). Dev-lane suites green; four arms unsatisfiable in-lane with proven one-line test-side fixes.",
+          "routes": "A15/S5/s2/c30 + cf140-forge f11 + F2 + testlib header fold-in → test session; F1 engine-code (provision-board.py L424/L577) → dev continuation"
+        },
+        {
+          "from": "agent-dev-pr (F1 engine-code leg)",
+          "status": "DONE",
+          "commit": "6c4485a83ad0576c7cbda55707081f269361cc0a",
+          "files_changed": ["scripts/provision-board.py", "skills/wekan-board-provision/SKILL.md"],
+          "summary": "dropdownItems emitted as {_id, name} pairs, spec-derived positional mint (cf259<letter><index>, 88 unique ids matching C02's receipts); diff reads both capture shapes (idempotence on live data); text plan byte-identical. f1 re-pin + s6 admitted class routed to the test session."
+        },
+        {
+          "from": "agent-test (test-half route-back)",
+          "status": "DONE",
+          "commit": "b53c923ec (8 test-side files)",
+          "summary": "All eight test edits landed + two stale freezes found by full-suite runs (s4 geometry, s6 command class) re-pinned in the same dated lineage; A15/S5/f11/s2/c30/f1/s6/F2/testlib-comments all green. Final red inventory: C05's designed reds only (cf96-coord t1/t9-t14/t17, cf96-lifecycle t8) + three pre-existing merge-base-identical opt-in reds."
+        }
+      ]
+    },
+    "C05": {
+      "status": "done",
+      "wave": 4,
+      "depends_on": [
+        "C04"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d8852e536ffegwpIgvL45oVMdz",
+      "last_verdict": "APPROVED (review ses_d882b9cf0ffeh3HopokrK7n8c1; combined 8c2aaa229+4527fa689, all six judgment points diff/grep-proven; two minor non-blocking test findings recorded in chunks/C05.md Review notes)",
+      "handoffs": [
+        {
+          "from": "agent-dev-pr",
+          "status": "DONE",
+          "commit": "8c2aaa229e17ad92c11ef5fee502e3eaa09ded12",
+          "files_changed": [".rulesync/skills/boards/SKILL.md", ".rulesync/skills/pipeline-role-coord/SKILL.md", ".rulesync/rules/overview.md", "AGENTS.md", "skills/wekan-board-provision/SKILL.md", ".opencode mirrors"],
+          "summary": "Interactive modes (Real Time/Async/None + Q13 collision clause), dependency-aware Max sessions (D23, two-cap layer law in boards only), Skip stage-removal (D22, coord-Skip no-op), Research: Parallel driver retirement (D24, prose-side). No twin edits (grep-proven). Boards 158,539→161,149 B, 35 B spare.",
+          "routes": "t9 teeth group-3 fix + t14 cap-line base re-pin + t17 PARALLEL_LABEL content re-pin → test session"
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [
+    {
+      "item": "hosted Large tier (route:large + OPENROUTER_API_KEY leg + bitwardenIds UUID + owner key/credit mint + gpu egress check)",
+      "reason": "owner ruling Q14 (2026-12-14 batched round): deferred out of cf-259 entirely",
+      "exit": "follow-up card created in Inbox (Backlog) at the Test-Writing boundary, parent_id=Me5zrCGQdWZ29nWCk + child->parent fixes edge, parent labels minus Research",
+      "draft": "FOLLOW-UP-CARD-A-route-large-hosted.md",
+      "board_posture": "Difficulty: Large stays a provisioned OPTION with no served referent; C03 resolves it to inherit-and-report"
+    }
+  ],
+  "plan_approval": {
+    "at": "2026-12-14T13:05:00-0700",
+    "verdict": "APPROVED",
+    "shape": "Approve as drafted, with 7 amendments",
+    "adopted_recommended": [
+      "Q1",
+      "Q2",
+      "Q3",
+      "Q4",
+      "Q5",
+      "Q7",
+      "Q8",
+      "Q9",
+      "Q13"
+    ],
+    "amended": [
+      "Q6 (backfill in scope, C02, via dev-boards)",
+      "Q10 (Skip removes the role's stage, outranks a checked Lifecycle box)",
+      "Q11 (add Effort: coord -> 9 effort cells, 13 new fields, 15 total)",
+      "Q12 (add route:review-chunk as the 11th base, 7 rows, review-easy backend)",
+      "Q14 (C06 REMOVED: whole hosted Large leg deferred to an Inbox follow-up card at the Test-Writing boundary)",
+      "Q16 (Max sessions concurrency is dependency-aware, not role-classed)",
+      "Q17 (Research: Parallel retired as the parallel-launch driver; label + engine ensure survive for P3)"
+    ],
+    "moot": [
+      "Q15 ('Qwen4 Max' is the model name, not an effort-vocabulary question)"
+    ],
+    "decisions": [
+      "D18",
+      "D19",
+      "D20",
+      "D21",
+      "D22",
+      "D23",
+      "D24",
+      "D25"
+    ],
+    "chunk_map": "C01 L w1; C02 L w2 [C01]; C03 L w2 [C01]; C04 L w3 [C03]; C05 M w4 [C04]; C06 removed -> FOLLOW-UP-CARD-A-route-large-hosted.md",
+    "deviation": "route:review-chunk provisioned in C03 (the alias-surface parity unit), not C01 as the launch brief phrased it — DECISIONS D25"
+  },
+  "run_protocol": {
+    "followup_card": "At the Test-Writing boundary (before the agent-test launch), the coordinator creates the one Inbox follow-up card from FOLLOW-UP-CARD-A-route-large-hosted.md (boards follow-up protocol: Inbox in Backlog, parent_id + fixes edge, parent labels minus Research, no checklist hand-adds, no item ticks).",
+    "owner_gates": [
+      "Q5: C02's field apply AND its backfill leg each need an explicit in-session owner yes after the dry run",
+      "Q7: the boards ratchet re-pin is pre-approved at +8,192 B"
+    ],
+    "roster": "13 new dropdown fields -> 15 board fields total (slug, Priority + 13)"
+  }
+}

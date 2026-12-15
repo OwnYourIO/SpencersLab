@@ -1,6 +1,6 @@
 ---
 name: wekan-board-provision
-description: "Provision or update the AI-Dev WeKan board structure idempotently — mirror Planning's lists from Backlog, ensure one Bucket: <list> label plus a createCard/moveCard rule pair per Planning list, ensure the Provider: API / Provider: Local and Research: Parallel labels, ensure Inbox exists in Backlog, and diff the createCard rule's checklist extras (12-item Lifecycle — merged `Kickoff (rename + worktree)` leading, `Pre Plan Research`/`Post Plan Research` around `Planning` — plus the 11-item Human in the Loop mirror, nothing default-checked) against the spec via a schema-2 snapshot. Use when asked to (re-)provision the board, when /wekan-board-provision runs, or when the action plan of scripts/provision-board.py must be applied through dev-boards or raw REST."
+description: "Provision or update the AI-Dev WeKan board structure idempotently — mirror Planning's lists from Backlog, ensure one Bucket: <list> label plus a createCard/moveCard rule pair per Planning list, ensure the Provider: API / Provider: Local and Research: Parallel labels, ensure Inbox exists in Backlog, ensure the thirteen-dropdown custom-field roster, and diff the createCard rule's checklist extras (12-item Lifecycle — merged `Kickoff (rename + worktree)` leading, `Pre Plan Research`/`Post Plan Research` around `Planning` — plus the 11-item Human in the Loop mirror, nothing default-checked) against the spec via a schema-2 or schema-3 snapshot. Use when asked to (re-)provision the board, when /wekan-board-provision runs, or when the action plan of scripts/provision-board.py must be applied through dev-boards or raw REST."
 ---
 
 # WeKan board provisioning
@@ -8,7 +8,8 @@ description: "Provision or update the AI-Dev WeKan board structure idempotently 
 `scripts/provision-board.py` is the offline engine: a board snapshot goes in
 (`--fixture <snapshot.json>`, schema `wekan-board-snapshot/1`, or schema
 `wekan-board-snapshot/2` when the createCard rule's checklist extras were
-captured), one ordered, idempotent action list comes out. It never touches
+captured, or schema `wekan-board-snapshot/3` — schema 2 plus the custom-field
+roster), one ordered, idempotent action list comes out. It never touches
 the network and never reads credentials — every board mutation happens in
 the apply steps below, gated by a human-confirmed plan.
 
@@ -30,10 +31,12 @@ the apply steps below, gated by a human-confirmed plan.
   substitution, which is why the design is one label and two rules per
   list, not one generic rule.
 - **Provider labels**: `Provider: API` and `Provider: Local` exist.
-- **Research: Parallel label**: the board label the coord's per-ask
-  research split keys on exists, presence judged by name only like the
-  Provider labels; `orange` is the palette default, an owner recolor
-  survives — an ensure never recolors.
+- **Research: Parallel label**: the board label exists, presence judged by
+  name only like the Provider labels; `orange` is the palette default, an owner
+  recolor survives — an ensure never recolors. Dated (2026-12-14, cf-259
+  Q17/D24): the ensure stays and the runtime driver does not — `Max sessions`
+  subsumed the label's keying role and the coord's research loop reads the
+  field now; deleting the label itself is P3 owner territory through raw REST.
 - **Inbox**: `Inbox` is a Backlog-swimlane list the engine ensures
   exists. It is NEVER mirrored into Planning and NEVER receives a
   `Bucket:` label or a rule pair — cards parked in Inbox stay
@@ -80,6 +83,28 @@ the apply steps below, gated by a human-confirmed plan.
   what the spec accepts.
   Against a schema-1 snapshot the spec is UNVERIFIABLE and the engine
   prints only a runbook note on stderr — a note is not an action.
+- **Custom fields** (schema `wekan-board-snapshot/3` only): the board's
+  roster is FIFTEEN fields — the pre-existing `slug` (text) and `Priority`
+  (number), which the engine never touches, plus the THIRTEEN dropdowns the
+  owner ruled for cf-259 (Q1/Q2/Q11). In spec order — `Difficulty`: Default,
+  Easy, Hard, Small, Medium, Large; then the nine per-role effort fields
+  `Effort: coord`, `Effort: explore`, `Effort: research`, `Effort: plan`,
+  `Effort: test`, `Effort: code`, `Effort: review-chunk`, `Effort: review`,
+  `Effort: deploy`, each Default, Easy, Hard, Low, High, Urgent, Interactive,
+  Skip; then `Interactive`: Real Time, Async, None; `Max sessions`: 1, 2, 4,
+  6, 8 (the options are strings — a dropdown stores no int, consumers coerce);
+  then `Provider`: Local, OpenRouter. Per absent field the engine emits one
+  `create_custom_field` carrying its option list; per present field whose
+  stored `settings.dropdownItems` differ it emits one
+  `custom_field_options_drift`, which is **HUMAN-EXECUTED**: a dropdown's
+  options are final at creation through the sanctioned surface — `dev-boards`
+  registers no field-update or delete verb — so drift is reported and never
+  applicable.
+  Fields match by NAME, case-insensitively, and the engine never renames,
+  retypes or deletes a field it does not recognize: a human-spelled near-miss
+  keeps its spelling and a board field outside the roster is left alone.
+  Against a schema-1 or schema-2 snapshot the roster is UNVERIFIABLE and the
+  engine prints only a stderr note — again, a note is not an action.
 - **Existing cards**: a separate offline engine,
   `scripts/board-checklist-backfill.py`, plans the additive,
   dry-run-by-default expansion of live cards' Lifecycle / Human in the
@@ -110,6 +135,17 @@ disabled legacy twin reports phantom drift. If the rule read fails or the extras
 be captured, fall back to schema 1 — the engine then treats the checklist
 spec as unverifiable instead of guessing.
 
+To capture schema `wekan-board-snapshot/3`, read the board's field roster with
+`list_custom_fields` and then each field's option list with `get_custom_field`
+(projections differ: the list route carries only `{id, name, type}`), and add a
+top-level `custom_fields` map: field name → `{type}` for a non-dropdown and
+field name → `{type: "dropdown", settings: {dropdownItems: [...options in
+stored order]}}` for a dropdown — either the option texts or the server's own
+`{_id, name}` objects, since the engine compares option texts and reads both.
+If any field read fails, fall back to schema 2
+— the engine then treats the roster as unverifiable instead of guessing that
+the board has no fields.
+
 ### 2. Dry run — the engine emits the action plan
 
 ```
@@ -137,10 +173,10 @@ wekan-api skill convention) or route them through the admin-global-wekan
 surface, and stop cleanly for human confirmation.
 
 Apply the plan in its emitted order — list creations first, then each
-`Bucket:` label immediately followed by that list's rule pair, the
-Provider and Research: Parallel label ensures last — and resolve every
-title to its live id at apply time (re-read structure after creating
-lists/labels; never trust snapshot ids). The In Process `Awaiting
+`Bucket:` label immediately followed by that list's rule pair, the Provider
+and Research: Parallel label ensures, then the custom-field ensures last — and
+resolve every title to its live id at apply time (re-read structure after
+creating lists/labels; never trust snapshot ids). The In Process `Awaiting
 Answers` and `Timeout` ensures ride that same list-creations leg: their
 `create_list` actions take the raw-REST recipe above when the step-3
 probe shows the deployed catalog lacks `create_list`. That order already keeps every
@@ -153,6 +189,29 @@ the next dry run matches them case-insensitively and reports them as done.
   `{"title": "<list>", "swimlaneId": "<target-swimlane-id>"}`
 - create a label: `POST /api/boards/:id/labels` with
   `{"name": "<label>", "color": "<color>"}`
+- create a dropdown field: `POST /api/boards/:id/custom-fields` with
+  `{"name": "<field>", "type": "dropdown", "settings": {"dropdownItems": [{"_id": "<caller-minted id>", "name": "<option>"}, ...]}, "automaticallyOnCard": true}`
+  — on the pinned v12.99 server each item is an OBJECT, not a bare option
+  string: the string form answers `ValidationError: Dropdown items must be of
+  type Object (settings.dropdownItems.0)` → HTTP 500 (measured on the live
+  apply, cf-259 C02). Send the action's `dropdownItems` exactly as the engine
+  emits them: it mints every `_id` from the spec, in the grammar the live
+  board's fields already carry, so an applier invents none. The create stores
+  the caller's items verbatim, so those ids are what every later card write
+  must carry — read them back with `get_custom_field` rather than assuming
+  them.
+
+A `create_custom_field` action rides that same owner-confirmed additive apply:
+probe the catalog as above, take the `dev-boards` verb when the deployed build
+registers it, otherwise the recipe. `automatically_on_card` in the plan is
+recorded intent, not an effect — the deployed create ignores the flag and
+backfills no existing card, so a card that must carry a value is attached with
+`set_card_custom_field`, never by re-creating the field. A
+`custom_field_options_drift` action is **HUMAN-EXECUTED** in the same shape as
+the import leg below: no verb on the sanctioned surface edits a stored option
+list, so the engine prints the difference and the owner closes it at raw REST
+(`PUT /api/boards/:id/custom-fields/:id`, or that field's dropdown-item
+routes) — the agent emits the recipe and stops.
 
 An `update_createcard_checklists` action in the plan is **HUMAN-EXECUTED,
 never applied here**: checklist extras on a rule are creatable only
@@ -195,3 +254,7 @@ or the board drifted mid-run — fix the apply, never the diff.
 - The checklist-extras apply is human-executed and backup-gated: no
   agent path writes checklist extras, and the engine only prints the
   import runbook.
+- Custom-field posture: the engine ensures a field EXISTS and reports a
+  stored option list that differs — it never renames, retypes, re-options or
+  deletes a field, because the sanctioned surface has no verb for any of that
+  and a drifted list is owner/raw-REST work, not an apply step.

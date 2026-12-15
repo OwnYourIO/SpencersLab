@@ -1,0 +1,196 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-14T17:21:42.346Z, from get_card_details via ses_d8a84cfb8ffeyxoq2DZuDClHPv (agent-board-coord-pr)
+# writer: ses_d8a84cfb8ffeyxoq2DZuDClHPv   role: claimed card of this run
+id: Me5zrCGQdWZ29nWCk
+card_number: 259
+title: "Drop Down Support"
+description: |
+  OWNER REQUEST 2026-12-13 (in the reconcile session). Add drop-down custom fields to the AI-Dev board to drive model/behavior selection, and shift the board off the Model(s) checklist and the Provider: labels toward these fields + LiteLLM's dynamic Difficulty/Urgency mapping. Update the board to the current expected schema and reconcile the agent context.
+
+  ## New board custom fields (each a DROP-DOWN / select)
+  Add these additional custom fields to the board, and add them to the expected board shape documentation (the wekan-board-provision schema-2 snapshot + scripts/provision-board.py spec):
+
+  1. Difficulty: Default, Easy, Hard, Small, Medium, Large. We need to add generic endpoints for Small (swift), Medium (flash), and Large (Qwen4 Max - will need to set up OpenRouter API connection). If not Default, it will override anything set as default in Agent Effort. Further more, if it's set to Small, Medium, or Large, the expectation is this model will be used for the entire run and all subagents.
+  2. Agent Effort: (explore, research, plan, test, code, review-chunk, review, and deploy) should get a dropdown field with these  options: Default, Easy, Hard, Low, High, Urgent, Interactive, Skip. May need to add review-chunk to litellm - use the review-easy model.
+  3. Interactive - options: Real Time, Async, None. Controls question handling:
+     - Real Time: agents surface questions to users (ask and notify).
+     - Async: collect questions and save them in the PR(s); expects them to be ANSWERED before continuing work.
+     - None: still collect questions and save them in the PR(s), but does NOT expect them to be answered - continue regardless.
+  4. Max sessions - options: 1, 2, 4, 6, 8. The max number of subagents a coordinator should run at a time. Look for current parallelism support in the agent context and ADD this understanding if it is not present.
+  5. Provider - options: Local, OpenRouter. Which provider to use.
+
+  ## Drop the Model(s) checklist
+  Because we're shifting towards Difficulty and Urgency with more dynamic mapping in LiteLLM, DROP the Model(s) checklist. This needs a TRANSITION period first (cards in flight still reference it). Coordinate with the LiteLLM routing work (cf-205 / AD-205) - these fields are the board-side drivers for the route:<role>[-easy|-hard][-<tier>] aliases.
+
+  ## Move off the Provider: labels
+  Moving off the Provider: Local / Provider: API labels, but with a TRANSITION period before pulling them. The new Provider custom field (Local, OpenRouter) is the replacement. Keep the labels working while the field is populated, then retire the labels.
+
+  ## Agent context review
+  For BOTH the Model(s)-checklist drop and the Provider-label move, look through the existing agent context (boards skill, AGENTS.md, .rulesync/subagents, pipeline-* skills, wekan-board-provision skill) to see what needs updating. The Model(s) checklist "alone routes models" today and Provider: labels route provider - both change.
+
+  ## Board schema
+  This work includes updating the board to the current expected schema - reconcile scripts/provision-board.py + the wekan-board-provision schema-2 snapshot with the new fields (and the Model(s)/Provider changes once the transition allows).
+
+  ## Constraints
+  - ArgoCD applies everything - never kubectl apply from this repo.
+  - Board changes go through dev-boards / the provision skill's action plan; additive-first, dry-run before applying.
+  - Edit agent/skill sources under .rulesync/ and regenerate; commit sources + generated output together.
+  - Keep every agent's question explicitly allowed.
+
+  ## Notes for the run
+  - Slug will be ad-<this-number>-feat-drop-down-support.
+  - The five fields are the board-side complement to the cf-205 LiteLLM Difficulty/Urgency routing; read AD-205 / cf-205 for the model-mapping context.
+  - Transition periods are real: do not pull the Model(s) checklist or Provider labels until the fields are populated and the agent context is updated.
+
+  Please also figure out where cf as a default is coming from, it should come from the card itself - mine come in as AD. Please correct this.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -21
+parent_id: null
+label_ids: [jXX4GM, 3PGnrD, PnhFKk]
+labels:
+  jXX4GM: "Bucket: Context"
+  3PGnrD: "Pipeline: Context"
+  PnhFKk: "Provider: Local"
+custom_fields:
+  "slug": null
+  "Priority": null
+slug_stack: []
+current_slug: null
+checklists:
+  - id: c84k5vshEB59MJHj5
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Swift"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: McfqzLoFEioAC5Dws
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: true
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: Q4sLayzhz4C3L29RC
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: true
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: ggWjhSHffPA8gxbAP
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: true
+      - title: "Exploration"
+        finished: true
+      - title: "Agent Decides Research"
+        finished: true
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: true
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+  - id: EqCGK3rZMyeTCPnrc
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+dependencies: []
+# comments block: the deployed get_card_details build (pre-cf-169) does not carry it;
+# at collection this card carried one comment — the run's own CLAIMED comment (vzZuC8Q8yZKotyz63).
+comments:
+  items: []
+  total: 1
+  overflow: 0
+  timestamps: unavailable

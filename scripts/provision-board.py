@@ -3,16 +3,20 @@
 
 Reads a board snapshot (schema `wekan-board-snapshot/1`: swimlanes, lists,
 labels, rules; schema `wekan-board-snapshot/2` additionally carries the
-createCard rule's `checklist_extras`) and prints the ordered, idempotent
-action list that brings the board to the built-in spec: the Backlog→Planning
-list mirror, one `Bucket: <list>` label plus a createCard/moveCard rule pair
-per Planning list, the Provider: API / Provider: Local and Research: Parallel
-labels, the Inbox ensure, the In Process Awaiting Answers + Timeout ensures
-(O3 = PROVISION BOTH), and — schema 2 only — the createCard checklist
-spec diff. Printing the plan IS the dry run (C01 AC5): this engine never
-applies — no network module, no credential argument, no environment read
-(C01 AC4) — because agent sessions hold no board credentials and every
-mutation is gated by the wekan-board-provision skill's human confirmation.
+createCard rule's `checklist_extras`; schema `wekan-board-snapshot/3`
+additionally carries the captured `custom_fields` roster and is otherwise
+schema 2) and prints the ordered, idempotent action list that brings the
+board to the built-in spec: the Backlog→Planning list mirror, one
+`Bucket: <list>` label plus a createCard/moveCard rule pair per Planning
+list, the Provider: API / Provider: Local and Research: Parallel labels, the
+Inbox ensure, the In Process Awaiting Answers + Timeout ensures (O3 =
+PROVISION BOTH), the thirteen-dropdown custom-field roster (cf-259:
+Difficulty, nine per-role Effort cells, Interactive, Max sessions, Provider),
+and — schema 2 and 3 — the createCard checklist spec diff. Printing the plan
+IS the dry run (C01 AC5): this engine never applies — no network module, no
+credential argument, no environment read (C01 AC4) — because agent sessions
+hold no board credentials and every mutation is gated by the
+wekan-board-provision skill's human confirmation.
 
 Why one label and two rules per list: WeKan rule actions take a fixed
 labelId with no variable substitution, so no generic "Bucket: {listname}"
@@ -31,11 +35,23 @@ stderr instead of an action, because a note is not an action — idempotence
 of the zero-action re-run must not depend on what a snapshot failed to
 capture.
 
+Why a stored option list is REPORTED and never fixed: WeKan dropdown options
+belong to the field's creation and `dev-boards` registers no field update or
+delete verb, so a drifted list is raw-REST/owner territory — the drift action
+names the field and both lists so the human sees the exact difference. A spec
+field captured under another type reads option-less and lands here too:
+retyping a human-made field is the owner's move, never the engine's. Against
+a schema-1 or schema-2 snapshot the roster was never captured, so the field
+spec is UNVERIFIABLE and the engine prints a stderr note instead of actions —
+the same posture as the checklist extras, because a note is not an action and
+a blind spot must not fabricate a plan.
+
 Everything keys on titles: snapshot ids are realism for the apply step,
 which resolves them live. Matching is case-insensitive and the engine only
 adds — existing lists, labels, and rules are never renamed, recolored, or
 deleted, so the human typo list `Outside Proccess` in Farm and any board
-color an owner changed survive untouched.
+color an owner changed survive untouched. A field name the board carries but
+the spec does not list is left alone for the same reason.
 """
 
 import argparse
@@ -60,9 +76,11 @@ BUCKET_COLOR = "darkgreen"
 # Provider colors are palette defaults, not pinned intent: presence is
 # judged by name only, so an apply never recolors a label an owner changed.
 PROVIDER_LABELS = (("Provider: API", "purple"), ("Provider: Local", "yellow"))
-# Same posture for the parallel-research label the coord loop keys on
-# (C06's per-ask research split); orange is the palette default — the owner
-# may recolor, the plan only ensures existence by name.
+# Same posture for the parallel-research label the coord loop keyed on (C06's
+# per-ask research split); orange is the palette default — the owner may
+# recolor, the plan only ensures existence by name. Dated 2026-12-14 (cf-259
+# Q17/D24): the `Max sessions` field subsumed that driver, so no run reads the
+# label now; the ensure stands until the owner deletes it in P3.
 PARALLEL_LABEL = ("Research: Parallel", "orange")
 RULE_ACTIVITIES = ("createCard", "moveCard")
 # U+2014 separator: the rule-title convention the board's bucket rules use,
@@ -70,6 +88,10 @@ RULE_ACTIVITIES = ("createCard", "moveCard")
 RULE_TITLE_SEP = " — "
 SNAPSHOT_SCHEMA = "wekan-board-snapshot/1"
 SNAPSHOT_SCHEMA_V2 = "wekan-board-snapshot/2"
+# Schema 3 is schema 2 plus the captured custom-field roster: a collector that
+# can read the fields reads the rule extras too, so `checklist_extras` stays
+# required under it and every schema-2 leg keeps running.
+SNAPSHOT_SCHEMA_V3 = "wekan-board-snapshot/3"
 
 # The Lifecycle stage names exactly as the boards skill (`.rulesync/skills/
 # boards/SKILL.md`) lands them — that text is the authority, copied not
@@ -167,6 +189,77 @@ CHECKLIST_SPEC = {
 # next dry-run reports drift — the engine telling the truth.
 RULES_ARTIFACT = "charts/wekan/rules/board-rules-v12.99-research-rounds.json"
 
+# The custom-field roster (cf-259, owner rulings Q1/Q2/Q11 of 2026-12-14).
+# ORDERED, and the order is the apply order: `Difficulty` leads because it
+# picks the lane, the nine per-role effort cells follow in the alias grammar's
+# own role order (`coord` first, then the card's eight), then the three
+# behaviour fields. This constant is the roster's only home: the provision
+# skill's prose, the boards doctrine and the alias tables cite it, and
+# `tests/wekan-board-provision/surface.sh` f8 reddens when prose and data
+# diverge.
+# Nine effort FIELDS and not one, because a WeKan card holds one value per
+# field and the card asks for per-role control (DECISIONS D8). `dev` is
+# deliberately unaddressable — the implementer's lane is reached through the
+# `code` cell (D6). `Difficulty: Large` is a provisioned option with no served
+# endpoint until the deferred hosted card runs, so a Large card resolves to
+# inherit and says so (D19) — the option is the board's vocabulary, not a
+# promise about a backend.
+# `Max sessions` options are the STRINGS the card dictated (Q2): a dropdown
+# cannot store an int, so the number is text here and consumers coerce it.
+EFFORT_ROLES = (
+    "coord",
+    "explore",
+    "research",
+    "plan",
+    "test",
+    "code",
+    "review-chunk",
+    "review",
+    "deploy",
+)
+EFFORT_OPTIONS = (
+    "Default",
+    "Easy",
+    "Hard",
+    "Low",
+    "High",
+    "Urgent",
+    "Interactive",
+    "Skip",
+)
+CUSTOM_FIELD_SPEC = [
+    {
+        "name": "Difficulty",
+        "type": "dropdown",
+        "options": ["Default", "Easy", "Hard", "Small", "Medium", "Large"],
+    },
+    *(
+        {"name": f"Effort: {role}", "type": "dropdown", "options": list(EFFORT_OPTIONS)}
+        for role in EFFORT_ROLES
+    ),
+    {
+        "name": "Interactive",
+        "type": "dropdown",
+        "options": ["Real Time", "Async", "None"],
+    },
+    {"name": "Max sessions", "type": "dropdown", "options": ["1", "2", "4", "6", "8"]},
+    {"name": "Provider", "type": "dropdown", "options": ["Local", "OpenRouter"]},
+]
+
+# Why the engine mints option ids at all: the pinned v12.99 REST create stores
+# the caller's `settings.dropdownItems` verbatim — it never runs the server's
+# own `Random.id` mint — and it rejects a bare option string outright
+# (`ValidationError: Dropdown items must be of type Object`, cf-259 C02's live
+# apply). A plan whose apply is meant to land, and to land the same thing
+# twice, therefore has to carry ids.
+# The grammar is the one that apply used (prefix + field letter + option
+# index, `cf259a0`…`cf259m1`) rather than a label hash, so re-provisioning the
+# ruled roster names the options the live board already carries. Minting from
+# the spec keeps that reproducible; no consumer hardcodes an id, because the
+# create path being caller-supplied means only a `get_custom_field` read names
+# the truth (F3).
+OPTION_ID_PREFIX = "cf259"
+
 
 def fail(message):
     print(f"provision-board: {message}", file=sys.stderr)
@@ -184,23 +277,36 @@ def load_snapshot(path):
     if not isinstance(snapshot, dict):
         fail("fixture must be a wekan-board-snapshot object")
     schema = snapshot.get("schema")
-    if schema not in (SNAPSHOT_SCHEMA, SNAPSHOT_SCHEMA_V2):
+    if schema not in (SNAPSHOT_SCHEMA, SNAPSHOT_SCHEMA_V2, SNAPSHOT_SCHEMA_V3):
         fail(
             f"fixture {path} has schema {schema!r}, "
-            f"want {SNAPSHOT_SCHEMA!r} or {SNAPSHOT_SCHEMA_V2!r} — the engine reads pinned "
+            f"want {SNAPSHOT_SCHEMA!r}, {SNAPSHOT_SCHEMA_V2!r} or "
+            f"{SNAPSHOT_SCHEMA_V3!r} — the engine reads pinned "
             "snapshot shapes; a schema change needs deliberate support here, not a "
             "silently misread diff"
         )
-    if schema == SNAPSHOT_SCHEMA_V2 and not isinstance(
+    if schema in (SNAPSHOT_SCHEMA_V2, SNAPSHOT_SCHEMA_V3) and not isinstance(
         snapshot.get("checklist_extras"), dict
     ):
-        # A schema-2 snapshot without the map is a collector bug: guessing "no
+        # A schema-2/3 snapshot without the map is a collector bug: guessing "no
         # extras" would emit a full drift plan from a snapshot that merely
         # failed to look.
         fail(
-            f"fixture {path} declares {SNAPSHOT_SCHEMA_V2} but has no "
+            f"fixture {path} declares {schema} but has no "
             "`checklist_extras` object — collect the createCard rule's extras "
             "or capture a schema-1 snapshot"
+        )
+    if schema == SNAPSHOT_SCHEMA_V3 and not isinstance(
+        snapshot.get("custom_fields"), dict
+    ):
+        # Same law for the roster: an absent map means the collector never read
+        # the fields, and guessing "no fields" would print the whole spec as
+        # creates against a board that may already carry them.
+        fail(
+            f"fixture {path} declares {SNAPSHOT_SCHEMA_V3} but has no "
+            "`custom_fields` object — collect the roster with list_custom_fields "
+            "and each field's settings with get_custom_field, or capture a "
+            "schema-2 snapshot"
         )
     return snapshot
 
@@ -308,6 +414,90 @@ def checklist_extras_drift(extras):
     return drift
 
 
+def option_texts(items):
+    """Option TEXTS in stored order, from either shape a capture can hold.
+
+    The option diff compares texts and the snapshot contract renders its
+    capture that way, but the shape the server stores — what `get_custom_field`
+    answers, and what an apply of this engine's own plan writes — is the
+    `{_id, name}` object. Reading only bare strings would turn a verify run
+    against a fresh capture of an applied board into one phantom
+    `custom_field_options_drift` per field.
+    """
+    texts = []
+    for option in items or []:
+        if isinstance(option, dict):
+            texts.append(str(option.get("name") or option.get("text") or option))
+        else:
+            texts.append(str(option))
+    return texts
+
+
+def dropdown_items(field_index, labels):
+    """The `{_id, name}` pairs one `create_custom_field` action carries."""
+    if field_index >= 26:
+        # Past 'z' the letter grammar would silently mint brace-prefixed ids.
+        fail(
+            f"custom-field roster exceeds the {OPTION_ID_PREFIX}<letter><index> "
+            f"option-id grammar at field #{field_index} — the mint needs a new grammar"
+        )
+    letter = chr(ord("a") + field_index)
+    return [
+        {"_id": f"{OPTION_ID_PREFIX}{letter}{index}", "name": label}
+        for index, label in enumerate(labels)
+    ]
+
+
+def custom_field_drift(snapshot):
+    """One action per CUSTOM_FIELD_SPEC entry the captured roster does not satisfy.
+
+    Absent field → a create; present field whose stored `dropdownItems` differ →
+    an option-drift report. Option lists are final at creation through the
+    sanctioned surface (`dev-boards` registers no field update or delete verb),
+    so the second shape is HUMAN-EXECUTED and the engine has no applicable
+    action for it — naming both lists is the whole service it can render.
+    Presence is judged by NAME, case-insensitively, like every other engine
+    match: a human-spelled near-miss keeps its spelling and earns no create.
+    """
+    captured = snapshot["custom_fields"]
+    by_name = {str(name).strip().lower(): value for name, value in captured.items()}
+    actions = []
+    for index, field in enumerate(CUSTOM_FIELD_SPEC):
+        want = option_texts(field["options"])
+        key = field["name"].lower()
+        if key not in by_name:
+            actions.append(
+                {
+                    "action": "create_custom_field",
+                    "name": field["name"],
+                    "type": field["type"],
+                    "settings": {
+                        "dropdownItems": dropdown_items(index, want),
+                    },
+                    # Intent, not effect: the deployed create ignores the
+                    # always-on flag and backfills nothing, so the flag states
+                    # what future cards get and existing cards are attached by
+                    # set_card_custom_field (cf-259 C02's read-back leg).
+                    "automatically_on_card": True,
+                }
+            )
+            continue
+        entry = by_name[key]
+        settings = entry.get("settings") if isinstance(entry, dict) else None
+        items = settings.get("dropdownItems") if isinstance(settings, dict) else None
+        got = option_texts(items)
+        if got != want:
+            actions.append(
+                {
+                    "action": "custom_field_options_drift",
+                    "name": field["name"],
+                    "got": got,
+                    "want": want,
+                }
+            )
+    return actions
+
+
 def print_checklist_note(snapshot):
     """Schema-1 snapshots cannot verify the checklist spec — say so on stderr.
 
@@ -320,6 +510,24 @@ def print_checklist_note(snapshot):
             f"createCard checklist spec is UNVERIFIABLE from it — the runbook stays the "
             f"human-executed WeKan UI → Rules → Import JSON of {RULES_ARTIFACT} "
             "(board backup first; the engine never applies)",
+            file=sys.stderr,
+        )
+
+
+def print_custom_field_note(snapshot):
+    """Schema-1/2 snapshots cannot verify the field roster — same note posture.
+
+    The roster leg of the spec is unreadable below schema 3, and emitting the
+    full create plan anyway would turn "the collector did not look" into a plan
+    that looks like a bare board. A note keeps the zero-action verify
+    deterministic for every snapshot generation.
+    """
+    if snapshot.get("schema") in (SNAPSHOT_SCHEMA, SNAPSHOT_SCHEMA_V2):
+        print(
+            "provision-board: this snapshot captures no custom_fields, so the "
+            "custom-field roster spec is UNVERIFIABLE from it — re-collect as "
+            f"{SNAPSHOT_SCHEMA_V3} (the field roster plus each field's "
+            "settings.dropdownItems) before planning a field apply",
             file=sys.stderr,
         )
 
@@ -337,12 +545,20 @@ def plan_actions(snapshot):
         )
     for title in mirror:
         if title.lower() not in planning_seen:
-            actions.append({"action": "create_list", "title": title, "swimlane": TARGET_SWIMLANE})
+            actions.append(
+                {"action": "create_list", "title": title, "swimlane": TARGET_SWIMLANE}
+            )
     in_process_titles = swimlane_titles(snapshot, IN_PROCESS_SWIMLANE)
     in_process_seen = {title.lower() for title in in_process_titles}
     for title in (AWAITING_ANSWERS_LIST, TIMEOUT_LIST):
         if title.lower() not in in_process_seen:
-            actions.append({"action": "create_list", "title": title, "swimlane": IN_PROCESS_SWIMLANE})
+            actions.append(
+                {
+                    "action": "create_list",
+                    "title": title,
+                    "swimlane": IN_PROCESS_SWIMLANE,
+                }
+            )
 
     label_seen = {name.lower() for name in (snapshot.get("labels") or {})}
     rule_seen = existing_rule_keys(snapshot.get("rules"))
@@ -372,7 +588,13 @@ def plan_actions(snapshot):
         if name.lower() not in label_seen:
             actions.append({"action": "create_label", "name": name, "color": color})
 
-    if snapshot.get("schema") == SNAPSHOT_SCHEMA_V2:
+    # Field actions sit after the label ensures and before the checklist drift:
+    # the apply order is lists → labels → rules → fields → the human import leg,
+    # and a fixed position keeps two runs on one snapshot byte-identical.
+    if snapshot.get("schema") == SNAPSHOT_SCHEMA_V3:
+        actions.extend(custom_field_drift(snapshot))
+
+    if snapshot.get("schema") in (SNAPSHOT_SCHEMA_V2, SNAPSHOT_SCHEMA_V3):
         drift = checklist_extras_drift(snapshot["checklist_extras"])
         if drift:
             actions.append(
@@ -385,23 +607,61 @@ def plan_actions(snapshot):
     return actions
 
 
-def render_text(action):
-    kind = action["action"]
-    if kind == "create_list":
-        return f'create_list "{action["title"]}" into {action["swimlane"]}'
-    if kind == "create_label":
-        return f'create_label "{action["name"]}" ({action["color"]})'
-    if kind == "update_createcard_checklists":
-        return (
-            f"HUMAN-EXECUTED: WeKan UI → Rules → Import JSON {action['artifact']} "
-            f"(backup first) — createCard checklist extras drift: "
-            f"{'; '.join(action['drift'])}"
-        )
+def render_create_list(action):
+    return f'create_list "{action["title"]}" into {action["swimlane"]}'
+
+
+def render_create_label(action):
+    return f'create_label "{action["name"]}" ({action["color"]})'
+
+
+def render_create_rule(action):
     trigger = action["trigger"]
     return (
         f'create_rule "{action["title"]}": on {trigger["activityType"]} in list '
         f'"{trigger["listName"]}" ({trigger["swimlaneName"]} swimlane) add label "{action["label"]}"'
     )
+
+
+def render_create_custom_field(action):
+    return (
+        f'create_custom_field "{action["name"]}" ({action["type"]}: '
+        f"{', '.join(item['name'] for item in action['settings']['dropdownItems'])})"
+    )
+
+
+def render_field_options_drift(action):
+    return (
+        f"HUMAN-EXECUTED: raw REST / owner — the sanctioned surface registers no "
+        f'field-update verb, so "{action["name"]}"\'s option list is reported, never '
+        f"applied: board stores {action['got']}, spec wants {action['want']}"
+    )
+
+
+def render_checklist_drift(action):
+    return (
+        f"HUMAN-EXECUTED: WeKan UI → Rules → Import JSON {action['artifact']} "
+        f"(backup first) — createCard checklist extras drift: "
+        f"{'; '.join(action['drift'])}"
+    )
+
+
+# One renderer per action shape, keyed by the name the JSON plan carries, so a
+# new action adds a plan leg and a line here rather than another branch in a
+# growing selector. The JSON plan is the machine contract; this map is only the
+# human reading of it.
+TEXT_RENDERERS = {
+    "create_list": render_create_list,
+    "create_label": render_create_label,
+    "create_rule": render_create_rule,
+    "create_custom_field": render_create_custom_field,
+    "custom_field_options_drift": render_field_options_drift,
+    "update_createcard_checklists": render_checklist_drift,
+}
+
+
+def render_text(action):
+    return TEXT_RENDERERS[action["action"]](action)
 
 
 def parse_args():
@@ -413,7 +673,7 @@ def parse_args():
     parser.add_argument(
         "--fixture",
         required=True,
-        help=f"Path to a {SNAPSHOT_SCHEMA} or {SNAPSHOT_SCHEMA_V2} JSON file",
+        help=f"Path to a {SNAPSHOT_SCHEMA}, {SNAPSHOT_SCHEMA_V2} or {SNAPSHOT_SCHEMA_V3} JSON file",
     )
     parser.add_argument(
         "--format", choices=("json", "text"), default="json", help="Plan output shape"
@@ -430,6 +690,7 @@ def main():
     args = parse_args()
     snapshot = load_snapshot(args.fixture)
     print_checklist_note(snapshot)
+    print_custom_field_note(snapshot)
     actions = plan_actions(snapshot)
     if args.format == "json":
         print(json.dumps(actions, indent=2, ensure_ascii=False))

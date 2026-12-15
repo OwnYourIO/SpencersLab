@@ -124,19 +124,24 @@ BOARDS_SRC_PRE_C04=$((149875))   # addendum-era measurement (mirror +51 B) — h
 # remaining boards-touching chunks — a measurement baseline sized generously,
 # not a target; every era still moves in minimal lines. Headroom at this
 # re-pin: 200000 - 150,943 = 49,057 B (mirror, the copy that loads).
-BOARDS_SRC_PRE_C04=$((150892))   # cf-254 C01-tip measurement (mirror +51 B)
-BOARDS_SRC_MAX=$((BOARDS_SRC_PRE_C04 + 4096))   # cf-254 era budget: C03 + C04
-# cf-267 era (2026-12-14, C01/C02 test-wave re-pin; cf-254 C01 precedent): the
-# boards source measured 152,992 B at the cf-267 test tip (base 7fd5f519b;
-# mirror 153,043 B — the same +51 B re-wrap delta). C01 appends the spawn-
-# mechanics laws to the Reconcile spawn contract (~1.2-1.5 KB target), C02
-# aligns the stale route citations (size-neutral-ish); the era baseline
-# re-measures HERE so the +4096 budget spans both chunks and dev never edits
-# tests. Ledgered in the ticket's FRICTION.md (agent-test pre-re-pin entry)
-# and the tests/cf267-spawn-docs header. Headroom at this re-pin:
-# 200000 - 153,043 = 46,957 B (mirror, the copy that loads).
-BOARDS_SRC_PRE_C04=$((152992))   # cf-267 test-tip measurement (mirror +51 B)
-BOARDS_SRC_MAX=$((BOARDS_SRC_PRE_C04 + 4096))   # cf-267 era budget: C01 + C02
+BOARDS_SRC_PRE_C04=$((150892))   # cf-254 C01-tip measurement (mirror +51 B) — history
+# cf-259 era (2026-12-14, C04 test round, owner ruling Q7): the boards source
+# moved 150,892 -> 152,992 B with the cf-254-era growth, and C04 (dropdown
+# intake prose, the D12 dated retirement, the board-key slug) plus C05
+# (Interactive/Max sessions/Skip law) must still grow it — the ruling sizes the
+# era budget at +8,192 B. Same measurement-plus-budget pattern as the three
+# prior dated measurements; the C04 dev re-measures at its tip and may move
+# the baseline in the same commit (the budget stays 8,192). Headroom at this
+# re-pin: 200000 - 153,043 = 46,957 B (mirror, the copy that loads).
+BOARDS_SRC_PRE_C04=$((152992))   # cf-259 authoring-time measurement (2026-12-14; mirror +51 B) — history
+# cf-259 x cf-267 merge re-pin (2026-12-15, post-rebase test-lane route-back):
+# the rebase's ratchet conflict resolved by side-selection — Q7 governs, so the
+# era budget stays 8,192 while the measurement moves to the merged tree: the
+# boards source stands at 163,747 B after the cf-259 + cf-267 growth (mirror
+# +59 B). Same measurement-plus-budget pattern as the prior dated measurements.
+# Headroom at this re-pin: 200000 - 163,806 = 36,194 B (mirror, the copy that loads).
+BOARDS_SRC_PRE_C04=$((163747))   # cf-259 x cf-267 merge re-pin (2026-12-15; mirror +59 B)
+BOARDS_SRC_MAX=$((BOARDS_SRC_PRE_C04 + 8192))   # cf-259 era budget: C04 + C05 (Q7 approved)
 MIN_CAP=200000              # C07 Q4 working value (~1.36x the boards size)
 CAP_HEADROOM=10000          # C07: the cap clears the boards bytes "with room left"
 
@@ -148,11 +153,11 @@ skip() { printf 'skip: %s\n' "$1" >&2; }
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 29) 33 34; do WANT["t$i"]=1; done  # t30..t32 unassigned; t34 is cf-254 C01's grant-census leg
+  for i in $(seq 1 29) 33 34 35; do WANT["t$i"]=1; done  # t30..t32 unassigned; t34 is cf-254 C01's grant-census leg; t35 is cf-259 C04's ratchet re-pin arm (e9)
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^t([1-9]|1[0-9]|2[0-9]|3[0-4])$ ]] || fail "unknown check id '$a' (expected t1..t34 (t30..t32 unassigned))"
+    [[ "$lc" =~ ^t([1-9]|1[0-9]|2[0-9]|3[0-5])$ ]] || fail "unknown check id '$a' (expected t1..t34 (t30..t32 unassigned) or t35)"
     WANT["$lc"]=1
   done
 fi
@@ -729,8 +734,8 @@ if want t17; then
     || fail "t17[C04 AC1]: the boards Reconcile section never says the reconciler holds no in-session subagent privs (the word 'subagent' does not appear in it) — that mirror is C04's doc leg, in minimal lines"
   bytes=$(wc -c <"$BD_SRC")
   [ "$bytes" -le "$BOARDS_SRC_MAX" ] \
-    || fail "t17[C04 AC6, byte ratchet]: $BD_SRC is $bytes bytes, over the ratchet $BOARDS_SRC_MAX ($BOARDS_SRC_PRE_C04 is the era's test-tip re-pin + the ~4 KB era budget) — every growth era must stay a minimal-lines era; restructuring or splitting the file is out of scope (the owner ruled the cap raise instead, C07), and an approach on the 200,000 B tool_output cap is exactly what this alarm exists for"
-  ok "t17[C04 AC1/AC6, byte ratchet]: the boards Reconcile section carries the roster and the no-subagent fact at $bytes bytes (ratchet $BOARDS_SRC_MAX, headroom vs the 200000 B tool_output cap: $((200000 - bytes)) B)"
+    || fail "t17[C04 AC6, cf-254-era ratchet]: $BD_SRC is $bytes bytes, over the ratchet $BOARDS_SRC_MAX ($BOARDS_SRC_PRE_C04 measured at the cf-254 C01 tip + the ~4 KB era budget sized for C03 + C04) — every growth era must stay a minimal-lines era; restructuring or splitting the file is out of scope (the owner ruled the cap raise instead, C07), and an approach on the 200,000 B tool_output cap is exactly what this alarm exists for"
+  ok "t17[C04 AC1/AC6, cf-254-era ratchet]: the boards Reconcile section carries the roster and the no-subagent fact at $bytes bytes (ratchet $BOARDS_SRC_MAX, headroom vs the 200000 B tool_output cap: $((200000 - bytes)) B)"
 fi
 
 # t18 [C04 AC7]: permissions.md stops teaching the underscore respelling and
@@ -1359,6 +1364,47 @@ PY
       || fail "t34[cf-254 C01 AC4]: $f carries no dated cf-254 drift entry for the grant (the incidents-section convention)"
   done
   ok "t34[cf-254 C01 AC2/AC4]: the reconciler carries EXACTLY the ruled edit-allow pair with the HANDOFF row byte-equal and positioned after the edit '*' deny (pre-deny mutant reddens), and permissions.md (source + mirror) enumerates the row with a dated drift entry — live green contract since C01 landed"
+fi
+
+# --- t35 [cf-259 C04 e9]: the dated ratchet re-pin carries measurement+budget --
+if want t35; then
+  SELF="${BASH_SOURCE[0]}"
+  # The cf-259 re-pin comment carries the measurement and the era budget with
+  # its date and reason (the three prior dated measurements' pattern), and the
+  # arithmetic holds: boards within the re-pinned ratchet, cap over it with the
+  # C07 headroom. Teeth: a copy whose comment lost the measurement or the
+  # budget must FAIL the pin (fabricated, runnable at HEAD).
+  cat >"$TMP/t35check.py" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+ms = list(re.finditer(r"^BOARDS_SRC_PRE_C04=\$\(\((\d+)\)\)\s*#\s*(.*)$", text, re.M))
+if not ms:
+    print("no BOARDS_SRC_PRE_C04 measurement line"); sys.exit(1)
+m = ms[-1]  # the LIVE assignment — the historical re-pins above it are dated history
+meas, comment = m.group(1), m.group(2)
+if not re.search(r"cf-259", comment) or not re.search(r"2026-12-\d\d", comment):
+    print(f"the live measurement line's comment is not the dated cf-259 re-pin: {comment!r}"); sys.exit(1)
+mx = re.search(r"^BOARDS_SRC_MAX=\$\(\(BOARDS_SRC_PRE_C04 \+ (\d+)\)\)\s*#\s*(.*)$", text, re.M)
+if not mx or mx.group(1) != "8192" or "Q7" not in mx.group(2):
+    print("the era budget is not the Q7-approved 8192 with its reason quoted"); sys.exit(1)
+print("t35-ok")
+PY
+  python3 "$TMP/t35check.py" "$SELF" \
+    || fail "t35[cf-259 C04 e9]: the dated ratchet re-pin does not carry the measurement + budget (reason above)"
+  python3 - "$SELF" "$TMP/t35-nobudget.sh" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+new = text.replace("+ 8192))   # cf-259 era budget: C04 + C05 (Q7 approved)", "+ 4096))   # stale budget (plant)")
+assert new != text, "the budget plant changed nothing (harness fault)"
+open(sys.argv[2], "w", encoding="utf-8").write(new)
+PY
+  python3 "$TMP/t35check.py" "$TMP/t35-nobudget.sh" >/dev/null 2>&1 \
+    && fail "t35 teeth: a stale-budget copy passed the re-pin pin"
+  # The whole ratchet + ceiling legs re-run (e9: "re-run it whole, and re-run
+  # t19 for the ceiling") — explicit ids, no recursion (t35 is not in them).
+  bash "$SELF" t17 t19 >/dev/null 2>&1 \
+    || fail "t35[cf-259 C04 e9]: t17 (ratchet) or t19 (cap ceiling) went red on re-run"
+  ok "t35[cf-259 C04 e9]: the dated cf-259 re-pin carries measurement (152,992) + the Q7 8,192 B budget, the stale-budget mutant reddens, and t17/t19 re-run green"
 fi
 
 printf 'PASS: cf-197 permissions-audit checks (%d ok)\n' "$checks"

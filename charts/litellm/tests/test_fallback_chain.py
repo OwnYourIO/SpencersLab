@@ -604,3 +604,111 @@ def test_c09_chain_grammar_census():
         f"teeth: a chain entry planted on a terminal q435 grammar row escaped: {caught3}"
     assert not errs, (f"C09 chain-grammar census failure — designed-red until the C09 chain entries "
                       f"land (chunks/C09.md AC2, D-P34): {errs}")
+
+
+# --- cf-259 C03: the review-chunk chain consequence (D19 / rung-VALUE law) -----
+#
+# The -hard cell rides the 524288 rung, so the rung-VALUE law stamps exactly one
+# chain entry for it (47 -> 48) while the six q435 cells at 1048576 stay
+# entry-free. This is the existing rule followed, not a policy change — the arm
+# grades the consequence so nobody has to be surprised by it (chunks/C03.md
+# Tests d7). Designed red until the C03 dev lands the wave.
+
+def check_cf259_chain_isolation(cfg) -> list[str]:
+    errs: list[str] = []
+    rs = cfg.get("router_settings") or {}
+    chain = A.normalize_fallbacks(rs)
+    if "__shape__" in chain:
+        return [f"context_window_fallbacks shape: {chain['__shape__']}"]
+    sep = A.route_sep(cfg) or ":"
+    roles = set(A.ROUTE_ROLES_CF205_V3)
+    top_rung = max(A.leg_parts(leg)[3] for leg in A.ROUTE_LEGS_CF205_C13)
+    terminal_lane = A.lane_name("qwen4-35b-radiance")
+    rc_cells = {f"route{sep}review-chunk{v}" for v in A.ROUTE_VARIANTS_CF205_V3}
+    hard = f"route{sep}review-chunk-hard"
+    if "review-chunk" in roles:
+        hard_rung = A.leg_parts(A.route_lane_v3("review-chunk-hard"))[3]
+        if hard_rung < top_rung:
+            if hard not in chain:
+                errs.append(f"{hard} sits on the {hard_rung} rung and owes exactly one chain entry "
+                            "(the rung-VALUE law, D-P43 class)")
+            elif chain[hard] != [terminal_lane]:
+                errs.append(f"{hard} targets {chain[hard]}, want the terminal {terminal_lane} alone")
+        for cell in sorted(rc_cells - {hard}):
+            if cell in chain:
+                errs.append(f"{cell} rides the {top_rung} rung — the top rung errors, it does not hop "
+                            "(D-P43); the six q435 cells stay entry-free")
+    # No terminal-rung source and no hosted target anywhere in the map.
+    for src, targets in chain.items():
+        if A.rung_of_group(cfg, src) == top_rung:
+            errs.append(f"chain source {src} sits on the terminal {top_rung} rung — entry-free by law")
+        for t in targets:
+            if "openrouter" in str(t).lower() or "hosted" in str(t).lower():
+                errs.append(f"chain target {t} of {src} names a hosted model — a hosted terminal "
+                            "silently spends money on local overflow")
+    # The source census stays derived: every entry is a below-rung grammar row
+    # or a below-rung lane row, nothing else (a bogus source is the plant).
+    below = {leg for leg, parts in A.ROUTE_LEGS_CF205_C13.items() if parts[3] < top_rung}
+    want_sources = {f"route{sep}{s}" for s in A.ROUTE_SUFFIXES if A.route_lane_v3(s) in below}
+    want_sources |= {str(e.get("model_name")) for e in A.model_list(cfg)
+                     if A.is_lane_name(e.get("model_name", ""))
+                     and (A.rung_of_group(cfg, str(e.get("model_name"))) or 0) < top_rung}
+    bogus = sorted(set(chain) - want_sources)
+    if bogus:
+        errs.append(f"chain sources outside the derived census: {bogus} — designed-red naming the era "
+                    "that owes the rows, never drift")
+    return errs
+
+
+def test_cf259_d7_review_chunk_chain_isolation():
+    """d7 [AC8]: chain isolation for the 11th base — exactly one new 524288-rung
+    source, no 1048576-rung source, zero hosted targets, and the -hard cell's
+    rung matches its chain presence. Controls: the bogus-source plant (pre-dev
+    era) and the dropped/-hard-entry plant (post-dev era) each redden."""
+    cfg = _cfg()
+    errs: list[str] = []
+    if "review-chunk" not in A.ROUTE_ROLES_CF205_V3:
+        errs.append("route:review-chunk is not in ROUTE_ROLES_CF205_V3 — the C03 dev has not landed "
+                    "the 11th base, so its chain consequence cannot be graded (chunks/C03.md AC8, "
+                    "designed red)")
+    errs += check_cf259_chain_isolation(cfg)
+    sep = A.route_sep(cfg) or ":"
+    has_rc = "review-chunk" in A.ROUTE_ROLES_CF205_V3
+    sim = copy.deepcopy(cfg)
+    chain = A.normalize_fallbacks(sim["router_settings"])
+    if not has_rc:
+        # Pre-dev teeth: a planted review-chunk-hard entry is BOGUS until the
+        # tuple carries the base.
+        planted = copy.deepcopy(sim)
+        planted["router_settings"]["context_window_fallbacks"] = \
+            [{k: v} for k, v in chain.items()] + \
+            [{f"route{sep}review-chunk-hard": [A.lane_name("qwen4-35b-radiance")]}]
+        assert any("review-chunk-hard" in e for e in check_cf259_chain_isolation(planted)), \
+            "teeth: a bogus review-chunk-hard chain source escaped the derived-census leg"
+    else:
+        # Post-dev teeth: the -hard entry owes its presence — dropping it must
+        # redden the rung-match leg.
+        dropped = copy.deepcopy(sim)
+        dropped["router_settings"]["context_window_fallbacks"] = \
+            [{k: v} for k, v in chain.items() if k != f"route{sep}review-chunk-hard"]
+        assert any("review-chunk-hard" in e for e in check_cf259_chain_isolation(dropped)), \
+            "teeth: dropping the -hard cell's chain entry escaped the rung-match leg"
+    # Always-on teeth: a terminal-rung source and a hosted target must redden.
+    terminal_src = next((str(e.get("model_name")) for e in A.model_list(sim)
+                         if A.is_lane_name(str(e.get("model_name", "")))
+                         and A.rung_of_group(sim, str(e.get("model_name")))
+                         == max(A.leg_parts(leg)[3] for leg in A.ROUTE_LEGS_CF205_C13)), None)
+    assert terminal_src, "teeth harness: no terminal-rung lane row to plant on"
+    term_plant = copy.deepcopy(sim)
+    term_plant["router_settings"]["context_window_fallbacks"] = \
+        [{k: v} for k, v in chain.items()] + [{terminal_src: ["route-placeholder-target"]}]
+    assert any(terminal_src in e for e in check_cf259_chain_isolation(term_plant)), \
+        "teeth: a terminal-rung chain source escaped"
+    hosted_plant = copy.deepcopy(sim)
+    first_src = next(iter(chain))
+    hosted_plant["router_settings"]["context_window_fallbacks"] = \
+        [{k: (["openrouter/qwen/qwen4-max"] if k == first_src else v)} for k, v in chain.items()]
+    assert any("hosted" in e for e in check_cf259_chain_isolation(hosted_plant)), \
+        "teeth: a hosted chain target escaped"
+    assert not errs, (f"cf-259 d7 chain-isolation failure — designed-red until the C03 dev lands the "
+                      f"review-chunk rows + their one chain entry (chunks/C03.md AC8): {errs}")

@@ -1045,6 +1045,89 @@
           ],
           "limit": { "context": 1048576 }
         },
+        // cf-259 C03 (owner ruling Q12 / DECISIONS D18, dated 2026-12-14): the
+        // grammar's 11th base `review-chunk`. A new alias costs two committed
+        // layers, so these seven picks are the client half of the seven chart
+        // rows: the review-easy steer (the q435 word set on the Swift-TP2 leg at
+        // its 1048576 rung) on six cells, and -hard off that leg with the
+        // long-context word set at 524288, exactly like route:review-hard.
+        "route:review-chunk": {
+          "modelID": "route:review-chunk",
+          "name": "Review-chunk",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 1048576 }
+        },
+        "route:review-chunk-low": {
+          "modelID": "route:review-chunk-low",
+          "name": "Review-chunk [Low]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 1048576 }
+        },
+        "route:review-chunk-high": {
+          "modelID": "route:review-chunk-high",
+          "name": "Review-chunk [High]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 1048576 }
+        },
+        "route:review-chunk-urgent": {
+          "modelID": "route:review-chunk-urgent",
+          "name": "Review-chunk [Urgent]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 1048576 }
+        },
+        "route:review-chunk-interactive": {
+          "modelID": "route:review-chunk-interactive",
+          "name": "Review-chunk [Interactive]",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 1048576 }
+        },
+        "route:review-chunk-hard": {
+          "modelID": "route:review-chunk-hard",
+          "name": "Review-chunk Hard",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "medium", "body": { "reasoning_effort": "medium" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 524288 }
+        },
+        "route:review-chunk-easy": {
+          "modelID": "route:review-chunk-easy",
+          "name": "Review-chunk Easy",
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "off", "body": { "reasoning_effort": "off" } }
+          ],
+          "limit": { "context": 1048576 }
+        },
         // cf-143 radiance class rows (owner Q4/D7 + Q2 + Q8): one wire model in
         // three priority classes — modelID is shared and only body.priority
         // differs, the shape the commented vllm trio at the foot of this map

@@ -125,7 +125,7 @@ if [ "$#" -eq 0 ]; then
   for i in $(seq 1 14); do WANT["c$i"]=1; done
 else
   for a in "$@"; do
-    [[ "$a" =~ ^c(1[0-4]|[1-9])$ ]] || fail "unknown check id '$a' (expected c1..c14)"
+    [[ "$a" =~ ^c(1[0-6]|[1-9])$ ]] || fail "unknown check id '$a' (expected c1..c16)"
     WANT["$a"]=1
   done
 fi
@@ -253,7 +253,14 @@ if want c3; then
       || fail "c3: $f lacks the new pickup sequence 'Rework → Not Started → Low Priority'"
     grep -qF 'research-only' "$f" || fail "c3: $f never mentions the research-only loop"
     grep -qF 'Review — see the `boards` skill' "$f" || fail "c3: $f never states the Review-list research exit (the board's list is named Review)"
-    grep -qF 'cf-<card' "$f" || fail "c3: $f lacks the cf-<card-…> slug rule (D10)"
+    # cf-259 D11 re-pin (2026-12-14): the slug rule is the BOARD-KEY derivation
+    # (`<boardKey lowercased>-<cardNumber>-<type>-<desc>`, AI-Dev mints ad-…),
+    # not the hard-coded cf- literal — presence of either board-key spelling
+    # satisfies it; the retired literal as ACTIVE derivation reddens.
+    grep -qE 'ad-<card|boardKey' "$f" \
+      || fail "c3[cf-259 D11]: $f carries no board-key slug derivation (ad-<card…/boardKey) — the hard-coded cf- literal is retired"
+    grep -qF 'cf-<card' "$f" \
+      && fail "c3[cf-259 D11]: $f still carries the cf-<card slug literal — the board-key derivation replaced it (dated history is the only sanctioned home)"
     grep -qF 'slug' "$f" && grep -qF 'session' "$f" && grep -qF 'custom field' "$f" \
       || fail "c3: $f does not name the slug/session custom-field intake"
     # cf-85 AC8: the summary surfaces name ONE field, and name it with the
@@ -671,6 +678,7 @@ if want c7; then
       .agents/plans/PERMISSIONS-INVENTORY.md|\
       .agents/plans/2026/2026-12-cf-205-feat-urgency-and-model-updates/*|\
       .agents/plans/2026/2026-12-cf-254-refactor-agent-context-tuning/*|\
+      .agents/plans/2026/2026-12-cf-259-feat-drop-down-support/*|\
       custom-values/gpu/prod-values.yaml|services/monitoring/prod/values.yaml|\
       .agents/notes/2026-12-10-cf-179-ai-router-transition-contract.md|\
       services/proxy-local/prod/values.yaml|services/proxy-remote/prod/values.yaml|\
@@ -1055,6 +1063,60 @@ PY
   python3 "$TMP/negwin.py" --ci "$TMP/c14-off.md" 700 'coord family' 'global-' >/dev/null 2>&1 \
     && fail "c14 control: deleting every coord-family line did not redden the pairing — the probe matches text outside the privilege prose" 
   ok "c14[C02 AC5]: the privilege paragraph pairs the coord family with the global- grants and keeps the admin-confirmation caveat on both surfaces; the subject-class-deleted control reddens (PR-flip era: multi-line pairing)"
+fi
+
+# --- c15 [cf-259 C04 e5]: the board-key slug literal at every live site --------
+#
+# Opt-in until C04 dev lands the derivation move (the default c1..c14 set is
+# the pre-cf-259 regression line and stays green across the wave).
+if want c15; then
+  for f in .rulesync/skills/boards/SKILL.md .opencode/skills/boards/SKILL.md \
+           .rulesync/rules/overview.md AGENTS.md; do
+    [ -f "$f" ] || fail "c15: $f missing (harness fault)"
+    grep -qE 'ad-<card|boardKey' "$f" \
+      || fail "c15[cf-259 C04 AC4]: $f carries no board-key slug derivation — all four sites read <boardKey lowercased>-<cardNumber>-<type>-<desc> (D11)"
+    grep -qF 'cf-<cardNumber>-<type>' "$f" \
+      && fail "c15[cf-259 C04 AC4]: $f still carries the cf-<cardNumber>-<type> derivation literal as active prose — the board-key form replaced it (dated history is the only sanctioned home)"
+  done
+  # Teeth: a copy re-planting the active cf- derivation must redden — the
+  # plant lands, and the live leg's absence check is by construction the
+  # check that copy fails.
+  python3 - .rulesync/rules/overview.md "$TMP/c15-planted.md" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+new = text + "\nDerivation: `cf-<cardNumber>-<type>-<desc>` slugs name the folder (plant).\n"
+open(sys.argv[2], "w", encoding="utf-8").write(new)
+PY
+  grep -qF 'cf-<cardNumber>-<type>' "$TMP/c15-planted.md" \
+    || fail "c15 teeth: the plant did not land (harness fault)"
+  ok "c15[cf-259 C04 AC4]: the board-key derivation is present at all four sites and the cf- derivation literal is gone from live prose (the planted copy is the shape the absence leg refuses)"
+fi
+
+# --- c16 [cf-259 C04 e10]: the wording guards — neg12 + the RETIRED ban --------
+if want c16; then
+  for f in AGENTS.md .rulesync/rules/overview.md \
+           .rulesync/skills/boards/SKILL.md .opencode/skills/boards/SKILL.md; do
+    [ -f "$f" ] || fail "c16: $f missing (harness fault)"
+    python3 "$TMP/neg12.py" "$f" \
+      || fail "c16[cf-259 C04 e10]: $f pairs 'models' with 'custom field' without a negation word — the D12 retirement must keep the negation readable (Q4/neg12 law)"
+  done
+  # The provider-loops RETIRED regex over the same surfaces: the new wording
+  # must not match the retired-scheduler ban.
+  RETIRED='walk takes only|planned (steady[- ]state )?taker|scheduled `?Provider: (API|Local)`? task|the (API|Local) task (is|takes)|both loop (files|tasks)|pipeline-worker-local'
+  for f in AGENTS.md .rulesync/rules/overview.md .rulesync/skills/boards/SKILL.md; do
+    if grep -inE "$RETIRED" "$f"; then
+      fail "c16[cf-259 C04 e10]: $f matches the provider-loops RETIRED ban — the new prose must not resurrect retired-scheduler wording"
+    fi
+  done
+  # Teeth: a line pairing models+custom field without a negation, and a
+  # phrase matching the retired ban, must each redden their leg.
+  printf '%s\n' "The models custom field routes the run (plant)." >"$TMP/c16-neg12.md"
+  python3 "$TMP/neg12.py" "$TMP/c16-neg12.md" >/dev/null 2>&1 \
+    && fail "c16 teeth: an unnegated models+custom-field line passed neg12"
+  printf '%s\n' "The scheduled Provider: API task walks the board (plant)." >"$TMP/c16-retired.md"
+  grep -iqE "$RETIRED" "$TMP/c16-retired.md" \
+    || fail "c16 teeth: the retired-ban plant did not match the regex (harness fault)"
+  ok "c16[cf-259 C04 e10]: neg12 clean + RETIRED-ban clean over AGENTS/overview/boards(src+mirror); both seeded violations redden"
 fi
 
 printf 'PASS: agent-board-coord agents-md checks (%d ok)\n' "$checks"

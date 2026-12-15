@@ -1619,3 +1619,41 @@ sentence, four plants) + M1 (served id read from the chart) + M6 pairsync +
 + H6 + aislop)→`tests/cf178-hop/surface.sh` (fork-point base, nine dated named-file admits,
 `RAW_PICK_CENSUS` 116, three plants re-proven) + contract c5 census-invariance
 {92,81,11,70,11} + the §5ter-C13 sim-at-dev-bytes proof (64/0).
+
+### 5ter-cf259: the eleventh-base era (2026-12-14, agent-test census half + dev source half at b2a4d6e17, owner ruling Q12 / DECISIONS D18)
+
+The grammar grows one base: `review-chunk` APPENDS to `ROUTE_ROLES_CF205_V3`
+(the doctrine table and the catalog pick block both land it after `debug`, so
+the derived owner order keeps them byte-aligned), and every record that says
+**70** now reads **77** = 11 bases × 7 keys:
+
+- **Census**: `ROUTE_SUFFIXES` derives 77; the render census moves
+  {92,81,11,70,11} → **{99,88,11,77,11}** (11 lane + 77 route + 11 compat
+  aliases) — `tests/services/ai-router-contract.sh` c5 re-pinned in the same
+  era. The ledger arithmetic derives over BOTH dated ADDED ledgers
+  (`ROUTE_ADDED_CF205_V3` 26 keys + the new `ROUTE_ADDED_CF259_V3` seven);
+  the cf-205 ledgers stay byte-frozen dated history (the d6 arm grades it).
+- **Ledger tuple**: `ROUTE_ADDED_CF259_V3` = the seven `review-chunk*` keys —
+  the cf-259 wave's own dated entry; KEPT = 77 − 26 − 7 = 44 (the cf-205
+  kept set, byte-unchanged).
+- **Chain**: the `-hard` cell rides the 524288 rung, so the rung-VALUE law
+  stamps exactly one `context_window_fallbacks` entry for it — the map grows
+  **47 → 48**; the six q435 cells at 1048576 stay entry-free (D-P43).
+  `test_cf259_d7_review_chunk_chain_isolation` grades the consequence.
+- **Lane law**: `ROLE_BASE_LANE_CF205_V3["review-chunk"] = "q435"` (the
+  card's "review-easy model" steer is a BACKEND steer); `route_lane_v3` now
+  resolves the role as the LONGEST base — `review` is a strict prefix of
+  `review-chunk`, and a first-match scan silently rides the review family's
+  leg. `_pick_name` resolves the same way (partition("-") crashed on the
+  base's own hyphen).
+- **SNAPSHOTs**: `ROLE_MATRIX_SNAPSHOT` +3 cells (base/easy on swift-tp2
+  effort-less, hard on flash-tp1 `xhigh`), `ROLE_TIER_MATRIX_SNAPSHOT` +4
+  (q435 tier cells at the live top rung 2, low at 0). The golden re-captured
+  at this commit (the CAPTURE recipe, parsed-YAML equality).
+- **Catalog**: the whole-file census moves **186 → 193** (gpu-ai 103 → 110 —
+  the seven picks; the trio census and gpu-llama's 83 stay): `M9`'s JS union
+  census and `tests/cf178-hop`'s `C15_WHOLE_FILE_TOTAL` re-pinned with the
+  era comment. The d8 parity arm keys each new pick's variant word set on its
+  OWN LEG's twin (q435 cells ↔ `route:review-easy`, the `-hard` cell ↔
+  `route:review-hard`) — the same-suffix route:review twins ride the other
+  pack for five of the seven cells.

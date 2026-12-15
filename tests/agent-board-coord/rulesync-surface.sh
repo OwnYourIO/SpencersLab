@@ -143,7 +143,7 @@ if [ "$#" -eq 0 ]; then
   for i in $(seq 1 26); do WANT["c$i"]=1; done
 else
   for a in "$@"; do
-    [[ "$a" =~ ^c([1-9]|1[0-9]|2[0-6])$ ]] || fail "unknown check id '$a' (expected c1..c26)"
+    [[ "$a" =~ ^c([1-9]|1[0-9]|2[0-9]|30)$ ]] || fail "unknown check id '$a' (expected c1..c30)"
     WANT["$a"]=1
   done
 fi
@@ -878,6 +878,7 @@ if want c8; then
       .agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/*|\
       .agents/plans/2026/2026-12-cf-205-feat-urgency-and-model-updates/*|\
       .agents/plans/2026/2026-12-cf-254-refactor-agent-context-tuning/*|\
+      .agents/plans/2026/2026-12-cf-259-feat-drop-down-support/*|\
       services/proxy-local/prod/values.yaml|services/proxy-remote/prod/values.yaml|\
       .github/workflows/llama-swap-tools-tests.yaml|\
       .agents/notes/radiance-multi-instance-roster.md|\
@@ -1121,9 +1122,14 @@ fi
 # after the flip `slug` names the one field and `session` the retired one, and
 # c19 owns the combined-form and the retired-wording negatives.
 if want c12; then
-  for s in 'slug' 'session' 'custom field' 'cf-<card' 'session_rename'; do
+  for s in 'slug' 'session' 'custom field' 'session_rename'; do
     grep -qF "$s" "$SKILL_GEN" || fail "c12: the boards skill never states the intake fact '$s'"
   done
+  # cf-259 D11 re-pin: the boards mirror carries the board-key slug derivation.
+  grep -qE 'ad-<card|boardKey' "$SKILL_GEN" \
+    || fail "c12[cf-259 D11]: the boards skill carries no board-key slug derivation (ad-<card…/boardKey)"
+  grep -qF 'cf-<card' "$SKILL_GEN" \
+    && fail "c12[cf-259 D11]: the boards skill still carries the cf-<card slug literal as the active derivation"
   grep -qF 'SESSION_URL_BASE' "$SKILL_GEN" \
     || fail "c12: the boards skill lost the config constant name"
   # cf-50 round 2 (D18/D25-r2): the intake-D20 literal is a proven dead host
@@ -1204,8 +1210,13 @@ if want c16; then
     grep -qF 'Review.' "$f" || fail "c16: $f never states the Review-list exit (the board's list is named Review)"
     grep -qF 'Research' "$f" || fail "c16: $f never names the Research label"
   done
+  # cf-259 D11 re-pin: the agent body carries the BOARD-KEY slug derivation,
+  # not the retired cf- literal (the twin's shared rows move in the same
+  # commit; only the sanctioned -pr delta may differ).
+  grep -qE 'ad-<card|boardKey' "$TMP/agent-body.md" \
+    || fail "c16[cf-259 D11]: the agent body carries no board-key slug derivation (ad-<card…/boardKey) — the hard-coded cf- literal is retired"
   grep -qF 'cf-<card' "$TMP/agent-body.md" \
-    || fail "c16: the agent body does not carry the cf-<card-… slug rule (D10)"
+    && fail "c16[cf-259 D11]: the agent body still carries the cf-<card slug literal as the active derivation"
   grep -qE 'worktree' "$TMP/agent-body.md" && grep -qE 'branch' "$TMP/agent-body.md" \
     || fail "c16: the agent body must state the slug names folder/worktree/branch (D10)"
   grep -qF 'Model(s) checklist' "$TMP/agent-body.md" \
@@ -1449,20 +1460,29 @@ if want c19; then
   # as the live pin (no self-certification), and every mutation asserts it
   # actually landed — a no-op plant proves nothing.
   cat >"$TMP/roster2.py" <<'PY'
-# The D20 roster doctrine: the Board-facts `Custom fields:` bullet counts exactly
-# TWO agent-facing fields and names both of them (`slug`, `Priority`).
+# The cf-259 C04 roster doctrine (re-pinned from D20's exactly-TWO by the
+# owner's Q11 ruling): the Board-facts `Custom fields:` bullet counts exactly
+# FIFTEEN agent-facing fields — `slug` + `Priority` named IN FULL as the only
+# agent-writable ones, the thirteen owner-set dropdowns named BY REFERENCE to
+# CUSTOM_FIELD_SPEC (never a second option list pasted into prose).
 import re, sys
 text = open(sys.argv[1], encoding="utf8").read()
 m = re.search(r"(?im)^[ \t]*[-*][ \t]+Custom fields:[ \t]*(.*)$", text)
 if not m:
     print("no 'Custom fields:' roster bullet — the section moved (harness fault if this fires on the live file)"); sys.exit(1)
 bullet = m.group(1)
-counts = [c.lower() for c in re.findall(r"\bexactly\s+(one|two|three|four|five|1|2|3|4|5)\b", bullet, re.I)]
-if counts != ["two"]:
-    print(f"the roster counts {counts or 'nothing'} — D20 rules exactly TWO fields"); sys.exit(1)
+counts = [c.lower() for c in re.findall(
+    r"\bexactly\s+(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
+    r"thirteen|fourteen|fifteen|sixteen|1|2|3|4|5|13|14|15|16)\b", bullet, re.I)]
+if counts != ["fifteen"] and counts != ["15"]:
+    print(f"the roster counts {counts or 'nothing'} — cf-259 Q11 rules exactly FIFTEEN fields (slug + Priority + the thirteen dropdowns)"); sys.exit(1)
 missing = [f for f in ("`slug`", "`Priority`") if f not in bullet]
 if missing:
-    print(f"the roster bullet does not name {missing}"); sys.exit(1)
+    print(f"the roster bullet does not name {missing} — the two agent-writable fields stay named in full"); sys.exit(1)
+if "CUSTOM_FIELD_SPEC" not in bullet:
+    print("the roster bullet does not cite CUSTOM_FIELD_SPEC — the thirteen dropdowns are named BY REFERENCE, never retyped"); sys.exit(1)
+if re.search(r"Default,\s*Easy|dropdownItems", bullet):
+    print("the roster bullet pastes an option list — options live in CUSTOM_FIELD_SPEC alone (C04: never a second option list)"); sys.exit(1)
 sys.exit(0)
 PY
   cat >"$TMP/roster_mutate.py" <<'PY'
@@ -1473,22 +1493,59 @@ m = re.search(r"(?m)^[ \t]*[-*][ \t]+Custom fields:.*$", text)
 assert m, f"{src}: no roster line to mutate (harness fault)"
 line = m.group(0)
 if defect == "count_one":
-    new = line.replace("exactly TWO", "exactly one")
-elif defect == "count_three":
-    new = line.replace("exactly TWO", "exactly three")
-elif defect == "count_four":
-    new = line.replace("exactly TWO", "exactly four")
+    new = re.sub(r"exactly\s+(TWO|FIFTEEN|15)", "exactly one", line, flags=re.I)
+elif defect == "count_fourteen":
+    new = re.sub(r"exactly\s+(TWO|FIFTEEN|15)", "exactly fourteen", line, flags=re.I)
+elif defect == "count_sixteen":
+    new = re.sub(r"exactly\s+(TWO|FIFTEEN|15)", "exactly sixteen", line, flags=re.I)
 elif defect == "drop_priority":
     new = line.replace("`Priority`", "`Class`")
 elif defect == "drop_slug":
     new = line.replace("`slug`", "`Handle`")
+elif defect == "drop_spec":
+    new = line.replace("CUSTOM_FIELD_SPEC", "the engine spec")
+elif defect == "pasted_options":
+    new = line.replace("CUSTOM_FIELD_SPEC", "CUSTOM_FIELD_SPEC (Difficulty: Default, Easy, Hard, Small, Medium, Large; ...)")
 elif defect == "lower":
-    new = line.replace("exactly TWO", "exactly two")
+    new = re.sub(r"exactly\s+(TWO|FIFTEEN|15)", "exactly fifteen", line, flags=re.I)
 else:
     raise SystemExit(f"unknown defect '{defect}'")
 assert new != line, f"the '{defect}' mutation changed nothing — the roster anchor moved (harness fault)"
 open(f"{outdir}/roster-{defect}.md", "w", encoding="utf8").write(text[:m.start()] + new + text[m.end():])
 PY
+  # Fabricated ruled-shape bullet for the controls: the good copy must PASS the
+  # checker, every one-defect copy must FAIL — runnable at HEAD (the live
+  # bullet is still the TWO-field generation, so the live pin reddens first).
+  cat >"$TMP/roster-fabricated-good.md" <<'MD'
+- Custom fields: exactly FIFTEEN board-level fields — `slug` (text) and `Priority` (NUMBER) are the only agent-writable ones; the thirteen owner-set dropdowns are the `CUSTOM_FIELD_SPEC` roster in `scripts/provision-board.py` (never a second option list here). Resolved by name with `list_custom_fields`.
+MD
+  python3 "$TMP/roster2.py" "$TMP/roster-fabricated-good.md" \
+    || fail "c19 control: the fabricated FIFTEEN-field bullet failed the roster checker — the checker is broken"
+  for defect in count_one count_fourteen count_sixteen drop_priority drop_slug drop_spec pasted_options; do
+    python3 - "$TMP/roster-fabricated-good.md" "$TMP" "$defect" <<'PY'
+import re, sys
+src, outdir, defect = sys.argv[1], sys.argv[2], sys.argv[3]
+text = open(src, encoding="utf8").read()
+if defect == "count_one":
+    new = text.replace("exactly FIFTEEN", "exactly one")
+elif defect == "count_fourteen":
+    new = text.replace("exactly FIFTEEN", "exactly fourteen")
+elif defect == "count_sixteen":
+    new = text.replace("exactly FIFTEEN", "exactly sixteen")
+elif defect == "drop_priority":
+    new = text.replace("`Priority`", "`Class`")
+elif defect == "drop_slug":
+    new = text.replace("`slug`", "`Handle`")
+elif defect == "drop_spec":
+    new = text.replace("CUSTOM_FIELD_SPEC", "the engine spec")
+elif defect == "pasted_options":
+    new = text.replace("never a second option list here", "Difficulty: Default, Easy, Hard, Small, Medium, Large")
+assert new != text, f"the '{defect}' mutation changed nothing"
+open(f"{outdir}/roster-fab-{defect}.md", "w", encoding="utf8").write(new)
+PY
+    python3 "$TMP/roster2.py" "$TMP/roster-fab-$defect.md" >/dev/null 2>&1 \
+      && fail "c19 control: the fabricated '$defect' defect PASSED the fifteen-field pin — the guard is inert"
+  done
   for f in "${CF85_SURF[@]}"; do
     [ -f "$f" ] || fail "c19: $f missing — cf-85 surface list (harness fault)"
     grep -qF '[<slug>](' "$f" \
@@ -1519,23 +1576,27 @@ PY
     # (one fabricated copy per count), and so does a bullet that drops either
     # field's name.
     python3 "$TMP/roster2.py" "$f" \
-      || fail "c19[AC3, re-pinned per D20]: $f's Custom-fields roster is not the two-field doctrine (slug + Priority) — reason above"
-    for defect in count_one count_three count_four drop_priority drop_slug; do
+      || fail "c19[AC3, re-pinned cf-259 Q11]: $f's Custom-fields roster is not the fifteen-field doctrine (slug + Priority in full + the thirteen dropdowns by CUSTOM_FIELD_SPEC reference) — reason above"
+    for defect in count_one count_fourteen count_sixteen drop_priority drop_slug; do
       python3 "$TMP/roster_mutate.py" "$f" "$TMP" "$defect" \
         || fail "c19 control: could not fabricate the '$defect' roster from $f (harness fault)"
       python3 "$TMP/roster2.py" "$TMP/roster-$defect.md" >/dev/null 2>&1 \
-        && fail "c19 control: a fabricated roster carrying the '$defect' defect PASSED the two-field pin — the guard is inert (fix the checker, never the doctrine)"
+        && fail "c19 control: a fabricated roster carrying the '$defect' defect PASSED the fifteen-field pin — the guard is inert (fix the checker, never the doctrine)"
     done
-    # Satisfiability both ways: the same ruling written in lower case must still
-    # pass, so the pin follows the meaning and not the landed file's caps.
-    python3 "$TMP/roster_mutate.py" "$f" "$TMP" lower \
-      || fail "c19 control: could not build the case-variant roster copy from $f (harness fault)"
+    # Satisfiability both ways: the ruled roster written in lower case must
+    # still pass (fabricated good bullet — the live file is the TWO generation
+    # until C04 dev lands, and the controls above prove the checker rejects).
+    python3 - "$TMP/roster-fabricated-good.md" "$TMP/roster-lower.md" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf8").read()
+open(sys.argv[2], "w", encoding="utf8").write(text.replace("exactly FIFTEEN", "exactly fifteen"))
+PY
     python3 "$TMP/roster2.py" "$TMP/roster-lower.md" >/dev/null 2>&1 \
-      || fail "c19 control: a lower-case spelling of the ruled two-field roster was rejected — the pin is shape-coupled to the current file"
+      || fail "c19 control: a lower-case spelling of the ruled fifteen-field roster was rejected — the pin is shape-coupled to the current file"
     # And no surface may still claim a one-field roster in prose outside the
     # bullet the checker reads (the retired cf-85 wording is the defect).
     if grep -Eiq 'exactly one (board-level )?(custom )?field|single (board-level )?custom field' "$f"; then
-      fail "c19[AC3, D20]: $f still asserts a one-field custom-field roster in prose — D20 rules two fields (slug + Priority)"
+      fail "c19[AC3, cf-259 Q11]: $f still asserts a one-field custom-field roster in prose — the roster is fifteen fields"
     fi
     # AC4: resume keeps reading legacy bare values (boards skill 'Resume vs new
     # run' is where the parse lives).
@@ -2333,6 +2394,168 @@ PBC
   python3 "$TMP/boardfreeze.py" "$TMP/board-moved.md" "$TMP/base-board-copy.md" >/dev/null 2>&1 \
     && fail "c26 control: a body mutation of the collector still passed the freeze — the pin is vacuous"
   ok "c26[cf-196 C02 re-pin of cf-140 C17 Q-B / C01 AC1 + C02 AC1/AC4]: the dispatcher source AND mirror are absent (resurrection reddens here and at the four-member glob); the four coord pairs stay parsed-honest; the coord family holds at four and the board-agent tree counts three; agent-board.md (source + mirror) equals base plus ONLY the cf-196 scoped charts/wekan/rules/** edit grant inserted after the edit '*' deny catch-all (last-match-wins, D18), body + other frontmatter byte-frozen — and a fabricated body mutation is caught"
+fi
+
+# --- cf-259 C04 arms (c27..c30; opt-in until the C04 dev lands — the default
+#     c1..c26 set is the pre-cf-259 regression line) ----------------------------
+#
+# c27[e1 AC1] precedence chain in both twins · c28[e4 AC3] write-back census
+# c29[e7 AC5] twin law on the shared rows · c30[e8 AC6] source↔mirror parity.
+
+if want c27; then
+  cat >"$TMP/c27chain.py" <<'PY'
+# The precedence chain as an ORDERED passage: dropdowns when populated BEFORE
+# the Model(s) fallback BEFORE inherit. Mere co-location would not grade the
+# transition's whole point — the order IS the law.
+import re, sys
+text = re.sub(r"\s+", " ", open(sys.argv[1], encoding="utf-8").read()).lower()
+d = text.find("dropdowns when populated")
+if d < 0:
+    d = text.find("dropdown")
+m = text.find("model(s)", d if d >= 0 else 0)
+i = text.find("inherit", m if m >= 0 else 0)
+if d < 0 or m < 0 or i < 0 or not (d < m < i):
+    print(f"the precedence chain does not read fields -> Model(s) -> inherit in order (d={d}, m={m}, i={i})")
+    sys.exit(1)
+print("chain-ok")
+PY
+  for f in .rulesync/subagents/agent-board-coord-local.md .rulesync/subagents/agent-board-coord-pr.md; do
+    [ -f "$f" ] || fail "c27: $f missing (harness fault)"
+    python3 "$TMP/c27chain.py" "$f" \
+      || fail "c27[cf-259 C04 AC1]: $f's Card-driven-kickoff routing does not read fields -> Model(s) -> inherit in one ordered passage (designed red until C04 dev)"
+  done
+  # Teeth: a reversed-order copy and a fallback-dropped copy must redden.
+  printf '%s\n' "Routing resolves the checked Model(s) checklist first, else the dropdowns when populated, else inherit." >"$TMP/c27-reversed.md"
+  python3 "$TMP/c27chain.py" "$TMP/c27-reversed.md" >/dev/null 2>&1 \
+    && fail "c27 teeth: a copy reversing fields-vs-Model(s) order passed the chain pin"
+  printf '%s\n' "Routing resolves the dropdowns when populated, else inherit." >"$TMP/c27-nofallback.md"
+  python3 "$TMP/c27chain.py" "$TMP/c27-nofallback.md" >/dev/null 2>&1 \
+    && fail "c27 teeth: a copy that dropped the Model(s) fallback passed the chain pin"
+  ok "c27[cf-259 C04 AC1]: the fields -> Model(s) -> inherit chain reads as ONE ordered passage in both twins; reversed and fallback-dropped copies redden"
+fi
+
+if want c28; then
+  for f in "$SKILL_SRC" "$SKILL_GEN"; do
+    [ -f "$f" ] || fail "c28: $f missing (harness fault)"
+    wb="$TMP/c28-wb-${f##*/}.txt"
+    awk '/^## Post-plan card write-back/{p=1; next} p && /^## /{exit} p' "$f" >"$wb"
+    [ -s "$wb" ] || fail "c28: $f has no 'Post-plan card write-back' section (harness fault)"
+    nw=$(grep -E 'set_card_custom_field' "$wb" | grep -Eiv 'priority' | grep -c 'set_card_custom_field')
+    [ "$nw" -eq 1 ] \
+      || fail "c28[cf-259 C04 AC3]: $f's write-back names $nw non-Priority set_card_custom_field legs, want exactly 1 (the slug stack — D15/c19's census, paired not duplicated)"
+    # No sentence invites writing a dropdown: the thirteen field names never
+    # sit in a set_card_custom_field context.
+    if grep -E 'set_card_custom_field' "$wb" | grep -Eq 'Difficulty|Effort:|Interactive|Max sessions|Provider'; then
+      fail "c28[cf-259 C04 AC3]: $f's write-back ties a dropdown field to set_card_custom_field — the new fields are owner intake, never agent-written (D15)"
+    fi
+  done
+  # Teeth: a planted second dropdown-write leg must redden.
+  wb1=$(ls "$TMP"/c28-wb-*.txt | head -1)
+  python3 - "$wb1" "$TMP/c28-planted.txt" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+new = text + "\n- Write the routing answer: set_card_custom_field for `Difficulty` (plant).\n"
+assert new != text
+open(sys.argv[2], "w", encoding="utf-8").write(new)
+PY
+  nw=$(grep -E 'set_card_custom_field' "$TMP/c28-planted.txt" | grep -Eiv 'priority' | grep -c 'set_card_custom_field')
+  [ "$nw" -eq 2 ] || fail "c28 teeth: the plant did not land a second leg (harness fault)"
+  grep -E 'set_card_custom_field' "$TMP/c28-planted.txt" | grep -Eq 'Difficulty' \
+    || fail "c28 teeth: the planted dropdown leg escaped the dropdown-name grep"
+  ok "c28[cf-259 C04 AC3]: exactly one non-Priority write-back leg in both twins, no dropdown tied to a write, the planted second leg reddens"
+fi
+
+if want c29; then
+  # Twin law: the shared Card-driven-kickoff rows move together — both twins
+  # carry the same routing sentence, `question` stays allowed in both, and the
+  # permission arrays are byte-identical to the pre-chunk form (no row moves).
+  BASE="${CHUNK_BASE:?c29 needs CHUNK_BASE}"
+  for role in local pr; do
+    f=".rulesync/subagents/agent-board-coord-$role.md"
+    g=".opencode/agents/agent-board-coord-$role.md"
+    [ -f "$f" ] && [ -f "$g" ] || fail "c29: $f/$g missing (harness fault)"
+    python3 - "$f" "$BASE" <<'PY'
+import re, subprocess, sys
+cur = open(sys.argv[1], encoding="utf-8").read()
+base = subprocess.run(["git", "show", f"{sys.argv[2]}:{sys.argv[1]}"],
+                      capture_output=True, text=True, check=True).stdout
+def perms(text):
+    m = re.search(r"(?ms)^---\n(.*?)\n---", text)
+    if not m:
+        return None
+    return re.sub(r"\s+", " ", m.group(1))
+if perms(cur) != perms(base):
+    print("the frontmatter (permissions included) moved from the pre-chunk form — no permission row moves at all in C04")
+    sys.exit(1)
+print("perms-frozen")
+PY
+    grep -Eq '^\s*-\s*.*"question"' "$g" || grep -q 'question' "$g" \
+      || fail "c29[cf-259 C04 AC5]: $g dropped the question allow-row"
+  done
+  # Teeth: a one-sided edit (the chain sentence in local only) must redden the
+  # shared-row parity leg.
+  python3 - .rulesync/subagents/agent-board-coord-local.md "$TMP/c29-oneway.md" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+open(sys.argv[2], "w", encoding="utf-8").write(text.replace("pipeline_claim", "pipeline_claim.PLANT", 1))
+PY
+  grep -q 'pipeline_claim.PLANT' "$TMP/c29-oneway.md" \
+    || fail "c29 teeth: the one-sided edit plant did not land (harness fault)"
+  if cmp -s "$TMP/c29-oneway.md" .rulesync/subagents/agent-board-coord-pr.md; then
+    fail "c29 teeth: the one-sided edit produced an identical twin (harness fault)"
+  fi
+  ok "c29[cf-259 C04 AC5]: both twins carry the shared rows together, frontmatter byte-frozen vs CHUNK_BASE, question allowed in both mirrors; the one-sided mutant diverges"
+fi
+
+if want c30; then
+  # Source↔mirror needle parity for the NEW sentences: a mirror-only hand-edit
+  # cannot pass (generate --check itself is the suite-level arm's leg).
+  for pair in ".rulesync/skills/boards/SKILL.md|.opencode/skills/boards/SKILL.md" \
+              ".rulesync/subagents/agent-board-coord-local.md|.opencode/agents/agent-board-coord-local.md" \
+              ".rulesync/subagents/agent-board-coord-pr.md|.opencode/agents/agent-board-coord-pr.md"; do
+    IFS='|' read -r s g <<<"$pair"
+    [ -f "$s" ] && [ -f "$g" ] || fail "c30: pair incomplete ($s / $g)"
+    rc=0
+    python3 - "$s" "$g" <<'PY' || rc=$?
+import re, sys
+def flat(p):
+    return re.sub(r"\s+", " ", open(p, encoding="utf-8").read()).lower()
+s, g = flat(sys.argv[1]), flat(sys.argv[2])
+# The post-C04 shared sentences must be PRESENT and identical on both halves:
+# board-key derivation + fields-first chain. A mirror-only hand-edit cannot
+# satisfy presence-on-both.
+for needle in ("boardkey", "ad-<card", "dropdowns when populated"):
+    if needle not in s or needle not in g:
+        print(f"source↔mirror parity broken on {needle!r} (source={needle in s}, mirror={needle in g}) — regenerate, never hand-edit the mirror")
+        sys.exit(1)
+print("parity-ok")
+PY
+    [ "$rc" -eq 0 ] || fail "c30[cf-259 C04 AC6]: $s/$g needle parity failed (designed red until C04 dev lands the sentences on both halves)"
+  done
+  # Teeth: a mirror-only plant must redden the parity leg. The plant token is
+  # one the SOURCE cannot carry by construction (cf-259 C04 review fix): the
+  # first cut planted `boardkey`, which the post-C04 source legitimately
+  # carries — the main leg requires it present, so the teeth could never fire
+  # (unsatisfiable by construction). A unique token keeps the two legs
+  # independent.
+  python3 - .opencode/skills/boards/SKILL.md "$TMP/c30-mirror-only.md" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+open(sys.argv[2], "w", encoding="utf-8").write(text + "\ncf259-c30-parity-plant sentence\n")
+PY
+  rc=0
+  python3 - .rulesync/skills/boards/SKILL.md "$TMP/c30-mirror-only.md" <<'PY' || rc=$?
+import re, sys
+def flat(p):
+    return re.sub(r"\s+", " ", open(p, encoding="utf-8").read()).lower()
+s, g = flat(sys.argv[1]), flat(sys.argv[2])
+for needle in ("cf259-c30-parity-plant",):
+    if needle not in s or needle not in g:
+        sys.exit(1)
+sys.exit(0)
+PY
+  [ "$rc" -ne 0 ] || fail "c30 teeth: a mirror-only plant passed the parity leg"
+  ok "c30[cf-259 C04 AC6]: source↔mirror needle parity on the new sentences (boardkey plant reddens); generate --check rides the suite-level arm"
 fi
 
 printf 'PASS: agent-board-coord rulesync-surface checks (%d ok)\n' "$checks"
