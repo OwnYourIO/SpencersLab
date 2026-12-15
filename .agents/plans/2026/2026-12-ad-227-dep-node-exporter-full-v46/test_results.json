@@ -1,0 +1,15 @@
+{
+  "agent": "agent-test",
+  "date": "2026-12-14",
+  "chunk": "C01",
+  "test_file": "tests/services/monitoring-node-exporter-full-rev46.sh",
+  "tests": {
+    "t1": "AC1 — both node-exporter-full blocks parse at gnetId 1860 / revision 46 / datasource Prometheus",
+    "t2": "AC2 — exactly 2 gnetId: 1860 hits repo-wide (services/ charts/ containers/ custom-values/), both in services/monitoring/prod/values.yaml",
+    "t3": "AC4 — the Renovate annotation content still precedes both gnetId: 1860 lines"
+  },
+  "state_at_write": "red-by-design at revision: 45 (t1 fails; t2/t3 pass pre-bump)",
+  "green_shape_verified": "sandbox git repo with both pins sed-bumped to 46: PASS 3 ok; negatives verified (one-sided bump fails t1, stray pin fails t2)",
+  "ac4_diff_leg": "not scripted per C01 ## Tests (t1..t3 only); review reads git diff against AC4",
+  "notes": "no helm, no network, no PATH export — deterministic service-values gate"
+}

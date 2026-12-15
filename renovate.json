@@ -542,6 +542,16 @@
       "changelogUrl": "https://grafana.com/grafana/dashboards/{{packageName}}"
     },
     {
+      "description": "Node Exporter Full (1860) upstream repo; no releases, commit log only.",
+      "matchDatasources": [
+        "custom.grafana-dashboards"
+      ],
+      "matchPackageNames": [
+        "1860"
+      ],
+      "sourceUrl": "https://github.com/rfmoz/grafana-dashboards"
+    },
+    {
       "description": "Digest-only updates change no version, so the changelog fetcher returns early; off documents the class structurally.",
       "matchUpdateTypes": [
         "digest"

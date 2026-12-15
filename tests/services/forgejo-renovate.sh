@@ -375,15 +375,15 @@ need(not bot_hits,
 # 9 was the cf-135 count; cf-6's calendar packageRule is the 10th, the run -4
 # alpine/helm v3 hold the 11th and the run-454 gpt-researcher python-base hold
 # the 12th; AD-166's release-notes rules are the 13th-34th (23 arrived with
-# C01; C03 deleted the no-op golang rule per D33-2A). The 34 went stale three
+# C01; C03 deleted the no-op golang rule per D33-2A). The 34 went stale four
 # ways: AD-217 landed its rules without a re-pin (the pre-existing drift to
 # 36), AD-216's MinusPod rule landed on main without a re-pin (37th), and
 # cf-224's node changelogUrl rule is the 38th. AD-221's catthehacker/ubuntu
-# link-only rule (#296) landed as the 39th without its re-pin; AD-229 C01's
-# test pass re-pins it. The count re-pin lands in the same commit as the
-# rules — pair-whole law.
-need(len(rules) == 39,
-     f'packageRules has {len(rules)} entries, expected 39 (cf-135 D14\'s 9 + cf-6\'s calendar rule + the run -4 alpine/helm hold; the run-454 gpt-researcher python-base hold is the 12th; AD-166\'s release-notes rules are the 13th-34th; AD-217\'s rules are the 35th-36th and AD-216\'s MinusPod rule the 37th — their arrivals never re-pinned this count; cf-224\'s node changelogUrl rule is the 38th; AD-221\'s catthehacker/ubuntu link-only rule is the 39th, pair-whole law)')
+# link-only rule (#296) landed as the 39th without its re-pin. AD-227 C02's
+# per-dep sourceUrl rule for gnetId 1860 is the 40th. The count re-pin lands
+# in the same commit as the rules — pair-whole law.
+need(len(rules) == 40,
+     f'packageRules has {len(rules)} entries, expected 40 (cf-135 D14\'s 9 + cf-6\'s calendar rule + the run -4 alpine/helm hold; the run-454 gpt-researcher python-base hold is the 12th; AD-166\'s release-notes rules are the 13th-34th; AD-217\'s rules are the 35th-36th and AD-216\'s MinusPod rule the 37th — their arrivals never re-pinned this count; cf-224\'s node changelogUrl rule is the 38th; AD-221\'s catthehacker/ubuntu link-only rule is the 39th; AD-227 C02\'s per-dep sourceUrl rule for gnetId 1860 is the 40th, pair-whole law)')
 need(len(legs) == 13, f'customManagers has {len(legs)} legs, expected 13 (no-net-additions invariant)')
 PY
 then
