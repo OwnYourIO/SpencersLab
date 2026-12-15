@@ -9,7 +9,7 @@ dependencies:
 # v0.63.0, and the filtered forgejo tiers on this fleet depend on that fix —
 # a pin below it serves a broken envelope to any MCPToolConfig-backed server.
 - name: toolhive-operator-crds
-  version: 0.79.1
+  version: 0.80.0
   repository: oci://ghcr.io/stacklok/toolhive
 - name: toolhive-operator
   version: 0.79.1
