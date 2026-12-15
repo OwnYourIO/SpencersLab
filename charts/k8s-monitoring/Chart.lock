@@ -1,9 +1,9 @@
 dependencies:
 - name: k8s-monitoring
   repository: https://grafana.github.io/helm-charts
-  version: 4.6.3
+  version: 4.6.4
 - name: prometheus-operator-crds
   repository: https://prometheus-community.github.io/helm-charts
   version: 33.0.2
-digest: sha256:78daa57e3ea77e7bcfde0f1f5f1b4ef5abe96656afab8ea4121cb16306834bc7
-generated: "2026-12-11T15:27:48.317231274Z"
+digest: sha256:91f8ee37269a72c454a671326c73277fe301af429836a1ec972a1a451e9944b8
+generated: "2026-12-15T06:26:50.447839155Z"
