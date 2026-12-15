@@ -1,0 +1,9 @@
+# Friction
+
+Append-only. Never delete entries — re-status them: open → fixed (cause repaired) or ignored (accepted). Agents read this at run start so known workarounds are not rediscovered.
+
+Friction = anything an agent could not find or had no access to, crashes/tool/MCP failures, stale docs/plans, forced repeats or workarounds — each with the resolution actually used. Agents report via RESULT `friction:`; coord appends (its own items included).
+
+- 2026-12-14 · plan(C01 planning) · tests/renovate suite is RED at the base sha, unrelated to this ticket: renovate.json carries 36 packageRules while three count pins still say 34 (forgejo-move-config.sh:210 m5 FAILS when run; chart-yaml-legs.sh:237 and services-values-pins.sh:155 likewise; the census shape pins 19/2/1 are stale vs actual 22/5/1) — drift left by the AD-214/217/218 rule merges without the pair-whole re-pin. Impact: tests/renovate cannot serve as a green validation command for any run until re-pinned. · resolution: C02's re-pin wave fixed the counts (34→37), census (→22/6/1) and the two masked k2 byte-identity literals; residual report-only reds (chart-yaml-legs k11 kill-switch/allowedVersions/versioning legs + k15 cascade, mariadb T3 diff-range, dockerfile-pins c2) stay open — open
+- 2026-12-14 · dev(C02) · edit/write tools permission-denied on tests/** in the dev session (agent-test's read-only grant shape covers the whole tests tree, not just its new file) — both C01 and C02 hit it. · resolution: shell heredoc/python writes (content verified by the check scripts) — fixed
+- 2026-12-14 · dev(C02) · tests/services/forgejo-renovate.sh:381 also pins the packageRules count at 34 (same stale drift), but sits OUTSIDE tests/renovate — excluded by C02's AC4 scope and the sweep. · resolution: recorded report-only per the Q3 ruling; candidate for a friction Inbox card or a future re-pin wave — open

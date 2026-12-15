@@ -222,14 +222,15 @@ const SUPPORTED = ['github-tags', 'github-releases', 'git-refs', 'node-version',
 // The release-notes rules are the tail of packageRules (AD-166 appended 22
 // behind the .agents/** kill-switch — its C01 added 23, its C03 deleted the
 // no-op golang rule — and AD-218/AD-217/AD-216/AD-224 added dotnet, mariadb,
-// MinusPod and node), sharing one vocabulary: a match scope, a description,
-// and sourceUrl / changelogUrl / fetchChangeLogs in any combination (the
-// census counts carriers, not rules: llama-swap, external-dns, mariadb and
-// MinusPod carry two fields). Full census 23 / 8 / 1 across all 38 rules: the
-// tail's 21 / 7 / 1 plus the two pre-kill-switch carriers enriched in place
-// (rule 5 alpine/helm hold — cf-214; rule 8 llama-swap scope rule — AD-207). `versioning` rides three carriers: wekan + seaweedfs
-// `semver-coerced` (D33-1A + D35) plus the llama-swap unified-vulkan regex
-// (AD-207).
+// MinusPod and node, and AD-221 added catthehacker/ubuntu), sharing one
+// vocabulary: a match scope, a description, and sourceUrl / changelogUrl /
+// fetchChangeLogs in any combination (the census counts carriers, not rules:
+// llama-swap, external-dns, mariadb and MinusPod carry two fields). Full
+// census 23 / 9 / 1 across all 39 rules: the tail's 21 / 8 / 1 plus the two
+// pre-kill-switch carriers enriched in place (rule 5 alpine/helm hold —
+// cf-214; rule 8 llama-swap scope rule — AD-207). `versioning` rides three
+// carriers: wekan + seaweedfs `semver-coerced` (D33-1A + D35) plus the
+// llama-swap unified-vulkan regex (AD-207).
 const rules = Array.isArray(cfg.packageRules) ? cfg.packageRules : [];
 const NOTES_KEYS = ['description', 'matchDatasources', 'matchUpdateTypes', 'matchPackageNames',
   'matchFileNames', 'sourceUrl', 'changelogUrl', 'fetchChangeLogs', 'versioning'];
@@ -240,12 +241,12 @@ const census = (rs) => ({
   off: atIdx(rs, (r) => r.fetchChangeLogs === 'off'),
 });
 const censusText = (c) => `sourceUrl ${c.src.length} / changelogUrl ${c.link.length} / fetchChangeLogs-off ${c.off.length}`;
-const shapeOk = (c) => c.src.length === 23 && c.link.length === 8 && c.off.length === 1;
+const shapeOk = (c) => c.src.length === 23 && c.link.length === 9 && c.off.length === 1;
 {
   const c = census(rules);
   const problems = [];
-  if (rules.length !== 38) problems.push(`packageRules has ${rules.length} entries, expected 38 (the 12 rules ahead of AD-166 — indices 0–11, the .agents/** kill-switch at 11 — the 22 AD-166 release-notes rules behind it, plus AD-218's dotnet, AD-217's mariadb, AD-216's MinusPod and AD-224's node rules)`);
-  if (!shapeOk(c)) problems.push(`expected 23 sourceUrl + 8 changelogUrl + 1 fetchChangeLogs-off rule, got ${censusText(c)}`);
+  if (rules.length !== 39) problems.push(`packageRules has ${rules.length} entries, expected 39 (the 12 rules ahead of AD-166 — indices 0–11, the .agents/** kill-switch at 11 — the 22 AD-166 release-notes rules behind it, plus AD-218's dotnet, AD-217's mariadb, AD-216's MinusPod, AD-224's node and AD-221's catthehacker/ubuntu rules)`);
+  if (!shapeOk(c)) problems.push(`expected 23 sourceUrl + 9 changelogUrl + 1 fetchChangeLogs-off rule, got ${censusText(c)}`);
   const killIdx = rules.findIndex((r) => Array.isArray(r.matchFileNames) && r.matchFileNames.includes('.agents/**'));
   const notesIdx = [...c.src, ...c.link, ...c.off];
   // The sanctioned pre-kill-switch carriers are exactly the two in-place
@@ -362,7 +363,7 @@ const shapeOk = (c) => c.src.length === 23 && c.link.length === 8 && c.off.lengt
 // --- k15 mutation [C01 AC1]: the k11 census is live, not vacuous -------------
 {
   const c = census(rules);
-  if (!shapeOk(c)) bad(`k15: mutation not runnable — the k11 shape (23/8/1) has not landed (${censusText(c)}); this line goes green in the commit k11 does`);
+  if (!shapeOk(c)) bad(`k15: mutation not runnable — the k11 shape (23/9/1) has not landed (${censusText(c)}); this line goes green in the commit k11 does`);
   else {
     const without = (i) => census(rules.filter((_, j) => j !== i));
     const after = [without(c.src[0]), without(c.link[0]), without(c.off[0])];

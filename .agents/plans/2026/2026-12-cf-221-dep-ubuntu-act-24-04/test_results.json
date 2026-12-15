@@ -1,0 +1,56 @@
+{
+  "ticket": "cf-221-dep-ubuntu-act-24-04",
+  "test_session": "agent-test (fresh session, launched 2026-12-14 after plan approval; C01/C02 both wave 1)",
+  "tip_at_authoring": {
+    "branch": "cf-221-dep-ubuntu-act-24-04",
+    "branch_point": "4f4084911618e158aad318a382ffcfbaa512dc0f",
+    "worktree": ".agents/worktrees/cf-221-dep-ubuntu-act-24-04"
+  },
+  "authored": {
+    "C01": ".agents/plans/2026/2026-12-cf-221-dep-ubuntu-act-24-04/check-comment-pr106.sh — grep check for COMMENT-PR106.md per the plan's Commands line (\"agent-test writes them as a check script in this folder\"): AC1 file exists + non-empty + the four section headings (Round 1 / Round 2 / risk / recommendation), AC2 both digest short-forms (7bf3a8a, b619571) + the PR #106 URL, AC3 the literal SAFE TO MERGE. AC4 (no claim beyond RESEARCH.md) is review's read by design, not a grep.",
+    "C02": "tests/renovate/catthehacker-changelog-url-rule.sh — house-shape (mariadb-changelog-rule.sh precedent) contract check: T1 renovate.json parses; T2 exactly one catthehacker packageRule AND it is the last entry (kill-switch ordering law); T3 the rule equals the RESEARCH.md/chunk snippet verbatim (matchers, changelogUrl commit-history URL, exact key set — a fetchChangeLogs/sourceUrl field or any rewrite reds out). The count-pin and census-shape legs stay in the EXISTING suite scripts, which dev re-pins in the C02 commit."
+  },
+  "teeth_verification": {
+    "method": "synthetic runs in /tmp/opencode (repo files untouched; scratch removed after)",
+    "C01": "positive synthetic COMMENT-PR106.md -> 4 ok / exit 0; SAFE TO MERGE removed -> AC3 fails; '## Round 2' heading downgraded -> AC1 heading leg fails; missing file (real state) -> AC1 fails",
+    "C02": "synthetic repo with the rule appended -> 3 ok / exit 0; rule not last -> T2 fails; fetchChangeLogs added -> T3 fails (key-set leg); changelogUrl rewritten -> T3 fails (value leg)"
+  },
+  "per_chunk_red_arms": {
+    "C01": ["all four checks DESIGNED RED at test tip: COMMENT-PR106.md does not exist yet"],
+    "C02": ["T2, T3 DESIGNED RED at test tip (rule absent); T1 green today and stays green"]
+  },
+  "measured_facts_for_dev": {
+    "packageRules_count_at_test_tip": 36,
+    "census_at_test_tip": "sourceUrl 22 / changelogUrl 5 / fetchChangeLogs-off 1 (indices src [5,8,12..30,34], link [8,30,31,33,35], off [32]; kill-switch .agents/** at index 11)",
+    "expected_after_C02": "37 rules, census 22/6/1, new rule at index 36 (last) — dev recomputes from the live file, never trusts this arithmetic (plan risk line)",
+    "fourth_count_pin": "tests/renovate/kubernetes-mcp-version-floor.sh k2 also pins the packageRules count at 34 — NOT one of the three pins C02's task list names, but task 4's grep sweep over the suite catches it; re-pin it in the same commit or the suite stays red"
+  },
+  "suite_baseline_at_test_tip": {
+    "pass": ["chart-lock-consistency.sh", "chart-pin-extraction-guard.sh", "system-upgrade-controller.sh"],
+    "fail_count_census_fixable_by_C02": [
+      "forgejo-move-config.sh m5: 36 vs 34",
+      "services-values-pins.sh v3: 36 vs 34",
+      "chart-yaml-legs.sh k11 count + census legs: 36 vs 34, 22/5/1 vs 19/2/1 (plus k15, which goes green when k11's shape lands)",
+      "kubernetes-mcp-version-floor.sh k2: 36 vs 34 (the fourth pin)"
+    ],
+    "fail_report_only_per_Q3": [
+      "chart-yaml-legs.sh k11 non-count legs: rules 5/8/8 carry release-notes fields before the kill-switch; rule 5 carries allowedVersions outside the NOTES_KEYS vocabulary; the versioning carrying set has drifted (a llama-swap regex pair appears)",
+      "mariadb-changelog-rule.sh T3: diff-range leg — branch tip == main base at test tip so merge-base..HEAD is empty; after C02 the range carries only the catthehacker rule, never MariaDB/server, so this leg stays red unless review re-runs it with DIFF_RANGE covering the AD-217 merge",
+      "dockerfile-pins.sh c2: expected npm @openchamber/web 2.9.0, live extraction 2.10.0 — stale version expectation, unrelated to counts"
+    ]
+  },
+  "open_question_for_coord": "C02 AC3 ('full tests/renovate suite green') is unreachable from count+census re-pins alone: the baseline carries report-only reds beyond the pins (chart-yaml-legs k11's kill-switch-position/allowedVersions/versioning legs + k15 cascade, mariadb T3's diff-range leg, dockerfile-pins c2's stale 2.9.0 expectation). Q3 says anything beyond counts/shape stays report-only, so AC3 and Q3 conflict unless AC3 is read as 'green for the counts it touches' (the AC's own parenthetical) or the review re-runs the range-dependent leg with its documented DIFF_RANGE. Test writer does not resolve; coord decides.",
+  "commands_at_test_tip": {
+    "pass": [
+      "bash -n tests/renovate/catthehacker-changelog-url-rule.sh",
+      "bash -n .agents/plans/.../check-comment-pr106.sh",
+      "bash tests/renovate/catthehacker-changelog-url-rule.sh T1 (1 ok — designed green leg)",
+      "npx aislop ci --changes (0 errors / 0 warnings)"
+    ],
+    "fail_designed_red": [
+      "bash .agents/plans/.../check-comment-pr106.sh (COMMENT-PR106.md absent)",
+      "bash tests/renovate/catthehacker-changelog-url-rule.sh (rule absent)"
+    ],
+    "baseline_recorded": "full tests/renovate directory run, per-script logs under /tmp/opencode/renovate-baseline-*.log (scratch, not durable)"
+  }
+}

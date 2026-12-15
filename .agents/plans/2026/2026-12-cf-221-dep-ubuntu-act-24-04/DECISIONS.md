@@ -1,0 +1,25 @@
+# Decisions
+
+Append-only. Newest at the bottom. Format: date, who (plan|cord|human), decision, alternatives rejected, why.
+
+## Conventions
+- Plan-folder artifacts (COMMENT-PR106.md) follow the AD-218 `COMMENT-PR125.md` precedent: the comment text lands in the ticket folder as the repo-side artifact; posting is the coord's end-state forge act.
+
+## Decisions
+- 2026-12-14 plan: research round is DONE (RESEARCH.md, both rounds, SAFE TO MERGE) — the Agent Decides Research stage is satisfied and the research is NOT re-run. Rejected: re-commissioning research; why: RESEARCH.md is upstream and complete.
+- 2026-12-14 plan: the run's deliverable is the PR #106 comment (the card's own ask), shipped as `COMMENT-PR106.md` in the ticket folder; the Dockerfile digest swap, PR #106 merge and chart-label pin stay owner/CI legs (runtime pin effect deferred). Rejected: planning the digest swap as this run's chunk; why: the launch scope notes defer it and the Renovate PR already carries the change.
+- 2026-12-14 plan: posting authority reading (Q2) — the card's explicit instruction "post a comment on PR #106 with Round 1 + Round 2 findings" is treated as the owner's in-session ask, authorizing the coord's forge comment on that NON-ticket PR under `pipeline-push-pr` (coord family carries the `global-forgejo` write row). Rejected: holding the comment as artifact-only; why: the card IS the owner's board-authored request, and the reservation exists to stop unsanctioned writes, not owner-authored asks. Recorded here per the launch's instruction; the batched round confirms or overrides (Q2).
+- 2026-12-14 plan: the optional `changelogUrl` renovate.json rule is NOT planned as committed work (Q1). Rejected: adopting it now; why: the card asks for research + comment, not config, and the required count re-pin wave would entangle the unrelated pre-existing 34→36 pin drift (one branch one concern). The drafted rule text stays in RESEARCH.md for a future adopt wave.
+- 2026-12-14 plan: served-id discovery for the easy route rows is not confirmable unattended — launches pass the route aliases and the ai-router front resolves them (kickoff fact, recorded in STATE.json `kickoff.resolved_models.route`).
+
+## Deferred
+- changelogUrl rule adopt wave (Q1 yes-answer): rule + re-pin the three count pins (forgejo-move-config.sh:210, chart-yaml-legs.sh:237, services-values-pins.sh:155) from 34 to 37 in one commit (pair-whole law).
+- tests/renovate base-red repair (Q3): pre-existing drift from the AD-214/217/218 merges; owner card or rides the Q1 wave.
+
+## Addendum — batched round answers + approval (2026-12-14)
+- 2026-12-14 human (batched round): Q1 = YES — adopt the link-only `changelogUrl` rule WITH the re-pin wave; the deferred adopt wave above is now chunk C02 (counts 34 → 37 in all three pins, census shape re-pinned to the live set — planning measured 22/5/1 pre-rule, link becomes 6 — recomputed by dev, in the same commit per pair-whole law). The "tests/renovate base-red repair" deferred item splits: the counts/census drift C02 touches is fixed BY C02; anything else stays report-only.
+- 2026-12-14 human: Q2 = YES — the card's explicit instruction authorizes the coord's forge comment on PR #106 at end state; the DECISIONS reading above stands, confirmed.
+- 2026-12-14 human: Q3 = report-only (see split above).
+- 2026-12-14 human: plan APPROVED with the C02 scope change; `plan_status` set to `approved` in STATE.json.
+- 2026-12-14 plan: owner note provenance (card comment 2026-12-12, id xQdBLkcaYHavNvRyS, not carried by the launch brief): "Renovate is already working with changelogs. If there is a viable changelog file for this dependency, it should be utilized - prefer an existing changelog source over reconstructing changelog information manually." RESEARCH.md's Round-1 finding satisfies it in the NEGATIVE — no viable changelog file exists upstream (zero releases/tags/CHANGELOG; malformed OCI source label) — so nothing existing exists to utilize, and the approved changelogUrl link rule (C02) is the remaining gap-filler, pointing at the upstream commit history (the de facto changelog). No changelog information is reconstructed manually anywhere in this plan. Rejected: treating the note as blocking or as a demand to force-fetch changelogs; why: the note's preference is honored by the verified negative finding.
+- 2026-12-14 coord: C02 AC3 ("full suite green") is read as "green for the counts/census C02 touches" + both new checks green, NOT literal whole-suite green — the test writer's baseline (test_results.json) classifies residual reds that no re-pin fixes (chart-yaml-legs kill-switch/allowedVersions/versioning legs + k15 cascade, mariadb T3 diff-range leg, dockerfile-pins c2 stale expectation) and the user ruled Q3 report-only. Dev must still re-pin ALL FOUR count pins (forgejo-move-config.sh, services-values-pins.sh, chart-yaml-legs.sh count+census, kubernetes-mcp-version-floor.sh — the fourth the plan's task list missed; the grep sweep catches it) or the suite stays red on the pins. Residual reds stay in FRICTION as report-only open items.
