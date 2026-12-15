@@ -499,7 +499,7 @@ jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
 for name, job in jobs.items():
     label = (job or {}).get('runs-on')
     if label not in LABELS:
-        print(f'FAIL: t4: {name}.runs-on is {label!r}, not one of the advertised act labels {sorted(LABELS)} (ubuntu-26.04 routes nowhere on lab runners)', file=sys.stderr)
+        print(f'FAIL: t4: {name}.runs-on is {label!r}, not one of the advertised act labels {sorted(LABELS)} (ubuntu-26.04 is a chart-pool routing label riding act-24.04 content per AD-226 C02; this workflow intentionally keeps the legacy label set)', file=sys.stderr)
         sys.exit(1)
 PY
 then

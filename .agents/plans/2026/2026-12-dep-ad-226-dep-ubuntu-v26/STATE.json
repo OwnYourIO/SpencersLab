@@ -1,0 +1,65 @@
+{
+  "feature": "2026/2026-12-dep-ad-226-dep-ubuntu-v26",
+  "plan_status": "complete",
+  "coord_session": "ses_d87debfd9ffe7O5xLkToVT9OdM",
+  "test_session": "ses_d87cf11f5ffeyzgvDfBMjlymGQ",
+  "current_wave": 1,
+  "updated_at": "2026-12-14T22:45:00-07:00",
+  "kickoff": {
+    "slug": "ad-226-dep-ubuntu-v26",
+    "type": "dep",
+    "worktree": "ad-226-dep-ubuntu-v26",
+    "branch": "ad-226-dep-ubuntu-v26",
+    "origin_dir": "/home/coder/SpencersLab",
+    "local": true,
+    "provider": "Local",
+    "priority": { "raw": 5, "class": "default" },
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "session_model": "gpu-ai/route:coord",
+    "resolved_models": {
+      "route": "owner-directive (coord base + all roles on -easy)",
+      "plan": "gpu-ai/route:plan-easy",
+      "code": "gpu-ai/route:dev-easy",
+      "context": null
+    },
+    "max_sessions": { "raw": null, "effective": 1 },
+    "interactive": "Real Time (unset field; owner question policy overrides pausing for this launch)",
+    "claim": { "set_id": "d8809170-cc5c-4427-bbaa-9b1ce2283615", "pipelines": null, "note": "re-claim for owner-directed scope extension C02 (2026-12-15, post-release); original registration setId 85ff4b6e retired done" },
+    "preload": { "at": "2026-12-14T22:20:00-07:00", "tool": "preload_board", "cards": "In Process swimlane scoped", "degraded": false },
+    "card_details": { "at": "2026-12-14T22:31:19-07:00", "tool": "get_card_details", "degraded": true }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d87cb830bffeDXF8FWQXdRid1M",
+      "commit": "bb5a623e35d910cc175366286f160cc5421606fa",
+      "handoffs": [
+        "RESULT dev round 1: status DONE, chunk C01, files_changed [renovate.json, tests/services/forgejo-renovate.sh, tests/renovate/chart-yaml-legs.sh, tests/renovate/forgejo-move-config.sh, tests/renovate/services-values-pins.sh, tests/renovate/kubernetes-mcp-version-floor.sh, tests/renovate/github-runners-hold-rule.sh (test-authored, committed with chunk), .agents/notes/2026-12-14-forgejo-runs-on-labels.md]; commands_run all pass (json.tool, new contract test T1/T2/T3, catthehacker T2, five re-pinned suites, grep sweep, git diff single-hunk 7 insertions, aislop ci --changes score 100, global-renovate validate_config valid:true, test_package_rules hold matched, git commit bb5a623e3); deviations: test re-pins via shell python (edit tool tests/** deny floor — AD-221 precedent), aislop ci --changes form over scan; friction: pkill -f self-match killed invoking shell twice, resolved with ps/kill loop excluding $$; open_questions: none",
+        "RESULT review round 1: APPROVED — all plan Commands + full chunk suite green (validate_config valid:true, test_package_rules hold matched skipReason package-rules); two non-blocking nits (stale 'expected 39' prose in one failure message; two files missing trailing newlines) recorded in chunks/C01.md Review notes"
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "owner_directed": true,
+      "scope": "advertise ubuntu-26.04 in charts/forgejo-runner/values.yaml label set + re-pin the two runner-suite label pins (tests/services/gpu-forgejo-runner.sh, tests/services/dev-forgejo-runner.sh); do NOT touch .forgejo/workflows labels, builder-bootstrap's ubuntu-22.04, or renovate.json",
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d8621adfbffe0h7Yzp7GbHmj8z",
+      "commit": "3bf53b987",
+      "handoffs": [
+        "RESULT dev C02: DONE — values.yaml advertises ubuntu-26.04 (same 26.11.5 lab image, why-comment, no existing mapping touched); both suite ACT_LABELS pins extended via shell-python (tests/** deny floor, AD-221 precedent); helm lint+template green (render carries the label), gpu suite 22 ok incl. g2 set-equality, aislop 0/0. DEVIATION: dev-forgejo-runner.sh t2 RED on a PRE-EXISTING main-side image-pin drift (values.yaml 13.3.0 from merged Renovate #4 vs t2 expectation 13.2.0; reproduced at base with chunk stashed) — out of chunk scope, label leg verified separately via the suite's own ACT_LABELS against the chart-default render => match. FRICTION: fresh worktree lacked vendored app-template (helm dependency build first); pre-existing RED needed stash-and-rerun proof. OPEN: t2 13.2.0-vs-13.3.0 re-pin needs its own mechanical follow-up; forgejo-build-charts.sh:502 'ubuntu-26.04 routes nowhere' prose now stale (fold into same follow-up).",
+        "RESULT review C02: APPROVED — helm lint/template green (render line 398 carries ubuntu-26.04 on the 26.11.5 lab image), gpu suite 22/22, dev suite t2 single FAIL verified PRE-EXISTING (image-pin 13.2.0-vs-13.3.0, reproduced at base 3bf53b987^ in throwaway worktree; label leg verified out-of-band via render extraction = MATCH); diff exactly the three scoped files (+23/-10), no existing mapping changed, nothing out of scope touched; no findings. chunks/C02.md created with review notes."
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

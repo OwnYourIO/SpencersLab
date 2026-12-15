@@ -227,8 +227,12 @@ const SUPPORTED = ['github-tags', 'github-releases', 'git-refs', 'node-version',
 // added the gnetId-1860 sourceUrl rule), sharing one
 // vocabulary: a match scope, a description, and sourceUrl / changelogUrl /
 // fetchChangeLogs in any combination (the census counts carriers, not rules:
-// llama-swap, external-dns, mariadb and MinusPod carry two fields). Full
-// census 24 / 9 / 1 across all 40 rules: the tail's 22 / 8 / 1 plus the two
+// llama-swap, external-dns, mariadb and MinusPod carry two fields). AD-229/
+// AD-230 widened the match-scope key to matchDepNames on the toolhive-operator
+// rule — the D33-1A-style vocabulary expansion, the rule's own shape pinned by
+// toolhive-oci-depname-rule.sh. Full census 24 / 9 / 1 across all 41 rules
+// (AD-226's github-runners hold carries none of the three): the tail's
+// 22 / 8 / 1 plus the two
 // pre-kill-switch carriers enriched in place (rule 5 alpine/helm hold —
 // cf-214; rule 8 llama-swap scope rule — AD-207). `versioning` rides three
 // carriers: wekan + seaweedfs `semver-coerced` (D33-1A + D35) plus the
@@ -247,7 +251,7 @@ const shapeOk = (c) => c.src.length === 24 && c.link.length === 9 && c.off.lengt
 {
   const c = census(rules);
   const problems = [];
-  if (rules.length !== 40) problems.push(`packageRules has ${rules.length} entries, expected 40 (the 12 rules ahead of AD-166 — indices 0–11, the .agents/** kill-switch at 11 — the 22 AD-166 release-notes rules behind it, plus AD-218's dotnet, AD-217's mariadb, AD-216's MinusPod, AD-224's node, AD-221's catthehacker/ubuntu and AD-227's gnetId-1860 sourceUrl rules)`);
+  if (rules.length !== 41) problems.push(`packageRules has ${rules.length} entries, expected 41 (the 12 rules ahead of AD-166 — indices 0–11, the .agents/** kill-switch at 11 — the 22 AD-166 release-notes rules behind it, plus AD-218's dotnet, AD-217's mariadb, AD-216's MinusPod, AD-224's node, AD-221's catthehacker/ubuntu and AD-227's gnetId-1860 sourceUrl rules (inserted mid-tail at index 32), and AD-226's github-runners hold rule inserted at index 39 immediately before catthehacker, which stays last — tail-position law)`);
   if (!shapeOk(c)) problems.push(`expected 24 sourceUrl + 9 changelogUrl + 1 fetchChangeLogs-off rule, got ${censusText(c)}`);
   const killIdx = rules.findIndex((r) => Array.isArray(r.matchFileNames) && r.matchFileNames.includes('.agents/**'));
   const notesIdx = [...c.src, ...c.link, ...c.off];

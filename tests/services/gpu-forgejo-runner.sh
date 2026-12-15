@@ -252,8 +252,9 @@ def bad(msg):
 # The baked-runner label set — the CHART DEFAULT (cf-55 fix round, D39/D40;
 # infra-instance re-pin cf-6-debug-forge-runner-docker-1, 2026-11-22). This
 # leg overlays only the gpu custom-values slice + a simulated --set url, so
-# it pins what the GPU release deploys: the chart default's four
-# act-24.04-family refs on git.spencerslab.com/curatedforest/forgejo-runner
+# it pins what the GPU release deploys: the chart default's five
+# act-24.04-content-family refs on git.spencerslab.com/curatedforest/forgejo-runner
+# (the fifth, ubuntu-26.04, a routing label per owner directive AD-226 C02)
 # plus plain act-22.04. The releases are no longer one-label-set: the DEV
 # release overrides runner.labels in its own services slice to pull from its
 # OWN instance registry (git.scifi.farm) — that pin site is held by
@@ -264,6 +265,9 @@ def bad(msg):
 ACT_LABELS = {
     'ubuntu-latest:docker://git.spencerslab.com/curatedforest/forgejo-runner:26.11.5',
     'ubuntu-24.04:docker://git.spencerslab.com/curatedforest/forgejo-runner:26.11.5',
+    # ubuntu-26.04 is a routing label only (owner directive AD-226 C02,
+    # 2026-12-15) — act-24.04 content until the rebuild ticket lands.
+    'ubuntu-26.04:docker://git.spencerslab.com/curatedforest/forgejo-runner:26.11.5',
     'ubuntu-22.04:docker://ghcr.io/catthehacker/ubuntu:act-22.04',
     'docker:docker://git.spencerslab.com/curatedforest/forgejo-runner:26.11.5',
     'node22:docker://git.spencerslab.com/curatedforest/forgejo-runner:26.11.5',
@@ -308,7 +312,7 @@ try:
         bad(f'g2: config connections are {sorted(conns)}, expected exactly [default]')
     conn = conns['default']
     if set(conn.get('labels') or []) != ACT_LABELS:
-        bad(f'g2: default.labels are {sorted(conn.get("labels") or [])}, expected the chart-default baked 5-label set {sorted(ACT_LABELS)} — the gpu release rides the chart default, whose act-24.04-family refs are git.spencerslab.com/curatedforest/forgejo-runner calendar pins (cf-55 D39/D40 lineage; infra-instance re-pin cf-6-debug-forge-runner-docker-1, 2026-11-22); a gpu release on an installer-less map is the first-fire failure D33 fixed')
+        bad(f'g2: default.labels are {sorted(conn.get("labels") or [])}, expected the chart-default baked 6-label set {sorted(ACT_LABELS)} — the gpu release rides the chart default, whose act-24.04-family refs are git.spencerslab.com/curatedforest/forgejo-runner calendar pins (cf-55 D39/D40 lineage; infra-instance re-pin cf-6-debug-forge-runner-docker-1, 2026-11-22); a gpu release on an installer-less map is the first-fire failure D33 fixed')
     ok('g2: config.yaml labels map equals the baked act set (helm+cr behind the 24.04-family labels, plain act-22.04 kept)')
 
     with open(cv_file) as f:

@@ -605,6 +605,13 @@
       "changelogUrl": "https://github.com/nodejs/node/releases"
     },
     {
+      "description": "AD-226: .forgejo workflows' runs-on: labels are Forgejo runner-routing labels (pool: charts/forgejo-runner/values.yaml), not GitHub-hosted runner selectors — no lab runner advertises ubuntu-26.04; hold the github-runners datasource (PR #80 class).",
+      "matchDatasources": [
+        "github-runners"
+      ],
+      "enabled": false
+    },
+    {
       "description": "AD-221: catthehacker/ubuntu act images carry a malformed OCI source label (github.com/catthehacker/catthehacker/docker_images, 404 — upstream workflow bug: IMAGE_LABEL_REPO=${{ github.repository }} doubles the owner) and Renovate's curated source-urls list has no entry; the upstream repo publishes zero releases/tags and no CHANGELOG, and digest-only updates change no version, so embedded notes are unreachable. Link the upstream commit history (the de facto changelog, weekly scheduled rebuilds) link-only — zero lookup impact.",
       "matchDatasources": [
         "docker"

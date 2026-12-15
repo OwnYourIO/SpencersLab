@@ -25,9 +25,10 @@
 #    the reference shape, never the value.
 #  - t6/t7: zero uses: steps — the actions mirror's inventory beyond
 #    actions/checkout is unproven and Renovate self-clones with its token
-#    (DECISIONS D8); t7 doubles as the accepted-churn tripwire: merge a
-#    stranded ubuntu-26.04 label bump anyway and this leg reddens for the next
-#    agent touching the file (DECISIONS D12).
+#    (DECISIONS D8); t7 doubles as the accepted-churn tripwire: a runs-on
+#    bump to a label no runner advertises reddens this leg for the next agent
+#    touching the file (DECISIONS D12; ubuntu-26.04 joined the advertised set
+#    via the AD-226 C02 advertisement).
 #  - t8: the ruling-consistency pair against renovate.json — exactly ONE
 #    manager claims the workflow's pins (pairs with forgejo-move-config.sh).
 #
@@ -314,11 +315,13 @@ ok "t6: two run-only steps (no uses:), both fail-fast, diag proves renovate --ve
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
-# The five labels both lab runners advertise (charts/forgejo-runner
-# values.yaml). The native github-actions manager PRs ubuntu-24.04 bumps to
-# labels no runner carries (ubuntu-26.04, DECISIONS D12/F11); if one is ever
-# merged, this leg reddens before the next agent touches the file.
-LABELS = {'ubuntu-latest', 'ubuntu-24.04', 'ubuntu-22.04', 'docker', 'node22'}
+# The six labels both lab runners advertise (charts/forgejo-runner
+# values.yaml): the five act-24.04-family labels plus ubuntu-26.04, a routing
+# label per owner directive AD-226 C02 (act-24.04-content until the deferred
+# rebuild; DECISIONS D12/F11 stranded the bump until the advertisement lands).
+# A bump to a label no runner carries still reddens this leg before the next
+# agent touches the file.
+LABELS = {'ubuntu-latest', 'ubuntu-24.04', 'ubuntu-22.04', 'docker', 'node22', 'ubuntu-26.04'}
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
 
 
@@ -378,12 +381,16 @@ need(not bot_hits,
 # C01; C03 deleted the no-op golang rule per D33-2A). The 34 went stale four
 # ways: AD-217 landed its rules without a re-pin (the pre-existing drift to
 # 36), AD-216's MinusPod rule landed on main without a re-pin (37th), and
-# cf-224's node changelogUrl rule is the 38th. AD-221's catthehacker/ubuntu
-# link-only rule (#296) landed as the 39th without its re-pin. AD-227 C02's
-# per-dep sourceUrl rule for gnetId 1860 is the 40th. The count re-pin lands
-# in the same commit as the rules — pair-whole law.
-need(len(rules) == 40,
-     f'packageRules has {len(rules)} entries, expected 40 (cf-135 D14\'s 9 + cf-6\'s calendar rule + the run -4 alpine/helm hold; the run-454 gpt-researcher python-base hold is the 12th; AD-166\'s release-notes rules are the 13th-34th; AD-217\'s rules are the 35th-36th and AD-216\'s MinusPod rule the 37th — their arrivals never re-pinned this count; cf-224\'s node changelogUrl rule is the 38th; AD-221\'s catthehacker/ubuntu link-only rule is the 39th; AD-227 C02\'s per-dep sourceUrl rule for gnetId 1860 is the 40th, pair-whole law)')
+# cf-224's node changelogUrl rule is the 38th — and this leg was never
+# re-pinned when AD-221's link-only catthehacker/ubuntu changelogUrl rule
+# arrived as the 39th (the pre-existing 38-vs-39 staleness). AD-227 C02's
+# per-dep sourceUrl rule for gnetId 1860 is the 40th (inserted mid-tail at
+# index 32). AD-229/AD-230 reworked the toolhive rule in place (matchDepNames
+# + description) without moving the count. AD-226 inserts its github-runners
+# hold rule as the 41st, immediately before catthehacker, which stays last.
+# The count re-pin lands in the same commit as the rules — pair-whole law.
+need(len(rules) == 41,
+     f'packageRules has {len(rules)} entries, expected 41 (cf-135 D14\'s 9 + cf-6\'s calendar rule + the run -4 alpine/helm hold; the run-454 gpt-researcher python-base hold is the 12th; AD-166\'s release-notes rules are the 13th-34th; AD-217\'s rules are the 35th-36th and AD-216\'s MinusPod rule the 37th — their arrivals never re-pinned this count; cf-224\'s node changelogUrl rule is the 38th; AD-221\'s link-only catthehacker/ubuntu changelogUrl rule is the 39th and this pin never moved (the stale 38 is absorbed here); AD-227 C02\'s per-dep sourceUrl rule for gnetId 1860 is the 40th; AD-226 inserts the github-runners hold rule as the 41st at index 39, before catthehacker, which stays last, pair-whole law)')
 need(len(legs) == 13, f'customManagers has {len(legs)} legs, expected 13 (no-net-additions invariant)')
 PY
 then

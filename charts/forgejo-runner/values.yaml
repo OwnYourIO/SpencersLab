@@ -145,8 +145,8 @@ runner:
   # server.connections.default.labels. The docker default is the baked
   # job-image set (cf-55 D39/D40), re-pointed to the instance registries
   # by the family-B per-release ruling (cf-6-debug-forge-runner-docker-1,
-  # 2026-11-22): the four act-24.04-family labels (ubuntu-latest,
-  # ubuntu-24.04, docker, node22) name
+  # 2026-11-22): the act-24.04-content-family labels (ubuntu-latest,
+  # ubuntu-24.04, ubuntu-26.04, docker, node22) name
   # git.spencerslab.com/curatedforest/forgejo-runner — the repo-built
   # image (containers/forgejo-runner: helm and cr baked over the
   # act-24.04 base) on the INFRA instance registry. The pull is done by
@@ -177,6 +177,11 @@ runner:
   labels:
     - ubuntu-latest:docker://git.spencerslab.com/curatedforest/forgejo-runner:26.11.5
     - ubuntu-24.04:docker://git.spencerslab.com/curatedforest/forgejo-runner:26.11.5
+    # ubuntu-26.04 is a routing label only (owner directive AD-226 C02,
+    # 2026-12-15): the act-26.04 content rebuild is a later ticket, so the
+    # label rides act-24.04 content until then — the OS-honesty tension is
+    # owner-accepted.
+    - ubuntu-26.04:docker://git.spencerslab.com/curatedforest/forgejo-runner:26.11.5
     - ubuntu-22.04:docker://ghcr.io/catthehacker/ubuntu:act-22.04
     - docker:docker://git.spencerslab.com/curatedforest/forgejo-runner:26.11.5
     - node22:docker://git.spencerslab.com/curatedforest/forgejo-runner:26.11.5
