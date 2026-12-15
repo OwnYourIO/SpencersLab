@@ -20,7 +20,7 @@ FROM docker.io/library/node:26-bookworm-slim
 # reproduce Netlify's output, and SCSS/.Resize only exist in the extended
 # binary.
 # renovate: datasource=github-releases depName=gohugoio/hugo
-ARG HUGO_VERSION=0.172.2
+ARG HUGO_VERSION=0.172.3
 # The tarball is not digest-verified. A digest ARG would be a second pin for
 # the release HUGO_VERSION already names, and renovate moves only the version.
 
