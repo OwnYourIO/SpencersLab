@@ -1,0 +1,234 @@
+{
+  "feature": ".agents/plans/2026/2026-12-cf-202-feat-blackbox-exporter-external-monitoring",
+  "plan_status": "complete",
+  "coord_session": "ses_d9928bcafffedW8TyqcYGcXrUg",
+  "test_session": "ses_d98e16a57ffeI3bVmsGUkk4HNN",
+  "current_wave": 1,
+  "updated_at": "2026-12-12T06:12:00-07:00",
+  "plan": {
+    "session": "ses_d99005d2dffexzmYa3ShqsKVQ9",
+    "stage": "Planning",
+    "status": "APPROVED",
+    "plan_file": "2026-12-11-feat-blackbox-exporter-external-monitoring.md",
+    "files_changed": [
+      ".agents/plans/2026/2026-12-cf-202-feat-blackbox-exporter-external-monitoring/2026-12-11-feat-blackbox-exporter-external-monitoring.md",
+      ".agents/plans/2026/2026-12-cf-202-feat-blackbox-exporter-external-monitoring/DECISIONS.md",
+      ".agents/plans/2026/2026-12-cf-202-feat-blackbox-exporter-external-monitoring/FRICTION.md",
+      ".agents/plans/2026/2026-12-cf-202-feat-blackbox-exporter-external-monitoring/chunks/C01.md",
+      ".agents/plans/2026/2026-12-cf-202-feat-blackbox-exporter-external-monitoring/chunks/C02.md"
+    ],
+    "headline": "Probe CRD scrape shape (blackbox-native, default-discovered by proxy-local Alloy, remote-writes to monitoring Prometheus); chart-owned Probe template; DNS route A (hostAliases, pod-scoped static snapshot of current hosts; future auto-discovered hosts resolve via public DNS wildcard CNAME); image ghcr.io/prometheus/blackbox-exporter:v0.30.0 (corrects RESEARCH v0.29.0); alerts = PrometheusRule in monitoring cluster (N=14); Grafana dashboard gnetId 7587 already provisioned (no new dashboard); no secrets (no custom-values leg). 2 chunks: C01 chart+trio (M, wave 1), C02 alerts (S, wave 2).",
+    "owner_answers": {
+      "OQ-2": "yes — no new public ingress; probes existing *.spencerslab.com hosts",
+      "OQ-3": "targets.ingress auto-discovery (overrides plan's static-list recommendation)",
+      "OQ-4": "cluster-internal ingress (overrides plan's omit-leg-3 recommendation); Ingress NOT published to external-dns",
+      "OQ-5": "N=14 days",
+      "clusterBase": "exclude cluster/traefik from the probe set",
+      "approval": "APPROVED"
+    },
+    "open_questions": [],
+    "next_suggested": "coord launches agent-test (writes C01/C02 test files per the chunks' Tests lists), then C01 dev (chart + trio + Probe + hostAliases + cluster-internal ingress)."
+  },
+  "kickoff": {
+    "card": "Lk7Ao8EcmyTLqNBBS",
+    "card_number": 202,
+    "card_link": "https://wekan.spencerslab.com/b/TNQJ2BrXenZovngTS/ai-dev/Lk7Ao8EcmyTLqNBBS",
+    "slug": "cf-202-feat-blackbox-exporter-external-monitoring",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/cf-202-feat-blackbox-exporter-external-monitoring",
+    "branch": "cf-202-feat-blackbox-exporter-external-monitoring",
+    "branch_source": "kickoff mint — git worktree add -b fallback (worktree_create tool not registered on host; priv granted, tool absent — see card 'Reduce coord context usage')",
+    "origin_dir": "/home/coder/SpencersLab",
+    "models": { "plan": "gpu-ai/qwen4-35b-radiance", "code": "gpu-ai/qwen4-35b-radiance" },
+    "local": true,
+    "model_ruling": "owner 2026-12-11: gpu-ai/qwen4-35b-radiance for ALL tiers this run (supersedes AD-194 S8)",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "priority": { "raw": null, "class": "default" },
+    "claim": {
+      "set_id": "6fa02ff7-b2b0-4f05-a80b-3d63dee547b0",
+      "pipelines": null,
+      "note": "reconciler spawn (ses_da6c1e807ffetPtSR3J9oolmc5), OWNER DIRECTIVE 2026-12-11; -pr variant (Deployment checked). TAKEOVER 1 (2026-12-12T05:52-07:00): original row 7aa73500 triaged dead during compaction stalls (card stayed Executing, no foreign holder); RUN SUPERSEDED stopped the step, owner answered the sanctioned question YES — re-registered as 6b54b085. TAKEOVER 2 (2026-12-12T06:10-07:00): after the Final-Review HITL Form wait that row vanished from the registry (second RUN SUPERSEDED); the owner's explicit Deployment directive (pull main, push, PR) is the sanctioned continuation answer (never a second question) — re-registered fresh as 6fa02ff7-b2b0-4f05-a80b-3d63dee547b0, same card, same session."
+    },
+    "commits": "none yet"
+  },
+  "exploration": {
+    "session": "ses_d99223c8affeMUD3C5cRxHBab7",
+    "stage": "Exploration",
+    "status": "DONE",
+    "explore_md": "EXPLORE.md",
+    "files_changed": [".agents/plans/2026/2026-12-cf-202-feat-blackbox-exporter-external-monitoring/EXPLORE.md"],
+    "headline": "owner IP 5.78.101.168 holds (proxy-remote.spencerslab.com, wildcard CNAME; apex differs); no blackbox exporter exists; Grafana dashboard gnetId 7587 already provisioned twice in services/monitoring/prod/values.yaml; closest analog chart charts/exporter-mikrotik; all three DNS routes reachable in common-5.0.1; exporter rides proxy-local, Prometheus rides monitoring via k8s-monitoring Alloy remote-write; k8s-monitoring ScrapeConfig discovery OFF by default.",
+    "open_questions": [
+      "OQ-1 Needs research: yes — cross-cluster scrape shape (Probe CRD vs ServiceMonitor vs ScrapeConfig; k8s-monitoring scrapeConfigs discovery OFF by default) + upstream blackbox module/metric shapes (http_2xx, probe_ssl_earliest_cert_expiry) vs the pinned image",
+      "OQ-2 coordination — the card's 'generic ingress work in proxy-local' matches no ticket; freshest proxy-local leg is ai-router c733096b8. Confirm intent (exporter adds NO new public ingress, probes existing hosts?)",
+      "OQ-3 planning — probe-target list: 69 proxy-local Ingress hosts grounded as the candidate set; hand-maintained vs auto-discovered",
+      "OQ-4 planning — trio leg 3: exporter-mikrotik analog has no proxy subdomain; /probe must not be public. Omit or cluster-internal ingress?",
+      "OQ-5 planning/owner — cert-expiry alert threshold N days"
+    ],
+    "next_suggested": "coord routes OQ-1 to agent-research, then agent-plan sizes the chart + trio + picks the DNS route (A/B/C) and scrape shape from EXPLORE.md §5c/§6."
+  },
+  "research": {
+    "session": "ses_d990e7da0ffe8MxaBfdqqtctn9",
+    "stage": "Agent Decides Research",
+    "status": "DONE",
+    "research_md": "RESEARCH.md",
+    "files_changed": [".agents/plans/2026/2026-12-cf-202-feat-blackbox-exporter-external-monitoring/RESEARCH.md"],
+    "headline": "No cross-cluster scrape: proxy-local's k8s-monitoring Alloy discovers the scrape object, scrapes the exporter's /probe in-cluster, remote-writes probe metrics to prometheus.spencerslab.com/api/v1/write; monitoring Prometheus only stores/queries. Probe CRD is the fit (blackbox-native, default-discovered probes.enabled:true in k8s-monitoring 4.5.5, natively expands staticConfig.static[] or auto-discovers the 69 Ingress objects via targets.ingress). ServiceMonitor cannot fan out to N probe targets; ScrapeConfig discovery is OFF by default. One http_2xx (http-prober) module covers health/status/response-time/TLS expiry. Upstream v0.29.0 (2026-10-07); last breaking v0.28.0 (--log.prober, module config unaffected).",
+    "corrections": ["ssl_expired and drop_2xx are NOT upstream module names", "probe_ssl_current_expiry does not exist — use probe_ssl_earliest_cert_expiry"],
+    "open_questions": [
+      "OQ-2 coordination/owner — confirm intent: exporter adds NO new public ingress and probes the existing hosts? (card's 'generic ingress work in proxy-local' matches no ticket; freshest proxy-local leg is ai-router c733096b8)",
+      "OQ-3 planning — probe-target list: static target list vs Probe targets.ingress auto-discovery",
+      "OQ-4 planning — trio leg 3: /probe must not be public. Omit the proxy values entry or use a cluster-internal ingress?",
+      "OQ-5 owner — cert-expiry alert threshold N days (metric confirmed probe_ssl_earliest_cert_expiry)",
+      "clusterBase — whether proxy-local clusterBase hosts (cluster, traefik) belong in the probe set if targets.ingress is chosen"
+    ],
+    "next_suggested": "coord routes to agent-plan to size charts/blackbox-exporter + the service trio and pick the DNS route (EXPLORE §6) and scrape shape (Probe CRD per RESEARCH §1c)."
+  },
+  "test_writing": {
+    "session": "ses_d98e16a57ffeI3bVmsGUkk4HNN",
+    "stage": "Test Writing",
+    "status": "DONE",
+    "files_changed": ["tests/services/proxy-local-blackbox-exporter.sh", "tests/services/monitoring-blackbox-alerts.sh"],
+    "headline": "C01 contract tests/services/proxy-local-blackbox-exporter.sh (legs t1-t10: chart lint/render, workload image pin, Service name/port, hostAliases DNS override + clusterBase exclusion, blackbox.yml http_2xx module, Probe CRD targets.ingress + clusterBase-excluding relabelingConfigs, cluster-internal Ingress with no external-dns label/annotation, trio charts: entry, sentinel-1:1 absence). C02 contract tests/services/monitoring-blackbox-alerts.sh (legs t1-t4: monitoring PrometheusRule render, target-down probe_success==0, cert-expiry probe_ssl_earliest_cert_expiry < 14*86400, alert metadata). Both red-by-design (implementation absent), verified green-vs-correct / red-vs-wrong against /tmp/opencode fixtures.",
+    "dev_notes": [
+      "C02: Prometheus {{ $labels.* }} templating inside alert annotations must be escaped or Helm parses it as a Go template and the render fails — the t1 render leg catches this.",
+      "Friction: services/proxy-local/prod/values.yaml carries a duplicate YAML anchor ('port' defined twice) that plain yaml.safe_load rejects — use the dev-forgejo-runner.sh t2 anchor-strip pre-pass; the charts: block is anchor-free so the strip cannot disturb the t9 entry."
+    ],
+    "next_suggested": "coord launches C01 dev (chart + trio + Probe + hostAliases + cluster-internal ingress); the dev variant runs tests/services/proxy-local-blackbox-exporter.sh while implementing and review re-runs it first."
+  },
+  "card_writeback": {
+    "at": "2026-12-12T05:48:07-07:00",
+    "slug": "already appended at kickoff (RaNeqvh9YoT4bnkZ8) — not duplicated",
+    "checklist_prune": "35 unchecked items deleted across Services/Type/Model(s)/Lifecycle/Human in the Loop; surviving checked items are the on-card record"
+  },
+  "final_review": {
+    "session": "ses_d9801fc23ffeIZQ62Ny4Vq0sCn",
+    "stage": "Final Review",
+    "status": "DONE",
+    "verdict": "APPROVED",
+    "owner_decision": "2026-12-12 Final Review stop: APPROVED with two rulings — (1) EXCLUDE scifi.farm (strict *.spencerslab.com scope) → C01 fix round 2; (2) Deployment authorized: pull main into the ticket branch, push, create the PR (explicit user request per pipeline-push-pr).",
+    "coherence": "C01's Probe generates exactly the metrics C02's alerts query; nothing fell between chunks. Diff is exactly 9 files, all in scope; no leftover scaffolding. Plan goal met as a whole.",
+    "findings": "none (no blocker / major / minor).",
+    "commands_run": ["helm dependency update => pass", "helm lint => pass", "helm template (standalone + release proxy-local-blackbox-exporter) => pass", "trio grep => pass", "sentinel 1:1 => pass", "monitoring alerts render => pass", "proxy-local-blackbox-exporter.sh => pass (12 ok)", "monitoring-blackbox-alerts.sh => pass (4 ok)", "helm lint monitoring => pass (0 failed)", "aislop => pass (no analyzable files)"],
+    "open_items_carried_to_owner": [
+      "scifi.farm scope — live proxy-local Ingress the Probe auto-discovers but not *.spencerslab.com / no public A record",
+      "hostAliases snapshot 50 hosts vs EXPLORE's 69 Ingresses — post-deploy reconcile",
+      "llama-moe.spencerslab.com present despite cf-160 retirement — confirm inert pin vs false-alert risk",
+      "$labels.instance annotation — post-deploy verify"
+    ],
+    "next_suggested": "coord proceeds to the checked Deployment stage / PR (branch committed locally, not pushed — push is the Deployment-stage decision)."
+  },
+  "deployment": {
+    "at": "2026-12-12T07:05:00-07:00",
+    "rebase": "branch rebased onto origin/main (7 commits, no conflicts)",
+    "push": "git push -u origin cf-202-feat-blackbox-exporter-external-monitoring => pass; remote tip c35c8b8131a0466b4389ed45e56d3910f8cf473b (ls-remote verified); no push-sha CI runs expected (aislop fires on PR; build lanes ride the main fan post-merge)",
+    "pr": "NOT opened by the run — coord has no write-forge surface; owner creates at https://git.spencerslab.com/CuratedForest/SpencersLab/compare/main...cf-202-feat-blackbox-exporter-external-monitoring with footer wekan-card: AD-202 · cf-202-feat-blackbox-exporter-external-monitoring · card=Lk7Ao8EcmyTLqNBBS · https://wekan.spencerslab.com/b/TNQJ2BrXenZovngTS/ai-dev/Lk7Ao8EcmyTLqNBBS",
+    "card": "moved Executing → Review; pipeline_release(outcome: done)"
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 2,
+      "review_rounds": 2,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d98b48f43ffewy0LlLqY2D6C1w",
+      "review_session": "ses_d986a12afffe980v1UeVaAESj7",
+      "handoffs": [
+        {
+          "stage": "dev",
+          "session": "ses_d98b48f43ffewy0LlLqY2D6C1w",
+          "status": "DONE",
+          "commit": "3f74ecc39",
+          "files_changed": ["charts/blackbox-exporter/Chart.yaml", "charts/blackbox-exporter/Chart.lock", "charts/blackbox-exporter/values.yaml", "charts/blackbox-exporter/templates/probe.yaml", "charts/blackbox-exporter/templates/ingress.yaml", "services/proxy-local/prod/values.yaml", "tests/services/proxy-local-blackbox-exporter.sh"],
+          "commands_run": ["helm dependency update => pass", "helm lint => pass", "helm template => pass", "trio grep => pass", "OVERRIDE_VIA_CUSTOM_VALUES absence => pass", "bash tests/services/proxy-local-blackbox-exporter.sh => pass (12 ok)", "npx aislop ci --changes => pass"],
+          "deviations": "blackbox.yml mounted at /etc/blackbox/config.yml (upstream default); the chunk asked dev to confirm the path against the image CMD, but no docker daemon in the agent session, so it could not be confirmed.",
+          "open_questions": [
+            "Verify the Probe relabelingConfigs source label — dev used __tmp_ingress_address per prometheus-operator promcfg.go, but the Probe CRD API doc comment names __tmp_prometheus_ingress_address; if the deployed consumer (k8s-monitoring Alloy) uses the latter the clusterBase drop is a no-op.",
+            "The hostAliases snapshot (50 hosts) includes scifi.farm — a live proxy-local Ingress but not a *.spencerslab.com host and no public A record; confirm it belongs in the probe set.",
+            "The cluster-internal ingress host is blackbox-exporter.proxy-local.internal (hardcodes the cluster name; chart is proxy-local-specific)."
+          ],
+          "next_suggested": "coord reviews C01 (commit 3f74ecc39); C02 follows once C01 is approved."
+        },
+        {
+          "stage": "review",
+          "session": "ses_d986a12afffe980v1UeVaAESj7",
+          "verdict": "APPROVED",
+          "commands_run": ["helm lint => pass", "helm template => pass", "trio grep => pass", "sentinel 1:1 => pass", "bash tests/services/proxy-local-blackbox-exporter.sh => pass (12 ok)"],
+          "open_question_verdicts": {
+            "relabeling_source_label": "dev CORRECT (__tmp_ingress_address); the clusterBase drop is NOT a no-op — k8s-monitoring Alloy's config_gen_probe.go + its unit test emit target_label __tmp_ingress_address and append user relabelingConfigs last; __tmp_prometheus_ingress_address exists only in the API doc comment (a documentation bug). Owner's clusterBase exclusion holds.",
+            "scifi_farm": "OPEN — owner scope call, not a C01 blocker. scifi.farm is a live proxy-local Ingress the Probe auto-discovers (and the dev's hostAliases include), but NOT *.spencerslab.com (the card's scope) and no public A record. Strict scope would need a drop relabelingConfig + removal from hostAliases.",
+            "cluster_internal_ingress_host": "ACCEPTABLE — blackbox-exporter.proxy-local.internal hardcodes the cluster name, but the chart is proxy-local-specific by design."
+          },
+          "test_file_integrity": "tests/services/proxy-local-blackbox-exporter.sh entered git only with 3f74ecc39; matches the chunk's t1-t10 contract; no evidence of dev modification.",
+          "minor_nits": ["four new files lack trailing newlines", "hostAliases snapshot is 50 hosts vs EXPLORE's 69 Ingresses (post-deploy reconcile)", "llama-moe.spencerslab.com present despite the cf-160 retirement (confirm it isn't still discovered+probed)"],
+          "next_suggested": "C01 approved — coord proceeds to C02; route the scifi.farm scope question to the owner."
+        },
+        {
+          "stage": "dev",
+          "round": 2,
+          "session": "ses_d98b48f43ffewy0LlLqY2D6C1w",
+          "status": "DONE",
+          "commit": "a9b594dc4 (rebased: bb85673cb)",
+          "trigger": "owner Final Review ruling: EXCLUDE scifi.farm — strict *.spencerslab.com scope",
+          "files_changed": ["charts/blackbox-exporter/values.yaml", "charts/blackbox-exporter/templates/probe.yaml"],
+          "commands_run": ["helm dependency update => pass", "bash tests/services/proxy-local-blackbox-exporter.sh => pass (12 ok)", "helm lint => pass", "helm template => pass", "npx aislop ci --changes => pass (0 errors, 0 warnings)"],
+          "deviations": "none — scifi.farm removed from hostAliases (49 hosts, all *.spencerslab.com); Probe drop (^|\\.)scifi\\.farm(:[0-9]+)?$ added on __tmp_ingress_address alongside the verbatim clusterBase drop; committed a9b594dc4, not pushed.",
+          "friction": "gitignored charts/ dependency dir absent at round start — helm dependency update re-populated it (local setup only).",
+          "open_questions": "scifi.farm drop runtime efficacy rides the same post-deploy check as the clusterBase drop (no non-*.spencerslab.com target should appear in probe series).",
+          "next_suggested": "coord pushes the ticket branch at the Deployment stage per the owner directive."
+        },
+        {
+          "stage": "review",
+          "round": 2,
+          "session": "ses_d93fbd6aeffegFeUJPDLQ3tz8Y",
+          "verdict": "APPROVED",
+          "commands_run": ["helm dependency update => pass", "helm lint => pass", "helm template (release proxy-local-blackbox-exporter) => pass", "proxy-local-blackbox-exporter.sh => pass (12 ok)", "monitoring-blackbox-alerts.sh => pass (4 ok)", "trio grep => pass", "sentinel 1:1 => pass", "npx aislop ci --changes => pass (0 errors 0 warnings)"],
+          "verdicts": "hostAliases exactly one line removed (49 hosts, all *.spencerslab.com, no dupes); drop regex verified against the engine's fully-anchored relabel semantics (^(?s:regex)$) — matches apex scifi.farm +/- port only, 16 shapes checked, no over-match; clusterBase drop + __tmp_ingress_address verbatim intact; fix touches exactly the two chart files.",
+          "minor_nonblocking": "probe.yaml:48-49 comment says the drop matches 'any subdomain' — under full anchoring it matches only the apex (+port); inert today (no scifi.farm subdomain target can exist). Deferred to DECISIONS.md.",
+          "next_suggested": "Deployment stage: push + PR (branch rebased on origin/main, committed locally)."
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d981d8bd3ffejnW4P8mDcMRZaB",
+      "review_session": "ses_d98107641ffe8zqdL3EN13vruE",
+      "handoffs": [
+        {
+          "stage": "dev",
+          "session": "ses_d981d8bd3ffejnW4P8mDcMRZaB",
+          "status": "DONE",
+          "commit": "ad07ff1a6",
+          "files_changed": ["services/monitoring/prod/templates/blackbox-alerts.yaml", "tests/services/monitoring-blackbox-alerts.sh"],
+          "commands_run": ["helm lint services/monitoring/prod => pass", "helm template => pass", "bash tests/services/monitoring-blackbox-alerts.sh => pass (4 ok)", "bash tests/services/proxy-local-blackbox-exporter.sh => pass (12 ok, C01 regression)", "npx aislop ci --changes => pass"],
+          "deviations": "none against the chunk/plan ACs or scope. Git: committed the chunk work locally (ad07ff1a6) per the -pr contract; did NOT push — push is the Deployment-stage decision.",
+          "open_questions": [
+            "Push/PR — branch committed locally (ad07ff1a6) but not pushed; coord/user decides (push would be git push -u origin <branch> and trigger CI).",
+            "Live-series labels — exprs key off metric NAMES only (robust), but the annotations' $labels.instance assumes the instance label carries the probed target; confirm the remote-written series labels post-deploy."
+          ],
+          "next_suggested": "coord reviews C02 (commit ad07ff1a6); C02 is the final chunk, so after review + the final whole-plan review the run proceeds to the checked Deployment stage / PR."
+        },
+        {
+          "stage": "review",
+          "session": "ses_d98107641ffe8zqdL3EN13vruE",
+          "verdict": "APPROVED",
+          "commands_run": ["helm template => pass", "bash tests/services/monitoring-blackbox-alerts.sh => pass (4 ok)", "bash tests/services/proxy-local-blackbox-exporter.sh => pass (12 ok)", "helm lint => pass (0 failed)"],
+          "open_question_verdicts": {
+            "push_pr": "confirmed — branch committed locally (ad07ff1a6), not pushed; Deployment-stage decision, not a C02 blocker.",
+            "live_series_labels": "annotations render correctly (t1); the $labels.instance assumption is a post-deploy verification item, not a defect (exprs key off metric names so alerts fire regardless)."
+          },
+          "test_integrity": "monitoring-blackbox-alerts.sh entered git only with ad07ff1a6; matches the t1-t4 contract; no evidence of dev modification.",
+          "next_suggested": "C02 approved — coord proceeds to the final whole-plan review, then the checked Deployment stage / PR."
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

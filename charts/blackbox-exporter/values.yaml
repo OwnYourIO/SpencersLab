@@ -1,0 +1,71 @@
+# Chart's own auxiliary root values, read by templates/probe.yaml (the Probe CRD).
+# The app-template subchart cannot see top-level values, so the Probe scrape
+# wiring lives here at the chart root and is consumed by the parent-side template.
+probe:
+  module: http_2xx
+  interval: 1m
+  scrapeTimeout: 30s
+
+app-template:
+  global:
+    nameOverride: blackbox-exporter
+
+  controllers:
+    blackbox-exporter:
+      annotations:
+        reloader.stakater.com/auto: "true"
+      containers:
+        main:
+          image:
+            repository: ghcr.io/prometheus/blackbox-exporter
+            tag: v0.30.0
+          probes:
+            liveness:
+              enabled: true
+            readiness:
+              enabled: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+
+  # No hostAliases here by design: the pod's probed-hostname resolution is
+  # steered by per-host DNS-override objects (headless Service + EndpointSlice
+  # pairs) rendered from proxy.subdomains by
+  # services/proxy-local/prod/templates/blackbox-dns-overrides.yaml — the
+  # chart carries no hardcoded URL list (owner directive 2026-12-12).
+
+  service:
+    blackbox-exporter:
+      controller: blackbox-exporter
+      ports:
+        http:
+          port: 9115
+
+  configMaps:
+    config:
+      data:
+        blackbox.yml: |-
+          modules:
+            http_2xx:
+              prober: http
+              timeout: 10s
+              http:
+                # The upstream default is ip6; the proxy-remote edge is IPv4-only,
+                # so an ip6-first probe would mis-probe it.
+                preferred_ip_protocol: ip4
+
+  persistence:
+    config:
+      type: configMap
+      name: '{{ .Release.Name }}'
+      globalMounts:
+        - path: /etc/blackbox/config.yml
+          subPath: blackbox.yml

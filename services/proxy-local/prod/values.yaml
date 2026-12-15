@@ -57,6 +57,9 @@ charts:
     #repository: https://ownyourio.github.io/SpencersLab/
     namespace: default
     ServerSideApply: "true"
+  blackbox-exporter:
+    namespace: default
+    ServerSideApply: "true"
 
 proxy:
   middlewares: 

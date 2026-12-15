@@ -1,0 +1,53 @@
+{{/*
+The Probe CRD is the blackbox-native scrape object (the common 5.x library has
+no native Probe class, so this is a parent-side template). It rides the same
+Application as the workload. proxy-local's k8s-monitoring Alloy discovers it by default
+(probes.enabled: true) and remote-writes the probe metrics to the monitoring
+Prometheus.
+
+Targets use targets.ingress auto-discovery (owner OQ-3): the selector picks the
+proxy-local Ingress objects by their external-dns label. The clusterBase
+cluster/traefik Ingresses carry the SAME external-dns label (proxy-ingress.yaml
+sets it unconditionally), so a selector alone cannot drop them — the
+relabelingConfigs drop the <name>.<clusterName>.<domain> hosts and the
+scifi.farm host (owner scope ruling 2026-12-12: strict *.spencerslab.com scope;
+the scifi-farm subdomain overrides domain: scifi.farm, a different zone with no
+public A record). The operator captures the original ingress host into
+__tmp_ingress_address before it rewrites __address__ to the prober, and appends
+these relabelings last, so the drop matches the host.
+*/}}
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: blackbox-exporter
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: blackbox-exporter
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  prober:
+    url: {{ .Release.Name }}:9115
+    scheme: http
+    path: /probe
+  module: {{ .Values.probe.module }}
+  interval: {{ .Values.probe.interval }}
+  scrapeTimeout: {{ .Values.probe.scrapeTimeout }}
+  targets:
+    ingress:
+      selector:
+        matchLabels:
+          external-dns: enabled
+      relabelingConfigs:
+        - sourceLabels:
+            - __tmp_ingress_address
+          regex: '^(cluster|traefik)\..*'
+          action: drop
+        # Owner scope ruling 2026-12-12: strict *.spencerslab.com scope — the
+        # scifi-farm Ingress (domain: scifi.farm) is a different zone with no
+        # public A record; drop it so a non-scope host cannot fire
+        # BlackboxProbeTargetDown. Matches the scifi.farm apex and any
+        # subdomain, with an optional port.
+        - sourceLabels:
+            - __tmp_ingress_address
+          regex: '(^|\.)scifi\.farm(:[0-9]+)?$'
+          action: drop

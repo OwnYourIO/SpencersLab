@@ -1,0 +1,8 @@
+apiVersion: v2
+name: blackbox-exporter
+version: 2026.12.1
+appVersion: 0.30.0
+dependencies:
+- name: app-template
+  version: 5.4.0
+  repository: https://bjw-s-labs.github.io/helm-charts/

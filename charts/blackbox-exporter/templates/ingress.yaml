@@ -1,0 +1,35 @@
+{{/*
+Trio leg 3 — cluster-internal ingress (owner OQ-4). The exporter's /probe must
+stay non-public, so this Ingress deliberately carries NO external-dns label and
+NO external-dns.alpha.kubernetes.io/target annotation: external-dns never sees
+it. The proxy-local proxy.subdomains mechanism always publishes (its label is
+unconditional), so leg 3 is this chart-owned template, not a proxy.subdomains
+entry.
+
+In-cluster hostname: blackbox-exporter.proxy-local.internal. It is not in public
+DNS, so in-cluster clients reach it through the proxy-local traefik LoadBalancer
+(10.0.77.54) with this Host header (traefik routes on the Host, not on a DNS
+record). Alloy itself scrapes the exporter via its Service, so this ingress is
+the in-cluster convenience path, not the scrape path.
+*/}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: blackbox-exporter
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: blackbox-exporter
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: blackbox-exporter.proxy-local.internal
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Release.Name }}
+                port:
+                  number: 9115

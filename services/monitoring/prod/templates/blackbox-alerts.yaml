@@ -1,0 +1,41 @@
+{{/*
+Blackbox probe alert rules. The exporter rides proxy-local, but its probe
+metrics are remote-written to the monitoring Prometheus and Alertmanager
+lives there too — so the rules must ride the monitoring cluster, where the
+series and the alert routing exist. The monitoring Prometheus selects all
+rules (ruleSelector: {} + ruleSelectorNilUsesHelmValues: false), so no label
+gate is needed on this object.
+
+The alert annotations carry Prometheus-side {{ $labels.* }} templating, which
+is escaped as {{"{{"}} … }} so Helm does not parse it as a Go template.
+*/}}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: blackbox-exporter
+  labels:
+    app.kubernetes.io/name: blackbox-exporter
+spec:
+  groups:
+    - name: blackbox-exporter.rules
+      rules:
+        - alert: BlackboxProbeTargetDown
+          # Headline availability signal: one probe target failing every
+          # check for 5m means the external path to it is broken.
+          expr: probe_success == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: 'Probe target {{"{{"}} $labels.instance }} is down'
+            description: 'The blackbox probe of {{"{{"}} $labels.instance }} has failed for 5 minutes. The target is unreachable from the external monitoring path (proxy-remote edge).'
+        - alert: BlackboxCertificateExpiringSoon
+          # Earliest-expiring cert in the chain inside the 14-day window
+          # (N=14, owner-confirmed). Already-expired certs match too.
+          expr: probe_ssl_earliest_cert_expiry - time() < 14 * 86400
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'TLS certificate for {{"{{"}} $labels.instance }} expires within 14 days'
+            description: 'The earliest-expiring certificate in the chain for {{"{{"}} $labels.instance }} expires within 14 days.'

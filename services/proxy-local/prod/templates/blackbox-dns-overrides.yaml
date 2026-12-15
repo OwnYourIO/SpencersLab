@@ -1,0 +1,83 @@
+{{- /*
+Blackbox probe-target DNS steering — per-host override objects rendered from
+proxy.subdomains, the same endpoint source the generic ingress process
+(templates/proxy/proxy-ingress.yaml) renders its Ingresses from.
+
+WHY: the blackbox exporter's probes must traverse the EXTERNAL path (proxy-remote
+public edge -> autossh -> proxy-local traefik). The exporter pod resolves the
+probed hostnames through the cluster resolver first (ndots:5 search path); a
+selectorless headless Service named after each probed hostname, published in
+the exporter's OWN namespace, makes the first search hop
+(<hostname>.<ns>.svc.cluster.local) return the edge IP directly — a
+deterministic external-path guarantee that needs no hostname list in the chart
+(owner directive 2026-12-12: no hardcoded URLs; templating stays out of the
+generic appset — appset.yaml is byte-identical to origin/main). If an object is
+ever missing, resolution falls through to public DNS — the verified wildcard
+CNAME (*.spencerslab.com -> proxy-remote -> the same edge IP) — so the failure
+mode degrades to the same edge, never to the in-cluster path.
+
+Per derived host, TWO objects:
+- Service: clusterIP None, NO selector, name = the full hostname (RFC1123
+  subdomain names with dots are legal). port == targetPort (a k8s requirement
+  for selectorless headless Services).
+- EndpointSlice (discovery.k8s.io/v1 — the API CoreDNS serves headless records
+  from on this stack; the legacy Endpoints object is deprecated and is not the
+  served path): the control plane does not create slices for selectorless
+  Services, so this template owns the address — one address, the edge IP.
+
+Exclusions mirror the approved probe scope: clusterBase entries (cluster,
+traefik — cluster-internal hosts, not public edge) and entries whose rendered
+hostname leaves the $.Values.domain zone (today scifi-farm, domain: scifi.farm;
+owner scope ruling 2026-12-12: strict *.spencerslab.com scope).
+
+Namespace: the blackbox Application's destination namespace, read from the same
+charts.blackbox-exporter entry the ApplicationSet uses for it — search-path
+steering only works when the objects sit in the exporter pod's OWN namespace.
+*/}}
+{{- $subdomains := ((.Values.proxy | default dict).subdomains | default dict) }}
+{{- $ns := ((index (.Values.charts | default dict) "blackbox-exporter") | default dict).namespace | default "default" }}
+{{- /* Edge IP = the public A record of proxy-remote.spencerslab.com; the
+       public DNS *.spencerslab.com wildcard CNAMEs to the same host. */}}
+{{- $edgeIP := "5.78.101.168" }}
+{{- range $name, $config := $subdomains }}
+{{- if not ($config.clusterBase | default false) }}
+{{- $hostname := $config.domain | default (printf "%s.%s" $name $.Values.domain) }}
+{{- if hasSuffix (printf ".%s" $.Values.domain) $hostname }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $hostname }}
+  namespace: {{ $ns }}
+  labels:
+    app.kubernetes.io/part-of: blackbox-monitoring
+spec:
+  clusterIP: None
+  ports:
+    - name: https
+      protocol: TCP
+      port: 443
+      targetPort: 443
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: {{ $hostname }}-manual-ipv4
+  namespace: {{ $ns }}
+  labels:
+    kubernetes.io/service-name: {{ $hostname }}
+    endpointslice.kubernetes.io/managed-by: blackbox-dns-overrides
+    app.kubernetes.io/part-of: blackbox-monitoring
+addressType: IPv4
+ports:
+  - name: https
+    protocol: TCP
+    port: 443
+endpoints:
+  - addresses:
+      - {{ $edgeIP }}
+    conditions:
+      ready: true
+{{- end }}
+{{- end }}
+{{- end }}
