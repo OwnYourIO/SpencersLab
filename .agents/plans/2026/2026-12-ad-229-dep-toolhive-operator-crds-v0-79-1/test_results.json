@@ -1,0 +1,24 @@
+{
+  "role": "test",
+  "chunk": "C01",
+  "written_at": "2026-12-14",
+  "test_files": [
+    "tests/services/forgejo-renovate.sh (t8 count re-pin 38->39, history comment extended; no new test file per the chunk's Tests section)",
+    ".agents/plans/2026/2026-12-ad-229-dep-toolhive-operator-crds-v0-79-1/chunks/C01.md (## Test notes: concrete re-runnable shape check + expected post-edit outcomes + dev/review notes)"
+  ],
+  "finding": "Plan premise stale: renovate.json carries 39 packageRules, not 38. AD-221 (#296, 1b735c107) landed the 39th rule (ghcr.io/catthehacker/ubuntu link-only changelogUrl) without re-pinning t8 — every other renovate suite already pins 39 (services-values-pins v3, kubernetes-mcp-version-floor k2, forgejo-move-config m5, chart-yaml-legs k11); t8 was the sole miss and the suite was RED on the unedited file. Re-pinned t8 38->39 per the chunk's own Task 2 contingency (pair-whole law). Dev must keep the count at 39 after the replace-in-place and commit the re-pin with the renovate.json edit.",
+  "pre_edit_results": {
+    "bash tests/services/forgejo-renovate.sh (before re-pin)": "fail — t8: 39 entries, expected 38 (pre-existing drift from AD-221)",
+    "bash tests/services/forgejo-renovate.sh (after re-pin)": "pass — 10 ok, t9 default-skip, exit 0",
+    "python3 -m json.tool renovate.json": "pass",
+    "shape check (Test notes block)": "fail by design pre-edit — exactly the three shape legs red: AC1-full-oci-names, AC1-bare-names-gone, AC1-byte-exact-research-shape; AC3-count, rule-exists-once, AC2-sourceUrl, AC2-no-extra-keys green",
+    "npx aislop ci --changes": "pass — 0 errors, 0 warnings (covers the t8 edit)",
+    "bash tests/renovate/external-dns-changelog-rule.sh": "fail — PRE-EXISTING, UNRELATED to C01: T3 needs a live base..HEAD diff (cf-223 edit already merged -> 0 changed rules), T4 census stale (pins 38/8, actual 39/9). Not in this plan's Commands; coord decision (follow-up card or leave)."
+  },
+  "expected_post_edit": {
+    "shape check": "all 7 legs PASS, exit 0",
+    "bash tests/services/forgejo-renovate.sh": "exit 0",
+    "git diff -U0 renovate.json": "every +/- line inside the toolhive entry (description + two matchPackageNames lines); entry index/position unchanged",
+    "global-renovate validate_config": "valid:true — inline configContent only (isolated filesystem); byte-exact transfer per AD-214 (no hand-typed base64)"
+  }
+}

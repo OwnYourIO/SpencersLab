@@ -1,0 +1,145 @@
+{
+  "feature": "2026/2026-12-ad-229-dep-toolhive-operator-crds-v0-79-1",
+  "plan_status": "complete",
+  "plan_status_basis": "owner launch directive pre-authorizes continuation to the PR end state — plan-approval pause WAIVED for this run (AD-229, 2026-12-14). Marked complete on final whole-plan review APPROVED (2026-12-14).",
+  "coord_session": "ses_d87dea8efffecnvoR8xSAEEH4c",
+  "test_session": "ses_d87c501d1ffebQ6kfx4wHiEIkV",
+  "current_wave": 1,
+  "updated_at": "2026-12-14T22:56:34-07:00",
+  "kickoff": {
+    "slug": "ad-229-dep-toolhive-operator-crds-v0-79-1",
+    "type": "dep",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-229-dep-toolhive-operator-crds-v0-79-1",
+    "branch": "ad-229-dep-toolhive-operator-crds-v0-79-1",
+    "session_model": "gpu-ai/route:coord (variant default — session record read at kickoff)",
+    "resolved_models": {
+      "route": "owner-directive (coord route:coord; all other roles easy variants)",
+      "plan": "gpu-ai/route:plan-easy",
+      "code": "gpu-ai/route:dev-easy",
+      "context": "declared 1048576 (catalog rows route:plan-easy/route:dev-easy, .opencode/opencode.jsonc); session record reports no limit field — effective window unproven"
+    },
+    "models_directive": "owner directive: ALL non-coord roles on easy variants — research route:research-easy, test route:test-easy, chunk review route:review-easy, final review route:plan-easy (all discovery-confirmed in the declared catalog)",
+    "local": true,
+    "priority": { "raw": null, "class": "default" },
+    "interactive": "owner-policy",
+    "max_sessions": { "raw": "unset-resolved", "effective": 1 },
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "claim": {
+      "set_id": "db870909-3ea2-4064-ad58-a83a5ffc9383",
+      "pipelines": null,
+      "note": "manual owner kickoff, card id handed in launch"
+    },
+    "board_context": {
+      "preload": { "tool": "preload_board", "swimlane": "In Process", "cards": 158, "degraded": false },
+      "card_details": { "tool": "get_card_details", "degraded": false }
+    }
+  },
+  "chunks": {
+    "research": {
+      "status": "done",
+      "handoffs": [
+        {
+          "round": "research-1",
+          "result": {
+            "status": "DONE",
+            "chunk": "research",
+            "files_changed": [".agents/plans/2026/2026-12-ad-229-dep-toolhive-operator-crds-v0-79-1/RESEARCH.md"],
+            "commands_run": ["readonly-forgejo get_pull_request_by_index/list_pull_request_files/list_issue_comments/list_repo_pull_requests/get_issue_by_index => pass", "git log/show/grep pin sweep => pass", "raw.githubusercontent Renovate 45.34.3 source reads (helmv3 oci/extract, package-rules matchers) => pass", "api.github.com per-tag release bodies v0.57.0-v0.80.0 => pass (rate-limited on search/tree endpoints, worked around)", "global-renovate validate_config => pass (valid:true)", "global-renovate test_package_rules shipped-vs-corrected rule => pass (0 vs 1 match)"],
+            "deviations": "none",
+            "friction": "GitHub anonymous API rate-limited code-search/tree endpoints mid-run — resolved via raw.githubusercontent file reads + per-tag release endpoints; global-renovate test_package_rules takes flat dep fields, not a samples array (first call silently evaluated an empty dep context) — resolved by re-calling with flat fields",
+            "open_questions": "(1) card scope vs reality — PR #75 is closed/superseded and 0.79.1 is already on main (AD-251 C02); best guess: ticket becomes the renovate.json rule-fix + this risk record, optionally extended to open #302/#303 (0.80.0, safe-to-merge, human-owned merge); impact low. (2) rule-fix vehicle: replace the existing toolhive sourceUrl rule in place with the validated corrected shape (full OCI packageNames) — standing policy says add without asking; plan should name the commit. (3) verify tests/services/forgejo-renovate.sh has no packageRule-count assertion broken by the replace-in-place (best guess: count unchanged). KEY FINDING for the plan: the shipped rule's matchPackageNames uses bare chart names but Renovate matches packageName = ghcr.io/stacklok/toolhive/toolhive-operator-{,crds} — it provably never fires (test_package_rules 0-vs-1 match; #302/#303 note-less while same-batch sibling rules fired); the corrected rule shape is in RESEARCH.md, validated.",
+            "next_suggested": "coordinator adds the corrected sourceUrl rule (validated shape in RESEARCH.md) as the ticket's code deliverable, records that 0.79.1 already landed via AD-251 (SAFE, no config changes needed), and leaves #302/#303 (0.80.0, maintenance-only) to the human merge decision."
+          }
+        }
+      ]
+    },
+    "plan": {
+      "status": "done",
+      "final_review": "APPROVED",
+      "handoffs": [
+        {
+          "round": "final-review-1",
+          "result": {
+            "status": "DONE",
+            "chunk": "plan",
+            "verdict": "APPROVED",
+            "files_changed": [".agents/plans/2026/2026-12-ad-229-dep-toolhive-operator-crds-v0-79-1/chunks/C01.md (Final whole-plan review notes appended — the only write)"],
+            "commands_run": ["bash tests/services/forgejo-renovate.sh => pass (10 ok, t9 skip, exit 0)", "python3 -m json.tool renovate.json => pass", "Test notes 7-leg python shape block => pass (all 7 legs incl. byte-exact RESEARCH.md-shape equality, exit 0)", "git diff -U0 797c11a0e..a1be2fbc5 -- renovate.json => pass (entry-containment, position unchanged)", "npx aislop ci --changes => pass (0 errors, 0 warnings, exit 0)", "global-renovate validate_config (inline configContent, push-then-read at a1be2fbc5, zero hand-typing) => pass (valid: true; re2 WARN = known validator-env note)", "git show --stat a1be2fbc5 + 479f37d5a + git diff --stat 797c11a0e..HEAD => pass (scope: renovate.json + t8 re-pin + plan folder only)", "git ls-remote origin <branch> => pass"],
+            "deviations": "none",
+            "friction": "none",
+            "open_questions": "none new — origin tip was a1be2fbc5 at review time (bookkeeping 479f37d5a local-only then; rides the PR push). Pre-existing external-dns-changelog-rule.sh red remains deferred per FRICTION/Test notes (not in this plan's Commands).",
+            "next_suggested": "coord proceeds to end-state: PR #75 findings comment, branch push + ticket PR (per pipeline-push-pr, including the bookkeeping commit), card hand-off"
+          }
+        },
+        {
+          "round": "plan-1",
+          "result": {
+            "status": "DONE",
+            "chunk": "plan",
+            "files_changed": [".agents/plans/2026/2026-12-ad-229-dep-toolhive-operator-crds-v0-79-1/2026-12-14-dep-toolhive-operator-crds-v0-79-1.md", ".agents/plans/2026/2026-12-ad-229-dep-toolhive-operator-crds-v0-79-1/STATE.json", ".agents/plans/2026/2026-12-ad-229-dep-toolhive-operator-crds-v0-79-1/DECISIONS.md", ".agents/plans/2026/2026-12-ad-229-dep-toolhive-operator-crds-v0-79-1/FRICTION.md", ".agents/plans/2026/2026-12-ad-229-dep-toolhive-operator-crds-v0-79-1/chunks/C01.md"],
+            "commands_run": ["python3 -m json.tool STATE.json => pass", "grep tests/services/forgejo-renovate.sh (t8 count==38, no toolhive shape pin) => pass", "sed renovate.json:420-440 (rule present as RESEARCH.md describes) => pass"],
+            "deviations": "none",
+            "friction": "RESEARCH.md dated 2026-12-15 vs workspace clock 2026-12-14 — plan-of-record named per workspace clock (Q4) · resolved",
+            "open_questions": "Q1 scope-vs-stale-premise (rule-fix + risk record taken); Q2 rule-fix vehicle (in-place one-commit taken); Q3 suite re-pin (VERIFIED: t8 count-only at 38, replace-in-place keeps it, no re-pin); Q4 plan filename date (workspace clock wins); Q5 post findings comment on closed PR #75 anyway (yes taken; degrade to card comment if write denied) — all five ride the plan's ## Open questions for the PR body",
+            "next_suggested": "coord writes CARD.yaml, runs agent-test (confirm suite + grep checks), then agent-dev-pr on C01 per the owner-directive easy-variant tiers, then coord end-state (PR #75 comment, push, ticket PR)."
+          }
+        }
+      ]
+    },
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d87bf8e60ffeR7XPZdXUPPWYc8",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "round": "review-1",
+          "result": {
+            "status": "DONE",
+            "chunk": "C01",
+            "verdict": "APPROVED",
+            "files_changed": [".agents/plans/2026/2026-12-ad-229-dep-toolhive-operator-crds-v0-79-1/chunks/C01.md (Review notes appended — the only write)"],
+            "commands_run": ["python3 -m json.tool renovate.json => pass", "bash tests/services/forgejo-renovate.sh => pass (10 ok, t9 default-skip, exit 0; t8 count 39)", "Test notes 7-leg python shape block => pass (all 7 legs incl. byte-exact RESEARCH.md-shape equality, exit 0)", "git diff -U0 797c11a0e..a1be2fbc5 -- renovate.json => pass (only the toolhive entry's description + 2 matchPackageNames lines; position unchanged)", "git show --stat a1be2fbc5 => pass (renovate.json + forgejo-renovate.sh only)", "npx aislop ci --changes => pass (0 errors, 0 warnings, exit 0)", "global-renovate validate_config (inline configContent, push-then-read transfer) => pass (valid: true; re2 WARN = known validator-env note)"],
+            "deviations": "first byte-exactness leg used a JS FNV-1a hash and falsely mismatched (h*0x01000193 overflows 2^53 before >>>0); resolved with direct string equality forge===local (identical: true) plus a localhost http.server cross-check — content is byte-exact, no code concern",
+            "friction": "readonly-forgejo get_file_content lost one reply mid-call (large payload); a plain retry succeeded — result shape is {Result: \"<file text>\"}, the AD-214 double-JSON-encoded note",
+            "open_questions": "none new — the test-agent's three open questions (plan text says 38 vs live 39; external-dns-changelog-rule.sh pre-existing red; widened file scope) already ride STATE.json/plan for coord's end-state blocks",
+            "next_suggested": "coord proceeds to end-state: final whole-plan review, PR #75 findings comment, ticket PR, card hand-off"
+          }
+        },
+        {
+          "round": "dev-1",
+          "result": {
+            "status": "DONE",
+            "chunk": "C01",
+            "files_changed": ["renovate.json", "tests/services/forgejo-renovate.sh"],
+            "commands_run": ["python3 -c count => pass (39, unchanged by replace-in-place)", "python3 -m json.tool renovate.json => pass", "bash tests/services/forgejo-renovate.sh => pass (10 ok, t9 default-skip, exit 0)", "Test notes 7-leg shape block => pass (all 7 legs incl. byte-exact RESEARCH.md-shape equality, exit 0)", "git diff -U0 renovate.json => pass (only the toolhive entry's description line + 2 matchPackageNames lines, position unchanged)", "global-renovate validate_config (inline configContent, byte-exact localhost http.server fetch transfer) => pass (valid: true; re2 WARN is the known validator-env note)", "npx aislop ci --changes => pass (0 errors, 0 warnings, score 100)", "git commit => pass (a1be2fbc5)", "git push + git ls-remote origin <branch> => pass (remote branch at a1be2fbc5)"],
+            "deviations": "(1) plan/chunk text says count invariant 38; live count is 39 (AD-221 stale premise, recorded in C01 ## Test notes) — edit kept 39, t8 38→39 re-pin rides the same commit per pair-whole law. (2) RESEARCH.md shape's matchDatasources single-line form rendered in the file's expanded-array style; parsed-JSON equality proven by the byte-exact shape leg (passed). (3) aislop-gate flagged the extended description as comment-slop — false positive: it is a Renovate schema field carrying the required packageName rationale, not a code comment; aislop ci --changes itself reports 0 errors/0 warnings.",
+            "friction": "pkill -f \"http.server 8767\" matched the invoking shell's own command line and SIGTERM'd the whole command before commit ran — resolved by re-running with a bracket-escaped pgrep pattern; no state lost (commit re-run clean).",
+            "open_questions": "none (test-agent open questions already ride the plan's ## Open questions; nothing new from dev)",
+            "next_suggested": "launch agent-review on C01 (re-run the suite + Test notes block as review step 1), then coord end-state: PR #75 findings comment, ticket PR creation, card hand-off.",
+            "commit": "a1be2fbc58fc5d6b05446cb445315a56fb0ea930",
+            "pushed": "origin/ad-229-dep-toolhive-operator-crds-v0-79-1 at a1be2fbc5"
+          }
+        },
+        {
+          "round": "test-1",
+          "result": {
+            "status": "DONE",
+            "chunk": "C01",
+            "files_changed": ["tests/services/forgejo-renovate.sh (t8 count re-pin 38→39 + history-comment extension)", ".agents/plans/2026/2026-12-ad-229-dep-toolhive-operator-crds-v0-79-1/chunks/C01.md (## Test notes appended)", ".agents/plans/2026/2026-12-ad-229-dep-toolhive-operator-crds-v0-79-1/test_results.json"],
+            "commands_run": ["bash tests/services/forgejo-renovate.sh (pre-re-pin) => fail (t8: 39 entries, expected 38 — pre-existing drift)", "bash tests/services/forgejo-renovate.sh (post-re-pin) => pass (10 ok, t9 skip, exit 0)", "python3 -m json.tool renovate.json => pass", "shape check (Test notes block, pre-edit) => fail by design on exactly the 3 shape legs (AC1-full-oci-names, AC1-bare-names-gone, AC1-byte-exact-research-shape) / 4 legs green", "npx aislop ci --changes => pass (0 errors, 0 warnings)", "bash tests/renovate/external-dns-changelog-rule.sh => fail (pre-existing, unrelated)"],
+            "deviations": "the plan/chunk premise 'count is 38' is wrong — renovate.json carries 39 packageRules (AD-221 #296 landed the 39th, ghcr.io/catthehacker/ubuntu, without re-pinning t8; every other renovate suite already pins 39). Per the chunk's own Task 2 contingency (pair-whole law) t8 was re-pinned 38→39 so the suite is green against the unedited file; dev must keep the count at 39 (NOT 38) after the replace-in-place and commit the re-pin together with the renovate.json edit. No new test file, per the chunk's Tests section — the plan's grep/parse checks are made concrete and re-runnable in chunks/C01.md's new ## Test notes (7-leg python block incl. a byte-exact RESEARCH.md-shape equality leg, plus the git-diff leg for 'no other rule moved').",
+            "friction": "none",
+            "open_questions": "(1) plan Risks line + Q3 still say 38 — coord may want to correct the plan text to 39 (best guess: leave the plan-of-record alone, the Test notes carry the correction; impact trivial). (2) tests/renovate/external-dns-changelog-rule.sh is red on main independent of C01 — T3 requires a live base..HEAD diff (its cf-223 edit is already merged, so 0 changed rules) and T4's census pins 38/8 vs actual 39/9; best guess: a stale contract suite from a merged wave, not C01's to fix (one branch one concern) — coord decides follow-up card vs leave. (3) chunk 'Files in scope: renovate.json (the only file)' now also carries the t8 re-pin in the same commit (sanctioned by Task 2) — coord may note the widened scope.",
+            "next_suggested": "launch agent-dev-pr on C01: replace the toolhive rule in place (byte-exact RESEARCH.md shape, count stays 39), run the Test notes checks to all-green + `git diff -U0 renovate.json` entry-containment, validate_config via inline configContent (byte-exact transfer per AD-214), and commit renovate.json + the t8 re-pin in one commit."
+          }
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}
