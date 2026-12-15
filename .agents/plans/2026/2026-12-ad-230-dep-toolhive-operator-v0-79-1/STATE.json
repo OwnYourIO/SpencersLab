@@ -1,0 +1,70 @@
+{
+  "feature": "2026/2026-12-ad-230-dep-toolhive-operator-v0-79-1",
+  "plan_status": "complete",
+  "coord_session": "ses_d87dea898ffezFmydFTbnFFv05",
+  "test_session": "ses_d87ce77f0ffeN3aGeNWa76uNT5",
+  "current_wave": 1,
+  "updated_at": "2026-12-14T22:31:09-07:00",
+  "kickoff": {
+    "slug": "ad-230-dep-toolhive-operator-v0-79-1",
+    "worktree": "ad-230-dep-toolhive-operator-v0-79-1",
+    "local": false,
+    "session_model": "gpu-ai/route:coord",
+    "priority": {"raw": 5, "class": "default"},
+    "interactive": "unset (Real Time governs; owner question policy overrides pauses for this launch)",
+    "max_sessions": {"raw": null, "effective": 1},
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "claim": {"set_id": "e9066f47-88a9-4549-86ab-73442e8d7c2b", "pipelines": null, "note": "fresh kickoff; slug field was empty; owner manual launch"},
+    "origin_dir": "/home/coder/SpencersLab",
+    "branch": "ad-230-dep-toolhive-operator-v0-79-1",
+    "commits": "pending",
+    "resolved_models": {
+      "route": "gpu-ai/route:coord",
+      "plan": "gpu-ai/route:plan-easy",
+      "code": "gpu-ai/route:dev-easy",
+      "context": null
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d87ca57bbffe9UfvM2sY1faFII",
+      "review_session": "ses_d87c670f6ffemq2yXDa6RJ11fB",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "round": 1,
+          "status": "DONE",
+          "files_changed": ["renovate.json", "tests/renovate/toolhive-oci-depname-rule.sh"],
+          "commit": "b0aa843a5e7e7c9858c008ffc918b6f6f9950084",
+          "deviations": "t8 re-pin not in dev's commit — agent-dev-pr tests/** deny floor; routed to test session per mechanical-repair law (coord ruling stands)",
+          "commands_run": ["toolhive-oci-depname-rule.sh red pre-fix => fail (by design)", "toolhive-oci-depname-rule.sh => pass 6/6", "python3 -m json.tool renovate.json => pass", "forgejo-renovate.sh => fail (t8 pre-existing red, re-pin pending in test session)", "global-renovate validate_config => pass", "global-renovate lint_config => pass", "test_package_rules OCI toolhive-operator => pass", "test_package_rules OCI toolhive-operator-crds => pass", "test_package_rules plain-docker => pass", "npx aislop ci --changes => pass"]
+        },
+        {
+          "round": "review-1",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "files_changed": ["chunks/C01.md (review notes)"],
+          "commands_run": ["toolhive-oci-depname-rule.sh => pass 6/6", "RENOVATE_CONFIG=<8f9be3fb4> toolhive-oci-depname-rule.sh => pass (designed red)", "forgejo-renovate.sh => pass (10 ok, t8 green at 39)", "python3 -m json.tool renovate.json => pass", "npx aislop ci --changes => pass (score 100)", "global-renovate validate_config/lint_config/test_package_rules x3 => pass"],
+          "findings": "one non-blocking nit: stale (38) in new test header — folded via test session"
+        }
+      ]
+    }
+  },
+  "test_handoffs": [
+    {"session": "ses_d87ce77f0ffeN3aGeNWa76uNT5", "round": "re-pin", "status": "DONE", "files_changed": ["tests/services/forgejo-renovate.sh"], "commands_run": ["forgejo-renovate.sh => pass (10 ok, t8 green)", "toolhive-oci-depname-rule.sh => pass 6/6", "rule-count probe => 39"]}
+  ],
+  "final_review": {
+    "session": "ses_d87c17250ffef9fG5l5zHXcejv",
+    "verdict": "APPROVED",
+    "diff": "8f9be3fb4..53fca807c",
+    "commands_run": ["toolhive-oci-depname-rule.sh => pass", "designed-red on 8f9be3fb4 => fail (by design)", "forgejo-renovate.sh => pass", "json.tool => pass", "aislop ci --changes => pass"],
+    "findings": "cosmetic nits only (test-file EOF newline + mode 100644 vs 100755; CARD.yaml absent per repo-wide convention) — accepted, not blocking"
+  },
+  "blocked": [],
+  "deferred": []
+}

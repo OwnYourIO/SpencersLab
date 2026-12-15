@@ -423,13 +423,13 @@
       "sourceUrl": "https://github.com/supabase/postgres"
     },
     {
-      "description": "Point the changelog fetcher at the toolhive-operator upstream; stacklok is the live org (containers/toolhive is a 404), releases named v0.70.1-style. matchPackageNames must carry the FULL OCI package path: the helmv3 manager gives oci:// chart deps depName=<chart name> (what the PR table shows) but packageName=<registry>/<chart> (what matchPackageNames matches), so bare chart names never match in production.",
+      "description": "Point the changelog fetcher at the toolhive-operator upstream; stacklok is the live org (containers/toolhive is a 404), releases named v0.70.1-style. Matcher keys on matchDepNames: these are oci:// helm-chart deps filed under the docker datasource with depName = chart name and packageName = the full ghcr.io/stacklok/toolhive/<chart> path, and matchPackageNames matches packageName, so it can never fire for them.",
       "matchDatasources": [
         "docker"
       ],
-      "matchPackageNames": [
-        "ghcr.io/stacklok/toolhive/toolhive-operator",
-        "ghcr.io/stacklok/toolhive/toolhive-operator-crds"
+      "matchDepNames": [
+        "toolhive-operator",
+        "toolhive-operator-crds"
       ],
       "sourceUrl": "https://github.com/stacklok/toolhive"
     },
