@@ -27,6 +27,7 @@ Transport: streamable-http on 0.0.0.0:8080 (chosen for Kubernetes;
 
 from __future__ import annotations
 
+import json
 import logging
 import math
 import os
@@ -54,6 +55,29 @@ log = logging.getLogger("wekan-mcp")
 READ_ONLY = os.environ.get("WEKAN_MCP_READ_ONLY", "").strip().lower() in (
     "1", "true", "yes", "on",
 )
+
+
+# cf-194 C08 (owner ruling Q10): a board's create defaults, so a card created
+# through MCP arrives ticked without every caller restating the same map. The
+# value is a JSON object {boardId: {checklist title: [item title, ...]}} emitted
+# from scripts/provision-board.py's CHECKLIST_SPEC ("checked" bags), never
+# hand-maintained beside it. Read defensively and kept SEPARATE from the
+# credential block below: an unset value is simply no map (no warning), a present
+# but malformed/non-mapping value degrades to an empty map with exactly one
+# warning, and only a bad credential may still die at import (the AC4 difference
+# in kind — a defaults blob must never become the startup death that credential
+# validation legitimately is).
+BOARD_CREATE_DEFAULTS: dict = {}
+try:
+    _raw_defaults = os.environ.get("WEKAN_CREATE_DEFAULTS_JSON", "")
+    if _raw_defaults:
+        _parsed_defaults = json.loads(_raw_defaults)
+        if not isinstance(_parsed_defaults, dict):
+            raise ValueError("WEKAN_CREATE_DEFAULTS_JSON must be a JSON object")
+        BOARD_CREATE_DEFAULTS = _parsed_defaults
+except (ValueError, TypeError) as exc:
+    log.warning("ignoring WEKAN_CREATE_DEFAULTS_JSON (malformed or non-mapping): %s", exc)
+    BOARD_CREATE_DEFAULTS = {}
 
 
 # The credential is validated ONCE at startup, never per tool call.
@@ -858,7 +882,10 @@ def create_card(
     created here (the rules own creation). The response gains
     "default_checked": {<title>: {checked, missing, failed}}; the card is
     NOT rolled back on any default failure, so callers must read
-    "missing"/"failed" instead of assuming.
+    "missing"/"failed" instead of assuming. When default_checked is omitted, a
+    board present in the server's WEKAN_CREATE_DEFAULTS_JSON map supplies that map
+    instead (its content is provision-board.py's CHECKLIST_SPEC "checked" bags);
+    an explicit argument — including an empty dict — always overrides it.
 
     parent_id optionally records creation lineage (a follow-up card made
     from another): the card is created first, then its parentId is set with
@@ -888,8 +915,26 @@ def create_card(
     back from the card (never the value asked for), "positioned" and
     "position_error".
     """
-    if default_checked:
-        _validate_default_checked(default_checked)
+    # cf-194 C08 (owner ruling Q10): a board that sits in the imported create-
+    # defaults map is ticked without the caller restating it, while an explicit
+    # argument stays a full override. The precedence test is `is not None`, never
+    # `or` — an explicit empty dict is falsy and `or` would silently refill the
+    # caller's deliberate "tick nothing" from the board map (AC3). The resolved
+    # value feeds the SAME validator and applier the caller path already uses, so
+    # a board not in the map answers exactly today's shape (AC2). The source is
+    # logged per create so a tick that did not land traces to config, not to a
+    # guess (C02's observability leg).
+    resolved_default_checked = (
+        default_checked if default_checked is not None
+        else BOARD_CREATE_DEFAULTS.get(board_id)
+    )
+    if default_checked is None:
+        defaults_source = "board_map" if resolved_default_checked else "none"
+    else:
+        defaults_source = "caller"
+    log.info("create_card: default_checked source=%s board=%s", defaults_source, board_id)
+    if resolved_default_checked:
+        _validate_default_checked(resolved_default_checked)
     _validate_position(position)
     body = {
         "title": title,
@@ -899,7 +944,7 @@ def create_card(
     }
     resp = _wekan.post(f"/api/boards/{board_id}/lists/{list_id}/cards", json_body=body) or {}
     card_id = resp.get("_id")
-    out: dict = {"id": card_id, "title": title}
+    out = {"id": card_id, "title": title}
 
     positioned = True
     position_error: Optional[str] = None
@@ -1007,7 +1052,7 @@ def create_card(
     out["positioned"] = positioned
     out["position_error"] = position_error
 
-    if default_checked:
+    if resolved_default_checked:
         if not card_id:
             raise WekanError(
                 f"card create returned no id for {title!r}; cannot apply default_checked"
@@ -1016,7 +1061,7 @@ def create_card(
             checklist_title: _apply_default_checked(
                 board_id, card_id, checklist_title, titles or []
             )
-            for checklist_title, titles in default_checked.items()
+            for checklist_title, titles in resolved_default_checked.items()
         }
     if parent_id:
         out["parent_id"] = parent_id

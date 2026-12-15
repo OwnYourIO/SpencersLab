@@ -25,7 +25,7 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { RUNTIME_DIR, logNote, storeFs } from "./core.ts";
-import { appendRunAudit, localIso, listRunRows, nowOf, readRowSync, registryView, refreshAndClassify, safeName, writeRunRow, recordCompactionFailure } from "./index.ts";
+import { appendRunAudit, elapsedJumpChecked, getSessionSafe, localIso, listRunRows, nowOf, readRowSync, recordTerminal, recordTimeUpdated, registryView, refreshAndClassify, RUN_STALE_MS, safeName, writeRunRow, recordCompactionFailure } from "./index.ts";
 
 const TRACKED_DIR = "tracked";
 const CHILDREN_DIR = "children";
@@ -133,6 +133,58 @@ async function readChildTwin(env: any, sessionID: string): Promise<{ parentID: s
   }
 }
 
+export async function listMappedChildIDs(env: any, parentID: string): Promise<string[]> {
+  // The reverse read of the same durable child map, for the classification
+  // pass's live-children leg: which sessions the pump mapped UNDER this
+  // parent. Never throws — a missing dir or a torn twin maps nobody, the same
+  // fail-open direction as readChildTwin (unknown, never death).
+  if (parentID === "") return [];
+  const dir = join(String(env?.runtimeDir ?? ""), RUNTIME_DIR, CHILDREN_DIR);
+  let names: string[] = [];
+  try {
+    names = await storeFs(env).readdir(dir);
+  } catch {
+    return [];
+  }
+  const out: string[] = [];
+  for (const name of names) {
+    const file = String(name);
+    if (!file.endsWith(".json")) continue;
+    try {
+      const parsed = JSON.parse(await storeFs(env).readFile(join(dir, file), "utf8"));
+      const childID = String(parsed?.sessionID ?? "");
+      if (childID !== "" && childID !== parentID && String(parsed?.parentID ?? "") === parentID) out.push(childID);
+    } catch {
+      // a torn twin maps nobody
+    }
+  }
+  return out;
+}
+
+export async function liveChildEvidence(env: any, holderID: string, lastSeen: number): Promise<{ alive: boolean; lastSeen: number }> {
+  // cf-194 C10's live-children leg, reading the child layout this leg owns.
+  // A mapped child whose own session record is non-terminal — or terminal
+  // with a stamp this pass's clock calls fresh — is a parent waiting on
+  // working children: ALIVE, whatever the parent's own idle record reads.
+  // The child's record read is itself the non-timestamp corroborator for the
+  // fresh rung, so a withheld clock simply answers "not fresh". Absence reads
+  // unknown (no evidence either way). Record-derived end to end: no pulse.
+  let out = { alive: false, lastSeen };
+  for (const childID of await listMappedChildIDs(env, holderID)) {
+    const kid = await getSessionSafe(env, childID);
+    if (kid == null || typeof kid !== "object") continue;
+    const kidSeen = recordTimeUpdated(kid);
+    let holds = !recordTerminal(kid);
+    if (!holds && kidSeen != null) {
+      const kclk = await elapsedJumpChecked(env, kidSeen, { sessionID: childID, corroborated: true });
+      holds = !kclk.withHeld && kclk.elapsedMs <= RUN_STALE_MS;
+    }
+    if (!holds) continue;
+    out = { alive: true, lastSeen: kidSeen != null && kidSeen > out.lastSeen ? kidSeen : out.lastSeen };
+  }
+  return out;
+}
+
 export function makeFirewallGuard(env: any): (event: any) => Promise<void> {
   return async (event: any) => {
     try {
@@ -170,7 +222,14 @@ export function makeFirewallGuard(env: any): (event: any) => Promise<void> {
         // even its own occupant (the record-derived verdict is the
         // firewall's local truth; the re-claim the stop text sanctions is
         // the fresh-identity exit); a released row blocks nobody.
-        const zombie = current === rootID ? row.status === "dead" : true;
+        // Mapped-child inheritance is additionally gated on the row's own
+        // positive dead evidence (cf-194 C10): a child inherits a CURRENT
+        // occupant's dead verdict through deadAt, the stamp the
+        // classification pass writes and the only writer of dead — so what
+        // flows to the child is always a positively-evidenced verdict, never
+        // a bare label. The identity branch and the occupant's own verdict
+        // keep their exact strength.
+        const zombie = current === rootID ? row.status === "dead" && (rootID === sessionID || row.deadAt != null) : true;
         if (!zombie) continue;
         const blockedSetId = own !== "" ? own : current === rootID ? String(row.setId ?? "") : String(row.supersededSetId ?? row.setId ?? "");
         const key = `${row.cardId}\u0000${blockedSetId}`;

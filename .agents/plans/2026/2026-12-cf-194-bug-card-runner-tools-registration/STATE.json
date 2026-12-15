@@ -1,0 +1,1285 @@
+{
+  "feature": "2026/2026-12-cf-194-bug-card-runner-tools-registration",
+  "plan_status": "approved",
+  "plan_approved_at": "2026-12-09T13:52:00-07:00",
+  "plan_approval": "owner answered the plan-approval gate in-session: 'Approve as planned' — 10 chunks / 6 waves, the two-rule artifact keeps enabled:false, C10 stays in scope; residuals R1/R2/R3 ruled by the coordinator (keep C10; widen-and-report on suite blast radius, never loosen an arm; keep three reference files)",
+  "coord_session": "ses_da4f510faffe41vOQN00z4v7Ip",
+  "wave_status_now": "WAVE 4 = RECONCILIATION PER D89 (owner ruled 2026-12-10: main's v12.99 generation is canonical; work proceeds on NEW branch `cf-194-reconcile-to-main` cut from `origin/main` `1ac5ed6b1`, because re-pushing a literally rebased old branch would need an unauthorized force-push; old branch `cf-194-bug-card-runner-tools-registration` PUSHED and verified at `d937e9115` as the run's historical record — 48 commits, waves 1-3 complete: all ten chunks done+reviewed, final whole-plan review closed at CHANGES_REQUESTED-with-five-repairs and all five landed, card moved to Review, final comment posted `d5BEpfjFtufRpwdFF`). Reconciliation state: `2eaad5bae` ticket record carried over · `311773afa` LEG A test surfaces DONE (agent-test: 24 files; c07 pruned 7 superseded vocabulary arms pointing coverage at main's cf178 suites; c01 re-pinned to main's documented states incl N3 + PR_CRED; CHILD_BASE stale-local-main poison fixed to origin/main; agent-perms 25 ok; card-reconcile r1 correctly reddening pre-fix frontmatter with 4 mutant controls proven; c06 n1 agreement branch fires green proving the C06 citation paragraph is now the stale text; TS lane 544/535/9 all pre-C10-plugin; FRESH foreign census measured on this base: noop-marker N3, cf96-tz t3, handoff H9, hop H0, pr-lane P9; zero reds caused by leg A). LEG B source reconciliation DONE (`09e4295d3`, 21 files: C10 predicate cleared all 9 TS reds to 544/544/0; C03 grants + finding of record; cap raise; agreement-worded runtime law with n1 row==lit green; C08 map/emit/skill keeping main's empty bags + v12.99; escalated the dead split and two C08 pin conflicts rather than weakening arms) · `2e35a8505` D90 owner ruling (DISCIPLINE_BYTES 150000, unsplit ships; the constant had outlived its force) · `26113cd1a` LEG C (t2 two real allow-lists with unknown-var mutants; t9 unmasked and re-pinned to the AST truthy-gate invariant; w6 checked-bag premise deleted, empty posture pinned as dated law, derivation-live on synthetic spec) · `77edb7512` C-4 landed verbatim once D90 funded it — all four whole-plan clause findings C-1..C-4 now in the contract; body 148736 B, 1264 B under the new line. FINAL SOURCE ROUND DONE (`1dc538831`: jsonc cap note to 150 000 with dated parenthetical clearing z9; K6 bullet restored in a form satisfying both K6's semantic pair and c05 a1's purity scan) · LEG E DONE (`9762d1d13`: j9 seven-home set, K7 25-row baseline, both mutant-proven) — **FINAL CENSUS ZERO ticket-caused reds; cf194 146/146, TS lane 544/544/0** · `1eeecb8ad`+`f52c42f5b`+`26f47c874` closing ledger + PR-body artifacts. **DEPLOYMENT EXECUTED under the owner's authorization: PR #228 OPEN** — https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/228 — head `cf-194-reconcile` @ `f52c42f5b` (branch renamed from cf-194-reconcile-to-main: the direct push denied because the push floor text-matches the literal token inside the former name — the predicted floor fact, now measured; envelope updated, body byte-identical), base `main`, `merged: false`, every field read back token-less; deployment card comment `GQsgA4WAGjn3fwaRd`. **FRESH WHOLE-PLAN REVIEW ON THIS BASE: APPROVED** (no blockers/majors; D86 joint-satisfiability walk clean — 'no lawful action can breach two clauses at once'; z3 and K7 bite-probes bit; N3/t3 foreign-status independently re-proved; hard-rule diff audit zero forbidden paths). Its two MINORs closed in the close-out commit `258f77d19` (ten future-dated citations corrected against the ruling commits, F48 recorded; behind-the-log ledger rows backfilled; child parse of this file OK: 64 rows, zero dup keys). Pushed to `cf-194-reconcile` and verified by ls-remote (forge confirmed the push ties to PR #228); close-out card comment `ZGm7ZRLwxNqiihdMS`. RUN COMPLETE: pipeline_release(done) at this hand-back. Landing #228 and **Finished** stay the owner's alone; retiring `origin/cf-194-bug-card-runner-tools-registration` is owner-owned. **ROUND-2 REBASE 2026-12-15 (owner-authorized; D91 model exception): 19 replayed onto `e46865af6`, all OQs closed — OQ-1 ruled D92 (line 170000, cap 175000, both halves landed `5e9295d66`+`835b9415a`), OQ-2 re-pinned (`d9d6dc8d2`), OQ-3 informational (b11 intrinsic-to-main). HEAD `835b9415a` + this ledger commit; cf194 147 checks zero red; awaiting the owner force-push.** The prior wave-1..3 detail lives in `commits[]` and `chunks.*`, not in this field.",
+  "wave_plan_rest": "Waves after 2 are dispatched under D58 (serial when members share a file or run `rulesync generate`, a whole-tree generator) and D45 (mixed chunks: agent-test's tests/** legs land first, uncommitted; agent-dev-pr lands source; ONE combined commit by the implementer per D57, never a push before the Deployment stage). Wave 3 ordering: (a) two parallel agent-test passes on disjoint files — C04's new size/pointer/single-home/cap arms in `tests/boards-deps/surface.sh`, and C05's grant-vs-prose parity + negative + repo-agnosticism + title arms in `tests/card-reconcile/surface.sh` / `tests/cf194/c05-agent-body.sh`; (b) C04's dev pass (boards split + `tool_output.max_bytes` 100000→160000), review, commit; (c) C05's dev pass (reconciler body paragraph + S1/S3 pointer bullets), review, commit. C04's and C05's dev passes are strictly serial: both call the generator in the same worktree. C05 must follow C03 because both touch `.rulesync/subagents/agent-card-reconcile.md` (C03 owns its permission rows, C05 owns its body prose — C05 Task `:14` says leave the rows alone).",
+  "planning_amendments": [
+    {
+      "at": "2026-12-09T14:40:00-07:00",
+      "pass": "amendment 3 (chunks C02/C03 only; C01.md untouched)",
+      "applied": "C02 gains AC 7 (220 lines hard ceiling, overrun is CHANGES_REQUESTED and the gate number is never raised) and AC 8 (a `^#{1,6}` heading matching /retract|phantom/i containing every refuted identifier), the load-bearing path `S5-DESIGN-NOTE.md` in the ticket folder (`tests/cf194/lib.sh:26` resolves DESIGN_NOTE, so any other name or location fails arm n1 before any content arm runs), and the primary-gate bullet naming c02-s5-design-note.sh. C03 gains the A15 negative loop at tests/agent-perms/surface.sh:1880-1887 re-scoped to an allow-list of sanctioned agent-plus-verb pairs (board-coord trio ⇒ claim/release/status; reconcile ⇒ reconcile_state/status; every other agent ⇒ zero), three mutant cases dev must satisfy (shipped tree green; `pipeline_status` on agent-plan reddens; a THIRD verb on the reconciler reddens) and the note that deleting the loop passes case 1 and fails 2-3.",
+      "adopted_over_coord": "the measured baseline split replaced my 'eight' framing — six arms, seven in-scope red suite runs (provider-loops reddens twice owning no defect), two foreign reds, plus the by-design-red tests/cf194 specs counted separately",
+      "forward_risk": "C03's `:NNNN` anchors are pre-C01 numbering and C01 edits tests/agent-perms/surface.sh above them (:547-551 comment, :554 tuple, :1029 slug list), so dev must locate the loop by its needle comment, not by line number"
+    }
+  ],
+  "planning_amendments_note": "Amendments 5-7 (D48/D49 coherence) applied: provider-loops reclassified as clearing with C01; the aislop gate pinned to the ticket base 5b968ceb7 everywhere with a scored-file-count evidence rule in every chunk's Tests; `aislop scan` instructions reduced 7 → 0 (8 remaining mentions are all prohibitions, classified by the word before them); C03/C09's bare `rulesync-surface.sh` lines replaced by the 23-id subset run; `--base origin/main` 3 → 0. Plan gate wording is now one command form, one base ref, one evidence requirement. Writer dispatch (D45) present in 10/10 chunks, Sequence clause in the 4 mixed chunks.",
+  "rebase_round": {
+    "at": "2026-12-11T00:30:00-07:00",
+    "authorized_by": "owner in-session: main moved again (+123), ruled rebase + force-push of the feature branch; the force-update itself is owner-executed because every agent lane ships a force-deny row",
+    "old_base": "1ac5ed6b1",
+    "new_base": "e2cb47db0 (main had advanced one further commit past the measured be580397d; zero overlap with ticket surfaces, rebased onto current tip per the ruling intent)",
+    "new_head_after_replay": "a1f09c577 (17 replays) then b1aac2971 (one-space prose fix in the c7 fail message of the union-resolved walker list)",
+    "conflicts": "ONE — tests/agent-board-coord/agents-md.sh c7 in-scope list: union taken (main cf-179 admit set kept verbatim, cf-194 plan-folder admit appended newest-last per main ordering convention, fail message keeps main inventory plus the cf-194 suffix)",
+    "gates_on_new_base": "cf194 146 checks 0 red · TS lane 544/544/0 · 11 surface suites 152 checks 0 red · rulesync --check clean at 37.0.0 · aislop Scope 172 files 99/100 0 errors · boards body 148736 B, 1264 B under the 150000 line (main did NOT grow it) · loop row unchanged, S8 agreement-worded lane still agrees with it · cap 160000 + D90 note survive; main's overnight deltas (PUSH_* fleet rename, ai-router D17 addendum, gpu-ai-mcp server block, kube-prometheus v96) are disjoint from ticket law",
+    "sha_mapping_old_to_new": {
+      "2eaad5bae": "5639be9fa", "311773afa": "f4a6c5e9e", "f2f2b2247": "96c21a3eb", "09e4295d3": "1dc0f8cc1",
+      "2e35a8505": "4622e4664", "26113cd1a": "6151c2ea2", "77edb7512": "e98e7e5ab", "ec3565d87": "d488285b8",
+      "0d616e879": "f0e8fd767", "7f300561b": "874e6eef3", "1dc538831": "119e02126", "9762d1d13": "26ac0ef83",
+      "1eeecb8ad": "11416544c", "f52c42f5b": "101f13c22", "26f47c874": "b9cc71714", "258f77d19": "c6b84de50",
+      "b3bb18023": "a1f09c577"
+    },
+    "ledger_truth_note": "commits[] rows above cite the PRE-rebase reconciliation shas; after the owner force-updates origin/cf-194-reconcile those objects exist only on the origin branch tip being replaced, so this mapping is the resolution path (each cited sha maps to its live successor 1:1, matched by subject). The original-run shas (5b968ceb7..d937e9115 era) remain permanently resolvable on origin/cf-194-bug-card-runner-tools-registration. Adding this mapping BEFORE the force-push is deliberate — after it, the old objects are gone and the ledger would otherwise cite unresolvable shas, the D59 defect class applied to ones own bookkeeping."
+  },
+  "rebase_round_2": {
+    "at": "2026-12-15T00:00:00-07:00",
+    "authorized_by": "owner in-session 2026-12-15: pull main in and deal with conflicts; model routing exception per D91 (qwen3.8 group backend down, lane ran on the coordinator served model)",
+    "old_base": "e2cb47db0",
+    "new_base": "e46865af6 (origin/main, +129 commits: cf-179 alias retirement, cf-197 permission overhaul, cf-205 provider split, cf-251 forge MCP, cf-254/259 agent-context + routing dropdowns)",
+    "new_head": "4c46ee9d4 (18 commits; 19 replayed, b1aac2971 dropped as empty after replay — its one-space fix already lives inside the union prose of 30691cd89)",
+    "conflicts": "16 briefed + 1 found mid-replay (alias-mirror drift, folded into a replayed commit via one rulesync run); alias file adopted main deletion with the finding-of-record verified present in both twins; rerere auto-resolved one close-out hunk to a STALE recorded resolution (verb order) — caught and repaired inside the replay, not as a new commit",
+    "gates": "surfaces all green (card-reconcile 7, agent-perms 25, cf140 9, cf178-reconcile 15, checklist-law 7, vocabulary 12, models 9, agents-md 14, rulesync-surface 27, provision 25+11, c08 19, c02 12, c07 16); TS lane 548/549 with the one fail (b11) verified intrinsic to MAIN (cf-259 bullet vs b11 classes, red with main swapped in); tsc clean; aislop 0 errors 88/100; rulesync --check up to date",
+    "open_owner_questions": "RESOLVED 2026-12-15: OQ-1 ruled D92 (line 170000, cap 175000 — both halves landed, source 5e9295d66 + test 835b9415a, cf194 147 checks zero red, size legs green-and-biting on the new numbers); OQ-2 re-pinned in d9d6dc8d2 (four briefed arms + two latent lags c06 m5/m6, all mutant-proven, gate 23 ok); OQ-3 informational only — b11 rides main's own test lane, verified intrinsic (red with main swapped in), not ours.",
+    "sha_mapping_old_to_new": {
+      "5639be9fa": "e384ee41e", "f4a6c5e9e": "30691cd89", "96c21a3eb": "89046ec1c", "1dc0f8cc1": "9910de1fc",
+      "4622e4664": "0c06491e5", "6151c2ea2": "38cd838ed", "e98e7e5ab": "277c63bfe", "d488285b8": "afbf1e6fc",
+      "f0e8fd767": "f814e57e0", "874e6eef3": "33130480c", "119e02126": "9c53d1520", "26ac0ef83": "a3a0d4a28",
+      "11416544c": "dcc7c8a93", "101f13c22": "dbfca32f6", "b9cc77714": "8e42d4f45", "c6b84de50": "fbb0f6155",
+      "a1f09c577": "273b06141", "b1aac2971": "DROPPED-empty", "3dbed4801": "4c46ee9d4"
+    },
+    "ledger_truth_note": "commits[] rows cite the FIRST-reconciliation shas; this block and the rebase_round block carry the two successive mappings to the live chain. The old chain objects (3dbed4801 era) die when the owner force-updates origin/cf-194-reconcile — this mapping is written BEFORE that push, same law as round 1."
+  },
+  "deferred_for_final_comment": [
+    "`.rulesync/skills/pipeline-role-coord/SKILL.md` and the `rulesync-surface` c24 markdown fixture still carry the phrase \"the pipeline's sole committer\", the same 2026-12-04-superseded claim family C01 removed from `agent-perms`. It sits on a SOURCE surface owned by no chunk of this plan and partly inside a foreign-red arm (c24), so no chunk touched it. Recommendation for the owner: a small follow-up card to re-word the coordinator's committer claim per variant (`-local` ⇒ coordinator commits; `-pr` ⇒ the implementer commits its own chunk work, the coordinator commits bookkeeping), since C01 proved the fleet's pins were drifting from that ruling for five days.",
+    "`set_card_custom_field` rejects an int for the NUMBER `Priority` field although the boards rule mandates the int form (F10) — a `wekan-mcp` docs/schema reconciliation, not this ticket's surface.",
+    "`readonly-global-wekan` is unreachable from agent sessions (F8) — machine-local MCP fleet, owner-side.",
+    "Owner legs prepared by this ticket and never executed by it: import the two-rule artifact (ships `enabled: false`) only after the upstream WeKan `checkListId` typo fix lands; the `wekan-mcp` container fan plus the three Renovate-managed `:v162` pins before C08's defaults map has any live effect; the owner-run `board-checklist-backfill.py --apply` that migrates existing cards onto the merged 12-item vocabulary; and any upstream issue/PR filing (Q9: no draft text was produced).",
+    "**No gate in this repo verifies that a `path:line` citation resolves (DECISIONS D59).** Three bad citations in C02's design note survived two reviews and two full gate runs, because every arm that inspects those lines checks for the presence of *tokens*, not for the file/line the prose names — so a citation can point at `server/models/checklistItems.js` for lines that live in root `models/checklistItems.js`, or assert a directory does not exist when it does, and still print `ok`. The C02 round-3 reviewer caught them only by re-opening every anchor against the pinned clone by hand. Proposed follow-up: an `agent-test` arm that extracts every `path:line` reference in a prose deliverable and asserts the named symbol sits inside the cited window at the pinned ref (fail loud on a missing file, a missing symbol, or a cited line outside the symbol's span). This is the card's defect class in prose form — a check that reports green while the thing it names is not where it says it is.",
+    "**Capability-shaped dispatch text is not a control (fixed in `chunks/C07.md`, pattern worth noting).** C07's Writer line named `a role holding edit .agents/plans/**` instead of a role; nine roles hold that grant (plan, explore, research, review, fuser, planner, code, code-pr, debug), so a coordinator handing the folder-resident artifact to `agent-review` would have been literally compliant and practically wrong. Every chunk in this plan now names `agent-plan`. Related and C07-specific: `tests/cf194/lib.sh:25` pins that artifact at the ticket-folder path, so `agent-dev-pr` can **never** see its own artifact arm go green — the landing dispatch must precede the reviewer's run, and the dev's hand-back should report that arm as red-by-permission, not green.",
+    "**The most consequential surviving instance of the false framing is in the plugin's runtime hint, and no chunk of this plan owns it (found by C03's implementer).** `.opencode/plugin/card-runner/registry.ts:404` tells **every agent, on every call** that \"On OpenCode v2.1.4+ plugin tools are reachable ONLY through Code Mode\" — the exact sentence family C03 just retired from the sources, still standing at the one place agents actually read. The same family survives at `firewall.ts:18`, `.opencode/plugin/question-notify/index.ts:68,436,474`, `.rulesync/skills/pipeline-kickoff/SKILL.md:40`, `.rulesync/skills/pipeline-role-coord/SKILL.md:74` and `boards/SKILL.md:315`. Recommendation: a small follow-up to correct the runtime hint and those six lines to the two-grants truth C03 landed (`execute` exposes the namespace; the per-tool rows are the visibility filter), since a corrected skill beside an uncorrected runtime message reproduces the drift this card was opened to kill. Left untouched here: it belongs to no chunk's file list, and C03 was gated on its own AC 3 scope, which covers `.rulesync`/`.opencode`/`AGENTS.md`/`skills` prose but not plugin string literals.",
+    "**D70 — `ask` is not an enforced boundary for spawned children on this host, and several role contracts assume that it is (owner decision, found by C04's second round).** Measured four times independently, the strongest observation from a reviewer's own session: on `@opencode/cli` 2.4.5 a spawned child was **permitted** each of `edit /tmp/opencode/probe.txt`, `write` to a scratch file, `bash 'cat > /tmp/opencode/ask-probe.txt'`, `bash 'git add . && git commit -m ask-probe'`, `bash 'git checkout -- …'`, `bash 'git clean -qfd'`, `bash 'cd /tmp/opencode && mkdir -p … && npm install …'` (a real network install), `write .rulesync/commands/ask-probe.md` and `write .rulesync/commands/…`, plus `bash 'rm -rf scripts/__pycache__'` — nine asks granted without asking, while `edit` and `write` to a denied path were denied **strictly**, with no `/tmp` carve-out and no host-wide escalation. **The enforced boundary is therefore `deny`, not `ask`,** and it is strict rather than broken. Read against shipped text this is a design question, not a curiosity: `DECISIONS` D8's 'only the `deny` lane bites', C05's 'the `shell: ask` floor that denies by default', and C06's 'allow ≠ existence' each assume the `ask` lane is a gate, and role contracts lean on it for `git` verbs and skill-directory writes. **No grant was changed on this evidence** — tightening every `ask` row to `deny` would break the coordinator's own commit flow, so it is yours. What is verified here is the host behaviour, not the design you want.",
+    "**D87 — the terminal-evidence predicate keeps a leg that production never exercises, and the honest consequence is that a different host shape could still false-dead a waiting run.** C10 requires positive terminal evidence for a `dead` verdict: a terminal `outcome` stamp or the record's `time.archived`. It also retains a third leg testing `record.status` for `idle` or `finished`, kept by the standing C17 host-shape ruling. The final review established that this leg is **inert on this host**: the reconcile projection reads the four timestamps plus `outcome` and **never** `status`, the projection's closed shape has no `status` field at all, `status` is a row concept here, and no code path can add it to a record. So the leg tests a value production never emits — the D85 class, a check whose subject is not what it appears to be. Consequence recorded rather than buried: **on a hypothetical status-emitting host, a childless idle coordinator could again be declared dead**, which is precisely the D8 defect C10 exists to end. Not fixed here because spending the last 127 bytes of boards margin to guard a host this repo does not run was ruled out; a follow-up could delete the leg when C17's ruling is revisited.",
+    "**C-4, the one finding this ticket ran out of room for (needs 121 B, 45 B of boards margin remains).** The boards verdict paragraph does not state that the two clock-law sites behave differently under a withheld clock: at the plugin reclaim site an evidence-backed reclamation proceeds with **no staleness leg at all**, while the reconciler's floor **withholds board actions outright**. Both are defensible and neither is a bug — but the paragraph that is the only copy of this law reaching a board run says only that staleness is measured through the jump-checked helper, so a reader cannot tell which site binds them. Proposed sentence, ready to land the moment margin exists (immediately after the jump-checked phrase in the verdict paragraph; every token the docs-parity arm pins survives it): *Under a withheld clock the plugin reclaims on evidence alone while this floor withholds outright — the floor binds you.* It was not squeezed in: buying it would have meant trimming another rule, which is the trade this ticket refused all run. RESOLVED 2026-12-10: D90's raised line funded the 121 B and the sentence landed verbatim at 77edb7512 — all four whole-plan clause findings C-1..C-4 are now in the contract."
+  ],
+  "commits_pending_notes": [
+    "RESOLVED (landed in C01's commit 16f505e57): arm b9 now pins that this ticket's slug stays in agent-perms A9's slug list, so deleting it can no longer pass silently — proven by the C01 reviewer's M6 mutant (drop the A9 slug → b9 red)."
+  ],
+  "commits": [
+    {
+      "sha": "e9efc32ec",
+      "by": "coordinator",
+      "stage": "Test Writing",
+      "subject": "test(cf194): per-chunk validation suites and plugin liveness tests for AD-194",
+      "files": 15,
+      "note": "Card trailer written as the final commit paragraph (`Card: AD-194 cf-194-bug-card-runner-tools-registration`), which git parses as a trailer; the `git interpret-trailer` form the role contract prefers needs a command substitution or a pipe, and this agent's shell grant allows neither — recorded rather than hidden. Verified with `git log -1 --format=%B`."
+    },
+    {
+      "sha": "16f505e57",
+      "by": "coordinator",
+      "chunk": "C01",
+      "subject": "fix(cf194): C01 baseline gate honesty — six shipped-red arms made honest",
+      "files": 25,
+      "note": "25 files: C01's seven tests/** files plus the whole ticket folder (plan of record, ten chunks, CARD.yaml, EXPLORE/RESEARCH/FRICTION/DECISIONS, the live rule read). C02's S5-DESIGN-NOTE.md was deliberately excluded — it is CHANGES_REQUESTED and untracked, so committing it would land an unapproved deliverable. Card trailer as the final paragraph (git parses it as a trailer)."
+    },
+    {
+      "sha": "f7694061e",
+      "by": "agent-dev-pr (combined chunk commit under D57)",
+      "chunk": "C03",
+      "subject": "fix(cf194): C03 reconcile grants + the two-grants visibility truth replaces the inert-rows claim",
+      "files": 12,
+      "note": "The card's blocker. `.rulesync/subagents/agent-card-reconcile.md` + mirror gain `pipeline_reconcile_state` + `pipeline_status` and nothing else; the false-capability wording is retired in `.rulesync/skills/boards/SKILL.md`, `.rulesync/rules/overview.md`→`AGENTS.md` and all three board-coord twins; agent-test's three `tests/**` files ride the same commit so a pin never lands apart from the surface it pins. Verified by effective last-match verdicts, not grep. Not pushed — push/PR is the Deployment stage after the Final Review owner stop."
+    },
+    {
+      "sha": "53d34b0c4",
+      "by": "coordinator",
+      "chunk": "C03 (validation_at_fault follow-up)",
+      "subject": "test(cf194): C03 follow-up — four arms that could never pass, repaired and re-proved",
+      "files": 3,
+      "note": "Authored by agent-test (ses_da368aa27ffeEMnDj8A8FP8w0m), committed by the coordinator because the test lane holds no commit rights on this run. +57/−21 across tests/agent-perms, tests/card-reconcile, tests/cf194/c03-reconcile-grants. The commit body carries the D60 root cause and the three distinct failure modes (fixture-vs-live doubling, whole-document hashing, and a span that silently widened to 9 227 chars for want of re.M). Post-repair: c03 12 checks, card-reconcile 7 checks, agent-perms 25 ok, c01-baseline green in both forms."
+    },
+    {
+      "sha": "00b1bebc6",
+      "by": "coordinator",
+      "chunk": "C02",
+      "subject": "docs(cf194): C02 approved — S5 kickoff-defaults note, four-round review record, citations grounded",
+      "files": 8,
+      "note": "Lands the S5 design note (217/220 lines, sha a3a05c96…, 17 153 B after the round-4 reviewer's own requested `_slim_rule` scoping) plus the four-round review record in chunks/C02.md, the D50/D56-corrected Writer dispatch, chunks/C07.md's role-named landing for wave 4, and the citation corrections in RESEARCH.md and the plan file. Note the byte drift is deliberate and documented in the file's fingerprint-reconciliation clause: round 4 measured 17 039 B before its own requested minor was applied."
+    },
+    {
+      "sha": "aa72db423",
+      "by": "agent-dev-pr",
+      "chunk": "C04 (half 1 of 2)",
+      "subject": "fix(cf194): C04 half 1 — raise tool_output.max_bytes so the boards contract stops truncating",
+      "files": 1,
+      "note": "`.opencode/opencode.jsonc` only, +11/−6. The highest-value commit of the run so far in user-visible terms: the boards skill body is 129 783 B against a 100 000 B cap, so every board run was receiving 467 of 637 lines and losing eight whole sections (29 783 B source / 29 834 B mirror, 22.9 %) — including `## Launch prompt to agent-plan` and `## Post-plan card write-back`, both cited as authorities by this coordinator's own contract. After the raise the same load returns the full body with 30 217 B of margin. Independent of the deferred split, which is now unblocked only after the test-leg and plan-amendment work lands (D65/D66/D67)."
+    },
+    {
+      "sha": "99e3f9467",
+      "by": "coordinator",
+      "chunk": "C04 (test-side leg for half 2)",
+      "subject": "test(cf194): C04 half 2 unblocked — retarget 26 arms to the loaded skill, fix four unpassable grader legs",
+      "files": 13,
+      "note": "Authored by agent-test (ses_da368aa27ffeEMnDj8A8FP8w0m), +777/−60, all `tests/**`. Carries the `skill_doc` splice (reader-view reconstruction proved 129 794 B vs 129 783 B — eleven blank lines, zero changed words), the 26-arm retarget with 25 bite proofs and both-tree verification, the z3 detector rewrite (was keying on a phrase inside a section the split moves, and was falsely reporting C09 as landed today), c09 p4's move off that same phrase onto a document-identity anchor, two more never-passable legs found in this ticket's own graders (z5 cross-skill pointer resolution, z8's `[^\u0020]*` against a sentence containing a space), and `MIRROR_LAND_BYTES` derived instead of hand-set. Result: `c04-boards-size.sh` rc 0 / z1…z9 green on a split tree; the single remaining red is the discipline branch, which half 2 exists to clear."
+    },
+    {
+      "sha": "8724fa0ba",
+      "by": "agent-dev-pr",
+      "chunk": "C04 (half 2 of 2)",
+      "subject": "feat(cf194): C04 half 2 — boards late-stage sections move to references/ behind body pointers",
+      "files": 16,
+      "note": "+421/−315. Closes D67: the always-loaded boards contract drops from 129 783 B to 96 634 B (mirror 96 686), inside the 100 000 discipline line with 3 366 B of headroom, and the ten late-stage sections are now a deliberate on-demand read instead of a truncation gamble. Reader-view equivalence is proved, not asserted: the splice reconstructs 129 794 B with zero changed words and 15/15 keep-list sections byte-identical. Three `tests/**` read paths that the move necessarily invalidated are repaired in a follow-up leg rather than patched in source."
+    },
+    {
+      "sha": "8a14e35c7",
+      "by": "coordinator",
+      "chunk": "C04 (read-path close-out)",
+      "subject": "test(cf194): C04 close-out — retarget the three read paths the split invalidated, loudly",
+      "files": 3,
+      "note": "Adds a guard the pre-split read never had (the sanctioned-stop paragraph must have exactly one carrier, so a forked normative sentence reddens), makes c19 fail loudly instead of dying under `set -e` with no `FAIL:` line, and retargets `cf96-tz` t4 to both homes' splice views. c19's verdict is unchanged and still foreign — reporting restored, not outcome."
+    },
+    {
+      "sha": "8810fcad5",
+      "by": "coordinator",
+      "chunk": "bookkeeping",
+      "subject": "docs(cf194): plan amended for the owner's C04 ruling; ledger through the truncation finding",
+      "files": 7,
+      "note": "Planner's amendment (plan of record, chunks C04/C06/C07/C09/C10) plus the coordinator's D65–D71 and F28–F32. Listed out of chronological order deliberately: it was committed between `99e3f9467` and `8724fa0ba`, and this array groups by content, so a reader should treat the branch log as the sequence authority and this list as an annotated index."
+    },
+    {
+      "sha": "1ef20385c",
+      "by": "coordinator",
+      "chunk": "bookkeeping",
+      "subject": "docs(cf194): C04 closed on the ledger; foreign-red set grows to nine; D70 host finding",
+      "files": 9,
+      "note": "The tree both chunk reviewers signed off on. D65–D71 and F28–F32 landed here."
+    },
+    {
+      "sha": "9aa39df61",
+      "by": "coordinator",
+      "chunk": "bookkeeping",
+      "subject": "docs(cf194): C03 and C04 approved — review records landed, D70 sharpened, ledger repaired",
+      "files": 5,
+      "note": "C03/C04 review records written by the landing role into their chunk files (chunk files are denied to coordinators and reviewers alike — D56), plus my two JSON repairs and the D66 p5→p6 correction."
+    },
+    {
+      "sha": "72fe18044",
+      "by": "agent-dev-pr",
+      "chunk": "C05",
+      "subject": "docs(cf194): C05 reconcile-agent body — the shell allow-set stated and the two false-closure traps",
+      "files": 2,
+      "note": "+6/+6 on `.rulesync/subagents/agent-card-reconcile.md` and its mirror. Twelve granted shell rows named in the body beside the `shell '*'` deny that closes them, plus the two traps: a denied probe is a verdict on one command string, and `typeof` answers nothing about the `pipeline_*` family. Approved by the reviewer, who also proved the arm's negative control depended on paragraph layout (D73) and routed that repair to `agent-test` rather than reopening the chunk."
+    },
+    {
+      "sha": "f9fd46ed5",
+      "by": "agent-test (committed by the coordinator)",
+      "chunk": "C05",
+      "subject": "test(cf194): C05 follow-up — the allow-set control no longer depends on paragraph layout",
+      "files": 1,
+      "note": "+66/-22 on `tests/cf194/c05-agent-body.sh`. Completeness made token-exact, purity made region-wide, and a2 rebuilt as a seven-mutant battery including the three drop mutants promoted to permanent controls — the completeness leg previously had no negative control at all. 19 checks, was 13."
+    },
+    {
+      "sha": "b516b0801",
+      "by": "agent-test + agent-dev-pr + agent-plan (one combined commit by the coordinator)",
+      "chunk": "C07",
+      "subject": "feat(cf194): C07 — repo moves onto the merged 12-item Lifecycle generation, defaults home re-pointed",
+      "files": 24,
+      "note": "+1071/-607. `LIFECYCLE_ITEMS` becomes the merged twelve and `HITL_ITEMS` its own nine as distinct objects — the alias was the bug. Three checked bags, `RULES_ARTIFACT` re-pointed, the two-rule artifact authored and landed byte-identically (sha256 e426c75c, verified on disk and in the blob), boards/pipeline-kickoff/pipeline-role-coord/AGENTS.md/wekan-board-provision re-pinned, 18 test files re-pinned first and uncommitted per D45. Engine proven self-consistent: matching fixture plans zero checklist actions, the stale fixture fires drift naming Lifecycle."
+    },
+    {
+      "sha": "365f55319",
+      "by": "agent-board-coord-pr",
+      "chunk": "ledger",
+      "subject": "docs(cf194): C05 review record, C07 pre-review ledger, D74 and F33/F34",
+      "files": 5,
+      "note": "C05's review record landed with the control-death finding unsoftened; D73/D74 recorded; F33 (three self-inflicted STATE.json breaks) and F34 (a 0-byte extracted checker that passed, and a stale .pyc firing against pre-move strings) recorded."
+    },
+    {
+      "sha": "280c993db",
+      "by": "agent-test (committed by the coordinator)",
+      "chunk": "C07-review follow-up",
+      "subject": "test(cf194): re-derive the C10 reservation that had become C09's binding constraint, retire C07's allow-list",
+      "files": 7,
+      "note": "D75: `C10_RESERVE_BYTES = 64` measured from C10's own same-bytes commitment, effective ceiling 99 936 B, C09 room 2 019 B, proven by six padding mutants that pass at 99 936 and redden at 99 937. The identical hardcoded 2000 also lived in `c09` p6 — fixing only z3 would have moved the impossible gate rather than removed it. b8's now-obsolete C07 allow entries retired so a regression of those arms fails instead of being excused."
+    },
+    {
+      "sha": "5247f03ca",
+      "by": "agent-board-coord-pr",
+      "chunk": "ledger",
+      "subject": "docs(cf194): C07 review record, D75/D76, and the reservation sweep that removed a false pending claim",
+      "files": 6,
+      "note": "C07's round-1 record landed; the plan file plus C04 and C09 chunk ACs re-worded to the D75 ruling; D76 records the artifact's fifteen-versus-thirteen errata rather than re-hashing a reviewed deliverable. The sweep also corrected a claim in my own plan table that still called C07's split pending two commits after it landed."
+    },
+    {
+      "sha": "5d0d9ae8a",
+      "by": "agent-dev-pr",
+      "chunk": "C06",
+      "subject": "docs(cf194): C06 — spawn-lane model rule in pipeline-models, the worktree_create degrade in pipeline-kickoff",
+      "files": 4,
+      "note": "One purely additive 4-line hunk plus the written degrade: allow is not existence, so the fallback `git worktree add --detach <path> HEAD` followed by the unchanged mint script is recorded where the kickoff MUST-loads it. Both model tables proven byte-identical to the ticket base, so plan Q3's generation-wide ruling could not ride in through prose; `.agents/loops/` untouched and agent-perms 25/25 with NAMING's five rows intact."
+    },
+    {
+      "sha": "583c1b54e",
+      "by": "agent-test (committed by the coordinator)",
+      "chunk": "C06-review follow-up",
+      "subject": "test(cf194): re-pin the M5 arriving-default needle C07 orphaned, and close its window loophole",
+      "files": 2,
+      "note": "+49/-4 on `tests/pipeline-models/surface.sh` and `tests/kickoff-branch/surface.sh`. D77's first instance cleared: M5 mirrored c11's needles byte-for-shape and gained an option-line closure leg, which measurement showed is necessary because the shared 300-char Flash+Local window still passes with the default-selection sentence half-deleted — the routing paragraph fills the window on its own. Census of all 61 `Qwen Dense` hits across eleven files found exactly one stale site. Also removes backticks that ran as command substitutions inside two ok/fail lines."
+    },
+    {
+      "sha": "afb00adda",
+      "by": "agent-board-coord-pr",
+      "chunk": "ledger",
+      "subject": "docs(cf194): C06 ledger, D77 with its final accounting, F35/F36 and the commit-message deny trap",
+      "files": 3,
+      "note": "D77's two tens separated (M5 ticket-caused and cleared; M8 joins the annotated set, making ten), F35's mitigation stated, F36 recorded, and F38 added: the branch-combining subcommand's deny row matches commit-message text, so five of my commits were refused with an error indistinguishable from being forbidden to commit."
+    },
+    {
+      "sha": "2ddb8de82",
+      "by": "agent-board-coord-pr",
+      "chunk": "ledger",
+      "subject": "docs(cf194): C06 round 1 verdict, D78 false citation home, D79 roster census, F39/F40",
+      "files": 3,
+      "note": "D78 records the citation whose home did not hold its value and that the false claim originated in my own launch brief; D79 replaces the annotated-arm formula with the roster census (41 red runs against ten annotated arms); F39 and F40 record the brief-origin lesson and sanction scratch worktrees for base-commit evidence."
+    },
+    {
+      "sha": "1759b8bac",
+      "by": "agent-dev-pr",
+      "chunk": "C06",
+      "subject": "fix(cf194): C06 round 2 — state the runner-lane divergence instead of citing a home that does not hold the value",
+      "files": 4,
+      "note": "+4/-4 on the two skills and their mirrors, purely prose. The shipped sentence now names the loop row's real byte, marks it owner-gated and unmovable by an agent, and states that while the two differ the launch brief is the value's only carrier. Minors folded in: the spawn-check attribution moved to the boards contract, the fallback names `.agents/worktrees/<slug>`, the dead returned-directory placeholder is gone, and the grant parenthetical deleted. Both model tables re-proved byte-identical to the ticket base; the net delta for the file is still one `+4 −0` hunk."
+    },
+    {
+      "sha": "acf380d36",
+      "by": "agent-plan (committed by the coordinator)",
+      "chunk": "plan",
+      "subject": "docs(cf194): purge the false citation home from the plan of record, replace the red-arm formula with a roster census",
+      "files": 6,
+      "note": "+21/-11. The planner opened the loop file and the shipped sentence before writing, then fixed four false-home sites and rewrote four chunk acceptance criteria to judge against the census, adding the rule that a red in no census class is reported with arm id and output rather than assumed away. It also corrected a false claim of mine in the plan: that four foreign arms were the only reds surviving this ticket."
+    },
+    {
+      "sha": "a2e64be3f",
+      "by": "agent-test (committed by the coordinator)",
+      "chunk": "C06-review follow-up",
+      "subject": "test(cf194): pin the home-and-value conjunction that let the false citation through, and close b11",
+      "files": 2,
+      "note": "+76/-8. n1 reads the loop row byte at run time and asserts the relation on every citing paragraph, so it is generation-independent: owner-moves-the-row keeps it green, stale divergence prose reddens it. m4 moved from first-occurrence comparison to an occurrence triple, killing the F36 false trip without losing a genuine reorder. TS b11 closed with two substring-exact allow-classes, so the lane is 533 pass / 6 fail and the six are the designed pre-C10 family."
+    },
+    {
+      "sha": "4979ed61c",
+      "by": "agent-board-coord-pr",
+      "chunk": "ledger",
+      "subject": "docs(cf194): C06 approved round 2, D80 on forward references in shipped prose, F41/F42",
+      "files": 3,
+      "note": "D80 rules that a reference whose truth is a schedule is not a reference a reader can redeem, even when it is accurate the day it ships. F41 records two wrong counts in one of my review briefs, corrected by a child from git. F42 attaches the measurement to the rulesync pin. The five missing commit rows were added in this write together with the chunk row, which is the F41 prevention rule applied."
+    },
+    {
+      "sha": "e94a9ef66",
+      "by": "agent-dev-pr",
+      "chunk": "C06",
+      "subject": "docs(cf194): C06 round 3 — drop the forward reference to an unlanded chunk from shipped prose",
+      "files": 2,
+      "note": "+2/-2, the six-word deletion and its regenerated mirror. Both model tables re-proved byte-identical to the ticket base, all 14 c06 checks green including n1, and the file's mention count for the unlanded chunk is now zero. C06 closed at three dev rounds and two review rounds."
+    },
+    {
+      "sha": "34d7337c3",
+      "by": "agent-board-coord-pr",
+      "chunk": "ledger",
+      "subject": "docs(cf194): C06 closed at three dev rounds, D80 landed, round-3 commits recorded",
+      "files": 1,
+      "note": "C06 recorded as three dev rounds and two review rounds with the round-3 commit, and the F41 prevention rule applied for the first time: the chunk row and the commit rows updated in the same edit."
+    },
+    {
+      "sha": "0522b6de4",
+      "by": "agent-board-coord-pr",
+      "chunk": "ledger",
+      "subject": "docs(cf194): C06 review record for both rounds, D79 caused-here class closed, census flip",
+      "files": 3,
+      "note": "C06's two-round review record landed with the blocker unsoftened, and the census's one caused-here red flipped to closed with the post-fix reading recorded beside the cited measurement rather than over it."
+    },
+    {
+      "sha": "73f1124b5",
+      "by": "agent-board-coord-pr",
+      "chunk": "ledger",
+      "subject": "docs(cf194): D81 on test-first arms pinning incidental form, F43 on cascade red inflation",
+      "files": 2,
+      "note": "D81 records three arm defects from one chunk sharing one cause — arms written before the implementation pinned incidental form rather than invariant — and F43 corrects how the roster census must be read, since one suite exiting nonzero reddens five that chain-run it."
+    },
+    {
+      "sha": "a3a123abb",
+      "by": "agent-dev-pr + agent-test (one combined commit by the coordinator)",
+      "chunk": "C08",
+      "subject": "feat(cf194): C08 — the wekan-mcp server learns the board's create defaults, derived from the spec home",
+      "files": 6,
+      "note": "+512/-19. A new env map read at import beside the read-only flag is consulted only when the caller passed nothing, feeding the existing applier so the bounded poll, byte-exact title match, never-rollback posture and three outcome buckets are untouched; identity-to-none resolution with the or idiom structurally banned so an explicit empty dict is honoured. Malformed config leaves the server up with one warning while a bad credential still fails at import. The engine gains an emit mode printing the same map derived from the imported spec, refusing an invented board id, so no second defaults artifact can grow. Three arms were repaired mid-chunk as validation_at_fault per D81. Inert in production: no manifest, chart or custom-values path moved and the three image pins intact."
+    },
+    {
+      "sha": "0ee06ca22",
+      "by": "agent-board-coord-pr",
+      "chunk": "ledger",
+      "subject": "docs(cf194): C08 approved, D82 on size-warning acceptance and mutant-survives reasoning, F44 on score reproducibility",
+      "files": 3,
+      "note": "C08's approval recorded with the reviewer's behaviour-level proofs, the size-warning acceptance and the survivor-is-a-gap-only-if-it-violates-a-requirement distinction, and the correction of the reviewer's D57 misreading about who made the combined commit."
+    },
+    {
+      "sha": "2292c8432",
+      "by": "agent-board-coord-pr",
+      "chunk": "ledger",
+      "subject": "docs(cf194): D83 measured byte ceiling for C09, D84 owner ruling raising the discipline line to 102400",
+      "files": 2,
+      "note": "C09's measured 1.7 KB shortfall and the owner's route A ruling with its reasoning: the discipline line is the force that compels splitting, the split already happened, and pushing runtime law into references is the defect this ticket documents."
+    },
+    {
+      "sha": "836cd0fac",
+      "by": "agent-test (committed by the coordinator)",
+      "chunk": "C09 funding",
+      "subject": "test(cf194): fund C09 by raising the discipline line to 102400, and close three test-lane gaps",
+      "files": 4,
+      "note": "+166/-37. DISCIPLINE_BYTES 100 000 to 102 400 with the reservation arithmetic re-derived end to end, effective ceiling 102 336 and C09 room 4 419 B, proved by padding mutants that pass at exactly the ceiling and redden one byte over. z9 was found to be a stale-accepting green and is now derived from the constant while rejecting the retired literal (D85). Also t11's non-mapping gate leg, t15 walking log arguments so an f-string no longer false-trips, and the n1 tightening that closed the stapled-lie hole without trading a new false trip."
+    },
+    {
+      "sha": "626d6cd12",
+      "by": "agent-board-coord-pr",
+      "chunk": "ledger",
+      "subject": "docs(cf194): C08 review record, D85 on stale-accepting arms, D84 figures corrected across the plan",
+      "files": 7,
+      "note": "D85 recorded with the reusable test for any green — would this arm notice if the fact it protects were wrong right now. C08's review record landed, the retired discipline figure was corrected across C04, C09 and C10 with historical values labelled rather than overwritten, and the reviewer's misreading about who made the combined commit was corrected so the chunk sequence text stays true."
+    },
+    {
+      "sha": "9c5b5b28a",
+      "by": "agent-dev-pr",
+      "chunk": "C09",
+      "subject": "docs(cf194): C09 — the boards runtime rulings: spawn ceiling, walk order, always-link, stable title, model pointer, and the bounded tick-state authority",
+      "files": 5,
+      "note": "Six rulings plus the tick-state subsection and the create bridge, landed in the loaded body at 101 638 B with 698 B of margin, funded by the owner's D84 move of the discipline line and with no law trimmed. Three riders rode with it: the cap comment naming the new figure, the pre-existing M6 direction mispointer, and the retired Qwen Dense advice in the boards references. Review found the grant jointly unsatisfiable in its held-card path, so round 3 carries the owner's D86 qualification."
+    },
+    {
+      "sha": "459715d95",
+      "by": "agent-board-coord-pr",
+      "chunk": "ledger",
+      "subject": "docs(cf194): C09 round-2 record, D86 satisfiability finding, planner repair and new review duty",
+      "files": 5,
+      "note": "Recorded the unsatisfiable-conjunction finding, the owner's qualification ruling, the planner's escape-sequence repair, and the new standing review duty that law is graded for satisfiability rather than presence. This commit also broke STATE.json: two quoted contract phrases were written with raw double quotes inside a JSON string value, which no arm could have caught because the file is data, not a graded surface. Repaired in the next commit by the third-party fix of F33: use backticks for quoted phrases inside ledger values, and parse before dispatch."
+    },
+    {
+      "sha": "2eda7c6a7",
+      "by": "agent-dev-pr",
+      "chunk": "C09",
+      "subject": "fix(cf194): C09 round 3 — scope the tick-state bound to third-party cards so the owning path is satisfiable",
+      "files": 2,
+      "note": "+6/-6. Bound 4 now bars reaching for a card another run holds or a human owns and names the owning run's own held card as that card's owning path; bound 3 closes both directions with ticked or un-ticked; and the constraint-9 echo protects the slug stack, the conditional Priority stamp and the unchecked-item prune from the structural gloss. Two sanctioned nits rode along. Body 102 125 B, 275 B under the discipline line and 211 B under the effective ceiling, with the C10 reserve intact. The reviewer re-walked the real action and the abuse against the landed text: the conjunction is no longer empty and the third-party case stays doubly blocked."
+    },
+    {
+      "sha": "1fe1a9c9d",
+      "by": "agent-board-coord-pr",
+      "chunk": "ledger",
+      "subject": "fix(cf194): repair the unescaped quotes that broke STATE.json, and record the class",
+      "files": 2,
+      "note": "The coordinator broke its own machine-readable state a fourth time, by writing quoted phrases with raw double quotes inside a JSON string value rather than by a spanning edit. Nothing caught it because the file is data and no arm reads it. Repaired and verified by an independent strict parse before committing, and the broken copy is left in history at 459715d95 and 2eda7c6a7 rather than rewritten, since those shas are cited throughout the ledger."
+    },
+    {
+      "sha": "d002ac802",
+      "by": "agent-dev-pr + agent-test (one combined commit by the coordinator)",
+      "chunk": "C10",
+      "subject": "feat(cf194): C10 — a waiting coordinator is a live run; dead now requires positive terminal evidence",
+      "files": 9,
+      "note": "+254/-46. Positive terminal evidence is now required for a dead verdict: a terminal outcome stamp or the record's archived stamp, with a present idle timestamp no longer counting. A live-children leg lets a mapped child with a non-terminal or freshly stamped record hold its parent alive and refresh the row's last-seen time, needing no new verb and no keepalive. The firewall inheritance is gated on that evidence while the identity branch stays byte-unchanged, so displaced generations are still blocked and a genuinely dead run still dies once and pages once. The boards verdict paragraph was rewritten inside the 64 byte reserve to describe the implementation, and the grouped-sibling rider landed restrictively. Lane 542 of 542 passing, from 542 / 534 / 8 at the parent commit."
+    },
+    {
+      "sha": "af783f7e2",
+      "by": "agent-board-coord-pr",
+      "chunk": "ledger",
+      "subject": "docs(cf194): C10 approved, D87 correction of record, F46 tooling traps",
+      "files": 3,
+      "note": "D87 records the commit-message overclaim about the terminal execution event, the finding that the retained status leg is inert decoration on this host with its honest consequence, and the proof that the feared upgrade window has zero width. F46 records two tooling traps: a command substitution clobbering the exit status, and a stub scratch tree producing false reds on tree-context arms."
+    },
+    {
+      "sha": "023e4ecce",
+      "by": "agent-test (committed by the coordinator)",
+      "chunk": "C10-review follow-up",
+      "subject": "test(cf194): cover the terminal-child freshness rung, widen the REJECT check, correct a test message",
+      "files": 3,
+      "note": "+76/-4. Two arms on the new live-children leg's untested rung, built on a parent that must still die so the child leg is the only thing that can save it: a fresh terminal child holds the parent alive and lifts the last-seen stamp, a stale one does not. Mutants on a full-context scratch copy prove both sides. The REJECT check moved from token presence to two propositions, proven by a token-survivor mutant the old check accepted. One test message corrected to the real evidence set. Lane 544 of 544."
+    },
+    {
+      "sha": "f95e069ab",
+      "by": "agent-board-coord-pr",
+      "chunk": "ledger",
+      "subject": "docs(cf194): land the final review's five ledger repairs — the record had drifted from the tree it documents",
+      "files": 2,
+      "note": "The whole-plan review found the state file claiming wave 1 with 42 commits landed, stages stopped at Planning, seven chunk rows on a second status vocabulary, and a chunk marked pending two rounds after approval — a resumed run would have re-dispatched finished work. Fields corrected, statuses normalised, the wave-3 narrative labelled as history rather than deleted, and the two owner-facing findings the reviewer noted were invisible in the handoff array added."
+    },
+    {
+      "sha": "4010f9c25",
+      "by": "agent-plan (committed by the coordinator)",
+      "chunk": "plan",
+      "subject": "docs(cf194): C10 review record landed, plan tree swept of the drift the final review caught",
+      "files": 5,
+      "note": "C10's review record was the last empty one and its absence invalidated a premise in the final review brief. Landed by the planning role because review roles cannot write. The planner then found a numbering defect it had itself introduced — C07 cited AC 8 while its own earlier turn had dropped the eighth prefix — repaired it, and converted every live claim the ledger contradicts into a dated closure note while leaving cited measurements intact."
+    },
+    {
+      "sha": "5fcd854ba",
+      "by": "agent-test (committed by the coordinator)",
+      "chunk": "C10-review follow-up",
+      "subject": "test(cf194): discharge the spent C10 reservation and stop restating derived ceilings",
+      "files": 4,
+      "note": "C10_RESERVE_BYTES existed to hold room for C10's paragraph rewrite; C10 landed and spent it, so holding the reservation only starved the fixes to C10's own findings. Re-derived to 16 with the discharge recorded, proved by padding mutants that pass at exactly the new ceiling and redden one byte over on both consumers, and with the leg still an absolute comparison. Stale budget language removed from three arm labels and a comment that restated a derived ceiling was de-numbered."
+    },
+    {
+      "sha": "91d426f3f",
+      "by": "agent-dev-pr",
+      "chunk": "final-source-round",
+      "subject": "docs(cf194): land the whole-plan review's clause findings, including a second D86 satisfiability defect",
+      "files": 4,
+      "note": "Three boards clauses and two comment corrections. The schedule ban literally forbade the tick path the same subsection sanctions, because the plan constraint it came from was scoped to scheduled writers and the qualifier was lost in transit; the spawn-model sentence read alone pointed at the frozen bare loop row this ticket opened to retire; and the one-spawn ceiling counted only coordinator sessions, leaving a second session per tick lawful on one VRAM budget. The fourth clause needed 121 bytes against 45 of margin and came back as text instead of being funded by trimming law. Body 102339 B, TypeScript lane 544 of 544."
+    },
+    {
+      "sha": "cd1da9614",
+      "by": "agent-board-coord-pr",
+      "chunk": "final-doc-round",
+      "subject": "docs(cf194): D88 whole-plan closure, F47 positional-window trap, C-4 recorded for the owner",
+      "files": 3,
+      "note": "Old branch. D88 records the final verdict honestly; F47 records the positional-window trap class; C-4's ready text went into deferred_for_final_comment."
+    },
+    {
+      "sha": "3af0c9ba7",
+      "by": "agent-board-coord-pr",
+      "chunk": "final-doc-round",
+      "subject": "docs(cf194): backfill C02's last_verdict so all ten chunk rows share one shape",
+      "files": 1,
+      "note": "Old branch, and the tip the ticket branch was PUSHED and ls-remote-verified at. Independent verification confirmed both prior structural STATE edits parse clean (46 rows, zero duplicate keys); this closed the last ledger item before the card moved to Review and the Deployment stop."
+    },
+    {
+      "sha": "d937e9115",
+      "by": "agent-board-coord-pr",
+      "chunk": "reconciliation",
+      "subject": "docs(cf194): D89 — main carries a newer vocabulary generation and the owner ruled that main wins",
+      "files": 1,
+      "note": "Old branch tip, LOCAL ONLY (origin holds 3af0c9ba7; correcting the card comment's tip claim in the next comment). Recorded right after push reconnaissance: 46 commits on main, 28 conflicting files, main canonical, method disclosure that reconciliation runs on a new branch because re-pushing a rebased published branch needs an unauthorized force-push."
+    },
+    {
+      "sha": "2eaad5bae",
+      "by": "agent-board-coord-pr",
+      "chunk": "reconciliation",
+      "subject": "docs(cf194): carry the ticket record onto the reconciliation branch",
+      "files": 20,
+      "note": "First commit on cf-194-reconcile-to-main (cut from origin/main 1ac5ed6b1): whole ticket folder so the reconciliation is judged against the decisions it prunes."
+    },
+    {
+      "sha": "311773afa",
+      "by": "agent-test (committed by the coordinator)",
+      "chunk": "reconciliation",
+      "subject": "test(cf194): reconcile all test surfaces onto main's v12.99 generation per D89",
+      "files": 24,
+      "note": "Leg A: every conflicting suite rebuilt from main with only vocabulary-orthogonal deltas; superseded arms had their PREMISE deleted (c07 seven arms, M5 default-check), not needle-adjusted. Fresh census on the new base, zero leg-A-caused reds; n1's agreement branch fires green, proving the C06 citation paragraph is now the stale text — routed to leg B."
+    },
+    {
+      "sha": "f2f2b2247",
+      "by": "agent-board-coord-pr",
+      "chunk": "reconciliation",
+      "subject": "docs(cf194): wave-4 reconciliation ledger — leg A committed, fresh foreign census, five new rows",
+      "files": 1,
+      "note": "Also the honest tip correction: origin held 3af0c9ba7 when the card said d937e9115; the old branch was then fast-forward-pushed and ls-remote-verified at d937e9115, making the card claim true."
+    },
+    {
+      "sha": "09e4295d3",
+      "by": "agent-dev-pr (committed by the coordinator)",
+      "chunk": "reconciliation",
+      "subject": "feat(cf194): reconciliation leg B — source re-applied onto main's v12.99 generation",
+      "files": 21,
+      "note": "C10 predicate onto main's byte-identical pre-C10 plugin (TS lane 544/544/0, all 9 reds cleared); C03 grant rows + finding of record; cap raise with main's servers kept; six runtime rulings + tick-state + AGREEMENT-worded S8 lane (n1 row==lit green); C08 map/emit/skill with main's empty bags and v12.99 pointer kept per D89. Escalated rather than worked around: the split (dead on this base -> D90) and two C08 pin conflicts (-> leg C). rulesync 37.0.0 regen clean and idempotent."
+    },
+    {
+      "sha": "2e35a8505",
+      "by": "agent-board-coord-pr",
+      "chunk": "reconciliation",
+      "subject": "docs(cf194): D90 — owner raises the discipline line to 150000, boards ships unsplit on main's base",
+      "files": 1,
+      "note": "Constant had outlived its force: the line existed because the retired 100000 cap truncated the file; leg B proved a ~112 KB raw-body-pinned floor makes any split impossible. Warn-not-fail rejected under D73/D85. Standing rule: audit constants against their originating force when the base moves."
+    },
+    {
+      "sha": "26113cd1a",
+      "by": "agent-test (committed by the coordinator)",
+      "chunk": "reconciliation",
+      "subject": "test(cf194): leg C closes the C08 pin conflicts and re-pins t9 to the invariant",
+      "files": 3,
+      "note": "Two real env allow-lists extended (four suites were F43 chains) with exhaustiveness mutants; clearing t2 unmasked t9, whose literal-gate spellings C08's routing lawfully replaced — re-pinned to the AST truthy-gate invariant with an ungated-mutant proof. w6 checked-bag premise deleted, empty posture pinned as dated law plus synthetic-spec derivation-live proof. 12/12 wekan-mcp, c08 19 checks, provision trio green."
+    },
+    {
+      "sha": "77edb7512",
+      "by": "agent-dev-pr (committed by the coordinator)",
+      "chunk": "reconciliation",
+      "subject": "docs(cf194): land C-4, the clock-asymmetry clause D90 finally funded",
+      "files": 2,
+      "note": "The one whole-plan finding that ran out of margin on the old base lands verbatim from the ledger once D90 funds it: 121 B mid-slot in the verdict paragraph, docs-parity pins survive, liveness 17/17, TS lane 544/544/0. Whole-file 148736 B, 1264 B under the new line. All four clause findings C-1..C-4 are now landed; p5/p6 stayed designed-red for leg D by design."
+    },
+    {
+      "sha": "ec3565d87",
+      "by": "agent-board-coord-pr",
+      "chunk": "reconciliation",
+      "subject": "docs(cf194): ledger catch-up — legs B/C and C-4 recorded, C-4 marked resolved, wave-4 state current",
+      "files": 1,
+      "note": "Self-recorded; also appended the C-4 RESOLVED marker to deferred_for_final_comment so the final card comment builds from accurate data."
+    },
+    {
+      "sha": "0d616e879",
+      "by": "agent-test (committed by the coordinator)",
+      "chunk": "reconciliation",
+      "subject": "test(cf194): leg D lands D90 — one number governs, p5 to the definition-home invariant, unsplit legs mutant-proven",
+      "files": 6,
+      "note": "BODY_LAND_BYTES derived from DISCIPLINE_BYTES so the one-number law is structural; 16 B reserve kept with dated proof it holds the legs absolute; every stale number removed. Split-trio legs made conditional on references/ existing, both halves mutant-proven; the unconditional stale-pointer scan is now the one-sided-split detector. 141/142 arms green; the last red is a one-line source comment (routed). Full 134-roster census: 41 foreign reds classified, zero leg-D-caused; s4 self-resolved; gate t17 proven foreign (red on plain main). Leg D also caught leg B's K6 regression — restore routed."
+    },
+    {
+      "sha": "7f300561b",
+      "by": "agent-board-coord-pr",
+      "chunk": "reconciliation",
+      "subject": "docs(cf194): ledger rows for the leg-D catch-up, wave-4 state current to the final source round",
+      "files": 1,
+      "note": "Self-recorded at leg E's request — the child parse walk found this row missing (its own omission class, F33 duty earning its keep again)."
+    },
+    {
+      "sha": "1dc538831",
+      "by": "agent-dev-pr (committed by the coordinator)",
+      "chunk": "reconciliation",
+      "subject": "fix(cf194): final source round — the cap note names the D90 line, and leg B's removed sentence is restored",
+      "files": 3,
+      "note": "z9's pinned comment re-pinned to 150 000 with superseded figures demoted to dated facts; the never-quote-the-path bullet restored in a form satisfying both K6's semantic pair and c05 a1's purity scan (both needles read before wording). c04 fully green z1-z9; first time the whole cf194 tree has run zero designed-red since the run opened."
+    },
+    {
+      "sha": "9762d1d13",
+      "by": "agent-test (committed by the coordinator)",
+      "chunk": "reconciliation",
+      "subject": "test(cf194): leg E closes the last two pin-lags — j9 seam homes, K7 grant baseline",
+      "files": 2,
+      "note": "j9 premise measured (the scan never reads plans folders; the real homes are the C10 reader pair), seven-home set exhaustive with both mutants biting; K7 23-to-25 naming C03, third-verb and pair-order fixtures both reddening. FINAL: cf194 146 checks zero red, TS lane 544/544/0, ticket-caused-remaining ZERO. Its self-row is written by the closing ledger round."
+    },
+    {
+      "sha": "1eeecb8ad",
+      "by": "agent-board-coord-pr",
+      "chunk": "reconciliation",
+      "subject": "docs(cf194): ledger rows for the closing rounds — zero ticket-caused reds on the census",
+      "files": 1,
+      "note": "Row backfilled on the fresh review's MINOR 2: this round and the next recorded their predecessors but not themselves — the same behind-the-log class D72 named, now caught a third time by an independent cross-walk rather than by luck."
+    },
+    {
+      "sha": "f52c42f5b",
+      "by": "agent-board-coord-pr",
+      "chunk": "reconciliation",
+      "subject": "docs(cf194): PR-body artifacts for the reconcile branch — envelope built programmatically",
+      "files": 2,
+      "note": "Markdown body plus the Forgejo API envelope with a byte-identical body field (json round-trip proven by the landing child). Became the head content of PR #228."
+    },
+    {
+      "sha": "26f47c874",
+      "by": "agent-plan (committed by the coordinator)",
+      "chunk": "reconciliation",
+      "subject": "docs(cf194): PR envelope matches the pushed branch — head cf-194-reconcile, dated rename note in the body",
+      "files": 2,
+      "note": "Landed after PR #228 opened: the direct push denied on the floor text-matching the literal token inside the former branch name; the pre-authorized rename route ran; the envelope rebuilt programmatically so body stays byte-identical to the markdown."
+    },
+    {
+      "sha": "b1aac2971",
+      "by": "agent-dev-pr (edit) + agent-board-coord-pr (commit)",
+      "chunk": "rebase-round",
+      "subject": "test(cf194): restore one space lost in the replay union prose of the c7 fail message",
+      "files": 1,
+      "note": "Post-rebase HEAD: the replay chain a1f09c577 (17 replays onto e2cb47db0) plus this message-only fix. Rebase detail and the old-to-new sha mapping live in the rebase_round block; pre-rebase reconciliation shas cited in rows above resolve through it. Superseded twice since: round-1 rebase onto e2cb47db0 (rebase_round) then round-2 onto e46865af6 (rebase_round_2 — this commit dropped as empty, its fix living in the union prose of the replayed 30691cd89)."
+    },
+    {
+      "sha": "d9d6dc8d2",
+      "by": "agent-test (committed by the coordinator)",
+      "chunk": "round-2",
+      "subject": "test(cf194): OQ-2 pin-lag re-pins — four briefed arms plus two latent lags, all mutant-proven",
+      "files": 5,
+      "note": "The rebase left arms pinning main-generation facts main changed post-base (retired alias file set, redundant mutant, cf-259 header rename, forge-transport rows); two latent lags the brief did not name were measured in-suite and fixed the same way. Size arms deliberately untouched pending the D92 ruling."
+    },
+    {
+      "sha": "5e9295d66",
+      "by": "agent-dev-pr (committed by the coordinator)",
+      "chunk": "round-2",
+      "subject": "fix(cf194): D92 source half — tool-output cap 160000 to 175000, discipline-line citation to 170000",
+      "files": 1,
+      "note": "Owner ruling 2026-12-15: the body measures 167997 B and main alone grew it to 163747 — main was truncating its own contract before this ticket's law landed. Live claim 170 000 with superseded figures as dated history only."
+    },
+    {
+      "sha": "835b9415a",
+      "by": "agent-test (committed by the coordinator)",
+      "chunk": "round-2",
+      "subject": "test(cf194): D92 test half — line 170000, cap pin 175000, z9 dated-history context rule",
+      "files": 2,
+      "note": "Same-round law: coupled constants land together. z9's needles rebuilt so the sanctioned 175000 citation cannot collide with the old-value ban while an undated superseded figure still reddens. Battery: cf194 147 checks zero red, gate 23 ok, TS 548/549 (b11 intrinsic-to-main)."
+    }
+  ],
+  "test_session": "ses_da368aa27ffeEMnDj8A8FP8w0m",
+  "test_writing": {
+    "at": "2026-12-09T14:20:00-07:00",
+    "verdict": "DONE",
+    "shape": "new suite tree tests/cf194/ (lib.sh + c01..c10) plus tests/opencode/card-runner-liveness.test.ts; three existing plugin suites hardened with positive terminal evidence so their stale fixtures stay valid under either lawful shape of C10",
+    "handoff": {
+      "status": "DONE",
+      "chunk": "test",
+      "commands_run": "bash tests/cf194/c01..c10 each fail at its designed-red arm; node --test card-runner-liveness => 8 pass / 6 designed-fail; other card-runner suites pass; pinned tsc gate pass; aislop ci --changes 100/100; bash -n all 11 scripts; provision-board dry-run pass, --emit-create-defaults-env rc=2 (C08 designed-red); 14 neighbour suites pass, handoff H9 + cf96-tz t3 fail proven pre-existing; helm not-run (no chart in scope)",
+      "deviations": "new suite tree instead of only editing existing suites; C01 needs a third scope walker (agents-md c7); C10 fixture blast radius larger than the chunk names; C09 :62 byte-pin unsatisfiable as written (line 62 is the cutover paragraph C07 re-pins); C04 92 000 B is a landing gate not an invariant; C09 no-op-token count only true after C04; C02 grep widened to seven identifiers; C08 junk-env leg skips here (no fastmcp) — report not-run; node --test directory form broken on Node 26.5.0; a backtick in a double-quoted ok string ran git add over the worktree (no commit, index reset) and lib.sh now refuses to start with a backtick outside a quoted heredoc",
+      "open_questions": 3
+    },
+    "coord_rulings": "DECISIONS D40 (C01 gains agents-md.sh c7 + agent-perms A9 widening; handoff H9 and cf96-tz t3 annotated pre-existing, not absorbed), D41 (C09 pins the never-mutate SENTENCE bytes, not line 62), D42 (cf96-lifecycle t6 re-pins to the two-rule shape, a re-pin not a loosening), D43 (suite tree stands; C04 landing gate; C08 junk-env not-run; C10 terminal shape pinned on positive evidence with the status:'idle' leg deliberately open), D44 (node --test directory form is invalid on this host)"
+  },
+  "batched_round": {
+    "at": "2026-12-09T13:05:00-07:00",
+    "channel": "ONE question call, 13 items, answered by the owner in-session",
+    "answers": {
+      "Q1_type": "bug CONFIRMED — slug, folder, worktree, branch and session all stand",
+      "Q2_boards_overflow": "BOTH: keep the C04 split AND raise tool_output.max_bytes in .opencode/opencode.jsonc (deviates from the recommendation; C04 must say what each half protects against)",
+      "Q3_s8_scope": "spawn-scoped as C08 plans — pipeline-models cites the loop frontmatter literal, never re-types it; no generation-wide route move; loop body and its model: row untouched",
+      "Q4_d3_scope": "C09 whole: the live-children floor + firewall belt AND the recordTerminal positive-terminal-evidence change",
+      "Q5_vocabulary": "RE-PIN EVERYTHING to the merged 12-item generation (deviates from the recommendation): repo spec, artifact and the pins that trip — cf96 t6, checklist-cutover, backfill b8, c8 windows — all move to the merged names. Migrating EXISTING cards' item titles on the board is an owner-run backfill apply leg, never an agent sweep",
+      "Q6_rules_artifact_pointer": "RE-POINT RULES_ARTIFACT at the two-rule artifact (deviates); the plan must state plainly that the engine's dry-run then describes an artifact that cannot be applied until the upstream typo fix ships",
+      "Q7_s4_arithmetic": "arriving cards gain the nine stages incl. Deployment and Flash+Local; the blank-default fallback keeps today's nine-stage, Deployment-free set, so the #124/OQ3-D16 ruling survives for blank cards",
+      "Q8_tick_authority": "AUTHORIZE a narrow tick-state subsection (deviates): bounds = no structural writes, never un-tick, never a human-decision item, never on Executing/Awaiting Answers/Review, read-back proof. cf96 t6 re-pins follow",
+      "Q9_upstream_draft": "NO DRAFT — C02 does not produce the upstream issue/PR text; the typo fix stays a named owner-owned dependency in the design note only",
+      "Q10_wekan_mcp_map": "ADOPT home A as a transition purchase (deviates): the board-scoped default map + env var are written here as source, with the inert-until-fan fact (container fan, three Renovate-managed :v162 pins, human merge, sync) stated in the chunk and the plan",
+      "Q11_ui_gap": "ACCEPT the interim gap — no scheduled sweeper, no new .forgejo scheduled workflow, no model in the tick path. Read against Q8: the authority is authorized for bounded in-run use, expressly NOT for any scheduled janitor",
+      "Q12_red_baseline": "REPAIR the five shipped-red suites in C01 (agent-perms A11, standalone-agents S3, noop-marker N3, provider-loops t14, rulesync-surface c8)",
+      "Q13_card_housekeeping": "at the post-plan write-back, tick Services `agent context` and stamp Priority 5 on AD-194 alongside the slug stack and the unchecked-item prune"
+    },
+    "effect": "Rework before approval: Q5, Q6, Q8 and Q10 widen scope, Q9 narrows C02, Q2 adds a config leg, Q13 adds a write-back leg. Plan re-launched on the same session with these answers."
+  },
+  "plan_session": "ses_da3fc497effei4LdHnIrUQycWg",
+  "plan": {
+    "file": "2026-12-09-bug-cf-194-bug-card-runner-tools-registration.md",
+    "status_at_handoff": "draft — plan_status flips to approved only after the batched question round and the re-launch with the answers",
+    "chunks": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08",
+      "C09"
+    ],
+    "verdict_summary": "C01 repairs five suites that are red at main 5b968ceb7 BEFORE any work (agent-perms A11, standalone-agents S3, noop-marker N3, provider-loops t14, rulesync-surface c8 — the last two flag this ticket's own folder for the missing once-per-ticket admit), so the green-gate would otherwise be fiction; C04 resolves the boards overflow by SPLIT rather than a cap raise so C05's six prose rulings fit the restored headroom; C07 authors the two-rule artifact against the live rule read (saved as RULE-LIVE-KXjnRdcYeYMyrHa6q.json because agent-dev-pr holds no dev-boards grant); C09 carries D3 and is droppable whole.",
+    "planner_corrections_to_coord_records": [
+      "the wekan-mcp skill lives at skills/wekan-mcp/SKILL.md, not .rulesync/skills/ — the coordinator's brief was wrong",
+      "tests/wekan-mcp/surface.sh does not exist; the suites are skill-surface.sh / tools.sh / card-details.sh",
+      "DECISIONS D8's `firewall.ts:166-172 R14 exemption` precedent does not exist; the real mapped-child inheritance site is firewall.ts:173 with readChildTwin at :120-134 (see D24/D26)"
+    ],
+    "handoff": {
+      "status": "DONE",
+      "chunk": "plan",
+      "commands_run": "rulesync generate --check pass; suite baseline (5 red / 7 green); wekan-board-provision suites pass; provision-board.py --dry-run pass; aislop ci --changes pass (0 issues, 100/100 with the ticket folder untracked); CARD.yaml byte-exactness pass (26 976 B, description 22 681 B / 135 lines, 0 line diffs)",
+      "needs_research": "no",
+      "open_questions": 14,
+      "deviations": "CARD.yaml written by the planner per D12; one extra evidence file RULE-LIVE-KXjnRdcYeYMyrHa6q.json; C01 scope widened to the five red suites; three brief anchors corrected; aislop scan's .aislop/history.jsonl write restored; plan_status left draft pending approval"
+    },
+    "revision_2": {
+      "at": "2026-12-09T13:40:00-07:00",
+      "chunks": ["C01", "C02", "C03", "C04", "C05", "C06", "C07", "C08", "C09", "C10"],
+      "waves": "w1 C01+C02 · w2 C03 · w3 C04+C05 · w4 C07 · w5 C06+C08+C09 · w6 C10",
+      "renumber_map": "old C05→C09, C06→C05, C07→C07+C08, C08→C06, C09→C10 (DECISIONS D39 is the map; the batched answers name revision-1 ids, so Q8's ruling landed in C09 and Q4's in C10)",
+      "shape": "10 chunks / 6 waves. New C07 = the merged 12-item vocabulary re-pin (Lifecycle 12 items, HITL its own nine names — the shared LIFECYCLE_ITEMS alias was itself the bug), new C08 = the wekan-mcp `WEKAN_CREATE_DEFAULTS_JSON` map emitted FROM `CHECKLIST_SPEC` by a `--emit-create-defaults-env` mode so there is no second artifact. C09 writes the bounded tick-state subsection with `:62` byte-identical (an AC proves it) and the schedule ban. C04 now splits AND raises the cap to 160 000 with a 100 000 repo discipline line a suite enforces. C02 lost the upstream draft per Q9. The two-rule artifact ships `enabled: false` — the planner's own addition, which converts the import-order hazard into a structural impossibility.",
+      "coord_rulings_on_residuals": {
+        "R1_C10": "keep — the owner answered Q4 'C09 whole: floor + terminal evidence', which is C10 after renumbering; the alternative (a coordinator keepalive) is the retired pulse mechanism the doctrine forbids, so there is no cheaper lawful shape",
+        "R2_suite_blast_radius": "continue and report — the vocabulary re-pin IS the owner's ruling, so a suite count is not a stop condition; dev must widen the pin list in its RESULT rather than loosen or delete an arm, and any arm whose intent it cannot preserve comes back as CHANGES_REQUESTED for me to rule on",
+        "R3_reference_granularity": "keep the three files the plan names — one-per-moved-section (nine files) would fragment the single-authority law for no safety gain"
+      },
+      "handoff": {
+        "status": "DONE",
+        "chunk": "plan",
+        "commands_run": "rulesync generate --check pass; consistency script (plan table == 10 chunk headers == STATE chunk table, dep waves strictly increasing, zero dangling C-refs) pass; STATE JSON validity + kickoff integrity (33 fields, claim set 38d91c59) pass; provision-board.py --dry-run pass; RULE-LIVE json.load pass; aislop ci --changes pass (100/100); grep sweep for stale chunk ids / retired item names / phantom identifiers clean; git status --porcelain shows only the untracked ticket folder",
+        "needs_research": "no",
+        "deviations": "chunk ids re-issued into wave order; HITL mirror needed its own list (Q5 forced a change beyond the coordinator's wording); two-rule artifact ships enabled:false as a planner addition; RULE-LIVE file rewritten as pure JSON after a header comment broke json.load; .aislop/history.jsonl restored after a scan append"
+      }
+    }
+  },
+  "explore_session": "ses_da41744adffeBCrzTx1PlsPb7E",
+  "explore_sessions": [
+    {
+      "id": "ses_da4f18757ffeODhsvHVTxauuxX",
+      "outcome": "BLOCKED — RUN_SUPERSEDED on its only deliverable write (parent row falsely `dead`); findings carried in-chat, used to seed the re-scout"
+    },
+    {
+      "id": "ses_da41744adffeBCrzTx1PlsPb7E",
+      "outcome": "DONE — EXPLORE.md landed (17.9 KB) + §Verification: all five load-bearing anchors confirmed; §8 carries this run's raw D1 evidence"
+    }
+  ],
+  "research_sessions": [
+    {
+      "id": "ses_da41206c2ffeuJlZmDm5jN6B5x",
+      "scope": "S5 all-in-one (the round whose compaction wedged)",
+      "outcome": "DONE, LATE — three session.compaction.failed rows then recovered and rewrote RESEARCH.md as one consolidated 421-line document. New findings: `extraActionIds maxCount: 10` caps a rule at 11 actions, so the acceptance set (5 checklist creates + 13 ticks) can never fit one rule even post-fix, but does fit as two disjoint createCard rules (5 + 8, `checkAll` + `uncheckItem×3` for Lifecycle); importing an artifact before a fixed build is a silent wrong-default (`checkAll` fires, `uncheckItem` sleeps → Lifecycle all-checked); the live enabled rule is `KXjnRdcYeYMyrHa6q` \"v12.78 · kickoff merged\" (12-item Lifecycle, one dormant tick) with three older generations disabled; `CHECKLIST_SPEC[\"checked\"]` in `scripts/provision-board.py` is the single declarative home; no WeKan extension point replaces the rule engine, webhooks have no retries (#5077), and the scheduled janitor is rejected except as a report-only audit. Its rewrite dropped rounds 1-3's sections from disk — restored by the round-4 pass"
+    },
+    {
+      "id": "ses_da40f8026ffeEIXp96lTwLOvkP",
+      "scope": "S5 round 1 — upstream WeKan rule checkItem status + create-time default mechanisms in v12.9x",
+      "outcome": "DONE — RESEARCH.md §Q1/§Q2. Verdict: the typo is NOT fixed upstream (verified at main bc2f841 2026-12-09 and tag v12.99: rulesHelper.js L1090/L1101 + storedRulePlans.js L1758 query checkListId while the schema stores checklistId; no upstream issue or PR; latest release v13.50 gains nothing; REST-created rules still cannot carry extras). Only an act-createCard outgoing webhook + a tick applier covers every create path; card templates are UI-only, automaticallyOnCard never ticks, checkAll cannot express 9-of-12."
+    },
+    {
+      "id": "ses_da402665bffeFfjGl6dZGNF7jX",
+      "scope": "S5 round 2 — applier home (wekan-mcp default map vs scheduled applier vs webhook receiver), S4 doctrine collision, S8 landing spots, worktree_create gap",
+      "outcome": "DONE — RESEARCH.md round-2 sections. Verdicts: a wekan-mcp board-scoped map needs a new env var + container rebuild and still cannot reach UI creates; the webhook receiver is the only every-path mechanism but needs a new chart/ApplicationSet/proxy/ExternalSecret trio plus an admin bearer (owner infra decision); act-createCard is a MANUAL UI/API-triggered rule action, not an automatic create hook, so WeKan has NO automatic board-side tick path (this corrects round 1); the S4 wording collision is real (`boards/SKILL.md:62` + `wekan-board-provision` additive-only) and needs an owner ruling; S8 lands in the boards Reconcile spawn contract only (loop frontmatter is separately owner-gated); `worktree_create` is host-side — the host's opencode namespace ships exactly 7 verbs and has no worktree_create, so no repo change restores it"
+    },
+    {
+      "id": "ses_da3e14954ffe8Ap4KWVl624aJF",
+      "scope": "S5 round 3 — is `subDefaultChecklists` a viable deterministic path",
+      "outcome": "DONE — the premise is a PHANTOM: full-tree `git grep -i` at v12.99 and main finds no such identifier anywhere, and round 4 later confirmed the same for `attachSubItems` / `subtasks-checklist-add` (0 hits) and `act-createCard` (0 code hits — the literal lives only in i18n keys, release JSON, docs and test fixtures, because code composes `act-${activityType}` at server/models/activities.js:103). Round 3 re-mapped the question onto the real mechanism: rules fire off the Activities insert hook, so a createCard rule covers every create path including UI. Verdict: not viable as asked; the rules-engine path plus round 2's costing stands"
+    },
+    {
+      "id": "ses_da3d160b0ffeRflM0ALFIuqH8u",
+      "scope": "S5 round 4 — independent offline verification of every contested claim at the pinned clone",
+      "outcome": "DONE — `RESEARCH.md:760-786` §Cross-round verification. Confirmed: automatic path (Cards.after.insert → cardCreation → activityType createCard → Activities.after.insert → RulesHelper.executeRules, server/models/activities.js:58-65 at :62, main :64); `maxCount` 10 (models/rules.js:60,66 / main :61,67) = 11 actions per rule; extras READABLE (`serializeRule` hydrates `extraTriggers`/`extraActions`, server/models/rules.js:76-80) and NOT writable (POST :157, PUT :209-240); tick field `isFinished` (models/checklistItems.js:26-32, check/uncheck/toggle :125-131), `isChecked` 0 hits; typo `checkListId:` at rulesHelper.js:1049,1060 (v12.99) / :1090,1101 (main) vs stored `checklistId:`. Refuted: `actCommon.js`, `triggerEngine`, `lib/`, `server/api/` are absent from both trees; `_slim_rule` is not in this clone so round 3's claim about it is unverified. Round 4 also removed the section its own earlier (pre-correction) brief had made it write, restoring the file byte-wise before appending only the verified table"
+    }
+  ],
+  "research": {
+    "verdict": "S5 answered, with one correction of record: the identifiers `subDefaultChecklists`, `CardDefaults.attachSubItems`, `subtasks-checklist-add` and `act-createCard` do NOT exist in WeKan at v12.99 or main (round 3 full-tree grep, both refs), so round 1's subdefault story and the 'act-createCard is manual' clause in round 2 are phantom premises and are discarded. The real mechanism: rules fire automatically off the Activities insert hook (server/models/activities.js:62; the createCard activity is written by Cards.after.insert at server/models/cards.js:1074-1077 plus the REST create routes), so a createCard-triggered rule covers EVERY create path including UI with zero per-card action. Ticks land on the existing five checklists; checkAll works at v12.99 while checkItem/uncheckItem are silent no-ops from the checkListId-vs-checklistId typo (server/rulesHelper.js:1049,1060 at v12.99; :1090,1101 at main; stored field models/checklistItems.js:48; tick field is isFinished at models/checklistItems.js:26-32); extras are readable on the read path (serializeRule hydrates extraActions, server/models/rules.js:80; _slim_rule passes them) and not writable over REST (rules.js:153-184) — so the import-order hazard is detectable by read-back, not silent. Net: criterion (1) is reachable through the rules engine gated on the upstream typo fix, which is not agent-shippable; `CHECKLIST_SPEC[\"checked\"]` in scripts/provision-board.py stays the single declarative home, `create_card(default_checked=…)` is the interim bridge for agent-controlled create paths, a report-only audit is in scope, and any tick-repair authority remains an owner decision (boards/SKILL.md:62 plus the writer predicate at :261-262).",
+    "owner_decisions": [
+      "file the upstream WeKan issue + 3-token PR (checkListId -> checklistId)",
+      "sanction the container rebuild + dev-boards image re-pin for a board-scoped default map",
+      "amend boards/SKILL.md:62 to authorize a bounded tick/audit leg, or keep cards human-ticked and record S5 as design-only",
+      "S8 scope: spawn contract only vs generation-wide pipeline-models move",
+      "boards/SKILL.md is 1.30x over tool_output.max_bytes: trim, raise the cap, or split",
+      "D3 (the false dead-verdict/firewall inheritance): fix in this ticket or its own card",
+      "Type = bug confirmation (card's Type checklist arrived fully unchecked)"
+    ]
+  },
+  "stages_done": [
+    "Kickoff",
+    "Exploration",
+    "Agent Decides Research",
+    "Planning",
+    "Test Writing",
+    "Chunk Development",
+    "Chunk Review",
+    "Final Review"
+  ],
+  "card_writeback": {
+    "at": "2026-12-09T13:58:00-07:00",
+    "slug_field": "RaNeqvh9YoT4bnkZ8 — was null, now the single stack line `[cf-194-bug-card-runner-tools-registration](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_da4f510faffe41vOQN00z4v7Ip)` (read-modify-write, nothing dropped)",
+    "priority_field": "fp5vnD5YrA7oAxPiK — was null, stamped 5 (default class). Written as the STRING \"5\": the deployed `set_card_custom_field` schema rejects a bare int (`value: Expected string`), which contradicts the boards rule that the NUMBER takes the int form — FRICTION F10",
+    "ticks": ["Services `agent context` (Q13)", "Type `bug` (Q1 confirmed)"],
+    "pruned": "38 unchecked items deleted across the five checklists, 15 survivors: Model(s) Qwen Flash + Local (gpu-ai); Services agent context; Type bug; Lifecycle the nine checked stages; Human in the Loop Final Review + Deployment",
+    "consistency_check": "PASS — every link this run wrote uses the resolved kickoff.session_origin host (claim comment, approval comment, slug stack half); no raw-id link exists because the resolver resolved (D4)"
+  },
+  "research_correction": "Round 3 refuted three identifiers as PHANTOM (`subDefaultChecklists`, `CardDefaults.attachSubItems`, `subtasks-checklist-add`, `act-createCard` — zero hits in a full-tree grep at both v12.99 and main), which voids round 1's subdefault story and round 2's 'act-createCard is a manual action' clause, and voids the 'rule extras are invisible' claim in the earlier coordinator deltas: extras are hydrated on READ (`serializeRule`/`_slim_rule`, server/models/rules.js:80) and dropped only on WRITE (:153-184), so `checklist_extras_drift()` can audit them. The tick field is `isFinished`. A round-4 pass is verifying every claim with file:line into RESEARCH.md's `## Cross-round verification against the pinned source (round 4)`; DECISIONS D15-D17 carry the correction.",
+  "exploration": {
+    "session": "ses_da41744adffeBCrzTx1PlsPb7E",
+    "verdict": "DONE",
+    "file": "EXPLORE.md",
+    "summary": "D1 is a per-agent tool-VISIBILITY problem, not a plugin bug: registry.ts declares four verbs behind one capability gate (index.ts:403-413, no agent/permission/model/size input), the suite pins four, yet the callable set tracks each agent's permission rows (agent-explore 4/4, agent-board-coord-pr 3/4, agent-card-reconcile 0/4). opencode_worktree_create is allowed but absent ⇒ allow ≠ existence. Fix class = grant rows + docs truth (the v2.1.4 / 'rows are inert' wording) + test re-pins (agent-perms locktools LOCK 3-vs-'four', card-reconcile contract.py). Unavoidable design ruling: boards/SKILL.md is 129 592 B against tool_output.max_bytes 100000 (1.30x) and six items add text to it."
+  },
+  "current_wave": 6,
+  "updated_at": "2026-12-10T11:30:00-07:00",
+  "kickoff": {
+    "card": "v6c8SruQKhnFBamrs",
+    "card_number": 194,
+    "card_link": "https://wekan.spencerslab.com/b/TNQJ2BrXenZovngTS/ai-dev/v6c8SruQKhnFBamrs",
+    "board": "TNQJ2BrXenZovngTS",
+    "swimlane": "jLzy39L7djCRr67SF",
+    "list_executing": "qZ9CLZqCRbv7NQQ6R",
+    "slug": "cf-194-bug-card-runner-tools-registration",
+    "type": "bug",
+    "type_note": "Type checklist arrived fully unchecked; 'bug' is the coord's best guess read off the card and joins the batched plan-question round",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "session_origin_leg": "leg 2 — bash scripts/session-origin.sh (the launch brief's UNRESOLVED was the reconcile session's grant, not this run's)",
+    "coord_session": "ses_da4f510faffe41vOQN00z4v7Ip",
+    "agent": "agent-board-coord-pr",
+    "variant": "pr",
+    "provider": "Local",
+    "models": {
+      "plan": "gpu-ai/qwen3.8-flash-next-radiance-long-context",
+      "code": "gpu-ai/qwen3.8-flash-next-radiance-long-context"
+    },
+    "models_note": "Model(s) combo Qwen Flash + Local routes gpu-ai/qwen3.8-flash-next-radiance per pipeline-models; served on the long-context variant per owner ruling AD-194 S8 (the bare literal produced a 326 ms zero-token spawn). The spawn-scoped vs generation-wide choice is a batched-round question.",
+    "priority": {
+      "raw": null,
+      "class": "default"
+    },
+    "claim": {
+      "set_id": "38d91c59-a205-4bfd-b4c6-12b80caf95c7",
+      "pipelines": null,
+      "note": "Takeover at 2026-12-09T10:42:40-07:00 after a sanctioned RUN SUPERSEDED stop, owner-answered yes. Original registration 710fb855-3a52-457d-a79f-8799ce407435 (06:44) was classified dead by the plugin at ~08:47 on lastSeenAt staleness while this session idled through a background agent-explore turn (alertedAt set); the card never left Executing and the session kept answering turns, so the verdict was false — see FRICTION F2. Re-claim answered {ok:true, takeover:true, setId 38d91c59-a205-4bfd-b4c6-12b80caf95c7}, row status live. pipeline_status and pipeline_claim work for this agent; pipeline_reconcile_state answers Unknown tool."
+    },
+    "stages": [
+      "Kickoff",
+      "Exploration",
+      "Agent Decides Research",
+      "Planning",
+      "Test Writing",
+      "Chunk Development",
+      "Chunk Review",
+      "Final Review",
+      "Deployment"
+    ],
+    "stages_skipped": [
+      "Pre Research",
+      "Post Research",
+      "Single Session",
+      "Follow-up cards created"
+    ],
+    "human_stops": [
+      "Final Review",
+      "Deployment"
+    ],
+    "origin_dir": "/home/coder/SpencersLab",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/cf-194-bug-card-runner-tools-registration",
+    "worktree_note": "tools.opencode.worktree_create is NOT registered in this host's Code Mode catalog (Unknown tool); created with the sanctioned git fallback `git worktree add --detach <path> HEAD` then scripts/kickoff-mint-branch.sh -> MINTED",
+    "branch": "cf-194-bug-card-runner-tools-registration",
+    "branch_source": "minted at kickoff from main 5b968ceb7edd74cfffb81963cc6ee1030308f740",
+    "commits": "pending",
+    "in_work_mark": "already open (openedBy auto on first message) — idempotent skip per pipeline-kickoff",
+    "board_context": {
+      "source": "card-runner prompt hook (first-prompt injection) + one scoped claim-time preload_board",
+      "preload": {
+        "at": "2026-12-09T06:45:45-07:00",
+        "tool": "preload_board",
+        "cards": 97,
+        "degraded": null,
+        "args": "swimlane_titles=[In Process] with_checklists=false(accepted; answer still carried kickoff-vocabulary checklists)"
+      }
+    },
+    "card_details": {
+      "at": "2026-12-09T06:41:00-07:00",
+      "tool": "get_card_details",
+      "degraded": null
+    },
+    "dependency_gate": "card carries zero stored related-to edges; Executing was empty at claim",
+    "custom_field_ids": {
+      "slug": "RaNeqvh9YoT4bnkZ8",
+      "Priority": "fp5vnD5YrA7oAxPiK"
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "commit": "16f505e57",
+      "wave": 1,
+      "depends_on": [],
+      "review_session": "ses_da2c9c3bfffeIC7zEcnWggTlKy",
+      "review_verdict": "APPROVED — no blocker or major. Six reviewer-authored mutants all bit (M1 strip live -pr git-add allow → A11+b1 red; M2 widen live -local → A11/A17/S3/baseline red; M3 fabricated pipelineNoop home → N3 red; M4 undeclared probe folder → t14/c8/c7 all red naming it; M5 remove only the c8 admit → A9 red naming c8; M6 drop the A9 slug → b9 red), plus a runtime test proving b8 rejects a red inside the c19/c24-allowed suite. The -local deny side is pinned five times independently; A15's negative loop byte-untouched; N3's fabricated-home control re-run not rewritten; all three walkers keep their reject-all default; no expect-value, needle, window size or scan-root changed anywhere in the diff. Scope: 7 tests/** files +175/−54, zero diff in .rulesync/.opencode/AGENTS.md, .aislop/history.jsonl byte-unchanged, aislop scored 4 changed files vs 5b968ceb7 at 100/100 (non-vacuous).",
+      "review_minor": "tests/cf194/c01-baseline.sh b8's LAST= assignment under set -euo pipefail aborts silently (rc=1, no output) if a driven suite dies without any arm-level FAIL: line — verdict stays fail-closed and no in-repo red can hide, so no AC is violated; fix shape is `|| true` on that one assignment, routed to agent-test at convenience",
+      "grader_repair": "tests/cf194/c01-baseline.sh +58/-5: b4 arity fixed (`for k, v in`, 2 capture groups confirmed); b9 added pinning this ticket's slug present exactly once in A9's slug list; b8 given a foreign_arm classifier reusing the existing run_suite, stricter than the ruling because it classifies only the suite's own arm-level FAIL line and refuses a wrapper-only FAIL or empty output. Posture proven 12/12 on fabricated transcripts (accepts c19/c24/H9/t3 for their own suite; rejects c20-in-rulesync-surface, H8, t4, A11, a borrowed c19 token, wrapper-only, empty) and b9 proven against a slug-deleted mutant. An AST audit of 156 embedded python blocks across all ten suites + lib.sh + the five repaired suites found exactly ONE arity defect — no later chunk's gate was silently vacuated.",
+      "gate_now": "bash tests/cf194/c01-baseline.sh rc=0 (14 checks, b8 skips honestly); CF194_RUN_SUITES=1 rc=0 (five suites exit 0, rulesync-surface accepted on foreign c19 only); c02 suite red at n1 (C02 undelivered), c03 suite red at g1 (designed)",
+      "writer": "agent-test (D45 — a test-text chunk; agent-dev-pr is denied edit tests/** by design, FRICTION F15)",
+      "title": "Baseline gate honesty: four stale pins in three suites + this ticket's scope admits",
+      "size": "S",
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (review ses_da2c9c3bfffeIC7zEcnWggTlKy). Earlier in the round: CHANGES_REQUESTED routed as validation_at_fault — grader arm b4 unpacked a 2-group `re.findall` as three values; fixed by the validation's own author, which also audited 156 embedded python blocks for the same class and found no other instance.",
+      "handoffs": [
+        {
+          "at": "2026-12-09T15:45:00-07:00",
+          "session": "ses_da368aa27ffeEMnDj8A8FP8w0m",
+          "role": "agent-test (D45 author)",
+          "status": "CHANGES_REQUESTED",
+          "files_changed": ["tests/agent-perms/surface.sh", "tests/standalone-agents/surface.sh", "tests/noop-marker/surface.sh", "tests/agent-board-coord/gate.sh", "tests/agent-board-coord/rulesync-surface.sh", "tests/agent-board-coord/agents-md.sh"],
+          "summary": "All six owned arms green: agent-perms 24 ok (A9+A11+A12+A15+A17), standalone-agents 12 ok, noop-marker 10 ok with the fabricated-home control re-run not rewritten, gate.sh 23 ok, agents-md 14 ok, provider-loops green. rulesync-surface fails only at the foreign c19 (then c24 when c19 is excluded), exactly D46's shape. Negative controls proven out-of-band: stripping the -pr `git add` allow reddens A11, widening the -local row reddens A11's deny side, and a stripped -pr mutant reddens giteffect.py — so both directions still bite. Nothing deleted, skipped, `|| true`-ed or narrowed; no expect-value, row, needle or window size changed; no file outside tests/** touched; no commit made.",
+          "validation_at_fault": "b4 in tests/cf194/c01-baseline.sh: `for k, _, v in re.findall(r'\"(git (?:add|commit) \\\\-)\"…(\\\\w+)\"')` — two capture groups, three unpack targets, so ValueError on every input. b4's INTENT verified out-of-band (local deny/deny, pr allow/allow, 2026-12-04 literal present). Routed back to the same author with three instructions: fix the arity (and audit all ten suites for the same class), add the queued b9 (pin this ticket's slug stays in A9's list — today deleting it is silent), and encode D46 in b8 so CF194_RUN_SUITES=1 can pass while accepting ONLY a last-FAIL naming one of the four foreign arms, with a mutant proving a real new red still reddens it.",
+          "corrections_to_coord_records": [
+            "provider-loops is GREEN after C01, not still-red: it drives gate.sh arms only and never rulesync-surface, so both of its earlier reds were inherited-in-scope and D46's 't6 inherits the same failure' clause is wrong as written",
+            "`aislop ci --changes --base HEAD` self-vacuums on an uncommitted tree (scope 0 files, 'Clean run' proves nothing); a real gate needs an explicit base ref — the author used the ticket base 5b968ceb7 and got Scope 4 changed, 100/100, 0 issues"
+          ]
+        },
+        {
+          "at": "2026-12-09T15:10:00-07:00",
+          "session": "ses_da30f14c5ffedEMDOtEURBmXZx",
+          "role": "agent-dev-pr",
+          "status": "BLOCKED",
+          "files_changed": [],
+          "summary": "Completed the full diagnostic pass, anchored the repair table site by site, then hit `edit tests/** → deny` on its own role (design, enforced by agent-perms A2). Made no edit, no bypass, and deliberately no empty commit. Two findings adopted as rulings: D47 — agent-perms A17 (`:2326-2331`) is a latent seventh arm asserting `git add`/`commit` deny on `agent-dev-pr`, red behind A11 only because the run aborts there; D46 — rulesync-surface c19 and c24 are foreign reds, proven red at merge-base `5b968ceb7` with an empty `.rulesync/.opencode/AGENTS.md` diff, which made C01's 'suite exits 0' ACs unsatisfiable for any role.",
+          "method_note": "Its per-arm probing (suites take arm ids as argv) is how the latents surfaced — recorded as FRICTION F16 because a 'red on exactly arm X' baseline is unreadable from a single full run."
+        },
+        {
+          "at": "2026-12-09T17:20:00-07:00",
+          "session": "ses_da2c9c3bfffeIC7zEcnWggTlKy",
+          "role": "agent-review (fresh session)",
+          "status": "APPROVED",
+          "files_changed": [".agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/chunks/C01.md (Review notes section only)"],
+          "summary": "All validations run verbatim in the AC-predicted shape; six self-authored mutants all bit and were reverted green; nothing weakened (the -local deny side is pinned five times independently, A15's negative loop byte-untouched, N3's fabricated-home control re-run not rewritten, all three walkers keep *) fail / *) return 1); provider-loops confirmed GREEN per D48; rulesync-surface id-subset 24 ok with c19 and c24 reproducing alone; c03 still designed-red at g1 and c02 red at n1, i.e. neither was accidentally voided. Scope discipline exact: 7 tests/** files, zero diff in .rulesync/.opencode/AGENTS.md, rulesync generate --check clean, .aislop/history.jsonl byte-unchanged, aislop 4 changed files vs the ticket base at 100/100. Review tree sha256-verified unchanged before/after; mutants ran only in a disposable clone of e9efc32ec + the working diff.",
+          "minor_finding": "b8's LAST= assignment under set -euo pipefail can abort silently (rc=1, zero output) if a driven suite dies with no arm-level FAIL: line — fail-closed, no AC violated, in-repo reds cannot hide; fix shape `|| true` on that assignment, routed to agent-test at convenience",
+          "correction_to_my_brief": "aislop --changes scores COMMITTED diffs only: the scored 4 files are the Test-Writing commit's tests/opencode/*.test.ts, NOT C01's uncommitted tests/** edits and not C02's untracked note. So for an uncommitted chunk the aislop line gives no coverage of that chunk's own diff — it is a whole-tree quality check, not a per-chunk gate. Recorded as FRICTION F22 and DECISIONS D54."
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "commit": "00b1bebc6",
+      "wave": 1,
+      "depends_on": [],
+      "writer": "authored by agent-dev-pr (ses_da2cdcd1bffeZUMlAqxk5A5o1a), landed byte-identically by agent-plan under D50/D56 — folder-resident deliverable: agent-dev-pr denies edit .agents/plans/*/* (F19, and the deny fired one level deeper than the pattern's two segments, so * crosses / — D53), and NO coordinator variant can write it either, because every coord edit allow stops at STATE/DECISIONS/FRICTION/CARD behind a '*'/'*' deny head. Landing role is agent-plan — **alone among the roles this run dispatches**: the round-3 reviewer measured 9 roles holding `edit .agents/plans/**` (plan, explore, research, review, fuser, planner, code, code-pr, debug), and agent-plan is the only one whose contract sanctions landing a chunk deliverable. The coordinator stages and commits what the planner landed.",
+      "title": "S5 deliverable: the kickoff-defaults design note (Q9 narrowed it — no upstream draft)",
+      "size": "M",
+      "dev_rounds": 5,
+      "review_rounds": 3,
+      "last_verdict": "APPROVED (round 3). The S5 design note landed at `00b1bebc6` after five dev rounds and three review rounds: 217 lines against a 220-line ceiling, authored by the implementer and landed byte-identically by the planning role, because the folder-resident path is denied both to the dev and to every coordinator variant. Round 1 asked for two prose corrections and no arm or number moved; round 2 closed two citation nits and then chased one of them to four sibling sites where a one-digit error had propagated by copy-paste, correcting all of them against a fresh grep rather than the reviewer's word; round 3 re-verified every clone-side citation at both pinned refs and replayed the two previously-failing arms against the genuine round-1 text to prove the fixes moved them rather than luck. Per-round detail lives in `review_verdict_round1`, `review_round2_minor` and `review_round2_proof` on this row; this key was backfilled at whole-plan close-out so all ten chunk rows share one shape for any reader that scans for `last_verdict`.",
+      "review_session": "ses_da2ae0ce1ffe0WhTX3b2mxmonq (round 1), ses_da283edafffeWD2XFFWEQxSwva (round 2)",
+      "deliverable": "S5-DESIGN-NOTE.md — round 5: 217 lines (hard ceiling 220, 3 of headroom), **17 039 B**, sha256 9722b912…, all re-derived from disk by the round-4 reviewer. ## Retraction at 190, next heading 213, section 190–212; the seven refuted identifiers sit at 197/198/200/203/205 with zero outside; `no draft` at 53 and 178; the absence token `do not exist` whole on 193. Byte trail: 16 636 (r1, byte-identical to the author's staged copy 420bbb0f…) → 16 688 (r2) → 16 725 (r3) → 16 772 (r4) → 17 039 (r5). Every clone-side citation now resolves at BOTH pinned refs (`v12.99` = 1f12b20, `main` = bc2f841); the three left bare (`models/lib/cardCreationActivity.js:4`, `server/triggersDef.js:2-6`, `server/models/rules.js:76-80`) were proved byte-identical between the refs, so bareness is honest, not unchecked.",
+      "review_verdict_round1": "CHANGES_REQUESTED — two prose fixes, no arm or number moves, and the reviewer independently re-verified every WeKan anchor at the pinned clone (v12.99 = 1f12b20) and confirmed the note does NOT overstate what this ticket achieves. M1 (AC 4 / arm n3): the word 'draft' appears zero times, so the arm's alternation (\\bno draft\\b | not produced | never drafted) misses even though the ruling is recorded semantically at :53-54 and :178 — fix by using the chunk's own words. M2 (AC 8 / arm n8 first assert): the hard wrap splits 'do not | exist' across :191-192 so no absence token matches; re-flow so 'do not exist' sits on one line (or write 'zero occurrences'); containment cannot break because the identifier lines do not move. Nit N1: CHECKLIST_SPEC cited as :108-148, spans :108-149 (AST-verified).",
+      "review_round2_minor": "Two nits in the same pass: `S5-DESIGN-NOTE.md:53` had the `(DECISIONS D11/D38)` parenthetical attached to the v13.50 version claim (whose home is **D9**, plus RESEARCH [S3]/[S13]), and `chunks/C02.md:15` cited `checklist_extras_drift()` as `:276-299` when the def is at 277. Both fixed, and the fix pass found the same wrong range still standing in three RESEARCH.md sites and the plan file's Facts 6 — a one-digit error propagates by copy-paste, so it was corrected everywhere inside the folder, grounded by a fresh `grep -n 'def checklist_extras_drift'` rather than by the reviewer's word.",
+      "review_round2_proof": "The reviewer replayed arms n3 and n8 against `/tmp/opencode/cf-194-C02-S5-DESIGN-NOTE.staged.md` (sha256 420bbb0f…, 215 lines — the genuine round-1 text): both FAIL there and PASS on the landed file, so the fixes moved them rather than luck. M2's re-flow was proved wording-neutral by a whitespace-normalized compare plus a 230-token multiset diff, empty in both directions.",
+      "handoffs": [
+        {
+          "at": "2026-12-09T16:50:00-07:00",
+          "session": "ses_da2cdcd1bffeZUMlAqxk5A5o1a",
+          "role": "agent-dev-pr (author)",
+          "status": "BLOCKED → landed by agent-plan under D50",
+          "files_changed": ["/tmp/opencode/cf-194-C02-S5-DESIGN-NOTE.staged.md (staged outside the repo), then .agents/plans/…/S5-DESIGN-NOTE.md landed by ses_da3fc497effei4LdHnIrUQycWg"],
+          "summary": "Authored and self-verified the 215-line note against every gate arm, then hit `edit .agents/plans/*/* → deny` on its own role. No cat > bypass, no grant widening, no empty commit; reported the wall with row citations (.rulesync/subagents/agent-dev-pr.md:28-30 + mirror) and the roles whose rows do cover the path. Also declined to run the aislop gate because the only tree changes were a sibling's uncommitted work (F20), and flagged D52 (children appear to run shell '*' → ask verbs)."
+        },
+        {
+          "at": "2026-12-09T17:25:00-07:00",
+          "session": "ses_da2ae0ce1ffe0WhTX3b2mxmonq",
+          "role": "agent-review (fresh session)",
+          "status": "CHANGES_REQUESTED",
+          "files_changed": [],
+          "summary": "Note landed byte-identically (sha256 matches STATE's record). Gate n1/n2 green; n3 and n8 red — both one-line prose defects in the note, not gate faults (the arms restate the AC's and the chunk's own words), so under R2 the note moves and no arm is loosened. Reviewer replayed all eight arms individually because the harness aborts at the first failure and would have hidden n8 behind n3. Content verified against the round-4 arbiter on all six points, including an independent re-grep at the pinned clone, the 5+8 arithmetic recomputed from the note's own table, the live rule read (6 actions, 5 of 10 extra slots), and confirmation that checkAll/uncheckAll bypass the typo while checkItem/uncheckItem hit it (grep -c 'checkListId:' = 2 today)."
+        },
+        {
+          "at": "2026-12-09T17:55:00-07:00",
+          "session": "ses_da3fc497effei4LdHnIrUQycWg",
+          "role": "agent-plan (landing role, round-2 fixes M1/M2/N1)",
+          "status": "DONE",
+          "files_changed": [".agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/S5-DESIGN-NOTE.md", ".agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/chunks/C02.md", ".agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/chunks/C07.md"],
+          "summary": "M1 wrote Q9's own words (`no draft`) into :53 and :178 without inventing any upstream draft text; M2 was a pure re-flow so `do not exist` sits whole on one line; N1 corrected CHECKLIST_SPEC to :108-149. Note 215→217 lines, containment preserved (section moved 189→190, next heading 211→213). It also corrected two stale dispatch lines in the plan of record that this run's own wall had falsified: chunks/C02.md's Writer line and chunks/C07.md's Sequence bullet for the folder-resident rules artifact — the latter is the D50/D53 exposure C07 would otherwise have hit at wave 4 — and reported that my line pointers were off (Writer is line 24, not 39) while matching them by text instead. rulesync generate --check clean, c01-baseline 14 checks green."
+        },
+        {
+          "at": "2026-12-09T18:20:00-07:00",
+          "session": "ses_da283edafffeWD2XFFWEQxSwva",
+          "role": "agent-review (fresh session, round 2)",
+          "status": "CHANGES_REQUESTED",
+          "files_changed": [],
+          "summary": "The note itself is clean: n3 and n8 both replay green on the landed file and both FAIL against the genuine round-1 copy (arms bite), M2's re-flow is provably wording-neutral, containment re-derived at the new positions (190-212, hits 197/198/200/203/205, zero outside), 217/220 lines, no upstream draft text, adjacent anchors re-verified. One Major, and it was MINE: chunks/C02.md:24 claimed the coordinator can land a folder-resident deliverable, which no coord variant can do (edit allows stop at STATE/DECISIONS/FRICTION/CARD behind a deny head) — recorded as D56. Nits: the D11/D38 parenthetical misplaced onto the v13.50 version claim, and the :276-299 citation."
+        },
+        {
+          "at": "2026-12-09T18:45:00-07:00",
+          "session": "ses_da3fc497effei4LdHnIrUQycWg",
+          "role": "agent-plan (landing role, round-3 corrections)",
+          "status": "DONE",
+          "files_changed": [".agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/chunks/C02.md", ".agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/S5-DESIGN-NOTE.md", ".agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/RESEARCH.md (3 citation sites)", ".agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/2026-12-09-bug-cf-194-bug-card-runner-tools-registration.md (Facts 6 citation)"],
+          "summary": "M3 applied verbatim; the citation nits were fixed after re-reading the sources rather than trusting the reviewer — D9 was opened and confirmed to be the version ruling before being cited, both RESEARCH anchors ([S3] at :357, [S13] at :383) were confirmed to exist, and checklist_extras_drift's def line was re-measured at 277. The planner also reported four further copies of the same wrong range that it was not allowed to touch in the earlier pass, which were then fixed on a follow-up dispatch: RESEARCH.md :38/:310/:404 and the plan file's Facts 6. c02 12 checks rc 0, c01-baseline 14 checks rc 0, note still 217 lines / containment 0 outside."
+        },
+        {
+          "at": "2026-12-09T19:20:00-07:00",
+          "session": "ses_da258a2b7ffe1jDdX2a5UI17b6",
+          "role": "agent-review (fresh session, round 3)",
+          "status": "CHANGES_REQUESTED",
+          "files_changed": [],
+          "summary": "Both gates green (c02 12 checks, c01 14 checks), arms n2–n9 replayed individually, note integrity re-derived (217/220 lines, Retraction 190–212, identifiers at 197/198/200/203/205, zero outside), and diff against the author's staged copy proves the round-3 edits were citation-only with no claim drift — so round 2's content certification still holds. It also confirmed the round-2 Major is FIXED **on the evidence**: it parsed every coord variant's live rows (board trio = 4 edit allows, plain trio = 3, no CARD*.yaml; all behind the deny-all head; agent-plan deny-then-allow-plans) rather than trusting my sentence. Three majors of its own, all AC 1, all survived two rounds because **no arm anywhere verifies that a `path:line` citation resolves**: `:42` and `:49` cite `server/models/checklistItems.js` for lines that live in root `models/checklistItems.js`, and `:204` — inside `## Retraction` — asserts \"neither tree even has a `lib/` or `server/api/` directory\", which is false (`models/lib`, `server/lib` exist at both refs) and contradicts the note's own `:33`. The same false clause sits at RESEARCH.md:768. Ran the STATE integrity check I cannot: no duplicate keys at any depth, all 10 chunk rows present, C01's commit sha resolves."
+        },
+        {
+          "at": "2026-12-09T20:20:00-07:00",
+          "session": "ses_da3fc497effei4LdHnIrUQycWg",
+          "role": "agent-plan (landing role, round 4 — three citation majors + wave-4 dispatch)",
+          "status": "DONE",
+          "files_changed": [".agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/S5-DESIGN-NOTE.md", ".agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/RESEARCH.md", ".agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/chunks/C02.md", ".agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/chunks/C07.md"],
+          "summary": "Grounded every fix in `git show` output at both pinned refs rather than in the reviewer's word: root `models/checklistItems.js:26-32` really is the `isFinished` schema and `:125-131` the check/uncheck/toggleItem writes, while `server/models/checklistItems.js:26-32` is a `before.insert` `boardId` hook and `:124-133` a 404 responder. Replaced the false retraction clause with the measured truth (`server/api/` and `server/lib/engine/` absent; `models/lib/` and `server/lib/` present — the old wording contradicted the note's own `:33`), fixed `RESEARCH.md:768` likewise, softened `chunks/C02.md:24` to \"at most those four\" after measuring that the plain coord trio holds three allows and only the board trio four, and rewrote `chunks/C07.md` to name **`agent-plan`** instead of a capability nine roles hold. It also reported, unasked, that the same wrong prefix had propagated into my own `DECISIONS.md` D15/D16 and into two note citations that are only true at one ref — both fixed on the follow-up dispatch (D62)."
+        },
+        {
+          "at": "2026-12-09T20:45:00-07:00",
+          "session": "ses_da3fc497effei4LdHnIrUQycWg",
+          "role": "agent-plan (landing role, round 5 — ref-qualification sweep)",
+          "status": "DONE",
+          "files_changed": [".agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/S5-DESIGN-NOTE.md", ".agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/RESEARCH.md"],
+          "summary": "Found **five more** ref-sensitive citations than the two I scoped, measuring each at both refs: `models/checklistItems.js` schema 26-32 at `v12.99` vs **33-39** at `main` and writes 125-131 vs **115-122**; `checklistId` at `:48` vs **`:55`**; `storedRulePlans.js:1665` at `v12.99` vs `:1758` at `main` — a pair the old text made read as two sites inside one tree; `activities.js:58-65` vs main `:60-66`; the `cards.js` pair 1074/1077 vs 1185/1188 with REST 1609/1719 vs 1787/1923; and the retraction's `activities.js:103` vs main `:105`. Proved three others byte-identical at both refs, so leaving them bare is honest. Kept the file at 217 lines by re-wrapping line-count-preservingly, containment still zero-outside, and reported the real cost instead of hiding it: three soft-wrap points grew to 111/119/125 chars."
+        },
+        {
+          "at": "2026-12-09T20:55:00-07:00",
+          "session": "ses_da2413973fferKTNhhusjEkQ0z",
+          "role": "agent-review (fresh session, round 4 — gating for commit)",
+          "status": "in flight",
+          "files_changed": [],
+          "summary": "Briefed not to redo the settled content verdict, but to re-derive the fingerprints from disk (the note is untracked, so git holds no earlier version: the byte trail 16 636 → 16 688 → 16 725 → 16 772 → 17 039 and the round-1 staged copy at `/tmp/opencode/` are the baselines), independently resolve at least six citations at **both** refs including one the planner asserted was identical-and-therefore-bare, sweep for the residue class that produced five more in round 5, verify the retraction's own existence claims, and run the STATE duplicate-key check my own shell cannot (F23). Explicitly told to avoid the three suites `agent-test` is editing and never to set `CF194_RUN_SUITES=1`, because four of those suites execute `rulesync generate`."
+        }
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "review_session": "ses_da14a7cfaffeBtEDimcFuHDXs7",
+      "commit": "f7694061e",
+      "wave": 2,
+      "depends_on": [
+        "C01"
+      ],
+      "title": "D1: reconcile `pipeline_*` allow rows + false-capability wording + pin re-pins",
+      "size": "M",
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "review_verdict": "APPROVED (round 1, reviewer ses_da14a7cfaffeBtEDimcFuHDXs7, tree 1ef20385c): no functional defect in the shipped artefact; all four repaired arms pass AND bite under 25 reviewer-authored mutants; AC 1 verified out of harness (rows at indices 8/9, `dev-boards*` 7, `shell '*'` deny 10, no claim/release row, 13 shell rows byte-identical 5b968ceb7→HEAD in source and mirror); AC 2 one sha over six coord files; AC 3 zero hits on the banned strings; AC 6/7 satisfied. Two deviations reviewer-ruled as accepted: A15's reconcile arm stays an allowed-universe test (presence is pinned by c03 g1 and card-reconcile r1 — a presence pin inside agent-perms would have made C01's b8 unsatisfiable, the D65 class), and `tests/cf194/c01-baseline.sh` rode the commit outside Files-in-scope as a disclosed +5/−1 honesty fix. Four ledger nits corrected in this file; one of them (`87bc32d1…`/607 B) was a printed figure that could not be reproduced even though the fact it evidenced held.",
+      "effective_proof": "Last-match verdicts through the shipped matcher, before vs after: `pipeline_status deny → allow`, `pipeline_reconcile_state deny → allow`, `pipeline_claim deny → deny` (stays denied: the reconciler never registers a run). The two rows sit at parsed indices 8 and 9, after `dev-boards*` (7) and before the `shell '*'` deny (10). `shell` rows byte-identical to HEAD (13 rows, sha 5b7a0da4…) in source AND mirror, so D2 stays closed. AC 4/AC 5 mutants 9/9: dropping either row, duplicating one, moving one before the anchor, dropping coord `pipeline_claim`, planting a third verb on the reconciler, planting `pipeline_status` on `agent-plan` — each reddens its owning guard.",
+      "wording_landed": "boards Transport bullet +191 B (of the +200 AC 7 budget; 129 592 → 129 783), `overview.md`→`AGENTS.md`, and the three board-coord comments as one byte-identical block (**610 B** each raw, **605 B** right-stripped, sha256 prefix `6b928700` — the `87bc32d1…`/`607 B` figures recorded during the round were taken from a different slice and are **not reproducible**; the C03 reviewer re-measured all three twins and confirmed the byte-identity itself still holds, so the claim stands and only its printed evidence was wrong — D62's lesson applied to my own ledger). AC 3's three banned strings: zero hits across `.rulesync`, `.opencode`, `AGENTS.md`, `skills`. The system update that landed in this session mid-flight is the visible evidence: `AGENTS.md`'s `pipeline_*` bullet now states the rows are load-bearing and a missing row answers `Unknown tool`.",
+      "last_verdict": "source half DONE (dev ses_da26d3a27ffe4z1kjV5A8Wnp5Z) at `f7694061e`; then the **validation_at_fault repair round DONE** (agent-test ses_da368aa27ffeEMnDj8A8FP8w0m, 3 files, +57/−21, `tests/**` only, uncommitted at review time). All four arms now pass and still bite: `tests/cf194/c03-reconcile-grants.sh` rc=0 **12 checks** (g1–g9 all ok), `tests/card-reconcile/surface.sh` rc=0 **7 checks** (was rc=0-checks-0: it aborted at r1's control), `tests/agent-perms/surface.sh` rc=0 **25 ok** (was rc=1 with 14 ok — A15's abort had been hiding A16–A24, the F16 class again). g4 now hashes the **parsed `pipeline_*` grant rows** (one sha256 `b0df6413cf6e6f06` across all six files) instead of whole frontmatter, and bites on a verb-set divergence, an `effect` flip and a `resource` widening while a prose-only reword correctly passes. g6 needed **two** fixes: the escape de-transposed to `\\(D29/D34\\)\\.` AND `re.M` added — because with only the escape the lazy span runs to the next blank line (9 227 chars, ten bullets, three of which repeat three of the four verb names), so the required 'loses a verb name' mutant would have stayed GREEN; the bullet-proper span is 1 209 chars and it reddens. Both positive controls are now **strip-then-insert**, proven tree-state independent by identical fixture digests built from the landed and from a stripped tree (`a6067be0…`, `cb7b965d…`).",
+      "last_verdict_test_half": "test half DONE (agent-test ses_da368aa27ffeEMnDj8A8FP8w0m); source half in flight (agent-dev-pr ses_da26d3a27ffe4z1kjV5A8Wnp5Z). Test half: locktools comment+tuple agree on the plugin's four verbs via module-level SANCTIONED/PIPE_ROLES + a ROLE operand; A15's blanket ban replaced by a per-role allow-list reading effective grants through two new family.py ops (piperows, roleset) so the roster has one home; `pipeline_[a-z]+` → `pipeline_[a-z_]+`; the parity arm now asserts `extra` (it computed it and never tested it) and compares the plugin against the roster union instead of one role's rows; card-reconcile's contract.py pin gained the two rows + claim/release-absent + a positive (pair→accept) and negative (+claim→reject) control. Mutant matrix 6/6: shipped 0, pipeline_status on agent-plan 1, pipeline_claim on the reconciler 1, dev's landed pair 0, and with the loop DELETED an unrelated agent's planted verb goes invisible — narrowing versus removal, proven. **Corrected by the C03 reviewer:** only that one mutant goes invisible; the reconciler third-verb mutant is still caught after deletion by A15's parity arm (`rec <= rec_role`); the claim that it covered both mutants was the error. c03 g1 stays designed-red until the rows land; card-reconcile r1 red on C03's rows only, r2–r6 green individually. C01's landed state green in both forms.",
+      "deviation_tracked": "agent-test implemented A15's reconciler arm as an ALLOWED UNIVERSE rather than exact equality (presence of the two rows is pinned by c03 g1 and card-reconcile r1 instead), reasoning that asserting presence inside agent-perms would redden a suite C01's b8 drives before dev runs. Accepted as dispatched; the round-1 reviewer must judge whether that split still pins AC 1 from the agent-perms side.",
+      "coord_error": "My first C03 launch brief named only the two allow rows and said 'change nothing else, not a another grant', which contradicted the chunk's own Tasks :16–:18 and AC 3 — the false-capability wording (boards SKILL Transport bullet, overview.md→AGENTS.md, three board-coord twins) is half the chunk. Corrected by follow-up to the running session before its commit (FRICTION F25).",
+      "handoffs": [
+        {
+          "at": "2026-12-09T18:05:00-07:00",
+          "session": "ses_da368aa27ffeEMnDj8A8FP8w0m",
+          "role": "agent-test (test-side half of the mixed chunk)",
+          "status": "DONE",
+          "files_changed": ["tests/agent-perms/surface.sh", "tests/card-reconcile/surface.sh", "tests/cf194/c01-baseline.sh (separate item: b8's LAST= greps || true-guarded, +5/−1, C01's expect-values unchanged — accepted by the coordinator to ride C03's commit)"],
+          "summary": "Four edits: locktools roster consolidated to four verbs, A15 negative loop re-scoped to sanctioned agent-plus-verb pairs via effective (parsed-YAML) grants, A15 parity arm un-truncated and now asserting extras against the roster union, card-reconcile grant pin extended with position/order/absence assertions and its first positive control. agent-perms 25 ok; card-reconcile red only at r1 on C03's rows; c03 g1 still red by design; five neighbour suites green; aislop 100/100 on the committed scope."
+        },
+        {
+          "at": "2026-12-09T19:55:00-07:00",
+          "session": "ses_da26d3a27ffe4z1kjV5A8Wnp5Z",
+          "role": "agent-dev-pr (source half + combined chunk commit under D57)",
+          "status": "DONE — committed f7694061e (12 files, +352/−79)",
+          "files_changed": [".rulesync/subagents/agent-card-reconcile.md", ".rulesync/subagents/agent-board-coord.md", ".rulesync/subagents/agent-board-coord-local.md", ".rulesync/subagents/agent-board-coord-pr.md", ".rulesync/skills/boards/SKILL.md", ".rulesync/rules/overview.md", ".opencode/agents/agent-card-reconcile.md", ".opencode/skills/boards/SKILL.md", "AGENTS.md", "tests/agent-perms/surface.sh", "tests/card-reconcile/surface.sh", "tests/cf194/c01-baseline.sh"],
+          "summary": "Landed the two allow rows plus the false-capability wording across all four homes, and staged agent-test's three test files into the same commit so the pin and the surface it pins move together (D45/D57; nothing from `.agents/plans/**` staged, no push). Effective-verdict before/after through the shipped matcher, `shell` rows byte-identical in source and mirror, AC 3's three banned strings zero across four trees, boards body 129 592 → 129 783 (+191 of the +200 AC 7 budget), three coord comment blocks byte-identical (sha 87bc32d1), rulesync generate --check clean on PATH 37.0.0 with a second generate a no-op, 9/9 AC 4/AC 5 mutants biting, and eleven neighbour suites green. Correctly refused to weaken the four broken arms and refused to touch `tests/**` even to help — reported instead, which is the behaviour D45 exists to produce."
+        },
+        {
+          "at": "2026-12-09T20:10:00-07:00",
+          "session": "ses_da368aa27ffeEMnDj8A8FP8w0m",
+          "role": "agent-test (validation_at_fault repair round — routed silently per the role contract)",
+          "status": "in flight",
+          "files_changed": ["(pending) tests/cf194/c03-reconcile-grants.sh — g4 whole-frontmatter hash → parsed grant rows, g6 transposed `\\.)` escape", "(pending) tests/card-reconcile/surface.sh and tests/agent-perms/surface.sh — both positive controls rebuilt strip-then-insert"],
+          "summary": "Routed to the validation's own author because the fix is mechanical and not functionality-changing (role contract: a faulty test is escalated to its author, never patched by a reviewer or the coordinator). Condition of landing: each repaired arm re-proved by mutant to still bite — g4 reddens if one coord variant's grant rows diverge, g6 reddens if the Transport bullet loses a verb name or the R-1 token, both controls accept a lawful surface and still reject their existing negatives — and any repair that a mutant cannot distinguish from a loosening must be reported rather than landed. Recorded as DECISIONS D60."
+        },
+        {
+          "at": "2026-12-10T00:20:00-07:00",
+          "session": "ses_da14a7cfaffeBtEDimcFuHDXs7",
+          "role": "agent-review (fresh session, chunk review round 1)",
+          "status": "APPROVED",
+          "files_changed": [],
+          "summary": "Judged the four repaired arms individually and could not make any of them go green by breaking the surface: 25 reviewer-authored mutants on /tmp copies, including g4 reddening on an `effect` flip, a `resource` widening and a dropped or extra verb while correctly passing a prose-only twin reword; g6 reddening on a lost verb, a lost `visibility` and a lost `R-1`, with the repaired span measured at 1 210 chars and confirmed to still be the Transport bullet **inside the body** after C04's split, so no D68 first-match trap; r1 reddening on drop, duplicate, move-before-anchor and verb mangling; and c03 g1 reddening on a **mirror-only** row drop. It independently reproduced the pre-repair failures at `f7694061e` verbatim, re-derived both fixture digests from landed and stripped trees (`a6067be0…`, `cb7b965d…`, matching the record), and confirmed the A15 loop is load-bearing — delete its 25 lines and a planted `pipeline_status` on an unrelated agent is invisible to all 20 swept arms. It also chased and cleared its own vacuity suspicion that `surface.sh:2126` calls `locktools` without a ROLE: `family.py` defaults it to `coord`, clean file rc 0, heartbeat fixture rc 1."
+        }
+      ]
+    },
+    "C04": {
+      "status": "done",
+      "commit": "8724fa0ba",
+      "review_session": "ses_da1365ff6ffe4v3XnuiEQocytB",
+      "review_verdict": "APPROVED (round 1, tree `1ef20385c`). The reviewer re-derived loss from git with its own method and found the move clean: 26 pre-split headings all present at original level in both trees, zero lost or duplicated; **1 of 633 source lines** (3 of 664 mirror) absent from body ∪ references, and it is the frontmatter `description:` line whose YAML wrapping differs; all ten moved sections byte-identical except one leading blank line each; all sixteen kept sections token-identical; zero duplicate doctrine lines; the +2 672 B delta fully decomposed (+137 description, +1 578 ten pointers, +946 reference headers and demoted twin headings, +11 blank lines). Its own splice re-implementation reconstructed 129 931 B, confirming D68's figure to the byte, and it demonstrated the first-match trap directly (naive union yields 158-194 B pointers where the splice yields 1 558-4 611 B sections). Retargeting proved non-vacuous on 8 arms × 5 mutation classes, with `session-origin` s2 the strongest (a `git archive $BASE` byte-compare that bites on source-only or mirror-only edits against the real ticket base); deleting the three references reddens all 12 probed arms. One honest precision limit recorded, not a regression: `cf96-tz` t4 and `rulesync-surface` c13 are document-wide presence pins and would not notice a needle *relocated* within the same document — they behaved that way pre-split too, needles are unique today, and home-sensitivity sits with s2/W3/S2/t17/z5-z8. It also corrected the enforcement picture: because `c09_tick_state_landed()` is false, a body that broke the discipline line is caught today by **z3's headroom leg (effective ceiling 98 000 B)**, not the landing leg — proved by padding mutants.",
+      "wave": 3,
+      "depends_on": [
+        "C03"
+      ],
+      "title": "boards size: split late-stage sections into references/ AND raise tool_output.max_bytes 100000->160000",
+      "size": "M",
+      "dev_rounds": 1,
+      "review_rounds": 0,
+      "half_1_landed": "cap raise — commit `aa72db423`, 1 file (`.opencode/opencode.jsonc`, +11/−6), not pushed. Measured relief, stated per file because the two trees differ by rulesync's ~51 B frontmatter overhead: the **source** body is 129 783 B and the **mirror** (the artifact a run actually loads) is 129 834 B against the old 100 000 B cap, so **29 783 B of the source (22.9 %)** — 29 834 B of the mirror — never arrived. A real load delivered *lines 1-467 of 637* and cut mid-sentence; the loader's 637 is its own re-rendered count and matches neither copy's `wc -l` (source 632, mirror 663/664), so the only stable statement is that byte 100 000 falls inside the same 6 175 B paragraph, at **source line 470 / mirror line 501**. Eight whole sections were absent from every board run, including `## Launch prompt to agent-plan` and `## Post-plan card write-back`, both cited as authorities by this coordinator's own contract. After the raise: full body delivered, no truncation annotation, margin **30 217 B source / 30 166 B mirror**. `z1`/`z2` green; `z3` correctly still red on the discipline branch (D66). The dev also corrected two false claims in its own drafted comment before committing — `tests/boards-deps` contains **no** size gate (the constants live in `tests/cf194/lib.sh`: `DISCIPLINE_BYTES` at :54, `BODY_LAND_BYTES` at :62, `MIRROR_LAND_BYTES` derived at :74) and no `references/` existed yet — so the committed comment names only the real gate.",
+      "last_verdict": "Both halves landed. Half 1 = `aa72db423` (cap raise). Half 2 = `8724fa0ba` (the split): body 96 634 B / mirror 96 686 B, ten sections verbatim into three `references/*.md`, every heading exactly once across body+refs in both trees, `c04` rc 0 z1…z9 green, reader-view splice proves 0 changed words. The dev returned **BLOCKED** rather than DONE because the AC 4 battery showed new reds beyond the four annotated foreign arms — and it was right to: `cf96-tz` t4, `card-runner-registry.test.ts` settle-form (a)/(b), and the downstream c03 g9 / c10 x2 / c01-baseline b8 legs all read a **body** path that the move necessarily invalidated, with every needle present and byte-equal in its new home. Those are `tests/**` read locations (denied to it by D45), routed to `agent-test` as a follow-up leg at the `53d34b0c4` precedent; no doctrine or wording defect is implicated, and nothing was repaired by hand in the source. It also refused to route around anything: no shell write, no test edit, no grant change.",
+      "handoffs": [
+        {
+          "at": "2026-12-09T21:15:00-07:00",
+          "session": "ses_da2352149ffebJRdoYVxp6h4KE",
+          "role": "agent-dev-pr (C04 half 1 landed; half 2 ruled NEEDS_INFO)",
+          "status": "DONE for half 1 / NEEDS_INFO for half 2",
+          "files_changed": [".opencode/opencode.jsonc (committed aa72db423)", "/tmp/opencode/c04-handoff/ (reproduction kit: c04_apply.py, three references/ files, sweep_base/sweep_move/sweep_cap.txt, c04-cap.patch)"],
+          "summary": "Proved both walls by doing the work rather than reasoning about them, and produced the run's strongest evidence that the card's premise is real: the boards contract has been silently truncated on every load, with `## Launch prompt to agent-plan` and `## Post-plan card write-back` among the eight sections that never arrived — both of which this coordinator's own duties cite as authorities. It also settled F27/D61 from one report (165 = base-independent inventory, Scope 4 = change set, and the TypeScript profile really does drop 50 → 4), and volunteered two dependencies I had not seen: C09's `p5` and C10's `x3` can only go green after the split, so half 2 is not droppable."
+        },
+        {
+          "at": "2026-12-09T21:25:00-07:00",
+          "session": "ses_da368aa27ffeEMnDj8A8FP8w0m",
+          "role": "agent-test (test-first leg: 26 arm retargets, z3 detector, gate constants)",
+          "status": "DONE — 12 files, +702/−51, uncommitted; follow-up in flight (mirror constant, negative-pin widening, STATE parse)",
+          "files_changed": ["tests/cf194/lib.sh (BODY_LAND_BYTES 92000→150000)", "tests/cf194/c04-boards-size.sh (z3 C09 detector rewritten)", "tests/boards-deps/surface.sh", "tests/dispatcher/surface.sh", "tests/cf90-ledger/surface.sh", "tests/cf140-forge/surface.sh", "tests/pipeline-models/surface.sh", "tests/agent-board-coord/rulesync-surface.sh", "tests/session-origin/surface.sh", "tests/wekan-mcp/board-context.sh", "tests/wekan-mcp/create-card-position.sh", "tests/wekan-mcp/slug-stack.sh"],
+          "summary": "Killed mid-run by an HTTP 403 that turned out to be a *run* failure, not a session failure — it recovered and finished the whole leg. Its most valuable act was **discarding its own first implementation**: a naive body+references concatenation returns the 175 B pointer instead of the 4 610 B section, because the split leaves the heading twice and every extractor here takes the first match — twenty-six arms would have printed green while asserting facts about a stub. What shipped instead splices reference content back under the stub heading, verified as 129 794 B vs 129 783 B with the entire difference being eleven blank lines and zero changed words, and a no-op on an unsplit tree. 25/26 arms re-proved to bite with the needle deleted in the new home; superset property proven on both trees (26 PASS unsplit, 25 PASS split + one env-dependent meta-arm). It also rewrote z3's detector so the branch is move-invariant across five states — and showed the old detector had been **falsely reporting C09 as landed on today's tree** — then stopped at the one constant my ruling did not name rather than inventing a value (D69)."
+        },
+        {
+          "at": "2026-12-09T21:50:00-07:00",
+          "session": "ses_da1bdb36bffeI6byCm9ceajY9t",
+          "role": "agent-test (DUPLICATE dispatch — my error, halted)",
+          "status": "halted-by-coordinator-duplicate-dispatch — zero writes, zero suites",
+          "files_changed": [],
+          "summary": "Launched on an audit-first brief after reading the 403 as a dead session; ordered to halt the moment the original reported completion. **It modified and created nothing and ran nothing**, so there was no damage to reconcile — every byte of the diff belongs to the surviving session. Two useful contributions anyway: an independent static audit confirming all 26 arms are covered and none became a cannot-fail check, and an independent discovery of the `MIRROR_LAND_BYTES` hole (it flagged that z3's first red on the unsplit tree is the **mirror** leg at 129 834 > 92 100, not the discipline branch my brief asserted) — reached before its runs started, and the same conclusion the surviving session reported from measurement. It also noted my brief's tree-state description was already stale at spawn, which was the real tell that two sessions were live."
+        },
+        {
+          "at": "2026-12-09T22:20:00-07:00",
+          "session": "ses_da368aa27ffeEMnDj8A8FP8w0m",
+          "role": "agent-test (third pass on the C04 leg — ruling applied, pins widened, helper hoisted, p4 repaired)",
+          "status": "DONE — committed 99e3f9467 (+777/−60, 13 files, all tests/**)",
+          "files_changed": ["tests/cf194/lib.sh", "tests/cf194/c04-boards-size.sh", "tests/cf194/c09-boards-prose.sh", "tests/boards-deps/surface.sh", "tests/dispatcher/surface.sh", "tests/cf90-ledger/surface.sh", "tests/cf140-forge/surface.sh", "tests/pipeline-models/surface.sh", "tests/agent-board-coord/rulesync-surface.sh", "tests/session-origin/surface.sh", "tests/wekan-mcp/board-context.sh", "tests/wekan-mcp/create-card-position.sh", "tests/wekan-mcp/slug-stack.sh"],
+          "coordinator_rulings_in_this_pass": "Accepted the author's **inversion** of my p4 instruction: I asked for a mutant proving the arm fails when `tick state` is absent, and it deliberately shipped the opposite — every occurrence deleted, arm still PASSES — because an arm whose verdict depends on that phrase is what makes a phrase load-bearing; the teeth moved to document identity (erase the never-mutate anchor → REDDENS). Better than what I specified, and adopted as the shape for the remaining legs. Also accepted: hoist only where the source relationship already exists, so the ten permanent suites keep byte-identical local copies (hash cb6602b77f0e) rather than importing a per-ticket harness that breaks their standalone runs. And it corrected my brief on one point: `boards-deps` t1's gating negative is **section**-scoped, never whole-file, so it was never a hole — only the two live-list-id greps and t13's titles pin were, which mutants M1/M2 prove were real.",
+          "summary": "Applied `MIRROR_LAND_BYTES = BODY_LAND_BYTES + 100` with the measured +51 B overhead and the transitive-bound reasoning, then named the branch of every `z3` verdict across three states: today's red is the **discipline** branch (`only -29783 B of headroom`), split-without-C09 passes on the landing branch with 3 503 B of room, split-with-C09 passes on the discipline branch with 3 380 B — and on a full split tree with half 1's config `c04-boards-size.sh` runs **rc 0, z1…z9 green**. Found and repaired two more of its own arms that could never pass (`z5` resolving a genuine cross-skill citation against the boards directory; `z8` matching `[^ ]*(wrong|banned|never)` against a sentence containing a space, which matched in neither tree and hid behind z3's abort). Re-measured the splice after the hoist rather than assuming it survived. Ran the STATE integrity check I cannot: no duplicate keys at any depth, all six commit shas resolve, and it caught three conflated source/mirror figures in my own ledger row — corrected."
+        },
+        {
+          "at": "2026-12-09T23:05:00-07:00",
+          "session": "ses_da189d2beffeem2FtOHO4uvz5i",
+          "role": "agent-dev-pr (C04 half 2 — the split)",
+          "status": "BLOCKED → accepted by the coordinator; the block is three test read-paths, routed as a follow-up leg",
+          "files_changed": ["commit 8724fa0ba — 16 files, +421/−315: `.rulesync/skills/boards/SKILL.md`, the three new `references/*.md`, their `.opencode/skills/boards/**` mirrors, `.rulesync/commands/wekan-board-context.md` + mirror, the three `.rulesync/subagents/agent-board-coord*.md` + mirrors"],
+          "summary": "The split landed clean. Body 129 783 → **96 634 B** (mirror 96 686), clearing the 100 000 discipline line with 3 366 B of headroom and the 150 000 ceiling easily; always-loaded ratio to the next-largest skill drops 4.2× → 3.1×; ten sections moved verbatim with each heading present exactly once across body + references in **both** trees; `c04-boards-size.sh` rc 0 with z1…z9 green; `rulesync generate --check` clean with two further generates no-ops; the Transport bullet re-parses as C03's g6 region (1 210 chars) so C03 did not regress; `pipelineNoop` 1/1/0 and the no-op title token now exactly once in body and mirror. Its reader-view proof is the one that matters: the splice reconstructs 129 794 B from the split tree with **0 changed words and 19 780 tokens on both sides**, and 15/15 keep-list sections byte-identical. It also re-verified the kit before trusting it (the three reference files diffed against the current body — only split-boundary newlines differ). A real `boards` load after the change delivers the full body plus the three references with absolute paths, closing D67's loop."
+        },
+        {
+          "at": "2026-12-09T23:10:00-07:00",
+          "session": "ses_da189d2beffeem2FtOHO4uvz5i",
+          "role": "agent-dev-pr — D52a probe result (host capability)",
+          "status": "answered",
+          "files_changed": [],
+          "summary": "`.rulesync/commands/**` was written by an unattended `agent-dev-pr` where the planner's table-parse predicted `ask`. Combined with F21 (children running `ask`-denied shell verbs) and F23 (the coordinator's own `grep`/`bash -c` denied mid-session), this is recorded as **D70**: `ask` is not a reliable deny-by-default for spawned children on this host, while several role contracts depend on that exact rule to bound an unattended run. Nothing in this repo's grants was changed on the strength of it; it goes to the owner at the Final Review stop as the card's theme one level up — a documented permission model that does not describe the enforced one."
+        },
+        {
+          "at": "2026-12-09T23:55:00-07:00",
+          "session": "ses_da368aa27ffeEMnDj8A8FP8w0m",
+          "role": "agent-test (residual read-path retargets + D70 permission probe)",
+          "status": "DONE — 3 files, +117/−16",
+          "files_changed": ["tests/opencode/card-runner-registry.test.ts", "tests/cf96-tz/surface.sh", "tests/agent-board-coord/rulesync-surface.sh"],
+          "summary": "Closed the last three read paths the split invalidated. `sanctionedStopText()` now walks body then `references/*.md` in sorted order and **adds a guard the old read never had** — the sanctioned-stop paragraph must have exactly one carrier, so a forked normative sentence reddens instead of resolving to whichever copy matches first; three mutants prove it (message perturbed → 2 fails; paragraph forked → `found 2`; heading renamed with the bare message planted elsewhere → `found 0`, i.e. the locator is the heading and no string hunt is possible). `cf96-tz` t4 reads both homes' splice views and bites on a mutation in either. `rulesync-surface` c19's silent `set -e` death is gone: its `FAIL:` line now appears, so `c01-baseline` b8 can classify the arm again — **reporting restored, verdict unchanged, c19 stays foreign**. Chain re-ran green: registry 84/84, c03 rc 0 (g9 downstream), **c10-liveness rc 0** with x2 passing six node suites and x3 inside the discipline line at 96 634 B, c01-baseline rc 0 in both forms, and eleven permanent suites green. The `ENOTEMPTY` teardown race of F29(c) did not recur across ~13 node runs. It also reported its own first-cut filename bug, caught by the loud guard it had just added — evidence the guard works — and the D70 probe answer: `rm -rf scripts/__pycache__` ran unattended with no ask interrupt."
+        }
+      ]
+    },
+    "C05": {
+      "status": "done",
+      "wave": 3,
+      "commit": "72fe18044",
+      "review_session": "ses_da0eb4c54ffeZAq3uKqNyVuvtf",
+      "review_verdict": "APPROVED (round 1). AC 1 verified by the reviewer's own parse: 12 shell allow rows + 1 deny, prose names exactly those 12 in row order, set equality holds in **both directions** in source and mirror; `bash scripts/…` absence stated, not implied. AC 2 boundaries proved by frontmatter sha256 equality from `f7694061e` (no `shell` row moved, D2's closed surface intact), loops/MUST-load/Compaction byte-unchanged. AC 3–6 all pass; both new bullets confirmed to be **pointers**, not restatements. **Deviation accepted with the mechanism reproduced, not assumed:** a single block naming all twelve verbs ties with `a2`'s mutant enumeration and the arm's stable sort then purity-checks the real prose, so the negative control cannot bite — and the only merged shape that looks green is a one-newline glue artifact. Shipped 7+5 two-block shape makes `a2` reject for exactly the injected verb; prose quality unaffected.",
+      "depends_on": [
+        "C03"
+      ],
+      "title": "reconcile agent body: S2 shell allow-set + the two traps, S1 + S3 pointer bullets",
+      "size": "S",
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "C05 DONE (ses_da0fc5910ffeHFxT1aSUf6rUSY) then APPROVED round 1 (ses_da0eb4c54ffeZAq3uKqNyVuvtf). Review-notes record landed in `chunks/C05.md`; two validation-strength minors routed to `agent-test` as a follow-up leg (D73), not a reopen.",
+      "handoffs": []
+    },
+    "C06": {
+      "status": "done",
+      "wave": 5,
+      "depends_on": [
+        "C01"
+      ],
+      "title": "S8 into pipeline-models (spawn-scoped) + F1 git-fallback into pipeline-kickoff",
+      "size": "S",
+      "dev_rounds": 3,
+      "review_rounds": 2,
+      "commit": "e94a9ef66",
+      "dev_session": "ses_da056acf8ffeKPS2jInWTI7Y7f",
+      "review_session": "ses_da041fd10ffeWiig6MPNPvdZPT",
+      "last_verdict": "APPROVED (round 2, `1759b8bac`; one micro round 3 pending: the D80 six-word deletion). Round 1 raised CHANGES_REQUESTED for one blocker, B1, and it originated in MY brief (D78/F39). The shipped sentence claims the spawn literal `gpu-ai/qwen3.8-flash-next-radiance-long-context` has exactly one home at `.agents/loops/card-reconcile.md:5`; that row reads the **bare** `gpu-ai/qwen3.8-flash-next-radiance`, has in every commit that touched it, and is frozen there by cf-143 D27. It survived because m1 pins the path and m3 pins the row and neither pins the conjunction. Ruled fix: state the divergence — ruling's literal is `-long-context`, the loop row is its would-be home and still reads bare, moves only by fresh owner ruling, and while they differ the launch brief is the value's only carrier. Everything else PASSED on the reviewer's own runs: AC1 byte-freeze (both tables `cmp`-identical to base, literal absent from both, one `+4 −0` hunk, no Q3 smuggling in wording either), AC2/3/4/5 (loops untouched, agent-perms 25/25 with NAMING intact, `worktree_create` rows kept though the tool is absent, allow ≠ existence actionable), F36 procedure verified by cold read and the positional-vs-existential experiment reproduced, M5 re-pin APPROVED with four independent mutants and the window-witness claim confirmed at boards `:196`, M8 confirmed foreign at the base commit so the annotated ten stands. Ledger and git agree (strict parse, 20/20 shas). Round 2 routes B1 plus minors m1/m2/m3 to the implementer; `c06-m4`'s existential re-base, the new home-and-value arm (n1) and TS `b11` (D79) go to `agent-test` after it. ROUND 2 APPROVED: the reviewer re-opened the loop row and the shipped sentence, audited all three non-loop factual claims true against the boards spawn contract, and tested n1 with its OWN nine shapes — shipped green, round-1 false home red, row byte removed red, divergence vocabulary removed red on the divergence assertion rather than the token one, wrong byte red, owner-moved-row green with agreeing prose and red with stale prose (generation independence is real because the arm reads the row byte live), and an unrelated extra paragraph naming the loop path reddens, which closes the D77 window class for this arm as well. m4 was measured five ways: the early-prose false trip is gone, a genuine reorder still fails under both readings, and the REJECT and legs-vanished asserts are byte-preserved. b11's two allow-classes are narrow — three planted real offenders redden, two documented launder shapes stay green by design because a substring test cannot distinguish an anchor from prose wearing an anchor. Byte-freeze re-proved at a2e64be3f, loops untouched, agent-perms 25 ok with NAMING intact, mirrors byte-equal, rulesync --check green on 37.0.0. Census class 1 is closed by a2e64be3f (TS lane 533 pass, 6 designed fails) and the plan still reads IN FLIGHT, which the planner flips. The reviewer also corrected my ledger arithmetic (F41) and measured that rulesync 46.0.0 rewrites 24 generated files, which is why the 37.0.0 pin is law (F42). ROUND 3 (D80, `e94a9ef66`, +2/-2): the forward reference to an unlanded chunk is gone — mention count in the file is now zero — both tables remain byte-identical to the ticket base, all 14 c06 checks including n1 stay green, and the implementer confirms nothing in either skill now points at an artifact that does not exist. C06 is closed; C09's pointer, when it lands, is a boards-side edit and needs no re-opening of this chunk.",
+      "handoffs": []
+    },
+    "C07": {
+      "status": "done",
+      "wave": 4,
+      "depends_on": [
+        "C04"
+      ],
+      "title": "merged-vocabulary re-pin: 12-item Lifecycle + 9-item HITL mirror + checked bags + two-rule artifact + RULES_ARTIFACT re-point + 9 suites",
+      "size": "L",
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "commit": "b516b0801",
+      "review_session": "ses_da06faac1ffePfvvJjQlyJX61S",
+      "last_verdict": "APPROVED (round 1). Three authors, one commit per D45 with D57 overridden: agent-test's 18 re-pinned test files landed first and uncommitted, agent-dev-pr's source half, agent-plan's byte-identical artifact copy (cmp + sha256 e426c75c on disk AND in the commit blob). The reviewer ran its OWN retired-vocabulary census across .rulesync, skills, scripts, AGENTS.md, .opencode, tests and both artifacts and found **zero genuine misses** (24 legitimate stage-vocabulary lines, exactly 1 sanctioned Transition sentence per copy, 3 deliberately-stale fixtures, the rest history/detector needles). Anti-alias proven by two-way /tmp mutation: mutating HITL_ITEMS leaves LIFECYCLE_ITEMS unmoved and vice versa, `is` and `==` both False — the aliasing bug is structurally gone. D74 re-derived and shown **forced**: with literal-only Lifecycle ticks Rule B would need 13 actions against the 11-action ceiling. 14 fabricated defects reddened across 6 suites; v8's repaired fabricator fires drift naming Lifecycle against BOTH engine generations while the old fabricator's list equalled the old engine's items, which proves repair rather than relaxation.",
+      "handoffs": []
+    },
+    "C08": {
+      "status": "done",
+      "wave": 5,
+      "depends_on": [
+        "C07"
+      ],
+      "title": "home A adopted: wekan-mcp board-scoped create defaults map + spec-derived emit mode (inert until the owner's fan + 3 pins)",
+      "size": "M",
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "commit": "a3a123abb",
+      "dev_session": "ses_d9fcbb11dffeoLWEdPFSvmtCaL",
+      "test_repair_session": "ses_da1bdb36bffeI6byCm9ceajY9t",
+      "review_session": "ses_d9fb6fa78ffeljfjDDjJVg9IRo",
+      "last_verdict": "APPROVED (round 1) — one combined commit, three authors' work: the test half first and uncommitted per D45, the source half, then three arms repaired as validation_at_fault (D81) after the implementer proved no correct source could clear them. The reviewer proved the highest-risk boundary behaviourally: the defaults try spans only environ.get, json.loads and an isinstance guard, the credential block is a separate module-level try whose SystemExit sits after it, and WekanError is not a ValueError or TypeError, so a credential failure cannot be swallowed even in principle — and the mutant that moves the credential block inside the defaults try is killed by t11. Resolution semantics measured on a stubbed mirror against both the tree and the ticket-base blob: map hit ticks, map miss and explicit empty dict produce a response key set byte-identical to base, and the existing applier is reused with its poll constants untouched. Derivation is live, not transcribed: renaming a spec item on a copy makes the emitted output follow. AC 1 verified by git, not by assertion — no services, charts or custom-values path, three image pins intact, the new variable in no manifest. The reviewer also killed the or-idiom, the truthy ternary, a nested response init, a gate no longer referencing the resolved map, a renamed source label and the branch-only log, and ruled that t15 belongs rather than being F36 with extra steps. Two regression-guard minors (an unpinned non-mapping guard, and t15 false-tripping an f-string label) are batched into the pre-Final-Review test lane since the shipped source is correct; one nit and the D61 profile refresh are recorded in FRICTION. Correction to the review's minor 4: it read the commit as implementer-side under D57 and called the chunk's coordinator-commits sentence stale — it is not. The combined commit was made in the coordinator session, exactly as the chunk's Sequence requires; the worktree git identity is shared, so author metadata cannot distinguish who ran a commit, and the chunk text must not be amended to match a misreading.",
+      "handoffs": []
+    },
+    "C09": {
+      "status": "done",
+      "wave": 5,
+      "depends_on": [
+        "C04",
+        "C07"
+      ],
+      "title": "boards prose: S6 one spawn/tick, S7 Not Started drain, S1 always-link, S3 title+marker, S8 pointer, Q8 bounded tick-state authority",
+      "size": "M",
+      "dev_rounds": 3,
+      "review_rounds": 2,
+      "commit": "2eda7c6a7",
+      "dev_session": "ses_d9fa8469fffePKGpOJEGEREOfz",
+      "review_session": "ses_d9f71d9f7ffeZxi6ssVl6JX3W9",
+      "last_verdict": "NEEDS_INFO (round 1) — a measured blocker, not a failure, and the escalation clause worked as designed: the implementer measured before writing and stopped rather than dropping a ruling or trimming law another arm reads. Body 97 917 B (corroborated by p6's runtime message and the C07 reviewer's independent measurement), effective ceiling 99 936 B after C10_RESERVE_BYTES, room 2 019 B; the six rulings plus the Q8 subsection measure 3 710 B as drafted and 3 634 B floor-stripped with every mandated fact retained, so roughly 1.7 KB short — and no re-partitioning of C09 can help, because the ceiling is a total-body limit. The wording is gate-ready and verified out of band: p1-p5, p7 and p8 green against the candidate, p6 red on the byte gate alone. Owner ruled **D84**: `DISCIPLINE_BYTES` 100 000 → 102 400, effective ceiling 102 336 B, C09's room 4 419 B, chosen over a further split because pushing runtime law into references is the D67 defect this ticket documents. Round 2 relaunches on the gate-ready candidate with two funded riders: the 2-byte `M6 law above` → `below` mispointer (measured pre-existing at the base, not split fallout) and the stale `Qwen Dense` advice at `references/late-card-ops.md:75`, plus the `.opencode/opencode.jsonc` cap comment `z9` pins once the test author reports exactly what it asserts. ROUND 2 CHANGES_REQUESTED (one major, all arms green, `9c5b5b28a`): every mandated prose element landed reachable in the loaded body, the never-mutate sentence byte-identical at 213 B, all three riders correct, and six abuse attempts blocked — but `### Tick state only` was **unsatisfiable in its own second path**: the bound `never on a card in Executing, Awaiting Answers or Review` contradicts the grant `a run settling the answer items of the card it holds`, because a held card is in Executing for the whole holding window, which killed the owner's Q13 write-back tick for every future run. No arm saw it because each bound's *presence* is checked and joint satisfiability never is; the ledger cannot rescue it because a future run carries its own ticket's decisions, not this one's. Root cause: the card's S4 bound was scoped to the reconciler's repair leg and lost its qualifier when globalised (D68 class). **Owner ruled the fix (D86)**: third-party qualification of that bound, `ticked or un-ticked` closing the re-tick wedge, and the plan-constraint-9 echo, about 200 B of the 698 B margin — restoring the owner's named use, not softening a bound. Round 3 carries it; the plan's Commands now carry a standing review duty to test law for satisfiability rather than presence. ROUND 3 APPROVED (`2eda7c6a7`, 2 files, +6/−6): the owner's option-1 wording landed verbatim, the reviewer re-walked the real action clause by clause with the permitting sentence quoted and the abuse still blocked by two textually independent clauses, and the six round-2 abuses stay blocked. Body 102 125 B — 275 B under the discipline line, 211 B under the effective ceiling, C10's reserve intact. Reviewer ruled the grouped-sibling question genuinely ambiguous but benign, and recommended a 5-word restrictive rider which I am bundling into C10 as the last commit that touches this file.",
+      "handoffs": []
+    },
+    "C10": {
+      "status": "done",
+      "wave": 6,
+      "depends_on": [
+        "C04",
+        "C09"
+      ],
+      "title": "D3: a waiting coordinator is a live run (recordTerminal positive evidence + live-children leg + firewall belt)",
+      "size": "L",
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "commit": "d002ac802",
+      "dev_session": "ses_d9ec871bdffeE31g0Pf9XBXk9P",
+      "test_session": "ses_da1bdb36bffeI6byCm9ceajY9t",
+      "review_session": "ses_d9eacbb41ffe5QP5Hf3HE0ky8A",
+      "last_verdict": "APPROVED (round 1). Mixed chunk, one combined commit: the liveness tests landed first and uncommitted per D45, then the plugin TypeScript and the boards verdict paragraph. `recordTerminal` no longer treats a present `time.idle` as terminal evidence; it accepts a terminal `outcome` stamp or `time.archived`, and the reclaim requires that evidence plus a confirmed stamp plus staleness, with a withheld clock still withholding the verdict. A new live-children leg reads the same child-twin map the firewall uses, so a mapped child with a non-terminal or freshly stamped record holds its parent alive and lifts the row's last-seen time — no new verb, no keepalive, because a pulse would re-import the mechanism this repo deliberately retired. The firewall's mapped-child inheritance is gated on the row's own terminal evidence while the identity branch is byte-unchanged, so a displaced generation bound to a live row is still blocked. Alerts needed no change: the path already fires only on `dead`, so requiring positive evidence upstream removed the false page by construction. Red-before-green is real and reproduced: the lane measured 542 tests / 534 pass / 8 designed failures at the parent commit and 542 / 542 / 0 now, with the reviewer measuring the pre-change posture in a full scratch worktree rather than a stub tree (F46). The implementer's run was killed mid-flight by a provider connection error and recovered by full re-grounding; its out-of-scope `index.ts` change was justified as a barrel re-export required by the star-shape law, not scope creep. Two findings recorded rather than buried: the commit message overclaimed `EXEC_TERMINAL` as an evidence leg when it is a bounded kick, corrected per D72 in D87; and the retained `status` leg is inert decoration on production hosts (D85 class), kept by the C17 host-shape ruling, with the honest consequence that a hypothetical status-emitting host could still false-dead a childless idle coordinator. The reviewer also proved the upgrade window I feared has zero width: the old reclaim co-wrote `deadAt` with `status`, it is the only writer of `dead` in the plugin's history, and row writes are atomic.",
+      "handoffs": []
+    }
+  },
+  "planning": {
+    "session": "ses_da3fc497effei4LdHnIrUQycWg",
+    "plan_file": "2026-12-09-bug-cf-194-bug-card-runner-tools-registration.md",
+    "stamped": "2026-12-09T13:35:00-07:00",
+    "status": "approved",
+    "chunk_count": 10,
+    "waves": 6,
+    "card_dump": "CARD.yaml written by agent-plan from ONE get_card_details call (26 976 B, 16 stored-order fields, description 22 681 B / 135 lines, verified byte-for-byte against the payload); DECISIONS D12 records the deviation from the coordinator-writes-the-dump rule. RULE-LIVE-KXjnRdcYeYMyrHa6q.json is the live createCard rule read (get_rule) that C07's artifact must copy item strings from, because agent-dev-pr has no dev-boards grant.",
+    "baseline": "5 of the run-set suites are red at main 5b968ceb7 before any chunk lands: agent-perms A11, standalone-agents S3, noop-marker N3, provider-loops t14 and agent-board-coord rulesync-surface c8 (the last two flag this ticket's own folder). C01 repairs all five; every later chunk's gate is measured against the repaired set.",
+    "size_ruling": "boards/SKILL.md stays under the configured tool_output.max_bytes by splitting (C04), not by raising the cap: the file is 1.30x over, six items add text, and 129 592 B of always-loaded prose is the actual defect.",
+    "open_questions": 0,
+    "revision": 2,
+    "reworked_from_rulings": [
+      "Q2 both halves (split + cap raise)",
+      "Q5 merged 12-item vocabulary re-pin -> new C07 (L)",
+      "Q6 RULES_ARTIFACT re-point, artifact ships enabled:false",
+      "Q8 bounded tick-state authority subsection in C09",
+      "Q9 upstream draft removed from C02",
+      "Q10 home A adopted -> new C08 (wekan-mcp map + spec-derived emit)",
+      "Q11 no scheduled writer anywhere; reconciler card-shape leg report-only",
+      "Q13 coordinator write-back leg (not a chunk)"
+    ],
+    "wave_order": {
+      "1": [
+        "C01",
+        "C02"
+      ],
+      "2": [
+        "C03"
+      ],
+      "3": [
+        "C04",
+        "C05"
+      ],
+      "4": [
+        "C07"
+      ],
+      "5": [
+        "C06",
+        "C08",
+        "C09"
+      ],
+      "6": [
+        "C10"
+      ]
+    },
+    "residual_questions": [
+      "R1 - C10 is the only chunk editing hand-managed plugin TypeScript; drop it (and carry the false-death defect in the final card comment) if plugin code does not belong on this ticket",
+      "R2 - C07's suite re-pin may reach further than the nine named suites; if more than nine move, dev reports rather than loosening an arm",
+      "R3 - C04 splits into three references files; one-per-section (nine) or one single file is a one-line change before C04 runs"
+    ],
+    "batched_round_consumed": true
+  },
+  "blocked": [],
+  "deferred": [
+    "Owner legs, prepared and never scheduled by this plan: import C07's two-rule artifact and enable it only on a WeKan build carrying the checkListId fix; file the upstream issue/PR (no draft lands here per Q9); the wekan-mcp container fan + the three Renovate-managed :v162 pins + merge + sync (C08 stays inert until then); the WeKan chart bump; the owner-run backfill apply that migrates existing cards' item titles onto the merged generation; the live tick that proves C03 after landing",
+    "Residual owner questions R1-R3 (see planning.residual_questions); nothing in wave 1 waits on them",
+    "Q13 is the coordinator's own post-plan write-back leg: tick Services `agent context`, stamp Priority 5, slug stack, prune unchecked items on AD-194 — under C09's new tick authority plus the pre-existing write-back legs"
+  ]
+}

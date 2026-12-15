@@ -138,6 +138,61 @@ skip() { printf 'skip: %s\n' "$1" >&2; }
 TMP=$(mktemp -d /tmp/opencode/rulesync-surface-test.XXXXXX) || { echo "fail: mktemp failed" >&2; exit 2; }
 trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
+# C04's split moved ten sections VERBATIM out of the boards body into
+# references/*.md, leaving a heading plus a one-line pointer where each section
+# was. The boards pins here therefore read the skill the way a loaded skill
+# presents it: the body, then each reference file's sections in sorted order with
+# the reference heading depth (###) re-levelled to the body's (##), reference
+# preambles dropped, no text invented. That is a strict superset of the body, so a
+# pin whose section never moved reads byte-identical text and the suite stays
+# green where the split has not happened. A section-scoped read of the raw body
+# would extract a pointer line and fail on text that is fully present.
+# RECON note (D89 base): the boards skill is UNSPLIT here, so the splice is a
+# byte-identical no-op today and takes effect the moment the split re-lands.
+skill_doc() { # skill_doc <skill-dir> <out-file>
+  # The split skill as ONE document: every reference section is spliced back under
+  # the body heading that now carries only a one-line pointer, so what a suite reads
+  # has the body's order, the body's headings and each moved section's verbatim
+  # content in the place it was written. A section that is not a stub (or a stub a
+  # later chunk replaced with prose) is left untouched, so this is a no-op on a
+  # tree where the split never happened. Splicing rather than concatenating is
+  # the point: a plain body+references concatenation leaves the body's stub heading
+  # first, and every section extractor here takes the FIRST match, so it would read
+  # the pointer line and report the contract as missing.
+  python3 - "$1" <<'PY' > "$2"
+import re, sys
+from pathlib import Path
+d = Path(sys.argv[1])
+text = (d / "SKILL.md").read_text(encoding="utf-8")
+sections = {}
+rdir = d / "references"
+if rdir.is_dir():
+    for f in sorted(rdir.glob("*.md")):
+        parts = re.split(r"(?m)^###[ \t]+([^\n]+?)[ \t]*$", f.read_text(encoding="utf-8"))
+        for i in range(1, len(parts) - 1, 2):
+            sections[parts[i].strip()] = parts[i + 1]
+# Section boundaries are headings AFTER the closing frontmatter fence, so a YAML
+# comment can never read as one.
+start = text.index("\n---\n", 4) + 5 if text.startswith("---\n") else 0
+marks = [start + m.start() for m in re.finditer(r"(?m)^#{1,6}[ \t]+\S.*$", text[start:])] + [len(text)]
+out = [text[:marks[0]]]
+for i in range(len(marks) - 1):
+    seg = text[marks[i]:marks[i + 1]]
+    head, _, rest = seg.partition("\n")
+    title = re.sub(r"^#{1,6}[ \t]+", "", head).strip()
+    para = [l for l in rest.split("\n") if l.strip()]
+    if title in sections and len(para) == 1 and "](references/" in para[0]:
+        out.append(head + "\n" + sections[title].rstrip("\n") + "\n\n")
+    else:
+        out.append(seg)
+sys.stdout.write("".join(out))
+PY
+}
+SKILL_SRC_DOC="$TMP/boards-src.doc.md"
+SKILL_GEN_DOC="$TMP/boards-gen.doc.md"
+skill_doc "$(dirname "$SKILL_SRC")" "$SKILL_SRC_DOC"
+skill_doc "$(dirname "$SKILL_GEN")" "$SKILL_GEN_DOC"
+
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
   for i in $(seq 1 26); do WANT["c$i"]=1; done
@@ -751,6 +806,12 @@ fi
 # "A replan-added file joins THIS line"), and charts/wekan/* joins as a directory
 # admit (the cf-143 new-chart-trees precedent) — the lane-inert rules/ home C01
 # tracks the artifact in. Nothing else about this arm moves.
+# cf-194 (2026-12-09, agent-test, chunks/C01.md Tasks — D40/D45): this ticket's
+# own plan folder joins the admit set on the once-per-ticket rule (cf-106/cf-123
+# precedent; re-admitted on the D89 reconciliation base, where the folder rode the
+# carry-over commit). Only the folder: the cf-194 surfaces ride the tests/*,
+# skills/*, scripts/*, .opencode/plugin/card-runner/*, .rulesync/* + .opencode/*
+# and AGENTS.md wildcards already in this list. A replan-added file joins THIS line.
 if want c8; then
 # (round-5 entries ride the cf-55 lines inside c8_admits; provenance)
 # cf-55 ROUND 5 (2026-11-26, chunks/C14-C16.md; D52-D59): the shared-marker
@@ -889,7 +950,8 @@ if want c8; then
       .agents/notes/2026-12-11-cf-205-urgency-tier-design-note.md|\
       .agents/notes/2026-12-10-cf-179-ai-router-transition-contract.md|\
       .agents/plans/2026-12-09-chore-retire-github-actions.md|\
-      services/monitoring/prod/dashboards/litellm.json) return 0 ;;
+      services/monitoring/prod/dashboards/litellm.json|\
+      .agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/*) return 0 ;;
       *) return 1 ;;
     esac
   }
@@ -941,7 +1003,7 @@ if want c8; then
       fail "c8: the admit list admits $p — a serving widening grew into a catch-all (scope teeth lost)"
     fi
   done
-  ok "c8: changed paths limited to the ticket's in-scope files incl. the tests-edit-perms D4/D9, cf-75 (skills/wekan-mcp, the card runner plugin, own plan folder), cf-83 D6 (plan folder), cf-85 (own plan folder), cf-72 (own plan folder), the merge-round own-folder admits (cf-68, board-tick-cleanup, cf-88 surface-grants doc), cf-86 (plan folder + declared serving trio + its chart tests tree + its two pinned docs + its C07 image-build surfaces), cf-90 (plan folder + skills/wekan-board-provision admits), cf-96 (plan folder + C09 coder-template pair), the cf-106/cf-123 own-folder admits, the cf-143 radiance admits (plan folder, the two new chart trees, the vllm TEST tree only, three render workflows, three notes docs) and the cf-55 chart-half admits (own folder, Forgejo release builder + composed deleted GitHub twin, C04 infra values file, helm-chart-creation skill, renovate-mcp Dockerfile) + the cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + the cf-123 own-folder admit (bug-board-preload-lean-consumer) + the cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + the cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) + the cf-159 C28 push-argocd comment-only admit (the build-charts.yaml re-cite, comment-only per the agents-md.sh c7 pin) + the cf-205 C09 D-P36 services/monitoring/prod/dashboards/litellm.json per-file admit (the chain_view panel lane-id retarget landed with the C09 dev commit, dev cad821a1d; EXACT file only — the dashboards dir, its sibling values.yaml, a .bak look-alike and the umbrella template are in the probe loop) — charts/vllm/values.yaml, the loki sibling lock, services/gpu, sibling custom-values, the act-base sibling container, the Forgejo-instance chart, the monitoring-dashboard neighbours and unadmitted container files stay probed OUT; undeclared serving paths still rejected the cf-140 C03 card runner plugin-dir admit (the c7/t14 unions carry it since C01; c8's enumeration predates the ticket — its plan folder joins on the D9 once-per-ticket rule, cf-123/cf-106 precedent; the cf-178 C04 templates/STATE.json line is a scope admit for the kickoff.* keys, not a content exemption — R5 pins that file's shape) (base: $BASE)"
+  ok "c8: changed paths limited to the ticket's in-scope files incl. the tests-edit-perms D4/D9, cf-75 (skills/wekan-mcp, the card runner plugin, own plan folder), cf-83 D6 (plan folder), cf-85 (own plan folder), cf-72 (own plan folder), the merge-round own-folder admits (cf-68, board-tick-cleanup, cf-88 surface-grants doc), cf-86 (plan folder + declared serving trio + its chart tests tree + its two pinned docs + its C07 image-build surfaces), cf-90 (plan folder + skills/wekan-board-provision admits), cf-96 (plan folder + C09 coder-template pair), the cf-106/cf-123 own-folder admits, the cf-143 radiance admits (plan folder, the two new chart trees, the vllm TEST tree only, three render workflows, three notes docs) and the cf-55 chart-half admits (own folder, Forgejo release builder + composed deleted GitHub twin, C04 infra values file, helm-chart-creation skill, renovate-mcp Dockerfile) + the cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + the cf-123 own-folder admit (bug-board-preload-lean-consumer) + the cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + the cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) + the cf-159 C28 push-argocd comment-only admit (the build-charts.yaml re-cite, comment-only per the agents-md.sh c7 pin) + the cf-205 C09 D-P36 services/monitoring/prod/dashboards/litellm.json per-file admit (the chain_view panel lane-id retarget landed with the C09 dev commit, dev cad821a1d; EXACT file only — the dashboards dir, its sibling values.yaml, a .bak look-alike and the umbrella template are in the probe loop) + the cf-194 own-folder admit (the three-walker coherence: gate.sh t14, agents-md.sh c7 and c8 move together, D40; re-admitted on the D89 base) — charts/vllm/values.yaml, the loki sibling lock, services/gpu, sibling custom-values, the act-base sibling container, the Forgejo-instance chart, the monitoring-dashboard neighbours and unadmitted container files stay probed OUT; undeclared serving paths still rejected the cf-140 C03 card runner plugin-dir admit (the c7/t14 unions carry it since C01; c8's enumeration predates the ticket — its plan folder joins on the D9 once-per-ticket rule, cf-123/cf-106 precedent; the cf-178 C04 templates/STATE.json line is a scope admit for the kickoff.* keys, not a content exemption — R5 pins that file's shape) (base: $BASE)"
 fi
 
 # --- c9: skill self-declaration + agent skeleton loads (C02 AC5, C03 AC4) -----
@@ -1168,15 +1230,15 @@ fi
 
 # --- c13: research-only iterative loop (C02 AC1, D14/D15/D19) ------------------
 if want c13; then
-  python3 "$TMP/window.py" "$SKILL_GEN" 600 'Research' 'label' 'case-insensitiv' \
+  python3 "$TMP/window.py" "$SKILL_GEN_DOC" 600 'Research' 'label' 'case-insensitiv' \
     || fail "c13: the Research-LABEL trigger is not stated as the (only, case-insensitive — D14/D18) detector"
-  grep -qF 'agent-research' "$SKILL_GEN" || fail "c13: the research-only loop never names agent-research"
-  grep -qiE '(never|not)[^.]{0,80}(planner|agent-plan)' "$SKILL_GEN" \
+  grep -qF 'agent-research' "$SKILL_GEN_DOC" || fail "c13: the research-only loop never names agent-research"
+  grep -qiE '(never|not)[^.]{0,80}(planner|agent-plan)' "$SKILL_GEN_DOC" \
     || fail "c13: the skill must state research-only cards do not reach the planner/plan-test-dev-review chain"
-  grep -qE 'follow-up' "$SKILL_GEN" || fail "c13: the ONE batched follow-up question round (D15 step 3) is missing"
-  grep -qiE 'at most one[^.]*follow-up|one follow-up round' "$SKILL_GEN" \
+  grep -qE 'follow-up' "$SKILL_GEN_DOC" || fail "c13: the ONE batched follow-up question round (D15 step 3) is missing"
+  grep -qiE 'at most one[^.]*follow-up|one follow-up round' "$SKILL_GEN_DOC" \
     || fail "c13: the default termination (at most one follow-up round, then wrap) is missing"
-  grep -qF 'sessionID' "$SKILL_GEN" \
+  grep -qF 'sessionID' "$SKILL_GEN_DOC" \
     || fail "c13: further research must continue the SAME agent-research session via its sessionID (D15 step 4)"
   ok "c13: research-only chain greppable — label trigger, agent-research, one follow-up round, same-session continuation, never to the planner"
 fi
@@ -1285,7 +1347,7 @@ if not asserted_withdrawn(bad_row):
     print("the restored stop design was ACCEPTED — the negative arm is inert"); sys.exit(1)
 print("ok")
 PY
-  for f in "$SKILL_SRC" "$SKILL_GEN"; do
+  for f in "$SKILL_SRC_DOC" "$SKILL_GEN_DOC"; do
     python3 - "$f" <<'PY' || fail "c18[cf-124 C01, re-pinned cf-178 C02]: $f fails the Stage map completeness check (12 rows, each naming its pipeline agent/action + consequence)"
 import re, sys
 path = sys.argv[1]
@@ -1551,7 +1613,22 @@ PY
     grep -qF '[<slug>](' "$f" \
       || fail "c19[AC6]: $f never states the combined [<slug>](<session link>) value the slug field carries (red before the cf-85 flip)"
   done
-  for f in "${CF85_SKILL[@]}"; do
+  # C04 half 2 moves the write-back section into the boards references/, where
+  # the raw body would hold only heading + pointer: grep -c over a stub returns
+  # exit 1, which under set -e kills this wrapper with NO FAIL line (the silent
+  # death that made c01-baseline b8 reject — an arm must report, never
+  # evaporate). The legs read the loaded-skill splice view of each home
+  # (canonical contract, byte-identical to the body while unsplit); the raw
+  # homes stay in CF85_SURF for the AC6 whole-surface presence pins above.
+  CF85_SKILL_DOC=()
+  for home in "$SKILL_SRC" "$SKILL_GEN"; do
+    doc="$TMP/c19-boards-${home//\//_}.md"
+    skill_doc "$(dirname "$home")" "$doc" \
+      || fail "c19: harness: skill_doc could not build the splice view of $home"
+    [ -s "$doc" ] || fail "c19: harness: the splice view of $home is empty"
+    CF85_SKILL_DOC+=("$doc")
+  done
+  for f in "${CF85_SKILL_DOC[@]}"; do
     wb="$TMP/wb-${f//\//_}.txt"
     awk '/^## Post-plan card write-back/{p=1; next} p && /^## /{exit} p' "$f" >"$wb"
     [ -s "$wb" ] || fail "c19: $f has no 'Post-plan card write-back' section — the section title moved (harness fault, report it)"
@@ -1561,7 +1638,10 @@ PY
     # two-write red state and move this arm's pre-existing red message off the
     # roster one (the roster-family reds stay verbatim per D20) — so the count
     # is scoped to slug-value writes: the cf-85 two-write form stays red.
-    nw=$(grep -E 'set_card_custom_field' "$wb" | grep -Eiv 'priority' | grep -c 'set_card_custom_field')
+    # || true + numeric guard: grep -c exits 1 on a zero count, and a bare
+    # assignment death under set -e is the silent-arm class this repair removes.
+    nw=$(grep -E 'set_card_custom_field' "$wb" | grep -Eiv 'priority' | grep -c 'set_card_custom_field' || true)
+    case "$nw" in ''|*[!0-9]*) nw=0 ;; esac
     [ "$nw" -eq 1 ] \
       || fail "c19[AC2]: $f's write-back names $nw set_card_custom_field calls — the contract is ONE upsert writing the combined value (the two-write form is the red state)"
     if grep -Eq '`session`[[:space:]]*=' "$wb"; then
@@ -1871,9 +1951,9 @@ fi
 
 # --- c22: cf-90 C03 follow-up-card protocol + friction destination flip ----------
 if want c22; then
-  grep -qE '^#{2,4}[[:space:]].*Follow-?up cards' "$SKILL_SRC" \
+  grep -qE '^#{2,4}[[:space:]].*Follow-?up cards' "$SKILL_SRC_DOC" \
     || fail "c22[C03 AC1]: $SKILL_SRC has no 'Follow-up cards' subsection heading (red before C03 dev)"
-  python3 - "$SKILL_SRC" "$SKILL_GEN" <<'PY' || fail "c22[C03 AC1 + AC3]: follow-up/friction pins fail (detail above)"
+  python3 - "$SKILL_SRC_DOC" "$SKILL_GEN_DOC" <<'PY' || fail "c22[C03 AC1 + AC3]: follow-up/friction pins fail (detail above)"
 import re, sys
 def section(text, title):
     m = re.search(r'(?ms)^#+[^\n]*' + title + r'[^\n]*\n(.*?)(?=^#{1,4}[^\n]*$|\Z)', text)

@@ -495,7 +495,7 @@ describe("g2: restart-resume — the row survives a simulated server restart (fr
     // Instance B: a fresh env sharing the directory + a session record.
     const o2 = await makeEnv({
       runtimeDir: o1.env.runtimeDir,
-      getSession: async (id: string) => (id === "ses_a" ? { time: { updated: t1 }, status: "idle" } : undefined),
+      getSession: async (id: string) => (id === "ses_a" ? { time: { updated: t1 }, status: "idle", outcome: "abandoned" } : undefined),
     });
     const { ctx: ctx2 } = fakeSetupCtx({ runtimeDir: o2.env.runtimeDir });
     await setupBounded(ctx2);
@@ -614,7 +614,7 @@ describe("g4: the registration verbs — claim/already_held/already_registered/r
   it("displace → release → claim-OTHER lands (MAJOR-2's loop closed: the displaced run's sanctioned release SUCCEEDS and NAMES the clear — ok + retired:[] + staleMappingCleared + one audit row + the fail-loud note — and its next card is no longer refused)", async () => {
     const tRec = Date.now() - 6 * 3600000; // ses_a's terminal-stale record — fixture-relative to the SAME wall the subject reads
     const o = await makeEnv({
-      getSession: async (sid: string) => (sid === "ses_a" ? { status: "idle", time: { updated: tRec } } : undefined),
+      getSession: async (sid: string) => (sid === "ses_a" ? { status: "idle", outcome: "abandoned", time: { updated: tRec } } : undefined),
     });
     o.setNow(Date.now()); // the seam-driven tick reads env.now — re-anchor it to the wall the stamps use (the makeEnv fixture sits ~86h behind; leaving it inverted the staleness sign, the exact rot the g12 fix removed)
     const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
@@ -645,7 +645,7 @@ describe("g4: the registration verbs — claim/already_held/already_registered/r
   it("ended → FOREIGN re-claim lands LIVE with NO lineage and the tick REFRESHES the re-picked row (MAJOR-1's blindness: pre-repair ownEnded only exempted the SAME session's ended row, so the ordinary Rework re-pick got the superseded label — refreshAndClassify skipped it: never refreshed, never dead-classified, invisible to its own liveness machinery)", async () => {
     const tRec = Date.now() - 1000; // fresh terminal record for the re-picked session
     const o = await makeEnv({
-      getSession: async (sid: string) => (sid === "ses_r" ? { status: "idle", time: { updated: tRec } } : undefined),
+      getSession: async (sid: string) => (sid === "ses_r" ? { status: "idle", outcome: "abandoned", time: { updated: tRec } } : undefined),
     });
     o.setNow(Date.now()); // same seam-clock anchor as the MAJOR-2 arm (the freshness verdict must be measured against the wall, not the frozen fixture's negative age)
     const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
@@ -910,19 +910,44 @@ function payloadOf(result: any): any {
   return payload;
 }
 
-// The drift guard's extractor: the quoted sanctioned stop message lifted from
-// .rulesync/skills/boards/SKILL.md's "Sanctioned stop" paragraph (the
-// question-cancel message quoted there — the ONE normative spelling; the
-// plugin must match it byte-for-byte, so the guard reads the skill file and
-// never a copy).
+// The drift guard's extractor: the quoted sanctioned stop message lifted from the
+// boards skill's "Sanctioned stop (the reconciler's Form cancel)" paragraph (the
+// question-cancel message quoted there — the ONE normative spelling; the plugin
+// must match it byte-for-byte, so the guard reads the skill and never a copy).
+// C04's split moved that paragraph one hop out of the always-loaded body into
+// .rulesync/skills/boards/references/, so the read walks the BODY FIRST and then
+// each references/*.md in sorted order — the same one-hop contract a loaded skill
+// gives its reader — and demands the paragraph heading appear in EXACTLY ONE
+// document. Two properties that keep this a drift guard and not a string hunt: the
+// locator is the paragraph HEADING, so a copy of the message parked in unrelated
+// prose cannot satisfy it, and a paragraph forked across two documents reddens
+// here instead of silently resolving to whichever copy happens to match.
 function sanctionedStopText(): string {
-  const skillPath = path.join(".rulesync", "skills", "boards", "SKILL.md");
-  const lines = readFileSync(skillPath, "utf8").split("\n");
-  const line = lines.find((l) => l.includes("Sanctioned stop (the reconciler's Form cancel)"));
-  assert.ok(line, "the boards skill carries the Sanctioned stop paragraph");
-  const match = line.match(/"([^"]*question unanswered[^"]*)"/);
-  assert.ok(match, "the paragraph quotes the sanctioned stop message");
-  return match[1];
+  const dir = path.join(".rulesync", "skills", "boards");
+  const docs = [path.join(dir, "SKILL.md")];
+  const refDir = path.join(dir, "references");
+  if (existsSync(refDir)) {
+    for (const name of readdirSync(refDir).filter((n) => n.endsWith(".md")).sort()) {
+      docs.push(path.join(refDir, name));
+    }
+  }
+  const heading = "Sanctioned stop (the reconciler's Form cancel)";
+  const quoted = (file: string): string | undefined =>
+    readFileSync(file, "utf8")
+      .split("\n")
+      .filter((l) => l.includes(heading))
+      .map((l) => l.match(/"([^"]*question unanswered[^"]*)"/)?.[1])
+      .find((m): m is string => m !== undefined);
+  const carriers = docs.filter((d) => existsSync(d) && readFileSync(d, "utf8").includes(heading));
+  assert.equal(
+    carriers.length,
+    1,
+    `exactly one boards-skill document must carry the "${heading}" paragraph, found ${carriers.length}` +
+      `${carriers.length ? ` (${carriers.join(", ")})` : ""} — the drift guard needs the single normative spelling to compare against`,
+  );
+  const stop = quoted(carriers[0]);
+  assert.ok(stop, `the paragraph in ${carriers[0]} quotes the sanctioned stop message`);
+  return stop;
 }
 
 const hasOwn = (obj: any, key: string): boolean => Object.prototype.hasOwnProperty.call(obj, key);
@@ -1038,7 +1063,7 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
         assert.deepEqual(slim.ses_p.pendingForm, { id: "form1", kind: "question", askedAt: now - 8000 }, "pendingForm is {id, kind, askedAt} and the durable C08 stamp beats the Form's created (now-4000) and time.busy (now-1000) — the three stamps are distinct so the chain's precedence is proven, not its last fallback");
         assert.equal(slim.ses_rec.pendingForm, null, "no Form answers pendingForm null inside the closed record");
         assert.ok("updated" in slim.ses_p.time, "time.updated is on the slim record");
-        assert.deepEqual(Object.keys(slim.ses_p.time).sort(), ["busy", "created", "idle", "updated"], "time is exactly the ruled {created, updated, busy, idle} — idle is the terminal evidence recordTerminal reads, archived stays server-side in the verdict");
+        assert.deepEqual(Object.keys(slim.ses_p.time).sort(), ["busy", "created", "idle", "updated"], "time is exactly the ruled {created, updated, busy, idle} — idle is a timestamp, never terminal evidence (C10: the dead verdict needs POSITIVE evidence — a terminal outcome stamp or the record's time.archived, plus C17's ruled host-shape status tolerance that production hosts never emit; an observed terminal execution event is a bounded kick of the classification pass, never evidence the pass reads)");
         assert.ok(Object.keys(slim.ses_rec.time).every((k: string) => ["busy", "created", "idle", "updated"].includes(k)), "time stays inside the ruled closed set whatever the record carries");
         const once = new Set(seen.formListSessions);
         assert.equal(once.size, seen.formListSessions.length, "sessionForms is consulted at most once per session (the documented call budget)");
@@ -1896,7 +1921,7 @@ describe("g17: pipeline_reconcile_state write legs — record-awaiting, clear-qu
       const call = seen.formCancelCalls[0];
       assert.equal(call.sessionID, "ses_other");
       assert.equal(call.formId ?? call.id, "form1");
-      assert.equal(call.message, stop, "the default message is byte-equal to the ONE spelling in .rulesync/skills/boards/SKILL.md (drift guard — the test reads the skill file, never a copy)");
+      assert.equal(call.message, stop, "the default message is byte-equal to the ONE spelling in the boards skill (drift guard — the test reads the skill document, never a copy)");
       assert.equal(r.settled, true);
       assert.equal(r.interrupted, false, "the mounted-cancel success answers interrupted:false — this route never issues an interrupt POST (the HTTP branch owns interrupt behaviour)");
     } finally {
@@ -2526,12 +2551,12 @@ describe("g12: the plugin-side dead verdict — terminal + idle + no-successor r
 
   it("a stale row with a terminal-idle session record and no successor classifies dead", async () => {
     const o = await makeEnv({
-      getSession: async () => ({ status: "idle", time: { updated: Date.now() - 6 * 3600000 } }),
+      getSession: async () => ({ status: "idle", outcome: "abandoned", time: { updated: Date.now() - 6 * 3600000 } }),
     });
     await liveRow(o, "ses_d", 6 * 3600000);
     const { ctx } = fakeSetupCtx({
       runtimeDir: o.env.runtimeDir,
-      getSession: async () => ({ status: "idle", time: { updated: Date.now() - 6 * 3600000 } }),
+      getSession: async () => ({ status: "idle", outcome: "abandoned", time: { updated: Date.now() - 6 * 3600000 } }),
     });
     await setupBounded(ctx);
     await new Promise((r) => setTimeout(r, 80));
@@ -2542,12 +2567,12 @@ describe("g12: the plugin-side dead verdict — terminal + idle + no-successor r
 
   it("a FRESH lastSeen keeps the row live (the staleness half of the triple is load-bearing)", async () => {
     const o = await makeEnv({
-      getSession: async () => ({ status: "idle", time: { updated: Date.now() - 1000 } }),
+      getSession: async () => ({ status: "idle", outcome: "abandoned", time: { updated: Date.now() - 1000 } }),
     });
     await liveRow(o, "ses_f", 1000);
     const { ctx } = fakeSetupCtx({
       runtimeDir: o.env.runtimeDir,
-      getSession: async () => ({ status: "idle", time: { updated: Date.now() - 1000 } }),
+      getSession: async () => ({ status: "idle", outcome: "abandoned", time: { updated: Date.now() - 1000 } }),
     });
     await setupBounded(ctx);
     await new Promise((r) => setTimeout(r, 80));
@@ -2558,12 +2583,12 @@ describe("g12: the plugin-side dead verdict — terminal + idle + no-successor r
 
   it("a dead row's successor claim lands the LIVE occupant with the displaced lineage (the no-successor half: a taken card stops being dead — the repair's status machine: supersession is LINEAGE, never the occupant's label)", async () => {
     const o = await makeEnv({
-      getSession: async () => ({ status: "idle", time: { updated: Date.now() - 6 * 3600000 } }),
+      getSession: async () => ({ status: "idle", outcome: "abandoned", time: { updated: Date.now() - 6 * 3600000 } }),
     });
     await liveRow(o, "ses_old", 6 * 3600000);
     const { ctx, seen } = fakeSetupCtx({
       runtimeDir: o.env.runtimeDir,
-      getSession: async () => ({ status: "idle", time: { updated: Date.now() - 6 * 3600000 } }),
+      getSession: async () => ({ status: "idle", outcome: "abandoned", time: { updated: Date.now() - 6 * 3600000 } }),
     });
     await setupBounded(ctx);
     await new Promise((r) => setTimeout(r, 80));
@@ -2606,7 +2631,7 @@ describe("g13: AC4a the pending-Form hold and the formProbe faces — driven thr
     const t = Date.now() - 6 * 3600000; // subject-clock anchored (one wall, as g12's re-pin established)
     await o.env.fs.writeFile(path.join(runs, "AD-140.json"), JSON.stringify({ cardId: "AD-140", cardNumber: 140, slug: "cf-140-x", sessionID, location: "/tmp/wt", setId: `set-${sessionID}`, registeredAt: t, lastSeenAt: t, status: "live", at: new Date(t).toISOString() }));
   }
-  const rec = () => ({ status: "idle", time: { updated: Date.now() - 6 * 3600000 } }); // terminal+stale: the reclamation path IS reached, the Form is the only remaining gate
+  const rec = () => ({ status: "idle", outcome: "abandoned", time: { updated: Date.now() - 6 * 3600000 } }); // terminal+stale: the reclamation path IS reached, the Form is the only remaining gate
   function noteTexts(o: any, ctx: any): string[] {
     return [...o.logLines, ...((ctx.__logs as string[]) ?? [])];
   }
@@ -2729,7 +2754,7 @@ describe("g15: the live re-trigger — exec-terminal kicks classification throug
     // path is async behind the pump — awaiting right after the push races
     // it (the fixture trap the probe named), so every observation waits.
     const o = await makeEnv({
-      getSession: async () => ({ sessionID: "ses_gk", status: "idle", time: { updated: Date.now() - 6 * 3600000, idle: Date.now() - 6 * 3600000 } }),
+      getSession: async () => ({ sessionID: "ses_gk", status: "idle", outcome: "abandoned", time: { updated: Date.now() - 6 * 3600000, idle: Date.now() - 6 * 3600000 } }),
     });
     const runs = path.join(o.env.runtimeDir, ".pipeline", "runs");
     await o.env.fs.mkdir(runs, { recursive: true });
@@ -2738,7 +2763,7 @@ describe("g15: the live re-trigger — exec-terminal kicks classification throug
     const forms = { pending: true };
     const { ctx, events } = fakeSetupCtx({
       runtimeDir: o.env.runtimeDir,
-      getSession: async () => ({ sessionID: "ses_gk", status: "idle", time: { updated: Date.now() - 6 * 3600000, idle: Date.now() - 6 * 3600000 } }),
+      getSession: async () => ({ sessionID: "ses_gk", status: "idle", outcome: "abandoned", time: { updated: Date.now() - 6 * 3600000, idle: Date.now() - 6 * 3600000 } }),
       formList: () => (forms.pending ? [{ id: "f-1", metadata: { kind: "question" }, state: { status: "pending" } }] : []),
     });
     await setupBounded(ctx);
@@ -2824,7 +2849,7 @@ describe("g15: the live re-trigger — exec-terminal kicks classification throug
     const rec = { terminal: false };
     const o = await makeEnv({
       getSession: async () => rec.terminal
-        ? { sessionID: "ses_t2", status: "idle", time: { updated: cell.wall - 30000, idle: cell.wall - 30000 } }
+        ? { sessionID: "ses_t2", status: "idle", outcome: "abandoned", time: { updated: cell.wall - 30000, idle: cell.wall - 30000 } }
         : { sessionID: "ses_t2", status: "busy", time: { updated: cell.wall - 1000 } },
     });
     const runs = path.join(o.env.runtimeDir, ".pipeline", "runs");
@@ -2833,7 +2858,7 @@ describe("g15: the live re-trigger — exec-terminal kicks classification throug
     const { ctx, events } = fakeSetupCtx({
       runtimeDir: o.env.runtimeDir,
       getSession: async () => (rec.terminal
-        ? { sessionID: "ses_t2", status: "idle", time: { updated: cell.wall - 30000, idle: cell.wall - 30000 } }
+        ? { sessionID: "ses_t2", status: "idle", outcome: "abandoned", time: { updated: cell.wall - 30000, idle: cell.wall - 30000 } }
         : { sessionID: "ses_t2", status: "busy", time: { updated: cell.wall - 1000 } }),
       formList: () => [],
     });

@@ -271,8 +271,15 @@ if re.search(r'\bhttpx\b', src):
     bad('t2: server.py now imports or uses httpx — HTTP transport lives in WekanClient (wekan.py is byte-pinned; plan out-of-scope)')
 env_now = set(re.findall(r'os\.environ\.get\(\s*["\']([A-Z_]+)["\']', src))
 env_base = set(re.findall(r'os\.environ\.get\(\s*["\']([A-Z_]+)["\']', base_src))
-if env_now - env_base:
-    bad(f't2: new os.environ reads in server.py: {sorted(env_now - env_base)} (C01 AC5 — no new env)')
+# D89 leg-C re-pin: the base-diff stays a DRIFT detector — the only addition it
+# tolerates is the named, dated one: cf-194 C08's reviewed WEKAN_CREATE_DEFAULTS_JSON
+# defaults-map read. Subtracting this one-member sanctioned set keeps an unknown
+# new var reddening exactly as before; the sanctioned member itself is proven
+# present by tools.sh t2's exhaustive allow-list, so the two arms agree.
+SANCTIONED_ENV_ADDS = {'WEKAN_CREATE_DEFAULTS_JSON'}
+env_drift = env_now - env_base - SANCTIONED_ENV_ADDS
+if env_drift:
+    bad(f't2: new os.environ reads in server.py: {sorted(env_drift)} (C01 AC5 — closed env surface; only the sanctioned C08 defaults var may be new)')
 
 # 8) AC7 landing — CONTENT, not a hunk count (re-pinned cf-106 C07, coordinator
 # ruling on the cf-96 AC7 wording). The count was only ever a proxy for "one

@@ -110,9 +110,11 @@ function rowGeneration(row: any): number {
 }
 
 function recordTerminalFields(record: any): boolean {
-  // The classifier's field-PRESENCE half plus the archived stamp: an archived
-  // record is the same class of terminal field evidence, and recordTerminal
-  // predates it (that predicate gates a dead WRITE, so it stays as written).
+  // The gone floor's terminal-record read. C10 folded the archived stamp into
+  // recordTerminal itself, so this reads the same positive evidence the
+  // classifier writes its dead verdict on; the explicit archived re-check
+  // stays because this floor stands for human board action and names its own
+  // evidence rather than inheriting the write-side predicate's shape.
   if (recordTerminal(record)) return true;
   return recordArchived(record);
 }
@@ -470,10 +472,11 @@ async function readSelectedForms(env: any, ids: Set<string>, byId: Map<string, a
   let formsSkipped = 0;
   for (const id of ids) {
     const record = byId.get(id);
-    // Only an ARCHIVED record skips the read. An `outcome` stamp or a `time.idle`
-    // is terminal EVIDENCE for the gone floor but says nothing about a Form: the
-    // parked-and-idle session is exactly the row the Awaiting Answers branch acts
-    // on, so skipping on those fields would hide the one answer that keeps it alive.
+    // Only an ARCHIVED record skips the read. An `outcome` stamp or the
+    // archived stamp is terminal EVIDENCE for the gone floor but says nothing
+    // about a Form: the parked-and-idle session is exactly the row the
+    // Awaiting Answers branch acts on, so skipping on those fields would hide
+    // the one answer that keeps it alive.
     if (record !== undefined && recordArchived(record)) {
       formOf.set(id, NO_FORM);
       continue;

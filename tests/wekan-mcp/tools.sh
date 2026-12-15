@@ -207,7 +207,12 @@ if missing:
     bad(f't2: existing tools lost from the registry: {missing} (C01 AC6)')
 
 envs = set(re.findall(r'os\.environ\.get\(\s*["\']([A-Z_]+)["\']', src))
-allowed = {'WEKAN_MCP_LOG_LEVEL', 'WEKAN_MCP_READ_ONLY', 'WEKAN_MCP_HOST', 'WEKAN_MCP_PORT'}
+# Enumeration stays EXHAUSTIVE: an unknown new var still reddens this leg.
+# WEKAN_CREATE_DEFAULTS_JSON is the fifth member by right, not by relaxation:
+# cf-194 C08's landed, reviewed board-create-defaults read (the D89 leg-C
+# re-pin of this arm onto main's post-leg-B server.py).
+allowed = {'WEKAN_MCP_LOG_LEVEL', 'WEKAN_MCP_READ_ONLY', 'WEKAN_MCP_HOST', 'WEKAN_MCP_PORT',
+           'WEKAN_CREATE_DEFAULTS_JSON'}
 extra = envs - allowed
 if extra:
     bad(f't2: new env vars read in server.py: {sorted(extra)} — C01 AC3 forbids new env vars (only {sorted(allowed)})')
@@ -531,8 +536,29 @@ for name in ('default_checked', 'parent_id'):
         bad(f't9: the {name} default must stay None (absent = existing create behavior unchanged)')
 
 cc_src = seg('create_card')
-if 'if default_checked:' not in cc_src:
-    bad('t9: the defaults path must be gated on default_checked being truthy — None/empty keeps the unchanged {id, title} behavior')
+# D81 re-pin (leg C): this arm pinned the LITERAL 'if default_checked:'. The
+# C08 defaults map (reviewed, landed) routes a None argument through the board
+# map into a RESOLVED name, and the tick path now sits behind a truthy gate on
+# that name. The invariant survives unchanged — the defaults path may only be
+# entered behind a truthy test of default_checked or of a name bound from it
+# (directly or by resolution), so None + empty map stays falsy and the
+# unchanged {id, title} behavior holds. The behaviour authority for the map
+# path itself remains c08-create-defaults.sh w2; this is the cross-check, not
+# a duplicate.
+cc_fn = funcs.get('create_card')
+gate_names = {'default_checked'}
+for node in ast.walk(cc_fn):
+    if isinstance(node, ast.Assign) and isinstance(node.value, (ast.Name, ast.IfExp, ast.BoolOp)) \
+            and 'default_checked' in ast.unparse(node.value):
+        gate_names |= {t.id for t in node.targets if isinstance(t, ast.Name)}
+gated = [n for n in ast.walk(cc_fn)
+         if isinstance(n, ast.If) and isinstance(n.test, ast.Name) and n.test.id in gate_names
+         and any(isinstance(c, ast.Call)
+                 and ast.unparse(c.func) in ('_validate_default_checked', '_apply_default_checked')
+                 for c in ast.walk(n))]
+if not gated:
+    bad('t9: the defaults path is no longer entered behind a truthy gate on default_checked or a name bound from it '
+        '(candidates: ' + ', '.join(sorted(gate_names)) + ') — None/empty must keep the unchanged {id, title} behavior')
 if '"default_checked"' not in cc_src:
     bad('t9: create_card must surface the outcome under the pinned "default_checked" response key')
 if '_apply_default_checked(' not in cc_src:
@@ -551,8 +577,11 @@ val_pos = cc_src.find('_validate_default_checked(')
 post_pos = cc_src.find('_wekan.post(')
 if val_pos == -1 or post_pos == -1 or val_pos > post_pos:
     bad('t9: create_card must call _validate_default_checked BEFORE the card-create POST (statically ordered)')
-if cc_src.count('if default_checked:') != 2:
-    bad('t9: validation and application must each sit behind an `if default_checked:` gate — the None/empty path stays byte-unchanged')
+if not (any(any(isinstance(c, ast.Call) and ast.unparse(c.func) == '_validate_default_checked' for c in ast.walk(n)) for n in gated)
+         and any(any(isinstance(c, ast.Call) and ast.unparse(c.func) == '_apply_default_checked' for c in ast.walk(n)) for n in gated)):
+    bad('t9: validation and application must each sit behind a truthy gate on default_checked or a name bound from it '
+        '(D81 re-pin — the literal `if default_checked:` spelling is no longer the contract; the None/empty path staying '
+        'behavior-unchanged is what this pins, via the AST gates found: ' + str(len(gated)) + ')')
 
 # 2) helper: undecorated (registry stays 13+13 — t2), bounded poll, routes.
 ap = funcs.get('_apply_default_checked')

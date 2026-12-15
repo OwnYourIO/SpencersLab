@@ -672,7 +672,6 @@ def parse_args():
     )
     parser.add_argument(
         "--fixture",
-        required=True,
         help=f"Path to a {SNAPSHOT_SCHEMA}, {SNAPSHOT_SCHEMA_V2} or {SNAPSHOT_SCHEMA_V3} JSON file",
     )
     parser.add_argument(
@@ -683,11 +682,40 @@ def parse_args():
         action="store_true",
         help="Accepted no-op: the engine never applies, so every run is the dry run.",
     )
+    parser.add_argument(
+        "--emit-create-defaults-env",
+        metavar="BOARD_ID",
+        help="Print the WEKAN_CREATE_DEFAULTS_JSON value for BOARD_ID, derived from "
+        "CHECKLIST_SPEC's checked bags, then exit. Print-only and offline: it is the "
+        "deployment value's single home, so no second defaults artifact can grow "
+        "beside the spec (cf-194 C08).",
+    )
     return parser.parse_args()
+
+
+def emit_create_defaults_env(board_id: str) -> None:
+    """Print the create-defaults map for one board id, derived — never copied —
+    from CHECKLIST_SPEC's `checked` bags.
+
+    Only the kickoff-answer checklists (those with a non-empty `checked` list)
+    appear, matching what a deployment must carry; an empty bag would emit a
+    defaults entry that ticks nothing. The value is a one-entry map so the
+    server's per-board lookup reads it directly. The board id is required and
+    never invented: a fabricated id would ship a map no board resolves, exactly
+    the second-artifact hazard this mode exists to close."""
+    if not board_id:
+        raise SystemExit("provision-board: --emit-create-defaults-env needs a board id")
+    checked = {name: spec["checked"] for name, spec in CHECKLIST_SPEC.items() if spec["checked"]}
+    print(json.dumps({board_id: checked}))
 
 
 def main():
     args = parse_args()
+    if args.emit_create_defaults_env is not None:
+        emit_create_defaults_env(args.emit_create_defaults_env)
+        return
+    if not args.fixture:
+        raise SystemExit("provision-board: --fixture is required unless --emit-create-defaults-env is given")
     snapshot = load_snapshot(args.fixture)
     print_checklist_note(snapshot)
     print_custom_field_note(snapshot)

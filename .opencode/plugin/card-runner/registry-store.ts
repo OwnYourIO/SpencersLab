@@ -9,8 +9,10 @@
 // The verdict split (C14): the AGENT (the reconciler's doctrine, matrix
 // rows) decides board actions — alerts, card moves, spawns; the PLUGIN
 // decides write-guards. This leg's dead classification is the firewall's
-// local truth, derived from the same signals: terminal record FIELDS ∧
-// staleness ∧ no newer registration. The two never branch on each other.
+// local truth, derived from the same signals: positive terminal evidence ∧
+// staleness on a clean clock ∧ no newer registration (refreshAndClassify
+// carries the exact conjunction and the withhold route). The two never
+// branch on each other.
 //
 // Liveness is derived from session records — this leg holds no pulse of any
 // kind, no throttle, no idle-age criminalization; "idle = dead" is the
@@ -29,7 +31,7 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { RUNTIME_DIR, logNote, storeFs } from "./core.ts";
-import { localIso, elapsedJumpChecked, alertDeadRuns } from "./index.ts";
+import { localIso, elapsedJumpChecked, alertDeadRuns, liveChildEvidence } from "./index.ts";
 
 const RUNS_DIR = "runs";
 
@@ -162,26 +164,28 @@ export function recordTimeUpdated(record: any): number | null {
 }
 
 export function recordTerminal(record: any): boolean {
-  // Field-PRESENCE DISJUNCTION: any one of a terminal outcome stamp, an idle
-  // timestamp, or the record's own idle/finished status answers true. The
-  // CLOCK LAW ruling phrases the corroborator as the finished CONJUNCTION
-  // (terminal outcome ∧ time.idle PRESENT ∧ card in Executing) — the
-  // board-membership leg of that conjunction is NOT here, it lives in the
-  // reconciler's doctrine (the boards skill's Reconcile matrix rows, which
-  // only acts on cards this registry tracks); this site keeps the
-  // field-presence half. The status leg reads record.status, and
+  // POSITIVE terminal evidence (cf-194 C10): only a stamp that NAMES an
+  // ending — a terminal `outcome`, or the record's own archived stamp. The
+  // retired leg was a merely PRESENT `time.idle`: a coordinator waiting on a
+  // background child is idle by definition, so idle-presence condemned live
+  // runs (the D8 false-zombie class this ticket exists to kill). A timestamp
+  // sitting there is activity shape, never evidence of an end. The
+  // board-membership leg of the reconciler's finished conjunction is NOT
+  // here — it lives in the reconciler's doctrine (the boards skill's Reconcile
+  // matrix rows, which only act on cards this registry tracks); this site
+  // keeps the field-evidence half. The status leg reads record.status, and
   // production records carry no documented status enum — R3 ruled
   // session.idle/session.status must never be depended on. C17's doctrine
   // rewrite ruled this site's shape: the leg stands as a host-shape
   // tolerance for hosts that happen to emit one, and it may never
-  // corroborate beyond that — the Reconcile verdict rule reads a terminal
-  // field present, never a status word. An unreadable record
+  // corroborate beyond that — the Reconcile verdict rule reads terminal
+  // evidence, never a status word. An unreadable record
   // answers NOT terminal — the verdict fails safe toward alive, and only
-  // field-presence evidence plus (on a clean clock) staleness, or that
-  // field-presence alone under a withhold, ever writes dead.
+  // positive evidence plus (on a clean clock) staleness against a row no live
+  // mapped child holds, or that evidence alone under a withhold, writes dead.
   if (!record || typeof record !== "object") return false;
   if (record.outcome != null) return true;
-  if (record.time && typeof record.time === "object" && record.time.idle != null) return true;
+  if (record.time && typeof record.time === "object" && record.time.archived != null) return true;
   return record.status === "idle" || record.status === "finished";
 }
 
@@ -298,8 +302,8 @@ async function formPending(env: any, sessionID: string): Promise<boolean | null>
   // false-zombie state C14 measured, re-lived by a spelling (C15 review
   // blocker). Capability-gated per the R-8 law: an absent seam answers null
   // (unknown) — the CONSERVATIVE degrade, where the dead verdict may not
-  // rest on freshness/staleness alone; the terminal field-PRESENCE half is
-  // the evidence that still carries it, and the unknown gets flagged.
+  // rest on freshness/staleness alone; the positive terminal-evidence half
+  // is the evidence that still carries it, and the unknown gets flagged.
   // The pending hold is never sticky: this read runs fresh on every
   // classification pass, so the hold ends the moment the Form leaves pending
   // — C10's breach-cancel (form.cancelled at >15 min) is what bounds the
@@ -333,12 +337,13 @@ export async function refreshAndClassify(env: any): Promise<void> {
   // the owner-ruled composition): the ONE staleness comparison measures
   // through the jump-checked helper — a detected jump/uncertain gap
   // WITHHOLDS the dead write (the helper appends the clock_jump_detected row
-  // + the owner-visible report); recordTerminal's field-PRESENCE evidence is
-  // the named non-timestamp corroborator (its comment states what the
+  // + the owner-visible report); recordTerminal's POSITIVE terminal evidence
+  // is the named non-timestamp corroborator (its comment states what the
   // predicate is and where the ruled conjunction's missing leg lives), so an
   // evidence-backed reclamation PROCEEDS under a dirty clock while a
   // freshness-only claim never does. A pending Form (the X4 read) blocks the
   // verdict outright — the false-zombie class C14's falsification reproduced.
+  // A live mapped child holds it outright too (the C10 leg below).
   // Unparseable stamps never satisfy staleness (C14 residual, kept).
   const rows = await listRunRows(env);
   for (const row of rows) {
@@ -348,11 +353,17 @@ export async function refreshAndClassify(env: any): Promise<void> {
     if (!(await recordIdentityOk(env, row, record))) continue;
     const updated = recordTimeUpdated(record);
     const prior = Number(row.lastSeenAt) || 0;
-    const lastSeen = Math.max(prior, updated ?? prior);
+    let lastSeen = Math.max(prior, updated ?? prior);
+    // Live-children leg (cf-194 C10): a coordinator waiting on a background
+    // child is idle by definition; the helper consults the same durable child
+    // map the firewall reads and a live child lifts lastSeenAt from its own
+    // record — no pulse, no keepalive, no new verb.
+    const kidHold = await liveChildEvidence(env, String(row.sessionID ?? ""), lastSeen);
+    lastSeen = kidHold.lastSeen;
     let next = { ...row, lastSeenAt: lastSeen };
     const terminal = recordTerminal(record);
-    // Corroboration for the staleness read: the record's terminal
-    // field-presence (recordTerminal — its comment carries the conjunction/
+    // Corroboration for the staleness read: the record's positive terminal
+    // evidence (recordTerminal — its comment carries the conjunction/
     // disjunction truth and the C17 routing) or an ACTIVE record. The active
     // leg reads record.status, which production does not document as an
     // emitted enum (R3: never depend on session.idle/session.status emission)
@@ -363,15 +374,16 @@ export async function refreshAndClassify(env: any): Promise<void> {
     const active = String(record.status ?? record?.state ?? "") === "busy" || String(record.status ?? "") === "running";
     const clk = await elapsedJumpChecked(env, lastSeen, { sessionID: String(row.sessionID ?? ""), corroborated: terminal || active });
     // The asymmetry, exact: with a trustworthy clock the verdict is the C14
-    // triple — terminal ∧ STALE ∧ no-successor, and the stale half needs a
-    // parseable stamp (unparseable/NaN never satisfies a staleness claim).
-    // With the arithmetic withheld (detected jump or unconfirmed restart
-    // gap) the stale half cannot be measured; the terminal field-presence is
-    // evidence, not arithmetic, and reclamation proceeds on it — while a
-    // freshness-only claim never fires at all (the false-zombie direction
-    // the withhold exists to protect).
+    // triple — POSITIVELY TERMINAL ∧ STALE ∧ no-successor — and the stale
+    // half needs a parseable stamp (unparseable/NaN never satisfies a
+    // staleness claim). With the arithmetic withheld (detected jump or
+    // unconfirmed restart gap) the stale half cannot be measured; the
+    // positive terminal evidence is evidence, not arithmetic, and reclamation
+    // proceeds on it — while a freshness-only claim never fires at all (the
+    // false-zombie direction the withhold exists to protect). A live mapped
+    // child abstains the reclaim on either clock face.
     const stampOk = typeof lastSeen === "number" && Number.isFinite(lastSeen) && lastSeen > 0;
-    const reclaimed = clk.withHeld ? terminal : terminal && stampOk && clk.elapsedMs > RUN_STALE_MS;
+    const reclaimed = !kidHold.alive && (clk.withHeld ? terminal : terminal && stampOk && clk.elapsedMs > RUN_STALE_MS);
     if (reclaimed) {
       const pending = await formPending(env, String(row.sessionID ?? ""));
       if (pending === true) {

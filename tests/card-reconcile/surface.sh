@@ -5,7 +5,9 @@
 #
 #   r1 the agent source + generated mirror exist; the frontmatter deny-all
 #      baseline + the granted rows (question allowed — hard rule, dev-boards*
-#      single grant, execute, the four opencode-api session rows, edit denied,
+#      single grant, execute, the four opencode-api session rows, the
+#      pipeline_reconcile_state + pipeline_status pair with claim/release
+#      absent — cf-194 C03, edit denied,
 #      subagents denied) + the MUST-load skill trio + the compaction paragraph
 #      pinning the card-runner-hook shape directly. DESIGNED RED at this tip:
 #      the live file still carries the pre-C15 pipeline-locks-hook wording —
@@ -156,6 +158,37 @@ if any(p.get("action") == "dev*" for p in perms):
     errs.append("a broad dev* allow appeared (narrow dev-boards* only)")
 if any(str(p.get("action", "")).startswith("admin-") and p.get("effect") == "allow" for p in perms):
     errs.append("an admin-* MCP allow row exists (the tier stays denied by the baseline)")
+# cf-194 C03 (D22/D23) — the tool surface this card's blocker is about. The
+# reconcile session reads session state and reconciles it, so it holds EXACTLY
+# pipeline_reconcile_state + pipeline_status, in the plugin's verbDefinitions()
+# declaration order (registry.ts :359 then :382), sitting after the dev-boards*
+# row and before the shell '*' deny so last-match-wins cannot bury them.
+# pipeline_claim and pipeline_release stay ABSENT by doctrine: the reconciler
+# never registers a run and never retires one — the spawned coord performs the
+# registration, so the registered holder stays the working session and a claim
+# row here would let the walker own a card (the "Executing membership is the
+# ownership test" law). Pre-C03 this block asserted NOTHING about pipeline_*
+# rows: the grant pin was silent on the very surface the card is about, which is
+# how a four-verb plugin coexisted with a zero-row reconcile agent for six days.
+PIPE = [row("pipeline_reconcile_state", "*", "allow"), row("pipeline_status", "*", "allow")]
+pipe = [p for p in perms if str(p.get("action", "")).startswith("pipeline_")]
+for w in PIPE:
+    n = pipe.count(w)
+    if n != 1:
+        errs.append(f"pipeline_* row {w['action']} appears {n} times, want exactly the one allow (resource '*', effect 'allow')")
+if sorted(p.get("action") for p in pipe) != sorted(w["action"] for w in PIPE):
+    errs.append(f"the pipeline_* grant is {sorted(str(p.get('action')) for p in pipe)}, want exactly "
+                f"{sorted(w['action'] for w in PIPE)} — a pipeline_claim or pipeline_release row on the "
+                f"reconciler breaks the ownership test (D22: the spawned coord is the registered holder)")
+ipi = [i for i, p in enumerate(perms) if p in PIPE]
+if len(ipi) == 2 and perms[ipi[0]] != PIPE[0]:
+    errs.append("the pipeline_* rows swapped order (reconcile_state must precede status — the plugin's declaration order)")
+i_shell_deny_c03 = idx(row("shell", "*", "deny"))
+if len(ipi) == 2:
+    if db and ipi[0] < db[0]:
+        errs.append("the pipeline_* block precedes the dev-boards* row — the grant follows its board anchor")
+    if i_shell_deny_c03 is not None and ipi[1] > i_shell_deny_c03:
+        errs.append("a pipeline_* row sits AFTER the shell '*' deny — outside the tool-grant block the rows are grouped in")
 # C06 base four, order pinned — the dispatcher's rows (spawns are TOP-LEVEL
 # sessions via the API). The C10 extension (form-delete / form-post /
 # interrupt) is the SAME staged form A22 pins (agent-perms): pattern-anchored
@@ -458,7 +491,64 @@ open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) 
 PY
   python3 "$TMP/contract.py" "$TMP/no-devboards.md" >/dev/null 2>&1 \
     && fail "r1[C06 AC5] NEGATIVE CONTROL FAILED — the dev-boards* grant-stripped copy passed the contract (the arm is decoration)"
-  ok "r1[C06 AC1/AC5]: agent source + mirror exist and carry the reconciler grant contract (deny-all baseline, question/execute/skill allows, the single dev-boards* grant, the four C06 base API rows in order + the all-or-nothing C10 extension class — the A22 staged form, pattern-anchored), edit + subagent denies), the MUST-load trio, the pre-C15 compaction paragraph — and both negative controls redden"
+  # cf-194 C03 pair (D60 shape). Both controls run against a fixture that already
+  # satisfies the whole contract: a rejected mutant on its own proves nothing
+  # about the harness (F18), so the accept side is a live positive control and
+  # the reject side is a file differing from a PASSING one by exactly one row.
+  # The fixture is built STRIP-THEN-INSERT: the source's own pipeline_* rows are
+  # removed before the sanctioned pair is written, so it holds exactly one pair
+  # whatever the tree looks like. An insert-into-live fixture holds the pair
+  # twice once the rows land, and the control written to prove "a good surface is
+  # accepted" becomes a permanent red whose only lawful fix is to break the
+  # surface. Stripping leaks nothing: the live arms run contract.py on the real
+  # source, so a stray or missing pipeline_* row there is still caught.
+  #   fixture A = (source minus pipeline rows) + the sanctioned pair  -> ACCEPT
+  #   fixture B = fixture A + a pipeline_claim row                    -> REJECT
+  python3 - "$AG_SRC" "$TMP/pipe-pair.md" <<'PY'
+import re, sys, yaml
+src, dst = sys.argv[1], sys.argv[2]
+text = open(src).read()
+m = re.match(r"^---\n(.*?)\n---\n(.*)$", text, re.S)
+assert m, "fixture: no frontmatter"
+fm = yaml.safe_load(m.group(1)) or {}
+outer = fm.get("opencode")
+tgt = outer if isinstance(outer, dict) and "permissions" in outer else fm
+rows = tgt.get("permissions") or []
+rows[:] = [r for r in rows if not str(r.get("action", "")).startswith("pipeline_")]
+anchor = [i for i, r in enumerate(rows) if r.get("action") == "dev-boards*"]
+assert len(anchor) == 1, "fixture: dev-boards* anchor row not found exactly once"
+for off, act in enumerate(("pipeline_reconcile_state", "pipeline_status")):
+    rows.insert(anchor[0] + 1 + off, {"action": act, "resource": "*", "effect": "allow"})
+held = [r["action"] for r in rows if str(r.get("action", "")).startswith("pipeline_")]
+assert held == ["pipeline_reconcile_state", "pipeline_status"], f"fixture: built {held}, want exactly the one sanctioned pair — the control input must not depend on the tree's state"
+tgt["permissions"] = rows
+if outer is not tgt:
+    fm["opencode"] = outer
+open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) + "---\n" + m.group(2))
+PY
+  out=$(python3 "$TMP/contract.py" "$TMP/pipe-pair.md" 2>&1) \
+    || fail "r1[C03 AC5] POSITIVE CONTROL FAILED — the contract rejects the source plus the sanctioned pair (rows after dev-boards*, reconcile_state before status): $out. Dev cannot land this chunk green, so the pin is wrong, not the surface"
+  python3 - "$TMP/pipe-pair.md" "$TMP/pipe-leak.md" <<'PY'
+import re, sys, yaml
+src, dst = sys.argv[1], sys.argv[2]
+text = open(src).read()
+m = re.match(r"^---\n(.*?)\n---\n(.*)$", text, re.S)
+fm = yaml.safe_load(m.group(1)) or {}
+outer = fm.get("opencode")
+tgt = outer if isinstance(outer, dict) and "permissions" in outer else fm
+rows = tgt.get("permissions") or []
+anchor = [i for i, r in enumerate(rows) if r.get("action") == "pipeline_reconcile_state"]
+assert anchor, "fixture: pair fixture lost its anchor row"
+rows.insert(anchor[0], {"action": "pipeline_claim", "resource": "*", "effect": "allow"})
+tgt["permissions"] = rows
+if outer is not tgt:
+    fm["opencode"] = outer
+open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) + "---\n" + m.group(2))
+PY
+  out=$(python3 "$TMP/contract.py" "$TMP/pipe-leak.md" 2>&1) \
+    && fail "r1[C03 AC5] NEGATIVE CONTROL FAILED — the contract accepted the pair PLUS pipeline_claim, so a claim row on the walker (the verb that breaks the ownership test) would pass this pin"
+  ok "r1[C03]: the pipeline_* grant pair is pinned (presence, order, position after dev-boards* and before the shell deny) and its absence for claim/release is enforced — the pair fixture is accepted, the pair-plus-claim fixture is rejected"
+  ok "r1[C06 AC1/AC5]: agent source + mirror exist and carry the reconciler grant contract (deny-all baseline, question/execute/skill allows, the single dev-boards* grant, the four C06 base API rows in order + the all-or-nothing C10 extension class — the A22 staged form, pattern-anchored), edit + subagent denies), the MUST-load trio, the pre-C15 compaction paragraph — and the grant controls redden"
 fi
 
 # --- r2: the loop file family shape + model literal + owner-legs tokens ----

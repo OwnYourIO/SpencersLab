@@ -442,6 +442,14 @@ cat >"$TMP/family.py" <<'PY'
 #                                five kickoff opencode_* per-tool allows in
 #                                order (worktree create/list/remove, session
 #                                move/rename); no other opencode_* row.
+#   locktools FILE ROLE        — ROLE coord|reconcile: the file's pipeline_*
+#                                block is exactly that role's sanctioned rows,
+#                                in declaration order, after dev-boards*, with
+#                                nothing else in the pipeline_ namespace.
+#   piperows FILE              — the file's pipeline_* ALLOW row actions, sorted
+#                                (parsed YAML, not a text grep).
+#   roleset ROLE               — the sanctioned pipeline_* verbs of one role,
+#                                straight from the PIPE_ROLES roster.
 import re, sys, yaml
 
 def fm(path):
@@ -476,6 +484,26 @@ NAMING = [{"action": "opencode_worktree_list",    "resource": "*", "effect": "al
           {"action": "opencode_worktree_remove",  "resource": "*", "effect": "allow"},
           {"action": "opencode_session_move",     "resource": "*", "effect": "allow"},
           {"action": "opencode_session_rename",   "resource": "*", "effect": "allow"}]
+
+# The card-runner tool roster (cf-76 C07 → cf-194 C03, D22/D23). Declared ONCE
+# here: `locktools`, `roleset`, A15's per-agent allow-list and A15's three-way
+# parity arm all read these two constants, because a roster repeated in two
+# places is a roster that drifts — which is exactly how the coord family's
+# three rows and the reconciler's missing pair stayed unreconciled for six days.
+#   SANCTIONED — the plugin's whole declared surface (registry.ts
+#                verbDefinitions: claim :334, release :348,
+#                reconcile_state :359, status :382). cf-140 C16 retired
+#                pipeline_heartbeat with the lease; it stays unsanctioned.
+#   PIPE_ROLES — what each ROLE may hold. The board-coord family registers and
+#                retires runs and reads status; the scheduled reconcile session
+#                reads and reconciles state but never claims and never releases,
+#                so the spawned coord stays the registered holder (D22). A verb
+#                sanctioned for the other role is still a leak on this file.
+SANCTIONED = ("pipeline_claim", "pipeline_release", "pipeline_reconcile_state", "pipeline_status")
+PIPE_ROLES = {
+    "coord": ("pipeline_claim", "pipeline_release", "pipeline_status"),
+    "reconcile": ("pipeline_reconcile_state", "pipeline_status"),
+}
 
 # cf-72 (card #72, owner ruling 2026-10-29, candidate B): the coord family's
 # reads allow-list is GONE. The B block (chunks/C01.md "The block") is one
@@ -785,29 +813,53 @@ def cmd():
         # reconciler: cf-197 DECISIONS 2026-12-11 Q2 keeps its two read/derive
         # verbs outside this tuple, pinned by A15's sweep carve-out and by
         # tests/cf197-permissions-audit/surface.sh t16.
+        # cf-194 C03 (D22, D23): the tuple is ROLE-scoped — A15's per-agent
+        # loop reads it through roleset, and a verb sanctioned for the other
+        # role is still a leak here (the coord family never reconciles state;
+        # the reconciler never claims and never retires a run). cf-140 C16
+        # retired pipeline_heartbeat with the lease.
         path = sys.argv[2]
+        role = sys.argv[3] if len(sys.argv) > 3 else "coord"
         p = perms(path)
-        # cf-140 C16: the heartbeat verb is retired with the lease — the
-        # registry's three registration verbs (claim/release/status) are
-        # the surface; a re-added heartbeat is an unsanctioned row.
-        LOCK = [{"action": a, "resource": "*", "effect": "allow"} for a in
-                ("pipeline_claim", "pipeline_release", "pipeline_status")]
+        if role not in PIPE_ROLES:
+            fail(f"locktools: unknown role {role!r}, want one of {sorted(PIPE_ROLES)} — a typo'd role must not pass quietly")
+        want = [a for a in SANCTIONED if a in PIPE_ROLES[role]]
+        LOCK = [{"action": a, "resource": "*", "effect": "allow"} for a in want]
         for w in LOCK:
             n = sum(1 for r in p if r == w)
             if n != 1:
-                fail(f"locktools: {path} row {w['action']} appears {n} times, want exactly the one allow")
+                fail(f"locktools[{role}]: {path} row {w['action']} appears {n} times, want exactly the one allow")
         seq = [r for r in p if r in LOCK]
         if seq != LOCK:
-            fail(f"locktools: {path} pipeline_* rows out of the declared order: {[r['action'] for r in seq]}")
+            fail(f"locktools[{role}]: {path} pipeline_* rows out of the declared order: {[r['action'] for r in seq]}")
         extra = [r for r in p if str(r.get("action", "")).startswith("pipeline_") and r not in LOCK]
         if extra:
-            fail(f"locktools: {path} grew unsanctioned pipeline_* rows: {extra}")
+            fail(f"locktools[{role}]: {path} grew unsanctioned pipeline_* rows: {extra} — this role's exact set is {want} (the plugin's sanctioned four are {list(SANCTIONED)}; a verb sanctioned for the other role is still a leak here)")
         db = [i for i, r in enumerate(p) if r.get("action") == "dev-boards*"]
         first = [i for i, r in enumerate(p) if r == LOCK[0]]
         if db and first and first[0] < db[0]:
-            fail(f"locktools: {path} the pipeline_* block precedes the dev-boards* row — C07 adds it AFTER")
+            fail(f"locktools[{role}]: {path} the pipeline_* block precedes the dev-boards* row — the grant follows its board anchor")
         if not db:
-            fail(f"locktools: {path} lost its dev-boards* anchor (the board-coord block shape)")
+            fail(f"locktools[{role}]: {path} lost its dev-boards* anchor (the board-coord block shape)")
+    elif op == "piperows":
+        # cf-194 C03 (A15): the file's pipeline_* ALLOW row actions, sorted,
+        # space-joined. Read from the parsed YAML rather than by grepping the
+        # text — the grant the engine evaluates is the contract, and a row's
+        # spelling or line position is not (D53: effective verdicts, not line
+        # shapes). A denied or glob'd pipeline_* row is invisible here on
+        # purpose: the callers pin the exact ALLOW set, and locktools above
+        # rejects any other pipeline_ row of any effect.
+        print(" ".join(sorted({str(r.get("action")) for r in perms(sys.argv[2])
+                               if str(r.get("action", "")).startswith("pipeline_")
+                               and r.get("effect") == "allow"})))
+    elif op == "roleset":
+        # cf-194 C03: the sanctioned pipeline_* verb set of one role, in the
+        # plugin's declaration order. A15's per-agent loop and its parity arm
+        # both read the roster through here, so the doctrine has one home.
+        role = sys.argv[2]
+        if role not in PIPE_ROLES:
+            fail(f"roleset: unknown role {role!r}, want one of {sorted(PIPE_ROLES)}")
+        print(" ".join(a for a in SANCTIONED if a in PIPE_ROLES[role]))
     elif op == "action":
         # Last-match verdict for a TOOL action name (MCP/tool rows are
         # permissioned as <action> '<server>_<tool>' style, cf A14's
@@ -1170,8 +1222,13 @@ fi
 # the window loop — the three scope guards must admit this ticket's own plan
 # folder or the very run landing the B block reddens on its own bookkeeping
 # (D9, same precedent chain).
+# cf-194 (2026-12-09, agent-test, chunks/C01.md Tasks): this ticket's own folder
+# joins the window loop on the same once-per-ticket rule — and it is the arm that
+# proves the THREE changed-path walkers (gate.sh t14, rulesync-surface.sh c8,
+# agents-md.sh c7) move together: an admit added to two walkers and not the third
+# reddens here, which is what D40's widening is about.
 if want a9; then
-  for slug in 2026-10-bug-kickoff-mints-run-branch 2026-10-bug-session-origin-no-line 2026-10-bug-tests-edit-perms 2026-10-cf-58-feat-standalone-agent-merge 2026-10-cf-75-bug-wekan-mcp-skill 2026-10-cf-85-refactor-wekan-slug-session-link 2026-10-cf-72-chore-coord-git-read-globs 2026-10-chore-board-tick-cleanup 2026-10-cf-68-feat-wekan-mcp-create-list 2026-10-cf-83-refactor-strata-flash; do
+  for slug in 2026-10-bug-kickoff-mints-run-branch 2026-10-bug-session-origin-no-line 2026-10-bug-tests-edit-perms 2026-10-cf-58-feat-standalone-agent-merge 2026-10-cf-75-bug-wekan-mcp-skill 2026-10-cf-85-refactor-wekan-slug-session-link 2026-10-cf-72-chore-coord-git-read-globs 2026-10-chore-board-tick-cleanup 2026-10-cf-68-feat-wekan-mcp-create-list 2026-10-cf-83-refactor-strata-flash 2026-12-cf-194-bug-card-runner-tools-registration; do
     python3 "$TMP/blockwin.py" "$SUITE_GATE" t14 ".agents/plans/2026/$slug/*" \
       || fail "A9[AC9-admits]: gate.sh t14 does not admit $slug inside its if-want block (the D9 widening did not land)"
     python3 "$TMP/blockwin.py" "$SUITE_RULESYNC" c8 ".agents/plans/2026/$slug/*" \
@@ -1179,7 +1236,7 @@ if want a9; then
     python3 "$TMP/blockwin.py" "$SUITE_AGENTSMD" c7 ".agents/plans/2026/$slug/*" \
       || fail "A9[AC9-admits]: agents-md.sh c7 does not admit $slug inside its if-want block"
   done
-  ok "A9[AC9-admits]: the three 2026-10-bug-* follow-up folders, the cf-58, cf-75, cf-85 and cf-72 ticket folders are admitted inside the t14, c8 and c7 blocks (windowed, not file-global)"
+  ok "A9[AC9-admits]: the three 2026-10-bug-* follow-up folders, the cf-58, cf-75, cf-85, cf-72, cf-83, cf-68 and cf-194 ticket folders are admitted inside the t14, c8 and c7 blocks (windowed, not file-global) — the three-walker coherence pin every once-per-ticket admit must satisfy"
 fi
 
 # --- A10: cf-58 family-mechanism integrity + negative controls (C03-owned) -----
@@ -1379,7 +1436,7 @@ if want a11; then
   done
   for f in "${CF_SRC[0]}" "${CF_SRC[2]}"; do
     v=$(python3 "$TMP/family.py" policy "$f" 'git commit -m x' 2>/dev/null || true)
-    [ "$v" = "allow" ] || fail "A11[C02]: $f 'git commit -m x' verdict '$v', want allow (the sole-committer half of the contract — agent-coord-local / agent-board-coord-local)"
+    [ "$v" = "allow" ] || fail "A11[C02]: $f 'git commit -m x' verdict '$v', want allow (a coordinator commits the chunks it owns — agent-coord-local / agent-board-coord-local)"
   done
   # Negative control (cf-52 non-vacuity rule): the matcher must be
   # effect-sensitive — flip the dev-local commit deny onto allow in a TMP
@@ -2036,17 +2093,25 @@ fi
 # --- A15: cf-76 C07 → cf-140 C16 — the pipeline_* registration surface on the board-coord pair ---
 # Red posture (C16 re-point): engages once .opencode/plugin/card-runner/index.ts
 # exists (C15+; before it the cf-76-era lock surface was the lease-era
-# plugin, retired by C15). Pins (C07 AC 1-4, re-pointed to C16 AC4): the
-# THREE allow rows (claim/release/status — the heartbeat verb is retired
-# with the lease) on both board-coord sources AND their generated
-# mirrors, normalized to ONE identical sha256 across the four; no OTHER
-# subagent granted them (the registration surface belongs to the board
-# family — agent-coord-local / agent-plan / agent-dev-local must evaluate
+# plugin, retired by C15). Pins (C07 AC 1-4, re-pointed to C16 AC4, re-scoped
+# by cf-194 C03): the THREE allow rows (claim/release/status — the heartbeat
+# verb is retired with the lease) on both board-coord sources AND their
+# generated mirrors, normalized to ONE identical sha256 across the four; the
+# per-role pipeline_* allow-list over EVERY agent surface (the board family's
+# two, agent-card-reconcile's reconcile_state+status pair and nothing else,
+# zero rows on every other agent — agent-coord-local / agent-plan /
+# agent-dev-local must evaluate
 # non-allow); and the three-way single-source parity: the plugin's
-# pipeline_* token surface == the permission-row actions == the call names
-# in the boards skill (state-tolerant extraction — the set of three
-# registration verbs is the single source, not a constant's spelling). The
-# lease-era LABEL_PREFIX / `default` pipeline checks retire with the lease:
+# pipeline_* token surface == the sanctioned permission-row actions == the call
+# names in the boards skill (state-tolerant extraction — the plugin's declared
+# verb set is the single source, not a constant's spelling). cf-194 C03 closed
+# two bugs in this arm: the comment/tuple contradiction in `locktools` (it said
+# four while the tuple listed three, so the fourth verb was unpinned on every
+# surface), and a `pipeline_[a-z]+` token regex that truncated
+# `pipeline_reconcile_state` to `pipeline_reconcile` — which, because the parity
+# check only tested for MISSING verbs and never for EXTRA ones, let the arm pass
+# while comparing nothing of the fourth verb at all. The lease-era LABEL_PREFIX /
+# `default` pipeline checks retire with the lease:
 # the Pipeline: labels are human-owned board organization (C17 doctrine)
 # and the engine never reads them. The roster fence is re-pinned to the
 # D12 carve-out shape (exactly two: slug + live serving-class Priority;
@@ -2058,9 +2123,9 @@ if want a15; then
     skip "a15: card-runner plugin absent (pre-C15) — the cf-140 C16 check engages from the card-runner surface (the cf-76 lock surface is retired)"
   else
     for i in 2 3; do
-      python3 "$TMP/family.py" locktools "${CF_SRC[$i]}" \
-        || fail "A15[C07]: ${CF_SRC[$i]} lacks the three pipeline_* allow rows after dev-boards* (red before the dev round that lands them)"
-      python3 "$TMP/family.py" locktools "${CF_GEN[$i]}" \
+      python3 "$TMP/family.py" locktools "${CF_SRC[$i]}" coord \
+        || fail "A15[C07]: ${CF_SRC[$i]} lacks the board-coord pipeline_* allow rows after dev-boards* (red before the dev round that lands them)"
+      python3 "$TMP/family.py" locktools "${CF_GEN[$i]}" coord \
         || fail "A15[C07]: generated mirror ${CF_GEN[$i]} lacks the rows — regenerate, never hand-edit .opencode/"
     done
     # Both board-coord variants must carry the SAME lock block (C07 Tasks);
@@ -2098,9 +2163,100 @@ PY
           fail "A15[cf-197 Q2]: $f carries $n pipeline_* row(s), $d of them inside the ruled pair — DECISIONS 2026-12-11 Q2 rules EXACTLY pipeline_status + pipeline_reconcile_state on the reconciler (pipeline_claim/pipeline_release stay absent: it never registers a run, and no third verb is sanctioned)"
           ;;
       esac
-      grep -qE 'action:[[:space:]]+pipeline_' "$f" \
-        && fail "A15[C07]: $f grew a pipeline_* row — the board-coord family owns the lock surface (C07 AC3)"
     done
+    # Per-role pipeline_* allow-row allow-list over EVERY agent surface (C07
+    # AC3, re-scoped by cf-194 C03 / D22) — the parsed-YAML twin of the
+    # grep-shape cf-197 Q2 sweep above: a role's verdict reads through
+    # piperows/roleset (D53: effective verdicts, not line shapes). The
+    # pre-C03 shape was a blanket ban with a board-coord exemption, which
+    # held only while the reconcile session had no tool rows at all — and
+    # that emptiness was the card's blocker, invisible because a blanket ban
+    # cannot tell "correctly absent" from "wrongly absent". Narrowed, not
+    # removed:
+    #   - an unrelated agent carrying ANY pipeline_* row reddens,
+    #   - the reconciler carrying a verb outside its pair reddens, pipeline_claim
+    #     included — that one verb would let the walker own a card and break the
+    #     "Executing membership is the ownership test" doctrine,
+    #   - the board-coord pair keeps its EXACT three-row set, so local/pr drift
+    #     on these rows still reddens here as before.
+    # The reconciler's arm is an allowed-universe test rather than an equality
+    # test: PRESENCE of its pair is this chunk's deliverable, pinned by the two
+    # suites that own it (cf194/c03-reconcile-grants.sh g1 and the
+    # card-reconcile grant pin), which read red until dev lands the rows and
+    # green with them. Asserting presence here too would add no bite and would
+    # redden agent-perms — a suite C01's b8 drives for its landed state — over a
+    # source change that is the dev half's (D45). Deleting this loop instead of
+    # re-scoping it would let both mutants through, which is the defect class
+    # this ticket exists to fix.
+    COORD_WANT=$(python3 "$TMP/family.py" roleset coord)
+    REC_ALLOWED=$(python3 "$TMP/family.py" roleset reconcile)
+    for f in .rulesync/subagents/agent-*.md; do
+      role=other
+      case "${f##*/}" in
+        agent-board-coord.md|agent-board-coord-local.md|agent-board-coord-pr.md) role=coord ;;
+        agent-card-reconcile.md) role=reconcile ;;
+      esac
+      got=$(python3 "$TMP/family.py" piperows "$f")
+      case "$role" in
+        coord)
+          [ "$got" = "$COORD_WANT" ] \
+            || fail "A15[C03]: $f's pipeline_* allow rows are [$got], want the board-coord roster [$COORD_WANT]"
+          ;;
+        reconcile)
+          for v in $got; do
+            case " $REC_ALLOWED " in
+              *" $v "*) : ;;
+              *) fail "A15[C03 AC7]: $f carries the pipeline_* allow row '$v' — the reconcile session's allowed universe is [$REC_ALLOWED] only (D22: it never claims and never releases, so the spawned coord stays the registered holder)" ;;
+            esac
+          done
+          ;;
+        other)
+          [ -z "$got" ] \
+            || fail "A15[C03]: $f holds pipeline_* allow rows [$got] — the only sanctioned grantees are the board-coord pair and agent-card-reconcile; every other agent holds none (C07 AC3)"
+          ;;
+      esac
+    done
+    # AC7's bite on the reconcile role, on TMP fixtures so the guard is exercised
+    # whatever the tree holds: the pair-only fixture must be ACCEPTED (F18 — a
+    # negative control with no positive twin proves nothing) and the same fixture
+    # plus one third verb REJECTED. STRIP-THEN-INSERT (D60): the source's own
+    # pipeline_* rows are removed first, so the fixture always holds exactly one
+    # sanctioned pair; inserting into the live surface would double it now that
+    # the rows are granted and turn the accept side into a permanent red. The
+    # live source is still judged directly, by the per-role allow-list above.
+    python3 - .rulesync/subagents/agent-card-reconcile.md "$TMP/rec-pair.md" <<'PY'
+import re, sys, yaml
+text = open(sys.argv[1]).read()
+m = re.match(r"^---\n(.*?)\n---\n(.*)$", text, re.S)
+assert m, "fixture: no YAML frontmatter on the reconcile agent"
+data = yaml.safe_load(m.group(1))
+rows = (data.get("opencode") or {}).get("permissions") or data["permissions"]
+rows[:] = [r for r in rows if not str(r.get("action", "")).startswith("pipeline_")]
+anchor = [i for i, r in enumerate(rows) if r.get("action") == "dev-boards*"]
+assert anchor, "fixture: no dev-boards* anchor row to insert after (the grant block shape changed)"
+for off, act in enumerate(("pipeline_reconcile_state", "pipeline_status")):
+    rows.insert(anchor[0] + 1 + off, {"action": act, "resource": "*", "effect": "allow"})
+held = [r["action"] for r in rows if str(r.get("action", "")).startswith("pipeline_")]
+assert held == ["pipeline_reconcile_state", "pipeline_status"], f"fixture: built {held}, want exactly the sanctioned pair — the control input must not depend on the tree's state"
+open(sys.argv[2], "w").write("---\n" + yaml.safe_dump(data) + "---\n" + m.group(2))
+PY
+    python3 "$TMP/family.py" locktools "$TMP/rec-pair.md" reconcile >/dev/null 2>&1 \
+      || fail "A15[C03 AC7]: POSITIVE CONTROL FAILED — locktools rejected a reconcile-role file carrying exactly the sanctioned pair, so the reject below proves nothing about the real shape"
+    python3 - "$TMP/rec-pair.md" "$TMP/rec-leak.md" <<'PY'
+import re, sys, yaml
+text = open(sys.argv[1]).read()
+m = re.match(r"^---\n(.*?)\n---\n(.*)$", text, re.S)
+data = yaml.safe_load(m.group(1))
+rows = (data.get("opencode") or {}).get("permissions") or data["permissions"]
+anchor = [i for i, r in enumerate(rows) if r.get("action") == "pipeline_reconcile_state"]
+assert anchor, "fixture: pair fixture lost its anchor row"
+rows.insert(anchor[0], {"action": "pipeline_claim", "resource": "*", "effect": "allow"})
+open(sys.argv[2], "w").write("---\n" + yaml.safe_dump(data) + "---\n" + m.group(2))
+PY
+    python3 "$TMP/family.py" locktools "$TMP/rec-leak.md" reconcile >/dev/null 2>&1 \
+      && fail "A15[C03 AC7]: NEGATIVE CONTROL FAILED — locktools accepted the reconcile set PLUS pipeline_claim, so a claim row on the walker (the one verb that breaks the ownership test) would pass this guard"
+    ok "A15[C03]: every agent's pipeline_* allow set matches its sanctioned role pair (board-coord trio, reconcile pair, none elsewhere), and locktools both accepts the reconcile-role pair shape and rejects it plus a third verb"
+
     for f in .rulesync/subagents/agent-coord-local.md .rulesync/subagents/agent-plan.md .rulesync/subagents/agent-dev-local.md; do
       v=$(python3 "$TMP/family.py" action "$f" 'pipeline_claim' 2>/dev/null || true)
       [ "$v" != "allow" ] || fail "A15[C07]: pipeline_claim evaluates to '$v' on $f — the lock surface must stay closed outside the board family (negative assert)"
@@ -2166,7 +2322,7 @@ PY
     restored=$(grep -m1 -Ei '^[-*][[:space:]]+Custom fields:' "$TMP/roster-restored.md" || true)
     echo "$restored" | grep -Eiq 'exactly one board-level' \
       || fail "A15[cf-106 C01 AC6]: NEGATIVE CONTROL FAILED — the fabricated roster did not restore the falsified claim, so the guard below proves nothing"
-    ok "A15[cf-140 C16]: the three pipeline_* allow rows carry across the board-coord pair (four files, one sha256), no other agent granted, the negative verdicts hold, a re-added heartbeat row is rejected, the plugin token surface matches the permission rows and the boards-skill call names, and the roster fence holds the D12 carve-out shape (exactly two: slug + live serving-class Priority, session never read/written)"
+    ok "A15[cf-140 C16]: the three pipeline_* allow rows carry across the board-coord pair (four files, one sha256), every agent's pipeline_* grant sits inside its sanctioned role pair, the negative verdicts hold, a re-added heartbeat row is rejected, the plugin token surface matches the roster and the boards-skill call names, and the roster fence holds the D12 carve-out shape (exactly two: slug + live serving-class Priority, session never read/written)"
     # Fabricated-row control (A10/A14 discipline): RE-ADD the retired
     # pipeline_heartbeat row to a TMP copy and require the locktools guard to
     # reject the unsanctioned extra row (the C16-era regression shape: a
@@ -2184,11 +2340,11 @@ open(sys.argv[2], "w").write("---\n" + yaml.safe_dump(data) + "---\n" + m.group(
 PY
     python3 "$TMP/family.py" locktools "$TMP/lock-heartbeat.md" >/dev/null 2>&1 \
       && fail "A15[cf-140 C16]: NEGATIVE CONTROL FAILED — locktools accepted a file with the retired pipeline_heartbeat row re-added (guard is inert)"
-    # Three-way parity (cf-140 C16 re-point): the plugin's pipeline_* token
-    # surface == the permission-row actions == the boards-skill call names.
-    # State-tolerant extraction (the A22 pattern): the single source is the
-    # SET of three registration verbs, not a constant's spelling — the
-    # plugin is read as its pipeline_* string tokens (works for a const
+    # Three-way parity (cf-140 C16 re-point, cf-194 C03 re-pin): the plugin's
+    # pipeline_* token surface == the sanctioned per-role row roster == the
+    # boards-skill call names.
+    # State-tolerant extraction (the A22 pattern): the plugin is read as its
+    # pipeline_* string tokens (works for a const
     # array, inline registration, or any other shape dev ships). The
     # lease-era LABEL_PREFIX / `default` pipeline checks retire with the
     # lease: the Pipeline: labels are human-owned board organization (C17
@@ -2197,34 +2353,61 @@ PY
     # card-runner module set (every .ts, sorted, newline-joined) — the
     # split moves the surface into leg modules; pre-move the set is
     # {index.ts} and the read is identical to the old single-file read.
-    # The claim is unchanged: the set of pipeline_* tokens across the set
-    # is exactly the three registration verbs (a token in any leg reddens).
+    # The claim cf-194 C03 corrects: that set is the FOUR declared verbs
+    # (claim, release, reconcile_state, status), not three, and the comparison
+    # now fails on EXTRA tokens as well as missing ones — the old shape tested
+    # only for missing, so a truncated read that silently dropped a verb passed.
     { for f in .opencode/plugin/card-runner/*.ts; do cat "$f"; printf '\n'; done; } >"$TMP/a15-cr-set.ts"
-    if ! python3 - "$TMP/a15-cr-set.ts" "${CF_SRC[2]}" .rulesync/skills/boards/SKILL.md <<'PY'
+    if ! python3 - "$TMP/a15-cr-set.ts" "${CF_SRC[3]}" .rulesync/subagents/agent-card-reconcile.md .rulesync/skills/boards/SKILL.md "$COORD_WANT" "$REC_ALLOWED" <<'PY'
 import re, sys, yaml
-src_path, agent_path, skill_path = sys.argv[1:4]
+src_path, coord_path, rec_path, skill_path, coord_roster, rec_roster = sys.argv[1:7]
 src = open(src_path).read()
-tools = sorted(set(re.findall(r"pipeline_[a-z]+", src)))
-want = sorted(["pipeline_claim", "pipeline_release", "pipeline_status"])
+# `pipeline_[a-z_]+`, NOT `pipeline_[a-z]+`: the underscore in
+# pipeline_reconcile_state made the old pattern stop at "pipeline_reconcile", so
+# the fourth verb never entered the comparison at all, and since only MISSING
+# verbs failed the arm the truncated extra token slid through. The parity arm
+# has therefore never measured the fourth verb until now.
+tools = sorted(set(re.findall(r"pipeline_[a-z_]+", src)))
+want = sorted(coord_roster.split() + rec_roster.split())
 missing = [t for t in want if t not in tools]
 extra = [t for t in tools if t not in want]
-if missing or "pipeline_heartbeat" in tools:
+if missing or extra or "pipeline_heartbeat" in tools:
     print(f"plugin pipeline_* surface is {tools} — want exactly {want} (heartbeat retired with the lease); missing {missing}, extra {extra}"); sys.exit(1)
-m = re.match(r"^---\n(.*?)\n---\n", open(agent_path).read(), re.S)
-fm = yaml.safe_load(m.group(1)) or {}
-rows = (fm.get("opencode") or {}).get("permissions") or fm.get("permissions") or []
-row_actions = sorted(r.get("action") for r in rows if str(r.get("action", "")).startswith("pipeline_"))
-if row_actions != want:
-    print(f"permission rows {row_actions} != the three registration verbs {want}"); sys.exit(1)
+# The roster sides come from family.py's PIPE_ROLES (the same constants the
+# locktools guard uses), so the parity claim — plugin declarations == the
+# sanctioned per-role rows == the boards-skill call names — has one declared
+# roster behind it. A verb the plugin declares that no role may hold, or a role
+# verb the plugin never declared, reddens here.
+coord_role = sorted(coord_roster.split())
+rec_role = sorted(rec_roster.split())
+def rows(path):
+    m = re.match(r"^---\n(.*?)\n---\n", open(path).read(), re.S)
+    fm = yaml.safe_load(m.group(1)) or {}
+    rs = (fm.get("opencode") or {}).get("permissions") or fm.get("permissions") or []
+    return {str(r.get("action")) for r in rs
+            if str(r.get("action", "")).startswith("pipeline_") and r.get("effect") == "allow"}
+coord = rows(coord_path)
+if sorted(coord) != coord_role:
+    print(f"board-coord rows {sorted(coord)} != the coord role set {coord_role}"); sys.exit(1)
+rec = rows(rec_path)
+if not rec <= set(rec_role):
+    print(f"reconcile rows {sorted(rec)} leave its allowed universe {rec_role}"); sys.exit(1)
 skill = open(skill_path).read()
-missing = [t for t in want if t not in skill]
-if missing:
-    print(f"boards skill never names {missing} — the Parallel pipeline loops section and the plugin disagree on the tool surface (AC1 parity)"); sys.exit(1)
+# Token exclusions (namespace, not spelling): pipeline_heartbeat retired with the
+# lease (cf-140 C16); pipeline_cap and pipeline_filter are the cf-178 CONTROL-CARD
+# vocabulary — the concurrency-cap field and the Pipelines pickup-filter PARAMETER
+# the scheduled walk reads and reports (D89-base boards Reconcile-loop section,
+# the v12.99 generation). They are names of BOARD-SIDE shapes, not plugin verbs,
+# and parity binds the verb surface. An inert exclusion the day a plugin ever
+# declares either token: the equality then fails and forces a re-read here.
+named = set(re.findall(r"pipeline_[a-z_]+", skill)) - {"pipeline_heartbeat", "pipeline_cap", "pipeline_filter"}
+if sorted(named) != tools:
+    print(f"boards skill names {sorted(named)}, want the declared verbs {sorted(tools)} — the Parallel pipeline loops / Reconcile loop sections and the plugin disagree on the tool surface (AC1 parity)"); sys.exit(1)
 PY
     then
-      fail "A15[cf-140 C16 AC4]: plugin/permission/skill three-way parity broken — one of the single sources drifted"
+      fail "A15[cf-194 C03 AC4]: plugin/roster/skill three-way parity broken — one of the single sources drifted"
     fi
-    ok "A15[cf-140 C16 AC4]: the three-tool block normalizes to one sha256 across the four board-coord files, the plugin token surface == row actions == skill call names, and the re-added-heartbeat control bites"  # the C08 `shared` sub-block retires here — see the succession note below
+    ok "A15[cf-140 C16 AC4]: the three-tool block normalizes to one sha256 across the four board-coord files, the plugin's four-verb token surface == the roster's sanctioned rows == the boards-skill call names, and the re-added-heartbeat control bites"  # the C08 `shared` sub-block retires here — see the succession note below
     # cf-106 C08 SUCCESSION (cf-140 C16): the `shared` override sub-block is
     # mechanism-RETIRED — the override was the lease-era co-tenancy input, and
     # C14's registry claim supersedes it: a foreign same-card holder answers

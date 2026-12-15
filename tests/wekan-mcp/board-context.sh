@@ -55,7 +55,7 @@ PERM_GEN=".opencode/skills/agents-sync/references/permissions.md"
 RULESYNC_SUITE="tests/agent-board-coord/rulesync-surface.sh"
 GATE_SCRIPT="scripts/agent-board-coord-gate.sh"
 HEADER='Board context (collected'
-TB=$(git merge-base main HEAD 2>/dev/null || git rev-parse HEAD)
+TB=$(git merge-base origin/main HEAD 2>/dev/null || git merge-base main HEAD 2>/dev/null || git rev-parse HEAD)
 
 checks=0
 FAILED=0
@@ -772,7 +772,12 @@ PY
   # having read nothing). Unsetting the variable can no longer yield a verdict,
   # so the chain pins the range itself — the ambient-base containment the note
   # above asks for is kept, the children just get a base they actually read.
-  CHILD_BASE=$(git merge-base main HEAD 2>/dev/null || git rev-parse HEAD)
+  # D89 recon re-pin: origin/main FIRST. The repo law cuts every branch from
+  # origin/main, and on this machine the local main ref lags (measured: it sat
+  # at the old ticket base while origin/main carried 46 more commits), so
+  # merge-base(main, HEAD) silently re-based these children onto a stale era
+  # and the scope guard read MAIN's own landed paths as scope escapes.
+  CHILD_BASE=$(git merge-base origin/main HEAD 2>/dev/null || git merge-base main HEAD 2>/dev/null || git rev-parse HEAD)
   for s in tests/agent-board-coord/gate.sh tests/agent-perms/surface.sh tests/standalone-agents/surface.sh; do
     log="$TMP/$(basename "$s").log"
     if [ "$s" = "tests/agent-board-coord/gate.sh" ]; then

@@ -359,7 +359,7 @@ import re, sys, yaml
 BASE = [("*","*","deny"),("read","*","allow"),("read","*.env","deny"),("read","*.env.*","deny"),
         ("skill","*","allow"),("question","*","allow"),("execute","*","allow"),
         ("dev-boards*","*","allow"),
-        ("pipeline_status","*","allow"),("pipeline_reconcile_state","*","allow"),
+        ("pipeline_reconcile_state","*","allow"),("pipeline_status","*","allow"),
         ("shell","*","deny"),
         ("shell","opencode api get /api/session*","allow"),
         ("shell","opencode api patch /api/session/*","allow"),

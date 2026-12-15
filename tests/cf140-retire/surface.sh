@@ -355,9 +355,10 @@ fi
 # tokens in the skill's No-op marker subsection (source + mirror), the
 # reader-side conjunction in the question-notify plugin, and the home-set
 # grep (the seam name lives in exactly the boards-skill pair + the
-# question-notify plugin + the two cf-106-era script consumers — the audit
-# script and the preload probe, whose marker references are the standing
-# doctrine, not lease vocabulary, so they ride through C17 untouched).
+# question-notify plugin + the two card-runner C10 reader files — the slim
+# session-record metadata leg and its verb description, admitted 2026-12-10 —
+# plus the two cf-106-era script consumers, whose marker references are the
+# standing doctrine, not lease vocabulary, so they ride through C17 untouched).
 # Green at HEAD: the pin protects the doctrine rewrite from touching the
 # marker contract.
 if want j9; then
@@ -375,10 +376,17 @@ if want j9; then
     || fail "j9[C17 AC6]: the question-notify plugin lost the 'pipelineNoop' seam — the reader-side conjunction is the marker's audit surface"
   homes=$( { grep -rlF 'pipelineNoop' .rulesync/ .opencode/ scripts/ 2>/dev/null || true;
             grep -lF 'pipelineNoop' AGENTS.md 2>/dev/null || true; } | sort | tr '\n' ' ')
-  want_homes=".opencode/plugin/question-notify/index.ts .opencode/skills/boards/SKILL.md .rulesync/skills/boards/SKILL.md scripts/board-preload-probe.sh scripts/session-noop-audit.sh "
+  # Re-pin 2026-12-10 (cf-194 C10, landed 09e4295d3): the five-home set grew to
+  # seven by RIGHT, not by relaxation — card-runner's reconcile.ts carries the
+  # seam in the slim session record's metadata allow-list (the reconciler reads
+  # the no-op posture through the reconcile verb), and registry.ts names it in
+  # that verb's shipped description. Both are reviewed C10 source homes of the
+  # reader-side conjunction this arm already sanctioned for question-notify.
+  # The set EQUALITY stays exhaustive: any other new or missing home is drift.
+  want_homes=".opencode/plugin/card-runner/reconcile.ts .opencode/plugin/card-runner/registry.ts .opencode/plugin/question-notify/index.ts .opencode/skills/boards/SKILL.md .rulesync/skills/boards/SKILL.md scripts/board-preload-probe.sh scripts/session-noop-audit.sh "
   [ "$homes" = "$want_homes" ] \
-    || fail "j9[C17 AC6]: the 'pipelineNoop' seam lives in [$homes] — want exactly the five live homes (boards-skill pair + question-notify plugin + the two cf-106-era script consumers; a new or missing home is drift)"
-  ok "j9[C17 AC6]: the marker contract is byte-stable — six reason tokens (source + mirror), the reader-side conjunction, the five-home set"
+    || fail "j9[C17 AC6]: the 'pipelineNoop' seam lives in [$homes] — want exactly the seven live homes (boards-skill pair + question-notify plugin + the two card-runner C10 reader homes + the two cf-106-era script consumers; a new or missing home is drift)"
+  ok "j9[C17 AC6]: the marker contract is byte-stable — six reason tokens (source + mirror), the reader-side conjunction, the seven-home set (C10 pair admitted 2026-12-10)"
 fi
 
 printf 'PASS: cf-140 C17 retirement checks (%d ok)\n' "$checks"

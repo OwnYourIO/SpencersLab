@@ -507,8 +507,10 @@ detail:
   registration standing for a resume this same session may still make — the
   reconciler's dead-run row triages what a run leaves behind.
 - The four `pipeline_*` tools are Code-Mode only (`execute` → `tools.pipeline_claim`,
-  `tools.pipeline_reconcile_state` etc., flat names) — on v2.1.4 they never appear in
-  the native tool snapshot.
+  `tools.pipeline_reconcile_state` etc., flat names) — they never appear in the
+  native tool snapshot, and the per-tool rows are load-bearing: the host filters
+  the callable set by the active agent's rows, so a verb with no row answers
+  `Unknown tool` (measured 2026-12-09, @opencode/cli 2.4.5).
 - `RUN SUPERSEDED` = the zombie firewall's stop: the row for the card you write
   against names a different current occupant, or your own row reads dead. Stop
   the step immediately: no commit, no card move.

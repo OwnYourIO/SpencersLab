@@ -1,0 +1,284 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-09T12:02:55-07:00, from get_card_details via agent-plan
+# writer: agent-plan   role: claimed card of this run
+id: "v6c8SruQKhnFBamrs"
+card_number: 194
+title: "card-runner registers no pipeline_* tools for the reconcile session; add the always-link rule + state the agent's shell allow-set"
+description: |
+  Two independent defects make the scheduled reconcile session non-functional. Measured 2026-12-09 in the live card-reconcile session while it worked AD-192/AD-193.
+
+  ## D1 - card-runner registers no pipeline_* tools
+
+  All four verbs resolve as a callable on typeof but fail when invoked:
+
+  ```
+  pipeline_status          ERR Unknown tool 'pipeline_status'
+  pipeline_claim           ERR Unknown tool 'pipeline_claim'
+  pipeline_release         ERR Unknown tool 'pipeline_release'
+  pipeline_reconcile_state ERR Unknown tool 'pipeline_reconcile_state'
+  ```
+
+  `pipeline_status` is the mandated FIRST call of every tick, and `pipeline_reconcile_state` is the only shell-free carrier of the rename / record-awaiting / settle-form / clear-question legs. So the tick body, the breach procedure and the Reconcile write legs are all unexecutable in this session.
+
+  Discriminate carefully (this is the part that decides the fix):
+  - `typeof tools.<verb> === "function"` is NOT a liveness test - unregistered names still return function. Only a real call and its error answer the question. Any probe that trusts typeof will report a false green.
+  - card-runner also owns HOOK surfaces (the run-registry, the zombie firewall, the release wake, the repo-wide compaction pointer). If the hooks are live while the tools are missing, the plugin loaded and only tool registration broke - that is a tool-API shape problem on the current host, exactly the R-1 duty ("re-prove the four verbs' Code-Mode reachability on every host bump"), AGENTS.md's v2.1.4 note that they never appear in the native snapshot. If the hooks are ALSO missing, the plugin did not load at all: check the other server process first (two-server topology law - both opencode servers share one db, and absence from one port proves nothing) and the plugin load lines in ~/.local/share/opencode/log/opencode.log.
+  - Scope test: does ANY board-coord run still register? Cards in Executing with registry rows, or a done/abandoned release that woke the reconciler, prove the tools work for that agent and would narrow D1 to this agent/variant rather than the whole process.
+
+  ## D2 (CORRECTED 2026-12-09 - originally mis-filed, do NOT implement as written below)
+
+  This section first claimed the contract needs a shell the agent lacks. That is FALSE and retracted (see the owner-thread comment). `.rulesync/subagents/agent-card-reconcile.md` lines 44-87 deny the `shell` catch-all and then, after it (last-match-wins), ALLOW: `opencode api get /api/session*`, `opencode api patch /api/session/*`, `opencode api post /api/session*`, `opencode api delete /api/session*/form*`, `opencode api post /api/session*/form*`, `opencode api post /api/session*/interrupt*`, `date *`, `ls`, `ls *`, `pwd`, `pwd *`. Proven live: `get /api/session/active`, `get /api/session/<id>` and a read-merge-write `patch /api/session/<id>` all succeeded; the marker and stamped title are now on the reconcile session. The surviving defect is DISCOVERABILITY, and it is promoted to S2 below.
+
+  ## Commands
+
+  - opencode api get /api/info   (from a session that HAS bash, or the owner shell)
+  - grep -iE 'card-runner|plugin' ~/.local/share/opencode/log/opencode.log | tail -50
+  - one real call each of pipeline_status / pipeline_reconcile_state {action:"read"} from BOTH server processes, via /skill opencode + Code Mode, recorded as raw evidence
+  - after any fix: a tick must answer pipeline_status ok, mark itself metadata.pipelineDispatcher = true by read-merge-write under the ~3.0 KB bound, and the NEXT tick must return the delegated proxy exit - that pair is the proof the lookup works again
+
+  ## Non-goals
+
+  Touch no board cards. Never read or write .pipeline/** (plugin-owned). Do not enable or edit any scheduled task (Ruling 2, scheduler is owner-owned and human-owned). Do not merge D1 and D2 into one change just because they surfaced together - D1 can exist without D2.
+
+  ## Kickoff notes
+
+  No Repo: label -> SpencersLab default picker; suggest the owner apply Provider: Local. Checklists arrive blank -> default nine-stage loop, Deployment unchecked -> -local flavor. Separately noted and NOT this ticket: create_card's rule-driven checklist extras land asynchronously (a card read in the same instant as its create shows only the primary Model(s) checklist) - that belongs to wekan-mcp docs, already recorded on AD-193.
+
+  ## S1 - Link every surface you name (new scope, owner ask 2026-12-09)
+
+  The reconcile session named cards as bare identifiers for a whole session while the boards skill ALREADY had an Always-link rule forbidding exactly that. Two edits:
+
+  1. **The law stays in the boards skill** (`.rulesync/skills/boards/SKILL.md`, the Always-link paragraph in the Reconcile section - single authority, and MUST-loaded by the coord family too, so one edit covers every board agent). Broaden it from "every reconciler board comment and every tick report names its **card**" to **every surface in any output** (tick report, card comment, spawn brief, RESULT), with the four shapes named:
+     - card: `https://wekan.spencerslab.com/b/<board_id>/ai-dev/<card_id>` - never a bare id, never the banned short `/cards/<number>` form;
+     - session: `${SESSION_URL_BASE}/?session=<sessionID>` from the recorded `kickoff.session_origin`, raw id only on `UNRESOLVED` (Config constants law);
+     - PR: the forgejo PR URL for the run's branch; issue: the forgejo/GitHub issue URL.
+     - and the null rule: when a PR or issue genuinely does not exist, SAY it is null - never invent a URL and never substitute a plan-folder path for a link.
+  2. **A pointer bullet in the agent body** (`.rulesync/subagents/agent-card-reconcile.md`, in the Reconciler bullet list before `## Compaction & fresh-start`), citing the skill and NOT restating its mechanics - and it must not hard-code the WeKan host, because agent bodies stay repo-agnostic by design.
+
+  Anchor for the skill edit (match exactly, it has drifted before): `Every reconciler board comment (claim, breach, dead-run, summary) and every tick report names its card as a LINK`.
+  Validation: `rulesync generate && rulesync generate --check`; commit `.rulesync/*` sources together with `.opencode/agents/agent-card-reconcile.md` and `.opencode/skills/boards/SKILL.md` (never hand-edit the generated mirrors).
+
+  ## S2 - State the agent's shell allow-set in its own body (new scope)
+
+  The permission array is the only place that says which shell verbs this agent holds, and the array is deny-catch-all-then-narrow-allows with last-match-wins ordering. That is how a caller ends up concluding the contract is unexecutable: a probe with `ls -la … | grep … ; find …` or `id` is denied (correctly - compound commands and `id` are outside the allow-set), and the failure reads as "no shell". Add a short paragraph to the agent body that NAMES the allowed verbs (the D2 list above, plus `date`, `ls`, `pwd`) and states two traps: a denied probe is not evidence that the surface is closed - re-read the array before concluding anything about permissions; and `typeof tools.<verb>` is not a liveness test for the `pipeline_*` family (unregistered names still report `function`; only a real call answers). Do NOT widen the grant: every leg the contract needs is already allowed.
+
+  ## S3 - Name the reconcile session `Agent Card Reconcile Loop` (owner convention, 2026-12-09)
+
+  The owner expects the long-lived reconcile session to carry the stable, recognizable title `Agent Card Reconcile Loop`. Verified against the three surfaces that could own this, and NONE of them states it today:
+
+  - `.agents/loops/card-reconcile.md` line 40 - the marker leg says only `opencode api patch /api/session/<id>` with `metadata.pipelineDispatcher = true`. No title.
+  - The tick lookup filter is `agent == "agent-card-reconcile"` AND `metadata.pipelineDispatcher` true, excluding own id - so the title is NOT a lookup key; a wrong title never breaks the proxy-forward.
+  - `scripts/agent-board-coord-gate.sh` - filters on the four agent NAMES only; it prints `title` solely as the human-facing breadcrumb in the `GATE: LIVE <id> (<age>s) <title>` line (`title: ($c.title // "untitled")`).
+
+  So the title's whole job is human recognition, which is exactly why an ad-hoc or auto-generated one is worth fixing by rule. This session has been renamed to the literal.
+
+  Where to record it - and a real constraint: put it in the **boards skill's Reconcile section**, beside the marker leg (and optionally the agent body's marker bullet), **NOT in the loop file body** - both loop files state that a body edit rotates the task's approved loopFingerprint and forces `enabled:false` until the owner re-approves it. Do not spend an owner re-approval on a breadcrumb.
+
+  Resolve this interaction explicitly while you are there, do not leave it to chance: the boards skill's No-op marker recipe renames a no-work session to `no-op <yyyy-mm-ddThh:mm>`. The scheduled tick's proxy-forward exit already skips the rename (D15: the delegating session keeps its id and skips the rename leg), so the only path that would clobber the stable name is the reconciler itself taking a marked no-claim exit (`no-cards` / `no-claimable-cards`). Decide which of the two wins for that session - stable name or no-op breadcrumb - and write the answer into the same paragraph. Suggested: the persistent reconciler keeps the stable name and marks only `metadata.pipelineNoop`, reserving the rename for throwaway tick sessions; that keeps the alert-suppression behavior (which keys on the marker, never the title) intact.
+
+  ## S4 - Auto-check the kickoff defaults; own the card checklist shape (owner ruling 2026-12-09)
+
+  The owner wants the card answers pre-ticked rather than hand-ticked per card, and wants the reconcile session to keep card shape honest. Exploration of what already exists, with what works and what does not:
+
+  - **The rule's `checkItem` extras are still DORMANT on the pinned build - proven, not recalled.** The enabled rule carries `checkItem Model(s) -> Qwen Dense`, yet [AD-180](https://wekan.spencerslab.com/b/TNQJ2BrXenZovngTS/ai-dev/u45Wi6M994W8Q42ToF) (rule-created, never hand-edited) has **zero** ticked items. Root cause is the upstream `checkListId` field typo (v12.64 to main), tracked in the wekan-v12-upgrade ticket. Do not treat rule checkItems as a working mechanism; anything that depends on them silently arrives unchecked.
+  - **`create_card` `default_checked` IS the working path and is live in the deployed catalog.** Shape: checklist title -> item titles to arrive checked; the answer gains per-checklist `{checked, missing, failed}`. It exists precisely because **board rules create the standard checklists asynchronously after the create response** - the tool bounded-polls for them, then ticks. It rejects a malformed map before creating the card but never rolls back a missed check, so the caller MUST read the buckets rather than assume. This is also the answer to the partial-read trap recorded on AD-193: a same-instant read after create sees an incomplete set.
+  - **`toggle_checklist_item` (`done:` true) is the existing-cards path** - ids come from `get_checklist`, never from `preload_board` (its item dicts carry `{title, finished}` and no id).
+  - **Tick STATE is already free at audit cost:** both `preload_board` and `get_card_details` return `finished` per item, so the per-tick single scoped preload can detect tick drift across every In Process card with zero fan-out. Detection is cheap; only repair needs per-card reads.
+  - **`scripts/board-checklist-backfill.py` deliberately never ticks** - re-ticking would silently re-approve decisions. Bulk ticking existing cards has therefore never been automated: it is a NEW leg with an owner ruling attached, which is what this section supplies.
+
+  Owner-specified defaults to auto-check (2026-12-09): **Model(s)** `Qwen Flash` + `Local (gpu-ai)` (together they route `gpu-ai/qwen3.8-flash-next-radiance` per the boards kickoff combo rule); **Lifecycle** `Kickoff (rename + worktree)`, `Exploration`, `Agent Decides Research`, `Planning`, `Test Writing`, `Chunk Development`, `Chunk Review`, `Final Review`, `Deployment`; **Human in the Loop** `Final Review` + `Deployment`. `Pre Research` / `Post Research` stay deliberately UNCHECKED - the checked `Agent Decides Research` is what decides them. `Single Session` stays unchecked.
+
+  Two consequences the owner accepted by choosing this, and the run must not quietly rediscover: a checked `Deployment` flips every spawned coord to the `-pr` variant and arms the deploy-fixer follow-up leg, and a checked `Final Review` plus checked `Deployment` in Human in the Loop makes the run stop at both.
+
+  Bounds that must move with this (single-authority law, do not fork it here): the Reconcile section limits the reconciler's board writes to the Awaiting Answers / Timeout / Executing moves plus comments. A shape-and-tick repair leg is a NEW write class, so the boards skill's Reconcile section owns it - this bullet cites it. Keep it bounded and idempotent: audit from the one scoped preload, repair only cards whose run is not live (never Executing or Awaiting Answers, where a card change fires a forward into a paused or working run), never untick anything, never overwrite a tick a human already set, and leave a card comment naming what was changed.
+
+  ## S5 - RESEARCH ITEM: automate the checklist auto-check (owner ruling 2026-12-09)
+
+  **This is a research-and-design deliverable, not a task for an agent to perform.** The owner explicitly rejects a per-run or per-tick manual tick pass: nobody may be expected to walk cards and tick boxes. Whatever lands must make a card arrive with its answers already set, deterministically, for UI creates, REST creates and agent spawns alike, with no human and no agent in the loop per card.
+
+  Acceptance criteria for the design:
+  1. A card created by ANY path arrives with Model(s) `Qwen Flash` + `Local (gpu-ai)`, the nine Lifecycle stages (Kickoff, Exploration, Agent Decides Research, Planning, Test Writing, Chunk Development, Chunk Review, Final Review, Deployment), and Human in the Loop `Final Review` + `Deployment` already checked; `Pre Research`/`Post Research`/`Single Session` arrive unchecked.
+  2. Zero per-card work by a person or a run at create time; changing the defaults is a one-place edit.
+  3. Idempotent and observable: a card whose ticks did not land is detectable and reports which checklist failed.
+
+  Candidate mechanisms to evaluate, with the evidence already gathered so no one re-derives it:
+  - **Upstream rule `checkItem` - still broken at the pinned 12.99.** The enabled rule carries `checkItem Model(s) -> Qwen Dense`; [AD-180](https://wekan.spencerslab.com/b/TNQJ2BrXenZovngTS/ai-dev/u45Wi6M994W8Q42ToF) (rule-created, untouched) and [AD-196](https://wekan.spencerslab.com/b/TNQJ2BrXenZovngTS/ai-dev/BNTdfrpTK5HRR2W5w) (created after the owner's import) both arrived with nothing ticked. Root cause is the `checkListId` field typo recorded in `.agents/plans/2026/2026-10-dep-wekan-v12-upgrade/RESEARCH.md` (multi-action rule forensics, §Q4 exact rule JSON; extras creatable only via UI wizard or Rules -> Import JSON, never REST). Research task: check upstream for the fix, and if fixed, the artifact + import is the whole answer.
+  - **`create_card(default_checked=...)` on the wekan-mcp server - works today, but only for MCP creates.** Live in the deployed catalog, returns per-checklist `{checked, missing, failed}`, and bounded-polls the rule's async checklists first. It does NOT cover UI-created or REST-created cards, so as it stands it is a caller obligation, not automation. Research whether the server should learn a board-scoped default map (server-side, so every create path benefits) - that is a design question for [AD-193](https://wekan.spencerslab.com/b/TNQJ2BrXenZovngTS/ai-dev/bJiHDeH2GdiFhQqYx), which already owns wekan-mcp surface changes.
+  - **A scheduled reconciler-side job.** The per-tick `preload_board` already carries `finished` per item, so drift detection costs nothing; a tick leg could run there. Research whether this belongs in the loop at all - the Reconcile section bounds the reconciler's board writes to the Awaiting Answers / Timeout / Executing moves plus comments, so a write class of "edit other people's cards every hour" is a doctrine change, and it still leaves UI-created cards wrong between ticks.
+  - **A board-level job outside the agents** (extend `scripts/board-checklist-backfill.py` with a tick leg - it refuses to tick today by design - run on a schedule, or a Forgejo scheduled workflow alongside `.forgejo/workflows/`). Research: needs `WITH_API` + a bearer, a backup posture, and the guard that it must never untick or overwrite a human's tick.
+
+  Deliverable: a short design note naming the chosen mechanism, why the others lose, and the exact place the defaults are configured. Do not implement a manual pass; the 53 items ticked by hand on 2026-12-09 across the seven walk-list cards are a stopgap that this item supersedes.
+
+  ## S6 - Pace session spawns: one action at a time (owner ruling 2026-12-09)
+
+  When bringing sessions up to the desired number of pipeline runs, the reconcile session takes **one action at a time** - at most ONE new coordinator session per tick or wake, never a burst over every pickable card the walk found. Too many new sessions at once slows everything down, so space them out.
+
+  Why this is a real limit and not politeness: every run shares one inference host - the `gpu-ai/qwen3.8-flash-next-radiance` runner on the single public llama endpoint (cf-160 moved the whole radiance fleet onto it and retired `llama-moe`). N simultaneous sessions contend for the same VRAM and context budget, so all of them degrade at once, the reconciler's own turns included. Leaving cards in Not Started costs nothing: they stay pickable and the next tick takes the next one, so the queue self-throttles to the hardware instead of stalling every run inside it.
+
+  Bounds to write into the Reconcile section (single authority, cite here - do not fork the mechanics): the spawn contract currently reads "a fresh TOP-LEVEL session per pickable card", which must be read as a **per-tick ceiling of one spawn** with the remainder of the walk left for later ticks. Count live runs from the registry and **Executing** membership rather than assuming a target number; if this tick already spawned, spawn nothing more; and after a release wake, handle that one release rather than draining queued wakes in a batch. Pre-spawn re-check (Executing membership + registry evidence) still runs immediately before the single spawn, unchanged.
+
+  ## S7 - Drain Not Started before touching Low Priority (owner ruling 2026-12-09)
+
+  Pickup ordering: **every pickable card in Not Started is taken before any card in Low Priority.** `Rework` still leads (it is rework on cards already owned), so the walk order stays Rework -> Not Started -> Low Priority - what this pins down is the fall-through rule the current text leaves open:
+
+  - The walk does NOT drop to Low Priority while any Not Started card remains. A card skipped for a stated reason - unsatisfied outbound `related-to` prerequisite, `Repo:` mismatch, already registered, sitting in **Executing** - still counts as work remaining in the higher list. It is retried there on a later tick instead of being treated as an exhausted list.
+  - Eligibility is re-evaluated every tick, so a Not Started card whose blocker has since moved to Test or Finished (or been archived) outranks Low Priority work again. The dependency gate decides only whether a card may start; it never reorders the lists.
+  - Read this with S6: it is about pickup ORDER, not completion. The reconciler keeps spawning Not Started cards at one per tick and never idles waiting for a run to finish; Low Priority is entered only when Not Started is empty or every card in it is currently ineligible.
+
+  Single authority stays the boards skill (Card pickup steps 2-5 and the Reconcile walk) - this cites it; land the wording there, not here.
+
+  ## S8 - Spawned runs take the reconciler's own model (owner ruling 2026-12-09)
+
+  The reconciler must spawn coordinator sessions on the **same model the reconcile session itself runs on** - `gpu-ai/qwen3.8-flash-next-radiance-long-context` - not the bare `gpu-ai/qwen3.8-flash-next-radiance`. Observed wrong default: the 2026-12-09T13:41 spawn of [AD-194](https://wekan.spencerslab.com/b/TNQJ2BrXenZovngTS/ai-dev/v6c8SruQKhnFBamrs) came up on the bare literal and had to be re-pointed by hand mid-run.
+
+  Read it as a fresh owner ruling, because model literals are owner-gated (cf-143 D27) and `pipeline-models` is the mapping authority: the boards Provider-Local route and the `Model(s)` Flash + Local combo currently resolve to the bare `qwen3.8-flash-next-radiance` for every tier, which is what produced the wrong value here. Decide with the owner which of the two the ruling means:
+  - **spawn-scoped only** - the loop body / Reconcile spawn contract passes the reconciler's own `model.id` into `POST /api/session`; docs and `pipeline-models` untouched; or
+  - **generation-wide** - the local mapping itself moves to the long-context variant, which then changes every role's route, the loop frontmatter runner literals, and the cards' auto-checked `Model(s)` defaults too.
+
+  Minimum bar either way: a spawned session's `model` must be verifiable from the spawn answer, and the spawn brief must state the literal it launched with so a mismatch is visible in the first turn instead of discovered later. Note the loop's own runner literal in `.agents/loops/card-reconcile.md` is a separate, separately owner-gated value - do not sweep it as a side effect.
+
+  ## Priority ordering for this ticket
+
+  **D1 first** - the missing `pipeline_*` tools gate [AD-192](https://wekan.spencerslab.com/b/TNQJ2BrXenZovngTS/ai-dev/J6SESBcoebQtvvodf) and [AD-196](https://wekan.spencerslab.com/b/TNQJ2BrXenZovngTS/ai-dev/BNTdfrpTK5HRR2W5w), whose runs cannot register a claim if the verbs are missing board-wide. Then **S5** (automation research) , **S6** (one spawn per tick), **S7** (Not Started drained before Low Priority) and **S8** (spawn on the reconciler's own model) - all four change runtime behaviour, and S8 is already in force; which is what makes the defaults stick without a human or an agent per card; **S4** supplies the values S5 must automate and its manual repair duty is superseded by S5. **S1, S2 and S3** are contract-and-docs work with no runtime risk and can ride the same change; S2 and S3 both touch the agent body, so edit them in one pass. D2 is closed - no permission change is wanted. S4's manual tick/repair framing is superseded by S5: keep the audit, drop the expectation of per-card hand work.
+list_id: "qZ9CLZqCRbv7NQQ6R"
+swimlane_id: "jLzy39L7djCRr67SF"
+archived: false
+sort: 0
+parent_id: ""
+label_ids: [jXX4GM, PnhFKk, 3PGnrD]
+labels:
+  jXX4GM: "Bucket: Context"
+  PnhFKk: "Provider: Local"
+  3PGnrD: "Pipeline: Context"
+custom_fields:
+  "slug": null
+  "Priority": null
+slug_stack: []
+current_slug: null
+checklists:
+  - id: rBXWgTypE7NZT4Tvr
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: true
+      - title: "Local (gpu-ai)"
+        finished: true
+  - id: rW6PGHP8yx244xLMr
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: KPJGp2xnPLm9A2Hbb
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: nZeNEGddss3hqk7kN
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: true
+      - title: "Exploration"
+        finished: true
+      - title: "Agent Decides Research"
+        finished: true
+      - title: "Planning"
+        finished: true
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+      - title: "Pre Research"
+        finished: false
+      - title: "Post Research"
+        finished: false
+  - id: 7K6Dh8EGQ6GwfPtMw
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+      - title: "Pre Research"
+        finished: false
+      - title: "Post Research"
+        finished: false
+dependencies:

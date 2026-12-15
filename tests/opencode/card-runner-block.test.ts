@@ -899,6 +899,24 @@ describe("b11: board-context is DELETED - no live surface treats it as existent 
     // should be gone, and offending. This stays a falsifiable law, not a
     // tautology about a missing file: the part-B mirror recreates the path
     // with provenance comments AND a live line, and the arm reddens.
+    // Class (e) — ANCHOR SLUGS AND PATH ENUMERATIONS (D79 re-pin, 2026-12-10;
+    // b11 was green at the ticket base and reddened mid-ticket for two hits
+    // that are not consumers): C04's documentation anchor
+    // (#board-context-block-consumer-side, a heading slug in a markdown link)
+    // and the cf194 harness comment brace-listing sibling suite filenames
+    // (wekan-mcp/{board-context, create-card-position, slug-stack}). Neither
+    // claims the deleted plugin exists — one is a slug, one is a path
+    // fragment in a brace expansion — so neither is the live-surface class
+    // this arm bars. Stripping is syntax-scoped, not substring-widened: a
+    // bare or backticked name, a name followed by "plugin", or a path
+    // segment followed by a slash (an import of a resurrected plugin) all
+    // still redden — proven by the planted-offender runs recorded in the
+    // C06-round-2 hand-back.
+    const ANCHOR = /#[A-Za-z0-9_-]*board-context[A-Za-z0-9_-]*/g;
+    // Brace/slash-opened, comma/close-ended only: "{board-context," and
+    // "/board-context}" enumerate suite names; "/board-context/" is a path
+    // segment (an import) and deliberately does NOT match.
+    const BRACE_PATH = /[{/]board-context[,}]/g;
     const PLUG_PATH = ".opencode/plugin/pipeline-locks";
     assert.ok(!existsSync(PLUG_PATH), `the retired lease plugin directory must be ABSENT after part B — found ${PLUG_PATH} back on disk (a resurrected file is exactly the live surface class (c) used to freeze)`);
     const offending: string[] = [];
@@ -911,7 +929,7 @@ describe("b11: board-context is DELETED - no live surface treats it as existent 
         offending.push(`${path}: ${text}`); // no class anymore: the path itself is the violation
         continue;
       }
-      let minus = text;
+      let minus = text.replace(ANCHOR, "").replace(BRACE_PATH, "");
       for (const s of [...COMMANDS, SUITE, ...COMPOUNDS]) minus = minus.split(s).join("");
       if (!minus.includes("board-context")) continue;
       offending.push(`${path}: ${text}`);

@@ -1,0 +1,87 @@
+{
+  "_comment": "cf-194 C07 rules-import artifact for the AI-Dev board, v12.78 merged-kickoff generation. TWO createCard rules because one rule cannot carry this generation: WeKan caps a rule at the head action plus ten extraActions (models/rules.js extraActionIds maxCount:10 — an 11-action ceiling) and the fifteen actions this vocabulary needs must split 5 + 8. Rule A adds the vocabulary-only checklists (Model(s), Services, Type) and ticks the Q5 Model(s) acceptance pair; Rule B adds Lifecycle and Human in the Loop, ticking Lifecycle's nine via checkAll minus three unchecks (Single Session, Follow-up cards created, Human in the Loop) and the Q5 HITL pair. EVERY checklistItems/checkItemName string is copied byte-exact from RULE-LIVE-KXjnRdcYeYMyrHa6q.json (the live rule read, this generation's vocabulary source) — no trim, no substitution. BOTH rules ship enabled:false: importing this envelope is safe on any build, but ENABLE is only lawful on a WeKan build whose checkItem rule action fires — until the upstream checkListId field typo ships (wekan-v12-upgrade ticket), the checkAll leg would run while every checkItem/uncheckItem leg sleeps and cards would arrive all-checked; disabled rules fire nothing, so the dormant half cannot bite. This file is hand-off material for the owner's Rules -> Import JSON leg (modify-only, never applied by an agent, board backup first). Verification when the fix ships: enable both rules on the fixed build, read one rule back (extra_actions hydrates on read — confirm both tick halves are present), create one disposable card, and expect 13 ticks (Model(s) 2 + Lifecycle 9 + Human in the Loop 2) and three blanks (the unchecked Lifecycle trio), then retire the disposable card.",
+  "rules": [
+    {
+      "title": "Std checklists + defaults (v12.78 · kickoff merged · 1 of 2: vocab + models)",
+      "trigger": {
+        "activityType": "createCard"
+      },
+      "enabled": false,
+      "action": {
+        "actionType": "addChecklistWithItems",
+        "checklistName": "Model(s)",
+        "checklistItems": "Qwen Large,Qwen Dense,Qwen Flash,Local (gpu-ai)"
+      },
+      "extraActions": [
+        {
+          "actionType": "checkItem",
+          "checklistName": "Model(s)",
+          "checkItemName": "Qwen Flash"
+        },
+        {
+          "actionType": "checkItem",
+          "checklistName": "Model(s)",
+          "checkItemName": "Local (gpu-ai)"
+        },
+        {
+          "actionType": "addChecklistWithItems",
+          "checklistName": "Services",
+          "checklistItems": "backups,dev,gpu,gpu-ai,grow,home,infra,media,monitoring,personal,proxy-backup,proxy-local,proxy-remote,home-assistant,agent context,HomeAssistant,Home-Assistant-Label-based-Features,brother-ptouch-automation,CuratedForest.com"
+        },
+        {
+          "actionType": "addChecklistWithItems",
+          "checklistName": "Type",
+          "checklistItems": "feat,bug,debug,dep,refactor,chore,docs"
+        }
+      ]
+    },
+    {
+      "title": "Std checklists + defaults (v12.78 · kickoff merged · 2 of 2: lifecycle + HITL)",
+      "trigger": {
+        "activityType": "createCard"
+      },
+      "enabled": false,
+      "action": {
+        "actionType": "addChecklistWithItems",
+        "checklistName": "Lifecycle",
+        "checklistItems": "Kickoff (rename + worktree),Exploration,Agent Decides Research,Planning,Test Writing,Chunk Development,Chunk Review,Final Review,Deployment,Single Session,Follow-up cards created,Human in the Loop"
+      },
+      "extraActions": [
+        {
+          "actionType": "checkAll",
+          "checklistName": "Lifecycle"
+        },
+        {
+          "actionType": "uncheckItem",
+          "checklistName": "Lifecycle",
+          "checkItemName": "Single Session"
+        },
+        {
+          "actionType": "uncheckItem",
+          "checklistName": "Lifecycle",
+          "checkItemName": "Follow-up cards created"
+        },
+        {
+          "actionType": "uncheckItem",
+          "checklistName": "Lifecycle",
+          "checkItemName": "Human in the Loop"
+        },
+        {
+          "actionType": "addChecklistWithItems",
+          "checklistName": "Human in the Loop",
+          "checklistItems": "Exploration,Agent Decides Research,Planning,Test Writing,Chunk Development,Chunk Review,Final Review,Deployment,Single Session"
+        },
+        {
+          "actionType": "checkItem",
+          "checklistName": "Human in the Loop",
+          "checkItemName": "Final Review"
+        },
+        {
+          "actionType": "checkItem",
+          "checklistName": "Human in the Loop",
+          "checkItemName": "Deployment"
+        }
+      ]
+    }
+  ]
+}

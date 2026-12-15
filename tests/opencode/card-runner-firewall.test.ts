@@ -241,7 +241,7 @@ describe("G1 closure: the firewall's child-bind path, driven through the setup-m
     );
     const { ctx, seen, events } = fakeSetupCtx({
       runtimeDir: dir,
-      getSession: async () => ({ status: "idle", time: { idle: Date.now() - staleMs, updated: Date.now() - staleMs } }),
+      getSession: async () => ({ status: "idle", outcome: "abandoned", time: { idle: Date.now() - staleMs, updated: Date.now() - staleMs } }),
     });
     await setupBounded(ctx);
     await new Promise((r) => setTimeout(r, 120));

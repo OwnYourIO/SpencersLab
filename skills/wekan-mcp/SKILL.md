@@ -112,6 +112,22 @@ checklist) and the raw-REST route that recovers a duplicate are the `boards`
 skill's Board facts Creation law — cited here, never restated; the row-level
 guidance is `references/call-shapes.md`.
 
+`create_card` also reads one server-side env var, `WEKAN_CREATE_DEFAULTS_JSON`: a
+`{boardId: {checklist title: [item title, …]}}` map so a card created through MCP
+on a mapped board arrives ticked without each caller restating `default_checked`.
+Its content comes from `scripts/provision-board.py`'s `CHECKLIST_SPEC[...]["checked"]`
+bags — the `--emit-create-defaults-env <boardId>` mode prints the deployment value
+from that one declarative home, so cite it and never re-list items beside the env
+name. An explicit `default_checked` argument is always a full override (an explicit
+empty dict is honoured, not refilled from the map), and a board absent from the map
+answers exactly today's `{id, title}`. The outcome buckets `{checked, missing,
+failed}` are still the caller's duty to read; the map never rolls a create back.
+This covers MCP creates only — a UI or raw-REST create is untouched.
+`source-only 2026-12`: inert until the owner's chain runs (source merge → the
+`build-containers.yaml` calendar fan → Renovate re-pins the `:v162` image tags →
+human merge → ArgoCD sync → the MCPServer env entry); until then every deployed
+`wekan-mcp` pod runs the pinned image and behaves exactly as before.
+
 ## C11 read additions (cf-140)
 
 The cf-140 C11 reads — `list_card_activities` and `whoami` (41 = 20 reads
@@ -173,6 +189,13 @@ pod-proved (the arms pin source shapes, never live behavior).
     `list_checklists`, then `get_checklist` for item ids. When a session
     catalog or these docs disagree with a call, probe `tools/list`
     (playbook below).
+11. `create_card` consults the server's `WEKAN_CREATE_DEFAULTS_JSON` board map for
+    `default_checked` only when the caller passes none; an explicit argument —
+    empty dict included — always overrides it, and a board not in the map answers
+    today's `{id, title}` unchanged. The `{checked, missing, failed}` buckets are
+    still the caller's to read, and the map's content is `CHECKLIST_SPEC`'s checked
+    bags (cite the spec home, never re-list items). MCP creates only; UI and
+    raw-REST creates are unaffected. Source-only until the owner's deploy chain.
 
 Full per-tool argument tables, each row stamped live probe or source-only:
 [references/call-shapes.md](references/call-shapes.md).

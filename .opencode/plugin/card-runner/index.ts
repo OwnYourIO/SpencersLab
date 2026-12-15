@@ -637,7 +637,7 @@ export { buildVerbSpecs, callingSession, claimRun, enrichTracked, joinRun, publi
 // only through here); both are hoisted function declarations, so the cross-cycle
 // read is live well before any call.
 export { readReconcileState, reconcileAction } from "./reconcile.ts";
-export { GUARDED_TOOLS, RUN_SUPERSEDED_STOP, WAKE_AGENTS, handleEvent, kickClassifyPass, makeFirewallGuard, wakeOnRelease } from "./firewall.ts";
+export { GUARDED_TOOLS, RUN_SUPERSEDED_STOP, WAKE_AGENTS, handleEvent, kickClassifyPass, listMappedChildIDs, liveChildEvidence, makeFirewallGuard, wakeOnRelease } from "./firewall.ts";
 // C15 (the retirement re-home): the clock leg's jump-checked helper, the
 // compaction contract, the commands, and the dead-run alert/forensics legs
 // join the star. Same rule as the C22 lines above: re-export lines only —

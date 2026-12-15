@@ -2664,11 +2664,19 @@
     "./.agents/skills",
     "skills/"
   ],
-  // Tool-output truncation budget. Sized above the `boards` skill's ~147 KB
-  // body so a board run's MUST-load of that contract arrives whole — the
-  // built-in 51200 default truncates it mid-file — with ~53 KB of headroom
-  // for its growth. max_lines stays at its 2000 default (boards is ~700 lines).
+  // Tool-output truncation budget: the byte ceiling on one tool result as the
+  // agent receives it. OpenCode's default 51200 truncates a whole-file read of
+  // any large skill, so a contract can arrive cut mid-sentence with no error.
+  // This number guards the repo's largest legitimate single read with margin,
+  // and is deliberately NOT what keeps any skill small. The boards skill body
+  // carries its own repo-side discipline line of 170 000 B (owner ruling D92,
+  // 2026-12-15; superseded figures as dated history: 150 000 B under D90
+  // 2026-12-10, 102 400 B before D83 route A), enforced by the
+  // tests/cf194/c04-boards-size.sh gate; that gate reads this cap and requires
+  // the discipline line to stay strictly below it, so raising this value buys
+  // transition headroom and never licenses a larger body. max_lines is left at
+  // its 2000 default because no current read is line-bound.
   "tool_output": {
-    "max_bytes": 200000
+    "max_bytes": 175000
   }
 }

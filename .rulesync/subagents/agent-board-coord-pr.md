@@ -467,10 +467,12 @@ opencode:
       effect: allow
     # cf-76 C07 run-registration surface: the three card-runner registration tools,
     # declared after the dev-boards anchor because the claim must precede
-    # the move. INERT on v2.1.4 — plugin tools are reachable only through
-    # Code Mode (D29/D34 flat registry ids), where the operative grant is
-    # the execute allow above; these rows match those shipped ids and
-    # pre-grant the surface for a release that exposes them natively.
+    # the move. Reachable only through Code Mode (D29/D34 flat registry ids),
+    # where the execute allow above exposes the namespace and these rows are
+    # the visibility filter the host applies to this agent under its '*' deny
+    # baseline: an absent row makes the verb Unknown tool even though typeof
+    # still reports a function (measured 2026-12-09, @opencode/cli 2.4.5), so
+    # these grants are load-bearing rather than advance notice.
     - action: pipeline_claim
       resource: '*'
       effect: allow

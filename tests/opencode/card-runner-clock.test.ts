@@ -508,7 +508,7 @@ describe("c6: C15 AC10a(i) — dead classification: forward +7 h between refresh
         sid === "ses_c6"
           ? { status: "busy", time: { updated: w0 - 6 * 3600 * 1000 } }
           : sid === "ses_c6t"
-            ? { status: "idle", time: { updated: w0 - 60000 } }
+            ? { status: "idle", outcome: "abandoned", time: { updated: w0 - 60000 } }
             : undefined,
     });
     o.setNow(w0);
@@ -553,7 +553,7 @@ describe("c7: C15 AC10a(ii) — dead classification: backward −7 h → withhel
         sid === "ses_c7"
           ? { status: "busy", time: { updated: w0 - 6 * 3600 * 1000 } }
           : sid === "ses_c7t"
-            ? { status: "idle", time: { updated: w0 - 60000 } }
+            ? { status: "idle", outcome: "abandoned", time: { updated: w0 - 60000 } }
             : undefined,
     });
     o.setNow(w0);
@@ -650,7 +650,7 @@ describe("c8: C15 AC10a(iii) — restart-gap: a FRESH instance (empty monotonic 
 describe("c9: C15 AC10a(iv) — teeth: clean clock + terminal conjunction FIRES (the guard is not vacuous); stale stamp + corroboration absent WITHHOLDS (the floor bites both ways; designed red until C15)", () => {
   it("a CLEAN clock + the terminal conjunction (terminal ∧ idle ∧ no successor) classifies dead — the evidence-backed verdict PROCEEDS (and would under a dirty clock)", async () => {
     const o = await makeEnv({
-      getSession: async () => ({ status: "idle", time: { updated: o.env.now() - 6 * 3600 * 1000 } }),
+      getSession: async () => ({ status: "idle", outcome: "abandoned", time: { updated: o.env.now() - 6 * 3600 * 1000 } }),
     });
     await writeLiveRow(o, "ses_c9a", 6 * 3600 * 1000);
     // The clean clock: lockstep (the terminal conjunction is non-timestamp
@@ -710,10 +710,10 @@ describe("c10: the clock pick is never silent — mode on every verdict, ONE clo
     assert.equal((await seamTrustRows(o)).length, 0, "live mode emits NO clock_seam_trusted row (the announcement exists only for the synthetic pick)");
     // The production channel too: the setup-built env runs its own pass and
     // must not announce anything on the shared events path.
-    const o2 = await makeEnv({ getSession: async () => ({ status: "idle", time: { updated: Date.now() - 6 * 3600000 } }) });
+    const o2 = await makeEnv({ getSession: async () => ({ status: "idle", outcome: "abandoned", time: { updated: Date.now() - 6 * 3600000 } }) });
     await writeLiveRow(o2, "ses_c10b", 6 * 3600 * 1000);
     const { ctx } = fakeSetupCtx(o2.runtimeDir);
-    (ctx as any).__getSession = () => ({ status: "idle", time: { updated: Date.now() - 6 * 3600000 } });
+    (ctx as any).__getSession = () => ({ status: "idle", outcome: "abandoned", time: { updated: Date.now() - 6 * 3600000 } });
     await setupBounded(ctx);
     await new Promise((r) => setTimeout(r, 80));
     assert.equal((await readRow(o2.env, "AD-140"))?.status, "dead", "the mount-built pass ran (terminal + stale + live clock => dead proceeds) — the very path that freezes synthetic mode for a diverging env");
@@ -750,12 +750,12 @@ describe("c11: the clock seams are MOUNTED names — ctx.clock reaches the setup
     assert.ok(/env\?\.wallNow/.test(src) && /env\?\.monotonicMs/.test(src), "the reader consumes env.wallNow / env.monotonicMs (clock.ts) — the reader half, SAME spellings (one name, all-or-nothing pair gate)");
     const T_OLD = Date.now() - 12 * 3600 * 1000; // host corrected 12 h ago, before this process
     const o = await makeEnv({
-      getSession: async () => ({ status: "idle", time: { updated: T_OLD - 6 * 3600 * 1000 } }),
+      getSession: async () => ({ status: "idle", outcome: "abandoned", time: { updated: T_OLD - 6 * 3600 * 1000 } }),
     });
     o.setNow(T_OLD);
     await writeLiveRow(o, "ses_bridge", 6 * 3600 * 1000); // lastSeenAt = T_OLD − 6 h
     const { ctx } = fakeSetupCtx(o.runtimeDir);
-    (ctx as any).__getSession = () => ({ status: "idle", time: { updated: T_OLD - 6 * 3600 * 1000 } });
+    (ctx as any).__getSession = () => ({ status: "idle", outcome: "abandoned", time: { updated: T_OLD - 6 * 3600 * 1000 } });
     (ctx as any).clock = { wallNow: () => T_OLD, monotonicMs: () => 1000 };
     await setupBounded(ctx);
     await new Promise((r) => setTimeout(r, 80));
@@ -769,7 +769,7 @@ describe("c11: the clock seams are MOUNTED names — ctx.clock reaches the setup
   it("COUNTER: a CLEAN seam-pair clock with a genuinely stale terminal row still reclaims dead (the faces above must not be satisfiable by always-withholding)", async () => {
     const w0 = Date.now();
     const o = await makeEnv({
-      getSession: async () => ({ status: "idle", time: { updated: w0 - 6 * 3600 * 1000 } }),
+      getSession: async () => ({ status: "idle", outcome: "abandoned", time: { updated: w0 - 6 * 3600 * 1000 } }),
     });
     o.setNow(w0);
     await writeLiveRow(o, "ses_ctr", 6 * 3600 * 1000);

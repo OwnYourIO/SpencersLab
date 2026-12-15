@@ -469,6 +469,22 @@ describe("h3-verdict: the dead classification triggers the legs; a live row fire
     );
   }
 
+  async function liveRow(o: Awaited<ReturnType<typeof makeEnv>>, cardId: string, sessionID: string, ageMs: number) {
+    const runs = path.join(o.env.runtimeDir, ".pipeline", "runs");
+    await o.env.fs.mkdir(runs, { recursive: true });
+    // Age rides the ENV clock (this suite pins now at 2026-11-24T12:00Z): a
+    // Date.now()-seeded stamp sits in the simulated present's future and
+    // reads never-stale — an arm that way would pass vacuously.
+    const t = o.env.now() - ageMs;
+    await o.env.fs.writeFile(
+      path.join(runs, `${cardId}.json`),
+      JSON.stringify({ cardId, cardNumber: 194, slug: "cf-194-x", sessionID, location: "/tmp/wt", setId: `set-${cardId}`, registeredAt: t, lastSeenAt: t, status: "live", at: new Date(t).toISOString() }),
+    );
+  }
+
+  const STALE_AGE = 4 * 3600000; // > RUN_STALE_MS on the env clock
+  const STALE_STAMP = () => Date.parse("2026-11-24T08:00:00Z"); // env now minus exactly that age
+
   it("a row reading dead fires the alert/forensics legs (board down + HA down: the degrade rows land, nothing throws)", async () => {
     const o = await makeEnv();
     await deadRow(o, "ses_dead");
@@ -505,6 +521,41 @@ describe("h3-verdict: the dead classification triggers the legs; a live row fire
     await new Promise((r) => setTimeout(r, 80));
     assert.equal(calls, 0, "a live row must not fire the phone");
     assert.equal((await readJsonl(o.env, "timeouts.jsonl")).length, 0, "a live row must not queue a degrade row");
+    await o.cleanup();
+  });
+  it("an idle+stale row with no positive terminal evidence pages nothing and stamps NOTHING at all (RED-BEFORE-C10 — the alertedAt half of the D8 false zombie: today the sweep reclaims on present-idle and the alert claim lands on a live coordinator)", async () => {
+    const o = await makeEnv({
+      getSession: async () => ({ id: "ses_idle", time: { updated: STALE_STAMP(), idle: STALE_STAMP() } }),
+    });
+    await liveRow(o, "AD-141", "ses_idle", STALE_AGE);
+    let calls = 0;
+    o.env.callHA = async () => { calls++; };
+    await seam("refreshAndClassify")(o.env);
+    const row = JSON.parse(await o.env.fs.readFile(path.join(o.env.runtimeDir, ".pipeline", "runs", "AD-141.json"), "utf8"));
+    assert.equal(calls, 0, "a row that no positive terminal evidence condemns must not reach the phone");
+    assert.equal(row.status, "live", "and must not be reclaimed by the classification pass either");
+    assert.equal(row.alertedAt, undefined, "alertedAt on a live coordinator is the false-zombie page with a paper trail — never set");
+    assert.equal((await readJsonl(o.env, "timeouts.jsonl")).length, 0, "no degrade row for a run that never died");
+    await o.cleanup();
+  });
+
+  it("a positively terminated run is alerted EXACTLY once across two sweeps: one page, one alertedAt stamp, one degrade row (the once-claim the C10 predicate must not re-arm)", async () => {
+    const o = await makeEnv({
+      getSession: async () => ({ id: "ses_term", outcome: "abandoned", time: { updated: STALE_STAMP() } }),
+    });
+    await liveRow(o, "AD-142", "ses_term", STALE_AGE);
+    const stamps: any[] = [];
+    o.env.callHA = async () => { stamps.push(Date.now()); };
+    await seam("refreshAndClassify")(o.env);
+    const first = JSON.parse(await o.env.fs.readFile(path.join(o.env.runtimeDir, ".pipeline", "runs", "AD-142.json"), "utf8"));
+    assert.ok(first.alertedAt, "the alert claim lands on the positively terminated row");
+    assert.equal(stamps.length, 1, "one page on the verdict pass");
+    assert.equal((await readJsonl(o.env, "timeouts.jsonl")).length, 1, "one Timeout degrade row (no board client in this fixture)");
+    await seam("refreshAndClassify")(o.env);
+    const second = JSON.parse(await o.env.fs.readFile(path.join(o.env.runtimeDir, ".pipeline", "runs", "AD-142.json"), "utf8"));
+    assert.equal(stamps.length, 1, "the second sweep is silent: the dead verdict is idempotent and the alertedAt claim holds the once-per-card law");
+    assert.equal(second.alertedAt, first.alertedAt, "the stamp is not re-written");
+    assert.equal((await readJsonl(o.env, "timeouts.jsonl")).length, 1, "no second degrade row");
     await o.cleanup();
   });
 });

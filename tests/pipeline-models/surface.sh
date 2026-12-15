@@ -212,6 +212,53 @@ skip() { printf 'skip: %s\n' "$1" >&2; }
 TMP=$(mktemp -d /tmp/opencode/pipeline-models-test.XXXXXX) || { echo "harness: mktemp failed" >&2; exit 2; }
 trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
+# C04's split moved sections VERBATIM out of the boards body into references/,
+# leaving a heading plus a one-line pointer where each was. Section-scoped pins
+# here read the skill as a loaded skill presents it: the body with each
+# reference section spliced back under its stub heading (### re-levelled to ##,
+# preambles dropped, nothing invented). A strict superset of the body: pins for
+# sections that never moved read byte-identical text, and the splice is a
+# byte-identical no-op on a tree where the split never happened (the D89 recon
+# base today). Splicing, not concatenating: extractors take the FIRST heading
+# match, so a plain concat would read the pointer stub and miss the contract.
+# The same helper the agent-board-coord rulesync-surface suite carries — kept
+# byte-identical there and here rather than imported, so the suites drift
+# loudly instead of coupling.
+skill_doc() { # skill_doc <skill-dir> <out-file>
+  python3 - "$1" <<'PY' > "$2"
+import re, sys
+from pathlib import Path
+d = Path(sys.argv[1])
+text = (d / "SKILL.md").read_text(encoding="utf-8")
+sections = {}
+rdir = d / "references"
+if rdir.is_dir():
+    for f in sorted(rdir.glob("*.md")):
+        parts = re.split(r"(?m)^###[ \t]+([^\n]+?)[ \t]*$", f.read_text(encoding="utf-8"))
+        for i in range(1, len(parts) - 1, 2):
+            sections[parts[i].strip()] = parts[i + 1]
+# Section boundaries are headings AFTER the closing frontmatter fence, so a YAML
+# comment can never read as one.
+start = text.index("\n---\n", 4) + 5 if text.startswith("---\n") else 0
+marks = [start + m.start() for m in re.finditer(r"(?m)^#{1,6}[ \t]+\S.*$", text[start:])] + [len(text)]
+out = [text[:marks[0]]]
+for i in range(len(marks) - 1):
+    seg = text[marks[i]:marks[i + 1]]
+    head, _, rest = seg.partition("\n")
+    title = re.sub(r"^#{1,6}[ \t]+", "", head).strip()
+    para = [l for l in rest.split("\n") if l.strip()]
+    if title in sections and len(para) == 1 and "](references/" in para[0]:
+        out.append(head + "\n" + sections[title].rstrip("\n") + "\n\n")
+    else:
+        out.append(seg)
+sys.stdout.write("".join(out))
+PY
+}
+BOARDS_SRC_DOC="$TMP/boards-src.doc.md"
+BOARDS_GEN_DOC="$TMP/boards-gen.doc.md"
+skill_doc "$(dirname "$BD_SRC")" "$BOARDS_SRC_DOC"
+skill_doc "$(dirname "$BD_GEN")" "$BOARDS_GEN_DOC"
+
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
   for i in 1 2 3 4 5 6 7; do WANT["m$i"]=1; done
@@ -909,7 +956,7 @@ fi
 # the ban phrases as rejects. Every roster needle above stays unchanged; the
 # three roster-family reds elsewhere stay red with verbatim messages.
 if want m7; then
-  for f in "$BD_SRC" "$BD_GEN"; do
+  for f in "$BOARDS_SRC_DOC" "$BOARDS_GEN_DOC"; do
     [ -f "$f" ] || fail "M7[AC3]: $f missing"
     # Roster: the Custom-fields bullet names BOTH board fields, resolved by name.
     # cf-259 C04 re-pin (dated): the bullet grows to the ruled FIFTEEN-field
