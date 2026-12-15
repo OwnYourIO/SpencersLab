@@ -18,12 +18,13 @@
 #    fields and its slot directly after the helm/helm hold whose law it
 #    mirrors. The count literal moves only in the commit that lands a rule
 #    — 10 arrived with cf-6 run -2's calendar rule, 11 with this run -4
-#    hold, 12 with main's run-454 gpt-researcher python-base hold, and 34
+#    hold, 12 with main's run-454 gpt-researcher python-base hold, and 38
 #    post-merge with AD-166's release-notes rules (23 arrived with C01; C03
-#    deletes the no-op golang rule per D33-2A, leaving the 22 as the
-#    13th–34th; appended after the .agents/** kill-switch, so every slot and
-#    scope pin below is untouched by those edits) — pair-whole law;
-#    forgejo-move-config pins the same count.
+#    deletes the no-op golang rule per D33-2A, leaving the 22) plus AD-218's
+#    dotnet, AD-217's mariadb, AD-216's MinusPod and AD-224's node rules; the
+#    tail sits behind the .agents/** kill-switch, so every slot and scope pin
+#    below is untouched by those edits — pair-whole law; forgejo-move-config
+#    pins the same count.
 #  - v6/v7 pin the extracted line SETS (multisets: the dev and gpu
 #    renovate-mcp:v84 pairs are identical (file, image) rows) — after owner
 #    leg B moves the pins onto the calendar form, v6 reddens by design; the
@@ -138,7 +139,7 @@ then
 fi
 ok "v2: plain-image customManager has exactly 3 managerFilePatterns (two pre-existing byte-identical + the top-level values pattern) and no other field moved"
 
-# --- v3 [AC1 + C01 AC6]: 34 packageRules, the hold at index 5 ---------------
+# --- v3 [AC1 + C01 AC6]: 38 packageRules, the hold at index 5 ---------------
 if ! python3 - "$RENOVATE" <<'PY'
 import json, sys
 
@@ -152,8 +153,8 @@ def need(cond, msg):
         sys.exit(1)
 
 
-need(len(rules) == 34,
-     f"packageRules has {len(rules)} entries, expected 34 (the 11 pre-AD-166 rules keep their slots — cf-135 D14's 9 + cf-6's calendar rule + the run -4 alpine/helm hold; main's run-454 gpt-researcher python-base hold is the 12th; AD-166's 22 release-notes rules — 23 arrived with C01, C03 deleted the no-op golang rule per D33-2A — are the 13th–34th, appended after the .agents/** kill-switch; this re-pin and both sides' rules land in the same wave, pair-whole law)")
+need(len(rules) == 38,
+     f"packageRules has {len(rules)} entries, expected 38 (the 12 pre-AD-166 rules keep their slots — cf-135 D14's 9 + cf-6's calendar rule + the run -4 alpine/helm hold + main's run-454 gpt-researcher python-base hold; AD-166's 22 release-notes rules — 23 arrived with C01, C03 deleted the no-op golang rule per D33-2A — are the 13th–34th; AD-218's dotnet, AD-217's mariadb, AD-216's MinusPod and AD-224's node rules take the total to 38, the tail appended behind the .agents/** kill-switch; this re-pin and both sides' rules land in the same wave, pair-whole law)")
 # C01 AC6 position + field pin: exactly one rule scopes the bake's helm
 # stage image, sitting directly after the helm/helm hold whose law it
 # mirrors so the two v3-line holds read as one decision. The description is
@@ -203,7 +204,7 @@ PY
 then
   fail "v3: see the v3 detail above"
 fi
-ok "v3: 34 packageRules — the docker.io/alpine/helm hold exact at index 5 — and the ghcr.io/ownyourio/* calendar rule byte-identical"
+ok "v3: 38 packageRules — the docker.io/alpine/helm hold exact at index 5 — and the ghcr.io/ownyourio/* calendar rule byte-identical"
 
 # --- v4 [AC2]: the 13 top-level values files, matched by the new pattern only -
 if ! python3 - "$RENOVATE" <<'PY'

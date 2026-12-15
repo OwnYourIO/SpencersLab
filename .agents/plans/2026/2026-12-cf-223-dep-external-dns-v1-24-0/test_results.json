@@ -1,0 +1,55 @@
+{
+  "ticket": "cf-223-dep-external-dns-v1-24-0",
+  "test_session": "agent-test (fresh session, launched 2026-12-14 after plan approval; wave C01 -> C02/C03)",
+  "tip_at_authoring": {
+    "branch": "cf-223-dep-external-dns-v1-24-0",
+    "branch_point": "4f4084911618e158aad318a382ffcfbaa512dc0f",
+    "worktree": ".agents/worktrees/cf-223-dep-external-dns-v1-24-0"
+  },
+  "suite": "tests/renovate/external-dns-changelog-rule.sh — NEW file, cf-217 mariadb-changelog-rule.sh idiom (static + diff, tests/renovate/ house shape); C02/C03 carry no test file by design (claim-tracing / pinned-suites-are-the-test, cf-218 C02/C03 precedent)",
+  "per_chunk": {
+    "C01": {
+      "file": "tests/renovate/external-dns-changelog-rule.sh",
+      "arms": {
+        "T1": "AC2 smoke — python3 -m json.tool parses renovate.json (GREEN at test tip)",
+        "T2": "AC1 — exactly one helm/external-dns packageRule at index 13 (position preserved), sourceUrl byte-identical, changelogUrl verbatim, description non-empty + why-sentence marker (link-only|matcher|compare-link) + no chunk/ticket ids (DESIGNED RED: changelogUrl absent)",
+        "T3": "AC2 diff-leg — merge-base..HEAD (DIFF_RANGE override) edits exactly one rule, edit-only within the external-dns rule, sourceUrl identical, description extended not rewritten; raw-diff grep leg requires the changelogUrl line in added lines (DESIGNED RED: zero differing rules at authoring)",
+        "T4": "AC2 census + AC4 — packageRules 36 / sourceUrl 22 / changelogUrl 6 / fetchChangeLogs-off 1; the single changelogUrl addition is the external-dns rule; no new versioning/extractVersion vs merge-base; no top-level fetchChangeLogs (DESIGNED RED: 5 vs 6)"
+      },
+      "mcp_trio": "AC3 (validate_config / lint_config / test_package_rules) cannot run from shell — exact inline configContent payloads + cf-214 C04 transfer law recorded in C01 Test notes for review"
+    },
+    "C02": "no test file — Test notes record the review checklist: section presence (header; Round 1 matcher ceiling + sourceUrl-rule-timeline; Round 2 Chart.lock incompleteness + DNSEndpoint human-leg; NEEDS REVIEW with both legs verbatim-actionable), card-link footer per always-link rule, claim-tracing S1–S13 / C01 commit, body discipline, AC4",
+    "C03": "no test file — Test notes record the red→green flip expectation (all five scripts observed RED at test tip on the count legs, 36 vs 34), the recount-live python3 one-liner for review's independent re-measurement, and the five-script green list"
+  },
+  "teeth_verification": {
+    "method": "target-shape simulation on renovate.json in the working tree (changelogUrl + description extension per C01's target shape), suite re-run, file restored byte-identical (git clean)",
+    "red_at_authoring": "T1 green; T2 'changelogUrl is None'; T3 'expected exactly 1 changed rule, found 0'; T4 'changelogUrl-carrying is 5, expected 6' — each RED for the designed reason",
+    "green_post_simulation": "T1–T4 all ok (T3 via DIFF_RANGE=HEAD working-tree form; the default committed-range form needs C01's commit — cf-217 usage idiom)"
+  },
+  "c03_baseline_observed": {
+    "chart-yaml-legs.sh": "rc=1 — k11: 36 vs 34 AND 22/5/1 vs 19/2/1 AND 'rules 5,8,8 sit before the .agents/** kill-switch' (AD-207/217/218 wave legs) — all three stale-class; the kill-switch-position leg is dev's re-pin-to-live-reality judgment per the chunk task",
+    "forgejo-renovate.sh": "rc=1 — t8: 36 vs 34 (+ legs-13 pin)",
+    "forgejo-move-config.sh": "rc=1 — m5 (line-210 count leg): 36 vs 34 (+ legs-13 pin)",
+    "kubernetes-mcp-version-floor.sh": "rc=1 — k2: 36 vs 34",
+    "services-values-pins.sh": "rc=1 — v3: 36 vs 34"
+  },
+  "commands_at_test_tip": {
+    "pass": [
+      "python3 -m json.tool renovate.json (census baseline: 36 rules / 22 sourceUrl / 5 changelogUrl / 1 fetchChangeLogs-off; external-dns rule at index 13, no changelogUrl)",
+      "bash tests/renovate/external-dns-changelog-rule.sh T1",
+      "npx aislop ci --changes (0 errors, 0 warnings)"
+    ],
+    "designed_red": [
+      "bash tests/renovate/external-dns-changelog-rule.sh T2 (changelogUrl absent)",
+      "bash tests/renovate/external-dns-changelog-rule.sh T3 (empty diff)",
+      "bash tests/renovate/external-dns-changelog-rule.sh T4 (5 vs 6)",
+      "the five C03-pinned scripts, all rc=1 on the count legs (see c03_baseline_observed)"
+    ]
+  },
+  "notes": [
+    "T2's description legs (non-empty + why-marker + no chunk ids) exceed the bare cf-217 URL-shape check — added because AC1/AC2 read 'description remains non-empty and carries the why-sentence' and the chunk Notes forbid history narration / chunk-id citation; the marker regex (link-only|matcher|compare-link) is a loose proxy, not a prose pin",
+    "T3 compares merge-base JSON vs HEAD JSON rule-by-rule (not raw-diff line shape): C01's edit MODIFIES existing lines (sourceUrl gains a comma, description extends), so cf-217's pure-addition 'no deleted lines' leg would be wrong here; the raw-diff grep leg only confirms the changelogUrl line is added",
+    "index-13 assertion in T2: the chunk goal names index 13 and forbids reordering; located by matchPackageNames per the chunk Notes, index asserted as the position-preservation leg",
+    "no helm legs anywhere (no chart touched by this plan); no pytest suite for renovate.json (house shape is bash+python3)"
+  ]
+}

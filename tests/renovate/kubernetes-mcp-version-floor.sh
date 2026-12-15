@@ -138,17 +138,21 @@ PY
   fi
 fi
 
-# k2 [AC2] — rule count == 34 and the eight baseline bodies byte-intact at
+# k2 [AC2] — rule count == 38 and the eight baseline bodies byte-intact at
 # their positions around the floor (the six C02-era originals, the cf-6 run -4
 # docker.io/alpine/helm hold at index 5, and the llama-swap scope rule that the
-# llama-swap echo-proxy ticket's pin chunk appended at a14c4c8c8).
-# The count is a snapshot literal: cf-96's drift re-pin moved it 7→8, AD-166
-# moves it to 33 (C01's 23 release-notes rules, then C03 deletes the no-op
-# golang rule, D33-2A), and main's run-454 gpt-researcher python-base hold
-# moves the merged tree to 34. Those rules append behind everything pinned
-# here, so the bodies and their positions hold; the count alone re-pins to
-# the merged value — the same posture forgejo-move-config.sh m5 and
-# services-values-pins.sh v3 take.
+# llama-swap echo-proxy ticket's pin chunk appended at a14c4c8c8 — the hold's
+# body carries the cf-214 sourceUrl enrichment, the scope rule's the AD-207
+# sourceUrl+changelogUrl one). The count is a snapshot literal: cf-96's drift
+# re-pin moved it 7→8, AD-166 moves it to 33 (C01's 23 release-notes rules,
+# then C03 deletes the no-op golang rule, D33-2A), main's run-454
+# gpt-researcher python-base hold moves the merged tree to 34, and AD-218's
+# dotnet + AD-217's mariadb + AD-216's MinusPod + AD-224's node rules move it
+# to 38. Those rules land behind
+# everything pinned here (AD-217's mariadb inserted mid-tail at index 30,
+# behind every pinned slot), so the bodies and their positions hold; the
+# count alone re-pins to the merged value — the same posture
+# forgejo-move-config.sh m5 and services-values-pins.sh v3 take.
 # The rule bodies are embedded as literals: today's renovate.json IS the
 # baseline, and "no other rule lost or changed" is provable only against it
 # (same convention as dev-mcp-fleet.sh's pinned literals; if an unrelated
@@ -225,10 +229,11 @@ ORIG_RULES = [
         "allowedVersions": "/^v3\\./"
     },
     {
-        "description": "Hold docker.io/alpine/helm — the forgejo-runner bake's helm tool stage (containers/forgejo-runner/Dockerfile) — on the v3 line: the docker-datasource twin of the helm/helm hold above, whose law it mirrors because ArgoCD renders this repo's charts with helm v3 (D38). Slash-wrapped: docker tags carry no v prefix, so a bare ^3. is not a valid range.",
+        "description": "Hold docker.io/alpine/helm — the forgejo-runner bake's helm tool stage (containers/forgejo-runner/Dockerfile) — on the v3 line: the docker-datasource twin of the helm/helm hold above, whose law it mirrors because ArgoCD renders this repo's charts with helm v3 (D38). Slash-wrapped: docker tags carry no v prefix, so a bare ^3. is not a valid range. sourceUrl points at helm/helm because the image's OCI label names alpine-docker/helm, an auto-build repo with no releases and no changelog; helm/helm GitHub Releases are the only viable source, and the tag families match (v3.22.2 ↔ 3.22.2), so release notes embed.",
         "matchPackageNames": ["docker.io/alpine/helm"],
         "matchDatasources": ["docker"],
-        "allowedVersions": "/^3\\./"
+        "allowedVersions": "/^3\\./",
+        "sourceUrl": "https://github.com/helm/helm"
     },
     {
         "description": "Hold kubectl to the lab cluster minor (k3s v1.36.x per charts/base/templates/k3s-version.yaml); a cluster minor upgrade must bump this pattern together with the Dockerfile pin. The pattern is slash-wrapped: a bare ^v1.36. is not a valid semver range, so renovate would error this dep at lookup with no updates.",
@@ -239,14 +244,16 @@ ORIG_RULES = [
         "description": "Scope the llama-swap image pin (extracted by the built-in helm-values manager from the repository:/tag: pair in charts/llama-swap/values.yaml) to llama-swap's release-versioned unified-vulkan-<N> tag family. Under the manager's default docker versioning the tag never parses as semver, so no update was ever proposed (the unified-vulkan-262 in-place rebuild of 2026-10-25, which crash-looped the gpu box, passed through unnoticed). A non-slash-wrapped regex would be an invalid semver range, hence versioning (not allowedVersions).",
         "matchPackageNames": ["ghcr.io/mostlygeek/llama-swap"],
         "matchDatasources": ["docker"],
-        "versioning": "regex:^unified-vulkan-(?<major>\\d+)$"
+        "versioning": "regex:^unified-vulkan-(?<major>\\d+)$",
+        "sourceUrl": "https://github.com/mostlygeek/llama-swap",
+        "changelogUrl": "https://github.com/mostlygeek/llama-swap/releases"
     },
 ]
 
 try:
     rules = load_cfg(cfg_path).get('packageRules') or []
-    if len(rules) != 34:
-        bad(f'k2: packageRules count is {len(rules)}, expected 34 (the eight baseline rules pinned below + the floor rule + the 25 rules later tickets appended behind them — cf-6\'s calendar rule, main\'s run-454 gpt-researcher python-base hold, the .agents/** kill-switch, and AD-166\'s 22 release-notes rules, C03 having dropped the no-op golang rule per D33-2A)')
+    if len(rules) != 38:
+        bad(f'k2: packageRules count is {len(rules)}, expected 38 (the eight baseline rules pinned below + the floor rule + the 29 rules later tickets appended behind them — cf-6\'s calendar rule, main\'s run-454 gpt-researcher python-base hold, the .agents/** kill-switch, AD-166\'s 22 release-notes rules (C03 having dropped the no-op golang rule per D33-2A), AD-218\'s dotnet, AD-217\'s mariadb, AD-216\'s MinusPod and AD-224\'s node rules)')
     floor_idx = [i for i, r in enumerate(rules)
                  if isinstance(r.get('matchPackageNames'), list) and r['matchPackageNames'] == [TARGET]
                  and 'allowedVersions' in r]
@@ -257,7 +264,7 @@ try:
         i = j if j < fi else j + 1
         if rules[i] != want_rule:
             bad(f'k2: packageRules[{i}] drifted from the baseline body (description {want_rule["description"][:40]!r}...): C02 forbids touching any other rule — got {rules[i]!r}')
-    ok('k2: exactly 34 packageRules; the eight baseline rule bodies are byte-intact at their positions around the floor (C02 AC2)')
+    ok('k2: exactly 38 packageRules; the eight baseline rule bodies are byte-intact at their positions around the floor (C02 AC2)')
 
     descs = [r.get('description') for r in rules]
     for want_rule in ORIG_RULES:

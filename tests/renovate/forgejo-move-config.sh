@@ -200,14 +200,16 @@ need(set(cfg) == KEYS,
 # the 11th. main's run-454 gpt-researcher python-base hold is the 12th;
 # AD-166 C01 appends its 23 release-notes rules after the .agents/**
 # kill-switch and C03 deletes the no-op golang rule (D33-2A), so the merged
-# count is 34. Legs: AD-166 C01's deletion of the inert '# changelog:'/'#
+# count is 34; AD-218's dotnet, AD-217's mariadb, AD-216's MinusPod and
+# AD-224's node rules take it to 38.
+# Legs: AD-166 C01's deletion of the inert '# changelog:'/'#
 # sourceUrl:' override manager takes them 13 to 12 (a regex manager copies
 # only its validMatchFields groups, so its sourceUrl capture was always
 # dropped) and main's coder-templates npm-pin leg (owner ruling 2026-12-06:
 # Renovate single-manages the Coder workspace toolchain pins) takes 12 to
 # 13 — each count re-pin lands in the same commit as the rule it counts
 # (pair-whole law).
-need(len(rules) == 34, f'packageRules has {len(rules)} entries, expected 34 (cf-135 D14\'s 9 + cf-6\'s calendar rule + the run -4 alpine/helm hold = 11, main\'s run-454 gpt-researcher python-base hold = 12, then AD-166\'s release-notes rules appended after the .agents/** kill-switch (23 at C01; C03 removed the no-op golang rule per D33-2A) = 34)')
+need(len(rules) == 38, f'packageRules has {len(rules)} entries, expected 38 (cf-135 D14\'s 9 + cf-6\'s calendar rule + the run -4 alpine/helm hold = 11, main\'s run-454 gpt-researcher python-base hold = 12, then AD-166\'s release-notes rules appended after the .agents/** kill-switch (23 at C01; C03 removed the no-op golang rule per D33-2A) = 34, plus AD-218\'s dotnet, AD-217\'s mariadb, AD-216\'s MinusPod and AD-224\'s node rules = 38)')
 need(len(legs) == 13, f'customManagers has {len(legs)} legs, expected 13 (AD-166 C01 deletes the "# changelog:"/"# sourceUrl:" override manager — its sourceUrl capture was always dropped, a regex manager copies only its validMatchFields groups — taking 13 to 12, and main\'s coder-templates npm-pin leg takes 12 to 13)')
 need(cfg.get('$schema') == 'https://docs.renovatebot.com/renovate-schema.json',
      f'$schema is {cfg.get("$schema")!r}')
@@ -223,7 +225,7 @@ PY
 then
   fail "m5: see the m5 detail above"
 fi
-ok "m5: 34 packageRules / 13 customManager legs and the pinned 13-key top-level keyset with every immutable value intact"
+ok "m5: 38 packageRules / 13 customManager legs and the pinned 13-key top-level keyset with every immutable value intact"
 
 # --- m6: workflow image line native shape (order-tolerant) ----------------------
 if [ ! -f "$WF" ]; then

@@ -351,14 +351,15 @@
       "versioning": "semver-coerced"
     },
     {
-      "description": "Point the changelog fetcher at external-dns upstream, which publishes external-dns-helm-chart-<version> releases.",
+      "description": "Point the changelog fetcher at external-dns upstream, which publishes external-dns-helm-chart-<version> releases. Link-only: the chart-tag infix defeats the exact-match release matcher (compare-links-only ceiling), so this surfaces the releases page rather than embedded notes.",
       "matchDatasources": [
         "helm"
       ],
       "matchPackageNames": [
         "external-dns"
       ],
-      "sourceUrl": "https://github.com/kubernetes-sigs/external-dns"
+      "sourceUrl": "https://github.com/kubernetes-sigs/external-dns",
+      "changelogUrl": "https://github.com/kubernetes-sigs/external-dns/releases"
     },
     {
       "description": "Point the changelog fetcher at seaweedfs upstream (releases named 4.56-style).",

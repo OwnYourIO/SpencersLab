@@ -19,12 +19,16 @@
 # upward.
 #
 #  - the release-notes packageRules (AD-166 C01 AC1/AC6, amended by C03 D33):
-#    22 rules appended after the `.agents/**` kill-switch, split 19 literal
-#    `sourceUrl` / 2 `changelogUrl` (the dashboards rule is the only templated
-#    one) / 1 digest rule with `fetchChangeLogs: "off"`, each carrying nothing
-#    outside that vocabulary plus `versioning`, which exactly two rules carry —
-#    wekan and seaweedfs, both `semver-coerced` (D33-1A, extended by D35). The
-#    wekan rule stays
+#    the census spans all 38 rules — the 26-rule tail behind the `.agents/**`
+#    kill-switch (AD-166's 22 + AD-218's dotnet + AD-217's mariadb + AD-216's
+#    MinusPod + AD-224's node) plus two pre-kill-switch carriers enriched in
+#    place: the alpine/helm hold (cf-214 `sourceUrl`) and the llama-swap scope
+#    rule (AD-207 `sourceUrl` + `changelogUrl`). Full census: 23 `sourceUrl` /
+#    8 `changelogUrl` (the
+#    dashboards rule is the only templated one) / 1 digest rule with
+#    `fetchChangeLogs: "off"`. `versioning` rides three carriers — wekan and
+#    seaweedfs, both `semver-coerced` (D33-1A, extended by D35), plus the
+#    llama-swap rule's unified-vulkan regex (AD-207). The wekan rule stays
 #    scoped to `services/home/prod/**`, where
 #    the built-in helmv3 manager reads the dep names the rule matches.
 #  - the `.agents/**` packageRule (card failure #3): vendored hash-locked
@@ -215,11 +219,17 @@ const SUPPORTED = ['github-tags', 'github-releases', 'git-refs', 'node-version',
 }
 
 // --- k11 [C01 T1/AC1]: the release-notes rule census -------------------------
-// AD-166's 22 rules are the tail of packageRules (C01 appended them behind the
-// .agents/** kill-switch, C03 deleted the no-op golang rule) and share one
-// vocabulary: a match scope, a description, and exactly one of sourceUrl /
-// changelogUrl / fetchChangeLogs, split 19 / 2 / 1 (plan "What lands", AD-166
-// D25 + D33-1A/D35's two-rule `versioning` exception: wekan, seaweedfs).
+// The release-notes rules are the tail of packageRules (AD-166 appended 22
+// behind the .agents/** kill-switch — its C01 added 23, its C03 deleted the
+// no-op golang rule — and AD-218/AD-217/AD-216/AD-224 added dotnet, mariadb,
+// MinusPod and node), sharing one vocabulary: a match scope, a description,
+// and sourceUrl / changelogUrl / fetchChangeLogs in any combination (the
+// census counts carriers, not rules: llama-swap, external-dns, mariadb and
+// MinusPod carry two fields). Full census 23 / 8 / 1 across all 38 rules: the
+// tail's 21 / 7 / 1 plus the two pre-kill-switch carriers enriched in place
+// (rule 5 alpine/helm hold — cf-214; rule 8 llama-swap scope rule — AD-207). `versioning` rides three carriers: wekan + seaweedfs
+// `semver-coerced` (D33-1A + D35) plus the llama-swap unified-vulkan regex
+// (AD-207).
 const rules = Array.isArray(cfg.packageRules) ? cfg.packageRules : [];
 const NOTES_KEYS = ['description', 'matchDatasources', 'matchUpdateTypes', 'matchPackageNames',
   'matchFileNames', 'sourceUrl', 'changelogUrl', 'fetchChangeLogs', 'versioning'];
@@ -230,19 +240,32 @@ const census = (rs) => ({
   off: atIdx(rs, (r) => r.fetchChangeLogs === 'off'),
 });
 const censusText = (c) => `sourceUrl ${c.src.length} / changelogUrl ${c.link.length} / fetchChangeLogs-off ${c.off.length}`;
-const shapeOk = (c) => c.src.length === 19 && c.link.length === 2 && c.off.length === 1;
+const shapeOk = (c) => c.src.length === 23 && c.link.length === 8 && c.off.length === 1;
 {
   const c = census(rules);
   const problems = [];
-  if (rules.length !== 34) problems.push(`packageRules has ${rules.length} entries, expected 34 (the 11 pre-AD-166 rules, main's run-454 gpt-researcher python-base hold, plus the 22 AD-166 release-notes rules appended after the .agents/** kill-switch — C03 deleted the no-op golang rule)`);
-  if (!shapeOk(c)) problems.push(`expected 19 sourceUrl + 2 changelogUrl + 1 fetchChangeLogs-off rule, got ${censusText(c)}`);
+  if (rules.length !== 38) problems.push(`packageRules has ${rules.length} entries, expected 38 (the 12 rules ahead of AD-166 — indices 0–11, the .agents/** kill-switch at 11 — the 22 AD-166 release-notes rules behind it, plus AD-218's dotnet, AD-217's mariadb, AD-216's MinusPod and AD-224's node rules)`);
+  if (!shapeOk(c)) problems.push(`expected 23 sourceUrl + 8 changelogUrl + 1 fetchChangeLogs-off rule, got ${censusText(c)}`);
   const killIdx = rules.findIndex((r) => Array.isArray(r.matchFileNames) && r.matchFileNames.includes('.agents/**'));
   const notesIdx = [...c.src, ...c.link, ...c.off];
-  const ahead = notesIdx.filter((i) => killIdx >= 0 && i < killIdx);
-  if (ahead.length) problems.push(`rules ${ahead} carry a release-notes field but sit before the .agents/** kill-switch — T1 appends at the END so the earlier rules keep the slots the count and byte-identity pins in forgejo-move-config.sh and services-values-pins.sh rely on`);
+  // The sanctioned pre-kill-switch carriers are exactly the two in-place
+  // enrichments — rule 5 (alpine/helm hold, cf-214 sourceUrl) and rule 8
+  // (llama-swap scope rule, AD-207 sourceUrl+changelogUrl). The slot law this
+  // leg guarded — appended rules never shift the pinned baseline slots — is
+  // enforced by the k2/v3 byte-identity pins (all at index <= killIdx); any
+  // other carrier ahead of the kill-switch is a release-notes field landed on
+  // a baseline rule outside the sanctioned pair.
+  const ahead = [...new Set(notesIdx.filter((i) => killIdx >= 0 && i < killIdx))].sort((a, b) => a - b);
+  if (JSON.stringify(ahead) !== JSON.stringify([5, 8])) problems.push(`pre-kill-switch release-notes carriers are ${ahead}, expected exactly [5, 8] — the alpine/helm hold (cf-214) and the llama-swap scope rule (AD-207), enriched in place; the appended tail stays behind the .agents/** kill-switch so the earlier rules keep the slots the count and byte-identity pins in forgejo-move-config.sh and services-values-pins.sh rely on`);
   for (const i of notesIdx) {
-    const outside = Object.keys(rules[i]).filter((k) => !NOTES_KEYS.includes(k));
-    if (outside.length) problems.push(`rule ${i} carries ${outside.join(', ')} — no key outside ${NOTES_KEYS.join('/')} may appear in a new rule (T1)`);
+    // The T1 key vocabulary governs the appended release-notes rules (the
+    // tail); the pre-kill-switch carriers are hold/scope rules whose own
+    // vocabulary (rule 5's allowedVersions hold) the k2/v3 byte-identity pins
+    // bind — an allowedVersions there is the hold's law, not a leak.
+    if (i > killIdx) {
+      const outside = Object.keys(rules[i]).filter((k) => !NOTES_KEYS.includes(k));
+      if (outside.length) problems.push(`rule ${i} carries ${outside.join(', ')} — no key outside ${NOTES_KEYS.join('/')} may appear in a new rule (T1)`);
+    }
     if (!(typeof rules[i].description === 'string' && rules[i].description.trim())) problems.push(`rule ${i} carries no description — every rule in this file has one, and descriptions are what explain_config shows`);
   }
   const templatedSrc = c.src.filter((i) => rules[i].sourceUrl.includes('{{'));
@@ -251,16 +274,21 @@ const shapeOk = (c) => c.src.length === 19 && c.link.length === 2 && c.off.lengt
   if (templatedLink.length !== 1) problems.push(`${templatedLink.length} changelogUrl rules are templated, expected exactly 1 — the custom.grafana-dashboards {{packageName}} link; the Loki rule is a literal URL`);
   const looseOff = c.off.filter((i) => JSON.stringify(rules[i].matchUpdateTypes) !== JSON.stringify(['digest']));
   if (looseOff.length) problems.push(`rules ${looseOff} set fetchChangeLogs off without scoping matchUpdateTypes to exactly ["digest"] — the hygiene rule (D16) must not silence version updates`);
-  // D33-1A widened the vocabulary with `versioning`; D35 ruled the carrying
-  // set to exactly {wekan, seaweedfs}, both coerced. The census keeps the
+  // D33-1A widened the vocabulary with `versioning`; D35 ruled the coerced
+  // carrying set to exactly {wekan, seaweedfs}. AD-207 added a third carrier
+  // in place — the llama-swap scope rule's unified-vulkan regex, the rule's
+  // own versioning predating its release-notes fields. The census keeps the
   // exception bounded — an unbounded key is a silent hole.
-  const vers = notesIdx.filter((i) => rules[i].versioning !== undefined);
-  const versOk = vers.length === 2
-    && vers.every((i) => rules[i].versioning === 'semver-coerced')
-    && JSON.stringify(vers.map((i) => rules[i].matchPackageNames).sort()) === JSON.stringify([['seaweedfs'], ['wekan']]);
-  if (!versOk) problems.push(`notes rules carrying versioning: ${JSON.stringify(vers.map((i) => [rules[i].matchPackageNames, rules[i].versioning]))} — exactly wekan + seaweedfs, both "semver-coerced" (D33-1A, D35)`);
+  const vers = [...new Set(notesIdx.filter((i) => rules[i].versioning !== undefined))];
+  const coerced = vers.filter((i) => rules[i].versioning === 'semver-coerced');
+  const regexed = vers.filter((i) => typeof rules[i].versioning === 'string' && rules[i].versioning.startsWith('regex:'));
+  const versOk = vers.length === 3
+    && JSON.stringify(coerced.map((i) => rules[i].matchPackageNames).sort()) === JSON.stringify([['seaweedfs'], ['wekan']])
+    && regexed.length === 1
+    && JSON.stringify(rules[regexed[0]].matchPackageNames) === JSON.stringify(['ghcr.io/mostlygeek/llama-swap']);
+  if (!versOk) problems.push(`notes rules carrying versioning: ${JSON.stringify(vers.map((i) => [rules[i].matchPackageNames, rules[i].versioning]))} — exactly wekan + seaweedfs "semver-coerced" (D33-1A, D35) plus the llama-swap unified-vulkan regex (AD-207)`);
   if (problems.length) for (const pr of problems) bad(`k11: ${pr}`);
-  else ok(`k11: the 22 appended rules are ${censusText(c)}, sit after the .agents/** kill-switch, and stay inside the T1 key vocabulary with versioning on the ruled pair only (wekan, seaweedfs — D33-1A + D35)`);
+  else ok(`k11: the ${rules.length} rules carry ${censusText(c)}, the tail sits after the .agents/** kill-switch (the two pre-kill-switch carriers are the sanctioned in-place enrichments), and the tail stays inside the T1 key vocabulary with versioning on the ruled carriers only (wekan + seaweedfs semver-coerced — D33-1A + D35 — plus the llama-swap regex, AD-207)`);
 }
 
 // --- k12 [C01 T2/AC6]: the dead override manager must not come back ----------
@@ -334,7 +362,7 @@ const shapeOk = (c) => c.src.length === 19 && c.link.length === 2 && c.off.lengt
 // --- k15 mutation [C01 AC1]: the k11 census is live, not vacuous -------------
 {
   const c = census(rules);
-  if (!shapeOk(c)) bad(`k15: mutation not runnable — the k11 shape (19/2/1) has not landed (${censusText(c)}); this line goes green in the commit k11 does`);
+  if (!shapeOk(c)) bad(`k15: mutation not runnable — the k11 shape (23/8/1) has not landed (${censusText(c)}); this line goes green in the commit k11 does`);
   else {
     const without = (i) => census(rules.filter((_, j) => j !== i));
     const after = [without(c.src[0]), without(c.link[0]), without(c.off[0])];
