@@ -1724,7 +1724,7 @@ app-template:
             # D9: the Prometheus-metrics fix landed exactly in 1.113.0
             # (metrics broken v1.110.0-1.112.x). From v1.111.0 the standard
             # image runs nonroot (uid 65532) by default.
-            tag: 1.113.4
+            tag: 1.113.5
             pullPolicy: IfNotPresent
           # The image entrypoint (/app/docker-entrypoint.sh) execs litellm
           # with these args (verified from the v1.113.0 image config, GHCR
