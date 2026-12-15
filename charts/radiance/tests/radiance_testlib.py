@@ -1815,7 +1815,11 @@ SWIFT_TP2_CLAIM_COUNT = "2"                 # both R9700 cards: claim-exclusive 
 #                        # 2/2 claimant, exactly one UP at a time (the pair-exclusivity law)
 SWIFT_TP2_NGRAM_PLACEMENT = "disk"          # the BF16 PLE table streams through the bounded
 #                        # row cache, shared across ranks, never pod RSS
-SWIFT_TP2_PREFIX_CACHE_MIB = "16384"        # the family figure
+SWIFT_TP2_PREFIX_CACHE_MIB = "32768"        # [2026-12-14 cf-269 AD-269, dated: the family
+#                        # figure 16384 was this lane's tier until the raise — swift-tp2
+#                        # ALONE moves (do-not-harmonize, the D38 precedent); the 16 GiB
+#                        # host tier could not hold the W-tier working set (723 entries /
+#                        # 2892 tokens evicted without a host copy). TP1 keeps 16384.]
 SWIFT_TP2_PREFIX_CACHE_TTL = "0"            # the fleet-wide retention era (D26)
 SWIFT_TP2_NUM_SPECULATIVE_TOKENS = "3"      # mirror q435-tp2: drafting ON. The native-MTP
 #                        # drafter's depth is boot-print-adjudicated (the q435 pair's 0/3 were
@@ -1861,10 +1865,16 @@ def swift_tp2_profile() -> dict:
     within THIS pair the window is shared). --model is NOT a delta: the pair stages
     the SAME djeddyau pack byte-for-byte (shared marker, zero fetch). The UNAUTHORED
     families stay the pair's shared law: kv i4r on both, disk ngram, tier 16384,
-    TTL 0, the sampler four — a shared value is NOT a delta."""
+    TTL 0, the sampler four — a shared value is NOT a delta.
+    [2026-12-14 cf-269 AD-269, dated: the tier LEFT the shared law — swift-tp2
+    alone raised its park tier to 32768 (the eviction-storm raise), so
+    --prefix-cache-mib is a MOVED leaf of the pair and joins the spread below;
+    the "tier 16384" wording above is the pre-raise record and stays true of
+    TP1.]"""
     return {**swift_profile(), "--tp": SWIFT_TP2_TP, "--tp-wire": SWIFT_TP2_TP_WIRE,
             "--max-num-seqs": SWIFT_TP2_MAX_NUM_SEQS,
             "--num-speculative-tokens": SWIFT_TP2_NUM_SPECULATIVE_TOKENS,
+            "--prefix-cache-mib": SWIFT_TP2_PREFIX_CACHE_MIB,
             "--served-model-name": SWIFT_TP2_SERVED_ID}
 
 # The KV dtype vocabulary (RESEARCH §4, 2.4.1): accepted for our families and
@@ -3617,9 +3627,17 @@ FLASH_PAIR_LAW = {
     # class to i8 — identical (i4r) on both members and undeclared by this pair, so a
     # planted per-lane kv move lands outside the declared set exactly like a smuggled
     # profile would.]
+    # [2026-12-14 cf-269 AD-269, dated — the SAME data channel the D38 fn<->long-context
+    # move rode: the swift-tp2 park-tier raise (16384 -> 32768) makes --prefix-cache-mib a
+    # MOVED leaf of the pair (TP1 keeps 16384), so prefix-cache-mib JOINS this row's value
+    # leaves and authored moves 5 -> 6 — the count law authored = len(moved) + len(added) + 1
+    # (identity) reads 4 + 1 + 1. This is DATA only: no `if lane ==` branch, the row's
+    # structure bytes are untouched. The twins still SHARE the pack and KV class, so the
+    # model leaf does not diff.]
     (SWIFT_APP_NAME, SWIFT_TP2_APP_NAME): {"value_leaves": {"tp", "max-num-seqs",
-                                                            "num-speculative-tokens"},
-                                           "added_leaves": {"tp-wire"}, "authored": 5,
+                                                            "num-speculative-tokens",
+                                                            "prefix-cache-mib"},
+                                           "added_leaves": {"tp-wire"}, "authored": 6,
                                            "fifth_plant": (ENV_KV_CACHE_DTYPE, "i8")},
 }
 

@@ -1,0 +1,47 @@
+{
+  "ticket": "cf-269-chore-radiance-swift-prefix-cache-32g",
+  "test_session": "agent-test (fresh session, launched after plan approval; single chunk C01)",
+  "tip_at_authoring": {
+    "branch": "cf-269-chore-radiance-swift-prefix-cache-32g",
+    "branch_point": "4f4084911618e158aad318a382ffcfbaa512dc0f",
+    "worktree": ".agents/worktrees/cf-269-chore-radiance-swift-prefix-cache-32g"
+  },
+  "suite": "charts/radiance/tests/test_cf269_prefix_cache_tier.py — NEW file (4 legs). The existing teeth the chunk Tests list names (the pair-fold walk test_tp2_variants, the render-vs-profile leg test_c03_generic_shell parameterized over COMPOSITION_LANES) already cover the row-data equality and the profile-vs-render binding; the new file adds only what no existing leg pins: the literal digits at the constant/profile/row/inventory surfaces.",
+  "coverage_map": {
+    "AC1 (services-values inventory, grep as test)": "test_cf269_services_values_tier_inventory — NEW: whole-document walk of services/gpu/prod/values.yaml, exactly ten RADIANCE_PREFIX_CACHE_MIB lanes, exactly one \"32768\" (radiance-swift-tp2), nine at EXPLORE §1 figures (16384 x8, 30720 long-context)",
+    "AC3 (pair-law row data)": "test_cf269_flash_pair_law_swift_row_repin — NEW: swift row value_leaves contains prefix-cache-mib and authored == 6 (the literals the generic walk reads as data, never pins)",
+    "AC3 (grammar identity, live)": "test_cf269_swift_pair_fold_grammar_identity — NEW (helm): len(moved)+len(added)+1 == row authored computed from the rendered pair_fold_diff, plus the rendered tier digits (16384, 32768) — the only leg pinning the swift pair's rendered digits; the set equality itself stays with the existing test_tp2_variants walk (not duplicated)",
+    "AC4 (override bites)": "test_cf269_swift_tp2_profile_carries_the_raised_tier — NEW: swift_tp2_profile()[--prefix-cache-mib] == \"32768\" while swift_profile() keeps \"16384\"; the CONSTANT is pinned beside the profile dict because a hardcoded spread leaving SWIFT_TP2_PREFIX_CACHE_MIB dangling renders green everywhere else (the inert-constant trap, other side)",
+    "render-vs-profile + pair-walk existing legs": "test_c03_composed_argv_equals_the_ruled_profile[radiance-swift-tp2], test_c03_rendered_env_is_the_single_sizing_authority[radiance-swift-tp2], test_c04_pair_delta_sets_are_generalized_data_all_pairs_green_at_once, test_flash_pair_delta_sets_are_pair_scoped_data — EXISTING, not edited; they bind profile<->rendered env<->services value transitively"
+  },
+  "per_leg_red_arms_pre_dev": {
+    "test_cf269_services_values_tier_inventory": "DESIGNED RED — swift-tp2 row still \"16384\" (values not moved yet)",
+    "test_cf269_swift_tp2_profile_carries_the_raised_tier": "DESIGNED RED — constant still \"16384\", spread lacks the override key",
+    "test_cf269_flash_pair_law_swift_row_repin": "DESIGNED RED — row lacks the leaf, authored still 5",
+    "test_cf269_swift_pair_fold_grammar_identity": "DESIGNED RED — grammar identity passes pre-dev (3+1+1 == 5, self-consistent); the tier-digit arm fails (prefix-cache-mib not yet a moved leaf). Post-dev both arms hold: 4+1+1 == 6 and (\"16384\",\"32768\")"
+  },
+  "natural_red_green": "the existing legs the chunk names (pair-fold walk, render-vs-profile) redden naturally between the values move and the re-pin IF they ever landed separately; C01 lands them in ONE commit (DECISIONS 2026-12-14), so the suite stays green across the chunk boundary. The new legs are red-only-until-dev by construction.",
+  "commands_at_test_tip": {
+    "pass": [
+      "helm dependency build charts/radiance => pass (fresh-worktree gap: charts/**/charts gitignored, tree stays clean — the cf-218 pattern)",
+      "helm lint charts/radiance => pass (regression proof; no chart bytes touched)",
+      "helm template gpu-radiance-swift-tp2 (lane block overlay) => pass",
+      "pytest charts/radiance/tests/test_cf269_prefix_cache_tier.py => 4 failed (all DESIGNED RED on their own AC assertions, pre-dev)",
+      "pytest charts/radiance/tests/ => 480 passed, 1 skipped, 20 failed: 4 = the new designed-red legs; 16 = PRE-EXISTING on this tip, unrelated to C01"
+    ],
+    "pre_existing_failures": "16 legs fail on .github/workflows/radiance-render-tests.yaml MISSING — test_resting_lanes test_c05_ci_extracts_and_renders_each_new_lane x9, test_scrape_annotations x2 (t4 monitor-objects, c07 merge-law), test_contract AC6 x2, test_q27_lane test_c15, test_c03_generic_shell test_c03_render_holds_the_pinned_invariants x2 — a retired-GitHub-Actions repo-level condition (AGENTS.md: .github/ retired 2026-12-09, workflows live in .forgejo/), present at the branch point before any C01 byte. NOT C01's scope; recorded for coord/review awareness so a reviewer does not attribute them to the chunk."
+  },
+  "repin_landed": {
+    "session": "agent-test (test-lane owner), continuation after dev landed task 1 (services value + dated comment, UNCOMMITTED)",
+    "tasks_landed": [
+      "radiance_testlib.py: SWIFT_TP2_PREFIX_CACHE_MIB \"16384\" -> \"32768\" + dated bracket comment",
+      "radiance_testlib.py: swift_tp2_profile() spread ADDS \"--prefix-cache-mib\": SWIFT_TP2_PREFIX_CACHE_MIB (the override that makes the constant bite) + dated docstring annotation (the \"tier 16384\" shared-law sentence is the pre-raise record, stays true of TP1)",
+      "radiance_testlib.py: FLASH_PAIR_LAW swift row — value_leaves += prefix-cache-mib, authored 5 -> 6, dated era-note bracket (D38 fn<->long-context data-channel shape; DATA only, no `if lane ==` branch)",
+      "receipt_gate.py: swift-tp2 lane prose — dated append-only bracket (\"park tier 16384\" is the pre-raise-era record; no bar/band/gate ROW resolves from the tier)"
+    ],
+    "between_state_captured": "after dev's task-1 (values moved) and BEFORE this re-pin, the suite showed 23 failed = 16 pre-existing + 3 cf269 legs still red (profile/row/grammar; the inventory leg had already flipped green on the values move) + 4 between-state reds: test_c03_generic_shell composed_argv[radiance-swift-tp2], test_c03_generic_shell rendered_env[radiance-swift-tp2], test_resting_lanes test_c05_lane_composes_its_transcribed_profile[radiance-swift-tp2], test_tp2_variants test_c04_pair_delta_sets_are_generalized_data_all_pairs_green_at_once. These are the natural reds the plan predicted between the values move and the re-pin; C01 lands them in ONE commit so they never ship red.",
+    "final_state": "all 7 target legs GREEN: the 4 cf269 legs (4 passed) + the 4 between-state reds flipped green. Suite: 484 passed, 1 skipped, 16 failed — the 16 are EXACTLY the pre-existing set above (no new failures, none of the between-state reds remain). helm lint charts/radiance => pass. npx aislop ci --changes => 0 errors / 0 warnings / 0 fixable on the changed files.",
+    "roster_note_flag": "chunk task 7 (.agents/notes/radiance-multi-instance-roster.md — the dated cf-269 row annotation in the D38 text shape) is OUTSIDE charts/**/tests/** and the edit was permission-denied by the role's write floor. Per the continuation brief's rule (out-of-lane task -> NEEDS_INFO, never write it), it is NOT landed here; it needs the coord/dev/owner lane. The annotation text is drafted and ready (raise 16384->32768, eviction-storm motivation, pair authored 5->6 with the re-pin, band digits unmoved / print-adjudicated)."
+  },
+  "helm PATH": "export PATH=$HOME/.local/bin:$PATH before any suite run (helm guard; without it the helm legs skip silently)"
+}

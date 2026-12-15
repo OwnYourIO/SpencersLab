@@ -1,0 +1,84 @@
+{
+  "feature": "2026/2026-12-chore-radiance-swift-prefix-cache-32g",
+  "plan_status": "complete",
+  "coord_session": "ses_d8945e309ffeWdMaCbddbBmZB3",
+  "test_session": "ses_d8925515effeZI0lewAEmj66KO",
+  "current_wave": 1,
+  "updated_at": "2026-12-14T16:05:00-07:00",
+  "kickoff": {
+    "session_model": "inherited",
+    "resolved_models": {
+      "route": "inherited",
+      "plan": null,
+      "code": null,
+      "context": null
+    },
+    "slug": "cf-269-chore-radiance-swift-prefix-cache-32g",
+    "worktree": "cf-269-chore-radiance-swift-prefix-cache-32g",
+    "local": true,
+    "run_tag": null,
+    "card": "Lw6S3nfjE8WxDrMQS",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "priority": { "raw": null, "class": "default" },
+    "claim": {
+      "set_id": "143c3b41-c8ea-456c-99bd-b394138f3717",
+      "pipelines": null,
+      "note": null
+    },
+    "origin_dir": "/home/coder/SpencersLab",
+    "branch": "cf-269-chore-radiance-swift-prefix-cache-32g",
+    "branch_source": "kickoff-mint-branch.sh at 4f4084911618e158aad318a382ffcfbaa512dc0f",
+    "commits": "per-chunk",
+    "board_context": "none at launch — ids resolved live (preload_board scoped In Process, board TNQJ2BrXenZovngTS)",
+    "preload": { "at": "2026-12-14T15:44:00-07:00", "tool": "dev-boards.preload_board", "cards": "in-process scoped", "degraded": false },
+    "card_details": { "at": "2026-12-14T15:45:00-07:00", "tool": "dev-boards.get_card_details", "degraded": false }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "final_review": {"verdict": "APPROVED", "session": "ses_d88db135dffeyN1ceDucUipQYz", "at": "2026-12-14T16:40:00-07:00"},
+      "dev_session": "ses_d88ee20caffeqCK3gTXi071yyc",
+      "handoffs": [
+        {
+          "agent": "agent-test",
+          "session": "ses_d8925515effeZI0lewAEmj66KO",
+          "status": "DONE",
+          "files_changed": ["charts/radiance/tests/test_cf269_prefix_cache_tier.py", ".agents/plans/2026/2026-12-chore-radiance-swift-prefix-cache-32g/test_results.json", ".agents/plans/2026/2026-12-chore-radiance-swift-prefix-cache-32g/chunks/C01.md (## Test notes only)"],
+          "commands_run": ["pytest charts/radiance/tests/test_cf269_prefix_cache_tier.py => fail (4 DESIGNED RED pre-dev)", "helm dependency build charts/radiance => pass", "helm lint charts/radiance => pass", "helm template gpu-radiance-swift-tp2 => pass", "pytest charts/radiance/tests/ => fail (480 passed/1 skipped; 4 designed-red; 16 PRE-EXISTING retired-.github workflow failures)", "npx aislop => pass"],
+          "friction": ["fresh worktree lacked chart dep — helm dependency build charts/radiance first (cf-218 pattern)", "16 pre-existing suite failures on this tip (retired .github/ workflow file), recorded in test_results.json"]
+        },
+        {
+          "agent": "agent-dev-pr",
+          "session": "ses_d88ee20caffeqCK3gTXi071yyc",
+          "status": "NEEDS_INFO",
+          "files_changed": ["services/gpu/prod/values.yaml (UNCOMMITTED — task 1: tier 16384→32768 swift-tp2 + dated AD-269 annotation)"],
+          "commands_run": ["helm lint charts/radiance => pass", "helm template charts/radiance => pass", "grep AC1 inventory => pass", "pytest test_cf269_prefix_cache_tier.py => 1 passed / 3 designed-red", "pytest charts/radiance/tests/ => 477 passed / 1 skipped / 23 failed (16 pre-existing + 3 designed-red + 4 between-state)", "npx aislop ci --changes => pass"],
+          "note": "tasks 2-6 (testlib + receipt_gate re-pin) denied by the agent-dev-pr charts/**/tests/** floor — plan-vs-matrix contradiction; no commit per the ONE-commit law; coord routes tasks 2-6 to the test session, dev finishes the single commit"
+        },
+        {
+          "agent": "agent-test",
+          "session": "ses_d8925515effeZI0lewAEmj66KO",
+          "status": "NEEDS_INFO (task 7 out-of-lane, routed back to dev)",
+          "files_changed": ["charts/radiance/tests/radiance_testlib.py", "charts/radiance/tests/receipt_gate.py"],
+          "note": "tasks 2-6 landed; 7 target legs green, suite at exactly the 16 pre-existing failures; task 7 (.agents/notes/) flagged — dev lane owns it"
+        },
+        {
+          "agent": "agent-dev-pr",
+          "session": "ses_d88ee20caffeqCK3gTXi071yyc",
+          "status": "DONE",
+          "files_changed": ["services/gpu/prod/values.yaml", "charts/radiance/tests/radiance_testlib.py", "charts/radiance/tests/receipt_gate.py", ".agents/notes/radiance-multi-instance-roster.md", "charts/radiance/tests/test_cf269_prefix_cache_tier.py"],
+          "commit": "0f2e328858feeba4d0fff7088765eb9e4cd1cec3",
+          "commands_run": ["helm lint charts/radiance => pass", "helm template charts/radiance => pass", "pytest test_cf269_prefix_cache_tier.py => pass (4)", "pytest charts/radiance/tests/ => 484 passed/1 skipped/16 failed (exactly the pre-existing set)", "npx aislop ci --changes => pass (0/0/0)", "AC1 grep inventory => pass", "git commit with Card trailer => pass"],
+          "friction": ["none new"]
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

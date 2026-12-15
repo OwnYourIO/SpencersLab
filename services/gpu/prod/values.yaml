@@ -5726,9 +5726,18 @@ radiance-swift-tp2:
               - name: RADIANCE_NGRAM_PLACEMENT
                 value: disk
               # THE PARKING TIER, the family figure 16384: it lands inside the
-              # pod cgroup, so the pair below funds it.
+              # pod cgroup, so the pair below funds it. [2026-12-14 cf-269
+              # AD-269, dated: the lane's tier moved 16384 -> 32768 (32 GiB) —
+              # the 16 GiB host tier could not hold the W-tier working set
+              # (723 entries / 2892 tokens evicted without a host copy and
+              # re-prefilled). swift-tp2 alone moved; every sibling keeps its
+              # figure (do-not-harmonize, the D38 precedent). The "family
+              # figure 16384" sentence above is the pre-raise-era record. The
+              # +16 GiB against the 40Gi/60Gi band below is
+              # boot-print-adjudicated (the plan's Q1 rider) — the doubled
+              # tier prints its own boot figure at the next restart.]
               - name: RADIANCE_PREFIX_CACHE_MIB
-                value: "16384"
+                value: "32768"
               # TTL 0, the fleet-wide retention era (D26): keep retained prefix
               # entries and snapshots until the memory is wanted. RAM-neutral.
               - name: RADIANCE_PREFIX_CACHE_TTL
