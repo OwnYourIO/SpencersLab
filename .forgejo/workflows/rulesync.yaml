@@ -40,7 +40,7 @@ jobs:
     # Bounds the running job (checkout + cold npx download + the check);
     # queue wait on the capacity-1 pods is not what a job timeout measures.
     timeout-minutes: 10
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - name: Checkout
         uses: actions/checkout@v7

@@ -47,7 +47,7 @@ jobs:
     # Bounds the running job (full-history fetch + cold npx download + the
     # scan of the changed files); queue wait is not what this measures.
     timeout-minutes: 15
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - name: Checkout
         uses: actions/checkout@v7

@@ -161,7 +161,7 @@ jobs:
     # registries, and dev's empty ledger no longer fans out.
     if: contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')
     timeout-minutes: 10
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     # Display name (the family display law, owner ruling 2026-12-06).
     name: detect charts
     outputs:
@@ -279,7 +279,7 @@ jobs:
     if: contains(vars.ROLE, 'prod')
     timeout-minutes: 15
     needs: changes
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     # The runner appends the matrix value to this name per cell, so a generic
     # name reads "build charts (llama-swap)" on real cells and "build charts
     # (none)" on the D52 sentinel — the designed nothing-to-run pass, never a
@@ -692,7 +692,7 @@ jobs:
     # (~7.5 min) fits the fleet non-build floor of 10.
     timeout-minutes: 10
     needs: [build, changes]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     # ONE publisher for the whole fleet (owner ruling 2026-12-06: the
     # combined publisher supersedes D22's cross-forge identity separation
     # for this lane). Containment (owner ruling 2026-12-10, total form):
@@ -1103,7 +1103,7 @@ jobs:
     # verdict: nothing to build IS a success. The next fan observes it.
     needs: changes
     timeout-minutes: 10
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     # Display name (the family display law, owner ruling 2026-12-06).
     name: charts lane complete
     steps:

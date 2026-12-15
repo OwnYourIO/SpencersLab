@@ -164,7 +164,7 @@ jobs:
   detect-changes:
     if: contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')
     timeout-minutes: 10
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     outputs:
       changed-templates: ${{ steps.detect.outputs.changed-templates }}
       nmap: ${{ steps.ledger.outputs.nmap }}
@@ -305,7 +305,7 @@ jobs:
     if: contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')
     timeout-minutes: 30
     needs: detect-changes
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     # The runner appends the matrix value to this name per cell, so a generic
     # name reads "push coder-templates (kubernetes)" on real cells and "push
     # coder-templates (none)" on the D52 sentinel — the designed nothing-to-run
@@ -421,7 +421,7 @@ jobs:
     # the next fan keeps observing it.
     needs: detect-changes
     timeout-minutes: 10
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - name: lane complete
         run: |
