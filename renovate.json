@@ -648,6 +648,13 @@
       "changelogUrl": "https://github.com/docker/docker/releases"
     },
     {
+      "description": "busybox has no machine-readable changelog: no CHANGELOG.md, no GitHub Releases on docker-library/busybox (0 releases, 0 tags) or mirror/busybox (0 releases, 1_36_1-style stale tags that never match 1.38.0), the image carries no OCI source label and Renovate's curated source-urls has no entry — link the upstream news page (the de facto changelog) link-only; zero lookup impact.",
+      "matchPackageNames": [
+        "docker.io/library/busybox"
+      ],
+      "changelogUrl": "https://busybox.net/news.html"
+    },
+    {
       "description": "AD-226: .forgejo workflows' runs-on: labels are Forgejo runner-routing labels (pool: charts/forgejo-runner/values.yaml), not GitHub-hosted runner selectors — no lab runner advertises ubuntu-26.04; hold the github-runners datasource (PR #80 class).",
       "matchDatasources": [
         "github-runners"

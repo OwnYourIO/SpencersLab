@@ -1,0 +1,117 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-16T08:46:51-07:00, from get_card_details via agent-board-coord-pr (ses_d8080c35effedLdEW9WTshYzxH); fields reflect the post-plan write-back (slug line appended, Priority stamped 5, unchecked checklist items pruned)
+# writer: agent-board-coord-pr   role: claimed card of this run
+id: TsPWByhxFmCipAu8g
+card_number: 280
+title: "Research dependency update: Update docker.io/library/busybox Docker tag to v1.38"
+description: |
+  ## Dependency Update Research
+
+  **PR:** [#257](https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/257)
+  **Branch:** `renovate/docker.io-library-busybox-1.x`
+
+  ## Research Tasks
+
+  ### Round 1: External Changelog Source Investigation
+  Investigate whether there is a viable source of external changelogs for this dependency. Renovate supports changelog tracking - research how this could be configured to fill the gap.
+
+  ## Renovate Changelog Tracking Research
+
+  **How Renovate detects changelogs:**
+  1. Identifies a source URL from the datasource response for a package
+  2. Checks if the source URL is on a supported platform (e.g. GitHub)
+  3. Looks for "Releases" metadata and commonly known "changelog" file names
+  4. Filters releases to only include versions being updated by the current PR
+  5. Formats and embeds results into the PR body
+
+  **Configuration options:**
+  - `fetchChangeLogs`: Top-level config controlling when to fetch changelogs (can be "off" or "branch")
+  - `changelogUrl`: Adds a link to the PR body but doesn't fetch the changelog itself
+
+  **For non-GitHub platforms (like Forgejo):**
+  - Most open source packages are on github.com
+  - Fetching changelogs from github.com requires a GitHub token
+  - Running Renovate on self-hosted platforms needs a GitHub.com Personal Access Token
+
+  **Key insight:** Renovate CAN track external changelogs if the source repository is accessible and follows conventions. For dependencies where Renovate doesn't provide changelogs, we need to manually investigate the source repository's release notes or changelog files.
+
+  **Questions to answer:**
+  - Does the upstream project maintain a changelog (CHANGELOG.md, RELEASES.md, etc.)?
+  - Is the source repository accessible (GitHub, GitLab, etc.)?
+  - Could Renovate be configured to fetch changelogs for this dependency?
+  - What would the `changelogUrl` or `fetchChangeLogs` configuration look like?
+
+  ### Round 2: Version Change Analysis
+  Find the changes between the current version and the updated version.
+
+  **Tasks:**
+  1. Report the changes between versions (release notes, commit logs, etc.)
+  2. Highlight any changes that are HIGH RISK for needing configuration changes
+  3. Identify breaking changes, deprecations, or migration requirements
+  4. Note any security fixes or critical patches
+
+  **Deliverables:**
+  - Summary of changes between versions
+  - Risk assessment highlighting configuration-breaking changes
+  - Recommendation: safe to merge, needs review, or needs configuration changes
+
+  ## Additional Instructions
+
+  **Important:** After completing your research, post a comment on the PR (link above) with the information you find. This includes:
+  - Round 1 findings: whether a viable external changelog source exists and how Renovate could be configured to fill the gap
+  - Round 2 findings: summary of changes between versions, risk assessment highlighting configuration-breaking changes, and your recommendation
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: 3
+parent_id: ""
+label_ids: [PnhFKk, vwu4tW]
+labels:
+  PnhFKk: "Provider: Local"
+  vwu4tW: "Pipeline: Dependencies"
+custom_fields:
+  "slug": "[ad-280-dep-busybox-v1-38](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d8080c35effedLdEW9WTshYzxH)"
+  "Priority": "5"
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Max sessions": null
+  "Provider": null
+slug_stack: ["ad-280-dep-busybox-v1-38"]
+current_slug: "ad-280-dep-busybox-v1-38"
+checklists:
+  - id: rKCBPd8SN2JcB8gQ5
+    title: "Model(s)"
+    items: []
+  - id: DeBRtX9W3ccws6YfE
+    title: "Services"
+    items: []
+  - id: wbpjQCgSLBNYutHMB
+    title: "Type"
+    items: []
+  - id: pnbjuRxAyfHS3hzBs
+    title: "Lifecycle"
+    items: []
+  - id: 333aoa4KaA8a83Aq4
+    title: "Human in the Loop"
+    items: []
+dependencies: []
+comments:
+  items:
+    - text: "Claimed by agent-board-coord-pr (scheduled reconcile spawn)."
+    - text: "Plan approved (batched round answered, all 5 questions)."
+  total: 2
+  overflow: 0
+  timestamps: unavailable

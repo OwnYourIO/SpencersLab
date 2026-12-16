@@ -1,0 +1,38 @@
+{
+  "role": "agent-test",
+  "date": "2026-12-16",
+  "chunk": "C01",
+  "new_test_files": [],
+  "note": "Q4: no new test script — the six existing count-pin suites are the test surface. No test files written; this run delivered the pre-flight measurement + Test notes in chunks/C01.md.",
+  "c02": "no test surface (chunk Tests section already says none — read-back IS the verification); file untouched",
+  "baseline_pre_dev": {
+    "tree": "untouched, renovate.json 41 rules",
+    "results": {
+      "tests/renovate/kubernetes-mcp-version-floor.sh": "pass",
+      "tests/renovate/github-runners-hold-rule.sh": "pass",
+      "tests/renovate/chart-yaml-legs.sh": "pass",
+      "tests/renovate/forgejo-move-config.sh": "pass",
+      "tests/renovate/services-values-pins.sh": "pass",
+      "tests/services/forgejo-renovate.sh": "pass",
+      "tests/renovate/catthehacker-changelog-url-rule.sh": "pass",
+      "tests/renovate/chart-pin-extraction-guard.sh": "pass"
+    }
+  },
+  "simulated_rule_at_index_40": {
+    "method": "busybox changelogUrl rule inserted at index 40 + standalone playsms renovate annotation, uncommitted, restored via git checkout (tree verified clean, 41 rules, 0 annotation lines after restore)",
+    "results": {
+      "tests/renovate/kubernetes-mcp-version-floor.sh": "fail: k2 count 42 != 41",
+      "tests/renovate/chart-yaml-legs.sh": "fail: k11 count 42 != 41 AND census changelogUrl 10 != 9 (second literal — finding F2)",
+      "tests/renovate/forgejo-move-config.sh": "fail: m5 count 42 != 41",
+      "tests/renovate/services-values-pins.sh": "fail: v3 count 42 != 41",
+      "tests/renovate/github-runners-hold-rule.sh": "fail: T2 tail-position (hold at 39, expected len-2=40) — finding F1, coord decision needed",
+      "tests/services/forgejo-renovate.sh": "fail: t8 count 42 != 41",
+      "tests/renovate/catthehacker-changelog-url-rule.sh": "pass (tail law holds: busybox before it, catthehacker last)",
+      "tests/renovate/chart-pin-extraction-guard.sh": "pass (Q5 standalone annotation shape is g4-clean)"
+    }
+  },
+  "findings": {
+    "F1": "github-runners-hold-rule.sh T2 asserts the hold rule sits immediately before catthehacker; busybox at index 40 (Q3 ruling) reddens T2 even after the EXPECTED_RULES re-pin. Options: busybox at index 39 (contradicts Q3) or amend T2's assertion. Coord/user call.",
+    "F2": "chart-yaml-legs.sh k11 census (shapeOk :250, message :255, comment :233) is a literal the plan's re-pin task list omits — 9 changelogUrl carriers must re-pin to 10; k15 mutation follows shapeOk automatically."
+  }
+}
