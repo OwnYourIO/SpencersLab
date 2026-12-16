@@ -337,6 +337,47 @@ if n(f1) != n(f2):
     print("frontmatter drift between source and generated mirror"); sys.exit(1)
 PY
 
+# AD-273 C01 rung proof: content-shaped, never numstat-shaped. The
+# write-scope widening delta on a coord-family file is EXACTLY: body
+# (everything after the frontmatter) byte-identical, and the frontmatter
+# differing only in (a) the description's write-scope clause and (b) the
+# one appended `edit .agents/plans/**/QUESTIONS.md` allow row. Exit 0 =
+# proven AD-273; exit 3 = not AD-273 (fall through to the historical
+# ladder); exit 1 = AD-273-shaped but malformed (the rung reddens).
+cat >"$TMP/ad273.py" <<'PY'
+import re, subprocess, sys, yaml
+f, base = sys.argv[1], sys.argv[2]
+cur = open(f, encoding="utf-8").read()
+old = subprocess.run(["git", "show", f"{base}:{f}"], capture_output=True, text=True).stdout
+def split(t):
+    m = re.match(r"^---\n(.*?)\n---\n", t, re.S)
+    assert m, f"{f}: no frontmatter"
+    return m.group(1), t[m.end():]
+of, ob = split(old)
+nf, nb = split(cur)
+if ob != nb:
+    print(f"{f}: body outside the frontmatter moved"); sys.exit(1)
+od = yaml.safe_load(of) or {}
+nd = yaml.safe_load(nf) or {}
+odp = (od.get("opencode") or {}).get("permissions") or od.get("permissions") or []
+ndp = (nd.get("opencode") or {}).get("permissions") or nd.get("permissions") or []
+qrow = {"action": "edit", "resource": ".agents/plans/**/QUESTIONS.md", "effect": "allow"}
+added = [p for p in ndp if p not in odp]
+removed = [p for p in odp if p not in ndp]
+if qrow not in ndp:
+    sys.exit(3)
+if added != [qrow] or removed:
+    sys.exit(3)
+od_desc = " ".join(str(od.get("description") or "").split())
+nd_desc = " ".join(str(nd.get("description") or "").split())
+if od_desc == nd_desc:
+    sys.exit(3)
+if "QUESTIONS.md" not in nd_desc or "STATE.json" not in nd_desc \
+        or "DECISIONS.md" not in nd_desc or "FRICTION.md" not in nd_desc:
+    print(f"{f}: the description delta is not the write-scope clause widening"); sys.exit(1)
+sys.exit(0)
+PY
+
 # s4 mechanism: the SHELL7-ONLY OR-form (this suite owns the absolute presence
 # duty; the ladders one rung down live in the sibling suites).
 cat >"$TMP/splice4.py" <<'PY'
@@ -493,6 +534,12 @@ NAMING_STRIP = [CREATE_RETIRED] + NAMING
 # projection like the naming rows (the seven-allow duty keeps its teeth) and
 # admitted whole, exactly once, on the BOARD pair only.
 RULESGRANT = {"action": "edit", "resource": "charts/wekan/rules/**", "effect": "allow"}
+# AD-273 C01 (2026-12-15): the coord write-scope widening adds one scoped
+# `edit .agents/plans/**/QUESTIONS.md` allow to every coord variant. Stripped
+# from the core projection like the rules grant — the seven-allow duty keeps
+# its teeth — and the row itself is pinned whole by the cfpins want_edits
+# census above.
+QUESTSGRANT = {"action": "edit", "resource": ".agents/plans/**/QUESTIONS.md", "effect": "allow"}
 def perms(path):
     m = re.match(r"^---\n(.*?)\n---\n", open(path).read(), re.S)
     assert m, f"{path}: no YAML frontmatter"
@@ -508,8 +555,8 @@ def splice(seq):
 b, c = perms(base_path), perms(cur_path)
 if b[0] != {"action": "*", "resource": "*", "effect": "deny"}:
     print("deny-baseline first rule changed at base — the suite's premise broke"); sys.exit(1)
-b_core = [p for p in b if not is_git(p) and p not in NAMING_STRIP and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT]
-c_core = [p for p in c if not is_git(p) and p not in NAMING_STRIP and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT]
+b_core = [p for p in b if not is_git(p) and p not in NAMING_STRIP and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT and p != QUESTSGRANT]
+c_core = [p for p in c if not is_git(p) and p not in NAMING_STRIP and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT and p != QUESTSGRANT]
 want, i = splice([p for p in b_core if p not in SHELL7])
 if want is None:
     print(f"base must carry exactly one opencode '*' allow, found {i}"); sys.exit(1)
@@ -954,7 +1001,9 @@ edits = sorted(p.get("resource") for p in ps if p.get("action") == "edit")
 # CARD*.yaml joins the edit roster only on the BOARD pair (the card-run
 # contract's registration file, C15-era); the plain coord family has no card.
 # cf-196 C02 rides the same board-only rule for the tracked rules-artifact file.
-want_edits = [".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md"]
+# AD-273 C01 (2026-12-15): the coord write-scope widening adds QUESTIONS.md to
+# EVERY coord variant (the question ledger is coord-written on both classes).
+want_edits = [".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md", ".agents/plans/**/QUESTIONS.md"]
 if need_dev_boards:
     want_edits.append(".agents/plans/**/CARD*.yaml")
     want_edits.append("charts/wekan/rules/**")
@@ -1361,6 +1410,18 @@ if want s4; then
       python3 "$TMP/atpos4.py" "$f" \
         || fail "s4: $f is mid-merge (MERGE_HEAD present) and the resolution does not pre-validate the landing commit's arm-B posture — want the literal sanctioned family block + whole cf-72 continuation at the pinned position before the merge commit"
     else
+      # AD-273 C01 rung (2026-12-15): runs ahead of the numstat ladder
+      # because its +4 add collides with the historical 83:4/90:4 qd
+      # geometries at this base — the ladder cannot express it by count.
+      # Content-proof only: exit 0 continues, exit 3 falls through to the
+      # ladder untouched, anything else is a malformed AD-273 delta.
+      ad273_rc=0
+      python3 "$TMP/ad273.py" "$f" "$BASE" || ad273_rc=$?
+      case "$ad273_rc" in
+        0) continue ;;
+        3) : ;;
+        *) fail "s4: $f carries an AD-273-shaped delta that violates the proof (body moved, or more than the description write-scope clause + the one QUESTIONS.md edit row changed)" ;;
+      esac
       bc=$(git show "$BASE:$f" | grep -c '^[[:space:]]*- action: shell' || true)
       ns=$(git diff --numstat "$BASE" -- "$f" | head -n 1 || true)
       add=$(printf '%s' "${ns:-0	0}" | cut -f1)

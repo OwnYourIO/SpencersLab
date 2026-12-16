@@ -2982,6 +2982,12 @@ if any(p.get("effect") == "allow" and p.get("action") in FLEET and p.get("resour
     errs.append("a fleet MCP row carries a non-'*' resource (the row shape is action NAME*, resource '*', allow)")
 last = perms[-1]
 C05_CLOSE = {"action": "edit", "resource": ".agents/plans/**/CARD*.yaml", "effect": "allow"}
+# AD-273 C01 (2026-12-15): the coord write-scope widening appends the
+# QUESTIONS.md ledger grant directly behind the base tail on the coord pair
+# (whose tail IS the FRICTION.md row) — the same sanctioned-extension shape
+# C05 established for CARD*.yaml. The board pair keeps QUESTIONS.md before
+# its CARD*.yaml tail, so its last row never moves.
+AD273_CLOSE = {"action": "edit", "resource": ".agents/plans/**/QUESTIONS.md", "effect": "allow"}
 if base_path:
     # The tail law, re-pinned for cf-140 C05 (stale-pin class, DECISIONS
     # 2026-11-25 — the law predated the chunk's note-for-dev, which
@@ -3002,8 +3008,10 @@ if base_path:
         tail = pb[-1] if pb else None
         c05_ok = (perms[-1] == C05_CLOSE and tail is not None
                  and len(perms) > len(pb) and perms[-2] == tail)
-        if tail is not None and not (perms[-1] == tail or c05_ok):
-            errs.append(f"the LAST permission row moved vs base ({tail} -> {perms[-1]}) — new rows land before the tail, never after it, EXCEPT the sanctioned cf-140 C05 CARD*.yaml row closing the block directly behind the base tail (the push floor/exception ladder is load-bearing)")
+        ad273_ok = (perms[-1] == AD273_CLOSE and tail is not None
+                    and len(perms) > len(pb) and perms[-2] == tail)
+        if tail is not None and not (perms[-1] == tail or c05_ok or ad273_ok):
+            errs.append(f"the LAST permission row moved vs base ({tail} -> {perms[-1]}) — new rows land before the tail, never after it, EXCEPT the sanctioned cf-140 C05 CARD*.yaml row or the AD-273 C01 QUESTIONS.md row closing the block directly behind the base tail (the push floor/exception ladder is load-bearing)")
 elif not (last.get("action") == "shell" and str(last.get("resource", "")).startswith("git")):
     errs.append("no base copy and the last row is not a git row (harness fault — the caller must pass the base copy)")
 if errs:

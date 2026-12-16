@@ -20,6 +20,7 @@ Every feature gets its own folder under the plan root `.agents/plans/`, named `<
 - `RESEARCH.md` — optional: the deep-research summary `agent-research` writes on demand, next to the plan file (findings with sources, contradictions, implications for the plan). Everyone reads it at run start if it exists.
 - `EXPLORE.md` — optional: the exploration summary `agent-explore` writes next to the plan file before research and planning (grounded file locations, MCP/cluster ids, call shapes, gotchas). Everyone reads it at run start if it exists.
 - `FRICTION.md` — append-only friction log: what blocked or slowed agents down, each with the resolution used. Everyone reads it at run start so known workarounds are not rediscovered; agents report new items via RESULT `friction:`; only coord appends.
+- `QUESTIONS.md` — append-only question ledger: every question the coord considered while triaging it, with its options and the answer taken. Only coord writes it; it is minted into the ticket folder at intake from `.agents/plans/templates/QUESTIONS.md`. Everyone reads it at run start so a recorded question is never re-asked.
 - `chunks/<chunk-id>.md` — one file per chunk: tasks, files in scope, acceptance criteria, test list, review notes.
 - `CARD.yaml` — board runs only: the card this run holds — request text, checklists, labels, edges, slug stack; coordinator-written at kickoff (from one `get_card_details` call), reconciler-refreshed on human changes. A non-board run has no card and no such file. The format's single normative home is the `wekan-mcp` skill's Card details block section — cited, never restated here.
 - `STATE.json` `kickoff.session_model` and `kickoff.resolved_models {route, plan, code, context}` — coordinator-written machine state (cf-178): the session record read once at Hand-off (the `pipeline-kickoff` skill owns the read), carrying what the run ACTUALLY runs on — the session's own model, the alias route (or `inherited`), the resolved plan/code ids, and the declared-vs-effective context pair. Every later agent READS these instead of re-deriving model facts from memory or prose; only coord writes them. The template line-set lives in `.agents/plans/templates/STATE.json`; the resolution law lives in `pipeline-models` (Routes).
@@ -37,6 +38,7 @@ You never receive another agent's conversation and you must not assume shared me
 6. `RESEARCH.md` (if it exists — research grounded upstream of you)
 7. `EXPLORE.md` (if it exists — exploration grounding from `agent-explore`)
 8. `FRICTION.md` (known workarounds — do not rediscover them)
+9. `QUESTIONS.md` (questions already considered and the answers taken — do not re-ask them)
 
 ## RESULT block
 

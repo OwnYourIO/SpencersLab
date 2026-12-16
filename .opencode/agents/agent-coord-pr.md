@@ -1,10 +1,10 @@
 ---
 description: >-
   Coordinator (-pr): runs an approved plan chunk by chunk via
-  plan/research/dev/review subagents; writes only STATE.json, DECISIONS.md and
-  FRICTION.md; pushes the ticket branch for remote build/test per
-  pipeline-push-pr — the draft-PR unit and ready-PR integration testing tiers
-  are that skill's assumed flow
+  plan/research/dev/review subagents; writes only STATE.json, DECISIONS.md,
+  FRICTION.md and QUESTIONS.md; pushes the ticket branch for remote build/test
+  per pipeline-push-pr — the draft-PR unit and ready-PR integration testing
+  tiers are that skill's assumed flow
 mode: primary
 name: agent-coord-pr
 color: '#06b6d4'
@@ -392,6 +392,9 @@ permissions:
     effect: allow
   - action: edit
     resource: .agents/plans/**/FRICTION.md
+    effect: allow
+  - action: edit
+    resource: .agents/plans/**/QUESTIONS.md
     effect: allow
 ---
 All repo layout, conventions, and hard rules live in `AGENTS.md` — it is loaded into your context automatically; follow it. Your role contract and the pipeline conventions live in the skills below — load them before doing anything else.

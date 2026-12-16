@@ -1123,6 +1123,11 @@ fi
 # same per-file dashboard-entry class as cf-179 C06/AM-17 in the c7 union.
 # EXACT FILE ONLY, no directory glob: the sibling values.yaml, the umbrella
 # configmap template and any future dashboards sibling stay refused here.
+# AD-273 (2026-12-15, agent-dev-pr, coord-routed per DECISIONS D8): this ticket's
+# own plan folder joins on the once-per-ticket rule (cf-254 own-plan-folder
+# precedent), and .agents/plans/templates/QUESTIONS.md joins as an EXACT path
+# beside the cf-140 C05 templates/PLAN.md + cf-178 C04 templates/STATE.json
+# lines — C01 minted the template. SCOPE admit only, no content exemption.
 if want t14; then
   { git diff --name-only "$BASE" || true; git ls-files --others --exclude-standard; } | sort -u >"$TMP/changed.txt"
   while IFS= read -r p; do
@@ -1218,6 +1223,8 @@ if want t14; then
       .agents/plans/2026/2026-11-cf-140-feat-agent-card-reconcile/*|\
       .agents/plans/templates/PLAN.md|\
       .agents/plans/templates/STATE.json|\
+      .agents/plans/templates/QUESTIONS.md|\
+      .agents/plans/2026/2026-12-ad-273-feat-coord-question-triage/*|\
       .agents/plans/2026/2026-11-cf-160-feat-move-gpus-to-gpu-cluster/*|\
       .agents/plans/2026/2026-11-cf-161-chore-update-radiance/*|\
       .agents/plans/2026/2026-12-cf-168-feat-cards-top-of-lists/*|\
@@ -1474,7 +1481,9 @@ elif subs != want_order:
                 f"{want_order} ({codeslot} sits directly after {slot}; the block is last-match-wins, "
                 f"so order is part of the contract)")
 edits = sorted(p.get("resource") for p in perms if p.get("action") == "edit")
-want_edits = [".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md"]
+# AD-273 C01 (2026-12-15): the coord write-scope widening adds QUESTIONS.md to
+# EVERY coord variant (the question ledger is coord-written on both classes).
+want_edits = [".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md", ".agents/plans/**/QUESTIONS.md"]
 if board:
     want_edits.append(".agents/plans/**/CARD*.yaml")
     want_edits.append("charts/wekan/rules/**")

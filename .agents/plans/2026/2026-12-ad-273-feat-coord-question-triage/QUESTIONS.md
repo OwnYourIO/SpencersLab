@@ -1,0 +1,11 @@
+# Questions — ad-273-feat-coord-question-triage
+
+Append-only ledger: every question the coordinator considered during this run, the options weighed, and the one taken. Rungs per the `pipeline-role-coord` Question triage ladder; status `open` until resolved.
+
+- 2026-12-15 · rung: batched plan round (asked) · Q1: where does the QUESTIONS.md ledger format live — templates/ file vs coord-minted ad hoc? · options: templates/QUESTIONS.md (FRICTION.md analogue) | coord-minted freeform · taken: **templates/QUESTIONS.md** (user, R1) · resolved
+- 2026-12-15 · rung: batched plan round (asked) · Q2: does the plan-approval pause defer to the card-checked Human in the Loop set, or stay unconditional? · options: card-checked set governs board runs | pause always applies | pause never auto-fires · taken: **card-checked set governs board runs; non-board keeps the pause** (user, R2) · resolved
+- 2026-12-15 · rung: batched plan round (asked, unengaged) · Q3: precedence between the triage ladder and the Interactive dropdown modes? · options: ladder=WHETHER + Interactive=CHANNEL | Interactive filters first · taken: **ladder=WHETHER, Interactive=CHANNEL** (best guess — user answered "I don't understand", recorded per R3) · resolved-on-guess
+- 2026-12-15 · rung: batched plan round (asked) · Q4: rung-4 mechanics — Open-questions accumulation vs dedicated planner consult? · options: ride accumulation (best guess) | dedicated consult · taken: **dedicated planner consult** (user, against the guess, R4) · resolved
+- 2026-12-15 · rung: batched plan round (asked) · Q5: what rides the PR ## Open questions block — every QUESTIONS.md entry vs unresolved only? · options: every entry a box | unresolved only · taken: **every entry becomes a box, ticked on resolution** (user, R5) · resolved
+- 2026-12-15 · rung: batched plan round (asked) · Q6: ticket type (Type checklist unchecked) — feat vs chore? · options: feat | chore · taken: **feat** (user, R6; slug already carried it) · resolved
+- 2026-12-15 · rung: coord self-resolved · Q7: session_model for STATE.json (plan session's API read returned 401) · options: coord session-record read | leave unverified · taken: **coord's own session record confirms gpu-ai/route:coord-easy** (R7) · resolved

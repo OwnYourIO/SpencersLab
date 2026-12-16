@@ -1,0 +1,26 @@
+{
+  "suite": "tests/ad-273/surface.sh",
+  "written": "2026-12-15",
+  "author": "agent-test session (test_session authoring pass)",
+  "baseline_head": "pre-implementation (C01/C02 not landed)",
+  "posture": {
+    "t1": "designed red — .agents/plans/templates/QUESTIONS.md absent; PLAN.md Open-questions HOLD needles green",
+    "t2": "designed red — pipeline-conventions src+gen carry zero QUESTIONS.md hits",
+    "t3": "designed red — role-coord write-scope window lacks `QUESTIONS.md`",
+    "t4": "designed red — agent-coord-local description does not name QUESTIONS.md (no edit row yet)",
+    "t5": "green at base (rulesync 37.0.0 generate --check clean) — HOLD",
+    "t6": "designed red — no 'Question triage' heading in role-coord src; gates carry zero 'triage' cites",
+    "t7": "designed red — triage section absent (rides t6's section)",
+    "t8": "designed red — boards still carries both unconditional pause phrasings ('always applies regardless of the checked state', 'whatever the checks')",
+    "t9": "designed red — no whether+channel+ladder/triage window in boards (min span ~7928 at base); 'No mode cancels a pipeline gate' HOLD green",
+    "t10": "designed red — pipeline-push-pr src+gen carry zero QUESTIONS.md hits; frozen stop-text belt HOLD green",
+    "t11": "green at base (validation-fix t1..t6 needle subset passes) — HOLD; child t7 cascade excluded (rulesync-surface c8 census red on this ticket's untracked plan-folder paths — environmental, plan Commands own the re-pin)"
+  },
+  "verification": [
+    "bash -n tests/ad-273/surface.sh => pass",
+    "bash tests/ad-273/surface.sh t1..t10 individually => each red for the named missing-contract reason",
+    "bash tests/ad-273/surface.sh t5 => pass",
+    "bash tests/ad-273/surface.sh t11 => pass",
+    "npx aislop ci --changes => 0 errors, 0 warnings"
+  ]
+}

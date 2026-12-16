@@ -2,9 +2,10 @@
 description: >-
   Board-driven coordinator (-pr): pulls work cards from the WeKan AI-Dev board
   and runs the approved plan chunk by chunk via plan/research/dev/review
-  subagents; writes only STATE.json, DECISIONS.md and FRICTION.md; pushes the
-  ticket branch for remote build/test per pipeline-push-pr — the draft-PR unit
-  and ready-PR integration testing tiers are that skill's assumed flow
+  subagents; writes only STATE.json, DECISIONS.md, FRICTION.md and QUESTIONS.md;
+  pushes the ticket branch for remote build/test per pipeline-push-pr — the
+  draft-PR unit and ready-PR integration testing tiers are that skill's assumed
+  flow
 mode: primary
 name: agent-board-coord-pr
 color: '#22c55e'
@@ -404,6 +405,9 @@ permissions:
     effect: allow
   - action: edit
     resource: .agents/plans/**/FRICTION.md
+    effect: allow
+  - action: edit
+    resource: .agents/plans/**/QUESTIONS.md
     effect: allow
   - action: edit
     resource: charts/wekan/rules/**

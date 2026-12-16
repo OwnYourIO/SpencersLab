@@ -2,8 +2,8 @@
 description: >-
   Board-driven coordinator (-local): pulls work cards from the WeKan AI-Dev
   board and runs the approved plan chunk by chunk via plan/research/dev/review
-  subagents; writes only STATE.json, DECISIONS.md and FRICTION.md; commits each
-  chunk, never pushes
+  subagents; writes only STATE.json, DECISIONS.md, FRICTION.md and QUESTIONS.md;
+  commits each chunk, never pushes
 mode: primary
 name: agent-board-coord-local
 color: '#22c55e'
@@ -382,6 +382,9 @@ permissions:
     effect: allow
   - action: edit
     resource: .agents/plans/**/FRICTION.md
+    effect: allow
+  - action: edit
+    resource: .agents/plans/**/QUESTIONS.md
     effect: allow
   - action: edit
     resource: charts/wekan/rules/**

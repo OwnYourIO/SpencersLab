@@ -1,0 +1,172 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-15T20:12:00-07:00, from get_card_details via agent-board-coord-pr (coord, claim-time read)
+# writer: ses_d8328d130ffekn4YmYE0wkIxqM   role: claimed card of this run
+id: D5u2jNXmuRAPAWhs2
+card_number: 273
+title: "Coord question triage before asking the user; QUESTIONS.md ledger + PR record"
+description: |
+  Owner directive 2026-12-15: tweak the coordinator's question handling so a question is self-triaged BEFORE it is handed to the user. For each would-be user question, in order:
+  1. Can this be answered with more research? If so, kick off agent-research/agent-explore.
+  2. Can a placeholder stand in until review? If so, put the placeholder in and hold it until review.
+  3. How hard would it be to reverse? If it is easy to back out, err on the side of including it.
+  4. Still unclear -> hand the question to the planner for judgement; only a major architectural or security decision may bubble up to the user.
+  5. Do not ask whether the plan is approved unless that HITL Lifecycle stage is checked.
+
+  Tracking: the coord creates a QUESTIONS.md in its ticket folder recording every question it considered, the possible answers, and which it picked. The relevant questions/answers are additionally included on all PRs of the run.
+list_id: XhDyShvuwhGWzWH2z
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: 5
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "slug": null
+  "Priority": null
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Max sessions": null
+  "Provider": null
+slug_stack: []
+current_slug: null
+checklists:
+  - id: Nn3yytjgEDv7Ah49y
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: AkSfyiuNrsMJ32yJ6
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: qpBmcToMqu3Dyf6Mr
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: 8ogSQR8p6fDsXpJF2
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: RyeZACWzmFAvRx5Nt
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+dependencies: []
+comments:
+  items: []
+  total: 0
+  overflow: 0
+  timestamps: unavailable

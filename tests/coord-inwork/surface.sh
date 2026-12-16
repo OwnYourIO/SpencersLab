@@ -447,7 +447,10 @@ elif subs != want_order:
                 f"{want_order} ({codeslot} sits directly after {slot}; the block is last-match-wins, "
                 f"so order is part of the contract)")
 edits = sorted(p.get("resource") for p in perms if p.get("action") == "edit")
-want_edits = [".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md"]
+# AD-273 C01 (2026-12-15): the coord write-scope widening adds QUESTIONS.md to
+# EVERY coord variant (the question ledger is coord-written on both classes), so
+# it joins the base list, not the board branch.
+want_edits = [".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md", ".agents/plans/**/QUESTIONS.md"]
 if board:
     want_edits.append(".agents/plans/**/CARD*.yaml")
     want_edits.append("charts/wekan/rules/**")
@@ -847,10 +850,11 @@ if want i5; then
            | grep -v -x -E -e '(\.rulesync|\.opencode)/skills/agents-sync/(SKILL\.md|references/(permissions|pipeline-overview|plan-and-result|syncing-to-other-repos)\.md)' \
            | grep -v -x -E -e '\.agents/plans/templates/STATE\.json' \
            | grep -v -x -E -e '\.agents/plans/templates/PLAN\.md' \
+           | grep -v -x -E -e '\.agents/plans/templates/QUESTIONS\.md' \
            || true )
   if [ -n "$moved" ]; then
     printf '%s\n' "$moved" >&2
-    fail "i5: a byte-frozen surface (task 1.6 list, minus the cf-58 and cf-75 departures) changed vs $BASE outside the agents-sync SKILL.md pair + references trio carve, the cf-178 C04 templates/STATE.json carve and the cf-254 C02 templates/PLAN.md carve — fuser, the rest of agents-sync and the other templates files stay untouched (D8/D12); the carved SKILL.md + permissions.md/pipeline-overview.md/plan-and-result.md four-file set is guarded by t12/A5 pair-equality (SKILL.md mirror integrity rides the generate --check arm — its rulesync transform is not verbatim); gates moved to validation-fix.sh at cf-75 C02"
+    fail "i5: a byte-frozen surface (task 1.6 list, minus the cf-58 and cf-75 departures) changed vs $BASE outside the agents-sync SKILL.md pair + references trio carve, the cf-178 C04 templates/STATE.json carve, the cf-254 C02 templates/PLAN.md carve and the AD-273 C01 templates/QUESTIONS.md carve — fuser, the rest of agents-sync and the other templates files stay untouched (D8/D12); the carved SKILL.md + permissions.md/pipeline-overview.md/plan-and-result.md four-file set is guarded by t12/A5 pair-equality (SKILL.md mirror integrity rides the generate --check arm — its rulesync transform is not verbatim); gates moved to validation-fix.sh at cf-75 C02"
   fi
   # The templates/STATE.json carve is SCOPE, not absolution, so it carries its own
   # teeth: AC5 sanctions ADDING the kickoff slots and nothing else. The two parsed
@@ -965,7 +969,7 @@ if bad:
     print("; ".join(bad)); sys.exit(1)
 PLANPY
   ok "i5-carve: templates/PLAN.md equals its base modulo exactly one final '## Open questions' section riding after '## Risks / assumptions', shape tokens intact, final newline present"
-  ok "i5: freeze set byte-unchanged vs $BASE (worktree included) except the agents-sync SKILL.md pair + references trio carve, the cf-178 C04 templates/STATE.json carve and the cf-254 C02 templates/PLAN.md carve — fuser pairs, carve-excluded agents-sync internals, the remaining templates files; gates/commands/AGENTS/rules/models left at the cf-58/cf-75 re-pins; the STATE.json carve re-checked against the AC5 SHAPE (kickoff exactly {session_model:null, resolved_models:{route,plan,code,context} all null}) and both key-set directions, so a kickoff:null base cannot make the legs vacuous"
+  ok "i5: freeze set byte-unchanged vs $BASE (worktree included) except the agents-sync SKILL.md pair + references trio carve, the cf-178 C04 templates/STATE.json carve, the cf-254 C02 templates/PLAN.md carve and the AD-273 C01 templates/QUESTIONS.md carve — fuser pairs, carve-excluded agents-sync internals, the remaining templates files; gates/commands/AGENTS/rules/models left at the cf-58/cf-75 re-pins; the STATE.json carve re-checked against the AC5 SHAPE (kickoff exactly {session_model:null, resolved_models:{route,plan,code,context} all null}) and both key-set directions, so a kickoff:null base cannot make the legs vacuous"
 fi
 
 # --- i6: regeneration contract (AC6) --------------------------------------------

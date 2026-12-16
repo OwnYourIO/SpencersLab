@@ -345,8 +345,10 @@ if not color:
 elif color == "#06b6d4":
     errs.append("color is agent-coord's #06b6d4 — the variant needs a distinct color")
 desc = str(fm.get("description") or "")
-if "STATE.json, DECISIONS.md and FRICTION.md" not in desc:
-    errs.append("description lost the 'writes only STATE.json, DECISIONS.md and FRICTION.md' clause")
+# AD-273 C01 (2026-12-15): the write-scope widening moved the clause to four
+# files; the needle follows the shipped wording.
+if "STATE.json, DECISIONS.md, FRICTION.md and QUESTIONS.md" not in desc:
+    errs.append("description lost the 'writes only STATE.json, DECISIONS.md, FRICTION.md and QUESTIONS.md' clause")
 if "board" not in desc.lower():
     errs.append("description is not reworded for the board-driven variant")
 def has(a, r, e):
@@ -426,9 +428,12 @@ edits = [p.get("resource") for p in perms if p.get("action") == "edit"]
 # keeps FOUR — this checker runs on the BOARD-coord mirror only (it asserts that
 # name), which is why the pin carries five here while the class-discriminating
 # arms (gate.sh t17, coord-inwork i4) grow only under their board flag.
-want_edits = sorted([".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md", ".agents/plans/**/CARD*.yaml", "charts/wekan/rules/**"])
+# AD-273 C01 (2026-12-15): the coord write-scope widening adds the QUESTIONS.md
+# ledger grant to every coord variant (five -> six here); same exact-enumeration
+# law — re-pin to the contract, never to a tree snapshot.
+want_edits = sorted([".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md", ".agents/plans/**/QUESTIONS.md", ".agents/plans/**/CARD*.yaml", "charts/wekan/rules/**"])
 if sorted(edits) != want_edits:
-    errs.append(f"edit allows are {edits}, want ONLY the four plan-state + dump files plus the cf-196 rules-artifact file")
+    errs.append(f"edit allows are {edits}, want ONLY the five plan-state + dump files plus the cf-196 rules-artifact file")
 if errs:
     print("; ".join(errs))
     sys.exit(1)
@@ -812,6 +817,11 @@ fi
 # carry-over commit). Only the folder: the cf-194 surfaces ride the tests/*,
 # skills/*, scripts/*, .opencode/plugin/card-runner/*, .rulesync/* + .opencode/*
 # and AGENTS.md wildcards already in this list. A replan-added file joins THIS line.
+# AD-273 (2026-12-15, agent-dev-pr, coord-routed per DECISIONS D8): this ticket's
+# own plan folder joins on the once-per-ticket rule (cf-254 own-plan-folder
+# precedent), and .agents/plans/templates/QUESTIONS.md joins as an EXACT path
+# beside the cf-140 C05 templates/PLAN.md + cf-178 C04 templates/STATE.json
+# lines — C01 minted the template. SCOPE admit only, no content exemption.
 if want c8; then
 # (round-5 entries ride the cf-55 lines inside c8_admits; provenance)
 # cf-55 ROUND 5 (2026-11-26, chunks/C14-C16.md; D52-D59): the shared-marker
@@ -928,6 +938,8 @@ if want c8; then
       .agents/plans/2026/2026-11-cf-140-feat-agent-card-reconcile/*|\
       .agents/plans/templates/PLAN.md|\
       .agents/plans/templates/STATE.json|\
+      .agents/plans/templates/QUESTIONS.md|\
+      .agents/plans/2026/2026-12-ad-273-feat-coord-question-triage/*|\
       .openchamber/project.json|\
       .agents/plans/2026/2026-11-cf-160-feat-move-gpus-to-gpu-cluster/*|\
       .agents/plans/2026/2026-11-cf-161-chore-update-radiance/*|\

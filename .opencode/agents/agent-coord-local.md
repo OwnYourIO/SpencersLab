@@ -1,8 +1,8 @@
 ---
 description: >-
   Coordinator (-local): runs an approved plan chunk by chunk via
-  plan/research/dev/review subagents; writes only STATE.json, DECISIONS.md and
-  FRICTION.md; commits each chunk, never pushes
+  plan/research/dev/review subagents; writes only STATE.json, DECISIONS.md,
+  FRICTION.md and QUESTIONS.md; commits each chunk, never pushes
 mode: primary
 name: agent-coord-local
 color: '#06b6d4'
@@ -369,6 +369,9 @@ permissions:
     effect: allow
   - action: edit
     resource: .agents/plans/**/FRICTION.md
+    effect: allow
+  - action: edit
+    resource: .agents/plans/**/QUESTIONS.md
     effect: allow
 ---
 All repo layout, conventions, and hard rules live in `AGENTS.md` — it is loaded into your context automatically; follow it. Your role contract and the pipeline conventions live in the skills below — load them before doing anything else.

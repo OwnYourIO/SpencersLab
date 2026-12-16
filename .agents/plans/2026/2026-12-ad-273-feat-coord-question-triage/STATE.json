@@ -1,0 +1,120 @@
+{
+  "feature": "2026/2026-12-ad-273-feat-coord-question-triage",
+  "plan_status": "complete",
+  "coord_session": "ses_d8328d130ffekn4YmYE0wkIxqM",
+  "test_session": "ses_d831120feffelbpoWU7UZq2Z9z",
+  "current_wave": 1,
+  "updated_at": "2026-12-15T22:05:00-07:00",
+  "final_review": {
+    "verdict": "APPROVED",
+    "session": "ses_d82f3d274ffegPrQiHEPiCUciD",
+    "summary": "Whole-plan review over dac3856..HEAD: all validations green except the two documented baseline reds (coord-inwork i5, agent-narratives N6); five rungs honored, R2/R4/R5 landed in all stated homes, twin law + frozen stop-texts intact, aislop score 100. Findings: 1 minor (STATE last_handoff staleness — fixed in this write), 2 nits (role-coord step-1 'above' positional ref; precedence stated in 3 places vs D5's 2)."
+  },
+  "last_handoff": {
+    "agent": "agent-dev-pr",
+    "session": "ses_d80bf275ffesA1gG9zRvyM9rM",
+    "status": "DONE",
+    "chunk": "C01",
+    "summary": "Ledger surface landed: templates/QUESTIONS.md + conventions/role-coord sources + four agent sources (pair law), generated mirrors regenerated, five test suites re-pinned, t1-t5+t11 green, stop-text smoke byte-identical, aislop clean, commit f62f75990 (Card: AD-273 trailer). Census legs red environmentally on this ticket's untracked paths; open question: coord own-ticket admits.",
+    "files_changed": [
+      ".agents/plans/templates/QUESTIONS.md",
+      ".rulesync/skills/pipeline-conventions/SKILL.md",
+      ".rulesync/skills/pipeline-role-coord/SKILL.md",
+      ".rulesync/subagents/agent-coord-local.md",
+      ".rulesync/subagents/agent-coord-pr.md",
+      ".rulesync/subagents/agent-board-coord-local.md",
+      ".rulesync/subagents/agent-board-coord-pr.md",
+      ".opencode/skills/pipeline-conventions/SKILL.md",
+      ".opencode/skills/pipeline-role-coord/SKILL.md",
+      ".opencode/agents/agent-coord-local.md",
+      ".opencode/agents/agent-coord-pr.md",
+      ".opencode/agents/agent-board-coord-local.md",
+      ".opencode/agents/agent-board-coord-pr.md",
+      "tests/ad-273/surface.sh",
+      "tests/coord-inwork/surface.sh",
+      "tests/agent-board-coord/rulesync-surface.sh",
+      "tests/agent-board-coord/gate.sh",
+      "tests/session-origin/surface.sh",
+      "tests/agent-perms/surface.sh"
+    ],
+    "commands_run": [
+      "rulesync@37.0.0 generate => pass",
+      "rulesync@37.0.0 generate --check => pass",
+      "tests/ad-273/surface.sh t1 t2 t3 t4 t5 => pass",
+      "tests/ad-273/surface.sh t1..t5 t11 => pass",
+      "tests/agent-perms/surface.sh => pass",
+      "tests/pipeline-push-pr/surface.sh => pass",
+      "tests/session-origin/surface.sh => pass",
+      "tests/coord-inwork/surface.sh => i1-i4 pass, i5 environmentally red (pre-existing)",
+      "tests/agent-board-coord/rulesync-surface.sh => c2perm green, c8 environmental red",
+      "tests/agent-board-coord/gate.sh => t14 environmental red",
+      "frozen stop-text smoke => pass",
+      "npx aislop ci --changes => pass"
+    ]
+  },
+  "prev_handoff": {
+    "agent": "agent-test",
+    "session": "ses_d831120feffelbpoWU7UZq2Z9z",
+    "status": "DONE",
+    "chunk": "test (C01+C02)",
+    "summary": "tests/ad-273/surface.sh written; t1-t4,t6-t10 designed-red, t5/t11 HOLD-green; aislop clean. Deviations: t11 scoped to needle subset (environmental red of validation-fix t7 cascade at this base documented in suite header). Re-pin routing named for other tickets' suites (agent-board-coord rulesync-surface c2perm, coord-inwork cfpins, gate.sh/session-origin plans pins, pair-parity arms).",
+    "files_changed": [
+      ".agents/plans/2026/2026-12-ad-273-feat-coord-question-triage/2026-12-15-feat-ad-273-feat-coord-question-triage.md",
+      ".agents/plans/2026/2026-12-ad-273-feat-coord-question-triage/STATE.json",
+      ".agents/plans/2026/2026-12-ad-273-feat-coord-question-triage/DECISIONS.md",
+      ".agents/plans/2026/2026-12-ad-273-feat-coord-question-triage/FRICTION.md",
+      ".agents/plans/2026/2026-12-ad-273-feat-coord-question-triage/chunks/C01.md",
+      ".agents/plans/2026/2026-12-ad-273-feat-coord-question-triage/chunks/C02.md"
+    ],
+    "commands_run": [
+      "python3 -c json.load STATE.json => pass",
+      "ls -R ticket folder => pass",
+      "grep -rn QUESTIONS.md repo-wide => pass (zero hits)"
+    ]
+  },
+  "kickoff": {
+    "slug": "ad-273-feat-coord-question-triage",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-273-feat-coord-question-triage",
+    "branch": "ad-273-feat-coord-question-triage",
+    "origin_dir": "/home/coder/SpencersLab",
+    "card": "D5u2jNXmuRAPAWhs2",
+    "card_number": 273,
+    "claim_set_id": "e4b07261-c855-4ac7-b05a-78e019c0e60f",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "session_model": "gpu-ai/route:coord-easy",
+    "session_model_source": "launch brief; RESOLVED by coord session record (Q7, R7)",
+    "models": {
+      "route": "inherited",
+      "plan": "inherit",
+      "code": "inherit",
+      "context": null
+    },
+    "local": true
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d80bf275ffesA1gG9zRvyM9rM",
+      "last_verdict": "APPROVED",
+      "commit": "f62f75990",
+      "handoffs": []
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d82fe5619ffe1SG44SHiQW5gy4",
+      "last_verdict": "APPROVED",
+      "commit": "0dfe0bdf3",
+      "handoffs": []
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

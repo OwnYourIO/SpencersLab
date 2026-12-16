@@ -587,6 +587,11 @@ fi
 # services/gpu/prod/templates/pg-litellm{,-secret}.yaml — sibling files of the
 # already-owned pg-coder/pg-open-webui pair (same house shape, same surface),
 # admitted per-file, dated; CONTENT is owned by the wave's own dev lanes.
+# AD-273 (2026-12-15, agent-dev-pr, coord-routed per DECISIONS D8): this ticket's
+# own plan folder joins on the once-per-ticket rule (cf-254 own-plan-folder
+# precedent), and .agents/plans/templates/QUESTIONS.md joins as an EXACT path
+# beside the cf-140 C05 templates/PLAN.md + cf-178 C04 templates/STATE.json
+# lines — C01 minted the template. SCOPE admit only, no content exemption.
 if want c7; then
   { git diff --name-only "$BASE" || true; git ls-files --others --exclude-standard; } | sort -u >"$TMP/changed.txt"
   while IFS= read -r p; do
@@ -667,6 +672,8 @@ if want c7; then
       .agents/plans/2026/2026-11-cf-140-feat-agent-card-reconcile/*|\
       .agents/plans/templates/PLAN.md|\
       .agents/plans/templates/STATE.json|\
+      .agents/plans/templates/QUESTIONS.md|\
+      .agents/plans/2026/2026-12-ad-273-feat-coord-question-triage/*|\
       .agents/plans/2026/2026-11-cf-160-feat-move-gpus-to-gpu-cluster/*|\
       .agents/plans/2026/2026-11-cf-161-chore-update-radiance/*|\
       .agents/plans/2026/2026-12-cf-168-feat-cards-top-of-lists/*|\

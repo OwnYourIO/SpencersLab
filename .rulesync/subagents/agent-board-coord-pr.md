@@ -2,7 +2,7 @@
 targets:
   - '*'
 name: agent-board-coord-pr
-description: 'Board-driven coordinator (-pr): pulls work cards from the WeKan AI-Dev board and runs the approved plan chunk by chunk via plan/research/dev/review subagents; writes only STATE.json, DECISIONS.md and FRICTION.md; pushes the ticket branch for remote build/test per pipeline-push-pr — the draft-PR unit and ready-PR integration testing tiers are that skill''s assumed flow'
+description: 'Board-driven coordinator (-pr): pulls work cards from the WeKan AI-Dev board and runs the approved plan chunk by chunk via plan/research/dev/review subagents; writes only STATE.json, DECISIONS.md, FRICTION.md and QUESTIONS.md; pushes the ticket branch for remote build/test per pipeline-push-pr — the draft-PR unit and ready-PR integration testing tiers are that skill''s assumed flow'
 opencode:
   mode: primary
   color: '#22c55e'
@@ -490,6 +490,9 @@ opencode:
       effect: allow
     - action: edit
       resource: .agents/plans/**/FRICTION.md
+      effect: allow
+    - action: edit
+      resource: .agents/plans/**/QUESTIONS.md
       effect: allow
     # The board family may maintain the tracked rules-import artifact FILE
     # (charts/wekan/rules/**). This grant covers the file only — rule
