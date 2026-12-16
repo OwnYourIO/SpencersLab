@@ -29,7 +29,7 @@ ARG HUGO_VERSION=0.172.3
 # ARG, so a renovate bump moves toolchain and URL as one. No digest ARG — same
 # reason as HUGO_VERSION's note above.
 # renovate: datasource=golang-version depName=golang
-ARG GO_VERSION=1.27.3
+ARG GO_VERSION=1.27.5
 # Deploy CLI. Its engines floor (>=22.13.0) is open-ended, so the node:26
 # base satisfies it — a node major bump needs no netlify-cli change.
 # renovate: datasource=npm depName=netlify-cli
