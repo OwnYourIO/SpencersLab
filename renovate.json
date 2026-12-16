@@ -464,7 +464,7 @@
       "sourceUrl": "https://github.com/actualbudget/actual"
     },
     {
-      "description": "Point the changelog fetcher at the frappe/erpnext upstream, image only; the erpnext chart's 8.0.x line has no matching upstream tag line and stays unruled.",
+      "description": "Point the changelog fetcher at the frappe/erpnext upstream, image only; the erpnext chart's 8.0.x line has no matching upstream tag line, so the chart is ruled by the helm+erpnext link-only rule instead.",
       "matchDatasources": [
         "docker"
       ],
@@ -567,6 +567,17 @@
         "loki"
       ],
       "changelogUrl": "https://grafana.com/docs/loki/latest/release-notes/"
+    },
+    {
+      "description": "erpnext chart: the helm.erpnext.com index carries no home/sources field and frappe/helm has no releases or CHANGELOG past 1.0.1, so no notes can be fetched; link the app's release notes (chart 8.0.96 ships appVersion v16.63.0). Not version-pinned: no frappe/erpnext tag carries the 8.0.x chart line, so the image-only docker rule keeps the image scoped and this rule scopes the chart. sourceUrl names the canonical chart repo; compare links resolve but are not promised.",
+      "matchDatasources": [
+        "helm"
+      ],
+      "matchPackageNames": [
+        "erpnext"
+      ],
+      "sourceUrl": "https://github.com/frappe/helm",
+      "changelogUrl": "https://github.com/frappe/erpnext/releases"
     },
     {
       "description": "The npm registry entry for @openchamber/web carries no repository field, so no sourceUrl is auto-derived; name the upstream (releases v2.8.1-style).",

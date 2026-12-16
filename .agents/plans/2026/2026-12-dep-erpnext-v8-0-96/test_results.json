@@ -1,0 +1,24 @@
+{
+  "session": "agent-test",
+  "date": "2026-12-15",
+  "suite": "No new test files — per DECISIONS D5 (C01 is a one-shot verification that does not earn a suite) and the chunks' own Tests sections (C02: the suite edit IS the test surface; C03: the read-back IS the verification). Deliverable = the three chunk '## Test notes' records + the baselines observed below.",
+  "records": [
+    ".agents/plans/2026/2026-12-dep-erpnext-v8-0-96/chunks/C01.md (## Test notes: plan Commands block with observed baseline + the baseline-render deviation dev must not hit)",
+    ".agents/plans/2026/2026-12-dep-erpnext-v8-0-96/chunks/C02.md (## Test notes: t8 pin arithmetic as a re-runnable python block + pre-validations + aislop invocation correction)",
+    ".agents/plans/2026/2026-12-dep-erpnext-v8-0-96/chunks/C03.md (## Test notes: honest no-op-on-disk record; checks are the coord's precondition + post-write read-back)"
+  ],
+  "commands_run": [
+    "bash tests/services/forgejo-renovate.sh => pass (baseline green at 41 rules; 10 ok, t9 default-skip)",
+    "C01 scratch render 8.0.96 (helm dependency update + helm lint) => pass (lint 0 failed; helm.erpnext.com reachable)",
+    "C01 render diff 8089 vs 8096 => pass-as-observed (exactly 14 metadata label-pairs: helm.sh/chart + app.kubernetes.io/version; zero workload-shape drift — r2 inert claim mechanically confirmed)",
+    "! grep -E 'OVERRIDE_' /tmp/opencode/erpnext-8096.yaml => pass (no sentinels)",
+    "bash tests/services/mariadb-pin-bump.sh => pass (5 checks ok, exit 0)",
+    "global-renovate validate_config (renovate.json + proposed rule appended, inline configContent via FRICTION entry 2 transfer) => pass (valid: true; RE2 warning is the known isolated-fs quirk)",
+    "global-renovate test_package_rules (helm dep erpnext) => neutral (new rule AND the pre-existing loki helm rule both report matched:false / decidedBy:[matchPackageNames] — tool-side helm-dep quirk, not a shape defect)",
+    "python3 -m json.tool renovate.json => pass (parses; 41 packageRules pre-edit)",
+    "npx aislop ci --changes => pass (baseline 0 errors / 0 warnings); NOTE: the plan's 'npx aislop renovate.json' is not a valid invocation in aislop 0.24.2 (directory arg only)"
+  ],
+  "deviations": "Tests aimed at not-yet-written behavior: none written red — every check recorded here either passed against the current tree (baselines) or is a post-edit expectation for dev (C02 shape block fails its count/new-rule legs pre-edit BY DESIGN, stated as such in the Test notes). No permanent suite file created, per D5 and the chunk Tests sections.",
+  "friction": "Plan Commands defect found and worked around: 'helm template erp-next charts/erp-next' (the 8089 baseline leg) fails because the worktree has no charts/erp-next/charts/ (subchart tarballs gitignored) — baseline must render from its own scratch copy; recorded in C01 Test notes for dev. Plan's aislop invocation is invalid — corrected to 'aislop ci --changes'.",
+  "open_questions": "none"
+}
