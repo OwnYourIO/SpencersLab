@@ -1,0 +1,11 @@
+# Friction
+
+Append-only. Never delete entries — re-status them: open → fixed (cause repaired) or ignored (accepted). Agents read this at run start so known workarounds are not rediscovered.
+
+Friction = anything an agent could not find or had no access to, crashes/tool/MCP failures, stale docs/plans, forced repeats or workarounds — each with the resolution actually used. Agents report via RESULT `friction:`; coord appends (its own items included).
+
+- 2026-12-15 · test(C01) · write tool denied /tmp/opencode for the sim harness · resolution: built the harness via shell heredoc instead · open
+- 2026-12-15 · test(C01) · tests/cf197-permissions-audit t19 is RED at the branch point on main (tool_output.max_bytes 175000 < MIN_CAP 200000, set by AD-194 reconciliation 926eab326) — suite-level "cf197 green" is unsatisfiable on this branch without an out-of-scope config change; named legs t10/t34/t18 green · resolution: attribution recorded in Test notes + test_results.json; C01 judged on named legs · open
+- 2026-12-15 · coord+dev(C01) · launch premise wrong: the two sanctioned tests/ re-pins are behind a HARD `edit tests/** deny` on agent-dev-pr (not an ask row), so the dev executed every permitted edit (source row, docs triad, rulesync generate x2, battery) but the re-pins were unroutable for it (5 edit rejections, no ask); no commit made — same-commit law forbids the split · resolution: re-pins routed to the test session (owns tests/** + the verified edit points), coord single-commits the integrated chunk · open
+- 2026-12-15 · dev(C01) · the line-1362 global-forgejo census in tests/services/forgejo-mcp.sh reddens on ANY mention of the write-tier token in .rulesync/subagents/ or .opencode/agents/ — the dev's first comment wording tripped it · resolution: source comment reworded to "no per-server write row" (in tree); census now clean · fixed
+- 2026-12-15 · test(C01) · plan missed tests/services/forgejo-mcp.sh t11's BOARDS_ONLY arm (lines 105-107, 1370-1374): fails unconditionally once the reconciler source contains "forgejo" (grep -q), suite green at base so the red is C01-attributable, suite in neither the plan battery nor Files in scope · resolution: coord ruled same-commit re-pin (see DECISIONS), plan session amending C01 · fixed

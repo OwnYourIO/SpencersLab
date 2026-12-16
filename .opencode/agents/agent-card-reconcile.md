@@ -33,6 +33,9 @@ permissions:
   - action: dev-boards*
     resource: '*'
     effect: allow
+  - action: readonly-forgejo*
+    resource: '*'
+    effect: allow
   - action: pipeline_reconcile_state
     resource: '*'
     effect: allow

@@ -1,0 +1,65 @@
+{
+  "feature": ".agents/plans/2026/2026-12-ad-272-chore-reconcile-forgejo-read",
+  "plan_status": "complete",
+  "coord_session": "ses_d8332ea31ffeKKtTRTe8cJIqrD",
+  "test_session": "ses_d832578cbffeAYTN5kdc6BKkx6",
+  "current_wave": 1,
+  "updated_at": "2026-12-15T20:25-07:00",
+  "kickoff": {
+    "slug": "ad-272-chore-reconcile-forgejo-read",
+    "type": "chore",
+    "card": "AD-272",
+    "card_url": "https://wekan.spencerslab.com/b/TNQJ2BrXenZovngTS/ai-dev/YjBkaNDfccatQWk7Z",
+    "models": { "plan": "route:plan-easy", "code": "route:dev-easy" },
+    "local": true,
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-272-chore-reconcile-forgejo-read",
+    "branch": "ad-272-chore-reconcile-forgejo-read",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "priority": { "raw": null, "class": "default" },
+    "claim": { "set_id": "dae0cb4b-0d19-4ccd-bee0-f321a90298f2", "pipelines": null },
+    "origin_dir": "/home/coder/SpencersLab",
+    "session_model": "gpu-ai/route:coord-easy",
+    "resolved_models": { "route": "owner directive 2026-12-15 (easy model): coord route:coord-easy confirmed on session record; plan route:plan-easy; code route:dev-easy; explore route:explore-easy; test route:test-easy; chunk review route:review-chunk-easy; final review route:plan-easy", "plan": "route:plan-easy", "code": "route:dev-easy", "context": null },
+    "max_sessions": { "raw": null, "effective": 1 },
+    "interactive": "unset -> Real Time",
+    "board_context": null,
+    "preload": { "at": null, "tool": null, "cards": null, "degraded": "skipped — manual named-card intake (path 2); card read via get_card_details, dependencies empty, lists resolved via list_lists" },
+    "card_details": { "at": "2026-12-15T20:05-07:00", "tool": "get_card_details", "degraded": false },
+    "write_back": { "slug_line": "[ad-272-chore-reconcile-forgejo-read](session link)", "priority_stamped": 5, "unchecked_items_pruned": 53, "failed": 0 }
+  },
+  "chunks": {
+    "explore": {
+      "status": "done",
+      "handoffs": [{ "session": "ses_d83311091ffedk5GqaL4ol2LWU", "model": "gpu-ai/route:explore-easy", "status": "DONE", "summary": "EXPLORE.md grounded: row shape from agent-coord-pr.md:84-86; slot after dev-boards*; cf178-reconcile K7 pins 27 rows (source+mirror) -> re-pin 28 same commit; docs triad (permissions.md, overview.md); no twin constraint; rulesync generate --check clean at base dac3856d3" }],
+      "last_verdict": "DONE"
+    },
+    "plan": {
+      "status": "done",
+      "handoffs": [
+        { "session": "ses_d832f68daffeRuN5TibR40W9nh", "model": "gpu-ai/route:plan-easy", "status": "DONE", "summary": "Plan minted: single chunk C01 (same-commit law); 4 open questions with best guesses" },
+        { "session": "ses_d832f68daffeRuN5TibR40W9nh", "model": "gpu-ai/route:plan-easy", "status": "DONE", "summary": "Finalized: plan_status approved (user batched round 2026-12-15, all four on recommended: slot after dev-boards*, cell+dated entry, AD-272 spelling, comment-reword only); open_questions none" },
+        { "session": "ses_d832f68daffeRuN5TibR40W9nh", "model": "gpu-ai/route:plan-easy", "status": "DONE", "summary": "Amended C01 per coord t11 ruling: forgejo-mcp.sh t11 BOARDS_ONLY re-pin joined Tasks + Files in scope (dated AD-272-era note, line-1362 census untouched); AC4 cf197 = named legs t10/t34/t18 green, t19 base-red attributed pre-existing; plan Commands battery += forgejo-mcp.sh; no re-pin executed by plan" }
+      ],
+      "last_verdict": "DONE"
+    },
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "review_session": "ses_d831548b6ffenZt1R65n8zhitv",
+      "dev_session": "ses_d831e362fffeVzyBpzjCtiAk1O",
+      "commit": "540fb3db2",
+      "handoffs": [
+        { "session": "ses_d832578cbffeAYTN5kdc6BKkx6", "role": "test", "model": "gpu-ai/route:test-easy", "status": "BLOCKED (coord routing required)", "summary": "No new test files (plan names none); K7 re-pin assertion list verified bidirectionally on a simulated patched copy; cf197 t19 RED attributed pre-existing at base (AD-194, max_bytes 175000<200000); FOUND: tests/services/forgejo-mcp.sh t11 BOARDS_ONLY arm fails unconditionally once the reconciler source contains 'forgejo' — green at base, C01-attributable, absent from plan battery and file scope; recommends same-commit re-pin dropping agent-card-reconcile from BOARDS_ONLY (keep agent-board), line-1362 global-forgejo census already guards the write tier" },
+        { "session": "ses_d831e362fffeVzyBpzjCtiAk1O", "role": "dev", "model": "gpu-ai/route:dev-easy", "status": "BLOCKED (tests/** hard deny; re-pins unroutable for dev)", "summary": "Landed uncommitted in worktree: source row + comment reword (28 rows, readonly-forgejo* after dev-boards*, no write-tier row), rulesync generate x2 (mirror + AGENTS.md, --check clean), docs triad (permissions.md cell + dated AD-272 entry, overview.md prose + table); line-1362 census trap hit and fixed via comment reword; battery: card-reconcile/agent-perms/dispatcher/agent-narratives pass, cf197 named legs t10/t34/t18 pass (t19 base-red attributed), cf178-reconcile red on K7 only + forgejo-mcp red on t11 only — the two blocked re-pins; NO commit (same-commit law)" },
+        { "session": "ses_d832578cbffeAYTN5kdc6BKkx6", "role": "test", "model": "gpu-ai/route:test-easy", "status": "DONE", "summary": "Re-pin round: K7 27->28 (tuple after dev-boards*, rewords, stale DESIGNED-RED clause dropped) + t11 BOARDS_ONLY drop agent-card-reconcile (agent-board kept, dated AD-272 notes, line-1362 census untouched); full battery green (cf197 named legs only, t19 base-red attributed); coord committed integrated chunk 540fb3db2 with Card trailer" },
+        { "session": "ses_d831548b6ffenZt1R65n8zhitv", "role": "review", "model": "gpu-ai/route:review-chunk-easy", "status": "DONE", "verdict": "APPROVED", "summary": "All suites green; cf197 named legs t10/t34/t18 green, t19 base-red attribution verified (AD-194 ancestor 926eab326, commit untouched); aislop ci --changes 0/0; diff is a pure sanctioned read-tier row; K7 control arm intact; docs triad coherent" }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

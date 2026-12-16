@@ -1,0 +1,71 @@
+{
+  "ticket": "ad-272-chore-reconcile-forgejo-read",
+  "test_session": "agent-test (fresh session after plan approval; single chunk C01; single test author for this plan)",
+  "tip_at_authoring": {
+    "branch": "ad-272-chore-reconcile-forgejo-read",
+    "branch_point": "dac3856d3 (= main tip; zero C01 bytes at authoring)",
+    "worktree": ".agents/worktrees/ad-272-chore-reconcile-forgejo-read"
+  },
+  "suite": "No new files \u2014 the plan's Tests section is authoritative: the pinning suites ARE the test surface. agent-test's deliverable is the verified K7 re-pin assertion list (chunk C01 '## Test notes') + the 27-row-census sweep + the contradiction report below.",
+  "coverage_map": {
+    "AC1 (row in source+mirror, slot, 28 rows, no write tier)": "tests/cf178-reconcile/surface.sh K7 after dev's re-pin \u2014 verified bidirectionally on a simulated patched copy: old BASE+patched RED, re-pinned BASE+patched GREEN, re-pinned BASE+current tree RED; control arm still trips",
+    "AC3 (K7 green, control arm survives)": "same K7 arm; edit points named: BASE insert after line 361, BASE_N line 401, fail wording 357, ok wording 407, arm comment 344-345, header line 48",
+    "AC4 (battery green)": "card-reconcile r1 / dispatcher W8 / agent-perms A22 simulated GREEN on the patched copy; cf197 named legs t10/t34/t18 green at base; cf197 suite exit RED at base on t19 \u2014 PRE-EXISTING on main (max_bytes 175000 < MIN_CAP 200000, AD-194 reconciliation 926eab326), attributed to base, not C01",
+    "AC5 (grep smoke)": "plan Commands smoke covers it; no suite asserts the negative 'no forgejo row' except the contradicting arm below"
+  },
+  "census_27row_baseline": "tests/ swept for BASE_N|27-row|permission rows + every reconciler permission pin: cf178-reconcile K7 is the ONLY exact-count/order baseline; all other reconciler-facing pins are shape-based and simulated green against the patched copy",
+  "contradiction_blocking_dev": {
+    "file": "tests/services/forgejo-mcp.sh",
+    "arm": "t11 BOARDS_ONLY (lines 105-107, 1370-1374)",
+    "why": "grep -q 'forgejo' over .rulesync/subagents/agent-card-reconcile.md fails unconditionally once the C01 row lands; suite green at base (40 ok) so the red is C01-attributable; suite absent from the plan's Commands battery and C01 Files in scope \u2014 dev following the chunk leaves a pinning suite red (the triad-drift class the plan itself cites)",
+    "recommended_repair": "same-commit re-pin: drop agent-card-reconcile from BOARDS_ONLY (keep agent-board) with a dated AD-272 era note; the line-1362 global-forgejo census already guards the write tier",
+    "routed_to": "coord (agent-test did not edit the file \u2014 scope decision, not a test-authoring one)"
+  },
+  "constraint_not_blocker": {
+    "file": "tests/wekan-mcp/board-context.sh",
+    "arm": "t4 cf197_carry walk",
+    "note": "permissions.md matrix-cell rewrite admitted only as additive substring or marked prose-only rewrite (no lost grant-bearing token); the row carries the cf-197 Q2 marker so a readonly-forgejo*-naming reword passes \u2014 verified on the real line 30"
+  },
+  "commands_at_test_tip": {
+    "pass": [
+      "bash tests/cf178-reconcile/surface.sh => pass (baseline)",
+      "bash tests/card-reconcile/surface.sh => pass (baseline)",
+      "bash tests/agent-perms/surface.sh => pass (baseline)",
+      "bash tests/dispatcher/surface.sh => pass (baseline)",
+      "bash tests/agent-narratives/surface.sh => pass (baseline)",
+      "bash tests/services/forgejo-mcp.sh => pass (baseline, 40 ok)",
+      "K7 simulation (old BASE vs patched copy) => red as designed",
+      "K7 simulation (re-pinned BASE vs patched copy) => pass",
+      "K7 simulation (re-pinned BASE vs current tree) => red as designed",
+      "r1/W8/A22 checkers vs patched copy => pass",
+      "cf197_carry simulation (plausible cell rewrite) => pass"
+    ],
+    "fail": [
+      "bash tests/cf197-permissions-audit/surface.sh => t19 RED \u2014 PRE-EXISTING at branch point on main (tool_output.max_bytes 175000 vs MIN_CAP 200000, set by AD-194 reconciliation 926eab326); named legs t10/t34/t18 green; NOT C01's to fix"
+    ]
+  },
+  "natural_red_green": "Nothing is designed-red-by-agent-test: no file was written against not-yet-existing behavior. The reds named above are (a) the pre-existing base t19 and (b) the t11 arm that WILL redden at the post-C01 tree until coord routes its re-pin \u2014 both attributed, neither weakened.",
+  "repin_round_2": {
+    "routed_by": "coord (dev's edit tests/** hard deny made the two sanctioned re-pins unroutable to it)",
+    "executed": [
+      "tests/cf178-reconcile/surface.sh: K7 BASE += (\"readonly-forgejo*\",\"*\",\"allow\") after dev-boards*, BASE_N 27->28, fail/ok/header/arm-comment rewords to the AD-272 28-row baseline (stale DESIGNED RED clause dropped)",
+      "tests/services/forgejo-mcp.sh: t11 BOARDS_ONLY drops agent-card-reconcile (agent-board kept), dated AD-272 era notes (array comment, coord-census comment, fail/ok wording); line-1362 global-forgejo census untouched"
+    ],
+    "battery_post_repin": {
+      "pass": [
+        "cf178-reconcile",
+        "card-reconcile",
+        "agent-perms",
+        "dispatcher",
+        "agent-narratives",
+        "services/forgejo-mcp",
+        "cf197 named legs t10/t34/t18"
+      ],
+      "fail": [
+        "none \u2014 cf197 t19 not run as a gate (pre-existing base-red, AD-194, per coord routing)"
+      ]
+    },
+    "committed": false,
+    "note": "coord single-commits the integrated chunk"
+  }
+}

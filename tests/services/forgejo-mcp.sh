@@ -102,9 +102,12 @@ WILDCARD_ROLES=(
   agent-dev-local agent-dev-pr agent-dev-deploy agent-dev-deploy-pr
   dev-local dev-pr
 )
-# Nothing in the forge MCP family may reach these two: they stay dev-boards-only
-# (EXPLORE §2.1 names agent-board and agent-card-reconcile).
-BOARDS_ONLY=(.rulesync/subagents/agent-board.md .rulesync/subagents/agent-card-reconcile.md)
+# Only agent-board stays out of the forge MCP family: dev-boards-only
+# (EXPLORE §2.1). AD-272 (owner-approved plan, 2026-12-15) dropped
+# agent-card-reconcile from this pair — it carries the sanctioned
+# readonly-forgejo* prod-forge READ row; the write tier stays absent, and the
+# global-forgejo census below still keeps it out of every non-coord lane.
+BOARDS_ONLY=(.rulesync/subagents/agent-board.md)
 
 # --- contract constants (the plan's measured facts, never dev's wording) --------
 # RESEARCH Q2: canonical registry only, v3.7.1 digest resolved in the research
@@ -1308,8 +1311,9 @@ PY
     # c66f6b1b8): the write tier rides each coord variant as an EXPLICIT
     # `global-forgejo*` allow row — reach is no longer only the wildcard
     # roles' family allow. The census law below keeps the row out of every
-    # other lane; agent-board and agent-card-reconcile stay ungranted (no PR
-    # duty — Q2 posture). dev-forgejo stays DENIED to coords by design.
+    # other lane; agent-board stays ungranted (no PR duty — Q2 posture);
+    # agent-card-reconcile left the ungranted pair under AD-272 carrying only
+    # the readonly-forgejo* read row. dev-forgejo stays DENIED to coords by design.
     [ "$(verdict_of "$f" global-forgejo_create_issue)" = allow ] || coord_bad="$coord_bad $f(global-forgejo_create_issue)"
     [ "$(match_row "$f" global-forgejo_create_issue)" = 'global-forgejo*' ] || coord_bad="$coord_bad $f(global-forgejo-not-explicit-row)"
     [ "$(verdict_of "$f" dev-forgejo_search_repos)" = deny ] || coord_bad="$coord_bad $f(dev-forgejo_search_repos)"
@@ -1369,10 +1373,10 @@ PY
   [ -z "$dev_stray" ] || { printf '%s\n' "$dev_stray" >&2; fail "t11: a coord source carries a dev-forgejo* row — the coords keep only what the Deployment check needs (prod-forge PR/CI reads), the way dev-boards stays board-trio-only (DECISIONS) (C03 AC2)"; }
   for f in "${BOARDS_ONLY[@]}"; do
     if grep -q 'forgejo' "$f"; then
-      fail "t11: $f grew a forgejo row — agent-board and agent-card-reconcile stay dev-boards*-only (EXPLORE §2.1)"
+      fail "t11: $f grew a forgejo row — agent-board stays dev-boards*-only (EXPLORE §2.1; agent-card-reconcile left this pair under AD-272 with its sanctioned readonly-forgejo* read row)"
     fi
   done
-  ok "t11: no admin-forgejo row anywhere, global-forgejo rows confined to the coord-family census above, no dev-forgejo row on the coords, board/reconciler pair unchanged (C03 AC2, C05 AC5)"
+  ok "t11: no admin-forgejo row anywhere, global-forgejo rows confined to the coord-family census above, no dev-forgejo row on the coords, board row unchanged (AD-272 era: the reconciler's read row rides the sanctioned grant, not this arm) (C03 AC2, C05 AC5)"
 
   if python3 - "$PRELUDE" "$RULES" "$PERMS" "$WORK/t11d-count" <<'PY'
 import sys
