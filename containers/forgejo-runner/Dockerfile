@@ -67,7 +67,7 @@ FROM docker.io/alpine/helm:3.22.2@sha256:2dba0a1e8a094be67eeb5e816998dcf21d7ca3b
 FROM ghcr.io/helm/chart-releaser:v1.10.1-amd64@sha256:f04f886affa5ba55b004788591b56f35bfd79abca9f85f0cb2f61c2f90bbe84c AS crtool
 FROM ghcr.io/coder/coder:v2.40.1@sha256:6b9775ff95e561d6ed4777fc14be397682d0c5e91673e40e3e7c84eb31f06cf5 AS codertool
 
-FROM ghcr.io/catthehacker/ubuntu:act-24.04@sha256:b61957198ea993423a935a2014dae245f26deaa90cc60834baab074910e8a006
+FROM ghcr.io/catthehacker/ubuntu:act-24.04@sha256:7154a5197902e106c298da92907693aa61ca21b632dc4f824098782a64df0741
 
 # helm stays on the v3 line: ArgoCD renders this repo's charts with v3, so
 # the client must validate against the same engine that deploys (the
