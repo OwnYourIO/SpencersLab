@@ -37,7 +37,7 @@ in-repo server (`containers/wekan-mcp`), published as
   (Keycloak OIDC audience `wekan-readonly`): read tools only; write tools are
   never registered (`WEKAN_MCP_READ_ONLY=true`).
 - **`wekan-admin`** — `https://mcp.gpu.spencerslab.com/wekan-admin/mcp`
-  (audience `wekan-admin`): the full 41-tool surface. The two gpu tiers share
+  (audience `wekan-admin`): the full 43-tool surface. The two gpu tiers share
   one long-lived `WEKAN_TOKEN`.
 - **`boards`** on the dev cluster — the pipeline board-intake endpoint. It
   authenticates by login-mint instead: the pod gets `WEKAN_USERNAME` +
@@ -45,7 +45,7 @@ in-repo server (`containers/wekan-mcp`), published as
   item's URI field) and the client exchanges the pair for a bearer at
   startup, re-minting once on a 401.
 
-The server exposes 41 typed tools:
+The server exposes 43 typed tools:
 
 - **Read:** `list_boards`, `get_board`, `list_lists`, `list_swimlanes`,
   `list_cards_in_list`, `get_card`, `list_comments`, `list_checklists`,
@@ -119,8 +119,12 @@ The server exposes 41 typed tools:
   allowed list before any request), `add_card_dependency` (UPSERT a typed
   card→card edge — a repeat add updates, never duplicates; the 7 types gate
   client-side like `create_label`'s colors), `edit_card_dependency`,
-  `remove_card_dependency` (marked destructive, one edge), and
-  `set_card_labels` (bulk add/remove board labels on ≤500 cards in one POST)
+  `remove_card_dependency` (marked destructive, one edge),
+  `set_card_labels` (bulk add/remove board labels on ≤500 cards in one POST),
+  and `archive_card` / `unarchive_card` (archive and restore one card — the
+  card's list is resolved from the single-card GET, no list id argument; a
+  redundant-state call raises before any write; REST archive emits no
+  activity/webhook/`archivedAt` and is reversible)
 
 Using it keeps the credential (bearer or login pair) entirely out of model
 context — it lives only in the server pod, injected via ExternalSecret +

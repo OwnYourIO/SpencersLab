@@ -1,0 +1,11 @@
+# Questions
+
+Append-only. Never delete entries — re-status them: open → resolved. Written only by the coord; everyone reads this at run start (the FRICTION.md discipline).
+
+Questions = every question the coord considered while triaging it before asking the user — each with its possible answers and the one it picked — recorded regardless of which rung settled it.
+
+- 2026-12-16 · planner · Fix `create_card`'s `parent_id` leg (PUTs nonexistent route `/api/boards/:boardId/cards/:cardId`, soft-404s — RESEARCH §1c) in AD-284, or defer? — options: fix here | separate card — taken: planner guessed separate card; ANSWERED by user: **fix in this ticket** — C02, route correction only (bare → list-scoped PUT); RESEARCH §1c is its evidence — resolved
+- 2026-12-16 · research · Extend `update_card` with an archive parameter, or add a bounded verb? — options: extend | bounded verb | two verbs — taken: planner guessed bounded verb; ANSWERED by user: **both** — the bounded verbs AND the `update_card` archive-field extension; registry 41→43 (two new verbs; update_card already counted) — resolved
+- 2026-12-16 · planner · Restore-flag shape for the bounded verb — options: `restore=False` default | required flag | two verbs — taken: planner guessed one verb with `restore`; ANSWERED by user: **two verbs**, `archive_card` and `unarchive_card`, no restore flag — resolved
+- 2026-12-16 · planner · How is "verb appears in tools/list on admin-tier build" proven when the deployed `:v162` lags and live probes are USER-owned? — options: offline suites + CI only | block on deploy — taken: planner guessed offline-only; ANSWERED by user: **wait for deploy before done** — pipeline end state stays source + suites + CI green + PR open; the CARD does not reach Review until the owner's post-deploy live `tools/list` probe lands; coord holds the card in Executing and keeps the registration — resolved
+- 2026-12-16 · planner · Should archiving an already-archived card surface an `already_archived` flag or pass upstream 200 through? — options: pass through | pre-read and flag | fail loud — taken: planner guessed pass-through; ANSWERED by user: **return an error** — redundant archive fails loud, error shape in the response contract; symmetric for unarchive of a non-archived card (planner's call, DECISIONS D-2026-12-16b) — resolved

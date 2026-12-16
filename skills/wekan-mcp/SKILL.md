@@ -42,8 +42,8 @@ docs are claims and the live `tools/list` is fact.
 
 | Server id | Deployment | Write surface | Credential |
 |---|---|---|---|
-| `dev-boards` | dev cluster `mcp.dev.scifi.farm/boards` — the pipeline board-intake endpoint | full, 41 tools | login-minted server-side: `WEKAN_USERNAME` + `WEKAN_PASSWORD` from a Bitwarden LOGIN item (the base URL rides that item's URI field) — the agent never handles credentials |
-| `admin-global-wekan` | gpu `wekan-admin` deployment | full, 41 tools | one long-lived service-user bearer in the pod env |
+| `dev-boards` | dev cluster `mcp.dev.scifi.farm/boards` — the pipeline board-intake endpoint | full, 43 tools | login-minted server-side: `WEKAN_USERNAME` + `WEKAN_PASSWORD` from a Bitwarden LOGIN item (the base URL rides that item's URI field) — the agent never handles credentials |
+| `admin-global-wekan` | gpu `wekan-admin` deployment | full, 43 tools | one long-lived service-user bearer in the pod env |
 | `readonly-global-wekan` | gpu `wekan-readonly` deployment | none — with `WEKAN_MCP_READ_ONLY=true` write tools are never registered, so they are absent from `tools/list` and uncallable even by accident | same bearer story as the admin tier |
 
 All three run the image built from `containers/wekan-mcp`, and every read or
@@ -51,7 +51,7 @@ write is scoped to the service user's board membership. Deployment wiring and
 the raw-REST fallback are the `wekan-api` skill's ground.
 
 The cf-96 surface plus cf-106 C07's `get_card_details` and the cf-140 C11
-reads (41 = 20 reads + 21 writes, repo source; the C11 rows NOT deployed
+reads (43 = 20 reads + 23 writes, repo source; the C11 rows NOT deployed
 until the owner's C19 probe chain — probe `tools/list` before trusting any
 of it): reads
 `list_board_dependencies` (board-wide Red Strings lines), `list_card_dependencies`
@@ -94,7 +94,14 @@ whose `tools/list` does not advertise `position` nothing fails: that build takes
 the argument, ignores it, and appends the card (seen 2026-12-03), so no answer
 says the head insert did not run — probe first, and there the
 create-then-self-move recipe in `skills/wekan-api/references/wekan-mcp-ops.md`
-is the placement path (the deployed-build lag law above, cited not restated).
+is the placement path (the deployed-build lag law above, cited not restated);
+plus AD-284's `archive_card` / `unarchive_card` — bounded archive/restore verbs
+on the list-scoped PUT (wire key `archive`, never `archived`), each resolving
+the card's list from the single-card GET and failing loud (WekanError naming
+both states) on a redundant state before any PUT — and `update_card`'s trailing
+`archive` field, which must be the only writable field supplied; REST archive
+writes no card activity, no webhook, no `archivedAt` and no sole-parent
+subtask cascade (`list_card_activities` will not show it), change-history only.
 
 **`preload_board` consumer law.** Everything above is this tool's own arg contract. The claim-time CONSUMER
 law — the mandatory `tools/list` probe, the lean ask that binds when the arg is advertised, and exactly which
@@ -130,8 +137,8 @@ human merge → ArgoCD sync → the MCPServer env entry); until then every deplo
 
 ## C11 read additions (cf-140)
 
-The cf-140 C11 reads — `list_card_activities` and `whoami` (41 = 20 reads
-+ 21 writes, repo source; NOT deployed until the owner's C19 probe chain —
+The cf-140 C11 reads — `list_card_activities` and `whoami` (43 = 20 reads
++ 23 writes, repo source; NOT deployed until the owner's C19 probe chain —
 probe `tools/list` before trusting either). Both stay `source-only 2026-11`
 until the owner's C19 probes upgrade them — the O6 ruling: the scoped
 `fields=activities` + `cardId` export behavior, the `modifiedAt`-no-bump

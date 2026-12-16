@@ -6,7 +6,7 @@ token stays out of the model's context.
 
 ## What this gives you
 
-- **41 typed tools** covering the high-frequency WeKan operations:
+- **43 typed tools** covering the high-frequency WeKan operations:
   read (boards, lists, swimlanes, cards, comments, checklists, automation
   rules, board custom fields, board members, card dependency lines, whole-board
   preload, one-card details, per-card activity history, the service user's
@@ -15,7 +15,7 @@ token stays out of the model's context.
   state, its dependency lines, the parsed `slug` stack and its capped comment
   thread) and write (create lists, rename a board title, create swimlanes,
   create board labels,
-  create/update/move cards, add comments, add checklists, toggle or delete
+  create/update/move cards, archive/unarchive cards, add comments, add checklists, toggle or delete
   items, create/update/remove automation rules, create board custom
   fields, set per-card custom-field values, add/edit/remove card dependency
   edges, apply or remove card labels in bulk). Entity-level destructive
@@ -130,8 +130,10 @@ API facts (token semantics, `WITH_API`, endpoint reference).
 | `get_custom_field` | read | One custom field with settings + placement flags |
 | `list_board_members` | read | Board members: `user_id` + nine normalized role booleans; `username` is always null (usernames ride site-admin-gated REST only) and `username_resolution` says why |
 | `create_card` | write | New card in a list+swimlane; optional `default_checked` map (checklist title → item titles) waits for the rules-created checklist and pre-checks those items, reporting per-checklist checked/missing/failed; optional trailing `parent_id` records follow-up lineage via a second PUT (`parentId`) — a lineage miss reports `parent_id_set: false` + `parent_id_error` and never rolls back the created card; optional `position` (`top` default, `bottom` keeps the create route's append) head-inserts the card with a second-leg `sort` write — no list/swimlane change, so no move-card activity and no list rules — and the answer always carries `position`, `sort` (read back), `positioned`, `position_error`, a failed placement reporting `positioned: false` + `position_error` without rolling back the card |
-| `update_card` | write | Edit title/description/dates |
+| `update_card` | write | Edit title/description/dates; trailing `archive` flag toggles the card's archive state (wire key `archive`, must be the only field supplied; a redundant-state call raises before any PUT) |
 | `move_card` | write | Move between lists/swimlanes |
+| `archive_card` | write | Archive one card (reversible via `unarchive_card`); the card's list is resolved from the single-card GET — no list id argument; a redundant archive raises before any PUT; REST archive emits no activity/webhook/archivedAt (change-history only) |
+| `unarchive_card` | write | Unarchive (restore) one card; the card's list is resolved from the single-card GET — no list id argument; a redundant unarchive raises before any PUT |
 | `create_list` | write | New list (column) on a board; optional `swimlane_id` (default = board's first swimlane) and `position` (0-based reposition as a second, non-atomic leg — a miss reports `positioned: false` + `position_error`, never fails the create) |
 | `add_comment` | write | Post a comment on a card |
 | `add_checklist` | write | New checklist (with optional items) |

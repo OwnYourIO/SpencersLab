@@ -25,8 +25,9 @@ is the source, so the doc or runbook that drifted is what gets fixed
 OQ-13: re-pinning counts in the pre-ticket `cf96-deploy` suite is allowed and
 expected).
 
-Six suites read it (`tools.sh`, `dependencies.sh`, `create-list.sh`,
-`board-provisioning.sh`, `skill-surface.sh`, `create-card-position.sh`) plus
+Seven suites read it (`tools.sh`, `dependencies.sh`, `create-list.sh`,
+`board-provisioning.sh`, `skill-surface.sh`, `create-card-position.sh`,
+`archive-card.sh`) plus
 `tests/cf96-deploy/surface.sh`
 t3 — the counts are read into `REG_READS/REG_WRITES/REG_TOTAL`, and doc claims
 and table rows are compared against the registry rather than against prose.
@@ -77,7 +78,7 @@ doc changes: `create-card-position.sh` 20 arms, `tools.sh` 10,
 `dependencies.sh` 11, `board-provisioning.sh` 9, `card-activities.sh` 9,
 `rest-overview-v102.sh` 8 (since the cf-168 repair split its t5 into three
 legs), `preload-folds.sh` 7, `create-list.sh` 6, `skill-surface.sh` 8,
-`card-details.sh` 7, `slug-stack.sh` 5.
+`card-details.sh` 7, `archive-card.sh` 7 (AD-284 C01), `slug-stack.sh` 5.
 
 | Leg | Status | Why |
 |---|---|---|

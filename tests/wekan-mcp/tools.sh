@@ -75,6 +75,12 @@
 # contract. Red until C01's server.py lands (the designed half-change, cf-68
 # precedent).
 #
+# AD-284 C01 test round (2026-12-16, agent-test): the two bounded archive verbs
+# (archive_card, unarchive_card) join the WRITES side — registry arithmetic
+# 20+21 -> 20+23 (43 distinct) — the two names added to the t2 name set, and the
+# verbs' own contract lives in tests/wekan-mcp/archive-card.sh. Red until C01's
+# server.py + doc surfaces land (the designed half-change, cf-68 precedent).
+#
 # Statics-only by design (D8): the image has no pytest harness and none is
 # introduced; the live 25-tool round-trip is user acceptance after M1-M3.
 #
@@ -152,7 +158,7 @@ src = open(sys.argv[1]).read()
 tree = ast.parse(src)
 
 READS = 20
-WRITES = 21
+WRITES = 23
 NEW = ['list_custom_fields', 'get_custom_field', 'create_custom_field',
        'set_card_custom_field', 'add_checklist_item', 'delete_checklist_item',
        'update_board', 'create_swimlane', 'create_label', 'list_board_members',
@@ -164,7 +170,10 @@ NEW = ['list_custom_fields', 'get_custom_field', 'create_custom_field',
        # cf-140 C11: the two additive READ tools (per-card activity history +
        # the service-user identity). Both join the READS side (+2 -> 20) and
        # the 41-tool ledger; writes stay 21.
-       'list_card_activities', 'whoami']
+       'list_card_activities', 'whoami',
+       # AD-284 C01: the two bounded archive verbs. Both join the WRITES side
+       # (+2 -> 23) and the 43-tool ledger; reads stay 20.
+       'archive_card', 'unarchive_card']
 BASE20 = ['list_boards', 'get_board', 'list_lists', 'list_swimlanes',
           'list_cards_in_list', 'get_card', 'list_comments', 'list_checklists',
           'get_checklist', 'list_rules', 'get_rule', 'create_card',
@@ -216,7 +225,7 @@ allowed = {'WEKAN_MCP_LOG_LEVEL', 'WEKAN_MCP_READ_ONLY', 'WEKAN_MCP_HOST', 'WEKA
 extra = envs - allowed
 if extra:
     bad(f't2: new env vars read in server.py: {sorted(extra)} — C01 AC3 forbids new env vars (only {sorted(allowed)})')
-print(f'ok: t2 — {READS} @mcp.tool + {WRITES} @_write_tool == {READS + WRITES} distinct names, every pinned new name registered once each, the base 20 intact, no new env vars (C01 AC2+AC3 + add_checklist_item + cf-89 v102 + cf-96 extension + cf-106 C07 + cf-140 C11)')
+print(f'ok: t2 — {READS} @mcp.tool + {WRITES} @_write_tool == {READS + WRITES} distinct names, every pinned new name registered once each, the base 20 intact, no new env vars (C01 AC2+AC3 + add_checklist_item + cf-89 v102 + cf-96 extension + cf-106 C07 + cf-140 C11 + AD-284 C01)')
 PY
   then
     checks=$((checks + 1))

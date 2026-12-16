@@ -889,7 +889,7 @@ def create_card(
 
     parent_id optionally records creation lineage (a follow-up card made
     from another): the card is created first, then its parentId is set with
-    a PUT on the single-card route — two steps because the single-card POST
+    a PUT on the list-scoped route — two steps because the single-card POST
     route ignores a body parentId while the PUT reads it (v12.65
     server/models/cards.js). A failed lineage step reports
     "parent_id_set": false + "parent_id_error" and never rolls the card
@@ -1073,7 +1073,7 @@ def create_card(
         else:
             try:
                 _wekan.put(
-                    f"/api/boards/{board_id}/cards/{card_id}",
+                    f"/api/boards/{board_id}/lists/{list_id}/cards/{card_id}",
                     json_body={"parentId": parent_id},
                 )
                 out["parent_id_set"] = True
@@ -1093,11 +1093,44 @@ def update_card(
     due_at: Optional[str] = None,
     start_at: Optional[str] = None,
     end_at: Optional[str] = None,
+    archive: Optional[bool] = None,
 ) -> dict:
     """
     Update mutable fields on a card. Any argument left as None is not changed.
     Dates are ISO 8601 strings (e.g. '2026-08-15T17:00:00Z').
+
+    `archive` maps to the upstream body key `archive` — never `archived`,
+    which 404s — and must be the ONLY writable field supplied: mixing it
+    with title/description/dates raises before any write, because every
+    field branch silently no-ops on a card the same call just archived.
+    A redundant call fails loud (WekanError naming both states, raised
+    before any PUT). REST archive writes no card activity, emits no
+    webhook, leaves archivedAt unset, and performs no sole-parent
+    subtask cascade — list_card_activities on the card will not show it
+    (change-history only) — and it is reversible with archive=false, or
+    via the sibling archive_card/unarchive_card verbs.
     """
+    if archive is not None:
+        supplied = [name for name, val in (("title", title), ("description", description),
+                                           ("due_at", due_at), ("start_at", start_at),
+                                           ("end_at", end_at)) if val is not None]
+        if supplied:
+            raise WekanError(
+                f"archive must be the only field supplied, got also {supplied}"
+            )
+        card = _wekan.get(f"/api/cards/{card_id}") or {}
+        if bool(archive) == bool(card.get("archived")):
+            raise WekanError(
+                f"card {card_id} is {'archived' if archive else 'not archived'}; "
+                f"refusing a redundant {'archive' if archive else 'unarchive'} "
+                f"(requested state: {'archived' if archive else 'not archived'})"
+            )
+        live_list_id = card.get("listId")
+        _wekan.put(
+            f"/api/boards/{board_id}/lists/{live_list_id}/cards/{card_id}",
+            json_body={"archive": bool(archive)},
+        )
+        return {"updated": True, "card_id": card_id, "fields": ["archive"]}
     body: dict = {}
     if title is not None: body["title"] = title
     if description is not None: body["description"] = description
@@ -1127,6 +1160,64 @@ def move_card(
         body["swimlaneId"] = to_swimlane_id
     _wekan.put(f"/api/boards/{board_id}/lists/{from_list_id}/cards/{card_id}", json_body=body)
     return {"moved": True, "card_id": card_id, "to_list_id": to_list_id}
+
+
+@_write_tool
+def archive_card(board_id: str, card_id: str) -> dict:
+    """
+    Archive a card — reversible, via the sibling unarchive_card.
+
+    The card's current list is resolved from the single-card GET (which
+    returns archived cards with their listId); the caller never supplies
+    a list id. The write PUTs {"archive": true} on the list-scoped
+    card-update route — the wire key is `archive`, never `archived`,
+    which 404s. An already-archived card fails loud: a WekanError
+    naming both states raises before any PUT, so a redundant archive is
+    never a silent success.
+
+    Side-effect ledger (upstream REST path): archiving emits no card
+    activity, fires no webhook, stamps no archivedAt, and cascades to no
+    sole-parent subtask — list_card_activities on the card will not show
+    it; only the admin change history records it. The card stays in its
+    list.
+    """
+    card = _wekan.get(f"/api/cards/{card_id}") or {}
+    if card.get("archived"):
+        raise WekanError(f"card {card_id} is already archived; refusing a redundant archive")
+    live_list_id = card.get("listId")
+    _wekan.put(
+        f"/api/boards/{board_id}/lists/{live_list_id}/cards/{card_id}",
+        json_body={"archive": True},
+    )
+    return {"archived": True, "card_id": card_id, "list_id": live_list_id}
+
+
+@_write_tool
+def unarchive_card(board_id: str, card_id: str) -> dict:
+    """
+    Unarchive (restore) a card — the inverse of archive_card.
+
+    The card's current list is resolved from the single-card GET (it
+    returns archived cards with their listId); the caller never supplies
+    a list id. The write PUTs {"archive": false} on the list-scoped
+    card-update route — the wire key is `archive`, never `archived`. A
+    non-archived card fails loud: a WekanError naming both states
+    raises before any PUT (symmetric with archive_card).
+
+    Side-effect ledger (upstream REST path): unarchiving writes no card
+    activity, sends no webhook, sets no archivedAt, and triggers no
+    sole-parent subtask cascade — list_card_activities on the card will
+    not show it; only the admin change history records it.
+    """
+    card = _wekan.get(f"/api/cards/{card_id}") or {}
+    if not card.get("archived"):
+        raise WekanError(f"card {card_id} is not archived; refusing a redundant unarchive")
+    live_list_id = card.get("listId")
+    _wekan.put(
+        f"/api/boards/{board_id}/lists/{live_list_id}/cards/{card_id}",
+        json_body={"archive": False},
+    )
+    return {"archived": False, "card_id": card_id, "list_id": live_list_id}
 
 
 @_write_tool

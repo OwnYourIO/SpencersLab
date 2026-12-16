@@ -649,9 +649,28 @@ b = ast.get_source_segment(src, cc)
 if '_validate_default_checked(' not in b:
     print("t5: the existing default_checked validation leg must survive the parent_id extension (regression)"); sys.exit(1)
 if '"parentId"' not in b or '.put(' not in b:
-    print("t5: parent_id must ride the two-step create→PUT /api/boards/{board_id}/cards/{card_id} body parentId (RESEARCH S9 — the single-card POST does not honor a body parentId)"); sys.exit(1)
-if "/api/boards/{board_id}/cards/{card_id}" not in b:
-    print("t5: the PUT target must be the single-card route /api/boards/{board_id}/cards/{card_id} (S9)"); sys.exit(1)
+    print("t5: parent_id must ride the two-step create→PUT /api/boards/{board_id}/lists/{list_id}/cards/{card_id} body parentId (RESEARCH S9 — the single-card POST does not honor a body parentId)"); sys.exit(1)
+# Pin the parent_id leg's OWN route, not a whole-segment literal: the cf-168
+# position/sort leg PUTs the SAME list-scoped literal for {"sort": ...} inside
+# create_card, so a segment-wide "list-scoped literal present" check stays green
+# even when ONLY the parent_id leg reverts to the bare route (the C02 reviewer's
+# proven gap). Walk the .put() calls, take the one carrying a parentId body, and
+# assert its route is the list-scoped route — the bare-card PUT does not exist
+# upstream (RESEARCH §1c).
+parent_routes = []
+for n in ast.walk(cc):
+    if not (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "put"):
+        continue
+    jb = next((kw.value for kw in n.keywords if kw.arg == "json_body"), None)
+    if jb is None and len(n.args) >= 2:
+        jb = n.args[1]
+    if isinstance(jb, ast.Dict) and any(isinstance(k, ast.Constant) and k.value == "parentId" for k in jb.keys) and n.args:
+        parent_routes.append(ast.unparse(n.args[0]))
+if not parent_routes:
+    print("t5: no .put() carrying a parentId body found in create_card — the parent_id leg has not landed (RESEARCH S9 two-step)"); sys.exit(1)
+for route in parent_routes:
+    if "/api/boards/{board_id}/lists/{list_id}/cards/{card_id}" not in route:
+        print("t5: the parent_id PUT must target the list-scoped route /api/boards/{board_id}/lists/{list_id}/cards/{card_id}, got " + route + " — the bare-card PUT route does not exist upstream (RESEARCH §1c)"); sys.exit(1)
 if "parent_id_set" not in b:
     print("t5: a failed PUT must surface parent_id_set: false + reason in the response (the default_checked outcome-surfacing posture)"); sys.exit(1)
 if ".delete(" in b:

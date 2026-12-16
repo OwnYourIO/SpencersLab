@@ -1,0 +1,73 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-16T09:27-0700, from get_card_details via agent-board-coord-pr (post-plan write-back read)
+# writer: agent-board-coord-pr   role: claimed card of this run
+id: im4B4hxzK8SNKMCt8
+card_number: 284
+title: "Add archive capability to wekan-mcp (update_card archived / archive_card tool)"
+description: |
+  GAP (2026-12-16, duplicate dep-card cleanup): dev-boards exposes NO archive verb — update_card rejects `archived` ("no fields provided") and archiving sits in the deliberately-omitted entity-level family; the owner had to archive three duplicate cards by hand in the WeKan UI. Ask: add an archive capability to containers/wekan-mcp — either extend update_card to accept `archived`, or add a bounded `archive_card` tool. WeKan's archive is REVERSIBLE (unlike delete_card), which makes it a defensible addition to the exposed write set; upstream route: PUT /api/boards/:boardId/cards/:cardId with archived:true (wekan-api skill). Scope bounds: write tier only — the readonly tier (WEKAN_MCP_READ_ONLY) never registers it; no delete verbs ride along; one card per call. Validation: the verb appears in tools/list on an admin-tier build and is absent on readonly; archiving a test card is visible (archived flag set) and reversible. Services: containers/wekan-mcp. Type: feat. Provider: Local.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: MoZHQz3C4dSW4Atya
+archived: false
+sort: -29
+parent_id: null
+label_ids: [G7mzkC, PnhFKk]
+labels:
+  G7mzkC: "Pipeline: Local"
+  PnhFKk: "Provider: Local"
+custom_fields:
+  "slug": "[ad-mcp-archive-capability](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d805f6637ffe9UyaZhA1m55xAm)"
+  "Priority": 5
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Max sessions": null
+  "Provider": null
+slug_stack: ["[ad-mcp-archive-capability](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d805f6637ffe9UyaZhA1m55xAm)"]
+current_slug: "ad-mcp-archive-capability"
+checklists:
+  - id: Mru3Wi7KTcsZwkym4
+    title: "Model(s)"
+    items: []
+  - id: NGQXCmzr6FeJh7c62
+    title: "Services"
+    items: []
+  - id: HKY9JGwZXoBCCspbr
+    title: "Type"
+    items: []
+  - id: uNnLmvkyofxFJ7K75
+    title: "Lifecycle"
+    items: []
+  - id: 8tN95F4aztFdyccLM
+    title: "Human in the Loop"
+    items: []
+dependencies: []
+comments:
+  items:
+    - id: 3L3ginT8JG5Av7Xom
+      comment: "**Claimed** by agent-board-coord-pr (manual owner-directed launch, intake path 2). … claim record: session link, easy-model tiers, consumed answers, slug ad-mcp-archive-capability, setId e4c41277-96f6-45a9-b08c-93eeeaea5924."
+      author_id: null
+      author_name: null
+      created_at: null
+      modified_at: null
+    - id: BJ6CTW9v8TvvrfCKX
+      comment: "**Plan approved** (batched question round answered; plan_status: approved). Plan: .agents/plans/2026/2026-12-feat-ad-mcp-archive-capability/2026-12-16-feat-ad-mcp-archive-capability.md — C01 archive_card+unarchive_card+update_card archive field (41→43), C02 create_card parent_id route fix. End-state per Q4: card holds in Executing until the owner's post-deploy tools/list probe lands."
+      author_id: null
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 2
+  overflow: 0
+  timestamps: unavailable
