@@ -344,7 +344,7 @@ charts:
     namespace: default
     ServerSideApply: "false"
   coder:
-    version: 2.40.1
+    version: 2.40.2
     repository: https://helm.coder.com/v2
     namespace: default
     ServerSideApply: "false"
