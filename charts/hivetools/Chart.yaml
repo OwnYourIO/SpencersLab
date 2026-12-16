@@ -12,5 +12,5 @@ dependencies:
   version: 0.80.0
   repository: oci://ghcr.io/stacklok/toolhive
 - name: toolhive-operator
-  version: 0.79.1
+  version: 0.80.0
   repository: oci://ghcr.io/stacklok/toolhive
