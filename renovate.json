@@ -651,6 +651,16 @@
         "ghcr.io/catthehacker/ubuntu"
       ],
       "changelogUrl": "https://github.com/catthehacker/docker_images/commits/master"
+    },
+    {
+      "description": "Apache Tika changelog source: upstream publishes no GitHub releases (tags only, 3-segment, and no final 3.4.0 tag exists) while the docker tag family is 4-segment (3.4.0.0-full), so embedded release notes are impossible; link the rolling CHANGES.txt instead (AD-207/AD-214 link-only ceiling).",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "apache/tika"
+      ],
+      "changelogUrl": "https://github.com/apache/tika/blob/main/CHANGES.txt"
     }
   ]
 }

@@ -1,0 +1,65 @@
+{
+  "role": "agent-test",
+  "date": "2026-12-14",
+  "scope": "C01 + C02 test lists — the pinned bash suites ARE the suite; no new test file minted (repo has no unit suite)",
+  "baseline_runs": [
+    {
+      "command": "bash tests/services/forgejo-renovate.sh",
+      "exit": 1,
+      "state": "RED at t8 only — packageRules 39 != pinned 38 (pre-existing AD-221 drift, as Q2 predicted); t1-t7 green",
+      "expected_after_C01": "exit 0 — t8 re-pin 38->40 with the tika rule landing pair-whole"
+    },
+    {
+      "command": "bash tests/services/home-dead-image-refs.sh",
+      "exit_before_repair": 1,
+      "state_before_repair": "s3/s4 GREEN pre-change (attribution holds); s9 RED — gotenberg byte-baseline excerpt stale since merged PR #301 landed 9.14.0 without a re-pin",
+      "test_scope_repair": "retook the s9 GOTENBERG baseline literal to current tree bytes (9.14.0@sha256:8edd..., values.yaml L726-727); invariant preserved, AD-214 same-wave re-pin precedent",
+      "exit_after_repair": 0,
+      "tally_after_repair": "19 passed, 0 failed",
+      "expected_after_C01": "exit 0 — s3 count string + s4 regex re-pin to 3.4.0.0-full ride the values bump in one commit"
+    }
+  ],
+  "verifications": [
+    {
+      "item": "Commands list matches real invocations",
+      "result": "pass — both scripts run as written from repo root (each cds to git top level)"
+    },
+    {
+      "item": "s4 digest-format leg after re-pin still exercises <64hex>",
+      "result": "pass (simulation) — fullmatch + [0-9a-f]{64} rejects truncated digest prefix, 3-segment modernized tag, and old 2.9.2.1 line; accepts well-formed 3.4.0.0-full + 64hex"
+    },
+    {
+      "item": "pin-surface consistency (values pin / Dockerfile pin / test pins agree)",
+      "result": "pass — repo-wide grep: apache/tika pinned in exactly one place (services/home/prod/values.yaml L748-749) + the test scripts; no Dockerfile pin exists (Q3), so s3+s4 ARE the consistency assertion"
+    },
+    {
+      "item": "renovate.json pre-state",
+      "result": "39 packageRules, zero tika rules, 13 customManagers — C01 target: 40 rules, one tika rule in RESEARCH.md §1.4 shape"
+    }
+  ],
+  "dev_time_legs_not_run_here": [
+    "global-renovate validate_config + lint_config on post-change renovate.json as inline configContent (isolated filesystem; AD-214 C04 transfer resolutions)",
+    "PR #78 diff read for the verbatim 3.4.0.0-full digest (never the truncated RESEARCH prefix)"
+  ],
+  "files_written": [
+    "tests/services/home-dead-image-refs.sh (s9 baseline retake ONLY — s3/s4 re-pins remain C01 dev's)",
+    ".agents/plans/2026/2026-12-dep-tika-v3/chunks/C01.md (## Test notes)",
+    ".agents/plans/2026/2026-12-dep-tika-v3/chunks/C02.md (## Test notes)",
+    ".agents/plans/2026/2026-12-dep-tika-v3/test_results.json (this file)"
+  ],
+  "fix_round_post_state": {
+    "note": "C01 fix round — dev's floor denies tests/**, so the four remaining re-pin edits routed to agent-test and were applied verbatim from the dev hand-back; dev's uncommitted values.yaml + renovate.json edits and the s9 retake left untouched.",
+    "edits": [
+      "forgejo-renovate.sh t8: 38 -> 40 + credit chain extended (AD-221 act-images = 39th landed without re-pin, AD-228 apache/tika changelogUrl = 40th)",
+      "home-dead-image-refs.sh L74 s3 needle+label -> 3.4.0.0-full@sha256:",
+      "home-dead-image-refs.sh s4 comment -> 3.4.0.0-full@sha256:<64hex>",
+      "home-dead-image-refs.sh s4 regex 2\\.9\\.2\\.1 -> 3\\.4\\.0\\.0 + ok/bad messages (isCompatible-ceiling wording)"
+    ],
+    "runs": [
+      { "command": "bash tests/services/forgejo-renovate.sh", "exit": 0, "state": "ALL GREEN — t8 green at 40" },
+      { "command": "bash tests/services/home-dead-image-refs.sh", "exit": 0, "state": "19 passed, 0 failed — s3/s4 green against 3.4.0.0-full needles with the values bump in the same tree" }
+    ],
+    "remnant_check": "grep '2\\.9\\.2\\.1' tests/services/*.sh — zero hits",
+    "commit": "NOT made — pair-whole C01 commit is the coordinator's"
+  }
+}

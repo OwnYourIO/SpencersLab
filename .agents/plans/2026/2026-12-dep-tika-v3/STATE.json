@@ -1,0 +1,124 @@
+{
+  "feature": "2026/2026-12-dep-tika-v3",
+  "plan_status": "complete",
+  "coord_session": "ses_d87dea87bffe6lB7zRabMZplp2",
+  "test_session": "ses_d87cb3d7fffe3CZ0o6PibJeOiY",
+  "current_wave": 1,
+  "updated_at": "2026-12-14T22:40:00-07:00",
+  "final_review": {
+    "session": "ses_d87bcb295ffenY60r3BFS7n6Vz",
+    "verdict": "APPROVED",
+    "round": "final",
+    "summary": "Whole-plan final review APPROVED: full suite re-run green (both scripts, validate_config valid:true, lint clean on the tika rule, aislop ci --changes 0/0), byte-identity to PR #78, owner note satisfied, pair-whole single commit, C02 comment verified, PR #78/main/renovate branch untouched. Minor non-blocking note: merge-base predates main's litellm bump (phantom charts/ line in a literal two-dot diff) — rebase before push."
+  },
+  "research_session": "ses_d87da248fffe7haZx9YRC0Ss17",
+  "plan_session": "ses_d87cf9fa1ffeWN3jeMIiR37aEI",
+  "plan_approval": {
+    "mode": "owner-pre-approved",
+    "note": "Owner launch directive: do not stop until the ticket branch is pushed and the PR is the run's end state; questions are self-answered and recorded on the PR. Plan approval routed without a live pause."
+  },
+  "open_question_ledger": [
+    { "id": "Q1", "q": "companion-commit landing shape", "answer": "companions on the ticket branch; PR #78 pristine", "source": "coord self-answer per owner question policy" },
+    { "id": "Q2", "q": "t8 38->40 re-pin as sanctioned AD-221 drift repair", "answer": "yes, no separate ticket", "source": "coord self-answer per owner question policy" },
+    { "id": "Q3", "q": "gpu pipelines.tika has no tracked pin", "answer": "no action", "source": "coord self-answer per owner question policy" },
+    { "id": "Q4", "q": "ticket branch reproduces PR #78's values bump; PR #78 disposition", "answer": "reproduce the bump (required for green s3/s4), leave PR #78 open, human picks the merge vehicle — C02's comment tells them", "source": "coord self-answer per owner question policy" }
+  ],
+  "kickoff": {
+    "session_model": "gpu-ai/route:coord",
+    "resolved_models": {
+      "route": "owner-directive",
+      "plan": "gpu-ai/route:plan-easy",
+      "code": "gpu-ai/route:dev-easy",
+      "context": null
+    },
+    "slug": "ad-228-dep-tika-v3",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-228-dep-tika-v3",
+    "branch": "ad-228-dep-tika-v3",
+    "origin_dir": "/home/coder/SpencersLab",
+    "card": "HQNzn4b8mzYF4Jtef",
+    "claim_set_id": "bdd14154-90df-460a-8ab1-5f5b8c6d1089",
+    "priority": { "raw": null, "class": "default" },
+    "max_sessions": { "raw": null, "effective": 1 },
+    "interactive": null,
+    "preload": { "degraded": true, "gate": "skipped" },
+    "local": false
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d87c65e30ffebdDJpadFpdjJv3",
+      "commit": "edc06fc7c (post-rebase; was cb395bb86 pre-rebase)",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "from": "agent-review",
+          "session": "ses_d87c0719effezlFZpAzZoBLF19",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "summary": "C01 passes every AC: both suites green same-tree, byte-identity with PR #78 tag line verified live, exactly one tika changelogUrl rule (40 total), validate_config valid:true, lint clean on the new rule, pair-whole single commit, s9 retake-only.",
+          "commands_run": "forgejo-renovate pass; home-dead-image-refs pass 19/19; validate_config strict pass; lint_config pass-with-note (pre-existing); PR diff byte-identity pass; rev-list 1 commit pass"
+        },
+        {
+          "from": "agent-dev-pr",
+          "session": "ses_d87c65e30ffebdDJpadFpdjJv3",
+          "status": "BLOCKED",
+          "summary": "values bump (3.4.0.0-full@sha256:33d96e4c… verbatim from PR #78 diff) + renovate.json changelogUrl rule (39->40, validate_config pass, lint clean on the new rule) DONE and validated; the four test-file re-pin edits DENIED by the dev-pr floor (edit tests/** deny) — pair-whole commit withheld; two edits left uncommitted for routing.",
+          "commands_run": "get_pull_request_diff pass; edit values pass; edit renovate pass; edit tests x2 DENIED; validate_config pass; lint_config pass-with-note (4 pre-existing automerge warnings, rules 0-3); forgejo-renovate fail t8 40!=38 (re-pin denied); home-dead-image-refs fail 17/19 (re-pins denied)"
+        },
+        {
+          "from": "agent-test",
+          "session": "ses_d87cb3d7fffe3CZ0o6PibJeOiY",
+          "status": "DONE",
+          "summary": "Tests for C01+C02 recorded as ## Test notes in the chunk files + test_results.json. Baseline: forgejo-renovate t8 RED 39!=38 (predicted AD-221 drift); home-dead-image-refs 19/19 green after s9 gotenberg baseline retake (drifted since PR #301 landed 9.14.0 unrepinned — repaired in test scope, retake-only per script convention). apache/tika pinned in exactly one place (values L748-749); s3/s4 carry the full consistency assertion.",
+          "commands_run": "forgejo-renovate.sh fail (expected baseline red); home-dead-image-refs.sh pass 19/19; renovate rule-count pass; s4 regex simulation pass"
+        },
+        {
+          "from": "agent-research",
+          "session": "ses_d87da248fffe7haZx9YRC0Ss17",
+          "status": "DONE",
+          "summary": "RESEARCH.md written — Round 1: apache/tika has zero GitHub Releases and no final 3.4.0 tag; double defect (nothing to fetch + 4-segment vs 3-segment tag family); sourceUrl already correct; link-only changelogUrl packageRule (validated clean) is the honest ceiling; t8 re-pin 38->40 rides the wave. Round 2: current pin carries CVE-2025-54988/66516 + CVE-2026-54225/57819, fixed upstream; Tika 4.x breaks paperless and is structurally unreachable; SAFE TO MERGE, no config changes needed.",
+          "commands_run": "docker Hub digest HEAD 3.4.0.0-full == PR pin pass; global-renovate validate_config + lint_config on proposed rule pass; GitHub API releases/tags pass; renovate.json scan (39 rules, zero tika) pass"
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d87bec091ffe5j7vfdoYOfg7Nz",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "from": "agent-review",
+          "session": "ses_d87bdd10dffeNuj6XpF6Hq315s",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "summary": "Comment id 2287 verified against every C02 AC and RESEARCH.md; PR #78 comment-only effect confirmed (open, unmerged, head unchanged, cb395bb86 absent from the renovate branch).",
+          "commands_run": "get_issue_comment pass; list_issue_comments pass; get_pull_request_by_index pass; ancestry checks pass"
+        },
+        {
+          "from": "agent-dev-pr",
+          "session": "ses_d87bec091ffe5j7vfdoYOfg7Nz",
+          "status": "DONE",
+          "summary": "Findings comment posted on PR #78 (comment id 2287) via global-forgejo create_issue_comment — Round 1 + Round 2 findings, owner-note acknowledgment, SAFE TO MERGE recommendation, Q4 disposition with commit cb395bb86, card-link footer; read back green; PR #78 untouched (open, head unchanged).",
+          "commands_run": "create_issue_comment pass (id 2287); list_issue_comments read-back pass; get_pull_request_by_index pass (comment-only effect)"
+        },
+        {
+          "from": "agent-plan",
+          "session": "ses_d87cf9fa1ffeWN3jeMIiR37aEI",
+          "status": "DONE",
+          "summary": "Plan of record 2026-12-14-dep-tika-v3.md minted: C01 companion wave (values bump reproducing PR #78 + changelogUrl rule + t8 38->40 + home-dead-image-refs s3/s4 re-pins, one commit pair-whole), C02 PR #78 findings comment via global-forgejo create_issue_comment (card deliverable, acknowledges owner note). Both merges human-owned; renovate branch never touched.",
+          "commands_run": "grep pin checks pass; renovate.json rule count 39/no-tika pass; values.yaml L749 2.9.2.1-full@sha256:ae0b pass"
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

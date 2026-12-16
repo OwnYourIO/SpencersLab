@@ -71,7 +71,7 @@ want_count 'name: datasource' "$MONV" 4 's2 [AC1]: name: datasource count drops 
 # --- s3 [C02 AC2]: the new refs and tag strings occur exactly once ----------
 want_count 'repository: apache/tika' "$HOMEV" 1 's3 [AC2]: exactly one apache/tika repository line'
 want_count 'repository: zenika/alpine-chrome' "$HOMEV" 1 's3 [AC2]: exactly one zenika/alpine-chrome repository line'
-want_count '2.9.2.1-full@sha256:' "$HOMEV" 1 's3 [AC2]: exactly one tika 2.9.2.1-full@sha256: tag string'
+want_count '3.4.0.0-full@sha256:' "$HOMEV" 1 's3 [AC2]: exactly one tika 3.4.0.0-full@sha256: tag string'
 
 # --- s4..s9: adjacency, digest FORMAT, dashboard legs, YAML parse, pins -----
 python3 - "$HOMEV" "$MONV" 2>>"$LOG" <<'PY' | tee -a "$LOG"
@@ -99,7 +99,7 @@ def find_parents(obj, key, out):
             find_parents(v, key, out)
 
 # s4 [AC2/AC3-format]: the apache/tika line is followed by exactly
-# `tag: 2.9.2.1-full@sha256:<64hex>`. FORMAT only — the digest VALUE must
+# `tag: 3.4.0.0-full@sha256:<64hex>`. FORMAT only — the digest VALUE must
 # equal the live docker-content-digest of the tag's multi-arch index
 # manifest, which is dev/review's plan Commands §4 probe (AC3/AC6), never
 # assertable offline.
@@ -108,10 +108,10 @@ if len(tika_idx) != 1:
     bad(f's4 [AC2]: expected exactly one "repository: apache/tika" line at its baseline indentation, found {len(tika_idx)} — adjacency unassessable')
 else:
     nxt = home[tika_idx[0] + 1] if tika_idx[0] + 1 < len(home) else ''
-    if re.fullmatch(r'            tag: 2\.9\.2\.1-full@sha256:[0-9a-f]{64}', nxt):
-        ok('s4 [AC2/AC3]: tika tag line is 2.9.2.1-full@sha256:<64hex> — D4 newest-2.9.x tag plus the file-standard digest-pin style (value = the AC3 live probe)')
+    if re.fullmatch(r'            tag: 3\.4\.0\.0-full@sha256:[0-9a-f]{64}', nxt):
+        ok('s4 [AC2/AC3]: tika tag line is 3.4.0.0-full@sha256:<64hex> — newest 4-segment -full tag (the isCompatible ceiling that blocks 4.x) plus the file-standard digest-pin style (value = the AC3 live probe)')
     else:
-        bad(f's4 [AC2/AC3]: tika tag line is {nxt!r}, want "            tag: 2.9.2.1-full@sha256:<64hex>"')
+        bad(f's4 [AC2/AC3]: tika tag line is {nxt!r}, want "            tag: 3.4.0.0-full@sha256:<64hex>"')
 
 # s5 [AC2/D5]: zenika/alpine-chrome keeps the FLOATING `tag: 124` — this
 # block never carried a digest pin (user answer #7), so requiring one here
@@ -203,7 +203,7 @@ for path in (homev, monv):
 # byte-unchanged around the swapped images — the sidecars' own proven
 # neighbours, so a careless whole-block rewrite shows up here.
 GOTENBERG = ('            repository: gotenberg/gotenberg\n'
-             '            tag: 8.38.1@sha256:aa552cc115db488e0f0bcb07446aac13071ad51505b642c84bb894500907b42b\n')
+             '            tag: 9.14.0@sha256:8edd96f0388e01c5f6b1ea84fe53d5f98abcd68a444030260004551f84433cf9\n')
 got_n = home_text.count(GOTENBERG)
 if got_n == 1:
     ok('s9 [regression]: gotenberg/gotenberg block byte-unchanged (the sidecar whose tag@digest style D4 copies)')
