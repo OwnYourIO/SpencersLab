@@ -1,0 +1,29 @@
+{
+  "role": "agent-test",
+  "written_at": "2026-12-16T01:05:00-07:00",
+  "suites": {
+    "tests/renovate/reloader-pin.sh": {
+      "chunk": "C02",
+      "state_at_test_write": "designed-red (T2/T4 fail at base sha; T1/T3 green)",
+      "verified": "all 4 green against a simulated bump, tree restored"
+    },
+    "tests/renovate/chart-yaml-legs.sh": {
+      "chunk": "C01",
+      "change": "census re-pin k11/k15 9 -> 10 changelogUrl (AD-247 C01 link-only reloader enrichment)",
+      "state_at_test_write": "designed-red (k11/k15 fail until the rule lands)",
+      "verified": "9/9 green via RENOVATE_CONFIG against a simulated final config"
+    }
+  },
+  "commands_run": [
+    "bash tests/renovate/reloader-pin.sh => fail (designed-red: T2 at base sha)",
+    "bash tests/renovate/reloader-pin.sh T1 => pass",
+    "bash tests/renovate/reloader-pin.sh T3 => pass",
+    "bash tests/renovate/reloader-pin.sh T4 => fail (designed-red: stale pin at base sha)",
+    "reloader-pin.sh full run vs simulated bump => pass (4 ok, tree restored)",
+    "bash tests/renovate/chart-yaml-legs.sh => fail (designed-red: k11/k15 at pre-rule state)",
+    "RENOVATE_CONFIG=simulated bash tests/renovate/chart-yaml-legs.sh => pass (9 ok)",
+    "bash tests/renovate/services-values-pins.sh => pass (8 ok)",
+    "bash tests/renovate/forgejo-move-config.sh => pass (8 ok)",
+    "helm lint charts/base => pass"
+  ]
+}

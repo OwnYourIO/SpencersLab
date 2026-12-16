@@ -1,0 +1,90 @@
+{
+  "feature": ".agents/plans/2026/2026-12-ad-247-dep-reloader-v2-2-21",
+  "plan_status": "complete",
+  "coord_session": "ses_d82742fd4ffeAmzKFUIU4hnVQB",
+  "test_session": "ses_d826c824dffe3mOO0ZbRQcKF1i",
+  "current_wave": 1,
+  "updated_at": "2026-12-16T01:35:00-07:00",
+  "final_review": {
+    "verdict": "APPROVED",
+    "session": "ses_d8263ad07ffe54frvhs6udt4qJ",
+    "at": "2026-12-16T01:35:00-07:00"
+  },
+  "rebase": {
+    "onto": "0c80547c6",
+    "tip": "8210b99e6d2267a3659f814bcaf1f2881659645c",
+    "at": "2026-12-16T07:30:00-07:00",
+    "note": "PR #17 merged upstream (ca0d9bc44) — C02 bump subsumed by main (D8). Rebased shas: acf78364d→efc3d815f, e9d55dd67→c09cbde5d, 5a86ff051→724a4932f, 5312eb223→715b73494, 2a3182854→8210b99e6. Handoff rows above keep their pre-rebase shas as frozen history. Force-push owner-executed.",
+    "session": "ses_d826a5b20ffeoPrzjgyhGro4sd"
+  },
+  "research": [
+    {
+      "ask": "R1 — changelog source + Renovate fetch config",
+      "session": "ses_d8270232dffeXY3iE3z3LuKT21",
+      "status": "DONE",
+      "result": "viable external changelog source exists (public repo, GitHub Releases with real bodies for all three chart tags); empty-notes cause proven = chart-vX.Y.Z tag-family mismatch; donor-token candidate affirmatively ruled out. C01 adds link-only changelogUrl (census 9→10 re-pin)."
+    },
+    {
+      "ask": "R2 — version change analysis 2.2.18→2.2.21",
+      "session": "ses_d826dacd3ffeA7xxhtDsW5l5g8",
+      "status": "DONE",
+      "result": "42 commits enumerated (app v1.4.22→v1.4.25); no HIGH-risk changes, no base-chart move; security drivers CVE-2026-78661/CVE-2026-97045 (x/net) + CVE-2026-111943 (Go); repo-graded clean; recommendation SAFE TO MERGE; adjacent note: upstream v2 exists, v1 feature-frozen — future owner decision only."
+    }
+  ],
+  "kickoff": {
+    "slug": "ad-247-dep-reloader-v2-2-21",
+    "type": "dep",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-247-dep-reloader-v2-2-21",
+    "branch": "ad-247-dep-reloader-v2-2-21",
+    "origin_dir": "/home/coder/SpencersLab",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "card": "qbpmMvdHWTj3oTjsP",
+    "cardNumber": 247,
+    "coord_variant": "agent-board-coord-pr",
+    "provider": "Local",
+    "priority": { "raw": null, "class": "default" },
+    "interactive": "Async",
+    "max_sessions": { "raw": 1, "effective": 1 },
+    "session_model": "gpu-ai/route:coord-easy",
+    "resolved_models": {
+      "route": "owner directive 2026-12-15 (standing): every tier on its -easy route cell",
+      "plan": "route:plan-easy",
+      "code": "route:dev-easy",
+      "review_chunk": "route:review-chunk-easy",
+      "research": "route:research-easy",
+      "final_review": "route:plan-easy",
+      "context": null
+    },
+    "models": { "plan": "route:plan-easy", "code": "route:dev-easy" }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d826a5b20ffeoPrzjgyhGro4sd",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        "RESULT\nstatus: NEEDS_INFO\nchunk: C01\nfiles_changed: [renovate.json, tests/renovate/chart-yaml-legs.sh]\ncommands_run: [global-renovate validate_config (inline configContent) => pass (valid:true), global-renovate lint_config => pass (only pre-existing automerge-type warns on rules 0-3), bash tests/renovate/chart-yaml-legs.sh => pass (9/9, k11+k15 green with the changelogUrl landed), npx aislop ci --changes => pass (0 errors/0 warnings), git commit acf78364d7b76d598c0dcc03b3a7fa227990a7e1 => pass, global-forgejo create_issue_comment PR#17 => pass (comment id 2496, https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/17#issuecomment-2496), readonly-forgejo list_issue_comments read-back => pass (Round 1 / Round 2 / risk markers present; exactly one sanctioned verdict — SAFE TO MERGE ×1, the other two verdict strings ×0)]\ndeviations: none — R1 prescribed the in-place link-only changelogUrl enrichment; applied to the existing reloader rule (sourceUrl + changelogUrl + description extension, external-dns rule shape), no new rule, count stays 41; census re-pin (agent-test's k11/k15 24/10/1) committed alongside the rule per D6\nfriction: agent-dev-pr's shipped deny floor `edit .agents/plans/*/* → deny` (no override in frontmatter) blocks writing PR-COMMENT.md — the chunk's Files-in-scope file — resolution attempted: two write-tool attempts rejected (`Permission denied: edit`); not bypassed via shell\nopen_questions: NEEDS_INFO — contradiction: chunk C01 Files-in-scope + launch brief require PR-COMMENT.md in the ticket folder (AC2: posted body equals it), but agent-dev-pr's permission floor denies ALL edits under .agents/plans/*. The comment body is final and already POSTED (id 2496, read-back verified); coord can (a) save the posted body verbatim as PR-COMMENT.md itself (read-back via readonly-forgejo get_issue_comment 2496) and stage it, closing AC2, or (b) amend the floor (rulesync source .rulesync/subagents/agent-dev-pr) and relaunch for a trivial re-run. Recommend (a). Also: tests/renovate/reloader-pin.sh left untracked for C02 as instructed; ticket-folder bookkeeping (STATE.json et al.) left untracked for coord\nnext_suggested: coord saves the posted body as PR-COMMENT.md (AC2) and runs chunk review; C02 proceeds independently",
+        "RESULT\nstatus: DONE\nchunk: C01\nfiles_changed: [.agents/plans/2026/2026-12-ad-247-dep-reloader-v2-2-21/chunks/C01.md]\ncommands_run: [bash tests/renovate/chart-yaml-legs.sh => pass (9/9, k11+k15 green at re-pinned 24/10/1), global-renovate validate_config (inline configContent from working tree) => pass (valid:true), global-renovate lint_config => pass (only pre-existing automerge-type warns rules 0-3), npx aislop ci --changes => pass (0 errors/0 warnings), readonly-forgejo list_issue_comments {CuratedForest/SpencersLab,17} => pass (comment 2496: all four markers, SAFE TO MERGE x1 / others x0), D7-record vs live-body programmatic diff => pass (equal, 0 diffs), git show acf78364d scope check => pass (renovate.json + census re-pin only)]\ndeviations: none\nfriction: none (a transient `pkill` self-match on the temp config server's cleanup left a false \"STILL-RUNNING\" pgrep read; re-checked with ps — server confirmed stopped)\nopen_questions: none\nnext_suggested: mark C01 done, proceed to C02 review when its dev lands (reloader-pin.sh is staged untracked for it)\nverdict: APPROVED"
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d826612e2ffezRTJgo6ngIQnCS",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        "RESULT\nstatus: DONE\nchunk: C02\nfiles_changed: [charts/base/values.yaml, tests/renovate/reloader-pin.sh]\ncommands_run: [bash tests/renovate/reloader-pin.sh (pre-edit, base e9d55dd) => fail-as-designed (T1 ok; T2 FAIL \"reloader version is 2.2.18, expected 2.2.21\" exit 1; T4 standalone FAIL \"stale 2.2.18 pin(s) remain: charts/base/values.yaml:46\" exit 1; T3 green), git diff => pass (confined to the single version: line, AC1), bash tests/renovate/reloader-pin.sh (post-edit) => pass (T1-T4, PASS 4 ok), bash tests/renovate/reloader-pin.sh (post-commit re-run) => pass (T4 self-exclusion holds with the file tracked), helm lint charts/base => pass (0 failed; pre-existing warnings only), helm template charts/base => pass (exit 0 — AFTER `helm dependency build charts/base`; fails identically at base without it, verified via stash: missing gitignored subcharts argo-cd/cert-manager/gateway-api-crds; Chart.lock untouched by the build), bash tests/renovate/chart-yaml-legs.sh => pass (9/9 — C01 census intact, informational per plan's \"only re-pins if C01 touches rules\"), grep -n \"version: 2.2.21\" charts/base/values.yaml => pass (line 46, exactly one), grep -rn \"2\\.2\\.18\" charts/ services/ tests/ renovate.json => pass (only reloader-pin.sh self-references, excluded by its T4 design), npx aislop ci --changes => pass (0 errors / 0 warnings), git commit 5a86ff0511a019c2b2278e9274a042b36c79af21 => pass (2 files, trailer `Card: AD-247 ad-247-dep-reloader-v2-2-21` present, tree clean after)]\ndeviations: none — one line in charts/base/values.yaml (2.2.18 → 2.2.21 at :46) plus agent-test's untracked tests/renovate/reloader-pin.sh committed alongside; no renovate annotation added, values block byte-identical, nothing hand-bumped\nfriction: plan's Commands expect `helm template charts/base` to pass directly, but the chart's subcharts are gitignored (charts/**/charts) and absent in a fresh worktree — the leg fails at base too (verified via stash); resolution: `helm dependency build charts/base` before the template leg (downloads into the gitignored dir, no repo change) — worth a one-line note in the plan's Commands for future chart chunks\nopen_questions: none\nnext_suggested: coord reviews C02 off commit 5a86ff051 (red→green record above is AC3); wave-1 final review when both chunks' reviews land; push + PR end state stays the -pr lane's close",
+        "RESULT\nstatus: DONE\nchunk: C02\nfiles_changed: [.agents/plans/2026/2026-12-ad-247-dep-reloader-v2-2-21/chunks/C02.md]\ncommands_run: [bash tests/renovate/reloader-pin.sh => pass (T1-T4, PASS 4 ok), helm lint charts/base => pass (0 failed; pre-existing warnings only), helm template charts/base >/dev/null => pass (exit 0, direct — subcharts present from dev's dependency build), bash tests/renovate/chart-yaml-legs.sh => pass (9/9, informational), grep -rn \"2\\\\.2\\\\.18\" charts/ services/ tests/ renovate.json => pass (only reloader-pin.sh self-references, the sanctioned exclusion), git show 5a86ff051 -- charts/base/values.yaml scope check => pass (single version line only), git interpret-trailers --parse => pass (Card: AD-247 ad-247-dep-reloader-v2-2-21), git show e9d55dd:charts/base/values.yaml base-pin check => pass (2.2.18 at :46, corroborates dev's red record), npx aislop ci --changes => pass (score 100, 0 errors/0 warnings)]\ndeviations: none\nfriction: none\nopen_questions: none\nnext_suggested: mark C02 done (last_verdict APPROVED); proceed to wave-1 final review when C01's review lands\nverdict: APPROVED"
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

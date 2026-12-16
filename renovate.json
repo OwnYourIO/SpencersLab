@@ -373,14 +373,15 @@
       "versioning": "semver-coerced"
     },
     {
-      "description": "Point the changelog fetcher at the Reloader upstream (releases named chart-v2.2.21-style).",
+      "description": "Point the changelog fetcher at the Reloader upstream (releases named chart-v2.2.21-style). Link-only: the chart-v prefix plus the absent chart name defeats every release matcher path (no gitRef on helm releases), so Release Notes cannot embed — this surfaces the releases page instead (AD-247 R1).",
       "matchDatasources": [
         "helm"
       ],
       "matchPackageNames": [
         "reloader"
       ],
-      "sourceUrl": "https://github.com/stakater/Reloader"
+      "sourceUrl": "https://github.com/stakater/Reloader",
+      "changelogUrl": "https://github.com/stakater/Reloader/releases"
     },
     {
       "description": "Point the changelog fetcher at the supabase/postgres-meta upstream; the image carries no OCI source label.",

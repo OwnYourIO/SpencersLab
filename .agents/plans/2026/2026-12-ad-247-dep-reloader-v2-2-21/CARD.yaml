@@ -1,0 +1,102 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-16T00:12:00-07:00, from get_card_details via agent-board-coord-pr (ses_d82742fd4ffeAmzKFUIU4hnVQB)
+# writer: agent-board-coord-pr   role: claimed card of this run
+id: qbpmMvdHWTj3oTjsP
+card_number: 247
+title: "Research dependency update: Update Helm release reloader to v2.2.21"
+description: |
+  ## Dependency Update Research
+
+  **PR:** [#17](https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/17)
+  **Branch:** `renovate/reloader-2.x`
+
+  ## Research Tasks
+
+  ### Round 1: External Changelog Source Investigation
+  Investigate whether there is a viable source of external changelogs for this dependency. Renovate supports changelog tracking - research how this could be configured to fill the gap.
+
+  **How Renovate detects changelogs:** identifies a source URL from the datasource response, checks the platform, looks for "Releases" metadata and known changelog file names, filters releases to the versions in the current PR, and embeds results into the PR body. Configuration options: `fetchChangeLogs` (top-level, "off" or "branch") and `changelogUrl` (link only, no fetch). For non-GitHub platforms (like Forgejo), fetching changelogs from github.com requires a GitHub.com Personal Access Token.
+
+  **Questions to answer:** Does the upstream project maintain a changelog (CHANGELOG.md, RELEASES.md, etc.)? Is the source repository accessible? Could Renovate be configured to fetch changelogs for this dependency? What would the `changelogUrl` or `fetchChangeLogs` configuration look like?
+
+  ### Round 2: Version Change Analysis
+  Find the changes between the current version and the updated version.
+
+  **Tasks:** report the changes between versions (release notes, commit logs); highlight any changes that are HIGH RISK for needing configuration changes; identify breaking changes, deprecations, or migration requirements; note any security fixes or critical patches.
+
+  **Deliverables:** summary of changes between versions; risk assessment highlighting configuration-breaking changes; recommendation: safe to merge, needs review, or needs configuration changes.
+
+  ## Additional Instructions
+
+  **Important:** After completing your research, post a comment on the PR (link above) with the information you find. This includes Round 1 findings (whether a viable external changelog source exists and how Renovate could be configured to fill the gap) and Round 2 findings (summary of changes between versions, risk assessment highlighting configuration-breaking changes, and your recommendation).
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -31
+parent_id: ""
+label_ids: [PnhFKk, vwu4tW]
+labels:
+  PnhFKk: "Provider: Local"
+  vwu4tW: "Pipeline: Dependencies"
+custom_fields:
+  "slug": "[ad-247-dep-reloader-v2-2-21](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d82742fd4ffeAmzKFUIU4hnVQB)"
+  "Priority": "5"
+  "Difficulty": "cf259a0"
+  "Effort: coord": "cf259b0"
+  "Effort: explore": "cf259c0"
+  "Effort: research": "cf259d0"
+  "Effort: plan": "cf259e0"
+  "Effort: test": "cf259f0"
+  "Effort: code": "cf259g0"
+  "Effort: review-chunk": "cf259h0"
+  "Effort: review": "cf259i0"
+  "Effort: deploy": "cf259j0"
+  "Interactive": "cf259k0"
+  "Max sessions": "cf259l0"
+  "Provider": "cf259m0"
+slug_stack: ["ad-247-dep-reloader-v2-2-21"]
+current_slug: "ad-247-dep-reloader-v2-2-21"
+checklists:
+  - id: Jxn2DNMNQHtv7EkvF
+    title: "Model(s)"
+    items: []
+  - id: npznRSNiQqEjRnqSf
+    title: "Services"
+    items: []
+  - id: guztikWS8dmXsDcXr
+    title: "Type"
+    items:
+      - title: "dep"
+        finished: true
+  - id: 8ADjwawRvh5k4NviF
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: true
+      - title: "Agent Decides Research"
+        finished: true
+      - title: "Planning"
+        finished: true
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+  - id: 9mbsiR3S9axgxy8PY
+    title: "Human in the Loop"
+    items:
+      - title: "Final Review"
+        finished: true
+dependencies: []
+comments:
+  items: []
+  total: 0
+  overflow: 0
+  timestamps: unavailable
