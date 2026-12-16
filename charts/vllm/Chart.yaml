@@ -1,6 +1,6 @@
 apiVersion: v2
 name: vllm
-version: 2026.12.1
+version: 2026.12.2
 appVersion: "0.30.0"
 dependencies:
 # The repo app-template idiom: the single dep bundles the common chart
