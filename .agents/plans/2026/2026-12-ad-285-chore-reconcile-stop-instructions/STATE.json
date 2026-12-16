@@ -1,0 +1,130 @@
+{
+  "feature": "2026/2026-12-ad-285-chore-reconcile-stop-instructions",
+  "plan_status": "complete",
+  "plan_round": {
+    "settled_at": "2026-12-16T12:09:06-07:00",
+    "provenance": "batched round; owner had no independent answers, directed 'Lets take your suggestions' — all four questions settled on the plan's recorded best guesses (owner-delegated 2026-12-16, in-session)",
+    "resolutions": {
+      "Q1/OQ-5": "self-interrupt quiet exit is inside the no-plugin-change fence — proceed as the deliverable",
+      "Q2/OQ-4": "either next-tick posture; no loop-file change; forward-vs-fresh preference owner-deferred in DECISIONS",
+      "Q3/OQ-1": "best guess yes on repo/test evidence; smoke on first manual reconcile tick, no live probe leg",
+      "Q4/OQ-2": "omit the resume parameter"
+    },
+    "supersedes": "awaiting_answers block (round returned cancelled >15min via card-runner sanctioned stop; answers landed in-session and woke coord)"
+  },
+  "coord_session": "ses_d7fed6321ffeSo3OWoBygyQoDX",
+  "test_session": "ses_d7fbd07d6ffe4k6qQKW9K8NzXd",
+  "current_wave": 1,
+  "updated_at": "2026-12-16T12:09:06-07:00",
+  "kickoff": {
+    "slug": "ad-285-chore-reconcile-stop-instructions",
+    "type": "chore",
+    "worktree": "ad-285-chore-reconcile-stop-instructions",
+    "branch": "ad-285-chore-reconcile-stop-instructions",
+    "branch_base": "main a17d59505",
+    "origin_dir": "/home/coder/SpencersLab",
+    "local": true,
+    "provider": "Local",
+    "priority": { "raw": null, "class": "default" },
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "coord_agent": "agent-board-coord-pr",
+    "session_model": null,
+    "resolved_models": {
+      "route": "owner directive 2026-12-16: easy model, every subagent role on its -easy cell (explore/research/test/review-chunk likewise -easy)",
+      "plan": "route:plan-easy",
+      "code": "route:dev-easy",
+      "context": null
+    },
+    "max_sessions": { "raw": null, "effective": 1 },
+    "interactive": "Real Time (field unset)",
+    "claim": { "set_id": "56d161bf-5727-46a8-921b-40b8bd733144" },
+    "card": { "id": "hcZqdejpHoZsbKkzu", "number": 285, "board": "AI-Dev" },
+    "board_context": {
+      "mode": "none (ids resolved live)",
+      "executing_list": "qZ9CLZqCRbv7NQQ6R",
+      "review_list": "2B6wWGJ8Tetp5QWDJ"
+    },
+    "checklists": {
+      "services": "agent context (description; checklist blank)",
+      "type": "chore (description; checklist blank)",
+      "models": "blank checklist; owner directive supplies easy cells",
+      "lifecycle": "blank -> standard default loop (Kickoff, Exploration, Agent Decides Research, Planning, Test Writing, Chunk Development, Chunk Review, Final Review)",
+      "hitl": "blank -> default stop at Final Review; plan-approval pause does NOT fire (Planning unchecked)"
+    },
+    "routing_dropdowns": "none populated"
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d7fba33abffeDIxxq5TUqtQdQr",
+      "commits": ["0c1508148b8aa692cc4675d482b3c85e4257edc1"],
+      "handoffs": [
+        {
+          "agent": "agent-explore",
+          "session": "ses_d7feade34ffe8EGsamFP2EijAZ",
+          "status": "DONE",
+          "summary": "EXPLORE.md written — question-notify predicate, no-op marker precedent, reconcile agent source, rulesync surface grounded with file/line anchors",
+          "at": "2026-12-16T11:20:00-07:00"
+        },
+        {
+          "agent": "agent-research",
+          "session": "ses_d7fe8bd37ffeLaneqEmepHG2hX",
+          "status": "DONE",
+          "summary": "RESEARCH.md written — interrupt is terminal never-pushing; self-interrupt quiet exit is the one instruction-only deliverable; five caveats; OQ-1..OQ-6",
+          "at": "2026-12-16T11:22:00-07:00"
+        },
+        {
+          "agent": "agent-plan",
+          "session": "ses_d7fe69815ffeN7gqIk7V6yV3Is",
+          "status": "DONE",
+          "summary": "plan of record + C01 minted; baseline validations green (surface 7/7, rulesync --check; noop-marker N3 known-red per F2); Q1-Q4 accumulated for the batched round",
+          "at": "2026-12-16T11:25:38-07:00"
+        },
+        {
+          "agent": "agent-plan",
+          "session": "ses_d7fe69815ffeN7gqIk7V6yV3Is",
+          "status": "DONE",
+          "summary": "plan finalized with owner-delegated Q1..Q4 settlements; plan_status approved",
+          "at": "2026-12-16T12:09:06-07:00"
+        },
+        {
+          "agent": "agent-test",
+          "session": "ses_d7fbd07d6ffe4k6qQKW9K8NzXd",
+          "status": "DONE",
+          "summary": "tests/reconcile-stop/surface.sh written (S1..S5, S1 designed-red at tip); command list recorded; cf140-retire j9 measured GREEN at baseline (plan text overstates)",
+          "at": "2026-12-16T12:20:00-07:00"
+        },
+        {
+          "agent": "agent-dev-pr",
+          "session": "ses_d7fba33abffeDIxxq5TUqtQdQr",
+          "status": "DONE",
+          "summary": "C01 implemented — posture bullet in .rulesync/subagents/agent-card-reconcile.md + regenerated twin + tests; all validations green; commit 0c1508148 pushed, ls-remote verified; deviation: bullet placed before Awaiting-Answers bullet (S1 span law over 'next to delegated')",
+          "at": "2026-12-16T12:45:00-07:00"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d7fb8a901ffefjXgav7xtulmmE",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "summary": "C01 approved — all validations green, AC1 met as landed, placement deviation accepted, trailer verified, frontmatter untouched",
+          "at": "2026-12-16T13:05:00-07:00"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d7fb762cdffez4kLlj3kpasuAd",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "summary": "FINAL whole-plan review APPROVED — all ACs met, full suite green at tip, nothing fell between chunks",
+          "at": "2026-12-16T13:25:00-07:00"
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}
