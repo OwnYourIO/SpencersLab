@@ -214,7 +214,7 @@ need(set(cfg) == KEYS,
 # Renovate single-manages the Coder workspace toolchain pins) takes 12 to
 # 13 — each count re-pin lands in the same commit as the rule it counts
 # (pair-whole law).
-need(len(rules) == 42, f'packageRules has {len(rules)} entries, expected 42 (cf-135 D14\'s 9 + cf-6\'s calendar rule + the run -4 alpine/helm hold = 11, main\'s run-454 gpt-researcher python-base hold = 12, then AD-166\'s release-notes rules appended after the .agents/** kill-switch (23 at C01; C03 removed the no-op golang rule per D33-2A) = 34, plus AD-218\'s dotnet, AD-217\'s mariadb, AD-216\'s MinusPod and AD-224\'s node rules = 38, AD-221\'s link-only catthehacker/ubuntu changelogUrl rule appends the 39th at the END, AD-227 C02\'s per-dep sourceUrl rule for gnetId 1860 is the 40th (inserted mid-tail at index 32 behind every pinned slot), AD-226\'s github-runners hold rule inserts at index 39 as the 41st, immediately before catthehacker, which stays last (tail-position law), and AD-250 C02\'s link-only golang changelogUrl rule inserts at index 39 as the 42nd, immediately before the AD-226 github-runners hold (catthehacker stays last), pair-whole law)')
+need(len(rules) == 43, f'packageRules has {len(rules)} entries, expected 43 (cf-135 D14\'s 9 + cf-6\'s calendar rule + the run -4 alpine/helm hold = 11, main\'s run-454 gpt-researcher python-base hold = 12, then AD-166\'s release-notes rules appended after the .agents/** kill-switch (23 at C01; C03 removed the no-op golang rule per D33-2A) = 34, plus AD-218\'s dotnet, AD-217\'s mariadb, AD-216\'s MinusPod and AD-224\'s node rules = 38, AD-221\'s link-only catthehacker/ubuntu changelogUrl rule appends the 39th at the END, AD-227 C02\'s per-dep sourceUrl rule for gnetId 1860 is the 40th (inserted mid-tail at index 32 behind every pinned slot), AD-226\'s github-runners hold rule inserts at index 39 as the 41st, immediately before catthehacker, which stays last (tail-position law), and AD-250 C02\'s link-only golang changelogUrl rule inserts at index 39 as the 42nd, immediately before the AD-226 github-runners hold (catthehacker stays last), and AD-234 C02\'s srsolutions/ilias sourceUrl rule inserts at index 40 as the 43rd, immediately after the AD-250 golang rule (mid-tail behind every pinned slot), pair-whole law)')
 need(len(legs) == 13, f'customManagers has {len(legs)} legs, expected 13 (AD-166 C01 deletes the "# changelog:"/"# sourceUrl:" override manager — its sourceUrl capture was always dropped, a regex manager copies only its validMatchFields groups — taking 13 to 12, and main\'s coder-templates npm-pin leg takes 12 to 13)')
 need(cfg.get('$schema') == 'https://docs.renovatebot.com/renovate-schema.json',
      f'$schema is {cfg.get("$schema")!r}')
@@ -230,7 +230,7 @@ PY
 then
   fail "m5: see the m5 detail above"
 fi
-ok "m5: 42 packageRules / 13 customManager legs and the pinned 13-key top-level keyset with every immutable value intact"
+ok "m5: 43 packageRules / 13 customManager legs and the pinned 13-key top-level keyset with every immutable value intact"
 
 # --- m6: workflow image line native shape (order-tolerant) ----------------------
 if [ ! -f "$WF" ]; then

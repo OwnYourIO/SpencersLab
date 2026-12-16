@@ -10,7 +10,7 @@
 # "enabled": false}. The description is free prose (plan Q1: the pins key on
 # the matcher/enabled shape), so the key SET is pinned instead — a
 # matchManagers/versioning/sourceUrl/changelogUrl field on this rule deviates
-# from the ruled shape. Position: index 39, immediately BEFORE AD-221's
+# from the ruled shape. Position: index 41, immediately BEFORE AD-221's
 # catthehacker rule, which stays the LAST entry — appending after it would
 # redden catthehacker-changelog-url-rule.sh T2 (tail-position law).
 #
@@ -32,7 +32,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 RENOVATE="renovate.json"
-EXPECTED_RULES=42
+EXPECTED_RULES=43
 
 checks=0
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
@@ -134,21 +134,21 @@ PY
 fi
 
 # ---------------------------------------------------------------------------
-# T3 [AC3]: renovate.json carries exactly 42 packageRules, and each of the
-#    five count-pin literals reads 42 — the pair-whole law re-pins them in
+# T3 [AC3]: renovate.json carries exactly 43 packageRules, and each of the
+#    five count-pin literals reads 43 — the pair-whole law re-pins them in
 #    the same wave as the rule, and this grep keeps a future rule that
 #    lands without a re-pin from passing here silently. (AD-226 wrote this
 #    pin at 41; AD-250 C02's golang changelogUrl rule moves it to 42.)
 # ---------------------------------------------------------------------------
 if want t3; then
-  python3 - "$RENOVATE" "$EXPECTED_RULES" <<'PY' || fail "T3 [AC3]: renovate.json packageRules total must be $EXPECTED_RULES (AD-226's github-runners hold brought 40 to 41; AD-250 C02's golang changelogUrl rule brings 41 to $EXPECTED_RULES)"
+  python3 - "$RENOVATE" "$EXPECTED_RULES" <<'PY' || fail "T3 [AC3]: renovate.json packageRules total must be $EXPECTED_RULES (AD-250 C02's golang changelogUrl rule brought 41 to 42; the AD-234 srsolutions/ilias sourceUrl rule brings 42 to $EXPECTED_RULES)"
 import json, sys
 cfg = json.load(open(sys.argv[1]))
 expected = int(sys.argv[2])
 rules = cfg.get('packageRules', [])
 if len(rules) != expected:
     print(f'packageRules has {len(rules)} entries, expected {expected} '
-          f'(the AD-250 golang changelogUrl rule brings 41 to {expected})',
+          f'(the AD-250 golang rule brought 41 to 42; the AD-234 srsolutions/ilias sourceUrl rule brings 42 to {expected})',
           file=sys.stderr)
     sys.exit(1)
 PY

@@ -615,6 +615,16 @@
       "changelogUrl": "https://go.dev/doc/devel/release"
     },
     {
+      "description": "Point the changelog fetcher at the ILIAS upstream; the image's build repo (srsolutionsag/docker-ilias) publishes no releases, and the image Dockerfile downloads each ILIAS release tarball from ILIAS-eLearning releases (v11.x tags match the docker version's stripped 11.x version).",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "srsolutions/ilias"
+      ],
+      "sourceUrl": "https://github.com/ILIAS-eLearning/ILIAS"
+    },
+    {
       "description": "AD-226: .forgejo workflows' runs-on: labels are Forgejo runner-routing labels (pool: charts/forgejo-runner/values.yaml), not GitHub-hosted runner selectors — no lab runner advertises ubuntu-26.04; hold the github-runners datasource (PR #80 class).",
       "matchDatasources": [
         "github-runners"

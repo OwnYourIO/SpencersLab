@@ -230,10 +230,11 @@ const SUPPORTED = ['github-tags', 'github-releases', 'git-refs', 'node-version',
 // llama-swap, external-dns, mariadb and MinusPod carry two fields). AD-229/
 // AD-230 widened the match-scope key to matchDepNames on the toolhive-operator
 // rule — the D33-1A-style vocabulary expansion, the rule's own shape pinned by
-// toolhive-oci-depname-rule.sh. Full census 24 / 10 / 1 across all 42 rules
+// toolhive-oci-depname-rule.sh. Full census 25 / 10 / 1 across all 43 rules
 // (AD-250 C02's link-only golang changelogUrl rule is the 10th changelogUrl
+// carrier and AD-234 C02's srsolutions/ilias rule is the 25th sourceUrl
 // carrier; AD-226's github-runners hold carries none of the three): the tail's
-// 22 / 9 / 1 plus the two
+// 23 / 9 / 1 plus the two
 // pre-kill-switch carriers enriched in place (rule 5 alpine/helm hold —
 // cf-214; rule 8 llama-swap scope rule — AD-207). `versioning` rides three
 // carriers: wekan + seaweedfs `semver-coerced` (D33-1A + D35) plus the
@@ -248,12 +249,12 @@ const census = (rs) => ({
   off: atIdx(rs, (r) => r.fetchChangeLogs === 'off'),
 });
 const censusText = (c) => `sourceUrl ${c.src.length} / changelogUrl ${c.link.length} / fetchChangeLogs-off ${c.off.length}`;
-const shapeOk = (c) => c.src.length === 24 && c.link.length === 10 && c.off.length === 1;
+const shapeOk = (c) => c.src.length === 25 && c.link.length === 10 && c.off.length === 1;
 {
   const c = census(rules);
   const problems = [];
-  if (rules.length !== 42) problems.push(`packageRules has ${rules.length} entries, expected 42 (the 12 rules ahead of AD-166 — indices 0–11, the .agents/** kill-switch at 11 — the 22 AD-166 release-notes rules behind it, plus AD-218's dotnet, AD-217's mariadb, AD-216's MinusPod, AD-224's node, AD-221's catthehacker/ubuntu and AD-227's gnetId-1860 sourceUrl rules (inserted mid-tail at index 32), AD-226's github-runners hold rule inserted at index 39 immediately before catthehacker, which stays last — tail-position law, and AD-250 C02's link-only golang changelogUrl rule inserted at index 39 immediately before the AD-226 github-runners hold (catthehacker stays last)`);
-  if (!shapeOk(c)) problems.push(`expected 24 sourceUrl + 10 changelogUrl + 1 fetchChangeLogs-off rule, got ${censusText(c)}`);
+  if (rules.length !== 43) problems.push(`packageRules has ${rules.length} entries, expected 43 (the 12 rules ahead of AD-166 — indices 0–11, the .agents/** kill-switch at 11 — the 22 AD-166 release-notes rules behind it, plus AD-218's dotnet, AD-217's mariadb, AD-216's MinusPod, AD-224's node, AD-221's catthehacker/ubuntu and AD-227's gnetId-1860 sourceUrl rules (inserted mid-tail at index 32), AD-226's github-runners hold rule inserted at index 39 immediately before catthehacker, which stays last — tail-position law, and AD-250 C02's link-only golang changelogUrl rule inserted at index 39 immediately before the AD-226 github-runners hold, and AD-234 C02's srsolutions/ilias sourceUrl rule inserted at index 40 immediately after the AD-250 golang rule (mid-tail behind every pinned slot, catthehacker stays last)`);
+  if (!shapeOk(c)) problems.push(`expected 25 sourceUrl + 10 changelogUrl + 1 fetchChangeLogs-off rule, got ${censusText(c)}`);
   const killIdx = rules.findIndex((r) => Array.isArray(r.matchFileNames) && r.matchFileNames.includes('.agents/**'));
   const notesIdx = [...c.src, ...c.link, ...c.off];
   // The sanctioned pre-kill-switch carriers are exactly the two in-place
@@ -370,7 +371,7 @@ const shapeOk = (c) => c.src.length === 24 && c.link.length === 10 && c.off.leng
 // --- k15 mutation [C01 AC1]: the k11 census is live, not vacuous -------------
 {
   const c = census(rules);
-  if (!shapeOk(c)) bad(`k15: mutation not runnable — the k11 shape (24/10/1) has not landed (${censusText(c)}); this line goes green in the commit k11 does`);
+  if (!shapeOk(c)) bad(`k15: mutation not runnable — the k11 shape (25/10/1) has not landed (${censusText(c)}); this line goes green in the commit k11 does`);
   else {
     const without = (i) => census(rules.filter((_, j) => j !== i));
     const after = [without(c.src[0]), without(c.link[0]), without(c.off[0])];

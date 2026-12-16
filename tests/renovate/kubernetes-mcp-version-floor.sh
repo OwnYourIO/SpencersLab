@@ -138,7 +138,7 @@ PY
   fi
 fi
 
-# k2 [AC2] — rule count == 42 and the eight baseline bodies byte-intact at
+# k2 [AC2] — rule count == 43 and the eight baseline bodies byte-intact at
 # their positions around the floor (the six C02-era originals, the cf-6 run -4
 # docker.io/alpine/helm hold at index 5, and the llama-swap scope rule that the
 # llama-swap echo-proxy ticket's pin chunk appended at a14c4c8c8 — the hold's
@@ -154,7 +154,7 @@ fi
 # github-runners hold rule inserts at index 39 (before catthehacker, which
 # stays last — tail-position law) to 41; AD-250 C02's link-only golang
 # changelogUrl rule inserts at index 39's ahead slot — before the AD-226
-# github-runners hold (catthehacker stays last) — to 42. Those rules land behind
+# github-runners hold (catthehacker stays last) — to 42, and AD-234 C02's srsolutions/ilias sourceUrl rule inserts at index 40 immediately after the golang rule (mid-tail behind every pinned slot) to 43. Those rules land behind
 # everything pinned here (AD-217's mariadb inserted mid-tail at index 30,
 # behind every pinned slot), so the bodies and their positions hold; the
 # count alone re-pins to the merged value — the same posture
@@ -258,8 +258,8 @@ ORIG_RULES = [
 
 try:
     rules = load_cfg(cfg_path).get('packageRules') or []
-    if len(rules) != 42:
-        bad(f'k2: packageRules count is {len(rules)}, expected 42 (the eight baseline rules pinned below + the floor rule + the 33 rules later tickets appended behind them — cf-6\'s calendar rule, main\'s run-454 gpt-researcher python-base hold, the .agents/** kill-switch, AD-166\'s 22 release-notes rules (C03 having dropped the no-op golang rule per D33-2A), AD-218\'s dotnet, AD-217\'s mariadb, AD-216\'s MinusPod, AD-224\'s node, AD-221\'s catthehacker/ubuntu rules (cf-221 C02), AD-227 C02\'s per-dep sourceUrl rule for gnetId 1860, AD-226\'s github-runners hold rule inserted at index 39 immediately before catthehacker, which stays last, and AD-250 C02\'s link-only golang changelogUrl rule inserted at index 39 immediately before the AD-226 github-runners hold (catthehacker stays last)')
+    if len(rules) != 43:
+        bad(f'k2: packageRules count is {len(rules)}, expected 43 (the eight baseline rules pinned below + the floor rule + the 34 rules later tickets appended behind them — cf-6\'s calendar rule, main\'s run-454 gpt-researcher python-base hold, the .agents/** kill-switch, AD-166\'s 22 release-notes rules (C03 having dropped the no-op golang rule per D33-2A), AD-218\'s dotnet, AD-217\'s mariadb, AD-216\'s MinusPod, AD-224\'s node, AD-221\'s catthehacker/ubuntu rules (cf-221 C02), AD-227 C02\'s per-dep sourceUrl rule for gnetId 1860, AD-226\'s github-runners hold rule inserted at index 39 immediately before catthehacker, which stays last, and AD-250 C02\'s link-only golang changelogUrl rule inserted at index 39 immediately before the AD-226 github-runners hold (catthehacker stays last), and AD-234 C02\'s srsolutions/ilias sourceUrl rule inserted at index 40 immediately after the AD-250 golang rule (mid-tail behind every pinned slot)')
     floor_idx = [i for i, r in enumerate(rules)
                  if isinstance(r.get('matchPackageNames'), list) and r['matchPackageNames'] == [TARGET]
                  and 'allowedVersions' in r]
@@ -270,7 +270,7 @@ try:
         i = j if j < fi else j + 1
         if rules[i] != want_rule:
             bad(f'k2: packageRules[{i}] drifted from the baseline body (description {want_rule["description"][:40]!r}...): C02 forbids touching any other rule — got {rules[i]!r}')
-    ok('k2: exactly 42 packageRules; the eight baseline rule bodies are byte-intact at their positions around the floor (C02 AC2)')
+    ok('k2: exactly 43 packageRules; the eight baseline rule bodies are byte-intact at their positions around the floor (C02 AC2)')
 
     descs = [r.get('description') for r in rules]
     for want_rule in ORIG_RULES:
