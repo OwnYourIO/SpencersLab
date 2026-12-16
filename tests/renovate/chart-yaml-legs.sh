@@ -231,11 +231,13 @@ const SUPPORTED = ['github-tags', 'github-releases', 'git-refs', 'node-version',
 // AD-247's C01 link-only reloader enrichment — reloader carry two fields). AD-229/
 // AD-230 widened the match-scope key to matchDepNames on the toolhive-operator
 // rule — the D33-1A-style vocabulary expansion, the rule's own shape pinned by
-// toolhive-oci-depname-rule.sh. Full census 26 / 13 / 1 across all 45 rules
+// toolhive-oci-depname-rule.sh. Full census 27 / 14 / 1 across all 46 rules
 // (AD-250 C02's link-only golang changelogUrl rule is the 11th changelogUrl
 // carrier and AD-234 C02's srsolutions/ilias rule is the 26th sourceUrl
-// carrier; AD-226's github-runners hold carries none of the three): the tail's
-// 24 / 12 / 1 plus the two
+// carrier, the AD-240 docker changelog-source rule the 27th sourceUrl +
+// 14th changelogUrl carrier; AD-226's github-runners hold carries none of
+// the three): the tail's
+// 25 / 13 / 1 plus the two
 // pre-kill-switch carriers enriched in place (rule 5 alpine/helm hold —
 // cf-214; rule 8 llama-swap scope rule — AD-207). `versioning` rides three
 // carriers: wekan + seaweedfs `semver-coerced` (D33-1A + D35) plus the
@@ -250,12 +252,12 @@ const census = (rs) => ({
   off: atIdx(rs, (r) => r.fetchChangeLogs === 'off'),
 });
 const censusText = (c) => `sourceUrl ${c.src.length} / changelogUrl ${c.link.length} / fetchChangeLogs-off ${c.off.length}`;
-const shapeOk = (c) => c.src.length === 26 && c.link.length === 13 && c.off.length === 1;
+const shapeOk = (c) => c.src.length === 27 && c.link.length === 14 && c.off.length === 1;
 {
   const c = census(rules);
   const problems = [];
-  if (rules.length !== 45) problems.push(`packageRules has ${rules.length} entries, expected 45 (the 12 rules ahead of AD-166 — indices 0–11, the .agents/** kill-switch at 11 — the 22 AD-166 release-notes rules behind it, plus AD-218's dotnet, AD-217's mariadb, AD-216's MinusPod, AD-224's node, AD-221's catthehacker/ubuntu and AD-227's gnetId-1860 sourceUrl rules (inserted mid-tail at index 32), AD-226's github-runners hold rule inserted at index 39 immediately before catthehacker, which stays last — tail-position law, and AD-250 C02's link-only golang changelogUrl rule inserted at index 39 immediately before the AD-226 github-runners hold, and AD-234 C02's srsolutions/ilias sourceUrl rule inserted at index 40 immediately after the AD-250 golang rule (mid-tail behind every pinned slot, catthehacker stays last), and AD-248 C02's erpnext helm link-only rule inserted at index 35, loki-adjacent (same helm/link-only class), shifting golang from index 39 to 40 and the AD-234 rule from index 40 to 41 — all arrivals coexist, catthehacker stays last, and AD-228 inserts the apache/tika changelogUrl rule as the 45th, last in the tail after catthehacker (AD-248's arrival never displaced it)`);
-  if (!shapeOk(c)) problems.push(`expected 26 sourceUrl + 13 changelogUrl + 1 fetchChangeLogs-off rule, got ${censusText(c)}`);
+  if (rules.length !== 46) problems.push(`packageRules has ${rules.length} entries, expected 46 (the 12 rules ahead of AD-166 — indices 0–11, the .agents/** kill-switch at 11 — the 22 AD-166 release-notes rules behind it, plus AD-218's dotnet, AD-217's mariadb, AD-216's MinusPod, AD-224's node, AD-221's catthehacker/ubuntu and AD-227's gnetId-1860 sourceUrl rules (inserted mid-tail at index 32), AD-226's github-runners hold rule inserted at index 39 immediately before catthehacker, which stays last — tail-position law, and AD-250 C02's link-only golang changelogUrl rule inserted at index 39 immediately before the AD-226 github-runners hold, and AD-234 C02's srsolutions/ilias sourceUrl rule inserted at index 40 immediately after the AD-250 golang rule (mid-tail behind every pinned slot, catthehacker stays last), and AD-248 C02's erpnext helm link-only rule inserted at index 35, loki-adjacent (same helm/link-only class), shifting golang from index 39 to 40 and the AD-234 rule from index 40 to 41 — all arrivals coexist, catthehacker stays last, and AD-228 inserts the apache/tika changelogUrl rule as the 45th, last in the tail after catthehacker (AD-248's arrival never displaced it), and the AD-240 docker changelog-source rule is the 46th, inserted at index 42 immediately before the github-runners hold rule (docker==hold-1)`);
+  if (!shapeOk(c)) problems.push(`expected 27 sourceUrl + 14 changelogUrl + 1 fetchChangeLogs-off rule, got ${censusText(c)}`);
   const killIdx = rules.findIndex((r) => Array.isArray(r.matchFileNames) && r.matchFileNames.includes('.agents/**'));
   const notesIdx = [...c.src, ...c.link, ...c.off];
   // The sanctioned pre-kill-switch carriers are exactly the two in-place
@@ -372,7 +374,7 @@ const shapeOk = (c) => c.src.length === 26 && c.link.length === 13 && c.off.leng
 // --- k15 mutation [C01 AC1]: the k11 census is live, not vacuous -------------
 {
   const c = census(rules);
-  if (!shapeOk(c)) bad(`k15: mutation not runnable — the k11 shape (26/13/1) has not landed (${censusText(c)}); this line goes green in the commit k11 does`);
+  if (!shapeOk(c)) bad(`k15: mutation not runnable — the k11 shape (27/14/1) has not landed (${censusText(c)}); this line goes green in the commit k11 does`);
   else {
     const without = (i) => census(rules.filter((_, j) => j !== i));
     const after = [without(c.src[0]), without(c.link[0]), without(c.off[0])];

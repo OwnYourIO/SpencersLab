@@ -99,25 +99,27 @@ fi
 
 # ---------------------------------------------------------------------------
 # T2 [AC2]: the rule count is old + 1 — 42 packageRules (41 at planning time,
-# RESEARCH.md source [17]).
+# RESEARCH.md source [17]); re-pinned 43→44 when the AD-240 docker changelog-source
+# rule landed pair-whole (AD-234 C02 re-pin was 42→43); 45→46 after AD-248's
+# erpnext + AD-228's tika landed on main.
 # ---------------------------------------------------------------------------
 if want t2; then
   count=$(python3 -c "import json,sys; print(len(json.load(open(sys.argv[1])).get('packageRules', [])))" "$RENOVATE")
-  [ "$count" -eq 43 ] \
-    || fail "T2 [AC2]: $RENOVATE has $count packageRules, expected 43 (the 42 pinned at post-rebase main — AD-250's golang rule — + this rule, AD-214 pair-whole law)"
-  ok "T2 [AC2]: packageRules count is 43"
+  [ "$count" -eq 46 ] \
+    || fail "T2 [AC2]: $RENOVATE has $count packageRules, expected 46 (the 45 pinned at post-rebase main — AD-248's erpnext + AD-228's tika among them — + the AD-240 docker changelog-source rule, AD-214 pair-whole law)"
+  ok "T2 [AC2]: packageRules count is 46"
 fi
 
 # ---------------------------------------------------------------------------
 # T3 [AC2, pair-whole]: the count-pin re-pin landed — chart-yaml-legs.sh pins
-# 42, never 41, or that suite reds against the new config.
+# the current count, never a stale one, or that suite reds against the new config.
 # ---------------------------------------------------------------------------
 if want t3; then
-  grep -q 'rules\.length !== 41' "$LEGS" \
-    && fail "T3 [AC2]: $LEGS still pins 41 — the re-pin to 42 must ride the same wave (AD-214 pair-whole law)"
-  grep -q 'rules\.length !== 43' "$LEGS" \
-    || fail "T3 [AC2]: $LEGS carries no 'rules.length !== 43' count pin"
-  ok "T3 [AC2]: the count pin reads 43"
+  grep -q 'rules\.length !== 45' "$LEGS" \
+    && fail "T3 [AC2]: $LEGS still pins 45 — the AD-240 re-pin to 46 must ride the same wave (AD-214 pair-whole law)"
+  grep -q 'rules\.length !== 46' "$LEGS" \
+    || fail "T3 [AC2]: $LEGS carries no 'rules.length !== 46' count pin"
+  ok "T3 [AC2]: the count pin reads 46"
 fi
 
 # ---------------------------------------------------------------------------

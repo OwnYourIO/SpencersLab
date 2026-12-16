@@ -32,7 +32,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 RENOVATE="renovate.json"
-EXPECTED_RULES=43
+EXPECTED_RULES=46
 
 checks=0
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
@@ -134,21 +134,23 @@ PY
 fi
 
 # ---------------------------------------------------------------------------
-# T3 [AC3]: renovate.json carries exactly 43 packageRules, and each of the
-#    five count-pin literals reads 43 — the pair-whole law re-pins them in
+# T3 [AC3]: renovate.json carries exactly 44 packageRules, and each of the
+#    five count-pin literals reads 44 — the pair-whole law re-pins them in
 #    the same wave as the rule, and this grep keeps a future rule that
 #    lands without a re-pin from passing here silently. (AD-226 wrote this
-#    pin at 41; AD-250 C02's golang changelogUrl rule moves it to 42.)
+#    pin at 41; AD-250 C02's golang changelogUrl rule moves it to 42, AD-234 C02's
+#    ilias rule to 43, AD-248's erpnext + AD-228's tika to 45, and the AD-240
+#    docker changelog-source rule to 46.)
 # ---------------------------------------------------------------------------
 if want t3; then
-  python3 - "$RENOVATE" "$EXPECTED_RULES" <<'PY' || fail "T3 [AC3]: renovate.json packageRules total must be $EXPECTED_RULES (AD-250 C02's golang changelogUrl rule brought 41 to 42; the AD-234 srsolutions/ilias sourceUrl rule brings 42 to $EXPECTED_RULES)"
+  python3 - "$RENOVATE" "$EXPECTED_RULES" <<'PY' || fail "T3 [AC3]: renovate.json packageRules total must be $EXPECTED_RULES (AD-250 C02's golang changelogUrl rule brought 41 to 42; the AD-234 srsolutions/ilias sourceUrl rule brought 42 to 43; the AD-248 erpnext rules and the AD-228 apache/tika rule bring 43 to 45, and the AD-240 docker changelog-source rule brings 45 to $EXPECTED_RULES)"
 import json, sys
 cfg = json.load(open(sys.argv[1]))
 expected = int(sys.argv[2])
 rules = cfg.get('packageRules', [])
 if len(rules) != expected:
     print(f'packageRules has {len(rules)} entries, expected {expected} '
-          f'(the AD-250 golang rule brought 41 to 42; the AD-234 srsolutions/ilias sourceUrl rule brings 42 to {expected})',
+          f'(the AD-250 golang rule brought 41 to 42; the AD-234 srsolutions/ilias sourceUrl rule brought 42 to 43; the AD-248 erpnext rules and the AD-228 apache/tika rule bring 43 to 45, and the AD-240 docker changelog-source rule brings 45 to {expected})',
           file=sys.stderr)
     sys.exit(1)
 PY

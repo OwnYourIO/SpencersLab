@@ -637,6 +637,17 @@
       "sourceUrl": "https://github.com/ILIAS-eLearning/ILIAS"
     },
     {
+      "description": "docker (forgejo-runner dind sidecar, docker.io/library/docker): the served image carries no OCI source label at all and Renovate's curated source-urls map has no docker entry, so no source resolves; moby GitHub Releases are the only viable source and the tag family (docker-v29.10.2 vs dep 29.10.2-dind) matches none of the four 45.28.5 matcher paths, a link-only ceiling (sourceUrl + link-only changelogUrl; never extractVersion/versioning).",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "docker"
+      ],
+      "sourceUrl": "https://github.com/docker/docker",
+      "changelogUrl": "https://github.com/docker/docker/releases"
+    },
+    {
       "description": "AD-226: .forgejo workflows' runs-on: labels are Forgejo runner-routing labels (pool: charts/forgejo-runner/values.yaml), not GitHub-hosted runner selectors — no lab runner advertises ubuntu-26.04; hold the github-runners datasource (PR #80 class).",
       "matchDatasources": [
         "github-runners"
