@@ -1,7 +1,7 @@
-# vllm-radiance-mxfp4 — thin re-export of the 0.30 Radiance stack (cf-131 C01)
+# vllm-radiance-mxfp4 — thin re-export of the 0.34 Radiance stack (cf-131 C01)
 
 A digest-pinned re-export of the upstream `magiccodingman/vllm-radiance`
-0.30 image under the repo's `ghcr.io/ownyourio` namespace. The upstream
+0.34 image under the repo's `ghcr.io/ownyourio` namespace. The upstream
 image is a self-contained terminal build (RESEARCH R3 L1.2): the 35
 release overlays, the R4D/MXFP4 kernels and the RDNA4-tuned block-FP8 GEMM
 configs are already baked. Since D34 (2026-11-09, the owner's flash-attn
@@ -17,9 +17,9 @@ against is below.
 
 ## Tag -> digest ledger (manual)
 
-| What | Pin | Digest / SHA | Verified (probed 2026-11-08; FA row: D35 probes 2026-11-09) |
+| What | Pin | Digest / SHA | Verified (probed 2026-12-16; FA row: D35 probes 2026-11-09) |
 |---|---|---|---|
-| Radiance image | `docker.io/magiccodingman/vllm-radiance:1.0.397` (= `latest` = `1.0` = `sha-5b99d66c844f`) | `sha256:b73bf3e41bc0a1cf7aaa5935bebe31123f549639e69b61a3ffa81acd5f7313e0` | Docker Hub tags API: `full_size` 4,079,863,554 B, `tag_last_pushed` 2026-10-18T06:35Z, `tag_status` active, amd64/linux; source commit `5b99d66c844fd0a54e4a7eb93b40a1ece009a53d` (config-blob `org.opencontainers.image.revision` label); engine vLLM **0.30.0 @ `ced6857afa0ea7b2e3f0846a62e1394e90f15607`** = the v0.30.0 tag commit |
+| Radiance image | `docker.io/magiccodingman/vllm-radiance:1.0.736` (= `latest` = `1.0` = `sha-4f576cb329c3`) | `sha256:bb1989fbfd55f2c5c7b862c6ac75e7e29d6f5fa1a28855f0b06cf6cb4f166069` | Docker Hub tags API: `full_size` 4,244,977,756 B, `tag_last_pushed` 2026-12-05T16:14Z, `tag_status` active, amd64/linux; source commit `4f576cb329c32d3d3a522a87da1717ad548cf6ad` (config-blob `org.opencontainers.image.revision` label); engine vLLM **0.34.0 @ `62d4bc3c7e33b1b6c906e233e6af2d3506c482ca`** (the fork Dockerfile's engine pin — build-authoritative; the fork's own DOCKERHUB.md at the same revision is stale at 0.33.0) |
 | flash-attn layer (D34; source re-pinned by D35) | the official PyPI release `flash-attn==2.8.3.post2` behind `ARG FLASH_ATTN_VERSION`, renovate-tracked by the required `datasource=github-tags depName=Dao-AILab/flash-attention` directive (the Dao tags mirror the PyPI releases) | sdist sha256 `d0f9f0b08a986cdeadbffcf5ec8b3a8f514366c68ad1853d3ab061bc83cc340b` (8,453,127 B; sdist-only — no wheel exists) | D35 probes 2026-11-09, PyPI JSON API + upstream tag `v2.8.3.post2` (sdist files byte-identical to the tag): the Triton port's `utils.py` `is_rdna` whitelist carries **gfx1201** — the pod probe's enumeration — and gfx1250 is in NEITHER arch list (residual: if the node ever enumerates gfx1250 this pin fails it and the jpvillam pin `aa743c5933560d097d8aa5e833ca10153ed7f6bb` returns as the recorded fallback, DECISIONS D35); installed `--no-deps --no-build-isolation` with the build-time-inline Triton flag (pure-Python wheel, no CK/HIP compilation) |
 
 Four-source corroboration of the pin (R3 L1.1), each re-verified at the dev
@@ -27,15 +27,14 @@ probe: the
 Hub tags API `digest`; the registry manifest probe (anonymous pull-scope
 token + manifest fetch — HTTP 200, single-arch docker manifest v2,
 sha256-of-manifest-bytes equals the Hub digest); the sibling tags
-`sha-5b99d66c844f` and `latest` resolving to the same digest; and the
+`sha-4f576cb329c3` and `latest` resolving to the same digest; and the
 config blob's OCI revision label naming the source commit. The Hub digest and
 the OCI label are re-run live by `tests/containers/vllm-radiance-mxfp4.sh` t6.
 
-Stack record baked inside the image (R3 L1.2, three-way agreement between
-the repo README, `DOCKERHUB.md` and `.radiance/stack.yaml`): vLLM 0.30.0 ·
-torch 2.12.0 · triton 3.7.1 · torchvision 0.27.1 · AITER 0.1.20 (built for
-gfx1201, runtime JIT) · transformers 5.15.0 · xgrammar 0.2.3 · libr4d 0.5.0
-@ `e8de4bc1` · ROCm userspace 7.14. Stack policy: "treat as a coordinated
+Stack record baked inside the image (AD-249 RESEARCH, the fork Dockerfile
+ARGs at `4f576cb3` — build-authoritative): vLLM 0.34.0 · torch 2.13.0 ·
+triton 3.8.0 · AITER 0.1.26 · transformers 5.18.0 · xgrammar 0.2.8 ·
+flydsl 0.4.0 · ROCm userspace 10.0.0-full. Stack policy: "treat as a coordinated
 compatibility stack; do not independently bump members" — a reason the pin
 is the whole-image digest, never a rebuilt member.
 
@@ -70,13 +69,13 @@ Publishes run on the `release` branch only (`$CI_COMMIT_BRANCH ==
 "release"`): the job stamps `VERSION=1.0.<pipeline-IID>` and tags each
 build `1.0.<n>` + `1.0` + `sha-<short commit>` + `latest`, labelling the
 image `org.opencontainers.image.revision = <commit>` (R3 L1.1). So
-`1.0.397` is pipeline #397 of the release line and pairs with
-`sha-5b99d66c844f`.
+`1.0.736` is pipeline #736 of the release line and pairs with
+`sha-4f576cb329c3`.
 
 **Bump trigger: the next release-branch `1.0.<n>`/`sha-...` pair.** GitHub
 `main` movement is NOT the trigger — main carries test-only merges that
 never reach an image (R3 conflict #4). Also do not conflate the two version
-schemes: the source `VERSION` file tracks `1.1.0-rc1.vllm0.30.0` while the
+schemes: the source `VERSION` file tracks `1.2.0-rc1.vllm0.34.0` while the
 published tags are the release line's `1.0.<n>` series.
 
 ## Manual-bump procedure
@@ -91,7 +90,7 @@ steps; every edit lands together:
 1. **Watch the Hub tags API** for the next release-branch publish:
 
    ```sh
-   curl -s https://hub.docker.com/v2/repositories/magiccodingman/vllm-radiance/tags/1.0.397
+   curl -s https://hub.docker.com/v2/repositories/magiccodingman/vllm-radiance/tags/1.0.736
    ```
 
    The `digest` field is the ledger value; record `full_size` and
@@ -126,6 +125,24 @@ re-verify duty (R5.4): the layer still builds against the new base,
 the built image still imports `flash_attn`, and the runbook step-3 ViT
 marker line still logs.
 
+### The 0.34 config-edit list (AD-249 C02, recorded 2026-12-16 — DEFERRED to lane re-enable, NOT applied)
+
+The staged bump re-pins the image only; `charts/vllm/values.yaml` IS the
+re-enable surface, and the owner staged the bump without ruling the re-enable
+in scope (AD-249 DECISIONS). Before any first boot at 1.0.736, carry:
+
+1. `AITER_ROOT_DIR` → `AITER_JIT_DIR` (values `:324` + the testlib exact
+   env-set re-pin) — the 0.34 rename; the fork's own compose sets
+   `AITER_JIT_DIR: /cache/aiter`.
+2. Drop the `--mamba-cache-mode` pair (values `:193` + the `:157` comment) —
+   the flag is ignored at 0.34.
+3. Drop `VLLM_USE_V2_MODEL_RUNNER` (values `:359`) — the verify-or-drop
+   verdict: at 0.34 the env at `"1"` is warning-only redundant (Model Runner
+   V1 removed); the fork's compose no longer pins it either way.
+4. Re-read the block-size/grouped-sizing + gpu-util capacity law at first boot
+   (D37 print-is-authority) — default `--block-size` 64 (was 16), extensible
+   KV cache default ON with `gpu_memory_utilization` default 1.0.
+
 ## Interface contract (what C02 builds against)
 
 - **Port 8000** — serve = health = metrics on one port; the chart probes
@@ -159,7 +176,7 @@ marker line still logs.
   the config-blob dump carries ~50 `RADIANCE_*` vars (the
   `RADIANCE_MXFP4*`, `RADIANCE_GDN_*`, `RADIANCE_FAST_DRAFT`,
   `RADIANCE_USE_R4D*`, `RADIANCE_QUARK_BF16_MTP` families +
-  `RADIANCE_VERSION=1.0.397`, R3 L1.1). C02's env law re-declares only
+  `RADIANCE_VERSION=1.0.736`, R3 L1.1). C02's env law re-declares only
   what the recipe varies — an unset flag means the baked value stands.
 
 ## Provenance

@@ -271,12 +271,11 @@ app-template:
         vllm:
           image: &engineImage
             # The C01 thin re-export (containers/vllm-radiance-mxfp4) of
-            # the 0.30 Radiance stack. The upstream pin it carries:
-            # magiccodingman/vllm-radiance:1.0.397 @
-            # sha256:b73bf3e41bc0a1cf7aaa5935bebe31123f549639e69b61a3ffa81acd5f7313e0 —
-            # source commit 5b99d66c844fd0a54e4a7eb93b40a1ece009a53d (the
-            # image's OCI revision label), engine vLLM 0.30.0 @ ced6857a
-            # (the exact v0.30.0 tag commit).
+            # the 0.34 Radiance stack. The upstream pin it carries:
+            # magiccodingman/vllm-radiance:1.0.736 @
+            # sha256:bb1989fbfd55f2c5c7b862c6ac75e7e29d6f5fa1a28855f0b06cf6cb4f166069 —
+            # source commit 4f576cb329c32d3d3a522a87da1717ad548cf6ad (the
+            # image's OCI revision label), engine vLLM 0.34.0 @ 62d4bc3c.
             # containers/vllm-radiance-mxfp4/README.md is the ledger home;
             # this comment is the values-side mirror (D23).
             # PIN-ME: the re-export has no versioned build yet — pin the

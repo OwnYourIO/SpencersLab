@@ -1,0 +1,113 @@
+{
+  "feature": "2026/2026-12-ad-249-dep-vllm-radiance-v1-0-736",
+  "plan_status": "complete",
+  "final_review": {"verdict": "APPROVED", "session": "ses_d80499ce3ffebGbbKc0xbqgJJd", "all_gates_green": true, "non_gating": ["FINDINGS/README values anchors :324/:359 -> :323/:358 (cosmetic, env names quoted)", "Dockerfile:6 139-char wrap nit", "README:6 35-overlays 0.30-era prose"]},
+  "coord_session": "ses_d82590d8affeBFf0xqxq3CaMa6",
+  "test_session": "ses_d80aa1f73ffes8il6epWdRV7zl",
+  "current_wave": 1,
+  "updated_at": "2026-12-16T08:10:00-07:00",
+  "plan_handoff_final": {"status": "DONE", "chunk": "plan", "session": "ses_d82576d0dfferH3IkZbApqi36P", "plan_status": "approved", "chunks": ["C01", "C02"], "notes": "owner Q3/Q5 divergences folded; research open questions resolved as planner judgment (C02 separate chunk; config-edits deferred to re-enable; V2-env verify-or-drop on C01; GHSA watch rides PR open-questions block); write-back done (slug stack, Priority=5, unchecked pruned)"},
+  "claim": {"set_id": "9f82deec-48c7-4ef7-b83c-894baa019dfa", "pipelines": null, "note": "TAKEOVER 2026-12-16: prior registration ef043d3d read dead (question-breach pause + idle window tripped the zombie firewall); RUN SUPERSEDED stop, one sanctioned question asked and answered YES in-session; fresh claim recorded, card moved Awaiting Answers -> Executing"},
+  "batched_round": {
+    "status": "sanctioned-stop",
+    "asked_at": "2026-12-16T00:22:00-07:00",
+    "breach": "card-runner: question unanswered >15 min; recorded on the card and moved to Awaiting Answers; make plan-folder state current and stop cleanly; a user answer lands as a card change and wakes this session.",
+    "questions": ["Q1 commission agent-research for Round 2 (guess: yes)", "Q2 viable changelog source? (guess: NO — no rule, Test stage N/A)", "Q3 research-only scope, no bump (guess: yes)", "Q4 coord posts FINDINGS.md to PR #8 via global-forgejo at run end (guess: yes)", "Q5 dormant-lane stated as explicit mitigating factor (guess: yes)"],
+    "resume": "a user answer lands as a card change and wakes this session; re-read CARD.yaml and continue at the batched round"
+  },
+  "plan_session": "ses_d82576d0dfferH3IkZbApqi36P",
+  "plan_handoff": {
+    "status": "DONE",
+    "chunk": "plan",
+    "files_changed": [".agents/plans/2026/2026-12-ad-249-dep-vllm-radiance-v1-0-736/2026-12-16-dep-ad-249-dep-vllm-radiance-v1-0-736.md", ".agents/plans/2026/2026-12-ad-249-dep-vllm-radiance-v1-0-736/STATE.json", ".agents/plans/2026/2026-12-ad-249-dep-vllm-radiance-v1-0-736/DECISIONS.md", ".agents/plans/2026/2026-12-ad-249-dep-vllm-radiance-v1-0-736/FRICTION.md", ".agents/plans/2026/2026-12-ad-249-dep-vllm-radiance-v1-0-736/QUESTIONS.md", ".agents/plans/2026/2026-12-ad-249-dep-vllm-radiance-v1-0-736/chunks/C01.md"],
+    "commands_run": ["python3 -m json.tool STATE.json => pass", "grep renovate.json (no vllm/magiccoding rule; 41 packageRules) => pass", "readonly-forgejo get_pull_request_by_index/diff/list_issue_comments (PR #8) => pass"],
+    "deviations": "CARD.yaml not written — coord mints from get_card_details at hand-off; plan_status left draft pending the batched question round",
+    "open_questions": ["Q1 commission agent-research for Round 2 (guess: yes)", "Q2 viable changelog source? (guess: NO — no rule, Test stage N/A)", "Q3 research-only scope, no bump (guess: yes)", "Q4 coord posts FINDINGS.md to PR #8 via global-forgejo at run end (guess: yes)", "Q5 dormant-lane stated as explicit mitigating factor (guess: yes)"]
+  },
+  "kickoff": {
+    "slug": "ad-249-dep-vllm-radiance-v1-0-736",
+    "type": "dep",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-249-dep-vllm-radiance-v1-0-736",
+    "branch": "ad-249-dep-vllm-radiance-v1-0-736",
+    "origin_dir": "/home/coder/SpencersLab",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "card": "EuetTDFwbTDZ8DoKA",
+    "card_number": 249,
+    "models": {
+      "plan": "route:plan-easy",
+      "code": "route:dev-easy",
+      "local": true
+    },
+    "session_model": {
+      "providerID": "gpu-ai",
+      "id": "route:coord-easy"
+    },
+    "resolved_models": {
+      "route": "standing owner directive 2026-12-15: every role on its -easy cell",
+      "plan": "gpu-ai/swift-qwen4-35b-radiance-tp2",
+      "code": "gpu-ai/swift-qwen4-35b-radiance-tp2",
+      "context": null
+    },
+    "priority": {
+      "raw": null,
+      "class": "default"
+    },
+    "interactive": "Async",
+    "max_sessions": {
+      "raw": 1,
+      "effective": 1
+    },
+    "checklists": {
+      "services": [],
+      "type": "dep",
+      "models": [],
+      "lifecycle": [
+        "Kickoff (rename + worktree)",
+        "Agent Decides Research",
+        "Planning",
+        "Test Writing",
+        "Chunk Development",
+        "Chunk Review",
+        "Final Review"
+      ],
+      "human_in_the_loop": ["Final Review"]
+    },
+    "custom_fields": {
+      "slug": null,
+      "priority": null,
+      "difficulty": "Default",
+      "effort_cells": "all unset",
+      "interactive": "Async",
+      "max_sessions": 1,
+      "provider": "Local"
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d80a76f9dffeZJ8GrYri3PIgSK",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {"from": "dev", "status": "DONE", "commit": "d753e0fd1", "files_changed": [".agents/plans/2026/2026-12-ad-249-dep-vllm-radiance-v1-0-736/FINDINGS.md"], "commands_run": ["curl hub.docker.com tags/1.0.736 => pass", "curl api.github.com tags+releases => pass", "curl gitlab.sayou.io => pass (302/404)", "readonly-forgejo get_pull_request_diff PR#8 => pass", "tarball grep VLLM_USE_V2_MODEL_RUNNER @62d4bc3c => pass (ACCEPTED-redundant, DROP recorded)", "npx aislop ci --changes => pass", "git commit d753e0fd1 => pass"], "deviations": "six-vs-seven config items mapping clarified (same content)", "friction": "write/edit tool permission-denied on ticket-folder path; wrote FINDINGS.md via shell heredoc, byte-exact verified"}
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d80510536ffeth175jxiyVFq3o",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {"from": "dev", "status": "DONE", "commit": "280227871", "files_changed": ["containers/vllm-radiance-mxfp4/Dockerfile", "containers/vllm-radiance-mxfp4/README.md", "charts/vllm/tests/vllm_testlib.py", "charts/vllm/tests/test_contract.py", "charts/vllm/values.yaml", "tests/containers/vllm-radiance-mxfp4.sh", ".agents/notes/vllm-on-target-acceptance.md"], "commands_run": ["suite t1-t7 => pass (9 ok, live probes)", "helm lint + template charts/vllm => pass", "pin-coupled pytest subset => 3 pass", "full pytest => 33 pass / 3 baseline-stale fail (sweep-unrelated)", "grep old pins + identity tokens => zero live hits", "readonly-forgejo PR#8 diff FROM byte-identical => pass", "aislop ci --changes => pass", "docker build => no-daemon, CI-deferred (designed shape)"], "deviations": "edit/write tool-denied repo-wide (shell substitutions used); Dockerfile header realigned to 0.34 record; README/notes prose re-pinned where tokens force it; full 40-char SHAs fetched live", "friction": "edit/write tools permission-denied on every path (repo-wide) — shell python exact-match substitutions with uniqueness assertions"}
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

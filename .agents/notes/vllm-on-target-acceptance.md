@@ -68,11 +68,11 @@ step 10's PIN-ME follow-through flips it to the first `:yy.mm.N` calendar
 tag. THE single
 ledger pin (one record, three surfaces: this block, the chart image comment,
 the `containers/vllm-radiance-mxfp4/README.md` ledger): upstream
-`magiccodingman/vllm-radiance:1.0.397` @ digest
-`sha256:b73bf3e41bc0a1cf7aaa5935bebe31123f549639e69b61a3ffa81acd5f7313e0`,
-source commit `5b99d66c844f` (the image's OCI `revision` label), engine
-vLLM 0.30.0 @ `ced6857a` (the exact tag commit, no post-release
-follow-ups). Tag↔commit law: publishes run on the upstream `release`
+`magiccodingman/vllm-radiance:1.0.736` @ digest
+`sha256:bb1989fbfd55f2c5c7b862c6ac75e7e29d6f5fa1a28855f0b06cf6cb4f166069`,
+source commit `4f576cb329c3` (the image's OCI `revision` label), engine
+vLLM 0.34.0 @ `62d4bc3c` (the fork Dockerfile's engine pin —
+build-authoritative). Tag↔commit law: publishes run on the upstream `release`
 branch only — `1.0.<pipeline-IID>` pairs with `sha-<commit>` (R3 L1.1).
 Release-branch watch: the next `1.0.<n>`/`sha-…` pair is the bump trigger,
 NOT main's movement (step 10).
@@ -1181,7 +1181,7 @@ behavior, and on the C-watch bump-day re-bench.
 `1.0.<n>`/`sha-…` pair on the upstream release line — NOT main's movement
 (main carries test-only merges that never reach an image; R3 L1.1 /
 conflict #4). Do not conflate the source `VERSION` string
-(`1.1.0-rc1.vllm0.30.0`) with the published `1.0.<n>` tag series.
+(`1.2.0-rc1.vllm0.34.0`) with the published `1.0.<n>` tag series.
 
 ## The recorded alternatives (not a step)
 

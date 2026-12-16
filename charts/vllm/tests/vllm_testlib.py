@@ -82,10 +82,10 @@ MODEL_FILENAME = "Qwen3.8-27B-UD-Q4_K_XL.gguf"
 # (D23: the repo's first-build artifact for the 0.30 Radiance stack).
 CF131_IMAGE_REPO = "ghcr.io/ownyourio/vllm-radiance-mxfp4"
 UPSTREAM_IMAGE = "magiccodingman/vllm-radiance"
-UPSTREAM_TAG = "1.0.397"
-UPSTREAM_DIGEST = "sha256:b73bf3e41bc0a1cf7aaa5935bebe31123f549639e69b61a3ffa81acd5f7313e0"
-SRC_COMMIT = "5b99d66c844fd0a54e4a7eb93b40a1ece009a53d"          # the OCI revision label
-ENGINE_COMMIT = "ced6857afa0ea7b2e3f0846a62e1394e90f15607"      # = the v0.30.0 tag commit
+UPSTREAM_TAG = "1.0.736"
+UPSTREAM_DIGEST = "sha256:bb1989fbfd55f2c5c7b862c6ac75e7e29d6f5fa1a28855f0b06cf6cb4f166069"
+SRC_COMMIT = "4f576cb329c32d3d3a522a87da1717ad548cf6ad"          # the OCI revision label
+ENGINE_COMMIT = "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"       # = the 0.34.0 engine commit (the fork Dockerfile ARG pin)
 
 # The retired GGUF overlay's name, assembled so the literal never sits
 # contiguously in this file: the retirement scans below walk

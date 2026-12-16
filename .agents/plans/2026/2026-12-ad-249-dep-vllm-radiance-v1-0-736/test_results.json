@@ -1,0 +1,39 @@
+{
+  "role": "agent-test",
+  "recorded_at": "2026-12-16T08:40:00-07:00",
+  "tree_state": "pristine baseline (branch ad-249-dep-vllm-radiance-v1-0-736 at a17d59505, only this ticket folder untracked; no dev work exists yet)",
+  "new_assertions_written": 0,
+  "verdict": "Test Writing stage = documented N/A for NEW assertions per plan (no renovate.json rule fired; C02's test surface is literal re-pins inside the existing suites). The existing suites + grep sweep are the red-green gate; per-chunk shape recorded in each chunk's '## Test notes'.",
+  "chunks": {
+    "C01": {
+      "test_surface": "none — deliverable is a document; review verifies the AC1-AC6 list against FINDINGS.md",
+      "red_green": "N/A",
+      "executable_leg": "C01 task-2 V2-env verify-or-drop probe (raw.githubusercontent reads at 62d4bc3c) + the load-bearing re-probes; evidence lines with URL + date in the findings"
+    },
+    "C02": {
+      "test_surface": "existing suites only: tests/containers/vllm-radiance-mxfp4.sh (t1..t7), pytest charts/vllm/tests/ pin-coupled subset, helm lint + template, plan grep sweep",
+      "red_green": "both endpoints green on a consistent tree; red = partial-sweep intermediate; per-check drift table in chunks/C02.md '## Test notes'",
+      "re_pin_literal_set_wider_than_task_lines": true,
+      "baseline_stale_pytest_reds_not_attributable_to_C02": [
+        "test_contract.py::test_ac6_chart_metadata (version literal 1.0.0 vs CI-minted calendar 2026.12.1)",
+        "test_contract.py::test_ac7_workflow_exists_and_parses (retired .github/workflows/ path)",
+        "test_trio.py::test_trio_sibling_surfaces_stay_vllm_free[services/gpu] (dormant-lane commented rows contain 'vllm')"
+      ]
+    }
+  },
+  "commands_run": [
+    {"cmd": "bash tests/containers/vllm-radiance-mxfp4.sh", "result": "pass", "detail": "PASS 9 ok pre-sweep at 1.0.397; t6 live Hub digest + OCI revision probes ran (egress available), t7 ghcr import probe MATCH"},
+    {"cmd": "helm dependency update charts/vllm", "result": "pass", "detail": "app-template 5.0.1 fetched; charts/ gitignored, tree stays clean"},
+    {"cmd": "helm lint charts/vllm", "result": "pass", "detail": "1 linted, 0 failed"},
+    {"cmd": "helm template vllm charts/vllm", "result": "pass", "detail": "291 lines rendered"},
+    {"cmd": "python3 -m pytest charts/vllm/tests/ -q", "result": "fail", "detail": "33 pass / 3 fail — the 3 reds are baseline-stale and sweep-unrelated (listed above); pin-coupled subset green"},
+    {"cmd": "python3 -m pytest test_ac6_image_pin_is_first_build_shape test_c01_thin_overlay_dockerfile test_c01_readme_ledger", "result": "pass", "detail": "3 passed — the pin-coupled subset is the green gate around the sweep"},
+    {"cmd": "grep -rln '1\\.0\\.397|b73bf3e4' (repo-wide, .git/__pycache__ excluded)", "result": "pass", "detail": "live-pin set is exactly the C02-named six surfaces; all other hits are historical plan folders (cf-131/cf-143/cf-166, never re-pinned) + this ticket folder's own records"}
+  ],
+  "traps_for_dev_and_review": [
+    "suite :352 (t7) 'v0.30.0' is the FA-layer provenance — stays while base-side 0.30.0 tokens move",
+    "clear charts/vllm/tests/__pycache__ before the grep sweep (stale .pyc binaries match old literals)",
+    "suite identity literals extend past the named :54-55 — :56 SRC_COMMIT + t3 token loops :185/:188; testlib :87-88; test_contract :432/:448-449/:455 (full list in chunks/C02.md Test notes)",
+    "Chart.yaml appVersion 0.30.0 is out of C02 scope (open question recorded, not actioned)"
+  ]
+}

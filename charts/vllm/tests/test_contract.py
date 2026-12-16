@@ -151,7 +151,7 @@ def test_ac6_image_pin_is_first_build_shape():
     # (C02 task): a prose-wrapped comment may break a `repo:tag` composite
     # across lines, so the pairing that decides the pin is the README ledger
     # (tests/containers/vllm-radiance-mxfp4.sh), not comment adjacency here.
-    for fragment in (V.UPSTREAM_IMAGE, V.UPSTREAM_TAG, "sha256:b73bf3e4"):
+    for fragment in (V.UPSTREAM_IMAGE, V.UPSTREAM_TAG, "sha256:bb1989fb"):
         assert fragment in values_text, (
             f"C02 AC6: the image block's ledger comment is missing the upstream fragment "
             f"{fragment!r} — the re-export must mirror the identity it pins (D23)"
@@ -429,7 +429,7 @@ def test_c01_thin_overlay_dockerfile():
     )
     # The ledger header names what the FROM line cannot: the source commit,
     # the engine identity, the artifact size and the push date (C01 task).
-    for token in (V.SRC_COMMIT[:12], V.ENGINE_COMMIT[:8], "4,079,863,554", "2026-10-18"):
+    for token in (V.SRC_COMMIT[:12], V.ENGINE_COMMIT[:8], "4,244,977,756", "2026-12-05"):
         assert token in text, (
             f"C01 AC2: the Dockerfile ledger comment lacks {token!r} (source commit / engine "
             "identity / size / push date — the build-critical record dev re-verifies at the registry)"
@@ -445,14 +445,14 @@ def test_c01_readme_ledger():
     assert rd.is_file(), "C01 AC2: containers/vllm-radiance-mxfp4/README.md missing — the ledger is not implemented"
     text = rd.read_text()
     flat = re.sub(r"\s+", " ", text)
-    for token in (V.UPSTREAM_TAG, "sha-5b99d66c844f", V.SRC_COMMIT[:8], V.ENGINE_COMMIT[:8],
-                  V.UPSTREAM_DIGEST, "0.30.0"):
+    for token in (V.UPSTREAM_TAG, "sha-4f576cb329c3", V.SRC_COMMIT[:8], V.ENGINE_COMMIT[:8],
+                  V.UPSTREAM_DIGEST, "0.34.0"):
         assert token in text, (
             f"C01 AC2: the ledger is missing the pin-set token {token!r} (the tag / the sha-"
             "sibling tag / the source commit / the engine identity / the digest)"
         )
-    for token in ("torch", "triton", "AITER", "libr4d", "ROCm",
-                  "2.12.0", "3.7.1", "0.1.20", "0.5.0", "7.14"):
+    for token in ("torch", "triton", "AITER", "transformers", "xgrammar", "flydsl",
+                  "ROCm", "2.13.0", "3.8.0", "0.1.26", "5.18.0", "0.2.8", "0.4.0", "10.0.0"):
         assert token in text, f"C01 AC2: the stack record is missing {token!r}"
     assert re.search(r"(?i)release[- ]branch", text), (
         "C01 AC2: no release-branch watch line — publishes are release-branch-only, the next "

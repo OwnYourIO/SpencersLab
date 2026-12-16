@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # vllm-radiance-mxfp4 container contract (2026/2026-11-cf-131-feat-vllm-fp8-
-# official, C01): the digest-pinned re-export of the 0.30 Radiance stack
-# (magiccodingman/vllm-radiance:1.0.397 @ sha256:b73bf3e4...) plus the ONE
+# official, C01): the digest-pinned re-export of the 0.34 Radiance stack
+# (magiccodingman/vllm-radiance:1.0.736 @ sha256:bb1989fb...) plus the ONE
 # sanctioned flash-attn pip layer (born with the D34 amendment — the port of
 # vLLM's own official gfx1250 recipe, RESEARCH R5 — INSTALL SOURCE re-pinned
 # to the PyPI release `flash-attn==2.8.3.post2` by the D35 amendment on the
@@ -51,9 +51,9 @@ DIR="containers/vllm-radiance-mxfp4"
 DF="$DIR/Dockerfile"
 README="$DIR/README.md"
 IMAGE="magiccodingman/vllm-radiance"
-TAG="1.0.397"
-DIGEST="sha256:b73bf3e41bc0a1cf7aaa5935bebe31123f549639e69b61a3ffa81acd5f7313e0"
-SRC_COMMIT="5b99d66c844fd0a54e4a7eb93b40a1ece009a53d"
+TAG="1.0.736"
+DIGEST="sha256:bb1989fbfd55f2c5c7b862c6ac75e7e29d6f5fa1a28855f0b06cf6cb4f166069"
+SRC_COMMIT="4f576cb329c32d3d3a522a87da1717ad548cf6ad"
 HUB_URL="https://hub.docker.com/v2/repositories/${IMAGE}/tags/${TAG}"
 # The D35 flash-attn layer pins (C01's D35 dated amendment, verbatim — the
 # PyPI release replacing D34's git ARG pair):
@@ -182,10 +182,10 @@ if want t3; then
     || fail "t3: no full digest is shared between the Dockerfile and the README ledger — the tag↔digest pairing is inconsistent"
   # The identities the ledger comment + table must name (C01 AC2): source
   # commit, engine tag-commit, the sha-sibling tag, size and push date.
-  for token in "${SRC_COMMIT}" "ced6857a" "4,079,863,554" "2026-10-18" "0.30.0"; do
+  for token in "${SRC_COMMIT}" "62d4bc3c" "4,244,977,756" "2026-12-05" "0.34.0"; do
     grep -qF "$token" "$DF" || fail "t3: the Dockerfile ledger comment lacks the identity token '$token' (C01 AC2)"
   done
-  for token in "$TAG" "sha-5b99d66c844f" "5b99d66c" "ced6857a" "0.30.0"; do
+  for token in "$TAG" "sha-4f576cb329c3" "4f576cb3" "62d4bc3c" "0.34.0"; do
     grep -qF "$token" "$README" || fail "t3: the README ledger lacks the pin token '$token' (C01 AC2 — the tag→pin table)"
   done
   ok "t3: the ledger digests pair across the two surfaces and both name the source commit / engine identity"
