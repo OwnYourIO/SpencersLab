@@ -66,7 +66,7 @@ ARG KUBECTL_VERSION=v1.36.8
 
 # uv runs the BMad skill tooling, whose setup only works under `uv run`.
 # renovate: datasource=github-releases depName=astral-sh/uv
-ARG UV_VERSION=0.13.15
+ARG UV_VERSION=0.13.16
 
 # forgejo-cli is the Forgejo-native client. Its release publishes binaries and
 # no checksum asset, so this layer has no vendor checksum to fetch and no hash
