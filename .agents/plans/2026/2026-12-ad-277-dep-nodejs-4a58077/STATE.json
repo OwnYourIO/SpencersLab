@@ -1,0 +1,82 @@
+{
+  "feature": "2026/2026-12-ad-277-dep-nodejs-4a58077",
+  "plan_status": "complete",
+  "coord_session": "ses_d8063a025ffeYOHU0bx3dLgI3m",
+  "test_session": "ses_d80578e70ffenn8ywITpDv61Ee",
+  "current_wave": 1,
+  "updated_at": "2026-12-16T12:20:00-07:00",
+  "closeout": "card moved to Review + summary comment (nZ2gDForAjmRhcAoQ); pipeline_release(done) retired the registration; PR #355 open with the Open questions + Friction blocks; research comment posted to PR #3 (comment 2683) and read back. Branch pushed at d4315f0a0. Merge of PR #3 and PR #355 stay human-owned.",
+  "final_review": "APPROVED (route:plan-easy, fresh session) — full suite re-run fresh: C01 A1–A9+B1–B4, C02 T1/T2/T4, forgejo-renovate 10 ok, global-renovate x3+validate_config (matches c02_t3_evidence), aislop ci --changes score 100. Cross-chunk coherence: comment faithful to RESEARCH.md, rule extension closes the measured gap, branch scope ticket-folder + renovate.json only.",
+  "c02_dev_session": "ses_d80518b5fffetopmgJiamfUvze",
+  "c02_dev_commit": "905284afa",
+  "c02_t3_evidence": "T3 evidence NOT pasted into C02-tests.md (dev-pr edit floor denies .agents/plans/*/* — paste-shaped repeat of the C01 friction). Outputs carried in the dev RESULT and recorded here for the review leg: probe node/docker => MATCHES node rule (matchedBy [matchDatasources, matchPackageNames]); probe docker.io/library/node/docker => MATCHES; probe node/npm => NO MATCH (guard holds); validate_config => valid: true (only WARN is the tool's re2-fallback environment note). Reviewer re-runs the tools as its own proof.",
+  "c01_dev_session": "ses_d8056b080ffehRpRqKB9JSnlpd",
+  "c01_codepr_session": "ses_d805394e9ffe6eONmu8ZqbIijc",
+  "c01_delivery_commit": "f1bf2df0554cf5ce0a16aaa834a85cd6bc7d66cf",
+  "c01_handoff": "RESULT\nstatus: NEEDS_INFO\nchunk: C01\nfiles_changed: [] (tracked) + STAGED untracked artifact: PR277-COMMENT.md at worktree root (60 lines — complete ticket-folder artifact, verbatim-movable to .agents/plans/2026/2026-12-ad-277-dep-nodejs-4a58077/PR277-COMMENT.md)\ncommands_run: [rubric A1–A9 vs staged artifact => ALL PASS, B1 grep docker.io/library/node rule => 1 PASS, B2 grep 28147155 pins => Dockerfile:21 only PASS, B3 git status => resolves ticket-folder-only once coord moves+commits, B4 diff main...HEAD => 0 (no commit — see deviations), aislop => Markdown out of gate scope, permission probes => ticket-folder writes DENIED at two depths, worktree-root write ALLOWED]\ndeviations: NO COMMIT — agent-dev-pr edit floor (.agents/plans/*/* deny) rejects every write to the ticket folder; the launch's commit-your-own-work instruction is unsatisfiable under the floor as shipped. Content finished and rubric-green; staged at worktree root.\nfriction: plan/chunk C01 'Files in scope: Create .agents/plans/<ticket>/PR277-COMMENT.md' contradicts the agent-dev-pr permission floor — planner wrote the artifact path without the floor check (cf-207 precedent had no ticket-folder artifact). Sanctioned writer surfaces: code-pr (edit .agents/plans/** allow, cf-106 OQ-10) or coord. Resolution: staged at worktree root, escalated NEEDS_INFO.\nopen_questions: none beyond the blocking contradiction\nnext_suggested: coord resolves via code-pr relaunch (option 2) with a DECISIONS line; C02 (repo-root renovate.json) is dev-pr-editable and unblocked.",
+  "test_handoff": "RESULT\nstatus: DONE\nchunk: test\nfiles_changed: [.agents/plans/2026/2026-12-ad-277-dep-nodejs-4a58077/chunks/C01-tests.md, .agents/plans/2026/2026-12-ad-277-dep-nodejs-4a58077/chunks/C02-tests.md]\ncommands_run: [bash tests/services/forgejo-renovate.sh => pass (baseline 10 ok, t8 pin holds 41), python3 packageRules count => pass (41), git diff --name-only main...HEAD => pass (0 — branch at main), T1 python snippet dry-run => fail-as-designed (matchPackageNames lacks bare `node`; syntax valid, fails on the intended assertion), grep '\"docker.io/library/node\"' renovate.json => pass (1 hit, line 603), grep -rn 28147155 containers/ tests/ services/ => pass (Dockerfile:21 only)]\ndeviations: none in form; expected-red artifacts recorded in each file's baseline section — C01 anchors A1–A9 are red because PR277-COMMENT.md does not exist yet, C02 T1/T3 are red/pending because the rule edit and the global-renovate runs are dev/review legs; no test weakened to pass. Test files kept inside the ticket folder per the launch instruction (tests/ layout is chart-suite territory); the C02 test file carries the plan's repo greps (T4) alongside the chunk's own assertions as instructed.\nfriction: none\nopen_questions: none — both chunk test lists were specific enough to write from; the C02 T3 evidence section is deliberately empty for dev/review to paste actual test_package_rules/validate_config outputs (AD-214 C04 inline-configContent discipline), with the expected match/no-match outcomes pre-stated.\nnext_suggested: coord runs C01 then C02 in id order on the approved plan; review runs C01-tests.md as its first step and C02's T1–T4 plus the suite + tool re-runs.",
+  "replan_handoff": "RESULT\nstatus: DONE\nchunk: plan\nfiles_changed: [.agents/plans/2026/2026-12-ad-277-dep-nodejs-4a58077/2026-12-16-dep-ad-277-dep-nodejs-4a58077.md, .agents/plans/2026/2026-12-ad-277-dep-nodejs-4a58077/chunks/C01.md, .agents/plans/2026/2026-12-ad-277-dep-nodejs-4a58077/chunks/C02.md, .agents/plans/2026/2026-12-ad-277-dep-nodejs-4a58077/STATE.json, .agents/plans/2026/2026-12-ad-277-dep-nodejs-4a58077/DECISIONS.md]\ncommands_run: [python3 -m json.tool STATE.json => pass, grep count-pins tests/ => pass (41 in five surfaces, no rule-body pin), grep node-rule body tests/ => pass (no body pins), sed updated_at + json validation => pass]\ndeviations: STATE.json written by plan (coord-owned file) — per the explicit replan-consult instruction, not by convention drift\nfriction: none\nopen_questions: none (Q5 resolved by the consult's standing-policy routing; Q1–Q4 statuses recorded in the plan)\nnext_suggested: coord launches agent-test for C01's rubric + C02's count/match assertions, then runs the chunks in id order on the approved plan",
+  "research_handoff": "RESULT\nstatus: DONE\nchunk: plan\nfiles_changed: [.agents/plans/2026/2026-12-ad-277-dep-nodejs-4a58077/RESEARCH.md]\ncommands_run: [readonly-forgejo get_pull_request_by_index PR#3 => pass, readonly-forgejo get_pull_request_diff PR#3 => pass (full digests), readonly-forgejo get_pull_request_by_index PR#91 => pass, registry-1.docker.io index+manifest+config for both digests => pass (NODE_VERSION 26.12.1 / 26.15.0, base annotations), api.github.com docker-node releases => pass (empty), docker-node compare 80f02a54...b2c4882e => pass (55 commits), nodejs/node releases v26.13.0-15.0 bodies => pass (16+17 CVEs), global-renovate test_package_rules bare-vs-qualified node => pass (rule does NOT match bare node), renovate 44.181.5 shallow clone source reads => pass, repo greps (renovate.json rule, digest pin, v84 consumers) => pass]\ndeviations: none\nfriction: source-urls.json path guess (data-files/) 404'd — real path lib/data/source-urls.json found via git-tree listing; blob fetch needed -L (307 CDN redirect) — both worked around inline\nopen_questions: coord decision on the rule-coverage gap (extend existing rule to match bare `node` now vs defer) — RESEARCH.md Round 1 finding 4 carries the evidence and fix shape; does not gate C01 composition, but C01's comment must report it as measured, not as \"policy satisfied\"\nnext_suggested: coord composes C01 from RESEARCH.md with the recommendation \"safe to merge\" + the rule-coverage finding as a reviewer-check line, then runs the posting leg",
+  "research_session": "ses_d805f500dffe96v1yl1ddPpTud",
+  "plan_handoff": "RESULT\nstatus: DONE\nchunk: plan\nfiles_changed: [.agents/plans/2026/2026-12-ad-277-dep-nodejs-4a58077/2026-12-16-dep-ad-277-dep-nodejs-4a58077.md, .agents/plans/2026/2026-12-ad-277-dep-nodejs-4a58077/STATE.json, .agents/plans/2026/2026-12-ad-277-dep-nodejs-4a58077/DECISIONS.md, .agents/plans/2026/2026-12-ad-277-dep-nodejs-4a58077/FRICTION.md, .agents/plans/2026/2026-12-ad-277-dep-nodejs-4a58077/QUESTIONS.md, .agents/plans/2026/2026-12-ad-277-dep-nodejs-4a58077/chunks/C01.md]\ncommands_run: [python3 -m json.tool STATE.json => pass, grep renovate.json node rule => pass (1 hit), grep 28147155 pins => pass (Dockerfile only), readonly-forgejo PR#3 read+diff+files => pass]\ndeviations: none\nfriction: none\nopen_questions: Q1 research commission (coord launches agent-research pre-chunk? — best guess yes, gates C01); Q2 posting leg (coord posts via global-forgejo create_issue_comment after C01 review? — best guess yes, dev has no write row); Q3 Round-2 depth (node version mandatory; Debian/CVE deltas when cheap? — best guess yes); Q4 comment shape (decision-first condensed? — best guess yes); Q5 renovate.json confirmation (no rule change needed? — best guess yes, grep-proven)\nnext_suggested: coord runs the batched question round on Q1–Q5, sets plan_status approved, commissions agent-research with the plan's scope brief, then launches agent-test for C01's rubric",
+  "kickoff": {
+    "slug": "ad-277-dep-nodejs-4a58077",
+    "type": "dep",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-277-dep-nodejs-4a58077",
+    "branch": "ad-277-dep-nodejs-4a58077",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "origin_dir": "/home/coder/SpencersLab",
+    "models": {
+      "plan": "gpu-ai/route:plan-easy",
+      "research": "gpu-ai/route:research-easy",
+      "test": "gpu-ai/route:test-easy",
+      "code": "gpu-ai/route:dev-easy",
+      "review_chunk": "gpu-ai/route:review-chunk-easy",
+      "review_final": "gpu-ai/route:plan-easy"
+    },
+    "priority": { "raw": 5, "class": "default (unset; stamped 5 at post-plan write-back, visibility only)" },
+    "interactive": "Async",
+    "max_sessions": { "raw": 1, "effective": 1 },
+    "local": false,
+    "session_model": "gpu-ai/route:coord-easy (variant default; session record read at kickoff)",
+    "resolved_models": {
+      "route": "owner directive 2026-12-15 easy-model standing ruling — every role on its -easy cell",
+      "plan": "route:plan-easy",
+      "code": "route:dev-easy",
+      "context": "declared 1048576 (q435 pack catalog rows); session record exposes no limit.context — no drift observed"
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        "dev NEEDS_INFO: artifact composed rubric-green (A1–A9 ALL PASS, B1/B2 PASS) but staged at worktree root — agent-dev-pr edit floor denies .agents/plans/*/*; no commit made. See FRICTION.md and DECISIONS.md (code-pr routing).",
+        "code-pr DONE: moved PR277-COMMENT.md into the ticket folder (60 lines, integrity confirmed), rubric 9/9 + B1–B4 all PASS, committed f1bf2df0554cf5ce0a16aaa834a85cd6bc7d66cf with Card: AD-277 trailer. Substance not rewritten."
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        "dev DONE: renovate.json in-place node-rule extension committed 905284afa — T1/T2/T4 green, forgejo-renovate suite 10 ok, validate_config valid, test_package_rules x3 (node/docker MATCHES, qualified MATCHES, node/npm NO MATCH), aislop ci --changes clean. T3 evidence paste denied by the edit floor; outputs in STATE c02_t3_evidence + RESULT."
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [],
+  "card_writeback": {
+    "at": "2026-12-16T09:14:00-0700",
+    "slug_stack": "appended this run's combined line [ad-277-dep-nodejs-4a58077](<session link>) to the previously-null slug field",
+    "priority_stamp": "stamped 5 (was unset; default class, visibility only)",
+    "checklist_prune": "44 unchecked items deleted across Services/Type/Model(s)/Lifecycle/Human in the Loop; checked survivors are the on-card record"
+  }
+}

@@ -610,9 +610,13 @@
       "changelogUrl": "https://github.com/ttlequals0/MinusPod/releases"
     },
     {
-      "description": "node base: runtime changelog lives in nodejs/node GitHub Releases; the OCI-label sourceUrl (nodejs/docker-node) has no releases and the docker tag family (26 -> version 26) never matches v26.x.y release versions, so link-only is the honest ceiling (AD-207/AD-214 pattern).",
+      "description": "node base: runtime changelog lives in nodejs/node GitHub Releases; the OCI-label sourceUrl (nodejs/docker-node) has no releases and the docker tag family (26 -> version 26) never matches v26.x.y release versions, so link-only is the honest ceiling (AD-207/AD-214 pattern). AD-277: also match the bare `node` packageName (unprefixed Dockerfile pins, e.g. containers/renovate-mcp), with the docker-datasource guard keeping a hypothetical npm package named `node` out.",
+      "matchDatasources": [
+        "docker"
+      ],
       "matchPackageNames": [
-        "docker.io/library/node"
+        "docker.io/library/node",
+        "node"
       ],
       "changelogUrl": "https://github.com/nodejs/node/releases"
     },
