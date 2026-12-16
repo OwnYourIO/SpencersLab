@@ -1,0 +1,131 @@
+{
+  "feature": "2026/2026-12-ad-reconcile-budget-awaiting-exclusion",
+  "plan_status": "complete",
+  "coord_session": "ses_d82de1ef8ffeSecXgUU0uTL2c0",
+  "test_session": "ses_d82d6b2f2fferQ9wtXFfRpgTQL",
+  "current_wave": 1,
+  "updated_at": "2026-12-15T21:41:25-07:00",
+  "kickoff": {
+    "slug": "ad-reconcile-budget-awaiting-exclusion",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-reconcile-budget-awaiting-exclusion",
+    "branch": "ad-reconcile-budget-awaiting-exclusion",
+    "branch_base": "a17d59505",
+    "origin_dir": "/home/coder/SpencersLab",
+    "card": "AP7Fx74nLLaYW7JmF",
+    "cardNumber": 275,
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "models": {
+      "plan": "route:plan-easy",
+      "code": "route:dev-easy"
+    },
+    "local": true,
+    "priority": {
+      "raw": 5,
+      "class": "default",
+      "stamped": true,
+      "note": "conditional D20 stamp at post-plan write-back; tool value leg accepts string only — stored \"5\""
+    },
+    "interactive": null,
+    "max_sessions": {
+      "raw": null,
+      "effective": 1
+    },
+    "run_tag": null,
+    "claim": {
+      "set_id": "cb297b08-1f19-47b5-ba68-dc196f3c59e5",
+      "pipelines": null,
+      "note": "manual owner-directed launch, named card (intake path 2); no race, no takeover"
+    },
+    "preload": {
+      "at": "2026-12-15T21:31:00-07:00",
+      "tool": null,
+      "cards": 0,
+      "degraded": false,
+      "note": "manual named-card entry carries no board block and runs no walk; scoped get_card/get_card_details/list_lists reads only"
+    },
+    "card_details": {
+      "at": "2026-12-15T21:33:00-07:00",
+      "tool": "get_card_details",
+      "degraded": false
+    },
+    "session_model": {
+      "providerID": "gpu-ai",
+      "id": "route:coord-easy",
+      "variant": "default"
+    },
+    "resolved_models": {
+      "route": "owner directive 2026-12-15: every role rides its route:<role>-easy cell",
+      "plan": "swift-qwen4-35b-radiance-tp2 (route:plan-easy resolves-to, alias table)",
+      "code": "swift-qwen4-35b-radiance-tp2 (route:dev-easy resolves-to, alias table)",
+      "context": "not carried on the session record read (no limit field); alias-table q435 rung 1048576 declared — drift note: neither probed this run"
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "final_review": {
+        "session": "ses_d82cf428dffe1ZQ4oJ6vHH5UJO",
+        "verdict": "APPROVED",
+        "open_questions": "node --test tests/opencode/*.test.ts (wider than plan Commands) has two PRE-EXISTING failures verified identical at base a17d59505 — b11 (card-runner-block.test.ts board-context allow-list) and a BOARD_COORD_AGENTS TDZ ReferenceError importing card-runner/index.ts on Node v26.5.0; plugin is byte-untouched by this diff, so not a C01/plan blocker — recorded as Deferred in C01.md for whoever owns those files"
+      },
+      "dev_session": "ses_d82d3a4c7ffe1WA9NOMcmyqUEK",
+      "commit": "aacdf9380e27e40144a6e560461b79347783b3ae",
+      "handoffs": [
+        {
+          "from": "agent-dev-pr",
+          "status": "DONE",
+          "chunk": "C01",
+          "files_changed": [".rulesync/skills/boards/SKILL.md", ".opencode/skills/boards/SKILL.md", "tests/cf178-reconcile/surface.sh"],
+          "commands_run": [
+            "rulesync generate => pass",
+            "rulesync generate --check => pass",
+            "second rulesync generate (byte-compare no-op) => pass",
+            "bash tests/cf178-reconcile/surface.sh => pass (17 ok incl. K9 green + erase control caught)",
+            "bash tests/dispatcher/surface.sh => pass (31 ok)",
+            "bash tests/cf96-coord/surface.sh => pass (6 ok)",
+            "node --test tests/opencode/card-runner-registry.test.ts => pass (84/84)",
+            "grep -c amended sentence src+mirror => 1/1",
+            "git diff --stat (no .opencode/plugin/**, matrix row 1 + pipeline_cap untouched) => pass",
+            "npx aislop ci --changes => pass (0 errors / 0 warnings)"
+          ],
+          "deviations": "chunk task 4 and Files-in-scope name DECISIONS.md for the plugin verdict, but the launch brief rules DECISIONS.md coordinator-owned — verdict reported here instead of written to the file",
+          "friction": "none",
+          "open_questions": "none",
+          "next_suggested": "coord seeds the plugin-verification verdict into DECISIONS.md, then review re-runs the Commands suite as its first step; commit aacdf9380e27e40144a6e560461b79347783b3ae on ad-reconcile-budget-awaiting-exclusion is ready for review (not pushed — coordinator pushes at end state)"
+        },
+        {
+          "from": "agent-review",
+          "status": "DONE",
+          "chunk": "C01",
+          "verdict": "APPROVED",
+          "files_changed": [".agents/plans/2026/2026-12-ad-reconcile-budget-awaiting-exclusion/chunks/C01.md"],
+          "commands_run": [
+            "rulesync generate --check => pass",
+            "rulesync generate (2nd run no-op) => pass",
+            "bash tests/cf178-reconcile/surface.sh => pass (17 ok)",
+            "bash tests/dispatcher/surface.sh => pass (31 ok)",
+            "bash tests/cf96-coord/surface.sh => pass (6 ok)",
+            "node --test tests/opencode/card-runner-registry.test.ts => pass (84/84)",
+            "npx aislop ci --changes => pass (0 errors/0 warnings)",
+            "grep -c amended clause src+mirror => pass (1+1)",
+            "git diff --stat plugin-scope => pass (empty)",
+            "adjacent suites (card-reconcile/cf178-*/cf194-c09/cf267) => pass",
+            "cf197-permissions-audit => fail (pre-existing, config untouched by diff)",
+            "cf254 s6 + cf178-hop H0 => fail (harness-prerequisite artifacts, not drift)"
+          ],
+          "deviations": "none",
+          "friction": "none",
+          "open_questions": "cf197 t19's max_bytes 175000-vs-200000 gap fails on this branch independent of C01 — coord may want it on the friction/timeout radar for whoever owns that config leg; not a C01 blocker",
+          "next_suggested": "mark C01 review-approved and proceed to the final whole-plan review (single-chunk plan)"
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

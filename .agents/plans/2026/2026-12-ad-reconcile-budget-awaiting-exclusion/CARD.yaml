@@ -1,0 +1,175 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-15T21:43:00-07:00, from get_card_details via agent-board-coord-pr (ses_d82de1ef8ffeSecXgUU0uTL2c0)
+# writer: agent-board-coord-pr   role: claimed card of this run
+id: "AP7Fx74nLLaYW7JmF"
+card_number: 275
+title: "Reconcile budget: Awaiting Answers paused runs do not count toward the running set"
+description: |
+  OWNER RULING 2026-12-15: a card parked in Awaiting Answers is NOT running and must not count against the coord-run cap / spawn budget. Today's doctrine counts question-paused runs in N (boards skill Reconcile section: "A question-paused or otherwise blocked run still counts in N"), so three parked cards froze the whole walk at running=2/2 while zero work actually ran. Ask: (1) amend the boards skill Reconcile section's Running-set/spawn-budget text so Awaiting Answers membership (and question-paused runs generally) excludes a run from N; (2) check the card-runner plugin's running-scope derivation (pipeline_reconcile_state scope:running) and the reconcile read's liveness counting for the same exclusion; (3) keep the matrix row-1 precedence for DEAD VERDICTS untouched — this is a budget-counting change only, a paused run is still never displaced or dead-classified by tree age. Services: agent context. Type: chore. Provider: Local.
+list_id: "qZ9CLZqCRbv7NQQ6R"
+swimlane_id: "jLzy39L7djCRr67SF"
+archived: false
+sort: -27
+parent_id: null
+label_ids: ["jXX4GM", "3PGnrD", "PnhFKk"]
+labels:
+  "jXX4GM": "Bucket: Context"
+  "3PGnrD": "Pipeline: Context"
+  "PnhFKk": "Provider: Local"
+custom_fields:
+  "slug": null
+  "Priority": null
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Max sessions": null
+  "Provider": null
+slug_stack: []
+current_slug: null
+checklists:
+  - id: "FkmfzotXhmCbMDPwB"
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: "JAFfN4cvCrThmTcSC"
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: "GZru5txQp8d2xNQ3H"
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: "ErnKzRtkstzKEqzz4"
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: "MxYyZYsRp84LBfGga"
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+dependencies:
+  []
+comments:
+  items:
+    - id: "PYE7ZxnSC9myshkn3"
+      comment: "CLAIM — ad-reconcile-budget-awaiting-exclusion (AD-275, chore)\nSession: https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d82de1ef8ffeSecXgUU0uTL2c0\nModel tiers (owner directive 2026-12-15 — easy model, route:<role>-easy for every role): coord=route:coord-easy (this session, gpu-ai), plan/research/final-review=route:plan-easy, explore=route:explore-easy, test=route:test-easy, code/dev=route:dev-easy, review-chunk=route:review-chunk-easy, deploy=route:deploy-easy, debug=route:debug-easy.\nChecklist answers: all five checklists blank -> standard default loop (Kickoff (rename + worktree), Exploration, Agent Decides Research, Planning, Test Writing, Chunk Development, Chunk Review, Final Review) + Human in the Loop default (Final Review pause). Type=chore, Provider=Local (label). Routing dropdowns all unset.\nSlug: ad-reconcile-budget-awaiting-exclusion — worktree + branch minted at a17d59505 (main tip).\nPlan folder: .agents/plans/2026/2026-12-ad-reconcile-budget-awaiting-exclusion/\nPriority: unset (default class). Interactive: unset (Real Time). Max sessions: unset (serial)."
+      author_id: "kmgkchZY7s6sC7AbP"
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 1
+  overflow: 0
+  timestamps: unavailable

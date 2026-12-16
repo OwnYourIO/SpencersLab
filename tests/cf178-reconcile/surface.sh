@@ -36,6 +36,14 @@
 # loop files (fingerprint-gated, C07's own) must stay byte-stable in body and
 # shape here.
 #
+# K9 is AD-275's arm (owner ruling 2026-12-15): the running-set paragraph's
+# counting sentence gains an exclusion — question-paused runs and Awaiting
+# Answers membership do not count in N — with matrix row 1's precedence and
+# the never-displace clause surviving in amended form and "otherwise blocked"
+# still counting. The arm also pins the card-runner plugin's scope:running
+# predicate and runningCount derivation to their pre-ruling text, because the
+# exclusion is doctrine-side and the plugin must stay untouched (D1).
+#
 # AC trace: K1[AC1 cap source tokens, no hardcoded label list, no
 # MAX_CONCURRENT_RUNS anywhere, loop-file freeze] K2[AC1/risks read-condition
 # + fail posture (cap_source, never 0, MCP-failure default)] K3[AC4 budget
@@ -48,10 +56,13 @@
 # shipped 28-row set, source and mirror; rows move only under a ruling]
 # K8[AC2b pickup step beside Repo:, PICKUP FILTER
 # ONLY, both fail-open rules, and claim/registration/grouping/track only ever
-# negated beside Pipeline:].
+# negated beside Pipeline:] K9[AD-275 budget exclusion: question-paused /
+# Awaiting Answers out of N in src+mirror with paragraph parity, row-1
+# precedence and never-displace kept, otherwise-blocked still counts, plugin
+# scope predicate untouched].
 #
 # Usage:
-#   bash tests/cf178-reconcile/surface.sh          # K1..K8
+#   bash tests/cf178-reconcile/surface.sh          # K1..K9
 #   bash tests/cf178-reconcile/surface.sh K1 K8    # subset
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -65,6 +76,10 @@ LOOPR=".agents/loops/card-reconcile.md"
 LOOPW=".agents/loops/pipeline-worker.md"
 SERVED="gpu-ai/qwen3.8-flash-next-radiance-long-context"
 PRE="gpu-ai/qwen3.8-flash-next-radiance"
+# AD-275 D1: the exclusion is doctrine-side, so the plugin's derivation text
+# is pinned here as the no-change proof (the plan rules the plugin untouched).
+REC_TS=".opencode/plugin/card-runner/reconcile.ts"
+REG_TS=".opencode/plugin/card-runner/registry.ts"
 
 checks=0
 FAILED=0
@@ -76,11 +91,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6 7 8; do WANT["k$i"]=1; done
+  for i in 1 2 3 4 5 6 7 8 9; do WANT["k$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^k[1-8]$ ]] || fail "unknown check id '$a' (expected K1..K8)"
+    [[ "$lc" =~ ^k[1-9]$ ]] || fail "unknown check id '$a' (expected K1..K9)"
     WANT["$lc"]=1
   done
 fi
@@ -504,6 +519,78 @@ PY
     ok "K8 control A: claim-identity planting rejected by the negation policing (B awaits C06's landed sentence)"
   fi
   ok "K8[AC2b]: the pickup step exists with PICKUP FILTER ONLY + both fail-open rules + all-active fallback; identity words appear beside Pipeline: only in negating sentences (controls caught)"
+fi
+
+# --- K9: Awaiting Answers / question-paused runs excluded from N (AD-275) --------------
+# Owner ruling 2026-12-15: a parked card is not running and must not freeze the
+# walk at running=2/2. The exclusion lives in the "**Running set and spawn
+# budget.**" paragraph only; the paragraph window keeps the leg away from the
+# Awaiting Answers clock prose and the matrix, which stay untouched.
+if want k9; then
+  cat >"$TMP/k9.py" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+mode = sys.argv[2] if len(sys.argv) > 2 else "check"
+m = re.search(r"(?ms)^\*\*Running set and spawn budget\.\*\*.*?(?=^\s*$|\Z)", text)
+if not m:
+    print("no 'Running set and spawn budget' paragraph"); sys.exit(1)
+para = re.sub(r"\s+", " ", m.group(0))
+if mode == "para":
+    print(para)
+    sys.exit(0)
+errs = []
+NEG = r"(not count|never count|excluded from|no longer count|outside)"
+if not re.search(r"(?i)(question-paused|paused on a question|paused run)[^.]{0,240}" + NEG, para):
+    errs.append("question-paused runs are not excluded from N")
+if not re.search(r"(?i)Awaiting Answers[^.]{0,240}" + NEG, para):
+    errs.append("Awaiting Answers membership is not excluded from N")
+if not re.search(r"(?i)matrix row 1[^.]{0,100}precede", para):
+    errs.append("matrix row 1 precedence over dead verdicts is not kept")
+if not re.search(r"(?i)(never|not)[^.]{0,80}(displaced|dead-classified)", para):
+    errs.append("the never-displace clause is not kept")
+if not re.search(r"(?i)(otherwise blocked|blocked otherwise)[^.]{0,160}\bcount", para):
+    errs.append("'otherwise blocked' no longer counts in N")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+print("k9-ok")
+PY
+  for f in "$BD_SRC" "$BD_GEN"; do
+    python3 "$TMP/k9.py" "$f" \
+      || fail "K9[AC1/AC2]: $f's Running-set paragraph still counts parked runs in N (regression: question-paused runs and **Awaiting Answers** membership are excluded from N per owner ruling 2026-12-15 AD-275; matrix row 1 precedence and the never-displace clause survive in amended form; otherwise-blocked still counts)"
+  done
+  # Two homes, one truth: the paragraph must be byte-equal across the source
+  # and the regenerated mirror — a stale mirror reddens here, not only in K3.
+  python3 "$TMP/k9.py" "$BD_SRC" para >"$TMP/k9-para-src.txt"
+  python3 "$TMP/k9.py" "$BD_GEN" para >"$TMP/k9-para-gen.txt"
+  cmp -s "$TMP/k9-para-src.txt" "$TMP/k9-para-gen.txt" \
+    || fail "K9[AC2]: the Running-set paragraph diverges between source and mirror — regenerate with rulesync generate, never hand-edit the mirror"
+  # AC6 no-change proof: the exclusion is doctrine-side (DECISIONS D1), so the
+  # plugin's derivation and its schema description stay at their pre-ruling
+  # text; a semantics change moving any of these lines is the wrong landing.
+  grep -qF 'if (scope === "running") return !rowTerminal(row);' "$REC_TS" \
+    || fail "K9[AC6]: $REC_TS's scope:running predicate moved — the ruling is doctrine-side; a plugin change needs a fresh ruling"
+  grep -qF 'runningCount: allRows.filter((row: any) => !rowTerminal(row)).length' "$REC_TS" \
+    || fail "K9[AC6]: $REC_TS's runningCount derivation moved — it must stay the diagnostic flat count, never N"
+  grep -qF 'running (the default) = the set the Reconcile walk acts on' "$REG_TS" \
+    || fail "K9[AC6]: $REG_TS's scope description moved — the contract text documents the untouched predicate"
+  # Control: erase the exclusion clause from a copy — the arm must redden.
+  rc=0
+  python3 - "$BD_SRC" "$TMP/k9-noexcl.md" <<'PY' || rc=$?
+import re, sys
+t = open(sys.argv[1], encoding="utf8").read()
+t2 = re.sub(r"[^.]*?(not count|never count|excluded from|no longer count)[^.]*\.", "", t)
+if t2 == t:
+    print("fixture: the exclusion clause lands with AD-275 C01"); sys.exit(3)
+open(sys.argv[2], "w", encoding="utf8").write(t2)
+PY
+  if [ "$rc" -eq 0 ]; then
+    python3 "$TMP/k9.py" "$TMP/k9-noexcl.md" >/dev/null 2>&1 \
+      && fail "K9 control: the copy with the exclusion clause erased still passes the arm — vacuous" \
+      || ok "K9 control: erasing the exclusion clause reddens the arm"
+  else
+    printf 'note: K9 control deferred — the exclusion clause lands with AD-275 C01\n'
+  fi
+  ok "K9[AC1/AC2/AC6]: question-paused and Awaiting Answers runs are out of N in source AND mirror (paragraph parity), row-1 precedence and never-displace kept, otherwise-blocked still counts, plugin predicates untouched (erase control caught)"
 fi
 
 printf 'PASS: cf-178 C06 reconcile-tuning checks (%d ok)\n' "$checks"

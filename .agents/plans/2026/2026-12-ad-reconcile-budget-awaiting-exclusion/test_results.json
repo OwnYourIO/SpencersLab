@@ -1,0 +1,18 @@
+{
+  "written_by": "agent-test",
+  "written_at": "2026-12-15T22:10:00-07:00",
+  "chunks": {
+    "C01": {
+      "test_files": ["tests/cf178-reconcile/surface.sh (K9 arm + erase control; harness widened to K1..K9)"],
+      "ac_coverage": {
+        "AC1": "K9 legs: question-paused excluded, Awaiting Answers excluded, row-1 precedence kept, never-displace kept, otherwise-blocked still counts (src+mirror)",
+        "AC2": "K9 runs the same checker on source AND mirror + paragraph-parity cmp; rulesync --check is a Commands re-run, not a test leg",
+        "AC3": "K9 suite execution is the AC3 leg; erase control proves non-vacuity",
+        "AC4": "pre-existing: dispatcher D10/W4/W5 + K3 untouched, re-run by review",
+        "AC5": "pre-existing: tests/opencode/card-runner-registry.test.ts re-run by review (84/84 at write time)",
+        "AC6": "K9 plugin legs pin reconcile.ts scope:running predicate, runningCount derivation and registry.ts scope description to pre-ruling literals"
+      },
+      "status_at_write_time": "K9 red by design on the real worktree (exclusion clause lands with dev); full suite green on a scratch fixture carrying the amended sentence (17 ok, erase control caught)"
+    }
+  }
+}
