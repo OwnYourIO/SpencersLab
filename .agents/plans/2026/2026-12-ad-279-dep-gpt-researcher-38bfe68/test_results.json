@@ -1,0 +1,54 @@
+{
+  "ticket": "ad-279-dep-gpt-researcher-38bfe68",
+  "test_session": "agent-test (fresh session, launched 2026-12-16 after plan approval + C01 done; wave C01 -> C02/C03)",
+  "tip_at_authoring": {
+    "branch": "ad-279-dep-gpt-researcher-38bfe68",
+    "branch_point": "b8790ba9fdc446c53b464e8f92631841ddb9425d",
+    "worktree": ".agents/worktrees/ad-279-dep-gpt-researcher-38bfe68"
+  },
+  "suite": "NO new test files — both chunks' Tests sections say so (C02: the deliverable is a PR comment; C03: the pinned suites ARE the test surface; cf-223/cf-218 precedent). Validation surface = the five count-pin suites + dockerfile-pins.sh + the grep checks recorded in the chunks' Test notes",
+  "per_chunk": {
+    "C01": "done at authoring (research only) — no tests by design",
+    "C02": "no test file — Test notes record the grep checks (section presence x3, exactly-one recommendation value, full PR URL), their /tmp stub teeth dry-run, review's claim-tracing legs (AC2 byte-identity vs read-back, AC4 rule-as-finding), the read-back re-check as review's first step, and the dockerfile-pins green expectation",
+    "C03": "no test file — Test notes record the baseline (five suites green at 41), the pair-whole teeth observed via the RENOVATE_CONFIG 42-rule simulation (all five RED on the count legs), the measured re-pin targets (42 / 25 / 10 / 1, rule at index 40, catthehacker last), the recount one-liner for review, and the six-script green list"
+  },
+  "teeth_verification": {
+    "C02": "stub dry-run in /tmp/opencode/ad279-sim: compliant stub passes all four grep checks; non-compliant stub (no Round 2 section, two vocabulary values, bare 'pulls/1') fails exactly those three — the checks discriminate",
+    "C03": "42-rule simulation (C03's candidate rule inserted at index 40 of a renovate.json copy) run through each suite's RENOVATE_CONFIG override — all five rc=1 on the count legs (chart-yaml-legs also on the k11 shape census 25/10/1 vs 24/9/1 and the k15 mutation leg); the real renovate.json was never touched"
+  },
+  "pre_existing_red_repair": {
+    "file": "tests/renovate/dockerfile-pins.sh",
+    "change": "line 91 expected value '@openchamber/web' 2.9.0 -> 2.10.1",
+    "cause": "Renovate PR #297 (commit ff1344c49) bumped containers/coder-workspace/Dockerfile:84 ARG OPENCHAMBER_VERSION to 2.10.1 without re-pinning this suite's expectation table — red at branch point, unrelated to AD-279",
+    "convention": "re-pin rides the wave rather than staying red and masking regressions (dependency-management skill, AD-214 precedent: two pre-existing suite reds re-pinned same wave)",
+    "result": "suite green 37/0 after repair; single-line test-data edit, coord may reject at review"
+  },
+  "baseline_observed_at_test_tip": {
+    "chart-yaml-legs.sh": "rc=0 (41)",
+    "forgejo-move-config.sh": "rc=0 (41)",
+    "kubernetes-mcp-version-floor.sh": "rc=0 (41)",
+    "services-values-pins.sh": "rc=0 (41)",
+    "forgejo-renovate.sh": "rc=0 (41)",
+    "dockerfile-pins.sh": "rc=1 PRE-REPAIR (stale @openchamber/web pin) -> rc=0 37/0 post-repair"
+  },
+  "commands_at_test_tip": {
+    "pass": [
+      "python3 census renovate.json (41 rules / 24 sourceUrl / 9 changelogUrl / 1 fetchChangeLogs-off; index 39 = AD-226 github-runners hold, index 40 = catthehacker last)",
+      "bash tests/renovate/chart-yaml-legs.sh (default config)",
+      "bash tests/renovate/forgejo-move-config.sh (default config)",
+      "bash tests/renovate/kubernetes-mcp-version-floor.sh (default config)",
+      "bash tests/renovate/services-values-pins.sh (default config)",
+      "bash tests/services/forgejo-renovate.sh (default config)",
+      "bash tests/renovate/dockerfile-pins.sh (post-repair)"
+    ],
+    "designed_red": [
+      "the five count-pin suites under RENOVATE_CONFIG=/tmp/opencode/ad279-sim/renovate-42.json — all rc=1 on the count legs (the pair-whole tripwire; see teeth_verification.C03)"
+    ]
+  },
+  "notes": [
+    "no MCP trio at test tip (validate_config / lint_config / test_package_rules are dev's pre-edit proof legs per C03 AC1/AC4 — recorded in dev's commands_run with inline configContent, AD-214 C04 transfer law)",
+    "the C03 matcher is grounded locally: Dockerfile annotation 'depName=assafelovic/gpt-researcher' + packageNameTemplate 'https://github.com/{{depName}}' => fully-qualified 'https://github.com/assafelovic/gpt-researcher', the exact matchPackageNames the chunk names; test_package_rules remains dev's binding confirmation",
+    "chart-yaml-legs k11 shape census re-pin target measured at 25/10/1 — the derivation message must name AD-279's rule (sourceUrl + changelogUrl carriers) per the suite's own comment idiom",
+    "the simulation lives at /tmp/opencode/ad279-sim/renovate-42.json — scratch only, never committed; C03 dev re-derives from the real config after the matcher proof"
+  ]
+}

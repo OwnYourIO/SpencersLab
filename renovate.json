@@ -666,6 +666,14 @@
       "enabled": false
     },
     {
+      "description": "AD-279: gpt-researcher git-refs digest pin — the git-refs datasource's version is the branch (main), which matches no upstream v3.x release tag on any release-matcher path, so embedded release notes are structurally impossible at any config; changelogUrl is pure PR-body link rendering (zero lookup impact, no token) pointing at the actively-maintained GitHub Releases page (AD-207 shipped shape).",
+      "matchPackageNames": [
+        "https://github.com/assafelovic/gpt-researcher"
+      ],
+      "sourceUrl": "https://github.com/assafelovic/gpt-researcher",
+      "changelogUrl": "https://github.com/assafelovic/gpt-researcher/releases"
+    },
+    {
       "description": "AD-221: catthehacker/ubuntu act images carry a malformed OCI source label (github.com/catthehacker/catthehacker/docker_images, 404 — upstream workflow bug: IMAGE_LABEL_REPO=${{ github.repository }} doubles the owner) and Renovate's curated source-urls list has no entry; the upstream repo publishes zero releases/tags and no CHANGELOG, and digest-only updates change no version, so embedded notes are unreachable. Link the upstream commit history (the de facto changelog, weekly scheduled rebuilds) link-only — zero lookup impact.",
       "matchDatasources": [
         "docker"

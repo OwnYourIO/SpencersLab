@@ -38,7 +38,9 @@
 #    on main's renovate tag bumps (mcp-searxng 2.13.0, mcp-grafana 2.8.0, ha-mcp
 #    2026.12.1, argocd-mcp 1.11.0), AD-251's forgejo-mcp pins in dev + infra, and the
 #    second actual-mcp row in services/home/prod; no suite followed those either, so
-#    the same ruling carries this re-pin.
+#    the same ruling carries this re-pin. The census moved once more post-merge —
+#    mcp-searxng 2.13.0 -> 2.14.0 in dev + gpu (Renovate tag bump, no suite
+#    followed) — the same ruling carries that re-pin.
 #  - The file-pattern match is the plan-verified probe shape (FRICTION
 #    2026-11-16 plan-rework): the pattern's leading/trailing / delimiters are
 #    stripped before re.search over the repo-relative path — passing the
@@ -139,7 +141,7 @@ then
 fi
 ok "v2: plain-image customManager has exactly 3 managerFilePatterns (two pre-existing byte-identical + the top-level values pattern) and no other field moved"
 
-# --- v3 [AC1 + C01 AC6]: 47 packageRules, the hold at index 5 --------------
+# --- v3 [AC1 + C01 AC6]: 48 packageRules, the hold at index 5 --------------
 if ! python3 - "$RENOVATE" <<'PY'
 import json, sys
 
@@ -153,8 +155,8 @@ def need(cond, msg):
         sys.exit(1)
 
 
-need(len(rules) == 47,
-     f"packageRules has {len(rules)} entries, expected 47 (the 12 pre-AD-166 rules keep their slots — cf-135 D14's 9 + cf-6's calendar rule + the run -4 alpine/helm hold + main's run-454 gpt-researcher python-base hold; AD-166's 22 release-notes rules — 23 arrived with C01, C03 deleted the no-op golang rule per D33-2A — are the 13th–34th; AD-218's dotnet, AD-217's mariadb, AD-216's MinusPod and AD-224's node rules take the total to 38, AD-221's link-only catthehacker/ubuntu changelogUrl rule appends the 39th at the END (cf-221 C02), AD-227 C02's per-dep sourceUrl rule for gnetId 1860 is the 40th (inserted mid-tail at index 32), AD-226's github-runners hold rule inserts at index 39 as the 41st, immediately before catthehacker, which stays last (tail-position law), and AD-250 C02's link-only golang changelogUrl rule inserts at index 39 as the 42nd, immediately before the AD-226 github-runners hold (catthehacker stays last), and AD-234 C02's srsolutions/ilias sourceUrl rule inserts at index 40 immediately after the AD-250 golang rule (mid-tail behind every pinned slot) — the tail appended behind the .agents/** kill-switch; this re-pin and both sides' rules land in the same wave, pair-whole law; AD-248's erpnext rules and AD-228's apache/tika rule land behind them (tika after catthehacker — main's layout, owner-owned), and the AD-240's docker changelog-source rule is the 46th, inserted at index 42 immediately before the github-runners hold rule (docker==hold-1), and AD-280 C02's busybox link-only changelogUrl rule is the 47th, inserted at index 43 immediately before the github-runners hold rule (busybox==hold-1; tika stays last — owner-owned tail)))")
+need(len(rules) == 48,
+     f"packageRules has {len(rules)} entries, expected 48 (the 12 pre-AD-166 rules keep their slots — cf-135 D14's 9 + cf-6's calendar rule + the run -4 alpine/helm hold + main's run-454 gpt-researcher python-base hold; AD-166's 22 release-notes rules — 23 arrived with C01, C03 deleted the no-op golang rule per D33-2A — are the 13th–34th; AD-218's dotnet, AD-217's mariadb, AD-216's MinusPod and AD-224's node rules take the total to 38, AD-221's link-only catthehacker/ubuntu changelogUrl rule appends the 39th at the END (cf-221 C02), AD-227 C02's per-dep sourceUrl rule for gnetId 1860 is the 40th (inserted mid-tail at index 32), AD-226's github-runners hold rule inserts at index 39 as the 41st, immediately before catthehacker, which stays last (tail-position law), and AD-250 C02's link-only golang changelogUrl rule inserts at index 39 as the 42nd, immediately before the AD-226 github-runners hold (catthehacker stays last), and AD-234 C02's srsolutions/ilias sourceUrl rule inserts at index 40 immediately after the AD-250 golang rule (mid-tail behind every pinned slot) — the tail appended behind the .agents/** kill-switch; this re-pin and both sides' rules land in the same wave, pair-whole law; AD-248's erpnext rules and AD-228's apache/tika rule land behind them (tika after catthehacker — main's layout, owner-owned), and the AD-240's docker changelog-source rule is the 46th, inserted at index 42 immediately before the github-runners hold rule (docker==hold-1), and AD-280 C02's busybox link-only changelogUrl rule is the 47th, inserted at index 43 immediately before the github-runners hold rule (busybox==hold-1; tika stays last — owner-owned tail), and AD-279 C03's gpt-researcher link-only rule is the 48th, inserted at index 45 between the github-runners hold and catthehacker (tail-position law; tika stays last — owner-owned tail))))")
 # C01 AC6 position + field pin: exactly one rule scopes the bake's helm
 # stage image, sitting directly after the helm/helm hold whose law it
 # mirrors so the two v3-line holds read as one decision. The description is
@@ -377,11 +379,11 @@ for f in files:
             other.append((f, f'{dn}:{m.group("currentValue")}'))
 EXPECTED = sorted([
     ('services/dev/prod/values.yaml', 'git.b4mad.industries/agentic-forges/forgejo-mcp:v3.7.1'),
-    ('services/dev/prod/values.yaml', 'isokoliuk/mcp-searxng:2.13.0'),
+    ('services/dev/prod/values.yaml', 'isokoliuk/mcp-searxng:2.14.0'),
     ('services/dev/prod/values.yaml', 'mcr.microsoft.com/playwright/mcp:v0.0.87'),
     ('services/gpu/prod/values.yaml', 'grafana/mcp-grafana:2.8.0'),
     ('services/gpu/prod/values.yaml', 'grafana/mcp-grafana:2.8.0'),
-    ('services/gpu/prod/values.yaml', 'isokoliuk/mcp-searxng:2.13.0'),
+    ('services/gpu/prod/values.yaml', 'isokoliuk/mcp-searxng:2.14.0'),
     ('services/gpu/prod/values.yaml', 'mcr.microsoft.com/playwright/mcp:v0.0.87'),
     ('services/gpu/prod/values.yaml', 'zorak1103/ha-mcp:2026.12.1'),
     ('services/gpu/prod/values.yaml', 'zorak1103/ha-mcp:2026.12.1'),
