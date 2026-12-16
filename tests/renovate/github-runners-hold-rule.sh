@@ -32,7 +32,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 RENOVATE="renovate.json"
-EXPECTED_RULES=41
+EXPECTED_RULES=42
 
 checks=0
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
@@ -134,20 +134,21 @@ PY
 fi
 
 # ---------------------------------------------------------------------------
-# T3 [AC3]: renovate.json carries exactly 41 packageRules, and each of the
-#    five count-pin literals reads 41 — the pair-whole law re-pins them in
+# T3 [AC3]: renovate.json carries exactly 42 packageRules, and each of the
+#    five count-pin literals reads 42 — the pair-whole law re-pins them in
 #    the same wave as the rule, and this grep keeps a future rule that
-#    lands without a re-pin from passing here silently.
+#    lands without a re-pin from passing here silently. (AD-226 wrote this
+#    pin at 41; AD-250 C02's golang changelogUrl rule moves it to 42.)
 # ---------------------------------------------------------------------------
 if want t3; then
-  python3 - "$RENOVATE" "$EXPECTED_RULES" <<'PY' || fail "T3 [AC3]: renovate.json packageRules total must be $EXPECTED_RULES (40 at base + the AD-226 github-runners hold)"
+  python3 - "$RENOVATE" "$EXPECTED_RULES" <<'PY' || fail "T3 [AC3]: renovate.json packageRules total must be $EXPECTED_RULES (AD-226's github-runners hold brought 40 to 41; AD-250 C02's golang changelogUrl rule brings 41 to $EXPECTED_RULES)"
 import json, sys
 cfg = json.load(open(sys.argv[1]))
 expected = int(sys.argv[2])
 rules = cfg.get('packageRules', [])
 if len(rules) != expected:
     print(f'packageRules has {len(rules)} entries, expected {expected} '
-          f'(the AD-226 github-runners hold brings 40 to {expected})',
+          f'(the AD-250 golang changelogUrl rule brings 41 to {expected})',
           file=sys.stderr)
     sys.exit(1)
 PY

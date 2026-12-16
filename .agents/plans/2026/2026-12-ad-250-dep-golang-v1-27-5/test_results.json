@@ -1,0 +1,36 @@
+{
+  "role": "agent-test",
+  "session": "ses_d82431823ffeUe6SkMmumuIclt",
+  "written": "2026-12-16",
+  "chunks": {
+    "C01": {
+      "suite": "tests/ad-250-dep-golang-v1-27-5/surface.sh",
+      "legs": ["X1", "X2", "X3", "X4", "X5", "X6", "X7"],
+      "result": "PASS: 12 checks — green against the composed PR5-COMMENT.md (verify-and-report posture; no rewrite)"
+    },
+    "C02": {
+      "suites": [
+        "tests/renovate/forgejo-move-config.sh",
+        "tests/renovate/kubernetes-mcp-version-floor.sh",
+        "tests/renovate/services-values-pins.sh",
+        "tests/renovate/chart-yaml-legs.sh",
+        "tests/services/forgejo-renovate.sh",
+        "tests/renovate/github-runners-hold-rule.sh"
+      ],
+      "result": "designed-RED on the count/census legs (41 != 42) until dev lands the rule; every other leg green",
+      "extra_surfaces_found": [
+        "chart-yaml-legs.sh k11 census shapeOk 9->10 changelogUrl carriers (+ k15 text, tail split 22/9/1)",
+        "github-runners-hold-rule.sh T3 EXPECTED_RULES 41->42"
+      ],
+      "conflict_coord_routing_needed": "RESOLVED — coord ruling 2026-12-16 (DECISIONS.md option (b)): insertion 40→39 before the AD-226 hold; T2 byte-intact green (re-simulated hold=40/cat=41 adjacency TRUE); five suites' clauses re-worded to index 39; counts/census stand",
+      "rule_shape_preproof": "global-renovate validate_config valid + test_package_rules matched, emits changelogUrl (minimal inline config)"
+    }
+  },
+  "pre_existing_reds_not_from_this_wave": [
+    "tests/renovate/external-dns-changelog-rule.sh T3 (empty branch diff)",
+    "tests/renovate/mariadb-changelog-rule.sh T3 (empty branch diff)",
+    "tests/renovate/dockerfile-pins.sh c2 (npm @openchamber/web pin drift)",
+    "tests/renovate/chart-lock-consistency.sh k2 (external-dns lock drift)",
+    "tests/cf-216-dep-minuspod/surface.sh X2 (stale tag pin from a later bump)"
+  ]
+}

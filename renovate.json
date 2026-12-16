@@ -605,6 +605,16 @@
       "changelogUrl": "https://github.com/nodejs/node/releases"
     },
     {
+      "description": "golang/go publishes no GitHub Releases and no CHANGELOG.md; link the go.dev release history (link-only).",
+      "matchDatasources": [
+        "golang-version"
+      ],
+      "matchPackageNames": [
+        "golang"
+      ],
+      "changelogUrl": "https://go.dev/doc/devel/release"
+    },
+    {
       "description": "AD-226: .forgejo workflows' runs-on: labels are Forgejo runner-routing labels (pool: charts/forgejo-runner/values.yaml), not GitHub-hosted runner selectors — no lab runner advertises ubuntu-26.04; hold the github-runners datasource (PR #80 class).",
       "matchDatasources": [
         "github-runners"

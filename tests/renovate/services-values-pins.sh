@@ -139,7 +139,7 @@ then
 fi
 ok "v2: plain-image customManager has exactly 3 managerFilePatterns (two pre-existing byte-identical + the top-level values pattern) and no other field moved"
 
-# --- v3 [AC1 + C01 AC6]: 41 packageRules, the hold at index 5 ---------------
+# --- v3 [AC1 + C01 AC6]: 42 packageRules, the hold at index 5 ---------------
 if ! python3 - "$RENOVATE" <<'PY'
 import json, sys
 
@@ -153,8 +153,8 @@ def need(cond, msg):
         sys.exit(1)
 
 
-need(len(rules) == 41,
-     f"packageRules has {len(rules)} entries, expected 41 (the 12 pre-AD-166 rules keep their slots — cf-135 D14's 9 + cf-6's calendar rule + the run -4 alpine/helm hold + main's run-454 gpt-researcher python-base hold; AD-166's 22 release-notes rules — 23 arrived with C01, C03 deleted the no-op golang rule per D33-2A — are the 13th–34th; AD-218's dotnet, AD-217's mariadb, AD-216's MinusPod and AD-224's node rules take the total to 38, AD-221's link-only catthehacker/ubuntu changelogUrl rule appends the 39th at the END (cf-221 C02), AD-227 C02's per-dep sourceUrl rule for gnetId 1860 is the 40th (inserted mid-tail at index 32), and AD-226's github-runners hold rule inserts at index 39 as the 41st, immediately before catthehacker, which stays last (tail-position law) — the tail appended behind the .agents/** kill-switch; this re-pin and both sides' rules land in the same wave, pair-whole law)")
+need(len(rules) == 42,
+     f"packageRules has {len(rules)} entries, expected 42 (the 12 pre-AD-166 rules keep their slots — cf-135 D14's 9 + cf-6's calendar rule + the run -4 alpine/helm hold + main's run-454 gpt-researcher python-base hold; AD-166's 22 release-notes rules — 23 arrived with C01, C03 deleted the no-op golang rule per D33-2A — are the 13th–34th; AD-218's dotnet, AD-217's mariadb, AD-216's MinusPod and AD-224's node rules take the total to 38, AD-221's link-only catthehacker/ubuntu changelogUrl rule appends the 39th at the END (cf-221 C02), AD-227 C02's per-dep sourceUrl rule for gnetId 1860 is the 40th (inserted mid-tail at index 32), AD-226's github-runners hold rule inserts at index 39 as the 41st, immediately before catthehacker, which stays last (tail-position law), and AD-250 C02's link-only golang changelogUrl rule inserts at index 39 as the 42nd, immediately before the AD-226 github-runners hold (catthehacker stays last) — the tail appended behind the .agents/** kill-switch; this re-pin and both sides' rules land in the same wave, pair-whole law)")
 # C01 AC6 position + field pin: exactly one rule scopes the bake's helm
 # stage image, sitting directly after the helm/helm hold whose law it
 # mirrors so the two v3-line holds read as one decision. The description is

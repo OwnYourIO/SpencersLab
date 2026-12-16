@@ -388,9 +388,11 @@ need(not bot_hits,
 # index 32). AD-229/AD-230 reworked the toolhive rule in place (matchDepNames
 # + description) without moving the count. AD-226 inserts its github-runners
 # hold rule as the 41st, immediately before catthehacker, which stays last.
+# AD-250 C02 inserts its link-only golang changelogUrl rule as the 42nd,
+# immediately before the AD-226 github-runners hold (catthehacker stays last).
 # The count re-pin lands in the same commit as the rules — pair-whole law.
-need(len(rules) == 41,
-     f'packageRules has {len(rules)} entries, expected 41 (cf-135 D14\'s 9 + cf-6\'s calendar rule + the run -4 alpine/helm hold; the run-454 gpt-researcher python-base hold is the 12th; AD-166\'s release-notes rules are the 13th-34th; AD-217\'s rules are the 35th-36th and AD-216\'s MinusPod rule the 37th — their arrivals never re-pinned this count; cf-224\'s node changelogUrl rule is the 38th; AD-221\'s link-only catthehacker/ubuntu changelogUrl rule is the 39th and this pin never moved (the stale 38 is absorbed here); AD-227 C02\'s per-dep sourceUrl rule for gnetId 1860 is the 40th; AD-226 inserts the github-runners hold rule as the 41st at index 39, before catthehacker, which stays last, pair-whole law)')
+need(len(rules) == 42,
+     f'packageRules has {len(rules)} entries, expected 42 (cf-135 D14\'s 9 + cf-6\'s calendar rule + the run -4 alpine/helm hold; the run-454 gpt-researcher python-base hold is the 12th; AD-166\'s release-notes rules are the 13th-34th; AD-217\'s rules are the 35th-36th and AD-216\'s MinusPod rule the 37th — their arrivals never re-pinned this count; cf-224\'s node changelogUrl rule is the 38th; AD-221\'s link-only catthehacker/ubuntu changelogUrl rule is the 39th and this pin never moved (the stale 38 is absorbed here); AD-227 C02\'s per-dep sourceUrl rule for gnetId 1860 is the 40th; AD-226 inserts the github-runners hold rule as the 41st at index 39, before catthehacker, which stays last; AD-250 C02 inserts the link-only golang changelogUrl rule as the 42nd at index 39, before the AD-226 github-runners hold (catthehacker stays last), pair-whole law)')
 need(len(legs) == 13, f'customManagers has {len(legs)} legs, expected 13 (no-net-additions invariant)')
 PY
 then
