@@ -746,7 +746,7 @@ paperless:
         tika:
           image:
             repository: apache/tika
-            tag: 2.9.2.1-full@sha256:ae0b86d3c4d06d8997407fcb08f31a7259fff91c43e0c1d7fffdad1e9ade3fe8
+            tag: 3.4.0.0-full@sha256:33d96e4c936b4bc716e9ca310a2e8d93f609be55571e9f777ae247e85462306f
           resources:
             limits:
               memory: 700Mi
