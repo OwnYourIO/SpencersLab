@@ -394,10 +394,10 @@ mitigations:
   automerge applies to this package (a human merges every bump) and
   `tests/services/hivetools-kubernetes-mcp-toml.sh`, which asserts the
   args/TOML/mount contract and sweeps every `mcp:` entry repo-wide.
-- The pin stays `v0.0.69`; do not "fix" the floor down to v0.0.68. The
-  multi-arch `v0.0.68` container tag was never published (upstream #1560,
-  fixed in v0.0.69) and Renovate only proposes forward from the current
-  pin.
+- The pin is `v0.2.0` (Renovate PR #41, merged 2026-12-14); do not "fix" the
+  floor down to v0.0.68. The multi-arch `v0.0.68` container tag was never
+  published (upstream #1560, fixed in v0.0.69) and Renovate only proposes
+  forward from the current pin.
 - Standing hazard for any config-surface-sensitive MCP image: `charts/hivetools`
   ships from `main` by path with no chart-version pin, so a Renovate image
   bump in chart defaults re-renders and re-deploys on EVERY cluster at

@@ -1,0 +1,25 @@
+{
+  "role": "test",
+  "chunk": "plan",
+  "written_at": "2026-12-15",
+  "test_files": [
+    "tests/ad-238-dep-kubernetes-mcp-server-v0-2-0/surface.sh (Y1..Y6: C01 AC3 scope guard + C02 AC1 pin constants/no-stale-string + AC4 doc floor-guidance + AC5 no-weakening + AC1-AC3 red→green suite/lint/smoke harness)",
+    ".agents/plans/2026/2026-12-ad-238-dep-kubernetes-mcp-server-v0-2-0/chunks/C01.md (## Test notes: AC3 scriptable via Y1; AC1/AC2 as a manual readonly-forgejo list_issue_comments procedure with the six pass criteria)",
+    ".agents/plans/2026/2026-12-ad-238-dep-kubernetes-mcp-server-v0-2-0/chunks/C02.md (## Test notes: re-run shape, red baseline, proven green path, dev/review notes)"
+  ],
+  "finding": "C02's Tests section says the existing three suites ARE the tests; no new suite replaces them. The ticket-scoped surface.sh follows the cf-216 precedent (tests/cf-216-dep-minuspod-c02/surface.sh) and adds only what the suites do not check alone: doc floor-guidance preservation (AC4), the no-assertion-weakened guard (AC5), and C01's zero-file-change scope (AC3). C01 AC1/AC2 are MCP-only reads (readonly-forgejo list_issue_comments on PR #41) — documented as a manual verification step in C01's Test notes because a repo suite must stay offline-deterministic and shell cannot call Code-Mode MCP tools.",
+  "pre_edit_results": {
+    "bash tests/services/hivetools-kubernetes-mcp-toml.sh": "fail by design — t5 FAIL (rendered image v0.2.0 vs stale PIN v0.0.69), exit 1 before t7; t7 alone also FAIL on the stale EXPECT_IMAGE",
+    "bash tests/renovate/kubernetes-mcp-version-floor.sh": "pass — 7 ok (must stay green, AC2)",
+    "bash tests/services/hivetools-kubernetes-mcp-docs.sh": "pass — 7 ok (must stay green, AC2)",
+    "bash tests/ad-238-dep-kubernetes-mcp-server-v0-2-0/surface.sh Y1 Y5": "pass — scope clean, assertion surface intact at HEAD",
+    "bash tests/ad-238-dep-kubernetes-mcp-server-v0-2-0/surface.sh Y2 Y3 Y4": "fail by design — pins not re-pinned yet, doc claim stale",
+    "bash -n tests/ad-238-dep-kubernetes-mcp-server-v0-2-0/surface.sh": "pass (shellcheck not installed in this workspace)"
+  },
+  "red_green_proof": "Green path proven with a TEMPORARY re-pin of the three lines (toml :418 PIN, :585 EXPECT_IMAGE, mcp-servers.md:397), then reverted via git checkout — tree left untouched for dev. With the temporary re-pin: surface.sh Y1..Y6 all pass, including the full toml suite green with zero skip legs and the scoped render smoke (both tiers :v0.2.0, zero OVERRIDE_ in kubernetes docs; helm dependency update ran on a /tmp copy because charts/**/charts is gitignored).",
+  "expected_post_edit": {
+    "bash tests/ad-238-dep-kubernetes-mcp-server-v0-2-0/surface.sh": "PASS: 6 check(s)-equivalent, exit 0 (Y6 counts 2 ok legs; total ok lines vary with leg count)",
+    "bash tests/services/hivetools-kubernetes-mcp-toml.sh": "exit 0, no skip lines",
+    "git status scope": "only the two C02 files + ticket folder + suite dir dirty (Y1)"
+  }
+}

@@ -37,7 +37,7 @@ TEST_UUID="test-uuid"
 
 # Contract constants (chunks/C01.md interface table — tests bind to these, not
 # to dev's wording). TOML bytes are contractual: `port` is a quoted STRING
-# (v0.0.69 schema: string, default "", non-empty enables HTTP mode); unknown
+# (v0.2.0 schema: string, default "", non-empty enables HTTP mode); unknown
 # keys fail startup, so nothing beyond the per-tier lines may appear.
 checks=0
 
@@ -218,7 +218,7 @@ try:
         args = servers[name].get('args') or []
         hits = [a for a in args if isinstance(a, str) and any(f in a for f in DEAD_FLAGS)]
         if hits:
-            bad(f't2: {name} still passes flags the pinned v0.0.69 binary does not understand: {hits} (full args {args!r}) — the 2026-10-25 crashloop, exactly; runtime settings belong in the mounted config.toml')
+            bad(f't2: {name} still passes flags the pinned v0.2.0 binary does not understand: {hits} (full args {args!r}) — the 2026-10-25 crashloop, exactly; runtime settings belong in the mounted config.toml')
         if args != WANT_ARGS:
             bad(f't2: {name} spec.args is {args!r}, expected exactly {WANT_ARGS!r}')
         ok(f't2: MCPServer {name} args are exactly the --config pair, no deleted flag (C01 AC2)')
@@ -258,7 +258,7 @@ def bad(msg):
 # Byte-exact per the chunks/C01.md contract table. Comparing the YAML-parsed
 # value pins the bytes while staying robust to the template's nindent: a block
 # scalar's indentation is stripped at parse time, so only the content itself
-# can differ. The readonly tier MUST carry read_only (the v0.0.69 image-baked
+# can differ. The readonly tier MUST carry read_only (the v0.2.0 image-baked
 # default boots stateful with write tools visible — a zero-explicit-config
 # readonly tier is the tier split silently dissolving); the admin MUST NOT.
 EXPECT = {
@@ -284,7 +284,7 @@ try:
             bad(f't3: {name} data keys are {sorted(data)}, expected exactly [config.toml]')
         got = data['config.toml']
         if got != toml:
-            bad(f't3: {name} config.toml is {got!r}, expected exactly {toml!r} — port must be the quoted STRING "8080" (v0.0.69 schema; the int form is wrong) and no unknown key may appear (unknown keys fail startup hard)')
+            bad(f't3: {name} config.toml is {got!r}, expected exactly {toml!r} — port must be the quoted STRING "8080" (v0.2.0 schema; the int form is wrong) and no unknown key may appear (unknown keys fail startup hard)')
         ok(f't3: ConfigMap {name} data["config.toml"] byte-exact, single key, namespace default (C01 AC3)')
     with open(count_file, 'w') as f:
         f.write(str(ok_n))
@@ -412,10 +412,11 @@ def bad(msg):
     print(f'FAIL: {msg}', file=sys.stderr)
     sys.exit(1)
 
-# Binding user decision D2: fix forward on v0.0.69, no rollback, no tag change
-# anywhere. Green at baseline BY DESIGN — it is a non-regression guard: the
-# migration must earn its keep without moving the pin.
-PIN = 'ghcr.io/containers/kubernetes-mcp-server:v0.0.69'
+# The pin constant tracks the chart default, which moves only by release
+# automation (Renovate PR #41 carried v0.0.69 -> v0.2.0, merged e8aa560bb).
+# t5 is a non-regression guard: the render must equal this pin exactly, so a
+# bump that lands in the chart without re-pinning this suite fails here.
+PIN = 'ghcr.io/containers/kubernetes-mcp-server:v0.2.0'
 
 try:
     docs = [d for d in yaml.safe_load_all(open(render)) if d]
@@ -426,8 +427,8 @@ try:
         if spec is None:
             bad(f't5: no MCPServer mcp-{tier} in the render')
         if spec.get('image') != PIN:
-            bad(f't5: mcp-{tier} image is {spec.get("image")!r}, expected exactly {PIN!r} (D2: tags are off-limits in this ticket; release automation owns bumps)')
-        ok(f't5: mcp-{tier} image pin unchanged ({PIN}) (C01 AC5)')
+            bad(f't5: mcp-{tier} image is {spec.get("image")!r}, expected exactly {PIN!r} (release automation owns bumps — a mismatch is chart-default drift or a pin update this suite has not absorbed yet)')
+        ok(f't5: mcp-{tier} image matches the asserted pin ({PIN}) (C01 AC5)')
     with open(count_file, 'w') as f:
         f.write(str(ok_n))
 except SystemExit:
@@ -582,7 +583,7 @@ def load(path):
 
 IMG = 'ghcr.io/containers/kubernetes-mcp-server'
 EXPECT_ARGS = ['--config', '/etc/kubernetes-mcp-server/config.toml']
-EXPECT_IMAGE = IMG + ':v0.0.69'
+EXPECT_IMAGE = IMG + ':v0.2.0'
 DEAD_RE = re.compile(r'--(?:port|stateless|read-only)\b')
 
 try:
