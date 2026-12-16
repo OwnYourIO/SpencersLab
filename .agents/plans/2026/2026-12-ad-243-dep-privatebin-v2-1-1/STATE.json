@@ -1,0 +1,64 @@
+{
+  "feature": "2026/2026-12-ad-243-dep-privatebin-v2-1-1",
+  "plan_status": "complete",
+  "coord_session": "ses_d82ab7d75ffe7ZmvESlQbDDDLw",
+  "test_session": "ses_d82a46caaffe2SdLXp2LyQMIkW",
+  "current_wave": 1,
+  "updated_at": "2026-12-15T22:44:00-07:00",
+  "kickoff": {
+    "slug": "ad-243-dep-privatebin-v2-1-1",
+    "type": "dep",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-243-dep-privatebin-v2-1-1",
+    "origin_dir": "/home/coder/SpencersLab",
+    "branch": "ad-243-dep-privatebin-v2-1-1",
+    "local": true,
+    "card": "duNWCRjPXqu5W5MF7",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "claim": { "set_id": "7a64a5b7-99b0-4105-94ea-bc54e89ea79d", "pipelines": null },
+    "priority": { "raw": 5, "class": "default", "stamped": true },
+    "interactive": "Async",
+    "max_sessions": { "raw": 1, "effective": 1 },
+    "models": {
+      "plan": "route:plan-easy",
+      "test": "route:test-easy",
+      "code": "route:dev-easy",
+      "review_chunk": "route:review-chunk-easy",
+      "final_review": "route:plan-easy"
+    },
+    "session_model": { "providerID": "gpu-ai", "id": "route:coord-easy", "variant": "default" },
+    "resolved_models": {
+      "route": "owner directive 2026-12-15 easy-tier run",
+      "plan": "route:plan-easy",
+      "code": "route:dev-easy",
+      "context": null
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d82a2eac7ffeN3rrCZv3vSHZAk",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "from": "agent-dev-pr C01 round 1",
+          "result": "RESULT\nstatus: DONE\nchunk: C01\nfiles_changed: [charts/privatebin/values.yaml]\ncommands_run: [bash tests/services/ad-243-privatebin-fix.sh => pass (T0 ok, T1 ok incl. helm dependency update + helm lint v3.16.4, T2 ok, T3 ok, T4 ok, T5 ok — 6/6), git commit => 7b41d6c8da9450132b711f8936e99f2c9a2f896f on branch ad-243-dep-privatebin-v2-1-1 with Card: AD-243 ad-243-dep-privatebin-v2-1-1 trailer]\ndeviations: none\nfriction: none\nopen_questions: none\nnext_suggested: agent-review re-runs the full suite then coord gates C01; no push performed — coord owns end-state pushes per launch."
+        },
+        {
+          "from": "agent-review C01 round 1",
+          "result": "RESULT\nstatus: DONE\nchunk: C01\nfiles_changed: [.agents/plans/2026/2026-12-ad-243-dep-privatebin-v2-1-1/chunks/C01.md]\ncommands_run: [helm dependency update charts/privatebin => pass, helm lint charts/privatebin => pass, helm template privatebin charts/privatebin => pass (bootstrap5 render, zero bootstrap-dark, no OVERRIDE_ sentinels), trio grep => pass, bash tests/services/ad-243-privatebin-fix.sh => pass (6/6), git show 7b41d6c8d => pass (only charts/privatebin/values.yaml +1/-1), git diff a17d5950..HEAD --name-only => pass]\ndeviations: none\nfriction: none\nopen_questions: none\nnext_suggested: coord gates C01 done; proceed to final whole-plan review, then card → Review and pipeline_release(done)."
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [],
+  "final_review": {
+    "rounds": 1,
+    "verdict": "APPROVED",
+    "review_session": "ses_d82a13195ffelZOs6Vc4kh26Bv"
+  }
+}

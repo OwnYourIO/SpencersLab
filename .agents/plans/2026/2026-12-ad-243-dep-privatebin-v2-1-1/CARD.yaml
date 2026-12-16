@@ -1,0 +1,136 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-15T22:37-0700, from get_card_details via agent-board-coord-pr (ad-243 run)
+# writer: agent-board-coord-pr   role: claimed card of this run
+# note: the deployed dev-boards build predates the cf-169 comments block — no
+# comments key in the payload; thread read via list_comments when needed.
+id: duNWCRjPXqu5W5MF7
+card_number: 243
+title: "Research dependency update: Update privatebin/nginx-fpm-alpine Docker tag to v2.1.1"
+description: |
+  ## Dependency Update Research
+
+  **PR:** [#23](https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/23)
+  **Branch:** `renovate/privatebin-nginx-fpm-alpine-2.x`
+
+  ## Research Tasks
+
+  ### Round 1: External Changelog Source Investigation
+  Investigate whether there is a viable source of external changelogs for this dependency. Renovate supports changelog tracking - research how this could be configured to fill the gap.
+
+  ## Renovate Changelog Tracking Research
+
+  **How Renovate detects changelogs:**
+  1. Identifies a source URL from the datasource response for a package
+  2. Checks if the source URL is on a supported platform (e.g. GitHub)
+  3. Looks for "Releases" metadata and commonly known "changelog" file names
+  4. Filters releases to only include versions being updated by the current PR
+  5. Formats and embeds results into the PR body
+
+  **Configuration options:**
+  - `fetchChangeLogs`: Top-level config controlling when to fetch changelogs (can be "off" or "branch")
+  - `changelogUrl`: Adds a link to the PR body but doesn't fetch the changelog itself
+
+  **For non-GitHub platforms (like Forgejo):**
+  - Most open source packages are on github.com
+  - Fetching changelogs from github.com requires a GitHub token
+  - Running Renovate on self-hosted platforms needs a GitHub.com Personal Access Token
+
+  **Key insight:** Renovate CAN track external changelogs if the source repository is accessible and follows conventions. For dependencies where Renovate doesn't provide changelogs, we need to manually investigate the source repository's release notes or changelog files.
+
+  **Questions to answer:**
+  - Does the upstream project maintain a changelog (CHANGELOG.md, RELEASES.md, etc.)?
+  - Is the source repository accessible (GitHub, GitLab, etc.)?
+  - Could Renovate be configured to fetch changelogs for this dependency?
+  - What would the `changelogUrl` or `fetchChangeLogs` configuration look like?
+
+  ### Round 2: Version Change Analysis
+  Find the changes between the current version and the updated version.
+
+  **Tasks:**
+  1. Report the changes between versions (release notes, commit logs, etc.)
+  2. Highlight any changes that are HIGH RISK for needing configuration changes
+  3. Identify breaking changes, deprecations, or migration requirements
+  4. Note any security fixes or critical patches
+
+  **Deliverables:**
+  - Summary of changes between versions
+  - Risk assessment highlighting configuration-breaking changes
+  - Recommendation: safe to merge, needs review, or needs configuration changes
+
+  ## Additional Instructions
+
+  **Important:** After completing your research, post a comment on the PR (link above) with the information you find. This includes:
+  - Round 1 findings: whether a viable external changelog source exists and how Renovate could be configured to fill the gap
+  - Round 2 findings: summary of changes between versions, risk assessment highlighting configuration-breaking changes, and your recommendation
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -28
+parent_id: null
+label_ids: [PnhFKk, vwu4tW]
+labels:
+  PnhFKk: "Provider: Local"
+  vwu4tW: "Pipeline: Dependencies"
+custom_fields:
+  "slug": "[ad-243-dep-privatebin-v2-1-1](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d82ab7d75ffe7ZmvESlQbDDDLw)"
+  "Priority": "5"
+  "Difficulty": "cf259a0"
+  "Effort: coord": "cf259b0"
+  "Effort: explore": "cf259c0"
+  "Effort: research": "cf259d0"
+  "Effort: plan": "cf259e0"
+  "Effort: test": "cf259f0"
+  "Effort: code": "cf259g0"
+  "Effort: review-chunk": "cf259h0"
+  "Effort: review": "cf259i0"
+  "Effort: deploy": "cf259j0"
+  "Interactive": "cf259k0"
+  "Max sessions": "cf259l0"
+  "Provider": "cf259m0"
+slug_stack:
+  - "ad-243-dep-privatebin-v2-1-1"
+current_slug: "ad-243-dep-privatebin-v2-1-1"
+checklists:
+  - id: mCaamvTyZDFSrPKXq
+    title: "Model(s)"
+    items: []
+  - id: MmQAam5hCDi8kZBrB
+    title: "Services"
+    items: []
+  - id: 5q8vkPNmmy88wR4YQ
+    title: "Type"
+    items:
+      - title: "dep"
+        finished: true
+  - id: gd4qaewHiNoqnbGNE
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: true
+      - title: "Agent Decides Research"
+        finished: true
+      - title: "Planning"
+        finished: true
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+  - id: Df8PCaentz3NP4atd
+    title: "Human in the Loop"
+    items:
+      - title: "Final Review"
+        finished: true
+dependencies: []
+comments:
+  items: []
+  total: 0
+  overflow: 0
+  timestamps: unavailable
