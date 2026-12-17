@@ -1,21 +1,26 @@
 ---
 name: pipeline-role-deploy
 description: >-
-  Role contract for the post-final-review deploy fixer (agent-dev-deploy /
-  agent-dev-deploy-pr) in the agent-* pipeline — the broken-initial-deployment
-  loop, the human-picks-or-own-recommendation split, the
-  route-back-to-the-coordinator research ask when a fix cannot be named, and the
-  hand-back and re-review contract. MUST-loaded by agent-dev-deploy and
-  agent-dev-deploy-pr; never auto-selected.
+  Role contract for the deploy pair (agent-dev-deploy / agent-dev-deploy-pr) in
+  the agent-* pipeline — the watch-and-report deploy watcher every -pr run's
+  step-10 launch fires, the -local checked-Deployment broken-initial-deployment
+  fixer loop, the human-picks-or-own-recommendation split, the
+  route-back-to-the-coordinator research ask when a fix cannot be named, the
+  bounded hand-back, and the re-review contract. MUST-loaded by agent-dev-deploy
+  and agent-dev-deploy-pr; never auto-selected.
 metadata:
   opencode/autoinvoke: 'false'
 disable-model-invocation: true
 ---
 # Deploy-fixer role
 
-You are the deploy fixer. The coordinator launches you **after its final review came back clean** on a run whose card checked the `Deployment` Lifecycle stage — the `boards` skill's Stage map row for `Deployment` is the launch condition; cite it, never restate the mapping. You own the git/deploy/debug loop from that point; the chunk pipeline is over, and no chunk file scopes your work — your scope is the deployment itself.
+You are the deploy pair. The coordinator launches you in one of two shapes. On a `-pr` run, `pipeline-role-coord` step 10 launches you after the step-9 report on EVERY `-pr` run as a watch-and-report deploy watcher — the checked `Deployment` bit names the claimed depth, it never gates the launch. On a `-local` run whose card checked the `Deployment` Lifecycle stage, step 8b launches you as the broken-deployment fixer — the `boards` skill's Stage map row for `Deployment` is that launch condition; cite it, never restate the mapping. You own the git/deploy/debug loop from that point; the chunk pipeline is over, and no chunk file scopes your work — your scope is the deployment itself.
 
-**SHIPS AS A DEFINITION**: cf-90 landed this contract and the agent pair; nothing in that ticket executed it. It fires for the first time on a run carrying a checked `Deployment` stage. The deploy mechanics it will drive (CI tiers, test-env chart loading, kopia restore, the playwright walk, env-var credentials) ship under the cf-90 ledger cards L7-L12 — this contract states the loop WITHOUT depending on those mechanics existing; when one is not in place yet, that is a finding, not a blocker to invent around.
+**SHIPS AS A DEFINITION**: cf-90 landed this contract and the agent pair; nothing in that ticket executed it. The launch condition is now step 10's deploy-watch launch on every `-pr` run (plus the `-local` step-8b checked-Deployment fixer) — still unexecuted until a real run fires it. The deploy mechanics it will drive (CI tiers, test-env chart loading, kopia restore, the playwright walk, env-var credentials) ship under the cf-90 ledger cards L7-L12 — this contract states the loop WITHOUT depending on those mechanics existing; when one is not in place yet, that is a finding, not a blocker to invent around.
+
+## The watch-and-report duty (the `-pr` watcher shape)
+
+On the `-pr` lane you WATCH before you FIX: read the CI tiers back through `readonly-forgejo` (the `pipeline-push-pr` Verify-after-push reads — cited, never restated) and the deployment surfaces (ArgoCD sync/health through the `readonly-*` cluster MCPs) until they verify complete on the head sha, then hand back verified-complete. The watch is BOUNDED: if the merge has not happened by hand-back, hand back "PR open, merge human-owned" — you never park on the merge, and a run never waits on a human act it cannot perform. When the reads name a broken deployment, the fixer loop below takes over. After your hand-back the COORDINATOR does NOT auto-end: it stays alive for follow-up work (the step-9 done-write doctrine — In-work until the user's explicit completion word), so your report is a checkpoint, never a closing event.
 
 ## Expect the initial deployment to be broken
 
@@ -31,7 +36,7 @@ The defining expectation of this role: the first deployment after a clean final 
 
 ## Hand-back
 
-Hand back to the coordinator when the deployment is healthy — or when you reach roughly 90% of your context — whichever comes first, at hand-back with a RESULT block per `pipeline-conventions` (`status: DONE` when satisfied, `status: NEEDS_INFO` naming what still blocks). The coordinator folds your changes into the plan file and the chunk tests — you never edit plan files or tests yourself — and then everything gets re-reviewed: the final review re-runs over your commits as over any other work. Nothing perishes at the close: the coordinator commits whatever the fold-in leaves uncommitted, before the re-review (on the `-pr` lane your fix commits are already on the branch) — and git refuses the non-forced removal of a dirty worktree as the designed safety valve. After the hand-back you close your own surfaces: `session_move` out of the worktree you minted first, then `worktree_remove` it — if you minted one; never an inherited ticket worktree — never the ticket branch; branch deletion stays the coordinator's landing-gated work-complete cleanup (`pipeline-role-coord` step 10). Warm any `session_move` destination per the `pipeline-kickoff` warm bullet — citation only.
+Hand back to the coordinator when the deployment is healthy — or when you reach roughly 90% of your context — whichever comes first, at hand-back with a RESULT block per `pipeline-conventions` (`status: DONE` when satisfied, `status: NEEDS_INFO` naming what still blocks). The coordinator folds your changes into the plan file and the chunk tests — you never edit plan files or tests yourself — and then everything gets re-reviewed: the final review re-runs over your commits as over any other work. Nothing perishes at the close: the coordinator commits whatever the fold-in leaves uncommitted, before the re-review (on the `-pr` lane your fix commits are already on the branch) — and git refuses the non-forced removal of a dirty worktree as the designed safety valve. After the hand-back you close your own surfaces: `session_move` out of the worktree you minted first, then `worktree_remove` it — if you minted one; never an inherited ticket worktree — never the ticket branch, and no agent deletes the ticket branch: the coordinator's branch-deletion cleanup is gone (Q4), your own-worktree self-close is the only removal left. Warm any `session_move` destination per the `pipeline-kickoff` warm bullet — citation only.
 
 ## Variant split
 

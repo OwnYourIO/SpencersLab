@@ -13,10 +13,13 @@
 # i3[AC4 boards citation + key-path non-leak] i4[AC1 scoped shell grants —
 # forms ladder SHELL2|SHELL3 after kickoff-mints C02, widened to
 # SHELL2|SHELL3|SHELL4 by session-origin C02] i5[AC5 freeze set]
-# i6[AC6 regeneration contract] i8[cf-90 C03 work-complete cleanup step].
+# i6[AC6 regeneration contract] i8[step-10 deploy watch and work-complete
+# close-out — cf-90 C03 cleanup step, re-keyed by feat-step10-deploy-watch].
 #
-# cf-90 RE-PIN (2026-10-31, agent-test): i8 is DESIGNED RED until C03 lands
-# the cleanup step on the RC pair. SELECTION NOTE: i4 is red at pristine
+# cf-90 RE-PIN (2026-10-31, agent-test): i8 was DESIGNED RED until C03 landed
+# the cleanup step on the RC pair. feat-step10-deploy-watch RE-PIN
+# (2026-12-16, agent-test): i8 re-keyed to the step-10 deploy-watch close-out
+# (Q1-Q6); green at the C01 source base, green again after the re-pin. SELECTION NOTE: i4 is red at pristine
 # main HEAD — the sanctioned shell-forms ladder never admitted main
 # 7e07a6273's warm-location fifth allow (pre-existing permissions-matrix
 # drift tracked on its own Review card; see gate.sh's cf-90 header note).
@@ -1048,48 +1051,32 @@ if want i7; then
   ok "i7: role-coord carries the Git section, the alias convention, the corrected shell posture, and a citation-only Stage-gate bullet (source + mirror)"
 fi
 
-# --- i8: cf-90 C03 work-complete cleanup step (designed red before C03 dev) -----
-# The new coord step AFTER the step-9 report, pinned on the RC pair (source +
-# mirror). Content-based landing is the whole point: squash-merged branches
-# stay "awful" in ancestry while their code is in main, so the recipe is a
-# changed-paths diff — `git branch --merged` is explicitly NOT the gate
-# (batched-round refinement, DECISIONS). Landed: warm → session_move home →
-# worktree_remove → branch delete — but the sequence runs ONLY as the
-# explicit-owner-requested leg; the default is STAY in the ticket worktree
-# (cf-126 C05 / D33 INVERSION, superseding the move-home-anyway default the
-# bullet used to carry). Not landed: ask ONCE, default KEEP, never force. The
-# -deploy variant closes only its OWN worktree.
+# --- i8: step-10 deploy watch and work-complete close-out -----------------------
+# RE-PIN (2026-12-16, agent-test, feat-step10-deploy-watch C01): the step
+# after the step-9 report is now the deploy-watch close-out — on `-pr` the
+# coord launches `agent-dev-deploy-pr` as a watch-and-report watcher (Q1
+# ABSORB: 8b does not fire on -pr; Q2: the checked bit names the claimed
+# depth), on `-local` the landed pattern stays with no question and no
+# cleanup sequence (Q4: the once-ask and the legacy warm → session_move →
+# worktree_remove → delete sequence are dead). The content-landing read
+# survives as a REPORTED FACT (Q6). Pinned on the RC pair (source +
+# mirror). Content-based landing stays the whole point: squash-merged
+# branches stay "awful" in ancestry while their code is in main.
 if want i8; then
   for f in "$RC_SRC" "$RC_GEN"; do
     [ -f "$f" ] || fail "i8: $f missing (harness fault)"
-    grep -qiE 'work-complete cleanup' "$f" \
-      || fail "i8[C03 AC2]: $f has no work-complete cleanup step (red before C03 dev)"
+    grep -qiE 'work-complete close-out' "$f" \
+      || fail "i8[C01 AC1]: $f has no work-complete close-out step (red before the C01 re-pin dev)"
     grep -qF 'merge-base' "$f" && grep -qF 'name-only' "$f" \
       || fail "i8[C03 AC2]: $f lacks the content-based landed check recipe (merge-base + changed-paths \`--name-only\` diff vs main)"
     python3 "$TMP/win.py" --ci "$f" 1200 'branch --merged' 'not the gate' \
       || fail "i8[C03 AC2]: $f never rejects ancestry as the landing gate — \`git branch --merged main\` NOT being the gate is the ruled shape (squash landings count)"
-    # cf-126 C05 (D33) RE-PIN: the sequence stays pinned warm-first but the
-    # DEFAULT inverts — the closing session STAYS in the ticket worktree and
-    # the warm → session_move-home → worktree_remove → branch-delete run is
-    # the explicit-owner-requested leg only. DESIGNED RED: pre-C05 the
-    # bullet carries no stay/owner-request pairing near the sequence, so the
-    # window reddens.
-    python3 "$TMP/win.py" --ci "$f" 2000 'landed' 'stay' 'owner' 'request' 'warm' 'worktree_remove' \
-      || fail "i8[C05 AC5, D33]: $f's landed bullet is not the conditional sequence — STAY in the ticket worktree as the default with the warm → session_move-home → worktree_remove → branch-delete run retained ONLY as the explicit-owner-requested leg (warm-first cited not restated; move before removal) (red until C05 dev inverts the default)"
     grep -qF 'origin_dir' "$f" \
       || fail "i8[C03 AC2]: $f never names STATE.json kickoff.origin_dir as the session_move-home destination"
-    # cf-126 C05 (D33) RE-PIN: the destination grant stays but becomes
-    # QUALIFIED — origin_dir is the only SANCTIONED move-home destination
-    # and reaching it requires the owner request (the D30 landing fact).
-    # DESIGNED RED: pre-C05 'sanctioned' sits thousands of chars from any
-    # origin_dir mention; the pairing window cannot close.
-    python3 "$TMP/win.py" --ci "$f" 1200 'origin_dir' 'sanctioned' \
-      || fail "i8[C05 AC5]: $f never qualifies kickoff.origin_dir as the sanctioned move-home destination (grant kept, qualified; red until C05 dev)"
     # Step-0's origin sentence carries the same qualifier (AC5): if the
     # 'moves the session home' claim survives at all, owner-request wording
     # must sit inside the same sentence region — an unqualified leftover is
-    # the superseded default restated. DESIGNED RED: pre-C05 step 0 states
-    # the move unconditionally.
+    # the superseded default restated.
     python3 - "$f" <<'PY' || fail "i8[C05 AC5]: $f step-0 origin sentence still states an unqualified move-home (the D33 qualifier is missing)"
 import sys
 t = open(sys.argv[1]).read().lower()
@@ -1100,45 +1087,41 @@ if i >= 0:
     if "owner" not in seg:
         sys.exit(1)
 PY
-    python3 "$TMP/win.py" --ci "$f" 1200 'once' 'default keep' 'never force' \
-      || fail "i8[C03 AC2]: the not-landed path is missing — ask ONCE whether to delete, default KEEP, obey never force"
-    # cf-126 C05 (D33): the NOT-landed ask-ONCE law is KEPT, but the
-    # move-home-either-way tail is dropped — the superseded 'either way'
-    # unconditional-move sentence must not survive the inversion. DESIGNED
-    # RED: pre-C05 the tail is present.
+    # Q4 negative guards: the NOT-landed once-ask and the 'either way'
+    # tail are dead on both lanes — their survival is drift.
     if grep -qF 'either way' "$f"; then
-      fail "i8[C05 AC5, D33]: $f still carries the move-home 'either way' tail — the inversion drops it (the session stays in the worktree unless the owner requests the move)"
+      fail "i8[C01 AC1/Q4]: $f still carries the move-home 'either way' tail — Q4 retires the removal path entirely"
     fi
-    python3 "$TMP/win.py" --ci "$f" 700 'deploy' 'own worktree' \
-      || fail "i8[C03 AC2]: the split is not stated — the -deploy variant closes its OWN worktree; this step owns the ticket run's surfaces (branch stays coord-owned, landing-gated)"
+    python3 "$TMP/win.py" --ci "$f" 700 'deploy' 'own-worktree' \
+      || fail "i8[C01 AC3]: the split is not stated — the deploy agents close their OWN worktree at hand-back; no agent removal path remains for ticket surfaces"
     python3 "$TMP/win.py" --ci "$f" 900 'worktree_remove' 'session_move' 'opencode tool' \
       || fail "i8[C03 Tasks]: the hard-rule sentence was not widened — the scoped worktree_remove + session_move-home use must ride inside the never-any-other-opencode-tool containment, not beside it"
+    # Q1/Q5 positive: the -pr watcher launch — the deploy agent and the
+    # watcher duty must read as one passage (the single deploy surface on
+    # the lane).
+    python3 "$TMP/win.py" --ci "$f" 1200 'agent-dev-deploy-pr' 'watcher' \
+      || fail "i8[C01 AC1]: $f never pairs the agent-dev-deploy-pr launch with the watcher duty (Q1 ABSORB — the single deploy surface on -pr)"
   done
-  # Fabricated-drift controls (C05 AC5): (1) a restored UNCONDITIONAL
-  # move-home default (stay/owner-request wording stripped from the landed
-  # bullet) must redden the conditional-sequence window — proving the pin
-  # keys the inversion, not just the words; (2) a deleted session_move grant
-  # must redden the containment window.
-  python3 - "$RC_SRC" "$TMP/i8-uncond.md" <<'PY' || fail "i8 control: could not fabricate the unconditional copy (anchor missing — live pin vacuous)"
+  # Fabricated-drift controls: (1) a restored pre-C01 copy with the watcher
+  # launch stripped must redden the watcher window — proving the pin keys
+  # the launch, not just the words; (2) a deleted session_move grant must
+  # redden the containment window.
+  python3 - "$RC_SRC" "$TMP/i8-nowatcher.md" <<'PY' || fail "i8 control: could not fabricate the no-watcher copy (anchor missing — live pin vacuous)"
 import sys
 src, dst = sys.argv[1], sys.argv[2]
 t = open(src, encoding="utf-8").read()
-i = t.find("Landed")
-if i < 0:
+if "agent-dev-deploy-pr" not in t:
     sys.exit(1)
-head, body = t[:i], t[i:]
-for tok in ("stays", "owner", "request"):
-    body = body.replace(tok, "XXXX")
-open(dst, "w", encoding="utf-8").write(head + body)
+open(dst, "w", encoding="utf-8").write(t.replace("agent-dev-deploy-pr", "XXXX"))
 PY
-  if python3 "$TMP/win.py" --ci "$TMP/i8-uncond.md" 2000 'landed' 'stay' 'owner' 'request' 'warm' 'worktree_remove' >/dev/null 2>&1; then
-    fail "i8 control: the unconditional-restored copy still passed the conditional-sequence pin — the D33 inversion is not enforced"
+  if python3 "$TMP/win.py" --ci "$TMP/i8-nowatcher.md" 1200 'agent-dev-deploy-pr' 'watcher' >/dev/null 2>&1; then
+    fail "i8 control: the no-watcher copy still passed the watcher-launch pin — the Q1 launch is not enforced"
   fi
   sed 's/session_move/XXXXmove/g' "$RC_SRC" >"$TMP/i8-nodest.md"
   if python3 "$TMP/win.py" --ci "$TMP/i8-nodest.md" 900 'worktree_remove' 'session_move' 'opencode tool' >/dev/null 2>&1; then
     fail "i8 control: the deleted-grant copy still passed the containment pin — the grant containment is not enforced"
   fi
-  ok "i8[C03 AC2 + C05 AC5]: RC pair carries the work-complete cleanup step — content-based landed check (ancestry rejected), the CONDITIONAL landed sequence (STAY default + owner-requested warm → session_move-home → worktree_remove → delete), the qualified sanctioned destination (step-0 sentence included), ask-once-default-keep not-landed path with the 'either way' tail dropped, deploy-surface split, the widened opencode-tool containment; both drift mutants redden"
+  ok "i8[C01 AC1/AC3 + C03 AC2]: RC pair carries the step-10 deploy watch and work-complete close-out — content-based landed read kept as a reported fact (ancestry rejected), the -pr watcher launch paired with its duty, the -local landed pattern with the deploy/own-worktree split, the opencode-tool containment (grants untouched per Q3), once-ask/'either way' dead; both drift mutants redden"
 fi
 
 # --- i9: cf-124 C05 — the in-work mark is keyed on the CAPTURED sessionID ------

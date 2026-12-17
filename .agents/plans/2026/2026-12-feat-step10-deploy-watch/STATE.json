@@ -1,0 +1,83 @@
+{
+  "feature": "2026/2026-12-feat-step10-deploy-watch",
+  "plan_status": "complete",
+  "coord_session": "ses_d7eaca805ffeQpHWmCN8QmwXXR",
+  "test_session": "ses_d7e415af0ffebtm6vkt1lNaBbB",
+  "current_wave": 1,
+  "updated_at": "2026-12-16T19:04:29-07:00",
+  "kickoff": {
+    "slug": "feat-step10-deploy-watch",
+    "type": "feat",
+    "worktree": ".agents/worktrees/feat-step10-deploy-watch",
+    "branch": "feat-step10-deploy-watch",
+    "branch_source": "chat-launched ticket; worktree pre-minted by the launcher",
+    "card": null,
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "origin_dir": "/home/coder/SpencersLab",
+    "local": true,
+    "session_model": "gpu-ai/route:coord-easy",
+    "resolved_models": {
+      "route": "route:coord-easy",
+      "plan": "inherited",
+      "code": "inherited",
+      "context": null
+    },
+    "models_note": "Local-only answer \u2014 pass NO model to subagents; the run takes the session's model (session record read once 2026-12-16: agent-board-coord-pr on gpu-ai/route:coord-easy)."
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_session": "ses_d7e3f1b89ffePK1McUH07hV6n1",
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "agent": "agent-test (re-pin round)",
+          "session": "ses_d7e415af0ffebtm6vkt1lNaBbB",
+          "status": "DONE",
+          "chunk": "C01",
+          "files_changed": ["267de870d: 7 re-pinned suites + test records"],
+          "commands_run": ["full Commands list => all green except two PRE-EXISTING reds (coord-inwork i5 carve arm; cf197 t19 config cap — both untouched by this ticket, last-changed 797c11a0e/cf-254 era)", "mutants => all 5 bite (once-ask restored RED, deploy-pr planted RED, description moved RED, out-of-scope probe RED, watcher window stripped RED)", "rulesync generate --check => pass", "aislop scan --changes => pass (0/0)"],
+          "deviations": "two spec additions, both adjudicated classes: gate.sh t14 scope census join; N13 recon-roster re-key (contradicted AC2)",
+          "friction": "routed spec's red inventory incomplete — N13/gate.sh t14 surfaced only in full runs; handled by amend (unpushed)",
+          "open_questions": "none"
+        },
+        {
+          "agent": "agent-dev-pr (source round)",
+          "session": "ses_d7e3f1b89ffePK1McUH07hV6n1",
+          "status": "NEEDS_INFO",
+          "chunk": "C01",
+          "files_changed": ["abb7c3795: 5 .rulesync skill/rule sources + 7 subagent sources + AGENTS.md + 11 generated mirrors + own suite staged + test records"],
+          "commands_run": ["bash tests/feat-step10-deploy-watch/surface.sh => pass (12/12)", "rulesync generate + --check => pass (x2)", "5 re-pinned pre-existing suites => pass; 6 fail pre-re-pin (spec routed to test session)", "npx aislop scan --changes => pass (0/0, 173 files)", "git status scoping => pass"],
+          "deviations": "re-pin family (AC8) structurally impossible on this lane (tests/** deny floor) — routed to test session per the fault law; one-commit law temporarily bent, unpushed",
+          "friction": "chunk Tests assigned re-pin to dev/review but the -pr dev lane cannot edit tests/**",
+          "open_questions": "re-pin spec items 1-6 handed to the test session; pre-existing red i5 (coord-inwork) flagged for reviewer confirmation"
+        },
+        {
+          "agent": "agent-test",
+          "session": "ses_d7e415af0ffebtm6vkt1lNaBbB",
+          "status": "DONE",
+          "chunk": "C01",
+          "files_changed": ["tests/feat-step10-deploy-watch/surface.sh", ".agents/plans/2026/2026-12-feat-step10-deploy-watch/test_results.json", ".agents/plans/2026/2026-12-feat-step10-deploy-watch/chunks/C01.md (## Test notes only)"],
+          "commands_run": ["bash tests/feat-step10-deploy-watch/surface.sh t1..t12 per-leg => 4 green-at-base (t7/t9/t10/t11), 8 red-by-design on first assertion", "npx aislop scan => pass", "rulesync generate --check via t9 => pass"],
+          "deviations": "tests/ad-286 precedent absent on this branch (AD-286 unmerged); used tests/ad-273/surface.sh posture; suite folder added to t10 allowlist (commented)",
+          "friction": "none",
+          "open_questions": "none — mutation duty for re-pinned pre-existing suites recorded for dev/review"
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [],
+  "last_handoff": {
+    "role": "plan",
+    "chunk": "plan",
+    "status": "DONE",
+    "at": "2026-12-16T19:04:29-07:00",
+    "summary": "All six open questions resolved in the owner's batched answer round and folded into the plan of record, C01 tasks/ACs, QUESTIONS.md and DECISIONS.md; plan approved on the fold-in.",
+    "open_questions": "none"
+  }
+}

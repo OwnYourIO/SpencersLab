@@ -670,17 +670,23 @@ fi
 if want t14; then
   [ -f "$RECON_SRC" ] || fail "t14[C04 AC1]: $RECON_SRC missing"
   body "$RECON_SRC" >"$TMP/recon_body.txt"
-  for tgt in 'agent-board-coord-local' 'agent-board-coord-pr' 'agent-dev-deploy-pr'; do
+  # feat-step10-deploy-watch RE-PIN (2026-12-16): the creation roster is the
+  # two board-coord variants ONLY — the deploy spawn path is retired (the
+  # coord launches its own watcher at step 10), so the deploy agent moves
+  # from a named target to a NEGATIVE guard.
+  for tgt in 'agent-board-coord-local' 'agent-board-coord-pr'; do
     grep -qE "\b${tgt}\b" "$TMP/recon_body.txt" \
-      || fail "t14[C04 AC1]: $RECON_SRC's body never names $tgt — named requirement 2 is that the file states exactly which agents the reconciler may CREATE (the two board-coord variants, chosen by the card's checked Lifecycle Deployment bit, plus the post-final-review deploy fixer)"
+      || fail "t14[C04 AC1]: $RECON_SRC's body never names $tgt — named requirement 2 is that the file states exactly which agents the reconciler may CREATE (the two board-coord variants)"
   done
+  grep -qE '\bagent-dev-deploy-pr\b' "$TMP/recon_body.txt" \
+    && fail "t14[C01 AC2]: $RECON_SRC's body still names agent-dev-deploy-pr — the reconciler spawn path is retired (coord launches everywhere)"
   grep -qiE 'top-level|session[ -]api|session-creation|/api/session' "$TMP/recon_body.txt" \
     || fail "t14[C04 AC1]: the body does not state the mechanism (spawns are TOP-LEVEL sessions via the session API rows it holds) — without it a reader can conclude the reconciler launches children"
   grep -qiE 'subagent.*deny|deny.*subagent|no .*subagent|not .*subagent|never .*subagent' "$TMP/recon_body.txt" \
     || fail "t14[C04 AC1]: the body does not say out loud that it carries no generic in-session subagent privs — the card's binding note is that these privs are REMOVED, not expanded, and the contract has to carry that sentence"
   grep -qE 'pipeline_claim' "$TMP/recon_body.txt" \
     || fail "t14[C04 AC1]: the body never states that it runs no pipeline_claim/pipeline_release — the D1 truth the card asks for is that the coord it spawns registers, and a reader of this file alone must learn it here"
-  ok "t14[C04 AC1]: the reconcile body names the three creation targets, the top-level session API, the no-generic-subagent fact and the never-registers duty"
+  ok "t14[C04 AC1 + C01 AC2]: the reconcile body names the two creation targets and the deploy agent is absent, plus the top-level session API, the no-generic-subagent fact and the never-registers duty"
 fi
 
 # t15 [C04 AC2 / card binding note]: the subagent surface is one deny row.

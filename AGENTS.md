@@ -171,10 +171,12 @@ container images (`containers/`). **ArgoCD applies everything — never
   commits each approved chunk) and `agent-dev-pr` (commits its own chunk work
   and additionally pushes the ticket branch — owner ruling 2026-12-04
   supersedes cf-76 D7 on the `-pr` lane); coords launch their matching dev; the deploy pair
-  `agent-dev-deploy`/`agent-dev-deploy-pr` is the post-final-review deploy
-  fixer and ships as DEFINITION ONLY (cf-90) — nothing in that ticket executes
-  it; the only launch surface is the coordinator's step-8b hook under a
-  checked Lifecycle `Deployment`, the `boards` Stage map governing;
+  `agent-dev-deploy`/`agent-dev-deploy-pr` ships as DEFINITION ONLY (cf-90) — nothing in that
+  ticket executed it; on `-pr` runs the coordinator launches `agent-dev-deploy-pr` as a
+  watch-and-report deploy watcher at `pipeline-role-coord` step 10 after the step-9 report
+  (every `-pr` run; the checked `Deployment` bit names the claimed VERIFIED depth via the
+  watcher's read-back), while `agent-dev-deploy` stays the `-local` step-8b checked-Deployment
+  fixer;
   `agent-explore` is the read-only scout the `Exploration` stage launches
   before research and planning — it grounds file locations and MCP/cluster
   ids and writes `EXPLORE.md` next to the plan file) —
@@ -470,11 +472,10 @@ removal-evaluation answer) — for the boards-command entries only:
 still walk, claim and kick off in-session; a manual named-card launch takes
 that card (Intake paths' second — no walk happens) and a no-card manual
 entry proposes its bounded shortlist (the fourth) —
-only the scheduled path moved. A board run's checked `Deployment`
-additionally gets its deploy fixer as the reconciler's TOP-LEVEL
-`agent-dev-deploy-pr` spawn after the final whole-plan review (the
-`boards` skill's Reconcile loop section; the non-board coord family keeps its
-`pipeline-role-coord` step-8b subagent launch). The top-level
+only the scheduled path moved. A board run's deploy follow-up is the coord's own step-10
+launch: every `-pr` run launches its `agent-dev-deploy-pr` deploy watcher after the step-9
+report (coord launches everywhere; the reconciler's deploy-spawn path is retired; the
+`boards` skill's Reconcile loop section owns the shape). The top-level
 "finished" push reaches the phone unless the coord marked the session
 no-work AND the launch was of the scheduled kind — the `boards`
 skill's no-op marker, read by `question-notify`. Every no-work end is a

@@ -867,6 +867,10 @@ if want c8; then
 # sibling services/monitoring/prod/values.yaml, the umbrella configmap template
 # and any future dashboards sibling join the probe loop below — the admit is
 # surgical, never a glob.
+# feat-step10-deploy-watch widening (2026-12-16, agent-test re-pin round):
+# the running ticket's own plan folder joins the admit — the same
+# sanctioned-plan-folder class as cf-196/cf-178/cf-254 above; its surface
+# re-pins ride the tests/* admit already in this set.
   c8_admits() {
     case "$1" in
       "$SKILL_SRC"|"$AGENT_SRC"|"$CMD_SRC"|"$PERM_SRC"|"$RULES_SRC"|\
@@ -963,7 +967,8 @@ if want c8; then
       .agents/notes/2026-12-10-cf-179-ai-router-transition-contract.md|\
       .agents/plans/2026-12-09-chore-retire-github-actions.md|\
       services/monitoring/prod/dashboards/litellm.json|\
-      .agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/*) return 0 ;;
+      .agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/*|\
+      .agents/plans/2026/2026-12-feat-step10-deploy-watch/*) return 0 ;;
       *) return 1 ;;
     esac
   }

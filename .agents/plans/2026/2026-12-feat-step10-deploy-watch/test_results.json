@@ -1,0 +1,54 @@
+{
+  "ticket": "2026/2026-12-feat-step10-deploy-watch",
+  "chunk": "C01",
+  "owner": "test_session ses_d7e415af0ffebtm6vkt1lNaBbB",
+  "note": "Single-chunk ticket. Suite: tests/feat-step10-deploy-watch/surface.sh (t1..t12). Every exit below was observed on this tree at base ab394fd85; the prose record is chunks/C01.md '## Test notes'.",
+  "waves": [
+    {
+      "id": "W1",
+      "date": "2026-12-16",
+      "base": "ab394fd85",
+      "scope": "authored tests/feat-step10-deploy-watch/surface.sh — the ruling surface lane for C01: Q1-Q6 pins (legacy cleanup + once-ask death, 8b absorb shape, Q2 depth-sentence re-key, reconciler spawn death across boards/card-reconcile/coord rosters, role-deploy watch-and-report widening, coord-stays-alive window, content-landing HOLD, overview/AGENTS.md re-key, Q3 grants HOLD + deploy frontmatter re-key) plus the three infrastructure legs (rulesync generate --check, git status scoping, .agents/loops byte-freeze)",
+      "designed_red": [
+        "t1 (once-ask + legacy sequence present at base; 'watch' absent)",
+        "t2 ('Step 8b — board runs' section present at base)",
+        "t3 ('plus the step-8b deploy fixer' present at base)",
+        "t4 (TOP-LEVEL spawn, creation-roster member, spawn-ceiling clause, 'only launch surface' roster lines present at base)",
+        "t5 (watch/merge human-owned/park/follow-up absent from role-deploy at base)",
+        "t6 (no watcher+In-work window in role-coord at base)",
+        "t8 (step-8b-hook + TOP-LEVEL-spawn sentences present; 'watch' absent)",
+        "t12 (deploy frontmatter still keys to the card-checked Deployment stage)"
+      ],
+      "green_at_base_hold": [
+        "t7 (content-landing verdict vocabulary)",
+        "t9 (rulesync generate --check clean)",
+        "t10 (git status scoping — empty/self-only at base)",
+        "t11 (.agents/loops byte-freeze)",
+        "t12 HOLD needles (vestigial cleanup grants, readonly-forgejo row)"
+      ],
+      "commands_run": [
+        "bash tests/feat-step10-deploy-watch/surface.sh (per-leg t1..t12) => t7,t9,t10,t11 pass; t1-t6,t8,t12 fail exactly on their designed-red first assertion (observed, recorded above)"
+      ],
+      "mutation_note": "Bite proof for the re-pinned pre-existing suites (coord-inwork i8, validation-fix.sh:185 ALLOW entry, etc.) is the chunk's Tests duty on dev/review: each re-pinned assertion must redden against a one-hunk mutant restoring the old text. This suite's own negative legs are their mirror image — they are red ON the old text at base, so the same mutant direction reddens them.",
+      "recorded_in": "chunks/C01.md, '## Test notes'"
+    },
+    {
+      "id": "W2",
+      "date": "2026-12-16",
+      "base": "abb7c3795",
+      "trigger": "dev lane's tests/** deny floor routes the AC8 re-pin family to agent-test (routed spec items 1-6)",
+      "changed": [
+        {"file": "tests/coord-inwork/surface.sh", "ids": ["i8"], "what": "re-key to the step-10 deploy watch and work-complete close-out — title needle, content-landing pins kept, once-ask/sanctioned/Landed-anchor controls deleted, watcher-launch window added and its control re-cut; i5 carve arm untouched (pre-existing red)"},
+        {"file": "tests/pipeline-gates/validation-fix.sh", "ids": ["t4"], "what": "delete-the-branch ALLOW entry dropped (Q4 kills the ask it enumerated)"},
+        {"file": "tests/agent-board-coord/rulesync-surface.sh", "ids": ["c8"], "what": "own plan folder joins the admit union"},
+        {"file": "tests/agent-board-coord/agents-md.sh", "ids": ["c7"], "what": "own plan folder joins the admit union; fail-message admit history extended"},
+        {"file": "tests/cf197-permissions-audit/surface.sh", "ids": ["t14"], "what": "creation targets = two board-coord variants + negative guard (agent-dev-deploy-pr absent from the recon body)"},
+        {"file": "tests/agent-narratives/surface.sh", "ids": ["n6", "n13"], "what": "n6: file-scoped frontmatter description admission for the deploy pair only (block-scalar-aware); self-proofs keep leg (1) biting. n13 (second round): the HANDOFF-posture spawn roster re-keyed to the two board-coord variants + the deploy-absent negative guard"},
+        {"file": "tests/agent-board-coord/gate.sh", "ids": ["t14"], "what": "second round: the D40 three-walker coherence — own plan folder joins t14's admit union beside agents-md c7 and rulesync-surface c8"}
+      ],
+      "mutation_evidence": "once-ask restored in role-coord => validation-fix t4 red; agent-dev-deploy-pr planted in agent-card-reconcile => cf197 t14 red; description moved on agent-coord-local => N6 red; out-of-scope probe path => c8 and c7 red; gate.sh t14 reddened on the ticket's own plan folder pre-admit (validation-fix full run) and passes post-admit; watcher window stripped => i8 control red (in-suite). All mutants reverted; working tree clean of them.",
+      "pre_existing_reds_not_this_ticket": "coord-inwork i5 templates/PLAN.md carve arm (structurally red at any base after the cf-254 carve, dev-confirmed — i8 green in isolation); cf197 t19 (.opencode/opencode.jsonc max_bytes 175000 < MIN_CAP 200000; config untouched by this ticket, last changed 797c11a0e).",
+      "recorded_in": "chunks/C01.md, '### Re-pin round'"
+    }
+  ]
+}

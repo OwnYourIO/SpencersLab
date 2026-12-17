@@ -428,7 +428,7 @@ The ids below are exactly this file's `subagent` allow rows — the frontmatter 
 - `agent-dev-pr` — this variant's default implementer: it commits its own chunk work and pushes the ticket branch under `pipeline-push-pr`.
 - `agent-review` — the per-chunk review and the final whole-plan review, always a fresh session.
 - `code-pr` — the sanctioned second implementer (cf-106 OQ-10): the push-capable escape hatch for a chunk that needs file edits and branch handling in one session, recorded in `DECISIONS.md`.
-- `agent-dev-deploy-pr` — the Deployment-stage fixer, DEFINITION-ONLY: a checked `Lifecycle` `Deployment` stage is its only launch surface, and `pipeline-role-coord` owns that hook.
+- `agent-dev-deploy-pr` — the deploy watcher: `pipeline-role-coord` step 10 launches it after the step-9 report on EVERY `-pr` run (watch-and-report; the checked `Deployment` bit names the claimed depth, it never gates the launch); DEFINITION-ONLY until first fire.
 
 Three names stay off the roster on purpose. `agent-fuser` is user-launched, so no coordinator spawns it. `agent-board` and `agent-card-reconcile` are primary-mode sessions — a board worker and the scheduled walker — entered by a user or the scheduler. Since owner gate ruling Q-A the family carries no alias layer: the `/pipeline` commands name these variants in their `agent:` operand, so no launch surface addresses a retired name.
 

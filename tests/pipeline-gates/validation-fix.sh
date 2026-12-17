@@ -182,7 +182,6 @@ ALLOW = [
     r"targeted questions",               # intake kickoff (coord step 1)
     r"which one",                        # feature-folder picker (coord step 2)
     r"multi-select",                     # friction follow-up round
-    r"delete the branch",                # step-10 cleanup ask (landed after the cf rewrite: the NOT-landed keep-or-delete question — enumerated 2026-12-12, cf-254 test wave)
     r"more rounds",                      # retry cap (gates / plan-and-result)
     r"if the question needs them",       # generic BLOCKED/NEEDS_INFO (gates)
     r"needs-replan",                     # deviation-to-replan ask (gates)

@@ -1,0 +1,12 @@
+# Questions
+
+Append-only. Never delete entries — re-status them: open → resolved. Written only by the coord; everyone reads this at run start (the FRICTION.md discipline).
+
+Questions = every question the coord considered while triaging it before asking the user — each with its possible answers and the one it picked — recorded regardless of which rung settled it.
+
+- 2026-12-16 · reversible · Does the step-10 watcher absorb step 8b on -pr runs, or do both coexist? — options: absorb (8b retired on -pr; watcher is the single deploy surface) | coexist (fixer after final review AND watcher after step 9) — taken: ABSORB — owner-ruled in the 2026-12-16 batched round; -local keeps 8b unchanged · resolved
+- 2026-12-16 · reversible · What does the checked Deployment bit still gate once the watcher fires on every -pr run? — options: bit keeps gating VERIFIED-depth claims only | bit fully retired | bit still gates the launch (contradicts the owner's every-run directive) — taken: the bit NAMES THE DEPTH — owner-ruled in the 2026-12-16 batched round: the watcher's CI/deployment read-back is the verification; unchecked -pr runs get the watcher but claim no verified depth · resolved
+- 2026-12-16 · reversible · Do the coord's cleanup grants (worktree_remove / session_move / warm clause) narrow now that the sequence is gone? — options: narrow now | leave, follow-up ticket — taken: LEAVE — owner-confirmed 2026-12-16; do NOT narrow in this chunk; follow-up ticket if wanted · resolved
+- 2026-12-16 · reversible · Does the NOT-landed once-ask die on both lanes? — options: die both | die -local only, keep -pr — taken: DIE BOTH — owner-confirmed 2026-12-16; no agent removal path remains for ticket surfaces · resolved
+- 2026-12-16 · placeholder · When does the watcher hand back if the owner has not merged yet? — options: park and wait | bounded watch then hand back "PR open, merge human-owned" | skip deploy watching entirely — taken: bounded watch then hand back, never parks — owner-refined 2026-12-16 with the ADDITION that the COORD stays alive after hand-back ("Even after the merge the coord should stay alive. Frequently have follow up work.") — stated via the existing step-9 done-write doctrine (session stays In-work until the user's explicit completion word), no new mechanism · resolved
+- 2026-12-16 · reversible · Does the content-landing check survive step 10? — options: keep as reported fact | delete with the cleanup that consumed it — taken: KEEP as a reported fact on both lanes — owner-confirmed 2026-12-16 · resolved

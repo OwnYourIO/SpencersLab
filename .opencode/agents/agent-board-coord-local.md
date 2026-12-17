@@ -424,7 +424,7 @@ The ids below are exactly this file's `subagent` allow rows — the frontmatter 
 - `agent-dev-local` — this variant's default implementer: it leaves the chunk in the tree and you make the commit.
 - `agent-review` — the per-chunk review and the final whole-plan review, always a fresh session.
 - `code` — the sanctioned second implementer (cf-106 OQ-10): the escape hatch for a chunk that needs file edits and branch handling in one session, recorded in `DECISIONS.md`.
-- `agent-dev-deploy` — the Deployment-stage fixer, DEFINITION-ONLY: a checked `Lifecycle` `Deployment` stage is its only launch surface, and `pipeline-role-coord` owns that hook.
+- `agent-dev-deploy` — the step-8b checked-Deployment fixer, DEFINITION-ONLY until first fire; `pipeline-role-coord` owns that hook (the -local lane runs no watcher — there is no CI or deployment there to watch).
 
 Three names stay off the roster on purpose. `agent-fuser` is user-launched, so no coordinator spawns it. `agent-board` and `agent-card-reconcile` are primary-mode sessions — a board worker and the scheduled walker — entered by a user or the scheduler. Since owner gate ruling Q-A the family carries no alias layer: the `/pipeline` commands name these variants in their `agent:` operand, so no launch surface addresses a retired name.
 

@@ -2,7 +2,7 @@
 targets:
   - '*'
 name: agent-dev-deploy-pr
-description: 'Definition-only deploy fixer (-deploy-pr): runs after the final review comes back clean on a run whose card checked the Lifecycle Deployment stage; loops the broken initial deployment - a couple of options per issue, user picks when Deployment is in the loop, own recommendation otherwise; hands back to the coordinator for reintegration and re-review and closes its own worktree at hand-back; no commits; pushes the ticket branch for remote build/test per pipeline-push-pr - the testing tiers are that skill''s assumed flow; cf-90 ships this definition only - no run of that ticket executes it'
+description: 'Definition-only deploy watcher (-deploy-pr): pipeline-role-coord step 10 launches it after the step-9 report on every -pr run to watch CI tests and the deployment and report back once verified - bounded watch, hands back verified-complete or "PR open, merge human-owned", never parks; a broken deployment it finds loops the broken-initial-deployment fixer - a couple of options per issue, user picks when Deployment is in the loop, own recommendation otherwise; hands back to the coordinator for reintegration and re-review and closes its own worktree at hand-back; pushes the ticket branch for remote build/test per pipeline-push-pr - the testing tiers are that skill''s assumed flow; cf-90 ships this definition only - no run of that ticket executes it'
 opencode:
   mode: all
   color: '#f59e0b'

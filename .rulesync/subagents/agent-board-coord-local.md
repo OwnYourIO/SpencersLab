@@ -405,8 +405,8 @@ opencode:
     - action: subagent
       resource: agent-explore
       effect: allow
-    # cf-90 C06: the step-8b Deployment-stage launch (pipeline-role-coord);
-    # the boards Stage map's Deployment row is the gate, the widened roster the grant.
+    # cf-90 C06 origin; the step-8b checked-Deployment fixer launch
+    # (pipeline-role-coord); the widened roster the grant.
     - action: subagent
       resource: agent-dev-deploy
       effect: allow
@@ -418,9 +418,9 @@ opencode:
     # per-tool allows (worktree list/remove, session rename/move; create
     # retired 2026-12-11 under owner gate ruling Q-D — the kickoff mints
     # with git) — nothing else in the namespace, dev-boards* stays the only
-    # MCP server grant. The worktree_remove row joins at cf-90 C03 for the
-    # work-complete cleanup; the role contract scopes it to the run's own
-    # ticket worktree.
+    # MCP server grant. The worktree_remove/session_move rows are VESTIGIAL
+    # since the step-10 removal sequence retired (Q3 LEAVE — kept untouched,
+    # narrowing is a follow-up); the role contract says never call them.
     - action: opencode_worktree_list
       resource: '*'
       effect: allow
@@ -509,7 +509,7 @@ The ids below are exactly this file's `subagent` allow rows — the frontmatter 
 - `agent-dev-local` — this variant's default implementer: it leaves the chunk in the tree and you make the commit.
 - `agent-review` — the per-chunk review and the final whole-plan review, always a fresh session.
 - `code` — the sanctioned second implementer (cf-106 OQ-10): the escape hatch for a chunk that needs file edits and branch handling in one session, recorded in `DECISIONS.md`.
-- `agent-dev-deploy` — the Deployment-stage fixer, DEFINITION-ONLY: a checked `Lifecycle` `Deployment` stage is its only launch surface, and `pipeline-role-coord` owns that hook.
+- `agent-dev-deploy` — the step-8b checked-Deployment fixer, DEFINITION-ONLY until first fire; `pipeline-role-coord` owns that hook (the -local lane runs no watcher — there is no CI or deployment there to watch).
 
 Three names stay off the roster on purpose. `agent-fuser` is user-launched, so no coordinator spawns it. `agent-board` and `agent-card-reconcile` are primary-mode sessions — a board worker and the scheduled walker — entered by a user or the scheduler. Since owner gate ruling Q-A the family carries no alias layer: the `/pipeline` commands name these variants in their `agent:` operand, so no launch surface addresses a retired name.
 

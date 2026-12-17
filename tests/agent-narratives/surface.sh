@@ -419,11 +419,33 @@ def split_all(t):
     return (fm[:i] if i >= 0 else fm), body
 COORD4 = {"agent-coord-local", "agent-coord-pr", "agent-board-coord-local",
           "agent-board-coord-pr"}
+# feat-step10-deploy-watch RE-PIN (2026-12-16): the deploy pair's
+# frontmatter DESCRIPTION is admitted to move — C01 re-keys the launch
+# condition off the card-checked Deployment stage (Q1/Q2), so the
+# description pins cannot hold. File-scoped to the two deploy agents
+# ONLY: name/tools stay frozen, every other file's description stays
+# byte-frozen (the self-proofs below keep leg (1) biting for them).
+DESC_FREE = {"agent-dev-deploy", "agent-dev-deploy-pr"}
 # The only header C03 rules into the coord bodies; the gate below keeps it from
 # becoming a blanket allowance for every lane.
 SANCTIONED_H = {"## Callable subagents"}
-def law(old, new, sanctioned=frozenset()):
+def law(old, new, sanctioned=frozenset(), desc_free=False):
     fo, bo = split_all(old); fn, bn = split_all(new)
+    def strip_desc(fm):
+        # Drop the description KEY plus its block-scalar continuation lines
+        # (the mirrors carry `description: >-`; the sources a single line).
+        out, skip = [], False
+        for l in fm.split("\n"):
+            if l.startswith("description:"):
+                skip = True
+                continue
+            if skip and re.match(r"^\S", l):
+                skip = False
+            if not skip:
+                out.append(l)
+        return "\n".join(out)
+    if desc_free:
+        fo, fn = strip_desc(fo), strip_desc(fn)
     if fo != fn:
         return ("frontmatter bytes OUTSIDE the permissions subtree moved — (1) freezes the "
                 "description/name/tool pins; permission rows are A24/A12/A21-A23 law, not this arm's")
@@ -475,7 +497,7 @@ for n in names:
             print(f"{rel}: missing from the working tree while still on this arm's roster — a deleted agent source "
                   "retires its narrative pins in the same chunk (cf-140 C17 Q-B re-pin); re-pin the roster, never "
                   "let this guard pass silently"); sys.exit(1)
-        r = law(old.stdout, new, SANCTIONED_H if n in COORD4 else frozenset())
+        r = law(old.stdout, new, SANCTIONED_H if n in COORD4 else frozenset(), n in DESC_FREE)
         if r != "OK":
             print(f"{rel}: {r} vs {base}"); sys.exit(1)
 # Self-proofs of bite — eleven fixtures, one direction per leg of the narrowed
@@ -753,13 +775,18 @@ for tok in ("ONLY file writes", "HANDOFF-scoped", "launch no subagents", "~3.0 K
 i = {t: text.find(t) for t in ("ONLY file writes", "HANDOFF-scoped", "launch no subagents", "~3.0 KB")}
 if max(i.values()) - min(i.values()) > 700:
     print(f"posture tokens span {max(i.values()) - min(i.values())} chars — they must read as ONE bullet (scattered clauses mean the reword dropped the sentence and re-added the words elsewhere)"); sys.exit(1)
-for tgt in ("agent-board-coord-local", "agent-board-coord-pr", "agent-dev-deploy-pr"):
+for tgt in ("agent-board-coord-local", "agent-board-coord-pr"):
     if tgt not in text:
-        print(f"spawn roster lost {tgt} — cf-197 t14's body roster is outside this reword's scope"); sys.exit(1)
+        print(f"spawn roster lost {tgt} — the creation roster must stay intact"); sys.exit(1)
+# feat-step10-deploy-watch RE-PIN (2026-12-16): the deploy spawn path is
+# retired (coord launches its own watcher at step 10) — the deploy agent
+# leaves the roster, mirroring cf197 t14's negative guard.
+if "agent-dev-deploy-pr" in text:
+    print("spawn roster still names agent-dev-deploy-pr — the reconciler deploy-spawn path is retired (coord launches everywhere)"); sys.exit(1)
 print("ok")
 PY
   done
-  ok "N13[cf-254 C01 AC3]: the old no-files sentence is gone and the HANDOFF-scoped posture (ONLY file writes / HANDOFF-scoped / launch no subagents / ~3.0 KB in one bullet, roster intact) reads in source AND mirror — designed red until C01"
+  ok "N13[cf-254 C01 AC3 + C01 AC2]: the old no-files sentence is gone and the HANDOFF-scoped posture (ONLY file writes / HANDOFF-scoped / launch no subagents / ~3.0 KB in one bullet, board-coord roster intact, deploy agent absent) reads in source AND mirror — designed red until C01"
 fi
 
 # --- N14: cf-254 C02 — placeholders-first + non-blocking question doctrine ----------
