@@ -18,6 +18,13 @@
 # server.py through registry-parity (never a literal to re-pin) and reports
 # under a1.
 #
+# AD-193 re-pin (coord ruling 2026-12-17, absorb): a1's literals go 21/41 ->
+# 24/44 — AD-284 moved writes 21 -> 23 without re-pinning this arm (the
+# pre-existing red; the suite aborted at a1 so nobody saw it) and AD-193's +1
+# (delete_checklist) brings the writes to 24. Same dated two-cause
+# attribution style as preload-folds.sh a0 (AD-193 DECISIONS D4). Designed
+# red until AD-193 C01 dev lands the verb.
+#
 # a8/a9 (2026-11-26, the two C12-assigned wekan-mcp findings from the C11
 # review record — chunks/C11.md Findings minor-2/minor-3 — need their own
 # home; C12 is fenced out of tests/wekan-mcp/):
@@ -445,9 +452,9 @@ run_check() {
 
 # --- a1: the list_card_activities def + signature + READ class + registry move ---
 if want a1; then
-  [ "$REG_READS" = "20" ] || fail "a1[cf-140 C11 AC1]: the registry has $REG_READS reads, want 20 (the two C11 reads land on the read side; derived from $SERVER via $PARITY — designed red before C11 dev)"
-  [ "$REG_WRITES" = "21" ] || fail "a1[cf-140 C11 AC1]: the registry has $REG_WRITES writes, want 21 (C11 is read-side only; the 21-write base stays)"
-  [ "$REG_TOTAL" = "41" ] || fail "a1[cf-140 C11 AC1]: the registry total is $REG_TOTAL, want 41 (39 -> 41; derived, never a literal to re-pin)"
+  [ "$REG_READS" = "20" ] || fail "a1[cf-140 C11 AC1]: the registry has $REG_READS reads, want 20 (the two C11 reads land on the read side; derived from $SERVER via $PARITY)"
+  [ "$REG_WRITES" = "24" ] || fail "a1[cf-140 C11 AC1]: the registry has $REG_WRITES writes, want 24 (AD-193 re-pin: AD-284 moved 21->23 un-re-pinned, AD-193 adds delete_checklist -> 24; attribution in the header)"
+  [ "$REG_TOTAL" = "44" ] || fail "a1[cf-140 C11 AC1]: the registry total is $REG_TOTAL, want 44 (20 + 24; AD-193 re-pin, attribution in the header)"
   if ! run_check a1 "$SERVER"; then
     fail "a1[cf-140 C11 AC1+AC3]: the list_card_activities contract is not satisfied (reason above)"
   fi
@@ -460,7 +467,7 @@ PY
   if run_check a1 "$TMP/a1-mutant.py" >/dev/null 2>&1; then
     fail "a1 control: the write-class mutant passed the a1 check — the READ-class pin is vacuous"
   fi
-  ok "a1[cf-140 C11 AC1+AC3]: list_card_activities is a bare @mcp.tool READ with the pinned (board_id: str, card_id: str) -> list[dict] signature and the registry derives 20 21 41; the write-class mutant reddens"
+  ok "a1[cf-140 C11 AC1+AC3]: list_card_activities is a bare @mcp.tool READ with the pinned (board_id: str, card_id: str) -> list[dict] signature and the registry derives 20 24 44; the write-class mutant reddens"
 fi
 
 # --- a2: the scoped export route (fields=activities + cardId scope) -----------

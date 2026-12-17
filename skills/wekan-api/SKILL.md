@@ -37,7 +37,7 @@ in-repo server (`containers/wekan-mcp`), published as
   (Keycloak OIDC audience `wekan-readonly`): read tools only; write tools are
   never registered (`WEKAN_MCP_READ_ONLY=true`).
 - **`wekan-admin`** — `https://mcp.gpu.spencerslab.com/wekan-admin/mcp`
-  (audience `wekan-admin`): the full 43-tool surface. The two gpu tiers share
+  (audience `wekan-admin`): the full 44-tool surface. The two gpu tiers share
   one long-lived `WEKAN_TOKEN`.
 - **`boards`** on the dev cluster — the pipeline board-intake endpoint. It
   authenticates by login-mint instead: the pod gets `WEKAN_USERNAME` +
@@ -45,7 +45,7 @@ in-repo server (`containers/wekan-mcp`), published as
   item's URI field) and the client exchanges the pair for a bearer at
   startup, re-minting once on a 401.
 
-The server exposes 43 typed tools:
+The server exposes 44 typed tools:
 
 - **Read:** `list_boards`, `get_board`, `list_lists`, `list_swimlanes`,
   `list_cards_in_list`, `get_card`, `list_comments`, `list_checklists`,
@@ -105,7 +105,9 @@ The server exposes 43 typed tools:
   human asked for, or a pre-rule card to backfill — never one of the standard
   sets a createCard rule already provisions on a card you are creating),
   `add_checklist_item`, `toggle_checklist_item`, `delete_checklist_item` (destructive, scoped to
-  one item), `create_rule`, `update_rule`, `remove_rule` (marked
+  one item), `delete_checklist` (destructive, bounded to one whole checklist —
+  its items and ticks cascade server-side), `create_rule`, `update_rule`,
+  `remove_rule` (marked
   destructive), `create_custom_field`, `set_card_custom_field`,
   `create_list` (optional `swimlane_id` + `position`; omitted `swimlane_id`
   binds the board's first swimlane, and `position` rides a second, non-atomic
@@ -134,15 +136,18 @@ Bitwarden — and its errors are sanitized. It targets the bot-enabled instance
 Fall back to this skill's raw REST workflow only when:
 
 - the operation is intentionally omitted from the MCP surface — attachments,
-  webhooks, admin/user management, imports/exports, entity-level
+  webhooks, admin/user management, imports/exports, and entity-level
   destructive ops (`delete_board`, `delete_card`, `delete_list`,
-  `remove_member`), and whole-checklist removal
-  (`DELETE /api/boards/:boardId/cards/:cardId/checklists/:checklistId`, which
-  cascades the checklist's items — the MCP surface carries only the
-  item-scoped delete, so emptying a duplicate through it leaves the empty
-  shell on the card); or
+  `remove_member`); or
 - the MCP server is unavailable, or the task targets a different WeKan
   instance than the lab's.
+
+Whole-checklist removal left the omitted list with AD-193: the bounded
+`delete_checklist` verb covers it MCP-side (its items and ticks cascade
+server-side; standard-set duplicates wait on explicit owner direction), while
+the raw route (`DELETE /api/boards/:boardId/cards/:cardId/checklists/:checklistId`,
+carried by `scripts/checklists_comments.py` as `delete-checklist`) stays the
+owner-facing path it always was.
 
 Some gaps have MCP-native workarounds instead — per-card custom-field
 writes (upsert tool) are documented in `references/wekan-mcp-ops.md`; card

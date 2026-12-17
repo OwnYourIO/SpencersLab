@@ -13,10 +13,11 @@ Design principles:
       unless a tool's purpose is to return them.
     - Errors are sanitized. No Authorization header, no raw request, no traceback.
     - Entity-level destructive tools (delete_board, delete_card, delete_list,
-      remove_member) are intentionally OMITTED. Three destructive ops ARE
-      exposed — remove_rule, delete_checklist_item, and remove_card_dependency
-      — each bounded to a single rule/item/card-edge and needed for board
-      hygiene; their docstrings mark them as destructive. Add entity
+      remove_member) are intentionally OMITTED. Four destructive ops ARE
+      exposed — remove_rule, delete_checklist_item, remove_card_dependency,
+      and delete_checklist — each bounded to a single rule/item/card-edge/
+      whole-checklist and needed for board hygiene; their docstrings mark
+      them as destructive. Add entity
       deletions back only if you want them, and mark with destructive hints.
     - WEKAN_MCP_READ_ONLY=true hides every write tool from the catalog
       (they are never registered), for the readonly server tier.
@@ -1375,6 +1376,39 @@ def delete_checklist_item(
         f"/api/boards/{board_id}/cards/{card_id}/checklists/{checklist_id}/items/{item_id}"
     )
     return {"deleted": True, "item_id": item_id}
+
+
+@_write_tool
+def delete_checklist(
+    board_id: str,
+    card_id: str,
+    checklist_id: str,
+) -> dict:
+    """
+    DESTRUCTIVE: permanently remove one whole checklist from a card — every
+    item and every tick on it goes with it. There is no undo. Bounded like
+    the other destructive verbs: one named checklist on one named card of one
+    board per call — no globs, no title matching, no bulk form; four
+    deletions are four calls, as with remove_rule, delete_checklist_item and
+    remove_card_dependency. Removing a rule-provisioned standard-set
+    duplicate is a repair under explicit owner direction, never a retry
+    mechanism. WeKan answers 404 ("Checklist not found or does not belong to
+    the specified card") when the checklist is not on that card — wrong-card
+    and nonexistent ids read identically by design, and WekanClient raises
+    the refusal centrally. The item cascade (the Checklists.after.remove
+    hook) is a property of the SERVER: best-effort DB-side, invisible to
+    this call, so no client-side answer exists for a failed cascade (a retry
+    would 404 on the gone checklist). Scoping verified against WeKan v12.99
+    (upstream commit 1f12b20291dc, server/models/checklists.js L394-404),
+    re-verified against main at the v13.68 era. WeKan 13.x adds a
+    list-refusal 4xx arm ahead of the membership check — still a raised
+    error, no client action.
+    """
+    resp = _wekan.delete(
+        f"/api/boards/{board_id}/cards/{card_id}/checklists/{checklist_id}"
+    )
+    _embedded_error(resp, "delete_checklist")
+    return {"deleted": True, "checklist_id": checklist_id}
 
 
 @_write_tool

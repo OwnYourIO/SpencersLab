@@ -103,8 +103,11 @@ items is exactly the delete-and-rebuild path this engine exists to avoid.
   the `--create-missing-lifecycle` leg; until it is decided for them they
   stay a report.
 - **#65, #66** — cards carrying duplicated checklist sets (one title twice
-  over). Deduping is a human merge: removing a checklist cascades its
-  items and their ticks, which is why the engine offers no removal.
+  over). Deduping stays a human-confirmed merge: removing a checklist
+  cascades its items and their ticks. That cascade is why this engine stays
+  additive-only and offers no removal; the wekan-mcp surface carries a
+  bounded `delete_checklist` verb since AD-193, and removal through it
+  happens only under explicit owner direction.
 - Anomaly cards receive no writes in any mode beyond the named opt-ins;
   repairing them stays with the board-data owner.
 

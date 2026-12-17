@@ -1,0 +1,113 @@
+{
+  "feature": "2026/2026-12-ad-193-feat-wekan-mcp-delete-checklist-tool",
+  "plan_status": "complete",
+  "coord_session": "ses_d7cc46a91ffedlmO3szEJ9NXMq",
+  "test_session": "ses_d7c9df863ffe35m5eWcqNiotY0",
+  "current_wave": 1,
+  "updated_at": "2026-12-17T02:36:00-07:00",
+  "kickoff": {
+    "slug": "ad-193-feat-wekan-mcp-delete-checklist-tool",
+    "worktree": "ad-193-feat-wekan-mcp-delete-checklist-tool",
+    "local": true,
+    "run_tag": null,
+    "card": "bJiHDeH2GdiFhQqYx",
+    "board_context": "yes",
+    "interactive": "Async",
+    "priority": { "raw": null, "class": "4-default" },
+    "max_sessions": { "raw": "1", "effective": 1 },
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "origin_dir": "/home/coder/SpencersLab",
+    "claim": {
+      "set_id": "6cdd16c0-91e3-4797-a52f-9891f0e35c51",
+      "pipelines": null,
+      "note": "fresh kickoff; legacy cf-193 slug line names no folder"
+    },
+    "git": {
+      "branch": "ad-193-feat-wekan-mcp-delete-checklist-tool",
+      "base_sha": "32d542f0b",
+      "source": "kickoff-mint"
+    },
+    "session_model": { "providerID": "gpu-ai", "id": "route:coord" },
+    "models": {
+      "explore": "gpu-ai/route:explore",
+      "research": "gpu-ai/route:research",
+      "plan": "gpu-ai/route:plan",
+      "dev": "gpu-ai/route:dev",
+      "test": "gpu-ai/route:test",
+      "review_chunk": "gpu-ai/route:review",
+      "final_review": "gpu-ai/route:plan",
+      "deploy": "gpu-ai/route:deploy",
+      "tier_note": "per-role BASE cells, owner directive 2026-12-16: explore/research/plan/dev on the flash-TP1 lane; test/review-chunk/deploy on the swift-TP2 lane; final review reuses route:plan; all routing dropdowns read Default, Provider=Local"
+    },
+    "resolved_models": {
+      "route": "route:coord",
+      "plan": "gpu-ai/route:plan",
+      "code": "gpu-ai/route:dev",
+      "context": null
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "dev_session": "ses_d7c98dd5fffenWnXr8WJZfROaz",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "role": "test",
+          "session": "ses_d7c9df863ffe35m5eWcqNiotY0",
+          "status": "DONE",
+          "summary": "delete-checklist.sh new (t1-t6 designed reds, t7 non-vacuity green at authoring); tools.sh t2 re-pin 20/24; preload-folds.sh a0 re-pin with D4 attribution; README ledger; test_results.json",
+          "commands_run": "bash -n x3 pass; t7 pass; t1-t6/tools-t2/preload-a0 fail as designed; registry-parity counts 20 23 43 base; whole-folder sweep green; aislop ci --changes pass",
+          "deviations": "none",
+          "friction": "card-activities.sh a1 + create-card-position.sh t2 same AD-284 drift, red at base — coord ruled absorb",
+          "open_questions": "absorb ruling -> resolved (absorb)"
+        },
+        {
+          "role": "test",
+          "session": "ses_d7c9df863ffe35m5eWcqNiotY0",
+          "status": "DONE",
+          "summary": "absorb round: card-activities.sh a1 + create-card-position.sh t2 re-pinned 20/24/44 with dated attribution; README + test_results.json updated",
+          "commands_run": "bash -n x2 pass; a1/t2 fail as designed (flip green post-dev); sweep green; aislop pass",
+          "deviations": "none",
+          "friction": "none",
+          "open_questions": "none"
+        },
+        {
+          "role": "dev",
+          "session": "ses_d7c98dd5fffenWnXr8WJZfROaz",
+          "status": "DONE",
+          "commit": "a73860b4726d1fc048bf95012eb5f0d7b7faea03",
+          "summary": "delete_checklist verb (route-trust v12.99, _embedded_error belt, house shape, destructive docstring) + module-docstring ledger + full doc/pin sweep (wekan-mcp SKILL/call-shapes, wekan-api SKILL, backfill runbook, boards .rulesync + generated mirror); ship target 44=20+24 reached; all designed reds green",
+          "commands_run": "registry-parity counts/claims/rows pass; delete-checklist 7 ok; tools 10 ok; archive-card/skill-surface/card-details/dependencies/preload-folds pass; board-provisioning/card-activities/create-list/rest-overview-v102/slug-stack pass; board-context t1-t5 pass, full fail (t14 coord-owned untracked-plan-folder scope gate); create-card-position t2 pass; py_compile pass; rulesync generate --check pass; aislop ci --changes pass (score 99, 0 errors, 5 pre-existing base warnings, 2 fixable left as out-of-chunk churn — explained); readonly-tier live import not-run (no-deps; static t1 arm covers; post-deploy tools/list probe is the authoritative done-proof)",
+          "deviations": "AD-193 clause added to wekan-mcp SKILL additions paragraph (AD-284 precedent)",
+          "friction": "board-context/create-card-position nested gate.sh t14 chain red until coord admits the plan folder — coord bookkeeping commit owns it"
+        },
+        {
+          "role": "review",
+          "session": "ses_d7c7c2937ffepybHe1r2mV4KmL",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "summary": "all nine C01 AC verified against a73860b47; validations green except the two known-attributed board-context t14 chain reds; aislop score 100 0 findings; no Deferred items",
+          "commands_run": "full tests/wekan-mcp sweep + registry-parity + py_compile + rulesync --check + aislop ci --changes: all pass except board-context.sh full / create-card-position.sh t18 (known-attributed t14 cause)"
+        },
+        {
+          "role": "final-review",
+          "session": "ses_d7c7865c3ffeFEaRVsAhyzlcOY",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "summary": "whole-plan review of 32d542f0b..d93e7e9b3: card reqs 1-6 + preload decision all landed, 44=20+24 governs, prevention laws byte-unchanged, mirror in sync, no findings; residual = gate.sh t14 AD-193 admit (coord-routed to test session, landed, verified green)",
+          "commands_run": "full Commands + whole-folder sweep green after the admit; aislop 0/0/0"
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [
+    "deploy chain (owner/user legs): merge -> build-containers calendar fan -> Renovate re-pins the :v162 image tags in services/dev/prod/values.yaml + services/gpu/prod/values.yaml -> human merge -> ArgoCD sync -> tools/list probe: delete_checklist present on dev-boards/admin tiers and ABSENT on readonly-global-wekan; that probe is the verb's only done-proof (deployed-build lag law)",
+    "ghost-clear wave (post-deploy, owner-directed only): five cards #177 (f2zQ9NF74AB6Akc5N), #64, #67, #65, #66 per cf-178 FOLLOW-UP-CARD-B L102-116 - ids read FRESH via get_card_details, delete only exact 0-item duplicate-standard-set ghosts, one delete_checklist call per id, re-read and report; anything not an exact 0-item ghost stays and is reported"
+  ]
+}

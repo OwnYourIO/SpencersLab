@@ -81,6 +81,13 @@
 # verbs' own contract lives in tests/wekan-mcp/archive-card.sh. Red until C01's
 # server.py + doc surfaces land (the designed half-change, cf-68 precedent).
 #
+# AD-193 C01 test round (2026-12-17, agent-test): the bounded delete_checklist
+# verb joins the WRITES side — registry arithmetic 20+23 -> 20+24 (44 distinct,
+# the card's 41/42 predates AD-284 per DECISIONS D1) — the name added to the t2
+# name set, and the verb's own contract lives in
+# tests/wekan-mcp/delete-checklist.sh. Red until C01's server.py + doc surfaces
+# land (the designed half-change, cf-68 precedent).
+#
 # Statics-only by design (D8): the image has no pytest harness and none is
 # introduced; the live 25-tool round-trip is user acceptance after M1-M3.
 #
@@ -158,7 +165,7 @@ src = open(sys.argv[1]).read()
 tree = ast.parse(src)
 
 READS = 20
-WRITES = 23
+WRITES = 24
 NEW = ['list_custom_fields', 'get_custom_field', 'create_custom_field',
        'set_card_custom_field', 'add_checklist_item', 'delete_checklist_item',
        'update_board', 'create_swimlane', 'create_label', 'list_board_members',
@@ -173,7 +180,10 @@ NEW = ['list_custom_fields', 'get_custom_field', 'create_custom_field',
        'list_card_activities', 'whoami',
        # AD-284 C01: the two bounded archive verbs. Both join the WRITES side
        # (+2 -> 23) and the 43-tool ledger; reads stay 20.
-       'archive_card', 'unarchive_card']
+       'archive_card', 'unarchive_card',
+       # AD-193 C01: the bounded delete_checklist verb joins the WRITES side
+       # (+1 -> 24) and the 44-tool ledger; reads stay 20.
+       'delete_checklist']
 BASE20 = ['list_boards', 'get_board', 'list_lists', 'list_swimlanes',
           'list_cards_in_list', 'get_card', 'list_comments', 'list_checklists',
           'get_checklist', 'list_rules', 'get_rule', 'create_card',
@@ -225,7 +235,7 @@ allowed = {'WEKAN_MCP_LOG_LEVEL', 'WEKAN_MCP_READ_ONLY', 'WEKAN_MCP_HOST', 'WEKA
 extra = envs - allowed
 if extra:
     bad(f't2: new env vars read in server.py: {sorted(extra)} — C01 AC3 forbids new env vars (only {sorted(allowed)})')
-print(f'ok: t2 — {READS} @mcp.tool + {WRITES} @_write_tool == {READS + WRITES} distinct names, every pinned new name registered once each, the base 20 intact, no new env vars (C01 AC2+AC3 + add_checklist_item + cf-89 v102 + cf-96 extension + cf-106 C07 + cf-140 C11 + AD-284 C01)')
+print(f'ok: t2 — {READS} @mcp.tool + {WRITES} @_write_tool == {READS + WRITES} distinct names, every pinned new name registered once each, the base 20 intact, no new env vars (C01 AC2+AC3 + add_checklist_item + cf-89 v102 + cf-96 extension + cf-106 C07 + cf-140 C11 + AD-284 C01 + AD-193 C01)')
 PY
   then
     checks=$((checks + 1))

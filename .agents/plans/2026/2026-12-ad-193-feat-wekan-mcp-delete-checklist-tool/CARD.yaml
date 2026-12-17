@@ -1,0 +1,187 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-17T09:52:00+00:00, from get_card_details via agent-board-coord-pr (coord_session ses_d7cc46a91ffedlmO3szEJ9NXMq)
+# writer: agent-board-coord-pr   role: claimed card of this run
+# note: the deployed :v162 build predates cf-169, so the payload carries no comments key; read the thread via list_comments if needed.
+id: bJiHDeH2GdiFhQqYx
+card_number: 193
+title: "wekan-mcp: add a bounded delete_checklist tool (card-scoped checklist removal)"
+description: |
+  Add a bounded `delete_checklist` tool to the lab's wekan-mcp server (`containers/wekan-mcp`).
+
+  ## Why
+
+  Collapsing a duplicated checklist set on a card has no API surface today, so a board-shape repair cannot finish it. Concretely: five AI-Dev cards (#177, #64, #67, #65, #66) carry TWO copies of the same standard checklist (Services / Type / Lifecycle / Human in the Loop). The 2026-12-09 board-wide pass filled the fullest copy of each and had to leave the empty duplicate in place. The repo's own backfill engine says the same thing: "removing a checklist cascades its items and their ticks, which is why the engine offers no removal."
+
+  The board does have a working route for it — `DELETE /api/boards/:boardId/cards/:cardId/checklists/:checklistId` is documented in `skills/wekan-api/references/rest-api-overview.md` (Checklists section) — but the MCP surface omits it, so neither a run nor the reconcile session can reach it without raw credentials, which agent sessions do not hold.
+
+  ## Scope
+
+  1. `delete_checklist(board_id, card_id, checklist_id)` in `containers/wekan-mcp/wekan_mcp/server.py`, wrapping the REST route above.
+  2. Bounded-destructive discipline, exactly like `remove_rule` / `delete_checklist_item` / `remove_card_dependency`: one object per call, no bulk form, no cascade flag, docstring marked destructive, card-scoped (a board-wide or list-wide variant is explicitly out).
+  3. Refuse cleanly when the checklist id is not on that card (no silent success); HTTP 200-with-embedded-error must surface as an error, per the skill's "200 does not mean success" rule.
+  4. Honor `WEKAN_MCP_READ_ONLY=true`: on the readonly tier the tool must not register at all (same posture as the other writes).
+  5. Update the surfaces that count the surface: `skills/wekan-mcp/SKILL.md` ("full, 41 tools" -> 42, 20 reads + 22 writes) and its "intentionally omitted" paragraph, which currently lists entity-level deletion as out of scope — checklist removal joins the BOUNDED list instead; `skills/wekan-mcp/references/call-shapes.md` row with an evidence stamp; `skills/wekan-board-provision/references/checklist-backfill-runbook.md` anomaly section (dedupe becomes agent-capable only under explicit owner direction).
+  6. Tests: extend `tests/wekan-mcp/` with the new tool's argument shape + a fabricated non-vacuity control, matching that suite's existing style.
+
+  ## Also worth deciding here (found the same day)
+
+  `preload_board` per-card items are `{title, finished}` with **no item id**, so `delete_checklist_item` cannot be called from a preload-only read: a 61-call delete wave failed on `item_id: Missing key` until each card was re-read with `get_checklist`. Either document that requirement in the call-shapes row, or add `id` to the preload item dicts (payload grows; the arg's bound is already documented). Pick one — do not leave it implicit.
+
+  ## Non-goals
+
+  No `delete_card`, `delete_list`, `delete_board`, or member removal — the surface's existing omission stands. No bulk/cascading delete. The live board's rule checklist extras stay UI/Import-JSON-only; this tool is CARD checklists only.
+
+  ## Deploy note
+
+  A server change is inert until the image is rebuilt and the dev-boards pin bumped (the deployed-build lag law). Probe `tools/list` after deploy to confirm the tool registered and is absent on the readonly tier.
+
+  ## Kickoff notes
+
+  No `Repo:` label -> SpencersLab default picker; ask the owner to apply `Provider: Local`. Checklists arrive blank -> the default nine-stage loop; `Deployment` unchecked means the -local flavor reports ready with local commits.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -28
+parent_id: null
+label_ids: [z8hkS5, PnhFKk, gQzsEv]
+labels:
+  z8hkS5: "Bucket: Wekan"
+  PnhFKk: "Provider: Local"
+  gQzsEv: "Pipeline: Wekan"
+custom_fields:
+  "slug": "[cf-193-feat-wekan-mcp-delete-checklist-tool](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d97b99be5ffeTPV1iTN3MVEzWo)"
+  "Priority": null
+  "Difficulty": "cf259a0"
+  "Effort: coord": "cf259b0"
+  "Effort: explore": "cf259c0"
+  "Effort: research": "cf259d0"
+  "Effort: plan": "cf259e0"
+  "Effort: test": "cf259f0"
+  "Effort: code": "cf259g0"
+  "Effort: review-chunk": "cf259h0"
+  "Effort: review": "cf259i0"
+  "Effort: deploy": "cf259j0"
+  "Interactive": "cf259k0"
+  "Max sessions": "cf259l0"
+  "Provider": "cf259m0"
+slug_stack: ["cf-193-feat-wekan-mcp-delete-checklist-tool"]
+current_slug: "cf-193-feat-wekan-mcp-delete-checklist-tool"
+checklists:
+  - id: uLd7JBb7oJq8y6R5H
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: true
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: uJ4oQysCrXdsHtgHn
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: true
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: sqKJSk6qANmRwnbkY
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: true
+      - title: "Exploration"
+        finished: true
+      - title: "Agent Decides Research"
+        finished: true
+      - title: "Planning"
+        finished: true
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+      - title: "Pre Research"
+        finished: false
+      - title: "Post Research"
+        finished: false
+  - id: K6ACTWNQsKseywQDn
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+      - title: "Pre Research"
+        finished: false
+      - title: "Post Research"
+        finished: false
+dependencies:
+  - to_id: yzaKBabEzknsBhfaE
+    type: related-to
+    color: "#eb144c"

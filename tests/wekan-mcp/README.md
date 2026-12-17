@@ -51,6 +51,16 @@ Three consequences worth knowing before editing a suite:
 
 ## Red posture in this tree (2026-12-10, cf-169 test-writing round)
 
+AD-193 window (2026-12-17, delete-checklist test round): `delete-checklist.sh`
+t1-t6 and `tools.sh` t2 (with its t5/skill-surface t5 cascade) are DESIGNED RED
+until C01's server.py + doc sweep land (the sanctioned half-change, cf-68
+precedent; t7's non-vacuity controls pass at this tip). The AD-284 count drift
+went un-re-pinned in THREE arms, all absorbed under the coord ruling of
+2026-12-17 (extending DECISIONS D4's absorb style): `preload-folds.sh` a0,
+`card-activities.sh` a1 and `create-card-position.sh` t2 each re-pin
+21/41 -> 24/44 with a dated two-cause attribution comment (AD-284's missed
+re-pin + AD-193's +1) and are red at base until the same landing.
+
 This folder carries a pre-declared designed-red window for cf-169 (plan
 cascade note, cf-168 precedent): `card-details.sh` t2/t6/t7 are red until C01
 lands the 17-key comments block in `server.py`, and t4's doc-parity half stays
@@ -78,7 +88,8 @@ doc changes: `create-card-position.sh` 20 arms, `tools.sh` 10,
 `dependencies.sh` 11, `board-provisioning.sh` 9, `card-activities.sh` 9,
 `rest-overview-v102.sh` 8 (since the cf-168 repair split its t5 into three
 legs), `preload-folds.sh` 7, `create-list.sh` 6, `skill-surface.sh` 8,
-`card-details.sh` 7, `archive-card.sh` 7 (AD-284 C01), `slug-stack.sh` 5.
+`card-details.sh` 7, `archive-card.sh` 7 (AD-284 C01), `delete-checklist.sh` 7
+(AD-193 C01), `slug-stack.sh` 5.
 
 | Leg | Status | Why |
 |---|---|---|

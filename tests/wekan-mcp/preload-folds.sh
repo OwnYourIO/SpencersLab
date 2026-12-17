@@ -68,9 +68,13 @@
 # arms green when the dev fix lands the absent-key guard and removes the
 # fold — by the fix, never by a test edit.
 #
-# a0: the registry stays 20 reads / 21 writes / 41 total — this suite adds
-# NO tool (derived from server.py via registry-parity, never a literal to
-# re-pin). GREEN at HEAD.
+# a0: the registry reads 20 reads / 24 writes / 44 total post-AD-193 — this
+# suite adds NO tool. Attribution (AD-193 DECISIONS D4, absorbed, never
+# silent): this arm pinned 21/41 and went RED when AD-284 landed (2026-12-16
+# moved writes 21 -> 23 without re-pinning it; the suite aborted at a0, so
+# the drift went unseen), and AD-193's +1 (delete_checklist, 2026-12-17)
+# re-pins the literals to the 20/24/44 reality in the same commit. Designed
+# red until AD-193 C01 dev lands the verb.
 #
 # Each arm carries three fabricated-mutant controls: a copy of the tool with
 # the contract broken (the fold-only shape — today's shape; the
@@ -334,12 +338,13 @@ grade_arm() {
   ok "$arm[cf-140 tier-1 ruling]: the $key section-key contract holds — an absent key on a non-empty board document fails the call (the v12.99 source note — pinned, tag-verified: the exporter ALWAYS emits the section key, a present empty list is the only valid empty answer) and the extraction carries no or-[]/.get-default fold; the fold-only mutant reddens, the guard-with-fold mutant reddens, the late-guard mutant reddens"
 }
 
-# --- a0: the registry stays 20/21/41 — the fold pins add no tool --------
+# --- a0: the registry reads 20/24/44 — the fold pins add no tool (AD-193
+# --- re-pin; the two-cause attribution lives in the header comment) ---------
 if want a0; then
-  [ "$REG_READS" = "20" ] || fail "a0[cf-140 tier-1 ruling]: the registry has $REG_READS reads, want 20 (this suite adds NO tool — derived from $SERVER via $PARITY, never a literal to re-pin)"
-  [ "$REG_WRITES" = "21" ] || fail "a0[cf-140 tier-1 ruling]: the registry has $REG_WRITES writes, want 21 (read-side pins only; the 21-write base stays)"
-  [ "$REG_TOTAL" = "41" ] || fail "a0[cf-140 tier-1 ruling]: the registry total is $REG_TOTAL, want 41 (20 + 21; derived, never a literal to re-pin)"
-  ok "a0[cf-140 tier-1 ruling]: the registry derives 20 21 41 — the six fold pins add no tool"
+  [ "$REG_READS" = "20" ] || fail "a0[cf-140 tier-1 ruling]: the registry has $REG_READS reads, want 20 (this suite adds NO tool — derived from $SERVER via $PARITY)"
+  [ "$REG_WRITES" = "24" ] || fail "a0[cf-140 tier-1 ruling]: the registry has $REG_WRITES writes, want 24 (AD-193 re-pin: AD-284 moved 21->23 un-re-pinned, AD-193 adds delete_checklist -> 24; attribution in the header)"
+  [ "$REG_TOTAL" = "44" ] || fail "a0[cf-140 tier-1 ruling]: the registry total is $REG_TOTAL, want 44 (20 + 24; AD-193 re-pin, attribution in the header)"
+  ok "a0[cf-140 tier-1 ruling]: the registry derives 20 24 44 — the six fold pins add no tool"
 fi
 
 # --- p1: customFields (top-level) — proven (build() L256-259; streamArray L641) ---

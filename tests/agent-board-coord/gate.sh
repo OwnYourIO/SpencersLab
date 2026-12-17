@@ -1225,6 +1225,7 @@ if want t14; then
       .agents/plans/templates/STATE.json|\
       .agents/plans/templates/QUESTIONS.md|\
       .agents/plans/2026/2026-12-ad-273-feat-coord-question-triage/*|\
+      .agents/plans/2026/2026-12-ad-193-feat-wekan-mcp-delete-checklist-tool/*|\
       .agents/plans/2026/2026-11-cf-160-feat-move-gpus-to-gpu-cluster/*|\
       .agents/plans/2026/2026-11-cf-161-chore-update-radiance/*|\
       .agents/plans/2026/2026-12-cf-168-feat-cards-top-of-lists/*|\

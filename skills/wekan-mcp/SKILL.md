@@ -42,8 +42,8 @@ docs are claims and the live `tools/list` is fact.
 
 | Server id | Deployment | Write surface | Credential |
 |---|---|---|---|
-| `dev-boards` | dev cluster `mcp.dev.scifi.farm/boards` — the pipeline board-intake endpoint | full, 43 tools | login-minted server-side: `WEKAN_USERNAME` + `WEKAN_PASSWORD` from a Bitwarden LOGIN item (the base URL rides that item's URI field) — the agent never handles credentials |
-| `admin-global-wekan` | gpu `wekan-admin` deployment | full, 43 tools | one long-lived service-user bearer in the pod env |
+| `dev-boards` | dev cluster `mcp.dev.scifi.farm/boards` — the pipeline board-intake endpoint | full, 44 tools | login-minted server-side: `WEKAN_USERNAME` + `WEKAN_PASSWORD` from a Bitwarden LOGIN item (the base URL rides that item's URI field) — the agent never handles credentials |
+| `admin-global-wekan` | gpu `wekan-admin` deployment | full, 44 tools | one long-lived service-user bearer in the pod env |
 | `readonly-global-wekan` | gpu `wekan-readonly` deployment | none — with `WEKAN_MCP_READ_ONLY=true` write tools are never registered, so they are absent from `tools/list` and uncallable even by accident | same bearer story as the admin tier |
 
 All three run the image built from `containers/wekan-mcp`, and every read or
@@ -51,7 +51,7 @@ write is scoped to the service user's board membership. Deployment wiring and
 the raw-REST fallback are the `wekan-api` skill's ground.
 
 The cf-96 surface plus cf-106 C07's `get_card_details` and the cf-140 C11
-reads (43 = 20 reads + 23 writes, repo source; the C11 rows NOT deployed
+reads (44 = 20 reads + 24 writes, repo source; the C11 rows NOT deployed
 until the owner's C19 probe chain — probe `tools/list` before trusting any
 of it): reads
 `list_board_dependencies` (board-wide Red Strings lines), `list_card_dependencies`
@@ -101,7 +101,10 @@ the card's list from the single-card GET and failing loud (WekanError naming
 both states) on a redundant state before any PUT — and `update_card`'s trailing
 `archive` field, which must be the only writable field supplied; REST archive
 writes no card activity, no webhook, no `archivedAt` and no sole-parent
-subtask cascade (`list_card_activities` will not show it), change-history only.
+subtask cascade (`list_card_activities` will not show it), change-history only;
+plus AD-193's `delete_checklist` — the fourth bounded destructive verb, one
+named checklist on one named card per call (the item cascade is a property of
+the server), reachable under explicit owner direction only.
 
 **`preload_board` consumer law.** Everything above is this tool's own arg contract. The claim-time CONSUMER
 law — the mandatory `tools/list` probe, the lean ask that binds when the arg is advertised, and exactly which
@@ -111,11 +114,14 @@ never restated.
 **Creating a card.** `create_card` itself adds no checklist. On the AI-Dev
 board the board's card-creation rule provisions the five standard sets moments
 after the create answers, so a hand-run `add_checklist` on a card you just
-created lands a duplicate that the MCP surface has no verb to remove — never
+created lands a duplicate whose removal is an owner-directed repair, never a
+cleanup you reach for yourself — the bounded `delete_checklist` verb exists for
+exactly that owner direction, not for retrying around the rule — never
 hand-add a standard set, never pass a `default_checked` answer the human did
 not ask for on that card, and read the item-tick arguments as human-set only.
 The law, its one sanctioned exception (an owner-requested non-standard
-checklist) and the raw-REST route that recovers a duplicate are the `boards`
+checklist) and the duplicate's recovery paths — the bounded, owner-directed
+`delete_checklist` verb, and the raw-REST route — are the `boards`
 skill's Board facts Creation law — cited here, never restated; the row-level
 guidance is `references/call-shapes.md`.
 
@@ -137,8 +143,8 @@ human merge → ArgoCD sync → the MCPServer env entry); until then every deplo
 
 ## C11 read additions (cf-140)
 
-The cf-140 C11 reads — `list_card_activities` and `whoami` (43 = 20 reads
-+ 23 writes, repo source; NOT deployed until the owner's C19 probe chain —
+The cf-140 C11 reads — `list_card_activities` and `whoami` (44 = 20 reads
++ 24 writes, repo source; NOT deployed until the owner's C19 probe chain —
 probe `tools/list` before trusting either). Both stay `source-only 2026-11`
 until the owner's C19 probes upgrade them — the O6 ruling: the scoped
 `fields=activities` + `cardId` export behavior, the `modifiedAt`-no-bump
@@ -487,6 +493,8 @@ a refresh of the frozen one.
   member/user administration, imports/exports, and entity-level deletion
   (`delete_board`, `delete_card`, `delete_list`, `remove_member`). The
   destructive ops that ARE exposed stay bounded to one object each —
-  `remove_rule`, `delete_checklist_item`, and the cf-96 single-card-edge
-  removal — every one docstring-marked; `references/call-shapes.md` carries
-  the row per tool.
+  `remove_rule`, `delete_checklist_item`, the cf-96 single-card-edge
+  removal, and AD-193's `delete_checklist` (one named whole checklist; its
+  items and ticks cascade server-side, and standard-set duplicates wait on
+  explicit owner direction) — every one docstring-marked;
+  `references/call-shapes.md` carries the row per tool.
