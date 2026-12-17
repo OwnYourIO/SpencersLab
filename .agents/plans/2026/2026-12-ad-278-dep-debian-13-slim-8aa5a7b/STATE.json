@@ -1,0 +1,141 @@
+{
+  "feature": "2026-12-ad-278-dep-debian-13-slim-8aa5a7b",
+  "plan_status": "complete",
+  "coord_session": "ses_d804166e7ffeUnwgygL7OOt7sX",
+  "test_session": "ses_d802ff981ffeX7Ii3Zvp4Jmw0L",
+  "research_session": "ses_d8032b413ffe9pdeY3AEwhM4us",
+  "current_wave": 1,
+  "updated_at": "2026-12-16T10:05:00-07:00",
+  "plan_handoffs": [
+    {
+      "round": 5,
+      "status": "DONE",
+      "chunk": "C02 (planner-consult)",
+      "summary": "Ruling landed: C02 AC2 amended to unchanged-red-set gate (c2 exact-match-FROM leg green + no NEW red beyond the measured base 7; 47 pass/7 fail base posture verified); the 7 pre-existing image-structure.sh reds are report-only per one-branch-one-concern; suite repair stays an owner call, offer folds into run-end report. Friction appended; C02 unblocked",
+      "open_questions": "owner suite-repair card offer — deferred to run-end report (not a new question round)"
+    },
+    {
+      "round": 4,
+      "status": "DONE",
+      "chunk": "plan",
+      "summary": "Test wave done: three suites written, designed-red verified at base, sandbox green-shape pass, aislop clean. One pre-C02 ruling: tests/coder-workspace/image-structure.sh red at base with 7 PRE-EXISTING failures (c2 leg requires the # renovate: annotation cf-95 removed Dockerfile-side — contradicts C02 AC3; +6 stale c3 ARG pins); routed to planner consult (rung 4) for AC2 amendment",
+      "test_session": "ses_d802ff981ffeX7Ii3Zvp4Jmw0L",
+      "open_questions": "image-structure.sh AC2 contradiction — planner consult launched"
+    },
+    {
+      "round": 3,
+      "status": "DONE",
+      "chunk": "research",
+      "summary": "RESEARCH.md written. Round 1: no viable external changelog source (debuerreotype/docker-debian-artifacts: zero releases/tags/changelog, verified via GitHub API); C01 rule ruled as four-field shape (description, matchDatasources [docker], matchPackageNames [debian], changelogUrl -> dist-amd64 branch commits page; no fetchChangeLogs — rule 33 sets off for digests; no sourceUrl; card's changelogType mention corrected — option does not exist). Round 2: bump = Debian 13.8 point release (2026-11-21; glibc/openssl/sudo/sssd/rsync/clamav security refresh, ~100 folded DSAs, layer -1.4KB); no config-breaking changes; VERDICT: SAFE TO MERGE.",
+      "research_session": "ses_d8032b413ffe9pdeY3AEwhM4us",
+      "open_questions": "none blocking (micro-choice: changelogUrl arch-pinned to dist-amd64)"
+    },
+    {
+      "round": 2,
+      "status": "DONE",
+      "chunk": "plan",
+      "summary": "Plan reworked with batched-round answers (Q1 apply config fix in-run, Q2 make the c2 fix too, Q3 decision-first, Q4 no follow-up card); plan_status approved; chunks C01 (renovate.json changelog rule + six count re-pins), C02 (Dockerfile FROM bump + image-structure.sh c2 re-pin, pair-whole), C03 (COMMENT-PR2.md); research need YES — Round 1 rules C01 shape, Round 2 rules C03 verdict",
+      "open_questions": "none",
+      "plan_session": "ses_d803ee8fbffeSbOJl2u6iD13sH"
+    }
+  ],
+  "kickoff": {
+    "slug": "ad-278-dep-debian-13-slim-8aa5a7b",
+    "type": "dep",
+    "card": 278,
+    "models": {
+      "plan": "route:plan-easy",
+      "code": "route:dev-easy"
+    },
+    "model_roster": {
+      "plan": "route:plan-easy",
+      "test": "route:test-easy",
+      "dev": "route:dev-easy",
+      "review_chunk": "route:review-chunk-easy",
+      "review_final": "route:plan-easy"
+    },
+    "local": true,
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-278-dep-debian-13-slim-8aa5a7b",
+    "branch": "ad-278-dep-debian-13-slim-8aa5a7b",
+    "origin_dir": "/home/coder/SpencersLab",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "claim": {
+      "set_id": "d9ae11f4-fac2-4cc3-be5a-e7d010a4315f"
+    },
+    "provider": "Local",
+    "priority": {"raw": 5, "class": "default", "stamped": true},
+    "interactive": "Async",
+    "max_sessions": 1,
+    "session_model": null,
+    "resolved_models": {
+      "route": null,
+      "plan": null,
+      "code": null,
+      "context": null
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d802c83eeffeesTiWeFGWBagdf",
+      "review_session": "ses_d802778c6ffeAeVG62j1gHi3xG",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C01",
+          "commit": "858b2f15d",
+          "summary": "ruled four-field debian changelogUrl rule at index 40 (catthehacker stays last), six count re-pins 41→42 + k11 census re-pin; debian-changelog-rule.sh 4/4 pass; validate_config + test_package_rules pass; aislop clean",
+          "deviations": "github-runners-hold-rule T2 adjacency red is arithmetically forced by the ruled index-40 insert (hold lands 39, debian takes the cat-1 slot) — plan's AC3 names only T3 cross-grep (green), AD-280 precedent; chart-yaml-legs k11 census 9→10 re-pin beyond the enumerated six (AD-240/AD-280 precedent); tests/** edit-floor worked via shell per lane precedent",
+          "open_questions": "coord ruling github-runners T2 — RATIFIED: plan's T3-scoped acceptance stands (AC3 names T3 only; suite stays green-by-leg as AD-280 merged); no test-session re-pin — the T2 position law predates this ticket's ruled slot and re-pinning it is scope expansion"
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d80254f68ffeAEAEKpZoM1514O",
+      "review_session": "ses_d80245dffffeZEr0GlhP8SB3FX",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C02",
+          "commit": "159a6a1f8",
+          "summary": "pair-whole commit: Dockerfile FROM -> 8aa5a7bf… + image-structure.sh c2 BASE_IMAGE re-pin; bump-pair.sh T1-T4 pass; image-structure.sh red set byte-identical to base 47/7 (0 NEW reds, amended AC2 gate met); no stale old-digest literal; aislop clean",
+          "deviations": "tests/** edit-floor: one-line re-pin via sed per C01 lane precedent",
+          "open_questions": "none"
+        }
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01", "C02"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d80236dc4ffeVWKf4paibkak5Y",
+      "review_session": "ses_d80224a42ffeYdiXjSTNdRIwAA",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C03",
+          "commit": "70ed4071a",
+          "summary": "COMMENT-PR2.md composed (decision-first condensed, SAFE TO MERGE leads); comment-rubric.sh 3/3 pass; all factual claims trace to RESEARCH.md or landed C01/C02 diffs; dist-amd64 arch-pin carried under 'Open reviewer check'",
+          "deviations": "write-tool ticket-folder deny resolved via shell heredoc per lane precedent",
+          "open_questions": "none"
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

@@ -16,7 +16,10 @@
 # redden catthehacker-changelog-url-rule.sh T2 (tail-position law). AD-228's
 # apache/tika rule (owner-owned) now sits after catthehacker, so T2's
 # cat-thehacker-last half is a sanctioned pre-existing red on main; T3 is the
-# load-bearing pin here.
+# load-bearing pin here. AD-278's debian changelogUrl rule now sits between
+# the hold and catthehacker (index 46, after AD-279's gpt-researcher rule),
+# reddening T2's adjacency half by the ruled insert's design — the plan
+# scopes this suite's run to the T3 leg.
 #
 # T3 also greps the five count-pin literals this wave re-pins (pair-whole
 # law, AD-214/AD-221 lesson): a future rule landing without a re-pin reds
@@ -36,7 +39,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 RENOVATE="renovate.json"
-EXPECTED_RULES=47
+EXPECTED_RULES=49
 
 checks=0
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
@@ -138,23 +141,25 @@ PY
 fi
 
 # ---------------------------------------------------------------------------
-# T3 [AC3]: renovate.json carries exactly 47 packageRules, and each of the
-#    five count-pin literals reads 47 — the pair-whole law re-pins them in
+# T3 [AC3]: renovate.json carries exactly 49 packageRules, and each of the
+#    five count-pin literals reads 49 — the pair-whole law re-pins them in
 #    the same wave as the rule, and this grep keeps a future rule that
 #    lands without a re-pin from passing here silently. (AD-226 wrote this
 #    pin at 41; AD-250 C02's golang changelogUrl rule moves it to 42, AD-234 C02's
 #    ilias rule to 43, AD-248's erpnext + AD-228's tika to 45, and the AD-240
-#    docker changelog-source rule to 46.)
+#    docker changelog-source rule to 46, the AD-280 busybox changelogUrl rule
+#    to 47, and the AD-279 gpt-researcher rule to 48; AD-278's debian
+#    changelogUrl rule moves it to 49.)
 # ---------------------------------------------------------------------------
 if want t3; then
-  python3 - "$RENOVATE" "$EXPECTED_RULES" <<'PY' || fail "T3 [AC3]: renovate.json packageRules total must be $EXPECTED_RULES (AD-250 C02's golang changelogUrl rule brought 41 to 42; the AD-234 srsolutions/ilias sourceUrl rule brought 42 to 43; the AD-248 erpnext rules and the AD-228 apache/tika rule bring 43 to 45, and the AD-240 docker changelog-source rule brings 45 to 46, and the AD-280 busybox changelogUrl rule brings 46 to $EXPECTED_RULES)"
+  python3 - "$RENOVATE" "$EXPECTED_RULES" <<'PY' || fail "T3 [AC3]: renovate.json packageRules total must be $EXPECTED_RULES (AD-250 C02's golang changelogUrl rule brought 41 to 42; the AD-234 srsolutions/ilias sourceUrl rule brought 42 to 43; the AD-248 erpnext rules and the AD-228 apache/tika rule bring 43 to 45, and the AD-240 docker changelog-source rule brings 45 to 46, and the AD-280 busybox changelogUrl rule brings 46 to 47, the AD-279 gpt-researcher rule brings 47 to 48, and the AD-278 debian changelogUrl rule brings 48 to $EXPECTED_RULES)"
 import json, sys
 cfg = json.load(open(sys.argv[1]))
 expected = int(sys.argv[2])
 rules = cfg.get('packageRules', [])
 if len(rules) != expected:
     print(f'packageRules has {len(rules)} entries, expected {expected} '
-          f'(the AD-250 golang rule brought 41 to 42; the AD-234 srsolutions/ilias sourceUrl rule brought 42 to 43; the AD-248 erpnext rules and the AD-228 apache/tika rule bring 43 to 45, and the AD-240 docker changelog-source rule brings 45 to 46, and the AD-280 busybox changelogUrl rule brings 46 to {expected})',
+          f'(the AD-250 golang rule brought 41 to 42; the AD-234 srsolutions/ilias sourceUrl rule brought 42 to 43; the AD-248 erpnext rules and the AD-228 apache/tika rule bring 43 to 45, and the AD-240 docker changelog-source rule brings 45 to 46, and the AD-280 busybox changelogUrl rule brings 46 to 47, the AD-279 gpt-researcher rule brings 47 to 48, and the AD-278 debian changelogUrl rule brings 48 to {expected})',
           file=sys.stderr)
     sys.exit(1)
 PY
@@ -171,7 +176,7 @@ PY
   do
     file="${pin%%:*}"; literal="${pin#*:}"
     grep -qF "$literal" "$file" \
-      || fail "T3 [AC3]: $file count pin does not read '$literal' — the AD-226 re-pin to $EXPECTED_RULES is missing (pair-whole law)"
+      || fail "T3 [AC3]: $file count pin does not read '$literal' — the AD-278 re-pin to $EXPECTED_RULES is missing (AD-226 precedent: pair-whole law)"
   done
   ok "T3 [AC3]: packageRules total is $EXPECTED_RULES and all five count pins read $EXPECTED_RULES"
 fi

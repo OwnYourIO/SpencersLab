@@ -213,7 +213,9 @@ need(set(cfg) == KEYS,
 # C02's busybox link-only changelogUrl rule is the 47th at index 43
 # (busybox==hold-1). AD-279 C03's gpt-researcher link-only rule is the 48th
 # at index 45, between the github-runners hold and catthehacker
-# (tail-position law).
+# (tail-position law). AD-278 inserts its debian digest-only changelogUrl rule
+# as the 49th at index 46, immediately before catthehacker (the AD-228 tika
+# tail stays last — owner-owned).
 # Legs: AD-166 C01's deletion of the inert '# changelog:'/'#
 # sourceUrl:' override manager takes them 13 to 12 (a regex manager copies
 # only its validMatchFields groups, so its sourceUrl capture was always
@@ -221,7 +223,7 @@ need(set(cfg) == KEYS,
 # Renovate single-manages the Coder workspace toolchain pins) takes 12 to
 # 13 — each count re-pin lands in the same commit as the rule it counts
 # (pair-whole law).
-need(len(rules) == 48, f'packageRules has {len(rules)} entries, expected 48 (cf-135 D14\'s 9 + cf-6\'s calendar rule + the run -4 alpine/helm hold = 11, main\'s run-454 gpt-researcher python-base hold = 12, then AD-166\'s release-notes rules appended after the .agents/** kill-switch (23 at C01; C03 removed the no-op golang rule per D33-2A) = 34, plus AD-218\'s dotnet, AD-217\'s mariadb, AD-216\'s MinusPod and AD-224\'s node rules = 38, AD-221\'s link-only catthehacker/ubuntu changelogUrl rule appends the 39th at the END, AD-227 C02\'s per-dep sourceUrl rule for gnetId 1860 is the 40th (inserted mid-tail at index 32 behind every pinned slot), AD-226\'s github-runners hold rule inserts at index 39 as the 41st, immediately before catthehacker, which stays last (tail-position law), and AD-250 C02\'s link-only golang changelogUrl rule inserts at index 39 as the 42nd, immediately before the AD-226 github-runners hold (catthehacker stays last), and AD-234 C02\'s srsolutions/ilias sourceUrl rule inserts at index 40 as the 43rd, immediately after the AD-250 golang rule (mid-tail behind every pinned slot), pair-whole law; the AD-248 erpnext rules and the AD-228 apache/tika rule land behind them (tika after catthehacker — main layout, owner-owned), and the the AD-240 docker changelog-source rule is the 46th, inserted at index 42 immediately before the github-runners hold rule (docker==hold-1), and AD-280 C02\'s busybox link-only changelogUrl rule is the 47th, inserted at index 43 immediately before the github-runners hold rule (busybox==hold-1; tika stays last — owner-owned tail), and AD-279 C03\'s gpt-researcher link-only rule is the 48th, inserted at index 45 between the github-runners hold and catthehacker (tail-position law; tika stays last — owner-owned tail))))')
+need(len(rules) == 49, f'packageRules has {len(rules)} entries, expected 49 (cf-135 D14\'s 9 + cf-6\'s calendar rule + the run -4 alpine/helm hold = 11, main\'s run-454 gpt-researcher python-base hold = 12, then AD-166\'s release-notes rules appended after the .agents/** kill-switch (23 at C01; C03 removed the no-op golang rule per D33-2A) = 34, plus AD-218\'s dotnet, AD-217\'s mariadb, AD-216\'s MinusPod and AD-224\'s node rules = 38, AD-221\'s link-only catthehacker/ubuntu changelogUrl rule appends the 39th at the END, AD-227 C02\'s per-dep sourceUrl rule for gnetId 1860 is the 40th (inserted mid-tail at index 32 behind every pinned slot), AD-226\'s github-runners hold rule inserts at index 39 as the 41st, immediately before catthehacker, which stays last (tail-position law), and AD-250 C02\'s link-only golang changelogUrl rule inserts at index 39 as the 42nd, immediately before the AD-226 github-runners hold (catthehacker stays last), and AD-234 C02\'s srsolutions/ilias sourceUrl rule inserts at index 40 as the 43rd, immediately after the AD-250 golang rule (mid-tail behind every pinned slot), pair-whole law; the AD-248 erpnext rules and the AD-228 apache/tika rule land behind them (tika after catthehacker — main layout, owner-owned), and the the AD-240 docker changelog-source rule is the 46th, inserted at index 42 immediately before the github-runners hold rule (docker==hold-1), and AD-280 C02\'s busybox link-only changelogUrl rule is the 47th, inserted at index 43 immediately before the github-runners hold rule (busybox==hold-1; tika stays last — owner-owned tail), and AD-279 C03\'s gpt-researcher link-only rule is the 48th, inserted at index 45 between the github-runners hold and catthehacker (tail-position law; tika stays last — owner-owned tail)); and AD-278\'s debian digest-only changelogUrl rule inserts at index 46 as the 49th, immediately before catthehacker (the AD-228 tika tail stays last — owner-owned), pair-whole law))))')
 need(len(legs) == 13, f'customManagers has {len(legs)} legs, expected 13 (AD-166 C01 deletes the "# changelog:"/"# sourceUrl:" override manager — its sourceUrl capture was always dropped, a regex manager copies only its validMatchFields groups — taking 13 to 12, and main\'s coder-templates npm-pin leg takes 12 to 13)')
 need(cfg.get('$schema') == 'https://docs.renovatebot.com/renovate-schema.json',
      f'$schema is {cfg.get("$schema")!r}')
@@ -237,7 +239,7 @@ PY
 then
   fail "m5: see the m5 detail above"
 fi
-ok "m5: 48 packageRules / 13 customManager legs and the pinned 13-key top-level keyset with every immutable value intact"
+ok "m5: 49 packageRules / 13 customManager legs and the pinned 13-key top-level keyset with every immutable value intact"
 
 # --- m6: workflow image line native shape (order-tolerant) ----------------------
 if [ ! -f "$WF" ]; then

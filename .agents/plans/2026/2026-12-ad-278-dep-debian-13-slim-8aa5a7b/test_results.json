@@ -1,0 +1,33 @@
+{
+  "agent": "agent-test",
+  "date": "2026-12-16",
+  "chunks": ["C01", "C02", "C03"],
+  "tests": {
+    "C01": {
+      "test_file": "tests/renovate/debian-changelog-rule.sh",
+      "t1": "AC1 — renovate.json parses; exactly one packageRule with matchDatasources [docker] + matchPackageNames [debian]; key set exactly the RESEARCH-ruled four {description, matchDatasources, matchPackageNames, changelogUrl}; changelogUrl the ruled dist-amd64 commits page",
+      "t2": "AC2 tail-position law (rebased posture) — rule immediately before catthehacker; catthehacker at len(rules)-2 with the AD-228 apache/tika owner-owned tail last after it",
+      "t3": "AC3 — packageRules total 48; six count-pin literals read 48 (forgejo-renovate, chart-yaml-legs, forgejo-move-config, services-values-pins, kubernetes-mcp-version-floor, github-runners-hold-rule EXPECTED_RULES); each of the six files names AD-278",
+      "t4": "AC2 diff-leg — rebase-base..HEAD: single-rule insert, everything before base's catthehacker byte-identical, catthehacker + tika tail shifted unchanged, insert slot (base cat index = 45) is the docker/debian rule; DIFF_RANGE default re-anchored to merge-base origin/main HEAD (local main lags the rebase)"
+    },
+    "C02": {
+      "test_file": "tests/ad-278-dep-debian-13-slim/bump-pair.sh",
+      "t1": "AC1/AC4 — Dockerfile FROM line exactly 'FROM debian:13-slim@sha256:8aa5a7bf...' (whole-line -x match)",
+      "t2": "AC2/AC4 — image-structure.sh BASE_IMAGE exactly the new-digest literal",
+      "t3": "pair-whole — neither bumped file carries the old digest 62bd423aeee9...",
+      "t4": "AC3 (addition beyond the chunk's T1-T3 list) — no '# renovate:' annotation above FROM (cf-95 D10); green at base, guards against re-adding"
+    },
+    "C03": {
+      "test_file": "tests/ad-278-dep-debian-13-slim/comment-rubric.sh",
+      "t1": "AC anchors — Round 1/Round 2 sections, both full digests, debuerreotype/docker-debian-artifacts, SAFE TO MERGE, image-structure.sh, PR #2 URL, C01 rule anchor (dist-amd64 changelogUrl + renovate.json), RENOVATE_GITHUB_COM_TOKEN",
+      "t2": "AC2/AC5/AC6 — verdict line precedes Round 1 (decision-first, Q3); merge-requirements and sources sections present",
+      "t3": "AC7 negatives — 'NEEDS REVIEW'/'NEEDS CONFIGURATION' absent; every 'close' line owner-framed (agents never ask to close PR #2)"
+    }
+  },
+  "state_at_write": "all three suites RED at base by design: debian-changelog-rule T1 fails (no debian rule; T4 also red — head==base), bump-pair T1 fails (old digest present), comment-rubric fails precondition (COMMENT-PR2.md absent)",
+  "rebase_repair": "2026-12-16: branch rebased onto origin/main (base 202388030; main absorbed PR #2 and grew renovate.json 41→47 with the AD-228 tika tail after catthehacker). debian-changelog-rule.sh repaired to the rebased posture: T3 EXPECTED_RULES 42→48 (all six suite pins already read 48, each naming AD-278), T2 re-expressed (rule immediately before catthehacker; catthehacker at len-2, tika tail last — owner-owned), T4 prefix/tail legs anchored to base's catthehacker index (45) instead of stale index-40 literals, DIFF_RANGE default re-anchored to merge-base origin/main HEAD (local main lags the rebase). Post-repair: C01 4/4 ok, C02 4/4 ok, C03 3/3 ok. catthehacker-changelog-url-rule.sh T2 red — main-side pre-existing (tika tail after catthehacker; suite untouched by this branch, verified via git diff on the rebase base).",
+  "rebase_repair_2": "2026-12-16: second rebase onto origin/main cd655bc35 (AD-279's gpt-researcher rule merged; main 48, branch 49 — debian 46, catthehacker 47, tika 48 last, gpt-researcher 45 before the rule). Only T3's count needed the re-pin (48→49 + messages); all six suite pins already read 49 naming AD-279/AD-278; T2/T4 resolved correctly as-is via their base-anchored legs (base cat at 46). github-runners-hold-rule.sh: T1/T3 green (T3 = 49), T2 red by the ruled insert's design — its own committed header scopes this suite's run to the T3 leg (adjacency half broken by the index-46 insert; last-half by the main-side tika tail, equally red at the rebase base).",
+  "green_shape_verified": "sandbox clone with the simulated post-dev tree (ruled rule inserted at index 40, six pins re-read 42 + AD-278 named, both digests bumped, rubric-satisfying COMMENT-PR2.md): C01 4/4 ok, C02 4/4 ok, C03 3/3 ok",
+  "pre_existing_suite_red": "tests/coder-workspace/image-structure.sh is red on the rebased tree with 8 failures unrelated to the digest pair (the c2 digest leg itself passes): the c2 annotation leg REQUIRES a '# renovate: datasource=docker depName=debian' comment above FROM (contradicts C02 AC3 — cf-95 C01 f9a08f133 removed it Dockerfile-side without removing the suite leg) plus 7 stale c3 ARG version pins (NODE, GO, HELM, KUBECTL, UV, OPENCODE, OPENCHAMBER — main moved on after the suite's pins). Report-only per the plan's one-branch-one-concern clause; coord ruling still owed on the AC3-vs-suite contradiction.",
+  "notes": "no helm, no network — pure git/grep/python3 static suites; DIFF_RANGE env override on the C01 diff leg per the external-dns house pattern"
+}

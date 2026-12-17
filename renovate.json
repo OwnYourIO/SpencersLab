@@ -674,6 +674,16 @@
       "changelogUrl": "https://github.com/assafelovic/gpt-researcher/releases"
     },
     {
+      "description": "AD-278: debian digest-only updates — upstream debuerreotype/docker-debian-artifacts publishes zero GitHub releases/tags and no changelog file (master tree: LICENSE, README.md, download.sh, generate-stackbrew-library.sh), and digest updates carry no version for release filtering; the dist-amd64 branch commit history (\"Update to YYYYMMDD for amd64\") is the de facto changelog — link it link-only, zero lookup impact (AD-221 pattern).",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "debian"
+      ],
+      "changelogUrl": "https://github.com/debuerreotype/docker-debian-artifacts/commits/dist-amd64"
+    },
+    {
       "description": "AD-221: catthehacker/ubuntu act images carry a malformed OCI source label (github.com/catthehacker/catthehacker/docker_images, 404 — upstream workflow bug: IMAGE_LABEL_REPO=${{ github.repository }} doubles the owner) and Renovate's curated source-urls list has no entry; the upstream repo publishes zero releases/tags and no CHANGELOG, and digest-only updates change no version, so embedded notes are unreachable. Link the upstream commit history (the de facto changelog, weekly scheduled rebuilds) link-only — zero lookup impact.",
       "matchDatasources": [
         "docker"
