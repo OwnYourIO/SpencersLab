@@ -231,11 +231,16 @@ const SUPPORTED = ['github-tags', 'github-releases', 'git-refs', 'node-version',
 // AD-247's C01 link-only reloader enrichment — reloader carry two fields). AD-229/
 // AD-230 widened the match-scope key to matchDepNames on the toolhive-operator
 // rule — the D33-1A-style vocabulary expansion, the rule's own shape pinned by
-// toolhive-oci-depname-rule.sh. Full census 28 / 17 / 1 across all 49 rules
-// (AD-250 C02's link-only golang changelogUrl rule is the 11th changelogUrl
-// carrier and AD-234 C02's srsolutions/ilias rule is the 26th sourceUrl
-// carrier, the AD-240 docker changelog-source rule the 27th sourceUrl +
-// 14th changelogUrl carrier, and AD-278's debian digest-only changelogUrl rule the 17th changelogUrl carrier; AD-226's github-runners hold carries none of
+// toolhive-oci-depname-rule.sh. Full census 28 / 17-or-18 / 1 across all 49
+// rules (AD-250 C02's link-only golang changelogUrl rule is the 11th
+// changelogUrl carrier and AD-234 C02's srsolutions/ilias rule is the 26th
+// sourceUrl carrier, the AD-240 docker changelog-source rule the 27th
+// sourceUrl + 14th changelogUrl carrier, and AD-278's debian digest-only
+// changelogUrl rule the 17th changelogUrl carrier; AD-235 C02 is conditional:
+// the seaweedfs carrier's changelogUrl ships only on a gap verdict, so the
+// link expectation derives from that rule's own state — both C02 outcomes
+// land green, and any carrier outside the sanctioned 17 + optional seaweedfs
+// 18th still reddens; AD-226's github-runners hold carries none of
 // the three): the tail's
 // 26 / 15 / 1 plus the two
 // pre-kill-switch carriers enriched in place (rule 5 alpine/helm hold —
@@ -252,12 +257,23 @@ const census = (rs) => ({
   off: atIdx(rs, (r) => r.fetchChangeLogs === 'off'),
 });
 const censusText = (c) => `sourceUrl ${c.src.length} / changelogUrl ${c.link.length} / fetchChangeLogs-off ${c.off.length}`;
-const shapeOk = (c) => c.src.length === 28 && c.link.length === 17 && c.off.length === 1;
+// AD-235: the seaweedfs changelogUrl enrichment is conditional (C02 ships it
+// only on a gap verdict; the round-1 verdict was no-gap), so the link
+// expectation derives from the ruled carrier's own state — 17 when it carries
+// no changelogUrl, 18 when it does. Deriving from the ONE ruled carrier keeps
+// the census live against unrelated carriers while both C02 outcomes land
+// green; the enriched value itself is pinned in the k14 leg.
+const SW_RELEASES_URL = 'https://github.com/seaweedfs/seaweedfs/releases';
+const swRule = rules.find((r) => Array.isArray(r.matchPackageNames)
+  && r.matchPackageNames.includes('seaweedfs')
+  && r.sourceUrl === 'https://github.com/seaweedfs/seaweedfs');
+const swEnriched = !!swRule && typeof swRule.changelogUrl === 'string';
+const shapeOk = (c) => c.src.length === 28 && c.link.length === (swEnriched ? 18 : 17) && c.off.length === 1;
 {
   const c = census(rules);
   const problems = [];
   if (rules.length !== 49) problems.push(`packageRules has ${rules.length} entries, expected 49 (the 12 rules ahead of AD-166 — indices 0–11, the .agents/** kill-switch at 11 — the 22 AD-166 release-notes rules behind it, plus AD-218's dotnet, AD-217's mariadb, AD-216's MinusPod, AD-224's node, AD-221's catthehacker/ubuntu and AD-227's gnetId-1860 sourceUrl rules (inserted mid-tail at index 32), AD-226's github-runners hold rule inserted at index 39 immediately before catthehacker, which stays last — tail-position law, and AD-250 C02's link-only golang changelogUrl rule inserted at index 39 immediately before the AD-226 github-runners hold, and AD-234 C02's srsolutions/ilias sourceUrl rule inserted at index 40 immediately after the AD-250 golang rule (mid-tail behind every pinned slot, catthehacker stays last), and AD-248 C02's erpnext helm link-only rule inserted at index 35, loki-adjacent (same helm/link-only class), shifting golang from index 39 to 40 and the AD-234 rule from index 40 to 41 — all arrivals coexist, catthehacker stays last, and AD-228 inserts the apache/tika changelogUrl rule as the 45th, last in the tail after catthehacker (AD-248's arrival never displaced it), and the AD-240 docker changelog-source rule is the 46th, inserted at index 42 immediately before the github-runners hold rule (docker==hold-1), and AD-280 C02's busybox link-only changelogUrl rule is the 47th, inserted at index 43 immediately before the github-runners hold rule (busybox==hold-1; tika stays last — owner-owned tail), and and AD-279 C03's gpt-researcher link-only rule is the 48th, inserted at index 45 between the github-runners hold and catthehacker (tail-position law; tika stays last — owner-owned tail), and AD-278's debian digest-only changelogUrl rule is the 49th, inserted at index 46 immediately before catthehacker (the AD-228 tika tail stays last — owner-owned)`);
-  if (!shapeOk(c)) problems.push(`expected 28 sourceUrl + 17 changelogUrl + 1 fetchChangeLogs-off rule, got ${censusText(c)}`);
+  if (!shapeOk(c)) problems.push(`expected 28 sourceUrl + ${swEnriched ? 18 : 17} changelogUrl + 1 fetchChangeLogs-off rule, got ${censusText(c)}`);
   const killIdx = rules.findIndex((r) => Array.isArray(r.matchFileNames) && r.matchFileNames.includes('.agents/**'));
   const notesIdx = [...c.src, ...c.link, ...c.off];
   // The sanctioned pre-kill-switch carriers are exactly the two in-place
@@ -367,8 +383,14 @@ const shapeOk = (c) => c.src.length === 28 && c.link.length === 17 && c.off.leng
   }
   if (sw.length !== 1) problems.push(`${sw.length} packageRules name seaweedfs with sourceUrl https://github.com/seaweedfs/seaweedfs, expected exactly 1 (D35)`);
   else if (sw[0].versioning !== 'semver-coerced') problems.push(`the seaweedfs rule's versioning is ${JSON.stringify(sw[0].versioning)}, expected "semver-coerced" (D35: 0 of 6 tag pairs resolve under the inherited helm default — the wekan lesson)`);
+  // AD-235 branch-aware: when the conditional enrichment ships, the rule
+  // carries the literal releases link; when it does not, absence IS the
+  // recorded no-op verdict — neither state fails, a third URL does.
+  if (sw.length === 1 && sw[0].changelogUrl !== undefined && sw[0].changelogUrl !== SW_RELEASES_URL) {
+    problems.push(`the seaweedfs rule's changelogUrl is ${JSON.stringify(sw[0].changelogUrl)}, expected ${SW_RELEASES_URL} when the AD-235 enrichment ships (link-only; absent = the recorded no-op verdict)`);
+  }
   if (problems.length) for (const pr of problems) bad(`k14: ${pr}`);
-  else ok(`k14: the wekan rule (${wk[0].sourceUrl}, ${JSON.stringify(wk[0].matchFileNames)}) names the ${deps.length} wekan deps of ${homeChart} (version ${deps.map((d) => d.version).join('/')}), and the seaweedfs rule is semver-coerced (D35)`);
+  else ok(`k14: the wekan rule (${wk[0].sourceUrl}, ${JSON.stringify(wk[0].matchFileNames)}) names the ${deps.length} wekan deps of ${homeChart} (version ${deps.map((d) => d.version).join('/')}), and the seaweedfs rule is semver-coerced (D35), changelogUrl ${sw.length === 1 && typeof sw[0].changelogUrl === 'string' ? 'present (AD-235 enrichment shipped)' : 'absent (AD-235 no-op verdict)'}`);
 }
 
 // --- k15 mutation [C01 AC1]: the k11 census is live, not vacuous -------------

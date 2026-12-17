@@ -1,6 +1,6 @@
 ---
 name: dependency-management
-description: Use when researching or acting on a Renovate dependency-update PR in this repo, tracing where a container/image/chart version is pinned, working out why Renovate shows no Release Notes for a dep, configuring Renovate changelog/release-notes tracking, or validating a renovate.json change. Primary worked example is ghcr.io/mostlygeek/llama-swap on the Forgejo-hosted lab (git.spencerslab.com), but the mechanics generalize to any docker/chart dep.
+description: Use when researching or acting on a Renovate dependency-update PR in this repo, tracing where a container/image/chart version is pinned, working out why Renovate shows no Release Notes for a dep — or why Release Notes are present but compare-links-only — configuring Renovate changelog/release-notes tracking, or validating a renovate.json change. Primary worked example is ghcr.io/mostlygeek/llama-swap on the Forgejo-hosted lab (git.spencerslab.com), but the mechanics generalize to any docker/chart dep.
 ---
 
 # Dependency Management
@@ -29,7 +29,17 @@ This is a growing reference — expand it as new deps are worked.
    tests/evidence/archived-workflows is the authoritative set.
 3. **Round 1 — changelog source.** Does upstream maintain a changelog? Is the source repo
    accessible? Can Renovate fetch/embed it? (See "Renovate changelog mechanics" below — this is
-   where the traps live.)
+   where the traps live.) **Verify the source actually has prose before believing any notes
+   verdict.** After resolving `sourceUrl`, read the target release via the platform API
+   **using the upstream tag form** (`releases/tags/<tag>` — never the dep-version form, never a
+   guessed `v` prefix: a 404 error JSON read as "empty body" is itself a trap, and AD-235's
+   kickoff brief carried exactly that misread), assert the response is a release object
+   (`tag_name` present), and check the body length. Also scan the repo root for a CHANGELOG
+   file. Outcomes: **body rich** → the ceiling is the matcher (trap 2 levers apply, with
+   AD-207's `extractVersion` caveat); **body empty/absent or no CHANGELOG and no bodies** →
+   trap 3, record the compare-links ceiling, ship no config change; **404 on the tag form you
+   tried** → you have the wrong tag form or the wrong repo, go back to trap 1/2, do not
+   conclude "empty".
 4. **Round 2 — version-change analysis.** Diff the config schema between the two versions, read
    the release notes, ground risks in how THIS repo deploys the dep. Produce a recommendation:
    **safe to merge / needs review / needs configuration changes.**
@@ -57,7 +67,8 @@ only), so a stale pin will NOT block the merge — it is a human/discretion leg.
 
 How Renovate decides to embed Release Notes: it resolves a `sourceUrl` for the dep, checks the
 platform is supported, looks for Releases metadata / known changelog filenames, filters releases
-to the PR's version, and embeds. Two independent defects can each silently produce a note-less PR:
+to the PR's version, and embeds. Three failure modes each silently produce a note-less or
+compare-links-only PR:
 
 1. **Wrong-repo `sourceUrl`.** The docker datasource reads `sourceUrl` from the
    `org.opencontainers.image.source` / `org.label-schema.vcs-url` label of the **latest-stable**
@@ -71,8 +82,22 @@ to the PR's version, and embeds. Two independent defects can each silently produ
    tag family (`vN`) are structurally different strings. Renovate 45.28.5's matcher
    (`release-notes.ts` `getReleaseNotes`) tries `tag.endsWith(version)`, then `r.tag === version`,
    `r.tag === 'v'+version`, `r.tag === gitRef` — none bridge `unified-vulkan-281` to `v281`. This
-   is the same class as the wekan finding in cf-166: a tag-vs-version mismatch yields **no section
-   at all**, not even compare links.
+   is the same class as the wekan finding in cf-166 — but trap 2's PR output VARIES by dep:
+   wekan yielded **no section at all**, not even compare links, while AD-235's seaweedfs yields a
+   section of **compare links only** (45.35.2's compare-URL fallback), so bullet 3's output is
+   indistinguishable from trap 2's.
+
+3. **Matched release, no prose (the compare-links ceiling).** The association succeeds — or
+   the changelog-FILE path finds nothing — and the source simply has no prose to embed: empty
+   release bodies, or a repo with no CHANGELOG file and no release notes. 45.35.2's
+   `addReleaseNotes` falls back under `// If there is no release notes, at least try to show
+   the compare URL`, so the PR renders a Release Notes section of compare links only —
+   **output-identical to trap 2**, which is why the PR alone cannot tell you which trap you
+   are in. **No renovate.json option manufactures prose**: `sourceUrl` only re-points,
+   `changelogUrl` is link-only, `extractVersion` only adds a matcher arm (and is unsafe — see
+   above), `fetchChangeLogs` is an on/off + truncation gate. Compare-links (or a hand-curated
+   summary distilled from the commit/PR history between the two tags) is the ceiling; the only
+   path to an auto-embedded changelog is upstream writing one.
 
 **`extractVersion` is NOT a safe bridge here.** It transforms only the datasource's releases, never
 `currentValue`; no single `versioning` satisfies both the lookup `isValid` gate (needs
@@ -91,6 +116,8 @@ GHCR tags in a `vN`-matching form, or tag GitHub releases `unified-vulkan-N`).
 in-session): when a dependency-updated dep has an upstream changelog source but its renovate.json
 rule lacks `sourceUrl`/`changelogUrl` — or has no rule at all — add the validated packageRule
 (the shape above: `sourceUrl` + link-only `changelogUrl`) as part of the work. No question.
+The policy does not fire when the check finds no prose source (trap 3): there is then nothing
+to wire, and shipping a rule that pretends otherwise is worse than the compare-links ceiling.
 
 ## Renovate config options that matter
 
@@ -170,6 +197,28 @@ rule lacks `sourceUrl`/`changelogUrl` — or has no rule at all — add the vali
   double-JSON-encoded) — content flows forge→execute with zero transcription. C04's recorded
   decision: `.agents/plans/2026/2026-12-cf-214-dep-alpine-helm-v3-22-2/DECISIONS.md`; the durable
   fix (execute runtime filesystem access) is a separate agent-context card candidate.
+
+## Known findings: seaweedfs 4.50 → 4.58.0 (AD-235)
+
+- **Release bodies are RICH — the kickoff brief's "all bodies empty (length 0)" claim was a
+  misread, overridden by live re-verification (2026-12-16):** every `4.50`–`4.58` release body
+  is a 1.5 KB–46 KB `## What's Changed` PR list ending `**Full Changelog**: …/compare/…`. The
+  brief's "empty" traced to querying the releases API in the dep-version form
+  (`releases/tags/4.58.0`) or a guessed v-prefix (`releases/tags/v4.58`) — a 404 error JSON
+  carries no `body` field, so an extraction defaulting to 0 reports "empty" — and to response
+  truncation on the asset-heavy payloads. This is exactly the misread the workflow's Round-1
+  CHECK guards against: query in the upstream tag form, assert a release object.
+- **No CHANGELOG-shaped file at repo root** (46 root entries verified); tags are 2-segment
+  `4.58`…`4.00` (plus legacy `v3.33`/`v0.70beta`) — no `v4.x`, no 3-segment `4.x.y` tag exists.
+- **The PR's compare-links-only section is trap 2, not trap 3:** the 2-segment tag `4.58` vs
+  the 3-segment chart version `4.58.0` bridges no matcher arm at 45.35.2 (`endsWith`, the four
+  equality arms, and the unset `extractVersion` arm — none engage), so the embedded body cannot
+  match; the section itself renders from the compare-URL fallback. Seaweedfs is thus the trap-2
+  instance whose output VARIES from cf-166's wekan (no section at all) — the variance that makes
+  the PR alone unable to distinguish trap 2 from trap 3.
+- **Verdict shipped: no config change** (C02 no-op-with-record) — the index-14 rule already
+  carries `sourceUrl` + `semver-coerced` and demonstrably renders the section; `changelogUrl`
+  would be a redundant second link (AD-214's reasoning), `extractVersion` unsafe (AD-207).
 
 ## Prior art
 

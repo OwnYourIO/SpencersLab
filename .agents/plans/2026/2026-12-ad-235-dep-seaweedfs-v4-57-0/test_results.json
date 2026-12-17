@@ -1,0 +1,20 @@
+{
+  "written_by": "agent-test",
+  "written_at": "2026-12-15T21:05:00-07:00",
+  "test_surface": {
+    "C01": "none (synthesis chunk; review verifies ACs by reading RESEARCH.md)",
+    "C02": "tests/renovate/chart-yaml-legs.sh — k11 census + k14/D35 leg, branch-aware for both C02 outcomes (see chunks/C02.md Test notes)",
+    "C03": "none (single external write; review verifies via readonly-forgejo)"
+  },
+  "commands_run": [
+    { "cmd": "bash tests/renovate/chart-yaml-legs.sh (baseline, outcome a)", "result": "pass", "detail": "9 passed / 0 failed, exit 0" },
+    { "cmd": "RENOVATE_CONFIG=<sim enriched with sanctioned URL> bash tests/renovate/chart-yaml-legs.sh (outcome b sim)", "result": "pass", "detail": "9 passed / 0 failed; k11 reads 24/10/1; k15 mutation live" },
+    { "cmd": "RENOVATE_CONFIG=<sim wrong changelogUrl> bash tests/renovate/chart-yaml-legs.sh", "result": "pass", "detail": "red on k14 as designed, exit 1 — leg has teeth" },
+    { "cmd": "RENOVATE_CONFIG=<sim unrelated changelogUrl carrier> bash tests/renovate/chart-yaml-legs.sh", "result": "pass", "detail": "red on k11 as designed, exit 1 — census has teeth" },
+    { "cmd": "helm lint charts/seaweedfs", "result": "pass", "detail": "1 chart linted, 0 failed" },
+    { "cmd": "helm dependency build charts/seaweedfs && helm template charts/seaweedfs", "result": "pass", "detail": "baseline lacked charts/ dep dir (gitignored build artifact); dep build + template green after, tree clean" },
+    { "cmd": "npx aislop ci --changes", "result": "pass", "detail": "0 errors / 0 warnings" }
+  ],
+  "deviations": "C02 chunk Tests text says 'red until dev lands the rule edit'; the coordinator's launch directive supersedes — the suite must pass on BOTH outcomes, so the legs are branch-aware (derived census + branch-aware k14) instead of designed-red. Recorded in chunks/C02.md Test notes.",
+  "open_questions": "none"
+}
