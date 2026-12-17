@@ -685,6 +685,16 @@
       "changelogUrl": "https://github.com/debuerreotype/docker-debian-artifacts/commits/dist-amd64"
     },
     {
+      "description": "changelogUrl-only link rule for n8nio/n8n: upstream publishes rich GitHub release notes on n8n@<ver> tags, but the tag form bridges no Renovate matcher arm (45.38.0), so notes cannot embed — surface the releases page as a link-only reference. sourceUrl omitted deliberately: the docker source label already resolves to github.com/n8n-io/n8n (AD-214 redundant-link reasoning).",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "docker.io/n8nio/n8n"
+      ],
+      "changelogUrl": "https://github.com/n8n-io/n8n/releases"
+    },
+    {
       "description": "AD-221: catthehacker/ubuntu act images carry a malformed OCI source label (github.com/catthehacker/catthehacker/docker_images, 404 — upstream workflow bug: IMAGE_LABEL_REPO=${{ github.repository }} doubles the owner) and Renovate's curated source-urls list has no entry; the upstream repo publishes zero releases/tags and no CHANGELOG, and digest-only updates change no version, so embedded notes are unreachable. Link the upstream commit history (the de facto changelog, weekly scheduled rebuilds) link-only — zero lookup impact.",
       "matchDatasources": [
         "docker"

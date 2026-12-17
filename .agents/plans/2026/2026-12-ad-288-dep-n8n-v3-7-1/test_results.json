@@ -1,0 +1,36 @@
+{
+  "stage": "test",
+  "written_at": "2026-12-16",
+  "test_files": {
+    "C01": [],
+    "C02": ["tests/renovate/n8n-changelog-rule.sh"],
+    "C03": []
+  },
+  "commands_run": [
+    {
+      "cmd": "bash tests/renovate/n8n-changelog-rule.sh (base posture, nofire legs T3/T4/T5)",
+      "result": "pass",
+      "note": "3 checks ok; T1/T2 skip by design (no n8n rule at base)"
+    },
+    {
+      "cmd": "bash tests/renovate/n8n-changelog-rule.sh (simulated fire: rule inserted + t8 re-pinned to 50)",
+      "result": "pass",
+      "note": "4 checks ok (T1/T2/T3/T5); working-tree simulation restored clean afterward"
+    },
+    {
+      "cmd": "bash tests/renovate/n8n-changelog-rule.sh t1 (simulated fire, t8 NOT re-pinned)",
+      "result": "fail-by-design",
+      "note": "pair-whole violation correctly reddens T1"
+    },
+    {
+      "cmd": "bash tests/renovate/n8n-changelog-rule.sh t2 (simulated fire, rule carries extractVersion)",
+      "result": "fail-by-design",
+      "note": "AD-207 ban correctly reddens T2"
+    },
+    {
+      "cmd": "bash tests/services/forgejo-renovate.sh",
+      "result": "pass",
+      "note": "green at base (49 rules, t8 pin 49)"
+    }
+  ]
+}
