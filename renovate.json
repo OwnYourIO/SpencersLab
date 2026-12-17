@@ -337,7 +337,7 @@
       "enabled": false
     },
     {
-      "description": "Give wekan the semver-coerced versioning so the changelog fetcher resolves tags: GitHub tags are 2-segment (v13.37) against 3-segment chart versions (13.37.0), and under the default helm versioning that resolves 0 of 29 pairs - zero correspondence suppresses the whole Release Notes section in 44.181.5, compare links included. semver-coerced resolves 38 of 38 (AD-166 D33-1A/R2). Expect a compare-links-only section: wekan's CHANGELOG.md headings and GitHub release tags are 2-segment, so no version string ever matches for embedded text.",
+      "description": "wekan changelog bridge: chart versions are 3-segment (13.59.0) but GitHub release tags are 2-segment (v13.59). extractVersion is identity on chart versions (lookup unaffected) and normalizes release tags in the changelog matcher (release-notes.ts extractVersion path), so GitHub release bodies embed instead of compare-links-only.",
       "matchDatasources": [
         "helm"
       ],
@@ -348,7 +348,8 @@
         "services/home/prod/**"
       ],
       "sourceUrl": "https://github.com/wekan/wekan",
-      "versioning": "semver-coerced"
+      "versioning": "semver-coerced",
+      "extractVersion": "^v?(?<major>\\d+)\\.(?<minor>\\d+)(\\.(?<patch>\\d+))?$"
     },
     {
       "description": "Point the changelog fetcher at external-dns upstream, which publishes external-dns-helm-chart-<version> releases. Link-only: the chart-tag infix defeats the exact-match release matcher (compare-links-only ceiling), so this surfaces the releases page rather than embedded notes.",
