@@ -1,0 +1,92 @@
+{
+  "feature": "2026/2026-12-ad-286-chore-reconcile-skill-load-first",
+  "plan_status": "complete",
+  "coord_session": "ses_d7eaca805ffeQpHWmCN8QmwXXR",
+  "test_session": "ses_d7ea5cb70ffec0IZNAdfWfeWBc",
+  "current_wave": 1,
+  "updated_at": "2026-12-16T17:58:00-07:00",
+  "last_handoff": "END STATE REACHED: branch pushed (c1ad35adf on origin), PR #361 open (https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/361), card moved to Review + summary comment, pipeline_release(done) retired the registration. Both FRICTION items closed. Cleanup pending: work not landed in main (PR open, merge human-owned) — surfaces kept per default unless the owner asks otherwise.",
+  "kickoff": {
+    "slug": "ad-286-chore-reconcile-skill-load-first",
+    "type": "chore",
+    "card": "ptSf49Xj7KEZmifg7",
+    "cardNumber": 286,
+    "worktree": ".agents/worktrees/ad-286-chore-reconcile-skill-load-first",
+    "branch": "ad-286-chore-reconcile-skill-load-first",
+    "local": true,
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "origin_dir": "/home/coder/SpencersLab",
+    "priority": { "raw": null, "class": "default" },
+    "interactive": "Real Time (unset default)",
+    "max_sessions": { "raw": null, "effective": 1 },
+    "run_tag": null,
+    "session_model": "gpu-ai/route:coord-easy",
+    "session_model_variant": "default",
+    "resolved_models": {
+      "route": "owner directive 2026-12-16 easy tier",
+      "plan": "route:plan-easy",
+      "code": "route:dev-easy",
+      "context": null
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_session": "ses_d7ea3019effey3TKIDKNSDrXt6",
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "agent": "agent-test",
+          "session": "ses_d7ea5cb70ffec0IZNAdfWfeWBc",
+          "status": "DONE",
+          "chunk": "C01",
+          "files_changed": ["tests/ad-286/surface.sh", ".agents/plans/2026/2026-12-ad-286-chore-reconcile-skill-load-first/chunks/C01.md (## Test notes only)", ".agents/plans/2026/2026-12-ad-286-chore-reconcile-skill-load-first/test_results.json"],
+          "commands_run": ["bash tests/ad-286/surface.sh t2 t3 t6 t8 => pass (4/4 green-at-base HOLD legs)", "bash tests/ad-286/surface.sh t1 => fail by design", "bash tests/ad-286/surface.sh t4 => fail by design", "bash tests/ad-286/surface.sh t5 => fail by design", "bash tests/ad-286/surface.sh t7 => fail by design", "bite check on scratch copies with Q2 as-stated wording => pass", "rulesync generate --check => pass (clean at base)", "npx aislop scan --changes => pass (0 errors, 0 warnings)", "bash -n tests/ad-286/surface.sh => pass"],
+          "deviations": "plan names no tests/ location; Commands encoded as gate-style checks in tests/ad-286/surface.sh per per-ticket suite convention",
+          "friction": "none",
+          "open_questions": "t1 pins the token 'continue the tick' inside the ordered window — dev's phrasing must keep it (Q2 ruling protects the wording)"
+        },
+        {
+          "agent": "agent-dev-pr",
+          "session": "ses_d7ea3019effey3TKIDKNSDrXt6",
+          "status": "BLOCKED",
+          "chunk": "C01",
+          "files_changed": [".rulesync/subagents/agent-card-reconcile.md", ".opencode/agents/agent-card-reconcile.md (regenerated)", ".rulesync/skills/boards/SKILL.md", ".opencode/skills/boards/SKILL.md (regenerated)"],
+          "commands_run": ["rulesync generate => pass", "rulesync generate --check => pass", "bash tests/ad-286/surface.sh => FAIL at t7 (t1-t6 pass; t8 passes standalone)", "git status --porcelain => pass (only scoped files + untracked ticket/test dirs)", "git diff --stat .agents/loops/card-reconcile.md => pass (empty)", "grep content gates => pass"],
+          "deviations": "none in implementation; no commit — suite blocked on t7 harness bug (validation_at_fault, routed silently to test session)",
+          "friction": "tests/ad-286/surface.sh t7 case-pattern quoting bug — unquoted $SCOPED expands to one glob with literal spaces, never matches; fix routed to test session",
+          "open_questions": "none — after test fix, re-run suite (expect exit 0, 8 checks) then single C01 commit with Card: AD-286 trailer",
+          "verdict_type": "validation_at_fault"
+        },
+        {
+          "agent": "agent-test (t7 repair round)",
+          "session": "ses_d7ea5cb70ffec0IZNAdfWfeWBc",
+          "status": "DONE",
+          "chunk": "C01",
+          "files_changed": ["tests/ad-286/surface.sh (t7 allowlist repair)", ".agents/plans/2026/2026-12-ad-286-chore-reconcile-skill-load-first/chunks/C01.md (## Test notes repair entry)", ".agents/plans/2026/2026-12-ad-286-chore-reconcile-skill-load-first/test_results.json"],
+          "commands_run": ["minimal bash repro => confirmed", "in_allowlist fix => pass", "bash -n => pass", "bash tests/ad-286/surface.sh t7 => pass", "bash tests/ad-286/surface.sh (full) => pass (8/8)", "npx aislop scan --changes => pass"],
+          "deviations": "none — harness-only fix",
+          "friction": "bash case arrays doubly treacherous; durable shape recorded in suite comment",
+          "open_questions": "none"
+        },
+        {
+          "agent": "agent-dev-pr (commit round)",
+          "session": "ses_d7ea3019effey3TKIDKNSDrXt6",
+          "status": "DONE",
+          "chunk": "C01",
+          "files_changed": [".rulesync/subagents/agent-card-reconcile.md", ".opencode/agents/agent-card-reconcile.md", ".rulesync/skills/boards/SKILL.md", ".opencode/skills/boards/SKILL.md", "tests/ad-286/surface.sh", "ticket-folder records"],
+          "commands_run": ["bash tests/ad-286/surface.sh => pass (8/8, pre and post commit)", "rulesync generate => pass", "rulesync generate --check => pass (x2)", "git diff --stat loop file => pass (empty)", "git commit => pass (fdef6aad1252c9d60ecbe60df19228be569d8456, Card: AD-286 trailer)"],
+          "deviations": "none — wording per Q2 as stated",
+          "friction": "none this round",
+          "open_questions": "none"
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

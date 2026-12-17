@@ -1,0 +1,171 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-16T17:11:24-07:00, from get_card_details via agent-board-coord-pr
+# writer: agent-board-coord-pr   role: claimed card of this run
+id: ptSf49Xj7KEZmifg7
+card_number: 286
+title: Add post-compaction skill-load-first step to reconcile agent instructions
+description: |
+  Follow-up to AD-285 (merged). GAP (2026-12-16, owner correction): the reconcile agent's post-compaction re-grounding order omits the FIRST step — loading the MUST-load skills. The repo hard rule says skills load first, and the MUST-load set (/wekan-mcp, /boards, /opencode) is what DEFINES the re-grounding mechanics; a compacted summary carries the pointer, not the contract. Ask: add an explicit post-compaction first step to agent-card-reconcile's instructions — on compaction: (1) load the MUST-load skills, (2) make the tracked state current per the hook note, (3) re-consume the loop body / marker lookup / board reads at the step boundary, (4) continue the tick — no successor spawn, no handoff release. Source of truth: .rulesync/subagents/agent-card-reconcile.md (regenerate .opencode/agents via rulesync, verify sync per agents-sync). Scope bounds: instruction text only — the loop file .agents/loops/card-reconcile.md stays byte-frozen (owner-owned, fingerprint rotation); no permission changes; no question-notify plugin changes.
+list_id: PjEZ39rXBdpNcpncs
+swimlane_id: MoZHQz3C4dSW4Atya
+archived: false
+sort: 8
+parent_id: ""
+label_ids: [jXX4GM, 3PGnrD, PnhFKk]
+labels:
+  jXX4GM: "Bucket: Context"
+  3PGnrD: "Pipeline: Context"
+  PnhFKk: "Provider: Local"
+custom_fields:
+  "slug": null
+  "Priority": null
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Max sessions": null
+  "Provider": null
+slug_stack: []
+current_slug: null
+checklists:
+  - id: 992wm8Qwkm8TZQ39y
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: DkYEsHswrc4xPyiF2
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: rvkZz6WZ9xoCayNXx
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: Xba9fGFbf4ekQip4M
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: CioZqvMZFRfGhAhCo
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+dependencies:
+  - to_id: hcZqdejpHoZsbKkzu
+    type: fixes
+    color: "#eb144c"
+comments:
+  items: []
+  total: 0
+  overflow: 0
+  timestamps: unavailable

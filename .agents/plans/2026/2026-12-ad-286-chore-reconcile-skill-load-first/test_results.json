@@ -1,0 +1,27 @@
+{
+  "role": "test",
+  "chunk": "C01",
+  "written_at": "2026-12-16",
+  "test_files": [
+    "tests/ad-286/surface.sh (t1..t8, one gate per AC; AC trace + red posture in the header)",
+    ".agents/plans/2026/2026-12-ad-286-chore-reconcile-skill-load-first/chunks/C01.md (## Test notes: posture evidence + needle-design notes)"
+  ],
+  "finding": "Plan names no tests/ location; the suite follows the repo convention instead (per-ticket subject dir under top-level tests/, gate-style shell — ad-273/ad-250/ad-238 precedent) and encodes the chunk's Tests-section commands verbatim. Noted per the launch brief as a plan gap, filled by convention.",
+  "pre_edit_results": {
+    "bash tests/ad-286/surface.sh t2 t3 t6 t8": "pass — 4 checks, exit 0 (green-at-base HOLD legs: Skills section intact, agent body parity, rulesync generate --check clean, frontmatter frozen vs merge-base)",
+    "bash tests/ad-286/surface.sh t1": "fail by design — ordered window lacks 'MUST-load skills'",
+    "bash tests/ad-286/surface.sh t4": "fail by design — Context handoff window lacks 'MUST-load skills'",
+    "bash tests/ad-286/surface.sh t5": "fail by design — generated Context handoff passage lacks the skill-load leg (first draft's bare grep passed at base on line 387's untouched bootstrap; re-pinned to window checks)",
+    "bash tests/ad-286/surface.sh t7": "fail by design — four-file set incomplete (amendment not landed)",
+    "bite check (scratch copies, Q2 as-stated wording)": "pass — simulated amendment turns t1/t4a/t4b windows green; repo implementation untouched"
+  },
+  "expected_post_edit": {
+    "bash tests/ad-286/surface.sh": "exit 0, 8 checks",
+    "review first step": "run the suite as-is; any red after dev+regenerate is a C01 failure"
+  },
+  "repair_2026_12_16": {
+    "finding": "t7 harness bug (validation_at_fault): case pattern words are not word-split, so the space-joined $SCOPED string arm was one literal-spaces glob matching no path — no implementation could pass t7.",
+    "fix": "SCOPED as array; allowlist via exact-equality loop + single-expansion prefix arms (in_allowlist helper).",
+    "post_repair": "full suite GREEN 8/8 against dev's landed tree (t1-t8 all pass); implementation untouched."
+  }
+}
