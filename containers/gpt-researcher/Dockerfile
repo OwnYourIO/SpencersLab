@@ -17,7 +17,7 @@
 FROM python:3.13-slim-bookworm
 
 # renovate: datasource=git-refs depName=assafelovic/gpt-researcher
-ARG GPTR_VERSION=38bfe6814ef48dd9b8787b5f851a3c18236848ef
+ARG GPTR_VERSION=149aadd22b24f0cd3043d461a3591dea09e2b257
 
 RUN apt-get update && apt-get install -y --no-install-recommends git \
     && rm -rf /var/lib/apt/lists/*
