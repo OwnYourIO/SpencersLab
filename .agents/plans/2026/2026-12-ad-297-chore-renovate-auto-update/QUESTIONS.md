@@ -1,0 +1,6 @@
+# QUESTIONS.md
+
+Append-only question ledger: every question the coord considered while triaging it, with its options and the answer taken. Only coord writes; everyone reads at run start.
+
+- [Q1 rung-7→coord-ruling] C01 census re-pin scope: C01's two new automerge rules move the packageRules census 50→52, reddening tests/services/forgejo-renovate.sh (len==50) and tests/renovate/n8n-changelog-rule.sh (EXPECTED_RULES=50); several sibling census suites were already mutually inconsistent at base (46/49 pins, red before AD-297). Options: (a) re-pin the two AD-297-reddened suites to 52 now, via the test session (mechanical); (b) fold re-pin into C03; (c) leave red. ANSWER: (a) — mechanical test repair routes silently back to the test session per pipeline-gates (validation_at_fault path); the pre-existing 46/49 staleness stays out of AD-297 scope and rides FRICTION.md for the owner. Rung: reversible/mechanical — no user question.
+- [Q2 inherited from plan batched round] all seven plan-round answers (Type chore; dependency-manager title-flip granted; all-four automerge; supersede-for-four; keep-live-rules; existing-CI default; Actions-only observability) — answered in the batched round, folded into DECISIONS.md; recorded here so the round is never re-asked.

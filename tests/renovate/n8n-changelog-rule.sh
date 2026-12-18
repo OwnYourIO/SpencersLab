@@ -8,8 +8,9 @@
 # landed:
 #   fire     -> t1 [AC1] pair-whole count parity (renovate.json length vs
 #               the t8 pin literal in tests/services/forgejo-renovate.sh,
-#               parsed from both, compared — the pin must read 50: the
-#               plan's 49->50 move on a rule addition) + t2 [AC3] no
+#               parsed from both, compared — the pin must read
+#               EXPECTED_RULES: the plan's 49->50 move on a rule addition,
+#               re-pinned 50->52 by the AD-297 repair) + t2 [AC3] no
 #               extractVersion/versioning on the rule or in the diff's
 #               added lines (AD-207 ban: an extractVersion bridge can
 #               silently drop the update PR) + t5 [AC3] + t3 [AC1]
@@ -48,8 +49,11 @@ SUITE="tests/services/forgejo-renovate.sh"
 SELF="tests/renovate/n8n-changelog-rule.sh"
 # Fire-branch count: 49 at base + the single n8n rule. The plan's risk
 # section pins the move (49 -> 50 ONLY on a rule addition); parity is the
-# law, this literal is the plan's named destination.
-EXPECTED_RULES=50
+# law, this literal is the plan's named destination. Re-pinned 50 -> 52 by
+# the AD-297 repair: post-C01 census is 52 (two shortlist automerge rules),
+# and this suite proves the t8 pin agrees with renovate.json — whatever the
+# truthful figure is.
+EXPECTED_RULES=52
 TMPD=$(mktemp -d "${TMPDIR:-/tmp}/ad288-c02-XXXXXX")
 trap 'rm -rf "$TMPD"' EXIT
 DIFF_RANGE="${DIFF_RANGE:-$(git merge-base origin/main HEAD 2>/dev/null || git merge-base main HEAD)..HEAD}"
@@ -94,8 +98,9 @@ printf 'branch: %s (n8n rule hits: %s)\n' "$BRANCH" "$N8N_HITS"
 # ---------------------------------------------------------------------------
 # T1 [C02 AC1, pair-whole law]: renovate.json packageRules length equals
 #    the t8 count pin parsed from forgejo-renovate.sh — single source of
-#    truth, parsed from both and compared — and the pin reads 50 (49 at
-#    base + the AD-288 arrival; the re-pin rides the same commit).
+#    truth, parsed from both and compared — and the pin reads
+#    EXPECTED_RULES (re-pinned 50 -> 52 by the AD-297 repair: the
+#    post-C01 census; parity is the law, the literal follows the config).
 # ---------------------------------------------------------------------------
 if want t1; then
   python3 - "$RENOVATE" "$SUITE" "$EXPECTED_RULES" <<'PY' || fail "T1 [AC1]: the t8 count pin and renovate.json disagree, or the pin is not $EXPECTED_RULES — pair-whole law (AD-214/AD-221/AD-278 lineage): the re-pin lands in the same commit as the rule"

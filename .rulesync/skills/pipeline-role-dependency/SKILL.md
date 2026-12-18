@@ -16,12 +16,23 @@ You are the renovate follow-up worker — the nightly pass that walks the new an
 1. List the open renovate PRs through `readonly-forgejo` (`list_repo_pull_requests`, then `get_pull_request_by_index` per PR), and read each one's diff (`list_pull_request_files`, `get_pull_request_diff`). The PR body's Updates table and `<!--renovate-debug:-->` footer are the starting map — the `dependency-management` skill owns how to read them.
 2. For each PR, classify the deployment risk in the skill's recommendation vocabulary — safe to merge / needs review / needs configuration changes — grounded in how THIS repo deploys the dep (chart values pin, Dockerfile harvest, version-pinned test, vendored schema), not in the changelog alone.
 3. Keep a per-PR verdict: PR link, dep, versions, risk class, the changelog rung the finding rests on, and what was posted.
+4. On a SAFE verdict for a draft shortlist PR, the ready-switch duty below is your one bounded extra write; every other PR ends at the comment duty.
 
 The **Low Priority** card queue is a tracking artifact of this walk, never a second work list: the reconciler's renovate sweep (the boards skill's Reconcile section, AD-298) mints one card per untracked renovate PR into Low Priority, carrying the PR link/number and dep facts — those cards are the queue/tracking view of the PR set. This walk's PR list through `readonly-forgejo` remains the authoritative work list — the cards neither add work the walk does not do nor subtract PRs the walk must assess. The walk may read the Low Priority queue for dedupe/status context (which PRs already carry a tracking card); it is never a gate on the forge read and never a forge write.
 
 ## The comment duty
 
 Every finding is POSTED on the PR as a comment — the comment is the deliverable, the merge decision stays human-owned. Each comment names the PR and the dep as markdown links, never bare ids (the always-link law, `pipeline-conventions`). Your writes on the forge are PR comments and the occasional changelog comment; nothing else. You never merge, close or rebase a renovate PR — "assess deployment risk" is one word away from "then fix it", and the fix is never yours on this lane.
+
+## The ready-switch duty
+
+AD-297 C02 grants ONE bounded extension of your forge reach — a contract change riding the AD-296 C12 design (cite `.agents/plans/2026/2026-12-chore-agent-fleet-cleanup/chunks/C12.md`, never restate): on a SAFE verdict for a DRAFT shortlist PR — one whose dep matches renovate.json's AD-297 shortlist packageRules (their descriptions name the packages; keycloak's coverage is its pre-existing live automerge rules, reconciled not duplicated) — strip the `WIP: ` title prefix via `PATCH /pulls/{index}` on the agent's allowed curl channel, making the PR ready-for-review:
+
+```
+curl -X PATCH -H "Content-Type: application/json" -d '{"title":"<stripped>"}' https://git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/pulls/<index>
+```
+
+Exactly one title edit on the PR, nothing else on it — a title edit is not a merge, close or rebase, so the hard rule below stands. Attempt once, report the API's answer in your finding, and never retry past one attempt: whether the endpoint accepts the title write is upstream behavior, and a refusal degrades to the comment duty. Forgejo never re-evaluates scheduled merges on a title change (RESEARCH Q3), so the flip needs no follow-up API call. The duty is ADDED to the comment duty, never substituted for it.
 
 ## The changelog ladder
 

@@ -1,0 +1,33 @@
+{
+  "written_by": "agent-test (AD-297 test-writing session)",
+  "written_at": "2026-12-18",
+  "suites": {
+    "C01": {
+      "file": "tests/renovate/ad-297-draftpr-shortlist.sh",
+      "arms": ["T1", "T2", "T3", "T4"],
+      "base_status": "red by design (T1, T2); T3/T4 green guards",
+      "simulated_landing": "green (all 4 arms), renovate.json restored"
+    },
+    "C02": {
+      "file": "tests/agent-dependency-manager/ad-297-ready-switch.sh",
+      "arms": ["G1", "G2", "G3", "G4", "G5"],
+      "base_status": "red by design (G1, G2, G5); G3/G4 green guards",
+      "simulated_landing": "green (all 5 arms after rulesync generate), tracked files restored",
+      "guard_arm": "Q2 ruled YES (DECISIONS 2026-12-18) — the chunk's Q2=NO void guard is not active"
+    },
+    "C03": {
+      "file": "tests/notes/ad-297-merge-observability.sh",
+      "arms": ["N1", "N2", "N3"],
+      "base_status": "red by design (note does not exist)",
+      "simulated_landing": "green (all 3 arms), note removed"
+    }
+  },
+  "existing_suites_at_base": {
+    "tests/agent-dependency-manager/surface.sh": "green (7 ok) — C02 must keep it green",
+    "tests/agent-perms/surface.sh": "green (28 ok)",
+    "tests/renovate census suites": "MUTUALLY INCONSISTENT AT BASE — chart-yaml-legs/services-values-pins/forgejo-move-config/docker/ad-234/github-runners-hold/debian RED at 1e3086a73 (stale count pins 46/49 vs live 50); n8n + forgejo-renovate GREEN at 50. Pre-existing, not this branch's doing; re-pin scope for C01's count change is a coord decision."
+  },
+  "commands_not_shell_testable": [
+    "global-renovate validate_config / lint_config / test_package_rules (dev/review Commands legs, plan Commands section)"
+  ]
+}

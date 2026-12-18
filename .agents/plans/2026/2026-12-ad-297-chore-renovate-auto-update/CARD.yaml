@@ -1,0 +1,209 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-18T13:06:57Z, from get_card_details via agent-board-coord-pr (ses_d76c5dbb6ffe92cTnKHwAPqpGN)
+# writer: agent-board-coord-pr   role: claimed card of this run
+id: 8H69yQ3sgyYFQ7um6
+card_number: 297
+title: "Renovate Auto Update"
+description: |
+  # Renovate Auto Update
+
+  ## Goal
+  Renovate PRs arrive as DRAFTS; the dependency-manager (AD-296 §G agent) triages each one and, when it deems the update safe, flips the PR to ready-for-review. A vetted shortlist auto-merges once ready; everything else holds for human review. The repo owner gets an email when a shortlisted PR is approved and merged.
+
+  ## A. Draft-PR intake
+  - Renovate config change: PRs open as drafts (`useDraftPR` true — verify the exact key/behavior for this Renovate version during research).
+  - Applies to all Renovate-managed PRs on this repo.
+
+  ## B. Dependency-manager gate (rides AD-296 §G)
+  - The agent-dependency-manager's nightly walk becomes the draft→ready gate: assess deployment risk per the changelog duties in AD-296 §G, and on a SAFE verdict move the PR to ready-for-review (Forgejo API: ready-switch).
+  - NOT safe → leave draft, comment findings (existing §G duty).
+
+  ## C. Auto-merge shortlist vs hold
+  - Auto-merge once ready (research needed on the mechanism — candidates: Renovate's own automerge/`packageRules` + `automerge: true` with schedule/platform merge, or a Forgejo-side merge action; the AGENTS.md never-merge-to-main law binds AGENTS, so the merge leg must be renovate-config/owner-side automation, never an agent merge):
+    - openchamber
+    - opencode
+    - renovate
+    - keycloak
+  - Everything else: held for human review/merge.
+  - RESEARCH: how to express the shortlist cleanly (packageRules matching the four packages, automerge strategy, what "approved" means — CI green + dependency-manager ready flip?), and whether automerge waits for the dependency-manager's ready-flip or races it (ordering law needed).
+
+  ## D. Owner email on approved+merged — HANDLED IN AD-206
+  - The email/notification functionality is owned by card AD-206 — this card does NOT build it. What remains HERE is the renovate and forgejo side of the house: making the approved+merged event observable to AD-206's mechanism (the merge event's shape/source — Forgejo merge hooks/events for these PRs), so AD-206 can fire the owner email from it. Coordinate the handoff with AD-206 rather than restating its design.
+
+  ## E. Constraints
+  - Never-merge-to-main law: agents never merge; the auto-merge leg is owner-side config (renovate automerge / Forgejo automation) that the card researches and the owner applies.
+  - Interlocks with AD-296 §G (dependency-manager) and its changelog duties — cite, never restate.
+list_id: XhDyShvuwhGWzWH2z
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: 3
+parent_id: null
+label_ids: ["3PGnrD"]
+labels:
+  3PGnrD: "Pipeline: Context"
+custom_fields:
+  "slug": null
+  "Priority": null
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Max sessions": null
+  "Provider": null
+sessions_stack: []
+current_session: null
+checklists:
+  - id: F64BXR3XpQCqR8v4m
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: h9pSTSnx5Bp4kQzgo
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: Zn6q6ExajMgjyKkbR
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: ghQX7F6XjKNBecnxa
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: 2qvFwJDkoQp6s6Lsk
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+dependencies:
+  - to_id: rak7Mm35zi24KmY6j
+    type: "related-to"
+    color: "#eb144c"
+comments:
+  items:
+    - id: wPkx7a6MQrszQFQsM
+      comment: "Claimed by agent-board-coord-pr (owner-directed spawn 2026-12-18). Session: ses_d76c5dbb6ffe92cTnKHwAPqpGN (UNRESOLVED origin at post time — superseded by the correction below). Models: inherit — all tiers. Checklists all blank — blank defaults (nine-stage loop; HITL Deployment + Planning-if-LARGE). Slug (best guess): ad-297-chore-renovate-auto-update. Plan folder: .agents/plans/2026/2026-12-ad-297-chore-renovate-auto-update/. Dependency gate WAIVED BY OWNER (outbound related-to -> AD-296, Timeout, parked)."
+      author_id: null
+      author_name: null
+      created_at: null
+      modified_at: null
+    - id: awjmzWPmQYhqSjcHQ
+      comment: "Correction: session origin RESOLVED at kickoff. This run's session link: https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d76c5dbb6ffe92cTnKHwAPqpGN — supersedes the raw-id line in the claim comment above."
+      author_id: null
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 2
+  overflow: 0
+  timestamps: unavailable
+attachments: []

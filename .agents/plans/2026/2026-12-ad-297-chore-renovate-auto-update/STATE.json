@@ -1,0 +1,131 @@
+{
+  "feature": "2026/2026-12-ad-297-chore-renovate-auto-update",
+  "plan_status": "complete",
+  "coord_session": "ses_d76c5dbb6ffe92cTnKHwAPqpGN",
+  "test_session": "ses_d763094f6ffeIJHE4U7KWbupuO",
+  "current_wave": 1,
+  "updated_at": "2026-12-18T06:12:00-07:00",
+  "kickoff": {
+    "slug": "ad-297-chore-renovate-auto-update",
+    "type": "chore",
+    "type_note": "best guess — Type checklist blank (open question Q1)",
+    "worktree": ".agents/worktrees/ad-297-chore-renovate-auto-update",
+    "branch": "ad-297-chore-renovate-auto-update",
+    "worktree_minted_at": "1e3086a73",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "session_model": null,
+    "session_model_note": "inherit — all tiers; no model passed anywhere (provider Local)",
+    "resolved_models": {
+      "route": "inherited",
+      "plan": "inherited",
+      "code": "inherited",
+      "context": "inherited"
+    },
+    "models": { "plan": "inherit", "code": "inherit" },
+    "local": false,
+    "run_tag": null,
+    "claim_set_id": "4560c5fc-2a40-412d-a87e-7a5951e6b1b7",
+    "priority": { "raw": null, "class": "default", "note": "field retired AD-296" },
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "interactive": { "raw": null, "effective": "Real Time" },
+    "board_context": "collected",
+    "checklists": {
+      "raw": "ALL BLANK",
+      "loop": "nine-stage default (Kickoff, Exploration, Agent Decides Research, Planning, Test Writing, Chunk Development, Chunk Review, Final Review, Deployment)",
+      "hitl": "Deployment always; Planning only if LARGE"
+    },
+    "planning_hitl": {
+      "triggered": false,
+      "containers_charts_services_touched": 0,
+      "reason": "threshold is >=4; file lists carry renovate.json + .rulesync contract sources + one notes file only"
+    },
+    "lane": "-pr",
+    "dependency_gate": "owner-waived (outbound related-to -> AD-296 rak7Mm35zi24KmY6j, Timeout, parked)"
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d762a4a32ffehuYnlowWDmF5M8",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "session": "ses_d762a4a32ffehuYnlowWDmF5M8",
+          "status": "DONE",
+          "commit": "daa5bd846be841aea61adddcd79aace32294a962",
+          "files_changed": ["renovate.json", ".forgejo/workflows/renovate.yaml"],
+          "summary": "draftPR:true + three new automerge rules (openchamber/opencode/renovate-image); keycloak covered by live rules (reconciled); four live rules + ignoreTests byte-untouched; T1-T4 pass; validate_config valid; lint_config 6 automerge-without-automerge-type warnings identical across pre-existing and new rules (plan kept the pr default); test_package_rules x7 faithful; rulesync generate --check pass; two census suites redden 50->52 (coord-routed re-pin back to test session)"
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d76204ebeffe73KtoNii8xwUi0",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "session": "ses_d76204ebeffe73KtoNii8xwUi0",
+          "status": "DONE",
+          "commit": "561c806aa3f294b0775cab4b6997513dc73615de",
+          "files_changed": [".rulesync/skills/pipeline-role-dependency/SKILL.md", ".rulesync/subagents/agent-dependency-manager.md", ".rulesync/skills/agents-sync/references/permissions.md", ".opencode/skills/pipeline-role-dependency/SKILL.md", ".opencode/agents/agent-dependency-manager.md", ".opencode/skills/agents-sync/references/permissions.md"],
+          "summary": "ready-switch contract change (Q2=YES): bounded WIP-strip title edit on SAFE shortlist PRs via existing curl channel; never-merge verbatim; zero new permission rows; sources+generated committed together; G1-G5 + surface suites green; aislop 0/0"
+        }
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01", "C02"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d7619b62cffefPQRWx1GVOn1xw",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "session": "ses_d7619b62cffefPQRWx1GVOn1xw",
+          "status": "DONE",
+          "commit": "8112b3b09",
+          "files_changed": [".agents/notes/ad-297-merge-observability.md"],
+          "summary": "AD-206 boundary contract: Actions pull_request closed trigger (Q7 ruled, no webhook), API + trailer cross-checks, owner-legs runbook; N1-N3 green; broad-sweep 96 fails proven pre-existing (byte-identical without the new file)"
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [],
+  "prs": [
+    {
+      "number": 420,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/420",
+      "head": "ad-297-chore-renovate-auto-update",
+      "base": "main",
+      "state": "open",
+      "opened_by": "test_session ses_d763094f6ffeIJHE4U7KWbupuO",
+      "first_pr": true
+    }
+  ],
+  "plan_handoffs": [
+    {
+      "session": "ses_d75fdc904ffeY8pPxm6qXC0lL7",
+      "duty": "review-full",
+      "status": "DONE",
+      "verdict": "APPROVED",
+      "summary": "all validations green at df8ffea3a; cross-chunk coherence confirmed (ordering, never-merge verbatim, boundaries cited, generated current); two carried minors (forgejo-renovate.sh:417 literal; dependency-manager stale-clause wording)",
+      "friction": "none new"
+    },
+    {
+      "session": "ses_d763094f6ffeIJHE4U7KWbupuO",
+      "status": "DONE",
+      "summary": "test suites for C01-C03 written (red-at-base verified, green against simulated landing); 4 commits 38ca1ad7e/111ca114c/e1d44193c/36aab4e63; PR #420 opened; CI runs #1966/#1967 both success at 36aab4e63",
+      "friction": "stale census count pins at base (46/49 vs live 50) — AD-297 suites pin no packageRules count; re-pin scope raised as PR #420 Open question",
+      "open_questions": "coord routes C01 re-pin scope; dev legs own non-shell validations (global-renovate, rulesync generate)"
+    }
+  ]
+}

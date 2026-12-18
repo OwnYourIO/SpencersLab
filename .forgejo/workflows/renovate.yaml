@@ -29,7 +29,10 @@
 # D12/D13): a second manager claiming the same line would double-match. The
 # same manager also proposes runs-on label and uses-pin bumps repo-wide; the
 # owner accepted that churn, guarded by the suites' label whitelists and the
-# human-merge posture (neither class is in any automerge list).
+# human-merge posture. AD-297 (batched round Q3/Q4) moved only the image-pin
+# class into an automerge list — renovate.json carries a shortlist automerge
+# rule for the image pin, gated by draftPR + the dependency-manager
+# ready-flip — while the runs-on/uses-pin classes stay in no automerge list.
 #
 # The job-env RENOVATE_GIT_AUTHOR stamp pins the commit identity independently
 # of platform /user discovery. Its value is minted instance-side as a

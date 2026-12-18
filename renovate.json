@@ -11,6 +11,7 @@
   "semanticCommits": "disabled",
   "constraints": {"helm": "3.22.2"},
   "gitIgnoredAuthors": ["bot-and-reviewed@spencerslab.com"],
+  "draftPR": true,
   "customManagers": [
     {
       "customType": "regex",
@@ -713,6 +714,38 @@
         "apache/tika"
       ],
       "changelogUrl": "https://github.com/apache/tika/blob/main/CHANGES.txt"
+    },
+    {
+      "description": "AD-297 shortlist automerge: the two coder workspace-template npm pins (@openchamber/web, @opencode/cli — annotated pair pins under the 2026-12-06 coder-templates customManager). AD-297's batched round (Q3/Q4) supersedes the never-automerge owner ruling on that class for exactly these packages: PRs open as drafts (top-level draftPR) and the dependency-manager's ready-flip is the approval gate, so automerge cannot race the assessment (RESEARCH Q3 — Forgejo refuses WIP merges and never re-evaluates on a title change).",
+      "matchDatasources": [
+        "npm"
+      ],
+      "matchPackageNames": [
+        "@openchamber/web",
+        "@opencode/cli"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "automergeSchedule": [
+        "* 1-6 * * *"
+      ],
+      "automerge": true
+    },
+    {
+      "description": "AD-297 shortlist automerge: the Renovate self-update image pin (.forgejo/workflows/renovate.yaml container, github-actions-manager-tracked). AD-297's batched round (Q3/Q4) supersedes the renovate.yaml header's no-automerge posture for this image pin only — draftPR + the dependency-manager ready-flip gate it like the other shortlist members; the runs-on/uses-pin churn classes stay outside every automerge list.",
+      "matchPackageNames": [
+        "ghcr.io/renovatebot/renovate"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "automergeSchedule": [
+        "* 1-6 * * *"
+      ],
+      "automerge": true
     }
   ]
 }
