@@ -1,9 +1,9 @@
 dependencies:
 - name: toolhive-operator-crds
   repository: oci://ghcr.io/stacklok/toolhive
-  version: 0.80.0
+  version: 0.81.0
 - name: toolhive-operator
   repository: oci://ghcr.io/stacklok/toolhive
   version: 0.80.0
-digest: sha256:b4c04e0e4a8d3f490ec12253d53c63b6f47ce5d541c4b0fe19e52733af973839
-generated: "2026-12-16T02:37:42.927964065Z"
+digest: sha256:24ab50aff845c383b865357125c410d8542603a74a8b6d896f4228dde0fb4240
+generated: "2026-12-18T06:28:58.151459277Z"
