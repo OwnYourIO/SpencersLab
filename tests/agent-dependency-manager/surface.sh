@@ -6,10 +6,13 @@
 # sanctioned global-renovate delta, subagent-denied/question-allowed, the five
 # changelog-ladder rungs in order with the post-to-PR sentence, the routing
 # sentence, the nightly loop file with its PLACEHOLDER model line, and the
-# code-tier citation with no new route base.
+# code-tier citation with no new route base. AD-310 extends G2: the two
+# session-API message rows are a deploy-ONLY delta — excluded from the
+# missing-check and must-not-hold on this lane, with a planted-row falsifier.
 #
-# AC trace: G1[AC1 generation] G2[AC2 parity + delta] G3[AC2 posture rows]
-# G4[AC3 ladder] G5[AC3 routing] G6[AC4 loop file] G7[AC4+brief M tier].
+# AC trace: G1[AC1 generation] G2[AC2 parity + delta, AD-310 api-row delta]
+# G3[AC2 posture rows] G4[AC3 ladder] G5[AC3 routing] G6[AC4 loop file]
+# G7[AC4+brief M tier].
 #
 # Red posture: designed-red until C12 dev lands; falsifiers on the parity,
 # ladder and model-line arms (the Q11 pin: a resolved model id in the loop
@@ -102,19 +105,30 @@ if extra:
 # sanctioned delta, never expected on the new lane.
 MERGE_TAIL = [{"action": "shell", "resource": "git merge main*", "effect": "allow"},
               {"action": "shell", "resource": "git * merge main*", "effect": "allow"}]
+# AD-310: the deploy watcher's two session-API message rows are deploy-ONLY —
+# agent-deploy messages its parent coord when work goes back; the dependency
+# manager has no coordinator (its scheduled walk degrades to RESULT + card
+# comment per its own cell), so the pair leaves the missing-check and may
+# never appear on this lane.
+API_MSG = [{"action": "shell", "resource": "opencode api get /api/session*", "effect": "allow"},
+           {"action": "shell", "resource": "opencode api post /api/session/*", "effect": "allow"}]
 missing = [r for r in dep if r not in adm and not RENOVATE(r) and r not in MUST_NOT
-           and r not in MERGE_TAIL and not fw(r)]
+           and r not in MERGE_TAIL and r not in API_MSG and not fw(r)]
 if missing:
     print(f"deploy rows the dependency manager must also hold: {missing}"); sys.exit(1)
 if any(r in adm for r in MUST_NOT):
     print("the dependency manager holds a deploy row it must not (the subagents-source allow)"); sys.exit(1)
+if any(r in adm for r in API_MSG):
+    print("the dependency manager holds deploy's session-API message rows — AD-310 made them deploy-only"); sys.exit(1)
 # A planted admin* row is the falsifier class this arm exists to catch.
 if any(str(r.get("resource", "")).startswith("admin") for r in adm):
     print("admin* row present — the dependency manager is deploy-shaped, not admin-tier"); sys.exit(1)
 PY
-  # Planted extra admin* row reddens: the comparator above is re-run against a
-  # copy carrying one.
-  python3 - "$ADM" "$TMP/adm-planted.md" <<'PY'
+  # Planted rows redden: the comparator above is re-run against copies each
+  # carrying one plant — the admin* widening, and an api message row (AD-310:
+  # deploy-only, so it must not appear on this lane even once the row exists
+  # on agent-deploy — the extra check alone stops catching it then).
+  python3 - "$ADM" "$TMP/adm-planted-admin.md" <<'PY'
 import re, sys
 src, dst = sys.argv[1], sys.argv[2]
 text = open(src).read()
@@ -122,7 +136,16 @@ m = re.match(r"^(---\n.*?)(\n---\n)", text, re.S)
 plant = '    - action: admin*\n      resource: "*"\n      effect: allow\n'
 open(dst, "w").write(text[:m.end(1)] + "\n" + plant.rstrip("\n") + text[m.end(1):])
 PY
-  if python3 - "$TMP/adm-planted.md" "$DEP" <<'PY' >/dev/null 2>&1
+  python3 - "$ADM" "$TMP/adm-planted-api.md" <<'PY'
+import re, sys
+src, dst = sys.argv[1], sys.argv[2]
+text = open(src).read()
+m = re.match(r"^(---\n.*?)(\n---\n)", text, re.S)
+plant = '    - action: shell\n      resource: opencode api post /api/session/*\n      effect: allow\n'
+open(dst, "w").write(text[:m.end(1)] + "\n" + plant.rstrip("\n") + text[m.end(1):])
+PY
+  for planted in "$TMP/adm-planted-admin.md" "$TMP/adm-planted-api.md"; do
+    if python3 - "$planted" "$DEP" <<'PY' >/dev/null 2>&1
 import re, sys, yaml
 def perms(p):
     m = re.match(r"^---\n(.*?)\n---\n", open(p).read(), re.S)
@@ -132,11 +155,14 @@ adm, dep = perms(sys.argv[1]), perms(sys.argv[2])
 RENOVATE = lambda r: "renovate" in (str(r.get("resource", "")) + str(r.get("action", ""))).lower()
 fw = lambda r: r.get("action") == "skill" and "pipeline-role" in str(r.get("resource", ""))
 DELTA_ALLOW = [{"action": "edit", "resource": ".rulesync/subagents/**", "effect": "deny"}]
+API_MSG = [{"action": "shell", "resource": "opencode api get /api/session*", "effect": "allow"},
+           {"action": "shell", "resource": "opencode api post /api/session/*", "effect": "allow"}]
 extra = [r for r in adm if r not in dep and not RENOVATE(r) and r not in DELTA_ALLOW and not fw(r)]
-sys.exit(1 if extra else 0)
+sys.exit(1 if (extra or any(r in adm for r in API_MSG)) else 0)
 PY
-  then fail "G2[AC2 falsifier]: the planted admin* row did NOT redden — the parity arm cannot detect the widening"; fi
-  ok "G2[AC2]: parity with agent-deploy modulo the global-renovate delta; admin* plant reddens"
+    then fail "G2[AC2 falsifier]: the planted row in $planted did NOT redden — the parity arm cannot detect the widening"; fi
+  done
+  ok "G2[AC2]: parity with agent-deploy modulo the global-renovate delta; admin* + api-row plants redden; api rows excluded from the missing-check (deploy-only)"
 fi
 
 # --- G3: subagent denied, question allowed (AC2) ----------------------------------------------------

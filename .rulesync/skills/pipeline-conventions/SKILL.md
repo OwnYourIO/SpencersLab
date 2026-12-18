@@ -55,6 +55,8 @@ The ONE question-channel table (AD-296 brief K-e): asker type × run shape → t
 | reconcile | n/a — it asks nothing live; escalations ride the card comment | n/a | card comment | card comment | card comment + tick report |
 | board-intake | live `question` (the PROPOSE round — sanctioned) | live `question` (PROPOSE) | live `question` (PROPOSE) | card comment | card comment |
 
+Named exception (AD-310, route-back-ask shape only): the deploy watcher's route-back ask additionally travels the session-prompt route to the run's `kickoff.coord_session` — the message leg `pipeline-role-deploy` owns, cited here, never restated. It adds one delivery leg to that one ask shape; every other cell of the "test / dev / deploy / review" row keeps the table's answer, and no citer gains a second table copy.
+
 ## Committers' laws
 
 The laws that travel with the COMMIT right — whoever commits obeys them. Every other surface CITES this section by name, never restates it (AD-296 C07, brief K(d)/K(b)/L). Who HOLDS the commit right is lane-scoped and single-homed: on `-local` the coordinator alone; on `-pr` a roster of FOUR — coord (bookkeeping), `agent-dev` (chunk commits), `agent-test` (test commits and the run's FIRST PR) and `agent-deploy` (fix commits) — named once in `pipeline-role-coord`'s Git section (AD-296 C10, Q10) and cited everywhere else, never restated.

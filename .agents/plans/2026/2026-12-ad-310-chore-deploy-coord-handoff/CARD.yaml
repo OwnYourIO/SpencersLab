@@ -1,0 +1,75 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-18T16:12:00-07:00, from get_card_details via agent-board-coord-pr (coord)
+# writer: agent-board-coord-pr   role: claimed card of this run
+id: PwLrWnqTEgk7DefhK
+card_number: 310
+title: "Deploy→coord handoff: findings must message the parent session via opencode, not a text report"
+description: |
+  Owner directive, 2026-12-18 — the deploy↔coord final handoff.
+
+  **Scenario:** the user works with the deploy watcher on an issue and needs further refinement — the fix is not done and the work must go back to the coordinator.
+
+  **Directive:** in that case the deploy agent must hand its FINDINGS back to the coordinator and ASK for further work — mechanically, by messaging the PARENT session through opencode (the session API prompt route — the same synthetic/queue delivery shape the reconciler's forwards use). A text report in its own output is NOT enough: the coordinator must receive the message.
+
+  Doctrine homes to reconcile: pipeline-role-deploy's hand-back contract, pipeline-role-coord step 10's watcher shape, and the /boards skill's deploy-followup paragraph (cited, never restated). Rules law: edit the .rulesync/ sources and rulesync generate; never hand-edit generated surfaces.
+
+  Routing: Difficulty Easy for this run (owner, "kick it off eas"); provider Local (owner's standing default for reconcile spawns, AD-308 directive 3).
+
+  **Clarification (owner, 2026-12-18):** any work the coordinator RECEIVES via this handoff (the deploy agent's findings message asking for further work) is expected to be done UNDER the coordinator and ITS subagents — the coord executes the refinement within its own run (via its own subagent launches as needed), never handing it to another session or spawning an independent top-level run for it.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -33
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "slug": "[ad-310-chore-deploy-coord-handoff](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d74c3c6f4ffeotsMgP68V9cv8y)"
+  "Priority": null
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Max sessions": null
+  "Provider": null
+sessions_stack: ["ad-310-chore-deploy-coord-handoff"]
+current_session: "ad-310-chore-deploy-coord-handoff"
+# All five checklists pruned at post-plan write-back (every item unchecked at claim →
+# defaults consumed; the surviving checked items ARE the record — none here).
+checklists:
+  - id: 4w4QrBJo4NpxNin8b
+    title: "Model(s)"
+    items: []
+  - id: KQ3iLRudyp4rG2X2g
+    title: "Services"
+    items: []
+  - id: aFk24AACyG4v2frr5
+    title: "Type"
+    items: []
+  - id: gNtiYKraz7gqiCiNv
+    title: "Lifecycle"
+    items: []
+  - id: RPBM4PwvA9vPhXr6Q
+    title: "Human in the Loop"
+    items: []
+dependencies: []
+# comments block: the deployed dev-boards build predates cf-169's comments leg —
+# the payload answered none; the thread (claim, plan-approved) is recorded in
+# the launch history and rides every subagent hand-off, never silently dropped.
+comments:
+  items: []
+  total: 0
+  overflow: 0
+  timestamps: unavailable
+attachments: []

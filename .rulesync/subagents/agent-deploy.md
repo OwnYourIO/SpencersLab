@@ -427,6 +427,18 @@ opencode:
     - action: shell
       resource: helm template *
       effect: allow
+    # AD-310 message leg (deploy-only, the fuser hand-back pair's spelling):
+    # get verifies the parent id read from the ticket folder's STATE.json
+    # kickoff.coord_session, post delivers the work-goes-back hand-back
+    # prompt to that parent session (pipeline-role-deploy owns the
+    # contract). Placed after the shell '*' ask baseline — last-match-wins
+    # makes a row above it dead code.
+    - action: shell
+      resource: opencode api get /api/session*
+      effect: allow
+    - action: shell
+      resource: opencode api post /api/session/*
+      effect: allow
     - action: admin*
       resource: '*'
       effect: deny

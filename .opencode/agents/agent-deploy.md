@@ -385,6 +385,12 @@ permissions:
   - action: shell
     resource: helm template *
     effect: allow
+  - action: shell
+    resource: opencode api get /api/session*
+    effect: allow
+  - action: shell
+    resource: opencode api post /api/session/*
+    effect: allow
   - action: admin*
     resource: '*'
     effect: deny

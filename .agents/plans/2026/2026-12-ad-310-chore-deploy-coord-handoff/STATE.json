@@ -1,0 +1,86 @@
+{
+  "feature": "2026/2026-12-ad-310-chore-deploy-coord-handoff",
+  "plan_status": "complete",
+  "pr_closeout": {
+    "content_landed_in_main": false,
+    "note": "PR #431 open, mergeable, unmerged at close-out (2026-12-18); merge human-owned",
+    "head_at_watch_end": "c525872bc21a74ec719a0f1d2e1cbc7e6143a6e3"
+  },
+  "coord_session": "ses_d74c3c6f4ffeotsMgP68V9cv8y",
+  "test_session": "ses_d74be7784ffeQ2Wq3Vtg4Vgann",
+  "pr_list": [
+    {
+      "number": 431,
+      "branch": "ad-310-chore-deploy-coord-handoff",
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/431",
+      "opened_by": "agent-test (run's FIRST PR)",
+      "head_at_open": "140c2f2b1b5dde91f114061704590578c56d3f92"
+    }
+  ],
+  "current_wave": 1,
+  "updated_at": "2026-12-18T16:05:00-07:00",
+  "kickoff": {
+    "slug": "ad-310-chore-deploy-coord-handoff",
+    "worktree": "ad-310-chore-deploy-coord-handoff",
+    "branch": "ad-310-chore-deploy-coord-handoff",
+    "branch_minted_at": "f1be4340f0f58ba340ba3a64023bc24e47c293e1",
+    "type": "chore",
+    "difficulty": "Easy",
+    "provider": "Local",
+    "variant": "agent-board-coord-pr",
+    "session_model": "gpu-ai/route:coord-easy",
+    "resolved_models": {
+      "route": "route:coord-easy (Difficulty Easy lock)",
+      "plan": "route:plan-easy -> gpu-ai/swift-qwen4-35b-radiance-tp2 (alias table; post-launch confirmation pending)",
+      "code": "route:dev-easy -> gpu-ai/swift-qwen4-35b-radiance-tp2 (alias table; post-launch confirmation pending)",
+      "context": null
+    },
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "priority": { "raw": null, "class": "default" },
+    "interactive": "Real Time",
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "local": true
+  },
+  "claim": {
+    "set_id": "10b06b42-34df-4879-8a6c-b0c3d5efac45",
+    "pipelines": null,
+    "note": "fresh kickoff, no race"
+  },
+  "origin_dir": "/home/coder/SpencersLab",
+  "board_context": {
+    "card": "AD-310 PwLrWnqTEgk7DefhK",
+    "board": "TNQJ2BrXenZovngTS",
+    "checklists": "all five blank → defaults (nine-stage loop, Deployment stop only)",
+    "dependencies": "none",
+    "parent_session": "ses_d757b172affeiGwGaeYumlwRuQ"
+  },
+  "chunks": {
+    "C01": {
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "status": "done",
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d74b49da6ffePqGlvBGVbyYxJs",
+      "handoffs": [
+        {
+          "role": "test",
+          "session": "ses_d74be7784ffeQ2Wq3Vtg4Vgann",
+          "status": "DONE",
+          "summary": "C01 test deltas authored; verdicts: agent-deploy t1[AD-310] expected-red, feat-step10-deploy-watch t14 expected-red (incl. D7 addendum pin), agent-dependency-manager G2 green, ad296-questions green, agent-perms green; PR #431 opened; commits bb3cd6b5c + 140c2f2b1. Coord confirmed the t14 addendum pin is wanted (owner second-round directive).",
+          "at": "2026-12-18T16:05:00-07:00"
+        },
+        {
+          "role": "dev",
+          "session": "ses_d74b49da6ffePqGlvBGVbyYxJs",
+          "status": "DONE",
+          "summary": "C01 implemented: agent-deploy api rows, pipeline-role-deploy hand-back contract, coord 8b/10 inbound posture + D7, boards/conventions/permissions.md cites; rulesync generate idempotent; all five suites pass; aislop ci clean. Commit 2b1f5e967a20bda69a800894e4473937200ce91e, not pushed.",
+          "at": "2026-12-18T16:35:00-07:00"
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

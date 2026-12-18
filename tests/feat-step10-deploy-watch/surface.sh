@@ -10,7 +10,8 @@
 # AC trace: t1[C01 AC1/Q4] t2[C01 AC1-Q1/AC2] t3[C01 AC1-Q2]
 # t4[C01 AC2] t5[C01 AC3/Q5] t6[C01 AC4/Q5-addition] t7[C01 AC5/Q6]
 # t8[C01 AC6] t9[C01 AC7] t10[C01 AC7-scoping] t11[loops freeze]
-# t12[C01 Q3 + subagent roster/frontmatter tasks].
+# t12[C01 Q3 + subagent roster/frontmatter tasks]
+# t14[AD-310 message-leg pins].
 #
 # Red posture: t1-t6, t8 and the t12 negatives are DESIGNED RED until dev
 # lands the sources — the old prose (once-ask, legacy cleanup sequence,
@@ -30,7 +31,7 @@
 # board call. Co-location windows use the coord-inwork win.py convention.
 #
 # Usage:
-#   bash tests/feat-step10-deploy-watch/surface.sh           # t1..t12
+#   bash tests/feat-step10-deploy-watch/surface.sh           # t1..t14
 #   bash tests/feat-step10-deploy-watch/surface.sh t1 t6     # subset
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -65,11 +66,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 13); do WANT["t$i"]=1; done
+  for i in $(seq 1 14); do WANT["t$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^t(1|2|3|4|5|6|7|8|9|10|11|12|13)$ ]] || fail "unknown check id '$a' (expected t1..t13)"
+    [[ "$lc" =~ ^t(1|2|3|4|5|6|7|8|9|10|11|12|13|14)$ ]] || fail "unknown check id '$a' (expected t1..t14)"
     WANT["$lc"]=1
   done
 fi
@@ -322,10 +323,12 @@ if want t10; then
         ;;
       tests/coord-inwork/*|tests/pipeline-gates/*|tests/cf251-pr-endstate/*|tests/agent-deploy/*|tests/agent-board-coord/*|tests/card-reconcile/*|tests/cf267-spawn-docs/*|tests/cf197-permissions-audit/*|tests/agent-narratives/*|tests/agent-perms/*|tests/feat-step10-deploy-watch/*|tests/opencode/*|.agents/plans/2026/2026-12-chore-agent-fleet-cleanup/*|\
       tests/cf178-model-routes/*|tests/cf178-pr-lane/*|tests/cf194/*|tests/cf96-siblings/*|tests/services/*|tests/wekan-mcp/*|tests/kickoff-branch/*|tests/session-origin/*|\
+      tests/agent-dependency-manager/*|.agents/plans/2026/2026-12-ad-310-chore-deploy-coord-handoff/*|\
       .agents/plans/2026/2026-12-cf-197-refactor-agent-permissions-skills-audit/*)
         # AD-296 re-pin rounds (C03 repair + the cf197 t5 dated-exception
         # inventory re-pin): the touched suite dirs and the dated-exception
-        # inventory line ride this scope list.
+        # inventory line ride this scope list. AD-310: the dep-manager suite
+        # (its G2 delta) and this ticket's folder join the scope.
         ;;
       *) bad="$bad $path";;
     esac
@@ -390,6 +393,62 @@ if errs:
 PY
   done
   ok "t13[AD-296 C13]: the step-10 window names the conflict prompt, the deploy catch-up launch and the base-state report line (src+mirror)"
+fi
+
+# --- t14 [AD-310]: the message-leg pins ----------------------------------------------
+# The deploy watcher's work-goes-back hand-back messages its parent coord:
+# pipeline-role-deploy states the leg (coord_session read from the ticket
+# folder's STATE.json, verify-then-message via the session-API post), and
+# pipeline-role-coord step 10 cites the inbound posture — the hand-back
+# arrives BOTH as the RESULT return and as a session prompt. Designed red
+# until AD-310 dev lands.
+if want t14; then
+  for f in "$RD_SRC" "$RD_GEN"; do
+    [ -f "$f" ] || fail "t14[AD-310]: $f missing"
+    grep -qF 'coord_session' "$f" \
+      || fail "t14[AD-310]: $f does not state kickoff.coord_session as the message leg's parent-id source"
+    grep -qF 'api post' "$f" \
+      || fail "t14[AD-310]: $f does not state the session-prompt message leg (api post to the parent session)"
+  done
+  for f in "$RC_SRC" "$RC_GEN"; do
+    [ -f "$f" ] || fail "t14[AD-310]: $f missing"
+    python3 - "$f" <<'PY' || \
+      fail "t14[AD-310]: $f step 10 does not cite the watcher's inbound message posture — the hand-back arrives BOTH as the RESULT return and as a session prompt from the watcher"
+import re, sys
+lines = open(sys.argv[1], encoding="utf8").read().splitlines()
+start = next(i for i, l in enumerate(lines) if l.startswith("10."))
+end = next((i for i, l in enumerate(lines[start + 1:], start + 1)
+            if re.match(r"^\d+\.", l)), len(lines))
+flat = re.sub(r"\s+", " ", "\n".join(lines[start:end]))
+if not re.search(r"(?i)session[- ]?prompt", flat):
+    print("no session-prompt wording in the step-10 block"); sys.exit(1)
+if not re.search(r"(?i)result", flat):
+    print("no RESULT wording in the step-10 block"); sys.exit(1)
+PY
+    # Owner addendum (D7, second round 2026-12-18): the work the coord RECEIVES
+    # via the message leg is executed UNDER the coord and its own subagent
+    # launches — never another session, never an independent top-level run.
+    # Single authored in the step 8b/10 territory (AC3's addendum clause).
+    python3 - "$f" <<'PY' || \
+      fail "t14[AD-310/D7]: $f step 8b/10 does not carry the received-work addendum — work received via the message leg is executed UNDER the coord and its own subagent launches, never handed to another session, never an independent top-level run"
+import re, sys
+lines = open(sys.argv[1], encoding="utf8").read().splitlines()
+def block(prefix):
+    try:
+        start = next(i for i, l in enumerate(lines) if l.startswith(prefix))
+    except StopIteration:
+        return ""
+    end = next((i for i, l in enumerate(lines[start + 1:], start + 1)
+                if re.match(r"^\d+\.", l)), len(lines))
+    return re.sub(r"\s+", " ", "\n".join(lines[start:end]))
+combined = block("8b.") + " " + block("10.")
+if not re.search(r"(?i)under (the )?(coord|coordinator)\b", combined):
+    print("no received-work-under-coord wording in the step 8b/10 blocks"); sys.exit(1)
+if not re.search(r"(?i)never[^.]{0,160}(another session|top-level)", combined):
+    print("no never-another-session / never-top-level prohibition in the step 8b/10 blocks"); sys.exit(1)
+PY
+  done
+  ok "t14[AD-310]: role-deploy names coord_session + api post; coord step 10 cites the inbound session-prompt posture; step 8b/10 carry the D7 received-work addendum (src+mirror)"
 fi
 
 printf 'feat-step10-deploy-watch surface: %d checks passed\n' "$checks"

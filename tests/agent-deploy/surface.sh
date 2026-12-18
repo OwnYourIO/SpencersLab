@@ -9,11 +9,15 @@
 # policy-batch simulation, the role-skill pins, the two launch shapes, the
 # coord roster launchability, and the code-tier citation. Plus C10's parity
 # extension to agent-test (t7, permission-SIMILAR — the force-push row is the
-# sanctioned delta) and C13's catch-up duty (t8).
+# sanctioned delta) and C13's catch-up duty (t8). AD-310 extends t1: the
+# deploy watcher's message leg to its parent coord adds the two session-API
+# rows (the fuser hand-back pair) to the sanctioned delta, with a policy
+# verdict arm pinning the narrowing on source AND mirror.
 #
-# AC trace: t1[AC4 push tail] t2[AC4 deny rows] t3[AC6 role pins]
-# t4[AC4+AC5 launch shapes + definition-only] t5[AC3 rosters] t6[AC4 tier
-# citation] t7[C10 AC1 test-carrier parity] t8[C13 AC1 catch-up].
+# AC trace: t1[AC4 push tail + AD-310 message-leg delta] t2[AC4 deny rows]
+# t3[AC6 role pins] t4[AC4+AC5 launch shapes + definition-only] t5[AC3
+# rosters] t6[AC4 tier citation] t7[C10 AC1 test-carrier parity]
+# t8[C13 AC1 catch-up].
 #
 # Red posture: designed-red until C03 lands (agent-dev.md / agent-deploy.md
 # do not exist yet); falsifiers on the parity arm.
@@ -103,7 +107,7 @@ if want t1; then
     [ -f "$f" ] || fail "t1[AC4]: $f missing — the collapse lands source AND mirror together"
   done
   python3 - "$ADEP" "$ADEV" <<'PY' || \
-    fail "t1[AC4]: agent-deploy's block diverges from agent-dev's beyond the sanctioned push tail — the delta is enumerated (push allows, ticket-branch force forms, main/dev deny rows, the forge MCP rows, the cleanup rows), everything else stays list-equal IN ORDER"
+    fail "t1[AC4]: agent-deploy's block diverges from agent-dev's beyond the sanctioned push tail — the delta is enumerated (push allows, ticket-branch force forms, main/dev deny rows, the forge MCP rows, the cleanup rows, the AD-310 session-API message pair), everything else stays list-equal IN ORDER"
 import re, sys, yaml
 
 def perms(p):
@@ -128,7 +132,13 @@ def sanctioned(r):
             # AD-296 C13 (coord ruling 2026-12-18): the merge catch-up tail —
             # the SANCTIONED local-main-ref spelling pair only (git merge
             # origin/main and every other base form stay denied).
-            or res in ("git merge main*", "git * merge main*"))
+            or res in ("git merge main*", "git * merge main*")
+            # AD-310: the deploy watcher's message leg to its parent coord —
+            # the fuser hand-back pair, exact spellings only (get verifies the
+            # parent id, post delivers the hand-back prompt); any other api
+            # resource stays outside the delta.
+            or res in ("opencode api get /api/session*",
+                       "opencode api post /api/session/*"))
 def firewall(r):
     return r.get("action") == "skill" and "pipeline-role" in str(r.get("resource", ""))
 extra = [r for r in dep if r not in dev and not sanctioned(r) and not firewall(r)]
@@ -139,6 +149,18 @@ if missing:
     print(f"agent-dev rows agent-deploy must also hold: {missing}"); sys.exit(1)
 PY
   ok "t1[AC4]: agent-deploy = agent-dev's block plus the sanctioned push tail, order kept"
+  # AD-310 verdict arm: the two message-leg rows answer allow on source AND
+  # mirror; every other api resource stays not-allow, so a planted blanket
+  # `opencode api *` row (a different verb or path) reddens this arm.
+  for f in "$ADEP" "$ADEP_GEN"; do
+    python3 "$TMP/policy.py" "$f" \
+      'shell|opencode api post /api/session/ses_x/prompt|allow' \
+      'shell|opencode api get /api/session/ses_x|allow' \
+      'shell|opencode api delete /api/session/ses_x/form|notallow' \
+      'shell|opencode api get /events|notallow' \
+      || fail "t1[AD-310]: $f's session-API verdicts drifted — the parent-prompt post and the parent-id get must be allow; every other api resource stays not-allow (the narrowed fuser pair, never a blanket api row)"
+  done
+  ok "t1[AD-310]: message-leg rows answer allow on source+mirror; off-pair api resources stay not-allow"
 fi
 
 # --- t2: the main/dev deny verdicts (AC4) ------------------------------------------------------------------

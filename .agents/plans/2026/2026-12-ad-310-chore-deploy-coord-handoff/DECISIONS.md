@@ -1,0 +1,19 @@
+# Decisions
+
+Append-only. Newest at the bottom. Format: date, who (plan|cord|human), decision, alternatives rejected, why.
+
+## Conventions
+- Owner directive 2026-12-18 (card AD-310): the deploy watcher's work-goes-back hand-back is MECHANICAL — it messages the parent coord session via `POST /api/session/:id/prompt` (synthetic:true, delivery:"queue", the reconciler forwards' shape); RESULT text alone is not enough.
+- Doctrine homes reconciled, single-authored each: hand-back/route-back contract in `pipeline-role-deploy`; watcher shape in `pipeline-role-coord` steps 8b/10; deploy-followup paragraph in `boards`; channel-table exception in `pipeline-conventions`; message-delivery shape in `boards`' Run-state → delivery table (cited by the deploy contract, never restated).
+
+## Decisions
+- 2026-12-18 plan: D1 — the message leg is ADDITIVE to the RESULT block: RESULT stays the hand-back record coord folds into `STATE.json` handoffs; the session prompt is the delivery that makes the coord RECEIVE the findings-and-ask. Rejected: replacing RESULT with a message — the RESULT block is the parsed hand-back schema (`pipeline-conventions`) and STATE.json handoffs consume it.
+- 2026-12-18 plan: D2 — Question-channel reconciliation is a named-exception prose note under the `pipeline-conventions` table, scoped to the route-back-ask shape only; the "test / dev / deploy / review → RESULT open_questions" row answer never moves. Rejected: moving/rewriting the row — it stays true for ordinary RESULT questions, and `tests/ad296-questions` Q2 pins the table's single-authored shape.
+- 2026-12-18 plan: D3 — permission rows mirror `agent-fuser.md`'s two rows (`opencode api get /api/session*` + `opencode api post /api/session/*`), scoped to agent-deploy ONLY; the parity-test deltas in `tests/agent-deploy/surface.sh` t1 and `tests/agent-dependency-manager/surface.sh` G2 enumerate them. Rejected: (a) giving dep-manager the rows too — its no-coordinator walk degrades to RESULT + card comment by its own cell; (b) widening `shell '*'` — never widen a grant to close an ask-as-deny gap (`pipeline-role-coord` line 75 posture).
+- 2026-12-18 plan: D4 — the parent id is read from the ticket folder's `STATE.json` `kickoff.coord_session` (the `pipeline-role-fuser` step-9 read-then-message precedent); no launch-message change to step 10's "passing the feature-folder path". Degrade: `coord_session` null (Kickoff leg unchecked) ⇒ RESULT-only, stated in the RESULT. agent-deploy's `read '*'` allow already covers the folder read.
+- 2026-12-18 plan: D5 — ONE chunk (C01): the two parity suites grade agent-deploy/dep-manager against ENUMERATED deltas, so source rows + test-delta extensions + permissions.md cell + rulesync mirrors must land in one commit; splitting reddens a suite between commits.
+- 2026-12-18 plan: D6 — the message-leg trigger is a hand-back that carries WORK back (non-clean-DONE: NEEDS_INFO / route-back / findings needing refinement); clean verified-complete DONE stays RESULT-only (Open questions Q2 guess).
+- 2026-12-18 owner (plan, second round — AD-310 addendum, verbatim in HANDOFF.md and on the card): D7 — work the coordinator RECEIVES via the handoff message is executed UNDER the coord and its own subagent launches within the same run; never handed to another session, never an independent top-level run. Single authored in `pipeline-role-coord` (the coord's own contract, steps 8b/10); all other homes cite. Rejected: letting the coord spawn an independent run for the refinement — the directive forbids it, and the existing In-work-until-user-completion posture already keeps the run alive to do the work itself.
+
+## Deferred
+- The dep-manager lane's own messaging leg, if a future card wants the nightly walk to message a coordinator that exists — out of this ticket's directive.
