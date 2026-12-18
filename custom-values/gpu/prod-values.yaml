@@ -72,6 +72,12 @@ bitwardenIds:
   # Grafana Admin service-account token for the grafana-admin MCP tier.
   grafana-mcp-admin-token: d37bc58e-ab95-4935-83bc-b4be01021699
   wekan-mcp: e6761f4a-9813-4073-b539-b4bd002bc4b1
+  # AD-294 Q5 owner leg CLOSED: points at the SAME custom-field item as
+  # github-mcp above — field `token` carries the GitHub PAT the renovate
+  # repo-clone leg already uses (ExternalSecret github-mcp, Ready in-cluster).
+  # release-notes-mcp keeps its own sentinel/ExternalSecret pair so the two
+  # consumers rotate independently; the shared item is the owner's ruling.
+  release-notes-mcp: f4938da9-3260-42c7-9787-b38100023fc3
 
 # Coder wildcard ingress host (external coder chart, wired via services/gpu
 # charts.coder + the coder: values block). The chart renders ingress.host

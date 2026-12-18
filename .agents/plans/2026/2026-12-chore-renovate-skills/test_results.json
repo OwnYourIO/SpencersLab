@@ -1,0 +1,19 @@
+{
+  "role": "agent-test",
+  "written_at": "2026-12-18",
+  "suites": {
+    "C01": "tests/ad-294/renovate-changelog-skill.sh",
+    "C02": "tests/ad-294/release-notes-mcp-deploy.sh",
+    "C03": "tests/ad-294/packagetrack-deploy.sh"
+  },
+  "baseline_run": {
+    "C01": "RED at t-ctx — skills/renovate-changelog/SKILL.md absent (designed red, all of t1-t4)",
+    "C02": "RED — t1 Dockerfile absent; t2 slice render succeeded (network OK) and named 16 existing MCPServers, none mcp-release-notes (designed red); t3 no sentinel/ExternalSecret (designed red); t4 no row (designed red)",
+    "C03": "RED — t1 Dockerfile absent; t2 no mcp-packagetrack (designed red); t3 guard green at base (nothing added); t4 no row (designed red)"
+  },
+  "teeth_checks": [
+    "C02 t2 gate verified against a conforming-fixture slice render (passes) and an envFrom-drop mutation (caught), 2026-12-18",
+    "C01 t3 ordered-window logic verified against good/swapped-order/banned-token fixtures, 2026-12-18",
+    "C02 t3(b) sentinel sweep verified 1:1 on the pre-existing set (10 sentinels, all paired), 2026-12-18"
+  ]
+}

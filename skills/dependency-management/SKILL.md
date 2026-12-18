@@ -141,6 +141,7 @@ to wire, and shipping a rule that pretends otherwise is worse than the compare-l
 - **`global-forgejo`** — prod-forge writes (owner directive 2026-12-12): `create_pull_request`,
   `create_issue_comment` (a PR comment = an issue comment; PRs are issues), `create_pull_review`.
   Boundary is the mounted PAT's write scopes.
+- **`skills/renovate-changelog/SKILL.md`** — the changelog-hunting ladder for turning a note-less Renovate PR into links and version-tagged upstream items; it builds on this skill's traps and never duplicates them.
 
 ## The dependency-manager lane (AD-296 C12)
 

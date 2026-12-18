@@ -50,6 +50,10 @@ bitwardenIds:
   # Grafana ADMIN service-account token for the grafana-admin MCP tier.
   grafana-mcp-admin-token: OVERRIDE_VIA_CUSTOM_VALUES
   wekan-mcp: OVERRIDE_VIA_CUSTOM_VALUES
+  # GITHUB_TOKEN for the release-notes MCP server (AD-294 Q5). Resolves to the
+  # same Bitwarden custom-field item as github-mcp (the renovate clone leg) —
+  # see the custom-values counterpart's comment.
+  release-notes-mcp: OVERRIDE_VIA_CUSTOM_VALUES
 
 domain: OVERRIDE_VIA_APPSET
 clusterName: OVERRIDE_VIA_APPSET
@@ -1783,6 +1787,134 @@ hivetools:
               emptyDir: {}
             - name: cache
               emptyDir: {}
+    # release-notes-mcp — changelog/release-notes research (changes_between /
+    # release_notes / search_changelog) behind the renovate-changelog ladder
+    # (AD-294). In-repo image (containers/release-notes-mcp): upstream has no
+    # npm publication and no tags, so the package pin is a manual GitHub-SHA
+    # edit (D14) — no renovate leg for it. :main + Always pull per D11 (no
+    # calendar tag exists until the first main-branch build); Renovate re-pins
+    # to :yy.mm.N afterwards. GITHUB_TOKEN rides the release-notes-mcp
+    # ExternalSecret via envFrom (the homeassistant/wekan pattern — the
+    # secret's data key IS the env name the server reads).
+    release-notes:
+      enabled: true
+      image: git.spencerslab.com/curatedforest/release-notes-mcp:main
+      # streamable-http: the image's server is stdio, bridged with
+      # supergateway (same reason as renovate/searxng: the stdio proxy attach
+      # dies permanently after an apiserver blip).
+      transport: streamable-http
+      mcpPort: 8080
+      # OIDC temporarily disabled (2026-09) — uncomment to re-enable.
+      # oidc:
+      #   audience: release-notes
+      resources:
+        limits:
+          cpu: '200m'
+          memory: '256Mi'
+        requests:
+          cpu: '50m'
+          memory: '64Mi'
+      podTemplateSpec:
+        spec:
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+          containers:
+            - name: mcp
+              # Bridge: supergateway exposes the stdio release-notes-mcp child
+              # as Streamable HTTP on mcpPort.
+              command: ["supergateway"]
+              args:
+                - --stdio
+                - release-notes-mcp
+                - --outputTransport
+                - streamableHttp
+                - --port
+                - "8080"
+              imagePullPolicy: Always   # :main is a mutable tag; always pull fresh
+              envFrom:
+                - secretRef:
+                    name: release-notes-mcp
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: [ALL]
+                runAsNonRoot: true
+                runAsUser: 1000
+                runAsGroup: 1000
+              # XDG cache env + emptyDir cache (the playwright precedent):
+              # the server's TtlCache and any npm/xdg scratch stay off the
+              # root filesystem.
+              env:
+                - name: XDG_CONFIG_HOME
+                  value: /home/node/.cache
+                - name: XDG_CACHE_HOME
+                  value: /home/node/.cache
+              volumeMounts:
+                - name: cache
+                  mountPath: /home/node/.cache
+          volumes:
+            - name: cache
+              emptyDir: {}
+    # packagetrackdev-mcp — PackageTrack archive changelog research
+    # (package_changes / package_versions / search_packages) behind the
+    # renovate-changelog ladder (AD-294). In-repo image
+    # (containers/packagetrackdev-mcp): upstream ships no PyPI publication,
+    # so the Dockerfile pins the GitHub tag (renovate-tracked). :main +
+    # Always pull per D11 (no calendar tag exists until the first
+    # main-branch build); Renovate re-pins to :yy.mm.N afterwards. Keyless-
+    # core per Q6: no PACKAGETRACK_API_KEY, no ExternalSecret, no envFrom —
+    # the 3 public tools only; the server queries the packagetrack.dev SaaS
+    # backend (recorded dependency). No cache volume (release-notes' XDG
+    # scratch does not apply): auto-update is off in the image and the
+    # server writes nothing at runtime.
+    packagetrack:
+      enabled: true
+      image: git.spencerslab.com/curatedforest/packagetrackdev-mcp:main
+      # streamable-http: the image's server is stdio, bridged with
+      # supergateway (same reason as renovate/release-notes: the stdio proxy
+      # attach dies permanently after an apiserver blip).
+      transport: streamable-http
+      mcpPort: 8080
+      # OIDC temporarily disabled (2026-09) — uncomment to re-enable.
+      # oidc:
+      #   audience: packagetrack
+      resources:
+        limits:
+          cpu: '200m'
+          memory: '256Mi'
+        requests:
+          cpu: '50m'
+          memory: '64Mi'
+      podTemplateSpec:
+        spec:
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+          containers:
+            - name: mcp
+              # Bridge: supergateway exposes the stdio packagetrackdev-mcp
+              # child as Streamable HTTP on mcpPort.
+              command: ["supergateway"]
+              args:
+                - --stdio
+                - packagetrackdev-mcp
+                - --outputTransport
+                - streamableHttp
+                - --port
+                - "8080"
+              imagePullPolicy: Always   # :main is a mutable tag; always pull fresh
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: [ALL]
+                runAsNonRoot: true
+                runAsUser: 65532
+                runAsGroup: 65532
   postgresMcp:
     databases:
       - name: coder

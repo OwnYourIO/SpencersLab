@@ -11,7 +11,7 @@
 #  - v2 pins the two pre-existing patterns byte-identical: C02 is the single
 #    pattern-string addition (chunk task); any other field change in the
 #    plain-image manager (matchStrings/datasourceTemplate/description) would
-#    change what Renovate extracts from the 21 lines the v5-v7 pins count.
+#    change what Renovate extracts from the 23 lines the v5-v7 pins count.
 #  - v3 pins the calendar packageRule (identified by its ghcr.io/ownyourio/*
 #    scope, not by index — the .agents/** disable rule sits behind it)
 #    byte-identical, and since run -4 also the alpine/helm hold rule: its
@@ -40,7 +40,17 @@
 #    second actual-mcp row in services/home/prod; no suite followed those either, so
 #    the same ruling carries this re-pin. The census moved once more post-merge —
 #    mcp-searxng 2.13.0 -> 2.14.0 in dev + gpu (Renovate tag bump, no suite
-#    followed) — the same ruling carries that re-pin.
+#    followed) — the same ruling carries that re-pin. The census moved once more
+#    with AD-294 C02 (2026-12-18) — 21->22 lines (v5) and 14->15 other-org rows
+#    (v7): the services/gpu/prod release-notes-mcp `:main` line (the D14
+#    git-pinned-source install) rides the plain-image manager's extraction; no
+#    renovate.json rule change rides with it. NOTE: this suite's v3 fail
+#    (renovate.json 50 packageRules vs the pinned 49) is PRE-EXISTING and not
+#    AD-294's — it stays red for its own owner's rule-count re-pin; the v5/v7
+#    re-pin here is landed ready for it. The census moved again with
+#    AD-294 C03 (2026-12-18) — 22->23 lines (v5) and 15->16 other-org rows
+#    (v7): the services/gpu/prod packagetrackdev-mcp `:main` line (git+ ARG
+#    install pattern, digest-managed dual base) — same ruling carries it.
 #  - The file-pattern match is the plan-verified probe shape (FRICTION
 #    2026-11-16 plan-rework): the pattern's leading/trailing / delimiters are
 #    stripped before re.search over the repo-relative path — passing the
@@ -269,7 +279,7 @@ then
 fi
 ok "v4: exactly 13 top-level values files, all matched by the 3rd pattern with zero overlap against the two pre-existing templates/ patterns (both directions)"
 
-# --- v5 [AC2]: extraction via the manager's own matchStrings — 21 lines -------
+# --- v5 [AC2]: extraction via the manager's own matchStrings — 23 lines -------
 if ! python3 - "$RENOVATE" <<'PY'
 import glob, json, re, sys
 
@@ -297,14 +307,14 @@ lines = []
 for f in files:
     for m in extract.finditer(open(f).read()):
         lines.append((f, m.group('depName'), m.group('currentValue')))
-need(len(lines) == 21,
-     f'the extraction yields {len(lines)} image lines across the 13 files, expected exactly 21 '
-     f'(7 ownyourio pins + 14 other-org): {sorted((f, d) for f, d, _ in lines)}')
+need(len(lines) == 23,
+     f'the extraction yields {len(lines)} image lines across the 13 files, expected exactly 23 '
+     f'(7 ownyourio pins + 16 other-org): {sorted((f, d) for f, d, _ in lines)}')
 PY
 then
   fail "v5: see the v5 detail above"
 fi
-ok "v5: the manager's own matchStrings extracts exactly 21 image lines from the 13 top-level values files"
+ok "v5: the manager's own matchStrings extracts exactly 23 image lines from the 13 top-level values files"
 
 # --- v6 [AC2]: the 7 ownyourio pins — the exact EXPLORE.md §2 line set -------
 if ! python3 - "$RENOVATE" <<'PY'
@@ -352,7 +362,7 @@ then
 fi
 ok "v6: the 7 ownyourio pins extract as the exact EXPLORE.md §2 lines (v84 x4 + v162 x3)"
 
-# --- v7 [AC2]: the 14 other-org lines — exact set, none ownyourio ------------
+# --- v7 [AC2]: the 16 other-org lines — exact set, none ownyourio ------------
 if ! python3 - "$RENOVATE" <<'PY'
 import glob, json, re, sys
 
@@ -381,6 +391,8 @@ EXPECTED = sorted([
     ('services/dev/prod/values.yaml', 'git.b4mad.industries/agentic-forges/forgejo-mcp:v3.7.1'),
     ('services/dev/prod/values.yaml', 'isokoliuk/mcp-searxng:2.14.0'),
     ('services/dev/prod/values.yaml', 'mcr.microsoft.com/playwright/mcp:v0.0.87'),
+    ('services/gpu/prod/values.yaml', 'git.spencerslab.com/curatedforest/packagetrackdev-mcp:main'),
+    ('services/gpu/prod/values.yaml', 'git.spencerslab.com/curatedforest/release-notes-mcp:main'),
     ('services/gpu/prod/values.yaml', 'grafana/mcp-grafana:2.8.0'),
     ('services/gpu/prod/values.yaml', 'grafana/mcp-grafana:2.8.0'),
     ('services/gpu/prod/values.yaml', 'isokoliuk/mcp-searxng:2.14.0'),
@@ -393,15 +405,15 @@ EXPECTED = sorted([
     ('services/infra/prod/values.yaml', 'git.b4mad.industries/agentic-forges/forgejo-mcp:v3.7.1'),
     ('services/media/prod/values.yaml', 'ghcr.io/matthisholleville/argocd-mcp:1.11.0'),
 ])
-need(len(other) == 14, f'the extraction yields {len(other)} other-org lines, expected exactly 14')
+need(len(other) == 16, f'the extraction yields {len(other)} other-org lines, expected exactly 16')
 need(sorted(other) == EXPECTED,
-     f'the other-org lines are {sorted(other)}, expected the 14 current lines (they ride '
+     f'the other-org lines are {sorted(other)}, expected the 16 current lines (they ride '
      'Renovate\'s default docker rules — the designed trade of exposing the files, plan Risks)')
 PY
 then
   fail "v7: see the v7 detail above"
 fi
-ok "v7: exactly 14 other-org image lines extract, the exact current set (none ownyourio)"
+ok "v7: exactly 16 other-org image lines extract, the exact current set (none ownyourio)"
 
 # --- v8 [AC3]: the 10th-rule behavior table — skip rows + the bump row -------
 if ! python3 - "$RENOVATE" <<'PY'

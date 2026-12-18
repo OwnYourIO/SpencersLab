@@ -1,0 +1,182 @@
+{
+  "feature": "2026/2026-12-chore-renovate-skills",
+  "plan_status": "complete",
+  "coord_session": "ses_d76ca8d9fffem2kDUaL4pMjZlE",
+  "test_session": "ses_d75dd8e98ffemyfHKKwQ36INcu",
+  "pr_list": [
+    {
+      "n": 422,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/422",
+      "head": "ad-294-chore-renovate-skills",
+      "opened_by": "agent-test (run's FIRST PR, AD-296 C10 Q10)",
+      "state": "open",
+      "ci_at_open": "both pull_request runs green at 7ae1e13fa (test-only surface)"
+    }
+  ],
+  "current_wave": 1,
+  "updated_at": "2026-12-18T07:05:00-07:00",
+  "kickoff": {
+    "slug": "ad-294-chore-renovate-skills",
+    "type": "chore",
+    "worktree": "ad-294-chore-renovate-skills",
+    "branch": "ad-294-chore-renovate-skills",
+    "local": false,
+    "models": {
+      "plan": "inherited",
+      "code": "route:dev-easy"
+    },
+    "tiers": {
+      "test": "route:test-easy",
+      "review_chunk": "route:review-chunk-easy",
+      "deploy": "route:deploy-easy",
+      "review_full": "inherited"
+    },
+    "priority": {
+      "raw": null,
+      "class": "default"
+    },
+    "parallel_sessions": {
+      "raw": null,
+      "effective": 4
+    },
+    "session_model": null,
+    "resolved_models": {
+      "route": null,
+      "plan": null,
+      "code": null,
+      "context": null
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d75d73204ffeSzMcQtAaAJpL7m",
+      "handoffs": [
+        {
+          "session": "ses_d75d73204ffeSzMcQtAaAJpL7m",
+          "status": "BLOCKED",
+          "commit": "5e44ebe86f0f11adbde41f3a9b92214e568fd194",
+          "files_changed": ["skills/renovate-changelog/SKILL.md", "skills/dependency-management/SKILL.md"],
+          "note": "implementation committed with Card: trailer; suite t1/t3/t4 pass, t2 fails on a HARNESS bug (repo_paths(spans(added)) passes added-diff text to a file-opening lambda, tests/ad-294/renovate-changelog-skill.sh:110,122) — validation_at_fault, mechanical repair routed silently to test_session; dev files satisfy AC5 by inspection"
+        },
+        {
+          "session": "ses_d75dd8e98ffemyfHKKwQ36INcu",
+          "status": "DONE",
+          "commit": "98528b76f (pushed, PR #422)",
+          "files_changed": ["tests/ad-294/renovate-changelog-skill.sh"],
+          "note": "t2 harness repair (spans input contract file-path -> text); t1-t4 green against 5e44ebe86; CI green"
+        },
+        {
+          "session": "ses_d753791dffeoxzTvW3VsTIlBj",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "note": "validations re-run fresh green; AC1-AC6 met; nits deferred: trailing newline in skills/renovate-changelog/SKILL.md, AGENTS.md skills-line observation"
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d75cf4cfeffeHEcOECMFBePb5x",
+      "handoffs": [
+        {
+          "session": "ses_d7524244ffeFJ5tl5DyBxA3K7",
+          "status": "NEEDS_INFO",
+          "commit": null,
+          "files_changed": [],
+          "note": "plan-level contradiction, nothing implemented: release-notes-mcp is NOT published on npm (registry 404 with honest controls; GitHub repo has no tags/releases, tip f4c9af24 2026-09-27; README/npm badge claim falsified; MCP-registry namesakes are different projects). t1's npm-grep and AC1's renovate auto-bump leg are unsatisfiable as written. Options routed to planner consult: (a) GitHub-SHA pin + t1 repair (dev's minimal path), (b) swap server (no namesake carries the toolset), (c) vendor source (scope change), (d) owner asks upstream to publish. Base-image facts captured: node:26-bookworm-slim index sha256:7aca44a7..., supergateway 4.5.0."
+        },
+        {
+          "session": "ses_d75cf4cfeffeHEcOECMFBePb5x",
+          "status": "DONE",
+          "commit": "4b93fa302 (never pushed)",
+          "files_changed": ["containers/release-notes-mcp/Dockerfile", "services/gpu/prod/values.yaml", "services/gpu/prod/templates/secret-release-notes-mcp.yaml", "custom-values/gpu/prod-values.yaml", ".rulesync/rules/overview.md", "AGENTS.md"],
+          "note": "D14 install form built (npm github: SHA pin; fallback never invoked). helm lint/template green (sentinel set), t2-t4 pass, aislop clean, rulesync generate+--check clean. OWNER LEG owed: Bitwarden item (field `token`) + UUID into custom-values/gpu/prod-values.yaml — ExternalSecret NotReady by design until then. Pre-existing reds at base (NOT C02-caused): tests/renovate/dockerfile-pins.sh 4 stale tuples; services-values-pins.sh v3 count (50 vs 49). owed test work: t1 rewrite (D14 AC1 spec) + services-values-pins v5 21->22 / v7 14->15 re-pin."
+        },
+        {
+          "session": "ses_d75dd8e98ffemyfHKKwQ36INcu",
+          "status": "DONE",
+          "commit": "11e30b0f2 (pushed, PR #422)",
+          "files_changed": ["tests/ad-294/release-notes-mcp-deploy.sh", "tests/renovate/services-values-pins.sh", ".agents/plans/2026/2026-12-chore-renovate-skills/chunks/C02.md"],
+          "note": "t1 rewritten to D14 AC1 spec, green against 4b93fa302; v5/v7 re-pin landed (22 total / 15 other-org); v3 pre-existing fail left red for its owner. CI red on head sha: build PR containers (release-notes-mcp) — runner-side git.spencerslab.com/v2/ unauthorized (registry-auth infra, not the diff; first fan over the new container dir) — routed to friction F4 / step-10 deploy watcher."
+        },
+        {
+          "session": "ses_d75c78aafffeshGThrCbQN2jaz",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "note": "validations re-run fresh green (t1-t4, helm lint/template, aislop); AC1-AC5 met; F5 reds confirmed not C02-attributable; F4 judged infra; findings in chunks/C02.md"
+        },
+        {
+          "session": "ses_d75950b54ffeEv3fNaae9rGSDt",
+          "status": "DONE",
+          "commit": "605f96daf (user-directed follow-up: owner-leg wiring)",
+          "files_changed": ["custom-values/gpu/prod-values.yaml", "services/gpu/prod/values.yaml", "services/gpu/prod/templates/secret-release-notes-mcp.yaml"],
+          "note": "release-notes-mcp ExternalSecret wired to the EXISTING gpu Bitwarden custom-field item f4938da9-3260-42c7-9787-b38100023fc3 (field `token`, the D13 github-mcp/renovate-clone item, Ready=True) — real UUID in custom-values, sentinel stays per 1:1 law; no mapping change needed. helm lint/template (+ -f custom-values, remoteRef resolves) and the suite (4/4) green. Open: owner confirms the item is the read-only PAT they meant; dev-cluster item 522b1cc4 (login-kind, dev global-renovate leg) deliberately not used."
+        }
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d75c51a11ffeET3FNyUhlj4Xhz",
+      "handoffs": [
+        {
+          "session": "ses_d75c51a11ffeET3FNyUhlj4Xhz",
+          "status": "BLOCKED",
+          "commit": "70499c7c7cd3804d28b17758d6f51eda67b1b8dc (never pushed)",
+          "files_changed": ["containers/packagetrackdev-mcp/Dockerfile", "services/gpu/prod/values.yaml", ".rulesync/rules/overview.md", "AGENTS.md"],
+          "note": "keyless-core deploy implemented (python:3.13-slim digest-pinned, node stage for supergateway 4.5.0, git+ ARG pin v0.3.0 — no PyPI publication verified 404, uid 65532 per in-repo precedent, PACKAGETRACK_NO_AUTO_UPDATE=1). helm/rulesync/aislop/C02-regression green. t1's version-pin regex falsified twice (rejects `==`; no index resolves it) — contract reshape routed to test session (F6). Deviations recorded: uid 65532 not 1000, datasource=github-tags not pypi, no cache volume (source-verified no runtime writes). Owed test work: t1 gate reshape (git+ form) + services-values-pins v5 22->23 / v7 15->16. Observation F7: C02's supergateway comment+RUN form likely not renovate-tracked (NEW manager needs comment+ARG adjacency)."
+        },
+        {
+          "session": "ses_d75dd8e98ffemyfHKKwQ36INcu",
+          "status": "DONE",
+          "commit": "25885af69 (pushed, PR #422)",
+          "files_changed": ["tests/ad-294/packagetrack-deploy.sh", "tests/renovate/services-values-pins.sh", ".agents/plans/2026/2026-12-chore-renovate-skills/chunks/C03.md"],
+          "note": "t1 reshaped to the git+ ARG gate, green against 70499c7c7 (adjudicated contract-shaped, AC1 satisfied by the git-pin manager's github-tags leg); v5/v7 re-pin landed (23 total / 16 other-org, both gpu rows); v3 pre-existing fail untouched. CI: BOTH build PR containers cells (release-notes-mcp + packagetrackdev-mcp) fail runner-side git.spencerslab.com/v2/ unauthorized — F4-class infra, now hitting both cells; folded into the step-10 deploy-watcher routing (owner leg if the runner credential itself is the gap)."
+        },
+        {
+          "session": "ses_d75bd55c4ffeRucdoZz6054zOy",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "note": "validations re-run fresh green within F4/F5 carve-outs; AC1-AC5 met; deviations within Test-notes latitude; nit: Dockerfile missing trailing newline at EOF (deferred class); findings in chunks/C03.md"
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [],
+  "claim": {
+    "set_id": "42f1ba39-8dd3-4be8-9f32-c2fe0fef954c",
+    "pipelines": null,
+    "note": "TAKEOVER 2026-12-18: RUN SUPERSEDED fired at the batched-round write-back (a live foreign holder); the one sanctioned question answered YES; fresh registration recorded, prior setId a061d600-9e38-42bd-816b-d673ae3ed23a superseded"
+  },
+  "plan_handoff": {
+    "session": "ses_d76c7646bffeJOe14HoR3oHIzv",
+    "status": "DONE",
+    "rounds": "mint (A+C draft, superseded) -> replan vs actual request (HANDOFF-actual-request.md) -> fold round-2 answers (Q4 gpu / Q5 GITHUB_TOKEN wired / Q6 keyless-core; D13 github-mcp-server-dropped finding) -> plan_status approved",
+    "open_questions": "none — all resolved (QUESTIONS.md rounds 1-2)"
+  },
+  "review_full": {
+    "session": "ses_d75bb69a8ffeEb3WPLn168aGtU",
+    "verdict": "APPROVED",
+    "note": "whole-plan review passed; minor deferred finding: the skills/ 'Where things live' line in .rulesync/rules/overview.md does not name renovate-changelog (step-11 / follow-up-card candidate)"
+  },
+  "deploy_watcher": {
+    "session": "ses_d75b9509affe2x6ZFLAIA3EfQt",
+    "verdict": "PR open, merge human-owned — verified-complete NOT claimable while the F4 build cells read red (known infra)",
+    "note": "CI at 25885af69: aislop pair green; both build PR containers cells fail runner-side registry-auth (F4, owner leg). Catch-up duty reported back: branch 2 behind origin/main (zero file overlap, merge verified clean), git merge denied on the deploy lane — coord lane attempt ALSO denied (the git merge main* grant does not cover origin/main; merging the stale local main would be wrong) — catch-up DROPPED with reason: zero overlap, PR mergeability is human-owned, and the reconcile conflict watch fires only on merge_state conflict (not this state). Coord bookkeeping a11179da7 + 90142a702 pushed after this note."
+  }
+}

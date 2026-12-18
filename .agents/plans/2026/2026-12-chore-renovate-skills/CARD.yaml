@@ -1,0 +1,61 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-18T06:45:00-07:00, from get_card_details via agent-board-coord-pr (AD-294 run)
+# writer: agent-board-coord-pr   role: claimed card of this run
+id: Y7xtatnrrqEYzv24i
+card_number: 294
+title: "Renovate Skills"
+description: ""
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -28
+parent_id: null
+label_ids: [NHvBk5, PnhFKk]
+labels:
+  NHvBk5: "Pipeline: CICD"
+  PnhFKk: "Provider: Local"
+custom_fields:
+  "Difficulty": null
+  "Effort: code": "cf259g1"
+  "Effort: coord": null
+  "Effort: deploy": "cf259j1"
+  "Effort: explore": null
+  "Effort: plan": null
+  "Effort: research": null
+  "Effort: review": null
+  "Effort: review-chunk": "cf259h1"
+  "Effort: test": "cf259f1"
+  "Interactive": null
+  "Max sessions": null
+  "Priority": null
+  "Provider": null
+  "slug": "[ad-294-chore-renovate-skills](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d76ca8d9fffem2kDUaL4pMjZlE)"
+sessions_stack: ["ad-294-chore-renovate-skills"]
+current_session: "ad-294-chore-renovate-skills"
+checklists:
+  - id: u7vCQrG7rxomTYuZk
+    title: "Model(s)"
+    items: []
+  - id: kZ3Lygs9D3weaRmgN
+    title: "Services"
+    items: []
+  - id: zoi2ho77KGa5zisx5
+    title: "Type"
+    items: []
+  - id: MSEJGHsoAssBcxgjL
+    title: "Lifecycle"
+    items: []
+  - id: EBJvTRDXGrqdwDbC2
+    title: "Human in the Loop"
+    items: []
+dependencies: []
+comments:
+  items: []   # thread read at write-back time carried the run's own claim/takeover/plan-approved comments; full thread lives on the card
+  total: 0
+  overflow: 0
+  timestamps: unavailable
+attachments: []

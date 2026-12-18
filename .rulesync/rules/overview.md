@@ -614,6 +614,8 @@ The coord family (all four variants) additionally carry the tier-less `global-*`
 | `global-searxng` | Web search: docs, chart research, image versions |
 | `global-playwright` | JS-heavy doc sites, UI verification |
 | `global-renovate` | Renovate dry-runs and config validation against this repo; the nightly post-renovate walk (`agent-dependency-manager`, AD-296 C12) rides it for config/rule validation of the PRs it assesses |
+| `gpu-release-notes` | Changelog/release-notes research for deps (`changes_between` / `release_notes` / `search_changelog` — the renovate-changelog ladder's lower rungs, AD-294); GITHUB_TOKEN wired via Bitwarden ExternalSecret, lifting GitHub's anonymous 60 req/h ceiling |
+| `gpu-packagetrack` | Package version-range changelog research (`package_changes` / `package_versions` / `search_packages` across the PyPI/npm/crates.io + Packagist/NuGet/pub.dev/Go/Maven archives — the renovate-changelog ladder's lower rungs, AD-294); queries the packagetrack.dev SaaS backend (recorded dependency/risk); keyless-core per Q6 — no API key |
 | `readonly-global-grafana` / `admin-global-grafana` | Grafana dashboards/datasources/alerting (admin needs the admin SA token) |
 | `readonly-global-homeassistant` | Only for Home Assistant work (`charts/home-assistant`, zigbee2mqtt, music-assistant, or the live HA instance) — inspection |
 | `admin-global-homeassistant` | Home Assistant changes (automations, entities, service calls) |
