@@ -1,0 +1,9 @@
+# Friction
+
+Append-only. Never delete entries — re-status them: open → fixed (cause repaired) or ignored (accepted). Agents read this at run start so known workarounds are not rediscovered.
+
+Friction = anything an agent could not find or had no access to, crashes/tool/MCP failures, stale docs/plans, forced repeats or workarounds — each with the resolution actually used. Agents report via RESULT `friction:`; coord appends (its own items included).
+
+- 2026-12-18 · coord (close-out) · OPEN · the pinned curl transport's credential-capture leg (`git credential fill`) answers permission-denied on this coord-pr session, so the PR comment/body-PATCH leg of `pipeline-push-pr` is unreachable here despite the contract's grant claim — permission drift (agents-sync class). Resolution used: the close-out ledger (open question + friction) posted as a card comment instead; the PR body's own blocks stay as the test session wrote them. Owner-visible drift to adjudicate with ledger L1.
+- 2026-12-18 · agent-deploy (step-10 watcher) · OPEN · agent-deploy's catch-up tail (AD-296 C13) assumes a current local `main`, but local main is stale (f1be4340, 1 behind origin/main at 7f430cd6) and checked out in /home/coder/SpencersLab — the sanctioned `git merge main*` shape reaches only the stale ancestor (no-op) and current-base shapes are denied by the floor. Resolution used: reported as an open question (catch-up route for the owner), no workaround taken; PR #424 is zero-overlap and Forgejo-reported mergeable, so the watcher's read is that no catch-up merge is needed — owner's call.
+- 2026-12-18 · agent-dev (C01 round 1) · FIXED · surface.sh t1's negative control ran against the working-tree file instead of the base extract, making the arms mutually unsatisfiable post-landing. Resolution used: routed to the test session (validation_at_fault), mechanical retarget to `git show "$BASE:$AG_SRC"` in 577d73d2e; suite green.

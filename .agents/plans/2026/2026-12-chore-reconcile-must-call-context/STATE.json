@@ -1,0 +1,93 @@
+{
+  "feature": "2026/2026-12-chore-reconcile-must-call-context",
+  "plan_status": "complete",
+  "coord_session": "ses_d75600d34ffejDipXhW1t5m5aO",
+  "test_session": "ses_d755b7b27ffeVy6j1zfv2hChWX",
+  "prs": [
+    {"number": 424, "branch": "ad-307-chore-reconcile-must-call-context", "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/424", "state": "open", "opened_by": "agent-test (first PR, AD-296 C10 Q10)", "ci_at_head_2ca2ed6ec": "quality-gate success, drift success — zero reds"}
+  ],
+  "current_wave": 1,
+  "updated_at": "2026-12-18T13:05:00-07:00",
+  "deploy_watch": {
+    "agent": "agent-deploy",
+    "session": "ses_d753896fffecz9liljp2W6RUZ",
+    "status": "DONE",
+    "verdict": "verified-complete on head 495c153ac — quality-gate + drift GREEN read back via readonly-forgejo; PR #424 open, mergeable, merge human-owned; catch-up route reported as open question (1-behind, zero-overlap)"
+  },
+  "kickoff": {
+    "slug": "ad-307-chore-reconcile-must-call-context",
+    "type": "chore",
+    "local": false,
+    "lane": "-pr",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-307-chore-reconcile-must-call-context",
+    "branch": "ad-307-chore-reconcile-must-call-context",
+    "card": "AQuZDP8cFwpN5GLwQ",
+    "session_model": "gpu-ai/route:coord-easy",
+    "models": {
+      "plan": "gpu-ai/route:plan-easy",
+      "code": "gpu-ai/route:dev-easy"
+    },
+    "resolved_models": {
+      "route": "owner directive 2026-12-18 (easy model, every role on its -easy cell)",
+      "plan": "route:plan-easy",
+      "code": "route:dev-easy"
+    },
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "priority": { "raw": null, "class": "default" },
+    "interactive": "default (Real Time)"
+  },
+  "chunks": {
+    "plan": {
+      "status": "done",
+      "handoffs": [{
+        "agent": "agent-plan",
+        "session": "ses_d755ce3f6ffexStJ4mxpT6pdj6",
+        "status": "DONE",
+        "summary": "Ticket folder minted: dated plan, STATE/DECISIONS/FRICTION/QUESTIONS, chunks/C01.md. Single chunk C01 (S, wave 1): fresh-read-before-act + notify-on-failed-read instruction, source edit + regenerate + verify. Open questions: none (scout posture-flag resolved in DECISIONS.md)."
+      },
+      {
+        "agent": "agent-review (review-full)",
+        "session": "ses_d7554d4f0ffeXW72WtpPjwQ1pa",
+        "status": "DONE",
+        "summary": "Final whole-plan review APPROVED — full suite green (rulesync --check + idempotence, diff gate, content grep, loop-file byte-frozen vs base, aislop 0/0, surface.sh 6 ok), all six ACs met, scope bounds honored, trailers on all 5 commits, nothing fell between chunks. plan_status -> complete."
+      }]
+    },
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d75577cc7ffep95Sx9PAYFmTAz",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "agent": "agent-test",
+          "session": "ses_d755b7b27ffeVy6j1zfv2hChWX",
+          "status": "DONE",
+          "summary": "tests/ad-307/surface.sh written: t1 designed-red (bullet+notify tokens absent at base — green when C01 lands), t2–t5 green HOLD arms (L177 bullet survival, frontmatter freeze, mirror body parity, regen hygiene + loop-file byte-frozen). rulesync --check clean at base. PR #424 opened (Route 2, 201, body read back); CI at 2ca2ed6ec green (quality-gate + drift), zero reds; no missing-red."
+        },
+        {
+          "agent": "agent-dev",
+          "session": "ses_d75577cc7ffep95Sx9PAYFmTAz",
+          "status": "BLOCKED",
+          "summary": "C01 implemented and committed (76d44c874): bullet inserted after the pipeline_reconcile_state bullet (L178 home), rulesync generate/--check/idempotence all green, mirror regenerated, aislop clean. BLOCKED on a test bug dev cannot fix: surface.sh t1 arms are mutually unsatisfiable post-landing — L211-212 require notify.py \"$AG_SRC\" exit 0 while L227-228 require the SAME call to exit nonzero; the negative control meant git show \"$BASE:$AG_SRC\". All positive legs pass on source AND mirror. Routed to test session (validation_at_fault, pipeline-gates)."
+        },
+        {
+          "agent": "agent-test (repair)",
+          "session": "ses_d755b7b27ffeVy6j1zfv2hChWX",
+          "status": "DONE",
+          "summary": "surface.sh t1 negative control retargeted to `git show \"$BASE:$AG_SRC\"` (mechanical, no AC touched). Commit 577d73d2e pushed, ls-remote verified, rides PR #424. Suite fully green: t1 + t2–t5 HOLD arms, 6 ok exit 0."
+        },
+        {
+          "agent": "agent-review (review-chunk)",
+          "session": "ses_d7555fa79ffeuUsDqiGRNE0M5J",
+          "status": "DONE",
+          "summary": "APPROVED — all plan Commands pass (rulesync --check, idempotence, diff gate, content grep, aislop 0/0, suite 6 ok); all six ACs met; hard bounds honored (loop file frozen, frontmatter frozen, no permission/plugin changes); posture-level wording cites /boards Reconcile; repair 577d73d2e mechanical. Review notes in chunks/C01.md. C01 gated done."
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

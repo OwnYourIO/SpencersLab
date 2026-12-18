@@ -1,0 +1,169 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-18T12:36:00-07:00, from get_card_details via agent-board-coord-pr
+# writer: agent-board-coord-pr (ses_d75600d34ffejDipXhW1t5m5aO)   role: claimed card of this run
+id: AQuZDP8cFwpN5GLwQ
+card_number: 307
+title: "Reconcile agent: must-call fresh context reads + notify user on read failure"
+description: |
+  OWNER REPORT 2026-12-18: on a tick the reconciler acted from a stale picture — it reported "nothing pickable" while five new Low Priority cards sat on the board (AD-301..305); the owner caught it. The agent's launch context and any remembered board state go stale; the agent must not act on them. ASK: add instructions to agent-card-reconcile that it MUST make the needed tool calls to get fresh context information before acting — at minimum pipeline_status, pipeline_reconcile_state(action:read), and a live board read (preload_board scoped In Process) — and that if any of those reads FAILS, the agent must NOTIFY THE USER (question/card comment naming the failed read) instead of acting on a stale, remembered or degraded state. Source of truth: .rulesync/subagents/agent-card-reconcile.md (regenerate .opencode/agents via rulesync, verify sync per agents-sync). Scope bounds: instruction text only — the loop file .agents/loops/card-reconcile.md stays byte-frozen (owner-owned, fingerprint rotation); no permission changes; no question-notify plugin changes. Validation: rulesync generate --check clean; the instruction names the must-call set and the notify-on-failure duty.
+list_id: PjEZ39rXBdpNcpncs
+swimlane_id: MoZHQz3C4dSW4Atya
+archived: false
+sort: 11
+parent_id: null
+label_ids: [jXX4GM, 3PGnrD, PnhFKk]
+labels:
+  jXX4GM: "Bucket: Context"
+  3PGnrD: "Pipeline: Context"
+  PnhFKk: "Provider: Local"
+custom_fields:
+  "slug": null
+  "Priority": null
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Max sessions": null
+  "Provider": null
+sessions_stack: []
+current_session: null
+checklists:
+  - id: W6TK8jjx2vEHi5422
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: nNeQRfAPCNyYmEwSQ
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: jAwQBk2zJdJnxZ6zS
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: nDvwsXzJZQBENFFs6
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: rn4spcb4zLgFPGxZy
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+dependencies: []
+comments:
+  items: []
+  total: 0
+  overflow: 0
+  timestamps: unavailable
+attachments: []

@@ -1,0 +1,39 @@
+{
+  "agent": "agent-test",
+  "date": "2026-12-18",
+  "base": "f1be4340f0f58ba340ba3a64023bc24e47c293e1",
+  "suite": "tests/ad-307/surface.sh",
+  "runs": [
+    {
+      "cmd": "bash tests/ad-307/surface.sh",
+      "result": "fail",
+      "detail": "t1 RED as designed: needle group ['preload_board'] absent from the '## The reconciler (scheduled loop)' section (implementation not landed yet)"
+    },
+    {
+      "cmd": "bash tests/ad-307/surface.sh t2",
+      "result": "pass",
+      "detail": "pipeline_status-first bullet survives verbatim in src+mirror (HOLD arm)"
+    },
+    {
+      "cmd": "bash tests/ad-307/surface.sh t3",
+      "result": "pass",
+      "detail": "source frontmatter byte-identical to merge-base (HOLD arm)"
+    },
+    {
+      "cmd": "bash tests/ad-307/surface.sh t4",
+      "result": "pass",
+      "detail": "mirror body byte-identical to source body (HOLD arm)"
+    },
+    {
+      "cmd": "bash tests/ad-307/surface.sh t5",
+      "result": "pass",
+      "detail": "rulesync generate --check clean + second generate no-op; loop file byte-frozen vs base (HOLD arms)"
+    },
+    {
+      "cmd": "notify.py control probe (compliant fixture / base source)",
+      "result": "pass",
+      "detail": "compliant fixture accepted, base text rejected — the notify checker has teeth in both directions"
+    }
+  ],
+  "verdict": "t1 designed-red (expected-red: behavior not landed); t2-t5 green HOLD arms"
+}
