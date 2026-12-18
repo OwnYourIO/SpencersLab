@@ -1,0 +1,14 @@
+# Friction
+
+Append-only. Never delete entries — re-status them: open → fixed (cause repaired) or ignored (accepted). Agents read this at run start so known workarounds are not rediscovered.
+
+Friction = anything an agent could not find or had no access to, crashes/tool/MCP failures, stale docs/plans, forced repeats or workarounds — each with the resolution actually used. Agents report via RESULT `friction:`; coord appends (its own items included).
+
+- 2026-12-18 · plan(C01) · QUESTIONS.md carried 5 open items and RESEARCH.md 4 contradictions; all folded into the plan's Open questions with best guesses taken rather than parked · resolution: batched round carries them per the boards Batched question protocol · fixed
+- 2026-12-18 · coord · batched question round breached >15 min before any answer (no PR open to park it on) — stop-cleanly spelling taken; user re-wake answered live · resolution: re-asked at the user's word, all five answered · fixed
+- 2026-12-18 · coord · RUN SUPERSEDED at the post-answer ledger write — fresh registration taken after the one sanctioned question (user: yes) · resolution: re-registered (setId eab64748…), takeover recorded in STATE.json + QUESTIONS.md · fixed
+- 2026-12-18 · test · readonly-forgejo get_workflow_run's `run_id` is the internal DB id, not the list-by-head run number ("#2023 run number 1980") · resolution: cross-checked by head sha + PR ref, one extra probe · fixed
+- 2026-12-18 · coord · `Sessions`/`PRs` custom fields absent from the live board roster (board drift vs the skill's fourteen-field roster) — post-plan Sessions-stack write-back impossible · resolution: degrade recorded, no field created (board structure is human-owned) · open
+- 2026-12-18 · dev(C01) · tests/ad-298/surface.sh t2 control leg inert — falsifier regex `retry|re-poll` never matches the fabricated copy's "retries"; landed text passes cleanly · resolution: mechanical repair routed to test_session (no user question) · open
+- 2026-12-18 · dev(C01) · tests/cf194/c04-boards-size.sh z3 RED AT BASE — SKILL.md body ~13 KB over the 170,000 B discipline line before C01, amendment adds ~2.9 KB · resolution: not in the plan's Commands, out of chunk scope; owner ruling / separate ticket candidate · open
+- 2026-12-18 · coord · PR end-state update legs denied at the coord grant (PR-body.json edit denied; the pinned curl create/update/comment line denies for this session) — PR #421 body keeps its tests-first preamble · resolution: close-out carried by the card comment + this log; a carrier session (agent-deploy/agent-test) can ride the body PATCH if the owner wants it · open

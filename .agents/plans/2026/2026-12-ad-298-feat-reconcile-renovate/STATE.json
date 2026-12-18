@@ -1,0 +1,88 @@
+{
+  "feature": "2026/2026-12-ad-298-feat-reconcile-renovate",
+  "plan_status": "complete",
+  "coord_session": "ses_d76c58bf5ffeLIT9uzG6vOpf53",
+  "test_session": "ses_d7621af82ffe6SDvbbojR0ekrd",
+  "pr_list": [
+    { "n": 421, "head": "ad-298-feat-reconcile-renovate", "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/421", "opened_by": "agent-test", "state": "open" }
+  ],
+  "current_wave": 1,
+  "updated_at": "2026-12-18T07:05:00-07:00",
+  "claim_takeover": {
+    "at": "2026-12-18T07:05:00-07:00",
+    "set_id": "eab64748-f126-41d6-9a3c-c3705ee286da",
+    "prior_set_id": "c20286d0-6a96-4dff-ac2b-3d952a023dc7",
+    "note": "RUN SUPERSEDED at the post-answer ledger write; one sanctioned question asked, user answered yes; fresh registration under AD-298, takeover recorded"
+  },
+  "batch_round": {
+    "asked_at": "2026-12-18T06:40:00-07:00",
+    "status": "answered",
+    "answers": {
+      "Q1": "feat (confirmed)",
+      "Q2": "coord pickup is fine — no gating label",
+      "Q3": "ALIGN HERE — dependency-manager contract edit rides this ticket (deviation from best guess)",
+      "Q4": "text-scan now; PRs-field steady state named alongside",
+      "Q5": "no edges, text lineage"
+    },
+    "detail": "first call breached >15 min (stop-cleanly taken, card went Awaiting Answers); re-asked live at the user's word; all five answered"
+  },
+  "kickoff": {
+    "slug": "ad-298-feat-reconcile-renovate",
+    "type": "feat",
+    "worktree": ".agents/worktrees/ad-298-feat-reconcile-renovate",
+    "models": { "plan": "inherit", "code": "inherit" },
+    "local": true,
+    "provider": "Local (owner answer)",
+    "card": "9qPhRvSKzpJw48tAc",
+    "card_number": 298,
+    "priority": { "raw": null, "class": "default" },
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "interactive": "unset -> Real Time governs",
+    "board_context": "present at launch (lean stamp recorded)",
+    "session_model": "not read (record carries no model field)",
+    "resolved_models": { "route": null, "plan": null, "code": null, "context": null },
+    "run_tag": null
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d761b71b4ffedvKnE1S3SkLB9c",
+      "dev_commit": "923d32493714f3b02dbbcb484e304ef9b530c4d3",
+      "handoffs": [
+        {
+          "agent": "agent-dev", "status": "BLOCKED", "chunk": "C01",
+          "summary": "amendments landed, commit 923d32493 (source+mirror, Card trailer); t1/t3/t4/t5/t6 green, boards-deps green, aislop clean, frozen surfaces clean; t2 control leg inert — test-harness regex bug (falsifier 'retry|re-poll' never matches the fabricated violating copy 'retries'); z3 size check red at base (pre-existing)",
+          "validation_at_fault": true,
+          "route": "test repair -> test_session (mechanical regex repair)"
+        },
+        {
+          "agent": "agent-test", "status": "DONE", "chunk": "C01",
+          "summary": "t2 falsifier regex repair landed (cf0f022be, pushed, rides PR #421); full suite over 923d32493: t1-t6+t9 green, t7/t8 designed-red pending C02; CI green on new head"
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d7615c02dffe6cGJZBFihLWuSO",
+      "dev_commit": "f7b45a294",
+      "handoffs": [
+        {
+          "agent": "agent-dev", "status": "DONE", "chunk": "C02",
+          "summary": "dependency-manager contract aligned (pipeline-role-dependency walk text + agent body/description); suite t1-t9 all green; deviation: EOF-newline normalization on both sources (pre-existing gap, whitespace-only, in-scope)"
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

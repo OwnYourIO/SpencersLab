@@ -1,0 +1,18 @@
+# Questions
+
+Append-only. Never delete entries — re-status them: open → resolved. Written only by the coord; everyone reads this at run start (the FRICTION.md discipline).
+
+Questions = every question the coord considered while triaging it before asking the user — each with its possible answers and the one it picked — recorded regardless of which rung settled it.
+
+- 2026-12-18 · reversible · Card Type unchecked — slug type best guess — options: feat | chore | dep — taken: `feat` (the card builds new standing machinery: a reconcile duty + card-creation amendment; slug `ad-298-feat-reconcile-renovate` already minted) — joins the batched plan round per the card-driven kickoff law (unchecked Type makes the slug incomplete) · open
+- 2026-12-18 · user · Low Priority is a PICKUP list — an ungated card created there is claimable by the next hourly coord walk; what consumption mechanism rules it (coord pickup by dependency-manager lane | gating label | alternate landing) — options: coord pickup | gating label | other landing — taken: none yet — research R1 OQ1; the plan's first decision, best guess = coord pickup (AD-297 flow names Low Priority the dependency-manager queue) · open
+- 2026-12-18 · user · AD-297 §C says "Low Priority is the dependency-manager's queue" but the dependency-manager contract reads PRs from the forge, never cards — align or defer — options: align §C in the amendment | defer to AD-297 — taken: none yet — research R1 OQ2 · open
+- 2026-12-18 · planner · Tracked-check shape for idempotency: `PRs` custom field is specced (provision-board.py) but NOT live on the board (AD-296 C04 apply pending) — text-scan Low Priority vs field-gated — options: text scan now, field when live | block on field — taken: none yet — research R1 OQ4 · open
+- 2026-12-18 · research · Renovate-PR detection signal: labels vs author+branch-prefix — options: labels | author+branch-prefix — taken: author `tms` + head-branch prefix `renovate/` (live probe: 36/36 renovate PRs carry them; the `dependencies` label is absent from every live PR read) — RESOLVED by research R1, plan records the decision · resolved
+- 2026-12-18 · planner · AD-298's `related-to` edge to AD-297/AD-296 — pickup-gate interlock needed or owner-waiver only — options: interlock | owner waiver stands — taken: owner waiver stands for this run (launch brief OWNER OVERRIDE); plan question whether the created cards carry edges at all · open
+- 2026-12-18 · user · Created-card edges — best guess: no parent_id / no lineage edge / no labels, lineage in description text (owner waiver stands) — asked in the batched round, breached >15 min, recorded; awaiting card-change answer (see STATE.json batch_round)
+- 2026-12-18 · user · (status) batched round Q1–Q5 BREACHED unanswered at 2026-12-18 ~06:40 — card-runner stop text taken (stop-cleanly spelling; no PR open yet); all five items stay open pending the user's card-change answers; no re-ask without a fresh wake
+- 2026-12-18 · user · (answers) batched round re-asked live at the user's word; ALL FIVE RESOLVED — Q1 `feat` (confirm); Q2 coord pickup is fine (no gating label); Q3 **ALIGN HERE** (deviation from best guess — the dependency-manager contract edit rides THIS ticket); Q4 text-scan now, PRs-field steady state named alongside; Q5 no edges, text lineage · resolved (Q1–Q5)
+- 2026-12-18 · user · (takeover) RUN SUPERSEDED hit at the ledger write; sanctioned question asked once, user answered YES — re-registered fresh under AD-298 (setId eab64748-f126-41d6-9a3c-c3705ee286da, takeover=true); superseded generation's row replaced · resolved
+
+Append-only. Never delete entries — re-status them: open → resolved. Written only by the coord; everyone reads this at run start (the FRICTION.md discipline).

@@ -1,0 +1,21 @@
+{
+  "session": "agent-test",
+  "run_at": "2026-12-18T07:30:00-07:00",
+  "base": "1e3086a73ab5bc7584c9f3585f1825bed70284f9",
+  "suite": "tests/ad-298/surface.sh",
+  "results": {
+    "t1": "red-designed (C01 sweep paragraph not landed)",
+    "t2": "red-designed (C01 fail-open posture not landed)",
+    "t3": "red-designed (C01 write-bounds sentence unamended)",
+    "t4": "red-designed (C01 Destination exception not landed)",
+    "t5": "green (negatives + regen hygiene hold at base: no useDraftPR, mirror parity, generate --check clean, second generate no-op, loop/renovate.json/reconciler-source diff-clean)",
+    "t6": "red-designed (C01 tracked-check shapes not landed)",
+    "t7": "red-designed (C02 queue/walk reconciliation not landed)",
+    "t8": "red-designed (C02 agent body leg not landed; frontmatter freeze + parity green)",
+    "t9": "green (C02 negatives hold at base)"
+  },
+  "regression": {
+    "tests/boards-deps/surface.sh": "green (17 ok)"
+  },
+  "verdict": "all reds expected-red: every failing arm tests C01/C02 text the dev has not written yet; no missing-red"
+}

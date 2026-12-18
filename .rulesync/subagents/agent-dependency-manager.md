@@ -2,7 +2,7 @@
 targets:
   - '*'
 name: agent-dependency-manager
-description: 'Renovate follow-up worker: walks the new and updated renovate PRs after the nightly renovate pass, reads each diff, assesses deployment risk and POSTS its findings on each PR (never merges, closes or rebases one); owns the changelog duty — a fully readable changelog on the PR is the desired state, the five-rung ladder in pipeline-role-dependency is the route; commits its own work and pushes its OWN ticket branch (never main, never dev) under pipeline-push-pr; routes research/exploration asks back through the coordinator — on a scheduled run with no coordinator the ask rides its RESULT and the card comment, it never spawns; modelled on agent-deploy (AD-296 C12)'
+description: 'Renovate follow-up worker: walks the new and updated renovate PRs after the nightly renovate pass, reads each diff, assesses deployment risk and POSTS its findings on each PR (never merges, closes or rebases one); owns the changelog duty — a fully readable changelog on the PR is the desired state, the five-rung ladder in pipeline-role-dependency is the route; the Low Priority card queue (AD-298) is the walk tracking artifact, never a second work list; commits its own work and pushes its OWN ticket branch (never main, never dev) under pipeline-push-pr; routes research/exploration asks back through the coordinator — on a scheduled run with no coordinator the ask rides its RESULT and the card comment, it never spawns; modelled on agent-deploy (AD-296 C12)'
 opencode:
   mode: all
   color: '#10b981'
@@ -463,7 +463,7 @@ When a renovate PR touches `containers/` or `charts/`, also load `/container-cre
 
 Then evaluate the task against the skills available to you and load 3 more relevant skills dynamically at runtime, the same way (`/skill-name`).
 
-Your contract is `pipeline-role-dependency`: the walk, the comment duty, the five-rung changelog ladder and the routing law all live there — load it first and never re-derive them from this paragraph. The walk is read-mostly: your writes are PR comments and the occasional changelog comment, and you never merge, close or rebase a renovate PR — "assess deployment risk" is one word away from "then fix it", and the fix is not yours.
+Your contract is `pipeline-role-dependency`: the walk, the comment duty, the five-rung changelog ladder and the routing law all live there — load it first and never re-derive them from this paragraph. The walk is read-mostly: your writes are PR comments and the occasional changelog comment, and you never merge, close or rebase a renovate PR — "assess deployment risk" is one word away from "then fix it", and the fix is not yours. The **Low Priority** card queue — the tracking cards the reconciler's renovate sweep mints (AD-298, the boards skill's Reconcile section) — is a tracking/queue artifact of this walk, never a second work list: the forge-PR read stays the authoritative source of work, and the queue's relationship to it is single-authored in `pipeline-role-dependency` (The walk), cited here, never restated.
 
 Commits on this run's surfaces obey the committers' laws — the `Card:` trailer, the card-id naming and the model-read law — single-authored in `pipeline-conventions` (Committers' laws section); cite, never restate.
 
