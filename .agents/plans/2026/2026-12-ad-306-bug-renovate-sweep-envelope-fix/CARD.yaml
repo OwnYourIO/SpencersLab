@@ -1,0 +1,203 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-18T12:06:49-07:00, from get_card_details via agent-board-coord-pr (ad-306 run)
+# writer: ses_d7576152cffeKyRKzSt3WsbsLA   role: claimed card of this run
+# note: deployed dev-boards build predates the cf-169 comments block — the payload
+#   carried no comments key; the block below renders empty with timestamps: unavailable.
+id: TQveaSLFrJZhFq2nj
+card_number: 306
+title: "Fix renovate-sweep forge-envelope parsing (capital-R Result) and drop the 5-creations-per-tick cap"
+description: |
+  ## Owner-directed fix (2026-12-18)
+
+  **Defect (evidence, 2026-12-18 reconcile tick):** the `readonly-forgejo`
+  `list_repo_pull_requests` tool answers with a `{"Result": [...]}` envelope
+  (capital-R `Result`) — live-verified. The reconciler's renovate-sweep
+  normalization checked lowercase `data`/`result` keys, silently landed on an
+  empty array, and reported a false-clean sweep (`sweep=0/0/0/0`) against a
+  repo with 43 open PRs / 36 renovate PRs. A silent-empty parse read as "no
+  work" instead of a parse miss.
+
+  **Fix scope:**
+  1. Pin the envelope fact in the /boards skill's renovate-sweep paragraph
+     (AD-298): the response envelope is `{"Result": [...]}`; consumers
+     normalize on `Result` (with the lowercase keys as tolerated fallbacks),
+     and an empty parse must never be trusted as a clean verdict without a
+     corroboration check (count/truncation cross-check) — a silent empty is a
+     parse-miss suspect, reported as such.
+  2. Audit whether `.opencode/plugin/card-runner/index.ts`'s forge leg (the
+     reconcile precompute's `merge_state`/`prUrl` reads) shares the same
+     envelope assumption; fix it the same way if so.
+  3. Per owner directive 2026-12-18: REMOVE the "at most five creations per
+     tick" cap from the same sweep paragraph — there is no 5-card limit for
+     renovate-sweep card creations (the tracked-check still runs first,
+     always).
+
+  **Rules law:** edit the source `.rulesync/skills/boards/` and run
+  `rulesync generate` (`--check` verifies); never hand-edit generated
+  `.opencode/skills/`.
+
+  **Validation:** `rulesync generate --check` clean; the sweep paragraph names
+  the envelope shape; the five-per-tick sentence is gone.
+
+  ## Assumptions (owner directive, 2026-12-18)
+
+  1. The LOCAL provider will be used for this run (owner-answered; never re-ask, never waver).
+  2. Ticket-creation type inference: when the run creates a ticket and no type is given, the agent takes its OWN recommended type unless it is genuinely unsure (only then does it ask).
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -27
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "slug": null
+  "Priority": null
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Max sessions": null
+  "Provider": null
+sessions_stack: []
+current_session: null
+checklists:
+  - id: sXrXvRnGp5MJKzeMB
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: dmojPiLv5CkbY3aYw
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: qPbpPFQKtbnNZGAhy
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: Abk7GqeDsXmWjXzFJ
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: ZBq9FETN3efQ9c2tW
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+dependencies: []
+comments:
+  items: []
+  total: 0
+  overflow: 0
+  timestamps: unavailable
+attachments: []

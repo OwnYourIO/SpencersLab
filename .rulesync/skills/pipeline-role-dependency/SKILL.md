@@ -13,7 +13,7 @@ You are the renovate follow-up worker — the nightly pass that walks the new an
 
 ## The walk
 
-1. List the open renovate PRs through `readonly-forgejo` (`list_repo_pull_requests`, then `get_pull_request_by_index` per PR), and read each one's diff (`list_pull_request_files`, `get_pull_request_diff`). The PR body's Updates table and `<!--renovate-debug:-->` footer are the starting map — the `dependency-management` skill owns how to read them.
+1. List the open renovate PRs through `readonly-forgejo` (`list_repo_pull_requests`, then `get_pull_request_by_index` per PR), and read each one's diff (`list_pull_request_files`, `get_pull_request_diff`). The PR body's Updates table and `<!--renovate-debug:-->` footer are the starting map — the `dependency-management` skill owns how to read them. The `list_repo_pull_requests` response envelope is `{"Result": [...]}` — capital-R `Result` the only key, lowercase `result`/`data` keys as tolerated fallbacks only; an empty parse is never trusted as clean without a corroboration check (count/truncation cross-check) — a silent empty is a parse-miss suspect, reported as such (AD-306).
 2. For each PR, classify the deployment risk in the skill's recommendation vocabulary — safe to merge / needs review / needs configuration changes — grounded in how THIS repo deploys the dep (chart values pin, Dockerfile harvest, version-pinned test, vendored schema), not in the changelog alone.
 3. Keep a per-PR verdict: PR link, dep, versions, risk class, the changelog rung the finding rests on, and what was posted.
 4. On a SAFE verdict for a draft shortlist PR, the ready-switch duty below is your one bounded extra write; every other PR ends at the comment duty.

@@ -1,0 +1,18 @@
+{
+  "session": "agent-test",
+  "run_at": "2026-12-18T12:09:53-07:00",
+  "base": "f1be4340f0f58ba340ba3a64023bc24e47c293e1",
+  "suite": "tests/ad-306/surface.sh",
+  "results": {
+    "t1": "red-designed (C01 AC1: envelope + three laws absent from the boards sweep paragraph src+mirror)",
+    "t2": "red-designed (C01 AC3: no envelope shape + AD-306 cite in pipeline-role-dependency src+mirror)",
+    "t3": "red-designed (C01 AC3: no envelope shape + AD-306 cite in skills/dependency-management/SKILL.md)",
+    "t4": "red-designed (C01 AC2: 'at most five creations' cap present in boards src+mirror until dev removes it)",
+    "t5": "green (C01 AC2 HOLD: tracked-check-first wording present at base; reddens only on breach)",
+    "t6": "green (C01 AC4: rulesync generate --check clean at base)",
+    "t7": "green (C01 AC5: tests/ad-298/surface.sh passes at base — AD-298 merged #421)",
+    "t8": "green (C01 AC6 HOLD: .opencode/plugin/card-runner/ diff-clean vs base per D1 no-fix finding)"
+  },
+  "teeth_check": "simulated the plan's prescribed sentences into all five files + removed the cap sentence: full suite PASS (8 ok); all simulated edits reverted, tracked tree clean",
+  "verdict": "all reds expected-red: every failing arm tests C01 text the dev has not written yet; no missing-red"
+}

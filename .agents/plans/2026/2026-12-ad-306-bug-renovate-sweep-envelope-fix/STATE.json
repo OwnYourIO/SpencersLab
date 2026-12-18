@@ -1,0 +1,112 @@
+{
+  "feature": "2026/2026-12-bug-renovate-sweep-envelope-fix",
+  "plan_status": "complete",
+  "coord_session": "ses_d7576152cffeKyRKzSt3WsbsLA",
+  "test_session": "ses_d7571fb66ffe56WSQMD2h9Y16X",
+  "current_wave": 1,
+  "updated_at": "2026-12-18T12:45:00-07:00",
+  "plan_handoff": {
+    "status": "DONE",
+    "chunk": "plan",
+    "files_changed": [".agents/plans/2026/2026-12-ad-306-bug-renovate-sweep-envelope-fix/2026-12-18-bug-renovate-sweep-envelope-fix.md", ".agents/plans/2026/2026-12-ad-306-bug-renovate-sweep-envelope-fix/STATE.json", ".agents/plans/2026/2026-12-ad-306-bug-renovate-sweep-envelope-fix/DECISIONS.md", ".agents/plans/2026/2026-12-ad-306-bug-renovate-sweep-envelope-fix/chunks/C01.md"],
+    "deviations": "none",
+    "friction": "none",
+    "open_questions": "Q1 (scout): envelope fact also in pipeline-role-dependency + dependency-management prose? — best guess taken: YES (D2); Q2: rulesync generate may be denied unattended — plan accepts the deny outcome",
+    "next_suggested": "coord proceeds without a plan-approval pause (Planning not a checked stop)"
+  },
+  "pr_list": [
+    {
+      "number": 423,
+      "branch": "ad-306-bug-renovate-sweep-envelope-fix",
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/423",
+      "opened_by": "test_session ses_d7571fb66ffe56WSQMD2h9Y16X",
+      "head_sha": "c10044a4f",
+      "ci_at_open": "success (#2072, #2073)"
+    }
+  ],
+  "kickoff": {
+    "slug": "ad-306-bug-renovate-sweep-envelope-fix",
+    "type": "bug",
+    "worktree": ".agents/worktrees/ad-306-bug-renovate-sweep-envelope-fix",
+    "branch": "ad-306-bug-renovate-sweep-envelope-fix",
+    "local": true,
+    "provider": "Local",
+    "models": {
+      "plan": "inherit",
+      "code": "inherit"
+    },
+    "session_model": "inherited (no model field on session record)",
+    "resolved_models": {
+      "route": "inherited",
+      "plan": "inherited",
+      "code": "inherited",
+      "context": "inherited"
+    },
+    "priority": {
+      "raw": null,
+      "class": "default",
+      "note": "field retired AD-296 Q7 — recorded for completeness only"
+    },
+    "parallel_sessions": {
+      "raw": null,
+      "effective": 4
+    },
+    "interactive": "Real Time",
+    "claim": {
+      "set_id": "58c26276-631d-437e-9648-20447f45c58f",
+      "pipelines": null
+    },
+    "board_context": null,
+    "board_context_note": "launch carried no block; claim-time preload recorded lean stamp {preload:{at, tool:\"preload_board\", cards:~N, degraded:false}}",
+    "card": "TQveaSLFrJZhFq2nj",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "origin_dir": "/home/coder/SpencersLab"
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d756de96bffeCpl33Lg8mLwalm",
+      "commit": "5243f5f345a6b46f9f1cb54be672932652d4394b",
+      "last_verdict": null,
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C01",
+          "files_changed": [".rulesync/skills/boards/SKILL.md", ".rulesync/skills/pipeline-role-dependency/SKILL.md", ".opencode/skills/boards/SKILL.md", ".opencode/skills/pipeline-role-dependency/SKILL.md", "skills/dependency-management/SKILL.md"],
+          "commands_run": ["rulesync generate => pass", "rulesync generate --check => pass", "grep envelope token 5 files => pass (1 hit each)", "grep cap tokens => pass (zero hits outside tests/ad-306/)", "grep tracked-check wording => pass (1 each)", "card-runner diff => clean", "bash tests/ad-306/surface.sh => pass (8 ok, pre+post commit)", "bash tests/ad-298/surface.sh => pass", "npx aislop ci --changes => pass", "git commit => pass (5243f5f34)"],
+          "deviations": "none — line 723 no-op confirmed as EXPLORE predicted",
+          "friction": "none",
+          "open_questions": "none",
+          "next_suggested": "coord updates C01 status and launches review-chunk"
+        },
+        {
+          "status": "DONE",
+          "chunk": "C01",
+          "role": "review-chunk",
+          "verdict": "APPROVED",
+          "files_changed": [".agents/plans/2026/2026-12-ad-306-bug-renovate-sweep-envelope-fix/chunks/C01.md"],
+          "commands_run": ["bash tests/ad-306/surface.sh => pass (8 ok)", "bash tests/ad-298/surface.sh => pass (10 ok)", "rulesync generate --check => pass", "grep envelope/cap tokens => pass", "npx aislop ci --changes => pass", "diff + trailer + parity review => pass"],
+          "deviations": "none",
+          "friction": "none",
+          "open_questions": "none",
+          "next_suggested": "proceed to review-full (only chunk)"
+        }
+      ]
+    }
+  },
+  "review_full": {
+    "status": "DONE",
+    "verdict": "APPROVED",
+    "session": "ses_d756b7fa1ffe14LLbux841BYdI",
+    "at_head": "82c6bc696",
+    "commands_run": ["tests/ad-306 8 ok", "tests/ad-298 10 ok", "rulesync generate --check pass", "npx aislop ci --changes pass (0 errors)", "card-runner diff empty (D1 honoured)"],
+    "open_items": "minor: folder lacked FRICTION.md/QUESTIONS.md at review time — minted from templates at close-out; no friction was logged, both plan questions answered in-plan"
+  },
+  "blocked": [],
+  "deferred": []
+}
