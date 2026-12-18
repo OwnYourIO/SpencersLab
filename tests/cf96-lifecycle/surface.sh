@@ -165,59 +165,55 @@ PY
   ok "t1[cf-124 C01 AC1, re-pinned cf-178 C02]: Lifecycle checklist + Stage map carry EXACTLY the 12 ruled items in card order, the merged kickoff stage first, Single Session last; the four retired names are gone from both"
 fi
 
-# --- t2: the blank defaults (C01 T1 / AC3: the eight-name loop) ----------------------
-# OQ3/D16: the two-member OPT-IN sentence (Deployment + Single Session) is the
-# shipped law the owner kept — `Deployment` staying out of the default is
-# pinned here as the banned member AND by t4's Deployment-row needle. The
-# owner's 2026-12-06 ruling reinstated the two research rounds but kept them
-# OUT of the default, because the default's `Agent Decides Research` decides
-# their timing for it.
+# --- t2: the blank defaults (C01 T1 / AC3, re-pinned AD-296 C05 / Q15) -----------
+# Q15 (owner ruling 2026-12-17) SUPERSEDES D16/OQ3: `Deployment` JOINS the
+# blank Lifecycle default (the eight-name loop grows to nine — everything
+# EXCEPT Pre Plan Research, Post Plan Research and Single Session). The two
+# research rounds stay out (the default's `Agent Decides Research` decides
+# their timing); Single Session stays opt-in.
 if want t2; then
-  python3 - "$SRC" <<'PY' || fail "t2[cf-124 C01 AC3, re-pinned cf-178 C02]: the blank-default pins failed (reason above)"
+  python3 - "$SRC" <<'PY' || fail "t2[cf-124 C01 AC3, re-pinned AD-296 C05/Q15]: the blank-default pins failed (reason above)"
 import re, sys
 text = open(sys.argv[1]).read()
 flat = re.sub(r"\s+", " ", text)
 default = None
 for m in re.finditer(r"Default when nothing is checked", flat):
-    seg = flat[m.start():m.start() + 1200]
-    if "Exploration" in seg and "Final Review" in seg:
+    seg = flat[m.start():m.start() + 1400]
+    if "Exploration" in seg and "Deployment" in seg:
         default = seg
         break
 if default is None:
-    print("t2: no 'Default when nothing is checked' passage naming Exploration…Final Review — the blank-Lifecycle default must be the eight-name standard loop (D16/OQ2 as re-ruled 2026-12-06: Kickoff (rename + worktree), Exploration, Agent Decides Research, Planning, Test Writing, Chunk Development, Chunk Review, Final Review)"); sys.exit(1)
+    print("t2: no 'Default when nothing is checked' passage naming Exploration…Deployment — the blank-Lifecycle default must be the NINE-name set per AD-296 C05/Q15 (everything EXCEPT Pre Plan Research, Post Plan Research, Single Session: Kickoff (rename + worktree), Exploration, Agent Decides Research, Planning, Test Writing, Chunk Development, Chunk Review, Final Review, Deployment)"); sys.exit(1)
 order = ["Kickoff (rename + worktree)", "Exploration", "Agent Decides Research",
-         "Planning", "Test Writing", "Chunk Development", "Chunk Review", "Final Review"]
+         "Planning", "Test Writing", "Chunk Development", "Chunk Review", "Final Review", "Deployment"]
 pos = [default.find(n) for n in order]
 if -1 in pos or pos != sorted(pos):
-    print(f"t2: the eight-name default list is missing members or out of order in: {default[:400]}"); sys.exit(1)
-# The enumeration span runs from the first default stage to the LAST default stage
-# named after the eighth (never to a later 'Final Review' in the HITL sentence).
-end = default.find("Final Review", pos[-1])
-span = default[pos[0]:end + len("Final Review")]
-for banned in ("Pre Plan Research", "Post Plan Research", "Single Session", "Deployment",
+    print(f"t2: the nine-name default list is missing members or out of order in: {default[:400]}"); sys.exit(1)
+end = default.find("Deployment", pos[-1])
+span = default[pos[0]:end + len("Deployment")]
+for banned in ("Pre Plan Research", "Post Plan Research", "Single Session",
                "Follow-up cards created", "Human in the Loop"):
     if banned in span:
-        print(f"t2: the default enumeration contains {banned!r} — the blank default is EXACTLY the eight: `Deployment` and `Single Session` stay OPT-IN (D16, the owner's own decline of card #124's ask) and the reinstated research rounds stay out because the default's `Agent Decides Research` fixes their timing (plan Tests negative pin)"); sys.exit(1)
-if not re.search(r"eight names|eight stage names", default, re.I):
-    print("t2: the default passage must say the list is EIGHT names (the merged kickoff row folded two gate names into one; no leg was dropped)"); sys.exit(1)
-if not re.search(r"nine legs", default, re.I):
-    print("t2: the eight-name list must be stated as the same NINE LEGS D16/OQ2 defaulted — the equivalence is what stops 'eight' reading as a dropped stage"); sys.exit(1)
+        print(f"t2: the default enumeration contains {banned!r} — the blank default is EXACTLY the nine (Q15): the two research rounds stay out because the default's `Agent Decides Research` fixes their timing, and `Single Session` stays opt-in"); sys.exit(1)
+if not re.search(r"nine names|nine stage names", default, re.I):
+    print("t2: the default passage must say the list is NINE names (AD-296 C05/Q15: Deployment joins the default)"); sys.exit(1)
+if not re.search(r"supersed|Q15|2026-12-17", default, re.I):
+    print("t2: the default passage must carry the dated Q15 supersession of D16/OQ3 (Deployment joining the default is the owner's 2026-12-17 ruling)"); sys.exit(1)
 if not re.search(r"Agent Decides Research.{0,200}(instead|rather than|replaces|decides their timing|not Pre|excluding Pre)", default):
-    print("t2: the default passage must state that Agent Decides Research decides the research timing the two reinstated rounds fix (cf-124's reasoning, left standing by the 2026-12-06 ruling)"); sys.exit(1)
+    print("t2: the default passage must state that Agent Decides Research decides the research timing the two reinstated rounds fix (cf-124's reasoning, left standing)"); sys.exit(1)
 if not re.search(r"opt-?in", flat, re.I):
     print("t2: Single Session must be documented as OPT-IN (never in the blank default)"); sys.exit(1)
-if not re.search(r"[Dd]efault[^\n]{0,160}Final Review|Final Review[^\n]{0,160}default", text):
-    print("t2: the blank-HITL default must be Final Review (replacing today's Plan default — C07 T3; designed red before C07 dev)"); sys.exit(1)
-if re.search(r"Default: `Plan`", text):
-    print("t2: the old HITL default sentence 'Default: `Plan`' survives — the rewrite replaces it with Final Review"); sys.exit(1)
+if not re.search(r"[Dd]efault[^\n]{0,200}(Final Review|Deployment)|Default: `Deployment`", text):
+    print("t2: the blank-HITL default must name Deployment-always (AD-296 C05: the default HITL is Deployment, plus Planning on the 4+ blast-radius test)")
+    sys.exit(1)
 print("ok")
 PY
-  ok "t2[cf-124 C01 AC3, re-pinned cf-178 C02]: blank-Lifecycle = the EIGHT-name default (merged kickoff in, Deployment/Single Session out, both research rounds out with Agent Decides Research deciding their timing), stated as the same nine legs; blank-HITL = Final Review"
+  ok "t2[cf-124 C01 AC3, re-pinned AD-296 C05/Q15]: blank-Lifecycle = the NINE-name default (everything EXCEPT Pre/Post Plan Research + Single Session; Deployment JOINS per Q15, superseding D16/OQ3), blank-HITL = Deployment-always + the 4+ blast-radius Planning test"
 fi
 
-# --- t3: HITL = Lifecycle minus the kickoff stage + the after-step stop (C01 AC1; was C07 T4 / AC3) --
+# --- t3: HITL = the three-item stop set + the after-step stop (C01 AC1; re-pinned AD-296 C05) --
 if want t3; then
-  python3 - "$SRC" "$TMP/parse.py" <<'PY' || fail "t3[cf-124 C01, re-pinned cf-178 C02]: the HITL alignment pins failed (reason above)"
+  python3 - "$SRC" "$TMP/parse.py" <<'PY' || fail "t3[cf-124 C01, re-pinned AD-296 C05]: the HITL alignment pins failed (reason above)"
 import re, sys
 sys.path.insert(0, ".")
 ns = {}
@@ -225,15 +221,12 @@ exec(open(sys.argv[2]).read(), ns)
 text = open(sys.argv[1]).read()
 b = ns["bullet"](text, "Human in the Loop")
 names = ns["checklist_names"](b)
-# The mirror law (owner ruling 2026-12-06, ruling 3): HITL is the Lifecycle
-# stage names that can be human stops — Lifecycle minus the merged kickoff
-# stage, because kickoff plumbing is not a stop. The checklist itself stays:
-# it is what supplies the run's stop points.
-want = ns["STAGES"][1:]
+# AD-296 C05: the HITL roster trims 11 -> 3 — the human stops are Planning,
+# Final Review and Deployment (the mirror law's Lifecycle-minus-kickoff form
+# is retired with the trim). The checklist stays: it supplies the stop points.
+want = ["Planning", "Final Review", "Deployment"]
 if names != want:
-    print(f"t3: HITL items are {names} — want Lifecycle minus `Kickoff (rename + worktree)` ({want}): the same card order, the kickoff stage absent, nothing else dropped (the 13-name mirror's Lifecycle half was reversed by the owner's 2026-12-06 ruling)"); sys.exit(1)
-if names and names[0] == "Kickoff (rename + worktree)":
-    print("t3: the kickoff stage is back in the HITL mirror — kickoff plumbing is never a human stop"); sys.exit(1)
+    print(f"t3: HITL items are {names} — want the AD-296 C05 three-item stop set {want} (the 11-name mirror is retired)"); sys.exit(1)
 if not re.search(r"even if", b or "", re.I) or not re.search(r"AFTER", b or "", re.I):
     print("t3: the HITL bullet must keep the stop rule 'the checked item stops the run AFTER that step (even if a later stage is skipped)' — C07 T4"); sys.exit(1)
 print("ok")

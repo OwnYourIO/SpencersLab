@@ -310,9 +310,9 @@ config:
       - lane:35b-tp1-1m
     - route:test-hard:
       - lane:35b-tp1-1m
-    - route:review:
+    - route:review-full:
       - lane:35b-tp1-1m
-    - route:review-hard:
+    - route:review-full-hard:
       - lane:35b-tp1-1m
     - route:deploy-hard:
       - lane:35b-tp1-1m
@@ -329,13 +329,13 @@ config:
       - lane:35b-tp1-1m
     - route:dev-low:
       - lane:35b-tp1-1m
-    - route:review-interactive:
+    - route:review-full-interactive:
       - lane:35b-tp1-1m
-    - route:review-urgent:
+    - route:review-full-urgent:
       - lane:35b-tp1-1m
-    - route:review-high:
+    - route:review-full-high:
       - lane:35b-tp1-1m
-    - route:review-low:
+    - route:review-full-low:
       - lane:35b-tp1-1m
     # cf-205 C09 (owner rulings D-P34/D-P35, 2026-12-13): the grammar's 21 new
     # 524288-rung rows owe the same hop to the terminal — the plan base, the
@@ -802,7 +802,7 @@ config:
     model_info:
       max_input_tokens: 524288
       supports_reasoning: true
-  - model_name: route:review-easy
+  - model_name: route:review-full-easy
     litellm_params:
       model: hosted_vllm/swift-qwen4-35b-radiance-tp2
       api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
@@ -812,7 +812,7 @@ config:
     model_info:
       max_input_tokens: 1048576
       supports_reasoning: true
-  - model_name: route:review
+  - model_name: route:review-full
     litellm_params:
       model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
       api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
@@ -822,7 +822,7 @@ config:
     model_info:
       max_input_tokens: 524288
       supports_reasoning: true
-  - model_name: route:review-hard
+  - model_name: route:review-full-hard
     litellm_params:
       model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
       api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
@@ -1072,7 +1072,7 @@ config:
     model_info:
       max_input_tokens: 1048576
       supports_reasoning: true
-  - model_name: route:review-interactive
+  - model_name: route:review-full-interactive
     litellm_params:
       model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
       api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
@@ -1084,7 +1084,7 @@ config:
     model_info:
       max_input_tokens: 524288
       supports_reasoning: true
-  - model_name: route:review-urgent
+  - model_name: route:review-full-urgent
     litellm_params:
       model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
       api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
@@ -1096,7 +1096,7 @@ config:
     model_info:
       max_input_tokens: 524288
       supports_reasoning: true
-  - model_name: route:review-high
+  - model_name: route:review-full-high
     litellm_params:
       model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
       api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
@@ -1108,7 +1108,7 @@ config:
     model_info:
       max_input_tokens: 524288
       supports_reasoning: true
-  - model_name: route:review-low
+  - model_name: route:review-full-low
     litellm_params:
       model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
       api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
@@ -1575,9 +1575,9 @@ config:
       supports_reasoning: true
   # cf-259 C03 (owner ruling Q12, DECISIONS D18, dated 2026-12-14): the grammar's
   # 11th base `review-chunk` — per-chunk review as its own addressable family, so a
-  # card's `Effort: review-chunk` cell resolves without borrowing route:review's
+  # card's `Effort: review-chunk` cell resolves without borrowing route:review-full's
   # generic meaning. The ruled steer is "use the review-easy model": the base rides
-  # the q435 pack on the Swift-TP2 leg at route:review-easy's bytes (lane-default
+  # the q435 pack on the Swift-TP2 leg at route:review-full-easy's bytes (lane-default
   # effort, unstamped Normal, the leg's 1048576 rung), the four tier cells copy the
   # base effort byte per D-P35 and stamp the q435 ladder's top rung (0 for Low), and
   # -hard is the only cell off the q435 leg — it follows the uniform lane law to the

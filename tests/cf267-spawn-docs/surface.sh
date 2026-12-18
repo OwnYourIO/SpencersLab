@@ -79,11 +79,11 @@ skip() { printf 'skip: %s\n' "$1" >&2; }
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 9); do WANT["s$i"]=1; done
+  for i in $(seq 1 10); do WANT["s$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^s[1-9]$ ]] || fail "unknown check id '$a' (expected s1..s9)"
+    [[ "$lc" =~ ^s([1-9]|10)$ ]] || fail "unknown check id '$a' (expected s1..s10)"
     WANT["$lc"]=1
   done
 fi
@@ -370,6 +370,58 @@ if want s9; then
     skip "s9[C02 AC3]: cf-267 commit $CF267_COMMIT unresolvable here — the belt stands down; the token census above still ran"
   fi
   ok "s9[C02 AC3 HOLD]: the retired-table rows stand exactly once per pipeline-models home and cf-267's own commit never edited the pair"
+fi
+
+# --- s10 [AD-296 C11]: the spawn docs stop claiming agent-board launches nothing ------------
+# C11 gives agent-board the sanctioned delegation pair (agent-explore +
+# agent-research); every in-scope doc surface that described it as launching
+# nothing must move with the body. Designed red until C11 dev lands.
+if want s10; then
+  for f in .rulesync/rules/overview.md AGENTS.md .rulesync/subagents/agent-board.md; do
+    [ -f "$f" ] || fail "s10[AD-296 C11]: $f missing (harness fault)"
+    python3 - "$f" <<'PY' || fail "s10[AD-296 C11]: $f still claims agent-board launches nothing/no subagents — C11's delegation pair (agent-explore + agent-research, offered not auto-launched) makes the claim false; the doc must move with the body"
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+# The claim: an agent-board context sentence asserting it launches no subagents
+# / nothing. A board-COORD launch sentence is a different subject and stays.
+for m in re.finditer(r"launches? (no|nothing)", text, re.I):
+    lo = max(text.rfind("\n", 0, m.start()), 0)
+    hi = text.find("\n", m.end())
+    line = text[lo:hi if hi >= 0 else len(text)]
+    if re.search(r"agent-board(?!-coord)", line, re.I) and not re.search(r"board-coord", line, re.I):
+        print(f"{sys.argv[1]}: {line.strip()[:140]!r}"); sys.exit(1)
+    # The subject window: the bullet's own text (agent-board bullets carry the
+    # claim on continuation lines that do not repeat the name) — 500 chars
+    # back to the nearest paragraph/heading break.
+    lo = max(text.rfind("\n\n", 0, m.start()), text.rfind("\n#", 0, m.start()), 0)
+    window = text[lo:m.end()]
+    if re.search(r"agent-board(?!-coord)", window) and not re.search(r"board-coord", text[max(0, m.start() - 120):m.end()], re.I):
+        print(f"{sys.argv[1]}: ...{text[max(0, m.start() - 120):m.end() + 40]!r}"); sys.exit(1)
+sys.exit(0)
+PY
+  done
+  # Control: a copy retaining the old claim reddens the same checker.
+  { printf 'agent-board is a board worker; it launches no subagents and writes no files.\n'; } >"$TMP/s10-claim.md"
+  python3 - "$TMP/s10-claim.md" <<'PY' >/dev/null 2>&1 \
+    && fail "s10 control: a copy retaining the old claim still passes — vacuous" || true
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+for m in re.finditer(r"launches? (no|nothing)", text, re.I):
+    lo = max(text.rfind("\n", 0, m.start()), 0)
+    hi = text.find("\n", m.end())
+    line = text[lo:hi if hi >= 0 else len(text)]
+    if re.search(r"agent-board(?!-coord)", line, re.I) and not re.search(r"board-coord", line, re.I):
+        sys.exit(1)
+    # The subject window: the bullet's own text (agent-board bullets carry the
+    # claim on continuation lines that do not repeat the name) — 500 chars
+    # back to the nearest paragraph/heading break.
+    lo = max(text.rfind("\n\n", 0, m.start()), text.rfind("\n#", 0, m.start()), 0)
+    window = text[lo:m.end()]
+    if re.search(r"agent-board(?!-coord)", window) and not re.search(r"board-coord", text[max(0, m.start() - 120):m.end()], re.I):
+        sys.exit(1)
+sys.exit(0)
+PY
+  ok "s10[AD-296 C11]: no in-scope spawn doc claims agent-board launches nothing (old-claim plant rejected)"
 fi
 
 printf 'cf267-spawn-docs surface: %d checks passed\n' "$checks"

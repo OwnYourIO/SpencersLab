@@ -134,10 +134,10 @@ ok() {
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6 8 9 10; do WANT["t$i"]=1; done
+  for i in 1 2 3 4 5 6 8 9 10 11; do WANT["t$i"]=1; done
 else
   for a in "$@"; do
-    [[ "$a" =~ ^t([1-6]|8|9|10)$ ]] || fail "unknown test id '$a' (expected t1..t6, t8, t9 or t10; t7 is tests/services/dev-mcp-fleet.sh)"
+    [[ "$a" =~ ^t([1-6]|8|9|10|11)$ ]] || fail "unknown test id '$a' (expected t1..t6, t8..t11; t7 is tests/services/dev-mcp-fleet.sh)"
     WANT["$a"]=1
   done
 fi
@@ -164,8 +164,8 @@ import ast, re, sys
 src = open(sys.argv[1]).read()
 tree = ast.parse(src)
 
-READS = 20
-WRITES = 24
+READS = 22   # AD-296 C14: +list_card_attachments +download_card_attachment (Q12: all tiers)
+WRITES = 25  # AD-193 delete_checklist + AD-296 C14 upload_card_attachment (the write verb the READ_ONLY gate keeps out of a read-only catalog)
 NEW = ['list_custom_fields', 'get_custom_field', 'create_custom_field',
        'set_card_custom_field', 'add_checklist_item', 'delete_checklist_item',
        'update_board', 'create_swimlane', 'create_label', 'list_board_members',
@@ -183,7 +183,10 @@ NEW = ['list_custom_fields', 'get_custom_field', 'create_custom_field',
        'archive_card', 'unarchive_card',
        # AD-193 C01: the bounded delete_checklist verb joins the WRITES side
        # (+1 -> 24) and the 44-tool ledger; reads stay 20.
-       'delete_checklist']
+       'delete_checklist',
+       # AD-296 C14 (Q12): the attachment trio — two READS (+2 -> 22) and one
+       # WRITE (+1 -> 25), the 47-tool ledger.
+       'list_card_attachments', 'download_card_attachment', 'upload_card_attachment']
 BASE20 = ['list_boards', 'get_board', 'list_lists', 'list_swimlanes',
           'list_cards_in_list', 'get_card', 'list_comments', 'list_checklists',
           'get_checklist', 'list_rules', 'get_rule', 'create_card',
@@ -235,7 +238,7 @@ allowed = {'WEKAN_MCP_LOG_LEVEL', 'WEKAN_MCP_READ_ONLY', 'WEKAN_MCP_HOST', 'WEKA
 extra = envs - allowed
 if extra:
     bad(f't2: new env vars read in server.py: {sorted(extra)} — C01 AC3 forbids new env vars (only {sorted(allowed)})')
-print(f'ok: t2 — {READS} @mcp.tool + {WRITES} @_write_tool == {READS + WRITES} distinct names, every pinned new name registered once each, the base 20 intact, no new env vars (C01 AC2+AC3 + add_checklist_item + cf-89 v102 + cf-96 extension + cf-106 C07 + cf-140 C11 + AD-284 C01 + AD-193 C01)')
+print(f'ok: t2 — {READS} @mcp.tool + {WRITES} @_write_tool == {READS + WRITES} distinct names, every pinned new name registered once each, the base 20 intact, no new env vars (C01 AC2+AC3 + add_checklist_item + cf-89 v102 + cf-96 extension + cf-106 C07 + cf-140 C11 + AD-284 C01 + AD-193 C01 + AD-296 C14 attachment trio)')
 PY
   then
     checks=$((checks + 1))
@@ -726,6 +729,41 @@ PY
   else
     fail 't10: the get_board board-key projection contract is not satisfied (reason printed above)'
   fi
+fi
+
+# --- t11 [AD-296 C14 Q12]: the tier table — each row lists what the gate gives -------
+# The three-tier table in skills/wekan-mcp/SKILL.md: the write tiers carry the
+# attachment trio (their count claim moves to the derived registry count); the
+# READ-ONLY row answers the two READS and NOT the write verb — a table claiming
+# upload_card_attachment on the read-only row is the FAIL this arm exists to
+# catch. Q12: all tiers carry the tools; the WEKAN_MCP_READ_ONLY gate decides
+# which of them a read-only catalog lists. Designed red until C14 dev lands.
+if want t11; then
+  python3 - skills/wekan-mcp/SKILL.md "$REG_TOTAL" "$REG_READS" "$REG_WRITES" <<'PY' || \
+    fail "t11[AD-296 C14 Q12]: the SKILL's three-tier table does not carry the attachment fold (regression: the write tiers' count claims follow the derived registry count and name the attachment trio's home; the read-only row answers the two READS and NOT upload_card_attachment — the gate's catalog difference stated, never a table that claims the write verb on the read-only row)"
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+total, reads, writes = (int(x) for x in sys.argv[2:5])
+m = re.search(r"(?m)^\|.*dev-boards.*\n(?:^\|.*\n)+", text)
+if not m:
+    print("no three-tier table found"); sys.exit(1)
+tbl = m.group(0)
+errs = []
+rows = [ln for ln in tbl.split("\n") if ln.strip().startswith("|")]
+if len(rows) < 3:
+    errs.append(f"the table carries {len(rows)} rows, want the three tiers")
+if "upload_card_attachment" in rows[-1].lower():
+    errs.append("a read-only row claims upload_card_attachment — the gate keeps it out of that catalog")
+if not re.search(r"(?i)WEKAN_MCP_READ_ONLY|read.?only", tbl):
+    errs.append("the read-only row does not name the gate that produces its difference")
+if str(total) not in tbl:
+    errs.append(f"no row states the derived total {total} (the count claims move off the literal 43)")
+if "attachment" not in tbl.lower():
+    errs.append("the tier table never names the attachment fold (AC2: the table carries the three tools on all three tier rows, the read-only row naming the gate that keeps the write verb out of its catalog)")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+PY
+  ok "t11[AD-296 C14 Q12]: the tier table's rows carry the derived counts and the gate's catalog difference (read-only row free of the write verb)"
 fi
 
 printf 'PASS: wekan-mcp tools checks (%d ok)\n' "$checks"

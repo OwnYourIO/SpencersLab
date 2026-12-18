@@ -114,7 +114,9 @@ ls_gate_ok = (not shell_allows) or (
     and deny_at is not None and perms.index(LS_ALLOW) > deny_at)
 if not ls_gate_ok:
     errs.append(f"shell allows {shell_allows}, want none or exactly the one 'ls *' allow AFTER the shell '*' deny (C01/OQ9 read-only exception — last-match-wins only grants ls reads)")
-want_actions = sorted({"read", "skill", "question", "execute", "dev-boards*"})
+# AD-296 C11: the delegation pair's subagent allows join the sanctioned
+# action set (agent-board's two rows, offered not auto-launched).
+want_actions = sorted({"read", "skill", "question", "execute", "dev-boards*", "subagent"})
 got_actions = sorted({p.get("action") for p in allows if p.get("action") not in ("shell", "edit")})
 if got_actions != want_actions:
     errs.append(f"allow actions {got_actions}, want exactly {want_actions}")
@@ -145,8 +147,13 @@ for action in ("shell", "edit", "subagent"):
     # shell allows are adjudicated by ls_gate above, edit allows by the cf-196
     # edit_gate; subagent stays an unconditional family-spec ban. The '*' DENY
     # row stays mandatory for all three: a scoped grant never removes a denial.
-    if action == "subagent" and any(p.get("action") == action and p.get("effect") == "allow" for p in perms):
-        errs.append(f"{action} allow present — the family spec denies it")
+    # AD-296 C11: the ban yields to the sanctioned delegation pair ONLY —
+    # any other subagent allow still reddens (agent-board is not a coordinator).
+    if action == "subagent":
+        sub_allows = sorted(str(p.get("resource")) for p in perms
+                            if p.get("action") == action and p.get("effect") == "allow")
+        if sub_allows and sub_allows != ["agent-explore", "agent-research"]:
+            errs.append(f"{action} allows {sub_allows} — the family spec denies it except C11's sanctioned pair")
     if not any(p.get("action") == action and p.get("resource") == "*" and p.get("effect") == "deny" for p in perms):
         errs.append(f"{action} '*' deny row missing (explicit denial, not fallthrough)")
 if "dev_boards" in text:
@@ -331,9 +338,18 @@ DISPATCH_LABELS = {"agent-board-dispatch", "board-dispatch"}
 # lost base matcher still reddens.
 QA_RETIRED_LABELS = {"coord", "board-coord"}
 QA_GONE = not os.path.exists(".rulesync/subagents/agent-coord.md")
+# AD-296 C02/C03 (dated 2026-12-17): the standalone collapse (dev-local/dev-pr
+# -> dev + admin) and the pipeline collapse (dev-deploy/dev-deploy-pr ->
+# deploy, agent-dev-local/pr -> dev) renamed matrix rows WITH their agent
+# sources — the same-commit agents-sync duty. Era-gated on all four successor
+# sources existing; every other lost base matcher still reddens.
+C23_RETIRED_LABELS = {"dev-local", "dev-pr", "dev-deploy", "dev-deploy-pr"}
+C23_GONE = all(os.path.exists(f".rulesync/subagents/{s}.md")
+               for s in ("dev", "admin", "agent-dev", "agent-deploy"))
 missing = [x for x in blabels if nlabels.count(x) < 1
            and not (DISPATCH_GONE and x in DISPATCH_LABELS)
-           and not (QA_GONE and x in QA_RETIRED_LABELS)]
+           and not (QA_GONE and x in QA_RETIRED_LABELS)
+           and not (C23_GONE and x in C23_RETIRED_LABELS)]
 if missing:
     print(f"base matchers lost: {missing}"); sys.exit(1)
 # cf-90 C06 widening: the sanctioned row ADDITIONS are the cf-75 agent-board
@@ -349,11 +365,24 @@ if missing:
 added = [x for x in nlabels if x not in blabels]
 admitted = {"board", "agent-board", "dev-deploy", "dev-deploy-pr", "explore",
             "agent-board-dispatch", "board-dispatch",
+            # AD-296 C02/C03: the collapsed family's rows — dev (the standalone
+            # implementer AND the pipeline implementer share the label post-
+            # collapse), admin (C02) and deploy (C03's single carrier).
+            "dev", "admin", "deploy",
             # cf-140 C17 text round: the RECONCILER row (measured A22 shape,
             # the agent-card-reconcile grant surface documented by the same-
             # commit matrix duty) — admitted as a label variant set, never a
             # blanket skip: any other gained matcher still reddens.
-            "agent-card-reconcile", "card-reconcile"}
+            "agent-card-reconcile", "card-reconcile",
+            # AD-296 C12: the dependency manager's matrix row (the new lane's
+            # grant surface, same-commit agents-sync duty).
+            "agent-dependency-manager",
+            # AD-296 C07 (dated 2026-12-17): the canonical-floor prose home —
+            # the matrix's canonical-floor row IS the never-advance-main law's
+            # single home (AGENTS.md cites it), added by C07's dev round with
+            # the same-commit agents-sync duty. Exact label, never a blanket
+            # skip: any other gained matcher still reddens.
+            "canonical git floor (every git-carrying source, AD-296 C07 K(a))"}
 if added and not set(added) <= admitted:
     print(f"unexpected matcher rows added: {added}"); sys.exit(1)
 if "agent-board" not in nlabels and "board" not in nlabels:
@@ -426,6 +455,13 @@ COORD_PR_SETTLED = """| coord-pr | same as coord | plan/explore/research/test/de
 DEV_DEPLOY_SETTLED = """| dev-deploy | everything EXCEPT the test paths (`charts/**/tests/**`, `containers/**/tests/**`, top-level `tests/**`) and everything below `.agents/plans/` root (depth-2 deny `.agents/plans/*/*` — plans-root dated deliverables stay dev-editable; ticket folders with STATE/chunks/FRICTION/DECISIONS/plan-of-record and `templates/` stay closed), plus the context-file rules below — the block mirrors `agent-dev-local` verbatim plus the cleanup grant (cf-90 C06) | none — and nothing launches them either yet: the pair ships DEFINITION ONLY (cf-90), the coord step-8b Deployment-stage hook under a checked Lifecycle `Deployment` is the only future launch surface (the boards Stage map governs) | as dev-local — git reads, `git add`/`git commit`/`git push` denied (the coordinator commits), trailing `ls *` allow, `helm lint/template` | as plan, plus the two workspace-isolation rows (`opencode_worktree_list`/`opencode_session_move`) AND the cleanup row `opencode_worktree_remove` (the deploy fixer closes its OWN worktree at hand-back; branch stays coord-owned, landing-gated; the create row retired 2026-12-11 under gate ruling Q-D) — still NO `execute` row (no deny baseline: interactive runs approve Code Mode once, unattended pipeline runs stay blocked from surfaces the coordinator owns) |"""
 for r in b:
     label = r.split("|")[1].strip()
+    # AD-296 C02/C03: the four collapsed family rows (dev-local/dev-pr/
+    # dev-deploy/dev-deploy-pr) were RENAMED WITH their agent sources — the
+    # same-commit matrix duty. While all four successors exist, these base
+    # rows may not "change"; the successor rows carry the contract (the
+    # additions face admits dev/admin/deploy above).
+    if C23_GONE and label in C23_RETIRED_LABELS:
+        continue
     # cf-126 C02 widening admission (validation_at_fault via coord, DECISIONS
     # D24 route) for the FOUR frozen coord-family rows: the widened truth
     # (read * + env denies, the six global- fleet grants, the two session-
@@ -466,7 +502,7 @@ for r in b:
             return False
         mv_low = mv.lower()
         return all(cell_ok(a, b, mv_low) for a, b in zip(oc, bc))
-    if label in ("review", "coord", "board-coord", "agent-board", "dev-local", "dev-pr"):
+    if label in ("review", "coord", "board-coord", "agent-board", "dev", "admin"):
         continue   # Q-A drops the coord/board-coord rows entirely (gated above)
     if r not in n:
         if DISPATCH_GONE and label in DISPATCH_LABELS:
@@ -479,6 +515,21 @@ for r in b:
             # Q-A = RETIRE (cf-197 C05): the alias rows left with the alias
             # sources; the variant rows carry the contract now.
             continue
+        # AD-296 C03 (dated 2026-12-17): the collapse's roster-cell move — the
+        # coord four's roster cells name the single implementer (agent-dev) and
+        # the standalone second implementer (dev) instead of the retired pair.
+        # Admitted only as the exact label set, only when the row's cell count
+        # is preserved and the new bytes name both post-collapse vocabularies;
+        # a dropped grant, a reshaped row or a fifth row still falls through.
+        C23_ROSTER_MOVERS = {"coord-local", "coord-pr", "board-coord-local", "board-coord-pr"}
+        if label in C23_ROSTER_MOVERS:
+            cur = [x for x in n if x.split("|")[1].strip() == label]
+            if len(cur) == 1:
+                bc = [c.strip() for c in cur[0].strip().strip("|").split("|")]
+                oc = [c.strip() for c in r.strip().strip("|").split("|")]
+                if (len(bc) == len(oc) and bc[0] == oc[0]
+                        and "agent-dev" in cur[0] and "AD-296" in cur[0]):
+                    continue
         if label == "coord-pr":
             cur = [x for x in n if x.split("|")[1].strip() == "coord-pr"]
             if len(cur) == 1 and cur[0] == COORD_PR_SETTLED:
@@ -498,7 +549,7 @@ for r in b:
         # new bytes visibly NAME the ruling (the pinned API prefix or the
         # credential row) and every changed cell still rides the per-cell bar in
         # cell_ok above — so this is a documented mover, not a label skip. The
-        # standalone dev-pr row is already outside this walk (the roster
+        # standalone dev/admin rows are already outside this walk (the roster
         # exemption above), so the two movers here are the ones that can bite.
         # A FOURTH row moving, or these two moving without naming the ruling,
         # still falls through to the unexplained-drift message below.

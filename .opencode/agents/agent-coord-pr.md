@@ -42,6 +42,12 @@ permissions:
   - action: skill
     resource: pipeline-role-deploy
     effect: deny
+  - action: skill
+    resource: pipeline-role-fuser
+    effect: deny
+  - action: skill
+    resource: pipeline-role-dependency
+    effect: deny
   - action: question
     resource: '*'
     effect: allow
@@ -235,6 +241,30 @@ permissions:
     resource: git * branch -C main*
     effect: deny
   - action: shell
+    resource: git branch -B main*
+    effect: deny
+  - action: shell
+    resource: git * branch -B main*
+    effect: deny
+  - action: shell
+    resource: git branch --move main*
+    effect: deny
+  - action: shell
+    resource: git * branch --move main*
+    effect: deny
+  - action: shell
+    resource: git branch --move * main*
+    effect: deny
+  - action: shell
+    resource: git * branch --move * main*
+    effect: deny
+  - action: shell
+    resource: git branch --delete main*
+    effect: deny
+  - action: shell
+    resource: git * branch --delete main*
+    effect: deny
+  - action: shell
     resource: git branch -C * main*
     effect: deny
   - action: shell
@@ -272,6 +302,18 @@ permissions:
     effect: deny
   - action: shell
     resource: git * -P *
+    effect: deny
+  - action: shell
+    resource: git push*main*
+    effect: deny
+  - action: shell
+    resource: git * push *main*
+    effect: deny
+  - action: shell
+    resource: 'git push*HEAD:main*'
+    effect: deny
+  - action: shell
+    resource: 'git * push *HEAD:main*'
     effect: deny
   - action: shell
     resource: git merge main*
@@ -352,10 +394,10 @@ permissions:
     resource: agent-test
     effect: allow
   - action: subagent
-    resource: agent-dev-pr
+    resource: agent-dev
     effect: allow
   - action: subagent
-    resource: code-pr
+    resource: dev
     effect: allow
   - action: subagent
     resource: agent-review
@@ -367,7 +409,10 @@ permissions:
     resource: agent-explore
     effect: allow
   - action: subagent
-    resource: agent-dev-deploy-pr
+    resource: agent-deploy
+    effect: allow
+  - action: subagent
+    resource: agent-dependency-manager
     effect: allow
   - action: execute
     resource: '*'
@@ -424,13 +469,16 @@ The ids below are exactly this file's `subagent` allow rows — the frontmatter 
 - `agent-explore` — the read-only scout of the `Exploration` stage; writes `EXPLORE.md` next to the plan file.
 - `agent-research` — a deep-research round; writes `RESEARCH.md` in the same folder.
 - `agent-plan` — mints the ticket folder's plan of record, and replans it.
-- `agent-test` — writes every chunk's validation files once, after planning and before any dev runs.
-- `agent-dev-pr` — this variant's default implementer: it commits its own chunk work and pushes the ticket branch under `pipeline-push-pr`.
-- `agent-review` — the per-chunk review and the final whole-plan review, always a fresh session.
-- `code-pr` — the sanctioned second implementer (cf-106 OQ-10): the push-capable escape hatch for a chunk that needs file edits and branch handling in one session, recorded in `DECISIONS.md`.
-- `agent-dev-deploy-pr` — the deploy watcher: `pipeline-role-coord` step 10 launches it after the step-9 report on EVERY `-pr` run (watch-and-report; the checked `Deployment` bit names the claimed depth, it never gates the launch); DEFINITION-ONLY until first fire.
+- `agent-test` — writes every chunk's validation files once, after planning and before any dev runs; on this lane it commits and pushes its test commits and opens the run's FIRST PR (AD-296 C10, Q10 — `pipeline-role-coord` step 3 owns the hand-off).
+- `agent-dev` — the pipeline implementer for every variant: it commits its chunk work per the launch message and reports the hash; it never pushes — the pushes on this lane ride `agent-deploy` (fix commits, force form included) and `agent-test` (its test commits, no force row), beside the coordinator's bookkeeping commits (AD-296 C10, Q10).
+- `agent-review` — the per-chunk review (review-chunk) and the final whole-plan review (review-full), always a fresh session.
+- `dev` — the sanctioned second implementer (AD-296 Q3, the C02 collapse's standalone): the escape hatch for a chunk that needs file edits and branch handling in one session, recorded in `DECISIONS.md`; push sits at ask.
+- `agent-deploy` — the deploy carrier: the step-10 watcher on this lane (its -local twin duty is the step-8b fixer), launched after the step-9 report on EVERY `-pr` run (watch-and-report; the checked `Deployment` bit names the claimed depth, it never gates the launch); DEFINITION-ONLY until first fire.
+- `agent-dependency-manager` — the renovate follow-up lane; launched ONLY on request (the nightly walk itself is the scheduled run's, not the coord's — AD-296 C12).
 
 Three names stay off the roster on purpose. `agent-fuser` is user-launched, so no coordinator spawns it. `agent-board` and `agent-card-reconcile` are primary-mode sessions — a board worker and the scheduled walker — entered by a user or the scheduler. Since owner gate ruling Q-A the family carries no alias layer: the `/pipeline` commands name these variants in their `agent:` operand, so no launch surface addresses a retired name.
+
+Commits on this run's surfaces obey the committers' laws — the `Card:` trailer, the card-id naming and the model-read law — single-authored in `pipeline-conventions` (Committers' laws section); cite, never restate.
 
 ## Compaction & fresh-start
 

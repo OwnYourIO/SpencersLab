@@ -44,16 +44,16 @@
 #
 # cf-106 C07 test round (2026-11-04, agent-test) — t3's OPEN leg is now closed
 # by the coordinator's ruling (round 2): the stack carries a legacy bare value as
-# its single entry, `current_slug == slug_stack[-1]` always, and an empty stack
-# never sits under a non-empty current_slug. t3 asserts the ruled value shapes
+# its single entry, `current_session == sessions_stack[-1]` always, and an empty stack
+# never sits under a non-empty current_session. t3 asserts the ruled value shapes
 # (bare value, prose, stack + legacy line where the newest entry wins,
 # unset/empty/blank as []), and the pair at the response level: both keys start
-# as ([], None), every later value comes from a `_slug*` parser, and both keys
+# as ([], None), every later value comes from a `_sessions*` parser, and both keys
 # are parsed off the identical field expression. That last half is pinned
 # statically on the AST — calling the tool needs a board, so the live-fire pair
 # check stays user-owned (the parser-level half, which the tool delegates to in
 # full, is asserted by running the real helpers). The checker now runs against
-# fabricated copies too (raw current_slug read, split field reads), so neither
+# fabricated copies too (raw current_session read, split field reads), so neither
 # arm is vacuous; slug-stack.sh S1 pins the same ruling on the parsers themselves.
 #
 # Red posture (wave 3, 2026-11-05): t1-t5 are green against the shipped tree —
@@ -172,7 +172,7 @@ if want t2; then
 import ast, sys
 KEYS = {"id", "card_number", "title", "description", "list_id", "swimlane_id",
         "archived", "sort", "parent_id", "label_ids", "labels", "custom_fields",
-        "slug_stack", "current_slug", "checklists", "dependencies", "comments"}
+        "sessions_stack", "current_session", "checklists", "dependencies", "comments"}
 src = open(sys.argv[1]).read()
 tree = ast.parse(src)
 fn = next((n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "get_card_details"), None)
@@ -234,24 +234,24 @@ if fn is None:
     print("t3: get_card_details is not defined yet (designed red before C07 dev)")
     sys.exit(1)
 body = ast.get_source_segment(src, fn) or ""
-if "slug_stack" not in body or "current_slug" not in body:
-    print("t3: get_card_details does not emit slug_stack + current_slug — the C01 stack is what lets the run read the current slug without a second round-trip")
+if "sessions_stack" not in body or "current_session" not in body:
+    print("t3: get_card_details does not emit sessions_stack + current_session — the C01 stack is what lets the run read the current slug without a second round-trip")
     sys.exit(1)
 delegates = [ast.unparse(n) for n in ast.walk(fn)
-             if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id.startswith("_slug")]
+             if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id.startswith("_sessions")]
 if not delegates:
-    print("t3: get_card_details parses the combined slug value inline — C01's Notes forbid a second parser; the module-level _slug* helper is the single authority")
+    print("t3: get_card_details parses the combined slug value inline — C01's Notes forbid a second parser; the module-level _sessions* helper is the single authority")
     sys.exit(1)
-# Behavioural half: exec ALL module-level _slug* defs into ONE namespace, not one
+# Behavioural half: exec ALL module-level _sessions* defs into ONE namespace, not one
 # helper per namespace. The isolated shape (one exec per function) NameErrors on a
 # helper that delegates to its sibling, so it silently FORCES the two-walk shape
 # and penalises the cf-96 single-implementation law the same ticket invokes; the
 # shared namespace is shape-neutral — green whether the scalar helper has its own
 # line-walk or delegates to the stack parser.
 parsers = [n for n in tree.body if isinstance(n, ast.FunctionDef)
-           and n.name.startswith("_slug")]
+           and n.name.startswith("_sessions")]
 if not parsers:
-    print("t3: no module-level _slug* parser carrying the [<slug>](<link>) scan exists to reuse")
+    print("t3: no module-level _sessions* parser carrying the [<slug>](<link>) scan exists to reuse")
     sys.exit(1)
 ns = {"Optional": typing.Optional}
 for n in parsers:
@@ -263,13 +263,13 @@ for n in parsers:
 stack_name = next((n.name for n in parsers
                    if isinstance(ns[n.name]("[old](u1)\n[new](u2)"), (list, tuple))), None)
 if stack_name is None:
-    print("t3: no _slug* helper returns the ordered stack (a list) — slug_stack needs a list-valued parser; the single-value helper stays for current_slug")
+    print("t3: no _sessions* helper returns the ordered stack (a list) — sessions_stack needs a list-valued parser; the single-value helper stays for current_session")
     sys.exit(1)
 stack = ns[stack_name]
 single_names = [n.name for n in parsers if n.name != stack_name
                 and not isinstance(ns[n.name]("[only](u)"), (list, tuple))]
 if not single_names:
-    print("t3: no scalar _slug* helper resolves the current slug — current_slug must ride the same authority, not an inline read")
+    print("t3: no scalar _sessions* helper resolves the current slug — current_session must ride the same authority, not an inline read")
     sys.exit(1)
 
 # The ruled value shapes (coord ruling, cf-106 C07 round 2): a value with no
@@ -293,22 +293,22 @@ for value, want in SHAPES:
 
 # No-drift arm, now in its ruled form: for EVERY value the current slug equals
 # the stack's last entry, and an empty stack never sits under a non-empty
-# current_slug. The pre-ruling shape (bare legacy value: stack [], current_slug
+# current_session. The pre-ruling shape (bare legacy value: stack [], current_session
 # non-empty) reddens here, as does any pair that drifts.
 for value in [v for v, _ in SHAPES] + ["[only](u)", "[a](u1)\n", "[bad(unclosed", "  ", "\n"]:
     entries = list(stack(value))
     for name in single_names:
         got = ns[name](value)
         if got != (entries[-1] if entries else None):
-            print(f"t3: {name}({value!r}) -> {got!r} but {stack_name} -> {entries} — current_slug and slug_stack disagree on the newest entry (C01 AC3 + the cf-106 C07 ruling)")
+            print(f"t3: {name}({value!r}) -> {got!r} but {stack_name} -> {entries} — current_session and sessions_stack disagree on the newest entry (C01 AC3 + the cf-106 C07 ruling)")
             sys.exit(1)
         if not entries and got is not None:
-            print(f"t3: {name}({value!r}) -> {got!r} over an empty slug_stack — a card never reports a current slug with no stack behind it (ruled cf-106 C07)")
+            print(f"t3: {name}({value!r}) -> {got!r} over an empty sessions_stack — a card never reports a current slug with no stack behind it (ruled cf-106 C07)")
             sys.exit(1)
 
 # Response-level half of the same ruling, pinned on get_card_details' own
 # assignments: the pair starts together ([], None), every later value of it comes
-# from a _slug* parser (never a raw field read), and both keys are parsed from
+# from a _sessions* parser (never a raw field read), and both keys are parsed from
 # the identical expression so they cannot describe two different reads.
 assigned = {}
 sites = []
@@ -320,30 +320,30 @@ for n in ast.walk(fn):
     else:
         continue
     for t, v in pairs:
-        if isinstance(t, ast.Name) and t.id in ("slug_stack", "current_slug") and v is not None:
+        if isinstance(t, ast.Name) and t.id in ("sessions_stack", "current_session") and v is not None:
             sites.append((n.lineno, t.id, v))
 for _, key, value in sorted(sites, key=lambda s: s[0]):
     assigned.setdefault(key, []).append(value)
-for key, shape in (("slug_stack", "an empty list"), ("current_slug", "None")):
+for key, shape in (("sessions_stack", "an empty list"), ("current_session", "None")):
     vals = assigned.get(key) or []
     if not vals:
         print(f"t3: get_card_details never assigns {key} — the response pair is not built here")
         sys.exit(1)
     first = vals[0]
-    starts_empty = (key == "slug_stack" and isinstance(first, ast.List) and not first.elts) or \
-                   (key == "current_slug" and isinstance(first, ast.Constant) and first.value is None)
+    starts_empty = (key == "sessions_stack" and isinstance(first, ast.List) and not first.elts) or \
+                   (key == "current_session" and isinstance(first, ast.Constant) and first.value is None)
     if not starts_empty:
         print(f"t3: {key} is first assigned {ast.unparse(first)} instead of {shape} — an unset slug field must yield the pair ([], None), never a half-populated response (ruled cf-106 C07)")
         sys.exit(1)
     for v in vals[1:]:
-        if not (isinstance(v, ast.Call) and isinstance(v.func, ast.Name) and v.func.id.startswith("_slug")):
-            print(f"t3: {key} is assigned {ast.unparse(v)} — each side of the pair must come from a _slug* parser, never a raw read of the field value (C01 single authority)")
+        if not (isinstance(v, ast.Call) and isinstance(v.func, ast.Name) and v.func.id.startswith("_sessions")):
+            print(f"t3: {key} is assigned {ast.unparse(v)} — each side of the pair must come from a _sessions* parser, never a raw read of the field value (C01 single authority)")
             sys.exit(1)
 reads = {key: {ast.unparse(v.args[0]) for v in assigned[key] if isinstance(v, ast.Call) and v.args}
-         for key in ("slug_stack", "current_slug")}
-if reads["slug_stack"] and reads["current_slug"] and reads["slug_stack"] != reads["current_slug"]:
-    print(f"t3: the pair is parsed from different values — slug_stack reads {sorted(reads['slug_stack'])}, "
-          f"current_slug reads {sorted(reads['current_slug'])}; the two keys can then describe different fields (ruled cf-106 C07)")
+         for key in ("sessions_stack", "current_session")}
+if reads["sessions_stack"] and reads["current_session"] and reads["sessions_stack"] != reads["current_session"]:
+    print(f"t3: the pair is parsed from different values — sessions_stack reads {sorted(reads['sessions_stack'])}, "
+          f"current_session reads {sorted(reads['current_session'])}; the two keys can then describe different fields (ruled cf-106 C07)")
     sys.exit(1)
 print("ok")
 PY
@@ -354,7 +354,7 @@ if want t3; then
     fail "t3[cf-106 C07 AC2]: the slug-stack wiring contract is not satisfied (reason above)"
   fi
 
-  # Controls on the same checker: current_slug taken raw off the field, and the
+  # Controls on the same checker: current_session taken raw off the field, and the
   # two keys parsed off different expressions. Both are the shapes the ruling
   # forbids; each must redden, and by its own arm.
   ctl_red() {  # $1 = control name, $2 = needle naming the arm that must bite
@@ -365,11 +365,11 @@ if want t3; then
       fail "t3[cf-106 C07 AC2]: control '$1' was caught by the wrong arm: $(head -1 "$TMP/m-$1.out")"
     fi
   }
-  grep -qF -- 'current_slug = _slug_from_combined_value(entry.get("value"))' "$SERVER" \
-    || fail "t3[AC2]: harness — the current_slug parse line is not where the control builder expects it in $SERVER"
-  sed "s|current_slug = _slug_from_combined_value(entry.get(\"value\"))|current_slug = entry.get(\"value\")|" \
+  grep -qF -- 'current_session = _sessions_from_combined_value(entry.get("value"))' "$SERVER" \
+    || fail "t3[AC2]: harness — the current_session parse line is not where the control builder expects it in $SERVER"
+  sed "s|current_session = _sessions_from_combined_value(entry.get(\"value\"))|current_session = entry.get(\"value\")|" \
     "$SERVER" >"$TMP/m-raw-current.py"
-  sed "s|current_slug = _slug_from_combined_value(entry.get(\"value\"))|current_slug = _slug_from_combined_value(card.get(\"title\"))|" \
+  sed "s|current_session = _sessions_from_combined_value(entry.get(\"value\"))|current_session = _sessions_from_combined_value(card.get(\"title\"))|" \
     "$SERVER" >"$TMP/m-split-read.py"
   if cmp -s "$SERVER" "$TMP/m-raw-current.py"; then
     fail "t3[AC2]: the raw-read control copy is identical to $SERVER (harness fault)"
@@ -380,7 +380,7 @@ if want t3; then
   ctl_red raw-current "raw read"
   ctl_red split-read "different values"
 
-  ok "t3[cf-106 C07 AC2]: slug_stack/current_slug are emitted through the single module-level parser, that parser yields the C01 newest-last stack in the ruled shapes (legacy bare value = one-entry stack, stack+legacy line = newest wins, unset/empty/blank = []), every value of the pair comes from a _slug* parser on one shared read of the field with ([], None) as its unset shape, and two fabricated copies (raw current_slug read, split reads) each reddening the intended arm"
+  ok "t3[cf-106 C07 AC2]: sessions_stack/current_session are emitted through the single module-level parser, that parser yields the C01 newest-last stack in the ruled shapes (legacy bare value = one-entry stack, stack+legacy line = newest wins, unset/empty/blank = []), every value of the pair comes from a _sessions* parser on one shared read of the field with ([], None) as its unset shape, and two fabricated copies (raw current_session read, split reads) each reddening the intended arm"
 fi
 
 # --- t4: the doc home — the CARD.yaml schema section + the tool row --------
@@ -434,7 +434,14 @@ if body is None:
 for tok, why in [("get_card_details", "the payload provenance — the dump renders the tool's payload"),
                 ("CARD.yaml", "the dump file name"),
                 ("collected", "the mandatory snapshot stamp (collected: <localIso>, from get_card_details via <writer>)"),
-                ("freeze", "the 'snapshot, never a freeze' posture")]:
+                ("freeze", "the 'snapshot, never a freeze' posture"),
+                # AD-296 C14: the CARD.yaml schema gains an `attachments:` block
+                # of NAMES (never content — the file stays a card snapshot, not
+                # a file store) beside the Sessions stack.
+                # The COLON form is load-bearing: the export-scope prose already
+                # says `attachments=false`, and only the block key `attachments:`
+                # is the C14 NAMES block.
+                ("attachments:", "the C14 attachments NAMES block (names, never content — the colon form, not the export-scope equals form)")]:
     if tok.lower() not in body.lower():
         print(f"t4: {path}: the schema section lost {why} ({tok})")
         sys.exit(1)
@@ -461,8 +468,11 @@ python3 "$TMP/t4schema.py" check "$SKILL" || fail "t4[cf-106 C07 AC5 + cf-140 C0
   }
   mkdir -p "$TMP/t4tree/skills/wekan-mcp"
   k=$(python3 "$TMP/t4schema.py" keys)
-  { printf '## CARD.yaml schema\n\n'; for x in $k; do printf '%s: x\n' "$x"; done; printf 'get_card_details CARD.yaml collected: stamp freeze\n'; } >"$TMP/t4tree/skills/wekan-mcp/SKILL.md"
-  { printf '### Card dump (CARD.yaml)\n\n'; for x in $k; do printf '%s: y\n' "$x"; done; printf 'get_card_details CARD.yaml collected: stamp freeze\n'; } >"$TMP/t4tree/dup-home.md"
+  # The C14 attachments token joins the fabricated homes too — the control
+  # exercises the sole-home scan, not the token leg (each fixture must satisfy
+  # the whole check for the scan to count it).
+  { printf '## CARD.yaml schema\n\n'; for x in $k; do printf '%s: x\n' "$x"; done; printf 'get_card_details CARD.yaml collected: stamp freeze attachments: names-only\n'; } >"$TMP/t4tree/skills/wekan-mcp/SKILL.md"
+  { printf '### Card dump (CARD.yaml)\n\n'; for x in $k; do printf '%s: y\n' "$x"; done; printf 'get_card_details CARD.yaml collected: stamp freeze attachments: names-only\n'; } >"$TMP/t4tree/dup-home.md"
   [ "$(home_scan "$TMP/t4tree" | grep -c . || true)" -eq 2 ] \
     || fail "t4[cf-106 C07 AC5]: NEGATIVE CONTROL FAILED — the sole-home scan misses a fabricated second home (the repo-wide arm is decoration)"
   # Non-vacuity (b): a section dropping one payload field must redden the field
@@ -471,7 +481,7 @@ python3 "$TMP/t4schema.py" check "$SKILL" || fail "t4[cf-106 C07 AC5 + cf-140 C0
   { printf '## CARD.yaml schema\n\n'; for x in $k; do [ "$x" = "swimlane_id" ] || printf '%s: x\n' "$x"; done; printf 'get_card_details CARD.yaml collected: stamp freeze\n'; } >"$TMP/t4-drop.md"
   python3 "$TMP/t4schema.py" check "$TMP/t4-drop.md" >/dev/null 2>&1 \
     && fail "t4[cf-140 C05]: NEGATIVE CONTROL FAILED — a section missing one payload field (swimlane_id) passed the field check (the pin is decoration)"
-  { printf '## CARD.yaml schema\n\n'; for x in $k; do printf '%s: x\n' "$x"; done; printf 'get_card_details CARD.yaml collected: stamp freeze\n'; } >"$TMP/t4-full.md"
+  { printf '## CARD.yaml schema\n\n'; for x in $k; do printf '%s: x\n' "$x"; done; printf 'get_card_details CARD.yaml collected: stamp freeze attachments: names-only\n'; } >"$TMP/t4-full.md"
   python3 "$TMP/t4schema.py" check "$TMP/t4-full.md" >/dev/null 2>&1 \
     || fail "t4[cf-140 C05]: NEGATIVE CONTROL FAILED — a full fabrication failed the field check (the pin is unsatisfiable)"
   # The repo-wide single-home scan on the live tree: exactly one home, and it
@@ -1329,7 +1339,7 @@ ITEM_KEYS = {"id", "comment", "author_id", "author_name", "created_at", "modifie
 BLOCK_KEYS = {"items", "total", "overflow", "timestamps"}
 ORDER = ["id", "card_number", "title", "description", "list_id", "swimlane_id",
          "archived", "sort", "parent_id", "label_ids", "labels", "custom_fields",
-         "slug_stack", "current_slug", "checklists", "dependencies", "comments"]
+         "sessions_stack", "current_session", "checklists", "dependencies", "comments"]
 
 
 def fail(msg):

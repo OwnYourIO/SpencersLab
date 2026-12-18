@@ -271,7 +271,7 @@ describe("h1: the compaction re-home — pointer law, the entry-keyed note, the 
     await o.cleanup();
   });
 
-  for (const agent of ["agent-test", "agent-dev-local", "agent-board", "agent-coord", "agent-board-coord", "code", "planner", "debug", undefined, null]) {
+  for (const agent of ["agent-test", "agent-dev", "agent-deploy", "agent-board", "agent-coord", "agent-board-coord", "code", "planner", "debug", undefined, null]) {
     it(`${String(agent)}: the pointer-shape summary + the generic bootstrap note, no lock/card protocol`, async () => {
       const o = await makeEnv();
       const request: any = { text: "", system: "" };

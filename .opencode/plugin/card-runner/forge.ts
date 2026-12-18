@@ -81,6 +81,15 @@ export interface ForgeObservation {
   pr_url?: string;
   head_sha?: string;
   merged_sha?: string;
+  // AD-296 C13: the merge-state verdict of the pull object (the reconcile
+  // conflict watch fires on "conflict" only). Forgejo computes mergeability
+  // LAZILY, so a fresh PR can answer null — null/absent fields read
+  // "unknown", never "clean" (a fabricated clean would stall the watch).
+  merge_state?: "clean" | "conflict" | "unknown";
+  // The base the lookup ran against — recorded so a verdict carries the ref
+  // it was computed for (the reconcile row's closed key set carries the
+  // verdict, not the base; this slot is the base's home).
+  base?: string;
 }
 
 // P7: the ONE forge record lives as this slot on the .pipeline/cards row —
@@ -92,6 +101,11 @@ function forgeSlot(obs: ForgeObservation, checkedAt: string): Record<string, any
   if (obs.pr_url) slot.pr_url = obs.pr_url;
   if (obs.head_sha) slot.head_sha = obs.head_sha;
   if (obs.merged_sha) slot.merged_sha = obs.merged_sha;
+  // AD-296 C13: the merge verdict and the base it was read against persist
+  // with the state, so a re-read inside the TTL window still knows what the
+  // last answer said about mergeability.
+  if (obs.merge_state) slot.merge_state = obs.merge_state;
+  if (obs.base) slot.base = obs.base;
   slot.checked_at = checkedAt;
   return slot;
 }
@@ -184,16 +198,25 @@ export async function lookupForgePr(env: any, slug: string, base?: string): Prom
   const prUrl = typeof body.url === "string" && body.url !== "" ? body.url : undefined;
   const headSha = typeof body.head?.sha === "string" && body.head.sha !== "" ? body.head.sha : undefined;
   const number = Number.isFinite(body.number) ? Number(body.number) : undefined;
+  // AD-296 C13: the mergeability verdict. Forgejo answers mergeability lazily,
+  // so only an EXPLICIT false+true pair earns "clean"; every null/absent
+  // shape reads "unknown" — the honest "not yet known", never a fabricated
+  // clean (a false clean would stall the reconcile conflict watch).
+  const mergeState: "clean" | "conflict" | "unknown" =
+    body.has_conflicts === true ? "conflict" : body.has_conflicts === false && body.mergeable === true ? "clean" : "unknown";
+  const baseRef = base ? base : DEFAULT_FORGE_BASE;
   if (body.merged_at) {
     // merged_at is the "did it land?" truth on the canonical surface; the
     // merge commit (when the answer carries it) is the layer-2 grep target.
+    // A MERGED PR carries no merge verdict: its branch needs no catch-up, so
+    // a mergeability answer about it would be noise the watch could fire on.
     const mergedSha = typeof body.merge_commit_sha === "string" && body.merge_commit_sha !== "" ? body.merge_commit_sha : undefined;
-    return { state: "landed", pr_number: number, pr_url: prUrl, head_sha: headSha, merged_sha: mergedSha };
+    return { state: "landed", pr_number: number, pr_url: prUrl, head_sha: headSha, merged_sha: mergedSha, base: baseRef };
   }
-  if (body.state === "open") return { state: "pending", pr_number: number, pr_url: prUrl, head_sha: headSha };
+  if (body.state === "open") return { state: "pending", pr_number: number, pr_url: prUrl, head_sha: headSha, merge_state: mergeState, base: baseRef };
   // A closed-but-unmerged PR is neither landed nor pending, and `none` would
   // claim no PR ever existed — record it as unknown with its shape named.
-  return { state: "unknown", reason: `unrecognized PR answer (state ${String(body.state ?? "absent")}, merged_at null)` };
+  return { state: "unknown", reason: `unrecognized PR answer (state ${String(body.state ?? "absent")}, merged_at null)`, merge_state: mergeState, base: baseRef };
 }
 
 // The C07 delivery-table probe, same three-way law as the detect leg's

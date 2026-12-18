@@ -609,6 +609,7 @@ if want c7; then
       .rulesync/subagents/agent-test.md|.opencode/agents/agent-test.md|\
       .rulesync/skills/agents-sync/references/pipeline-overview.md|.opencode/skills/agents-sync/references/pipeline-overview.md|\
       .rulesync/skills/pipeline-role-test/*|.opencode/skills/pipeline-role-test/*|\
+      skills/dependency-management/*|\
       .agents/plans/2026/2026-10-bug-kickoff-mints-run-branch/*|\
       .agents/plans/2026/2026-10-bug-session-origin-no-line/*|\
       .agents/plans/2026/2026-10-bug-tests-edit-perms/*|\
@@ -699,7 +700,8 @@ if want c7; then
       .agents/notes/2026-12-11-cf-205-urgency-tier-design-note.md|\
       .agents/plans/2026-12-09-chore-retire-github-actions.md|\
       .agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/*|\
-      .agents/plans/2026/2026-12-feat-step10-deploy-watch/*) : ;;
+      .agents/plans/2026/2026-12-feat-step10-deploy-watch/*|\
+      .agents/plans/2026/2026-12-chore-agent-fleet-cleanup/*) : ;;
       *) fail "c7: path outside C04's in-scope set: $p (base: $BASE; cf-124 plan-folder + cf-143 radiance + cf-55 chart-half + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits and cf-161 plan-folder admit and cf-159 C28 push-argocd comment-only admit in the union and cf-178 plan-folder admit and cf-178 C04 templates/STATE.json admit and the 2026-12-09 GitHub-Actions-retirement admits and cf-179 plan-folder + charts/ai-router chart-tree admits (C01 review M1, cf-143 radiance precedent) and cf-179 C03 custom-values/gpu leg admit (C03 review M1, cf-55 precedent) and cf-179 C06 services/monitoring dashboard-entry admit (C06 hand-back) and cf-179 C07 transition-runbook note admit (C07 carry) and cf-179 AM-17 owner-review renames admit (charts/litellm tree + monitoring dashboard delivery) and cf-179 AM-22 D38 CNPG-rail admits (pg-litellm.yaml + pg-litellm-secret.yaml umbrella templates) and cf-196 own-plan-folder + charts/wekan directory admit and cf-197 own-plan-folder + plans-root PERMISSIONS-INVENTORY.md admits and cf-205 C05 urgency design-note + cf-205 C15 transition-contract note admits on the cf-179 C07 per-file .agents/notes class and cf-205 own-plan-folder directory admit (the ticket's own folder, cf-196/cf-178 precedent) and cf-254 own-plan-folder directory admit (the ticket's own folder, same precedent) in the union and the cf-194 plan-folder admit and the feat-step10-deploy-watch plan-folder admit (the ticket's own folder, cf-196/cf-254 precedent), D40 three-walker coherence)" ;;
     esac
   done <"$TMP/changed.txt"
@@ -788,18 +790,20 @@ if want c9; then
   for f in AGENTS.md "$RULES_SRC"; do
     python3 "$TMP/negwin.py" --ci "$f" 400 'lifecycle' 'checked' \
       || fail "c9[cf-58 C05]: $f lacks the Lifecycle wording (checked-stages-only — the board-coord bullet rewrite; red before C05)"
-    # cf-178 C02 re-pin (DECISIONS D13 rulings 2+3): the paragraph names the
-    # 12-item generation — the merged leading stage, the eight-name default
-    # stated as the same nine legs. The pins move where the contract moved; the
-    # superseded counts become rejects.
+    # cf-178 C02 re-pin (DECISIONS D13 rulings 2+3), re-pinned AGAIN AD-296
+    # C05 (Q15): the paragraph names the 12-item generation AND the nine-name
+    # blank default (Deployment joins per Q15, superseding D16/OQ3) — the
+    # superseded eight-name default becomes a reject below.
     python3 "$TMP/negwin.py" --ci "$f" 700 'lifecycle' '12-item' \
       || fail "c9[cf-124 C01, re-pinned cf-178 C02]: $f's board-coord paragraph does not name the 12-item checklist (the generation the owner ruled on 2026-12-06)"
-    python3 "$TMP/negwin.py" --ci "$f" 900 'default' 'eight default stage names' 'nine legs' \
-      || fail "c9[cf-124 C01, re-pinned cf-178 C02]: $f never pairs the blank default with the eight names AND the nine legs they cover — the equivalence is what stops 'eight' reading as a dropped stage (D16/P8)"
+    python3 "$TMP/negwin.py" --ci "$f" 900 'default' 'nine default stage names' \
+      || fail "c9[cf-124 C01, re-pinned AD-296 C05/Q15]: $f never pairs the blank default with the NINE default stage names (Deployment joins per Q15, superseding D16/OQ3)"
+    python3 "$TMP/negwin.py" --ci "$f" 900 'three-item' 'Human in the Loop' \
+      || fail "c9[AD-296 C05]: $f's board-coord paragraph does not name the three-item HITL mirror (Planning, Final Review, Deployment — the 11-name mirror is trimmed)"
     python3 "$TMP/negwin.py" --ci "$f" 1200 'lifecycle' 'kickoff (rename + worktree)' \
       || fail "c9[cf-124 C01, re-pinned cf-178 C02]: $f's stage sentence never names the merged leading stage — the paragraph must show what the checklist starts with (the two separate leading gates are gone)"
-    if grep -qE 'the 11-item checklist|the 13-item checklist|seven stages|nine-stage default' "$f"; then
-      fail "c9[cf-124 C01 negative, widened cf-178 C02]: $f still carries a superseded count (11-item / 13-item checklist, seven stages, nine-stage default) — this is a current-state summary surface; the generation move must rewrite it in the same commit"
+    if grep -qE 'the 11-item checklist|the 13-item checklist|seven stages|nine-stage default|eight default stage names|eight-name default' "$f"; then
+      fail "c9[cf-124 C01 negative, widened cf-178 C02 + AD-296 C05]: $f still carries a superseded count (11-item / 13-item checklist, seven stages, nine-stage default, the eight-name default Q15 replaced) — this is a current-state summary surface; the generation move must rewrite it in the same commit"
     fi
     if grep -qE 'Model\(s\)[[:space:]]*/[[:space:]]*Research([[:space:]]*/[[:space:]]*Human| checklists)' "$f"; then
       fail "c9[cf-58 C05]: $f still enumerates the retired Research CHECKLIST (Model(s)/Research/... or 'Research checklists') — the LABEL wording may stay, the checklist enumeration must become Lifecycle"

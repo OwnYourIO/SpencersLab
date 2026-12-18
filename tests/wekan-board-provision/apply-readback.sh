@@ -82,8 +82,12 @@ if spec is None:
 if len(spec) != 13:
     print(f"CUSTOM_FIELD_SPEC carries {len(spec)} fields, want the ruled 13"); sys.exit(1)
 out = {"dropdowns": [{ "name": e["name"], "type": e["type"],
-                       "options": [str(o) for o in e["options"]] } for e in spec],
-       "preexisting": {"slug": "text", "Priority": "number"}}
+                       "options": [str(o) for o in e["options"]] }
+                      for e in spec if e.get("type") == "dropdown"],
+       # AD-296 C04: the agent-written text pair — Sessions (the slug rename)
+       # and PRs (new). Priority is retired; the engine's PRs entry is text,
+       # so it rides the preexisting map (no dropdownItems to grade).
+       "preexisting": {"Sessions": "text", "PRs": "text"}}
 json.dump(out, open(sys.argv[1], "w"), indent=1)
 PY
 
@@ -112,7 +116,7 @@ def main():
     cards = {c["id"]: c for c in rb.get("cards", [])}
     ruled = {d["name"]: "Default" for d in spec["dropdowns"]}
     ruled["Interactive"] = "Real Time"
-    ruled["Max sessions"] = "1"
+    ruled["Parallel Sessions"] = "1"
     errs = []
     ledger = []
     if ledger_path:
@@ -242,28 +246,26 @@ python3 - "$TMP" <<'PY'
 import json, os, sys
 tmp = sys.argv[1]
 names = ["Difficulty"] + [f"Effort: {r}" for r in
-         ("coord", "explore", "research", "plan", "test", "code", "review-chunk", "review", "deploy")] \
-        + ["Interactive", "Max sessions", "Provider"]
+         ("coord", "explore", "research", "plan", "test", "code", "review-chunk", "review-full", "deploy")] \
+        + ["Interactive", "Parallel Sessions"]  # AD-296 C04: Provider field retired
 spec = {"dropdowns": [{"name": n, "type": "dropdown", "options": ["Default"]} for n in names],
-        "preexisting": {"slug": "text", "Priority": "number"}}
+        "preexisting": {"Sessions": "text", "PRs": "text"}}  # AD-296 C04
 json.dump(spec, open(os.path.join(tmp, "spec-ctl.json"), "w"))
 fields = [
-    {"id": "fSlug", "name": "slug", "type": "text", "dropdownItems": []},
-    {"id": "fPri", "name": "Priority", "type": "number", "dropdownItems": []},
+    {"id": "fSess", "name": "Sessions", "type": "text", "dropdownItems": []},  # AD-296 C04: slug rename
+    {"id": "fPRs", "name": "PRs", "type": "text", "dropdownItems": []},  # AD-296 C04: new text field
     {"id": "fDiff", "name": "Difficulty", "type": "dropdown",
      "dropdownItems": ["Default", "Easy", "Hard", "Small", "Medium", "Large"]},
 ] + [
     {"id": f"fEff{i}", "name": f"Effort: {r}", "type": "dropdown",
-     "dropdownItems": ["Default", "Easy", "Hard", "Low", "High", "Urgent", "Interactive", "Skip"]}
+     "dropdownItems": ["Default", "Easy", "Hard", "Low", "High", "Urgent", "Interactive", "Skip", "Medium"]}
     for i, r in enumerate(("coord", "explore", "research", "plan", "test", "code",
-                           "review-chunk", "review", "deploy"))
+                           "review-chunk", "review-full", "deploy"))
 ] + [
     {"id": "fInt", "name": "Interactive", "type": "dropdown",
      "dropdownItems": ["Real Time", "Async", "None"]},
-    {"id": "fMax", "name": "Max sessions", "type": "dropdown",
+    {"id": "fPar", "name": "Parallel Sessions", "type": "dropdown",
      "dropdownItems": ["1", "2", "4", "6", "8"]},
-    {"id": "fProv", "name": "Provider", "type": "dropdown",
-     "dropdownItems": ["Local", "OpenRouter"]},
 ]
 cards = [
     {"id": "c1", "list_title": "Executing", "swimlane": "In Process", "archived": False,
@@ -271,15 +273,15 @@ cards = [
      "custom_fields": {"Difficulty": "Default",
                        **{f"Effort: {r}": "Default" for r in
                           ("coord", "explore", "research", "plan", "test", "code",
-                           "review-chunk", "review", "deploy")},
-                       "Interactive": "Real Time", "Max sessions": "1", "Provider": "Local"}},
+                           "review-chunk", "review-full", "deploy")},
+                       "Interactive": "Real Time", "Parallel Sessions": "1"}},
     {"id": "c2", "list_title": "Not Started", "swimlane": "In Process", "archived": False,
      "labels": [],
      "custom_fields": {"Difficulty": "Default",
                        **{f"Effort: {r}": "Default" for r in
                           ("coord", "explore", "research", "plan", "test", "code",
-                           "review-chunk", "review", "deploy")},
-                       "Interactive": "Real Time", "Max sessions": "1"}},
+                           "review-chunk", "review-full", "deploy")},
+                       "Interactive": "Real Time", "Parallel Sessions": "1"}},
     {"id": "c3", "list_title": "Finished", "swimlane": "In Process", "archived": False,
      "labels": [], "custom_fields": {}},
     {"id": "c4", "list_title": "Executing", "swimlane": "In Process", "archived": True,
@@ -288,11 +290,10 @@ cards = [
 json.dump({"fields": fields, "cards": cards}, open(os.path.join(tmp, "rb-good.json"), "w"))
 ledger = [{"card_id": "c1", "field_id": "fDiff", "option_id": "Default", "verdict": "written"},
           {"card_id": "c1", "field_id": "fInt", "option_id": "Real Time", "verdict": "written"},
-          {"card_id": "c1", "field_id": "fMax", "option_id": "1", "verdict": "written"},
-          {"card_id": "c1", "field_id": "fProv", "option_id": "Local", "verdict": "written"},
+          {"card_id": "c1", "field_id": "fPar", "option_id": "1", "verdict": "written"},
           {"card_id": "c2", "field_id": "fDiff", "option_id": "Default", "verdict": "written"},
           {"card_id": "c2", "field_id": "fInt", "option_id": "Real Time", "verdict": "written"},
-          {"card_id": "c2", "field_id": "fMax", "option_id": "1", "verdict": "written"}]
+          {"card_id": "c2", "field_id": "fPar", "option_id": "1", "verdict": "written"}]
 with open(os.path.join(tmp, "ledger-good.jsonl"), "w") as fh:
     for r in ledger:
         fh.write(json.dumps(r) + "\n")
@@ -334,13 +335,13 @@ for d in spec["dropdowns"]:
         errs.append(f"{d['name']}: options {items} != the spec {d['options']}")
 extra = [n for n in names if n not in {**spec["preexisting"], **{d["name"]: 1 for d in spec["dropdowns"]}}]
 if extra:
-    errs.append(f"fields beyond the ruled fifteen: {extra}")
+    errs.append(f"fields beyond the ruled fourteen: {extra}")  # AD-296 C04: fourteen-field roster
 if errs:
     print("; ".join(errs)); sys.exit(1)
-print(f"fifteen-{len(names)}")
+print(f"fourteen-{len(names)}")
 PY
-  then fail "a1[cf-259 C02 AC3]: the board's custom fields are not the ruled 15-field roster (reason above)"; fi
-  ok "a1[cf-259 C02 AC3]: post-apply roster == CUSTOM_FIELD_SPEC (15 total, no duplicates, nothing renamed)"
+  then fail "a1[cf-259 C02 AC3 + AD-296 C04]: the board's custom fields are not the ruled 14-field roster (reason above)"; fi
+  ok "a1[cf-259 C02 AC3 + AD-296 C04]: post-apply roster == CUSTOM_FIELD_SPEC + the Sessions/PRs text pair (14 total, no duplicates, nothing renamed)"
 fi
 
 # --- a2 [AC5]: zero-action verify + the pre-plan was NON-empty ----------------
@@ -386,9 +387,9 @@ v = json.loads(json.dumps(rb)); v["cards"][0]["custom_fields"]["Difficulty"] = "
 write("rb-wrongvalue.json", v)
 # a Provider written on an unlabeled card — attributed through a ledger row
 # (the sweep's write set), the shape AC4 grades
-v = json.loads(json.dumps(rb)); v["cards"][1]["custom_fields"]["Provider"] = "Local"
-write("rb-unlabeled-provider.json", v)
-write("ledger-unlabeled.jsonl", ledger + [{"card_id": "c2", "field_id": "fProv", "option_id": "Local", "verdict": "written"}])
+v = json.loads(json.dumps(rb)); v["cards"][1]["custom_fields"]["Parallel Sessions"] = "2"  # AD-296 C04: the Provider FIELD retired — the unlabeled-drift mutant rides Parallel Sessions
+write("rb-unlabeled-session.json", v)
+write("ledger-unlabeled.jsonl", ledger + [{"card_id": "c2", "field_id": "fEff0", "option_id": "Default", "verdict": "written"}])  # AD-296 C04: the extra-row mutant rides an Effort cell (fPar is already in c2's ledger)
 # a coverage miss: a target card missing a ruled value
 v = json.loads(json.dumps(rb)); v["cards"][0]["custom_fields"].pop("Interactive")
 write("rb-missing.json", v)
@@ -398,7 +399,7 @@ write("ledger-archived.jsonl", ledger + [{"card_id": "c4", "field_id": "fDiff", 
 PY
   for ctl in "rb-wrongvalue.json:ledger-good.jsonl" \
              "rb-missing.json:ledger-good.jsonl" \
-             "rb-unlabeled-provider.json:ledger-unlabeled.jsonl"; do
+             "rb-unlabeled-session.json:ledger-unlabeled.jsonl"; do
     rbf="${ctl%%:*}"; ldf="${ctl##*:}"
     python3 "$TMP/readback.py" safety "$TMP/spec-ctl.json" "$TMP/$rbf" "$TMP/$ldf" >/dev/null 2>&1 \
       && fail "a3 control: the seeded '$rbf' violation PASSED the safety checker — the arm is vacuous"
@@ -427,10 +428,10 @@ if want a4; then
 import json, os, sys
 tmp = sys.argv[1]
 rb = json.load(open(os.path.join(tmp, "rb-good.json")))
-del rb["cards"][0]["custom_fields"]["Provider"]
+del rb["cards"][0]["custom_fields"]["Parallel Sessions"]  # AD-296 C04: the lost-write mutant rides Parallel Sessions (Provider retired)
 json.dump(rb, open(os.path.join(tmp, "rb-dropped.json"), "w"))
 rows = [json.loads(l) for l in open(os.path.join(tmp, "ledger-good.jsonl")) if l.strip()]
-rows = [r for r in rows if not (r["card_id"] == "c1" and r["field_id"] == "fProv")]
+rows = [r for r in rows if not (r["card_id"] == "c1" and r["field_id"] == "fPar")]
 with open(os.path.join(tmp, "ledger-dropped.jsonl"), "w") as fh:
     for r in rows:
         fh.write(json.dumps(r) + "\n")
@@ -438,8 +439,8 @@ PY
   out=$(python3 "$TMP/readback.py" pending "$TMP/spec-ctl.json" "$TMP/rb-dropped.json" "$TMP/ledger-dropped.jsonl" 2>&1) \
     && fail "a4 control: the dropped ledger row + lost value PASSED the pending check — the resume arm is vacuous"
   case "$out" in
-    *c1/Provider*) ;;
-    *) fail "a4 control: the pending report did not name the dropped write (c1/Provider): $out" ;;
+    *c1/Parallel*Sessions*) ;;
+    *) fail "a4 control: the pending report did not name the dropped write (c1/Parallel Sessions): $out" ;;
   esac
   # The good set's pending must be empty — but the good set is FABRICATED; the
   # live leg grades the real evidence.

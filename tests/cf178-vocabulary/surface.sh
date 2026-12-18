@@ -166,7 +166,7 @@ def lists():
     art = artifact_checklists(artifact(mod))
     homes["artifact Lifecycle"] = art.get("Lifecycle")
     homes["artifact HITL"] = art.get("Human in the Loop")
-    hitl = LIFECYCLE[1:]
+    hitl = ["Planning", "Final Review", "Deployment"]  # AD-296 C05: the 3-item stop set replaces the 11-name mirror
     for label, got in homes.items():
         want_list = hitl if "HITL" in label else LIFECYCLE
         if got != want_list:
@@ -292,7 +292,12 @@ if want v1; then
     [ -f "$f" ] || fail "V1[AC1]: $f missing (harness fault)"
   done
   CF178_PROVISION="$PROVISION" python3 "$TMP/vocab.py" "$BOARDS_SRC" "$BOARDS_GEN" lists \
-    || fail "V1[AC1/AC2]: the Lifecycle/HITL enumerations do not all parse to the ruled lists (designed red until C02: 12 with the merged kickoff + reinstated Pre/Post Plan Research, HITL = Lifecycle minus kickoff — boards source+mirror, provision-board.py via LIFECYCLE_ITEMS + a separate HITL_ITEMS, and the v12.99 artifact move as ONE generation)"
+    || fail "V1[AC1/AC2]: the Lifecycle/HITL enumerations do not all parse to the ruled lists (designed red until C05: 12 with the merged kickoff + reinstated Pre/Post Plan Research, HITL = the 3-item stop set (AD-296 C05) — boards source+mirror, provision-board.py via LIFECYCLE_ITEMS + a separate HITL_ITEMS, and the artifact move as ONE generation)"
+
+  # AD-296 C05: `Bucket: ` is banned on the engine/artifact/backfill surfaces —
+  # the label family is Pipeline: now; a surviving Bucket: string is the drift.
+  bucket_hits=$(grep -rn 'Bucket: ' scripts/provision-board.py scripts/board-checklist-backfill.py charts/wekan/rules/ 2>/dev/null || true)
+  [ -z "$bucket_hits" ] || { printf '%s\n' "$bucket_hits" >&2; fail "V1[AD-296 C05]: a Bucket: label survives on an engine/artifact/backfill surface — the label family is Pipeline: now"; }
   # Mutant control: the OLD 13-name generation planted into a provision copy
   # must be rejected by the SAME checker.
   CF178_PROVISION="$PROVISION" python3 - "$PROVISION" "$TMP/provision-old.py" <<'PY'
@@ -589,6 +594,39 @@ PY
     && fail "V10 control: the mutant copy is byte-identical to the real spec — nothing was injected, so the arm below proves nothing (harness fault)"
   CF178_PROVISION="$TMP/v10-spec.py" python3 "$TMP/contain.py" >/dev/null 2>&1 \
     && fail "V10 control: a provision copy whose CHECKLIST_SPEC carries a Pipelines key still passes containment — vacuous"
+  # AD-296 C06 Q8 leg: the checklist NAME — `Running Pipelines` is the only
+  # legal spelling in the boards skill and the reconciler bodies; a bare
+  # `Pipelines` checklist reference is the retired name (dated retirement
+  # sentences excepted, AC3). `Pipeline:` LABEL spellings and `Pipeline Control`
+  # stay legal (they carry no `Pipelines` token at all).
+  cat >"$TMP/v10-name.py" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+RETIRE = re.compile(r"(?i)retir|superseded|AD-296")
+DATE = re.compile(r"20\d\d-\d\d")
+bad = []
+for m in re.finditer(r"Pipelines", text):
+    if text[max(0, m.start() - 8):m.start()].endswith("Running "):
+        continue
+    lo = max(text.rfind(".", 0, m.start()), text.rfind("\n", 0, m.start()), 0)
+    hi_c, hi_n = text.find(".", m.end()), text.find("\n", m.end())
+    hi = min(x for x in (hi_c, hi_n, len(text)) if x >= 0)
+    sent = text[lo:hi]
+    if not (RETIRE.search(sent) and DATE.search(sent)):
+        bad.append(sent.strip()[:120])
+if bad:
+    print("bare Pipelines checklist name(s) outside a dated retirement sentence:", bad[:3]); sys.exit(1)
+PY
+  for f in "$BOARDS_SRC" "$BOARDS_GEN" ".rulesync/subagents/agent-card-reconcile.md" ".opencode/agents/agent-card-reconcile.md"; do
+    python3 "$TMP/v10-name.py" "$f" \
+      || fail "V10[AD-296 C06 Q8]: $f carries a bare \`Pipelines\` checklist name — the control card's checklist is RENAMED \`Running Pipelines\` (Q8); only the new name (or a dated retirement sentence) is legal"
+  done
+  # Control: plant a bare-name sentence in a copy — the same checker rejects.
+  cp "$BOARDS_SRC" "$TMP/v10-plant.md"
+  printf '\nThe \`Pipelines\` checklist gates pickup.\n' >>"$TMP/v10-plant.md"
+  python3 "$TMP/v10-name.py" "$TMP/v10-plant.md" >/dev/null 2>&1 \
+    && fail "V10 control: a planted bare Pipelines checklist name still passes — the name leg is vacuous"
+  ok "V10 control: a planted bare \`Pipelines\` name reddens the checker"
   ok "V10[AC10]: the Pipeline: doctrine sentence carries both halves and names the control card (src+mirror); Pipelines lives in NO spec/artifact/backfill surface — the injected CHECKLIST_SPEC Pipelines key is rejected by the same containment checker the live arm runs (pairs with cf178-reconcile K8)"
 fi
 

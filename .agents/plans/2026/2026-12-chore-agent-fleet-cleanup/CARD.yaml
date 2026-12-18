@@ -1,0 +1,256 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-17T18:56:43Z, from get_card_details via agent-board-coord-pr (coord session ses_d7aa77d57ffey4HZpc4VZbE6sB)
+# writer: agent-board-coord-pr   role: claimed card of this run
+id: rak7Mm35zi24KmY6j
+card_number: 296
+title: "Agent fleet cleanup + WeKan board cleanup"
+description: |
+  # Agent fleet cleanup + WeKan board cleanup
+
+  ## A. Remove the machine-local SDLC fleet
+  - Delete all 19 agents from `~/.config/opencode/opencode.json` `agents` block: `0-pipeline`, `1-feature-generation`, `2-dependency-map`, `3-plan`, `4-tdd`, `5-write-code`, `6-review`, `7a-docs-user`, `7b-docs-dev`, plus the un-named generation (`pipeline`, `feature-generation`, `dependency-mapper`, `planning`, `tdd`, `write-code`, `review`, `docs-user`, `docs-dev`). Keep the Repo pipeline fleet.
+  - Note: the SDLC `review` id collides with the repo standalone `review` — removal closes that collision.
+
+  ## B. Collapse the standalone fleet into 4 agents
+  Replace `ask`, `planner`, `review`, `debug`, `code`, `code-pr`, `dev-local`, `dev-pr` with:
+  - **planner** — read *everything*; write only its plan + context files (agent-plan's shape). Fold in role-planner/role-ask discipline.
+  - **dev** — broad read + write; MCP `readonly*` + `global*`. Fold in role-dev + role-code + systematic-debugging discipline (debug as a mode, not an agent).
+  - **review** — broad read; writes specific to its process (agent-review's shape, fixed). Advisory review incl. the standalone reviewer use.
+  - **admin** — like dev, but `admin*` MCP servers with `ask` effect rows.
+  All four: question tool allowed, MUST-load role skill, dynamic skill assessment.
+
+  ## C. Pipeline fleet: collapse dev/deploy into 2
+  - **agent-dev** — local changes only: can edit, see tree + upstream (`git log`/`diff` vs upstream), NO push.
+  - **agent-deploy** — push + force-push to ticket branches, NEVER `main` or `dev`; MUST-loads `pipeline-push-pr` + `pipeline-role-deploy`. (Skill audit: no duplicates — `dev-deploy` is the agent `agent-dev-deploy`, `push-pr` is the skill `pipeline-push-pr`; `pipeline-role-deploy` and `pipeline-push-pr` are complementary: role contract vs push/PR transport.)
+  - Rework `agent-dev-local`/`agent-dev-pr`/`agent-dev-deploy`/`agent-dev-deploy-pr` (4 agents) into these 2; update coord rosters, commands, gates, surface tests, and the twins law.
+
+  ## D. Skills-loading law change
+  - planner + full reviewer keep dynamic skill assessment.
+  - **dev / test / review-chunk / deploy MUST load every skill encountered in the plan or chunk files they work from** (not just the pinned set).
+
+  ## E. Questions & routing
+  - Question flow: ask → 15-min timeout → run the timeout process → **end it by RE-ASKING the questions**.
+  - Board/PR question format: one checklist item per question, sub-items = possible answers, chosen ones checked.
+  - **Coord triage ladder gains an experiment rung**: if the question can be answered by a runnable experiment — do the deployment, observe the results, adjust — run the experiment (rung after reversible, before planner-consult).
+  - **Coord ladder gains a prose rung**: "Is this just a prose update? If so, favor the verbose."
+  - **The planner's ladder moves INTO `agent-plan`**: best-guess + PLACEHOLDER + consolidated round becomes agent-plan's contract, including async question response after the 15-min timeout and explicit no-interactivity handling.
+  - **Research/exploration requests are broad for coord and agent-plan**: both may request research and exploration runs freely; each considers whether splitting the topics into multiple runs helps (LEANING YES) and splits accordingly, sized by the **Parallel Sessions** field — unset defaults to **4** concurrent runs.
+  - Write a usage/capabilities table (what each agent is for, high-level access) into coord, plan and reconcile-related skills; condensed 3-row table (explore/research/review) in the other agent-* bodies with "return to coord with the request" guidance.
+  - **Markdown-link law widened**: reconcile AND coord turn every PR/card reference into a markdown link to the object (Always-link extended family-wide, enforced shape = markdown link).
+  - **Card comments ride handoffs**: any agent consuming a card includes the card's COMMENTS in its handoff — follow-up information often lives there.
+  - Question ladders reported to owner 2026-12-17; owner additions: experiment rung, prose rung (above).
+
+  ## F. Plan → test handoff rework
+  - coord-pr kicks off test AFTER planning: test agent creates the initial PR that runs Forgejo tests/deployments for dev+deploy output.
+  - Test agent judges failing PR tests: expected (code not landed) vs already-passing (means tests must be added that fail out-of-the-gate to prove the feature lands). Can push, wait for results, write tests, push again.
+  - test and deploy agents end up permission-similar. NOTE: reverses the sole-committer/no-test-push law — pipeline-role-coord's Git section, the coord agent bodies and the surface tests all need the same edit.
+
+  ## G. New agent: agent-dependency-manager
+  - Like agent-deploy (skills/permissions) + renovate context (`global-renovate`, dependency-management skill).
+  - Runs nightly after the renovate job: walk all new/updated renovate PRs, assess deployment risk, comment findings on the PR.
+  - Routes research/exploration requests through coord (clear in its contract).
+  - Changelog duty: fully readable changelog on the PR is the desired state; check actual content (version-only changelog ⇒ dig for the right source); machine-readable missing ⇒ link acceptable, follow it when assessing risk; no changelog ⇒ follow link and post the changelog as a comment; no link ⇒ own research; still nothing viable ⇒ one confirm-research round, then a round hunting alternative tags/providers with better changelog support.
+
+  ## H. agent-board repurposing (board expert → intake assistant) + skill packs
+  - Helps collect info + light planning; flags need-for-feedback BEFORE creating cards; closer to agent-card-reconcile in shape (skills+privs combo).
+  - Gates before card submit: (1) clear/no contradictions? (2) ask complete? offer research/explore; (3) imprecise ids/paths? offer to find+include; (4) obvious questions/research points? offer now/follow-up/later — stop user with questions as needed.
+  - No explore/research delegation unless asked or clearly implied.
+  - External handoff mode: when user wants info pulled for another system's research — no card; produce a copy/paste text block. (Distinct from RECEIVING a handoff outcome.)
+  - **Skill packs**: agent-board keeps its current core load (wekan-mcp, boards, agents-sync, …) PLUS loads the skill pack(s) relevant to the task at hand:
+    - **HA User**: ha-mcp-tools, ha-mcp-guide, labeled-features
+    - **HA Dev**: all ha-mcp-* skills, ha-integration-dev, labeled-features
+    - **Infra**: seaweedfs-debug, grafana, helm-bjw-s-chart, k8s-troubleshooter, prometheus, loki, traefik, argocd-advanced, container-creation, helm-chart-creation
+    - **Planning**: brainstorming, storm, writing-skills
+    - **Agent Dev**: agents-sync, grafana, skill-creation (writing-skills), the Planning pack
+  - Owner decision: HA pack pruned to ha-mcp-tools + labeled-features ("go for" ruling 2026-12-17); prometheus/loki/k8s-troubleshooter overlap checked — complementary surfaces+workflow, keep all three.
+
+  ## I. Attachments (cross-cutting: board / reconcile / coord)
+  - wekan-mcp: add attachment support (upload/download/list) — first attachments work.
+  - External-handoff→card size overflow: attach the prompt to the card; coord agents learn to read attachments.
+  - Images shared in agent-board session attach to the card; image attachments are processed as images by coord; non-image attachments: ask user whether to include.
+
+  ## J. WeKan board cleanup
+  - Drop Bucket concept: remove all `Bucket: *` labels from every card + delete the labels; migrate the label-automation rule(s) to apply `Pipeline: *` instead; transition `scripts/provision-board.py` from Bucket ensure to Pipeline.
+  - Replace process-count reconcile input: card gets a **Running Pipelines** checklist; reconcile reads checked items to pick pipelines (not counts).
+  - **Board URL translation — done in the pipeline, not a skill literal** (owner ruling 2026-12-17): the human-facing host is `https://boards.spencerslab.com` (owner's preference; bot/API traffic stays on `wekan.spencerslab.com`). The translation point already exists: card-runner composes `cardLink` from config `board.baseUrl` (`reconcile.ts` — no host literal in the behavior file; host rides `readConfig`/`.pipeline/config.json`). Work: (1) set `board.baseUrl` to the boards host (the link-composition host), (2) the Pipeline Control card carries the Board URL field tracking that variable, (3) the boards skill's cardLink Config constant becomes variable-sourced from the pipeline config (fallback: unset ⇒ today's wekan host, links never break). Every human-facing link emission (reconcile precompute, coord comments, tick reports) inherits the variable.
+  - Custom fields: DELETE `Priority` + `Provider`; ADD `PRs` (list of `PR #<n> (open|closed)`, newest first); rename `slug`→`Sessions`, `Max sessions`→`Parallel Sessions`. Update reconcile/coord/boards/provision surfaces for all renames/removals.
+
+  ## K. Cross-agent consistency pass — owner rulings 2026-12-17: ALL FIVE ADOPTED
+  - (a) **Canonical never-advance-main git floor**: one byte-identical floor block on every git-carrying agent, single source; closes the `code` `branch -B/-C/--move`-on-main gap.
+  - (b) **Model-read law everywhere**: session record is the sole authority on a run's model — extend beyond coord to test/review/dependency-manager and any tier-reasoning agent.
+  - (c) **Role-scoped skill firewall**: replace coord's blanket `pipeline-role-*` deny with each agent denying only roles that are not its own — harmonizes with section D's plan/chunk skill-loading law.
+  - (d) **Card-link commit trailer law travels with the commit right**: whoever commits (coord, test, deploy, -pr dev) adds `Card: AD-<n> <slug>` via `git interpret-trailers`.
+  - (e) **One question-channel law**: single "asker type × run shape → channel" table (live question vs card comment vs PR checklist), single-authored, cited everywhere.
+  - Plus existing law held: question-allowed everywhere, Always-link, RESULT schema, read-*+env-deny baseline, batched-question protocol.
+
+  ## L. Card-ID naming for committers (owner 2026-12-17)
+  - Every agent that can commit starts **branch names AND commit messages with the card id**, form `AD-###` (board runs) — the commit-side complement of the card-link trailer (K-d). Non-board runs follow the existing slug-naming law unchanged.
+
+  ## M. Review taxonomy, model tiers + Difficulty options (owner 2026-12-17)
+  - **Distinguish review-chunk vs review-full everywhere**: the bare word "review" is ambiguous (per-chunk review vs whole-plan final review). Every place carrying only "review" must split into **review-chunk** (per-chunk) and **review-full** (final whole-plan) — audit surfaces: agent bodies (`agent-review` role split or dual-role contract), `pipeline-role-coord`/`pipeline-gates`/`pipeline-models`, the `boards` Stage map + Lifecycle checklist names (`Chunk Review`/`Final Review` rows), the board's `Effort: review` custom field (rename to match the taxonomy; `Effort: review-chunk` already exists), the coord launch texts, and **litellm** (route/alias naming that says only "review" gets the split treatment there too).
+  - **Model tiers**: `agent-deploy` and `agent-dependency-manager` are assigned the **code model tier** (not planning tier) in `pipeline-models` and every launch surface.
+  - **Difficulty field options**: define **Default** (treat unset/undefined as Default) and add an across-the-board **Medium** option. Default is DEFINED as: easy/light effort for every model EXCEPT plan and review-full, which get the normal model. Update the `Difficulty` dropdown roster (provision engine + boards skill consumption) so kickoff/model routing resolves Default→per-role tier mapping and Medium→its mapping.
+
+  ## N. Checklist defaults, ask-when-unclear, HITL roster trim (owner 2026-12-17)
+  - **Ask when unclear**: reconcile, board and coord agents ASK the user when it is not clear which **Services**, **Type**, **Lifecycle** or **HITL** items to set (aligns with section H's board gates and the batched-question protocol — never guess silently).
+  - **Default Lifecycle (redefined)**: everything EXCEPT `Pre Plan Research`, `Post Plan Research` and `Single Session` — i.e. the agent-decides-research shape is the default timing; replaces the boards skill's current eight-name blank default.
+  - **Default HITL**: `Deployment` always; plus `Planning` when the work is large chunks.
+  - **HITL roster trim** — remove these eight items: `Agent Decides Research`, `Exploration`, `Pre Plan Research`, `Post Plan Research`, `Test Writing`, `Chunk Development`, `Chunk Review`, `Single Session`. Removal lands in ALL THREE surfaces: (1) all EXISTING cards (owner-run backfill/cleanup, `delete_checklist_item` where agent-sanctioned, else the owner checklist prune), (2) the card-creation default list (the createCard rules-import artifact `charts/wekan/rules/**` + the provision engine's checklist extras), (3) the lists in agent contexts (boards skill's HITL enumeration + every agent body/skill that names them). Remaining HITL roster: **Planning, Final Review, Deployment**. NOTE: Lifecycle keeps its full twelve names (the trim is HITL-only); Lifecycle rows for trimmed names stay valid stages, they simply are no longer HITL stop points.
+
+  ## O. Research/exploration fan-out (owner 2026-12-17)
+  - **Coord and agent-plan carry BROAD permission to request research and exploration** — both may commission explore/research runs on their own judgment.
+  - Each considers whether splitting the topics into multiple runs helps — **leaning YES** — and splits accordingly.
+  - Fan-out size comes from the **Parallel Sessions** field (the renamed Max sessions); **unset defaults to 4** concurrent runs. Supersedes the current "unset or 1 = strictly serial" default in `pipeline-role-coord` step 4 and the Research section's serial-unless rule.
+
+  ## P. Deploy catch-up + PR body links + reconcile conflict watch (owner 2026-12-17)
+  - **Deploy catch-up before hand-back**: deploy agents, once satisfied with their work, PULL IN `main` (or `dev` where that lane exists) to absorb upstream updates BEFORE handing the work back as completed — the branch is always current with its base at hand-back, never stale.
+  - **PR bodies carry the lineage**: any agent that creates a PR (coord, test, deploy, otherwise) includes a markdown link to the CARD and to the COORD SESSION in the PR body — the join keys reconcile needs.
+  - **Reconcile conflict watch**: reconcile checks whether a tracked run's branch has MERGE CONFLICTS against its base, and on conflict PROMPTS the coord to have the deploy agent catch the branch up — the catch-up loop above is the repair. This rides the reconcile precompute's `{cardLink, branch, prUrl}` row: the conflict verdict needs the forge's mergeability read (`readonly-forgejo` PR state) added to that precompute.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -31
+parent_id: null
+label_ids: ["PnhFKk", "3PGnrD"]
+labels:
+  "PnhFKk": "Provider: Local"
+  "3PGnrD": "Pipeline: Context"
+custom_fields:
+  "slug": null
+  "Priority": null
+  "Difficulty": "cf259a1"
+  "Effort: coord": "cf259b1"
+  "Effort: explore": "cf259c1"
+  "Effort: research": "cf259d1"
+  "Effort: plan": "cf259e5"
+  "Effort: test": "cf259f1"
+  "Effort: code": "cf259g1"
+  "Effort: review-chunk": "cf259h1"
+  "Effort: review": "cf259i5"
+  "Effort: deploy": "cf259j1"
+  "Interactive": null
+  "Max sessions": null
+  "Provider": null
+slug_stack: []
+current_slug: null
+checklists:
+  - id: DSNipkdo3qcciJaBP
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: sKYM6DZJ8tByy7jcM
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: uFYFW9MfYTLs2Fkb2
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: NZ3mWLgMphYBMZKQw
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+dependencies: []
+comments:
+  items: []
+  total: 0
+  overflow: 0
+  timestamps: unavailable

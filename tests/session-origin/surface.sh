@@ -436,6 +436,10 @@ READDIAG = [{"action": "read", "resource": ".agents/loops/**", "effect": "allow"
 def is_git(p):
     return p.get("action") == "shell" and str(p.get("resource", "")).startswith("git ")
 GITBLOCK = [
+# AD-296 C07 round-4 re-pin: the canonical never-advance-main floor landed on the carriers
+# (63-row block; the coord pair's git sequence grew from 70 to 82 rows — 80 shared +
+# the two-row push tail). These literals re-pin to the LANDED sequence; the absolute
+# law is agent-perms A12/A25 (coord-inwork i4 / gate t17 keep their own pins).
     {"action": "shell", "resource": "git *", "effect": "allow"},
     {"action": "shell", "resource": "git checkout main*", "effect": "deny"},
     {"action": "shell", "resource": "git * checkout main*", "effect": "deny"},
@@ -475,6 +479,14 @@ GITBLOCK = [
     {"action": "shell", "resource": "git * branch -c * main*", "effect": "deny"},
     {"action": "shell", "resource": "git branch -C main*", "effect": "deny"},
     {"action": "shell", "resource": "git * branch -C main*", "effect": "deny"},
+    {"action": "shell", "resource": "git branch -B main*", "effect": "deny"},
+    {"action": "shell", "resource": "git * branch -B main*", "effect": "deny"},
+    {"action": "shell", "resource": "git branch --move main*", "effect": "deny"},
+    {"action": "shell", "resource": "git * branch --move main*", "effect": "deny"},
+    {"action": "shell", "resource": "git branch --move * main*", "effect": "deny"},
+    {"action": "shell", "resource": "git * branch --move * main*", "effect": "deny"},
+    {"action": "shell", "resource": "git branch --delete main*", "effect": "deny"},
+    {"action": "shell", "resource": "git * branch --delete main*", "effect": "deny"},
     {"action": "shell", "resource": "git branch -C * main*", "effect": "deny"},
     {"action": "shell", "resource": "git * branch -C * main*", "effect": "deny"},
     {"action": "shell", "resource": "git worktree add * main*", "effect": "deny"},
@@ -488,6 +500,10 @@ GITBLOCK = [
     {"action": "shell", "resource": "git * --force*", "effect": "deny"},
     {"action": "shell", "resource": "git * -f *", "effect": "deny"},
     {"action": "shell", "resource": "git * -P *", "effect": "deny"},
+    {"action": "shell", "resource": "git push*main*", "effect": "deny"},
+    {"action": "shell", "resource": "git * push *main*", "effect": "deny"},
+    {"action": "shell", "resource": "git push*HEAD:main*", "effect": "deny"},
+    {"action": "shell", "resource": "git * push *HEAD:main*", "effect": "deny"},
     {"action": "shell", "resource": "git merge main*", "effect": "allow"},
     {"action": "shell", "resource": "git * merge main*", "effect": "allow"},
     {"action": "shell", "resource": "git merge --abort", "effect": "allow"},
@@ -557,6 +573,15 @@ if b[0] != {"action": "*", "resource": "*", "effect": "deny"}:
     print("deny-baseline first rule changed at base — the suite's premise broke"); sys.exit(1)
 b_core = [p for p in b if not is_git(p) and p not in NAMING_STRIP and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT and p != QUESTSGRANT]
 c_core = [p for p in c if not is_git(p) and p not in NAMING_STRIP and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT and p != QUESTSGRANT]
+# AD-296 C03: the collapsed roster rows project out of BOTH sides — the
+# roster swap is sanctioned (graded as an exact pair by the delta lens), so it
+# is not an extra/missing rung in the seven-scoped-allow comparison.
+C03_ROSTER_OUT_ROWS = [{"action": "subagent", "resource": r, "effect": "allow"}
+                       for r in ("agent-dev-local", "agent-dev-deploy", "code")]
+C03_ROSTER_IN_ROWS = [{"action": "subagent", "resource": r, "effect": "allow"}
+                      for r in ("agent-dev", "agent-deploy", "dev")]
+b_core = [p for p in b_core if p not in C03_ROSTER_OUT_ROWS and p not in C03_ROSTER_IN_ROWS]
+c_core = [p for p in c_core if p not in C03_ROSTER_OUT_ROWS and p not in C03_ROSTER_IN_ROWS]
 want, i = splice([p for p in b_core if p not in SHELL7])
 if want is None:
     print(f"base must carry exactly one opencode '*' allow, found {i}"); sys.exit(1)
@@ -580,7 +605,7 @@ else:
         print(f"frontmatter delta is not exactly the seven scoped allows in either arm: extra={extra} missing={missing}"); sys.exit(1)
 gb = [p for p in c if is_git(p)]
 if gb and gb != GITBLOCK:
-    print("git-block rows are present but are not exactly the cf-72 B block for an alias/-local file — sixty-eight shared rows + the two-row push tail — in order — unsanctioned git surface"); sys.exit(1)
+    print("git-block rows are present but are not exactly the cf-72 B block for an alias/-local file — the 80-row landed sequence (canonical floor included) + the two-row push tail — in order — unsanctioned git surface"); sys.exit(1)
 if CREATE_RETIRED in c and not cur_path.startswith(".opencode/"):
     # Sources are the contract; the .opencode mirror still carries the row
     # because C06 has not regenerated it (the same bounded lag the pair-sync
@@ -729,6 +754,14 @@ COMMON = [T(r, e) for r, e in (
     ("git * branch -c * main*", "deny"),
     ("git branch -C main*", "deny"),
     ("git * branch -C main*", "deny"),
+    ("git branch -B main*", "deny"),
+    ("git * branch -B main*", "deny"),
+    ("git branch --move main*", "deny"),
+    ("git * branch --move main*", "deny"),
+    ("git branch --move * main*", "deny"),
+    ("git * branch --move * main*", "deny"),
+    ("git branch --delete main*", "deny"),
+    ("git * branch --delete main*", "deny"),
     ("git branch -C * main*", "deny"),
     ("git * branch -C * main*", "deny"),
     ("git worktree add * main*", "deny"),
@@ -742,6 +775,10 @@ COMMON = [T(r, e) for r, e in (
     ("git * --force*", "deny"),
     ("git * -f *", "deny"),
     ("git * -P *", "deny"),
+    ("git push*main*", "deny"),
+    ("git * push *main*", "deny"),
+    ("git push*HEAD:main*", "deny"),
+    ("git * push *HEAD:main*", "deny"),
     ("git merge main*", "allow"),
     ("git * merge main*", "allow"),
     ("git merge --abort", "allow"),
@@ -766,6 +803,15 @@ TAILS = [[T("git push*", "deny"), T("git *push*", "deny")],
 k = matched_end
 gi = saw = 0
 chosen = None
+# The generated mirror's dumper single-quotes resources carrying a colon
+# ('git push*HEAD:main*'); the source does not. Normalize the walk's window so
+# the literal row law binds the ROWS, not the two dumpers' quoting choices.
+def U(s):
+    s = s.rstrip()
+    pre = "resource: '"
+    if not s.lstrip().startswith(pre):
+        return s
+    return s[: len(s) - len(s.lstrip())] + "resource: " + s.lstrip()[len(pre): -1]
 while k < len(lines):
     if lines[k].lstrip().startswith("#"):
         k += 1
@@ -773,14 +819,14 @@ while k < len(lines):
     if lines[k].strip() == "- action: shell":
         saw = 1
         if gi < len(COMMON):
-            if lines[k:k + 3] != list(COMMON[gi]):
+            if [U(l) for l in lines[k:k + 3]] != list(COMMON[gi]):
                 print(f"a shell row continues the block after the sanctioned form and is not the next sanctioned git-block row (want {COMMON[gi]}, got {lines[k:k + 3]}) — unsanctioned shell grant"); sys.exit(1)
             gi += 1
             k += 3
             continue
         if chosen is not None:
             print("a shell row continues after the complete sanctioned git block — unsanctioned shell grant"); sys.exit(1)
-        chosen = next((t for t in TAILS if lines[k:k + 3 * len(t)] == [ln for tr in t for ln in tr]), None)
+        chosen = next((t for t in TAILS if [U(l) for l in lines[k:k + 3 * len(t)]] == [ln for tr in t for ln in tr]), None)
         if chosen is None:
             print(f"the git block's tail is neither the two-row alias/-local push tail nor the seven-row -pr push tail (got {lines[k:k + 21]}) — unsanctioned shell grant"); sys.exit(1)
         k += 3 * len(chosen)
@@ -894,6 +940,8 @@ if ps != pg:
 # explicit 'git -C' row shape stays rejected (broad `git *` + floor replaced
 # the cf-52 per-verb grants, DECISIONS D10).
 GB = [
+# AD-296 C07 round-4 re-pin: the landed 82-row sequence (canonical floor
+# included) — the absolute law is agent-perms A12/A25.
        ("git *", "allow"),
        ("git checkout main*", "deny"),
        ("git * checkout main*", "deny"),
@@ -933,6 +981,14 @@ GB = [
        ("git * branch -c * main*", "deny"),
        ("git branch -C main*", "deny"),
        ("git * branch -C main*", "deny"),
+       ("git branch -B main*", "deny"),
+       ("git * branch -B main*", "deny"),
+       ("git branch --move main*", "deny"),
+       ("git * branch --move main*", "deny"),
+       ("git branch --move * main*", "deny"),
+       ("git * branch --move * main*", "deny"),
+       ("git branch --delete main*", "deny"),
+       ("git * branch --delete main*", "deny"),
        ("git branch -C * main*", "deny"),
        ("git * branch -C * main*", "deny"),
        ("git worktree add * main*", "deny"),
@@ -946,6 +1002,10 @@ GB = [
        ("git * --force*", "deny"),
        ("git * -f *", "deny"),
        ("git * -P *", "deny"),
+       ("git push*main*", "deny"),
+       ("git * push *main*", "deny"),
+       ("git push*HEAD:main*", "deny"),
+       ("git * push *HEAD:main*", "deny"),
        ("git merge main*", "allow"),
        ("git * merge main*", "allow"),
        ("git merge --abort", "allow"),
@@ -967,7 +1027,7 @@ GB = [
 gitrows = [(p.get("resource"), p.get("effect")) for p in ps
            if p.get("action") == "shell" and str(p.get("resource", "")).startswith("git ")]
 if gitrows and gitrows != GB:
-    errs.append(f"git shell grants are {gitrows}, want exactly the cf-72 B block for an alias/-local file (68 shared rows + the two-row push tail) in order (or none)")
+    errs.append(f"git shell grants are {gitrows}, want exactly the landed 82-row cf-72 B block (canonical floor included) in order (or none)")
 for p in ps:
     if p.get("action") == "shell" and "git -C" in str(p.get("resource", "")):
         errs.append("a raw git -C shell grant exists (scope escape — the plan's rejected mechanism)")
@@ -994,9 +1054,11 @@ subs = sorted(p.get("resource") for p in ps if p.get("action") == "subagent" and
 # masked the staleness behind stop-at-first-red: the leg could not fail until
 # the controls before it went green. Pinned to the landed 8; dropping or
 # adding a launch right still reddens here.
-if subs != sorted(["agent-plan", "agent-test", "agent-dev-local", "agent-review", "agent-research",
-                   "agent-explore", "agent-dev-deploy", "code"]):
-    errs.append(f"subagent allows are {subs}, want the landed 8-name coord roster")
+# AD-296 C12: the coord roster grew to nine — agent-dependency-manager's
+# request-only launch row joined the landed set.
+if subs != sorted(["agent-plan", "agent-test", "agent-dev", "agent-review", "agent-research",
+                   "agent-explore", "agent-deploy", "dev", "agent-dependency-manager"]):
+    errs.append(f"subagent allows are {subs}, want the landed 9-name coord roster")
 edits = sorted(p.get("resource") for p in ps if p.get("action") == "edit")
 # CARD*.yaml joins the edit roster only on the BOARD pair (the card-run
 # contract's registration file, C15-era); the plain coord family has no card.
@@ -1094,21 +1156,30 @@ sm = difflib.SequenceMatcher(None, base, cur, autojunk=False)
 ops = [op for op in sm.get_opcodes() if op[0] != "equal"]
 def recognized(op):
     tag, i1, i2, j1, j2 = op
-    if tag != "replace" or i2 - i1 != 1:
+    # AD-296 C04: the guard admits ANY replace span — each branch bounds its
+    # own base-line count (the C04 minted-slug op is a 2-base-line -> 3-line
+    # replace, which a blanket i2-i1==1 guard would reject before it could
+    # be recognized).
+    if tag != "replace":
         return False
     old, new = base[i1], cur[j1]
     if block == "b1":
-        return (j2 - j1 == 1
+        return (j2 - j1 == 1 and i2 - i1 == 1
                 and "(from the Model(s) checklist)" in old
                 and "(from the routing dropdowns, else the Model(s) checklist)" in new)
     if block == "b2":
-        if j2 - j1 == 1 and "cf-<cardNumber>-<type>-<desc>" in old \
+        if i2 - i1 == 1 and j2 - j1 == 1 and "cf-<cardNumber>-<type>-<desc>" in old \
            and "<boardKey lowercased>-<cardNumber>-<type>-<desc>" in new:
             return True
-        if j2 - j1 == 1 and "its `Priority` custom-field value, and its `cardNumber`" in old \
+        if i2 - i1 == 1 and j2 - j1 == 1 and "its `Priority` custom-field value, and its `cardNumber`" in old \
            and "resolved routing-dropdown values" in new:
             return True
-        return (j2 - j1 == 5 and old.strip() == "record."
+        if i2 - i1 == 1 and j2 - j1 == 1 and "`slug` field's" in old and "`Sessions` field's" in new:
+            return True  # AD-296 C04: the field rename in the write-back step.
+        if i2 - i1 == 2 and j2 - j1 == 3 and "LAST, one line per run" in old \
+           and "MINTED slug" in "".join(cur[j1:j2]):
+            return True  # AD-296 C04 (Q2 fold): the minted-slug sentence.
+        return (i2 - i1 == 1 and j2 - j1 == 5 and old.strip() == "record."
                 and new[0].strip().startswith("record. Both routing shapes are records after this step")
                 and any("(cf-259)" in l for l in new[1:4]))
     return False
@@ -1290,8 +1361,8 @@ g_stripped = [r for r in g_perms if r != CREATE]
 # returns 1. An equal pair is deliberately NOT lag.
 # Q-G (owner gate ruling 2026-12-11, dev commit 5cfa3b036) is the third
 # admitted class: the canonical four-row MCP tier block appended as the
-# TAIL of each of the six standalone sources (ask, planner, review, code,
-# code-pr, debug) — admin* deny, readonly*/global*/dev* allow — byte-shape
+# TAIL of each of the standalone sources (AD-296 C02: planner, dev, review,
+# admin — the pre-collapse six are the dated history this shape was ruled on) — admin* deny, readonly*/global*/dev* allow — byte-shape
 # fixed, tail position fixed; the mirrors receive it at C06 too.
 QG_TAIL = ({"action": "admin*", "resource": "*", "effect": "deny"},
            {"action": "readonly*", "resource": "*", "effect": "allow"},
@@ -1410,6 +1481,19 @@ if want s4; then
       python3 "$TMP/atpos4.py" "$f" \
         || fail "s4: $f is mid-merge (MERGE_HEAD present) and the resolution does not pre-validate the landing commit's arm-B posture — want the literal sanctioned family block + whole cf-72 continuation at the pinned position before the merge commit"
     else
+      # AD-296 C03 content-gate rung (mirrors kickoff-branch m4's): the
+      # collapse's coord rewrite moves the roster prose + Git section with the
+      # permission rows — no geometry expresses it. Bounded BY CONTENT: every
+      # deleted permission action stays a subagent roster row, every deleted
+      # resource names a retired roster agent, and the added lines carry the
+      # collapsed implementer + the ruling cite.
+      del_nonsub=$(git diff -U0 "$BASE" -- "$f" | grep '^-' | grep -v '^---' | grep 'action:' | grep -vc 'action: subagent' || true)
+      del_retired=$(git diff -U0 "$BASE" -- "$f" | grep '^-' | grep -v '^---' | grep 'resource:' | sed 's/.*resource: *//; s/[^a-z-].*//' | grep -vcE '^(agent-dev-local|agent-dev-deploy|code)$' || true)
+      add_dev=$(git diff -U0 "$BASE" -- "$f" | grep '^+' | grep -v '^+++' | grep -c 'agent-dev' || true)
+      add_ruling=$(git diff -U0 "$BASE" -- "$f" | grep '^+' | grep -v '^+++' | grep -c 'AD-296' || true)
+      if [ "$del_nonsub" = 0 ] && [ "$del_retired" = 0 ] && [ "$add_dev" -ge 1 ] && [ "$add_ruling" -ge 1 ]; then
+        continue
+      fi
       # AD-273 C01 rung (2026-12-15): runs ahead of the numstat ladder
       # because its +4 add collides with the historical 83:4/90:4 qd
       # geometries at this base — the ladder cannot express it by count.
@@ -1638,12 +1722,16 @@ import subprocess, sys
 base = sys.argv[1]
 FILES = {"pipeline.md", "pipeline-pr.md", "pipeline-boards.md",
          "pipeline-boards-hourly.md", "pipeline-resume.md"}
-# cf-259 C04 admitted class (dated 2026-12-14, commit 8a7a627e1): the boards
-# command pair's intake line — the fifteen-field roster replaces the slug-only
-# intake sentence, proven as a single-line swap carrying both cf-259 markers.
+# cf-259 C04 admitted class (dated 2026-12-14, commit 8a7a627e1), re-pinned for
+# AD-296 C04 (dated 2026-12-17): the boards command pair's intake line — the
+# fourteen-field roster (Sessions + PRs + the twelve dropdowns) replaces the
+# old slug+Priority intake sentence, proven as a single-line swap carrying the
+# C04 roster markers on the added line. (The intake-line edit itself is an
+# implementation move the coord routes after the test round — the class is
+# pre-admitted here so that swap reads as proven, not as frozen-command drift.)
 CF259_FILES = {"pipeline-boards.md", "pipeline-boards-pr.md"}
-OLD_INTAKE = "plus the `slug` custom field (value `[<slug>](<session link>)`)"
-NEW_MARKERS = ("thirteen owner-set routing dropdowns", "routing first when populated")
+OLD_INTAKE = "the `slug` field (value `[<slug>](<session link>)`), `Priority`"
+NEW_MARKERS = ("`Sessions`", "`PRs`", "twelve owner-set routing dropdowns")
 PAIRS = (("agent-board-coord-local", "@@A@@"), ("agent-coord-local", "@@A@@"),
          ("agent-board-coord", "@@A@@"), ("agent-coord", "@@A@@"))
 def norm(text):
@@ -1669,9 +1757,9 @@ for f in sys.argv[2:]:
 PY
 )
   fi
-  [ -z "$qa_res" ] || { printf '%s\n' "$qa_res" >&2; fail "s6: a command file moved vs $cmdbase without matching an admitted class above — the commands stay byte-frozen to this ticket (t11/t13/t18 + plan Out of scope; the script is the 5th copy, never a 6th block edit). Admitted: the cf-90 trio pipeline.md/pipeline-pr.md (C02's run-tag drop) + NEW wekan-board-provision.md (C01's command), the Q-A re-address class proved line-for-line (98801f05b), and the cf-259 C04 intake-line class (pipeline-boards{,-pr}.md, single-line swap proved); nothing else."; }
+  [ -z "$qa_res" ] || { printf '%s\n' "$qa_res" >&2; fail "s6: a command file moved vs $cmdbase without matching an admitted class above — the commands stay byte-frozen to this ticket (t11/t13/t18 + plan Out of scope; the script is the 5th copy, never a 6th block edit). Admitted: the cf-90 trio pipeline.md/pipeline-pr.md (C02's run-tag drop) + NEW wekan-board-provision.md (C01's command), the Q-A re-address class proved line-for-line (98801f05b), and the AD-296 C04 intake-line class (pipeline-boards{,-pr}.md, single-line swap pre-admitted); nothing else."; }
   [ -z "$qa_ok" ] || printf 'skip: %s\n' "s6[Q-A re-address, cf-197 98801f05b]:$qa_ok moved — proven class: every changed line differs only in a retired alias vs its surviving -local variant; the .opencode mirrors join at C06's generate under the same proof" >&2
-  [ -z "$qa_c259" ] || printf 'skip: %s\n' "s6[cf-259 C04 intake class]:$qa_c259 moved — proven class: a single intake-line swap (the fifteen-field roster + dropdowns-first routing), both cf-259 markers on the added line" >&2
+  [ -z "$qa_c259" ] || printf 'skip: %s\n' "s6[cf-259 C04 intake class]:$qa_c259 moved — proven class: a single intake-line swap (the AD-296 C04 fourteen-field roster — Sessions + PRs + the twelve dropdowns — on the added line)" >&2
   # the five-surface fragment-parity ladder, both trees (belt to script.sh b6:
   # plan Commands names it HERE too — it guards C02 from touching commands or
   # the landed C01 script between the chunks):

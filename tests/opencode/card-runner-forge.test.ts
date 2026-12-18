@@ -526,6 +526,44 @@ describe("f8: the delivery table — a no-op ended session is never woken; the f
   });
 });
 
+// --- f12: the merge-state verdict (AD-296 C13) ------------------------------------------
+// The precompute row's conflict leg: the forge PR read carries the pull
+// object's mergeability into the observation. The honest degrade is the arm's
+// reason for existing: a null/absent field reads "unknown", NEVER "clean"
+// (Forgejo computes mergeability lazily — a fresh PR can answer null, and the
+// tick must not prompt a catch-up on "not yet known").
+describe("f12: the merge-state verdict on the lookup observation (AD-296 C13 AC3)", () => {
+  it("has_conflicts: true => conflict; false + mergeable: true => clean; null or absent fields => unknown (never a fabricated clean)", async () => {
+    const o = await makeEnv();
+    o.env.fetch = forgeFetch(async () => ({ ok: true, status: 200, json: async () => prAnswer({ has_conflicts: true }) }));
+    const conflict = await seam("lookupForgePr")(o.env, "cf-140-feat-x", "main");
+    assert.equal(conflict.merge_state, "conflict", "has_conflicts: true => conflict (the verdict the reconcile conflict watch fires on)");
+    o.env.fetch = forgeFetch(async () => ({ ok: true, status: 200, json: async () => prAnswer({ has_conflicts: false, mergeable: true }) }));
+    const clean = await seam("lookupForgePr")(o.env, "cf-140-feat-x", "main");
+    assert.equal(clean.merge_state, "clean", "has_conflicts: false + mergeable: true => clean");
+    o.env.fetch = forgeFetch(async () => ({ ok: true, status: 200, json: async () => prAnswer({ has_conflicts: null, mergeable: null }) }));
+    const nullish = await seam("lookupForgePr")(o.env, "cf-140-feat-x", "main");
+    assert.equal(nullish.merge_state, "unknown", "null fields => unknown — the FAIL this arm exists to catch is a has_conflicts: null object answering clean");
+    o.env.fetch = forgeFetch(async () => ({ ok: true, status: 200, json: async () => prAnswer({}) }));
+    const absent = await seam("lookupForgePr")(o.env, "cf-140-feat-x", "main");
+    assert.equal(absent.merge_state, "unknown", "absent fields => unknown (the lazy-compute window is honest, never a stall)");
+    await o.cleanup();
+  });
+  it("a disabled forge leg leaves merge_state null exactly as prUrl is null", async () => {
+    const o = await makeEnv();
+    await o.env.fs.mkdir(path.join(o.env.runtimeDir, ".pipeline"), { recursive: true });
+    await o.env.fs.writeFile(
+      path.join(o.env.runtimeDir, ".pipeline", "config.json"),
+      JSON.stringify({ forge: { enabled: false, baseUrl: "", owner: "", repo: "" } }),
+    );
+    let calls = 0;
+    o.env.fetch = forgeFetch(async () => { calls += 1; return { ok: true, status: 404, json: async () => null }; });
+    const obs = await seam("lookupForgePr")(o.env, "cf-140-feat-x", "main");
+    assert.equal(obs.merge_state ?? null, null, "disabled forge leg => merge_state null (the same degrade prUrl carries today)");
+    await o.cleanup();
+  });
+});
+
 // --- f11: the X6 + roster negative greps (AC8) live in the shell home ------
 // tests/cf140-forge/surface.sh (f11): no labels= / no FORGEJO_ env in the
 // module (staged: the leg lands with C13 dev), no third WeKan custom field

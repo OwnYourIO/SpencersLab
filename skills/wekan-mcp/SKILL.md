@@ -42,8 +42,9 @@ docs are claims and the live `tools/list` is fact.
 
 | Server id | Deployment | Write surface | Credential |
 |---|---|---|---|
-| `dev-boards` | dev cluster `mcp.dev.scifi.farm/boards` — the pipeline board-intake endpoint | full, 44 tools | login-minted server-side: `WEKAN_USERNAME` + `WEKAN_PASSWORD` from a Bitwarden LOGIN item (the base URL rides that item's URI field) — the agent never handles credentials |
-| `admin-global-wekan` | gpu `wekan-admin` deployment | full, 44 tools | one long-lived service-user bearer in the pod env |
+| `dev-boards` | dev cluster `mcp.dev.scifi.farm/boards` — the pipeline board-intake endpoint | full, 47 tools | login-minted server-side: `WEKAN_USERNAME` + `WEKAN_PASSWORD` from a Bitwarden LOGIN item (the base URL rides that item's URI field) — the agent never handles credentials |
+| `admin-global-wekan` | gpu `wekan-admin` deployment | full, 47 tools — the AD-296 C14 attachment fold rides the same gate: the two attachment READS answer on every tier, the write verb only on the write tiers | one long-lived service-user bearer in the pod env |
+| `dev-boards` | dev cluster `mcp.dev.scifi.farm/boards` — the pipeline board-intake endpoint | full, 46 tools | login-minted server-side: `WEKAN_USERNAME` + `WEKAN_PASSWORD` from a Bitwarden LOGIN item (the base URL rides that item's URI field) — the agent never handles credentials |
 | `readonly-global-wekan` | gpu `wekan-readonly` deployment | none — with `WEKAN_MCP_READ_ONLY=true` write tools are never registered, so they are absent from `tools/list` and uncallable even by accident | same bearer story as the admin tier |
 
 All three run the image built from `containers/wekan-mcp`, and every read or
@@ -51,7 +52,7 @@ write is scoped to the service user's board membership. Deployment wiring and
 the raw-REST fallback are the `wekan-api` skill's ground.
 
 The cf-96 surface plus cf-106 C07's `get_card_details` and the cf-140 C11
-reads (44 = 20 reads + 24 writes, repo source; the C11 rows NOT deployed
+reads (47 = 22 reads + 25 writes, repo source; the C11 rows NOT deployed
 until the owner's C19 probe chain — probe `tools/list` before trusting any
 of it): reads
 `list_board_dependencies` (board-wide Red Strings lines), `list_card_dependencies`
@@ -143,8 +144,8 @@ human merge → ArgoCD sync → the MCPServer env entry); until then every deplo
 
 ## C11 read additions (cf-140)
 
-The cf-140 C11 reads — `list_card_activities` and `whoami` (44 = 20 reads
-+ 24 writes, repo source; NOT deployed until the owner's C19 probe chain —
+The cf-140 C11 reads — `list_card_activities` and `whoami` (47 = 22 reads
++ 25 writes, repo source; NOT deployed until the owner's C19 probe chain —
 probe `tools/list` before trusting either). Both stay `source-only 2026-11`
 until the owner's C19 probes upgrade them — the O6 ruling: the scoped
 `fields=activities` + `cardId` export behavior, the `modifiedAt`-no-bump
@@ -155,6 +156,23 @@ pod-proved (the arms pin source shapes, never live behavior).
 |---|---|---|---|---|
 | `list_card_activities` | `board_id`, `card_id` | — | a flat list of the card's activity rows, slimmed to the seven classifier fields in the wire vocabulary (id, the activity type, `userId`, `cardId`, `value`, `oldValue`, `createdAt` — the exact wire keys live in the tool docstring); one scoped export GET (`fields=activities`, the `cardId` scope key, attachments off) filtered to the card client-side before slimming; a card with no activities answers `[]`, a bodyless / 200-with-error / 4xx answer RAISES — the payload carries no degradation flag, so an empty list is a card with no activities | source-only 2026-11 |
 | `whoami` | — | — | `{user_id, username}` — the startup-validated `GET /api/user` identity re-asked per call (a token that expired since startup rides the client's refresh-on-401 re-mint; never a second login); board-independent | source-only 2026-11 |
+
+## C14 attachment tools (AD-296, owner ruling Q12)
+
+The attachment trio — registered ONCE for every tier (the server has no
+per-tier tool list); the shipped `WEKAN_MCP_READ_ONLY` gate is what keeps the
+write verb out of a read-only catalog, so the read-only tier answers the two
+READS and the write tiers answer all three. The card is the overflow surface:
+an oversized handoff prompt and the images shared in an intake session live
+ON the card (the boards skill's Long-form handoff content section owns the
+overflow/read law; the bulk exports keep `attachments=false` — payloads come
+only from an explicit attachment call).
+
+| Tool | Required | Optional | Response shape | Evidence |
+|---|---|---|---|---|
+| `list_card_attachments` | `board_id`, `swimlane_id`, `list_id`, `card_id` | — | `{attachments: [{id, file_name, file_size, file_type, storage_backend, created_at}]}`; `success: false` raises with its message, never an empty list | source-only 2026-12 |
+| `download_card_attachment` | `attachment_id`, `output_path` | — | `{path, content_type, size}` — writes the bytes to the caller-named path, never returns them | source-only 2026-12 |
+| `upload_card_attachment` | `board_id`, `swimlane_id`, `list_id`, `card_id`, `file_path` | — | `{attachment_id, file_name, file_size, storage_backend}` — a local path in, a missing path raises before any request; the WRITE verb, absent from a read-only catalog | source-only 2026-12 |
 
 ## Call-shape rules
 
@@ -266,10 +284,14 @@ carries exactly this one pinned note line as the first trailing comment:
 
 Labels come from `get_board`, custom fields from `list_custom_fields` (items
 carry `{id, name, type}` — the key is `name`, not `title`). The AI-Dev roster is
-FIFTEEN fields since cf-259 (2026-12-14): the two the pipeline writes (`slug`
-text, `Priority` number) plus thirteen owner-set dropdowns whose names and option
-lists live as data in `scripts/provision-board.py`'s `CUSTOM_FIELD_SPEC` — cite
-that constant, never retype a list here. A dropdown's stored card value is the
+FOURTEEN fields since AD-296 C04 (2026-12-17): the two the pipeline writes
+(`Sessions` text — the `slug` rename, its `[<slug>](<session link>)` value
+format unchanged — and `PRs` text) plus twelve owner-set dropdowns whose names
+and option lists live as data in `scripts/provision-board.py`'s
+`CUSTOM_FIELD_SPEC` — cite that constant, never retype a list here. Dated
+retirement (AD-296 Q7/Q9): the `Priority` NUMBER and `Provider` dropdown
+FIELDS are gone — the serving class is inherited by the `Difficulty` +
+`Effort: <role>` dropdowns and provider routing rides the `Provider:` LABELS. A dropdown's stored card value is the
 OPTION ID, not its label (live create + read-back, cf-259 C02), and the create
 path stores the caller's option objects verbatim, so ids are caller-minted: no
 consumer may hardcode or memorize one, and id → label resolves through
@@ -299,8 +321,8 @@ yet). The payload contract is shared with the tool's docstring so the two
 cannot drift: the card's own fields (incl. sort and parentId), its labels
 named from the board, its custom-field raw values named from the board's
 field list, EVERY checklist with its items in stored order, its dependency
-lines, the slug field read both ways — `slug_stack` (the append-only
-history, oldest first) and `current_slug` (the newest entry, the one a run
+lines, the sessions field read both ways — `sessions_stack` (the append-only
+history, oldest first) and `current_session` (the newest entry, the one a run
 names its surfaces with) — and the card's comment thread (`comments`, capped
 and ordered). A card that cannot be read fails the call — an empty details
 payload would be indistinguishable from a card with nothing
@@ -337,8 +359,8 @@ labels:
   <label id>: "<label name>"
 custom_fields:
   "<field name>": <raw value, null when the field is unset>
-slug_stack: ["<slug>", ...]
-current_slug: "<slug>"
+sessions_stack: ["<slug>", ...]
+current_session: "<slug>"
 checklists:
   - id: <checklist id>
     title: "<checklist title>"
@@ -360,10 +382,18 @@ comments:
   total: <n, comments read before the cap>
   overflow: <n, the oldest ones the cap dropped>
   timestamps: <export|per-comment|unavailable>
+attachments:
+  - "<attachment file name>"
 ```
 
 An empty thread renders `items: []` with `total: 0` and `overflow: 0` — the
-block is always present, never omitted.
+block is always present, never omitted. The `attachments:` block is the
+writer's NAMES list — the card's attachment file names, read with
+`list_card_attachments` when the dump is written and refreshed, one bare
+name per line, never their content: the file stays a snapshot of the card,
+not a file store (AD-296 C14; the content lives on the card and rides
+`download_card_attachment`). A card with no attachments renders an empty
+list, `attachments: []`.
 
 The header comment block is fixed in shape. Line 1 is the fixed literal
 `# CARD.yaml — the board card this run holds, rendered from get_card_details`
@@ -397,14 +427,14 @@ the seventeen fields, in the rendered order):
 - `label_ids` — the id list; `labels` — the same ids named from the board
   (an id the board's label map lacks emits raw).
 - `custom_fields` — the board's field list's name→raw values, `null` when
-  the field is unset; raw means raw — the `slug` field's value is the
-  combined `[<slug>](<session link>)` line(s) the slug law parses, and no
+  the field is unset; raw means raw — the `Sessions` field's value is the
+  combined `[<slug>](<session link>)` line(s) the stack law parses, and no
   other field's value is re-derived here.
-- `slug_stack` — the whole `slug` custom-field stack, oldest first; `[]`
-  when unset or empty — a pre-flip card carrying a bare slug (no link
-  form) reads as a one-entry stack of that value. `current_slug` — the
+- `sessions_stack` — the whole `Sessions` custom-field stack, oldest first;
+  `[]` when unset or empty — a pre-flip card carrying a bare slug (no link
+  form) reads as a one-entry stack of that value. `current_session` — the
   newest entry, the one a run names its surfaces with; always
-  `slug_stack[-1]`, `null` when the stack is empty.
+  `sessions_stack[-1]`, `null` when the stack is empty.
 - `checklists` — EVERY checklist the card carries, each
   `{id, title, items}`, the items in stored order with tick state — all of
   them, not the kickoff vocabulary, which is what makes a follow-up card's
@@ -489,7 +519,7 @@ a refresh of the frozen one.
   `boards` skill.
 - Per-tool arguments and response shapes with evidence stamps —
   `references/call-shapes.md`.
-- Intentionally omitted from every tier's surface: attachments, webhooks,
+- Intentionally omitted from every tier's surface: webhooks,
   member/user administration, imports/exports, and entity-level deletion
   (`delete_board`, `delete_card`, `delete_list`, `remove_member`). The
   destructive ops that ARE exposed stay bounded to one object each —

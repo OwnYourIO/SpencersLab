@@ -1490,6 +1490,33 @@ family's RUNG, so the catalog, the census and the chain are retarget-invariant (
   the designed set empties on C13's own bytes, with nothing left over naming C14.
 
 
+## 5quater. AD-296 amendment (2026-12-17, agent-test for `.agents/plans/2026/2026-12-chore-agent-fleet-cleanup/`, chunks/C01.md)
+
+- **The review rename**: the `review` base becomes `review-full` IN PLACE
+  (owner ruling Q11, dated 2026-12-17) — 11 bases / 77 rows before and after,
+  a rename not a growth. `ROUTE_ROLES_CF205_V3` and `ROLE_BASE_LANE_CF205_V3`
+  move the key; the seven old keys retire into the new dated ledger
+  `ROUTE_RETIRED_AD296_V3` and the seven new ones join as
+  `ROUTE_ADDED_AD296_V3` — the cf-259 C03 ledger pattern (the CF205 ledgers
+  stay byte-frozen dated history).
+- **Ledger arithmetic**: `test_c09_keep_remove_add_ledger` now derives over
+  THREE dated added ledgers (26 + 7 + 7; kept 37) and grades the seven
+  AD-296 retired keys out of the alias surface AND the fallback map;
+  `check_retired_absent` / `_retired_note` read the union of the dated
+  retirement ledgers.
+- **SNAPSHOTs**: the three `ROLE_MATRIX_SNAPSHOT` review cells and the four
+  `ROLE_TIER_MATRIX_SNAPSHOT` tier cells move to `review-full*` (bytes
+  unchanged — the rename moves the NAME, not the backend); the d8 twin keys
+  follow (`review-full-easy` / `review-full-hard`).
+- **Golden**: re-pinned at the rename (seven `model_name` rows + six
+  fallback-map keys); `route:review-chunk*` rows stay byte-identical.
+- **Image pin**: `IMAGE` re-set 1.113.4 → 1.114.0 to match the shipped
+  values.yaml (Renovate b638f04eb; the test pin had drifted — a mechanical
+  test-side repair, not a C01 change).
+- Red posture: the suite runs designed-red naming the owed rename until C01's
+  dev lands values.yaml + the catalog rows (chart + catalog + doctrine +
+  golden move in ONE commit, Q11).
+
 ## 6. Trace: AC → test
 
 C01-1→lint/render · C01-2→sentinel · C01-3→mount+reloader · C01-4→image/
@@ -1654,6 +1681,6 @@ the derived owner order keeps them byte-aligned), and every record that says
   the seven picks; the trio census and gpu-llama's 83 stay): `M9`'s JS union
   census and `tests/cf178-hop`'s `C15_WHOLE_FILE_TOTAL` re-pinned with the
   era comment. The d8 parity arm keys each new pick's variant word set on its
-  OWN LEG's twin (q435 cells ↔ `route:review-easy`, the `-hard` cell ↔
-  `route:review-hard`) — the same-suffix route:review twins ride the other
-  pack for five of the seven cells.
+  OWN LEG's twin (q435 cells ↔ `route:review-easy`, the `-hard` cell ↔ <!-- retired 2026-12-17 (AD-296) -->
+  `route:review-hard`) — the same-suffix route:review twins ride the other <!-- retired 2026-12-17 (AD-296) -->
+  pack for five of the seven cells. <!-- retired names: renamed 2026-12-17 by AD-296 C01 (Q11); this cf-259-era record stays as dated history -->

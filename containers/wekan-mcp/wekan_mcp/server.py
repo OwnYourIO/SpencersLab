@@ -31,6 +31,7 @@ from __future__ import annotations
 import json
 import logging
 import math
+import mimetypes
 import os
 import sys
 import time
@@ -38,8 +39,7 @@ from typing import Optional
 
 from fastmcp import FastMCP
 
-from wekan_mcp.wekan import WekanClient, WekanError
-
+from wekan_mcp.wekan import WekanClient, WekanError, _sanitize_error
 
 # Logging goes to stderr only: stdout may be reserved for the stdio transport.
 logging.basicConfig(
@@ -410,9 +410,9 @@ def get_card_details(board_id: str, card_id: str) -> dict:
     fields (incl. sort and parentId), its labels named from the board, its
     custom-field raw values named from the board's field list, EVERY
     checklist with its items in stored order, its dependency lines, the
-    slug field read both ways — slug_stack (the append-only history, oldest
-    first) and current_slug (the newest entry, the one a run names its
-    surfaces with) — and the card's comments.  A follow-up card's inherited
+    sessions field read both ways — sessions_stack (the append-only history,
+    oldest first) and current_session (the newest entry, the one a run names
+    its surfaces with) — and the card's comments.  A follow-up card's inherited
     Lifecycle answers are already its own checklist items, so no parent
     fetch is needed; archived cards come back with the archived flag set
     rather than being dropped.
@@ -465,13 +465,17 @@ def get_card_details(board_id: str, card_id: str) -> dict:
         cf.get("_id"): cf.get("name")
         for cf in fields if isinstance(cf, dict)
     }
-    # The slug field is found by NAME, like preload_board does: the board's
-    # field id is not stable across boards, the vocabulary is.
-    slug_field_ids = {fid for fid, name in field_names.items() if name == "slug"}
+    # The sessions field is found by NAME, like preload_board does: the board's
+    # field id is not stable across boards, the vocabulary is. Both spellings
+    # match until the owner applies the `slug`→`Sessions` rename leg (AD-296
+    # C04 owner-legs runbook): the live board carries `slug` until then.
+    sessions_field_ids = {
+        fid for fid, name in field_names.items() if name in ("slug", "Sessions")
+    }
 
     custom_fields: dict = {}
-    slug_stack: list = []
-    current_slug: Optional[str] = None
+    sessions_stack: list = []
+    current_session: Optional[str] = None
     for entry in card.get("customFields") or []:
         if not isinstance(entry, dict):
             continue
@@ -479,9 +483,9 @@ def get_card_details(board_id: str, card_id: str) -> dict:
         # A field the board no longer defines keeps its id as the key: an
         # orphaned value is surfaced, not dropped with its name.
         custom_fields[field_names.get(field_id) or field_id] = entry.get("value")
-        if field_id in slug_field_ids:
-            slug_stack = _slug_stack_from_combined_value(entry.get("value"))
-            current_slug = _slug_from_combined_value(entry.get("value"))
+        if field_id in sessions_field_ids:
+            sessions_stack = _sessions_stack_from_combined_value(entry.get("value"))
+            current_session = _sessions_from_combined_value(entry.get("value"))
 
     checklists: list = []
     for header in _wekan.get(
@@ -527,10 +531,10 @@ def get_card_details(board_id: str, card_id: str) -> dict:
             for lid in card.get("labelIds", []) if lid
         },
         # field name -> value exactly as stored: the run quotes the card's
-        # own values, only the slug stack is additionally parsed.
+        # own values, only the sessions stack is additionally parsed.
         "custom_fields": custom_fields,
-        "slug_stack": slug_stack,
-        "current_slug": current_slug,
+        "sessions_stack": sessions_stack,
+        "current_session": current_session,
         "checklists": checklists,
         # Edges are stored on the source card (models/cards.js), so they ride
         # the card document already in hand.  cardId is the TARGET id; the
@@ -1860,16 +1864,16 @@ def _sort_key(item: dict) -> tuple:
     return (s is None, _LAST_SORT if s is None else s)
 
 
-def _slug_stack_from_combined_value(value: Optional[str]) -> list[str]:
+def _sessions_stack_from_combined_value(value: Optional[str]) -> list[str]:
     """
-    Every [<slug>](<session link>) line of a combined slug-field value,
+    Every [<slug>](<session link>) line of a combined sessions-field value,
     oldest first — the whole append-only history, and the only walk of that
-    line shape in this module: `_slug_from_combined_value` reduces its last
-    entry, so the current slug can never disagree with the stack it came from.
+    line shape in this module: `_sessions_from_combined_value` reduces its last
+    entry, so the current session can never disagree with the stack it came from.
     A value with no bracket pair at all — a bare legacy slug, prose — is a
     one-entry stack of that value rather than an empty one: pre-flip cards
     carry a bare slug, and every card must satisfy
-    `current_slug == slug_stack[-1]`.  A line with no bracket pair inside a
+    `current_session == sessions_stack[-1]`.  A line with no bracket pair inside a
     bracketed stack (a trailing prose note) is not an entry; a missing or
     empty value is an empty stack, which is "this card carries no stack", not
     a failed read.
@@ -1890,16 +1894,16 @@ def _slug_stack_from_combined_value(value: Optional[str]) -> list[str]:
     return [bare] if bare else []
 
 
-def _slug_from_combined_value(value: Optional[str]) -> Optional[str]:
+def _sessions_from_combined_value(value: Optional[str]) -> Optional[str]:
     """
-    The newest entry of a combined slug-field value — the single authority the
+    The newest entry of a combined sessions-field value — the single authority the
     boards skill points at for the [<slug>](<session link>) format, and the
-    card's current slug. The field is an append-only STACK and the newest run
+    card's current session. The field is an append-only STACK and the newest run
     appends the LAST line, so the newest entry is the stack parser's last one;
     a bare legacy slug or prose value is that one-entry stack, so it reads
     back as the value itself. None and the empty string both read as unset.
     """
-    stack = _slug_stack_from_combined_value(value)
+    stack = _sessions_stack_from_combined_value(value)
     return stack[-1] if stack else None
 
 
@@ -2099,12 +2103,15 @@ def preload_board(
     tree must be impossible by accident, so shipping one takes an explicit
     opt-in.
 
-    slug comes from the card's customFields entry for the board's slug field,
-    reduced by _slug_from_combined_value — the single parse authority: the
+    slug comes from the card's customFields entry for the board's sessions
+    field (matched under both the `slug` and `Sessions` spellings until the
+    owner applies the AD-296 C04 rename leg), reduced by
+    _sessions_from_combined_value — the single parse authority: the
     field is an append-only stack of combined [<slug>](<session link>) lines
     (newest LAST), so a multi-line value yields the newest entry's bracketed
     text, a bare legacy value passes through unchanged, and a card without
-    the field reads slug: null.
+    the field reads slug: null. The per-card KEY stays `slug` (the preload
+    payload's pinned shape); only get_card_details' pair renamed.
 
     swimlane_titles narrows the grouping to the named swimlanes — a run that
     pulls In Process alone, or In Process plus Backlog when it needs the Inbox
@@ -2212,7 +2219,11 @@ def preload_board(
         cf.get("_id"): cf.get("name")
         for cf in doc["customFields"] if isinstance(cf, dict)
     }
-    slug_field_ids = {fid for fid, name in field_names.items() if name == "slug"}
+    # Both spellings match until the owner applies the `slug`→`Sessions`
+    # rename leg (AD-296 C04); the per-card output KEY stays `slug`.
+    slug_field_ids = {
+        fid for fid, name in field_names.items() if name in ("slug", "Sessions")
+    }
 
     # Checklist state arrives in the same response as two flat arrays.
     items_by_checklist: dict = {}
@@ -2258,7 +2269,7 @@ def preload_board(
         slug: Optional[str] = None
         for entry in card.get("customFields") or []:
             if isinstance(entry, dict) and entry.get("_id") in slug_field_ids:
-                slug = _slug_from_combined_value(entry.get("value"))
+                slug = _sessions_from_combined_value(entry.get("value"))
                 break
         card_map = {
             "id": card.get("_id"),
@@ -2489,6 +2500,191 @@ def whoami() -> dict:
     return {
         "user_id": me.get("_id"),
         "username": me.get("username"),
+    }
+
+
+# ATTACHMENT TOOLS (AD-296 C14, owner ruling Q12): the card is the overflow
+# surface — an oversized handoff prompt and the images shared in an intake
+# session live ON the card. Registered once for every tier; the shipped
+# WEKAN_MCP_READ_ONLY gate is what keeps the write verb out of a read-only
+# catalog (the two reads answer everywhere).
+
+
+def _raw_call(
+    method: str,
+    path: str,
+    *,
+    params: Optional[dict] = None,
+    content: Optional[bytes] = None,
+    content_type: Optional[str] = None,
+):
+    """
+    Raw-body leg over the shared authenticated client for the attachment
+    routes, whose bodies are not JSON: wekan.py is byte-pinned by the
+    login-mint contract suite (tests/wekan-mcp/tools.sh t8), so this leg
+    rides _wekan._client instead of growing client methods — the credential
+    stays process-side and a 4xx raises through the same sanitized shape.
+    No refresh-on-401 re-mint here: that leg lives in the client's JSON
+    request path, and an expired token fails these loudly instead.
+    """
+    headers = {"Content-Type": content_type} if content_type else None
+    resp = _wekan._client.request(
+        method, path, params=params, content=content, headers=headers
+    )
+    if resp.status_code >= 400:
+        try:
+            parsed = resp.json()
+        except ValueError:
+            parsed = None
+        raise WekanError(
+            _sanitize_error(resp.status_code, path, parsed),
+            status=resp.status_code,
+        )
+    return resp
+
+
+@mcp.tool
+def list_card_attachments(
+    board_id: str,
+    swimlane_id: str,
+    list_id: str,
+    card_id: str,
+) -> dict:
+    """
+    The card's attachments, slimmed to the route's own fields — each entry
+    {id, file_name, file_size, file_type, storage_backend, created_at} off
+    the wire keys attachmentId/fileName/fileSize/fileType/storageBackend/
+    createdAt, normalized like every other answer. One GET of
+    /api/attachment/list/{boardId}/{swimlaneId}/{listId}/{cardId} — the
+    route api.py's listcardattachments wraps; the four ids are the card's
+    own placement, resolved top-down like every card-scoped call. The route
+    answers {success, attachments, message}: a success:false answer raises
+    with its message, never an empty list — an empty attachment list means
+    a card with no attachments, and only a truthful success may say that.
+    Payload discipline: names and sizes ride the answer, file BYTES never
+    do — base64 file payloads are a must-skip for a model context, the same
+    law every bulk export's attachments=false carries. Fetch a file with
+    download_card_attachment. Read only: writes nothing.
+    """
+    doc = _wekan.get(
+        f"/api/attachment/list/{board_id}/{swimlane_id}/{list_id}/{card_id}"
+    )
+    _embedded_error(doc, "list_card_attachments")
+    if not isinstance(doc, dict):
+        raise WekanError(
+            f"list_card_attachments: the list route did not answer a JSON "
+            f"document (got {type(doc).__name__})"
+        )
+    if not doc.get("success"):
+        raise WekanError(
+            f"list_card_attachments: {doc.get('message') or 'the route answered success: false'}"
+        )
+    return {
+        "attachments": [
+            {
+                "id": a.get("attachmentId"),
+                "file_name": a.get("fileName"),
+                "file_size": a.get("fileSize"),
+                "file_type": a.get("fileType"),
+                "storage_backend": a.get("storageBackend"),
+                "created_at": a.get("createdAt"),
+            }
+            for a in doc.get("attachments") or []
+            if isinstance(a, dict)
+        ]
+    }
+
+
+@mcp.tool
+def download_card_attachment(attachment_id: str, output_path: str) -> dict:
+    """
+    Download one attachment to a caller-named path: GET
+    /api/attachment/download/{attachmentId}?raw=1 — the raw-bytes route
+    api.py's downloadattachment wraps — written to disk as it arrives.
+    The answer is {path, content_type, size}: the written path plus its
+    content type, never the bytes inline — file payloads in a tool result
+    are a must-skip for a model context. Keep output_path under the run's
+    ticket folder or the temp dir; an unwritable path raises before any
+    success is claimed. An image rides its PATH back so the consuming agent
+    can open it with its own read tool — this server never does vision
+    work. Read only on the board: writes nothing.
+    """
+    resp = _raw_call(
+        "GET", f"/api/attachment/download/{attachment_id}", params={"raw": "1"}
+    )
+    content_type = resp.headers.get("Content-Type", "application/octet-stream")
+    try:
+        with open(output_path, "wb") as f:
+            f.write(resp.content)
+    except OSError as exc:
+        raise WekanError(
+            f"download_card_attachment: cannot write {output_path!r}: "
+            f"{type(exc).__name__}"
+        ) from None
+    return {
+        "path": output_path,
+        "content_type": content_type,
+        "size": len(resp.content),
+    }
+
+
+@_write_tool
+def upload_card_attachment(
+    board_id: str,
+    swimlane_id: str,
+    list_id: str,
+    card_id: str,
+    file_path: str,
+) -> dict:
+    """
+    Upload a local file to the card as an attachment: POST
+    /api/attachment/upload — the raw-upload route api.py's uploadattachment
+    wraps — with the file streamed as the request body at
+    application/octet-stream; the placement ids ride as query params
+    (boardId, swimlaneId, listId, cardId) beside fileName and a
+    mimetypes-guessed fileType. The argument is a LOCAL FILE PATH, never a
+    hand-built file blob: a missing or non-file path raises before any
+    request, so a typo can never answer a silent success. The answer's
+    attachmentId/fileName/fileSize/storageBackend come back slimmed to
+    {attachment_id, file_name, file_size, storage_backend}. The WRITE verb
+    of the trio: the read-only tier's WEKAN_MCP_READ_ONLY gate keeps it out
+    of that catalog (Q12 — every tier registers all three, the gate decides
+    which of them a read-only catalog lists).
+    """
+    if not os.path.isfile(file_path):
+        raise WekanError(
+            f"upload_card_attachment: no readable file at {file_path!r} — nothing was sent"
+        )
+    params = {
+        "boardId": board_id,
+        "swimlaneId": swimlane_id,
+        "listId": list_id,
+        "cardId": card_id,
+        "fileName": os.path.basename(file_path),
+        "fileType": mimetypes.guess_type(file_path)[0] or "application/octet-stream",
+    }
+    with open(file_path, "rb") as f:
+        resp = _raw_call(
+            "POST",
+            "/api/attachment/upload",
+            params=params,
+            content=f.read(),
+            content_type="application/octet-stream",
+        )
+    try:
+        result = resp.json()
+    except ValueError:
+        result = None
+    _embedded_error(result, "upload_card_attachment")
+    if not isinstance(result, dict):
+        raise WekanError(
+            "upload_card_attachment: the upload route did not answer a JSON document"
+        )
+    return {
+        "attachment_id": result.get("attachmentId"),
+        "file_name": result.get("fileName"),
+        "file_size": result.get("fileSize"),
+        "storage_backend": result.get("storageBackend"),
     }
 
 

@@ -451,7 +451,7 @@ fi
 # The C16 sweep rewords the plugin name (the lease-era plugin → card-runner) + any
 # lease-vocabulary sentence in the 24 subagent compaction paragraphs; every
 # other sentence stays BYTE-IDENTICAL. This arm pins the two universal
-# pointer-law tokens in all 21 bodies (sources + mirrors) and the
+# pointer-law tokens in all 17 bodies (sources + mirrors) and the
 # relaunch-FRESH sentence in the six bodies that carry it (the four
 # relaunch-fresh + the two surviving board-coord variants — per-file, so a
 # drift that rewords one body's sentence reddens on the file name).
@@ -465,15 +465,15 @@ fi
 if want h10; then
   # cf-197 C05 re-pin (Q-A, owner ruling 2026-12-11): the commit-only aliases
   # agent-coord / agent-board-coord / dev are deleted, so the rosters drop them
-  # (PIPE13 + STAND8 = 21 bodies; FRESH6 = the four relaunch-fresh roles plus
+  # (PIPE13 + STAND4 = 17 bodies; FRESH6 = the four relaunch-fresh roles plus
   # the two surviving board-coord variants).
   PIPE13=(agent-coord-local agent-coord-pr agent-board-coord-local
           agent-board-coord-pr agent-plan agent-test agent-explore agent-research
-          agent-dev-local agent-dev-pr agent-review agent-dev-deploy agent-dev-deploy-pr)
-  STAND8=(code code-pr dev-local dev-pr debug planner ask review)
+          agent-dev agent-deploy agent-review)
+  STAND4=(planner dev review admin)
   FRESH6="agent-plan agent-test agent-explore agent-research agent-board-coord-local agent-board-coord-pr"
   for side in ".rulesync/subagents" ".opencode/agents"; do
-    for n in "${PIPE13[@]}" "${STAND8[@]}"; do
+    for n in "${PIPE13[@]}" "${STAND4[@]}"; do
       f="$side/$n.md"
       [ -f "$f" ] || fail "H10[cf-140 C16]: $f missing (harness fault)"
       sec=$(sed -n "$(grep -n '## Compaction & fresh-start' "$f" | head -1 | cut -d: -f1),\$p" "$f" 2>/dev/null)
@@ -492,7 +492,7 @@ if want h10; then
       esac
     done
   done
-  ok "H10[cf-140 C16 + C19 + Q-A re-pin]: the pointer-law wording is byte-stable across the rename — 21/21 bodies carry the compact-pointer/keyed-note sentence, the six fresh-brief bodies keep FRESH on the full brief (sources + mirrors; the retired dispatch member left with its source, the alias trio with Q-A)"
+  ok "H10[cf-140 C16 + C19 + Q-A re-pin]: the pointer-law wording is byte-stable across the rename — 17/17 bodies carry the compact-pointer/keyed-note sentence, the six fresh-brief bodies keep FRESH on the full brief (sources + mirrors; the retired dispatch member left with its source, the alias trio with Q-A)"
 fi
 
 printf 'PASS: handoff doctrine + repo-config checks (%d ok)\n' "$checks"

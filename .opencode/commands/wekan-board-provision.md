@@ -1,9 +1,10 @@
 ---
 description: >-
   Provision or update the AI-Dev board structure (Backlog→Planning list mirror,
-  Bucket labels + per-list rule pairs, the `Provider:` and `Research: Parallel`
-  label ensures, Inbox ensure, the thirteen-dropdown custom-field roster ensure
-  with its option-drift report) through the wekan-board-provision skill
+  Pipeline: labels + per-list rule pairs, the `Provider:` and `Research:
+  Parallel` label ensures, Inbox ensure, the twelve-dropdown + one-text-field
+  custom-field roster ensure with its option-drift report) through the
+  wekan-board-provision skill
 ---
 Scope note (optional): $ARGUMENTS
 
@@ -19,6 +20,6 @@ actions.
 Hard rules: dry run first, nothing applied without my confirmation of the
 printed plan; additive-only — never delete or rename an existing list,
 label, or rule; `Inbox` stays a Backlog-only parking list (never mirrored
-into Planning, never Bucket-labeled or ruled). Anything the plan does not
+into Planning, never Pipeline-labeled or ruled). Anything the plan does not
 cover stays untouched; report anomalies in the second verify run instead
 of improvising around them.

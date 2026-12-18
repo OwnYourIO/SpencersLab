@@ -114,7 +114,21 @@ if errs:
     print(f"{sys.argv[1]}: " + "; ".join(errs)); sys.exit(1)
 PY
   done
-  ok "t1: coord step 2.d (source + mirror) — silent route to test_session, NEEDS_INFO functionality escalation, needs-replan; no always-ask wording left"
+  # AD-296 C10: on a -pr run the test session's repair is itself a push — the
+  # route-back carries the fact that the repair rides the run's PR (the same
+  # PR the test session opened). The gates skill states it; designed red until
+  # C10 dev lands.
+  python3 - "$GATES_SRC" "$GATES_GEN" <<'PY' \
+    || fail "t1[AD-296 C10]: the pipeline-gates validation_at_fault routing does not carry the -pr repair-push fact (regression: on a -pr run the test session's repair is itself a push and rides the run's PR — the route-back wording must say so)"
+import re, sys
+for path in sys.argv[1:]:
+    text = open(path, encoding="utf8").read()
+    m = re.search(r"(?is)validation.at.fault.*?(?=\n## |\Z)", text)
+    sec = m.group(0) if m else text
+    if not re.search(r"(?i)(repair|fix)[^.]{0,200}(push|pr\b)", sec) and not re.search(r"(?i)(push|pr\b)[^.]{0,200}(repair|fix)", sec):
+        print(f"{path}: the -pr repair-push fact is absent from the validation_at_fault routing"); sys.exit(1)
+PY
+  ok "t1: coord step 2.d (source + mirror) — silent route to test_session, NEEDS_INFO functionality escalation, needs-replan, -pr repair rides the run's PR; no always-ask wording left"
 fi
 
 # --- t2: gates bullet — same semantics, legit questions untouched (C02 AC2) -----

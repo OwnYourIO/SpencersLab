@@ -792,15 +792,17 @@ try:
     ok(f't7: spec.secrets name-uniqueness holds across all {len(servers)} rendered MCPServers (CRD list-map keyed by name, 2026-10-25 ruling)')
 
     pw = servers['mcp-playwright']
-    if pw.get('image') != 'mcr.microsoft.com/playwright/mcp:v0.0.78':
-        bad(f't7: mcp-playwright image is {pw.get("image")!r}, expected mcr.microsoft.com/playwright/mcp:v0.0.78 (gpu:428-487 verbatim)')
+    # AD-296 C14 round re-pin: the Renovate bump to v0.0.87 landed in the
+    # chart values — the pin follows the source it cites.
+    if pw.get('image') != 'mcr.microsoft.com/playwright/mcp:v0.0.87':
+        bad(f't7: mcp-playwright image is {pw.get("image")!r}, expected mcr.microsoft.com/playwright/mcp:v0.0.87 (the chart values verbatim — Renovate-bumped)')
     if pw.get('transport') != 'streamable-http' or pw.get('mcpPort') != 8931 or pw.get('proxyPort') != 8080:
         bad(f't7: mcp-playwright transport/mcpPort/proxyPort is {pw.get("transport")!r}/{pw.get("mcpPort")!r}/{pw.get("proxyPort")!r}, expected streamable-http/8931/8080')
     ok('t7: MCPServer mcp-playwright — image, streamable-http, mcpPort 8931, proxyPort 8080 (C03 AC2)')
 
     rn = servers['mcp-renovate']
-    if rn.get('image') != 'ghcr.io/ownyourio/renovate-mcp:v31':
-        bad(f't7: mcp-renovate image is {rn.get("image")!r}, expected ghcr.io/ownyourio/renovate-mcp:v31 (gpu:772-885 verbatim; no hand-bumped tag per Hard rule)')
+    if rn.get('image') != 'ghcr.io/ownyourio/renovate-mcp:v84':
+        bad(f't7: mcp-renovate image is {rn.get("image")!r}, expected ghcr.io/ownyourio/renovate-mcp:v84 (the chart values verbatim — Renovate-bumped per the :v<run> law; no hand-bumped tag per Hard rule)')
     if rn.get('transport') != 'streamable-http' or rn.get('mcpPort') != 8080:
         bad(f't7: mcp-renovate transport/mcpPort is {rn.get("transport")!r}/{rn.get("mcpPort")!r}, expected streamable-http/8080')
     initcs = ((rn.get('podTemplateSpec') or {}).get('spec') or {}).get('initContainers') or []
@@ -819,8 +821,11 @@ try:
     ok('t7: MCPServer mcp-renovate — v31 image, clone initContainer with github-mcp secretKeyRef + idempotent rm -rf of the origin clone (C03 AC2+AC5)')
 
     sx = servers['mcp-searxng']
-    if sx.get('image') != 'isokoliuk/mcp-searxng:1.13.0':
-        bad(f't7: mcp-searxng image is {sx.get("image")!r}, expected isokoliuk/mcp-searxng:1.13.0 (gpu:554-588 verbatim except SEARXNG_URL)')
+    # AD-296 C14 round re-pin: the Renovate bump to 2.14.0 landed in the chart
+    # values — the pin follows the source it cites (the :v<run> law lets
+    # Renovate move these; the pin is the drift detector, not the source).
+    if sx.get('image') != 'isokoliuk/mcp-searxng:2.14.0':
+        bad(f't7: mcp-searxng image is {sx.get("image")!r}, expected isokoliuk/mcp-searxng:2.14.0 (the chart values verbatim except SEARXNG_URL — Renovate-bumped)')
     if sx.get('transport') != 'streamable-http' or sx.get('mcpPort') != 8080:
         bad(f't7: mcp-searxng transport/mcpPort is {sx.get("transport")!r}/{sx.get("mcpPort")!r}, expected streamable-http/8080')
     sxenv = {(e or {}).get('name'): (e or {}).get('value') for e in sx.get('env') or []}

@@ -52,9 +52,9 @@ RD_SRC=".rulesync/skills/pipeline-role-deploy/SKILL.md"
 RD_GEN=".opencode/skills/pipeline-role-deploy/SKILL.md"
 BOARD_SRC=".rulesync/skills/boards/SKILL.md"
 BOARD_GEN=".opencode/skills/boards/SKILL.md"
-DEP_SRC=".rulesync/subagents/agent-dev-deploy.md"
-DEP_GEN=".opencode/agents/agent-dev-deploy.md"
-DEPPR_SRC=".rulesync/subagents/agent-dev-deploy-pr.md"
+DEP_SRC=".rulesync/subagents/agent-deploy.md"  # AD-296 C03: the single deploy carrier
+DEP_GEN=".opencode/agents/agent-deploy.md"
+
 DEPPR_GEN=".opencode/agents/agent-dev-deploy-pr.md"
 
 # The sanctioned stop text, byte-for-byte (the boards breach step (3) and the
@@ -74,11 +74,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6; do WANT["x$i"]=1; done
+  for i in 1 2 3 4 5 6 7; do WANT["x$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^x[1-6]$ ]] || fail "unknown check id '$a' (expected X1..X6)"
+    [[ "$lc" =~ ^x[1-7]$ ]] || fail "unknown check id '$a' (expected X1..X7)"
     WANT["$lc"]=1
   done
 fi
@@ -400,10 +400,10 @@ if want x5; then
     || fail "X5[C04 AC5]: $RD_SRC and $RD_GEN disagree"
   python3 "$TMP/pairsync.py" skill "$BOARD_SRC" "$BOARD_GEN" \
     || fail "X5[C04 AC5]: $BOARD_SRC and $BOARD_GEN disagree"
+  [ -f "$DEP_SRC" ] && [ -f "$DEP_GEN" ] \
+    || fail "X5[AD-296 C03]: $DEP_SRC/$DEP_GEN missing — the single deploy carrier is C03's (designed red, not a harness fault)"
   python3 "$TMP/pairsync.py" agent "$DEP_SRC" "$DEP_GEN" \
-    || fail "X5[C04 AC5]: $DEP_SRC and $DEP_GEN disagree (parsed permissions + body)"
-  python3 "$TMP/pairsync.py" agent "$DEPPR_SRC" "$DEPPR_GEN" \
-    || fail "X5[C04 AC5]: $DEPPR_SRC and $DEPPR_GEN disagree (parsed permissions + body)"
+    || fail "X5[C04 AC5 + AD-296 C03]: $DEP_SRC and $DEP_GEN disagree (parsed permissions + body)"
   ok "X5[C04 AC5]: every touched skill and agent mirror equals its source (bodies equal, permissions/frontmatter parsed-equal)"
 
   RS=""
@@ -474,6 +474,31 @@ PY
     [ "$n" = "1" ] || fail "X6[cf-254 C03 AC2]: $f quotes $n curl POST create calls, want exactly 1 (the single-quote law survives the retitle)"
   done
   ok "X6[cf-254 C03 AC1/AC2/AC3]: the re-ruling reads as the two-date passage with its source token, the section is the lane's with an ordered five-step shape, the superseded release clauses are dead, the timeout tail keys on 'no PR open', and the create call is still quoted exactly once — designed red until C03"
+fi
+
+# --- X7 [AD-296 C10 AC4, Q10]: the test session opens the PR; multi-PR is the ruled end ----
+# The PR-creation arm accepts the test session as the creator of the run's
+# FIRST PR and the coord as the updater at close-out; the FAIL case is a run
+# that creates a second PR on a branch that already has an open one — the
+# deciding read (list-by-head) is what forbids it, so the contract must carry
+# it. Designed red until C10 dev lands.
+if want x7; then
+  python3 - "$PPR_SRC" "$RC_SRC" <<'PY' || fail "X7[AD-296 C10 AC4]: the PR-end-state contract does not name the test session as the run's first-PR creator with the coord as updater (regression: agent-test creates the FIRST PR after planning — Q10, owner 2026-12-17 — and the coord updates it at close-out; a run may end with several PRs on several branches, each read back by head)"
+import re, sys
+ppr, rc = open(sys.argv[1], encoding="utf8").read(), open(sys.argv[2], encoding="utf8").read()
+both = (ppr + "\n" + rc).lower()
+errs = []
+if not re.search(r"(?i)(agent-test|test session)[^.]{0,160}(first pr|creates?[^.]{0,80}pr|opens?[^.]{0,80}pr|creator)", both) \
+   and not re.search(r"(?i)(first pr|creator)[^.]{0,160}(agent-test|test session)", both):
+    errs.append("the test session is not named as the first-PR creator")
+if not re.search(r"(?i)(coord[^.]{0,160}(updat|close-out|closeout)|updat[^.]{0,120}coord)", both):
+    errs.append("the coord is not named as the PR updater at close-out")
+if not re.search(r"(?i)(list[^.]{0,80}head|existing pr[^.]{0,80}before|read[^.]{0,80}open pr[^.]{0,80}before)", both):
+    errs.append("the deciding read is absent — without list-by-head before the POST, a second PR on an open branch is creatable (the ruled FAIL case)")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+PY
+  ok "X7[AD-296 C10 AC4]: test session creates the first PR, coord updates at close-out, the list-by-head read forbids the second-PR-on-open-branch FAIL case (designed red until C10 dev)"
 fi
 
 printf 'PASS: cf-251 C04 PR-end-state contract checks (%d ok)\n' "$checks"

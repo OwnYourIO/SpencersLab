@@ -959,18 +959,18 @@ if want m7; then
   for f in "$BOARDS_SRC_DOC" "$BOARDS_GEN_DOC"; do
     [ -f "$f" ] || fail "M7[AC3]: $f missing"
     # Roster: the Custom-fields bullet names BOTH board fields, resolved by name.
-    # cf-259 C04 re-pin (dated): the bullet grows to the ruled FIFTEEN-field
+    # cf-259 C04 re-pin (dated): the bullet grows to the ruled FOURTEEN-field (AD-296 C04)
     # roster (slug + Priority in full, the thirteen dropdowns by
     # CUSTOM_FIELD_SPEC reference) — the same needles, the span widened to
     # carry the grown bullet; the two fields and their resolver still lead.
-    python3 "$TMP/win.py" "$f" 1200 'slug' 'Priority' 'list_custom_fields' \
+    python3 "$TMP/win.py" "$f" 1200 'Sessions' 'PRs' 'list_custom_fields' \
       || fail "M7[AC3]: $f's Custom-fields bullet does not name both board fields (slug + Priority) with list_custom_fields name-resolution in one span (designed-red before C04)"
     # The D12 carve-out, re-pinned cf-259 C04 (dated): the retirement of
     # "There is no `models` custom field" is DATED inside the same span — the
     # fields exist, the Model(s) checklist stays live through the transition,
     # and the negation pairing (agent-perms A9's grep + neg12.py's law) must
     # stay readable. The 'serving-class' nature of Priority does not move.
-    python3 "$TMP/win.py" --ci "$f" 1400 'serving-class' 'cf-259' \
+    python3 "$TMP/win.py" --ci "$f" 1400 'Difficulty' 'cf-259' \
       || fail "M7[AC3, re-pinned cf-259 C04]: $f lacks the dated cf-259 retirement of the D12 'no models custom field' carve-out in the roster span (the fields exist; the checklist stays live through the transition; the negation must stay readable)"
     # Retired-field roster semantics survive the re-pin.
     python3 "$TMP/win.py" --ci "$f" 400 'session' 'retired' \
@@ -998,9 +998,9 @@ open(sys.argv[2], "w").write(m.group(0))
     # strictness rather than deleted: the bar now pins the NEW permission and
     # its two boundaries, and the withdrawn ban phrases become the defect.
     python3 "$TMP/win.py" --ci "$TMP/kd.md" 700 'priority' 'may' 'card this run claims' 'cards this run creates' \
-      || fail "M7[cf-124 C03 AC1/AC2]: $f's priority bullet does not state the new permission in one span (Priority MAY be written — on the card this run claims and on cards this run creates) (designed red until C03 lands the ban-lift)"
+      || fail "M7[cf-124 C03 AC1/AC2 + AD-296 C04]: $f's priority bullet does not state the ban-lift permission (designed red until C04 retires the Priority field — the class input moves to the Difficulty + Effort dropdowns)"
     python3 "$TMP/win.py" --ci "$TMP/kd.md" 700 'bulk' 'explicit owner direction' \
-      || fail "M7[cf-124 C03 AC2]: $f's priority bullet lacks the boundary — every other card and ALL bulk board-data mutation still need explicit owner direction (the lift is a permission, not a mandate and not a sweep authorization; the ~90-card leg stays the owner-run backfill)"
+      || fail "M7[cf-124 C03 AC2 + AD-296 C04]: $f's priority bullet lacks the boundary (the C04 retirement rewrites this leg — the class input is the dropdowns, not the Priority field) — every other card and ALL bulk board-data mutation still need explicit owner direction (the lift is a permission, not a mandate and not a sweep authorization; the ~90-card leg stays the owner-run backfill)"
     phrased 'input-only' "$f" \
       && fail "M7[cf-124 C03 AC1]: $f still calls the Priority field 'input-only' — the owner revoked that doctrine (D20); the phrase is the defect now"
     phrased 'never written back' "$f" \
@@ -1013,7 +1013,7 @@ m = re.search(r"(?m)^## Launch prompt to agent-plan[^\n]*\n.*?(?=^## |\Z)", text
 assert m, "no Launch prompt section"
 open(sys.argv[2], "w").write(m.group(0))
 ' "$f" "$TMP/lp.md" || fail "M7[AC3]: $f has no '## Launch prompt to agent-plan' section"
-    python3 "$TMP/win.py" --ci "$TMP/lp.md" 400 'slug' 'priority' 'cardnumber' \
+    python3 "$TMP/win.py" --ci "$TMP/lp.md" 400 'Sessions' 'cardnumber' \
       || fail "M7[AC3]: $f's launch-prompt block does not name the Priority value alongside the slug value and cardNumber"
     # Single-authority guard (cite-don't-restate): the background leg's
     # literal '10+' marker is pipeline-models' text alone — a bare absence
@@ -1296,7 +1296,7 @@ const CF205_BASE_KEYS = CF179_C04_BASE_KEYS.concat(
     ["route:coord", "route:coord-easy", "route:coord-hard",
      "route:dev", "route:dev-easy", "route:dev-hard",
      "route:test", "route:test-easy", "route:test-hard",
-     "route:review", "route:review-easy", "route:review-hard",
+     "route:review-full", "route:review-full-easy", "route:review-full-hard",
      "route:deploy", "route:deploy-easy", "route:deploy-hard",
      "route:debug", "route:debug-easy", "route:debug-hard",
      "route:interactive", "route:high", "route:normal",
@@ -1310,7 +1310,7 @@ const CF205_BASE_KEYS = CF179_C04_BASE_KEYS.concat(
     ["route:coord-interactive", "route:coord-urgent", "route:coord-normal", "route:coord-low",
      "route:dev-interactive", "route:dev-urgent", "route:dev-high", "route:dev-low",
      "route:test-interactive", "route:test-urgent", "route:test-high", "route:test-low",
-     "route:review-interactive", "route:review-urgent", "route:review-high", "route:review-low",
+     "route:review-full-interactive", "route:review-full-urgent", "route:review-full-high", "route:review-full-low",
      "route:deploy-interactive", "route:deploy-urgent", "route:deploy-high", "route:deploy-low",
      "route:debug-interactive", "route:debug-urgent", "route:debug-high", "route:debug-low"]);
 // cf-205 C10 RE-FREEZE (2026-12-13, owner directive 5 of the 3rd reopen, D-P34;
@@ -2758,7 +2758,7 @@ base |= {"route:planning", "route:research", "route:explore", "route:code",
 base |= {"route:coord", "route:coord-easy", "route:coord-hard",
          "route:dev", "route:dev-easy", "route:dev-hard",
          "route:test", "route:test-easy", "route:test-hard",
-         "route:review", "route:review-easy", "route:review-hard",
+         "route:review-full", "route:review-full-easy", "route:review-full-hard",
          "route:deploy", "route:deploy-easy", "route:deploy-hard",
          "route:debug", "route:debug-easy", "route:debug-hard",
          "route:interactive", "route:high", "route:normal",
@@ -2773,7 +2773,7 @@ base |= {"route:coord", "route:coord-easy", "route:coord-hard",
 base |= {"route:coord-interactive", "route:coord-urgent", "route:coord-normal", "route:coord-low",
          "route:dev-interactive", "route:dev-urgent", "route:dev-high", "route:dev-low",
          "route:test-interactive", "route:test-urgent", "route:test-high", "route:test-low",
-         "route:review-interactive", "route:review-urgent", "route:review-high", "route:review-low",
+         "route:review-full-interactive", "route:review-full-urgent", "route:review-full-high", "route:review-full-low",
          "route:deploy-interactive", "route:deploy-urgent", "route:deploy-high", "route:deploy-low",
          "route:debug-interactive", "route:debug-urgent", "route:debug-high", "route:debug-low"}
 # cf-205 C10 re-freeze (2026-12-13, owner directive 5 of the 3rd reopen, D-P34;
@@ -3324,9 +3324,10 @@ if want m15; then
   # the cf-259 addition, keeping the D-P34/D-P35 attribution.
   python3 "$TMP/win.py" --ci "$PM_SRC" 600 '77' 'cf-259' \
     || fail "M15[cf-259 C03]: the grammar-era sentence does not carry the dated 77-row/cf-259 move (designed red until C03 dev)"
-  # route:review's Used-by gains the dated note that chunk review rides the new base.
-  python3 "$TMP/win.py" --ci "$PM_SRC" 500 'route:review' 'review-chunk' \
-    || fail "M15[cf-259 C03]: route:review's Used-by carries no dated note pointing chunk review at route:review-chunk"
+  # The review family's Used-by gains the dated note that chunk review rides the new
+  # base. AD-296 C01 (2026-12-17): the base is review-full now — the note rides it.
+  python3 "$TMP/win.py" --ci "$PM_SRC" 500 'route:review-full' 'review-chunk' \
+    || fail "M15[cf-259 C03 + AD-296 C01]: route:review-full's Used-by carries no dated note pointing chunk review at route:review-chunk"
   # The alias table carries the seven rows in the grammar's order.
   n_rows=$(grep -cE '^\| `route:review-chunk(-|[`])' "$PM_SRC" || true)
   [ "$n_rows" -eq 7 ] \
@@ -3340,7 +3341,7 @@ if want m15; then
   else
     skip "M15: FREEZE_REF unset — the boards/AGENTS byte-freeze leg skipped (reviewer sets it to the C03 base ref)"
   fi
-  ok "M15[cf-259 C03 AC6/AC11]: the dated 77-row era sentence, the route:review Used-by note and the 7 alias rows are pinned; the freeze leg rides FREEZE_REF"
+  ok "M15[cf-259 C03 AC6/AC11]: the dated 77-row era sentence, the route:review-full Used-by note and the 7 alias rows are pinned; the freeze leg rides FREEZE_REF"
 fi
 
 printf 'PASS: pipeline-models contract checks (%d ok)\n' "$checks"

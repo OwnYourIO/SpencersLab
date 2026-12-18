@@ -132,11 +132,11 @@ fail() { printf 'FAIL: %s\n' "$1" >&2; FAILED=1; exit 1; }
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do WANT["t$i"]=1; done
+  for i in $(seq 1 17); do WANT["t$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^t([1-9]|1[0-6])$ ]] || fail "unknown check id '$a' (expected t1..t16)"
+    [[ "$lc" =~ ^t([1-9]|1[0-7])$ ]] || fail "unknown check id '$a' (expected t1..t17)"
     WANT["$lc"]=1
   done
 fi
@@ -729,10 +729,44 @@ if want t16; then
     # HOLD: the row's still-gated meanings survive the reword.
     grep -qiF 'VERIFIED' "$TMP/t16-dep-row.txt" \
       || fail "t16[cf-254 C03 AC1]: the row lost the builds-AND-tests VERIFIED meaning — the checked bit's stage depth is UNCHANGED by D12"
-    grep -qF 'agent-dev-deploy-pr' "$TMP/t16-dep-row.txt" \
+    grep -qF 'agent-deploy' "$TMP/t16-dep-row.txt" \
       || fail "t16[cf-254 C03 AC1]: the row lost the deploy-fixer spawn — still gated by the checked bit, unchanged by D12"
   done
   ok "t16[cf-254 C03 AC1]: the boards breach gate is prUrl-only (old stage-leg clauses dead in both homes), the always-link clause carries the 2026-12-12 widening, and the Stage-map Deployment row cites the lane while keeping VERIFIED + fixer — designed red until C03"
+fi
+
+# --- t17 [AD-296 C14 AC5]: the overflow/read law window --------------------------------
+# The Long-form handoff section carries the size-overflow rule (an oversized
+# handoff or external research prompt UPLOADS to the card with a one-line
+# comment naming the file) and the read-on-arrival rule (coord agents READ
+# attachments when a card carries them). The falsifier class: a law that tells
+# a run to PASTE an oversized prompt into a comment is the FAIL. Designed red
+# until C14 dev lands.
+if want t17; then
+  for f in "$SRC" "$GEN"; do
+    python3 - "$f" <<'PY' || \
+      fail "t17[AD-296 C14 AC5]: $f's Long-form handoff section lacks the overflow/read law (regression: the size-overflow rule — upload the oversized prompt and leave a one-line comment naming the file; the read-on-arrival rule — coord agents list and open the attachments a card carries; the paste-into-a-comment law is the FAIL)"
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+m = re.search(r"(?ms)^### Long-form handoff content.*?(?=^### |^## |\Z)", text)
+sec = m.group(0) if m else ""
+if not sec:
+    print("no Long-form handoff content section"); sys.exit(1)
+flat = re.sub(r"\\s+", " ", sec)
+errs = []
+if not re.search(r"(?i)(too large|oversize|exceeds)[^.]{0,200}upload|upload[^.]{0,200}(too large|oversize|exceeds)", flat):
+    errs.append("no size-overflow-to-attachment rule")
+if not re.search(r"(?i)upload[^.]{0,200}(one-line|single-line)[^.]{0,120}comment|comment[^.]{0,120}naming the file", flat):
+    errs.append("the one-line comment naming the uploaded file is absent")
+if not re.search(r"(?i)(read|open|list)[^.]{0,160}attach", flat):
+    errs.append("no read-on-arrival rule (coord agents read the card's attachments)")
+if re.search(r"(?i)paste[^.]{0,120}(oversize|too large|full prompt)[^.]{0,120}comment", flat):
+    errs.append("the section still tells a run to paste an oversized prompt into a comment — the FAIL class this arm exists to catch")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+PY
+  done
+  ok "t17[AD-296 C14 AC5]: the overflow/read law window is pinned in the Long-form handoff section (src+mirror; the paste-falsifier class banned)"
 fi
 
 printf 'PASS: boards dependency-gate/preload/sibling/follow-up checks (%d ok)\n' "$checks"

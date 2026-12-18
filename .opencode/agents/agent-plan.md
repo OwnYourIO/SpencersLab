@@ -33,6 +33,30 @@ permissions:
   - action: skill
     resource: '*'
     effect: allow
+  - action: skill
+    resource: pipeline-role-coord
+    effect: deny
+  - action: skill
+    resource: pipeline-role-deploy
+    effect: deny
+  - action: skill
+    resource: pipeline-role-dev
+    effect: deny
+  - action: skill
+    resource: pipeline-role-fuser
+    effect: deny
+  - action: skill
+    resource: pipeline-role-research
+    effect: deny
+  - action: skill
+    resource: pipeline-role-review
+    effect: deny
+  - action: skill
+    resource: pipeline-role-test
+    effect: deny
+  - action: skill
+    resource: pipeline-role-dependency
+    effect: deny
   - action: question
     resource: '*'
     effect: allow
@@ -54,6 +78,195 @@ permissions:
   - action: shell
     resource: git show *
     effect: allow
+  - action: shell
+    resource: git checkout main*
+    effect: deny
+  - action: shell
+    resource: git * checkout main*
+    effect: deny
+  - action: shell
+    resource: git checkout * main*
+    effect: deny
+  - action: shell
+    resource: git * checkout * main*
+    effect: deny
+  - action: shell
+    resource: git switch main*
+    effect: deny
+  - action: shell
+    resource: git * switch main*
+    effect: deny
+  - action: shell
+    resource: git switch * main*
+    effect: deny
+  - action: shell
+    resource: git * switch * main*
+    effect: deny
+  - action: shell
+    resource: git update-ref*
+    effect: deny
+  - action: shell
+    resource: git * update-ref*
+    effect: deny
+  - action: shell
+    resource: git symbolic-ref*
+    effect: deny
+  - action: shell
+    resource: git * symbolic-ref*
+    effect: deny
+  - action: shell
+    resource: git branch -f main*
+    effect: deny
+  - action: shell
+    resource: git * branch -f main*
+    effect: deny
+  - action: shell
+    resource: git branch --force main*
+    effect: deny
+  - action: shell
+    resource: git * branch --force main*
+    effect: deny
+  - action: shell
+    resource: git branch -d main*
+    effect: deny
+  - action: shell
+    resource: git branch -d * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -d main*
+    effect: deny
+  - action: shell
+    resource: git * branch -d * main*
+    effect: deny
+  - action: shell
+    resource: git branch -D main*
+    effect: deny
+  - action: shell
+    resource: git branch -D * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -D main*
+    effect: deny
+  - action: shell
+    resource: git * branch -D * main*
+    effect: deny
+  - action: shell
+    resource: git branch -m main*
+    effect: deny
+  - action: shell
+    resource: git branch -m * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -m main*
+    effect: deny
+  - action: shell
+    resource: git * branch -m * main*
+    effect: deny
+  - action: shell
+    resource: git branch -M main*
+    effect: deny
+  - action: shell
+    resource: git branch -M * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -M main*
+    effect: deny
+  - action: shell
+    resource: git * branch -M * main*
+    effect: deny
+  - action: shell
+    resource: git branch -c main*
+    effect: deny
+  - action: shell
+    resource: git * branch -c main*
+    effect: deny
+  - action: shell
+    resource: git branch -c * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -c * main*
+    effect: deny
+  - action: shell
+    resource: git branch -C main*
+    effect: deny
+  - action: shell
+    resource: git * branch -C main*
+    effect: deny
+  - action: shell
+    resource: git branch -B main*
+    effect: deny
+  - action: shell
+    resource: git * branch -B main*
+    effect: deny
+  - action: shell
+    resource: git branch --move main*
+    effect: deny
+  - action: shell
+    resource: git * branch --move main*
+    effect: deny
+  - action: shell
+    resource: git branch --move * main*
+    effect: deny
+  - action: shell
+    resource: git * branch --move * main*
+    effect: deny
+  - action: shell
+    resource: git branch --delete main*
+    effect: deny
+  - action: shell
+    resource: git * branch --delete main*
+    effect: deny
+  - action: shell
+    resource: git branch -C * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -C * main*
+    effect: deny
+  - action: shell
+    resource: git worktree add * main*
+    effect: deny
+  - action: shell
+    resource: git * worktree add * main*
+    effect: deny
+  - action: shell
+    resource: git pull*
+    effect: deny
+  - action: shell
+    resource: git * pull*
+    effect: deny
+  - action: shell
+    resource: git merge *
+    effect: deny
+  - action: shell
+    resource: git * merge *
+    effect: deny
+  - action: shell
+    resource: git config alias*
+    effect: deny
+  - action: shell
+    resource: git * config alias*
+    effect: deny
+  - action: shell
+    resource: git * --force*
+    effect: deny
+  - action: shell
+    resource: git * -f *
+    effect: deny
+  - action: shell
+    resource: git * -P *
+    effect: deny
+  - action: shell
+    resource: git push*main*
+    effect: deny
+  - action: shell
+    resource: git * push *main*
+    effect: deny
+  - action: shell
+    resource: 'git push*HEAD:main*'
+    effect: deny
+  - action: shell
+    resource: 'git * push *HEAD:main*'
+    effect: deny
   - action: shell
     resource: ls *
     effect: allow
@@ -92,6 +305,8 @@ Before any other work, you MUST load these skills with the `/skill-name` slash c
 /pipeline-role-plan
 
 Then evaluate the task against the skills available to you and load 5 more relevant skills dynamically at runtime, the same way (`/skill-name`).
+
+You may REQUEST research and exploration runs on your own judgment — the carrier is a `NEEDS_INFO` with `Needs research: yes` plus a split proposal (N scoped asks with dependency notes; the split-lean and contract live in `pipeline-role-plan`, cite never restate). You cannot spawn: `subagent` is denied in your block, launch authority stays the coordinator's, and the request right is never read as a launch grant.
 
 ## Compaction & fresh-start
 

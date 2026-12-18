@@ -85,31 +85,34 @@ def _owed_by(missing) -> str:
 
 
 def check_retired_absent(cfg) -> list[str]:
-    """The 16 keys of ROUTE_RETIRED_CF205_V3 leave BOTH the alias surface and
-    the context_window_fallbacks map with C09 (chunks/C09.md AC2). A retired
-    key surviving anywhere names C09 pre-dev; a stranger key is NOT this
+    """The dated retirement ledgers (CF205's 16 keys + AD-296's seven renamed
+    `review*` keys) leave BOTH the alias surface and the context_window_fallbacks
+    map with their wave (chunks/C09.md AC2; AD-296 C01 Q11). A retired key
+    surviving anywhere names its wave's pre-dev; a stranger key is NOT this
     checker's business (check_alias_groups grades drift)."""
     errs: list[str] = []
+    retired = set(A.ROUTE_RETIRED_CF205_V3) | set(A.ROUTE_RETIRED_AD296_V3)
     aliases = A.route_alias_entries(cfg)
-    present = [s for s in A.ROUTE_RETIRED_CF205_V3 if s in aliases]
+    present = [s for s in retired if s in aliases]
     if present:
-        errs.append(f"C09-retired route rows still on the alias surface (designed-red until the "
-                    f"D-P34 restructure lands): {present}")
+        errs.append(f"retired route rows still on the alias surface (designed-red until the "
+                    f"rename lands): {present}")
     chain = A.normalize_fallbacks(cfg.get("router_settings") or {})
     stale_src = sorted(k for k in chain
-                       if str(k).split(":", 1)[-1] in set(A.ROUTE_RETIRED_CF205_V3))
+                       if str(k).split(":", 1)[-1] in retired)
     if stale_src:
         errs.append(f"chain sources still naming retired rows: {stale_src} (chunks/C09.md AC2 — "
-                    "the 16 rows leave the fallback map too)")
+                    "the retired rows leave the fallback map too)")
     return errs
 
 
 def _retired_note(extra) -> tuple[list, list]:
-    """Split unexpected suffixes into the C09 retirement ledger (designed-red
-    naming C09 — dev removes them) and true drift."""
-    retired = [s for s in extra if str(s) in set(A.ROUTE_RETIRED_CF205_V3)]
-    drift = [s for s in extra if str(s) not in set(A.ROUTE_RETIRED_CF205_V3)]
-    return retired, drift
+    """Split unexpected suffixes into the dated retirement ledgers (designed-red
+    naming their wave — dev removes them) and true drift."""
+    retired = set(A.ROUTE_RETIRED_CF205_V3) | set(A.ROUTE_RETIRED_AD296_V3)
+    retired_keys = [s for s in extra if str(s) in retired]
+    drift = [s for s in extra if str(s) not in retired]
+    return retired_keys, drift
 
 
 def check_alias_groups(cfg) -> list[str]:
@@ -832,9 +835,9 @@ ROLE_MATRIX_SNAPSHOT: dict[str, tuple[str, str | None, int | None]] = {
     "test-easy":   ("swift-tp2", "high", None),
     "test":        ("swift-tp2", "xhigh", None),
     "test-hard":   ("flash-tp1", "xhigh", None),
-    "review-easy": ("swift-tp2", None, None),
-    "review":      ("flash-tp1", None, None),
-    "review-hard": ("flash-tp1", "xhigh", None),
+    "review-full-easy": ("swift-tp2", None, None),
+    "review-full":      ("flash-tp1", None, None),
+    "review-full-hard": ("flash-tp1", "xhigh", None),
     "deploy-easy": ("swift-tp2", "high", None),
     "deploy":      ("swift-tp2", "xhigh", None),
     "deploy-hard": ("flash-tp1", "xhigh", None),
@@ -1414,8 +1417,8 @@ def test_c04_catalog_variant_vocabulary():
     assert any("qwen4-35b-radiance-urgent" in e for e in check_catalog_variants(fcfg, trio)), \
         "teeth: variants planted on a trio row escaped (Q13/D-P22 admits new rows only)"
     stripped = dict(fcatalog)
-    stripped["route:review"] = {k: v for k, v in fcatalog["route:review"].items() if k != "variants"}
-    assert any("route:review" in e for e in check_catalog_variants(fcfg, stripped)), \
+    stripped["route:review-full"] = {k: v for k, v in fcatalog["route:review-full"].items() if k != "variants"}
+    assert any("route:review-full" in e for e in check_catalog_variants(fcfg, stripped)), \
         "teeth: a new row stripped of its variants escaped"
     # The C10 cell: the folded bases joined the graded set with the data-mirror
     # ruling (chunks/C10.md Goal) — a stripped route:research must redden too.
@@ -1516,7 +1519,7 @@ def check_doctrine_placement(text: str) -> list[str]:
     want = [s for s in A.ROUTE_SUFFIXES if s in seen]
     if order != want:
         errs.append("the alias table's grammar rows are not in the owner's role order (D-P34: roles "
-                    "coord,explore,research,plan,test,code,dev,review,deploy,debug × variants "
+                    "coord,explore,research,plan,test,code,dev,review-full,deploy,debug × variants "
                     "base,-low,-high,-urgent,-interactive,-hard,-easy) — designed-red naming C11: the "
                     "C04-era table opened `coord-easy` and grouped the composed rows last; the rewrite "
                     "re-cuts the block (chunks/C11.md Tasks-1)")
@@ -1761,10 +1764,10 @@ ROLE_TIER_MATRIX_SNAPSHOT: dict[str, tuple[str, str | None, int]] = {
     "dev-urgent":           ("flash-tp1", None, 3),
     "dev-high":             ("flash-tp1", None, 3),
     "dev-low":              ("flash-tp1", None, 0),
-    "review-interactive":   ("flash-tp1", None, 3),
-    "review-urgent":        ("flash-tp1", None, 3),
-    "review-high":          ("flash-tp1", None, 3),
-    "review-low":           ("flash-tp1", None, 0),
+    "review-full-interactive": ("flash-tp1", None, 3),
+    "review-full-urgent":      ("flash-tp1", None, 3),
+    "review-full-high":        ("flash-tp1", None, 3),
+    "review-full-low":         ("flash-tp1", None, 0),
     "deploy-interactive":   ("swift-tp2", "xhigh", 2),
     "deploy-urgent":        ("swift-tp2", "xhigh", 2),
     "deploy-high":          ("swift-tp2", "xhigh", 2),
@@ -1796,26 +1799,38 @@ def test_c09_keep_remove_add_ledger():
     still present.
     cf-259 C03 re-pin (2026-12-14, Q12/D18): the era is 77 = 44 KEPT + 26 + 7
     — the arithmetic DERIVES over both dated ADDED ledgers, no recalled total,
-    and the cf-205 ledgers stay byte-frozen (the d6 arm grades that)."""
+    and the cf-205 ledgers stay byte-frozen (the d6 arm grades that).
+    AD-296 C01 re-pin (2026-12-17, Q11): the era stays 77 rows — the rename
+    moves review -> review-full through the THIRD dated ledger pair, so the
+    arithmetic now derives over three ADDED ledgers (kept 37) and grades the
+    seven AD-296 retired keys out of the alias surface AND the fallback map."""
     cfg = _cfg()
-    # cf-259 C03 re-pin (Q12/D18): the arithmetic derives over BOTH dated
-    # ADDED ledgers — the cf-205 wave's 26 keys plus the cf-259 wave's seven —
-    # never over a recalled total (the derive-don't-recall law; d6 grades the
-    # absence of a hardcoded census count here).
+    # cf-259 C03 re-pin (Q12/D18): the arithmetic derives over ALL dated
+    # ADDED ledgers — the cf-205 wave's 26 keys, the cf-259 wave's seven, and
+    # the AD-296 rename's seven — never over a recalled total (the derive-don't-
+    # recall law; d6 grades the absence of a hardcoded census count here).
     total = len(A.ROUTE_ROLES_CF205_V3) * len(A.ROUTE_VARIANTS_CF205_V3)
-    added_205, added_259 = len(A.ROUTE_ADDED_CF205_V3), len(A.ROUTE_ADDED_CF259_V3)
+    added_205, added_259, added_296 = (len(A.ROUTE_ADDED_CF205_V3),
+                                       len(A.ROUTE_ADDED_CF259_V3),
+                                       len(A.ROUTE_ADDED_AD296_V3))
     kept = [s for s in A.ROUTE_SUFFIXES
-            if s not in set(A.ROUTE_ADDED_CF205_V3) | set(A.ROUTE_ADDED_CF259_V3)]
+            if s not in set(A.ROUTE_ADDED_CF205_V3) | set(A.ROUTE_ADDED_CF259_V3)
+            | set(A.ROUTE_ADDED_AD296_V3)]
     assert len(A.ROUTE_SUFFIXES) == total and added_205 == 26 and added_259 == 7 \
-        and len(kept) == total - added_205 - added_259, \
+        and added_296 == 7 \
+        and len(kept) == total - added_205 - added_259 - added_296, \
         (f"grammar arithmetic moved: {len(A.ROUTE_SUFFIXES)} authorized "
          f"({len(A.ROUTE_ROLES_CF205_V3)} bases x {len(A.ROUTE_VARIANTS_CF205_V3)} keys), "
-         f"added {added_205}+{added_259} across the two dated ledgers, kept {len(kept)} — "
+         f"added {added_205}+{added_259}+{added_296} across the three dated ledgers, kept {len(kept)} — "
          f"want the derived total and the named ledger sizes")
     assert len(A.ROUTE_RETIRED_CF205_V3) == 16, f"retirement ledger is {len(A.ROUTE_RETIRED_CF205_V3)}, want 16"
+    assert len(A.ROUTE_RETIRED_AD296_V3) == 7, f"AD-296 retirement ledger is {len(A.ROUTE_RETIRED_AD296_V3)}, want 7"
     assert not set(A.ROUTE_RETIRED_CF205_V3) & set(A.ROUTE_SUFFIXES), \
         "a retired key is back on the authorized grammar"
+    assert not set(A.ROUTE_RETIRED_AD296_V3) & set(A.ROUTE_SUFFIXES), \
+        "an AD-296-retired review key is back on the authorized grammar"
     assert set(A.ROUTE_ADDED_CF205_V3) <= set(A.ROUTE_SUFFIXES), "an added key left the grammar"
+    assert set(A.ROUTE_ADDED_AD296_V3) <= set(A.ROUTE_SUFFIXES), "a review-full key left the grammar"
     assert (set(LEGACY_RETIRED_SUFFIXES) | set(STANDALONE_TIER_SUFFIXES) | {"coord-normal"}
             == set(A.ROUTE_RETIRED_CF205_V3)), "the three retirement lists are no longer the 16-key ledger"
     # The SNAPSHOT leg columns agree with the lib's backend law (table-vs-law).
@@ -1880,7 +1895,7 @@ def check_role_tier_matrix(cfg, top_rungs: dict[str, int]) -> list[str]:
         got_effort = params.get("reasoning_effort")
         if got_effort != effort:
             errs.append(f"route:{suffix} reasoning_effort {got_effort!r}, base-row byte {effort!r}"
-                        + (" — the omission IS the matrix cell: the dev/review bases carry no effort "
+                        + (" — the omission IS the matrix cell: the dev/review-full bases carry no effort "
                            "and the composed copy keeps it (lane default answers, D-P11 idiom)"
                            if effort is None else ""))
         eb = params.get("extra_body")
@@ -1894,7 +1909,7 @@ def check_role_tier_matrix(cfg, top_rungs: dict[str, int]) -> list[str]:
 def check_role_tier_fallbacks(cfg) -> list[str]:
     """D15 chain duty, re-scoped by cf-205 C09 (D-P34/D-P35) and re-legged by C13
     (D-P40/D-P42): each composed row rendered BELOW the top rung — the 24 rows on the
-    524288 leg (dev, review, explore, research, plan, code × four tiers) — carries
+    524288 leg (dev, review-full, explore, research, plan, code × four tiers) — carries
     exactly one `context_window_fallbacks` entry hopping to the chain TERMINAL; the 16
     rows on the 1048576 leg are terminal and take none (a terminal-rung entry is itself
     the AC4 error class test_fallback_chain grades). Membership reads the leg RUNG, not
@@ -1969,8 +1984,8 @@ def test_c07_role_tier_matrix_snapshot():
         "teeth: a dropped effort byte on a coord row escaped — composed rows copy the base byte exactly"
     nofb = _role_tier_cfg()
     nofb["router_settings"]["context_window_fallbacks"] = [
-        e for e in nofb["router_settings"]["context_window_fallbacks"] if "route:review-high" not in e]
-    assert any("route:review-high" in e for e in check_role_tier_fallbacks(nofb)), \
+        e for e in nofb["router_settings"]["context_window_fallbacks"] if "route:review-full-high" not in e]
+    assert any("route:review-full-high" in e for e in check_role_tier_fallbacks(nofb)), \
         "teeth: a missing D15 entry for a 524288-rung composed row escaped (chunks/C07.md AC2)"
     terminal = _role_tier_cfg()
     terminal["router_settings"]["context_window_fallbacks"].append(
@@ -2569,8 +2584,8 @@ def test_cf259_d6_ledger_hygiene():
 def check_review_chunk_catalog(rows: dict) -> list[str]:
     """d8 [AC9]: the seven client picks exist and each carries its OWN LEG's
     variant word set — D18 puts the base + tier cells on the q435 leg (the
-    route:review-easy pack) and -hard on the long-context leg (the
-    route:review-hard pack). Comparing the same-suffix route:review twin
+    route:review-full-easy pack) and -hard on the long-context leg (the
+    route:review-full-hard pack). Comparing the same-suffix route:review-full twin
     across packs would grade the wrong word set: five of the seven cells ride
     q435 while their same-variant twins ride flash-tp1 (measured 2026-12-14)."""
     errs: list[str] = []
@@ -2590,9 +2605,9 @@ def check_review_chunk_catalog(rows: dict) -> list[str]:
                         "layers (chart row + client pick), chunks/C03.md AC9")
             continue
         leg = A.route_lane_v3(suffix)
-        twin = find("review-easy" if leg == q435_leg else "review-hard")
+        twin = find("review-full-easy" if leg == q435_leg else "review-full-hard")
         if twin is None:
-            errs.append(f"route:{suffix}: its leg twin ({'review-easy' if leg == q435_leg else 'review-hard'}) is absent")
+            errs.append(f"route:{suffix}: its leg twin ({'review-full-easy' if leg == q435_leg else 'review-full-hard'}) is absent")
             continue
         if new.get("variants") != twin.get("variants"):
             errs.append(f"route:{suffix}: variants {new.get('variants')!r} != its leg twin's "

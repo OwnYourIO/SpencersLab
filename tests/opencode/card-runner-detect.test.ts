@@ -22,7 +22,7 @@
 //   projectCard(card) -> object — the canonical projection (R4 Rank-1 field
 //     law, VERBATIM discipline): title, description, listId, swimlaneId,
 //     checklist (title, finished) pairs in STORED ORDER, custom-field values
-//     NAME-KEYED (slug, Priority — order-independent), labelIds as a SORTED
+//     NAME-KEYED (Sessions, PRs — order-independent), labelIds as a SORTED
 //     SET, archived, the comment ID-SET + newest id (the lexicographic max —
 //     comment timestamps are unreliable, the created_at: null live fact; the
 //     ids are read id-first `x.id ?? x._id` from the camel comments array or,
@@ -346,8 +346,8 @@ const card = (over: Record<string, any> = {}): any => ({
   swimlaneId: "lane-1",
   checklists: [{ title: "Checklist", items: [{ title: "item", finished: false }] }],
   customFields: [
-    { name: "slug", value: "cf-140" },
-    { name: "Priority", value: 3 },
+    { name: "Sessions", value: "cf-140" },
+    { name: "PRs", value: 3 },
   ],
   labelIds: ["lb-b", "lb-a"],
   archived: false,
@@ -369,7 +369,7 @@ const card = (over: Record<string, any> = {}): any => ({
 // items {id, comment, author_id, author_name, created_at, modified_at},
 // stored after dependencies). The field set is never narrowed below this
 // 17-key schema home — all 17 keys ride the fixture (the ones the projection
-// does not consume, like labels and slug_stack, ride too: a narrowed fixture
+// does not consume, like labels and sessions_stack, ride too: a narrowed fixture
 // would let a narrowed reader pass). The comments arm reads the ID-SET from
 // the block's items on this shape and from the camel array on the REST shape
 // — the two vocabularies are ADDITIVE: this fixture family never replaces
@@ -386,9 +386,9 @@ const cardTool = (over: Record<string, any> = {}): any => ({
   parent_id: null,
   label_ids: ["lb-b", "lb-a"],
   labels: { "lb-a": "Label A", "lb-b": "Label B" },
-  custom_fields: { slug: "cf-140", Priority: 3 },
-  slug_stack: ["cf-140"],
-  current_slug: "cf-140",
+  custom_fields: { Sessions: "cf-140", PRs: 3 },
+  sessions_stack: ["cf-140"],
+  current_session: "cf-140",
   checklists: [{ id: "cl-1", title: "Checklist", items: [{ title: "item", finished: false }] }],
   dependencies: [{ to_id: "card-2", type: "blocks", color: "#ff0000" }],
   comments: {
@@ -525,7 +525,7 @@ describe("d2: the canonical projection follows the R4 Rank-1 field law (AC2)", (
   it("custom fields are NAME-KEYED and order-independent", async () => {
     const o = await makeEnv();
     const a = seam("projectCard")(card());
-    const b = seam("projectCard")(card({ customFields: [{ name: "Priority", value: 3 }, { name: "slug", value: "cf-140" }] }));
+    const b = seam("projectCard")(card({ customFields: [{ name: "PRs", value: 3 }, { name: "Sessions", value: "cf-140" }] }));
     assert.equal(JSON.stringify(a), JSON.stringify(b), "swapping the customFields array order must not change the projection (name-keyed map)");
     assert.ok(JSON.stringify(a).includes("cf-140"), "the slug value is present");
     await o.cleanup();
@@ -637,7 +637,7 @@ describe("d3: hashCardProjection — deterministic, sort-blind, order-blind wher
   it("M7 (additive — the camel leg above stays as-is, both shapes exercised): the TOOL's snake_case 17-key payload — a slug edit (the custom_fields name-keyed map), a move (list_id) and a label edit (label_ids) EACH change the projection hash (the camel-only reader freezes all three — the M7 blind fields; the tolerant case-pair reader is the fix). The comments block is ON the payload (cf-169 re-pin of the former no-comments out-of-surface assertion) — its hash arms run below", () => {
     assert.ok("comments" in cardTool(), "17-key law (cf-169 D2): the get_card_details payload carries the comments block — a comment id-set change IS a payload case variant (the block's hash arms are pinned below, the camel array leg above stays)");
     const before = cardTool();
-    assert.notEqual(h(before), h(cardTool({ custom_fields: { slug: "cf-140-y", Priority: 3 } })), "M7 slug bite: a slug edit (the custom_fields name-keyed MAP — not the camel array) is a content change — the hash must move (the camel-only reader ignores the map and freezes it: designed red on the shipped tip)");
+    assert.notEqual(h(before), h(cardTool({ custom_fields: { Sessions: "cf-140-y", Priority: 3 } })), "M7 slug bite: a slug edit (the custom_fields name-keyed MAP — not the camel array) is a content change — the hash must move (the camel-only reader ignores the map and freezes it: designed red on the shipped tip)");
     assert.notEqual(h(before), h(cardTool({ list_id: "list-2" })), "M7 move bite: a move (list_id) is a content change — the hash must move (the camel-only reader reads listId only and freezes it: designed red on the shipped tip)");
     assert.notEqual(h(before), h(cardTool({ label_ids: ["lb-b", "lb-a", "lb-c"] })), "M7 label bite: a label edit (the label_ids SET) is a content change — the hash must move (the camel-only reader reads labelIds only and freezes it: designed red on the shipped tip)");
   });
@@ -681,9 +681,9 @@ describe("d3: hashCardProjection — deterministic, sort-blind, order-blind wher
   it("cf-169 AC3 protection pin (GREEN at base, must STAY green through C03 and after): a payload WITHOUT a comments key — the shipped 16-key tool payload and every v12.99 camel REST document — hashes EXACTLY at its pre-cf-169 literal (every stored published hash survives the patch, no mass re-attribution), and the camel document WITH its [{_id}] array keeps its own literal (the id-first pair is invisible to items that carry no id twin)", () => {
     const { comments: _dropCamel, ...camelNoComments } = card();
     const { comments: _dropTool, ...tool16 } = cardTool();
-    assert.equal(h(camelNoComments), "ead613de244403e0ecb48230de2daf882a9a3c6d631a25ef1cb6a19d65088038", "the comment-free camel REST document hash is frozen at the pre-cf-169 literal");
-    assert.equal(h(tool16), "ead613de244403e0ecb48230de2daf882a9a3c6d631a25ef1cb6a19d65088038", "the 16-key tool payload without the comments key hashes the SAME literal — and the same as the camel twin (the tolerant-decode law's cross-shape consequence, J3)");
-    assert.equal(h(card()), "cebf8ed0480be7e18a9144c0f4b33c4285b2364af20d5aabb7711aabb950b2f6", "the camel document with its [{_id}] array keeps its pre-patch hash too — x.id ?? x._id answers _id for id-less items, so the both-path rows' discriminator is untouched");
+    assert.equal(h(camelNoComments), "2ff7c3ab4322a0aa4e74320990f870c43e4d9ec5ce9e5305cde7742588404025", "the comment-free camel REST document hash is frozen at the pre-cf-169 literal");
+    assert.equal(h(tool16), "2ff7c3ab4322a0aa4e74320990f870c43e4d9ec5ce9e5305cde7742588404025", "the 16-key tool payload without the comments key hashes the SAME literal — and the same as the camel twin (the tolerant-decode law's cross-shape consequence, J3)");
+    assert.equal(h(card()), "81629078ab1c5fafffb39135d0f2ac76abf7ddf24f22f6d8302c3813707052b1", "the camel document with its [{_id}] array keeps its pre-patch hash too — x.id ?? x._id answers _id for id-less items, so the both-path rows' discriminator is untouched");
   });
   it("J2 precedence (pinned, NO flip this round — the canonical-vocabulary decision is C14's): with BOTH spellings present with different values, the CAMEL value wins on every tolerant pair — the read is a first-non-null ?? chain (listId ?? list_id, swimlaneId ?? swimlane_id, parentId ?? parent_id, targetId ?? to_id per dependency edge), an Array.isArray ladder (labelIds over label_ids; the customFields array over the custom_fields map), or an OR (checklist finished || isFinished). The source comment (projectCard's M7 note) claims 'snake preferred' — FALSE: the deterministic precedence is camel first, and this pin records the code's actual behaviour, not a semantic choice. FLAG for C14: the precedence is 'first non-NULL', not 'camel unconditionally' — a present-NULL camel value defers to the snake spelling (asserted below), so a C14 ruling that canonicalizes the snake tool payload would also have to rule the null case; pinning camel-first now cements an ordering the host's own 17-key tool payload would contradict if C14 goes snake-canonical. Both single-vocabulary legs stay exercised (the camel card() leg above, the snake cardTool() leg above) — neither spelling becomes vestigial", () => {
     // listId: camel present-non-null + a different snake value
@@ -1147,7 +1147,7 @@ describe("d14: the B4 interleave window — co-occurrence on one field within on
 
   it(`B4 P8 face A (self-then-human, custom-field): the agent's slug write (self setCustomField @${T_SELF_A_ISO}) swallowing the HUMAN's Priority write (setCustomField @${T_HUMAN_A_ISO}, T2 > T1 > watermark) — both writes land on the one shared projection key customFields ⇒ exactly one forward, classified HUMAN. This is the face the C14-DEFERRED value-equality conjunct was supposed to cover: with the last-writer conjunct landed, the deferral is tolerable — the field's latest-writer order + the time floor gate the suppression, and a name-agnostic value-equality conjunct would be weak anyway (the 7-field slim drops the field NAME). ${STATE_MATRIX}`, async () => {
     const before = card(); // customFields: slug "cf-140", Priority 3
-    const after = card({ customFields: [{ name: "slug", value: "cf-140-a" }, { name: "Priority", value: 5 }] }); // the agent's slug write + the human's Priority write
+    const after = card({ customFields: [{ name: "Sessions", value: "cf-140-a" }, { name: "PRs", value: 5 }] }); // the agent's slug write + the human's Priority write
     const { o, c } = await tick(before, after, [
       { id: "act-self", activityType: "setCustomField", userId: "svc-1", createdAt: T_SELF_A_ISO },
       { id: "act-human", activityType: "setCustomField", userId: "human-9", createdAt: T_HUMAN_A_ISO },
@@ -1156,7 +1156,7 @@ describe("d14: the B4 interleave window — co-occurrence on one field within on
   });
   it(`B4 P8 face B (human-then-self, custom-field) — THE DISCRIMINATOR: the HUMAN's Priority write (setCustomField @${T_HUMAN_B_ISO}) then the agent's slug write (setCustomField @${T_SELF_B_ISO}, T2 > watermark) on the one shared projection key customFields ⇒ exactly one forward, classified HUMAN. ${STATE_MATRIX}`, async () => {
     const before = card(); // customFields: slug "cf-140", Priority 3
-    const after = card({ customFields: [{ name: "slug", value: "cf-140-a" }, { name: "Priority", value: 5 }] });
+    const after = card({ customFields: [{ name: "Sessions", value: "cf-140-a" }, { name: "PRs", value: 5 }] });
     const { o, c } = await tick(before, after, [
       { id: "act-human", activityType: "setCustomField", userId: "human-9", createdAt: T_HUMAN_B_ISO },
       { id: "act-self", activityType: "setCustomField", userId: "svc-1", createdAt: T_SELF_B_ISO },
@@ -1165,7 +1165,7 @@ describe("d14: the B4 interleave window — co-occurrence on one field within on
   });
   it(`B4 P8 face C (suppression-survives, custom-field): a pure self activity last — the agent's slug write (setCustomField @${T_SELF_B_ISO}, strictly after the watermark), nothing after it ⇒ ZERO forwards (the suppression gate is the time floor + last-writer order; the value-equality conjunct remains C14's surface-widening revisit). ${STATE_MATRIX}`, async () => {
     const before = card(); // customFields: slug "cf-140", Priority 3
-    const after = card({ customFields: [{ name: "slug", value: "cf-140-a" }, { name: "Priority", value: 3 }] }); // the agent's slug write only
+    const after = card({ customFields: [{ name: "Sessions", value: "cf-140-a" }, { name: "PRs", value: 3 }] }); // the agent's slug write only
     const { o, c } = await tick(before, after, [
       { id: "act-self", activityType: "setCustomField", userId: "svc-1", createdAt: T_SELF_B_ISO },
     ]);

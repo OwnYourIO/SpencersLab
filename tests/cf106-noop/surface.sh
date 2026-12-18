@@ -551,8 +551,8 @@ if want n3; then
 .rulesync/subagents/agent-coord-pr.md
 .rulesync/subagents/agent-board-coord-local.md
 .rulesync/subagents/agent-board-coord-pr.md
-.rulesync/subagents/agent-dev-local.md
-.rulesync/subagents/agent-dev-pr.md
+.rulesync/subagents/agent-dev.md
+.rulesync/subagents/agent-deploy.md
 .rulesync/subagents/agent-test.md
 .rulesync/subagents/agent-review.md
 .rulesync/subagents/agent-explore.md

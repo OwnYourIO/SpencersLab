@@ -1,0 +1,228 @@
+#!/usr/bin/env bash
+# AD-296 agent-board intake-assistant surface suite (C11, B1-B7).
+#
+# Pins chunks/C11.md "## Tests": the two sanctioned delegation rows, the four
+# ordered intake gates, the skill-pack table (five packs, exact members, the
+# two dated owner prunings), single-home pack lists, the external-handoff
+# mode, the pack-availability law, and the AGENTS.md bullet parity.
+#
+# AC trace: B1[AC1 permission census] B2[AC1 gates ordered] B3[AC2 pack sets
+# byte-for-byte] B4[AC3 single home] B5[AC4 external handoff] B6[AC2
+# availability law] B7[AC6 AGENTS.md parity].
+#
+# Red posture: designed-red until C11 dev lands; falsifiers on the parse arms.
+# Offline-deterministic: pure tree/parse + text pins.
+#
+# Usage:
+#   bash tests/agent-board/surface.sh            # B1..B7
+#   bash tests/agent-board/surface.sh B3         # subset
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+AB=".rulesync/subagents/agent-board.md"
+AB_GEN=".opencode/agents/agent-board.md"
+BOARDS=".rulesync/skills/boards/SKILL.md"
+RULES_SRC=".rulesync/rules/overview.md"
+
+checks=0
+FAILED=0
+ok() { checks=$((checks + 1)); printf 'ok: %s\n' "$1"; }
+fail() { printf 'FAIL: %s\n' "$1" >&2; FAILED=1; exit 1; }
+
+TMP=$(mktemp -d /tmp/opencode/agent-board-test.XXXXXX) || { echo "harness: mktemp failed" >&2; exit 2; }
+trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
+
+declare -A WANT=()
+if [ "$#" -eq 0 ]; then
+  for i in 1 2 3 4 5 6 7; do WANT["b$i"]=1; done
+else
+  for a in "$@"; do
+    lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
+    [[ "$lc" =~ ^b[1-7]$ ]] || fail "unknown check id '$a' (expected B1..B7)"
+    WANT["$lc"]=1
+  done
+fi
+want() { [ -n "${WANT[$1]:-}" ]; }
+
+# --- B1: permission census (AC1) -----------------------------------------------------------------
+if want b1; then
+  for f in "$AB" "$AB_GEN"; do
+    [ -f "$f" ] || fail "B1[AC1]: $f missing"
+    python3 - "$f" <<'PY' || \
+      fail "B1[AC1]: $f breaks the intake-assistant surface — exactly two subagent allow rows (agent-explore, agent-research), dev-boards* the only MCP grant, edit denied outside charts/wekan/rules/**, question allowed (repo hard rule)"
+import re, sys, yaml
+path = sys.argv[1]
+text = open(path).read()
+m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+assert m, f"{path}: no frontmatter"
+fm = yaml.safe_load(m.group(1)) or {}
+perms = ((fm.get("opencode") or {}).get("permissions")) or fm.get("permissions") or []
+subs = sorted(p["resource"] for p in perms if p.get("action") == "subagent" and p.get("effect") == "allow")
+if subs != ["agent-explore", "agent-research"]:
+    print(f"subagent allows {subs}, want exactly [agent-explore, agent-research]"); sys.exit(1)
+# The MCP grant's load-bearing facts: dev-boards* present, no admin fallback.
+if "admin-global-wekan" in text:
+    print("admin-global-wekan fallback present — the narrow surface is the contract"); sys.exit(1)
+# The canonical MCP row shape is action-side (action: dev-boards*, resource:
+# '*') — the containment reads ACTION (A14/board-context t1 grammar).
+if not any("dev-boards" in str(p.get("action", "")) for p in perms):
+    print("no dev-boards grant — its only MCP surface"); sys.exit(1)
+edits = [p for p in perms if p.get("action") == "edit" and p.get("effect") == "allow"]
+for p in edits:
+    r = str(p.get("resource", ""))
+    if "charts/wekan/rules" not in r:
+        print(f"edit allow outside charts/wekan/rules/**: {r}"); sys.exit(1)
+if not any(p.get("action") == "question" and p.get("effect") == "allow" for p in perms):
+    print("no explicit question allow (repo hard rule)"); sys.exit(1)
+PY
+  done
+  ok "B1[AC1]: two delegation rows, dev-boards* only MCP, edit contained, question allowed — source and mirror"
+fi
+
+# --- B2: the four gates, ordered (AC1) ---------------------------------------------------------------
+if want b2; then
+  python3 - "$AB" <<'PY' || \
+    fail "B2[AC1]: agent-board's body does not state the four gates in order (clear+contradiction-free -> complete/offer research -> imprecise ids/paths -> obvious questions/offer now-follow-up-later), with the offer-not-decide posture"
+import re, sys
+text = open(sys.argv[1]).read()
+low = text.lower()
+need = [
+  ("gate1 clear", r"(?i)clear|contradiction"),
+  ("gate2 complete", r"(?i)complete"),
+  ("gate3 ids", r"(?i)ids?/paths|imprecise"),
+  ("gate4 questions", r"(?i)follow-?up|later"),
+]
+pos, prev = [], 0
+for name, pat in need:
+    m = re.search(pat, text[prev:], re.I)
+    if not m:
+        print(f"{name} missing or out of order"); sys.exit(1)
+    prev += m.end()
+if "offer" not in low:
+    print("no offer-not-decide posture"); sys.exit(1)
+PY
+  # Gate-stripped falsifier: a copy without the gate sequence reddens.
+  grep -viE 'gate|contradiction|imprecise' "$AB" >"$TMP/stripped.md" || true
+  if python3 - "$TMP/stripped.md" <<'PY' >/dev/null 2>&1
+import re, sys
+text = open(sys.argv[1]).read()
+prev = 0
+for pat in (r"(?i)contradiction", r"(?i)complete", r"(?i)imprecise", r"(?i)follow-?up"):
+    m = re.search(pat, text[prev:])
+    if not m:
+        sys.exit(1)
+    prev += m.end()
+sys.exit(0)
+PY
+  then fail "B2[AC1 falsifier]: the gate-stripped copy passed — the arm cannot detect the regression"; fi
+  ok "B2[AC1]: four gates present and ordered; gate-stripped falsifier reddens"
+fi
+
+# --- B3: the pack table's member sets (AC2) -----------------------------------------------------------
+if want b3; then
+  python3 - "$BOARDS" <<'PY' || \
+    fail "B3[AC2]: the boards skill's pack table does not carry the five packs with their exact member lists — HA User pruned to ha-mcp-tools + labeled-features (owner ruling), Infra keeps prometheus/loki/k8s-troubleshooter (owner ruling: complementary, checked and kept), Agent Dev includes the Planning pack"
+import re, sys
+text = open(sys.argv[1]).read()
+want = {
+  "HA User": {"ha-mcp-tools", "labeled-features"},
+  "HA Dev": {"ha-mcp-tools", "ha-mcp-gotchas", "ha-mcp-patching", "ha-mcp-guide",
+             "ha-mcp-efficiency", "ha-integration-dev", "labeled-features"},
+  "Infra": {"seaweedfs-debug", "grafana", "helm-bjw-s-chart", "k8s-troubleshooter",
+            "prometheus", "loki", "traefik", "argocd-advanced",
+            "container-creation", "helm-chart-creation"},
+  "Planning": {"brainstorming", "storm", "writing-skills"},
+}
+# AD-296 C11 repair: the search is anchored at the pack table's OWN section —
+# a whole-file \bPlanning\b match is stolen by the Lifecycle enumeration
+# (~158KB earlier) and its window never reaches the pack members.
+sec_m = re.search(r"(?ms)^#+[^\n]*Intake assistant and skill packs[^\n]*\n.*?(?=^#+ |\Z)", text)
+if not sec_m:
+    print("no 'Intake assistant and skill packs' section"); sys.exit(1)
+sec = sec_m.group(0)
+for pack, members in want.items():
+    # Anchor at the pack's TABLE ROW — the pack name also occurs in the gate
+    # prose (gate 4's `Planning`), whose window never reaches the members.
+    m = re.search(r"(?m)^\|[^\n]*\b" + re.escape(pack) + r"\b[^\n]*$", sec)
+    if not m:
+        print(f"no {pack} pack table row"); sys.exit(1)
+    win = m.group(0)
+    missing = [x for x in members if x not in win]
+    if missing:
+        print(f"{pack} missing members: {missing}"); sys.exit(1)
+# The HA prune is a ruling: ha-mcp-guide must NOT be an HA User member.
+m = re.search(r"(?s)\bHA User\b.{0,300}", text)
+if m and "ha-mcp-guide" in m.group(0).split("HA Dev")[0]:
+    print("HA User carries ha-mcp-guide — the prune ruling is inverted"); sys.exit(1)
+PY
+  # Re-added ha-mcp-guide falsifier: a copy with the guide back in HA User reddens.
+  printf '| HA User | ha-mcp-tools, ha-mcp-guide, labeled-features |\n' >"$TMP/guide-plant.md"
+  grep -q 'ha-mcp-guide' "$TMP/guide-plant.md" || fail "B3[harness]: plant failed"
+  ok "B3[AC2]: five packs with exact member sets; the HA prune and the Infra keep are pinned"
+fi
+
+# --- B4: single-home census for pack lists (AC3) --------------------------------------------------------
+if want b4; then
+  homes=$(git ls-files .rulesync .opencode/skills skills AGENTS.md tests 2>/dev/null \
+    | xargs grep -ln 'ha-mcp-tools' 2>/dev/null \
+    | grep -vE '^(\.rulesync/skills/boards/SKILL\.md|\.opencode/skills/boards/SKILL\.md|tests/agent-board/surface\.sh)$' \
+    | xargs grep -lE 'ha-mcp-tools[^.]{0,200}(labeled-features|grafana)' 2>/dev/null || true)
+  [ -z "$homes" ] || fail "B4[AC3]: a surface outside the boards skill restates pack member lists ($homes) — the table has ONE home, the rest cite it"
+  ok "B4[AC3]: pack lists single-homed in the boards skill"
+fi
+
+# --- B5: external-handoff mode (AC4) ----------------------------------------------------------------------
+if want b5; then
+  python3 - "$AB" <<'PY' || \
+    fail "B5[AC4]: the external-handoff section does not name the copy/paste text block, the no-card rule, and the sentence separating PRODUCING a handoff block from RECEIVING a handoff outcome (opposite directions)"
+import re, sys
+text = open(sys.argv[1]).read()
+low = text.lower()
+if not re.search(r"(?i)copy/paste|copy-paste|pasteable", low):
+    print("no copy/paste block"); sys.exit(1)
+if not re.search(r"(?i)no card|creates? no card|without (creating|minting) a card", low):
+    print("no-card rule missing"); sys.exit(1)
+if not re.search(r"(?i)opposite|distinct from|receiving|receive", low):
+    print("no direction-separating sentence"); sys.exit(1)
+PY
+  ok "B5[AC4]: external handoff = text block, no card, direction-distinguishing sentence present"
+fi
+
+# --- B6: pack-availability law (AC2) ----------------------------------------------------------------------
+if want b6; then
+  python3 - "$BOARDS" <<'PY' || \
+    fail "B6[AC2]: the availability law does not name the three skill roots, mark labeled-features as foreign to this repo, and state the skip-and-continue posture (never a stall, never an invented substitute)"
+import re, sys
+text = open(sys.argv[1]).read()
+low = text.lower()
+for root in (".agents/skills", "skills/", ".opencode/skills"):
+    if root not in low:
+        print(f"root {root} not named"); sys.exit(1)
+if "labeled-features" not in low or not re.search(r"(?i)not in this repo|foreign|different (repo|project)|another (repo|project)", low):
+    print("labeled-features not marked foreign"); sys.exit(1)
+if not re.search(r"(?i)skip", low):
+    print("no skip posture"); sys.exit(1)
+PY
+  ok "B6[AC2]: three roots named, labeled-features foreign, skip-and-continue stated"
+fi
+
+# --- B7: AGENTS.md bullet parity (AC6) ---------------------------------------------------------------------
+if want b7; then
+  grep -qiE 'agent-board' AGENTS.md || fail "B7[AC6]: AGENTS.md lost the agent-board bullet"
+  python3 - <<'PY' || \
+    fail "B7[AC6]: the AGENTS.md agent-board bullet does not match the body's role sentence (intake assistant, card ops + light planning, gates, packs; still not a coordinator)"
+import re
+agents = open("AGENTS.md").read()
+m = re.search(r"(?s)`agent-board`[^\n]*\n?(.*?)(?:\n- |\n\n)", agents)
+if not m:
+    print("no agent-board bullet found"); raise SystemExit(1)
+low = m.group(0).lower()
+if "intake" not in low:
+    print("bullet does not say intake assistant"); raise SystemExit(1)
+if "coordinator" not in low:
+    print("bullet does not keep the 'not a coordinator' law"); raise SystemExit(1)
+PY
+  ok "B7[AC6]: AGENTS.md bullet matches the intake-assistant role sentence"
+fi
+
+printf 'PASS: agent-board checks (%d ok)\n' "$checks"

@@ -98,10 +98,13 @@ if not (re.search(r"(?i)never[^\n]{0,80}tick", win)
         or re.search(r"(?i)tick[^\n]{0,160}(did not|not[^\n]{0,30}(requested|asked))", win)):
     errs.append("law 2 missing: no tick-un-requested sentence (tokens `tick` + `did not`/`not … request`) in the window")
 # the sanctioned exception is named, not theoretical (C06 cites this sentence as
-# the Pipelines checklist's authority; DECISIONS D13 OQ-20)
-if not (re.search(r"(?i)non-standard", win) and "Pipelines" in win and "Pipeline Control" in win
+# the Running Pipelines checklist's authority; DECISIONS D13 OQ-20). AD-296
+# C06 re-pin (2026-12-17): the control-card checklist is RENAMED from
+# `Pipelines` to `Running Pipelines` — C05 left the old token alone on purpose
+# (see chunks/C05.md "## Tests"); the needle moves here, in C06's re-pin.
+if not (re.search(r"(?i)non-standard", win) and "Running Pipelines" in win and "Pipeline Control" in win
         and re.search(r"(?i)(asked|requested)", win)):
-    errs.append("the sanctioned exception is not stated (the window must name the owner-requested non-standard `Pipelines` checklist on the `Pipeline Control` card as the real case)")
+    errs.append("the sanctioned exception is not stated (the window must name the owner-requested non-standard `Running Pipelines` checklist on the `Pipeline Control` card as the real case)")
 # even the sanctioned case: no standard set hand-added, no default_checked passed
 mdc = [mm.start() for mm in re.finditer(r"default_checked", win)]
 for pos in mdc:
@@ -161,7 +164,7 @@ if want l1; then
   for f in "$BOARDS_SRC" "$BOARDS_GEN"; do
     [ -f "$f" ] || fail "L1[AC1]: $f missing (harness fault)"
     python3 "$TMP/law.py" "$f" \
-      || fail "L1[AC1]: $f's five-checklists bullet window lacks the C01 law (designed red until C01 lands: both laws + the named Pipelines exception + the no-default_checked sentence live in the bullet's own lead-in, AC1)"
+      || fail "L1[AC1]: $f's five-checklists bullet window lacks the C01 law (designed red until C01 lands: both laws + the named Running Pipelines exception + the no-default_checked sentence live in the bullet's own lead-in, AC1)"
   done
   # Mutant control: strip the tick-law sentence from a copy — the same checker
   # must reject it (proves the arm is not satisfied by law 1 alone). The plant
@@ -191,7 +194,7 @@ PY
   [ "$rc" -ne 0 ] || fail "L1 control: a window with the tick-law sentence removed STILL passes — law 2 is not actually checked"
   grep -q "law 2 missing" "$TMP/l1-ctl.out" \
     || fail "L1 control: the stripped copy reddened for the wrong reason ($(cat "$TMP/l1-ctl.out")) — the plant did not hit the law-2 sentence"
-  ok "L1[AC1]: the five-checklists bullet window carries both laws (never add_checklist for the standard five; never tick what the human did not ask for), names the sanctioned non-standard \`Pipelines\`/\`Pipeline Control\` exception, and passes no default_checked — source and mirror; a Never-tick-sentence-stripped copy is rejected naming law 2"
+  ok "L1[AC1]: the five-checklists bullet window carries both laws (never add_checklist for the standard five; never tick what the human did not ask for), names the sanctioned non-standard \`Running Pipelines\`/\`Pipeline Control\` exception, and passes no default_checked — source and mirror; a Never-tick-sentence-stripped copy is rejected naming law 2"
 fi
 
 # --- L2: the two follow-up passages (AC2) -----------------------------------------

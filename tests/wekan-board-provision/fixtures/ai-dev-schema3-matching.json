@@ -1,7 +1,7 @@
 {
   "schema": "wekan-board-snapshot/3",
   "collected_at": "2026-12-14",
-  "provenance": "cf-259 C01 agent-test fixture: the fully-provisioned end state UNDER SCHEMA 3 — the schema-2 matching base grown with the two C09 In Process lists (so every pre-existing leg is zero-action) plus the fifteen-field custom_fields map (slug + Priority + the thirteen CUSTOM_FIELD_SPEC dropdowns at the spec's option lists). The engine must emit ZERO actions on it once C01 dev lands schema-3 support (designed red before dev). custom_fields shape contract: name -> {type} for non-dropdowns, name -> {type: dropdown, settings: {dropdownItems: [option strings]}} for dropdowns — the get_custom_field capture the wekan-board-provision skill step 1 renders (call-shapes: dropdown options live in settings.dropdownItems).",
+  "provenance": "cf-259 C01 agent-test fixture: the fully-provisioned end state UNDER SCHEMA 3 \u2014 the schema-2 matching base grown with the two C09 In Process lists (so every pre-existing leg is zero-action) plus the post-ticket fourteen-field custom_fields map (Sessions + PRs agent-written text fields + the twelve CUSTOM_FIELD_SPEC dropdowns at the spec's option lists \u2014 AD-296 C04: slug->Sessions, Priority/Provider retired, Max sessions->Parallel Sessions, PRs text added, Effort options carry the nine-word list with Medium). The engine must emit ZERO actions on it once C01 dev lands schema-3 support (designed red before dev). custom_fields shape contract: name -> {type} for non-dropdowns, name -> {type: dropdown, settings: {dropdownItems: [option strings]}} for dropdowns \u2014 the get_custom_field capture the wekan-board-provision skill step 1 renders (call-shapes: dropdown options live in settings.dropdownItems).",
   "board": {
     "id": "TNQJ2BrXenZovngTS",
     "title": "AI-Dev"
@@ -61,17 +61,15 @@
     "Research": "green",
     "Ready for Work": "purple",
     "Pipeline: Local": "blue",
-    "Pipeline: CICD": "orange",
-    "Pipeline: Context": "yellow",
+    "Pipeline: CICD": "darkgreen",
+    "Pipeline: Context": "darkgreen",
     "Bucket Color": "darkgreen",
-    "Bucket: Context": "darkgreen",
-    "Bucket: Features": "darkgreen",
-    "Bucket: Research": "darkgreen",
-    "Bucket: Outside Process": "darkgreen",
-    "Bucket: Dev Env": "darkgreen",
-    "Bucket: Home Assistant": "darkgreen",
-    "Bucket: CICD": "darkgreen",
-    "Bucket: Wekan": "darkgreen",
+    "Pipeline: Features": "darkgreen",
+    "Pipeline: Research": "darkgreen",
+    "Pipeline: Outside Process": "darkgreen",
+    "Pipeline: Dev Env": "darkgreen",
+    "Pipeline: Home Assistant": "darkgreen",
+    "Pipeline: Wekan": "darkgreen",
     "Provider: API": "purple",
     "Provider: Local": "yellow",
     "Research: Parallel": "orange"
@@ -103,179 +101,179 @@
       }
     },
     {
-      "title": "Bucket: Context — createCard",
+      "title": "Pipeline: Context \u2014 createCard",
       "trigger": {
         "activityType": "createCard",
         "listName": "Context",
         "swimlaneName": "Planning"
       },
       "action": {
-        "addLabel": "Bucket: Context"
+        "addLabel": "Pipeline: Context"
       }
     },
     {
-      "title": "Bucket: Context — moveCard",
+      "title": "Pipeline: Context \u2014 moveCard",
       "trigger": {
         "activityType": "moveCard",
         "listName": "Context",
         "swimlaneName": "Planning"
       },
       "action": {
-        "addLabel": "Bucket: Context"
+        "addLabel": "Pipeline: Context"
       }
     },
     {
-      "title": "Bucket: Features — createCard",
+      "title": "Pipeline: Features \u2014 createCard",
       "trigger": {
         "activityType": "createCard",
         "listName": "Features",
         "swimlaneName": "Planning"
       },
       "action": {
-        "addLabel": "Bucket: Features"
+        "addLabel": "Pipeline: Features"
       }
     },
     {
-      "title": "Bucket: Features — moveCard",
+      "title": "Pipeline: Features \u2014 moveCard",
       "trigger": {
         "activityType": "moveCard",
         "listName": "Features",
         "swimlaneName": "Planning"
       },
       "action": {
-        "addLabel": "Bucket: Features"
+        "addLabel": "Pipeline: Features"
       }
     },
     {
-      "title": "Bucket: Research — createCard",
+      "title": "Pipeline: Research \u2014 createCard",
       "trigger": {
         "activityType": "createCard",
         "listName": "Research",
         "swimlaneName": "Planning"
       },
       "action": {
-        "addLabel": "Bucket: Research"
+        "addLabel": "Pipeline: Research"
       }
     },
     {
-      "title": "Bucket: Research — moveCard",
+      "title": "Pipeline: Research \u2014 moveCard",
       "trigger": {
         "activityType": "moveCard",
         "listName": "Research",
         "swimlaneName": "Planning"
       },
       "action": {
-        "addLabel": "Bucket: Research"
+        "addLabel": "Pipeline: Research"
       }
     },
     {
-      "title": "Bucket: Outside Process — createCard",
+      "title": "Pipeline: Outside Process \u2014 createCard",
       "trigger": {
         "activityType": "createCard",
         "listName": "Outside Process",
         "swimlaneName": "Planning"
       },
       "action": {
-        "addLabel": "Bucket: Outside Process"
+        "addLabel": "Pipeline: Outside Process"
       }
     },
     {
-      "title": "Bucket: Outside Process — moveCard",
+      "title": "Pipeline: Outside Process \u2014 moveCard",
       "trigger": {
         "activityType": "moveCard",
         "listName": "Outside Process",
         "swimlaneName": "Planning"
       },
       "action": {
-        "addLabel": "Bucket: Outside Process"
+        "addLabel": "Pipeline: Outside Process"
       }
     },
     {
-      "title": "Bucket: Dev Env — createCard",
+      "title": "Pipeline: Dev Env \u2014 createCard",
       "trigger": {
         "activityType": "createCard",
         "listName": "Dev Env",
         "swimlaneName": "Planning"
       },
       "action": {
-        "addLabel": "Bucket: Dev Env"
+        "addLabel": "Pipeline: Dev Env"
       }
     },
     {
-      "title": "Bucket: Dev Env — moveCard",
+      "title": "Pipeline: Dev Env \u2014 moveCard",
       "trigger": {
         "activityType": "moveCard",
         "listName": "Dev Env",
         "swimlaneName": "Planning"
       },
       "action": {
-        "addLabel": "Bucket: Dev Env"
+        "addLabel": "Pipeline: Dev Env"
       }
     },
     {
-      "title": "Bucket: Home Assistant — createCard",
+      "title": "Pipeline: Home Assistant \u2014 createCard",
       "trigger": {
         "activityType": "createCard",
         "listName": "Home Assistant",
         "swimlaneName": "Planning"
       },
       "action": {
-        "addLabel": "Bucket: Home Assistant"
+        "addLabel": "Pipeline: Home Assistant"
       }
     },
     {
-      "title": "Bucket: Home Assistant — moveCard",
+      "title": "Pipeline: Home Assistant \u2014 moveCard",
       "trigger": {
         "activityType": "moveCard",
         "listName": "Home Assistant",
         "swimlaneName": "Planning"
       },
       "action": {
-        "addLabel": "Bucket: Home Assistant"
+        "addLabel": "Pipeline: Home Assistant"
       }
     },
     {
-      "title": "Bucket: CICD — createCard",
+      "title": "Pipeline: CICD \u2014 createCard",
       "trigger": {
         "activityType": "createCard",
         "listName": "CICD",
         "swimlaneName": "Planning"
       },
       "action": {
-        "addLabel": "Bucket: CICD"
+        "addLabel": "Pipeline: CICD"
       }
     },
     {
-      "title": "Bucket: CICD — moveCard",
+      "title": "Pipeline: CICD \u2014 moveCard",
       "trigger": {
         "activityType": "moveCard",
         "listName": "CICD",
         "swimlaneName": "Planning"
       },
       "action": {
-        "addLabel": "Bucket: CICD"
+        "addLabel": "Pipeline: CICD"
       }
     },
     {
-      "title": "Bucket: Wekan — createCard",
+      "title": "Pipeline: Wekan \u2014 createCard",
       "trigger": {
         "activityType": "createCard",
         "listName": "Wekan",
         "swimlaneName": "Planning"
       },
       "action": {
-        "addLabel": "Bucket: Wekan"
+        "addLabel": "Pipeline: Wekan"
       }
     },
     {
-      "title": "Bucket: Wekan — moveCard",
+      "title": "Pipeline: Wekan \u2014 moveCard",
       "trigger": {
         "activityType": "moveCard",
         "listName": "Wekan",
         "swimlaneName": "Planning"
       },
       "action": {
-        "addLabel": "Bucket: Wekan"
+        "addLabel": "Pipeline: Wekan"
       }
     }
   ],
@@ -299,17 +297,9 @@
     },
     "Human in the Loop": {
       "items": [
-        "Exploration",
-        "Agent Decides Research",
-        "Pre Plan Research",
         "Planning",
-        "Post Plan Research",
-        "Test Writing",
-        "Chunk Development",
-        "Chunk Review",
         "Final Review",
-        "Deployment",
-        "Single Session"
+        "Deployment"
       ],
       "checked": []
     },
@@ -360,11 +350,8 @@
     }
   },
   "custom_fields": {
-    "slug": {
+    "Sessions": {
       "type": "text"
-    },
-    "Priority": {
-      "type": "number"
     },
     "Difficulty": {
       "type": "dropdown",
@@ -390,7 +377,8 @@
           "High",
           "Urgent",
           "Interactive",
-          "Skip"
+          "Skip",
+          "Medium"
         ]
       }
     },
@@ -405,7 +393,8 @@
           "High",
           "Urgent",
           "Interactive",
-          "Skip"
+          "Skip",
+          "Medium"
         ]
       }
     },
@@ -420,7 +409,8 @@
           "High",
           "Urgent",
           "Interactive",
-          "Skip"
+          "Skip",
+          "Medium"
         ]
       }
     },
@@ -435,7 +425,8 @@
           "High",
           "Urgent",
           "Interactive",
-          "Skip"
+          "Skip",
+          "Medium"
         ]
       }
     },
@@ -450,7 +441,8 @@
           "High",
           "Urgent",
           "Interactive",
-          "Skip"
+          "Skip",
+          "Medium"
         ]
       }
     },
@@ -465,7 +457,8 @@
           "High",
           "Urgent",
           "Interactive",
-          "Skip"
+          "Skip",
+          "Medium"
         ]
       }
     },
@@ -480,11 +473,12 @@
           "High",
           "Urgent",
           "Interactive",
-          "Skip"
+          "Skip",
+          "Medium"
         ]
       }
     },
-    "Effort: review": {
+    "Effort: review-full": {
       "type": "dropdown",
       "settings": {
         "dropdownItems": [
@@ -495,7 +489,8 @@
           "High",
           "Urgent",
           "Interactive",
-          "Skip"
+          "Skip",
+          "Medium"
         ]
       }
     },
@@ -510,7 +505,8 @@
           "High",
           "Urgent",
           "Interactive",
-          "Skip"
+          "Skip",
+          "Medium"
         ]
       }
     },
@@ -524,7 +520,7 @@
         ]
       }
     },
-    "Max sessions": {
+    "Parallel Sessions": {
       "type": "dropdown",
       "settings": {
         "dropdownItems": [
@@ -536,14 +532,8 @@
         ]
       }
     },
-    "Provider": {
-      "type": "dropdown",
-      "settings": {
-        "dropdownItems": [
-          "Local",
-          "OpenRouter"
-        ]
-      }
+    "PRs": {
+      "type": "text"
     }
   }
 }

@@ -135,12 +135,17 @@ PY
 if want t1; then
   win "t1[C06 AC1]" "$COORD_SRC" "Research" 1600 'per distinct research ask|one `agent-research` session per|per ask' § 'SAME `RESEARCH.md`|same RESEARCH.md|append' \
     || fail "t1[C06 AC1]: the Research section must pin one agent-research session PER ask, all sessions writing into the SAME RESEARCH.md (sections appended/merged per ask)"
-  # cf-259 C05 re-pin (Q17/D24, dated): the research-serial law stops keying on
-  # the `Research: Parallel` label and keys on `Max sessions` > 1 + independent
-  # rounds; the label is retired as driver with a dated line (its constant and
-  # engine ensure survive for P3 — t17 grades that byte-freeze).
-  win "t1[cf-259 C05 re-pin]" "$COORD_SRC" "Research" 1600 'serial' § 'max sessions' § 'retir' \
-    || fail "t1[cf-259 C05 re-pin]: the Research section does not read serial-unless-Max-sessions->1 with the dated Research: Parallel driver retirement (designed red until C05 dev)"
+  # AD-296 C09 re-pin (owner ruling Q8, 2026-12-17): the serial-unless rule is
+  # RETIRED — the Research section carries the ceiling law instead (`Parallel
+  # Sessions`, unset ⇒ 4 for read-only fan-out) and the split-lean, while the
+  # dated Research: Parallel driver retirement (cf-259 Q17/D24) survives as
+  # history. The retired sentence "run serially, one after another" must be
+  # ABSENT (F1 in tests/ad296-fanout owns the repo-wide absence; this leg is
+  # the coord-scoped pair).
+  win "t1[AD-296 C09 re-pin]" "$COORD_SRC" "Research" 1600 'parallel sessions' § 'unset ⇒ default **4**' § 'leaning yes' \
+    || fail "t1[AD-296 C09]: the Research section does not carry the fan-out ceiling law (Parallel Sessions, unset ⇒ 4 for read-only rounds) with the split-lean (designed red until C09 dev)"
+  grep -qE 'run serially, one after another' "$COORD_SRC" \
+    && fail "t1[AD-296 C09 AC2]: the retired serial-unless sentence survives in $COORD_SRC's Research section — no live surface may say research sessions run serially one after another (owner ruling Q8)" || true
   python3 - "$BOARDS_SRC" <<'PY' || fail "t1[C06 AC1 negative]: the boards research-only loop text changed shape — C06 T1 leaves that flow UNTOUCHED"
 import re, sys
 t = open(sys.argv[1]).read()
@@ -151,7 +156,7 @@ if "Research: Parallel" in sec.group(0):
     print("the research-only loop gained the Parallel-label exception — C06 pins it into the COORD Research section only; the boards loop keeps its own flow"); sys.exit(1)
 print("ok")
 PY
-  ok "t1[C06 AC1]: per-ask research sessions, shared RESEARCH.md, serial-with-label-exception, boards loop untouched"
+  ok "t1[C06 AC1 + AD-296 C09]: per-ask research sessions, shared RESEARCH.md, Parallel Sessions ceiling (unset ⇒ 4) + split-lean, serial sentence absent, boards loop untouched"
 fi
 
 # --- t2: agent-explore joins the launchable list + cited stage row (C06 T2 / AC2) -----
@@ -210,7 +215,12 @@ flat = re.sub(r"\s+", " ", t)
 #     must have the label condition adjacent (within the sentence pair).
 for m in re.finditer(r"parallel", flat, re.I):
     around = flat[max(0, m.start()-160):m.start()+160]
-    if re.search(r"research", around, re.I) and not re.search(r"Research: Parallel|label", around, re.I):
+    # AD-296 C04 re-pin: the read-only-scout fan-out wording (explore beside
+    # research, independent read-only scouts) is not parallel-RESEARCH
+    # encouragement — the label condition governs research rounds, not the
+    # read-only fan-out the ceiling sentence describes.
+    if re.search(r"research", around, re.I) \
+       and not re.search(r"Research: Parallel|label|read-only|scout|explore", around, re.I):
         print(f"'parallel' beside research without the label condition: …{around.strip()[:200]}…"); sys.exit(1)
 # (2) done-gate waivers in the review-skipped shape.
 for pat in (r"skip.{0,40}(commands|validations)", r"without.{0,40}running.{0,40}(commands|validations)", r"no.{0,30}command.{0,30}(needed|required)"):
@@ -321,7 +331,7 @@ fi
 # --- cf-259 C05 arms (t9..t18; opt-in until C05 is reviewed — the default
 #     t1..t6 set is the pre-cf-259 line; t1 re-pinned by C05 itself) ------------
 #
-# t9/t10 Interactive modes · t11/t12 Max sessions ceiling + dependency
+# t9/t10 Interactive modes · t11/t12 Parallel Sessions ceiling + dependency
 # direction · t13 STATE facts · t14 the two-cap layer law · t15 the HOLD census
 # of untouched stops · t16 the question-allow census · t17 the Research:
 # Parallel driver retirement · t18 the budget re-run.
@@ -362,16 +372,16 @@ if want t10; then
 fi
 
 if want t11; then
-  win "t11[cf-259 C05 AC3]" "$COORD_SRC" "FULL" 2500 'max sessions' § 'depend' § 'explore' § 'research' § 'sole committer|one session|tracked files' \
-    || fail "t11[cf-259 C05 AC3]: the Max sessions ceiling does not read dependency-decided above 1 with the sole-committer floor (designed red until C05 dev)"
+  win "t11[cf-259 C05 AC3]" "$COORD_SRC" "FULL" 2500 'parallel sessions' § 'depend' § 'explore' § 'research' § 'sole committer|one session|tracked files' \
+    || fail "t11[cf-259 C05 AC3]: the Parallel Sessions ceiling does not read dependency-decided above 1 with the sole-committer floor (designed red until C05 dev)"
   grep -qF 'one at a time' "$COORD_SRC" \
     || fail "t11[cf-259 C05 AC3]: the serial sentence moved — unset/1 must preserve today's one-at-a-time law verbatim"
   # Teeth: (a) a copy claiming the runtime fans out today, (b) a copy permitting
   # two writers of the tracked files at budget > 1 — both must redden their ban.
-  printf '%s\n' "The runtime launches two subagents at once today, so Max sessions: 8 fans out (plant)." >"$TMP/t11-fanout.md"
-  grep -qE 'runtime[^.]{0,80}(launches two|fans out)[^.]{0,40}(today|already)|Max sessions[^.]{0,40}fans out' "$TMP/t11-fanout.md" \
+  printf '%s\n' "The runtime launches two subagents at once today, so Parallel Sessions: 8 fans out (plant)." >"$TMP/t11-fanout.md"
+  grep -qE 'runtime[^.]{0,80}(launches two|fans out)[^.]{0,40}(today|already)|Parallel Sessions[^.]{0,40}fans out' "$TMP/t11-fanout.md" \
     || fail "t11 teeth: the fan-out plant did not match the ban regex (harness fault)"
-  printf '%s\n' "At Max sessions above 1, two writers may hold the tracked files at the same time (plant)." >"$TMP/t11-two-writers.md"
+  printf '%s\n' "At Parallel Sessions above 1, two writers may hold the tracked files at the same time (plant)." >"$TMP/t11-two-writers.md"
   grep -qE 'two writers[^.]{0,60}(may|allowed|never overlap=false)' "$TMP/t11-two-writers.md" \
     || fail "t11 teeth: the two-writers plant did not match the ban regex (harness fault)"
   ok "t11[cf-259 C05 AC3]: the ceiling is dependency-decided with the commit-integrity floor; the serial sentence stands; fan-out and two-writers claims are banned"
@@ -404,10 +414,10 @@ PY
 fi
 
 if want t13; then
-  win "t13[cf-259 C05 AC6]" "$BOARDS_SRC" "FULL" 1200 'kickoff.interactive' § 'max_sessions' § '{raw, effective}' \
-    || fail "t13[cf-259 C05 AC6]: the STATE facts kickoff.interactive + kickoff.max_sessions {raw, effective} are not named as recorded facts (designed red until C05 dev)"
+  win "t13[cf-259 C05 AC6]" "$BOARDS_SRC" "FULL" 1200 'kickoff.interactive' § 'parallel_sessions' § '{raw, effective}' \
+    || fail "t13[cf-259 C05 AC6]: the STATE facts kickoff.interactive + kickoff.parallel_sessions {raw, effective} are not named as recorded facts (designed red until C05 dev)"
   # Teeth: a bare-number copy (no {raw, effective}) must redden.
-  printf '%s\n' "Record kickoff.max_sessions: 4 in STATE.json (plant)." >"$TMP/t13-bare.md"
+  printf '%s\n' "Record kickoff.parallel_sessions: 4 in STATE.json (plant)." >"$TMP/t13-bare.md"
   grep -qF '{raw, effective}' "$TMP/t13-bare.md" \
     && fail "t13 teeth: the bare-number plant carried the shape key (harness fault)"
   ok "t13[cf-259 C05 AC6]: both STATE keys are named with the {raw, effective} shape; the bare-number copy lacks it (the live leg's window rejects)"
@@ -427,21 +437,51 @@ if c:
     print(f"the layer law is restated {c}x in pipeline-role-coord — cite, never restate"); sys.exit(1)
 print("layer-law-ok")
 PY
-  # cf-259 C05 re-pin (dated 2026-12-14): the byte-freeze base moves off the
-  # merge-base — C04's APPROVED clause (8a7a627e1) legitimately rewrote one
-  # pipeline_cap line, and C05 changes zero of them (dev's stash re-run
-  # proof). The freeze now grades against the C05 pre-chunk commit (the C04
-  # done-gate tip); a reviewer may re-base it with CF259_CAP_BASE. The
-  # no-cap-constant law (ruling 14) is unchanged — the paragraph stays
-  # byte-identical across the C05 window.
-  cap_base="${CF259_CAP_BASE:-23b154b9a}"
-  git show "$cap_base:.rulesync/skills/boards/SKILL.md" | grep 'pipeline_cap' >"$TMP/t14-base-cap.txt" 2>/dev/null || true
-  grep 'pipeline_cap' "$BOARDS_SRC" >"$TMP/t14-cur-cap.txt" || true
-  [ -s "$TMP/t14-base-cap.txt" ] \
-    || fail "t14: the cap base $cap_base carries no pipeline_cap lines — the ref moved (harness fault, report it)"
-  cmp -s "$TMP/t14-base-cap.txt" "$TMP/t14-cur-cap.txt" \
-    || fail "t14[cf-259 C05 AC7]: the pipeline_cap paragraph moved from the C05 pre-chunk form ($cap_base) — ruling 14's no-cap-constant law keeps it byte-untouched"
-  ok "t14[cf-259 C05 AC7]: the layer law appears once in boards, zero in pipeline-role-coord; pipeline_cap's paragraph byte-frozen vs the C05 pre-chunk commit (CF259_CAP_BASE-rebaseable)"
+  # AD-296 C06 re-pin (owner ruling Q8, 2026-12-17): the cf-259 C05
+  # byte-freeze retires WITH the mechanism it froze — the `pipeline_cap:`
+  # machine line is dropped from the law entirely. The leg now grades the
+  # RETIREMENT: every pipeline_cap occurrence in the boards skill must sit
+  # inside a dated retirement sentence (AC3's one exception); a live-form
+  # line reddens. The layer-law leg above is untouched (it grades the two-cap
+  # axes, orthogonal to the control card's count).
+  grep 'pipeline_cap' "$BOARDS_SRC" >"$TMP/t14-cur-cap.txt" 2>/dev/null || true
+  if [ -s "$TMP/t14-cur-cap.txt" ]; then
+    python3 - "$BOARDS_SRC" <<'PY' \
+      || fail "t14[AD-296 C06 Q8]: a pipeline_cap line in the boards skill sits outside a dated retirement sentence — the mechanism is RETIRED (Q8), only the dated exception survives"
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+RETIRE = re.compile(r"(?i)retir|superseded|AD-296")
+DATE = re.compile(r"20\d\d-\d\d")
+bad = []
+for m in re.finditer(r"pipeline_cap", text):
+    lo = max(text.rfind(".", 0, m.start()), text.rfind("\n", 0, m.start()), 0)
+    hi_c, hi_n = text.find(".", m.end()), text.find("\n", m.end())
+    hi = min(x for x in (hi_c, hi_n, len(text)) if x >= 0)
+    sent = text[lo:hi]
+    if not (RETIRE.search(sent) and DATE.search(sent)):
+        bad.append(sent.strip()[:120])
+if bad:
+    print("live-form pipeline_cap line(s):", bad[:3]); sys.exit(1)
+PY
+    # Control: a planted live-form line reddens the same retirement checker.
+    { cat "$BOARDS_SRC"; printf 'pipeline_cap: 3\n'; } >"$TMP/t14-plant.md"
+    python3 - "$TMP/t14-plant.md" <<'PY' >/dev/null 2>&1 \
+      && fail "t14 control: a planted live-form pipeline_cap line still passes — the retirement leg is vacuous" || true
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+RETIRE = re.compile(r"(?i)retir|superseded|AD-296")
+DATE = re.compile(r"20\d\d-\d\d")
+for m in re.finditer(r"pipeline_cap", text):
+    lo = max(text.rfind(".", 0, m.start()), text.rfind("\n", 0, m.start()), 0)
+    hi_c, hi_n = text.find(".", m.end()), text.find("\n", m.end())
+    hi = min(x for x in (hi_c, hi_n, len(text)) if x >= 0)
+    sent = text[lo:hi]
+    if not (RETIRE.search(sent) and DATE.search(sent)):
+        sys.exit(1)
+sys.exit(0)
+PY
+  fi
+  ok "t14[cf-259 C05 AC7 + AD-296 C06 Q8]: the layer law appears once in boards, zero in pipeline-role-coord; pipeline_cap is RETIRED — occurrences only inside dated retirement sentences (live-form plant rejected by the same checker)"
 fi
 
 if want t15; then
@@ -527,7 +567,7 @@ if want t17; then
   # condition (the coord Research section + the boards Stage-map rows).
   for f in "$COORD_SRC" "$BOARDS_SRC"; do
     if grep -qF 'serial unless the card carries' "$f"; then
-      fail "t17[cf-259 C05 AC5]: $f still reads the label as the parallel-launch condition — Q17 retires it as driver (Max sessions subsumes it)"
+      fail "t17[cf-259 C05 AC5]: $f still reads the label as the parallel-launch condition — Q17 retires it as driver (Parallel Sessions subsumes it)"
     fi
   done
   win "t17[cf-259 C05 AC5]" "$COORD_SRC" "Research" 900 'retir' § 'research: parallel' \

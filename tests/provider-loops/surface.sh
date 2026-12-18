@@ -455,7 +455,9 @@ if want t8; then
 import os, sys
 d = sys.argv[1]
 names = sorted(n for n in os.listdir(d) if n.endswith(".md") and os.path.isfile(os.path.join(d, n)))
-want = sorted(["pipeline-worker.md", "card-reconcile.md"])
+# AD-296 C12: renovate-followup.md joins the roster (third file, disabled,
+# Q11 placeholder model) — cf178-loops S6 pins the same end state.
+want = sorted(["pipeline-worker.md", "card-reconcile.md", "renovate-followup.md"])
 errs = []
 extra = [n for n in names if n not in want]
 missing = [n for n in want if n not in names]
@@ -615,13 +617,13 @@ fi
 # --- t11 [cf-259 C04 e3]: the provider chain — field -> label -> ask -----------
 #
 # Opt-in until C04 is reviewed. The chain is the transition's provider half:
-# the `Provider` field wins when populated, else the `Provider:` label, else
+# AD-296 C04: the `Provider` FIELD is retired — the routing is the `Provider:` LABEL, else
 # the ask-on-unlabeled kickoff question (which stays, never weakened).
 if want t11; then
   BD=".rulesync/skills/boards/SKILL.md"
   [ -f "$BD" ] || fail "t11: $BD missing (harness fault)"
-  python3 "$TMP/win.py" --ci "$BD" 2500 'provider` field' 'provider:` label' 'ask-on-unlabeled' \
-    || fail "t11[cf-259 C04 AC2]: $BD does not read the provider chain (Provider field -> Provider: label -> ask-on-unlabeled) as one passage (designed red until C04 dev)"
+  python3 "$TMP/win.py" --ci "$BD" 2500 'provider:` label' 'ask-on-unlabeled' \
+    || fail "t11[AD-296 C04]: $BD does not read the provider chain (Provider: LABEL -> ask-on-unlabeled — the Provider FIELD is retired, the routing is label-only) as one passage (designed red until C04 dev)"
   # Teeth: a copy that removed the ask-on-unlabeled leg must fail loudly.
   python3 - "$BD" "$TMP/t11-noask.md" <<'PY'
 import sys
@@ -630,9 +632,13 @@ new = text.replace("ask-on-unlabeled", "ask-when-unlabeled")
 assert new != text, "the strip plant changed nothing (harness fault)"
 open(sys.argv[2], "w", encoding="utf-8").write(new)
 PY
-  python3 "$TMP/win.py" --ci "$TMP/t11-noask.md" 2500 'provider` field' 'provider:` label' 'ask-on-unlabeled' >/dev/null 2>&1 \
+  python3 "$TMP/win.py" --ci "$TMP/t11-noask.md" 2500 'provider:` label' 'ask-on-unlabeled' >/dev/null 2>&1 \
     && fail "t11 teeth: a copy that removed the ask-on-unlabeled leg passed the chain pin"
-  ok "t11[cf-259 C04 e3/AC2]: the provider chain reads field -> label -> ask-on-unlabeled in one passage; the ask-leg-stripped copy reddens"
+  # AD-296 C04: the Provider FIELD is retired — the field-then-label precedence
+  # sentence must be gone; the routing rides the LABEL only.
+  grep -qE 'Provider` field[^.]{0,40}wins[^.]{0,40}populated|Provider field wins when populated' "$BD" \
+    && fail "t11[AD-296 C04]: $BD still carries the field-then-label precedence sentence — the Provider FIELD is retired (C04/Q7); the routing is label-only"
+  ok "t11[cf-259 C04 e3/AC2]: the provider chain reads LABEL -> ask-on-unlabeled in one passage (AD-296 C04: the field leg is retired); the ask-leg-stripped copy reddens"
 fi
 
 printf 'PASS: provider loop-tasks contract checks (%d ok)\n' "$checks"

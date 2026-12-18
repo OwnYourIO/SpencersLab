@@ -1,0 +1,558 @@
+{
+  "feature": "2026/2026-12-chore-agent-fleet-cleanup",
+  "plan_status": "complete",
+  "final_review": {
+    "verdict": "APPROVED",
+    "round": 2,
+    "session": "ses_d7818744effevZAbmd49qlY5ox",
+    "at": "2026-12-17T23:55:00-07:00",
+    "summary": "Round 2 APPROVED — all four round-1 test-side blockers resolved legitimately (provision f1/f2/f4, dep-mgr G2 merge-tail delta, ad296-final census markers; m4/s4 already green in contract mode), zero implementation defects at any point, the 12 stale era-pin suites recorded open in FRICTION.md, whole-suite sweep re-run from a real-git base worktree (66 base-identical, 12 red-at-HEAD = exactly the era-pins, 11 newly green, no new regression). Whole-plan coherence re-derived: 63-row floor byte-identical in all 17 git-carrying sources (hash 258f7fe8ddc4), agent-deploy tail order, taxonomy 77 rows/11 bases, field roster 13 engine/FOURTEEN prose, LIFECYCLE 12/HITL 3/default 9, loop roster 3/1/Q11 byte-exact, attachment tier law 22/24/46, counts independently derived, runbook eight-family census, machine-local 18-id match. 4 minors + 4 nits, none gating."
+  },
+  "approval_note": "APPROVED 2026-12-17 by the owner's AD-296 batched answer round (fifteen questions, all answered; no re-ask — the round is spent). Seven answers confirmed the planning takes (Q1 18-id machine-local removal owner-run; Q3 dev as second implementer, push at ask, admin never; Q4 agent-dev may commit, never push, launch message decides; Q5 never-force-push rule amended same commit, narrowed to the run's ticket branch, main/dev absolute; Q6 provision engine may ensure Pipeline: labels, pickup gate unchanged; Q8 Running Pipelines = the renamed Pipelines checklist, pipeline_cap dropped outright; Q11 route:review* renamed with the old seven retired by date). Eight moved a take or added a duty: Q2 type=feat with the minted chore-form slug kept on every surface; Q7 the serving class is inherited by the Difficulty/Effort dropdowns; Q9 an owner reminder owed at run end, mandatory in the step-9 report and the PR checklist; Q10 agent-test opens the FIRST PR and a run may end with several PRs on several branches; Q12 attachment tools on all tiers; Q13 the large-plan HITL trigger is four or more containers/charts/services; Q14 the card-link fallback stays today's wekan host, so the plugin default does not move; Q15 Deployment joins the blank Lifecycle default, superseding D16/OQ3 with the date. Residual readings folded without a question are listed in the plan's Open questions and in QUESTIONS.md.",
+  "coord_session": "ses_d7aa77d57ffey4HZpc4VZbE6sB",
+  "test_session": "ses_d7a477861ffeqonBpZo7u0X4p1",
+  "test_handoff": {
+    "status": "DONE",
+    "chunk": "plan",
+    "at": "2026-12-17T13:45:00-07:00",
+    "notes": "All 15 chunks' test surfaces written in one session (11 new/rewritten suites + 3 re-pins + test_results.json mapping). Re-pin tail (~45 existing suites) NOT done — enumerated per chunk in test_results.json; coord routes each chunk's tail back to test_session before that chunk's dev lands, starting with C01's litellm chart tests. Designed-red smoke runs are the passing gate shape (tests fail until dev lands)."
+  },
+  "current_wave": 7,
+  "run_state": "STOPPED — sanctioned stop 2026-12-18: the Timeout→Review hand-off question breached the 15-min window; the reconciler recorded it on the card and moved AD-296 to Awaiting Answers. Everything else is complete: all 15 chunks done, review-full APPROVED (round 2), PR #419 open (head 8af81e172, CI: quality-gate + drift SUCCESS, build-containers PR arm red on the recorded wekan-mcp registry-auth credential leg), branch rebased onto main per the owner's pull-in order and force-with-lease pushed under Q5. On the user's answer landing as a card change: the Awaiting Answers resume procedure wakes this session — execute the hand-off (move per the answer; Review → summary comment → pipeline_release(done), or leave in place), then the session stays In-work until the owner declares the ticket complete.",
+  "updated_at": "2026-12-17T23:40:24-07:00",
+  "kickoff": {
+    "slug": "ad-296-chore-agent-fleet-cleanup",
+    "type": "feat",
+    "worktree": ".agents/worktrees/ad-296-chore-agent-fleet-cleanup",
+    "branch": "ad-296-chore-agent-fleet-cleanup",
+    "origin_dir": "/home/coder/SpencersLab",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "local": true,
+    "models": {
+      "plan": "route:plan-urgent",
+      "code": "route:dev-easy"
+    },
+    "session_model": null,
+    "session_model_note": "the session record read at hand-off carried no data.model field — recorded null per the read, never re-derived from memory (pipeline-kickoff Hand-off law)",
+    "resolved_models": {
+      "route": null,
+      "plan": "route:plan-urgent",
+      "code": "route:dev-easy",
+      "context": null
+    },
+    "priority": {
+      "raw": 5,
+      "class": "default",
+      "note": "board Priority field retired (AD-296 Q7, owner 2026-12-17): raw stays null for every run, class is default unless a Difficulty or Effort:<role> dropdown says otherwise — the field's input is inherited by those dropdowns (pipeline-models owns the class intake). Post-plan conditional stamp applied 2026-12-17: card Priority was unset at claim, stamped 5 (int 5 via the string-form tool arg, read back \"5\"), visibility only — a stamp of the default is not an urgency change (D20)"
+    },
+    "interactive": "Real Time",
+    "parallel_sessions": {
+      "raw": null,
+      "effective": 1
+    },
+    "claim": {
+      "set_id": "fb39fc5e-dc6b-4cd6-92e4-3e47c9ee0251",
+      "pipelines": null,
+      "note": "TAKEOVER 2026-12-17T23:59-07:00: RUN SUPERSEDED fired at the PR-leg step (the registry row named another generation); the owner answered the one sanctioned question 'may I continue anyway' with YES; this session re-registered fresh under the card (set_id above; the prior setId cf7d059b-4ce5-4fa0-a61d-0737d1588469 is superseded history). Card stayed Executing throughout; no commit or board move happened on the superseded step."
+    },
+    "board_context": {
+      "collected": "2026-12-17T11:51:43-07:00"
+    },
+    "preload": {
+      "tool": "preload_board",
+      "degraded": false
+    },
+    "card_details": {
+      "tool": "get_card_details",
+      "degraded": false
+    },
+    "type_note": "owner ruled Type=feat in the AD-296 batched round (Q2, 2026-12-17); every surface was minted as the slug below before the answer landed and a mid-run rename is outside the coordinator's shell grant, so folder/branch/worktree/session keep the minted chore-form literal — rename nothing, and the post-plan Sessions-stack write-back uses kickoff.slug so a resume resolves"
+  },
+  "plan_handoff": {
+    "status": "DONE",
+    "chunk": "plan",
+    "plan_status": null,
+    "research_round": "none — Agent-Decides verdict: repo-internal restructure, grounded by EXPLORE.md",
+    "open_questions": 0,
+    "notes": "16 brief sections A-P map to 15 chunks (coverage table in the plan file). The AD-296 batched question round closed 2026-12-17: all fifteen QUESTIONS.md entries are answered and resolved, seven confirmed the planning takes (Q1, Q3, Q4, Q5, Q6, Q8, Q11) and eight moved them or added a duty (Q2 type feat with the minted slug kept, Q7 class inherited by the Difficulty/Effort dropdowns, Q9 owner reminder owed at run end, Q10 first-PR creation plus multi-PR tolerance, Q12 attachment tools on all tiers, Q13 large-plan HITL trigger = 4+ containers/charts/services, Q14 plugin channel with the wekan host as unset fallback, Q15 Deployment in the blank default superseding D16/OQ3). The fold is in the plan file, DECISIONS.md and chunks/C01-C15; plan_status is now approved and no further questions are owed."
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d7a3a3853ffe1NOeWYvJnQ3k9p",
+      "review_session": "ses_d7a2a65dfffeOvLRSaW3lOi0ts",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "from": "agent-review",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "at": "2026-12-17T14:30:00-07:00",
+          "summary": "Rename complete and consistent across chart+catalog+doctrine+golden (Q11 one-commit ruling), review-chunk* byte-untouched, EFFORT_ROLES nine-cell tuple matches ruling, retired/added ledgers carry AD-296 dating, rulesync parity green, test repairs fixed the four routed defects without weakening any arm. Known-red apply-readback record honest (owner leg, C04). Two nits recorded in the chunk file (comment-line hunk adjacent to review-chunk family; a6 second red cause = uncommitted later-chunk test tail)."
+        },
+        {
+          "from": "agent-dev-pr",
+          "status": "BLOCKED",
+          "at": "2026-12-17T14:05:00-07:00",
+          "summary": "Implementation landed + pushed: commit 20c1d903e394e25c01566104a581a5d4a981f7f1 on ad-296-chore-agent-fleet-cleanup (remote-verified, Card trailer via interpret-trailers). One-commit ruling honored: chart+catalog+doctrine+golden moved together; seven route:review* cells renamed to route:review-full*, route:review-chunk* byte-untouched, EFFORT_ROLES nine-cell tuple, pipeline-role-review split, coord/gates/boards/overview name the split. Implementation-side validation green: rulesync x2 + --check, helm lint/template, pytest 68/68, litellm-catalog, pipeline-models default+M15, cf178-model-routes 13 ok, wekan-board-provision surface 25 ok, T4/T5/T6, aislop ci --changes 0 errors. BLOCKED solely on four test-side defects routed to test_session (T1 self-census/undated TEST_SPEC literals, T2 unsatisfiable parsers, T3 base-split defect, agent-narratives N6 frontmatter-freeze vs description mandate — DESC_FREE precedent offered). apply-readback a1/a2/a3/a6 stay red until the owner renames the live-board Effort: review field (C04 board leg) — recorded, not a defect. Deviations recorded in the RESULT: wekan-board-provision SKILL.md edit (f7-mandated), dated retirement row added, compact launch-prompt form (400-char window), pre-existing provision-board.py formatting warning left unrepaired."
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 2,
+      "dev_session": "ses_d7a1aeb72ffe",
+      "review_session": "ses_d79fc7663ffeYwsqsqVw0jUmke",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "from": "agent-review",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "at": "2026-12-17T16:20:00-07:00",
+          "summary": "Round 2: both round-1 findings resolved without weakening any arm — t7 repair (3d2fdc73c) walks nonland members with cf-197-lane scope and the dated-exception skip, audit law byte-unchanged; twin-law comment (d7456e1e2) present in dev.md/admin.md sources, --check green, S2 green. All validations green except declared known-red cf197 t19 (pre-existing on HEAD). Nits remain recorded-only."
+        },
+        {
+          "from": "agent-review",
+          "status": "BLOCKED",
+          "verdict": "validation_at_fault",
+          "at": "2026-12-17T15:40:00-07:00",
+          "summary": "C02 implementation sound: all seven ACs verified against the tree, every C02-bearing suite green except cf197 t7 (new red) — t7's audit loop iterates INVC incl. the landing squash its own era-skip exempts instead of the nonland members, colliding with t5's commanded inventory re-pin; suite cannot pass either way. Coord ruling recorded in DECISIONS.md (dated exception for the inventory re-pin). Minor non-blocking: twin-law comment missing from dev.md/admin.md — rides the next dev round. Routed to test_session."
+        },
+        {
+          "from": "agent-dev-pr",
+          "status": "BLOCKED",
+          "at": "2026-12-17T15:10:00-07:00",
+          "summary": "Implementation landed + pushed: commit 721341f9a8f58f3c7878335d31dc9e9530f0ad7c (remote-verified, Card trailer). Fleet collapse 8→4: six sources retired, dev/admin/planner/review rebuilt per Q3/Q4 (dev push at ask with canonical never-advance-main floor closing the -B/-C/-c/--move gap; admin sanctioned admin*-at-ask delta, never second implementer; planner folds ask posture; review record-write at ask). Role skills folded (role-ask/code/debug deleted, role-admin added). permissions.md + overview.md + AGENTS.md moved; owner-legs runbook written (18 ids, 19-vs-18 discrepancy, owner-first). rulesync x2 idempotent + --check green; aislop 0 errors. BLOCKED solely on nine test-side defects (S2 vacuous admin filter, t28 byte-identical tail contradiction, t3 frozen-inventory scope, A24 retired roster, N6 DESC_FREE extension, P1 stale code-pr, R1 stale count floor, t14/c7 admit sets, t6 cascade) routed to test_session — none implementation-reachable. Pre-existing reds recorded (H7/t19/i5/D4). Deviation: runbook written via shell ask channel (ticket folder depth-2 denied to dev by design); planner/review kept mode: all per tree state."
+        }
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": [
+        "C02"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d79ea7bbcffenzOEs72z9pU9nY",
+      "review_session": "ses_d79bfca3affe4ZupxTjedyXhTj",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "from": "agent-review",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "at": "2026-12-17T17:50:00-07:00",
+          "summary": "Collapse complete and correct: agent-dev zero-push (Q4 = row absence), agent-deploy force-with-lease allow ordered before main/dev denies (Q5 proven by t2 row order, not prose); all four coord rosters + steps 5a/8b/10 + Git + Hard-rule launch list moved; dev fills second-implementer at push-ask (Q3); twin-convention states no twin pair for this family; agent-deploy code tier cited to pipeline-models with no route literal; AGENTS.md force-push rule carries the ticket-branch exception; compaction-test name list only; rulesync parity + aislop clean. Non-blocking: pipeline-models:263 stale agent-dev-* glob (rides C07/C12), one comment-wrap nit."
+        },
+        {
+          "from": "agent-dev-pr",
+          "status": "DONE",
+          "at": "2026-12-17T17:10:00-07:00",
+          "summary": "Implementation landed + pushed: commit 68cf90ec8 (remote-verified, Card trailer). Dev/deploy 4→2: agent-dev (commits per launch message, zero push rows) + agent-deploy (push tail, force-with-lease allow ordered before the main/dev denies = the Q5 rule as row order); all four coord rosters, role/coord/model/kickoff/push-pr/boards/agents-sync skills, overview→AGENTS.md incl. the amended never-force-push hard rule, compaction-test name list — one commit. rulesync idempotent + --check green. 11 test-side defect arms enumerated for routing (agent-deploy t1 transport-pair delta, cf178-pr-lane P3/P7, agent-perms A3/A11/A13/A18/A24, codeslot trio i4/t17/c2, N6 POST_FORK_NEW, R1 floor 87, cf194 lib paths, feat-step10 t10 scope, kickoff-branch m4/session-origin s4, cf96-siblings t3, cf197 t5 re-pin). Pre-existing reds recorded (H7/t19/i5/D4); multi-repo red until sibling ports post-PR."
+        }
+      ]
+    },
+    "C04": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": [
+        "C01"
+      ],
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "dev_session": "ses_d79af1c6effeJdqxj74wCetl9A",
+      "review_session": "ses_d7987b561ffesoMTWtciyTH47A",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "from": "agent-review",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "at": "2026-12-17T19:30:00-07:00",
+          "summary": "Round 1 APPROVED: fourteen-field roster end state, Q7 class inheritance (no numeric board mapping, tier ladder byte-unchanged), Medium appended at index 8 (mint ids unshifted), server dual-spelling recorded deviation honest across the owner-rename era, zero-action + 13-create fixture proofs, commands intake line consumed as pre-admitted s6 class, rulesync parity + aislop 0/0. Three non-blocking findings logged: server.py outside literal Files-in-scope (plan enumeration gap — the chunk's own tests require it; rides review-full), stale narrative comments + inert Priority:3 plant in card-runner-detect (67/67 green), preload per-card slug key preserved."
+        },
+        {
+          "from": "agent-dev",
+          "status": "DONE",
+          "at": "2026-12-17T18:40:00-07:00",
+          "summary": "Implementation landed + pushed: commit 343a90bdb (remote-verified, Card trailer). Field roster 14: slug→Sessions, Max sessions→Parallel Sessions, PRs added, Priority+Provider fields retired (PROVIDER_LABELS survive), class inherited by Difficulty/Effort (Q7), Medium appended at index 8; server dual-spelling field match keeps reads honest across the owner-rename era; zero-action dry-run on the matching fixture (AC3), 13 ordered creates on missing-fields with PRs as a bare text field. rulesync idempotent + --check green; tsc green; aislop 0 errors (7 pre-existing warnings verified at HEAD). Seven test-side defects + one coordination conflict routed to test_session: (1) option-drift fixture keeps old 8-word Effort lists, (2) apply-readback a4 KeyError on Provider, (3) card-details t3 _slug* pin conflicts with sessions-stack S1, (4) agent-perms A15 + sessions-stack S5 reject-set prefix-matches 'four' inside 'FOURTEEN' (needs word boundaries), (5) session-origin s2 admitted-ops not extended, (6) cf96-coord t1 needles not migrated, (7) kickoff-branch m6 anchors the old Priority intake column; PLUS .rulesync/commands/pipeline-boards{,-pr}.md intake line still names the old roster (AC4) but s6 freezes commands — test re-pins the class markers, then the intake line moves in a dev follow-up. Open: skills/wekan-api/SKILL.md still documents slug_stack (follow-up/C15 sweep); card-runner-detect Priority:3 inert fixture; server dual-spelling narrow-up after the owner rename leg."
+        }
+      ]
+    },
+    "C05": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": [
+        "C04"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d797827d5ffekcNbrvuCQFX9ZH",
+      "review_session": "ses_d7961927fffeI5Y2HTJxvlBxAq",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "from": "agent-review",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "at": "2026-12-17T20:50:00-07:00",
+          "summary": "All seven ACs met: Bucket→Pipeline with the dated retirement comment as sole surviving Bucket mention; explicit 3-item HITL_ITEMS (Lifecycle untouched at twelve); hitl-trim artifact repointing RULES_ARTIFACT with README lineage; nine-name blank default with the Q15-supersedes-D16/OQ3 dated sentence + Q13 4+-containers/charts/services test (retired chunk-size test falsifier-proven gone); Q6 narrowing in one home with the pickup gate unchanged; fixture label-collision repair sound. Three non-blocking findings: README artifact-title quote (minor, rides C15), four schema-2 fixtures carry duplicate Bucket: JSON keys (latent, last-wins green), one comment-wrap nit."
+        },
+        {
+          "from": "agent-dev",
+          "status": "DONE",
+          "at": "2026-12-17T20:10:00-07:00",
+          "summary": "Implementation landed + pushed: commit 07829358a (Card trailer, no force). Engine PIPELINE_PREFIX/PIPELINE_COLOR + explicit 3-name HITL_ITEMS + RULES_ARTIFACT repointed; new board-rules-v12.99-hitl-trim.json artifact (HITL Planning/FinalReview/Deployment, zero checkItem) + README CURRENT/SUPERSEDED/lineage rewrite (deviation: README titled SUPERSEDED not APPLIED-ON-BOARD — its own record says never imported); boards skill Q6 label-narrowing + 3-item HITL + nine-name blank defaults with the Q15-supersedes-D16/OQ3 dated sentence + ruled 4+-containers/charts/services large-plan test; cutover section rewritten; overview/AGENTS/provision skill + backfill runbook; mirrors green. Seven provably-unsatisfiable test arms routed to test_session: (a) surface t2+p3 — live fixture's human Pipeline: CICD/Context labels collide with per-list provisioning labels (Q6 prefix sharing; fixture never regenerated), (b) checklist-cutover t3+f9 — schema2-matching fixture deliberately old-world, (c) t6 stale grep + negative-control literal, (d) t7 ARTIFACT hardcoded to research-rounds.json vs AC3 hitl-trim.json, (e) t8 engine HITL==11 contradicts t7/vocabulary/own ok line — t7+t8 mutually unsatisfiable, (f) ad296-defaults D2 sweep trips on its OWN planted falsifier, (g) rulesync-surface c11 + validation-fix pin the 11-name HITL. Open observation for coord: the Q6 label-prefix collision (human track labels pre-satisfy per-list ensures — correct-additive but load-bearing for arm (a)). Pre-existing ledger stash-verified untouched."
+        }
+      ]
+    },
+    "C06": {
+      "status": "done",
+      "wave": 4,
+      "depends_on": [
+        "C05"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d791c5ec0ffeBYMqZ7xgMBcPG0",
+      "review_session": "ses_d791577bbffesSR9rTjFA69k2f",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "from": "agent-review",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "at": "2026-12-18T00:10:00-07:00",
+          "summary": "All six ACs verified against b24cadbcf; every plan-Command validation green (sole failure = declared known-red card-runner-block b11). Two non-blocking findings: the agent-body rename task's premise is void on this tree (bodies never carried the token — verified at CHUNK_BASE, thin skeletons delegating to the boards skill), and the null-boardId degrade pin lives in registry.test.ts not core.test.ts (coverage exists where the composition code is tested)."
+        },
+        {
+          "from": "agent-dev",
+          "status": "DONE",
+          "at": "2026-12-17T23:50:00-07:00",
+          "summary": "Implementation landed + pushed: commit b24cadbcf (Card trailer, tree clean). Board URL via plugin channel (Q14: core.ts cardLink composes from cfg.board.baseUrl, wekan.spencerslab.com single dated fallback line, no boards.spencerslab.com literal in plugin) + Running Pipelines replaces the count (Q8: pipeline_cap dropped — 0 hits repo-wide, checked-items-are-the-selection). boards skill + mirrors + owner-legs runbook. All C06 gates green: cf178-reconcile 17, cf178-vocabulary 13, cf178-checklist-law 7 (L1), cf96-coord 6, agent-perms 27, ad296-defaults 5 (D5), boards-deps 16, card-reconcile 7, cf140-intake 7, cf90-ledger 8, gate/agents-md/rulesync 23/14/27, cf178-pr-lane 31, rulesync --check green, aislop 0 errors, tsc green, card-runner-core Q14 arms green. Deviations: agent-body task leg vacuous (bodies cite the boards skill's homes, no own sentences); retirement sentence names the mechanism without the literal pipeline_cap token (A15 parity reddens on any pipeline_* token — AC3 dated-exception satisfied by 'nowhere'); re-read stamp key enumeration dropped (activePipelines contains banned Pipelines substring); reconcile.ts needed no edit. Pre-existing reds recorded (noop-marker N3, card-runner-block b11)."
+        }
+      ]
+    },
+    "C07": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": [
+        "C02",
+        "C03"
+      ],
+      "dev_rounds": 4,
+      "review_rounds": 1,
+      "dev_session": "ses_d7933a5dfffe6qINS4KvLYrL7P",
+      "review_session": "ses_d7925db53ffeSxaNPHkDjpIyrZ",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "from": "agent-review",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "at": "2026-12-17T23:30:00-07:00",
+          "summary": "Round 1 APPROVED. All 16 git-carrying carriers hold the 63-row canonical floor contiguous + byte-identical (verified by direct tuple extraction, not just the suite); -B/-C/-c/--move on main in every block (code gap closed fleet-wide); TAIL_LOCAL/TAIL_PR after the shared block; no widening (agent-dev push rows = block's four main-denies, dev push-at-ask, admin admin*-at-ask, agent-deploy force-with-lease ordered before main/dev denies). K(b) single home + citations, K(c) directory-driven firewall no wildcard, K(d)+L+D lines in place, overview law + agents-sync matrix/drift rows match independent parse. Re-pins strengthened pins. One minor (A25/t36 pin by containment not contiguous byte-identity; drift control a no-op liveness guard — rides C15) + two nits."
+        },
+        {
+          "from": "agent-dev",
+          "status": "BLOCKED",
+          "at": "2026-12-17T23:00:00-07:00",
+          "summary": "K(a) LANDED — commit 1f76247d0 pushed. The 63-row canonical floor byte-for-byte on all 16 git-carrying sources (parsed from A25's own CANONICAL_FLOOR pin, not typed), plus permissions.md floor-parity matrix row + drift-ledger K(a) entry + overview.md one-sentence law. EVERY named done-gate arm green: A11/A12/A25/A26, cf197 t36/t37, N16/N17, standalone 11/11, rulesync --check green, aislop 0/0. No widening (agent-dev no push row Q4, dev push-at-ask Q3, admin admin*-at-ask, agent-deploy Q5 force-with-lease ordered before main/dev denies). BLOCKED solely on THREE test-side arm contradictions outside the recorded ledger, each unsatisfiable by ANY A25-satisfying landing: (1) agent-perms A10 control c2 — strips only T-2 rows and demands 'git push origin main' flip to allow, but the canonical block's own push*main* deny keeps it deny (re-pin: assert the flip on an uncovered spelling e.g. feature-x, push-main stays deny); (2) agent-narratives N7 — agent-fuser byte-frozen vs base except firewall rows, but A25 derives carriers from the directory and agent-fuser carries 9 git rows so the block MUST land (re-pin: extend era-exemption with canonical floor rows); (3) cf178-pr-lane P3 — sanctioned push-tail strip is deploy-side-only so the block's push/force rows strip from agent-deploy not agent-dev (re-pin: apply the filter symmetrically). Landing needs no further work; route the three re-pins to test_session then a verification-only dev round."
+        },
+        {
+          "from": "agent-dev",
+          "status": "BLOCKED",
+          "at": "2026-12-17T22:30:00-07:00",
+          "summary": "K(a) landing round 2 (session ses_d7938840affe) blocked, tree clean at d97bdc861. d97bdc861 closed the round-1 55-row coverage gap, but two further test-internal contradictions make the done-gate unsatisfiable as pinned: (1) A11 vs A25 on agent-dev.md — DEV_SUFFIX['agentdev'] carries 51 denies, short the twelve `* main*`-target rows (branch -d/-D/-m/-M/-c/-C + twins) the 63-row CANONICAL_FLOOR demands; landing 51 fails A25, landing 63 fails A11's 'no undeclared extras'. (2) cf197 t36 (`if d != base:`) compares git-deny lists by EXACT equality, not the ordered-subsequence containment A25 uses — the sanctioned coord tails (TAIL_LOCAL 2 rows vs TAIL_PR 7) make coord-local(65)≠coord-pr(70)≠agent-dev(63), so t36 fails for any A12+A25-satisfying landing. Fix owed by test_session: extend DEV_SUFFIX['agentdev'] with the twelve rows at canonical order positions; switch t36 to A25-style containment; confirm dev/admin legacy deny sets carry the canonical block as a subsequence without tripping A17/S6. Landing plan otherwise fully staged (16 git-carrying carriers, prose legs queued)."
+        },
+        {
+          "from": "agent-dev",
+          "status": "BLOCKED",
+          "at": "2026-12-17T22:00:00-07:00",
+          "summary": "K(a) landing round (session ses_d793c49c9ffe) blocked, tree untouched. The test session's pin repair (ea855da16) pinned a 55-row canonical block that is UNSATISFIABLE by its own coverage arm: A25's CANON coverage arm checks K(a) spellings as substrings of the pinned CANONICAL_FLOOR constant, and `branch -B` + `branch --move` occur in NO canonical row (reproduced: missing=['branch -B','branch --move']). The pin is also short of AC2 / the K(a) task text / the C02-landed dev.md+admin.md blocks, all carrying -B/--move/--delete rows. Fix owed by test_session: extend the pin (A25 CANONICAL_FLOOR + GIT_SHARED + DEV_SUFFIX['agentdev'] move together) with the -B/--move deny rows at a fixed order position; then the K(a) leg lands the extended block byte-for-byte. Landing plan otherwise ready."
+        },
+        {
+          "from": "agent-dev",
+          "status": "BLOCKED",
+          "at": "2026-12-17T21:30:00-07:00",
+          "summary": "Commit 829d253d8 pushed (42 files, Card trailer). Landed+green: K(c) role-scoped firewall (A26/t37), K(b) model-read home+citations (N17), K(d)+L trailer/card-id home moved to pipeline-conventions (N16), D skill-load lines on role-dev/test/review/deploy, permissions.md firewall shape + dated drift entry. BLOCKED on K(a) canonical floor: the committed tail's A25 + cf197 t36 demand one byte-identical git-deny block across carriers, but A12 pins coord-local GIT_SHARED+TAIL_LOCAL (53) vs coord-pr +TAIL_PR (58) — two different exact sequences; A11 forbids extra git rows on agent-dev while K(a) requires floor denies there; A17 pins dev/admin push-at-ask; A25's CANON token 'push*main*' is unsatisfiable as written. Six stale-baseline arms collide with A26 itself (agent-deploy t1 + cf178-pr-lane P3, cf178-reconcile K7, agent-narratives N7, session-origin s4 + kickoff-branch m4, rulesync-surface c26) — all test-side, enumerated with suggested fixes. K(a) floor bytes must be fixed in main-of-the-branch before wave 4 (C10/C12 re-use them byte-for-byte)."
+        }
+      ]
+    },
+    "C08": {
+      "status": "done",
+      "wave": 4,
+      "depends_on": [
+        "C07"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d790cc438ffeM5FZEeQTTUeBGc",
+      "review_session": "ses_d78fee55bffekqeJPDuqA6kst6",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "from": "agent-review",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "at": "2026-12-18T01:10:00-07:00",
+          "summary": "Every AC verified against a37445937 + 76ac4f709: seven-rung ladder single-homed with experiment/prose between reversible and planner consult (stale rung refs renumbered), K-e channel table single-authored in pipeline-conventions with all five citers, breach ending in a re-ask (reconciler citation-only), nested-option format in both media homes, ask-when-unclear on the four fields beside blank-is-an-answer, full usage tables in three homes (dev named second implementer), condensed 3-row coverage in the six non-frozen bodies per the coord body-freeze disposition, comments-ride-handoffs one home, rulesync parity green. Sole failure = recorded known-red cf197 t19; t17 green at the bumped 176111 B zero-budget ratchet. Two cosmetic nits, neither blocking."
+        },
+        {
+          "from": "agent-dev",
+          "status": "DONE",
+          "at": "2026-12-18T00:40:00-07:00",
+          "summary": "Implementation landed + pushed: commit a37445937 (Card trailer). Question doctrine: coord ladder experiment+prose rungs, planner ladder into agent-plan, breach re-ask ending, nested-option question format, K-e channel law, usage tables (condensed 3-row in six non-frozen agent bodies as admitted plain-prose), comments-ride-handoffs. Main gate green: ad296-questions Q1-Q8, cf178-reconcile K9, pipeline-push-pr P12, agent-narratives N18, + ~30 suites. ONE test-side red: cf197 t17 boards byte-ratchet (boards grew 171813→176111 B vs 171939 ratchet, 126B headroom; chunk-mandated content ~4.3KB can't shrink) — ratchet bump routed to test_session (the arm records the owner's cap-raise precedent). Deviations: agent-board/agent-fuser condensed-table edits REVERTED (N7 byte-freeze); agent-board-coord ask-when-unclear/comments edits REVERTED (session-origin s4 ad273 byte-freeze) — boards-skill citation coverage stands (C06 void-body-leg posture); wekan-mcp cross-reference REVERTED (feat-step10 t10 scope whitelist); coord decisions: boards coverage stands, cross-reference skipped."
+        }
+      ]
+    },
+    "C09": {
+      "status": "done",
+      "wave": 4,
+      "depends_on": [
+        "C04",
+        "C07"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d78fa3ba6ffejdoYbO7ECcGKfU",
+      "review_session": "ses_d78f3028affeTbTQUEj5xv9Qwj",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "from": "agent-review",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "at": "2026-12-18T02:10:00-07:00",
+          "summary": "All six ACs verified: Max sessions census empty; serial-unless law gone from coord Research + all three research Stage-map rows; split-lean (LEANING YES) in both requesters; writer-overlap prohibition untouched in its one home (coord step 4, F4 pins it); planner request path ends in a coord launch with the cannot-spawn pairing explicit in agent-plan source+mirror; rulesync parity green. Correctly-untouched legs (pipeline-gates carries no one-research-round assumption; pipeline-role-explore does not exist). Test repairs legitimate (F1 self-match exclusion keeps falsifier detectability; t1 literal needles present; t17 ratchet at measured 176618 B zero-budget per C08 precedent). One non-blocking nit (overlapping non-collide clauses coord Research vs pipeline-role-research)."
+        },
+        {
+          "from": "agent-dev",
+          "status": "BLOCKED",
+          "at": "2026-12-18T01:40:00-07:00",
+          "summary": "Implementation landed + pushed: commit d66c70b5f (Card trailer, remote-verified). Serial-unless research law gone from coord Research section + all three research Stage-map rows; new law (split-lean LEANING YES, Parallel Sessions ceiling unset⇒default 4 for read-only fan-out, dependency test orders, split recorded) three-way consistent across coord/boards/AGENTS.md; planner request path carries split proposal; multi-scout EXPLORE.md shape (one file, one section per scout) stated once in pipeline-conventions + cited by agent-explore; writer-overlap prohibition untouched. rulesync --check green, aislop 0/0. THREE test-side defects routed: (a) ad296-fanout F1 census self-match (the suite's own regex literal/fail-message/planted-falsifier match its census → permanently red; fix = exclude own file or move plant), (b) cf96-coord t1 escaped needles (regex-shaped needles matched with re.escape literal → unsatisfiable; fix = literal needles), (c) cf197 t17 boards ratchet +507 B (C08 precedent routes the bump to test_session). Implementation needs no change from any."
+        }
+      ]
+    },
+    "C10": {
+      "status": "done",
+      "wave": 4,
+      "depends_on": [
+        "C03",
+        "C07"
+      ],
+      "dev_rounds": 2,
+      "review_rounds": 2,
+      "dev_session": "ses_d78ebf6d6ffeVHbp8BGvvdwujS",
+      "review_session": "ses_d78d91626ffewIQ2ZCfmCNZld2",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "from": "agent-review",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "at": "2026-12-18T03:40:00-07:00",
+          "summary": "Round 2 APPROVED — AC1's dev-operand row landed (ceff4b318: single git push*dev* deny in agent-test's git tail, source+regenerated mirror 111 rows identical, spelled as agent-deploy's tail row; canonical floor byte-unchanged, agent-test denies a strict subset of agent-deploy's differing only by deploy's four push-force deny rows; A25 passes all 16 carriers; A11 green with its verdict leg). Repairs legitimate not weakening: 195fd7a25 additive pin extension (C07/agent-deploy pin-first precedent), cacc1e522 t7 parity re-scoped + forge-presence STRENGTHENED (action-OR-resource) + t17 ratchet dated re-measure. Gate re-run all green except declared known-reds (cf197 t19 only). Round-1 deferred items (pipeline-role-plan fleet-table stale row → C15; -pr commands launch-text void by s6/m6) stand recorded."
+        },
+        {
+          "from": "agent-review",
+          "status": "BLOCKED",
+          "verdict": "validation_at_fault",
+          "at": "2026-12-18T03:10:00-07:00",
+          "summary": "AC2-AC6 all verified (local sole-committer byte-unchanged, sole-committer census clean, create-or-update with list-by-head deciding read + one-open-PR-per-branch + multi-PR enumeration, both red verdicts + never-implements law, dated reversal + rulesync parity). BLOCKER: AC1 requires push-with-main/dev operand denied; agent-test landed the main/HEAD:main denies from the canonical floor but carries no push*dev deny, and none can land — A11's agenttest pin is exact-row (extras check surface.sh:708-713 fails any undeclared git row) and the suite has zero push*dev rows, so no A11-green landing satisfies AC1. cacc1e522 repairs legitimate (t7 parity scoping kept force-allow + strengthened forge-presence; t17 ratchet per precedent). Deferred non-blocking: stale pipeline-role-plan fleet-table row (C15), -pr commands launch-text void by s6/m6 freeze. Fix owed by test_session: extend DEV_SUFFIX['agenttest'] with the push-dev deny rows (agent-deploy tail spelling) + a dev-operand verdict arm."
+        },
+        {
+          "from": "agent-dev",
+          "status": "BLOCKED",
+          "at": "2026-12-18T02:40:00-07:00",
+          "summary": "Implementation landed + pushed: commit 6943e74ab (Card trailer, remote-verified). agent-test carries the git write tail (add/commit/push* allows + 63-row canonical floor byte-identical to agent-deploy, no force row) + readonly-forgejo*/global-forgejo*/bash scripts/* rows; pipeline-role-test owns the plan→test PR leg with both red verdicts; pipeline-role-coord step 3 records the FIRST PR as head of a plural PR LIST + Git section splits the -pr committers (coord+agent-dev+agent-test+agent-deploy) with -local sole-committer byte-stable; pipeline-push-pr gains create-or-update + one-open-PR-per-branch + multi-PR enumeration; pipeline-gates carries the -pr repair-push fact; boards Stage map + overview/AGENTS reworded with the dated reversal. FIVE designed-red gate arms green (A11, P2, X7, P13, t1). TWO test-side legs routed: (a) agent-deploy t7 PROVEN unsatisfiable in conjunction with cf197 t27 + agent-perms A1 (t27 requires `edit * deny` exactly once while t7 flags every row agent-deploy lacks incl. that row; t7's forge-presence reads resource where MCP rows carry the server in action) — re-pin by scoping parity to the git/forge block or extending the sanctioned-delta filter; (b) cf197 t17 boards ratchet +311B (176929 B measured; C08/C09 precedent). Implementation needs no change from either. Deviations: commands task void (s6/m6 byte-frozen, test step lives in pipeline-role-coord step 3); AC1's push-with-DEV-operand deny not landed (A11's agenttest suffix carries no dev row — undeclared extra reddens the gate; main/force denies landed); pipeline-role-plan fleet-table agent-test row stale (C15 sweep candidate)."
+        }
+      ]
+    },
+    "C11": {
+      "status": "done",
+      "wave": 5,
+      "depends_on": [
+        "C05",
+        "C07"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d78d0a8c5ffeBETBzg1etg9lPv",
+      "review_session": "ses_d78c78c80ffe2Fr06od0Jwwqvd",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "from": "agent-review",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "at": "2026-12-18T04:40:00-07:00",
+          "summary": "AC1-AC6 met: two sanctioned subagent allows ride after the catch-all deny (position load-bearing), dev-boards* the only MCP grant in hyphen spelling, edit containment unchanged, four ordered gates offer-not-decide in body + boards section, pack table single-homed, external-handoff mode carries the copy/paste/no-card sentence, A27 proves zero git rows + pair-only subagent set on src+mirror. N7 era-exemption legitimate (content law in agent-board B1-B7, perms filter releases exactly the two delegation rows, non-vacuity re-pinned to a fabricated permission row). t17 ratchet bump per precedent. Test repairs genuine fault-fixes, narrowly scoped. Three non-blocking findings: stale 'unconditional family-spec ban' comment in board-context.sh (folds to C15), N7 ok-text not naming the pair, STATE.json hunk in 3982e8f5f (coord's own handoff record — confirmed)."
+        },
+        {
+          "from": "agent-dev",
+          "status": "DONE",
+          "at": "2026-12-18T04:10:00-07:00",
+          "summary": "Implementation landed + pushed: commit 7e417eba6 (Card trailer, remote-verified). agent-board → intake assistant: four ordered gates (offer-not-decide), sanctioned agent-explore/agent-research delegation pair (two subagent allows after catch-all deny, zero git rows), external-handoff mode, five-pack skill table + availability/skip law in the boards skill's new section, follow-up-card gate-ownership cross-ref, overview/AGENTS bullet, wekan-board-context pack line, permissions.md matrix cell — regenerated, --check green. SIX test-side defects routed: (1) agent-board B1 reads resource not action for dev-boards containment, (2) B3 Planning-leg window stolen by Lifecycle enumeration (anchor at the Intake-assistant section), (3) agent-perms A27 mcp filter reads resource want action, (4) agent-perms default loop seq 1 26 omits A27 (extend to 27), (5) agent-narratives N7 body-freeze vs C11 rewrite (era-exemption owed), (6) board-context t1 exact allow-actions set predates delegation rows (admit subagent action). PLUS foreseen cf197 t17 ratchet bump (boards 181138 B source / 181195 B mirror, was 176929). Deviations: permissions.md matrix cell edited outside Files-in-scope (agents-sync same-commit duty, C07 precedent); canonical MCP row shape kept (action-side per A14/t1, moving the token to resource would kill the grant)."
+        }
+      ]
+    },
+    "C12": {
+      "status": "done",
+      "wave": 5,
+      "depends_on": [
+        "C03",
+        "C07",
+        "C10"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 2,
+      "dev_session": "ses_d78c151a5ffeyvgHJ6aUPRyQ2p",
+      "review_session": "ses_d78a6643cffe2T5F5BV4JFI676",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "from": "agent-review",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "at": "2026-12-18T06:10:00-07:00",
+          "summary": "Round 2 APPROVED — the t17 re-pin (1dc8e6d5f) resolved round 1's blocker without weakening any arm (appends agent-dependency-manager after deployslot in want_order, coord-inwork twin synced identically; dups/missing/extra logic untouched, pin strictly stronger; landed order verified against all four coord sources). The 994819b48 repairs remain legitimate (A16 18→19, N10 15→14, G6 regex-only for the Q11 literal, G2 sanctioned-filter + AC2 delta in code). Full gate re-run green except known-red cf197 t19. All six ACs verified round 1: permission parity with agent-deploy modulo the sanctioned delta, 63-row canonical floor as the seventeenth carrier (A25 green), CODE tier on route:deploy no new base (G7), subagent-denied/question-allowed (G3), five-rung ladder + post-to-PR (G4), routing degrade (G5), loop file enabled:false/0 8 * * */byte-exact Q11 PLACEHOLDER (G6)."
+        },
+        {
+          "from": "agent-review",
+          "status": "BLOCKED",
+          "verdict": "validation_at_fault",
+          "at": "2026-12-18T05:40:00-07:00",
+          "summary": "C12 implementation (76a81c41c) meets all six ACs — verified against the diff + shipped files: permission parity with agent-deploy modulo the sanctioned delta (G2 in code), the 63-row canonical floor as the seventeenth carrier (A25 green), CODE tier on route:deploy with no new base (G7), subagent-denied/question-allowed (G3), five-rung ladder in brief-G order + post-to-PR (G4), routing degrade (G5), loop file enabled:false/0 8 * * */byte-exact Q11 PLACEHOLDER (G6). rulesync --check + aislop 0/0 clean. BLOCKER is a test: gate.sh t17's want_order (gate.sh:1480) still holds the pre-C12 eight-entry coord launch roster and does not admit agent-dependency-manager (the chunk's task + AC5 legitimately place it on all four coord sources, ordered after agent-deploy). Repair 994819b48 updated five other suites' coord allow-sets but missed this arm (the FRICTION C02 pattern). NOT on the launch's known-red list (that 'cf96-coord t17' is a different suite). One-line re-pin: append agent-dependency-manager after deployslot, both classes. Implementation needs no change."
+        },
+        {
+          "from": "agent-dev",
+          "status": "BLOCKED",
+          "at": "2026-12-18T05:10:00-07:00",
+          "summary": "Implementation landed + pushed: commit 76a81c41c (Card trailer). agent-dependency-manager (permissions modelled on agent-deploy minus the dev-lane subagents grant + an explicit deny, + skill pipeline-role-deploy deny firewall + canonical global-renovate* row; MUST-loads conventions/role-dependency/dependency-management; subagent denied, question allowed; research routes through coord, scheduled runs degrade to RESULT + card comment). pipeline-role-dependency contract skill (walk, comment duty, five-rung changelog ladder, routing). .agents/loops/renovate-followup.md (enabled:false, agent:agent-dependency-manager, 0 8 * * * after renovate's 17 6 * * *, model: byte-exact Q11 PLACEHOLDER). Roster/prose rows across 14 agent sources + 4 coord sources + pipeline-role-coord/models/permissions/overview/AGENTS/dependency-management. rulesync --check green, aislop 0/0. BLOCKED solely on a 13-arm test-side cluster (G2/A24/A26 triangle, Q11-literal YAML crash in G6, four count/population pins, five scope-union misses) — each enumerated for test_session; implementation needs no change. Designed-reds that CAN turn green without test edits already are (G1/G3-G7, S6, A24, N1-N5)."
+        }
+      ]
+    },
+    "C13": {
+      "status": "done",
+      "wave": 5,
+      "depends_on": [
+        "C03",
+        "C06",
+        "C10"
+      ],
+      "dev_rounds": 2,
+      "review_rounds": 2,
+      "dev_session": "ses_d789a9de3ffeZgKX14OhcYTELv",
+      "review_session": "ses_d7886288dffe2zBqW62TMCIm6R",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "from": "agent-review",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "at": "2026-12-18T07:40:00-07:00",
+          "summary": "Round 2 APPROVED — P3 re-pin (a9b62b60f) resolved the blocker without weakening any arm (narrow exact-string exclusion of the two coord-ruled spellings, symmetric across both twins, deny-floor merge rows + dev/feature/pull/push-main denials stay in comparison). 9b1d6ff2a repairs legitimate (t2 re-pin strengthens verdict arms matching the ruling; P14 regex heredoc-debris fix with falsifier intact; registry readFileSync mechanical; t10 scope widening justified). A11 no-change confirmed. Full gate green except declared known-reds (card-runner-block b11 sole fail). Three round-1 minor observations (no git fetch allow — falls to global ask loud not silent; merge --continue/--abort denied; base-ref on forge slot not row) remain non-blocking follow-up ruling material."
+        },
+        {
+          "from": "agent-review",
+          "status": "BLOCKED",
+          "verdict": "validation_at_fault",
+          "at": "2026-12-18T07:10:00-07:00",
+          "summary": "Implementation sound against every C13 AC + the 2026-12-18 ruling (merge_state verdict law exact incl. never-fabricated-clean, registry description same-commit, prNumber hole closed once via readonly-forgejo, lineage block on every PR of a multi-PR run, boards conflict watch conflict-only/bounded/no-branch-write, sanctioned merge-allow tail coord-family-parity with floor byte-untouched + A25 green). BLOCKER: cf178-pr-lane P3's documented-delta filter admits push/force/curl/credential/firewall rows but NOT the ruled git merge main* / git * merge main* tail pair — the ruling's re-pin list named t2/A11/T1-T3, not this suite; 9b1d6ff2a left it stale. One-filter re-pin routes to test_session; code needs no change. Three minor observations recorded as follow-up ruling material (NOT blocking): (a) no git fetch allow row on agent-deploy (nor coord precedent) — the catch-up duty's fetch leg asks in unattended runs; (b) git merge --continue/--abort denied while the watch scenario is a conflicted merge (resolution reachable via git add+commit); (c) AC3's base-ref rides the forge slot not the reconcile row (g16-pinned closed key set; -pr base always main). Nit: 'null exactly when prUrl null' hair over-claimed (unreachable in practice)."
+        },
+        {
+          "from": "agent-dev",
+          "status": "BLOCKED",
+          "at": "2026-12-18T06:40:00-07:00",
+          "summary": "Implementation landed + pushed: commit 2958d5737 (Card trailer). Plugin: lookupForgePr computes merge_state off the pull object (has_conflicts⇒conflict, false+mergeable⇒clean, null/absent⇒unknown — never fabricated clean); P7 forge slot persists it with the base ref; reconcile precompute row carries merge_state (null exactly when prUrl null); registry.ts description names the field same commit (AC5). prNumber decision: readonly-forgejo read by head branch, no row field (forced by the read-only closed-set pin). Prose: boards Reconcile conflict watch, pipeline-push-pr lineage block on every PR of a multi-PR run, coord step-10 conflict-prompt launch, deploy catch-up duty trigger, reconciler posture, overview/AGENTS. Gates: K10, t13, t8, agent-deploy/cf251/cf178-pr-lane/card-reconcile/forgejo-mcp/agent-perms/agent-narratives/forge f12 green; aislop + rulesync --check clean. THREE test-side defects (T1 pipeline-push-pr P14 regex does not compile, T2 card-runner-registry readFileSync under node:fs/promises, T3 feat-step10 t10 scope lacks .opencode/plugin/**) + the agent-deploy merge-floor conflict (AC1 premise false — C07 floor denies git merge */pull* with no sanctioned allow, t2 pins notallow). COORD RULING recorded in DECISIONS: agent-deploy carries a sanctioned git merge main* allow as a tail delta after the 63-row floor (coord-family precedent; main never advanced); t2 + A11 gitrows re-pin. Dev lands the allow row; test_session re-pins t2/A11/T1/T2/T3."
+        }
+      ]
+    },
+    "C14": {
+      "status": "done",
+      "wave": 6,
+      "depends_on": [
+        "C04",
+        "C11"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d78775a73ffetVJOv1d57aaBzh",
+      "review_session": "ses_d786629b7ffe7ge8wGU0oir7H7",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "from": "agent-review",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "at": "2026-12-18T08:40:00-07:00",
+          "summary": "Every plan-Command validation green except the two recorded known-reds (cf197 t19/t20). Registry arithmetic 22/24/46 matches the Q12 fold; registry-parity rows green against canonical docs; rulesync --check + aislop 0/0. Attachment trio registers once (2 reads via @mcp.tool, 1 write via @_write_tool riding the untouched WEKAN_MCP_READ_ONLY gate); _raw_call rides the shared client (wekan.py byte-pin intact), credential process-side, 4xx sanitized; attachments=false must-skip law survives (8 export sites); no tool returns bytes; overflow/read law lives once each in boards Long-form handoff + agent-board + pipeline-conventions + wekan-mcp CARD.yaml schema. Coord-twins revert is a recorded s4/AD-273 byte-freeze disposition (C08 precedent). One minor (t11 positional rows[-1] read) + two nits, none blocking."
+        },
+        {
+          "from": "agent-dev",
+          "status": "BLOCKED",
+          "at": "2026-12-18T08:10:00-07:00",
+          "summary": "Implementation landed + pushed: commit 3c56ca031 (Card trailer). wekan-mcp attachments on all tiers (list/download/upload; read-only tier answers the two READS not the upload — WEKAN_MCP_READ_ONLY gate intact, registry 22/24/46), raw upload/download leg in server.py via _raw_call (wekan.py byte-pinned by t8), bulk exports keep attachments=false, overflow/read laws in the boards Long-form handoff + pipeline-conventions CARD.yaml bullet + wekan-mcp schema. py_compile green, attachments a1-a5 + tools t2/t11 + card-details t4 + boards-deps t17 + registry-parity 22/24/46 green, rulesync --check green, aislop 0 errors. THREE test-side defects routed: (1) preload-folds a0 internally contradictory (stale 20-line at :339 directly above the re-pin's 22-line at :343 — unsatisfiable; delete the stale line), (2) card-activities a1 pins reads=20 (cf-140-era; re-pin to 22), (3) cf197 t17 boards ratchet bump (183022 B vs 181138; C08-C12 precedent). PLUS create-card-position t2 '20 21 41' already red at base (standing ledger, contradicts 22/24/46 — same re-pin wave). Deviations: coord-body edits reverted (s4 byte-freeze; C06 void-body-leg posture, coverage via boards skill); tier-table attachment mention on the admin row (readonly row byte-pinned); aislop python-formatting warning pre-existing file state."
+        }
+      ]
+    },
+    "C15": {
+      "status": "done",
+      "wave": 7,
+      "depends_on": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "C08",
+        "C09",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d785885dbffepj22WSKRKMTovp",
+      "review_session": "ses_d785378aeffeCQ5mlFn4ReaTBv",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "from": "agent-review",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "at": "2026-12-18T10:00:00-07:00",
+          "summary": "Round 1 APPROVED — validations green (or explained), all three commits meet every AC, whole-suite sweep zero branch-introduced regressions (79 pre-existing suite failures reproduce identically at merge-base 32d542f0b — environmental: no docker daemon, unvendored helm deps, CHUNK_BASE harness; only other fails are recorded known reds). Counts independently re-derived from the tree (19=15+4, mirror 19 zero orphans, EFFORT_ROLES 9, EFFORT_OPTIONS 9 Medium appended, LIFECYCLE_ITEMS 12, HITL_ITEMS 3, blank-default 9 Q15 supersede, 77 route rows, 3 loops/1 enabled, 0 Bucket strings, wekan-mcp 22/24/46, machine-local 18 matching the runbook). Runbook eight-family census + C05 MIGRATION ORDER LAW detail + beyond-reminder owner items + minted slug kept + owner-first — all present, purely additive. Three minors (census-scope deviation flagged for coord; N1 20-line window permissiveness; seven-leg vs eight-family convergence at run end) + one nit, no blockers."
+        },
+        {
+          "from": "agent-plan",
+          "status": "DONE",
+          "at": "2026-12-18T09:30:00-07:00",
+          "summary": "Runbook application (grant-carrying writer for the agent-dev-gated file): prepared content at /tmp/opencode/ad296-c15-owner-legs-prepared.md written verbatim to the owner-legs runbook. Diff purely additive as briefed (title broadened, eight-family census C02/C04x2/C05x3/C06x2 + beyond-reminder owner items C12 scheduler/Q11 placeholder/runner literal/deploys, C05 Board-side-cutover detail in MIGRATION ORDER LAW order, minted slug in intro). N4 GREEN (AC5 ok; Q9 three-copies arm skips by design until the step-9 report lands). Commit 12d450239 (Card trailer), pushed 147a4947a..12d450239, no force. Only the runbook staged; coord's STATE/FRICTION edits left untouched."
+        },
+        {
+          "from": "agent-dev",
+          "status": "NEEDS_INFO",
+          "at": "2026-12-18T09:10:00-07:00",
+          "summary": "C15 verification fully green (N1-N3, N5-N7; counts re-derived from the tree: 19=15+4 subagents, mirror 19, EFFORT_ROLES 9, EFFORT_OPTIONS 9, LIFECYCLE_ITEMS 12, HITL_ITEMS 3, default Lifecycle 9, 77 route rows, 3 loops/1 enabled, 0 Bucket strings, wekan-mcp 22/24/46, machine-local 18; rulesync --check green; agent-perms 28 ok; readonly-forgejo confirms zero ad-296 PRs yet). SOLE blocker mechanical: the owner-legs runbook (the chunk's only writable surface) is DENIED to agent-dev by the role gate (.agents/plans/*/* flat matcher, depth>=2) — both edit and write rejected by the host; dev did NOT route around it. The complete prepared replacement (title broadened, minted slug, eight-family census with chunk attributions C02/C04x2/C05x3/C06x2, C05 Board-side-cutover detail section in the MIGRATION ORDER LAW order, beyond-reminder owner items C12 scheduler/Q11 placeholder/runner literal/deploys) is staged at /tmp/opencode/ad296-c15-owner-legs-prepared.md (passes every N4 static check: 20 C-lines, slug present, owner-first). N4 stays designed-red until the runbook census lands. Route to a .agents/plans/** grant holder (agent-plan) to apply + commit + re-run N4."
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

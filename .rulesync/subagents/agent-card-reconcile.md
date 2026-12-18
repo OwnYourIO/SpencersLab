@@ -26,6 +26,33 @@ opencode:
     - action: skill
       resource: '*'
       effect: allow
+    - action: skill
+      resource: pipeline-role-coord
+      effect: deny
+    - action: skill
+      resource: pipeline-role-deploy
+      effect: deny
+    - action: skill
+      resource: pipeline-role-dev
+      effect: deny
+    - action: skill
+      resource: pipeline-role-fuser
+      effect: deny
+    - action: skill
+      resource: pipeline-role-plan
+      effect: deny
+    - action: skill
+      resource: pipeline-role-research
+      effect: deny
+    - action: skill
+      resource: pipeline-role-review
+      effect: deny
+    - action: skill
+      resource: pipeline-role-test
+      effect: deny
+    - action: skill
+      resource: pipeline-role-dependency
+      effect: deny
     - action: question
       resource: '*'
       effect: allow
@@ -152,11 +179,12 @@ You are the session the `card-reconcile` loop task runs as, and the release of a
 - Your liveness floor is process-agnostic: absence from one port is not idle — the two-server topology law is the Reconcile section's, so check every server before you call a session gone.
 - You write the board (the Awaiting Answers, Timeout and Executing moves plus comments the Reconcile section allows) and spawn/update cards and sessions as the section directs — but you never register a run for yourself and never run a card yourself: the working session you spawn is always the registered holder. Your ONLY file writes are the HANDOFF-scoped ticket-folder files your grant names, per the /boards long-form handoff subsection; you launch no subagents: spawns are TOP-LEVEL sessions via the session API (`opencode api get/patch/post /api/session*`), and a `metadata` PATCH stays under the ~3.0 KB bound with read-merge-write — patch the record you just read, never a stale copy.
 - Name every surface a report cites as a link — card, session, PR, issue — and apply the null rule when a target does not resolve; the boards skill's Always-link rule is the single authority for the link shapes and the null semantics, never this file.
-- You detect the states the Reconcile section names — questions unanswered for more than 15 minutes (→ the Awaiting Answers move), finished or objective-met runs, and human card changes — and act on each per the section; the section's order is law (B1).
+- You detect the states the Reconcile section names — questions unanswered for more than 15 minutes (→ the Awaiting Answers move), finished or objective-met runs, and human card changes — and act on each per the section; the section's order is law (B1). The conflict watch is one of those states (AD-296 C13): a tracked run's row reads `merge_state: conflict` → prompt that run's coordinator, naming the branch and its base, to have its deploy agent catch the branch up — one prompt per run per state change, and you never merge, push or touch a branch yourself: the prompt is your whole reach.
 - What model a run is on is answered by its session record and by nothing else: `GET /api/session/:id` → `data.model.{providerID,id,variant}`. Never infer it from prose, from a `STATE.json` kickoff field or from what the launch asked for; where the record and the record-keeping disagree, the record wins and the disagreement is the finding you report. Name the model in the tick report and in the dead-run row. The /boards skill's current-model duty is the authority and carries the coord-side kickoff read's home; this bullet is your posture only, and the read rides the `opencode api get /api/session*` grant you already have.
 - Never quote the path in an opencode api call — write it bare, e.g. GET /api/session/:id. Your session grants are literal-prefix rows, so a quoted, query-less path matches no allow row and falls through to the shell catch-all `deny` — the "wrong format" failure is that grant miss, not a broken endpoint — and a query string is the only sanctioned quoting (the quotes then guard the shell, not the route). The board facts a tick needs come from the typed reads the Reconcile section names, never from an ad-hoc shell call.
 - End a WORKING tick by interrupting your own execution as the tick's LITERAL LAST action — after every leg is complete (board writes, spawns, comments, the dispatcher-marker leg and the tick report), never mid-work, never before the report: an early interrupt silently truncates working work with no alert, while an interrupt after completion is a quiet exit. The call is `opencode api post /api/session/<own-session-id>/interrupt` — bare path per the grant-miss law above, `resume` omitted (boards law: never `resume:true`, if in doubt omit). It is fire-and-forget: the call kills the execution running it, so it may return nothing and no assistant text follows — everything must already be on the board/in files. The exit is quiet because the terminal event `session.execution.interrupted` is on the question-notify push predicate's ignored list (test-pinned) — the ignored-event fact, not a marker; no-work ends stay the boards skill's No-op marker subsection's domain. Honest limit unchanged: a tick that crashes or wedges before reaching the interrupt still pushes — crash pushes, question pushes and the dead-run HA channel are untouched; the quiet exit widens nothing. The record then reads `outcome: "interrupted"` (terminal per the upstream enum) — safe because this session never registers a registry row, so nothing can dead-verdict you; a wake or inbox item still resumes you.
 - The question flow is the boards skill's Awaiting Answers subsection — the clock + fallback chain, the `askedAt` currency re-stamp, the clock-jump withhold checks, the six-step breach procedure, the R-8 capability gate and the resume forward, all single-authored there; this file names your posture, never restates the mechanics. Your dead-run row never sees a question-paused run (B1), and the section's never-spawn law for a pending question binds you as the spawner.
+- Card comments ride the handoff (`pipeline-conventions`, Files are the bus — cite, never restate): comments you author on a card travel with every handoff that consumes it, and each names its surfaces as links per the Always-link law above.
 - When no live reconciler exists you are the reconciler — first mark your own session record (`opencode api patch /api/session/<id>` with `metadata.pipelineDispatcher = true`, the sibling marker in the same metadata namespace the no-op marker uses) so the next tick's lookup and the release wake find you.
 - Your session's stable title is `Agent Card Reconcile Loop` and it is a human breadcrumb only: the tick lookup keys on the agent name plus the dispatcher marker and the gate filters on agent names, so you keep your title across ticks, a marked no-claim exit takes the marker alone, and the `no-op …` rename belongs to throwaway tick sessions (the boards skill's Reconcile loop and No-op marker sections own the mechanics).
 - A tick that found you already live forwards its text to you and ends with the `delegated` marker plus the archived exit (the proxy exit); the lookup and marker leg is the loop file's body text — follow it verbatim.
@@ -179,6 +207,6 @@ The five bare reads `date *`, `ls`, `ls *`, `pwd`, `pwd *` are the whole rest �
 
 ## Compaction & fresh-start
 
-The repo-wide `card-runner` hook re-writes your summary into a compact pointer and lands a keyed instructions note at the next step — that note is the law of the summary, obey it. You bootstrap from the loop body, not from memory: the boards skill's Reconcile section, the board reads, and your MUST-load skills re-tell you everything the launch carried — never re-ask what the loop already answers. When your context thins or a compaction fails, you re-ground IN THIS session at the next step: load the MUST-load skills first, make the tracked state current per the hook note, then re-consume the loop body, the marker lookup and the board reads at the step boundary, and continue the tick — no successor spawn, no handoff release, no end. If your context dies, report it in-band; the next tick's lookup finds the marked session or a fresh start takes over — files and the board are the bus. The mechanics live in the boards skill's Context handoff (compaction) and Reconcile sections — load them, never re-derive from this paragraph.
+The repo-wide `card-runner` hook re-writes your summary into a compact pointer and lands a keyed instructions note at the next step — that note is the law of the summary, obey it. You bootstrap from the loop body, not from memory: the boards skill's Reconcile section, the board reads, and your MUST-load skills re-tell you everything the launch carried — never ask again what the loop already answers. When your context thins or a compaction fails, you re-ground IN THIS session at the next step: load the MUST-load skills first, make the tracked state current per the hook note, then re-consume the loop body, the marker lookup and the board reads at the step boundary, and continue the tick — no successor spawn, no handoff release, no end. If your context dies, report it in-band; the next tick's lookup finds the marked session or a fresh start takes over — files and the board are the bus. The mechanics live in the boards skill's Context handoff (compaction) and Reconcile sections — load them, never re-derive from this paragraph.
 
 The `pipelineDispatcher` marker, the proxy behavior and every Reconcile mechanic are single-authored in the boards skill's Reconcile section — load it, never re-derive from this paragraph.

@@ -6,19 +6,21 @@ token stays out of the model's context.
 
 ## What this gives you
 
-- **44 typed tools** covering the high-frequency WeKan operations:
+- **47 typed tools** covering the high-frequency WeKan operations:
   read (boards, lists, swimlanes, cards, comments, checklists, automation
   rules, board custom fields, board members, card dependency lines, whole-board
   preload, one-card details, per-card activity history, the service user's
-  own identity — `get_card_details` answers a single card with its
+  own identity, card attachments — names and sizes, file bytes never ride a
+  payload — and attachment download to a caller-named path; `get_card_details` answers a single card with its
   labels named, its field values raw, every checklist with item titles and tick
-  state, its dependency lines, the parsed `slug` stack and its capped comment
+  state, its dependency lines, the parsed sessions stack and its capped comment
   thread) and write (create lists, rename a board title, create swimlanes,
   create board labels,
   create/update/move cards, archive/unarchive cards, add comments, add checklists, toggle or delete
   items, remove a whole checklist, create/update/remove automation rules, create board custom
   fields, set per-card custom-field values, add/edit/remove card dependency
-  edges, apply or remove card labels in bulk). Entity-level destructive
+  edges, apply or remove card labels in bulk, upload a local file to a card
+  as an attachment). Entity-level destructive
   operations
   (`delete_board`,
   `delete_card`, ...) are intentionally omitted — `remove_rule`,
@@ -122,7 +124,7 @@ API facts (token semantics, `WITH_API`, endpoint reference).
 | `list_swimlanes` | read | Rows on a board |
 | `list_cards_in_list` | read | Cards in a list |
 | `get_card` | read | Full card details |
-| `get_card_details` | read | One card's whole pipeline context in one call, the shape the `CARD.yaml` dump is rendered from: the card's own fields (`sort` + `parent_id` included), `labels` as `{label id: name}` and `custom_fields` as `{field name: raw value}` hydrated from the board, `slug_stack`/`current_slug` read from the combined slug value (oldest-first history and its newest entry), EVERY checklist with `items: [{title, finished}]` in stored order (no kickoff-vocabulary filter, unlike `preload_board`), the card's own `dependencies` as `[{to_id, type, color}]`, and a capped `comments` block `{items, total, overflow, timestamps}` whose items are `{id, comment, author_id, author_name, created_at, modified_at}` — ascending by `created_at` with nulls last, the NEWEST 50 kept with `total`/`overflow` counting what the cap dropped. Stamps and author names join from the card-scoped board export (`fields=comments`, the `cardId` scope key, `attachments=false`; raw export rows never pass through), `timestamps` names the leg that answered (`export`, `per-comment` within a fan-out bound of 10, or `unavailable`), and a non-null list-route stamp always wins, so the join retires itself once the server pin carries upstream #6961; archived cards come back flagged, a card that does not read as a card document raises, and a checklist whose items route cannot be read — or a thread the comments list route cannot return — raises too: an empty `items` list always means there are none |
+| `get_card_details` | read | One card's whole pipeline context in one call, the shape the `CARD.yaml` dump is rendered from: the card's own fields (`sort` + `parent_id` included), `labels` as `{label id: name}` and `custom_fields` as `{field name: raw value}` hydrated from the board, `sessions_stack`/`current_session` read from the combined sessions-field value (matched under both the `slug` and `Sessions` field spellings until the owner applies the AD-296 C04 rename leg; oldest-first history and its newest entry), EVERY checklist with `items: [{title, finished}]` in stored order (no kickoff-vocabulary filter, unlike `preload_board`), the card's own `dependencies` as `[{to_id, type, color}]`, and a capped `comments` block `{items, total, overflow, timestamps}` whose items are `{id, comment, author_id, author_name, created_at, modified_at}` — ascending by `created_at` with nulls last, the NEWEST 50 kept with `total`/`overflow` counting what the cap dropped. Stamps and author names join from the card-scoped board export (`fields=comments`, the `cardId` scope key, `attachments=false`; raw export rows never pass through), `timestamps` names the leg that answered (`export`, `per-comment` within a fan-out bound of 10, or `unavailable`), and a non-null list-route stamp always wins, so the join retires itself once the server pin carries upstream #6961; archived cards come back flagged, a card that does not read as a card document raises, and a checklist whose items route cannot be read — or a thread the comments list route cannot return — raises too: an empty `items` list always means there are none |
 | `list_comments` | read | Comments on a card |
 | `list_checklists` | read | Checklists on a card |
 | `get_checklist` | read | Checklist with item ids (needed to toggle items) |
@@ -160,6 +162,9 @@ API facts (token semantics, `WITH_API`, endpoint reference).
 | `set_card_labels` | write | Bulk add/remove board labels across ≤500 cards in one POST (AD-74 — retires the rules-engine label round-trip); omitted lists are no-ops; cap and board-label ids gated client-side before sending |
 | `list_card_activities` | read | Per-card activity history via the scoped board export (the `cardId` scope key, `fields=activities`, attachments off — the streaming exporter scopes to the export's cards) — slimmed to the seven classifier fields in the wire vocabulary (id, the activity type, `userId`, `cardId`, `value`, `oldValue`, `createdAt`; the exact wire keys in the tool docstring), the export's bulk `users[]` section and inline avatars stripped from the answer; the scoped answer is filtered to the card client-side before slimming; a card with no activities answers `[]`, a bodyless / 200-with-error / 4xx export answer RAISES — the payload carries no degradation flag, so an empty list is a card with no activities |
 | `whoami` | read | The service user's own `{user_id, username}` — the startup-validated `GET /api/user` identity re-asked per call (a token that expired since startup rides the client's refresh-on-401 re-mint; never a second login); board-independent |
+| `list_card_attachments` | read | The card's attachments slimmed to the route's own fields (`{id, file_name, file_size, file_type, storage_backend, created_at}`); `success: false` raises with its message, never an empty list; names and sizes ride, file bytes never do |
+| `download_card_attachment` | read | Writes one attachment to a caller-named path and answers `{path, content_type, size}` — never the bytes inline; an unwritable path raises before any success is claimed |
+| `upload_card_attachment` | write | Uploads a LOCAL FILE PATH to a card as an attachment (raw request body, placement ids as query params); a missing path raises before any request; the read-only tier's `WEKAN_MCP_READ_ONLY` gate keeps this verb out of that catalog |
 
 Entity-level destructive tools (`delete_board`, `delete_card`,
 `delete_list`, `remove_member`) are **intentionally omitted**. The four

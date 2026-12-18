@@ -125,7 +125,7 @@ then `move_card` with `from_list_id = to_list_id = <list>`. The same-board
 ends at the head with no code change. That recipe is not free, and the cost is
 the reason the shipped route writes `sort` instead: the move branch writes a
 `moveCard` activity on the card and re-runs that list's `moveCard` rules — on
-the AI-Dev board, a list that carries its provisioned `Bucket:` label pair
+the AI-Dev board, a list that carries its provisioned `Pipeline:` label pair
 re-fires it for a card that never left the list. Use it when the caller
 genuinely cannot wait for the redeploy, price it in the run's report, and never
 present it as equivalent to the `sort` write.

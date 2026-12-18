@@ -1,6 +1,6 @@
 ---
 name: wekan-board-provision
-description: "Provision or update the AI-Dev WeKan board structure idempotently — mirror Planning's lists from Backlog, ensure one Bucket: <list> label plus a createCard/moveCard rule pair per Planning list, ensure the Provider: API / Provider: Local and Research: Parallel labels, ensure Inbox exists in Backlog, ensure the thirteen-dropdown custom-field roster, and diff the createCard rule's checklist extras (12-item Lifecycle — merged `Kickoff (rename + worktree)` leading, `Pre Plan Research`/`Post Plan Research` around `Planning` — plus the 11-item Human in the Loop mirror, nothing default-checked) against the spec via a schema-2 or schema-3 snapshot. Use when asked to (re-)provision the board, when /wekan-board-provision runs, or when the action plan of scripts/provision-board.py must be applied through dev-boards or raw REST."
+description: "Provision or update the AI-Dev WeKan board structure idempotently — mirror Planning's lists from Backlog, ensure one Pipeline: <list> label plus a createCard/moveCard rule pair per Planning list, ensure the Provider: API / Provider: Local and Research: Parallel labels, ensure Inbox exists in Backlog, ensure the twelve-dropdown + one-text-field custom-field roster, and diff the createCard rule's checklist extras (12-item Lifecycle — merged `Kickoff (rename + worktree)` leading, `Pre Plan Research`/`Post Plan Research` around `Planning` — plus the three-item Human in the Loop stop set, nothing default-checked) against the spec via a schema-2 or schema-3 snapshot. Use when asked to (re-)provision the board, when /wekan-board-provision runs, or when the action plan of scripts/provision-board.py must be applied through dev-boards or raw REST."
 ---
 
 # WeKan board provisioning
@@ -20,8 +20,14 @@ the apply steps below, gated by a human-confirmed plan.
   Answers`, `Timeout`) — the engine's mirror exclusion is by title
   (case-insensitive). Lists that exist only in Planning (or Farm) are
   left alone — the sync never deletes a list absent from Backlog.
-- **Bucket labels**: one `Bucket: <list>` label per mirrored Planning
-  list, colored `darkgreen` — the board's "Bucket Color" swatch.
+- **Pipeline labels**: one `Pipeline: <list>` label per mirrored Planning
+  list, colored `darkgreen`. Dated (2026-12-17, AD-296 C05, owner Q6): the
+  retired Bucket label family folded into the `Pipeline:` family — this
+  engine's ensure is the sanctioned creation path for a missing
+  `Pipeline: <list>` label on an OWNER-DIRECTED apply, while agents still
+  never mutate a label on a card they do not hold and the boards skill's
+  pickup-gate meaning is unchanged (the boards Board-facts `Pipeline:`
+  sentence is that posture's single home — cited, never restated here).
 - **Rules**: per Planning list, two single-action rules —
   `createCard` and `moveCard` (creating a card fires `createCard`, not
   `moveCard`, so one rule is never enough). Every trigger carries the
@@ -34,12 +40,13 @@ the apply steps below, gated by a human-confirmed plan.
 - **Research: Parallel label**: the board label exists, presence judged by
   name only like the Provider labels; `orange` is the palette default, an owner
   recolor survives — an ensure never recolors. Dated (2026-12-14, cf-259
-  Q17/D24): the ensure stays and the runtime driver does not — `Max sessions`
+  Q17/D24): the ensure stays and the runtime driver does not — the
+  sessions-ceiling field (`Parallel Sessions` since AD-296 C04)
   subsumed the label's keying role and the coord's research loop reads the
   field now; deleting the label itself is P3 owner territory through raw REST.
 - **Inbox**: `Inbox` is a Backlog-swimlane list the engine ensures
   exists. It is NEVER mirrored into Planning and NEVER receives a
-  `Bucket:` label or a rule pair — cards parked in Inbox stay
+  `Pipeline:` label or a rule pair — cards parked in Inbox stay
   unbucketed by design.
 - **Awaiting Answers**: a list in the **In Process** swimlane the
   engine ensures exists (the pause-state placement ruling): the flow
@@ -47,13 +54,13 @@ the apply steps below, gated by a human-confirmed plan.
   visits it, and Timeout-triage-style human ownership applies to its
   exits — only the reconciler moves a card IN (breach) and OUT (answer
   landed → `Executing`); humans may re-shelve. Like `Inbox` it is NEVER
-  mirrored into Planning and NEVER given a `Bucket:` label or a rule
+  mirrored into Planning and NEVER given a `Pipeline:` label or a rule
   pair — the mirror exclusion is by title (case-insensitive), so a
   human-placed Backlog homonym would not mirror either; it is not a
   Planning-vocabulary list.
 - **Timeout**: the reaper-destination list in the **In Process**
   swimlane, likewise ensured (O3 = PROVISION BOTH, ruled 2026-11-23 —
-  not optional), with the same never-mirrored, never-`Bucket:`,
+  not optional), with the same never-mirrored, never-`Pipeline:`,
   no-rule-pair posture. Until the owner's C19 apply lands both lists on
   the live board, the reaper's move leg degrades to a
   `.pipeline/timeouts.jsonl` row (and the breach move leg to an
@@ -66,40 +73,50 @@ the apply steps below, gated by a human-confirmed plan.
   the rule carries no `checkItem` extra at all in this generation),
   Lifecycle (the 12 stage names in card order, `Kickoff (rename + worktree)`
   first and `Single Session` last, `Pre Plan Research` and `Post Plan
-  Research` either side of `Planning`, unchecked so the blank eight-name
-  Lifecycle default governs), and Human in the Loop (the 11 stop-point
-  names — Lifecycle minus the kickoff stage — unchecked; the OQ6 ruling and
-  the owner's 2026-12-06 vocabulary ruling). Against a
+  Research` either side of `Planning`, unchecked so the blank nine-name
+  Lifecycle default governs), and Human in the Loop (the 3 stop-point
+  names — `Planning`, `Final Review`, `Deployment`; trimmed 11→3 on
+  2026-12-17, AD-296 C05, the trimmed names staying legal Lifecycle
+  stages — unchecked; the owner's 2026-12-17 vocabulary ruling). Against a
   schema-2 snapshot the engine diffs the captured extras against this
   spec and, on drift, emits ONE `update_createcard_checklists` action
   naming the current-generation rules-import artifact
-  `charts/wekan/rules/board-rules-v12.99-research-rounds.json`
+  `charts/wekan/rules/board-rules-v12.99-hitl-trim.json`
   (the artifact is re-issued by whichever ticket moved the checklist
-  vocabulary; the cf-124 13-item and cf-140 kickoff-merge artifacts, the
-  cf-106 `board-rules-v12.65-dense.json` and the cf-96
-  `board-rules-v12.65.json` it re-issued are all applied history). A board still
+  vocabulary; the research-rounds, cf-124 13-item, cf-140 kickoff-merge,
+  cf-106 `board-rules-v12.65-dense.json` and cf-96
+  `board-rules-v12.65.json` envelopes are all applied history per the
+  `charts/wekan/rules/README.md` Filename lineage). A board still
   carrying a retired Model(s) item name IS drift against this spec — the
   boards skill's transition alias governs how a card is *consumed*, never
   what the spec accepts.
   Against a schema-1 snapshot the spec is UNVERIFIABLE and the engine
   prints only a runbook note on stderr — a note is not an action.
 - **Custom fields** (schema `wekan-board-snapshot/3` only): the board's
-  roster is FIFTEEN fields — the pre-existing `slug` (text) and `Priority`
-  (number), which the engine never touches, plus the THIRTEEN dropdowns the
-  owner ruled for cf-259 (Q1/Q2/Q11). In spec order — `Difficulty`: Default,
-  Easy, Hard, Small, Medium, Large; then the nine per-role effort fields
-  `Effort: coord`, `Effort: explore`, `Effort: research`, `Effort: plan`,
-  `Effort: test`, `Effort: code`, `Effort: review-chunk`, `Effort: review`,
-  `Effort: deploy`, each Default, Easy, Hard, Low, High, Urgent, Interactive,
-  Skip; then `Interactive`: Real Time, Async, None; `Max sessions`: 1, 2, 4,
-  6, 8 (the options are strings — a dropdown stores no int, consumers coerce);
-  then `Provider`: Local, OpenRouter. Per absent field the engine emits one
-  `create_custom_field` carrying its option list; per present field whose
+  roster is FOURTEEN fields (AD-296 C04) — the two agent-written TEXT fields
+  `Sessions` (the `slug` rename; the engine never touches either text field)
+  and `PRs` — plus the TWELVE dropdowns the owner ruled for cf-259
+  (Q1/Q2/Q11) as adjusted by AD-296 (Q7/Q9: the `Provider` field retired,
+  `Max sessions` renamed `Parallel Sessions`). In spec order — `Difficulty`:
+  Default, Easy, Hard, Small, Medium, Large; then the nine per-role effort
+  fields `Effort: coord`, `Effort: explore`, `Effort: research`,
+  `Effort: plan`, `Effort: test`, `Effort: code`, `Effort: review-chunk`,
+  `Effort: review-full`, `Effort: deploy`, each Default, Easy, Hard, Low,
+  High, Urgent, Interactive, Skip, Medium (`Medium` APPENDED 2026-12-17,
+  never inserted — the minted option ids must not shift); then
+  `Interactive`: Real Time, Async, None; `Parallel Sessions`: 1, 2, 4,
+  6, 8 (the options are strings — a dropdown stores no int, consumers
+  coerce); then `PRs` (text — no options, and its create action carries no
+  `dropdownItems`). Per absent field the engine emits one
+  `create_custom_field` carrying its option list — dropdowns only; the text
+  field's action carries no `settings` payload (`create_custom_field` takes
+  it as optional, `{}` for non-dropdowns); per present DROPDOWN field whose
   stored `settings.dropdownItems` differ it emits one
   `custom_field_options_drift`, which is **HUMAN-EXECUTED**: a dropdown's
   options are final at creation through the sanctioned surface — `dev-boards`
   registers no field-update or delete verb — so drift is reported and never
-  applicable.
+  applicable. The text fields grade PRESENCE only — they carry no options to
+  drift.
   Fields match by NAME, case-insensitively, and the engine never renames,
   retypes or deletes a field it does not recognize: a human-spelled near-miss
   keeps its spelling and a board field outside the roster is left alone.
@@ -173,7 +190,7 @@ wekan-api skill convention) or route them through the admin-global-wekan
 surface, and stop cleanly for human confirmation.
 
 Apply the plan in its emitted order — list creations first, then each
-`Bucket:` label immediately followed by that list's rule pair, the Provider
+`Pipeline:` label immediately followed by that list's rule pair, the Provider
 and Research: Parallel label ensures, then the custom-field ensures last — and
 resolve every title to its live id at apply time (re-read structure after
 creating lists/labels; never trust snapshot ids). The In Process `Awaiting
@@ -182,7 +199,7 @@ Answers` and `Timeout` ensures ride that same list-creations leg: their
 probe shows the deployed catalog lacks `create_list`. That order already keeps every
 label ahead of the rules referencing it; do not regroup the plan by
 action type. Rule titles follow the convention
-`Bucket: <list> — <activityType>` exactly as the engine prints them, so
+`Pipeline: <list> — <activityType>` exactly as the engine prints them, so
 the next dry run matches them case-insensitively and reports them as done.
 
 - create a list: `POST /api/boards/:id/lists` with
@@ -219,11 +236,16 @@ through the WeKan UI wizard or Rules → Import JSON, never through any REST
 or MCP call — that is why this leg exists as a runbook action. The agent
 emits the recipe and stops: the owner takes a board backup FIRST, then
 WeKan UI → Rules → Import JSON of the artifact the plan names
-(`charts/wekan/rules/board-rules-v12.99-research-rounds.json`,
-the v12.99 research-rounds vocabulary generation), which replaces the
+(`charts/wekan/rules/board-rules-v12.99-hitl-trim.json`,
+the v12.99 HITL-trim vocabulary generation), which replaces the
 createCard rule's extras with the five-checklist v2 shape — the 12-name
-Lifecycle, the 11-name Human in the Loop mirror and **no** `checkItem`
-extra, so nothing arrives checked. Import is append-only and
+Lifecycle, the 3-name Human in the Loop stop set and **no** `checkItem`
+extra, so nothing arrives checked. MIGRATION ORDER LAW (rules reference
+LABEL ids, never names): the engine's `Pipeline:` labels land FIRST, then
+the import carries the artifact whose actions reference them, and only
+then are the retired Bucket-family labels and rule pairs removed — an
+artifact imported against a board that lacks the labels silently builds
+rules that never fire. Import is append-only and
 non-idempotent: the owner removes the stale createCard rule's extras (or
 the rule itself) before importing, or every new card is provisioned twice.
 This mirrors the boards skill's "Board-side cutover" steps:
@@ -246,9 +268,9 @@ or the board drifted mid-run — fix the apply, never the diff.
   Farm's `Outside Proccess` typo survives untouched. Fixing spellings is
   a human edit, never a provisioning side effect.
 - Inbox contract: ensured in Backlog, never mirrored into Planning, never
-  given a `Bucket:` label or a rule pair.
+  given a `Pipeline:` label or a rule pair.
 - Awaiting Answers / Timeout contract: ensured in the In Process
-  swimlane, never mirrored into Planning, never given a `Bucket:` label
+  swimlane, never mirrored into Planning, never given a `Pipeline:` label
   or a rule pair — the pre-apply jsonl degrade rows are the interim for
   the window before the owner's C19 apply, never a permanent design.
 - The checklist-extras apply is human-executed and backup-gated: no

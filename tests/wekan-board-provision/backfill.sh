@@ -315,36 +315,21 @@ PY
   ok "b5[C07 AC4]: duplicated-set and missing-Lifecycle cards are reported with ids and receive zero writes by default; the opt-in flag turns the missing-Lifecycle card into a create action (and only that card)"
 fi
 
-# --- b6: the Priority leg — default-off, unset-only, numeric, boundary header --
+# --- b6: the Priority leg retired WITH the field (AD-296 C04) -----------------
+# The Priority NUMBER field is retired (C04); its bulk-default leg dies with
+# it. The terminal assertion is absence: no backfill plan may name Priority.
 if want b6; then
   gate_script b6
   run_ro b6-off --board "$FIXTURE" || fail "b6: engine nonzero (reason above)"
-  python3 - "$TMP/b6-off.out" <<'PY' || fail "b6[C07 AC5]: Priority actions appear with the leg default-OFF — the flag is opt-in (bulk mutation is owner-run by OQ6; red posture below)"
+  python3 - "$TMP/b6-off.out" <<'PY' || fail "b6[AD-296 C04]: a Priority action was planned — the Priority field is retired (C04); no backfill leg may name it"
 import json, sys
 raw = open(sys.argv[1]).read()
 plan = json.loads(raw[raw.index("["):raw.rindex("]") + 1])
-sys.exit(1 if [a for a in plan if "priority" in json.dumps(a).lower() and a.get("action") != "report"] else 0)
-PY
-  WEKAN_TOKEN="" WEKAN_URL="http://127.0.0.1:9/" python3 "$SCRIPT" --board "$FIXTURE" --priority-default 5 \
-    --out "$TMP/b6-plan.json" >"$TMP/b6-on.out" 2>"$TMP/b6-on.err" \
-    || { cat "$TMP/b6-on.err" >&2; fail "b6[C07 AC5]: the --priority-default run exited non-zero (reason above)"; }
-  python3 - "$TMP/b6-plan.json" "$TMP/b6-on.out" "$TMP/b6-on.err" <<'PY' || fail "b6[C07 AC5]: the Priority leg failed its pins (reason above)"
-import json, sys
-plan = json.loads(open(sys.argv[1]).read())
-prio = [a for a in plan if "priority" in json.dumps(a).lower() and a.get("action") != "report"]
-assert prio, "with --priority-default 5 not one Priority action was planned"
-vals = [a.get("value") for a in prio]
-assert all(isinstance(v, int) and v == 5 for v in vals), f"Priority writes must be the NUMBER 5 (never \"5\"): {vals}"
-assert not any(a.get("card") == "C-prio-set" for a in prio), "C-prio-set carries an explicit Priority \"9\" — the leg must skip any card with a value, never overwrite (D20/OQ7 idempotence)"
-assert any(a.get("card") == "C-legacy" for a in prio), "the unset-Priority in-scope card got no action"
-head = (open(sys.argv[2]).read() + open(sys.argv[3]).read()).lower()
-for needle in ("owner", "bulk", "own", "stamp"):
-    if needle not in head:
-        print(f"the leg's emitted header lacks {needle!r} — it must restate that this is the OWNER-run BULK path while an agent's OWN per-card stamp is a separate permission (OQ6/OQ7, D19/D20)")
-        raise SystemExit(1)
+bad = [a for a in plan if "priority" in json.dumps(a).lower() and a.get("action") != "report"]
+assert not bad, f"Priority actions planned after the field's retirement: {bad[:3]}"
 print("ok")
 PY
-  ok "b6[C07 AC5]: the Priority leg is default-off; when enabled it plans numeric-5 writes for UNSET in-scope cards only, skips the card with an explicit value, and its emitted header names both permission boundaries (owner-run bulk vs the agent's own stamp)"
+  ok "b6[AD-296 C04]: the Priority leg is retired with the field — no backfill plan names it"
 fi
 
 # --- b7: determinism — same export, byte-identical plans -----------------------

@@ -37,7 +37,7 @@ in-repo server (`containers/wekan-mcp`), published as
   (Keycloak OIDC audience `wekan-readonly`): read tools only; write tools are
   never registered (`WEKAN_MCP_READ_ONLY=true`).
 - **`wekan-admin`** — `https://mcp.gpu.spencerslab.com/wekan-admin/mcp`
-  (audience `wekan-admin`): the full 44-tool surface. The two gpu tiers share
+  (audience `wekan-admin`): the full 47-tool surface. The two gpu tiers share
   one long-lived `WEKAN_TOKEN`.
 - **`boards`** on the dev cluster — the pipeline board-intake endpoint. It
   authenticates by login-mint instead: the pod gets `WEKAN_USERNAME` +
@@ -45,7 +45,7 @@ in-repo server (`containers/wekan-mcp`), published as
   item's URI field) and the client exchanges the pair for a bearer at
   startup, re-minting once on a 401.
 
-The server exposes 44 typed tools:
+The server exposes 47 typed tools:
 
 - **Read:** `list_boards`, `get_board`, `list_lists`, `list_swimlanes`,
   `list_cards_in_list`, `get_card`, `list_comments`, `list_checklists`,
@@ -90,7 +90,12 @@ The server exposes 44 typed tools:
   read per call through the shared client — a token that expired since
   startup rides the client's refresh-on-401 re-mint, never a second login;
   board-independent; a failed or error-body answer RAISES, a null `username`
-  is an absent value, not an outage)
+  is an absent value, not an outage), `list_card_attachments` (the card's
+  attachments slimmed to the route's own fields — `success: false` raises
+  with its message, never an empty list; names and sizes ride, file bytes
+  never do) and `download_card_attachment` (writes the attachment to a
+  caller-named path and answers `{path, content_type, size}` — never the
+  bytes inline)
 - **Write** (every tier except `wekan-readonly`): `create_card` (optional
   `default_checked` map — checklist title → item titles to arrive CHECKED;
   bounded-polls the rules-created checklist, then PUTs the exact-title
@@ -126,7 +131,11 @@ The server exposes 44 typed tools:
   and `archive_card` / `unarchive_card` (archive and restore one card — the
   card's list is resolved from the single-card GET, no list id argument; a
   redundant-state call raises before any write; REST archive emits no
-  activity/webhook/`archivedAt` and is reversible)
+  activity/webhook/`archivedAt` and is reversible) and
+  `upload_card_attachment` (a LOCAL FILE PATH streamed as the raw request
+  body to the card — a missing path raises before any request; the WRITE
+  verb of the attachment trio, so the read-only tier's catalog never lists
+  it)
 
 Using it keeps the credential (bearer or login pair) entirely out of model
 context — it lives only in the server pod, injected via ExternalSecret +
@@ -135,8 +144,8 @@ Bitwarden — and its errors are sanitized. It targets the bot-enabled instance
 
 Fall back to this skill's raw REST workflow only when:
 
-- the operation is intentionally omitted from the MCP surface — attachments,
-  webhooks, admin/user management, imports/exports, and entity-level
+- the operation is intentionally omitted from the MCP surface — webhooks,
+  admin/user management, imports/exports, entity-level
   destructive ops (`delete_board`, `delete_card`, `delete_list`,
   `remove_member`); or
 - the MCP server is unavailable, or the task targets a different WeKan
@@ -154,6 +163,31 @@ writes (upsert tool) are documented in `references/wekan-mcp-ops.md`; card
 label assignment rode a rules-engine round-trip there until cf-96 shipped
 `set_card_labels` (the recipe stays the degrade path on deploys older than
 the cf-96 image bump).
+
+### Attachment semantics (as deployed on the pinned build)
+
+The MCP attachment trio wraps the routes `api.py`'s attachment commands
+implement — **as deployed on the pinned v12.99 build**, not the wiki's older
+multipart route (the wiki describes `POST
+/api/boards/:boardId/swimlanes/:swimlaneId/lists/:listId/cards/:cardId/attachments`
+as multipart/form-data; the shipped `api.py` uses the raw-body routes
+below, and this skill cites the deployed shape):
+
+- List — `GET /api/attachment/list/{boardId}/{swimlaneId}/{listId}/{cardId}`
+  (`api.py` `listcardattachments`), answering `{success, attachments,
+  message}` with `attachmentId`/`fileName`/`fileSize`/`fileType`/
+  `storageBackend`/`createdAt` per entry.
+- Upload — `POST /api/attachment/upload` (`api.py` `uploadattachment`): the
+  file streamed as the RAW request body at `application/octet-stream`, the
+  placement ids (`boardId`, `swimlaneId`, `listId`, `cardId`) plus `fileName`
+  and `fileType` riding as query params — not multipart, not a base64 body.
+- Download — `GET /api/attachment/download/{attachmentId}?raw=1` (`api.py`
+  `downloadattachment`): raw bytes to a file; no JSON wrapper.
+
+Storage backends (fs / gridfs / s3) are a server setting
+(`ATTACHMENTS_UPLOAD_MAX_SIZE`, `ATTACHMENTS_UPLOAD_MIME_TYPES` — see
+`references/config-reference.md`); a rejected MIME type or an over-cap file
+fails at the route, and the tools surface that failure, never retry it.
 
 For deploying or modifying the MCP server itself, see
 `skills/helm-chart-creation/references/mcp-servers.md` (platform wiring) and

@@ -48,7 +48,7 @@ SKILLS_TREE_SHA="${LBF_SKILLS_TREE_SHA:-e2eee38a2c6446031104b959693cd4df3e273ea1
 PLAIN_AGENTS=(agent-coord agent-coord-local agent-coord-pr
               agent-board-coord agent-board-coord-local agent-board-coord-pr
               agent-board agent-plan agent-research agent-test
-              agent-dev-local agent-dev-pr agent-review agent-fuser
+              agent-dev agent-deploy agent-review agent-fuser
               ask code debug planner review dev dev-local dev-pr)
 
 find_rulesync() {
@@ -264,17 +264,32 @@ if len(agent_files) < len(plain):
 for f in agent_files:
     if ('question', '*', 'allow') not in perms(f):
         bad(f'{f}: the question allow row is gone — hard rule (every agent must keep `question` allowed)')
+# AD-296 C07: the ported copy cannot silently carry a weaker floor — the
+# sibling's git-deny block must equal this repo's generation's, carrier by carrier.
+import subprocess
+for carrier in ('agent-dev', 'agent-deploy'):
+    sib_p = os.path.join(repo, '.opencode/agents', carrier + '.md')
+    this_p = os.path.join(os.getcwd(), '.opencode/agents', carrier + '.md')
+    if not os.path.exists(this_p):
+        continue
+    def git_denies(p):
+        d = yaml.safe_load(re.match(r'^---\n(.*?)\n---\n', open(p).read(), re.S).group(1)) or {}
+        rows = ((d.get('opencode') or {}).get('permissions')) or d.get('permissions') or []
+        return sorted((r.get('action'), str(r.get('resource', '')), r.get('effect')) for r in rows
+                      if r.get('action') == 'shell' and str(r.get('resource', '')).startswith('git ') and r.get('effect') == 'deny')
+    if os.path.exists(sib_p) and git_denies(sib_p) != git_denies(this_p):
+        bad(f'{carrier}: the sibling copy\'s git-deny floor differs from this repo\'s generation — a weaker floor cannot silently port')
 print(f'ok: t5: question allowed in all {len(agent_files)} generated LBF agents')
 
-dvlp = perms(os.path.join(repo, '.opencode/agents/agent-dev-local.md'))
+dvlp = perms(os.path.join(repo, '.opencode/agents/agent-dev.md'))
 for row in (('edit', 'tests/**', 'deny'), ('edit', '.agents/plans/**', 'deny'),
             ('edit', '.rulesync/**', 'ask')):
     if row not in dvlp:
-        bad(f'agent-dev-local lost {row} (dev-shaped permissions, C06 AC5 spot-check)')
+        bad(f'agent-dev lost {row} (dev-shaped permissions, C06 AC5 spot-check)')
 
 coord = perms(os.path.join(repo, '.opencode/agents/agent-coord-local.md'))
 launchable = {r for (a, r, e) in coord if a == 'subagent' and e == 'allow'}
-for need in ('agent-plan', 'agent-test', 'agent-dev-local', 'agent-review', 'agent-research'):
+for need in ('agent-plan', 'agent-test', 'agent-dev', 'agent-review', 'agent-research'):
     if need not in launchable:
         bad(f'agent-coord roster lost {need} (C06 AC5 spot-check)')
 

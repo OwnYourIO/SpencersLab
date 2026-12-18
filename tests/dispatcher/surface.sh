@@ -310,15 +310,15 @@ fi
 # with the section; the Stage-map row D7 stays untouched).
 if want d4; then
   for f in "$SRC" "$GEN"; do
-    python3 "$TMP/sectwin.py" --ci "$f" 1800 'Reconcile' 'agent-dev-deploy-pr' 'top-level' 'out of context' 'card comment' \
-      || fail "D4[C07 AC1/D18]: $f's deploy follow-up is missing its contract line — final review passed + Deployment checked => spawn the TOP-LEVEL agent-dev-deploy-pr with the card/plan-folder/worktree/branch brief and \"when done or out of context, notify and leave a card comment\" (the doctrine SURVIVES the rename; designed red until C07 dev lands it)"
+    python3 "$TMP/sectwin.py" --ci "$f" 1800 'Reconcile' 'agent-deploy' 'top-level' 'out of context' 'card comment' \
+      || fail "D4[C07 AC1/D18]: $f's deploy follow-up is missing its contract line — final review passed + Deployment checked => spawn the TOP-LEVEL agent-deploy with the card/plan-folder/worktree/branch brief and \"when done or out of context, notify and leave a card comment\" (the doctrine SURVIVES the rename; designed red until C07 dev lands it)"
   done
   python3 "$TMP/stripcopy.py" "$SRC" "$TMP/d4-off.md" 'out of context' \
     || fail "D4 control: could not fabricate the drift copy (anchor missing — the live pin is vacuous)"
   if python3 "$TMP/sectwin.py" --ci "$TMP/d4-off.md" 1800 'Reconcile' 'out of context' >/dev/null 2>&1; then
     fail "D4 control: the copy stripped of the contract phrase still passed — the deploy follow-up pin is vacuous"
   fi
-  ok "D4[C07 AC1/D18]: the top-level agent-dev-deploy-pr follow-up carries its contract line in the Reconcile section (source + mirror); stripped copy reddens"
+  ok "D4[C07 AC1/D18]: the top-level agent-deploy follow-up carries its contract line in the Reconcile section (source + mirror); stripped copy reddens"
 fi
 
 # --- D5': the handed-off-intake note + the fallback law (D5); C07: the fallback paragraph names the reconciler ---
@@ -1353,9 +1353,7 @@ SEC = re.compile(r"^## Callable subagents\n(.*?)(?=^## |\Z)", re.S | re.M)
 # variant names its OWN dev slot, second implementer and deploy fixer, and the
 # -pr bullet carries the push sentence. Same index, sanctioned class pair, and
 # nothing else may differ — every other line of the section stays byte-equal.
-CLASS_BULLETS = (("- `agent-dev-local` ", "- `agent-dev-pr` "),
-                 ("- `code` ", "- `code-pr` "),
-                 ("- `agent-dev-deploy` ", "- `agent-dev-deploy-pr` "))
+CLASS_BULLETS = ()  # AD-296 C03: the dev/deploy slots are single names for every variant — no sanctioned class diff remains
 l, p = body(".rulesync/subagents/agent-board-coord-local.md"), body(".rulesync/subagents/agent-board-coord-pr.md")
 sl, sp = SEC.search(l), SEC.search(p)
 if bool(sl) != bool(sp):

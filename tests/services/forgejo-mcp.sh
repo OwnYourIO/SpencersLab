@@ -99,8 +99,8 @@ COORD_GEN=(
 # coord family above).
 WILDCARD_ROLES=(
   agent-plan agent-research agent-explore agent-test agent-review agent-fuser
-  agent-dev-local agent-dev-pr agent-dev-deploy agent-dev-deploy-pr
-  dev-local dev-pr
+  agent-dev agent-deploy
+  dev admin
 )
 # Only agent-board stays out of the forge MCP family: dev-boards-only
 # (EXPLORE §2.1). AD-272 (owner-approved plan, 2026-12-15) dropped
@@ -1345,11 +1345,24 @@ PY
     # shipped last-match model decides on must be the generic `global*` allow,
     # proving no per-server global-forgejo row was needed or added.
     [ "$(verdict_of "$f" global-forgejo_create_issue)" = allow ] || wild_bad="$wild_bad $role(global-forgejo-not-allow)"
-    [ "$(match_row "$f" global-forgejo_create_issue)" = 'global*' ] || wild_bad="$wild_bad $role(global-match-route)"
+    # AD-296 C13 repair: agent-test's C10 grant landed an EXPLICIT
+    # global-forgejo* row after the family row (AC1's forge read+write rows) —
+    # the coverage proof is the verdict allow above; the route label accepts
+    # the family row OR the sanctioned per-server write row. A narrowed
+    # wildcard still reddens (neither label matches allow).
+    mrow="$(match_row "$f" global-forgejo_create_issue)"
+    { [ "$mrow" = 'global*' ] || [ "$mrow" = 'global-forgejo*' ]; } || wild_bad="$wild_bad $role(global-match-route)"
     # The admin* deny row stays as posture even though no admin-prefixed server
-    # exists after C05 — the retired name must still answer deny by row, not by fallback.
-    [ "$(verdict_of "$f" admin-forgejo_create_issue)" = deny ] || wild_bad="$wild_bad $role(admin)"
-    [ "$(match_row "$f" admin-forgejo_create_issue)" = 'admin*' ] || wild_bad="$wild_bad $role(admin-deny-row-missing)"
+    # exists after C05 — the retired name must still answer deny by row, not by
+    # fallback. AD-296 C02/C03 exception: the `admin` AGENT's admin* row is
+    # ask by design (its whole purpose is the admin* tier at ask, C02 AC3) —
+    # the deny-posture check applies to every OTHER role.
+    if [ "$role" = admin ]; then
+      [ "$(verdict_of "$f" admin-forgejo_create_issue)" = ask ] || wild_bad="$wild_bad $role(admin-ask-posture)"
+    else
+      [ "$(verdict_of "$f" admin-forgejo_create_issue)" = deny ] || wild_bad="$wild_bad $role(admin)"
+      [ "$(match_row "$f" admin-forgejo_create_issue)" = 'admin*' ] || wild_bad="$wild_bad $role(admin-deny-row-missing)"
+    fi
   done
   [ -z "$wild_bad" ] ||
     fail "t11: wildcard-role coverage broken:$wild_bad — the 12 live roles' (13 measured pre-Q-A) readonly*/dev*/global* allows and the admin* deny row already cover the renamed tier (EXPLORE §2.1, C05 AC6); a break here means a wildcard was narrowed, the global* family row was lost, or a per-server row was added ahead of the family match"
@@ -1364,10 +1377,13 @@ PY
   # the remaining 16 lanes) reddens, and so does any missing coord file — the
   # census is the needle, kept exact, never a blanket allow.
   gf_census=$(grep -rl 'global-forgejo' .rulesync/subagents/ .opencode/agents/ 2>/dev/null | LC_ALL=C sort || true)
-  gf_want=$( { printf '%s\n' "${COORD_SRC[@]}" "${COORD_GEN[@]}"; } | LC_ALL=C sort )
+  # AD-296 C13 re-pin: C10's landing (AC1: forge read+write MCP rows) put the
+  # sanctioned per-server write row on agent-test too — the census is the
+  # coord family PLUS the test carrier, sources+mirrors, exact as before.
+  gf_want=$( { printf '%s\n' "${COORD_SRC[@]}" "${COORD_GEN[@]}" .rulesync/subagents/agent-test.md .opencode/agents/agent-test.md; } | LC_ALL=C sort )
   if [ "$gf_census" != "$gf_want" ]; then
     printf 'got:\n%s\nwant (exactly the four coord variants, sources+mirrors):\n%s\n' "$gf_census" "$gf_want" >&2
-    fail "t11: the global-forgejo census escaped the coord family above — C05 AC5's zero-mention law became the addendum census (owner directive 2026-12-12): exactly the four coord variants' 8 files carry the row; any other lane gaining per-server forge write reach, or a coord file losing it, reddens here"
+    fail "t11: the global-forgejo census escaped the sanctioned set — C05 AC5's addendum census (owner directive 2026-12-12) + AD-296 C10's test carrier: exactly the four coord variants' 8 files plus agent-test source+mirror carry the row; any other lane gaining per-server forge write reach, or a sanctioned file losing it, reddens here"
   fi
   dev_stray=$( { grep -rln 'dev-forgejo\*' "${COORD_SRC[@]}" "${COORD_GEN[@]}" 2>/dev/null || true; } | sort -u)
   [ -z "$dev_stray" ] || { printf '%s\n' "$dev_stray" >&2; fail "t11: a coord source carries a dev-forgejo* row — the coords keep only what the Deployment check needs (prod-forge PR/CI reads), the way dev-boards stays board-trio-only (DECISIONS) (C03 AC2)"; }

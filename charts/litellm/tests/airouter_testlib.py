@@ -80,7 +80,7 @@ CANONICAL_SETS = [
     "--set", "bitwardenIds.litellm_sso=test-uuid",
 ]
 
-IMAGE = "ghcr.io/berriai/litellm:1.113.4"  # D9 pin — never latest/main; 1.113.4 since the cf-205 C08-era
+IMAGE = "ghcr.io/berriai/litellm:1.114.0"  # D9 pin — never latest/main; 1.114.0 since the Renovate bump b638f04eb (pin re-set by the AD-296 C01 test round; was 1.113.4 from the cf-205 C08 era)
 # main sync (2026-12-13, dated re-pin per the AM-25 precedent: main's renovate d79d18a0f bumped
 # the shipped tag to the bare form 1.113.4 and test_render AC4 grades the pin against the render;
 # upstream release notes for 1.113.3/1.113.4 verified 2026-12-13 touch spend-ledger delivery,
@@ -220,7 +220,12 @@ def is_lane_name(name) -> bool:
 # DERIVES the 44/16/26 split from them — the wave-window reds keep reading as
 # plan order, never as alias drift.
 ROUTE_ROLES_CF205_V3 = ("coord", "explore", "research", "plan", "test", "code",
-                        "dev", "review", "deploy", "debug",
+                        "dev", "review-full", "deploy", "debug",
+                        # [AD-296 C01, dated 2026-12-17: `review` -> `review-full`
+                        # IN PLACE — the owner's role order keeps its bytes and the
+                        # rename is not a growth; the seven old keys ride
+                        # ROUTE_RETIRED_AD296_V3, the seven new ones
+                        # ROUTE_ADDED_AD296_V3.]
                         # cf-259 Q12/D18 (2026-12-14): the 11th base APPENDS —
                         # the doctrine table and the catalog pick block both land
                         # it after `debug`, and route_lane_v3's longest-base match
@@ -273,6 +278,19 @@ ROUTE_ADDED_CF259_V3 = tuple(
     f"review-chunk{variant}" for variant in ROUTE_VARIANTS_CF205_V3
 )
 
+# AD-296 C01 (owner ruling Q11, dated 2026-12-17): the `review` base is RENAMED
+# to `review-full` — the seven old keys retire into their own dated ledger and
+# the seven new keys join as their own dated added ledger, exactly the cf-259
+# C03 pattern (the CF205 ledgers above are dated history and stay byte-frozen).
+# A rename, not a growth: 11 bases and 77 rows before and after.
+ROUTE_RETIRED_AD296_V3 = (
+    "review", "review-low", "review-high", "review-urgent",
+    "review-interactive", "review-hard", "review-easy",
+)
+ROUTE_ADDED_AD296_V3 = tuple(
+    f"review-full{variant}" for variant in ROUTE_VARIANTS_CF205_V3
+)
+
 # The grammar's lane law (D-P35, Q2 settled: the new roles mirror the landed
 # six-role pattern): a base and its tier variants ride the role's base family;
 # -easy switches to the q435 family, -hard to the long-context family. The values
@@ -284,7 +302,10 @@ ROUTE_ADDED_CF259_V3 = tuple(
 ROLE_BASE_LANE_CF205_V3 = {
     "coord": "q435", "explore": "long-context", "research": "long-context",
     "plan": "long-context", "test": "q435", "code": "long-context",
-    "dev": "long-context", "review": "long-context", "deploy": "q435",
+    "dev": "long-context",
+    # AD-296 C01 (2026-12-17): the base rides the same long-context family it
+    # always did — the rename moves the NAME, not the backend.
+    "review-full": "long-context", "deploy": "q435",
     "debug": "q435",
     # cf-259 Q12/D18: the card's "review-easy model" steer is a BACKEND steer —
     # the base and its tier cells ride the q435 (Swift-TP2) family, -hard keeps
@@ -296,10 +317,11 @@ ROLE_BASE_LANE_CF205_V3 = {
 def route_lane_v3(suffix: str) -> str:
     """The backend LEG (ROUTE_LEGS_CF205_C13) a V3 grammar suffix renders on.
 
-    Role resolution matches the LONGEST base: `review` is a strict prefix of
-    `review-chunk`, and a first-match scan would send every review-chunk cell
-    to the review family's leg — silently, with -easy on the wrong backend
-    (cf-259 C03)."""
+    Role resolution matches the LONGEST base: `review-full` and `review-chunk`
+    share no prefix, but the longest-match law is what keeps a future shared
+    prefix (or the pre-AD-296 `review`/`review-chunk` pair) from sending every
+    longer cell to the shorter family's leg — silently, with -easy on the
+    wrong backend (cf-259 C03)."""
     role = max((r for r in ROLE_BASE_LANE_CF205_V3 if suffix.startswith(r)),
                key=len, default=None)
     assert role is not None, f"suffix {suffix!r} names no grammar role"

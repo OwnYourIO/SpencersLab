@@ -69,6 +69,16 @@ export const DEFAULT_RECONCILE_BYTE_CAP = 16384;
 // link-building code: this file is the plugin's one admitted home for a site,
 // which is what keeps the behaviour files free of hardcoded hosts. `boardId`
 // defaults to null — an unknown id answers `cardLink: null`, never a minted one.
+// AD-296 C06 (2026-12-17, owner ruling Q14): the card link a run writes comes
+// from the PIPELINE channel — this default, or a value handed through the
+// launch brief / `pipeline_reconcile_state` row. The human-facing host is the
+// owner-configured boards host ONCE the owner sets `board.baseUrl`; today's
+// wekan host below is the documented FALLBACK while nothing is configured or
+// handed — a ruling, not an oversight (an unconfigured run must link to a
+// working UI, never to a host nothing configured). A re-point is CONFIG-ONLY:
+// `readConfig` / `.pipeline/config.json` owns the override and no agent writes
+// that file; the human host literal lives in the owner-legs runbook, never
+// compiled in here (C06 AC1 pins this file free of it).
 const BOARD_DEFAULTS = { boardTitle: "AI-Dev", boardSlug: "ai-dev", boardId: null as string | null, swimlaneTitle: "In Process", timeoutListTitle: "Timeout", baseUrl: "https://wekan.spencerslab.com" };
 // The C13 flip landed: O5 RULED 2026-11-23 that Forgejo prod IS the canonical
 // card-link surface (GitHub stays the main-mirror), so the C13 tip's defaults

@@ -338,13 +338,16 @@ grade_arm() {
   ok "$arm[cf-140 tier-1 ruling]: the $key section-key contract holds — an absent key on a non-empty board document fails the call (the v12.99 source note — pinned, tag-verified: the exporter ALWAYS emits the section key, a present empty list is the only valid empty answer) and the extraction carries no or-[]/.get-default fold; the fold-only mutant reddens, the guard-with-fold mutant reddens, the late-guard mutant reddens"
 }
 
-# --- a0: the registry reads 20/24/44 — the fold pins add no tool (AD-193
-# --- re-pin; the two-cause attribution lives in the header comment) ---------
+# --- a0: the registry reads 22/25/47 — the fold pins add no tool (AD-193
+# --- + AD-296 C14 re-pin; the two-cause attribution lives in the header) ---
 if want a0; then
-  [ "$REG_READS" = "20" ] || fail "a0[cf-140 tier-1 ruling]: the registry has $REG_READS reads, want 20 (this suite adds NO tool — derived from $SERVER via $PARITY)"
-  [ "$REG_WRITES" = "24" ] || fail "a0[cf-140 tier-1 ruling]: the registry has $REG_WRITES writes, want 24 (AD-193 re-pin: AD-284 moved 21->23 un-re-pinned, AD-193 adds delete_checklist -> 24; attribution in the header)"
-  [ "$REG_TOTAL" = "44" ] || fail "a0[cf-140 tier-1 ruling]: the registry total is $REG_TOTAL, want 44 (20 + 24; AD-193 re-pin, attribution in the header)"
-  ok "a0[cf-140 tier-1 ruling]: the registry derives 20 24 44 — the six fold pins add no tool"
+  # AD-193 + AD-296 C14 re-pin: main moved writes 21->23 un-re-pinned and
+  # AD-193 added delete_checklist -> 24; C14's attachment trio adds two READS
+  # (20->22) and one WRITE (24->25); the fold pins still add NO tool.
+  [ "$REG_READS" = "22" ] || fail "a0[cf-140 tier-1 ruling + AD-193 + AD-296 C14]: the registry has $REG_READS reads, want 22 (derived from $SERVER via $PARITY, never a literal to re-pin)"
+  [ "$REG_WRITES" = "25" ] || fail "a0[cf-140 tier-1 ruling + AD-193 + AD-296 C14]: the registry has $REG_WRITES writes, want 25 (AD-193 delete_checklist + C14 upload_card_attachment)"
+  [ "$REG_TOTAL" = "47" ] || fail "a0[cf-140 tier-1 ruling + AD-193 + AD-296 C14]: the registry total is $REG_TOTAL, want 47 (22 + 25; derived, never a literal to re-pin)"
+  ok "a0[cf-140 tier-1 ruling + AD-193 + AD-296 C14]: the registry derives 22 25 47 — the six fold pins add no tool"
 fi
 
 # --- p1: customFields (top-level) — proven (build() L256-259; streamArray L641) ---

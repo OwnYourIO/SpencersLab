@@ -49,10 +49,8 @@ A_BCOORD_L=".rulesync/subagents/agent-board-coord-local.md"
 A_BCOORD_P=".rulesync/subagents/agent-board-coord-pr.md"
 A_REC=".rulesync/subagents/agent-card-reconcile.md"
 A_REC_GEN=".opencode/agents/agent-card-reconcile.md"
-A_DEPLOY=".rulesync/subagents/agent-dev-deploy.md"
-A_DEPLOY_PR=".rulesync/subagents/agent-dev-deploy-pr.md"
-A_DEPLOY_GEN=".opencode/agents/agent-dev-deploy.md"
-A_DEPLOY_PR_GEN=".opencode/agents/agent-dev-deploy-pr.md"
+A_DEPLOY=".rulesync/subagents/agent-deploy.md"
+A_DEPLOY_GEN=".opencode/agents/agent-deploy.md"  # AD-296 C03: the single deploy carrier (the -local fixer and the -pr watcher are one agent, two duties)
 COORD4="$A_COORD_L $A_COORD_P $A_BCOORD_L $A_BCOORD_P"
 COORD4_GEN=".opencode/agents/agent-coord-local.md .opencode/agents/agent-coord-pr.md .opencode/agents/agent-board-coord-local.md .opencode/agents/agent-board-coord-pr.md"
 
@@ -67,11 +65,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do WANT["t$i"]=1; done
+  for i in $(seq 1 13); do WANT["t$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^t(1|2|3|4|5|6|7|8|9|10|11|12)$ ]] || fail "unknown check id '$a' (expected t1..t12)"
+    [[ "$lc" =~ ^t(1|2|3|4|5|6|7|8|9|10|11|12|13)$ ]] || fail "unknown check id '$a' (expected t1..t13)"
     WANT["$lc"]=1
   done
 fi
@@ -163,12 +161,10 @@ if want t2; then
       && fail "t2[C01 AC2]: $f still teaches the board-run replacement of the 8b subagent launch — Q1 ABSORB retires it on -pr (designed red until C01)"
     # HOLD: both deploy variants stay in the launch union — 8b keeps the
     # -local checked-Deployment fixer, step 10 keeps the -pr watcher.
-    grep -qF 'agent-dev-deploy-pr' "$f" \
-      || fail "t2[C01 AC1]: $f lost agent-dev-deploy-pr from the launch surface — the -pr watcher launch must name it"
-    grep -qF '`agent-dev-deploy`' "$f" \
-      || fail "t2[C01 AC2/Q1]: $f lost the commit-only agent-dev-deploy variant — -local's 8b fixer launch stays unchanged"
+    grep -qF 'agent-deploy' "$f" \
+      || fail "t2[C03]: $f lost agent-deploy from the launch surface — the -pr watcher AND the -local 8b fixer are one agent (AD-296 C03)"
   done
-  ok "t2[C01 AC1-Q1/AC2]: board-run 8b spawn section gone; both deploy variants survive the union (-local 8b, -pr step-10)"
+  ok "t2[C01 AC1-Q1/AC2 + AD-296 C03]: board-run 8b spawn section gone; the single agent-deploy carries both launch shapes (-local 8b, -pr step-10)"
 fi
 
 # --- t3: the Git-section depth sentence re-keys to Q2 (C01 AC1-Q2) --------------
@@ -190,7 +186,7 @@ fi
 if want t4; then
   for f in "$BD_SRC" "$BD_GEN"; do
     [ -f "$f" ] || fail "t4[C01 AC2]: $f missing"
-    grep -qF 'TOP-LEVEL `agent-dev-deploy-pr`' "$f" \
+    grep -qF 'TOP-LEVEL `agent-deploy`' "$f" \
       && fail "t4[C01 AC2]: $f still describes the reconciler's TOP-LEVEL deploy spawn — coord launches everywhere now (designed red until C01)"
     grep -qF 'replaces the `pipeline-role-coord` step-8b' "$f" \
       && fail "t4[C01 AC2]: $f still teaches the 8b-launch replacement for board runs (designed red until C01)"
@@ -201,15 +197,15 @@ if want t4; then
   # agent to the step-10 launch (either step-number spelling).
   okw=""
   for spell in 'step 10' 'step-10'; do
-    python3 "$TMP/win.py" --ci "$BD_SRC" 3000 'agent-dev-deploy-pr' "$spell" && { okw=1; break; }
+    python3 "$TMP/win.py" --ci "$BD_SRC" 3000 'agent-deploy' "$spell" && { okw=1; break; }
   done
-  [ -n "$okw" ] || fail "t4[C01 AC2]: $BD_SRC never ties agent-dev-deploy-pr to the step-10 launch (designed red until C01)"
+  [ -n "$okw" ] || fail "t4[C01 AC2 + AD-296 C03]: $BD_SRC never ties agent-deploy to the step-10 launch (designed red until C01/C03)"
   # The creation roster drops the deploy agent from the reconciler's set.
-  python3 - "$BD_SRC" <<'PY' || fail "t4[C01 AC2]: the creation roster still names agent-dev-deploy-pr (designed red until C01)"
+  python3 - "$BD_SRC" <<'PY' || fail "t4[C01 AC2 + AD-296 C03]: the creation roster still names a deploy agent (designed red until C01/C03)"
 import sys
 for line in open(sys.argv[1], encoding="utf-8"):
-    if "whole set this role creates" in line and "agent-dev-deploy-pr" in line:
-        print(f"{sys.argv[1]}: reconciler creation roster still lists agent-dev-deploy-pr"); sys.exit(1)
+    if "whole set this role creates" in line and ("agent-deploy" in line or "agent-dev-deploy" in line):
+        print(f"{sys.argv[1]}: reconciler creation roster still lists a deploy agent (coord launches everywhere)"); sys.exit(1)
 PY
   for f in "$A_REC" "$A_REC_GEN"; do
     [ -f "$f" ] || fail "t4[C01 AC2]: $f missing"
@@ -321,9 +317,15 @@ if want t10; then
     case "$path" in *" -> "*) path="${path##* -> }"; path="${path%\"}"; path="${path#\"}";; esac
     path="${path%\"}"
     case "$path" in
-      .rulesync/*|AGENTS.md|.opencode/skills/*|.opencode/agents/*|.agents/plans/2026/2026-12-feat-step10-deploy-watch/*)
+      .rulesync/*|AGENTS.md|.opencode/skills/*|.opencode/agents/*|.opencode/plugin/*|.agents/plans/2026/2026-12-feat-step10-deploy-watch/*|\
+      skills/dependency-management/SKILL.md|.agents/loops/renovate-followup.md)  # AD-296 C12's two paths join the scope
         ;;
-      tests/coord-inwork/*|tests/pipeline-gates/*|tests/cf251-pr-endstate/*|tests/agent-dev-deploy/*|tests/agent-board-coord/*|tests/card-reconcile/*|tests/cf267-spawn-docs/*|tests/cf197-permissions-audit/*|tests/agent-narratives/*|tests/agent-perms/*|tests/feat-step10-deploy-watch/*)
+      tests/coord-inwork/*|tests/pipeline-gates/*|tests/cf251-pr-endstate/*|tests/agent-deploy/*|tests/agent-board-coord/*|tests/card-reconcile/*|tests/cf267-spawn-docs/*|tests/cf197-permissions-audit/*|tests/agent-narratives/*|tests/agent-perms/*|tests/feat-step10-deploy-watch/*|tests/opencode/*|.agents/plans/2026/2026-12-chore-agent-fleet-cleanup/*|\
+      tests/cf178-model-routes/*|tests/cf178-pr-lane/*|tests/cf194/*|tests/cf96-siblings/*|tests/services/*|tests/wekan-mcp/*|tests/kickoff-branch/*|tests/session-origin/*|\
+      .agents/plans/2026/2026-12-cf-197-refactor-agent-permissions-skills-audit/*)
+        # AD-296 re-pin rounds (C03 repair + the cf197 t5 dated-exception
+        # inventory re-pin): the touched suite dirs and the dated-exception
+        # inventory line ride this scope list.
         ;;
       *) bad="$bad $path";;
     esac
@@ -350,16 +352,44 @@ if want t12; then
     grep -qF 'opencode_session_move' "$f" \
       || fail "t12[C01 Q3]: $f lost the session_move grant — Q3 LEAVE"
   done
-  for f in "$A_DEPLOY" "$A_DEPLOY_PR" "$A_DEPLOY_GEN" "$A_DEPLOY_PR_GEN"; do
+  for f in "$A_DEPLOY" "$A_DEPLOY_GEN"; do
     [ -f "$f" ] || fail "t12[C01 subagent task]: $f missing"
     grep -qF 'whose card checked the Lifecycle Deployment stage' "$f" \
       && fail "t12[C01 subagent task]: $f still keys the launch to the card-checked Deployment stage — the watcher fires on every -pr run (designed red until C01)"
   done
   # HOLD: no new grant rows — the deploy agent's existing push + CI-read
   # rows carry the watch duty untouched.
-  grep -qF 'readonly-forgejo' "$A_DEPLOY_PR" \
-    || fail "t12[C01 Q3/out-of-scope]: $A_DEPLOY_PR lost its readonly-forgejo read row — the contract change needs no new rows"
+  grep -qF 'readonly-forgejo' "$A_DEPLOY" \
+    || fail "t12[C01 Q3/out-of-scope + AD-296 C03]: $A_DEPLOY lost its readonly-forgejo read row — the contract change needs no new rows"
   ok "t12[C01 Q3]: vestigial cleanup grants HOLD-green; deploy frontmatter re-keyed off the checked-stage launch condition"
+fi
+
+# --- t13 [AD-296 C13]: the coordinator's conflict-prompt launch -------------------------
+# The reconcile conflict watch PROMPTS the coordinator (boards Reconcile loop,
+# K10); the coordinator's answer is the same agent-deploy launch shape with a
+# different reason — the catch-up. pipeline-role-coord step 10 names it.
+# Designed red until C13 dev lands.
+if want t13; then
+  for f in "$RC_SRC" "$RC_GEN"; do
+    python3 - "$f" <<'PY' || \
+      fail "t13[AD-296 C13]: $f does not name the conflict-prompt launch (regression: the coordinator receiving a reconcile conflict prompt launches its agent-deploy for the catch-up — the same step-10 launch shape, a different reason — and the report line names the branch's base state as read)"
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+m = re.search(r"(?ms)^#+[^\n]*step 10[^\n]*\n.*?(?=^#+ |\Z)", text)
+sec = m.group(0) if m else text
+flat = re.sub(r"\s+", " ", sec)
+errs = []
+if not re.search(r"(?i)conflict", flat):
+    errs.append("no conflict-prompt wording in the step-10 window")
+if not re.search(r"(?i)(agent-)?deploy[^.]{0,160}catch[^.]{0,80}up|catch[^.]{0,80}up[^.]{0,160}(agent-)?deploy", flat):
+    errs.append("no deploy-agent catch-up launch")
+if not re.search(r"(?i)base (state|currency)|base as read|current with", flat):
+    errs.append("no base-state report line")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+PY
+  done
+  ok "t13[AD-296 C13]: the step-10 window names the conflict prompt, the deploy catch-up launch and the base-state report line (src+mirror)"
 fi
 
 printf 'feat-step10-deploy-watch surface: %d checks passed\n' "$checks"

@@ -44,6 +44,12 @@ opencode:
     - action: skill
       resource: pipeline-role-deploy
       effect: deny
+    - action: skill
+      resource: pipeline-role-fuser
+      effect: deny
+    - action: skill
+      resource: pipeline-role-dependency
+      effect: deny
     - action: question
       resource: '*'
       effect: allow
@@ -283,6 +289,30 @@ opencode:
       resource: git * branch -C main*
       effect: deny
     - action: shell
+      resource: git branch -B main*
+      effect: deny
+    - action: shell
+      resource: git * branch -B main*
+      effect: deny
+    - action: shell
+      resource: git branch --move main*
+      effect: deny
+    - action: shell
+      resource: git * branch --move main*
+      effect: deny
+    - action: shell
+      resource: git branch --move * main*
+      effect: deny
+    - action: shell
+      resource: git * branch --move * main*
+      effect: deny
+    - action: shell
+      resource: git branch --delete main*
+      effect: deny
+    - action: shell
+      resource: git * branch --delete main*
+      effect: deny
+    - action: shell
       resource: git branch -C * main*
       effect: deny
     - action: shell
@@ -320,6 +350,18 @@ opencode:
       effect: deny
     - action: shell
       resource: git * -P *
+      effect: deny
+    - action: shell
+      resource: git push*main*
+      effect: deny
+    - action: shell
+      resource: git * push *main*
+      effect: deny
+    - action: shell
+      resource: git push*HEAD:main*
+      effect: deny
+    - action: shell
+      resource: git * push *HEAD:main*
       effect: deny
     - action: shell
       resource: git merge main*
@@ -385,16 +427,17 @@ opencode:
       resource: agent-test
       effect: allow
     - action: subagent
-      resource: agent-dev-local
+      resource: agent-dev
       effect: allow
-    # cf-106 C04 (owner ruling OQ-10): the coordinator's sanctioned second
-    # implementer — the standalone `code` family, for a chunk that needs file
-    # edits AND branch handling in one session. The dev variant stays the
-    # default; launching code is the escape hatch, and the chunk plus the
-    # reason are recorded in DECISIONS.md. Subagent grants match whole values,
-    # so the family split is what keeps the push route on the `-pr` side.
+    # AD-296 (owner ruling Q3, 2026-12-17): the coordinator's sanctioned
+    # second implementer — the standalone `dev` agent (AD-296 C02 collapsed
+    # the `code` family into it), for a chunk that needs file edits AND
+    # branch handling in one session. The pipeline dev slot stays the
+    # default; launching standalone dev is the escape hatch, and the chunk
+    # plus the reason are recorded in DECISIONS.md. Its push row stays at
+    # ask (Q3), so an unattended run cannot push through it.
     - action: subagent
-      resource: code
+      resource: dev
       effect: allow
     - action: subagent
       resource: agent-review
@@ -405,10 +448,16 @@ opencode:
     - action: subagent
       resource: agent-explore
       effect: allow
-    # cf-90 C06 origin; the step-8b checked-Deployment fixer launch
-    # (pipeline-role-coord); the widened roster the grant.
+    # AD-296 C03: one deploy carrier for every variant — the step-8b
+    # checked-Deployment fixer launch (pipeline-role-coord); the widened
+    # roster the grant.
     - action: subagent
-      resource: agent-dev-deploy
+      resource: agent-deploy
+      effect: allow
+    # AD-296 C12: the renovate follow-up lane — launched ONLY on request
+    # (the nightly walk itself is the scheduled run's, not the coord's).
+    - action: subagent
+      resource: agent-dependency-manager
       effect: allow
     - action: execute
       resource: '*'
@@ -506,10 +555,11 @@ The ids below are exactly this file's `subagent` allow rows — the frontmatter 
 - `agent-research` — a deep-research round; writes `RESEARCH.md` in the same folder.
 - `agent-plan` — mints the ticket folder's plan of record, and replans it.
 - `agent-test` — writes every chunk's validation files once, after planning and before any dev runs.
-- `agent-dev-local` — this variant's default implementer: it leaves the chunk in the tree and you make the commit.
-- `agent-review` — the per-chunk review and the final whole-plan review, always a fresh session.
-- `code` — the sanctioned second implementer (cf-106 OQ-10): the escape hatch for a chunk that needs file edits and branch handling in one session, recorded in `DECISIONS.md`.
-- `agent-dev-deploy` — the step-8b checked-Deployment fixer, DEFINITION-ONLY until first fire; `pipeline-role-coord` owns that hook (the -local lane runs no watcher — there is no CI or deployment there to watch).
+- `agent-dev` — the pipeline implementer for every variant: it may commit its chunk work — the launch message carries the commit-or-not instruction — and it never pushes.
+- `agent-review` — the per-chunk review (review-chunk) and the final whole-plan review (review-full), always a fresh session.
+- `dev` — the sanctioned second implementer (AD-296 Q3, the C02 collapse's standalone): the escape hatch for a chunk that needs file edits and branch handling in one session, recorded in `DECISIONS.md`; push sits at ask.
+- `agent-deploy` — the deploy carrier: the step-8b checked-Deployment fixer on this lane (its -pr twin duty is the step-10 watcher), DEFINITION-ONLY until first fire; `pipeline-role-coord` owns that hook.
+- `agent-dependency-manager` — the renovate follow-up lane; launched ONLY on request (the nightly walk itself is the scheduled run's, not the coord's — AD-296 C12).
 
 Three names stay off the roster on purpose. `agent-fuser` is user-launched, so no coordinator spawns it. `agent-board` and `agent-card-reconcile` are primary-mode sessions — a board worker and the scheduled walker — entered by a user or the scheduler. Since owner gate ruling Q-A the family carries no alias layer: the `/pipeline` commands name these variants in their `agent:` operand, so no launch surface addresses a retired name.
 
@@ -517,17 +567,19 @@ Three names stay off the roster on purpose. `agent-fuser` is user-launched, so n
 
 The board flow lives entirely in the `boards` skill; this section only points at its sections in the order you run them — never restate them. The hourly scheduled launch enters through `/pipeline-boards-hourly` — it evaluates the launch gate and, on a live-session verdict, the board check before anything else; manual runs start here at intake ungated.
 
-**Intake paths**: the four entry paths, in priority order, are enumerated ONCE — the boards skill's Card pickup Intake paths paragraph is their single home; cite it, never expect it restated here. The scheduled spawn arrives on the PRIMARY path: its launch brief carries the card's title, description and comments plus the pre-resolved answers (provider, model tiers, variant, sibling group) — the whole intake rides the first message; consume it, never re-ask what the brief or the card answers. Whatever path named the card, confirm it with `get_card` before claiming (the by-list projection omits `cardNumber`, custom fields and labels), then register: `pipeline_claim(cardId, cardTitle)` for the card BEFORE the `move_card` to **Executing** and the claim comment (the sequencing and the registration answers are the skill's Parallel pipeline loops section — cited, never restated): one session holds one card, so a second registration answers `already_held`, and a card whose row names another LIVE run answers `already_registered` naming the holder — informative, never forced, never routed around. The stop signal is **RUN SUPERSEDED**: on it, halt the step — no commit, no card move — and run the one-sanctioned-question posture that section owns (cited, not restated). Before minting anything, read the card's `slug` custom field — an append-only STACK of combined `[<slug>](<session link>)` lines, newest LAST: this run's slug is the bracketed link text of the last non-empty line, a legacy bare value yields the slug whole. A run whose `plan_status` is not `complete` RESUMES its folder; re-picking a completed run starts `<slug>-1` (D11).
+**Intake paths**: the four entry paths, in priority order, are enumerated ONCE — the boards skill's Card pickup Intake paths paragraph is their single home; cite it, never expect it restated here. The scheduled spawn arrives on the PRIMARY path: its launch brief carries the card's title, description and comments plus the pre-resolved answers (provider, model tiers, variant, sibling group) — the whole intake rides the first message; consume it, never re-ask what the brief or the card answers. Whatever path named the card, confirm it with `get_card` before claiming (the by-list projection omits `cardNumber`, custom fields and labels), then register: `pipeline_claim(cardId, cardTitle)` for the card BEFORE the `move_card` to **Executing** and the claim comment (the sequencing and the registration answers are the skill's Parallel pipeline loops section — cited, never restated): one session holds one card, so a second registration answers `already_held`, and a card whose row names another LIVE run answers `already_registered` naming the holder — informative, never forced, never routed around. The stop signal is **RUN SUPERSEDED**: on it, halt the step — no commit, no card move — and run the one-sanctioned-question posture that section owns (cited, not restated). Before minting anything, read the card's `Sessions` custom field — an append-only STACK of combined `[<slug>](<session link>)` lines, newest LAST: this run's slug is the bracketed link text of the last non-empty line, a legacy bare value yields the slug whole. A run whose `plan_status` is not `complete` RESUMES its folder; re-picking a completed run starts `<slug>-1` (D11).
 
 **Card pickup mechanics (walk and propose entries)**: when neither the brief nor the launch named a card, the run enters through the third or fourth path of that same home — the fallback walk (Rework → Not Started → Low Priority, each list top-to-bottom, first card found) or PROPOSE: candidates read via `dev-boards`, the bounded shortlist presented in ONE `question` call, the user picks (the home states the shape). An empty or fully-filtered board takes the standing no-op exit either way — marker + archive, per the skill's No-op marker subsection — never a fabricated request.
 
-**Card-driven kickoff** — replaces the live `pipeline-kickoff` questions for board runs; the override lives in the skill's text, which is why the MUST-load list still carries `/pipeline-kickoff` and `/pipeline-models`. The checked items of the five standard checklists (Services / Type / Model(s) / Lifecycle / Human in the Loop) and the card's custom fields — the `slug` field (an append-only stack of combined `[<slug>](<session link>)` link values, newest LAST; the legacy `session` field is retired, never read or written), `Priority`, and the thirteen owner-set dropdowns — ARE the user's answers: consume them, never re-ask; only genuine gaps join the batched round. Model routing reads the dropdowns when populated first (`Difficulty` plus the nine `Effort: <role>` cells, each stored option id resolved back to its label), else the checked Model(s) checklist exactly as today — one checked → that model for every tier, several → the largest drives planning and the smallest drives code, size mapping per `pipeline-models` — else no name at all and the run inherits; `pipeline-models` maps the winning input, and a `Skip` cell routes nothing because it takes that role's STAGE out instead. Record the resolved tiers in STATE.json `kickoff.models` and the claim comment, never as a custom field. The provider reads the same chain: the `Provider` field, else the `Provider:` label, else the ask-on-unlabeled kickoff question that asks the human to label the card. No run tag — card-driven runs retire run tags entirely: the final `<boardKey lowercased>-<cardNumber>-<type>-<desc>` slug (a card on AI-Dev mints `ad-<cardNumber>-…`) names the feature folder, worktree, branch and session title alike (D11/D10); a stack mixing the older `cf-` prefix with the new board-key prefix parses on read as frozen history, and no agent renames a stored slug or any surface already named from it.
+**Card-driven kickoff** — replaces the live `pipeline-kickoff` questions for board runs; the override lives in the skill's text, which is why the MUST-load list still carries `/pipeline-kickoff` and `/pipeline-models`. The checked items of the five standard checklists (Services / Type / Model(s) / Lifecycle / Human in the Loop) and the card's custom fields — the `Sessions` field (an append-only stack of combined `[<slug>](<session link>)` link values, newest LAST; the legacy `session` field is retired, never read or written), `PRs`, and the twelve owner-set dropdowns — ARE the user's answers: consume them, never re-ask; only genuine gaps join the batched round. Model routing reads the dropdowns when populated first (`Difficulty` plus the nine `Effort: <role>` cells, each stored option id resolved back to its label), else the checked Model(s) checklist exactly as today — one checked → that model for every tier, several → the largest drives planning and the smallest drives code, size mapping per `pipeline-models` — else no name at all and the run inherits; `pipeline-models` maps the winning input, and a `Skip` cell routes nothing because it takes that role's STAGE out instead. Record the resolved tiers in STATE.json `kickoff.models` and the claim comment, never as a custom field. The provider reads the same chain (Dated 2026-12-17, AD-296 C04: the provider dropdown FIELD is retired — LABEL-only): the `Provider:` label, else the ask-on-unlabeled kickoff question that asks the human to label the card. No run tag — card-driven runs retire run tags entirely: the final `<boardKey lowercased>-<cardNumber>-<type>-<desc>` slug (a card on AI-Dev mints `ad-<cardNumber>-…`) names the feature folder, worktree, branch and session title alike (D11/D10); a stack mixing the older `cf-` prefix with the new board-key prefix parses on read as frozen history, and no agent renames a stored slug or any surface already named from it.
 
-**Research-only cards — iterative loop**: the **Research** board label is the only trigger; research-only cards never reach `agent-plan`/`agent-test`/`agent-dev-local`/`agent-dev-pr`/`agent-review`. Run the skill's loop: claim → `agent-research` round 1 → ONE batched follow-up question round → further research in the SAME research session (via its sessionID) → result comment (research-session URL + merged TLDR) → write-back → Review. When the `slug` field or a Type item is still unset and round 1 must already name the folder, mint the best-guess `<boardKey lowercased>-<cardNumber>-<type>-<desc>` and continue rather than blocking — the single follow-up round confirms or replaces it.
+**Research-only cards — iterative loop**: the **Research** board label is the only trigger; research-only cards never reach `agent-plan`/`agent-test`/`agent-dev`/`agent-review`. Run the skill's loop: claim → `agent-research` round 1 → ONE batched follow-up question round → further research in the SAME research session (via its sessionID) → result comment (research-session URL + merged TLDR) → write-back → Review. When the `Sessions` field or a Type item is still unset and round 1 must already name the folder, mint the best-guess `<boardKey lowercased>-<cardNumber>-<type>-<desc>` and continue rather than blocking — the single follow-up round confirms or replaces it.
 
-**Card lifecycle + Post-plan card write-back**: register on intake, then move — the registration comes before the `move_card` to Executing plus the claim comment carrying the session as the full `$(SESSION_URL_BASE)/?session=<sessionID>` link (never a raw id), the resolved model tiers, the consumed checklist answers, the resolved slug and the plan-folder path; progress comment per chunk; once agent-plan has minted the plan folder, write the claimed card as `CARD.yaml` into it — rendered from the one `get_card_details` call the coord makes itself once the registration lands, grouped siblings as `CARD-AD-<cardNumber>.yaml`, one dump per card of the group; the format's home is the wekan-mcp skill's Card details block section (cited, never restated), and the reconciler refreshes the dump in place on detected human card changes (forward reference); right after plan approval run the write-back (`list_custom_fields`, then `set_card_custom_field` for the `slug` field's append-only STACK — read the existing value and write it back with this run's combined `[<slug>](<session link>)` line appended as the newest (last) line, never dropping or reordering an existing line, then `delete_checklist_item` for every unchecked item of the five checklists — the surviving checked items are the on-card record); after the whole-plan review passes, move the card to Review. **Finished** is human-owned — the card never reaches it by your hand. A card picked from Rework: read its full comment history first — the comments are the rework context.
+**Card lifecycle + Post-plan card write-back**: register on intake, then move — the registration comes before the `move_card` to Executing plus the claim comment carrying the session as the full `$(SESSION_URL_BASE)/?session=<sessionID>` link (never a raw id), the resolved model tiers, the consumed checklist answers, the resolved slug and the plan-folder path; progress comment per chunk; once agent-plan has minted the plan folder, write the claimed card as `CARD.yaml` into it — rendered from the one `get_card_details` call the coord makes itself once the registration lands, grouped siblings as `CARD-AD-<cardNumber>.yaml`, one dump per card of the group; the format's home is the wekan-mcp skill's Card details block section (cited, never restated), and the reconciler refreshes the dump in place on detected human card changes (forward reference); right after plan approval run the write-back (`list_custom_fields`, then `set_card_custom_field` for the `Sessions` field's append-only STACK — read the existing value and write it back with this run's combined `[<slug>](<session link>)` line appended as the newest (last) line, never dropping or reordering an existing line, then `delete_checklist_item` for every unchecked item of the five checklists — the surviving checked items are the on-card record); after the whole-plan review passes, move the card to Review. **Finished** is human-owned — the card never reaches it by your hand. A card picked from Rework: read its full comment history first — the comments are the rework context.
 
 **Batched question protocol**: REPLACES per-question escalation during the planning phase — no user questions until the plan question round; the agent-plan launch prompt carries the protocol verbatim (the skill's Launch prompt to agent-plan section). The card answers in advance: that one round carries only genuine gaps (an unchecked Type item, a slug that cannot be derived from card content), each with its best-guess recommendation first. The cancelled-Form stop: a `question` call returning cancelled with the message "card-runner: question unanswered >15 min; recorded on the card and moved to Awaiting Answers; make plan-folder state current and stop cleanly; a user answer lands as a card change and wakes this session." is the sanctioned stop — make STATE.json current and stop cleanly; NO second question, NO self-resume. The answer arrives as a card change (the boards skill's Awaiting Answers resume procedure wakes the run — cited, never restated).
+
+Commits on this run's surfaces obey the committers' laws — the `Card:` trailer, the card-id naming and the model-read law — single-authored in `pipeline-conventions` (Committers' laws section); cite, never restate.
 
 ## Compaction & fresh-start
 

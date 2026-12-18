@@ -1026,11 +1026,21 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
         }
         assert.equal(r.cards.length, 2, "both registry rows are under cards");
         const card = r.cards.find((c: any) => c.cardId === "card1");
+        // AD-296 C13: the row grows merge_state (the reconcile conflict
+        // watch's read — values clean|conflict|unknown|null, forge test f12
+        // grades the mapping) — the closed set moves with the description.
         assert.deepEqual(
           Object.keys(card).sort(),
-          ["branch", "cardId", "cardLink", "location", "prUrl", "remote", "run"],
-          `a card entry is exactly {cardId, run, cardLink, branch, remote, prUrl, location} — got ${JSON.stringify(Object.keys(card).sort())}`,
+          ["branch", "cardId", "cardLink", "location", "merge_state", "prUrl", "remote", "run"],
+          `a card entry is exactly {cardId, run, cardLink, branch, remote, prUrl, merge_state, location} — got ${JSON.stringify(Object.keys(card).sort())}`,
         );
+        // AC5: registry.ts's pipeline_reconcile_state description names the
+        // new field — the description IS the tool contract the reconciler
+        // reads, so a row field the description never names is drift.
+        {
+          const regSrc = readFileSync(".opencode/plugin/card-runner/registry.ts", "utf8");
+          assert.ok(regSrc.includes("merge_state"), "registry.ts's description names merge_state (AC5 parity — the reconciler learns the shape from the tool contract)");
+        }
         assert.equal(card.branch, "cf-9-card1-feat-x", "branch==slug (the DECISIONS precompute) until the git fixture proves another read");
         assert.equal(card.location, o.env.runtimeDir, "the row's location rides the entry");
         assert.equal(card.prUrl, null, "no open PR found (the forge leg answers none) — prUrl null, never a fabricated link");

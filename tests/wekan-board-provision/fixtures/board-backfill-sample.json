@@ -19,8 +19,8 @@
       "_id": "C-legacy", "num": 11, "title": "cf-11 legacy generation card",
       "listId": "L-planning", "archived": false,
       "custom_fields": [
-        { "name": "slug", "value": "[cf-11-legacy](https://example.invalid/?session=ses_legacy)" },
-        { "name": "Priority", "value": null }
+        { "name": "Sessions", "value": "[cf-11-legacy](https://example.invalid/?session=ses_legacy)" },
+        { "name": "PRs", "value": null }
       ],
       "checklists": [
         { "_id": "CL-legacy-lifecycle", "title": "Lifecycle", "items": [
@@ -117,7 +117,7 @@
     {
       "_id": "C-current", "num": 13, "title": "cf-13 current-generation card",
       "listId": "L-planning", "archived": false,
-      "custom_fields": [ { "name": "Priority", "value": null } ],
+      "custom_fields": [ { "name": "PRs", "value": null } ],
       "checklists": [
         { "_id": "CL-cur-lifecycle", "title": "Lifecycle", "items": [
           { "title": "Session Rename", "isFinished": false, "sort": 1000 },
@@ -262,8 +262,7 @@
       "_id": "C-prio-set", "num": 123, "title": "cf-123 explicit-Priority card",
       "listId": "L-planning", "archived": false,
       "custom_fields": [
-        { "name": "Priority", "value": "9" },
-        { "name": "slug", "value": "[cf-123-x](https://example.invalid/?session=ses_123)" }
+                { "name": "Sessions", "value": "[cf-123-x](https://example.invalid/?session=ses_123)" }
       ],
       "checklists": [
         { "_id": "CL-prio-lifecycle", "title": "Lifecycle", "items": [

@@ -53,9 +53,9 @@
   "labels": {
     "Research": "green",
     "Ready for Work": "purple",
-    "Pipeline: Local": "blue",
-    "Pipeline: CICD": "orange",
-    "Pipeline: Context": "yellow",
+    "Bucket: Local": "blue",
+    "Bucket: CICD": "orange",
+    "Bucket: Context": "yellow",
     "Bucket Color": "darkgreen"
   },
   "rules": [

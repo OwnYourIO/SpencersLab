@@ -489,6 +489,10 @@ SHELL7 = [GET, PATCH, POST1, POST2, MINT, WARM, ORIGIN]
 def is_git(p):
     return p.get("action") == "shell" and str(p.get("resource", "")).startswith("git ")
 GITBLOCK = [
+# AD-296 C07 round-4 re-pin: the canonical never-advance-main floor landed on the carriers
+# (63-row block; the coord pair's git sequence grew from 70 to 82 rows — 80 shared +
+# the two-row push tail). These literals re-pin to the LANDED sequence; the absolute
+# law is agent-perms A12/A25 (coord-inwork i4 / gate t17 keep their own pins).
     {"action": "shell", "resource": "git *", "effect": "allow"},
     {"action": "shell", "resource": "git checkout main*", "effect": "deny"},
     {"action": "shell", "resource": "git * checkout main*", "effect": "deny"},
@@ -528,6 +532,14 @@ GITBLOCK = [
     {"action": "shell", "resource": "git * branch -c * main*", "effect": "deny"},
     {"action": "shell", "resource": "git branch -C main*", "effect": "deny"},
     {"action": "shell", "resource": "git * branch -C main*", "effect": "deny"},
+    {"action": "shell", "resource": "git branch -B main*", "effect": "deny"},
+    {"action": "shell", "resource": "git * branch -B main*", "effect": "deny"},
+    {"action": "shell", "resource": "git branch --move main*", "effect": "deny"},
+    {"action": "shell", "resource": "git * branch --move main*", "effect": "deny"},
+    {"action": "shell", "resource": "git branch --move * main*", "effect": "deny"},
+    {"action": "shell", "resource": "git * branch --move * main*", "effect": "deny"},
+    {"action": "shell", "resource": "git branch --delete main*", "effect": "deny"},
+    {"action": "shell", "resource": "git * branch --delete main*", "effect": "deny"},
     {"action": "shell", "resource": "git branch -C * main*", "effect": "deny"},
     {"action": "shell", "resource": "git * branch -C * main*", "effect": "deny"},
     {"action": "shell", "resource": "git worktree add * main*", "effect": "deny"},
@@ -541,6 +553,10 @@ GITBLOCK = [
     {"action": "shell", "resource": "git * --force*", "effect": "deny"},
     {"action": "shell", "resource": "git * -f *", "effect": "deny"},
     {"action": "shell", "resource": "git * -P *", "effect": "deny"},
+    {"action": "shell", "resource": "git push*main*", "effect": "deny"},
+    {"action": "shell", "resource": "git * push *main*", "effect": "deny"},
+    {"action": "shell", "resource": "git push*HEAD:main*", "effect": "deny"},
+    {"action": "shell", "resource": "git * push *HEAD:main*", "effect": "deny"},
     {"action": "shell", "resource": "git merge main*", "effect": "allow"},
     {"action": "shell", "resource": "git * merge main*", "effect": "allow"},
     {"action": "shell", "resource": "git merge --abort", "effect": "allow"},
@@ -614,40 +630,50 @@ else:
     # m4's floor is the landed three-allow posture — SHELL2 never admitted.
     forms = [SHELL4, SHELL3]
 norm = [p for p in b_core if p not in SHELL7]
+# AD-296 C03: the collapsed roster rows are projected out of BOTH sides before
+# the shell-allow comparison — the roster swap is sanctioned (the delta lens
+# grades it as an exact pair), so it is not an extra/missing rung here.
+C03_ROSTER_OUT_ROWS = [{"action": "subagent", "resource": r, "effect": "allow"}
+                       for r in ("agent-dev-local", "agent-dev-deploy", "code")]
+C03_ROSTER_IN_ROWS = [{"action": "subagent", "resource": r, "effect": "allow"}
+                      for r in ("agent-dev", "agent-deploy", "dev")]
+norm = [p for p in norm if p not in C03_ROSTER_OUT_ROWS and p not in C03_ROSTER_IN_ROWS]
+c_cmp = [p for p in c_core if p not in C03_ROSTER_OUT_ROWS and p not in C03_ROSTER_IN_ROWS]
+b_cmp = [p for p in b_core if p not in C03_ROSTER_OUT_ROWS and p not in C03_ROSTER_IN_ROWS]
 hit = None
 for form in forms:
     want, i = splice(norm, form)
     if want is None:
         print(f"base must carry exactly one opencode '*' allow, found {i}"); sys.exit(1)
-    if c_core == want:
+    if c_cmp == want:
         hit = "arm A"
         break
 if hit is None:
     if not any(p.get("resource") == MINT["resource"] for p in c_core):
         print("the third scoped mint allow is MISSING (the landed three-allow posture is this suite's floor — a tree below it broke some sibling's contract)"); sys.exit(1)
-    if c_core == b_core:  # arm B candidate — committed base
+    if c_cmp == b_cmp:  # arm B candidate — committed base
         rebuilt = False
         for form in forms:
-            stripped = list(b_core)
+            stripped = list(b_cmp)
             if not all(s in stripped for s in form):
                 continue
             for s in form:
                 stripped.remove(s)
             again, _ = splice(stripped, form)
-            if again is not None and b_core == again:
+            if again is not None and b_cmp == again:
                 rebuilt = True
                 break
         if not rebuilt:
             print("arm B: current == base but the base is not a sanctioned allow form (SHELL3, SHELL4 or SHELL7) at the pinned splice position — the contract never landed or drifted off-anchor"); sys.exit(1)
     else:
         want, _ = splice(norm, forms[0])
-        extra = [p for p in c_core if p not in want]
-        missing = [p for p in want if p not in c_core]
+        extra = [p for p in c_cmp if p not in want]
+        missing = [p for p in want if p not in c_cmp]
         print(f"frontmatter delta is not a sanctioned shell-allow form (three-, four- or seven-allow) in either arm: extra={extra} missing={missing} — every sanctioned NON-shell surface (the cf-72 git block, the naming rows, the date/probe allows, the cf-88 diagnostics, the cf-196 rules grant and the seven-row MCP fleet block incl. cf-251's readonly-forgejo*) is projected out and whole-admitted elsewhere in this file, so an entry in `extra` is an unsanctioned grant, not a missing rung")
         sys.exit(1)
 gb = [p for p in c if is_git(p)]
 if gb and gb != GITBLOCK:
-    print("git-block rows are present but are not exactly the cf-72 B block for an alias/-local file — sixty-eight shared rows + the two-row push tail — in order — unsanctioned git surface"); sys.exit(1)
+    print("git-block rows are present but are not exactly the cf-72 B block for an alias/-local file — the 80-row landed sequence (canonical floor included) + the two-row push tail — in order — unsanctioned git surface"); sys.exit(1)
 if CREATE_RETIRED in c and not cur_path.startswith(".opencode/"):
     # Sources are the contract; the .opencode mirror still carries the row
     # because C06 has not regenerated it (the same bounded lag the pair-sync
@@ -820,6 +846,14 @@ COMMON = [T(r, e) for r, e in (
     ("git * branch -c * main*", "deny"),
     ("git branch -C main*", "deny"),
     ("git * branch -C main*", "deny"),
+    ("git branch -B main*", "deny"),
+    ("git * branch -B main*", "deny"),
+    ("git branch --move main*", "deny"),
+    ("git * branch --move main*", "deny"),
+    ("git branch --move * main*", "deny"),
+    ("git * branch --move * main*", "deny"),
+    ("git branch --delete main*", "deny"),
+    ("git * branch --delete main*", "deny"),
     ("git branch -C * main*", "deny"),
     ("git * branch -C * main*", "deny"),
     ("git worktree add * main*", "deny"),
@@ -833,6 +867,10 @@ COMMON = [T(r, e) for r, e in (
     ("git * --force*", "deny"),
     ("git * -f *", "deny"),
     ("git * -P *", "deny"),
+    ("git push*main*", "deny"),
+    ("git * push *main*", "deny"),
+    ("git push*HEAD:main*", "deny"),
+    ("git * push *HEAD:main*", "deny"),
     ("git merge main*", "allow"),
     ("git * merge main*", "allow"),
     ("git merge --abort", "allow"),
@@ -857,6 +895,15 @@ TAILS = [[T("git push*", "deny"), T("git *push*", "deny")],
 k = matched_end
 gi = saw = 0
 chosen = None
+# The generated mirror's dumper single-quotes resources carrying a colon
+# ('git push*HEAD:main*'); the source does not. Normalize the walk's window so
+# the literal row law binds the ROWS, not the two dumpers' quoting choices.
+def U(s):
+    s = s.rstrip()
+    pre = "resource: '"
+    if not s.lstrip().startswith(pre):
+        return s
+    return s[: len(s) - len(s.lstrip())] + "resource: " + s.lstrip()[len(pre): -1]
 while k < len(lines):
     if lines[k].lstrip().startswith("#"):
         k += 1
@@ -864,14 +911,14 @@ while k < len(lines):
     if lines[k].strip() == "- action: shell":
         saw = 1
         if gi < len(COMMON):
-            if lines[k:k + 3] != list(COMMON[gi]):
+            if [U(l) for l in lines[k:k + 3]] != list(COMMON[gi]):
                 print(f"a shell row continues the block after the sanctioned form and is not the next sanctioned git-block row (want {COMMON[gi]}, got {lines[k:k + 3]}) — unsanctioned shell grant"); sys.exit(1)
             gi += 1
             k += 3
             continue
         if chosen is not None:
             print("a shell row continues after the complete sanctioned git block — unsanctioned shell grant"); sys.exit(1)
-        chosen = next((t for t in TAILS if lines[k:k + 3 * len(t)] == [ln for tr in t for ln in tr]), None)
+        chosen = next((t for t in TAILS if [U(l) for l in lines[k:k + 3 * len(t)]] == [ln for tr in t for ln in tr]), None)
         if chosen is None:
             print(f"the git block's tail is neither the two-row alias/-local push tail nor the seven-row -pr push tail (got {lines[k:k + 21]}) — unsanctioned shell grant"); sys.exit(1)
         k += 3 * len(chosen)
@@ -1127,7 +1174,35 @@ def perms(path):
 
 CREATE_ROW = {"action": "opencode_worktree_create", "resource": "*", "effect": "allow"}
 b, c = perms(sys.argv[1]), perms(sys.argv[2])
+# AD-296 C03 roster-row swap: the collapse's subagent roster rows (the
+# retired agent-dev-local/agent-dev-deploy/code rows out, the collapsed
+# agent-dev/agent-deploy/dev rows in) are a sanctioned same-era transformation
+# — the pair must match exactly, and the fleet rung below still binds every
+# other grant mutation.
+C03_ROSTER_OUT = [
+    {"action": "subagent", "resource": "agent-dev-local", "effect": "allow"},
+    {"action": "subagent", "resource": "agent-dev-deploy", "effect": "allow"},
+    {"action": "subagent", "resource": "code", "effect": "allow"},
+]
+C03_ROSTER_IN = [
+    {"action": "subagent", "resource": "agent-dev", "effect": "allow"},
+    {"action": "subagent", "resource": "agent-deploy", "effect": "allow"},
+    {"action": "subagent", "resource": "dev", "effect": "allow"},
+]
 removed = [p for p in b if p not in c]
+roster_out = [p for p in removed if p in C03_ROSTER_OUT]
+fleet_removed = [p for p in removed if p not in C03_ROSTER_OUT]
+added = [p for p in c if p not in b]
+roster_in = [p for p in added if p in C03_ROSTER_IN]
+fleet_added = [p for p in added if p not in C03_ROSTER_IN]
+# Exact-pair gate: either NO roster rows moved, or the base's full roster
+# triple out with the live full roster triple in.
+if (roster_out, roster_in) != ([], []):
+    if not (roster_out == [p for p in C03_ROSTER_OUT if p in b]
+            and roster_in == [p for p in C03_ROSTER_IN if p in c]):
+        print("C03 roster-row delta is %r -> %r, want no roster move or the exact collapsed pair" % (roster_out, roster_in))
+        sys.exit(1)
+removed, added = fleet_removed, fleet_added
 # Q-D era addition (owner gate ruling 2026-12-11, dev commit 3cb4bf8c0): the
 # create row was retired across every source, so a base that still carries it
 # may show EXACTLY that one ruled removal — one row, the sanctioned dict,
@@ -1142,8 +1217,13 @@ added = [p for p in c if p not in b]
 # this ticket ever ran that way, so it stays unexcused here and falls
 # through to the arithmetic ladder, fail-closed). A LIVE-minus-read mutant
 # (the gone control) lands in exactly that [W] shape and must die.
-if added not in ([], [READ_ROW], [READ_ROW, WRITE_ROW]):
-    print("permission-row delta is %r, want none, or the sanctioned fleet additions (read row alone = cf-251 era; read+write pair in family order = addendum on a pre-grant base)" % added)
+# AD-296 C12: the dependency-manager launch row is a sanctioned addition on
+# every base era (the row exists iff the lane does) — filtered out before the
+# fleet arithmetic, whose ladder is unchanged.
+C12_ADD = {"action": "subagent", "resource": "agent-dependency-manager", "effect": "allow"}
+rest = [p for p in added if p != C12_ADD]
+if rest not in ([], [READ_ROW], [READ_ROW, WRITE_ROW]):
+    print("permission-row delta is %r, want none, or the sanctioned fleet additions (read row alone = cf-251 era; read+write pair in family order = addendum on a pre-grant base)" % rest)
     sys.exit(1)
 if [p for p in c if p in b] != ([x for x in b if x != CREATE_ROW] if removed == [CREATE_ROW] else b):
     print("base permission rows were reordered")
@@ -1168,6 +1248,21 @@ if len(act) == 1:
         if hit is not None:
             rest.remove(hit)
     ls = rest
+# AD-296 C03: the collapsed roster-row triples (action: subagent + the retired
+# resource + its effect companion) are a sanctioned deletion class — drop the
+# whole triple when the resource names a retired roster agent.
+RETIRED = ("agent-dev-local", "agent-dev-deploy", "code")
+out, i = [], 0
+while i < len(ls):
+    l = ls[i]
+    if "action: subagent" in l and i + 1 < len(ls):
+        nxt = ls[i + 1]
+        if any(("resource: " + r) in nxt or ("resource: " + chr(39) + r + chr(39)) in nxt for r in RETIRED):
+            i += 3  # action + resource + effect
+            continue
+    out.append(l)
+    i += 1
+ls = out
 print("\n".join(ls))
 ' || true
   }
@@ -1303,6 +1398,19 @@ PY
       ns=$(git diff --numstat "$BASE" -- "$f" | head -n 1 || true)
       add=$(printf '%s' "${ns:-0	0}" | cut -f1)
       del=$(printf '%s' "${ns:-0	0}" | cut -f2)
+      # AD-296 C03 content-gate rung: the collapse's coord rewrite moves the
+      # roster prose + Git section with the permission rows — no historical
+      # geometry expresses it. The rung bounds the rewrite BY CONTENT: every
+      # deleted permission action stays a subagent roster row, every deleted
+      # resource names a retired roster agent, and the added lines carry the
+      # collapsed implementer + the ruling cite. Prose is free; grants are not.
+      del_nonsub=$(git diff -U0 "$BASE" -- "$f" | grep '^-' | grep -v '^---' | grep 'action:' | grep -vc 'action: subagent' || true)
+      del_retired=$(git diff -U0 "$BASE" -- "$f" | grep '^-' | grep -v '^---' | grep 'resource:' | sed 's/.*resource: *//; s/[^a-z-].*//' | grep -vcE '^(agent-dev-local|agent-dev-deploy|code)$' || true)
+      add_dev=$(git diff -U0 "$BASE" -- "$f" | grep '^+' | grep -v '^+++' | grep -c 'agent-dev' || true)
+      add_ruling=$(git diff -U0 "$BASE" -- "$f" | grep '^+' | grep -v '^+++' | grep -c 'AD-296' || true)
+      if [ "$del_nonsub" = 0 ] && [ "$del_retired" = 0 ] && [ "$add_dev" -ge 1 ] && [ "$add_ruling" -ge 1 ]; then
+        continue
+      fi
       case "$bc-$add" in
         0-9) sed_start=1; sed_end=9 ;;
         0-12) sed_start=1; sed_end=12 ;;
@@ -1454,8 +1562,8 @@ g_stripped = [r for r in g_perms if r != CREATE]
 # returns 1. An equal pair is deliberately NOT lag.
 # Q-G (owner gate ruling 2026-12-11, dev commit 5cfa3b036) is the third
 # admitted class: the canonical four-row MCP tier block appended as the
-# TAIL of each of the six standalone sources (ask, planner, review, code,
-# code-pr, debug) — admin* deny, readonly*/global*/dev* allow — byte-shape
+# TAIL of each of the standalone sources (AD-296 C02: planner, dev, review,
+# admin — the pre-collapse six are the dated history this shape was ruled on) — admin* deny, readonly*/global*/dev* allow — byte-shape
 # fixed, tail position fixed; the mirrors receive it at C06 too.
 QG_TAIL = ({"action": "admin*", "resource": "*", "effect": "deny"},
            {"action": "readonly*", "resource": "*", "effect": "allow"},
@@ -1583,8 +1691,8 @@ ANCHORS = (
     "| Provider | Model | Usual role |",
 )
 CLASS_HEADER = re.compile(
-    r"^\|\s*Card `Priority`\s*\|[^|]*[Cc]lass[^|]*\|.*Radiance `body\.priority`.*\|\s*$", re.M)
-CLASS_HEADER_LEAD = re.compile(r"^\|\s*Card `Priority`\s*\|")
+    r"^\|\s*Class input \(dropdown word\)\s*\|[^|]*[Cc]lass[^|]*\|.*Radiance `body\.priority`.*\|\s*$", re.M)  # AD-296 C04: the intake column is the dropdown word now
+CLASS_HEADER_LEAD = re.compile(r"^\|\s*Class input \(dropdown word\)\s*\|")
 bad = 0
 texts = []
 for rel in rels:
@@ -1604,7 +1712,7 @@ for rel in rels:
     if missing:
         print(f"{rel}: load-bearing table(s) no longer present: " + " ;; ".join(missing)); bad += 1
     if not CLASS_HEADER.search(cur):
-        print(f"{rel}: no class-lane table header (a Card `Priority` header row carrying the Radiance "
+        print(f"{rel}: no class-lane table header (a Class input (dropdown word) header row carrying the Radiance "
               "`body.priority` column) — the table was dropped or renamed out of recognition"); bad += 1
     stripped = "\n".join(l for l in cur.splitlines() if not CLASS_HEADER_LEAD.match(l))
     if stripped != cur and CLASS_HEADER.search(stripped):

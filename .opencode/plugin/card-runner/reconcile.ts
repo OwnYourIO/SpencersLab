@@ -538,6 +538,10 @@ async function reconcileCard(env: any, row: any, state: ReconcileState): Promise
   const location = shortStr(row?.location);
   const branch = parseGitBranch(location === null ? null : await gitRead(env, location, "HEAD")) ?? shortStr(row?.slug);
   let prUrl: string | null = null;
+  // AD-296 C13: the merge verdict rides the same gate as prUrl — null when the
+  // forge leg is off or no PR answered, the observation's verdict (never
+  // fabricated) when an OPEN PR answered; a landed PR carries none.
+  let merge_state: string | null = null;
   // A host that switched the forge leg off must not pay for lookups its own config
   // refused; and one transport failure ends the pass instead of burning the rest of
   // the budget one blackholed GET at a time.
@@ -548,6 +552,7 @@ async function reconcileCard(env: any, row: any, state: ReconcileState): Promise
     // Only a genuine pending/landed observation with a url carries the field:
     // an absent PR is the honest answer, a fabricated link is not.
     if ((observed.state === "pending" || observed.state === "landed") && shortStr(observed.pr_url) !== null) prUrl = observed.pr_url ?? null;
+    if (observed.state === "pending") merge_state = observed.merge_state ?? null;
   }
   return {
     cardId: String(row?.cardId ?? ""),
@@ -578,6 +583,7 @@ async function reconcileCard(env: any, row: any, state: ReconcileState): Promise
     branch,
     remote: location === null ? null : parseGitRemote(await gitRead(env, location, "config")),
     prUrl,
+    merge_state,
     location,
   };
 }

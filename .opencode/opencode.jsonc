@@ -814,9 +814,9 @@
           ],
           "limit": { "context": 1048576 }
         },
-        "route:review": {
-          "modelID": "route:review",
-          "name": "Review",
+        "route:review-full": {
+          "modelID": "route:review-full",
+          "name": "Review-full",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "medium", "body": { "reasoning_effort": "medium" } },
@@ -825,9 +825,9 @@
           ],
           "limit": { "context": 524288 }
         },
-        "route:review-low": {
-          "modelID": "route:review-low",
-          "name": "Review [Low]",
+        "route:review-full-low": {
+          "modelID": "route:review-full-low",
+          "name": "Review-full [Low]",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "medium", "body": { "reasoning_effort": "medium" } },
@@ -836,9 +836,9 @@
           ],
           "limit": { "context": 524288 }
         },
-        "route:review-high": {
-          "modelID": "route:review-high",
-          "name": "Review [High]",
+        "route:review-full-high": {
+          "modelID": "route:review-full-high",
+          "name": "Review-full [High]",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "medium", "body": { "reasoning_effort": "medium" } },
@@ -847,9 +847,9 @@
           ],
           "limit": { "context": 524288 }
         },
-        "route:review-urgent": {
-          "modelID": "route:review-urgent",
-          "name": "Review [Urgent]",
+        "route:review-full-urgent": {
+          "modelID": "route:review-full-urgent",
+          "name": "Review-full [Urgent]",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "medium", "body": { "reasoning_effort": "medium" } },
@@ -858,9 +858,9 @@
           ],
           "limit": { "context": 524288 }
         },
-        "route:review-interactive": {
-          "modelID": "route:review-interactive",
-          "name": "Review [Interactive]",
+        "route:review-full-interactive": {
+          "modelID": "route:review-full-interactive",
+          "name": "Review-full [Interactive]",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "medium", "body": { "reasoning_effort": "medium" } },
@@ -869,9 +869,9 @@
           ],
           "limit": { "context": 524288 }
         },
-        "route:review-hard": {
-          "modelID": "route:review-hard",
-          "name": "Review Hard",
+        "route:review-full-hard": {
+          "modelID": "route:review-full-hard",
+          "name": "Review-full Hard",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "medium", "body": { "reasoning_effort": "medium" } },
@@ -880,9 +880,9 @@
           ],
           "limit": { "context": 524288 }
         },
-        "route:review-easy": {
-          "modelID": "route:review-easy",
-          "name": "Review Easy",
+        "route:review-full-easy": {
+          "modelID": "route:review-full-easy",
+          "name": "Review-full Easy",
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "high", "body": { "reasoning_effort": "high" } },
@@ -1050,7 +1050,7 @@
         // layers, so these seven picks are the client half of the seven chart
         // rows: the review-easy steer (the q435 word set on the Swift-TP2 leg at
         // its 1048576 rung) on six cells, and -hard off that leg with the
-        // long-context word set at 524288, exactly like route:review-hard.
+        // long-context word set at 524288, exactly like route:review-full-hard.
         "route:review-chunk": {
           "modelID": "route:review-chunk",
           "name": "Review-chunk",

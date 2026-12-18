@@ -108,11 +108,11 @@ if want t3; then
     || fail "t3[C03 AD-81]: the integration tier must stay keyed on ready_for_review (+synchronize after ready)"
   grep -qF 'pull_request.draft == false' "$PUSHPR" \
     || fail "t3[C03 AD-81]: the draft guard (github.event.pull_request.draft == false) vanished — the two-tier contract needs it to keep the integration tier off draft"
-  for f in agent-dev-pr agent-coord-pr agent-board-coord-pr agent-dev-deploy-pr; do
+  for f in agent-deploy agent-coord-pr agent-board-coord-pr; do
     grep -qF 'pipeline-push-pr' ".rulesync/subagents/$f.md" \
-      || fail "t3[C03 AD-81]: .rulesync/subagents/$f.md no longer cites pipeline-push-pr — the two-tier contract must be loaded/cited on every -pr surface (T3 scope; a gap here is C03's patch-with-regenerate duty)"
+      || fail "t3[C03 AD-81 + AD-296 C03]: .rulesync/subagents/$f.md no longer cites pipeline-push-pr — the two-tier contract must be loaded/cited on every -pr surface (the collapsed set: the two coord-pr variants + the single agent-deploy)"
   done
-  ok "t3[C03 AD-81]: two-tier contract pinned on pipeline-push-pr + cited on all four -pr agent sources (verification of shipped fact)"
+  ok "t3[C03 AD-81]: two-tier contract pinned on pipeline-push-pr + cited on all three -pr agent sources (AD-296 C03 collapsed set)"
 fi
 
 # --- t4: AD-78a — silent test-fix routing rule (verification) -----------------------

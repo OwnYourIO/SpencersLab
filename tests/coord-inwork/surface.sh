@@ -425,21 +425,25 @@ if others:
 # list, so the allow is a presence duty, not merely an admitted row.
 if not any(p.get("action") == "shell" and p.get("resource") == "date *" and p.get("effect") == "allow" for p in perms):
     errs.append("the `date *` allow is gone (the in-work mark's epoch subcommand would fall back to the deny baseline — the global date allow never reaches it)")
-slot = "agent-dev-pr" if cls == "pr" else "agent-dev-local"
+slot = "agent-dev"  # AD-296 C03: one implementer for every variant
 subs = [p.get("resource") for p in perms if p.get("action") == "subagent" and p.get("effect") == "allow"]
 # R14/C04 RE-PIN (2026-11-04, agent-test): same roster the gate.sh t17 guard carries —
 # cf-106 C04 admits the sanctioned second-implementer pair (`code` plain-class,
 # `code-pr` -pr-class) to the coord launch roster (OQ-10). Exact set per class, so a
 # missing or extra agent still reds; only the dev slot stays the class's dev implementer.
 # Keep in step with tests/agent-board-coord/gate.sh cfpins.py (self-contained copies).
-codeslot = "code-pr" if cls == "pr" else "code"
-deployslot = "agent-dev-deploy-pr" if cls == "pr" else "agent-dev-deploy"
+codeslot = "dev"  # AD-296 C03 + owner ruling Q3: the standalone dev fills the second-implementer slot for every variant
+deployslot = "agent-deploy"
 # The roster is pinned as an ORDERED list, not a set: the subagent block is
 # last-match-wins and the plan puts the second-implementer row directly after the
 # class dev slot, so a duplicated row or a re-ordered block is drift here too
 # (A12's parity/roster arms see order as well — the guard must not be weaker here).
 want_order = ["agent-plan", "agent-test", slot, codeslot, "agent-review", "agent-research",
-              "agent-explore", deployslot]
+              "agent-explore", deployslot,
+              # AD-296 C12: the dependency manager's request-only launch row
+              # rides the roster tail, after the deploy slot (twin of gate.sh
+              # t17's want_order — keep in step).
+              "agent-dependency-manager"]
 dups = sorted({r for r in subs if subs.count(r) > 1})
 missing, extra = sorted(set(want_order) - set(subs)), sorted(set(subs) - set(want_order))
 if missing or extra or dups:
@@ -1099,8 +1103,8 @@ PY
     # Q1/Q5 positive: the -pr watcher launch — the deploy agent and the
     # watcher duty must read as one passage (the single deploy surface on
     # the lane).
-    python3 "$TMP/win.py" --ci "$f" 1200 'agent-dev-deploy-pr' 'watcher' \
-      || fail "i8[C01 AC1]: $f never pairs the agent-dev-deploy-pr launch with the watcher duty (Q1 ABSORB — the single deploy surface on -pr)"
+    python3 "$TMP/win.py" --ci "$f" 1200 'agent-deploy' 'watcher' \
+      || fail "i8[C01 AC1]: $f never pairs the agent-deploy launch with the watcher duty (Q1 ABSORB — the single deploy surface on -pr)"
   done
   # Fabricated-drift controls: (1) a restored pre-C01 copy with the watcher
   # launch stripped must redden the watcher window — proving the pin keys
@@ -1110,11 +1114,11 @@ PY
 import sys
 src, dst = sys.argv[1], sys.argv[2]
 t = open(src, encoding="utf-8").read()
-if "agent-dev-deploy-pr" not in t:
+if "agent-deploy" not in t:
     sys.exit(1)
 open(dst, "w", encoding="utf-8").write(t.replace("agent-dev-deploy-pr", "XXXX"))
 PY
-  if python3 "$TMP/win.py" --ci "$TMP/i8-nowatcher.md" 1200 'agent-dev-deploy-pr' 'watcher' >/dev/null 2>&1; then
+  if python3 "$TMP/win.py" --ci "$TMP/i8-nowatcher.md" 1200 'agent-deploy' 'watcher' >/dev/null 2>&1; then
     fail "i8 control: the no-watcher copy still passed the watcher-launch pin — the Q1 launch is not enforced"
   fi
   sed 's/session_move/XXXXmove/g' "$RC_SRC" >"$TMP/i8-nodest.md"

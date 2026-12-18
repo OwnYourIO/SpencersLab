@@ -120,6 +120,13 @@ container images (`containers/`). **ArgoCD applies everything — never
   ai-router front and put the llama-swap set under `gpu-llama`, and this file
   is not part of that move. RECORD ONLY, owner-owned, exactly the cf-143 D27
   U-5 pattern above: no agent edits the machine-local file to close the gap.
+  AD-296 record (2026-12-17): the machine-local SDLC fleet — the `agents`
+  block's 18 ids (`0-pipeline`…`7b-docs-dev` at `mode: all`, `pipeline`
+  primary, and the eight subagents; the brief names 19, the file carries 18,
+  the discrepancy is stated in the runbook) — is retired OWNER-SIDE per this
+  ticket's owner-legs runbook
+  (`2026-12-17-chore-agent-fleet-cleanup-owner-legs.md`); no agent runs it
+  and no agent edits this file (RECORD ONLY, the cf-205 C15 pattern above).
   `~/.config/kilo/kilo.jsonc` is a separate machine-local file with an older
   fleet copy.
 - `.aislop/` — quality-gate config (`.aislop/config.yml`) consumed by
@@ -136,55 +143,55 @@ container images (`containers/`). **ArgoCD applies everything — never
   `planner`, not `plan`, to stay clear of the built-in plan mode.) Its
   contract makes a `## Commands` validation section mandatory in every plan,
   records verified facts with evidence, and recommends the pipeline over
-  mega-plans; read-only git — no commits.
-- `code` (`.agents/agents/code.md`) — executes plans. Runs in fresh sessions:
-  the plan file tells it which skills and MCP servers to load. Carries real git
-  writes (`add`/`commit` plus non-main branch verbs, every main-advancing form
-  its floor enumerates denied — `-B`/`-C`/`-c`/`--move` on `main` stay open
-  spellings, so never move `main` by any route; its push row stays `ask`, so
-  only an interactive human can authorize an ad-hoc one). Explicitly no
-  pipeline context when a user hands it work: a ticket folder or chunk id in
-  that shape is redirected to the `dev` family.
-  `code-pr` (`.agents/agents/code-pr.md`) is its twin on the dev/dev-pr
-  precedent — the same surface with the push allow closed by the shipped
-  `agent-dev-pr` main/force deny floor, under `pipeline-push-pr`. The
-  coordinators roster `code` (the `-local` class) or `code-pr` (`-pr` class)
-  as their sanctioned second implementer, the dev variant staying the default,
-  and the coordinator stays the sole chunk committer (cf-106 OQ-10).
-- `dev` family (`.agents/agents/dev-local.md`, `dev-pr.md`) —
-  standalone one-session-sized implementers carrying the pipeline's
-  discipline: `dev-local` commits, never pushes; `dev-pr` additionally
-  pushes the branch for remote build/test under `pipeline-push-pr`; the
-  plain `dev` alias was retired 2026-12-11 (owner gate ruling Q-A —
-  alias retirement with full address migration). Handed a ticket folder
-  + chunk id they run pipeline
-  work; the `role-dev` skill is their contract.
-- `ask` (`.agents/agents/ask.md`) — read-only research, explanations, and
-  recommendations; never changes anything.
-- `debug` (`.agents/agents/debug.md`) — systematic diagnosis and minimal
-  targeted fixes; role contract rewritten with the agent-* guidance (method,
-  repo validation, quality gate, git hygiene — add/commit at `ask`, push
-  denied — scope tripwire, RESULT-shaped reporting).
-- `review` (`.agents/agents/review.md`) — advisory code review; never edits.
-- `agent-*` (`.agents/agents/agent-{coord-local,coord-pr,plan,explore,research,test,dev-pr,dev-local,dev-deploy,dev-deploy-pr,review,fuser,board-coord-local,board-coord-pr,card-reconcile}.md`;
-  the implementer ships as `agent-dev-local` (no commits — the coordinator
-  commits each approved chunk) and `agent-dev-pr` (commits its own chunk work
-  and additionally pushes the ticket branch — owner ruling 2026-12-04
-  supersedes cf-76 D7 on the `-pr` lane); coords launch their matching dev; the deploy pair
-  `agent-dev-deploy`/`agent-dev-deploy-pr` ships as DEFINITION ONLY (cf-90) — nothing in that
-  ticket executed it; on `-pr` runs the coordinator launches `agent-dev-deploy-pr` as a
+  mega-plans; it folds the retired question-answering agent's discipline —
+  thorough recommendations, never changes; read-only git — no commits.
+- `dev` (`.agents/agents/dev.md`) — the standalone implementer:
+  one-session-sized work, plan execution and scoped edits alike, carrying
+  the folded implementer postures and the diagnostician's method —
+  debugging is a MODE of this agent, not a separate one; full git-write
+  surface (add/commit, non-main branch verbs) under the canonical
+  never-advance-main floor, push at `ask` (owner ruling Q3). A ticket folder
+  + chunk id handed to it in a user message is pipeline-shaped work it runs
+  under the role contract; the `role-dev` skill is its contract. The
+  `ask`/`debug`/`code`/`code-pr`/`dev-local`/`dev-pr` sources were retired
+  into this family 2026-12-17 (AD-296 C02 — the `dev-local`↔`dev-pr` and
+  `code`↔`code-pr` pairs are dated history).
+- `review` (`.agents/agents/review.md`) — advisory code review; never edits
+  code or tests; writes only its own review record when a caller asks for
+  one.
+- `admin` (`.agents/agents/admin.md`) — `dev`'s surface plus the `admin*`
+  MCP tier at `ask` (confirm before any admin* call); never the
+  coordinators' second-implementer slot (owner ruling Q3, 2026-12-17).
+- `agent-*` (`.agents/agents/agent-{coord-local,coord-pr,plan,explore,research,test,dev,deploy,dependency-manager,review,fuser,board-coord-local,board-coord-pr,card-reconcile}.md`;
+  the implementer ships as the single `agent-dev` for every variant — it may commit its
+  approved chunk work, the launch message carries the commit-or-not instruction, and it
+  never pushes (owner ruling 2026-12-17, AD-296 Q4); every coord variant launches this
+  one implementer; the deploy carrier `agent-deploy` (push + ticket-branch force-push,
+  never main/dev) ships as DEFINITION ONLY (cf-90) — nothing in that
+  ticket executed it; on `-pr` runs the coordinator launches `agent-deploy` as a
   watch-and-report deploy watcher at `pipeline-role-coord` step 10 after the step-9 report
   (every `-pr` run; the checked `Deployment` bit names the claimed VERIFIED depth via the
-  watcher's read-back), while `agent-dev-deploy` stays the `-local` step-8b checked-Deployment
+  watcher's read-back; the watcher's duty now includes base currency — a reconcile
+  conflict prompt sends it to catch the branch up with its base before hand-back,
+  AD-296 C13), while the same `agent-deploy` stays the `-local` step-8b checked-Deployment
   fixer;
+  `agent-dependency-manager` is the renovate follow-up worker (AD-296 C12) —
+  it walks the new and updated renovate PRs after the nightly renovate pass,
+  assesses deployment risk and POSTS its findings on each PR (never merges,
+  closes or rebases one), owns the changelog duty ladder
+  (`pipeline-role-dependency`), and routes research/exploration asks back
+  through the coordinator — on a scheduled run with no coordinator the ask
+  rides its RESULT and the card comment, it never spawns; the coord family
+  launches it ONLY on request (the nightly walk itself is the scheduled
+  run's);
   `agent-explore` is the read-only scout the `Exploration` stage launches
   before research and planning — it grounds file locations and MCP/cluster
   ids and writes `EXPLORE.md` next to the plan file) —
   chunk-based pipeline: `agent-coord-local` (primary) runs an approved plan through
-  fresh `agent-plan`/`agent-test`/`agent-dev-local`/`agent-review` subagents (plus
+  fresh `agent-plan`/`agent-test`/`agent-dev`/`agent-review` subagents (plus
   `agent-research` on demand), one chunk at a time, with files as the only
   shared memory; when all chunks are done it runs a final whole-plan review
-  before marking the plan complete, then offers to plan fixes for the open
+  (review-full) before marking the plan complete, then offers to plan fixes for the open
   friction items. The coord agents come in two names each, per kind:
   `agent-coord-local` and `agent-board-coord-local` are commit-only, while
   `agent-coord-pr`/`agent-board-coord-pr` additionally push the ticket branch
@@ -205,16 +212,21 @@ container images (`containers/`). **ArgoCD applies everything — never
   family delegated to was retired at cf-140 Q-B, agent and loop file both)):
   pulls work from
   the WeKan AI-Dev board via the `dev-boards` MCP server, takes its intake from
-  the card's standard checklists plus the `slug` custom field (an append-only
+  the card's standard checklists plus the `Sessions` custom field (an append-only
   stack of combined `[<slug>](<session link>)` link values, newest LAST)
   instead of the live kickoff questions, and defers user questions to a single
   batched plan-question round; launch with `/pipeline-boards`. Artifacts
   live in `.agents/plans/<yyyy>/<yyyy-mm>-<type>-<slug>/`. Launch with the
   `/pipeline` commands (`/pipeline-pr` for push-for-remote-build/test runs).
-- `agent-board` (`.agents/agents/agent-board.md`) — WeKan board-MCP worker:
-  card ops, board-context collection, and board reads through the `dev-boards`
-  MCP surface (its only MCP grant, no `admin-global-wekan` fallback). Not a
-  pipeline coordinator — it launches no subagents and writes no files; the
+- `agent-board` (`.agents/agents/agent-board.md`) — WeKan board intake
+  assistant: card ops, board-context collection, board reads and light
+  planning through the `dev-boards` MCP surface (its only MCP grant, no
+  admin-tier WeKan fallback); runs the four intake gates before a card is
+  submitted and may offer an `agent-explore`/`agent-research` round (its
+  only two subagent rows, offered never auto-launched); loads the
+  task-relevant skill pack named by the boards skill's Intake assistant
+  section. Not a pipeline coordinator — it never launches a coord, owns no
+  plan folder and writes no repo file outside its artifact grant; the
   `/wekan-board-context` collector command runs as it.
 - `/wekan-board-provision` (default agent) — board-structure provisioning
   entry: runs the `wekan-board-provision` skill over the offline engine
@@ -224,10 +236,10 @@ container images (`containers/`). **ArgoCD applies everything — never
 ## Feature pipeline (agent-*)
 
 A chunk-based pipeline for multi-step work, complementary to the standalone
-`planner`/`code` agents (single-shot planning/implementation). `agent-coord-local` runs an
+`planner`/`dev` agents (single-shot planning/implementation). `agent-coord-local` runs an
 approved plan chunk by chunk through fresh `agent-plan`/`agent-test`/
-`agent-dev-local`/`agent-review` subagents (`agent-dev-pr` on the `-pr`
-variants); files are the only shared memory.
+`agent-dev`/`agent-review` subagents (the same implementer on every
+variant); files are the only shared memory.
 Launch with `/pipeline` (plan if needed, then run) or `/pipeline-resume`
 (feature folder as argument) — commit-only; use
 `/pipeline-pr`/`/pipeline-resume-pr` when the branch gets pushed for remote
@@ -254,12 +266,21 @@ role × permission matrix is in the `agents-sync` skill references
   + proxy values entry), and every `OVERRIDE_VIA_CUSTOM_VALUES` placeholder
   matched 1:1 by a `custom-values/` entry. `agent-plan` records these in
   the plan file's "Commands"; `agent-test` writes every chunk's test files
-  in one session after planning (before any dev), the chunk's dev variant
-  (`agent-dev-local`/`agent-dev-pr`) runs them
+  in one session after planning (before any dev) — dated 2026-12-17
+  (AD-296 C10, owner ruling Q10): on a `-pr` run that same session commits
+  and pushes its test commits and opens the run's FIRST PR, adjudicating
+  each Forgejo red as expected-red (code not landed) or missing-red (the
+  contract not yet provable), so the sole-committer/no-test-push law is
+  REVERSED on the `-pr` lane — its committers are coord (bookkeeping),
+  `agent-dev`, `agent-test` and `agent-deploy` (named once in
+  `pipeline-role-coord`'s Git section); `-local` keeps its sole-committer
+  law unchanged. The implementer
+  (`agent-dev`) runs them
   while implementing and `agent-review` re-runs them as the first step of
-  every review; the coordinator gates a chunk done only when they pass. A test
+  every review-chunk review; the coordinator gates a chunk done only when they pass. A test
   judged faulty is never fixed by the reviewer — coord routes a mechanical
-  repair silently back to the test session; only a fix that session flags
+  repair silently back to the test session (on a `-pr` run the repair is
+  itself a push riding the run's PR); only a fix that session flags
   `NEEDS_INFO` as functionality-changing becomes a user question.
 - There is no docker daemon in agent sessions (Coder workspace). A
   container chunk's `docker build` AC is CI-primary: the forge's
@@ -319,6 +340,10 @@ role × permission matrix is in the `agents-sync` skill references
   (storm skill + `global-searxng`), and the summary lands in the feature
   folder as `RESEARCH.md` (next to the plan file — the coordinator passes
   the folder's absolute path in the launch) for every later agent to read.
+  The coordinator may split one need into several rounds (leaning yes) and
+  fans them out under the `Parallel Sessions` ceiling — unset defaults to
+  4 for read-only rounds — while one session at a time still holds the
+  tracked files for writing.
 - Parallel runs of one ticket can be fused: `agent-fuser` compares the runs
   (planning quality, branch code diffs, research findings, friction), the
   user confirms the base branch and every conflicted sourcing choice (always
@@ -332,22 +357,24 @@ role × permission matrix is in the `agents-sync` skill references
   AI-Dev board replaces the live kickoff — pickup walks
   `Rework → Not Started → Low Priority` (top card first), the
   Services/Type/Model(s)/Lifecycle/Human in the Loop checklists plus the
-  fifteen-field custom-field roster (the `slug` field's append-only stack of
+  fourteen-field custom-field roster (the `Sessions` field's append-only stack of
   combined `[<slug>](<session link>)`
   values — newest LAST, this run's slug is its last non-empty line — and the
-  `Priority` NUMBER, the only two an agent writes, beside the thirteen
+  agent-written `PRs` field, the only two an agent writes, beside the twelve
   owner-set routing dropdowns) supply the
   kickoff answers — the
   checked Lifecycle items are the stages the run executes
   (checked-stages-only; the 12-item checklist leads with the merged
   `Kickoff (rename + worktree)` stage and keeps `Single Session` as an
   opt-in, and nothing checked runs the standard default loop — the `boards`
-  Stage map's Blank defaults section names its eight default stage names,
-  the same nine legs the old nine-name list covered), the routing dropdowns
+  Stage map's Blank defaults section names its nine default stage names
+  (`Deployment` joins per the owner's 2026-12-17 ruling Q15, superseding
+  D16/OQ3), and the Human in the Loop mirror is the three-item stop set
+  `Planning`/`Final Review`/`Deployment`), the routing dropdowns
   route models first when populated with the Model(s) checklist still live as
   the fallback (the cf-259 transition; `pipeline-models` owns the mapping),
   those fields drive BEHAVIOUR as well (the `Interactive` field is question
-  handling, `Max sessions` the per-run subagent ceiling, and the board's
+  handling, `Parallel Sessions` the per-run subagent ceiling, and the board's
   coord-RUN cap stays the separate board-wide axis — `boards` owns both caps),
   and the `Research: Parallel` label is retired as a driver (cf-259 Q17, its
   label ensure still owner-deletable in P3),
@@ -436,15 +463,23 @@ through the plugin — done/abandoned (and a legacy `handoff`, DEPRECATED
 under ruling A: accepted and audited for pre-ruling callers, never
 produced by a new run) alike — and a
 wake that cannot be addressed costs only the wake; the next hourly tick
-self-heals. The loop roster is exactly two files and exactly one of them
-walks: `.agents/loops/card-reconcile.md` is the walker, and
+self-heals. The loop roster is exactly three files and exactly one of them
+walks: `.agents/loops/card-reconcile.md` is the walker,
 `.agents/loops/pipeline-worker.md` is retired in-repo by cf-178 rulings
 5 + 6 (2026-12-07) — it now ships `enabled: false` with the served runner
 row, removing the double-taker at the source on D11's evidence (both files
 fired the same hourly slot on 2026-12-04 04:00 UTC and the live scheduler
 carries zero enabled tasks); the file stays as dated history, never to be
 re-enabled without a fresh owner ruling, and its OpenChamber task is
-retired by the owner as scheduler hygiene. Every scheduler toggle and
+retired by the owner as scheduler hygiene. AD-296 C12 (2026-12-17) adds the
+third file, `.agents/loops/renovate-followup.md` (agent
+`agent-dependency-manager`, nightly `0 8 * * *` — a slot after the renovate
+workflow's own `17 6 * * *` cron, the read recorded in the file): it ships
+`enabled: false` with the Q11 PLACEHOLDER model line — the owner-ruled
+runner-literal placeholder, byte-exact in the file (the owner names the
+model for every scheduled surface; a resolved model id in that line is the
+FAIL the G6/S6 arms catch); no schedule is live — enabling, the OpenChamber
+task and the loopFingerprint approval stay owner-owned. Every scheduler toggle and
 every loopFingerprint approval stays owner-owned. Scheduler hygiene stays
 owner-owned: the
 owner retires the OpenChamber tasks (the runbook leg rides C19 — the
@@ -473,9 +508,13 @@ still walk, claim and kick off in-session; a manual named-card launch takes
 that card (Intake paths' second — no walk happens) and a no-card manual
 entry proposes its bounded shortlist (the fourth) —
 only the scheduled path moved. A board run's deploy follow-up is the coord's own step-10
-launch: every `-pr` run launches its `agent-dev-deploy-pr` deploy watcher after the step-9
+launch: every `-pr` run launches its `agent-deploy` deploy watcher after the step-9
 report (coord launches everywhere; the reconciler's deploy-spawn path is retired; the
-`boards` skill's Reconcile loop section owns the shape). The top-level
+`boards` skill's Reconcile loop section owns the shape). The reconcile conflict watch
+(AD-296 C13) rides the same precompute row: a tracked run's `merge_state` reading
+`conflict` prompts the reconciler to prompt that run's coordinator — one prompt per run
+per state change — to have its deploy agent catch the branch up; the reconciler never
+merges, pushes or touches a branch itself. The top-level
 "finished" push reaches the phone unless the coord marked the session
 no-work AND the launch was of the scheduled kind — the `boards`
 skill's no-op marker, read by `question-notify`. Every no-work end is a
@@ -580,7 +619,7 @@ The coord family (all four variants) additionally carry the tier-less `global-*`
 | `readonly-<cluster>-postgres-<db>` | Querying a cluster's Postgres DB |
 | `global-searxng` | Web search: docs, chart research, image versions |
 | `global-playwright` | JS-heavy doc sites, UI verification |
-| `global-renovate` | Renovate dry-runs and config validation against this repo |
+| `global-renovate` | Renovate dry-runs and config validation against this repo; the nightly post-renovate walk (`agent-dependency-manager`, AD-296 C12) rides it for config/rule validation of the PRs it assesses |
 | `readonly-global-grafana` / `admin-global-grafana` | Grafana dashboards/datasources/alerting (admin needs the admin SA token) |
 | `readonly-global-homeassistant` | Only for Home Assistant work (`charts/home-assistant`, zigbee2mqtt, music-assistant, or the live HA instance) — inspection |
 | `admin-global-homeassistant` | Home Assistant changes (automations, entities, service calls) |
@@ -634,9 +673,10 @@ change.
 - **Every agent and subagent must keep `question` allowed** — explicitly, in
   its frontmatter permissions. If not granted explicitly, questions are
   denied by default and stage gates / escalations fail silently.
+- **The never-advance-main git floor is ONE byte-identical deny block on every git-carrying agent source** (AD-296 C07 K(a), proven by `tests/agent-perms` A25) — never a per-agent fork; its single prose home is the canonical-floor row of the agents-sync permission matrix (`.rulesync/skills/agents-sync/references/permissions.md`).
 - **NEVER merge to `main`.** No fast-forward merges, no merge commits, no rebases onto main, no mechanism of any kind that advances `main` — not from a worktree, not from the main checkout, not via `git merge`, `git rebase`, or anything else.
 - **NEVER push to `main`.** No `git push origin main`, and no push of any refspec that updates `main` (e.g. `HEAD:main`, `<branch>:main`). This is the single most forbidden action in this repo.
-- **NEVER force-push** (`--force`, `-f`, `--force-with-lease`) to any shared branch, and never rewrite published history.
+- **NEVER force-push** (`--force`, `-f`, `--force-with-lease`) to any shared branch, and never rewrite published history. **One ruled exception (owner ruling 2026-12-17, AD-296 Q5):** `agent-deploy` may force-push (`--force-with-lease`) the run's OWN ticket branch under `pipeline-push-pr` — the permission block's row order makes that grant inexpressible against any other branch, and `main`, `dev` and every other branch stay absolutely forbidden; no other agent holds any force-push row.
 - **NEVER self-remediate an accidental push** with a revert or force-push of your own initiative — stop and tell the user immediately; remediation is the user's decision.
 - All work happens on a feature/fix branch (typically in a `.agents/worktrees/<branch>` worktree). Commit locally on that branch. To pick up changes, **rebase your branch onto `main` — often**; never merge your branch into `main`. A rebased branch that was already pushed needs an explicit user request + confirmation for the forced update of that *feature* branch (never `main`). Landing work on `main` is the user's decision alone. The one ruled exception is a board run whose checked `Lifecycle` set omits `Kickoff (rename + worktree)`: it works **uncommitted, in place**, in whatever checkout and branch it landed in — `main` included — and its coordinator (the pipeline's sole committer) **makes no commits at all**, so the never-advance-`main` law above is honoured by that absence of commits and never by refusing to work; the run hands back the uncommitted tree with its file list, and whether to move it onto a branch and commit it is the owner's decision alone — working on `main` is permitted, committing on `main` is not.
 - Changes reach `main` **only via a pull request that the user creates or merges**. The agent's work ends at the local commit plus telling the user the branch is ready. Pushing the *feature* branch to origin (e.g. to enable a PR) is allowed **only when the user explicitly asks for it in the session**. Otherwise leave commits local.

@@ -6,7 +6,7 @@
 # (snapshot in, ordered action list out — idempotent by diffing the built-in
 # spec against the snapshot), the hand-written skills/wekan-board-provision
 # procedure text, the generated /wekan-board-provision command, and the Inbox
-# contract (ensured in Backlog, never mirrored into Planning, never Bucket-
+# contract (ensured in Backlog, never mirrored into Planning, never Pipeline-
 # labeled or ruled). AC trace: t1[determinism] t2[AC1 exact action set +
 # ids-resolve-at-apply] t3[AC2 idempotence] t4[AC4 offline/credential-free]
 # t5[AC5 skill text pins] t6[command trio generated+parses, AGENTS discover-
@@ -21,7 +21,7 @@
 # cf-140 C09 (lineage recorded): the spec grows the Awaiting Answers + Timeout
 # ensures (O3 = PROVISION BOTH, ruled 2026-11-23) into the In Process swimlane
 # — the INBOX_LIST pattern (case-insensitive title match, never-rename, no
-# Bucket label, no rule pair, never mirrored). New p1-p5 pin the C09 chunk
+# Pipeline label, no rule pair, never mirrored). New p1-p5 pin the C09 chunk
 # AC1-AC5; t2/t3 re-pin for the grown spec (the test owner's re-pin per the
 # t2 header note — the live plan gains exactly the two new create_list
 # actions, 29 -> 31; the pre-C09 full fixture now emits exactly those two).
@@ -38,9 +38,9 @@
 # assertions below are the interface): stdout is a JSON array of objects,
 #   {"action":"create_list","title":<str>,"swimlane":<swimlane-name>}
 #   {"action":"create_label","name":<str>,"color":<str>}
-#   {"action":"create_rule","title":"Bucket: <list> — <activityType>",
+#   {"action":"create_rule","title":"Pipeline: <list> — <activityType>",
 #    "trigger":{"activityType":<createCard|moveCard>,"listName":<str>,
-#               "swimlaneName":"Planning"},"label":"Bucket: <list>"}
+#               "swimlaneName":"Planning"},"label":"Pipeline: <list>"}
 # cf-259 C01 adds the two field actions (f1/f3 grade the shape):
 #   {"action":"create_custom_field","name":<str>,"type":"dropdown",
 #    "settings":{"dropdownItems":[<option strings>]},"automatically_on_card":true}
@@ -56,7 +56,7 @@
 # the live snapshot embeds the planning-prefetch In-Process ids and synthetic
 # others). Dev MUST re-probe and regenerate ai-dev-live-2026-10-31.json for
 # realism (C01 Files-in-scope note); if the regenerated live state drifts from
-# AC1's recorded action set (2 create_list / 8 bucket labels / 16 rules /
+# AC1's recorded action set (2 create_list / 8 pipeline labels / 16 rules /
 # 2 provider labels + 1 Research: Parallel ensure since the cf-96 C08 spec grew), the EXPECTED SET below re-pins via the test owner —
 # never by relaxing a count here.
 #
@@ -227,12 +227,12 @@ exp = []
 for t in ("Outside Process", "Wekan"):
     exp.append({"action": "create_list", "title": t, "swimlane": "Planning"})
 for t in planning_after:
-    exp.append({"action": "create_label", "name": f"Bucket: {t}", "color": "darkgreen"})
+    exp.append({"action": "create_label", "name": f"Pipeline: {t}", "color": "darkgreen"})
 for t in planning_after:
     for at in ("createCard", "moveCard"):
-        exp.append({"action": "create_rule", "title": f"Bucket: {t} — {at}",
+        exp.append({"action": "create_rule", "title": f"Pipeline: {t} — {at}",
                     "trigger": {"activityType": at, "listName": t, "swimlaneName": "Planning"},
-                    "label": f"Bucket: {t}"})
+                    "label": f"Pipeline: {t}"})
 exp.append({"action": "create_label", "name": "Provider: API", "color": None})
 exp.append({"action": "create_label", "name": "Provider: Local", "color": None})
 exp.append({"action": "create_label", "name": "Research: Parallel", "color": None})
@@ -243,7 +243,7 @@ exp.append({"action": "create_list", "title": "Awaiting Answers", "swimlane": "I
 exp.append({"action": "create_list", "title": "Timeout", "swimlane": "In Process"})
 key = lambda a: json.dumps(a, sort_keys=True)
 norm = sorted(map(key, got))
-# provider-label colors are NOT pinned (the spec fixes only the bucket color):
+# provider-label colors are NOT pinned (the spec fixes only the pipeline color):
 # mask them, and reject empty/non-string colors while doing so.
 for want_mask in ("Provider: API", "Provider: Local", "Research: Parallel"):
     for i, s in enumerate(norm):
@@ -266,14 +266,14 @@ lists = [a for a in got if a["action"] == "create_list"]
 labels = [a for a in got if a["action"] == "create_label"]
 rules = [a for a in got if a["action"] == "create_rule"]
 assert (len(lists), len(labels), len(rules)) == (4, 11, 16), \
-    f"AC1 shape (cf-140 C09 re-pin): want 4 create_list (2 Planning + 2 In Process) + 8 bucket + 2 provider + 1 Research: Parallel create_label + 16 create_rule, got {len(lists)}+{len(labels)}+{len(rules)}"
+    f"AC1 shape (cf-140 C09 re-pin): want 4 create_list (2 Planning + 2 In Process) + 8 pipeline + 2 provider + 1 Research: Parallel create_label + 16 create_rule, got {len(lists)}+{len(labels)}+{len(rules)}"
 for a in labels:
     assert a["name"].startswith(("Provider:", "Research: Parallel")) or a["color"] == "darkgreen", \
-        f"bucket label {a['name']!r} carries color {a['color']!r}, want the Bucket Color swatch 'darkgreen'"
+        f"pipeline label {a['name']!r} carries color {a['color']!r}, want the Pipeline Color swatch 'darkgreen'"
 print("exact")
 PY
-  then fail "t2[C01 AC1 / cf-140 C09 re-pin]: live-fixture action set differs from the AC1 contract above (got 31 actions: 4 create_list [2 Planning + 2 In Process] + 8 Bucket + 2 Provider labels + 1 Research: Parallel ensure + 16 rules)"; fi
-  ok "t2[C01 AC1 / cf-140 C09 re-pin]: live fixture -> EXACTLY 4 create_list (2 Planning + 2 In Process: Awaiting Answers + Timeout) + 8 Bucket(darkgreen) + 2 Provider labels + 1 Research: Parallel ensure + 16 rule records, nothing else"
+  then fail "t2[C01 AC1 / cf-140 C09 re-pin]: live-fixture action set differs from the AC1 contract above (got 31 actions: 4 create_list [2 Planning + 2 In Process] + 8 Pipeline + 2 Provider labels + 1 Research: Parallel ensure + 16 rules)"; fi
+  ok "t2[C01 AC1 / cf-140 C09 re-pin]: live fixture -> EXACTLY 4 create_list (2 Planning + 2 In Process: Awaiting Answers + Timeout) + 8 Pipeline(darkgreen) + 2 Provider labels + 1 Research: Parallel ensure + 16 rule records, nothing else"
 fi
 
 # --- t2b control (runs with t2): titles-only — ids are for realism alone -------
@@ -413,8 +413,8 @@ PY
     || fail "t5[C01 AC5]: the verify step is missing — re-collect the snapshot and re-run the engine expecting ZERO actions"
   python3 "$TMP/win.py" --ci "$SKILL" 1600 'inbox' 'never' 'planning' \
     || fail "t5[C01 AC3/AC5]: the skill does not pin the Inbox contract — ensured in Backlog, NEVER copied into Planning"
-  python3 "$TMP/win.py" --ci "$SKILL" 1600 'inbox' 'bucket' \
-    || fail "t5[C01 AC3/AC5]: the skill does not state that Inbox never receives a Bucket: label or rule pair"
+  python3 "$TMP/win.py" --ci "$SKILL" 1600 'inbox' 'pipeline' \
+    || fail "t5[C01 AC3/AC5]: the skill does not state that Inbox never receives a Pipeline: label or rule pair"
   ok "t5[C01 AC5]: skill text pins dry-run-first, additive-only, case-insensitive/never-rename, tool-probe, REST fallback + credential convention, zero-action verify, Inbox contract"
 fi
 
@@ -454,13 +454,13 @@ for a in rules:
     if tr.get("swimlaneName") != "Planning":
         print(f"{a.get('title')}: trigger swimlaneName is {tr.get('swimlaneName')!r} — same-named lists in other swimlanes would cross-fire (RESEARCH F1)")
         sys.exit(1)
-    if a.get("label") != f"Bucket: {tr.get('listName')}":
-        print(f"{a.get('title')}: rule action label {a.get('label')!r} does not match its listName — a mispaired Bucket rule mislabels cards")
+    if a.get("label") != f"Pipeline: {tr.get('listName')}":
+        print(f"{a.get('title')}: rule action label {a.get('label')!r} does not match its listName — a mispaired Pipeline rule mislabels cards")
         sys.exit(1)
 print(len(rules))
 PY
   then fail "t7[C01 AC1/RESEARCH F1]: emitted rule records fail the swimlaneName/listName guards above"; fi
-  ok "t7: every emitted rule carries the swimlaneName: Planning matcher and its own Bucket: <list> label"
+  ok "t7: every emitted rule carries the swimlaneName: Planning matcher and its own Pipeline: <list> label"
 fi
 
 # --- t8: Inbox contract, both variants (AC3) -----------------------------------
@@ -475,7 +475,7 @@ if hits:
     print(f"with Inbox PRESENT in Backlog the engine still acts on it: {json.dumps(hits, ensure_ascii=False)}")
     sys.exit(1)
 PY
-  then fail "t8[C01 AC3]: Inbox-present variant must emit NO action for Inbox (no mirror, no Bucket label, no rule pair)"; fi
+  then fail "t8[C01 AC3]: Inbox-present variant must emit NO action for Inbox (no mirror, no Pipeline label, no rule pair)"; fi
   run_engine i0 "$NOINBOX_FX" --format json || fail "t8: engine nonzero on the no-inbox variant"
   if ! python3 - "$TMP/i0.json" "$TMP/i1.json" <<'PY'
 import json, sys
@@ -583,12 +583,12 @@ norm = sorted(map(key, got))
 if norm != want:
     print(f"the fully-provisioned-minus-the-two-lists fixture must emit EXACTLY the two In Process ensures and nothing else; got {len(got)}: {json.dumps(got, ensure_ascii=False)}")
     sys.exit(1)
-# The Inbox contract's shape carries over: NO Bucket label and NO rule pair for
+# The Inbox contract's shape carries over: NO Pipeline label and NO rule pair for
 # either new list (they are not Planning-vocabulary lists).
 dump = json.dumps(got, sort_keys=True).lower()
 for name in ("awaiting answers", "timeout"):
-    if f'"bucket: {name}"' in dump:
-        print(f"a Bucket: {name} label was emitted — the ensure must never give the list a Bucket label"); sys.exit(1)
+    if f'"pipeline: {name}"' in dump:
+        print(f"a Pipeline: {name} label was emitted — the ensure must never give the list a Pipeline label"); sys.exit(1)
 for a in got:
     if a.get("action") == "create_rule" and (a.get("trigger") or {}).get("listName", "").lower() in ("awaiting answers", "timeout"):
         print(f"a rule pair was emitted for {a['trigger']['listName']} — the ensure must never give the list a rule pair"); sys.exit(1)
@@ -605,7 +605,7 @@ PY
     || fail "p1[cf-140 C09 AC1]: the text rendering does not carry the Awaiting Answers create_list recipe line (the raw-REST fallback the human shell runs when the deployed catalog lacks create_list)"
   grep -qF 'create_list "Timeout" into In Process' "$TMP/nat.json" \
     || fail "p1[cf-140 C09 AC1]: the text rendering does not carry the Timeout create_list recipe line"
-  ok "p1[cf-140 C09 AC1]: no-awaiting-answers fixture -> EXACTLY the two In Process create_list ensures (Awaiting Answers + Timeout), no Bucket label, no rule pair, raw-REST recipe lines present"
+  ok "p1[cf-140 C09 AC1]: no-awaiting-answers fixture -> EXACTLY the two In Process create_list ensures (Awaiting Answers + Timeout), no Pipeline label, no rule pair, raw-REST recipe lines present"
 fi
 
 # --- p2: the provisioned fixture -> zero actions for those legs (AC2) ---------
@@ -633,17 +633,17 @@ import json, sys
 got = json.load(open(sys.argv[1]))
 key = lambda a: json.dumps(a, sort_keys=True)
 # The pre-C09 recorded 29-action base (t2's set minus the two C09 ensures):
-# 2 Planning create_list + 8 Bucket labels + 16 rules + 2 Provider labels +
+# 2 Planning create_list + 8 Pipeline labels + 16 rules + 2 Provider labels +
 # 1 Research: Parallel label. Provider/parallel colors mask exactly as t2 does.
 base = []
 for t in ("Outside Process", "Wekan"):
     base.append({"action": "create_list", "title": t, "swimlane": "Planning"})
 for t in ("Context", "CICD", "Home Assistant", "Dev Env", "Research", "Features", "Outside Process", "Wekan"):
-    base.append({"action": "create_label", "name": f"Bucket: {t}", "color": "darkgreen"})
+    base.append({"action": "create_label", "name": f"Pipeline: {t}", "color": "darkgreen"})
     for at in ("createCard", "moveCard"):
-        base.append({"action": "create_rule", "title": f"Bucket: {t} — {at}",
+        base.append({"action": "create_rule", "title": f"Pipeline: {t} — {at}",
                     "trigger": {"activityType": at, "listName": t, "swimlaneName": "Planning"},
-                    "label": f"Bucket: {t}"})
+                    "label": f"Pipeline: {t}"})
 for name in ("Provider: API", "Provider: Local", "Research: Parallel"):
     base.append({"action": "create_label", "name": name, "color": None})
 ensures = [
@@ -714,13 +714,13 @@ PY
     && fail "p4 control: an engine copy with the constant name stripped still passed — the constant pin is vacuous"
   python3 "$TMP/win.py" --ci "$SKILL" 1200 'awaiting answers' 'in process' \
     || fail "p4[cf-140 C09 AC4]: the skill spec is missing the Awaiting Answers bullet with its In Process placement (designed red until C09 dev lands the spec bullet)"
-  python3 "$TMP/win.py" --ci "$SKILL" 1600 'awaiting answers' 'never' 'bucket' \
-    || fail "p4[cf-140 C09 AC4]: the Awaiting Answers bullet does not state the never-mirrored / never-Bucket-labeled posture (the Inbox contract's shape)"
+  python3 "$TMP/win.py" --ci "$SKILL" 1600 'awaiting answers' 'never' 'pipeline' \
+    || fail "p4[cf-140 C09 AC4]: the Awaiting Answers bullet does not state the never-mirrored / never-Pipeline-labeled posture (the Inbox contract's shape)"
   python3 "$TMP/win.py" --ci "$SKILL" 1200 'timeout' 'in process' \
     || fail "p4[cf-140 C09 AC4]: the skill spec is missing the Timeout bullet with its In Process placement (O3 = provision both, ruled 2026-11-23)"
   grep -q 'AWAITING_ANSWERS_LIST' "$ENGINE" \
     || fail "p4[cf-140 C09 AC4]: scripts/provision-board.py is missing the AWAITING_ANSWERS_LIST constant beside INBOX_LIST (designed red until C09 dev lands it)"
-  ok "p4[cf-140 C09 AC4/AC6]: the skill spec bullets (both lists, In Process, never-mirror/never-bucket posture) + the engine constant are present; the stripped-bullet and stripped-constant copies redden"
+  ok "p4[cf-140 C09 AC4/AC6]: the skill spec bullets (both lists, In Process, never-mirror/never-pipeline posture) + the engine constant are present; the stripped-bullet and stripped-constant copies redden"
 fi
 
 # --- p5: the boards-skill In Process enumeration + degrade law (AC5) ---------
@@ -757,7 +757,7 @@ fi
 #
 # The roster is RULED DATA (chunk C01 Tasks, owner Q1/Q2/Q11): thirteen
 # dropdowns in spec order — Difficulty, the nine Effort cells (coord FIRST),
-# Interactive, Max sessions, Provider. Every dev-facing arm below embeds that
+# Interactive, Parallel Sessions, PRs (text). AD-296 C04. Every dev-facing arm below embeds that
 # roster once; nothing recalls a count the fixture itself does not carry.
 
 # engine_run <out-name> <fixture> <extra args...> — captures rc in RC instead
@@ -774,14 +774,14 @@ engine_run() {
 cat >"$TMP/roster.py" <<'PY'
 # cf-259 C01 ruled roster (chunk Tasks): the thirteen dropdowns in spec order.
 DIFFICULTY = ["Default", "Easy", "Hard", "Small", "Medium", "Large"]
-EFFORT = ["Default", "Easy", "Hard", "Low", "High", "Urgent", "Interactive", "Skip"]
+EFFORT = ["Default", "Easy", "Hard", "Low", "High", "Urgent", "Interactive", "Skip", "Medium"]  # AD-296 C04: Medium APPENDED (index 8) — no existing option index moves
 EFFORT_ROLES = ["coord", "explore", "research", "plan", "test", "code",
-                "review-chunk", "review", "deploy"]
+                "review-chunk", "review-full", "deploy"]
 SPEC = [("Difficulty", DIFFICULTY)] + \
        [(f"Effort: {r}", EFFORT) for r in EFFORT_ROLES] + \
        [("Interactive", ["Real Time", "Async", "None"]),
-        ("Max sessions", ["1", "2", "4", "6", "8"]),
-        ("Provider", ["Local", "OpenRouter"])]
+        ("Parallel Sessions", ["1", "2", "4", "6", "8"]),
+        ("PRs", None)]  # AD-296 C04: Max sessions -> Parallel Sessions; Provider field retired; PRs joins as the agent-written TEXT field (no dropdownItems)
 
 def expected_creates():
     # cf-259 F1 (dated 2026-12-14, engine commit 6c4485a83): the v12.99 server
@@ -790,12 +790,18 @@ def expected_creates():
     # letter = the field's spec position, index = the option position. The
     # equality stays ORDERED and the drop-one-option control still bites.
     prefix = "cf259"
-    return [{"action": "create_custom_field", "name": name, "type": "dropdown",
+    out = [{"action": "create_custom_field", "name": name, "type": "dropdown",
              "settings": {"dropdownItems": [
                  {"_id": f"{prefix}{chr(ord('a') + field)}{index}", "name": label}
                  for index, label in enumerate(opts)]},
              "automatically_on_card": True}
-            for field, (name, opts) in enumerate(SPEC)]
+            for field, (name, opts) in enumerate(SPEC) if opts is not None]
+    # AD-296 C04: the PRs text field takes its own action shape — no settings
+    # payload (the engine's dropdown-only mint never fires for it).
+    out += [{"action": "create_custom_field", "name": name, "type": "text",
+             "automatically_on_card": True}
+            for field, (name, opts) in enumerate(SPEC) if opts is None]
+    return out
 PY
 
 # check_creates.py <got-plan.json> <expect.json> — exact ORDERED set equality
@@ -814,6 +820,12 @@ got = load(sys.argv[1])
 want = load(sys.argv[2])
 if not isinstance(got, list):
     print(f"plan must be a JSON array, got {type(got).__name__}"); sys.exit(1)
+# AD-296 review-full repair: the engine correctly emits C05's HITL-trim
+# truth-teller (update_createcard_checklists) beside the creates on the
+# deliberately old-world schema-3 fixture — the create-set comparison is
+# filtered to create_custom_field actions (the 13 the spec owns), the
+# truth-teller's own shape is not this arm's subject.
+got = [a for a in got if isinstance(a, dict) and a.get("action") == "create_custom_field"]
 if got != want:
     gnames = [a.get("name") for a in got if isinstance(a, dict)]
     wnames = [a.get("name") for a in want]
@@ -848,7 +860,9 @@ if want f1; then
   cmp -s "$TMP/f1t.out" "$TMP/f1t2.out" \
     || fail "f1[cf-259 C01 AC2]: two text runs on the schema-3 fixture are not byte-identical"
   nlines=$(grep -c . "$TMP/f1t.out")
-  [ "$nlines" -eq 13 ] || fail "f1[cf-259 C01 AC2]: the text form printed $nlines non-empty lines, want 13 (one per action)"
+  # AD-296 review-full repair: 14 = the thirteen creates + C05's
+  # update_createcard_checklists truth-teller (one line per emitted action).
+  [ "$nlines" -eq 14 ] || fail "f1[cf-259 C01 AC2 + AD-296 C05]: the text form printed $nlines non-empty lines, want 14 (one per emitted action: the thirteen creates + the truth-teller)"
   # Control: the checker must REJECT a plan with one option dropped from one
   # field — pure-data discrimination, runnable before the engine exists.
   python3 - "$TMP/expect13.json" "$TMP/expect13-dropped.json" <<'PY'
@@ -962,16 +976,22 @@ if want f4; then
   # sha256 of the pre-cf-259 engine's --format json stdout, measured at
   # authoring 2026-12-14 (the plans below carry NO field actions; C01 must not
   # move them — a schema-1/2 snapshot gains a stderr note, never a plan cell).
+  # AD-296 review-full repair: C05's HITL-trim truth-teller now reports the
+  # old-world fixtures' drift against the trimmed spec (update_createcard_
+  # checklists is a drift note, never a field action — the grep leg below
+  # still enforces that), so the moved fixtures' sha256 pins re-measure on
+  # the landed engine. The intent is unchanged: no field actions, note on
+  # stderr only.
   cat >"$TMP/f4hashes.txt" <<'EOF'
-ai-dev-live-2026-10-31 c604f3bcdb36234d
+ai-dev-live-2026-10-31 4ec5546b47f281fe
 ai-dev-full-provisioned 97014bb6402e5499
-ai-dev-no-inbox 426c60967cb3feb0
+ai-dev-no-inbox 1ef2c638d480b78d
 ai-dev-no-awaiting-answers 97014bb6402e5499
 ai-dev-awaiting-answers-provisioned 37517e5f3dc66819
-ai-dev-schema2-matching 97014bb6402e5499
-ai-dev-schema2-drift 8ca8652ef4cd9c51
-ai-dev-schema2-labelcase 97014bb6402e5499
-ai-dev-schema2-no-parallel-label 0ffa38622d2986d2
+ai-dev-schema2-matching 83de0e09ce97760b
+ai-dev-schema2-drift 41b5e2183fe0363c
+ai-dev-schema2-labelcase 83de0e09ce97760b
+ai-dev-schema2-no-parallel-label 6c27fb59f275a01b
 EOF
   while read -r fxname want_hash; do
     fx="$FXDIR/$fxname.json"
@@ -1159,12 +1179,12 @@ spec = """CUSTOM_FIELD_SPEC = [
     {"name": "Difficulty", "type": "dropdown", "options": ["Default", "Easy", "Hard", "Small", "Medium", "Large"]},
 ] + [
     {"name": f"Effort: {r}", "type": "dropdown",
-     "options": ["Default", "Easy", "Hard", "Low", "High", "Urgent", "Interactive", "Skip"]}
-    for r in ["coord", "explore", "research", "plan", "test", "code", "review-chunk", "review", "deploy"]
+     "options": ["Default", "Easy", "Hard", "Low", "High", "Urgent", "Interactive", "Skip", "Medium"]}
+    for r in ["coord", "explore", "research", "plan", "test", "code", "review-chunk", "review-full", "deploy"]
 ] + [
     {"name": "Interactive", "type": "dropdown", "options": ["Real Time", "Async", "None"]},
-    {"name": "Max sessions", "type": "dropdown", "options": ["1", "2", "4", "6", "8"]},
-    {"name": "Provider", "type": "dropdown", "options": ["Local", "OpenRouter"]},
+    {"name": "Parallel Sessions", "type": "dropdown", "options": ["1", "2", "4", "6", "8"]},
+    {"name": "PRs", "type": "text"},
 ]
 """
 open(sys.argv[1], "w").write(spec)
@@ -1174,13 +1194,13 @@ import sys
 # The fabricated bullet carries the ruled roster with Difficulty's `Medium`
 # renamed — the one-option divergence the parity arm exists to catch. Every
 # field name is spelled out so the ONLY defect is the renamed option.
-lines = ["- **Custom fields:** thirteen dropdowns, options final at creation.",
+lines = ["- **Custom fields:** twelve dropdowns + one text field, options final at creation.",
          "  Difficulty: Default, Easy, Hard, Small, Mediocre, Large."]
-for r in ["coord", "explore", "research", "plan", "test", "code", "review-chunk", "review", "deploy"]:
-    lines.append(f"  Effort: {r}: Default, Easy, Hard, Low, High, Urgent, Interactive, Skip.")
+for r in ["coord", "explore", "research", "plan", "test", "code", "review-chunk", "review-full", "deploy"]:
+    lines.append(f"  Effort: {r}: Default, Easy, Hard, Low, High, Urgent, Interactive, Skip, Medium.")
 lines += ["  Interactive: Real Time, Async, None.",
-          "  Max sessions: 1, 2, 4, 6, 8.",
-          "  Provider: Local, OpenRouter.",
+          "  Parallel Sessions: 1, 2, 4, 6, 8.",
+          "  PRs: text (no options).",
           "  Capture: list_custom_fields + get_custom_field per field; drift is HUMAN-EXECUTED."]
 open(sys.argv[1], "w").write("\n".join(lines) + "\n")
 PY

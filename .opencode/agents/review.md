@@ -2,7 +2,8 @@
 description: >-
   Advisory code reviewer. Reviews changes (uncommitted by default, or a
   branch/commit when asked) for security, performance, business logic, deploy
-  safety, duplication, and dead code. Never edits during review.
+  safety, duplication, and dead code. Never edits code or tests; the only write
+  surface is its own review record when a caller asks for one.
 mode: all
 name: review
 color: '#10b981'
@@ -26,6 +27,12 @@ permissions:
     resource: '*'
     effect: allow
   - action: edit
+    resource: '*'
+    effect: deny
+  - action: edit
+    resource: .agents/plans/**
+    effect: ask
+  - action: subagent
     resource: '*'
     effect: deny
   - action: shell
@@ -52,6 +59,195 @@ permissions:
   - action: shell
     resource: git ls-files*
     effect: allow
+  - action: shell
+    resource: git checkout main*
+    effect: deny
+  - action: shell
+    resource: git * checkout main*
+    effect: deny
+  - action: shell
+    resource: git checkout * main*
+    effect: deny
+  - action: shell
+    resource: git * checkout * main*
+    effect: deny
+  - action: shell
+    resource: git switch main*
+    effect: deny
+  - action: shell
+    resource: git * switch main*
+    effect: deny
+  - action: shell
+    resource: git switch * main*
+    effect: deny
+  - action: shell
+    resource: git * switch * main*
+    effect: deny
+  - action: shell
+    resource: git update-ref*
+    effect: deny
+  - action: shell
+    resource: git * update-ref*
+    effect: deny
+  - action: shell
+    resource: git symbolic-ref*
+    effect: deny
+  - action: shell
+    resource: git * symbolic-ref*
+    effect: deny
+  - action: shell
+    resource: git branch -f main*
+    effect: deny
+  - action: shell
+    resource: git * branch -f main*
+    effect: deny
+  - action: shell
+    resource: git branch --force main*
+    effect: deny
+  - action: shell
+    resource: git * branch --force main*
+    effect: deny
+  - action: shell
+    resource: git branch -d main*
+    effect: deny
+  - action: shell
+    resource: git branch -d * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -d main*
+    effect: deny
+  - action: shell
+    resource: git * branch -d * main*
+    effect: deny
+  - action: shell
+    resource: git branch -D main*
+    effect: deny
+  - action: shell
+    resource: git branch -D * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -D main*
+    effect: deny
+  - action: shell
+    resource: git * branch -D * main*
+    effect: deny
+  - action: shell
+    resource: git branch -m main*
+    effect: deny
+  - action: shell
+    resource: git branch -m * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -m main*
+    effect: deny
+  - action: shell
+    resource: git * branch -m * main*
+    effect: deny
+  - action: shell
+    resource: git branch -M main*
+    effect: deny
+  - action: shell
+    resource: git branch -M * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -M main*
+    effect: deny
+  - action: shell
+    resource: git * branch -M * main*
+    effect: deny
+  - action: shell
+    resource: git branch -c main*
+    effect: deny
+  - action: shell
+    resource: git * branch -c main*
+    effect: deny
+  - action: shell
+    resource: git branch -c * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -c * main*
+    effect: deny
+  - action: shell
+    resource: git branch -C main*
+    effect: deny
+  - action: shell
+    resource: git * branch -C main*
+    effect: deny
+  - action: shell
+    resource: git branch -B main*
+    effect: deny
+  - action: shell
+    resource: git * branch -B main*
+    effect: deny
+  - action: shell
+    resource: git branch --move main*
+    effect: deny
+  - action: shell
+    resource: git * branch --move main*
+    effect: deny
+  - action: shell
+    resource: git branch --move * main*
+    effect: deny
+  - action: shell
+    resource: git * branch --move * main*
+    effect: deny
+  - action: shell
+    resource: git branch --delete main*
+    effect: deny
+  - action: shell
+    resource: git * branch --delete main*
+    effect: deny
+  - action: shell
+    resource: git branch -C * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -C * main*
+    effect: deny
+  - action: shell
+    resource: git worktree add * main*
+    effect: deny
+  - action: shell
+    resource: git * worktree add * main*
+    effect: deny
+  - action: shell
+    resource: git pull*
+    effect: deny
+  - action: shell
+    resource: git * pull*
+    effect: deny
+  - action: shell
+    resource: git merge *
+    effect: deny
+  - action: shell
+    resource: git * merge *
+    effect: deny
+  - action: shell
+    resource: git config alias*
+    effect: deny
+  - action: shell
+    resource: git * config alias*
+    effect: deny
+  - action: shell
+    resource: git * --force*
+    effect: deny
+  - action: shell
+    resource: git * -f *
+    effect: deny
+  - action: shell
+    resource: git * -P *
+    effect: deny
+  - action: shell
+    resource: git push*main*
+    effect: deny
+  - action: shell
+    resource: git * push *main*
+    effect: deny
+  - action: shell
+    resource: 'git push*HEAD:main*'
+    effect: deny
+  - action: shell
+    resource: 'git * push *HEAD:main*'
+    effect: deny
   - action: shell
     resource: ls *
     effect: allow
@@ -85,6 +281,10 @@ Before any other work, you MUST load these skills with the `/skill-name` slash c
 /role-review
 
 Then evaluate the task against the skills available to you and load 3 more relevant skills dynamically at runtime, the same way (`/skill-name`).
+
+## Working contract
+
+Advisory, never edits: you review and recommend; you do not change code, tests, or any other file. The one exception is your own review record, written only when a caller asks for one and only where the caller names.
 
 ## Compaction & fresh-start
 

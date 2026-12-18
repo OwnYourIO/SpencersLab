@@ -31,6 +31,30 @@ permissions:
   - action: skill
     resource: '*'
     effect: allow
+  - action: skill
+    resource: pipeline-role-coord
+    effect: deny
+  - action: skill
+    resource: pipeline-role-deploy
+    effect: deny
+  - action: skill
+    resource: pipeline-role-dev
+    effect: deny
+  - action: skill
+    resource: pipeline-role-fuser
+    effect: deny
+  - action: skill
+    resource: pipeline-role-plan
+    effect: deny
+  - action: skill
+    resource: pipeline-role-research
+    effect: deny
+  - action: skill
+    resource: pipeline-role-review
+    effect: deny
+  - action: skill
+    resource: pipeline-role-dependency
+    effect: deny
   - action: question
     resource: '*'
     effect: allow
@@ -86,6 +110,207 @@ permissions:
     resource: git diff *
     effect: allow
   - action: shell
+    resource: git add *
+    effect: allow
+  - action: shell
+    resource: git commit *
+    effect: allow
+  - action: shell
+    resource: git push*
+    effect: allow
+  - action: shell
+    resource: git checkout main*
+    effect: deny
+  - action: shell
+    resource: git * checkout main*
+    effect: deny
+  - action: shell
+    resource: git checkout * main*
+    effect: deny
+  - action: shell
+    resource: git * checkout * main*
+    effect: deny
+  - action: shell
+    resource: git switch main*
+    effect: deny
+  - action: shell
+    resource: git * switch main*
+    effect: deny
+  - action: shell
+    resource: git switch * main*
+    effect: deny
+  - action: shell
+    resource: git * switch * main*
+    effect: deny
+  - action: shell
+    resource: git update-ref*
+    effect: deny
+  - action: shell
+    resource: git * update-ref*
+    effect: deny
+  - action: shell
+    resource: git symbolic-ref*
+    effect: deny
+  - action: shell
+    resource: git * symbolic-ref*
+    effect: deny
+  - action: shell
+    resource: git branch -f main*
+    effect: deny
+  - action: shell
+    resource: git * branch -f main*
+    effect: deny
+  - action: shell
+    resource: git branch --force main*
+    effect: deny
+  - action: shell
+    resource: git * branch --force main*
+    effect: deny
+  - action: shell
+    resource: git branch -d main*
+    effect: deny
+  - action: shell
+    resource: git branch -d * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -d main*
+    effect: deny
+  - action: shell
+    resource: git * branch -d * main*
+    effect: deny
+  - action: shell
+    resource: git branch -D main*
+    effect: deny
+  - action: shell
+    resource: git branch -D * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -D main*
+    effect: deny
+  - action: shell
+    resource: git * branch -D * main*
+    effect: deny
+  - action: shell
+    resource: git branch -m main*
+    effect: deny
+  - action: shell
+    resource: git branch -m * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -m main*
+    effect: deny
+  - action: shell
+    resource: git * branch -m * main*
+    effect: deny
+  - action: shell
+    resource: git branch -M main*
+    effect: deny
+  - action: shell
+    resource: git branch -M * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -M main*
+    effect: deny
+  - action: shell
+    resource: git * branch -M * main*
+    effect: deny
+  - action: shell
+    resource: git branch -c main*
+    effect: deny
+  - action: shell
+    resource: git * branch -c main*
+    effect: deny
+  - action: shell
+    resource: git branch -c * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -c * main*
+    effect: deny
+  - action: shell
+    resource: git branch -C main*
+    effect: deny
+  - action: shell
+    resource: git * branch -C main*
+    effect: deny
+  - action: shell
+    resource: git branch -B main*
+    effect: deny
+  - action: shell
+    resource: git * branch -B main*
+    effect: deny
+  - action: shell
+    resource: git branch --move main*
+    effect: deny
+  - action: shell
+    resource: git * branch --move main*
+    effect: deny
+  - action: shell
+    resource: git branch --move * main*
+    effect: deny
+  - action: shell
+    resource: git * branch --move * main*
+    effect: deny
+  - action: shell
+    resource: git branch --delete main*
+    effect: deny
+  - action: shell
+    resource: git * branch --delete main*
+    effect: deny
+  - action: shell
+    resource: git branch -C * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -C * main*
+    effect: deny
+  - action: shell
+    resource: git worktree add * main*
+    effect: deny
+  - action: shell
+    resource: git * worktree add * main*
+    effect: deny
+  - action: shell
+    resource: git pull*
+    effect: deny
+  - action: shell
+    resource: git * pull*
+    effect: deny
+  - action: shell
+    resource: git merge *
+    effect: deny
+  - action: shell
+    resource: git * merge *
+    effect: deny
+  - action: shell
+    resource: git config alias*
+    effect: deny
+  - action: shell
+    resource: git * config alias*
+    effect: deny
+  - action: shell
+    resource: git * --force*
+    effect: deny
+  - action: shell
+    resource: git * -f *
+    effect: deny
+  - action: shell
+    resource: git * -P *
+    effect: deny
+  - action: shell
+    resource: git push*main*
+    effect: deny
+  - action: shell
+    resource: git * push *main*
+    effect: deny
+  - action: shell
+    resource: 'git push*HEAD:main*'
+    effect: deny
+  - action: shell
+    resource: 'git * push *HEAD:main*'
+    effect: deny
+  - action: shell
+    resource: git push*dev*
+    effect: deny
+  - action: shell
     resource: ls *
     effect: allow
   - action: shell
@@ -109,6 +334,15 @@ permissions:
   - action: dev*
     resource: '*'
     effect: allow
+  - action: readonly-forgejo*
+    resource: '*'
+    effect: allow
+  - action: global-forgejo*
+    resource: '*'
+    effect: allow
+  - action: shell
+    resource: bash scripts/*
+    effect: allow
 ---
 All repo layout, conventions, and hard rules live in `AGENTS.md` — it is loaded into your context automatically; follow it. Your role contract and the pipeline conventions live in the skills below — load them before doing anything else.
 
@@ -122,6 +356,15 @@ Before any other work, you MUST load these skills with the `/skill-name` slash c
 /pipeline-role-test
 
 Then evaluate the task against the skills available to you and load 3 more relevant skills dynamically at runtime, the same way (`/skill-name`).
+
+_If you want another run — grounding, research or review — you launch none of them (`subagent` is denied): return to coord with the request; report the want in your RESULT `open_questions` and the coordinator routes it._
+
+| You want | The run is |
+|---|---|
+| grounding — files, ids, call shapes | `agent-explore`, the read-only scout (`EXPLORE.md`) |
+| deep research | `agent-research` (`RESEARCH.md`) |
+| validation + review | `agent-review`, review-chunk / review-full |
+
 
 ## Compaction & fresh-start
 

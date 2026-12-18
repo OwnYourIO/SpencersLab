@@ -50,7 +50,7 @@ cd "$(git rev-parse --show-toplevel)"
 
 SRC=".rulesync/skills/pipeline-push-pr/SKILL.md"
 GEN=".opencode/skills/pipeline-push-pr/SKILL.md"
-DEVPR=".rulesync/subagents/agent-dev-pr.md"
+DEVPR=".rulesync/subagents/agent-deploy.md"  # AD-296 C03: the push carrier
 
 checks=0
 FAILED=0
@@ -63,11 +63,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6 7 8 9 10 11; do WANT["p$i"]=1; done
+  for i in $(seq 1 14); do WANT["p$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^p([1-9]|1[01])$ ]] || fail "unknown check id '$a' (expected P1..P11)"
+    [[ "$lc" =~ ^p([1-9]|1[0-4])$ ]] || fail "unknown check id '$a' (expected P1..P14)"
     WANT["$lc"]=1
   done
 fi
@@ -204,7 +204,7 @@ if want p3; then
     # cf-106 C04 AC5 grows the governed set with the standalone code-pr twin:
     # the contract is the single push authority, so an agent that can push has
     # to sit inside it (red until C04 edits the skill on both trees).
-    contract applies-to 0 400 "$f" 'agent-coord-pr' 'agent-board-coord-pr' 'agent-dev-pr' 'dev-pr' 'code-pr'
+    contract applies-to 0 400 "$f" 'agent-coord-pr' 'agent-board-coord-pr' 'agent-deploy'
     contract drift-stop 1 300 "$f" 'drift' 'stop'
     # 2. Push rules — the AGENTS.md hard-rule citations + the standing-request basis.
     contract push-rules 1 900 "$f" 'AGENTS.md' 'main' 'force-push' 'self-remediat' 'human-owned'
@@ -241,7 +241,7 @@ if want p4; then
   else
     grep -qE '^[[:space:]]*/pipeline-push-pr[[:space:]]*$' "$DEVPR" \
       || fail "P4[C02-flip]: $DEVPR exists but does not MUST-load /pipeline-push-pr (C02 AC4)"
-    ok "P4[C02-flip]: post-C02 — agent-dev-pr carries the /pipeline-push-pr MUST-load"
+    ok "P4[C03-flip]: post-C03 — agent-deploy carries the /pipeline-push-pr MUST-load"
   fi
 fi
 
@@ -288,7 +288,7 @@ fi
 # playwright rule, and the L7-L12 ledger pointers. Mechanics are ASSUMED,
 # never implemented here (AC3 fences the diff to text).
 PR_SURF=(
-  .rulesync/subagents/agent-dev-pr.md .opencode/agents/agent-dev-pr.md
+  .rulesync/subagents/agent-deploy.md .opencode/agents/agent-deploy.md
   .rulesync/subagents/agent-coord-pr.md .opencode/agents/agent-coord-pr.md
   .rulesync/subagents/agent-board-coord-pr.md .opencode/agents/agent-board-coord-pr.md
 )
@@ -350,24 +350,33 @@ PY
   ok "P9[C05 AC4]: the three -pr agents (sources + mirrors) parse with non-empty descriptions"
 fi
 
-# --- P10: cf-106 C04 AC5 — the standalone code-pr twin joins the governed set --
-# The push contract governs every agent that can push and none that cannot. Red
-# before C04 (the Applies-to list does not name code-pr, and the twin does not
-# exist); once the twin lands it is a HOLD pair: the twin loads the contract,
-# the plain variant stays out.
+# --- P10: cf-106 C04 AC5 + AD-296 C02 — the governed set across the collapse --
+# Era-gated on the standalone twin: while code-pr.md exists the cf-106 pin
+# holds (the twin loads the contract, the plain variant stays out). Once
+# AD-296 C02's collapse retires it, the standalone pair (dev/admin) carries
+# push at ASK — outside the contract — and the Applies-to rewrite is C03's
+# (the coord/deploy roster half), so this arm pins the pair's posture, not the
+# skill's prose.
 if want p10; then
-  for f in "$SRC" "$GEN"; do
-    grep -qF 'code-pr' "$f" \
-      || fail "P10[cf-106 C04 AC5]: $f never names code-pr in its Applies-to — the contract is the single push authority, so the twin C04 creates has to be governed by it (red before C04 edits the skill on both trees)"
-  done
-  grep -qE '^[[:space:]]*/pipeline-push-pr[[:space:]]*$' .rulesync/subagents/code.md \
-    && fail "P10[cf-106 C04 AC5]: .rulesync/subagents/code.md (the commit-only variant) MUST-loads the push contract — a plain/-local loader is the drift this skill's own rule names"
-  if [ ! -f .rulesync/subagents/code-pr.md ]; then
-    fail "P10[cf-106 C04 AC5]: .rulesync/subagents/code-pr.md does not exist — the governed-set flip engages once C04 creates the twin (this run's red names it)"
+  if [ -f .rulesync/subagents/code-pr.md ]; then
+    for f in "$SRC" "$GEN"; do
+      grep -qF 'code-pr' "$f" \
+        || fail "P10[cf-106 C04 AC5]: $f never names code-pr in its Applies-to — the contract is the single push authority, so the twin C04 creates has to be governed by it (red before C04 edits the skill on both trees)"
+    done
+    grep -qE '^[[:space:]]*/pipeline-push-pr[[:space:]]*$' .rulesync/subagents/code.md \
+      && fail "P10[cf-106 C04 AC5]: .rulesync/subagents/code.md (the commit-only variant) MUST-loads the push contract — a plain/-local loader is the drift this skill's own rule names"
+    grep -qE '^[[:space:]]*/pipeline-push-pr[[:space:]]*$' .rulesync/subagents/code-pr.md \
+      || fail "P10[cf-106 C04 AC5]: code-pr.md exists but does not MUST-load /pipeline-push-pr — a push-capable agent outside the contract (HOLD once the twin lands)"
+    ok "P10[cf-106 C04 AC5]: Applies-to names code-pr on source and mirror, the plain code variant stays outside the governed set, and the code-pr twin MUST-loads the push contract"
+  else
+    for cls in dev admin; do
+      [ -f ".rulesync/subagents/$cls.md" ] \
+        || fail "P10[AD-296 C02]: .rulesync/subagents/$cls.md missing — the collapse's standalone pair (absence is the red, not a skip)"
+      grep -qE '^[[:space:]]*/pipeline-push-pr[[:space:]]*$' ".rulesync/subagents/$cls.md" \
+        && fail "P10[AD-296 C02]: .rulesync/subagents/$cls.md MUST-loads /pipeline-push-pr — standalone push is at ask (Q3), never under the contract; the contract's governed set re-forms around agent-deploy in C03"
+    done
+    ok "P10[AD-296 C02]: the collapsed standalone pair exists and stays outside the push contract (push at ask); the Applies-to rewrite is C03's roster half"
   fi
-  grep -qE '^[[:space:]]*/pipeline-push-pr[[:space:]]*$' .rulesync/subagents/code-pr.md \
-    || fail "P10[cf-106 C04 AC5]: code-pr.md exists but does not MUST-load /pipeline-push-pr — a push-capable agent outside the contract (HOLD once the twin lands)"
-  ok "P10[cf-106 C04 AC5]: Applies-to names code-pr on source and mirror, the plain code variant stays outside the governed set, and the code-pr twin MUST-loads the push contract"
 fi
 
 # --- P11: cf-254 C03 — no release gate on the checked Deployment --------------------
@@ -401,6 +410,141 @@ if want p11; then
   grep -qF "$LEG" "$SRC" || fail "P11[cf-254 C03 AC3]: $SRC lost the legacy stop-cleanly message byte-identical (the timeout section quotes it as the OTHER family's spelling)"
   grep -qF "$SEC" "$SRC" || fail "P11[cf-254 C03 AC3]: $SRC lost the -pr-with-PR second message byte-identical — only the eligibility gate moves, never the spellings"
   ok "P11[cf-254 C03 AC1-AC3]: the Deployment-checked release scope is dead in both homes (three file-wide absence arms), the create call stays quoted exactly once, and BOTH sanctioned messages are byte-untouched — designed red until C03"
+fi
+
+# --- P12 [AD-296 C08 AC4]: the PR-body question format — nested options, chosen checked ----
+# One checklist item per question, its possible answers as SUB-ITEMS (one box
+# per option), the taken answer's box ticked. The flat inline form
+# ("options: <a | b | c>" on one line) is the retired shape. The section walk
+# is FENCE-AWARE: the skill's own markdown example carries `## Open questions`
+# INSIDE a fence, and a naive ^## stop would cut the example off.
+cat >"$TMP/p12.py" <<'PY'
+import re, sys
+def section(text):
+    lines = text.split("\n")
+    out, on, fence = [], False, False
+    for ln in lines:
+        if ln.lstrip().startswith("```"):
+            fence = not fence
+            if on:
+                out.append(ln)
+            continue
+        if not fence:
+            if re.match(r"^## PR end state", ln):
+                # The fence state is RESET at the heading — an odd ``` count
+                # earlier in the file must not invert this section's walk.
+                on, fence = True, False
+                out.append(ln)
+                continue
+            if on and re.match(r"^## ", ln):
+                break
+        if on:
+            out.append(ln)
+    return "\n".join(out)
+text = open(sys.argv[1], encoding="utf8").read()
+sec = section(text)
+if not sec:
+    print("no PR end state section"); sys.exit(1)
+errs = []
+if not re.search(r"(?i)(sub-item|nested|one box per option)", sec):
+    errs.append("no nested-option wording (options ride as sub-items, one box per option)")
+if "- [x]" not in sec:
+    errs.append("no ticked-box example (the taken answer's box is `- [x]`)")
+if re.search(r"options: <[^>]*\|", sec):
+    errs.append("the flat inline-options form survived (`options: <a | b | c>` on one line)")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+PY
+if want p12; then
+  python3 "$TMP/p12.py" "$SRC" \
+    || fail "P12[AD-296 C08 AC4]: $SRC's PR-end-state blocks do not carry the nested-option format (regression: one item per question, options as sub-items — one box per option — the taken answer's box ticked; the flat inline-options line is the retired shape)"
+  # Control: the flat retired shape — the same checker must reject it.
+  { printf '## PR end state\n\nThe body ends with two blocks.\n\n```markdown\n## Open questions\n- [ ] <the question> — options: <a | b | c> — taken: <a>\n```\n'; } >"$TMP/p12-flat.md"
+  python3 "$TMP/p12.py" "$TMP/p12-flat.md" >/dev/null 2>&1 \
+    && fail "P12 control: a flattened inline-options copy still passes — the nested leg is vacuous" \
+    || ok "P12 control: the flat inline-options shape reddens the same checker"
+  ok "P12[AD-296 C08 AC4]: the PR-body blocks carry the nested-option format (item per question, one box per option, chosen ticked; flat plant rejected)"
+fi
+
+# --- P13 [AD-296 C10 AC4]: create-or-update + multi-PR tolerance (Q10) ----------------------
+# The creation contract gains the deciding read (list the branch's open PRs by
+# head BEFORE the POST; PATCH the body/title when one exists, POST only when
+# none does), at most one open PR per branch, and the multi-PR truth: a run may
+# end with several PRs on several branches, each enumerated by head at close-out
+# — never collapsed to "the PR".
+if want p13; then
+  python3 - "$SRC" <<'PY' || fail "P13[AD-296 C10 AC4]: $SRC's creation contract is not create-or-update with multi-PR tolerance (regression: the branch's open PR is READ by head before any POST, PATCH-when-one-exists / POST-only-when-none, at most one open PR per branch, the close-out enumerates every PR of the run by head — Q10: a run may end with more than one PR on more than one branch)"
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+low = text.lower()
+errs = []
+if not re.search(r"(?i)(list[^.]{0,80}head|read[^.]{0,80}open pr[^.]{0,80}before|existing pr[^.]{0,80}before)", low):
+    errs.append("no deciding read (the branch is listed for an open PR by head BEFORE the POST)")
+if "patch" not in low:
+    errs.append("no PATCH leg (update the body/title when an open PR exists)")
+if not re.search(r"(?i)post only when|post[^.]{0,60}none does|when none exists", low):
+    errs.append("the POST-only-when-none condition is absent")
+if not re.search(r"(?i)one open pr per branch|at most one[^.]{0,60}open pr", low):
+    errs.append("the one-open-PR-per-branch law is absent")
+if not re.search(r"(?i)(several|multiple|more than one) pr", low) or not re.search(r"(?i)enumerat[^.]{0,120}head|head[^.]{0,120}enumerat", low):
+    errs.append("multi-PR tolerance: the close-out enumerates the run's PRs by head branch, never collapsed to the-PR")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+PY
+  # Control: the pre-C10 shape — a bare create call with no deciding read —
+  # reddens the same checker.
+  { printf '## PR creation\n\nPOST the create call once; the run ends with the PR.\n'; } >"$TMP/p13-bare.md"
+  python3 - "$TMP/p13-bare.md" <<'PY' >/dev/null 2>&1 \
+    && fail "P13 control: a bare create call with no deciding read still passes — vacuous" || true
+import re, sys
+low = open(sys.argv[1], encoding="utf8").read().lower()
+ok = (re.search(r"(?i)(list[^.]{0,80}head|read[^.]{0,80}open pr[^.]{0,80}before|existing pr[^.]{0,80}before)", low)
+      and "patch" in low
+      and re.search(r"(?i)post only when|post[^.]{0,60}none does|when none exists", low)
+      and re.search(r"(?i)one open pr per branch|at most one[^.]{0,60}open pr", low)
+      and re.search(r"(?i)(several|multiple|more than one) pr", low)
+      and re.search(r"(?i)enumerat[^.]{0,120}head|head[^.]{0,120}enumerat", low))
+sys.exit(0 if ok else 1)
+PY
+  ok "P13[AD-296 C10 AC4]: create-or-update (read decides, PATCH/POST), one-open-PR-per-branch, multi-PR enumeration by head (bare-create control rejected)"
+fi
+
+# --- P14 [AD-296 C13 AC2]: the PR-body lineage block -----------------------------------
+# Every PR the run holds carries the lineage: a markdown link to the CARD and
+# to the COORD SESSION (the session link in the /?session= form), stated once
+# in the body section and applying to EVERY PR of a multi-PR run (Q10). Both
+# links cite their homes (the precomputed cardLink law, the session-URL base);
+# the block sits with the existing card-link footer, not a second copy.
+if want p14; then
+  python3 - "$SRC" <<'PY' || fail "P14[AD-296 C13 AC2]: $SRC's body section does not carry the lineage block (regression: every PR names the CARD and the COORD SESSION as markdown links — the join keys the reconcile needs — with the session link in its /?session= form, on every PR of the run)"
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+low = text.lower()
+errs = []
+if not re.search(r"(?i)(lineage|card link|links? to the card)[^.]{0,200}(coord|session)|lineage block", low):
+    errs.append("no lineage-block wording (card link + coord-session link)")
+if "/?session=" not in low:
+    errs.append("no /?session= session-link form")
+if not re.search(r"(?i)every pr|each pr|all pr", low):
+    errs.append("the per-PR scope is absent (a multi-PR run carries the block on EACH — Q10)")
+if not re.search(r"(?i)markdown link|\[[^\]]+\]\(", low):
+    errs.append("no markdown-link form named")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+PY
+  # Control: the lineage-stripped body — the pre-C13 shape — reddens the same
+  # checker (the chunk's stripped-link falsifier).
+  { printf '## PR body\\n\\nThe body is the ticket folder'"'"'s PR-body.json ending with the checklist blocks.\\n'; } >"$TMP/p14-stripped.md"
+  python3 - "$TMP/p14-stripped.md" <<'PY' >/dev/null 2>&1 \
+    && fail "P14 control: a lineage-stripped body still passes — vacuous" || true
+import re, sys
+low = open(sys.argv[1], encoding="utf8").read().lower()
+ok = (re.search(r"(?i)(lineage|card link|links? to the card)[^.]{0,200}(coord|session)|lineage block", low)
+      and "/?session=" in low and re.search(r"(?i)every pr|each pr|all pr", low)
+      and re.search(r"(?i)markdown link|\[[^\]]+\]\(", low))
+sys.exit(0 if ok else 1)
+PY
+  ok "P14[AD-296 C13 AC2]: the lineage block (card + coord-session markdown links, /?session= form, per-PR scope) is pinned; stripped falsifier rejected"
 fi
 
 printf 'PASS: pipeline-push-pr surface checks (%d ok)\n' "$checks"

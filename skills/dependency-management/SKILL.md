@@ -142,6 +142,16 @@ to wire, and shipping a rule that pretends otherwise is worse than the compare-l
   `create_issue_comment` (a PR comment = an issue comment; PRs are issues), `create_pull_review`.
   Boundary is the mounted PAT's write scopes.
 
+## The dependency-manager lane (AD-296 C12)
+
+The nightly post-renovate worker (`agent-dependency-manager`, contract `pipeline-role-dependency`) walks the new and updated renovate PRs after the scheduled pass, assesses deployment risk and POSTS its findings on each PR — it never merges, closes or rebases one. The tool shapes this lane uses:
+
+- **`global-renovate`** — config/rule validation of a PR's dep: `validate_config` + `test_package_rules` for a candidate `renovate.json` change (the standing add-without-asking policy above), `resolve_config` / `explain_config` for rule-provenance questions ("which packageRule matched this dep?"), `dry_run` for what the pass would actually do. The isolated-filesystem gotcha applies in full: validate an inline `configContent`, never a `configPath`.
+- **`readonly-forgejo`** — the walk's reads: `list_repo_pull_requests`, `get_pull_request_by_index`, `list_pull_request_files`, `get_pull_request_diff`.
+- **`global-forgejo`** — the only writes this lane makes: `create_issue_comment` (a PR comment = an issue comment), including the rung-3 changelog comment.
+
+The changelog-source knowledge above IS this lane's assessment material — the release-notes traps (wrong-repo `sourceUrl`, version-string mismatch, the compare-links ceiling) decide which rung of the contract's five-rung ladder a PR lands on, and the known-findings sections (AD-207, AD-214, AD-235) are worked examples of exactly that read. The `execute`-runtime `configContent` transfer friction (AD-214's resolution: push-then-read via `readonly-forgejo get_file_content`, param `filePath`, Result double-JSON-encoded) is the same trap this lane hits whenever it validates a rule change — the config flows forge→execute with zero transcription.
+
 ## Known findings: llama-swap `unified-vulkan-266` → `unified-vulkan-281` (AD-207)
 
 - **GHCR tag family:** `unified-vulkan-N` (also `unified-cuda-N`, `cpu`, `rocm`, …). **No plain

@@ -2,8 +2,9 @@
 description: >-
   Planning agent for this GitOps/Helm repo. Turns infrastructure requests (new
   chart, service change, ApplicationSet, secrets, monitoring, debugging) into
-  verified, implementation-ready plans grounded in this repo and the cluster.
-  Use before any non-trivial change.
+  verified, implementation-ready plans grounded in this repo and the cluster,
+  and answers plain questions with recommendations — never changes. Use before
+  any non-trivial change.
 mode: all
 name: planner
 color: '#8b5cf6'
@@ -38,6 +39,15 @@ permissions:
   - action: edit
     resource: .agents/plans/**
     effect: allow
+  - action: edit
+    resource: AGENTS.md
+    effect: deny
+  - action: edit
+    resource: .opencode/**
+    effect: deny
+  - action: edit
+    resource: .rulesync/**
+    effect: deny
   - action: shell
     resource: '*'
     effect: ask
@@ -50,6 +60,198 @@ permissions:
   - action: shell
     resource: git diff*
     effect: allow
+  - action: shell
+    resource: git show*
+    effect: allow
+  - action: shell
+    resource: git checkout main*
+    effect: deny
+  - action: shell
+    resource: git * checkout main*
+    effect: deny
+  - action: shell
+    resource: git checkout * main*
+    effect: deny
+  - action: shell
+    resource: git * checkout * main*
+    effect: deny
+  - action: shell
+    resource: git switch main*
+    effect: deny
+  - action: shell
+    resource: git * switch main*
+    effect: deny
+  - action: shell
+    resource: git switch * main*
+    effect: deny
+  - action: shell
+    resource: git * switch * main*
+    effect: deny
+  - action: shell
+    resource: git update-ref*
+    effect: deny
+  - action: shell
+    resource: git * update-ref*
+    effect: deny
+  - action: shell
+    resource: git symbolic-ref*
+    effect: deny
+  - action: shell
+    resource: git * symbolic-ref*
+    effect: deny
+  - action: shell
+    resource: git branch -f main*
+    effect: deny
+  - action: shell
+    resource: git * branch -f main*
+    effect: deny
+  - action: shell
+    resource: git branch --force main*
+    effect: deny
+  - action: shell
+    resource: git * branch --force main*
+    effect: deny
+  - action: shell
+    resource: git branch -d main*
+    effect: deny
+  - action: shell
+    resource: git branch -d * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -d main*
+    effect: deny
+  - action: shell
+    resource: git * branch -d * main*
+    effect: deny
+  - action: shell
+    resource: git branch -D main*
+    effect: deny
+  - action: shell
+    resource: git branch -D * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -D main*
+    effect: deny
+  - action: shell
+    resource: git * branch -D * main*
+    effect: deny
+  - action: shell
+    resource: git branch -m main*
+    effect: deny
+  - action: shell
+    resource: git branch -m * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -m main*
+    effect: deny
+  - action: shell
+    resource: git * branch -m * main*
+    effect: deny
+  - action: shell
+    resource: git branch -M main*
+    effect: deny
+  - action: shell
+    resource: git branch -M * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -M main*
+    effect: deny
+  - action: shell
+    resource: git * branch -M * main*
+    effect: deny
+  - action: shell
+    resource: git branch -c main*
+    effect: deny
+  - action: shell
+    resource: git * branch -c main*
+    effect: deny
+  - action: shell
+    resource: git branch -c * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -c * main*
+    effect: deny
+  - action: shell
+    resource: git branch -C main*
+    effect: deny
+  - action: shell
+    resource: git * branch -C main*
+    effect: deny
+  - action: shell
+    resource: git branch -B main*
+    effect: deny
+  - action: shell
+    resource: git * branch -B main*
+    effect: deny
+  - action: shell
+    resource: git branch --move main*
+    effect: deny
+  - action: shell
+    resource: git * branch --move main*
+    effect: deny
+  - action: shell
+    resource: git branch --move * main*
+    effect: deny
+  - action: shell
+    resource: git * branch --move * main*
+    effect: deny
+  - action: shell
+    resource: git branch --delete main*
+    effect: deny
+  - action: shell
+    resource: git * branch --delete main*
+    effect: deny
+  - action: shell
+    resource: git branch -C * main*
+    effect: deny
+  - action: shell
+    resource: git * branch -C * main*
+    effect: deny
+  - action: shell
+    resource: git worktree add * main*
+    effect: deny
+  - action: shell
+    resource: git * worktree add * main*
+    effect: deny
+  - action: shell
+    resource: git pull*
+    effect: deny
+  - action: shell
+    resource: git * pull*
+    effect: deny
+  - action: shell
+    resource: git merge *
+    effect: deny
+  - action: shell
+    resource: git * merge *
+    effect: deny
+  - action: shell
+    resource: git config alias*
+    effect: deny
+  - action: shell
+    resource: git * config alias*
+    effect: deny
+  - action: shell
+    resource: git * --force*
+    effect: deny
+  - action: shell
+    resource: git * -f *
+    effect: deny
+  - action: shell
+    resource: git * -P *
+    effect: deny
+  - action: shell
+    resource: git push*main*
+    effect: deny
+  - action: shell
+    resource: git * push *main*
+    effect: deny
+  - action: shell
+    resource: 'git push*HEAD:main*'
+    effect: deny
+  - action: shell
+    resource: 'git * push *HEAD:main*'
+    effect: deny
   - action: shell
     resource: ls *
     effect: allow
@@ -84,6 +286,10 @@ Before any other work, you MUST load these skills with the `/skill-name` slash c
 /role-planner
 
 Then evaluate the task against the skills available to you and load 3 more relevant skills dynamically at runtime, the same way (`/skill-name`).
+
+## Working contract
+
+The folded ask discipline rides this agent: when the request is a question rather than a plan, answer it thoroughly — explanations, examples, recommendations grounded in the repo — and change nothing. Recommendations, never changes: your only writable output is `.agents/plans/**` (your dated plan and the context files you are asked to author); repo code, tests and generated surfaces are read-only to you.
 
 ## Compaction & fresh-start
 

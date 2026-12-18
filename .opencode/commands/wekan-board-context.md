@@ -21,3 +21,4 @@ Emit the Board context block EXACTLY per the `wekan-mcp` skill's "Board context 
 
 - Paste the block into the OpenChamber scheduled-task prompt, above or below the `/pipeline-boards-hourly` invocation — a launched board-coord run consumes it instead of re-running the resolution calls (boards skill, Board context block consumer rule).
 - The ids and the per-list cards are a collection-time snapshot, not a freeze: re-collect after any board-structure change, and consumers re-resolve on any id-shaped call error. Checklist ids stay live per-card data — they are never pre-collected.
+- The agent's skill-pack load is task-driven (boards skill, Intake assistant and skill packs section): a plain collection run rides the core load alone.

@@ -1,4 +1,16 @@
 #!/usr/bin/env bash
+# AD-296 C06 RE-PIN (owner rulings Q8/Q14, 2026-12-17): the control card's
+# `Pipelines` checklist is RENAMED `Running Pipelines` and the `pipeline_cap:`
+# machine line + PIPELINE_CAP_DEFAULT are RETIRED — the CHECKED ITEMS ARE the
+# selection (a card's `Pipeline:` label must have a checked `Running Pipelines`
+# item), the tick report's cap_source field is replaced by the active set it
+# actually read (`pipelines_active=<n>` + source), and the fail-OPEN posture
+# survives the count's removal (unreadable ⇒ every pipeline active AND the tick
+# says so). The cap-era pins below (K1 window, K2 report field, K3 arithmetic,
+# K8 name) are re-pinned to that END state; pipeline_cap/PIPELINE_CAP_DEFAULT/
+# MAX_CONCURRENT may survive in the boards skill ONLY inside a dated retirement
+# sentence. K7's grant baseline and K9's AD-275 arm are untouched by the rename.
+#
 # cf-178 C06 — reconcile tuning: dynamic WeKan concurrency cap (Pipeline
 # Control card, default 1) + the Pipelines pickup filter, stickiness, current-
 # model duty, board-read clarity, coord->reconcile verdict (2026/2026-12-cf-
@@ -91,11 +103,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6 7 8 9; do WANT["k$i"]=1; done
+  for i in $(seq 1 10); do WANT["k$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^k[1-9]$ ]] || fail "unknown check id '$a' (expected K1..K9)"
+    [[ "$lc" =~ ^k([1-9]|10)$ ]] || fail "unknown check id '$a' (expected K1..K10)"
     WANT["$lc"]=1
   done
 fi
@@ -112,26 +124,39 @@ PY
 
 # --- K1: cap source of truth + report fields + loop-file freeze ----------------------
 cat >"$TMP/k1.py" <<'PY'
+# AD-296 C06 Q8 end state: the control-card window names the `Pipeline Control`
+# card in Inbox, the RENAMED `Running Pipelines` checklist, live-label
+# enumeration and ONE get_card_details chain; the retired cap vocabulary
+# (pipeline_cap / PIPELINE_CAP_DEFAULT / MAX_CONCURRENT) may appear ONLY inside
+# a dated retirement sentence (AC3's exception, enforced here as the ban arm).
 import re, sys
 text = open(sys.argv[1], encoding="utf8").read()
 m = re.search(r"(?ms)^## Reconcile loop.*?(?=^## |\Z)", text)
 sec = m.group(0) if m else ""
 if not sec:
     print("no Reconcile loop section"); sys.exit(1)
-flat = re.sub(r"\s+", " ", sec)
 errs = []
-for t in ("Pipeline Control", "Inbox", "pipeline_cap", "PIPELINE_CAP_DEFAULT", "get_card_details"):
-    if t not in sec:
-        errs.append(f"missing {t!r}")
-if not re.search(r"PIPELINE_CAP_DEFAULT\s*=\s*1(?!\d)", sec):
-    errs.append("PIPELINE_CAP_DEFAULT is not the owner's 1 (ruling round 2 tightened the walk deliberately)")
-if re.search(r"PIPELINE_CAP_DEFAULT\s*=\s*[02-9]", sec):
-    errs.append("PIPELINE_CAP_DEFAULT carries a wrong digit")
-if not re.search(r"(?i)clamps?[^.]{0,80}(1\s*[-–—]\s*10)|(1\s*[-–—]\s*10)[^.]{0,80}clamp", flat):
-    errs.append("the 1–10 clamp sentence is missing")
-# live enumeration wording: Pipeline: labels + live/enumerate/never-hardcode
+for tok in ("Pipeline Control", "Inbox", "Running Pipelines", "get_card_details"):
+    if tok not in sec:
+        errs.append(f"missing {tok!r}")
+if len(re.findall(r"get_card_details", sec)) > 1:
+    errs.append("more than one get_card_details mention — the read chain is ONE call answering the checklist")
+# live enumeration wording (the cf-178 law, unchanged under the rename): the
+# checklist items tie to the board's LIVE Pipeline: labels, never hardcoded.
 if not re.search(r"(?i)live[^.]{0,100}Pipeline:|Pipeline:[^.]{0,100}live|enumerat[^.]{0,120}Pipeline:|Pipeline:[^.]{0,120}enumerat|get_board", sec):
-    print("the Pipelines items must be tied to the board's LIVE Pipeline: labels / get_board at authoring time (the context text may not hardcode the five)"); sys.exit(1)
+    print("the Running Pipelines items must be tied to the board's LIVE Pipeline: labels / get_board at authoring time (the context text may not hardcode them)"); sys.exit(1)
+# Retired-mechanism ban: every occurrence of the cap vocabulary must sit inside
+# a sentence carrying BOTH a retirement marker and a date.
+RETIRE = re.compile(r"(?i)retir|superseded|AD-296")
+DATE = re.compile(r"20\d\d-\d\d")
+for tok in ("pipeline_cap", "PIPELINE_CAP_DEFAULT", "MAX_CONCURRENT"):
+    for m2 in re.finditer(re.escape(tok), sec):
+        lo = max(sec.rfind(".", 0, m2.start()), sec.rfind("\n", 0, m2.start()), 0)
+        hi_c, hi_n = sec.find(".", m2.end()), sec.find("\n", m2.end())
+        hi = min(x for x in (hi_c, hi_n, len(sec)) if x >= 0)
+        sent = sec[lo:hi]
+        if not (RETIRE.search(sent) and DATE.search(sent)):
+            errs.append(f"{tok!r} appears outside a dated retirement sentence: {sent.strip()[:120]!r}")
 if errs:
     print("; ".join(errs)); sys.exit(1)
 print("k1-ok")
@@ -139,7 +164,7 @@ PY
 if want k1; then
   for f in "$BD_SRC" "$BD_GEN"; do
     python3 "$TMP/k1.py" "$f" \
-      || fail "K1[AC1]: $f's Reconcile section lacks the cap source-of-truth subsection in full (regression: a \`Pipeline Control\` card in Inbox, machine line pipeline_cap, PIPELINE_CAP_DEFAULT = 1, the 1–10 clamp, ONE get_card_details read chain answering cap AND checklist, live-label enumeration wording)"
+      || fail "K1[AD-296 C06 Q8]: $f's Reconcile section lacks the renamed control-card window (regression: a \`Pipeline Control\` card in Inbox, the \`Running Pipelines\` checklist, live-label enumeration, ONE get_card_details chain) or carries retired cap vocabulary (pipeline_cap / PIPELINE_CAP_DEFAULT / MAX_CONCURRENT) outside a dated retirement sentence"
   done
   # No hardcoded label list: the live Pipeline: label VALUES must not appear.
   for lab in 'Pipeline: CICD' 'Pipeline: AI' 'Pipeline: Home Assistant'; do
@@ -180,23 +205,20 @@ for path in (loopr, loopw):
         assert tok not in txt, f"{path} carries cap token {tok!r} — cap doctrine lives in the boards skill; a loop-file edit here rotates the fingerprint for the wrong reason"
 PY
   if [ "$rc" -ne 0 ]; then fail "K1[AC1/AC7]: the scheduled-loop files moved or carry cap text (C06 touches NO .agents/loops/** file — fingerprint law; C07 owns exactly the model row + comment block)"; fi
-  # Control: PIPELINE_CAP_DEFAULT = 3 in a boards copy — the SAME k1.py rejects.
-  if python3 - "$BD_SRC" "$TMP/k1-cap3.md" <<'PY'
-import sys
-t = open(sys.argv[1], encoding="utf8").read()
-t2 = t.replace("PIPELINE_CAP_DEFAULT = 1", "PIPELINE_CAP_DEFAULT = 3")
-if t2 == t:
-    print("fixture: default-1 line not landed yet (live arm is red anyway)"); sys.exit(3)
-open(sys.argv[2], "w", encoding="utf8").write(t2)
-PY
-  then
-    python3 "$TMP/k1.py" "$TMP/k1-cap3.md" >/dev/null 2>&1 \
-      && fail "K1 control: a PIPELINE_CAP_DEFAULT = 3 copy still passes — the digit arm is vacuous"
-    ok "K1 control: PIPELINE_CAP_DEFAULT = 3 reddens the same checker"
-  else
-    printf 'note: K1 loop/cap control state — default-1 line lands with C06\n'
-  fi
-  ok "K1[AC1]: cap source subsection complete in boards src+mirror (title/list/machine line/default 1/clamp 1–10/one-read chain/live enumeration), no context constant, no hardcoded labels, loop files frozen (body hash + shape + no cap tokens)"
+  # Controls on the ban arm, over synthetic sections (the live file is red by
+  # design until C06 dev lands, so the falsifier proves the LEG in isolation):
+  # a LIVE-form pipeline_cap line reddens; the same line inside a dated
+  # retirement sentence is admitted (AC3's one exception).
+  {
+    printf '## Reconcile loop\n\nRead the \`Pipeline Control\` card in Inbox once (get_card_details); its \`Running Pipelines\` checklist enumerates the live Pipeline: labels via get_board.\npipeline_cap: 3\n' >"$TMP/k1-live.md"
+    python3 "$TMP/k1.py" "$TMP/k1-live.md" >/dev/null 2>&1 \
+      && fail "K1 control: a copy with a LIVE pipeline_cap line still passes — the ban arm is vacuous"
+    printf '## Reconcile loop\n\nRead the \`Pipeline Control\` card in Inbox once (get_card_details); its \`Running Pipelines\` checklist enumerates the live Pipeline: labels via get_board. The pipeline_cap line was retired (AD-296 C06, 2026-12-17).\n' >"$TMP/k1-retired.md"
+    python3 "$TMP/k1.py" "$TMP/k1-retired.md" >/dev/null 2>&1 \
+      || fail "K1 control: the dated retirement-sentence form is REJECTED — the ban arm over-bans AC3's one exception"
+    ok "K1 control: a live pipeline_cap line reddens the ban arm; the dated retirement sentence is admitted"
+  }
+  ok "K1[AD-296 C06 Q8]: control-card window complete in boards src+mirror (Pipeline Control/Inbox/Running Pipelines/one get_card_details chain/live enumeration), retired cap vocabulary only in dated retirement sentences, no context constant, no hardcoded labels, loop files frozen (body hash + shape + no cap tokens)"
 fi
 
 # --- K2: read condition + failure posture --------------------------------------------
@@ -209,17 +231,17 @@ m = re.search(r"(?ms)^## Reconcile loop.*?(?=^## |\Z)", text)
 sec = re.sub(r"\s+", " ", m.group(0) if m else "")
 errs = []
 if not re.search(r"(?i)only (when|on)[^.]{0,160}spawn", sec):
-    errs.append("the read CONDITION (cap + checklist read ONLY when a spawn decision is about to happen, never on an empty tick) is missing")
-if "cap_source" not in sec:
-    errs.append("cap_source is not in the tick-report vocabulary")
-if not re.search(r"(?i)never[^.]{0,80}(0|zero)", sec):
-    errs.append("the never-read-0 rule is missing (a silent zero would stop the walk — the one failure this cap must never have)")
-if not re.search(r"(?i)(unreadable|cannot be read|fail(s|ure)?)[^.]{0,160}default", sec):
-    errs.append("the MCP-failure posture is missing (read fails → default + report, no retry loop, no stall)")
+    errs.append("the read CONDITION (control-card read ONLY when a spawn decision is about to happen, never on an empty tick) is missing")
+if "pipelines_active" not in sec:
+    errs.append("pipelines_active is not in the tick-report vocabulary (AD-296 C06 Q8: the report carries the ACTIVE SET it actually read, replacing cap_source)")
+if not re.search(r"(?i)(unreadable|cannot be read|fail(s|ure)?)[^.]{0,200}(all|every)[ -]?(pipelines[ -])?active", sec):
+    errs.append("the fail-OPEN posture is missing (unreadable control card/checklist → EVERY pipeline treated as active — AC4: the posture survives the count's removal)")
+if not re.search(r"(?i)(tick|report)[^.]{0,120}(say|state|announce|report|note)[^.]{0,120}(all|every)[ -]?(pipelines[ -])?active|(all|every)[ -]?(pipelines[ -])?active[^.]{0,120}(tick|report)", sec):
+    errs.append("the tick must SAY the all-active fallback (re-homed wording, not lost)")
 if errs:
     print("; ".join(errs)); sys.exit(1)
 PY
-    then fail "K2[AC1]: $f's Reconcile section lacks the read-condition/failure posture (regression: cap_source reported, never 0, unreadable → default announced in the tick report)"; fi
+    then fail "K2[AD-296 C06 Q8/AC4]: $f's Reconcile section lacks the read-condition/failure posture (regression: pipelines_active=<n> + source reported, unreadable → every pipeline active AND the tick says so)"; fi
   done
   # Control: erase the read-condition clause.
   sed 's/only when the tick is about to make a spawn decision/when the tick makes a spawn decision/' "$BD_SRC" >"$TMP/k2-nocond.md"
@@ -228,44 +250,58 @@ PY
     || { grep -qiE 'only (when|on)[^.]{0,120}spawn decision' "$TMP/k2-nocond.md" \
          && fail "K2 control: the clause survived the sed in a form the checker still accepts — re-anchor the fixture" \
          || ok "K2 control: dropping the read-condition sentence reddens the clause check (checker shape: only-when + spawn decision)"; }
-  ok "K2[AC1]: read condition, cap_source report field, never-0 rule and the fail-to-default posture are all stated (src+mirror)"
+  ok "K2[AD-296 C06 Q8/AC4]: read condition, pipelines_active report field, unreadable→all-active fail-open posture and the tick-says-so clause are all stated (src+mirror)"
 fi
 
-# --- K3: budget arithmetic stated literally -------------------------------------------
-if want k3; then
-  for f in "$BD_SRC" "$BD_GEN"; do
-    if ! python3 - "$f" <<'PY'
+cat >"$TMP/k3.py" <<'PY'
+# AD-296 C06 Q8 end state: count-free selection (checked items ARE the
+# selection), never-over-Executing kept, pipelines_active report shape, the
+# retired cap arithmetic rejected.
 import re, sys
 text = open(sys.argv[1], encoding="utf8").read()
 m = re.search(r"(?ms)^## Reconcile loop.*?(?=^## |\Z)", text)
 sec = m.group(0) if m else ""
 flat = re.sub(r"\s+", " ", sec)
 errs = []
-if "max(0," not in flat.replace(" ", "") and "max(0," not in flat:
-    errs.append("the literal `budget = max(0, cap − N)` arithmetic is absent")
-if not re.search(r"(?i)budget[^.]{0,120}(at most|never|never more than|cap)", flat):
-    errs.append("the at-most-budget spawn bound is not stated beside the arithmetic")
+if not re.search(r"(?i)checked[^.]{0,160}(selection|select|decide|may start|active set)|(selection|select|decide)[^.]{0,160}checked", flat):
+    errs.append("the selection law is missing: the checked `Running Pipelines` items decide which pipelines may start (Q8: the checked items ARE the selection)")
+if not re.search(r"(?i)Running Pipelines[^.]{0,160}checked|checked[^.]{0,160}Running Pipelines", flat):
+    errs.append("the checked-item selection is not tied to the `Running Pipelines` checklist by name")
 if not re.search(r"(?i)never[^.]{0,80}Executing|not spawn[^.]{0,80}Executing|Executing[^.]{0,90}(never|stays|safe)", flat):
     errs.append("the never-spawn-over-an-Executing-card rule is missing from the same window")
-if not re.search(r"running=[^.\s]{1,4}[/–]cap|running=<N>/<cap>", flat):
-    errs.append("the tick report must carry running=<N>/<cap>")
+if not re.search(r"(?i)pipelines_active[^.]{0,120}source|source[^.]{0,120}pipelines_active", flat):
+    errs.append("the tick report must carry pipelines_active=<n> plus the source it read (replacing the cap-era running=<N>/<cap> shape)")
+if re.search(r"(?i)max\(0,\s*cap", flat):
+    errs.append("the retired cap arithmetic max(0, cap − N) survived the rename — the count is gone (Q8)")
 if errs:
     print("; ".join(errs)); sys.exit(1)
 PY
-    then fail "K3[AC4]: $f's budget law is incomplete (regression: running set derived per tick, budget = max(0, cap − N) literal, at most budget spawns per tick, never over an Executing card, tick report shape)"; fi
+if want k3; then
+  for f in "$BD_SRC" "$BD_GEN"; do
+    python3 "$TMP/k3.py" "$f" \
+      || fail "K3[AD-296 C06 Q8/AC4]: $f's selection law is incomplete (regression: checked \`Running Pipelines\` items ARE the selection, never over an Executing card, pipelines_active=<n>+source report shape, cap arithmetic gone)"
   done
-  # Control: delete the arithmetic.
-  sed 's/max(0, cap − N)/cap minus N/' "$BD_SRC" >"$TMP/k3-noarith.md"
-  cmp -s "$BD_SRC" "$TMP/k3-noarith.md" \
-    && printf 'note: K3 control deferred — the arithmetic lands with C06\n' \
-    || { python3 - "$TMP/k3-noarith.md" <<'PY' >/dev/null 2>&1 \
-         && fail "K3 control: erasing max(0, …) still passes the arithmetic leg — vacuous" \
-         || ok "K3 control: rewriting the literal arithmetic away reddens the arm"; }
+  # Control on the selection law + the arithmetic ban, over synthetic
+  # fixtures: a checked-items selection sentence passes the legs and reddens
+  # nothing else; the retired max(0, cap − N) literal is rejected.
+  {
+    printf '## Reconcile loop\n\nThe checked items of the \\`Running Pipelines\\` checklist are the selection: a Pipeline: label may start only with a checked item. Never spawn over an Executing card. The tick reports pipelines_active=<n> plus the source it read.\n' >"$TMP/k3-ok.md"
+    python3 - "$TMP/k3-ok.md" <<'PY' >/dev/null 2>&1 && ok "K3 control: the checked-items selection form satisfies the re-pinned legs" || fail "K3 control: the checked-items selection form is rejected — the arm over-bans the end state"
 import re, sys
-t = open(sys.argv[1], encoding="utf8").read()
-sys.exit(0 if "max(0," in re.sub(r"\s+", " ", t) else 1)
+text = open(sys.argv[1], encoding="utf8").read()
+m = re.search(r"(?ms)^## Reconcile loop.*?(?=^## |\Z)", text)
+flat = re.sub(r"\s+", " ", m.group(0) if m else "")
+assert re.search(r"(?i)checked[^.]{0,160}(selection|select|decide|may start|active set)|(selection|select|decide)[^.]{0,160}checked", flat)
+assert re.search(r"(?i)Running Pipelines[^.]{0,160}checked|checked[^.]{0,160}Running Pipelines", flat)
+assert re.search(r"(?i)never[^.]{0,80}Executing|not spawn[^.]{0,80}Executing|Executing[^.]{0,90}(never|stays|safe)", flat)
+assert re.search(r"(?i)pipelines_active[^.]{0,120}source|source[^.]{0,120}pipelines_active", flat)
+assert not re.search(r"(?i)max\(0,\s*cap", flat)
 PY
-  ok "K3[AC4]: budget arithmetic is literal, bounded, and reported (src+mirror; arithmetic-erase control caught)"
+    printf '## Reconcile loop\n\nbudget = max(0, cap − N) spawns per tick.\n' >"$TMP/k3-cap.md"
+    python3 "$TMP/k3.py" "$TMP/k3-cap.md" >/dev/null 2>&1 \
+      && fail "K3 control: a copy with the retired max(0, cap − N) arithmetic still passes — the ban leg is vacuous" || true
+  }
+  ok "K3[AD-296 C06 Q8/AC4]: the checked-items selection law, never-over-Executing, the pipelines_active report shape and the cap-arithmetic ban are all stated (src+mirror; synthetic controls bite)"
 fi
 
 # --- K4: stickiness via engine-meaningful signals --------------------------------------
@@ -398,7 +434,8 @@ def rows(path):
     return [(str(r.get("action", "")), str(r.get("resource", "*")), str(r.get("effect", ""))) for r in ps]
 rc = 0
 for path in sys.argv[1:]:
-    got = rows(path)
+    got = [r for r in rows(path)
+           if not (r[0] == "skill" and "pipeline-role" in r[1])]  # AD-296 C07 firewall rows ride outside the baseline
     if len(got) != len(BASE):
         print(f"{path}: {len(got)} permission rows, baseline {len(BASE)}"); rc = 1; continue
     if got != BASE:
@@ -436,8 +473,22 @@ m = re.search(r"(?ms)^## Card pickup.*?(?=^### |\Z)", text)
 sec = m.group(0) if m else ""
 flat = re.sub(r"\s+", " ", sec)
 errs = []
-if "Pipelines" not in sec:
-    errs.append("no Pipelines checklist reference in the pickup section (the new step belongs beside the Repo: filter)")
+# AD-296 C06 Q8: the checklist is RENAMED — `Running Pipelines` is the only
+# legal checklist name; a bare `Pipelines` checklist reference is the retired
+# name (allowed only inside a dated retirement sentence).
+if "Running Pipelines" not in sec:
+    errs.append("no Running Pipelines checklist reference in the pickup section (the renamed step belongs beside the Repo: filter)")
+RETIRE = re.compile(r"(?i)retir|superseded|AD-296")
+DATE = re.compile(r"20\d\d-\d\d")
+for m2 in re.finditer(r"Pipelines", sec):
+    if sec[max(0, m2.start() - 8):m2.start()].endswith("Running "):
+        continue
+    lo = max(sec.rfind(".", 0, m2.start()), sec.rfind("\n", 0, m2.start()), 0)
+    hi_c, hi_n = sec.find(".", m2.end()), sec.find("\n", m2.end())
+    hi = min(x for x in (hi_c, hi_n, len(sec)) if x >= 0)
+    sent = sec[lo:hi]
+    if not (RETIRE.search(sent) and DATE.search(sent)):
+        errs.append(f"bare Pipelines checklist name outside a dated retirement sentence: {sent.strip()[:120]!r}")
 if not re.search(r"(?i)pickup filter only|pickup filter, only|gates? whether a card may start", flat):
     errs.append("the PICKUP FILTER ONLY wording is absent")
 if not re.search(r"(?i)(only|never|nothing)[^.]{0,80}start", flat):
@@ -453,7 +504,7 @@ if not re.search(r"(?i)Repo:", sec):
 if errs:
     print("; ".join(errs)); sys.exit(1)
 PY
-    then fail "K8[AC2b]: $f's Card pickup section lacks the C06 pickup-filter step (regression: one new step beside the Repo: filter, PICKUP FILTER ONLY, unlabelled-card ungated, newer-label active+reported, unreadable→all-active)"; fi
+    then fail "K8[AC2b/AD-296 C06 Q8]: $f's Card pickup section lacks the renamed pickup-filter step (regression: one step beside the Repo: filter naming Running Pipelines, no bare Pipelines checklist name outside a dated retirement sentence, PICKUP FILTER ONLY, unlabelled-card ungated, newer-label active+reported, unreadable→all-active)"; fi
     # Across the file, the four identity words may sit beside `Pipeline:` only
     # inside a NEGATING sentence (the doctrine's other half).
     if ! python3 - "$f" <<'PY'
@@ -590,7 +641,123 @@ PY
   else
     printf 'note: K9 control deferred — the exclusion clause lands with AD-275 C01\n'
   fi
+  # AD-296 C08 extension: the Awaiting Answers SECTION gains its ending — the
+  # breach path ends in a re-ask. The paragraph legs above are untouched (the
+  # addition must not weaken them); the new leg is section-scoped and
+  # fence-aware. The reconciler body keeps the cite-only posture (the boards
+  # subsection is the home; the body names it, never restates mechanics).
+  cat >"$TMP/k9-reask.py" <<'PY'
+import re, sys
+def section(text, anchor):
+    lines = text.split("\n")
+    out, on, fence = [], False, False
+    for ln in lines:
+        if ln.lstrip().startswith("```"):
+            fence = not fence; out.append(ln); continue
+        if not fence:
+            if re.match(r"^#+[^#]", ln) and re.search(re.escape(anchor), ln):
+                on = True; out.append(ln); continue
+            if on and re.match(r"^#+ ", ln):
+                break
+        if on:
+            out.append(ln)
+    return "\n".join(out)
+text = open(sys.argv[1], encoding="utf8").read()
+sec = section(text, "Awaiting Answers")
+if not sec:
+    print("no Awaiting Answers section"); sys.exit(1)
+low = sec.lower()
+i_breach = low.find("breach")
+i_reask = low.find("re-ask")
+if i_reask < 0:
+    print("the breach path does not END in a re-ask (AD-296 C08: after the timeout process runs, the questions are re-asked in the batched shape on the card)"); sys.exit(1)
+if i_breach >= 0 and i_reask < i_breach:
+    print("the re-ask sentence precedes the breach procedure — the ending must FOLLOW the move/alert/record process"); sys.exit(1)
+sys.exit(0)
+PY
+  for f in "$BD_SRC" "$BD_GEN"; do
+    python3 "$TMP/k9-reask.py" "$f" \
+      || fail "K9[AD-296 C08 AC3]: $f's Awaiting Answers section does not end the breach path in a re-ask (the 15-minute window value itself is untouched — the leg is what happens AFTER the breach: move, alert, record, THEN re-ask in the batched shape)"
+  done
+  # Cite-only posture: the reconciler body names the subsection, never restates
+  # the re-ask mechanics (single home law).
+  python3 - "$REC_SRC" <<'PY' \
+    || fail "K9[AD-296 C08 AC3]: the reconciler body RESTATES the breach/re-ask mechanics — it carries only the citation (the boards Awaiting Answers subsection is the home)"
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+names = bool(re.search(r"Awaiting Answers", text))
+restates = len(re.findall(r"(?i)re-ask", text)) > 1
+sys.exit(1 if restates or not names else 0)
+PY
+  # Control pair over synthetic sections: the ending-less form reddens, the
+  # ended form is admitted (the live file is red by design until C08 dev).
+  { printf '### Awaiting Answers (breach)\n\nThe six-step breach procedure runs: move to Awaiting Answers, alert, record.\n'; } >"$TMP/k9-noending.md"
+  python3 "$TMP/k9-reask.py" "$TMP/k9-noending.md" >/dev/null 2>&1 \
+    && fail "K9 control: a breach path WITHOUT the re-ask ending still passes — the leg is vacuous"
+  { printf '### Awaiting Answers (breach)\n\nThe six-step breach procedure runs: move to Awaiting Answers, alert, record. The questions are then RE-ASKED in the batched shape on the card.\n'; } >"$TMP/k9-ended.md"
+  python3 "$TMP/k9-reask.py" "$TMP/k9-ended.md" >/dev/null 2>&1 \
+    || fail "K9 control: the re-ask-ended form is REJECTED — the leg over-bans the end state"
+  ok "K9[AD-296 C08 AC3]: the breach path ends in the re-ask (src+mirror), the reconciler body cites only, control pair bites"
   ok "K9[AC1/AC2/AC6]: question-paused and Awaiting Answers runs are out of N in source AND mirror (paragraph parity), row-1 precedence and never-displace kept, otherwise-blocked still counts, plugin predicates untouched (erase control caught)"
+fi
+
+# --- K10 [AD-296 C13 AC4]: the reconcile conflict watch -------------------------------
+# The boards Reconcile section names the watch (a tracked run's row says
+# has_conflicts/merge_state), the prompt-to-coordinator leg (base named, the
+# catch-up ask), the bounded cadence (one prompt per run per state change —
+# the release-wake model, never a re-prompt loop) and the reconciler's
+# no-branch-write bound (no merge, no push, no branch touch). Designed red
+# until C13 dev lands.
+if want k10; then
+  for f in "$BD_SRC" "$BD_GEN"; do
+    python3 - "$f" <<'PY' || \
+      fail "K10[AD-296 C13 AC4]: $f's Reconcile section lacks the conflict watch (regression: the row's has_conflicts/merge_state read, the prompt naming the base and asking the deploy agent to catch the branch up, the one-prompt-per-state-change cadence, and the no-merge/no-push/no-branch-write bound in the same window)"
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+m = re.search(r"(?ms)^## Reconcile loop.*?(?=^## |\Z)", text)
+sec = m.group(0) if m else ""
+flat = re.sub(r"\s+", " ", sec)
+errs = []
+if not re.search(r"(?i)has_conflicts|merge_state", sec):
+    errs.append("no merge-state field reference (has_conflicts/merge_state)")
+if not re.search(r"(?i)prompt[^.]{0,200}coordinator|coordinator[^.]{0,200}prompt", flat):
+    errs.append("no prompt-to-coordinator leg")
+if not re.search(r"(?i)catch[^.]{0,120}up|catch-up", flat):
+    errs.append("no catch-up ask")
+if not re.search(r"(?i)(one|single|at most one)[^.]{0,120}prompt[^.]{0,120}(state change|per state)|cadence", flat):
+    errs.append("no bounded-cadence rule (one prompt per run per state change)")
+if not re.search(r"(?i)(never|no)[^.]{0,120}(merge|push)[^.]{0,120}(branch|itself)|never[^.]{0,80}(merge|push)[^.]{0,80}itself", flat):
+    errs.append("no no-branch-write bound for the reconciler")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+PY
+  done
+  # Control: a copy that keeps the watch but DROPS the cadence reddens.
+  rc=0
+  python3 - "$BD_SRC" "$TMP/k10-nocadence.md" <<'PY' || rc=$?
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+t2 = re.sub(r"(?i)[^.]*?(one|single|at most one)[^.]*?prompt[^.]*?(state change|per state)[^.]*\.", "", text, count=1)
+if t2 == text:
+    print("fixture: the cadence sentence lands with C13"); sys.exit(3)
+open(sys.argv[2], "w", encoding="utf8").write(t2)
+PY
+  if [ "$rc" -eq 0 ]; then
+    python3 - "$TMP/k10-nocadence.md" <<'PY' >/dev/null 2>&1 \
+      && fail "K10 control: a cadence-dropped copy still passes — vacuous" || true
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+m = re.search(r"(?ms)^## Reconcile loop.*?(?=^## |\Z)", text)
+sec = m.group(0) if m else ""
+flat = re.sub(r"\s+", " ", sec)
+ok = (re.search(r"(?i)has_conflicts|merge_state", sec)
+      and re.search(r"(?i)prompt[^.]{0,200}coordinator|coordinator[^.]{0,200}prompt", flat)
+      and re.search(r"(?i)(one|single|at most one)[^.]{0,120}prompt[^.]{0,120}(state change|per state)|cadence", flat)
+      and re.search(r"(?i)(never|no)[^.]{0,120}(merge|push)[^.]{0,120}(branch|itself)|never[^.]{0,80}(merge|push)[^.]{0,80}itself", flat))
+sys.exit(0 if ok else 1)
+PY
+  fi
+  ok "K10[AD-296 C13 AC4]: the conflict watch names the field, the prompt, the cadence and the write bound (src+mirror; cadence-drop control bites)"
 fi
 
 printf 'PASS: cf-178 C06 reconcile-tuning checks (%d ok)\n' "$checks"

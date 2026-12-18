@@ -174,7 +174,7 @@ fi
 
 # --- t2: permission audit vs base twins (C09 AC4) ------------------------------
 if want t2; then
-  PAIRS=(agent-ha-dev:agent-dev-local agent-ha-custom-component:agent-dev-local agent-ha-code:code agent-ha-debug:debug)
+  PAIRS=(agent-ha-dev:agent-dev agent-ha-custom-component:agent-dev agent-ha-code:code agent-ha-debug:debug)
   for repo in "$LBF" "$HA"; do
     label=HA; [ "$repo" = "$LBF" ] && label=LBF
     if python3 - "$repo" "${PAIRS[@]}" <<'PY'
@@ -220,7 +220,7 @@ for ha_agent, base in pairs:
         for row in (('edit', 'tests/**', 'deny'), ('edit', '.agents/plans/**', 'deny'),
                     ('edit', '.rulesync/**', 'ask')):
             if row not in h_set:
-                bad(f'{ha_agent} lacks the dev-shaped row {row} (agent-dev-local mirror contract, C09 AC4)')
+                bad(f'{ha_agent} lacks the dev-shaped row {row} (agent-dev mirror contract, C09 AC4)')
     # "copied verbatim from their base twins" — universal, the (action,resource,effect)
     # set must equal the base twin's exactly (color/name/description may
     # differ; grants may not).

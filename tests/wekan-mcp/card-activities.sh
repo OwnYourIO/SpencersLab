@@ -452,9 +452,11 @@ run_check() {
 
 # --- a1: the list_card_activities def + signature + READ class + registry move ---
 if want a1; then
-  [ "$REG_READS" = "20" ] || fail "a1[cf-140 C11 AC1]: the registry has $REG_READS reads, want 20 (the two C11 reads land on the read side; derived from $SERVER via $PARITY)"
-  [ "$REG_WRITES" = "24" ] || fail "a1[cf-140 C11 AC1]: the registry has $REG_WRITES writes, want 24 (AD-193 re-pin: AD-284 moved 21->23 un-re-pinned, AD-193 adds delete_checklist -> 24; attribution in the header)"
-  [ "$REG_TOTAL" = "44" ] || fail "a1[cf-140 C11 AC1]: the registry total is $REG_TOTAL, want 44 (20 + 24; AD-193 re-pin, attribution in the header)"
+  # AD-193 + AD-296 C14 re-pin: AD-193's delete_checklist and C14's
+  # attachment trio both join the write side (24 -> 25); C14 adds two reads.
+  [ "$REG_READS" = "22" ] || fail "a1[cf-140 C11 AC1 + AD-193 + AD-296 C14]: the registry has $REG_READS reads, want 22 (derived from $SERVER via $PARITY — designed red before C14 dev)"
+  [ "$REG_WRITES" = "25" ] || fail "a1[cf-140 C11 AC1 + AD-193 + AD-296 C14]: the registry has $REG_WRITES writes, want 25 (AD-193 delete_checklist + C14 upload_card_attachment)"
+  [ "$REG_TOTAL" = "47" ] || fail "a1[cf-140 C11 AC1 + AD-193 + AD-296 C14]: the registry total is $REG_TOTAL, want 47 (the merged end state; derived, never a literal to re-pin)"
   if ! run_check a1 "$SERVER"; then
     fail "a1[cf-140 C11 AC1+AC3]: the list_card_activities contract is not satisfied (reason above)"
   fi

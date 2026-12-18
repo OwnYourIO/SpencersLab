@@ -5,7 +5,9 @@ Human in the Loop and Services checklists onto the generation
 `scripts/provision-board.py` defines — after the owner's 2026-12-06
 vocabulary ruling that is Lifecycle's twelve names (merged `Kickoff (rename +
 worktree)` leading, `Pre Plan Research` and `Post Plan Research` either side
-of `Planning`) and the eleven Human in the Loop stop-point names, nothing
+of `Planning`) and, since the owner's 2026-12-17 ruling (AD-296 C05), the
+three Human in the Loop stop-point names (`Planning`, `Final Review`,
+`Deployment` — the eleven-name mirror is retired), nothing
 ticked. The engine imports those lists from the provision spec, so it never
 carries a second copy of the vocabulary. The engine plans offline by default —
 a dry run performs zero network calls — and its apply leg belongs to the
@@ -82,6 +84,23 @@ no-ops — the plan is resumable by construction. A Priority write onto a card
 that does not yet carry the field rewrites the card's whole `customFields`
 array (the dedicated value route silently no-ops on unattached fields), so
 do not run an armed apply while the same cards' fields are open in the UI.
+
+## The HITL trim prune (AD-296 C05, owner 2026-12-17)
+
+The backfill engine is ADDITIVE: it never re-adds a name to a card, so the
+plan does not try to re-insert the eight trimmed HITL names
+(`Exploration`, `Agent Decides Research`, `Pre Plan Research`,
+`Post Plan Research`, `Test Writing`, `Chunk Development`, `Chunk Review`,
+`Single Session`) onto cards that still carry them — removal is a separate
+leg with a separate owner:
+
+- `delete_checklist_item` on an UNCHECKED trimmed item of the card a run
+  holds is the sanctioned AGENT leg (the boards skill's Post-plan card
+  write-back), item by item.
+- CHECKED trimmed items, and every existing card's prune as a bulk pass,
+  are the OWNER's checklist prune — the boards skill's Board-side cutover
+  step (2) names it; a checked item records a human decision and no agent
+  removes one.
 
 ## Read-back spot checks
 

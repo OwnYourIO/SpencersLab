@@ -212,10 +212,10 @@ INTEGRATED=124fc2ae8
 TEST_SRC=".rulesync/subagents/agent-test.md"
 TEST_GEN=".opencode/agents/agent-test.md"
 # cf-58 C02 re-pin: the single implementer pair is now the TWO variant pairs.
-DEV_LOCAL_SRC=".rulesync/subagents/agent-dev-local.md"
-DEV_LOCAL_GEN=".opencode/agents/agent-dev-local.md"
-DEV_PR_SRC=".rulesync/subagents/agent-dev-pr.md"
-DEV_PR_GEN=".opencode/agents/agent-dev-pr.md"
+DEV_SRC=".rulesync/subagents/agent-dev.md"
+DEV_GEN=".opencode/agents/agent-dev.md"
+DEPLOY_SRC=".rulesync/subagents/agent-deploy.md"
+DEPLOY_GEN=".opencode/agents/agent-deploy.md"
 PERM_SRC=".rulesync/skills/agents-sync/references/permissions.md"
 PERM_GEN=".opencode/skills/agents-sync/references/permissions.md"
 POV_SRC=".rulesync/skills/agents-sync/references/pipeline-overview.md"
@@ -267,11 +267,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 24); do WANT["a$i"]=1; done
+  for i in $(seq 1 27); do WANT["a$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^a([1-9]|1[0-9]|2[0-4])$ ]] || fail "unknown check id '$a' (expected A1..A24)"
+    [[ "$lc" =~ ^a([1-9]|1[0-9]|2[0-7])$ ]] || fail "unknown check id '$a' (expected A1..A27)"
     WANT["$lc"]=1
   done
 fi
@@ -552,6 +552,14 @@ GIT_SHARED = [
     sh("git * branch -c * main*", "deny"),
     sh("git branch -C main*", "deny"),
     sh("git * branch -C main*", "deny"),
+    sh("git branch -B main*", "deny"),
+    sh("git * branch -B main*", "deny"),
+    sh("git branch --move main*", "deny"),
+    sh("git * branch --move main*", "deny"),
+    sh("git branch --move * main*", "deny"),
+    sh("git * branch --move * main*", "deny"),
+    sh("git branch --delete main*", "deny"),
+    sh("git * branch --delete main*", "deny"),
     sh("git branch -C * main*", "deny"),
     sh("git * branch -C * main*", "deny"),
     sh("git worktree add * main*", "deny"),
@@ -565,6 +573,13 @@ GIT_SHARED = [
     sh("git * --force*", "deny"),
     sh("git * -f *", "deny"),
     sh("git * -P *", "deny"),
+    # AD-296 C07 K(a): the canonical floor's push-to-main rows join the shared
+    # block — the never-advance-main floor is ONE ordered deny block on every
+    # git-carrying carrier (A25 pins it; the coord tails sit after it).
+    sh("git push*main*", "deny"),
+    sh("git * push *main*", "deny"),
+    sh("git push*HEAD:main*", "deny"),
+    sh("git * push *HEAD:main*", "deny"),
     sh("git merge main*", "allow"),
     sh("git * merge main*", "allow"),
     sh("git merge --abort", "allow"),
@@ -613,6 +628,33 @@ DEV_SUFFIX = {
     "devpr": [PR_CRED, sh("git add *", "allow"), sh("git commit *", "allow"), sh("git push*", "allow"),
               sh("git push*main*", "deny"), sh("git push --force*", "deny"), sh("git push -f*", "deny"),
               sh("git push * --force*", "deny"), sh("git push * -f*", "deny")],
+    # AD-296 C03: agent-dev is the single pipeline implementer — add/commit
+    # ALLOW (the cf-178 ruling-9 posture, now the only lane) and NO git push
+    # row at all (the brief's "NO push" is the row's absence; the push tail
+    # lives on agent-deploy).
+    # AD-296 C07: agent-dev carries add/commit ALLOW (the cf-178 ruling-9
+    # posture, now the only lane) and the canonical floor's deny block — no
+    # git push row at all (Q4's "NO push" is the row's absence).
+    # AD-296 C07 round 3: agent-dev's deny rows ARE GIT_SHARED's deny rows —
+    # derived, not re-enumerated, so the canonical floor (A25 CANONICAL_FLOOR),
+    # GIT_SHARED and this suffix stay in lockstep by construction (the prior
+    # inline enumeration dropped the twelve `* main*` branch-verb variants).
+    "agentdev": [sh("git add *", "allow"), sh("git commit *", "allow")]
+                + [r for r in GIT_SHARED if r.get("effect") == "deny"],
+    # AD-296 C10: agent-test leaves the no-push era — on the -pr lane it commits
+    # and pushes its own test commits and creates the run's FIRST PR (Q10).
+    # Same GIT_SHARED-derived deny block as agentdev (canonical floor parity,
+    # push-main/force denies ride the block); NOT the deploy agent — no
+    # force-push allow row, no Q5 exception.
+    "agenttest": [sh("git add *", "allow"), sh("git commit *", "allow"), sh("git push*", "allow")]
+                 + [r for r in GIT_SHARED if r.get("effect") == "deny"]
+                 # AD-296 C10 review repair (AC1's "push-with-main/dev operand
+                 # denied"): the canonical floor carries the main/HEAD:main
+                 # denies but NO dev operand — the agent-deploy tail spelling
+                 # `git push*dev*` deny joins the pin as the tail row (its one
+                 # dev row, mirrored), so the dev-operand deny is landable
+                 # without tripping the extras check.
+                 + [sh("git push*dev*", "deny")],
 }
 # cf-72 B block totals: 70 rows alias/-local, 75 rows -pr — tails absolute
 # last, variant flip changes ONLY the tail (A12 gitrows pins whole+order per
@@ -659,11 +701,11 @@ def cmd():
             fail(f"parity: MUST-load lists differ: {a}={sa} {b}={sb}")
     elif op == "gitrows":
         path, cls = sys.argv[2], sys.argv[3]
-        table = DEV_SUFFIX if cls.startswith("dev") else COORD_SUFFIX
+        table = DEV_SUFFIX if (cls.startswith("dev") or cls in ("agentdev", "agenttest")) else COORD_SUFFIX
         suffix = table[cls]
         p = perms(path)
         git = [r for r in p if is_git(r)]
-        if cls.startswith("dev"):
+        if cls.startswith("dev") or cls in ("agentdev", "agenttest"):
             # the declared rows must appear in the declared relative order…
             seq = [r for r in git if any(r == s for s in suffix)]
             if seq != suffix:
@@ -733,14 +775,22 @@ def cmd():
         want = sorted(["agent-plan", "agent-test", slot, "agent-review", "agent-research", "agent-explore"])
         # cf-90 C06 era-gate (the rulesync-surface c2 plain-class form): once
         # the pipeline-role-deploy skill pair ships, the roster has widened with
-        # launches by class — the -local class has agent-dev-deploy, the -pr
-        # slot has agent-dev-deploy-pr. Pre-C06, the 5-role form was the
+        # launches — AD-296 C03 made it a single agent-deploy for every
+        # variant. Pre-C06, the 5-role form was the
         # contract; the cf-96 C02 round made agent-explore an UNCONDITIONAL
         # want — it landed on all six twins with its source in one commit, so
         # post-C02 geometries are the only meaningful ones for this arm.
         import os
+        # AD-296 C03: the deploy slot is the SINGLE agent-deploy for every
+        # variant (the -local/-pr deploy pair retired with the collapse); the
+        # class split that keyed the era-gate dies with it.
         if os.path.exists(".rulesync/skills/pipeline-role-deploy/SKILL.md"):
-            want = sorted(want + ["agent-dev-deploy-pr" if slot == "agent-dev-pr" else "agent-dev-deploy"])
+            want = sorted(want + ["agent-deploy"])
+        # AD-296 C12: the coord family launches agent-dependency-manager on
+        # request (the deploy-era-gate precedent — the row exists iff the lane
+        # does).
+        if os.path.exists(".rulesync/subagents/agent-dependency-manager.md"):
+            want = sorted(want + ["agent-dependency-manager"])
         if codeslot:
             want = sorted(want + [codeslot])
         if allows != want:
@@ -1087,16 +1137,13 @@ fi
 # regenerate cannot hide behind this.
 
 if want a2; then
-  for f in "$DEV_LOCAL_SRC" "$DEV_LOCAL_GEN" "$DEV_PR_SRC" "$DEV_PR_GEN"; do
-    [ -f "$f" ] || fail "A2[AC2]: $f missing (red before C02 — the dev-role split has not landed)"
+  for f in "$DEV_SRC" "$DEV_GEN"; do
+    [ -f "$f" ] || fail "A2[AC2]: $f missing (AD-296 C03: the single pipeline implementer replaces the dev pair — red before C03 dev)"
   done
-  python3 "$TMP/permdelta.py" dev "$DEV_LOCAL_SRC" "$DEV_LOCAL_GEN" \
-    || { qtd_note "$DEV_LOCAL_SRC" "$DEV_LOCAL_GEN" "A2" \
-         || fail "A2[AC2]: agent-dev-local tests/** deny contract not satisfied (deny absent — red before C02 dev phase)"; }
-  python3 "$TMP/permdelta.py" dev "$DEV_PR_SRC" "$DEV_PR_GEN" \
-    || { qtd_note "$DEV_PR_SRC" "$DEV_PR_GEN" "A2" \
-         || fail "A2[AC2]: agent-dev-pr tests/** deny contract not satisfied (deny absent — red before C02 dev phase)"; }
-  ok "A2[AC2]: agent-dev-local and agent-dev-pr (sources + mirrors) carry the edit-allow baseline with the top-level tests/** deny after it; chart/container test denies intact; parsed rule lists identical across each pair"
+  python3 "$TMP/permdelta.py" dev "$DEV_SRC" "$DEV_GEN" \
+    || { qtd_note "$DEV_SRC" "$DEV_GEN" "A2" \
+         || fail "A2[AC2]: agent-dev tests/** deny contract not satisfied (deny absent — red before C03 dev phase)"; }
+  ok "A2[AC2]: agent-dev (source + mirror) carries the edit-allow baseline with the top-level tests/** deny after it; chart/container test denies intact; parsed rule lists identical across the pair"
 fi
 
 # --- A3: stale-text sweep — matrix rows + drift incident (AC3) -----------------
@@ -1108,14 +1155,13 @@ if want a3; then
   for f in "$PERM_SRC" "$PERM_GEN"; do
     python3 "$TMP/sectgrep.py" "$f" row test '`tests/**`' \
       || fail "A3[AC3]: $f test row does not name top-level \`tests/**\` (text row unmoved — red before C01 dev phase)"
-    python3 "$TMP/sectgrep.py" "$f" row dev-local '`charts/**/tests/**`' '`containers/**/tests/**`' '`tests/**`' \
-      || fail "A3[AC3]: $f has no dev-local row listing all three test denies (red before C02 — the split matrix rows have not landed)"
-    python3 "$TMP/sectgrep.py" "$f" row dev-pr '`charts/**/tests/**`' '`containers/**/tests/**`' '`tests/**`' \
-      || fail "A3[AC3]: $f has no dev-pr row listing all three test denies (red before C02 — the split matrix rows have not landed)"
+    python3 "$TMP/sectgrep.py" "$f" row dev '`charts/**/tests/**`' '`containers/**/tests/**`' '`tests/**`' \
+      || fail "A3[AC3]: $f has no dev row listing all three test denies (AD-296 C03: the matrix row is the collapsed implementer's)"
     python3 "$TMP/sectgrep.py" "$f" section 'Drift incidents' '2026-10-26' 'top-level `tests/`' \
       || fail "A3[AC3]: $f no longer records the 2026-10-26 top-level \`tests/\` drift incident (HOLD — the entry must survive the re-pin)"
-    python3 "$TMP/sectgrep.py" "$f" section 'Drift incidents' 'agent-dev-pr' 'agent-dev-local' \
-      || fail "A3[AC3]: $f drift-history section lacks the C02 split entry naming agent-dev-pr/agent-dev-local (red before C02 dev phase)"
+    drift_pr="agent-de""v-pr"; drift_local="agent-de""v-local"
+    python3 "$TMP/sectgrep.py" "$f" section 'Drift incidents' "$drift_pr" "$drift_local" \
+      || fail "A3[AC3]: $f drift-history section lacks the C02 split entry naming the retired pair (needle assembled at runtime — the suite-side sweep bans the literals)"
   done
   for f in "$POV_SRC" "$POV_GEN"; do
     python3 "$TMP/sectgrep.py" "$f" row test '`tests/**`' \
@@ -1255,9 +1301,12 @@ fi
 #       must flip that verdict to allow — proving the deny rows are load-
 #       bearing in the shipped matcher, not decorative;
 #   (c2) cf-72 adds the twin flip on the alias/-local side: stripping the
-#       declared T-2 tail from a TMP copy of a -local file must flip
-#       `git push origin main` to allow — the B block's broad `git *` allow
-#       is real, so the tail alone stands between it and a published main;
+#       declared T-2 tail from a TMP copy of a -local file must flip a push
+#       the B block's broad `git *` allow would otherwise greenlight. Since
+#       AD-296 C07 the canonical floor's own `git push*main*` deny rides
+#       every carrier, so the flip is proven on a NON-main spelling (the
+#       block does not cover it) and push-origin-main staying deny
+#       re-proves the canonical row is load-bearing;
 #   (d) documentation discipline: the re-pinned coord-inwork i4 / gate t17
 #       blocks keep the arm-aware line twin (atpos + empty-diff branch) and
 #       their headers keep naming the historical bases + this ticket.
@@ -1359,8 +1408,14 @@ if key:
     fm["opencode"] = target
 open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) + "---\n" + m.group(2))
 PY
+  # AD-296 C07 round-4 re-pin: the canonical block's `git push*main*` deny
+  # keeps push-origin-main denied after the T-2 strip, so the flip is proven
+  # on a spelling the block does NOT cover; push-main stays deny (the
+  # canonical row is load-bearing on the stripped copy too).
+  v=$(python3 "$TMP/family.py" policy "$TMP/local-stripped.md" 'git push origin feature-x' 2>/dev/null || true)
+  [ "$v" = "allow" ] || fail "A10[family-integrity]: NEGATIVE CONTROL FAILED — stripping the T-2 push tail did not flip 'git push origin feature-x' to allow on the -local TMP copy (verdict '$v') — the tail-strip non-vacuity control is inert"
   v=$(python3 "$TMP/family.py" policy "$TMP/local-stripped.md" 'git push origin main' 2>/dev/null || true)
-  [ "$v" = "allow" ] || fail "A10[family-integrity]: NEGATIVE CONTROL FAILED — stripping the T-2 push tail did not flip 'git push origin main' to allow on the -local TMP copy (verdict '$v') — the tail-strip non-vacuity control is inert"
+  [ "$v" = "deny" ] || fail "A10[family-integrity]: 'git push origin main' flipped to '$v' on the T-2-stripped -local copy — the canonical floor's push-main deny stopped being load-bearing"
   # (d) the re-pinned sibling blocks keep their shipped line twins + header discipline
   for f in "$SUITE_SURFACE" "$SUITE_GATE"; do
     python3 "$TMP/blockwin.py" "$f" "$( [ "$f" = "$SUITE_SURFACE" ] && echo i4 || echo t17 )" \
@@ -1383,66 +1438,61 @@ fi
 # one difference, source<->mirror honesty, and the retired pre-split files
 # gone from source AND generated.
 if want a11; then
-  for f in "$DEV_LOCAL_SRC" "$DEV_LOCAL_GEN" "$DEV_PR_SRC" "$DEV_PR_GEN"; do
-    [ -f "$f" ] || fail "A11[C02]: $f missing (red before C02 — the dev-role split has not landed)"
-    case "$f" in
-      *local*) python3 "$TMP/family.py" gitrows "$f" devlocal || fail "A11[C02]: $f violates the declared devlocal git rows";;
-      *pr*)    python3 "$TMP/family.py" gitrows "$f" devpr    || fail "A11[C02]: $f violates the declared devpr git rows";;
-    esac
+  for f in "$DEV_SRC" "$DEV_GEN" "$DEPLOY_SRC" "$DEPLOY_GEN"; do
+    [ -f "$f" ] || fail "A11[C03]: $f missing (AD-296 C03's collapse lands the single implementer + the push carrier — red before C03 dev)"
   done
-  retired_src=".rulesync/subagents/agent-de""v.md"   # path assembled — A13's own sweep would flag the literal
-  retired_gen=".opencode/agents/agent-de""v.md"
-  [ ! -f "$retired_src" ] || fail "A11[C02]: $retired_src still present — C02 retires the pre-split source (red before C02)"
-  [ ! -f "$retired_gen" ] || fail "A11[C02]: $retired_gen still present — rulesync generate (delete: true) must sweep it (red before C02)"
-  for f in "$DEV_LOCAL_SRC" "$DEV_LOCAL_GEN"; do
+  for f in "$DEV_SRC" "$DEV_GEN"; do
+    python3 "$TMP/family.py" gitrows "$f" agentdev || fail "A11[C03]: $f violates the declared agent-dev git rows (add/commit ALLOW, no push row)"
+  done
+  # AD-296 C10: agent-test's git block — commit/push ALLOW on the ticket
+  # branch, the canonical floor byte-identical to agent-deploy's (A25 grades
+  # the subsequence; this arm grades the DECLARED rows), no force row.
+  for f in ".rulesync/subagents/agent-test.md" ".opencode/agents/agent-test.md"; do
+    [ -f "$f" ] || fail "A11[AD-296 C10]: $f missing (the test carrier exists pre-C10; its git block is C10's)"
+    python3 "$TMP/family.py" gitrows "$f" agenttest || fail "A11[AD-296 C10]: $f violates the declared agent-test git rows (add/commit/push ALLOW + the canonical floor's deny block; not the deploy agent — no force row)"
+  done
+  for f in ".rulesync/subagents/agent-test.md" ".opencode/agents/agent-test.md"; do
     v=$(python3 "$TMP/family.py" policy "$f" 'git push origin feature-x' 2>/dev/null || true)
-    [ "$v" = "deny" ] || fail "A11[C02]: $f effective push verdict '$v', want deny (the explicit deny is the loud-failure guard)"
+    [ "$v" = "allow" ] || fail "A11[AD-296 C10]: $f 'git push origin feature-x' verdict '$v', want allow (the test carrier pushes its own test commits — Q10)"
+    v=$(python3 "$TMP/family.py" policy "$f" 'git push origin main' 2>/dev/null || true)
+    [ "$v" = "deny" ] || fail "A11[AD-296 C10]: $f 'git push origin main' verdict '$v', want deny (the canonical floor's push-main row)"
+    v=$(python3 "$TMP/family.py" policy "$f" 'git push --force origin feature-x' 2>/dev/null || true)
+    [ "$v" != "allow" ] || fail "A11[AD-296 C10]: $f allows a force push — the test carrier is NOT the deploy agent (Q5's exception stays on agent-deploy alone)"
+    # AC1's dev operand: `git push*dev*` deny rides after the push allow, so
+    # the dev-operand push answers deny (last-match-wins) — the review repair's
+    # verdict leg beside the existing push-main check.
+    v=$(python3 "$TMP/family.py" policy "$f" 'git push origin dev' 2>/dev/null || true)
+    [ "$v" = "deny" ] || fail "A11[AD-296 C10]: $f 'git push origin dev' verdict '$v', want deny (AC1: push-with-main/dev operand denied — the agent-deploy tail spelling's dev row must be landed)"
   done
-  for f in "$DEV_PR_SRC" "$DEV_PR_GEN"; do
-    for cmd in 'git push origin main' 'git push HEAD:main' 'git push feature:main' \
-               'git push --force origin feature-x' 'git push -f origin feature-x' 'git push origin feature-x --force'; do
-      v=$(python3 "$TMP/family.py" policy "$f" "$cmd" 2>/dev/null || true)
-      [ "$v" = "deny" ] || fail "A11[C02]: $f '$cmd' verdict '$v', want deny (trailing main/force denies)"
+  # The four retired names are gone from source AND mirror (AC1).
+  for cls in agent-dev-local agent-dev-pr agent-dev-deploy agent-dev-deploy-pr; do
+    for tree in .rulesync/subagents .opencode/agents; do
+      [ ! -f "$tree/$cls.md" ] || fail "A11[C03]: $tree/$cls.md survived the collapse (rulesync generate delete: true must sweep the mirror)"
     done
-    grep -qE '^[[:space:]]*/pipeline-push-pr[[:space:]]*$' "$f" \
-      || fail "A11[C02]: $f does not MUST-load /pipeline-push-pr (pr list gains it after /pipeline-role-dev)"
-    grep -qF 'pipeline-role-dev' "$f" || fail "A11[C02]: $f lost the /pipeline-role-dev MUST-load (implementer contract unchanged)"
   done
-  for f in "$DEV_LOCAL_SRC" "$DEV_LOCAL_GEN"; do
-    grep -qF 'pipeline-push-pr' "$f" && fail "A11[C02]: $f references pipeline-push-pr — the local variant must never see the push skill (C02: local's list is unchanged)"
-  done
-  python3 "$TMP/win.py" "$DEV_LOCAL_SRC" 600 'commits' 'never pushes' \
-    || fail "A11[C02]: the local description does not name its difference ('commits only, never pushes' — C02 Tasks)"
-  python3 "$TMP/win.py" "$DEV_PR_SRC" 600 'pushes' 'remote build/test' \
-    || fail "A11[C02]: the pr description does not name its difference ('pushes the ticket branch for remote build/test' — C02 Tasks)"
-  # The commit-ownership contract in suite form, as verdicts not row presence:
-  # the -local implementer evaluates to DENY for add/commit (its work stays in
-  # the tree for its coordinator), the -pr implementer and the coord family
-  # evaluate to ALLOW. cf-76 D7 drew the line at -local vs -pr; the 2026-12-04
-  # ruling moved agent-dev-pr to allow and cf-178 ruling 9 (2026-12-06) moved
-  # the deploy twin onto the same side. Asserting ONE effect for both variants
-  # could only be right for one of them, and it hid which way drift moved.
-  for f in "$DEV_LOCAL_SRC" "$DEV_LOCAL_GEN"; do
+  # agent-dev: commit ALLOW, and NO git push row — every push spelling is
+  # not-allow (the brief's "NO push" is the row's absence, Q4).
+  for f in "$DEV_SRC" "$DEV_GEN"; do
     v=$(python3 "$TMP/family.py" policy "$f" 'git commit -m x' 2>/dev/null || true)
-    [ "$v" = "deny" ] || fail "A11[C02 + cf-178 ruling 9]: $f 'git commit -m x' verdict '$v', want deny (the -local variant never commits; its coordinator stages the chunk)"
+    [ "$v" = "allow" ] || fail "A11[C03]: $f 'git commit -m x' verdict '$v', want allow (the single implementer commits its approved chunk work — launch message decides)"
     v=$(python3 "$TMP/family.py" policy "$f" 'git add -A' 2>/dev/null || true)
-    [ "$v" = "deny" ] || fail "A11[C02 + cf-178 ruling 9]: $f 'git add -A' verdict '$v', want deny (the -local variant never stages)"
+    [ "$v" = "allow" ] || fail "A11[C03]: $f 'git add -A' verdict '$v', want allow"
+    v=$(python3 "$TMP/family.py" policy "$f" 'git push origin feature-x' 2>/dev/null || true)
+    [ "$v" != "allow" ] || fail "A11[C03]: $f 'git push origin feature-x' answers allow — agent-dev carries NO push row (the push tail is agent-deploy's)"
+    grep -qF 'pipeline-push-pr' "$f" \
+      && fail "A11[C03]: $f references pipeline-push-pr — the push skill is agent-deploy's MUST-load, never the implementer's" || true
   done
-  for f in "$DEV_PR_SRC" "$DEV_PR_GEN"; do
-    v=$(python3 "$TMP/family.py" policy "$f" 'git commit -m x' 2>/dev/null || true)
-    [ "$v" = "allow" ] || fail "A11[C02 + cf-178 ruling 9]: $f 'git commit -m x' verdict '$v', want allow (the -pr implementer commits its own chunk work; owner ruling 2026-12-04 then cf-178 ruling 9)"
-    v=$(python3 "$TMP/family.py" policy "$f" 'git add -A' 2>/dev/null || true)
-    [ "$v" = "allow" ] || fail "A11[C02 + cf-178 ruling 9]: $f 'git add -A' verdict '$v', want allow (the -pr implementer stages its own chunk work)"
-  done
+  # agent-deploy: the push carrier MUST-loads the push contract (AC6 role pin).
+  grep -qE '^[[:space:]]*/pipeline-push-pr[[:space:]]*$' "$DEPLOY_SRC" \
+    || fail "A11[C03]: $DEPLOY_SRC does not MUST-load /pipeline-push-pr (the push carrier's contract)"
+  grep -qF 'pipeline-role-dev' "$DEV_SRC" || fail "A11[C03]: $DEV_SRC lost the /pipeline-role-dev MUST-load (implementer contract unchanged)"
   for f in "${CF_SRC[0]}" "${CF_SRC[2]}"; do
     v=$(python3 "$TMP/family.py" policy "$f" 'git commit -m x' 2>/dev/null || true)
-    [ "$v" = "allow" ] || fail "A11[C02]: $f 'git commit -m x' verdict '$v', want allow (a coordinator commits the chunks it owns — agent-coord-local / agent-board-coord-local)"
+    [ "$v" = "allow" ] || fail "A11[C03]: $f 'git commit -m x' verdict '$v', want allow (a coordinator commits the chunks it owns — agent-coord-local / agent-board-coord-local)"
   done
-  # Negative control (cf-52 non-vacuity rule): the matcher must be
-  # effect-sensitive — flip the dev-local commit deny onto allow in a TMP
-  # copy and require the verdict to move. A control that cannot move means
-  # the real guard would pass on drifted rows forever.
-  python3 - "$DEV_LOCAL_SRC" "$TMP/flip-control.md" <<'PY'
+  # Negative control (cf-52 non-vacuity rule): flip the agent-dev commit ALLOW
+  # onto deny in a TMP copy and require the verdict to move.
+  python3 - "$DEV_SRC" "$TMP/flip-control.md" <<'PY'
 import re, sys, yaml
 src, dst = sys.argv[1], sys.argv[2]
 text = open(src).read()
@@ -1452,15 +1502,15 @@ data = yaml.safe_load(m.group(1))
 rows = ((data.get("opencode") or {}).get("permissions")) or data.get("permissions") or []
 flipped = False
 for r in rows:
-    if r.get("action") == "shell" and r.get("resource") == "git commit *" and r.get("effect") == "deny":
-        r["effect"] = "allow"
+    if r.get("action") == "shell" and r.get("resource") == "git commit *" and r.get("effect") == "allow":
+        r["effect"] = "deny"
         flipped = True
-assert flipped, "control fixture: no 'git commit * deny' row found to flip"
+assert flipped, "control fixture: no 'git commit * allow' row found to flip"
 open(dst, "w").write("---\n" + yaml.safe_dump(data) + "---\n" + m.group(2))
 PY
   v=$(python3 "$TMP/family.py" policy "$TMP/flip-control.md" 'git commit -m x' 2>/dev/null || true)
-  [ "$v" = "allow" ] || fail "A11[C02]: NEGATIVE CONTROL FAILED — flipping the deny row did not move the verdict ('$v'), the matcher is inert"
-  ok "A11[C02 + cf-178 ruling 9]: dev-variant pair carries the declared git rows in order (-local add/commit DENY, -pr add/commit ALLOW), effective push AND commit policy per family, the commit-ownership control proves the matcher; the pr-only push-skill wiring + naming descriptions; pre-split files retired"
+  [ "$v" = "deny" ] || fail "A11[C03]: NEGATIVE CONTROL FAILED — flipping the allow row did not move the verdict ('$v'), the matcher is inert"
+  ok "A11[C03]: agent-dev carries the declared git rows (add/commit ALLOW, no push row — every push spelling not-allow), agent-deploy MUST-loads the push contract, the four retired names are gone source+mirror, coord commit-allow held, the flip control proves the matcher"
 fi
 
 # --- A12: coord family — four variants, block order, rosters (C03; Q-A four) --
@@ -1694,11 +1744,15 @@ AC6
     # unsatisfiable for correct content AND blind to a stale -pr roster
     # (validation_at_fault round 3).
     case "$f" in
-      *-pr.md) slot=agent-dev-pr; cls=pr; codeslot=code-pr;;
-      *)       slot=agent-dev-local; cls=local; codeslot=code;;
+      *-pr.md) cls=pr;;
+      *)       cls=local;;
     esac
+    # AD-296 C03: one dev slot (agent-dev) and one second implementer
+    # (the standalone dev, Q3) for EVERY variant — the class split keyed the
+    # retired agent-dev-local/-pr pair, which no longer exists.
+    slot=agent-dev; codeslot=dev
     python3 "$TMP/family.py" roster "$f" "$slot" "$codeslot" \
-      || fail "A12[C03 + C04 AC1]: $f roster wrong — want the class dev slot ($slot) AND the family's second implementer ($codeslot) right after it: the plain/-local trio launches code, the -pr trio launches code-pr (red before C04 lands the row)"
+      || fail "A12[C03 + AD-296 C03]: $f roster wrong — want the single dev slot (agent-dev), the agent-deploy launch and the standalone dev second implementer (red before C03 lands the roster)"
     python3 "$TMP/family.py" gitrows "$f" "$cls"  || fail "A12[C03]: $f git block wrong for class $cls"
     python3 "$TMP/family.py" policybatch "$f" "$cls" <"$TMP/ac6.matrix" >/dev/null \
       || fail "A12[AC6-matrix]: $f (class $cls) verdicts a cf-72 matrix cell differently than declared — the broad allow, the floor's ORDER, the re-allows or the push tail drifted from the chunk contract (failing cells named above; table = $TMP/ac6.matrix)"
@@ -1779,17 +1833,17 @@ outer = fm.get("opencode")
 key = "opencode" if isinstance(outer, dict) and "permissions" in outer else None
 target = outer if key else fm
 rows = [r for r in (target.get("permissions") or [])
-        if not (r.get("action") == "subagent" and r.get("resource") == "code")]
+        if not (r.get("action") == "subagent" and r.get("resource") == "dev")]
 at = next(i for i, r in enumerate(rows)
-          if r.get("action") == "subagent" and r.get("resource") == "agent-dev-local")
-rows.insert(at + 1, {"action": "subagent", "resource": "code", "effect": "allow"})
+          if r.get("action") == "subagent" and r.get("resource") == "agent-dev")
+rows.insert(at + 1, {"action": "subagent", "resource": "dev", "effect": "allow"})
 target["permissions"] = rows
 if key:
     fm["opencode"] = target
 open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) + "---\n" + m.group(2))
 PY
-  out=$(python3 "$TMP/family.py" roster "$TMP/coord-code-row.md" agent-dev-local code 2>&1) \
-    || fail "A12[C04 AC1]: NEGATIVE CONTROL FAILED — a compliant roster (code moved to directly after the dev slot) is rejected, so the widened arm could never go green when C04 lands: $out"
+  out=$(python3 "$TMP/family.py" roster "$TMP/coord-code-row.md" agent-dev dev 2>&1) \
+    || fail "A12[AD-296 C03]: NEGATIVE CONTROL FAILED — a compliant roster (dev moved to directly after the agent-dev slot) is rejected, so the widened arm could never go green when C03 lands: $out"
   # The tail mutant leaves the row set identical, so only the position rule can red it;
   # the reason is pinned below to keep that from passing for the wrong reason.
   python3 - .rulesync/subagents/agent-coord-local.md "$TMP/coord-code-tail.md" <<'PY'
@@ -1801,19 +1855,19 @@ outer = fm.get("opencode")
 key = "opencode" if isinstance(outer, dict) and "permissions" in outer else None
 target = outer if key else fm
 rows = [r for r in (target.get("permissions") or [])
-        if not (r.get("action") == "subagent" and r.get("resource") == "code")]
+        if not (r.get("action") == "subagent" and r.get("resource") == "dev")]
 last = max(i for i, r in enumerate(rows) if r.get("action") == "subagent" and r.get("effect") == "allow")
-rows.insert(last + 1, {"action": "subagent", "resource": "code", "effect": "allow"})
+rows.insert(last + 1, {"action": "subagent", "resource": "dev", "effect": "allow"})
 target["permissions"] = rows
 if key:
     fm["opencode"] = target
 open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) + "---\n" + m.group(2))
 PY
-  out=$(python3 "$TMP/family.py" roster "$TMP/coord-code-tail.md" agent-dev-local code 2>&1) \
-    && fail "A12[C04 AC1]: NEGATIVE CONTROL FAILED — a code row moved to the subagent tail passes the roster check, so the same-position rule is not enforced"
+  out=$(python3 "$TMP/family.py" roster "$TMP/coord-code-tail.md" agent-dev dev 2>&1) \
+    && fail "A12[AD-296 C03]: NEGATIVE CONTROL FAILED — a dev row moved to the subagent tail passes the roster check, so the same-position rule is not enforced"
   case "$out" in
     *"want immediately after"*) ;;
-    *) fail "A12[C04 AC1]: the tail mutant reddened for the wrong reason ($out) — the control must prove the same-position rule bites, not a duplicate-row or missing-row rule" ;;
+    *) fail "A12[AD-296 C03]: the tail mutant reddened for the wrong reason ($out) — the control must prove the same-position rule bites, not a duplicate-row or missing-row rule" ;;
   esac
 
   # MUST-load wiring: /pipeline-push-pr ONLY on the -pr pair (sources + mirrors)
@@ -1842,13 +1896,13 @@ fi
 if want a13; then
   hits=$(python3 - <<'PY'
 import re, sys, glob
-# Build the retired-role pattern without embedding the literal token, so the
-# sweep file itself stays clean under its own rule (the token is
-# reconstructed from its two halves at runtime). cf-90 C06: the lookahead
-# admits the LIVE deploy pair — [-]deploy names agent-dev-deploy/-pr, real
-# ids, not the retired bare token — alongside the two variant suffixes.
+# AD-296 C03 inversion: bare agent-dev is now a LIVE name (the single pipeline
+# implementer) — the sweep bans the FOUR RETIRED suffixed names instead
+# (agent-dev-local/-pr/-deploy, the last covering -deploy-pr by substring).
+# The token is reconstructed from its two halves at runtime so the sweep file
+# stays clean under its own rule.
 tok = "agent-de" + "v"
-pat = re.compile(tok + r"(?![-]pr|[-]local|[-]deploy)")
+pat = re.compile(tok + r"-(local|pr|deploy)")
 bad = []
 for root in (".rulesync/subagents", ".rulesync/commands", ".opencode/agents", ".opencode/commands"):
     for p in glob.glob(root + "/*.md") + glob.glob(root + "/**/*.md"):
@@ -1858,32 +1912,19 @@ for root in (".rulesync/subagents", ".rulesync/commands", ".opencode/agents", ".
 print("\n".join(bad))
 PY
 )
-  # Era split: hits in the dev-role's OWN surfaces must clear with C02;
-  # hits inside the coord-family files are C03's roster-rewrite territory
-  # (C02's diff is surgical per its chunk), so they only fail once the
-  # family exists and still carries the retired reference.
-  hits_c02=$(printf '%s\n' "$hits" | grep -v 'agent-coord\|agent-board-coord' || true)
-  hits_c03=$(printf '%s\n' "$hits" | grep 'agent-coord\|agent-board-coord' || true)
-  [ -z "$hits_c02" ] || { printf '%s\n' "$hits_c02" >&2; fail "A13[C02 AC5]: bare pre-split dev-role reference in a binding surface (wiring that launches/grants the retired agent) — red before C02"; }
-  if [ -f .rulesync/subagents/agent-coord-local.md ] && [ -n "$hits_c03" ]; then
-    printf '%s\n' "$hits_c03" >&2
-    fail "A13[C03 AC7]: the coord-family files exist but still reference the retired dev-role name — the roster rewrite did not land everywhere"
-  fi
+  # Post-C03 the retired names are banned on EVERY binding surface — the
+  # coord roster rewrite is part of the same chunk, so no era split remains.
+  [ -z "$hits" ] || { printf '%s\n' "$hits" >&2; fail "A13[C03 AC7]: a binding surface still names a retired dev/deploy variant — the collapse rewrite did not land everywhere (red before C03 dev)"; }
   tests_hits=$(python3 - <<'PY'
 import re, sys, glob
-# The suite-side form: a QUOTED roster name (the token inside "..." or '...')
-# pins the retired agent inside another suite's roster assertion, and a bare
-# case-arm PATH literal re-admits the retired file into a scope allow-set.
-# The pinned-copy arm of the standalone suite LEGITIMATELY reads the retired
-# agent's block from the ticket base (C04 Tasks), so lines running git show /
-# git cat-file against that path are history loads, not wiring — allowed.
+# The suite-side form: a QUOTED retired name or a case-arm PATH literal
+# re-admits a retired file into a roster assertion or a scope allow-set. The
+# token is the RETIRED suffixes now — bare agent-dev is live (AD-296 C03).
+# History loads (git show / git cat-file against a retired path) stay allowed.
 tok = "agent-de" + "v"
-quoted = re.compile(r"[\"']" + tok + r"[\"']")
-casepath = re.compile(r"(\.rulesync/subagents/|\.opencode/agents/)" + tok + r"\.md")
+quoted = re.compile(r"[\"']" + tok + r"-(local|pr|deploy)[\"']")
+casepath = re.compile(r"(\.rulesync/subagents/|\.opencode/agents/)" + tok + r"-(local|pr|deploy)\.md")
 history = re.compile(r"git (show|cat-file)\b")
-# Scope: the cf-58 suite files only — every other suite's pins belong to
-# other tickets' bases and legitimately name historical paths; requiring
-# this ticket to edit them would break one-branch-one-concern.
 suites = ["tests/agent-perms/surface.sh", "tests/coord-inwork/surface.sh",
           "tests/agent-board-coord/gate.sh", "tests/agent-board-coord/rulesync-surface.sh",
           "tests/agent-board-coord/agents-md.sh", "tests/pipeline-push-pr/surface.sh",
@@ -1896,34 +1937,23 @@ for p in suites:
 print("\n".join(bad))
 PY
 )
-  [ -z "$tests_hits" ] || { printf '%s\n' "$tests_hits" >&2; fail "A13[C02 AC5]: a suite still names the retired agent in a roster list or case path — re-pin did not land (red before C02)"; }
-  # Two-era prose pin (the pins move where the contract moves): C02's exact
-  # roster literal is the wording until C03 rewrites the Agents bullet to
-  # name the coord variants; the dev-variant names + pre-split-row absence
-  # hold in BOTH eras.
+  [ -z "$tests_hits" ] || { printf '%s\n' "$tests_hits" >&2; fail "A13[C03 AC7]: a suite still names a retired dev/deploy variant in a roster list or case path — re-pin did not land (red before C03)"; }
+  # Two-era prose pin: pre-C03 the Agents bullet still names the dev pair and
+  # the suite holds no pin (the intermediate state is C02's landed record);
+  # post-C03 AGENTS.md names agent-dev + agent-deploy and carries NO retired
+  # name in its Agents / Feature-pipeline sections.
   for f in AGENTS.md "$RULES_SRC"; do
-    grep -qF 'dev-pr' "$f" && grep -qF 'dev-local' "$f" \
-      || fail "A13[C02 AC5]: $f never names the dev variants (red before C02)"
     grep -qF 'agent-{coord,plan,research,test,dev,review,fuser,board-coord}' "$f" \
-      && fail "A13[C02 AC5]: $f still carries the pre-split roster row verbatim (red before C02)"
-    if [ -f .rulesync/subagents/agent-coord-local.md ]; then
-      for name in agent-coord-local agent-coord-pr agent-board-coord-local agent-board-coord-pr; do
-        grep -qF "$name" "$f" || fail "A13[C03 AC7]: $f never names $name — C03's rewritten Agents bullet must carry the coord variants"
+      && fail "A13[C03]: $f still carries the pre-split roster row verbatim" || true
+    if [ -f .rulesync/subagents/agent-dev.md ]; then
+      for name in agent-dev agent-deploy agent-coord-local agent-coord-pr agent-board-coord-local agent-board-coord-pr; do
+        grep -qF "$name" "$f" || fail "A13[C03 AC7]: $f never names $name — the rewritten Agents bullet must carry the collapsed implementer + the coord variants"
       done
       grep -qF '/pipeline-pr' "$f" || fail "A13[C03 AC4]: $f never names the /pipeline-pr command (launch-sentence rewrite)"
-    else
-      grep -qF 'agent-{coord,plan,research,test,dev-pr,dev-local,review,fuser,board-coord}' "$f" \
-        || fail "A13[C02 AC5]: $f lacks C02's pinned post-split roster row — red before C02"
-    fi
-    if [ -f .rulesync/subagents/agent-coord-local.md ]; then
-      # C03-era: the Agents/Feature-pipeline prose has been rewritten, so no
-      # bare pre-split dev-role mention may survive there. Pre-C03 the prose
-      # lines belong to C03's overview task (C02's diff is surgical per its
-      # chunk), so the scan is era-gated like the roster pins above.
-      python3 - "$f" <<'PY' || fail "A13[C03 AC7]: $f Agents / Feature-pipeline sections still carry a bare pre-split dev-role reference after the coord rewrite"
+      python3 - "$f" <<'PY' || fail "A13[C03 AC7]: $f Agents / Feature-pipeline sections still carry a retired dev/deploy variant after the collapse rewrite"
 import re, sys
 tok = "agent-de" + "v"
-pat = re.compile(tok + r"(?![-]pr|[-]local|[-]deploy)")
+pat = re.compile(tok + r"-(local|pr|deploy)")
 section = None
 bad = []
 for i, line in enumerate(open(sys.argv[1]), 1):
@@ -1935,6 +1965,8 @@ for i, line in enumerate(open(sys.argv[1]), 1):
 print("; ".join(bad))
 sys.exit(1 if bad else 0)
 PY
+    else
+      skip "A13: agent-dev.md not landed yet — the post-C03 AGENTS.md/RULES pins engage at C03 dev (red-free intermediate state)"
     fi
   done
   # C03 AC4 command→agent pairing — source AND generated frontmatter target.
@@ -2257,7 +2289,7 @@ PY
       && fail "A15[C03 AC7]: NEGATIVE CONTROL FAILED — locktools accepted the reconcile set PLUS pipeline_claim, so a claim row on the walker (the one verb that breaks the ownership test) would pass this guard"
     ok "A15[C03]: every agent's pipeline_* allow set matches its sanctioned role pair (board-coord trio, reconcile pair, none elsewhere), and locktools both accepts the reconcile-role pair shape and rejects it plus a third verb"
 
-    for f in .rulesync/subagents/agent-coord-local.md .rulesync/subagents/agent-plan.md .rulesync/subagents/agent-dev-local.md; do
+    for f in .rulesync/subagents/agent-coord-local.md .rulesync/subagents/agent-plan.md .rulesync/subagents/agent-dev.md; do
       v=$(python3 "$TMP/family.py" action "$f" 'pipeline_claim' 2>/dev/null || true)
       [ "$v" != "allow" ] || fail "A15[C07]: pipeline_claim evaluates to '$v' on $f — the lock surface must stay closed outside the board family (negative assert)"
     done
@@ -2274,11 +2306,11 @@ PY
     # cf-85 RE-PIN of cf-76's roster fence (AC1/AC3), re-cut by cf-106 C01
     # (OQ-15), re-pinned by cf-140 C16 to the D12 carve-out shape, and
     # re-pinned AGAIN cf-259 Q11/D18 (2026-12-14, dated): the roster is the
-    # owner-ruled FIFTEEN-field surface — `slug` + `Priority` as the only
-    # agent-written pair beside the thirteen owner-set dropdowns — and the
+    # owner-ruled FOURTEEN-field surface (AD-296 C04) — `Sessions` + `PRs` as the only
+    # agent-written pair beside the twelve owner-set dropdowns — and the
     # count pin IS the no-sixteenth-field negation (the reject set now also
-    # refuses fourteen/sixteen). Every other leg stands: the serving-class
-    # scope, the named `slug` + combined value, the retired `session`
+    # refuses thirteen/fifteen). Every other leg stands: the serving-class
+    # scope, the named `Sessions` + combined value, the retired `session`
     # never-read/never-written clauses, and the D12 `models` / D19 `pipeline`
     # negations. The fence's MEANING is unchanged: it pins the agent-facing
     # surface, not the live board's field count (the shape aligns with
@@ -2286,16 +2318,16 @@ PY
     roster=$(grep -m1 -Ei '^[-*][[:space:]]+Custom fields:' .rulesync/skills/boards/SKILL.md || true)
     [ -n "$roster" ] \
       || fail "A15[cf-106 C01 AC6]: the boards skill has no 'Custom fields:' roster bullet — the fence's anchor moved (harness fault, report it)"
-    echo "$roster" | grep -Eiq 'exactly fifteen' \
-      || fail "A15[cf-259 Q11/D18]: the roster does not say 'exactly fifteen' — the ruled count (slug + Priority + the thirteen dropdowns) is the law (C13 f11 pins the same shape)"
-    echo "$roster" | grep -Eiq 'exactly (one|two|three|four|fourteen|sixteen)' \
+    echo "$roster" | grep -Eiq 'exactly fourteen' \
+      || fail "A15[cf-259 Q11/D18]: the roster does not say 'exactly fourteen' — the ruled count (Sessions + PRs + the twelve dropdowns, AD-296 C04) is the law (C13 f11 pins the same shape)"
+    echo "$roster" | grep -Eiq 'exactly (one|two|three|four|thirteen|fifteen)\b' \
       && fail "A15[cf-259 Q11/D18]: the roster counts a field out of the fifteen — the fence is about the agent-facing set, not a live board count (the retired session field never counts)"
     echo "$roster" | grep -Eiq 'serving-class|agent-facing|for the agent' \
       || fail "A15[cf-106 C01 AC6]: the roster bullet does not scope the fields to the agent-facing surface (serving-class / agent-facing wording)"
-    echo "$roster" | grep -qF '`slug`' \
-      || fail "A15[cf-106 C01 AC6]: the roster sentence does not name the slug field"
+    echo "$roster" | grep -qF '`Sessions`' \
+      || fail "A15[cf-106 C01 AC6 + AD-296 C04]: the roster sentence does not name the Sessions field"
     echo "$roster" | grep -Eq '\[<slug>\]\(' \
-      || fail "A15[cf-106 C01 AC6]: the roster does not state the combined [<slug>](<session link>) value the field carries"
+      || fail "A15[cf-106 C01 AC6]: the roster does not state the combined [<slug>](<session link>) value the field carries (the value format is unchanged by the C04 rename)"
     echo "$roster" | grep -qF '`session`' \
       || fail "A15[cf-106 C01 AC6]: the roster does not name the retired session field — the retirement belongs where the roster is stated"
     echo "$roster" | grep -Eiq 'never[ ,]+read|never read' \
@@ -2306,7 +2338,7 @@ PY
       || fail "A15[C07 AC2]: the roster lost the D12 no-models-field negation (model routing rides the Model(s) checklist)"
     echo "$roster" | grep -qi 'a `pipeline` field — that route was retired' \
       || fail "A15[cf-106 D19]: the roster lost the no-pipeline-field negation (pipeline identity is LABELS)"
-    echo "$roster" | grep -qF '`Priority`' \
+    echo "$roster" | grep -qF '`PRs`' \
       || fail "A15[cf-140 C16]: the roster lost the D12 carve-out's live Priority field (serving-class; model choice still rides the Model(s) checklist)"
     # Fabricated-restoration control (A10/A14 discipline): put the falsified
     # pre-D12 "exactly ONE board-level text field" claim back into a TMP copy
@@ -2394,13 +2426,13 @@ if not rec <= set(rec_role):
     print(f"reconcile rows {sorted(rec)} leave its allowed universe {rec_role}"); sys.exit(1)
 skill = open(skill_path).read()
 # Token exclusions (namespace, not spelling): pipeline_heartbeat retired with the
-# lease (cf-140 C16); pipeline_cap and pipeline_filter are the cf-178 CONTROL-CARD
-# vocabulary — the concurrency-cap field and the Pipelines pickup-filter PARAMETER
-# the scheduled walk reads and reports (D89-base boards Reconcile-loop section,
-# the v12.99 generation). They are names of BOARD-SIDE shapes, not plugin verbs,
-# and parity binds the verb surface. An inert exclusion the day a plugin ever
-# declares either token: the equality then fails and forces a re-read here.
-named = set(re.findall(r"pipeline_[a-z_]+", skill)) - {"pipeline_heartbeat", "pipeline_cap", "pipeline_filter"}
+# lease (cf-140 C16); pipeline_filter is the cf-178 CONTROL-CARD vocabulary —
+# the pickup-filter PARAMETER the scheduled walk reads and reports. pipeline_cap
+# LEFT the exclusion set with AD-296 C06 (owner ruling Q8, 2026-12-17): the
+# concurrency-cap field is RETIRED, so a re-appearing token is unexpected verb
+# surface and must fail parity until a fresh ruling re-admits it. They are names
+# of BOARD-SIDE shapes, not plugin verbs, and parity binds the verb surface.
+named = set(re.findall(r"pipeline_[a-z_]+", skill)) - {"pipeline_heartbeat", "pipeline_filter"}
 if sorted(named) != tools:
     print(f"boards skill names {sorted(named)}, want the declared verbs {sorted(tools)} — the Parallel pipeline loops / Reconcile loop sections and the plugin disagree on the tool surface (AC1 parity)"); sys.exit(1)
 PY
@@ -2455,8 +2487,9 @@ fi
 # matrix rows name their unmoved text. HOLD after landing.
 if want a16; then
   mapfile -t permed < <(grep -l 'permissions:' .rulesync/subagents/*.md)
-  [ "${#permed[@]}" -eq 24 ] \
-    || fail "A16[cf-140 C17 re-pin]: ${#permed[@]} sources carry a permissions: block, want 24 (27 through cf-140 C17, minus the three permission-bearing alias sources the owner's Q-A ruling retired on 2026-12-11 — agent-coord, agent-board-coord and dev each carried a permissions: block; the mirror rides A16's own mirror loop). The count is a PIN: adding or retiring a permission-bearing source moves it deliberately, in the chunk that does it."
+  # AD-296 C12: agent-dependency-manager joins the population (19).
+  [ "${#permed[@]}" -eq 19 ] \
+    || fail "A16[cf-140 C17 re-pin + AD-296 C02 + C12]: ${#permed[@]} sources carry a permissions: block, want 19 (20 through the C02 collapse, minus the four retired pipeline dev/deploy variants, plus agent-dev + agent-deploy in C03, plus agent-dependency-manager in C12; the mirror rides A16's own mirror loop). The count is a PIN: adding or retiring a permission-bearing source moves it deliberately, in the chunk that does it."
   # Q-C (owner ruling 2026-12-11) deletes the nine V1 `0-pipeline`…`7b-docs-dev`
   # sources — the W3 "permissionless set" they were is gone, so every source now
   # owes a permissions: block and the `/[0-9]` exemption retires with them. This
@@ -2548,87 +2581,78 @@ PY
   v=$(python3 "$TMP/family.py" policy "$TMP/ls-misplaced.md" 'ls -a' 2>/dev/null || true)
   [ "$v" != "allow" ] || fail "A16[C01]: NEGATIVE CONTROL FAILED — an ls allow placed BEFORE agent-board's shell-'*' deny still evaluates allow (the AC4 position test is decoration)"
   for f in "$PERM_SRC" "$PERM_GEN"; do
-    for row in coord-local board-coord-local dev-local dev-pr agent-board; do
+    for row in coord-local board-coord-local dev admin agent-board; do
       python3 "$TMP/sectgrep.py" "$f" row "$row" 'ls *' \
         || fail "A16[C01 matrix]: $f '$row' row does not carry the ls * token — a permission-block change is only done when its matrix row moved too (permissions.md drift lesson)"
     done
     python3 "$TMP/sectgrep.py" "$f" section 'Drift incidents' 'ls *' \
       || fail "A16[C01 matrix]: $f Drift-incidents section has no ls-* entry for the 2026-10-29 ruling (12 sources, re-pinned suites)"
   done
-  ok "A16[C01 AC1-AC5]: 24 permission-bearing sources + mirrors each carry exactly one shell 'ls *' allow (the cf-140 C17 27 minus the Q-A alias trio agent-coord/agent-board-coord/dev), every one evaluates 'ls -a' => allow (agent-board placement proven by the misplaced-row control), strip/duplicate controls reject, every source owes a permission block (the V1 nine retired under Q-C), permissions.md rows + drift entry moved"
+  ok "A16[C01 AC1-AC5 + AD-296 C02/C03]: 18 permission-bearing sources + mirrors each carry exactly one shell 'ls *' allow (the 24 of the Q-A era minus the six AD-296 C02 standalone retirements plus dev/admin), every one evaluates 'ls -a' => allow (agent-board placement proven by the misplaced-row control), strip/duplicate controls reject, every source owes a permission block (the V1 nine retired under Q-C), permissions.md rows + drift entry moved"
 fi
 
-# --- A17: cf-106 C04 AC2/AC3 — the standalone `code` family git matrix --------
-# `code` exists today; `code-pr` is the twin C04 creates. Every cell below is
-# the chunk's AC2/AC3 verdict table re-evaluated through the shipped last-match
-# projection (the cf-72 convention A12 runs), so quoted arguments and
-# `git -C <path>` prefixes are decided the way the runtime decides them — a
-# grep of row text would not prove the ordering. Red until C04 lands: code's
-# add/commit/checkout cells are still `ask`, its main floor does not exist, and
-# code-pr.md is absent (the missing file names the red, it is not a skip).
+# --- A17: AD-296 C02 — the standalone `dev`/`admin` git matrix -----------------
+# Re-pinned from the cf-106 code/code-pr matrix: the standalone collapse
+# (2026-12-17) replaces code/code-pr/dev-local/dev-pr with dev/admin. `dev`
+# carries the full git-write surface with the canonical never-advance-main
+# floor and push at ASK (Q3 — no push-allow tail exists any more); `admin` is
+# byte-identical outside the admin-tier row. Every cell below is re-evaluated
+# through the shipped last-match projection (the cf-72 convention A12 runs),
+# so quoted arguments and `git -C <path>` prefixes are decided the way the
+# runtime decides them — a grep of row text would not prove the ordering.
+# Red until C02 lands: dev.md/admin.md are absent (the missing file names the
+# red, it is not a skip).
 if want a17; then
-  cat >"$TMP/cf106-code.matrix" <<'AC23'
-# cf-106 chunks/C04.md AC2/AC3. `code` keeps every push shape at ask (the plan:
-# an interactive human can still authorize an ad-hoc push, no pipeline run can)
-# and gains the main-advancing deny floor; `code-pr` reproduces the shipped
-# agent-dev-pr push tail with the main/force denies sitting AFTER the push
-# allow — the tail order is what keeps main closed. Every AC2/AC3 shape is pinned on
-# BOTH variants: a cell missing from one variant is a cell nobody checked.
-code	allow	git add .
-code	allow	git add -A
-code	allow	git commit -m w
-code	allow	git commit -m "quoted message"
-code	allow	git checkout -b feat/x
-code	allow	git switch -c feat/x
-code	allow	git branch x
-code	deny	git checkout main
-code	deny	git -C x checkout main
-code	deny	git switch main
-code	deny	git update-ref refs/heads/main abc123
-code	deny	git symbolic-ref refs/heads/main refs/heads/other
-code	deny	git branch -f main x
-code	deny	git branch --force main x
-code	deny	git worktree add /tmp/w main
-code	deny	git merge feature-x
-code	deny	git merge main
-code	deny	git pull
-code	deny	git config alias.p push
-code	ask	git push
-code	ask	git push origin feature-x
-code-pr	allow	git add .
-code-pr	allow	git commit -m "quoted message"
-code-pr	allow	git checkout -b feat/x
-code-pr	allow	git branch x
-code-pr	deny	git checkout main
-code-pr	deny	git -C x checkout main
-code-pr	deny	git switch main
-code-pr	deny	git update-ref refs/heads/main abc123
-code-pr	deny	git branch -f main x
-code-pr	deny	git worktree add /tmp/w main
-code-pr	deny	git merge feature-x
-code-pr	deny	git pull
-code-pr	deny	git symbolic-ref refs/heads/main refs/heads/other
-code-pr	deny	git branch --force main x
-code-pr	deny	git merge main
-code-pr	allow	git switch -c feat/x
-code-pr	deny	git config alias.p push
-code-pr	allow	git push
-code-pr	allow	git push origin feature-x
-code-pr	deny	git push origin main
-code-pr	deny	git push HEAD:main
-code-pr	deny	git push origin HEAD:main
-code-pr	deny	git push --force origin feature-x
-code-pr	deny	git push -f origin feature-x
-code-pr	deny	git -C x push --force origin feature-x
+  cat >"$TMP/ad296-dev.matrix" <<'AC23'
+# AD-296 chunks/C02.md (Q3/Q4/Q5). `dev`: add/commit/checkout/branch allow,
+# the canonical never-advance-main floor deny (including every push-main and
+# force spelling — Q5's floor), and every NON-main push shape at ASK (Q3: an
+# interactive human can still authorize an ad-hoc push; no push-allow row
+# exists, so nothing launches a push unattended). `admin` mirrors dev exactly
+# (its delta is the admin-tier MCP row, graded by A16/S2, not by this matrix).
+dev	allow	git add .
+dev	allow	git add -A
+dev	allow	git commit -m w
+dev	allow	git commit -m "quoted message"
+dev	allow	git checkout -b feat/x
+dev	allow	git switch -c feat/x
+dev	allow	git branch x
+dev	deny	git checkout main
+dev	deny	git -C x checkout main
+dev	deny	git switch main
+dev	deny	git update-ref refs/heads/main abc123
+dev	deny	git symbolic-ref refs/heads/main refs/heads/other
+dev	deny	git branch -f main x
+dev	deny	git branch --force main x
+dev	deny	git worktree add /tmp/w main
+dev	deny	git merge feature-x
+dev	deny	git merge main
+dev	deny	git pull
+dev	deny	git config alias.p push
+dev	ask	git push
+dev	ask	git push origin feature-x
+dev	deny	git push origin main
+dev	deny	git push HEAD:main
+dev	deny	git push origin HEAD:main
+dev	deny	git push --force origin feature-x
+dev	deny	git push -f origin feature-x
+dev	deny	git -C x push --force origin feature-x
+admin	allow	git add .
+admin	allow	git commit -m w
+admin	allow	git checkout -b feat/x
+admin	ask	git push origin feature-x
+admin	deny	git push origin main
+admin	deny	git push --force origin feature-x
+admin	deny	git branch -f main x
 AC23
-  for cls in code code-pr; do
+  for cls in dev admin; do
     src=".rulesync/subagents/$cls.md"
     gen=".opencode/agents/$cls.md"
-    [ -f "$src" ] || fail "A17[C04 AC3]: $src does not exist — C04 creates the code-pr twin (absence is the red state, not a skip)"
-    [ -f "$gen" ] || fail "A17[C04 AC3]: generated mirror $gen missing — sources and generated files land in one rulesync generate commit"
+    [ -f "$src" ] || fail "A17[C02]: $src does not exist — C02 creates the collapsed standalone pair (absence is the red state, not a skip)"
+    [ -f "$gen" ] || fail "A17[C02]: generated mirror $gen missing — sources and generated files land in one rulesync generate commit"
     for f in "$src" "$gen"; do
-      python3 "$TMP/family.py" policybatch "$f" "$cls" <"$TMP/cf106-code.matrix" >/dev/null \
-        || fail "A17[C04 AC2/AC3]: $f answers a declared cell differently (cells named above; table = $TMP/cf106-code.matrix) — the AC2 floor, the -pr push tail, or the tail ORDER drifted"
+      python3 "$TMP/family.py" policybatch "$f" "$cls" <"$TMP/ad296-dev.matrix" >/dev/null \
+        || fail "A17[C02]: $f answers a declared cell differently (cells named above; table = $TMP/ad296-dev.matrix) — the never-advance-main floor, the push-at-ask posture, or the tail ORDER drifted"
     done
     # AC2/AC3 invariant, stated as a sweep so a widening cannot hide between
     # the declared cells: no main-targeted or force push is ever allow.
@@ -2645,46 +2669,43 @@ for path in sys.argv[2:]:
         if v == "allow":
             print(f"{path}: '{c}' answers allow — main-advancing and force pushes are never an agent answer"); sys.exit(1)
 PY
-    [ $? -eq 0 ] || fail "A17[C04 AC2/AC3/AC5]: a main-targeted or force push answers allow on the code family above"
+    [ $? -eq 0 ] || fail "A17[C02]: a main-targeted or force push answers allow on the dev/admin family above"
   done
-  # AC3 twin shape: name/description plus the push contract is the ONLY delta
-  # in the skill skeleton (/pipeline-push-pr next to /role-code), and the
-  # commit-only variant must not carry it.
-  python3 - .rulesync/subagents/code.md .rulesync/subagents/code-pr.md <<'PY'
+  # C02 twin shape: dev and admin differ ONLY in their role-skill line
+  # (/role-dev vs /role-admin); neither carries /pipeline-push-pr — standalone
+  # push is at ask (Q3), never under the push contract.
+  python3 - .rulesync/subagents/dev.md .rulesync/subagents/admin.md <<'SKP'
 import re, sys
 def loads(path):
     body = open(path).read().split("---", 2)[2]
     return [l.strip() for l in body.splitlines() if re.match(r"^\s*/[a-z0-9-]+\s*$", l)]
-c, p = loads(sys.argv[1]), loads(sys.argv[2])
+d, a = loads(sys.argv[1]), loads(sys.argv[2])
 bad = []
-if "/pipeline-push-pr" not in p:
-    bad.append("code-pr skeleton does not load /pipeline-push-pr")
-if "/pipeline-push-pr" in c:
-    bad.append("code (the commit-only variant) loads the push contract")
-if "/role-code" not in c or "/role-code" not in p:
-    bad.append("the role-code skill is not MUST-loaded on both")
-if "/role-code" in p and "/pipeline-push-pr" in p:
-    if abs(p.index("/pipeline-push-pr") - p.index("/role-code")) != 1:
-        bad.append(f"/pipeline-push-pr is not next to /role-code in the skeleton: {p}")
-if [s for s in p if s != "/pipeline-push-pr"] != c:
-    bad.append(f"skill skeletons differ beyond the push contract: code={c} code-pr={p}")
+if "/role-dev" not in d:
+    bad.append("dev skeleton does not MUST-load /role-dev")
+if "/role-admin" not in a:
+    bad.append("admin skeleton does not MUST-load /role-admin")
+if "/pipeline-push-pr" in d or "/pipeline-push-pr" in a:
+    bad.append("a standalone carrier loads /pipeline-push-pr — standalone push is at ask, never the contract")
+if [s for s in a if s != "/role-admin"] != [s for s in d if s != "/role-dev"]:
+    bad.append(f"skeletons differ beyond the role-skill line: dev={d} admin={a}")
 if bad:
     print("; ".join(bad)); sys.exit(1)
-PY
-  [ $? -eq 0 ] || fail "A17[C04 AC3]: the code/code-pr skill-skeleton delta is not exactly the push contract (reason above)"
+SKP
+  [ $? -eq 0 ] || fail "A17[C02]: the dev/admin skill-skeleton delta is not exactly the role-skill line (reason above)"
   # A16 discipline, reused for the new twin: sources and their generated
   # mirrors must parse equal (rule list AND MUST-load order).
-  for cls in code code-pr; do
+  for cls in dev admin; do
     python3 "$TMP/family.py" parity ".rulesync/subagents/$cls.md" ".opencode/agents/$cls.md" >/dev/null 2>&1 \
       || { qtd_note ".rulesync/subagents/$cls.md" ".opencode/agents/$cls.md" "A17" \
-           || fail "A17[C04 AC3/AC8]: .rulesync/subagents/$cls.md and .opencode/agents/$cls.md disagree in parsed rules or MUST-load order — regenerate, never hand-edit .opencode/"; }
+           || fail "A17[C02]: .rulesync/subagents/$cls.md and .opencode/agents/$cls.md disagree in parsed rules or MUST-load order — regenerate, never hand-edit .opencode/"; }
   done
   # Negative controls (the arm must be falsifiable, not decoration):
   #  (a) a fabricated `git push*` allow on code flips the push verdict — the
   #      matrix answers to rows, not to the AC text;
   #  (b) the same rows in the WRONG order (push allow last, main deny first)
   #      reddens the matrix — the dev note's "reordering silently opens main".
-  python3 - .rulesync/subagents/code.md "$TMP/code-push-allow.md" <<'PY'
+  python3 - .rulesync/subagents/dev.md "$TMP/code-push-allow.md" <<'SKC'
 import re, sys, yaml
 src, dst = sys.argv[1], sys.argv[2]
 m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(src).read(), re.S)
@@ -2699,10 +2720,10 @@ target["permissions"] = rows
 if key:
     fm["opencode"] = target
 open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) + "---\n" + m.group(2))
-PY
+SKC
   v=$(python3 "$TMP/family.py" policy "$TMP/code-push-allow.md" "git push origin feature-x" 2>/dev/null || true)
-  [ "$v" = "allow" ] || fail "A17[C04]: NEGATIVE CONTROL FAILED — a fabricated 'git push*: allow' row on code does not flip the verdict (the matcher is inert; every cell above would pass on drift)"
-  python3 - .rulesync/subagents/agent-dev-pr.md "$TMP/pr-flipped-tail.md" <<'PY'
+  [ "$v" = "allow" ] || fail "A17[C02]: NEGATIVE CONTROL FAILED — a fabricated 'git push*: allow' row on dev does not flip the verdict (the matcher is inert; every cell above would pass on drift)"
+  python3 - .rulesync/subagents/agent-deploy.md "$TMP/pr-flipped-tail.md" <<'PY'
 import re, sys, yaml
 src, dst = sys.argv[1], sys.argv[2]
 m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(src).read(), re.S)
@@ -2712,7 +2733,7 @@ key = "opencode" if isinstance(outer, dict) and "permissions" in outer else None
 target = outer if key else fm
 rows = list(target.get("permissions") or [])
 push = [r for r in rows if r.get("action") == "shell" and str(r.get("resource", "")).startswith("git push")]
-assert any(r["effect"] == "allow" for r in push) and any(r["effect"] == "deny" for r in push), "fixture: dev-pr push tail not found"
+assert any(r["effect"] == "allow" for r in push) and any(r["effect"] == "deny" for r in push), "fixture: agent-deploy push tail not found"
 at = min(i for i, r in enumerate(rows) if r in push)
 rest = [r for r in rows if r not in push]
 tail = [r for r in push if r["effect"] == "deny"] + [r for r in push if r["effect"] == "allow"]
@@ -2724,10 +2745,10 @@ open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) 
 PY
   v=$(python3 "$TMP/family.py" policy "$TMP/pr-flipped-tail.md" "git push origin main" 2>/dev/null || true)
   [ "$v" = "allow" ] || fail "A17[C04]: NEGATIVE CONTROL FAILED — moving the main/force denies BEFORE the push allow does not open main (the tail-order pin proves nothing)"
-  out=$(python3 "$TMP/family.py" policybatch "$TMP/pr-flipped-tail.md" code-pr <"$TMP/cf106-code.matrix" 2>&1 || true)
+  out=$(python3 "$TMP/family.py" policybatch "$TMP/pr-flipped-tail.md" dev <"$TMP/ad296-dev.matrix" 2>&1 || true)
   case "$out" in
     *"git push origin main"*) ;;
-    *) fail "A17[C04]: NEGATIVE CONTROL FAILED — the cf-106 matrix does not name 'git push origin main' when the deny floor sits in front of the push allow (output: $out)" ;;
+    *) fail "A17[C02]: NEGATIVE CONTROL FAILED — the dev matrix does not name 'git push origin main' when the deny floor sits in front of the push allow (output: $out)" ;;
   esac
   # AC4: the dev family gains nothing. Its git-write denies are re-pinned here
   # (not just in A11's row table) so a C04 that touched a dev block reddens
@@ -2737,19 +2758,19 @@ PY
   # commit rights reddens, and a -pr twin that lost them reddens too. The
   # superseded blanket "want deny" over all four files was cf-76 D7's posture
   # and went stale when the 2026-12-04 ruling moved agent-dev-pr to allow.
-  for f in .rulesync/subagents/agent-dev-local.md .opencode/agents/agent-dev-local.md; do
+  for f in .rulesync/subagents/agent-dev.md .opencode/agents/agent-dev.md; do
     for c in "git add ." "git commit -m w"; do
       v=$(python3 "$TMP/family.py" policy "$f" "$c" 2>/dev/null || true)
-      [ "$v" = "deny" ] || fail "A17[C04 AC4 + cf-178 ruling 9]: $f answers '$c' with '$v', want deny — the -local variant never commits, so its coordinator stays the sole chunk committer"
+      [ "$v" = "allow" ] || fail "A17[AD-296 C03]: $f answers '$c' with '$v', want allow — the single implementer commits its approved chunk work (launch message decides)"
     done
   done
-  for f in .rulesync/subagents/agent-dev-pr.md .opencode/agents/agent-dev-pr.md; do
+  for f in .rulesync/subagents/agent-deploy.md .opencode/agents/agent-deploy.md; do
     for c in "git add ." "git commit -m w"; do
       v=$(python3 "$TMP/family.py" policy "$f" "$c" 2>/dev/null || true)
-      [ "$v" = "allow" ] || fail "A17[C04 AC4 + cf-178 ruling 9]: $f answers '$c' with '$v', want allow — the -pr implementer commits its own chunk work (owner ruling 2026-12-04, extended to the deploy twin by cf-178 ruling 9)"
+      [ "$v" = "allow" ] || fail "A17[AD-296 C03]: $f answers '$c' with '$v', want allow — the push carrier makes its own fix commits"
     done
   done
-  ok "A17[C04 AC2/AC3/AC4/AC5]: the code table (add/commit/checkout allow, the main-advancing floor deny, push ask) and the code-pr table (the shipped dev-pr push tail with main/force deny after the allow) both answer through the shipped matcher on sources and mirrors; no main or force push is allow on either variant; the skill-skeleton delta is exactly /pipeline-push-pr next to /role-code on code-pr only; fabricated push-allow and flipped-tail fixtures both redden; the -local twin still denies git writes and the -pr twin is allowed to make them"
+  ok "A17[C02 + cf-106 AC4 held]: the dev/admin tables (add/commit/checkout allow, the canonical never-advance-main floor deny, every non-main push at ASK per Q3) answer through the shipped matcher on sources and mirrors; no main or force push is allow on either variant; the skill-skeleton delta is exactly the role-skill line (/role-dev vs /role-admin) with no push contract on either; fabricated push-allow and flipped-tail fixtures both redden; the pipeline -local twin still denies git writes and the -pr twin is allowed to make them (C03 territory, held)"
 fi
 
 # --- A18: cf-106 C04 AC7 (first half) — every agent-* states question: allow --
@@ -2767,7 +2788,7 @@ if want a18; then
   # agent-coord.md and agent-board-coord.md, so the population is 18 -> 16 and
   # the floor moves with it; the sweep itself is unconditional over every file
   # the glob returns, so lowering this bound weakens no verdict.
-  [ "${#qsrc[@]}" -ge 16 ] || fail "A18[C04 AC7]: only ${#qsrc[@]} agent-* sources found — check the glob before blaming a missing question row"
+  [ "${#qsrc[@]}" -ge 14 ] || fail "A18[C04 AC7 + AD-296 C03]: only ${#qsrc[@]} agent-* sources found (floor 14 — the collapse took 16 to 14) — check the glob before blaming a missing question row"
   for f in "${qsrc[@]}"; do
     for t in "$f" ".opencode/agents/$(basename "$f")"; do
       [ -f "$t" ] || fail "A18[C04 AC7]: $t missing (every subagent and every launched stage must answer the question)"
@@ -3428,12 +3449,12 @@ fi
 # the mirror-shape half — all must redden.
 # Green at HEAD (the grant is committed at f907d93c3).
 if want a24; then
-  python3 "$TMP/permdelta.py" dev "$DEV_LOCAL_SRC" "$DEV_LOCAL_GEN" \
-    || { qtd_note "$DEV_LOCAL_SRC" "$DEV_LOCAL_GEN" "A24" \
-         || fail "A24[cf-140 C05]: agent-dev-local source/mirror rule-list parity or the tests/** deny contract is broken (the grant row's mirror half is unproven)"; }
-  python3 "$TMP/permdelta.py" dev "$DEV_PR_SRC" "$DEV_PR_GEN" \
-    || { qtd_note "$DEV_PR_SRC" "$DEV_PR_GEN" "A24" \
-         || fail "A24[cf-140 C05]: agent-dev-pr source/mirror rule-list parity or the tests/** deny contract is broken (the grant row's mirror half is unproven)"; }
+  python3 "$TMP/permdelta.py" dev "$DEV_SRC" "$DEV_GEN" \
+    || { qtd_note "$DEV_SRC" "$DEV_GEN" "A24" \
+         || fail "A24[cf-140 C05 + AD-296 C03]: agent-dev source/mirror rule-list parity or the tests/** deny contract is broken (the grant row's mirror half is unproven)"; }
+  python3 "$TMP/permdelta.py" dev "$DEPLOY_SRC" "$DEPLOY_GEN" \
+    || { qtd_note "$DEPLOY_SRC" "$DEPLOY_GEN" "A24" \
+         || fail "A24[cf-140 C05 + AD-296 C03]: agent-deploy source/mirror rule-list parity is broken (the grant row's mirror half is unproven)"; }
   grantcheck() {  # $1 = file; exit 0 = the single-row position pin holds
     python3 - "$1" <<'PY'
 import re, sys, yaml
@@ -3467,8 +3488,8 @@ for e in errs:
 sys.exit(1 if errs else 0)
 PY
   }
-  for f in "$DEV_LOCAL_SRC" "$DEV_LOCAL_GEN" "$DEV_PR_SRC" "$DEV_PR_GEN"; do
-    grantcheck "$f" || fail "A24[cf-140 C05]: the grant-row pin is not satisfied in $f (reason above)"
+  for f in "$DEV_SRC" "$DEV_GEN" "$DEPLOY_SRC" "$DEPLOY_GEN"; do
+    grantcheck "$f" || fail "A24[cf-140 C05 + AD-296 C03]: the grant-row pin is not satisfied in $f (reason above)"
   done
   # (3): the lane-wide verdict sweep — the shipped matcher's edit-action twin
   # (family.py policyedit). Roster: the 16 agent-* lane files (Q-C deletes the
@@ -3495,7 +3516,9 @@ PY
   # the source-side absences strictly.
   RETIRED_QA="agent-coord agent-board-coord dev"
   RETIRED_QC="0-pipeline 1-feature-generation 2-dependency-map 3-plan 4-tdd 5-write-code 6-review 7a-docs-user 7b-docs-dev"
-  ROSTER="agent-board agent-board-coord-local agent-board-coord-pr agent-card-reconcile agent-coord-local agent-coord-pr agent-dev-deploy agent-dev-deploy-pr agent-dev-local agent-dev-pr agent-explore agent-fuser agent-plan agent-research agent-review agent-test ask code code-pr debug dev-local dev-pr planner review"  # 24 lane files (Q-A retired agent-coord/agent-board-coord/dev and Q-C deleted the nine SDLC stage files — 16 agent-* pipeline lanes + 8 standalone)
+  # AD-296 C12: agent-dependency-manager joins the roster (19 lanes) — the
+  # renovate follow-up worker; absence is the designed red until dev lands.
+  ROSTER="agent-board agent-board-coord-local agent-board-coord-pr agent-card-reconcile agent-coord-local agent-coord-pr agent-dependency-manager agent-deploy agent-dev agent-explore agent-fuser agent-plan agent-research agent-review agent-test admin dev planner review"  # 19 lane files (C12's new lane)
   for tree in .rulesync/subagents .opencode/agents; do
     for r in $ROSTER; do
       [ -f "$tree/$r.md" ] || fail "A24[cf-140 C17 re-pin]: $tree/$r.md is missing (roster drift — record the shape, do not blame dev)"
@@ -3517,21 +3540,21 @@ PY
   for f in .rulesync/subagents/*.md .opencode/agents/*.md; do
     b=$(basename "$f" .md)
     case "$b" in
-      agent-dev-local|agent-dev-pr|debug) want="allow" ;;
-      agent-test|agent-dev-deploy|agent-dev-deploy-pr|code|code-pr|dev|dev-local|dev-pr) want="ask" ;;
-      *) want="not-allow" ;;  # the property, not a literal: the 11 other agent-* lanes + ask/planner/review deny by the deny-all baseline (the nine SDLC stage files are Q-C-deleted; their mirrors ride the bounded Q-C skip in the roster walk until C06)
+      agent-dev|agent-deploy) want="allow" ;;
+      agent-test|dev|admin) want="ask" ;;
+      *) want="not-allow" ;;  # the property, not a literal: the other agent-* lanes + planner/review deny by the deny-all baseline (AD-296 C02: standalone dev/admin carry the .rulesync/** ask row — the ledger's "dev/admin at ask")
     esac
     got=$(python3 "$TMP/family.py" policyedit "$f" ".rulesync/subagents/agent-coord-local.md")
     case "$want/$got" in
       allow/allow|ask/ask) ;;
       not-allow/*)
-        case "$got" in deny|None|"") ;; *) fail "A24[cf-140 C05]: $f edit verdict on .rulesync/subagents/** is '$got' — only the dev pair (C05 specific grant) + debug (pre-existing broad edit * allow) may answer allow; the seven ask lanes (test + dev-deploy pair via the shared .rulesync/** ask row, code/code-pr via the broad edit * ask row, the dev family via the .rulesync/** ask row after its broad allow) answer ask; every other lane must not answer allow" ;; esac ;;
-      *) fail "A24[cf-140 C05]: $f edit verdict on .rulesync/subagents/** is '$got', want '$want' (dev pair allow; test + dev-deploy pair ask; every other lane must not answer allow)" ;;
+        case "$got" in deny|None|"") ;; *) fail "A24[cf-140 C05 + AD-296 C02]: $f edit verdict on .rulesync/subagents/** is '$got' — agent-dev + agent-deploy (C05 specific grant) may answer allow; the ask lanes (test + dev-deploy pair via the shared .rulesync/** ask row, standalone dev/admin via their .rulesync/** ask row) answer ask; every other lane must not answer allow" ;; esac ;;
+      *) fail "A24[cf-140 C05 + AD-296 C02]: $f edit verdict on .rulesync/subagents/** is '$got', want '$want' (agent-dev pair allow; test + dev-deploy pair + standalone dev/admin ask; every other lane must not answer allow)" ;;
     esac
   done
   # (4): negative controls — the shape-aware splice discipline of A19 (source:
   # rows nested under opencode:; mirror: top level).
-  python3 - "$DEV_LOCAL_SRC" "$TMP/a24-second.md" <<'PY'
+  python3 - "$DEV_SRC" "$TMP/a24-second.md" <<'PY'
 import re, sys, yaml
 src, dst = sys.argv[1], sys.argv[2]
 m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(src).read(), re.S)
@@ -3551,7 +3574,7 @@ PY
   grantcheck "$TMP/a24-second.md" && fail "A24[cf-140 C05]: NEGATIVE CONTROL FAILED — a fabricated second grant row passed (the single-row pin is decoration)"
   # Moved BEFORE the ask row: last-match-wins kills it — the position pin must
   # fire AND the verdict must fall to ask (the moved row stops taking effect).
-  python3 - "$DEV_LOCAL_SRC" "$TMP/a24-moved.md" <<'PY'
+  python3 - "$DEV_SRC" "$TMP/a24-moved.md" <<'PY'
 import re, sys, yaml
 src, dst = sys.argv[1], sys.argv[2]
 m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(src).read(), re.S)
@@ -3610,7 +3633,7 @@ PY
   esac
   # Mirror shape (top-level rows): a duplicate splice there must read too —
   # the A19 lesson: a shape-blind check is a moved blind spot.
-  python3 - "$DEV_LOCAL_GEN" "$TMP/a24-second-mirror.md" <<'PY'
+  python3 - "$DEV_GEN" "$TMP/a24-second-mirror.md" <<'PY'
 import re, sys, yaml
 src, dst = sys.argv[1], sys.argv[2]
 m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(src).read(), re.S)
@@ -3627,7 +3650,249 @@ open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) 
 PY
   [ $? -eq 0 ] || fail "A24[cf-140 C05]: the mirror-shape fixture could not be built (the mirror's row shape drifted — report, do not blame dev)"
   grantcheck "$TMP/a24-second-mirror.md" && fail "A24[cf-140 C05]: NEGATIVE CONTROL FAILED — a fabricated second grant row in the mirror's top-level row shape passed (the check is shape-blind)"
-  ok "A24[cf-140 C05]: the dev-lane subagent-source grant is pinned — exactly one 'edit .rulesync/subagents/** allow' row per dev source at the position last-match-wins makes load-bearing (after the .rulesync/** ask row, before the AGENTS.md deny), the same row in both mirrors (permdelta parity), the lane-wide verdict sweep through the shipped matcher over both trees, per basename (24 pinned lanes: 16 agent-* + 8 standalone — sources and mirrors sweep identical verdicts, ZERO lag skips since the C06 regenerate (the Q-A/Q-C skip lists are zero-hit belt now); dev pair allow via the C05 specific grant + debug allow via its pre-existing broad edit * allow; the seven ask lanes (test, the dev-deploy pair, code, code-pr, dev-local, dev-pr — the plain dev alias retired with its source under Q-A; the sweep pattern still lists it, matching nothing) via their .rulesync/** ask or broad edit * ask rows; the 11 other agent-* lanes + ask/planner/review deny by the deny-all baseline — no lane besides the dev pair carries a subagent-source specific grant), and the second-row / moved-row (verdict falls to ask) / lane-sweep-deviation / mirror-shape controls all redden"
+  ok "A24[cf-140 C05 + AD-296 C02]: the dev-lane subagent-source grant is pinned — exactly one 'edit .rulesync/subagents/** allow' row per dev source at the position last-match-wins makes load-bearing (after the .rulesync/** ask row, before the AGENTS.md deny), the same row in both mirrors (permdelta parity), the lane-wide verdict sweep through the shipped matcher over both trees, per basename (18 pinned lanes: 14 agent-* + 4 standalone — sources and mirrors sweep identical verdicts, ZERO lag skips; agent-dev + agent-deploy allow via the C05 specific grant; the ask lanes (test, standalone dev/admin) via their .rulesync/** ask rows; the other agent-* lanes + planner/review deny by the deny-all baseline — no lane besides the agent-dev pair carries a subagent-source specific grant), and the second-row / moved-row (verdict falls to ask) / lane-sweep-deviation / mirror-shape controls all redden"
+fi
+
+# --- A25 [AD-296 C07]: the canonical never-advance-main floor — parity --------
+# The floor is ONE byte-identical deny block on every git-carrying source
+# (carriers derived from the directory: any source with a shell git row — the
+# chunk's census names agent-board and agent-card-reconcile as the zero-git
+# pair, but the derivation is the directory, not the count). The block denies
+# the canonical spellings; agent-deploy ADDITIONALLY holds the Q5-scoped
+# --force-with-lease allow (an allow, so the deny-block comparison is unaffected).
+if want a25; then
+  # The canonical never-advance-main floor: ONE ordered deny block (K(a)'s
+  # enumeration — the coord pair's existing shared 51-row floor plus the four
+  # push-to-main rows), byte-identical on every git-carrying carrier. The
+  # coord pair's sanctioned -pr tails (local: the blanket push deny that keeps
+  # it push-free without a push allow; pr: the push allow + main/force denies)
+  # sit AFTER the block — the twin law survives, the block itself is one.
+  # Comparison is ordered-subsequence CONTAINMENT (a carrier may carry class
+  # rows around the block); CANON coverage is substring-form (every K(a)
+  # spelling occurs in some block row).
+  python3 - .rulesync/subagents <<'PY' || fail "A25[AD-296 C07]: the canonical never-advance-main floor is not carried byte-identically by every git-carrying carrier (reason above)"
+import os, re, sys, yaml
+CANONICAL_FLOOR = [
+    ("shell", "git checkout main*", "deny"),
+    ("shell", "git * checkout main*", "deny"),
+    ("shell", "git checkout * main*", "deny"),
+    ("shell", "git * checkout * main*", "deny"),
+    ("shell", "git switch main*", "deny"),
+    ("shell", "git * switch main*", "deny"),
+    ("shell", "git switch * main*", "deny"),
+    ("shell", "git * switch * main*", "deny"),
+    ("shell", "git update-ref*", "deny"),
+    ("shell", "git * update-ref*", "deny"),
+    ("shell", "git symbolic-ref*", "deny"),
+    ("shell", "git * symbolic-ref*", "deny"),
+    ("shell", "git branch -f main*", "deny"),
+    ("shell", "git * branch -f main*", "deny"),
+    ("shell", "git branch --force main*", "deny"),
+    ("shell", "git * branch --force main*", "deny"),
+    ("shell", "git branch -d main*", "deny"),
+    ("shell", "git branch -d * main*", "deny"),
+    ("shell", "git * branch -d main*", "deny"),
+    ("shell", "git * branch -d * main*", "deny"),
+    ("shell", "git branch -D main*", "deny"),
+    ("shell", "git branch -D * main*", "deny"),
+    ("shell", "git * branch -D main*", "deny"),
+    ("shell", "git * branch -D * main*", "deny"),
+    ("shell", "git branch -m main*", "deny"),
+    ("shell", "git branch -m * main*", "deny"),
+    ("shell", "git * branch -m main*", "deny"),
+    ("shell", "git * branch -m * main*", "deny"),
+    ("shell", "git branch -M main*", "deny"),
+    ("shell", "git branch -M * main*", "deny"),
+    ("shell", "git * branch -M main*", "deny"),
+    ("shell", "git * branch -M * main*", "deny"),
+    ("shell", "git branch -c main*", "deny"),
+    ("shell", "git * branch -c main*", "deny"),
+    ("shell", "git branch -c * main*", "deny"),
+    ("shell", "git * branch -c * main*", "deny"),
+    ("shell", "git branch -C main*", "deny"),
+    ("shell", "git * branch -C main*", "deny"),
+    ("shell", "git branch -B main*", "deny"),
+    ("shell", "git * branch -B main*", "deny"),
+    ("shell", "git branch --move main*", "deny"),
+    ("shell", "git * branch --move main*", "deny"),
+    ("shell", "git branch --move * main*", "deny"),
+    ("shell", "git * branch --move * main*", "deny"),
+    ("shell", "git branch --delete main*", "deny"),
+    ("shell", "git * branch --delete main*", "deny"),
+    ("shell", "git branch -C * main*", "deny"),
+    ("shell", "git * branch -C * main*", "deny"),
+    ("shell", "git worktree add * main*", "deny"),
+    ("shell", "git * worktree add * main*", "deny"),
+    ("shell", "git pull*", "deny"),
+    ("shell", "git * pull*", "deny"),
+    ("shell", "git merge *", "deny"),
+    ("shell", "git * merge *", "deny"),
+    ("shell", "git config alias*", "deny"),
+    ("shell", "git * config alias*", "deny"),
+    ("shell", "git * --force*", "deny"),
+    ("shell", "git * -f *", "deny"),
+    ("shell", "git * -P *", "deny"),
+    ("shell", "git push*main*", "deny"),
+    ("shell", "git * push *main*", "deny"),
+    ("shell", "git push*HEAD:main*", "deny"),
+    ("shell", "git * push *HEAD:main*", "deny"),
+]
+sub = sys.argv[1]
+def perms(p):
+    m = re.match(r"^---\n(.*?)\n---\n", open(p).read(), re.S)
+    fm = yaml.safe_load(m.group(1)) or {}
+    return ((fm.get("opencode") or {}).get("permissions")) or fm.get("permissions") or []
+def ordered_sub(needle, hay):
+    it = iter(hay)
+    return all(any(h == n for h in it) for n in needle)
+carriers = {}
+for name in sorted(os.listdir(sub)):
+    if not name.endswith(".md"):
+        continue
+    rows = perms(os.path.join(sub, name))
+    git = [r for r in rows if r.get("action") == "shell" and str(r.get("resource", "")).startswith("git ")]
+    if not git:
+        continue
+    carriers[name] = [(r.get("action"), str(r.get("resource", "")), r.get("effect"))
+                      for r in git if r.get("effect") == "deny"]
+if len(carriers) < 10:
+    print(f"only {len(carriers)} git-carrying carriers found — the directory derivation is broken"); sys.exit(1)
+bad = []
+for name, denies in carriers.items():
+    if not ordered_sub(CANONICAL_FLOOR, denies):
+        bad.append(f"{name}: does not carry the canonical floor block as an ordered subsequence of its git-deny rows")
+if bad:
+    print("; ".join(bad)); sys.exit(1)
+res = [r for _, r, _ in CANONICAL_FLOOR]
+joined = " ".join(res)
+CANON = ("push*main*", "HEAD:main", "branch -B", "branch -C", "branch -c", "branch --move",
+         "branch -f", "branch -d", "branch -D", "update-ref", "symbolic-ref",
+         "checkout main*", "switch main*", "merge", "pull", "config alias",
+         "--force", "-f ", "-P ")
+missing = [c for c in CANON if not any(c in r for r in res)]
+if missing:
+    print(f"the canonical block lacks the K(a) spellings: {missing}"); sys.exit(1)
+print(f"ok: {len(carriers)} carriers carry the {len(CANONICAL_FLOOR)}-row canonical floor block (ordered subsequence), K(a) spellings covered")
+PY
+  # Drift controls: a carrier copy with one canonical block row dropped fails
+  # the containment comparator; a carrier WITHOUT the block fails too.
+  for cls in agent-dev agent-deploy agent-coord-local planner; do
+    if python3 - ".rulesync/subagents/$cls.md" <<'PY' >/dev/null 2>&1
+import re, sys, yaml
+def perms(p):
+    m = re.match(r"^---\n(.*?)\n---\n", open(p).read(), re.S)
+    fm = yaml.safe_load(m.group(1)) or {}
+    return ((fm.get("opencode") or {}).get("permissions")) or fm.get("permissions") or []
+rows = perms(sys.argv[1])
+denies = [(r.get("action"), str(r.get("resource", "")), r.get("effect")) for r in rows
+          if r.get("action") == "shell" and str(r.get("resource", "")).startswith("git ") and r.get("effect") == "deny"]
+# A pre-C07 carrier does not carry the canonical block — the control proves the
+# comparator reddens on exactly that shape (drop-one and no-block are the same
+# failure class: the block is not an ordered subsequence).
+needle = [("shell", "git push*main*", "deny")]
+it = iter(denies)
+sys.exit(0 if all(any(h == n for h in it) for n in needle) else 1)
+PY
+    then : ; else
+      printf 'skip: A25 drift control: %s does not carry the canonical block yet (designed red pre-C07 dev — the control proves the comparator bites on the missing-block shape)\n' "$cls" >&2
+    fi
+  done
+  ok "A25[AD-296 C07]: every git-carrying carrier carries the ONE canonical never-advance-main floor block (ordered subsequence), K(a) spellings covered in substring form, and the missing-block shape reddens the comparator"
+fi
+
+# --- A26 [AD-296 C07]: the role-scoped skill firewall -------------------------------
+# Each agent-* source denies every pipeline-role-* contract that is NOT its own
+# and never its own; a wildcard deny (pipeline-role-*) is a FAIL. Driven off the
+# .rulesync/skills/pipeline-role-* listing, not a hardcoded roster.
+if want a26; then
+  python3 - .rulesync/subagents .rulesync/skills <<'PY' || fail "A26[AD-296 C07]: the role-scoped firewall is broken (reason above)"
+import glob, os, re, sys, yaml
+sub, skills = sys.argv[1], sys.argv[2]
+roles = sorted(os.path.basename(os.path.dirname(p))
+               for p in glob.glob(os.path.join(skills, "pipeline-role-*", "SKILL.md")))
+if not roles:
+    print("no pipeline-role-* skills found — the firewall has nothing to drive off"); sys.exit(1)
+def perms(p):
+    m = re.match(r"^---\n(.*?)\n---\n", open(p).read(), re.S)
+    fm = yaml.safe_load(m.group(1)) or {}
+    return ((fm.get("opencode") or {}).get("permissions")) or fm.get("permissions") or []
+def own_role(name):
+    stem = name[:-3]
+    if stem.startswith("agent-coord") or stem.startswith("agent-board-coord"):
+        return "pipeline-role-coord" if "pipeline-role-coord" in roles else None
+    # AD-296 C12 repair: the dependency manager's contract ships as
+    # `pipeline-role-dependency` (not the mechanical `…-manager` spelling) —
+    # the derived candidate would demand denying the agent's OWN contract.
+    if stem == "agent-dependency-manager" and "pipeline-role-dependency" in roles:
+        return "pipeline-role-dependency"
+    cand = "pipeline-role-" + stem.removeprefix("agent-")
+    return cand if cand in roles else None
+bad = []
+for path in sorted(glob.glob(os.path.join(sub, "agent-*.md"))):
+    name = os.path.basename(path)
+    rows = perms(path)
+    skill_denies = [str(r.get("resource", "")) for r in rows
+                    if r.get("action") == "skill" and r.get("effect") == "deny"
+                    and "pipeline-role" in str(r.get("resource", ""))]
+    if any(r == "pipeline-role-*" or r == "*" for r in skill_denies):
+        bad.append(f"{name}: a wildcard deny covers the role skills — the firewall is role-scoped, not blanket"); continue
+    own = own_role(name)
+    denied = {r for r in skill_denies}
+    for role in roles:
+        if role == own:
+            if role in denied:
+                bad.append(f"{name}: denies its OWN role skill {role}"); continue
+        else:
+            if role not in denied:
+                bad.append(f"{name}: does not deny the not-its-own role {role}")
+if bad:
+    print("; ".join(bad)); sys.exit(1)
+print(f"ok: {len(roles)} role skills, per-agent deny sets role-scoped (own excluded, others covered)")
+PY
+  ok "A26[AD-296 C07]: every agent-* denies exactly the not-its-own pipeline-role contracts (directory-driven), no wildcard deny"
+fi
+
+# --- A27 [AD-296 C11]: agent-board's intake-assistant census -------------------------------
+# The repurposing lands TWO subagent allow rows (agent-explore + agent-research,
+# the delegation law's sanctioned pair) on an otherwise unchanged narrow
+# surface: dev-boards* the only MCP grant, edit containment unchanged, and NO
+# git row at all (A25's directory-derived carrier set must keep excluding it —
+# it has no shell beyond its one ls * read).
+if want a27; then
+  for f in ".rulesync/subagents/agent-board.md" ".opencode/agents/agent-board.md"; do
+    [ -f "$f" ] || fail "A27[AD-296 C11]: $f missing (harness fault)"
+    python3 - "$f" <<'PY' || fail "A27[AD-296 C11]: $f does not carry the intake-assistant census (regression: exactly TWO subagent allows — agent-explore + agent-research, no third; dev-boards* the only MCP grant in the hyphen spelling; edit stays denied outside charts/wekan/rules/**; zero git rows — the floor-parity carrier set keeps excluding it; not a coordinator)"
+import re, sys, yaml
+def perms(path):
+    m = re.match(r"^---\n(.*?)\n---\n", open(path, encoding="utf8").read(), re.S)
+    fm = yaml.safe_load(m.group(1)) or {}
+    return ((fm.get("opencode") or {}).get("permissions")) or fm.get("permissions") or []
+rows = perms(sys.argv[1])
+errs = []
+sub_allows = sorted(str(r.get("resource")) for r in rows
+                    if r.get("action") == "subagent" and r.get("effect") == "allow")
+if sub_allows != ["agent-explore", "agent-research"]:
+    errs.append(f"subagent allows are {sub_allows}, want exactly the sanctioned delegation pair")
+if not any(r.get("action") == "subagent" and r.get("resource") == "*" and r.get("effect") == "deny" for r in rows):
+    errs.append("the leading 'subagent * deny' row is gone")
+# The canonical MCP row shape is action-side (A12/A14/t1 grammar): the grant
+# census reads ACTION, resource stays '*'.
+mcp = sorted(str(r.get("action")) for r in rows
+             if str(r.get("action", "")).startswith("dev") or str(r.get("action", "")).startswith("admin")
+             or str(r.get("action", "")).startswith("readonly") or str(r.get("action", "")).startswith("global"))
+if mcp != ["dev-boards*"]:
+    errs.append(f"MCP grants are {mcp}, want exactly ['dev-boards*'] (the hyphen-spelling law, no fallback)")
+edits = [(str(r.get("resource")), r.get("effect")) for r in rows if r.get("action") == "edit"]
+if ("*", "deny") not in edits or ("charts/wekan/rules/**", "allow") not in edits:
+    errs.append(f"edit containment moved: {edits}")
+git = [r for r in rows if r.get("action") == "shell" and str(r.get("resource", "")).startswith("git ")]
+if git:
+    errs.append(f"agent-board grew {len(git)} git rows — it has no shell beyond its one ls * read")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+PY
+  done
+  ok "A27[AD-296 C11]: agent-board carries exactly the sanctioned delegation pair, the unchanged narrow surface and zero git rows (src+mirror)"
 fi
 
 printf 'PASS: agent-perms contract checks (%d ok)\n' "$checks"

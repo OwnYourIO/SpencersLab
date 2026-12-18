@@ -33,8 +33,8 @@ RECON_GEN=".opencode/agents/agent-card-reconcile.md"
 # agent-board-coord.md — the surviving pair is the twins below.
 COORD_LOCAL_SRC=".rulesync/subagents/agent-board-coord-local.md"
 COORD_PR_SRC=".rulesync/subagents/agent-board-coord-pr.md"
-DEV_PR_SRC=".rulesync/subagents/agent-dev-pr.md"
-DEV_PR_GEN=".opencode/agents/agent-dev-pr.md"
+DEV_PR_SRC=".rulesync/subagents/agent-dev.md"  # AD-296 C03: the single implementer
+DEV_PR_GEN=".opencode/agents/agent-dev.md"
 MODELS_SRC=".rulesync/skills/pipeline-models/SKILL.md"
 MODELS_GEN=".opencode/skills/pipeline-models/SKILL.md"
 KICK_SRC=".rulesync/skills/pipeline-kickoff/SKILL.md"

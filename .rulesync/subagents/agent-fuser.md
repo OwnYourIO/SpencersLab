@@ -38,6 +38,30 @@ opencode:
     - action: skill
       resource: '*'
       effect: allow
+    - action: skill
+      resource: pipeline-role-coord
+      effect: deny
+    - action: skill
+      resource: pipeline-role-deploy
+      effect: deny
+    - action: skill
+      resource: pipeline-role-dev
+      effect: deny
+    - action: skill
+      resource: pipeline-role-plan
+      effect: deny
+    - action: skill
+      resource: pipeline-role-research
+      effect: deny
+    - action: skill
+      resource: pipeline-role-review
+      effect: deny
+    - action: skill
+      resource: pipeline-role-test
+      effect: deny
+    - action: skill
+      resource: pipeline-role-dependency
+      effect: deny
     - action: question
       resource: '*'
       effect: allow
@@ -77,6 +101,195 @@ opencode:
     - action: shell
       resource: git worktree list
       effect: allow
+    - action: shell
+      resource: git checkout main*
+      effect: deny
+    - action: shell
+      resource: git * checkout main*
+      effect: deny
+    - action: shell
+      resource: git checkout * main*
+      effect: deny
+    - action: shell
+      resource: git * checkout * main*
+      effect: deny
+    - action: shell
+      resource: git switch main*
+      effect: deny
+    - action: shell
+      resource: git * switch main*
+      effect: deny
+    - action: shell
+      resource: git switch * main*
+      effect: deny
+    - action: shell
+      resource: git * switch * main*
+      effect: deny
+    - action: shell
+      resource: git update-ref*
+      effect: deny
+    - action: shell
+      resource: git * update-ref*
+      effect: deny
+    - action: shell
+      resource: git symbolic-ref*
+      effect: deny
+    - action: shell
+      resource: git * symbolic-ref*
+      effect: deny
+    - action: shell
+      resource: git branch -f main*
+      effect: deny
+    - action: shell
+      resource: git * branch -f main*
+      effect: deny
+    - action: shell
+      resource: git branch --force main*
+      effect: deny
+    - action: shell
+      resource: git * branch --force main*
+      effect: deny
+    - action: shell
+      resource: git branch -d main*
+      effect: deny
+    - action: shell
+      resource: git branch -d * main*
+      effect: deny
+    - action: shell
+      resource: git * branch -d main*
+      effect: deny
+    - action: shell
+      resource: git * branch -d * main*
+      effect: deny
+    - action: shell
+      resource: git branch -D main*
+      effect: deny
+    - action: shell
+      resource: git branch -D * main*
+      effect: deny
+    - action: shell
+      resource: git * branch -D main*
+      effect: deny
+    - action: shell
+      resource: git * branch -D * main*
+      effect: deny
+    - action: shell
+      resource: git branch -m main*
+      effect: deny
+    - action: shell
+      resource: git branch -m * main*
+      effect: deny
+    - action: shell
+      resource: git * branch -m main*
+      effect: deny
+    - action: shell
+      resource: git * branch -m * main*
+      effect: deny
+    - action: shell
+      resource: git branch -M main*
+      effect: deny
+    - action: shell
+      resource: git branch -M * main*
+      effect: deny
+    - action: shell
+      resource: git * branch -M main*
+      effect: deny
+    - action: shell
+      resource: git * branch -M * main*
+      effect: deny
+    - action: shell
+      resource: git branch -c main*
+      effect: deny
+    - action: shell
+      resource: git * branch -c main*
+      effect: deny
+    - action: shell
+      resource: git branch -c * main*
+      effect: deny
+    - action: shell
+      resource: git * branch -c * main*
+      effect: deny
+    - action: shell
+      resource: git branch -C main*
+      effect: deny
+    - action: shell
+      resource: git * branch -C main*
+      effect: deny
+    - action: shell
+      resource: git branch -B main*
+      effect: deny
+    - action: shell
+      resource: git * branch -B main*
+      effect: deny
+    - action: shell
+      resource: git branch --move main*
+      effect: deny
+    - action: shell
+      resource: git * branch --move main*
+      effect: deny
+    - action: shell
+      resource: git branch --move * main*
+      effect: deny
+    - action: shell
+      resource: git * branch --move * main*
+      effect: deny
+    - action: shell
+      resource: git branch --delete main*
+      effect: deny
+    - action: shell
+      resource: git * branch --delete main*
+      effect: deny
+    - action: shell
+      resource: git branch -C * main*
+      effect: deny
+    - action: shell
+      resource: git * branch -C * main*
+      effect: deny
+    - action: shell
+      resource: git worktree add * main*
+      effect: deny
+    - action: shell
+      resource: git * worktree add * main*
+      effect: deny
+    - action: shell
+      resource: git pull*
+      effect: deny
+    - action: shell
+      resource: git * pull*
+      effect: deny
+    - action: shell
+      resource: git merge *
+      effect: deny
+    - action: shell
+      resource: git * merge *
+      effect: deny
+    - action: shell
+      resource: git config alias*
+      effect: deny
+    - action: shell
+      resource: git * config alias*
+      effect: deny
+    - action: shell
+      resource: git * --force*
+      effect: deny
+    - action: shell
+      resource: git * -f *
+      effect: deny
+    - action: shell
+      resource: git * -P *
+      effect: deny
+    - action: shell
+      resource: git push*main*
+      effect: deny
+    - action: shell
+      resource: git * push *main*
+      effect: deny
+    - action: shell
+      resource: git push*HEAD:main*
+      effect: deny
+    - action: shell
+      resource: git * push *HEAD:main*
+      effect: deny
     - action: shell
       resource: ls *
       effect: allow

@@ -61,11 +61,11 @@ fail() { printf 'FAIL: %s\n' "$1" >&2; FAILED=1; exit 1; }
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6; do WANT["t$i"]=1; done
+  for i in 1 2 3 4 5 6 7; do WANT["t$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^t[1-6]$ ]] || fail "unknown check id '$a' (expected t1..t6)"
+    [[ "$lc" =~ ^t[1-7]$ ]] || fail "unknown check id '$a' (expected t1..t7)"
     WANT["$lc"]=1
   done
 fi
@@ -167,7 +167,7 @@ for path in sys.argv[2:]:
         print(f"t2: {path} carries no agent-explore subagent allow — C02 T3 widens every coord variant in one commit (designed red before C02 dev)"); sys.exit(1)
     if not ("agent-research" in seq and seq.index("agent-explore") > seq.index("agent-research")):
         print(f"t2: {path} — the explore row must ride the existing roster block AFTER agent-research (same relative position across twins)"); sys.exit(1)
-    deploy = [x for x in ("agent-dev-deploy", "agent-dev-deploy-pr") if x in seq]
+    deploy = [x for x in ("agent-deploy",) if x in seq]
     if deploy and seq.index("agent-explore") > seq.index(deploy[0]):
         print(f"t2: {path} — explore row sits after the deploy row; the T3 anchor is before the deploy row's comment block"); sys.exit(1)
 print("ok: t2 — the four coord variants carry agent-explore between research and the deploy row")
@@ -277,6 +277,49 @@ if want t6; then
     && [ ! -d ".opencode/skills/pipeline-role-explore" ] \
     || fail "t6[C02 design]: a pipeline-role-explore skill dir exists — the plan ruled the role ships with an INLINE contract (smallest sensible delta); revisit only via a new ticket, not by sneaking a skill in"
   ok "t6[C02 design]: no pipeline-role-explore skill dir (inline-contract decision intact)"
+fi
+
+# --- t7 [AD-296 C09]: the EXPLORE.md multi-scout section shape — one home, cited ----
+# C09 lets the coord commission several scouts; the multi-run shape (one file,
+# one section per scout) is stated ONCE in pipeline-conventions' EXPLORE.md
+# contract (the artifact home t5 pins) and cited by the agent body — parallel
+# writers never collide in a shared file.
+if want t7; then
+  python3 - .rulesync/skills/pipeline-conventions/SKILL.md <<'PY' || fail "t7[AD-296 C09]: pipeline-conventions' EXPLORE.md contract does not carry the multi-scout section shape (one file, one section per scout — the parallel-writer collision law stated once in the artifact's home)"
+import re, sys
+text = open(sys.argv[1]).read()
+m = re.search(r"(?m)^- `EXPLORE\.md`[^\n]*(?:\n(?<!^- )[^\n]+)*", text)
+ok = bool(m) and re.search(r"(?i)one section per scout|section per scout|per-scout section", m.group(0))
+sys.exit(0 if ok else 1)
+PY
+  python3 - "$EXPLORE_SRC" <<'PY' || fail "t7[AD-296 C09]: the agent-explore body does not cite the multi-scout section shape (its launch-message contract must say each run writes ONE named section — cite the conventions home, never restate the shape)"
+import re, sys
+text = open(sys.argv[1]).read()
+ok = re.search(r"(?i)one section|named section|its section", text)
+sys.exit(0 if ok else 1)
+PY
+  # Control: strip the shape sentence from a conventions copy — the arm must
+  # redden on the single-scout-only text.
+  rc=0
+  python3 - .rulesync/skills/pipeline-conventions/SKILL.md "$TMP/t7-single.md" <<'PY' || rc=$?
+import re, sys
+text = open(sys.argv[1]).read()
+t2 = re.sub(r"(?i)[^\n]*one section per scout[^\n]*", "", text)
+if t2 == text:
+    print("fixture: the multi-scout shape lands with C09"); sys.exit(3)
+open(sys.argv[2], "w").write(t2)
+PY
+  if [ "$rc" -eq 0 ]; then
+    python3 - "$TMP/t7-single.md" <<'PY' >/dev/null 2>&1 \
+      && fail "t7 control: the shape-stripped copy still passes — vacuous" || true
+import re, sys
+text = open(sys.argv[1]).read()
+m = re.search(r"(?m)^- `EXPLORE\.md`[^\n]*(?:\n(?<!^- )[^\n]+)*", text)
+ok = bool(m) and re.search(r"(?i)one section per scout|section per scout|per-scout section", m.group(0))
+sys.exit(0 if ok else 1)
+PY
+  fi
+  ok "t7[AD-296 C09]: the multi-scout section shape lives once in pipeline-conventions' EXPLORE.md contract and the agent body cites it (strip control bites)"
 fi
 
 printf 'PASS: agent-explore subagent/wiring checks (%d ok)\n' "$checks"

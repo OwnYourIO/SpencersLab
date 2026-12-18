@@ -166,9 +166,12 @@ LOCALITYPY
   # Floor = the sweep's own sanity bound, not a claim: it must be high enough
   # that a broken glob cannot certify the locality claim. Q-C (owner ruling
   # 2026-12-11) deletes nine V1 stage sources, so the population drops 100 -> 91
-  # and the floor moves with it; any further shrink still reddens here.
-  [ "${#R1_FILES[@]}" -ge 91 ] \
-    || fail "R1[AC1]: the .rulesync scope sweep yielded only ${#R1_FILES[@]} files (want >=91 - the post-Q-C population) - the locality claim would be vacuous, refusing to certify it"
+  # and the floor moves with it; AD-296 C02's collapse (six standalone sources
+  # and three role skills out, dev/admin + role-admin in) takes it 91 -> 89 —
+  # re-derived from the tree at repair time, not recalled; any further shrink
+  # still reddens here.
+  [ "${#R1_FILES[@]}" -ge 87 ] \
+    || fail "R1[AC1]: the .rulesync scope sweep yielded only ${#R1_FILES[@]} files (want >=87 - the post-C03 population (the collapse took four agent-dev/deploy sources out and two in)) - the locality claim would be vacuous, refusing to certify it"
   if ! python3 "$TMP/r1_locality.py" "$ALIASES_JSON" "${R1_FILES[@]}"
   then fail "R1[AC1]: route-id literals survive outside pipeline-models — the alias table’s candidates must appear in $PM_SRC (and its generated mirror) alone; every other skill and command cites the route name or inherits. Offending paths print above with line and id; an entry belongs here only for a DIFFERENT chunk's sanctioned carrier, named with its chunk and date the way the four below are"; fi
   # Control: plant the served literal into a pipeline-kickoff copy and run THAT
@@ -563,11 +566,13 @@ V1_PENDING = {"0-pipeline.md", "1-feature-generation.md", "2-dependency-map.md",
 EXPECTED = {
     "agent-board.md", "agent-board-coord-local.md", "agent-board-coord-pr.md",
     "agent-card-reconcile.md", "agent-coord-local.md", "agent-coord-pr.md",
-    "agent-dev-deploy.md", "agent-dev-deploy-pr.md", "agent-dev-local.md",
-    "agent-dev-pr.md", "agent-explore.md", "agent-fuser.md", "agent-plan.md",
-    "agent-research.md", "agent-review.md", "agent-test.md", "ask.md",
-    "code-pr.md", "code.md", "debug.md", "dev-local.md", "dev-pr.md",
-    "planner.md", "review.md"}
+    "agent-dependency-manager.md",  # AD-296 C12's new lane
+    "agent-deploy.md", "agent-dev.md", "agent-explore.md", "agent-fuser.md", "agent-plan.md",
+    "agent-research.md", "agent-review.md", "agent-test.md",
+    # AD-296 C02: the standalone collapse — ask/code/code-pr/debug/dev-local/
+    # dev-pr retired into planner/dev/review/admin; the map re-pins with the
+    # population, both directions intact.
+    "admin.md", "dev.md", "planner.md", "review.md"}
 present = sorted(p.split("/")[-1] for p in glob.glob(os.path.join(SUBDIR, "*.md")))
 missing = sorted(EXPECTED - set(present))
 if missing:

@@ -344,7 +344,7 @@ model_list:
   model_info:
     max_input_tokens: 1048576
     supports_reasoning: true
-  model_name: route:review-easy
+  model_name: route:review-full-easy
 - litellm_params:
     api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
@@ -354,7 +354,7 @@ model_list:
   model_info:
     max_input_tokens: 524288
     supports_reasoning: true
-  model_name: route:review
+  model_name: route:review-full
 - litellm_params:
     api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
@@ -365,7 +365,7 @@ model_list:
   model_info:
     max_input_tokens: 524288
     supports_reasoning: true
-  model_name: route:review-hard
+  model_name: route:review-full-hard
 - litellm_params:
     api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
@@ -582,7 +582,7 @@ model_list:
   model_info:
     max_input_tokens: 524288
     supports_reasoning: true
-  model_name: route:review-interactive
+  model_name: route:review-full-interactive
 - litellm_params:
     api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
@@ -594,7 +594,7 @@ model_list:
   model_info:
     max_input_tokens: 524288
     supports_reasoning: true
-  model_name: route:review-urgent
+  model_name: route:review-full-urgent
 - litellm_params:
     api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
@@ -606,7 +606,7 @@ model_list:
   model_info:
     max_input_tokens: 524288
     supports_reasoning: true
-  model_name: route:review-high
+  model_name: route:review-full-high
 - litellm_params:
     api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
@@ -618,7 +618,7 @@ model_list:
   model_info:
     max_input_tokens: 524288
     supports_reasoning: true
-  model_name: route:review-low
+  model_name: route:review-full-low
 - litellm_params:
     api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
     api_key: none
@@ -1148,9 +1148,9 @@ router_settings:
     - lane:35b-tp1-1m
   - route:test-hard:
     - lane:35b-tp1-1m
-  - route:review:
+  - route:review-full:
     - lane:35b-tp1-1m
-  - route:review-hard:
+  - route:review-full-hard:
     - lane:35b-tp1-1m
   - route:deploy-hard:
     - lane:35b-tp1-1m
@@ -1164,13 +1164,13 @@ router_settings:
     - lane:35b-tp1-1m
   - route:dev-low:
     - lane:35b-tp1-1m
-  - route:review-interactive:
+  - route:review-full-interactive:
     - lane:35b-tp1-1m
-  - route:review-urgent:
+  - route:review-full-urgent:
     - lane:35b-tp1-1m
-  - route:review-high:
+  - route:review-full-high:
     - lane:35b-tp1-1m
-  - route:review-low:
+  - route:review-full-low:
     - lane:35b-tp1-1m
   - route:explore-low:
     - lane:35b-tp1-1m

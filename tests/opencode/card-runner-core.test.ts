@@ -467,6 +467,27 @@ describe("h4: readConfig consolidation — the board keys land, the lease keys d
     assert.equal(cfg.forwardCap, 5);
     await a.cleanup();
   });
+  // AD-296 C06 Q14 (owner ruling 2026-12-17): the human-facing host is a CONFIG
+  // VALUE, never a compiled-in literal — the shipped default stays the ruled
+  // wekan fallback (the BOARD_C15 pin above HOLDS it), and an explicit
+  // board.baseUrl wins over it per-sub-key. A re-point is config-only.
+  it("an explicit board.baseUrl config value wins over the compiled-in wekan fallback, per-sub-key (AD-296 C06 Q14)", async () => {
+    const a = await makeEnv();
+    await fs.mkdir(path.join(a.env.runtimeDir, ".pipeline"), { recursive: true });
+    await fs.writeFile(path.join(a.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ board: { baseUrl: "https://boards.spencerslab.com" } }));
+    const cfg = await seam("readConfig")(a.env);
+    assert.equal(cfg.board.baseUrl, "https://boards.spencerslab.com", "the config value wins over the fallback default (the human host arrives ONLY through config or a handed value)");
+    assert.deepEqual(cfg.board, { ...BOARD_C15, baseUrl: "https://boards.spencerslab.com" }, "the override is per-sub-key — the rest of the board defaults stand");
+    await a.cleanup();
+  });
+  it("an unset board.baseUrl keeps the ruled wekan fallback — links never break (AD-296 C06 Q14)", async () => {
+    const a = await makeEnv();
+    await fs.mkdir(path.join(a.env.runtimeDir, ".pipeline"), { recursive: true });
+    await fs.writeFile(path.join(a.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ board: { boardId: "TNQJ2BrXenZovngTS" } }));
+    const cfg = await seam("readConfig")(a.env);
+    assert.equal(cfg.board.baseUrl, "https://wekan.spencerslab.com", "nothing configured ⇒ today's wekan host (the owner's ruled fallback, not a defect)");
+    await a.cleanup();
+  });
   it("the dead lease keys are ignored WITHOUT error (staleMs, timerMs, reapEveryMs, hookThrottleMs, maxWorkers, strictLockLoss, releaseOnFailure — the mechanisms are gone)", async () => {
     const a = await makeEnv();
     await fs.mkdir(path.join(a.env.runtimeDir, ".pipeline"), { recursive: true });

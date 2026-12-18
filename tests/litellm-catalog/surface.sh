@@ -159,13 +159,18 @@ SEP_RE = re.compile(r"^route([:-])[a-z0-9-]+$")
 # charts/litellm/tests/airouter_testlib.py — this suite is self-contained by
 # house style, and test_c09_keep_remove_add_ledger grades the tuples
 # themselves against this same ledger shape.
+# AD-296 C01 (2026-12-17, Q11): the review base renamed to review-full IN PLACE —
+# the ledger mirrors airouter_testlib's ROUTE_ROLES + ROUTE_RETIRED_AD296_V3.
 V3_ROLES = ("coord", "explore", "research", "plan", "test", "code",
-            "dev", "review", "deploy", "debug")
+            "dev", "review-full", "deploy", "debug")
 V3_VARIANTS = ("", "-low", "-high", "-urgent", "-interactive", "-hard", "-easy")
 V3_GRAMMAR = {f"{r}{v}" for r in V3_ROLES for v in V3_VARIANTS}
 V3_RETIRED = {"planning", "flash-local", "dense-local", "runner", "urgent", "low", "large-context",
               "interactive", "high", "normal", "interactive-q435", "urgent-q435", "high-q435",
-              "normal-q435", "low-q435", "coord-normal"}
+              "normal-q435", "low-q435", "coord-normal",
+              # AD-296 C01 (Q11, 2026-12-17): the seven renamed review keys retire.
+              "review", "review-low", "review-high", "review-urgent",
+              "review-interactive", "review-hard", "review-easy"}
 
 
 def window_suffix(keys):

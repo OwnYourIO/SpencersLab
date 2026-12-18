@@ -65,6 +65,17 @@ machine-global config was read only.
 27 sources carry the V2 `opencode.permissions:` array with `action`/`resource`/`effect` triples.
 9 stage files carry the V1 `opencode.permission:` map with the nested `bash:`/`task:` grammar.
 
+AD-296 C03 re-pin (2026-12-17): the pipeline collapse moved the LIVE split to 18 V2
+`opencode.permissions:` array sources and 0 V1 map sources (the C02 re-pin below records the intermediate 20); the DECISIONS dated-exception law covers these dated re-pin lines only.
+
+- AD-296 C03 re-pin (2026-12-17): the pipeline collapse (agent-dev-local/-pr/-deploy/-deploy-pr out, agent-dev + agent-deploy in) moved the live derivation to 18 entries / 1 collision (`review`) / 17 orphans / 35 distinct runtime names (18 repo sources + 17 orphans) — `tests/cf197-permissions-audit` t5's anchors and `V2_SPLIT` re-pin with it under the dated-exception law; the C02 line above records the intermediate 20/37.
+
+AD-296 C02 re-pin (2026-12-17): the standalone collapse moved the LIVE split to 20 V2
+`opencode.permissions:` array sources and 0 V1 map sources — the
+tests/cf197-permissions-audit V2_SPLIT anchor re-pins with the population; the historical
+counts above remain this ticket's base audit (the Q-C deletion and the AD-296 C02 collapse
+are dated events since).
+
 Any tool that reads this population must branch on schema shape first. A non-branching reader
 silently sees nine files as permissionless, and the suite already depends on that reading
 (`tests/agent-perms/surface.sh` A16 ok-text: "the nine stage agents verified permissionless";
@@ -246,6 +257,8 @@ test lane uses, and match `tests/cf197-permissions-audit/surface.sh`'s pinned an
 - Distinct agent names at runtime: 36 + 8 = 44. Only the 9 `mode: primary` files can open a
   top-level session; among the eight global-only orphans, `pipeline` declares `mode: primary`,
   `feature-generation` declares `all`, and the other six declare a mode this repo never uses
+- AD-296 C02 re-pin (2026-12-17): the live derivation is now 18 entries / 1 collision (`review`) / 17 orphans / 37 distinct runtime names (20 repo sources + 17 orphans) — the Q-C deletion and the standalone collapse moved it; the bullets above remain the pre-Q-C record, and `tests/cf197-permissions-audit` t5's anchors re-pin with the derivation.
+- AD-296 C03 re-pin (2026-12-17): the pipeline collapse (four agent-dev/deploy sources out, agent-dev + agent-deploy in) moved it to 18 entries / 1 collision / 17 orphans / 35 distinct runtime names (18 repo sources + 17 orphans) — the C02 line above records the intermediate 20/37; t5's anchors and `V2_SPLIT` re-pin with it under the DECISIONS dated-exception law.
   (`subagent`), a fourth vocabulary value the generator does not emit for any of the 36.
 - Merge precedence: project config merges over machine-global, so on every one of the 10
   collisions the repo source wins and the global entry is dead weight. Nothing in the repo

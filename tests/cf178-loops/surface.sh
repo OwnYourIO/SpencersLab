@@ -73,7 +73,7 @@ if [ "$#" -eq 0 ]; then
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^s[1-5]$ ]] || fail "unknown check id '$a' (expected S1..S5)"
+    [[ "$lc" =~ ^s[1-6]$ ]] || fail "unknown check id '$a' (expected S1..S6)"
     WANT["$lc"]=1
   done
 fi
@@ -255,6 +255,54 @@ print("s5-ok", value)
 PY
   then fail "S5[AC4] regression: a guarding suite's runner literal disagrees with the loop files' model row — provider-loops t1/t3/t8, noop-marker N8, cf140-drift RUNNER x2, card-reconcile RUNNER and legacy-agent-routes FLASH are ONE truth and move in one commit, each keeping its arm's meaning (this arm exists to catch the half-swept re-pin)"; fi
   ok "S5[AC4]: one shared runner truth — the five guarding suites' constants equal the loop files' model row"
+fi
+
+# --- S6 [AD-296 C12]: the loop roster — THREE files, exactly one enabled ----------
+# C12 adds renovate-followup.md (the dependency manager's nightly pass). The
+# roster law: exactly the three files, exactly one enabled:true (the walker),
+# the retired worker still enabled:false, and the new file's model line
+# byte-exactly the Q11 PLACEHOLDER (the owner names scheduled models; a
+# resolved id there is the FAIL G7/Q11 exists to catch). Designed red until
+# C12 dev lands the file.
+if want s6; then
+  python3 - <<'PY' || fail "S6[AD-296 C12 AC4/AC5]: the loop roster is not the C12 end state (regression: exactly three files under .agents/loops/ — card-reconcile.md, pipeline-worker.md, renovate-followup.md; exactly ONE enabled:true and it is card-reconcile.md; pipeline-worker.md stays enabled:false; renovate-followup.md carries enabled:false and its model: line is byte-exactly <PLACEHOLDER: owner-ruled runner literal> — a resolved model id there is Q11's FAIL)"
+import glob, re, sys
+files = sorted(glob.glob(".agents/loops/*.md"))
+want = {".agents/loops/card-reconcile.md", ".agents/loops/pipeline-worker.md", ".agents/loops/renovate-followup.md"}
+if set(files) != want:
+    print(f"loop roster is {files}, want exactly {sorted(want)}"); sys.exit(1)
+def fm(path):
+    m = re.match(r"^---\n(.*?)\n---\n", open(path, encoding="utf8").read(), re.S)
+    return m.group(1) if m else ""
+enabled = [f for f in files if re.search(r"(?m)^enabled: true$", fm(f))]
+if enabled != [".agents/loops/card-reconcile.md"]:
+    print(f"enabled:true rows: {enabled}, want exactly the walker card-reconcile.md"); sys.exit(1)
+if not re.search(r"(?m)^enabled: false$", fm(".agents/loops/pipeline-worker.md")):
+    print("pipeline-worker.md is not enabled:false — the double-taker is back"); sys.exit(1)
+rf = fm(".agents/loops/renovate-followup.md")
+if not re.search(r"(?m)^enabled: false$", rf):
+    print("renovate-followup.md is not enabled:false — the scheduler stays owner-enforced"); sys.exit(1)
+if not re.search(r"(?m)^agent: agent-dependency-manager$", rf):
+    print("renovate-followup.md does not name agent-dependency-manager"); sys.exit(1)
+mm = re.search(r"(?m)^model: (.*)$", rf)
+if not mm or mm.group(1).strip() != "<PLACEHOLDER: owner-ruled runner literal>":
+    print(f"renovate-followup model line is {mm.group(1).strip() if mm else 'missing'}, want the Q11 PLACEHOLDER byte-exact"); sys.exit(1)
+sched = re.search(r"(?m)^schedule: (\S+ \S+ \S+ \S+ \S+)$", rf)
+if not sched:
+    print("renovate-followup schedule is not a five-field cron"); sys.exit(1)
+print("ok")
+PY
+  # Control: a resolved model id in the placeholder line reddens the same
+  # checker (Q11 pinned — G6's twin at the roster level).
+  { printf -- '---\nname: renovate-followup\nschedule: 47 7 * * *\nenabled: false\nagent: agent-dependency-manager\nmodel: gpu-ai/qwen3.8-flash-next-radiance-long-context\n---\nbody\n'; } >"$TMP/s6-resolved.md"
+  python3 - "$TMP/s6-resolved.md" <<'PY' >/dev/null 2>&1 \
+    && fail "S6 control: a loop file with a RESOLVED model id still passes — the Q11 placeholder pin is vacuous" || true
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+mm = re.search(r"(?m)^model: (.*)$", text)
+sys.exit(0 if mm and mm.group(1).strip() == "<PLACEHOLDER: owner-ruled runner literal>" else 1)
+PY
+  ok "S6[AD-296 C12]: three loop files, exactly one enabled (the walker), the worker retired, the new file's model line is the Q11 PLACEHOLDER (resolved-id control rejects)"
 fi
 
 printf 'PASS: cf-178 C07 scheduled-loop checks (%d ok)\n' "$checks"

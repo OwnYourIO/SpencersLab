@@ -90,9 +90,9 @@ OQ1_DEFAULT="top"
 # moved writes 21 -> 23 without re-pinning this arm (the pre-existing red;
 # the suite aborted at t2 so nobody saw it) and AD-193's +1 (delete_checklist)
 # brings the writes to 24. Same dated two-cause attribution style as
-# preload-folds.sh a0 (AD-193 DECISIONS D4). Designed red until AD-193 C01
-# dev lands the verb.
-REG_EXPECT="20 24 44"
+# preload-folds.sh a0 (AD-193 DECISIONS D4). AD-296 C14 then adds the
+# attachment trio (+2 reads, +1 write) -> 22/25/47.
+REG_EXPECT="22 25 47"
 # The evidence stamp C02 owes this change: house spelling plus this change's
 # month. A live stamp would claim the deployed build already accepts the argument.
 STAMP_DATE="2026-12"
@@ -1103,8 +1103,10 @@ if want t2; then
   [ "$counts" = "$REG_EXPECT" ] \
     || fail "t2: the registry answers '$counts', expected '$REG_EXPECT' — position is an argument, so no read and no write may join the tool surface (C01 AC2)"
   read -r reads writes total <<<"$counts"
-  [ "$writes" -eq 24 ] \
-    || fail "t2: the _write_tool-decorated count is $writes, expected 24 (AD-193 re-pin, attribution at REG_EXPECT) — the write side moved even though this argument added no tool (C01 AC2)"
+  # AD-193 + AD-296 C14 end state: the registry's write side is 25
+  # (delete_checklist + the attachment trio's upload verb).
+  [ "$writes" -eq 25 ] \
+    || fail "t2: the _write_tool-decorated count is $writes, expected 25 — the write side moved beyond the merged end state (C01 AC2 + AD-193 + AD-296 C14)"
   ok "t2: registry still $REG_EXPECT ($reads reads + $writes writes) — @mcp.tool and _write_tool counts unmoved by the new argument (C01 AC2)"
 fi
 

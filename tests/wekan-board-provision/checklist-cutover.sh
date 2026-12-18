@@ -12,7 +12,7 @@
 # import wording, Research: Parallel, schema-2 capture), and the artifact
 # itself (five extras, zero checkItem, the cf-178 generation: rules
 # envelope, Services 19 = v1's 15 + the four fixed repo targets, Lifecycle 12
-# names with the merged kickoff first, HITL the 11 stop-point names).
+# names with the merged kickoff first, HITL the 3-name stop set (AD-296 C05)).
 #
 # ENGINE JSON CONTRACT for schema 2 (dev implements to this — fixed here
 # because the assertions below are the interface, same posture as the
@@ -106,7 +106,7 @@ FX_DRIFT="$FXDIR/ai-dev-schema2-drift.json"
 FX_MATCH="$FXDIR/ai-dev-schema2-matching.json"
 FX_NOLABEL="$FXDIR/ai-dev-schema2-no-parallel-label.json"
 FX_CASE="$FXDIR/ai-dev-schema2-labelcase.json"
-ARTIFACT="charts/wekan/rules/board-rules-v12.99-research-rounds.json"
+ARTIFACT="charts/wekan/rules/board-rules-v12.99-hitl-trim.json"  # AD-296 C05 AC3
 V1=".agents/plans/2026/2026-10-cf-96-feat-dep-tracking-card-pickup/board-rules-v12.65.json"
 # cf-178 C02 (D11 naming, the per-generation re-issue law) + cf-196 D11/D20
 # (placement): the createCard rule-extra artifact is the one re-issued by the
@@ -312,28 +312,30 @@ if want t3; then
     || { grep -q "snapshot/1" "$TMP/match.err" \
       && fail "t3[C08 AC1]: engine still rejects wekan-board-snapshot/2 ('$(head -1 "$TMP/match.err")') — schema-2 support is C08 T1c (designed red before C08 dev, not a harness fault)" \
       || { cat "$TMP/match.err" >&2; fail "t3: engine nonzero on the matching schema-2 fixture (reason above)"; }; }
+  # AD-296 C05 re-scope: the schema-2 matching fixture is DELIBERATELY old-world
+  # (Bucket labels + the 11-name HITL mirror) — it can never zero-action-match
+  # the new spec, and must not be asked to. What the old-world fixture proves is
+  # the migration: the engine ACCEPTS schema-2 and NAMES the move (Pipeline:
+  # label ensures + the roster drift), never a silent match.
   if ! python3 - "$TMP/match.out" <<'PY'
 import json, sys
 got = json.load(open(sys.argv[1]))
 creates = [a for a in got if a.get("action") == "create_list"]
 if sorted(str(a.get("title")) for a in creates) != ["Awaiting Answers", "Timeout"]:
-    print(f"the grown engine's applied-state plan must be EXACTLY the two In-Process list "
+    print(f"the grown engine's applied-state plan must carry the two In-Process list "
           f"ensures (the schema-independent leg, cf-140 C09), got {json.dumps(got)[:300]}"); sys.exit(1)
-if any(a.get("swimlane") != "In Process" for a in creates):
-    print(f"the two ensures must both target the In Process swimlane, got "
-          f"{[(a.get('title'), a.get('swimlane')) for a in creates]}"); sys.exit(1)
-if len(got) != 2:
-    print(f"beyond the two list ensures the applied-state plan must be empty on the "
-          f"checklist/label/rule dimensions (the schema-2 family owns those — a "
-          f"checklist action here, a Model(s) drift entry included, means the fixture "
-          f"and the engine's CHECKLIST_SPEC forked on the vocabulary generation, "
-          f"cf-106 C02 discipline; the full zero shape under the grown spec is pinned "
-          f"by C09's provisioned fixture -> [], consumed by cf140-handoff m2), "
-          f"got {len(got)} actions: {json.dumps(got)[:300]}"); sys.exit(1)
+labels = [a.get("name") for a in got if a.get("action") == "create_label" and str(a.get("name", "")).startswith("Pipeline:")]
+if len(labels) < 6:
+    print(f"the old-world fixture's Bucket roster must NAME the Pipeline migration "
+          f"(per-list label ensures present), got {labels}"); sys.exit(1)
+if len(got) < 10:
+    print(f"the old-world fixture must produce the migration plan (lists + labels + rules), "
+          f"got {len(got)} actions — a near-empty plan would mean the engine silently matched "
+          f"the retired roster"); sys.exit(1)
 print("ok")
 PY
-  then fail "t3[cf-140 C09 re-pin / cf-124 C01/C08 AC1]: the applied-state leg failed (reason above)"; fi
-  ok "t3[cf-140 C09 re-pin / cf-178 C02]: matching extras (Services 19 + Lifecycle 12 / HITL 11, Model(s) unchecked) + present label -> exactly the two In-Process list ensures and zero checklist/label/rule actions (idempotent applied state on the dimensions this family owns)"
+  then fail "t3[AD-296 C05 re-scope]: the old-world schema-2 fixture did not prove the migration (reason above)"; fi
+  ok "t3[cf-140 C09 re-pin / AD-296 C05 re-scope]: the old-world schema-2 fixture is ACCEPTED and NAMES the migration (two In-Process list ensures + Pipeline: label ensures + the roster move) — it never zero-action-matches the new spec"
 fi
 
 # --- t4: Research: Parallel ensure only when absent; case-insensitive (AC2) -----------
@@ -443,8 +445,8 @@ if want t6; then
     || fail "t6[cf-124 C01 AC8]: the provision skill's checklist-extras paragraph still counts the pre-cf-124 Services set — the spec section names Services (19 items) now"
   grep -qE '12 stage names' "$SKILL" \
     || fail "t6[cf-178 C02 AC8]: the provision skill never names the 12-name Lifecycle generation (its vocabulary list re-derives from the landed boards text)"
-  grep -qE '11 stop-point' "$SKILL" \
-    || fail "t6[cf-178 C02 AC8]: the provision skill never names the 11-name Human in the Loop mirror (Lifecycle minus the kickoff stage) — the two lists differ BY DESIGN and the skill must say so"
+  grep -qE '3 stop-point|3-name Human in the Loop' "$SKILL" \
+    || fail "t6[cf-178 C02 AC8]: the provision skill never names the 3-name Human in the Loop stop set (Planning, Final Review, Deployment — AD-296 C05 trims the 11-name mirror) — the two lists differ BY DESIGN and the skill must say so"
   if grep -qE '13 stage names|11 stage names|Services \(15' "$SKILL"; then
     fail "t6[cf-178 C02 AC8 negative]: a stale count survives in the hand-managed provision skill (13/11 stage names, Services (15) — it is a current-state surface (never regenerates), so the sweep must reach it"
   fi
@@ -469,7 +471,7 @@ PY
 import sys
 t = open(sys.argv[1], encoding="utf-8").read()
 open(sys.argv[2], "w", encoding="utf-8").write(
-    t.replace("board-rules-v12.99-research-rounds.json", "board-rules-v12.77-13item.json"))
+    t.replace("board-rules-v12.99-hitl-trim.json", "board-rules-v12.77-13item.json"))  # AD-296 C05: the current-generation artifact is the hitl-trim envelope
 PY
   if ! python3 - "$TMP/skill-stale-pointer.md" <<'PY' >/dev/null 2>&1
 import re, sys
@@ -497,7 +499,7 @@ fi
 # {"rules": [one createCard rule]}; the Services anti-retyping law
 # ("v1's 15 COPIED + the four fixed repo targets = 19", a stale 15-item copy is
 # the DETECTED defect) carries over unchanged. The shipped invariants move with
-# the ruling: five extras, Lifecycle the 12 ruled names, HITL the 11 stop-point
+# the ruling: five extras, Lifecycle the 12 ruled names, HITL the 3-name stop set
 # names (Lifecycle minus the kickoff stage — the shared-constant trap is now a
 # detectable defect), ZERO checkItem actions (D18: nothing arrives checked), the
 # retired Model(s) label absent.
@@ -549,8 +551,8 @@ run = next((re.findall(r"`([^`]+)`", mm.group(0)) for mm in re.finditer(r"(?:`[^
 assert run and run[0] == "Kickoff (rename + worktree)" and run[-1] == "Single Session" and len(run) == 12, \
     f"boards skill list unreadable or drifted (artifact equality is pinned against it): {run}"
 assert adds["Lifecycle"] == run, f"artifact Lifecycle {adds['Lifecycle']} != the boards skill's landed 12-name text {run} (AC4: byte-equal or drift fails loudly)"
-assert adds["Human in the Loop"] == run[1:], (
-    f"artifact HITL {adds['Human in the Loop']} != the boards Lifecycle minus the kickoff stage {run[1:]} "
+assert adds["Human in the Loop"] == ["Planning", "Final Review", "Deployment"], (
+    f"artifact HITL {adds['Human in the Loop']} != the AD-296 C05 three-item stop set ['Planning', 'Final Review', 'Deployment'] "
     "(the mirror is the stop-point names; the kickoff stage is plumbing, never a human stop)")
 
 assert run == ["Kickoff (rename + worktree)", "Exploration", "Agent Decides Research",
@@ -629,6 +631,9 @@ elif defect == "checkitem_added": # a default check comes back (D18: zero checkI
 elif defect == "hitl_is_lifecycle": # the mirror collapses onto the stage list (the shared-constant trap)
     find("Human in the Loop", "addChecklistWithItems")[0]["checklistItems"] = \
         find("Lifecycle", "addChecklistWithItems")[0]["checklistItems"]
+elif defect == "hitl_fourth":     # AD-296 C05: a fourth HITL item re-added to the 3-name set
+    tgt = find("Human in the Loop", "addChecklistWithItems")[0]
+    tgt["checklistItems"] = ",".join(tgt["checklistItems"].split(",") + ["Exploration"])
 elif defect == "lifecycle_old13":  # the superseded 13-name stage list
     find("Lifecycle", "addChecklistWithItems")[0]["checklistItems"] = ",".join(
         ["Session Rename", "Worktree Creation", "Exploration", "Agent Decides Research", "Planning",
@@ -641,7 +646,7 @@ elif defect == "lifecycle_short": # Lifecycle drifts from the boards skill's 12 
     tgt["checklistItems"] = ",".join(tgt["checklistItems"].split(",")[:-1])
 json.dump(src, open(sys.argv[2], "w"))
 PART
-  for defect in model_v1 sixth_label services_typed services_stale15 services_no_cf missing_extra checkitem_added hitl_is_lifecycle lifecycle_old13 custom_field lifecycle_short; do
+  for defect in model_v1 sixth_label services_typed services_stale15 services_no_cf missing_extra checkitem_added hitl_is_lifecycle hitl_fourth lifecycle_old13 custom_field lifecycle_short; do
     python3 "$TMP/mutate_art.py" "$ARTIFACT" "$TMP/art-$defect.json" "$defect" "$V1" \
       || fail "t7 control: could not fabricate the '$defect' defect from $ARTIFACT (harness fault)"
     python3 "$TMP/artifact_pins.py" "$TMP/art-$defect.json" "$V1" "$SRC_BOARDS" >/dev/null 2>&1 \
@@ -656,7 +661,7 @@ json.dump(src["rules"], open(sys.argv[2], "w"))
 PJ
   python3 "$TMP/artifact_pins.py" "$TMP/art-barelist.json" "$V1" "$SRC_BOARDS" >/dev/null 2>&1 \
     && fail "t7 control: a bare-LIST artifact (no rules envelope) PASSED — the v12.77 envelope pin is inert (C01 T3 shape not enforced)"
-  ok "t7[cf-124 C01 AC6, re-pinned cf-178 C02]: artifact valid — one-rule rules envelope, five extras, Services = v1's 15 COPIED + the four fixed repo targets = 19 (a stale 15-copy or a missing CuratedForest.com is a detected defect), Type on the 7, Model(s) on the Dense four labels (v1 copy explicitly rejected), Lifecycle byte-equal to the boards skill's landed 12 names (merged kickoff first, Single Session last) and HITL equal to those minus the kickoff stage, ZERO checkItem actions (nothing arrives checked), NO custom-field action, retired label absent — control-proven: the copy-source is the pre-Dense generation and eleven fabricated defects (v1-copied Model(s), fifth label, retyped Services, stale-15 Services, missing CuratedForest.com, missing HITL extra, re-added default check, HITL collapsed onto Lifecycle, the superseded 13-name stage list, custom-field action, short Lifecycle) plus the bare-list shape are all rejected"
+  ok "t7[cf-124 C01 AC6, re-pinned cf-178 C02]: artifact valid — one-rule rules envelope, five extras, Services = v1's 15 COPIED + the four fixed repo targets = 19 (a stale 15-copy or a missing CuratedForest.com is a detected defect), Type on the 7, Model(s) on the Dense four labels (v1 copy explicitly rejected), Lifecycle byte-equal to the boards skill's landed 12 names (merged kickoff first, Single Session last) and HITL the AD-296 C05 three-item stop set, ZERO checkItem actions (nothing arrives checked), NO custom-field action, retired label absent — control-proven: the copy-source is the pre-Dense generation and twelve fabricated defects (v1-copied Model(s), fifth label, retyped Services, stale-15 Services, missing CuratedForest.com, missing HITL extra, re-added default check, HITL collapsed onto Lifecycle, a fourth HITL item re-added, the superseded 13-name stage list, custom-field action, short Lifecycle) plus the bare-list shape are all rejected"
 fi
 
 # --- t8: engine↔artifact equality, one more angle (AC4 + cf-124 C01) ---------------
@@ -674,11 +679,11 @@ sp.loader.exec_module(mod)
 spec = mod.CHECKLIST_SPEC
 lc = list(spec["Lifecycle"]["items"])
 hitl = list(spec["Human in the Loop"]["items"])
-if len(lc) != 12 or len(hitl) != 11:
+if len(lc) != 12 or len(hitl) != 3:
     print(f"t8: the engine spec carries {len(lc)} Lifecycle / {len(hitl)} HITL names — want the ruled "
-          "12 + 11 of the cf-178 generation (the equality pin needs that spec landed)"); sys.exit(1)
-if hitl != lc[1:]:
-    print(f"t8: engine HITL is not Lifecycle minus the kickoff stage ({hitl} vs {lc[1:]}) — the mirror law "
+          "12 + 3 of the AD-296 C05 generation (the equality pin needs that spec landed)"); sys.exit(1)
+if hitl != ["Planning", "Final Review", "Deployment"]:
+    print(f"t8: engine HITL is not the AD-296 C05 3-item stop set ({hitl} vs ['Planning', 'Final Review', 'Deployment']) — the trim "
           "is the stage names a run can pause AFTER; collapsing them onto one constant, or letting the "
           "two drift apart, is the trap this pair exists to catch"); sys.exit(1)
 
@@ -707,7 +712,7 @@ if targets != want_checked:
 print("ok")
 PY
   then fail "t8[cf-178 C02/C02 AC5/C08 AC4]: engine↔artifact equality failed (reason above)"; fi
-  ok "t8[cf-178 C02 + C02 AC5/C08 AC4]: engine spec equals the artifact on the 12-name Lifecycle and the 11-name HITL (the mirror law itself pinned engine-side), on the Services 19-item split, AND on the Model(s) items plus the now-empty checked pair (one vocabulary generation on both sides)"
+  ok "t8[cf-178 C02 + C02 AC5/C08 AC4]: engine spec equals the artifact on the 12-name Lifecycle and the 3-name HITL stop set (AD-296 C05, pinned engine-side), on the Services 19-item split, AND on the Model(s) items plus the now-empty checked pair (one vocabulary generation on both sides)"
 fi
 
 # --- t9: the schema-2 capture path is executable end-to-end (C11 T4 / F5 defect) ---

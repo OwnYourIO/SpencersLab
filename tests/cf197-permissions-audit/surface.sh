@@ -100,7 +100,7 @@ NON_ROSTER="agent-fuser agent-board agent-card-reconcile"
 # plan's 32 line was pre-derivation prose, superseded by the coord ruling.
 # NOTE the split's INVENTORY counterpart stays 36/27/9 — t2/t3/t10 key against
 # the $BASE_SHA snapshot, not the live tree (t26 pins that law).
-V2_SPLIT=24                 # sources with the `opencode.permissions:` array
+V2_SPLIT=19                 # sources with the `opencode.permissions:` array (AD-296 C12: agent-dependency-manager joins — 18 -> 19; AD-296 C03: the pipeline collapse took 20 -> 18 — agent-dev-local/-pr/-deploy/-deploy-pr out, agent-dev + agent-deploy in; the frozen cf-197 inventory keeps its historical numbers, this LIVE anchor moves with the population the message names — the DECISIONS dated-exception law covers the inventory's dated re-pin line)
 V1_SPLIT=0                  # sources with the `opencode.permission:` map (Q-C)
 DENYALL_PRIMARY=6           # sources whose FIRST row is `* * deny` (Q-A/Q-C)
 ROSTER_GLOBAL=18            # agents: keys in $GLOBAL_JSON (owner-only, unmoved)
@@ -141,7 +141,39 @@ BOARDS_SRC_PRE_C04=$((152992))   # cf-259 authoring-time measurement (2026-12-14
 # +59 B). Same measurement-plus-budget pattern as the prior dated measurements.
 # Headroom at this re-pin: 200000 - 163,806 = 36,194 B (mirror, the copy that loads).
 BOARDS_SRC_PRE_C04=$((163747))   # cf-259 x cf-267 merge re-pin (2026-12-15; mirror +59 B)
-BOARDS_SRC_MAX=$((BOARDS_SRC_PRE_C04 + 8192))   # cf-259 era budget: C04 + C05 (Q7 approved)
+# AD-296 C08 re-pin (2026-12-17, owner cap-raise precedent — the arm's own):
+# C08's chunk-mandated boards content (re-ask ending, card-comment question
+# format, ask-when-unclear, always-link widening, comments cite, Reconcile
+# usage table) grew the source 171,813 -> 176,111 B (+4,298) against the
+# cf-259 era's budget headroom of 126 B (171,939 max) — the content cannot
+# shrink to fit, so the ratchet moves to the LANDED size with a ZERO budget:
+# the teeth stay (any future growth, mandated or not, reddens and forces the
+# same dated re-measure). Headroom at this re-pin:
+# 200000 - 176,111 = 23,889 B (source; the mirror is the copy that loads).
+BOARDS_SRC_PRE_C04=$((176111))   # AD-296 C08 landed measurement (a37445937; 2026-12-17)
+# AD-296 C09 re-pin (2026-12-18, the C08 precedent — DECISIONS routes the same
+# ratchet bump to test_session as the test-side leg): C09's chunk-mandated
+# Stage-map row content grew the source 176,111 -> 176,618 B (+507). The
+# ratchet moves to the LANDED size, zero era budget, teeth intact — any
+# future growth reddens and forces the same dated re-measure. Headroom:
+# 200000 - 176,618 = 23,382 B (source; the mirror is the copy that loads).
+BOARDS_SRC_PRE_C04=$((176618))   # AD-296 C09 landed measurement (d66c70b5f; 2026-12-18)
+# AD-296 C10 re-pin (2026-12-18, the C08/C09 precedent): C10's chunk-mandated
+# boards Stage-map row content grew the source 176,618 -> 176,929 B (+311).
+# The ratchet moves to the LANDED size, zero era budget, teeth intact.
+# Headroom: 200000 - 176,929 = 23,071 B (source; the mirror is the copy).
+BOARDS_SRC_PRE_C04=$((176929))   # AD-296 C10 landed measurement (6943e74ab; 2026-12-18)
+# AD-296 C11 re-pin (2026-12-18, the C08/C09/C10 precedent): C11's
+# intake-assistant + pack-table content grew the source 176,929 -> 181,138 B
+# (+4,209; mirror 181,195). The ratchet moves to the LANDED size, zero era
+# budget, teeth intact. Headroom: 200000 - 181,138 = 18,862 B (source).
+BOARDS_SRC_PRE_C04=$((181138))   # AD-296 C11 landed measurement (7e417eba6; 2026-12-18)
+# AD-296 C14 re-pin (2026-12-18, the C08-C12 precedent): C14's mandated
+# overflow-law content grew the source 181,138 -> 183,022 B (+1,884). The
+# ratchet moves to the LANDED size, zero era budget, teeth intact. Headroom:
+# 200000 - 183,022 = 16,978 B (source; the mirror is the copy that loads).
+BOARDS_SRC_PRE_C04=$((183022))   # AD-296 C14 landed measurement (3c56ca031; 2026-12-18)
+BOARDS_SRC_MAX=$((BOARDS_SRC_PRE_C04 + 0))   # AD-296 C08/C09: strict ratchet at the landed size — zero era budget, dated re-measure per growth
 MIN_CAP=200000              # C07 Q4 working value (~1.36x the boards size)
 CAP_HEADROOM=10000          # C07: the cap clears the boards bytes "with room left"
 
@@ -153,11 +185,11 @@ skip() { printf 'skip: %s\n' "$1" >&2; }
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 29) 33 34 35; do WANT["t$i"]=1; done  # t30..t32 unassigned; t34 is cf-254 C01's grant-census leg; t35 is cf-259 C04's ratchet re-pin arm (e9)
+  for i in $(seq 1 29) 33 34 35 36 37; do WANT["t$i"]=1; done  # t30..t32 unassigned; t34 is cf-254 C01's grant-census leg; t35 is cf-259 C04's ratchet re-pin arm (e9); t36/t37 are AD-296 C07's floor-parity + firewall rows
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^t([1-9]|1[0-9]|2[0-9]|3[0-5])$ ]] || fail "unknown check id '$a' (expected t1..t34 (t30..t32 unassigned) or t35)"
+    [[ "$lc" =~ ^t([1-9]|1[0-9]|2[0-9]|3[0-7])$ ]] || fail "unknown check id '$a' (expected t1..t35 (t30..t32 unassigned) or t36/t37)"
     WANT["$lc"]=1
   done
 fi
@@ -396,7 +428,13 @@ if want t3; then
   # their ABSENCE from the live tree is pinned by t22/t25, not by this leg.
   base_sources | sort -u >"$TMP/known.txt"
   missing=""
-  for n in $(src_names); do if ! is_row_key "$DOC" "$n"; then missing="$missing $n"; fi; done
+  # AD-296 C02 re-pin (dev's repair ledger, defect 3): the population this leg
+  # keys against is the BASE REVISION, as t2 does — the inventory is the
+  # approved audit of the tree as it stood at $BASE_SHA, and the live standalone
+  # collapse (dev/admin replace the six) is a rename outside this ticket-folder
+  # record's scope, pinned by the live-tree legs (t22/t25), not by demanding
+  # post-collapse names from a frozen document.
+  for n in $(base_sources | sort -u); do if ! is_row_key "$DOC" "$n"; then missing="$missing $n"; fi; done
   [ -z "$missing" ] \
     || fail "t3[C01 AC1]: keyed by basename in the plan's row shape, absent from $DOC:$missing — one row key per agent file, stacked tables allowed, but a combined row (\`agent-a / agent-b\`) is not two keys"
   # Phantom direction: an agent-shaped first cell that is neither a source nor a
@@ -521,20 +559,41 @@ if want t7; then
     subj=$(git log -1 --format=%s "$c")
     case "$subj" in *' (#'*[0-9]')') : ;; *) nonland+=("$c") ;; esac
   done
-  if [ "${#nonland[@]}" -eq 0 ]; then
-    skip "t7[C01 AC6/AC8]: the inventory window contains ONLY squash-landing commit(s) ($(printf '%s ' "${INVC[@]}")) — cf-197 landed on main via PR #265, whose single commit necessarily spans the whole ticket; the per-commit plans-only audit is live-ticket-branch only and cannot be replayed from squashed history (cf-254 test-wave era fix; a red here would be the squash, never a scope breach)"
-    ok "t7[C01 AC6/AC8]: leg reports its era-skip (post-squash-landing history) — the leg contract (it states its reason) holds"
+  # AD-296 C02 repair (validation-at-fault, review's one BLOCKED defect): the
+  # audit loop walks the NONLAND members, not INVC — the old loop re-audited
+  # the cf-197 landing squash (7dabf7a61) whose file list is the whole tree by
+  # definition, exactly what the era-skip above says can never be audited, and
+  # a mixed window (landing squash + a later ticket's dated inventory re-pin)
+  # reddened on the squash instead of skipping. The per-commit Phase-1 law
+  # (plans-only + Card trailer) scopes to cf-197-LANE commits — those whose
+  # message references the ticket (AD-197/cf-197); a later ticket's inventory
+  # write (AD-296's 1b8efa823 re-pin, the DECISIONS dated exception) is not a
+  # Phase-1 commit and is exempt BY NAME, never silently. The classifier keys
+  # the subject/body ticket reference, NOT the trailer — so a lane commit that
+  # lost its trailer still reddens the trailer leg (no circularity).
+  is_cf197_lane() { git log -1 --format=%B "$1" | grep -qE 'AD-197|cf-197'; }
+  audited=()
+  for c in "${nonland[@]}"; do
+    if is_cf197_lane "$c"; then audited+=("$c")
+    else
+      skip "t7[C01 AC6/AC8]: $(git log -1 --format=%h "$c") is not a cf-197-lane commit (no AD-197/cf-197 reference) — a later ticket's inventory write is outside the Phase-1 law (AD-296 DECISIONS dated exception)"
+    fi
+  done
+  if [ "${#audited[@]}" -eq 0 ]; then
+    skip "t7[C01 AC6/AC8]: the inventory window holds NO cf-197-lane author commits — cf-197 landed on main via PR #265, whose single commit necessarily spans the whole ticket, and the window's only non-squash member(s) are later tickets' dated writes; the per-commit plans-only audit is live-ticket-branch only and cannot be replayed from squashed history (cf-254 test-wave era fix; a red here would be the squash, never a scope breach)"
+    ok "t7[C01 AC6/AC8]: leg reports its era-skip (post-squash-landing history, later-ticket writes named) — the leg contract (it states its reason) holds"
   else
-  first_inv=${INVC[0]}; last_inv=${INVC[-1]}
+  first_inv=${audited[0]}; last_inv=${audited[-1]}
   n=0
-  # The window is the deliverable's OWN commits (INVC), not the span between its
-  # first and last hash: cf-197 books the inventory in a parallel code-pr lane, so
-  # this ticket's machinery commits legitimately interleave inside the span and
-  # are not Phase-1's subject. The law is unchanged and still per-commit — every
-  # commit that writes the inventory touches .agents/plans/ only and carries the
-  # trailer — and a machinery commit INSIDE an inventory commit is still caught,
-  # because the scope test runs on the inventory commit's own file list.
-  for c in "${INVC[@]}"; do
+  # The window is the deliverable's OWN cf-197-lane commits, not the span
+  # between its first and last hash: cf-197 books the inventory in a parallel
+  # code-pr lane, so this ticket's machinery commits legitimately interleave
+  # inside the span and are not Phase-1's subject. The law is unchanged and
+  # still per-commit — every cf-197-lane commit that writes the inventory
+  # touches .agents/plans/ only and carries the trailer — and a machinery
+  # commit INSIDE an inventory commit is still caught, because the scope test
+  # runs on the inventory commit's own file list.
+  for c in "${audited[@]}"; do
     git show --pretty=format: --name-only "$c" | sed '/^[[:space:]]*$/d' >"$TMP/paths.txt"
     outside=$(grep -vE '^\.agents/plans/' "$TMP/paths.txt" | tr '\n' ' ' || true)
     [ -z "$outside" ] \
@@ -544,7 +603,7 @@ if want t7; then
     fi
     n=$((n + 1))
   done
-  ok "t7[C01 AC6/AC8]: $n inventory commit(s) ($(git log -1 --format=%h "$first_inv")..$(git log -1 --format=%h "$last_inv")) touch only .agents/plans/ and carry the Card trailer"
+  ok "t7[C01 AC6/AC8]: $n cf-197-lane inventory commit(s) ($(git log -1 --format=%h "$first_inv")..$(git log -1 --format=%h "$last_inv")) touch only .agents/plans/ and carry the Card trailer"
   fi
 fi
 
@@ -732,7 +791,7 @@ if want t17; then
   [ -f "$BD_SRC" ] || fail "t17[C04 AC1]: $BD_SRC missing"
   sec=$(section "$BD_SRC" 'reconcile loop')
   [ -n "$sec" ] || fail "t17[C04 AC1]: $BD_SRC has no Reconcile loop section to mirror into"
-  for tgt in 'agent-board-coord-local' 'agent-board-coord-pr' 'agent-dev-deploy-pr'; do
+  for tgt in 'agent-board-coord-local' 'agent-board-coord-pr' 'agent-deploy'; do
     printf '%s\n' "$sec" | grep -qE "\b${tgt}\b" \
       || fail "t17[C04 AC1]: the boards Reconcile section no longer names $tgt — the reconciler's creation roster is single-authored doctrine, and the agent file plus this section both carry it"
   done
@@ -1102,8 +1161,15 @@ if want t28; then
   cat >"$t28chk" <<'PY'
 import sys, re
 import yaml
-TIER = [("admin*", "deny"), ("readonly*", "allow"),
-        ("global*", "allow"), ("dev*", "allow")]
+# The sanctioned delta (AD-296 C02 AC3): admin.md's admin* row carries ASK
+# instead of DENY — the twin law. The checker is delta-aware: every carrier
+# owes the four tier rows deny-first, and the admin effect is the ONE cell
+# that differs between the dev-shape carriers and admin.md.
+TIER_DENY = [("admin*", "deny"), ("readonly*", "allow"),
+             ("global*", "allow"), ("dev*", "allow")]
+TIER_ASK = [("admin*", "ask"), ("readonly*", "allow"),
+            ("global*", "allow"), ("dev*", "allow")]
+ADMIN_FILE = ".rulesync/subagents/admin.md"
 def rows_of(p):
     fm = yaml.safe_load(re.match(r"^---\n(.*?)\n---\n", open(p, encoding="utf-8").read(), re.S).group(1))
     return (fm.get("opencode") or {}).get("permissions") or fm.get("permissions") or []
@@ -1115,32 +1181,39 @@ def tail_block(p):
     return t[i:e]
 ref = sys.argv[-1]
 ref_block = tail_block(ref)
+# The ref carrier is deny-shaped; admin.md's tail is the ref block with the
+# ONE sanctioned effect swap applied to the admin* row.
+admin_block = ref_block.replace("    - action: admin*\n      resource: '*'\n      effect: deny\n",
+                                "    - action: admin*\n      resource: '*'\n      effect: ask\n", 1)
+if admin_block == ref_block:
+    print("t28: the ref tail does not carry the admin* deny row the delta swaps"); sys.exit(1)
 total = 0
 for f in sys.argv[1:-1]:
+    tier = TIER_ASK if f == ADMIN_FILE else TIER_DENY
+    want_tail = admin_block if f == ADMIN_FILE else ref_block
     rows = rows_of(f)
     star = [r for r in rows if str(r.get("action", "")).endswith("*")]
-    if len(star) != 4 or {(r["action"], r["effect"]) for r in star} != set(TIER):
-        print(f"t28: {f} carries {len(star)} *-prefix rows {[(r['action'], r['effect']) for r in star]}, want exactly the four tier rows"); sys.exit(1)
-    if [(r["action"], r["effect"]) for r in rows[-4:]] != TIER:
-        print(f"t28: {f} — tier block not the LAST four rows in admin*,readonly*,global*,dev* deny-first order: {[(r['action'], r['effect']) for r in rows[-4:]]}"); sys.exit(1)
+    if len(star) != 4 or {(r["action"], r["effect"]) for r in star} != set(tier):
+        print(f"t28: {f} carries {len(star)} *-prefix rows {[(r['action'], r['effect']) for r in star]}, want exactly the four tier rows {tier}"); sys.exit(1)
+    if [(r["action"], r["effect"]) for r in rows[-4:]] != tier:
+        print(f"t28: {f} — tier block not the LAST four rows in {tier[0][0]},{tier[1][0]},{tier[2][0]},{tier[3][0]} deny-first order: {[(r['action'], r['effect']) for r in rows[-4:]]}"); sys.exit(1)
     if any(r.get("resource") != "*" for r in star):
         print(f"t28: {f} — a tier row carries a non-'*' resource"); sys.exit(1)
-    if tail_block(f) != ref_block:
-        print(f"t28: {f} — the 12-line block is not byte-identical to {ref}"); sys.exit(1)
+    if tail_block(f) != want_tail:
+        print(f"t28: {f} — the 12-line block is not byte-identical to {ref} (modulo admin.md's one sanctioned admin* effect swap)"); sys.exit(1)
     total += 4
-if total != 24:
-    print(f"t28: {total} tier rows across the six, want 24"); sys.exit(1)
+if total != 16:
+    print(f"t28: {total} tier rows across the four, want 16"); sys.exit(1)
 print("ok")
 PY
-  t28msg=$(python3 "$t28chk" .rulesync/subagents/ask.md .rulesync/subagents/planner.md \
-    .rulesync/subagents/review.md .rulesync/subagents/code.md \
-    .rulesync/subagents/code-pr.md .rulesync/subagents/debug.md \
+  t28msg=$(python3 "$t28chk" .rulesync/subagents/planner.md .rulesync/subagents/dev.md \
+    .rulesync/subagents/review.md .rulesync/subagents/admin.md \
     "$SUB/agent-dev-local.md" 2>&1) \
-    || fail "t28[C09 Q-G]: the tier-block law is broken on the six standalone sources — $t28msg (Q-G ruled 4 rows x 6 files, deny first, tail-anchored, byte-identical)"
+    || fail "t28[C09 Q-G + AD-296 C02]: the tier-block law is broken on the four standalone sources — $t28msg (Q-G ruled 4 rows, deny first, tail-anchored, byte-identical; AD-296 C02's collapse took the standalone set from six to four)"
   # Teeth (two mutants through the SAME checker): an extra global* allow, and
   # a readonly-first reorder. Both live on TMP copies; the repo files stay
   # untouched.
-  python3 - "$SUB/ask.md" "$TMP/t28-extra.md" <<'PY'
+  python3 - "$SUB/dev.md" "$TMP/t28-extra.md" <<'PY'
 import sys
 t = open(sys.argv[1], encoding="utf-8").read()
 row = "    - action: global*\n      resource: '*'\n      effect: allow\n"
@@ -1149,7 +1222,7 @@ open(sys.argv[2], "w", encoding="utf-8").write(t.replace(row, row + row, 1))
 PY
   python3 "$t28chk" "$TMP/t28-extra.md" "$SUB/agent-dev-local.md" >/dev/null 2>&1 \
     && fail "t28 teeth: a planted extra global* allow passed the checker — the 4-row count arm is inert"
-  python3 - "$SUB/ask.md" "$TMP/t28-order.md" <<'PY'
+  python3 - "$SUB/dev.md" "$TMP/t28-order.md" <<'PY'
 import sys
 t = open(sys.argv[1], encoding="utf-8").read()
 deny_first = "    - action: admin*\n      resource: '*'\n      effect: deny\n"
@@ -1411,6 +1484,132 @@ PY
   bash "$SELF" t17 t19 >/dev/null 2>&1 \
     || fail "t35[cf-259 C04 e9]: t17 (ratchet) or t19 (cap ceiling) went red on re-run"
   ok "t35[cf-259 C04 e9]: the dated cf-259 re-pin carries measurement (152,992) + the Q7 8,192 B budget, the stale-budget mutant reddens, and t17/t19 re-run green"
+fi
+
+# --- t36 [AD-296 C07]: the canonical floor parity row (brief K's audit extension) ----
+if want t36; then
+  python3 - .rulesync/subagents <<'PY' || fail "t36[AD-296 C07]: the canonical never-advance-main floor is not byte-identical across the git-carrying carriers (agent-perms A25 owns the full parity; this row is the audit's baseline extension)"
+import os, re, sys, yaml
+sub = sys.argv[1]
+def perms(p):
+    m = re.match(r"^---\n(.*?)\n---\n", open(p).read(), re.S)
+    fm = yaml.safe_load(m.group(1)) or {}
+    return ((fm.get("opencode") or {}).get("permissions")) or fm.get("permissions") or []
+shapes = {}
+for name in sorted(os.listdir(sub)):
+    if not name.endswith(".md"):
+        continue
+    git = [r for r in perms(os.path.join(sub, name))
+           if r.get("action") == "shell" and str(r.get("resource", "")).startswith("git ")]
+    if git:
+        shapes[name] = [(r.get("action"), str(r.get("resource", "")), r.get("effect"))
+                        for r in git if r.get("effect") == "deny"]
+if not shapes:
+    print("no git-carrying carriers found"); sys.exit(1)
+# AD-296 C07 round 3: the sanctioned coord tails differ by class (TAIL_LOCAL 2
+# rows vs TAIL_PR 7), so EXACT equality across carriers is unsatisfiable for
+# any A12+A25-satisfying landing — the comparison is the same ordered-
+# subsequence CONTAINMENT A25 uses, against the canonical block. The block is
+# duplicated from agent-perms' CANONICAL_FLOOR (lockstep: 63 rows; the audit
+# row is a baseline extension, not the pin's home).
+CANONICAL_FLOOR = CANONICAL_FLOOR = [
+    ("shell", "git checkout main*", "deny"),
+    ("shell", "git * checkout main*", "deny"),
+    ("shell", "git checkout * main*", "deny"),
+    ("shell", "git * checkout * main*", "deny"),
+    ("shell", "git switch main*", "deny"),
+    ("shell", "git * switch main*", "deny"),
+    ("shell", "git switch * main*", "deny"),
+    ("shell", "git * switch * main*", "deny"),
+    ("shell", "git update-ref*", "deny"),
+    ("shell", "git * update-ref*", "deny"),
+    ("shell", "git symbolic-ref*", "deny"),
+    ("shell", "git * symbolic-ref*", "deny"),
+    ("shell", "git branch -f main*", "deny"),
+    ("shell", "git * branch -f main*", "deny"),
+    ("shell", "git branch --force main*", "deny"),
+    ("shell", "git * branch --force main*", "deny"),
+    ("shell", "git branch -d main*", "deny"),
+    ("shell", "git branch -d * main*", "deny"),
+    ("shell", "git * branch -d main*", "deny"),
+    ("shell", "git * branch -d * main*", "deny"),
+    ("shell", "git branch -D main*", "deny"),
+    ("shell", "git branch -D * main*", "deny"),
+    ("shell", "git * branch -D main*", "deny"),
+    ("shell", "git * branch -D * main*", "deny"),
+    ("shell", "git branch -m main*", "deny"),
+    ("shell", "git branch -m * main*", "deny"),
+    ("shell", "git * branch -m main*", "deny"),
+    ("shell", "git * branch -m * main*", "deny"),
+    ("shell", "git branch -M main*", "deny"),
+    ("shell", "git branch -M * main*", "deny"),
+    ("shell", "git * branch -M main*", "deny"),
+    ("shell", "git * branch -M * main*", "deny"),
+    ("shell", "git branch -c main*", "deny"),
+    ("shell", "git * branch -c main*", "deny"),
+    ("shell", "git branch -c * main*", "deny"),
+    ("shell", "git * branch -c * main*", "deny"),
+    ("shell", "git branch -C main*", "deny"),
+    ("shell", "git * branch -C main*", "deny"),
+    ("shell", "git branch -B main*", "deny"),
+    ("shell", "git * branch -B main*", "deny"),
+    ("shell", "git branch --move main*", "deny"),
+    ("shell", "git * branch --move main*", "deny"),
+    ("shell", "git branch --move * main*", "deny"),
+    ("shell", "git * branch --move * main*", "deny"),
+    ("shell", "git branch --delete main*", "deny"),
+    ("shell", "git * branch --delete main*", "deny"),
+    ("shell", "git branch -C * main*", "deny"),
+    ("shell", "git * branch -C * main*", "deny"),
+    ("shell", "git worktree add * main*", "deny"),
+    ("shell", "git * worktree add * main*", "deny"),
+    ("shell", "git pull*", "deny"),
+    ("shell", "git * pull*", "deny"),
+    ("shell", "git merge *", "deny"),
+    ("shell", "git * merge *", "deny"),
+    ("shell", "git config alias*", "deny"),
+    ("shell", "git * config alias*", "deny"),
+    ("shell", "git * --force*", "deny"),
+    ("shell", "git * -f *", "deny"),
+    ("shell", "git * -P *", "deny"),
+    ("shell", "git push*main*", "deny"),
+    ("shell", "git * push *main*", "deny"),
+    ("shell", "git push*HEAD:main*", "deny"),
+    ("shell", "git * push *HEAD:main*", "deny"),
+]
+def ordered_sub(needle, hay):
+    it = iter(hay)
+    return all(any(h == n for h in it) for n in needle)
+bad = []
+for n, d in shapes.items():
+    if not ordered_sub(CANONICAL_FLOOR, d):
+        bad.append(f"{n}: does not carry the canonical floor block as an ordered subsequence")
+if bad:
+    print("; ".join(bad)); sys.exit(1)
+print(f"ok: {len(shapes)} carriers carry the {len(CANONICAL_FLOOR)}-row canonical floor block (ordered subsequence)")
+PY
+fi
+
+# --- t37 [AD-296 C07]: the role-scoped firewall row (no wildcard deny) -----------------
+if want t37; then
+  python3 - .rulesync/subagents <<'PY' || fail "t37[AD-296 C07]: an agent-* carries a wildcard pipeline-role deny — the firewall is role-scoped (agent-perms A26 owns the full shape; this row is the audit's baseline extension)"
+import glob, os, re, sys, yaml
+sub = sys.argv[1]
+def perms(p):
+    m = re.match(r"^---\n(.*?)\n---\n", open(p).read(), re.S)
+    fm = yaml.safe_load(m.group(1)) or {}
+    return ((fm.get("opencode") or {}).get("permissions")) or fm.get("permissions") or []
+bad = []
+for path in sorted(glob.glob(os.path.join(sub, "agent-*.md"))):
+    for r in perms(path):
+        res = str(r.get("resource", ""))
+        if r.get("effect") == "deny" and (res == "pipeline-role-*" or res == "*"):
+            if r.get("action") == "skill" or "pipeline-role" in res:
+                bad.append(f"{os.path.basename(path)}: wildcard deny {res!r}")
+if bad:
+    print("; ".join(bad)); sys.exit(1)
+print("ok: no wildcard role-skill deny on any agent-*")
+PY
 fi
 
 printf 'PASS: cf-197 permissions-audit checks (%d ok)\n' "$checks"

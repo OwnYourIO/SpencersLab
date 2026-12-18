@@ -7,19 +7,19 @@ createCard rule's `checklist_extras`; schema `wekan-board-snapshot/3`
 additionally carries the captured `custom_fields` roster and is otherwise
 schema 2) and prints the ordered, idempotent action list that brings the
 board to the built-in spec: the Backlog→Planning list mirror, one
-`Bucket: <list>` label plus a createCard/moveCard rule pair per Planning
+`Pipeline: <list>` label plus a createCard/moveCard rule pair per Planning
 list, the Provider: API / Provider: Local and Research: Parallel labels, the
 Inbox ensure, the In Process Awaiting Answers + Timeout ensures (O3 =
-PROVISION BOTH), the thirteen-dropdown custom-field roster (cf-259:
-Difficulty, nine per-role Effort cells, Interactive, Max sessions, Provider),
-and — schema 2 and 3 — the createCard checklist spec diff. Printing the plan
+PROVISION BOTH), the twelve-dropdown + one-text-field custom-field roster
+(AD-296 C04: Difficulty, nine per-role Effort cells, Interactive, Parallel
+Sessions, PRs), and — schema 2 and 3 — the createCard checklist spec diff. Printing the plan
 IS the dry run (C01 AC5): this engine never applies — no network module, no
 credential argument, no environment read (C01 AC4) — because agent sessions
 hold no board credentials and every mutation is gated by the
 wekan-board-provision skill's human confirmation.
 
 Why one label and two rules per list: WeKan rule actions take a fixed
-labelId with no variable substitution, so no generic "Bucket: {listname}"
+labelId with no variable substitution, so no generic "Pipeline: {listname}"
 rule exists, and a created card fires createCard, not moveCard (RESEARCH
 F1). The `swimlaneName: Planning` matcher in every emitted trigger is
 load-bearing: identical list titles exist as separate list documents in
@@ -64,27 +64,33 @@ INBOX_LIST = "Inbox"
 # The two C09 ensures (O3 = PROVISION BOTH, ruled 2026-11-23): the
 # reconciler-owned pause list and the reaper destination, both in the
 # In Process swimlane. The INBOX_LIST shape applies to both:
-# case-insensitive title match, never-rename, no Bucket label, no rule
+# case-insensitive title match, never-rename, no Pipeline label, no rule
 # pair, never mirrored into Planning.
 IN_PROCESS_SWIMLANE = "In Process"
 AWAITING_ANSWERS_LIST = "Awaiting Answers"
 TIMEOUT_LIST = "Timeout"
-BUCKET_PREFIX = "Bucket: "
-# The board's "Bucket Color" label carries this swatch; bucket labels
-# inherit it (card #90 ruling).
-BUCKET_COLOR = "darkgreen"
+# Dated retirement (2026-12-17, AD-296 C05, owner Q6): the label family this
+# engine ensures was Bucket-prefixed until this ticket moved it into the
+# Pipeline: family; nothing reads the old prefix any more, and the live
+# board's old labels + rule pairs are an owner-applied migration leg (the
+# engine's drift report naming them is the designed truth-teller).
+PIPELINE_PREFIX = "Pipeline: "
+# The per-list label swatch (card #90 ruling, re-coloured in vocabulary with
+# the family rename); presence is judged by name only, so an apply never
+# recolors a label an owner changed.
+PIPELINE_COLOR = "darkgreen"
 # Provider colors are palette defaults, not pinned intent: presence is
 # judged by name only, so an apply never recolors a label an owner changed.
 PROVIDER_LABELS = (("Provider: API", "purple"), ("Provider: Local", "yellow"))
 # Same posture for the parallel-research label the coord loop keyed on (C06's
 # per-ask research split); orange is the palette default — the owner may
 # recolor, the plan only ensures existence by name. Dated 2026-12-14 (cf-259
-# Q17/D24): the `Max sessions` field subsumed that driver, so no run reads the
-# label now; the ensure stands until the owner deletes it in P3.
+# Q17/D24): the sessions-ceiling field subsumed that driver, so no run reads
+# the label now; the ensure stands until the owner deletes it in P3.
 PARALLEL_LABEL = ("Research: Parallel", "orange")
 RULE_ACTIVITIES = ("createCard", "moveCard")
-# U+2014 separator: the rule-title convention the board's bucket rules use,
-# e.g. "Bucket: Context — createCard".
+# U+2014 separator: the rule-title convention the board's per-list rules use,
+# e.g. "Pipeline: Context — createCard".
 RULE_TITLE_SEP = " — "
 SNAPSHOT_SCHEMA = "wekan-board-snapshot/1"
 SNAPSHOT_SCHEMA_V2 = "wekan-board-snapshot/2"
@@ -103,12 +109,15 @@ SNAPSHOT_SCHEMA_V3 = "wekan-board-snapshot/3"
 # cf-124's retirement, the pair being the explicit-timing alternative to `Agent
 # Decides Research` — and dropped `Human in the Loop` plus `Follow-up cards
 # created` (the first is the mirror's own name; the second stopped being a
-# stage bit: follow-up creation follows the request). The mirror keeps the
-# eleven stop-point names, Lifecycle minus the kickoff stage — kickoff plumbing
-# is never a human stop — so the two lists differ BY DESIGN and must never be
-# collapsed onto one constant. Nothing arrives checked (the extras carry no
-# `checkItem`), so the blank defaults govern: the eight stage names covering
-# D16's nine default legs, `Final Review` as the blank stop point.
+# stage bit: follow-up creation follows the request). The HITL mirror was
+# TRIMMED 11→3 on 2026-12-17 (AD-296 C05, owner): the human stops are
+# `Planning`, `Final Review` and `Deployment` only — the trimmed names stay
+# legal STAGES and Stage-map rows, the trim is HITL-only, and the two lists
+# differ BY DESIGN and must never be collapsed onto one constant. Nothing
+# arrives checked (the extras carry no
+# `checkItem`), so the blank defaults govern: the nine stage names of the
+# blank default (Deployment joins per Q15, superseding D16/OQ3), the
+# three-item stop set as the blank HITL default.
 # Services is the SPLIT law (cf-124 D22): the folder half is DERIVED from
 # `ls services/` — the surface test regenerates it from the repo, so folder
 # drift reddens loudly (D9) — while the six non-folder work targets are
@@ -132,8 +141,13 @@ LIFECYCLE_ITEMS = [
     "Deployment",
     "Single Session",
 ]
-# Lifecycle minus its leading stage: every stage a run can pause AFTER.
-HITL_ITEMS = LIFECYCLE_ITEMS[1:]
+# The three-item stop set (AD-296 C05, owner 2026-12-17): the human pauses
+# are Planning, Final Review and Deployment. NOT derived from
+# LIFECYCLE_ITEMS — the old Lifecycle-minus-kickoff mirror is retired with
+# the trim, and a future stage addition must not silently re-grow the stop
+# list. A LIST literal, not a tuple: the backfill suite's AST reader of
+# CHECKLIST_SPEC only resolves list literals into the imported spec.
+HITL_ITEMS = ["Planning", "Final Review", "Deployment"]
 CHECKLIST_SPEC = {
     "Services": {
         "items": [
@@ -177,23 +191,25 @@ CHECKLIST_SPEC = {
     "Human in the Loop": {"items": HITL_ITEMS, "checked": []},
 }
 # The rules-import artifact the drift action points the human at: this
-# generation's, re-issued by the ticket that moved the vocabulary (cf-178
-# C02's, named for the deployed v12.99 pin; tracked at the charts home per
-# the cf-196 D11/D20 placement ruling — the lineage runs from cf-124's
-# 13-item generation through cf-140's kickoff-merge file, which stays beside
-# this one as the applied-on-board record). Modify-only and never applied by
-# an agent — the owner imports it after a board backup, and Rules → Import
+# generation's, re-issued by AD-296 C05 for the HITL trim (named for the
+# deployed v12.99 pin; tracked at the charts home per the cf-196 D11/D20
+# placement ruling — the lineage runs from cf-124's 13-item generation
+# through cf-140's kickoff-merge file and AD-178's research-rounds file,
+# which stay beside this one as the applied history). Modify-only and never
+# applied by an
+# agent — the owner imports it after a board backup, and Rules → Import
 # JSON appends rather than replaces, so the stale rule's extras are cleared
 # first. Every earlier artifact stays as applied history. Rule titles match
 # case-insensitively and the import re-titles, so until the owner lands it the
 # next dry-run reports drift — the engine telling the truth.
-RULES_ARTIFACT = "charts/wekan/rules/board-rules-v12.99-research-rounds.json"
+RULES_ARTIFACT = "charts/wekan/rules/board-rules-v12.99-hitl-trim.json"
 
-# The custom-field roster (cf-259, owner rulings Q1/Q2/Q11 of 2026-12-14).
+# The custom-field roster (AD-296 C04, owner rulings Q7/Q9 of 2026-12-17,
+# superseding the cf-259 Q1/Q2/Q11 generation).
 # ORDERED, and the order is the apply order: `Difficulty` leads because it
 # picks the lane, the nine per-role effort cells follow in the alias grammar's
-# own role order (`coord` first, then the card's eight), then the three
-# behaviour fields. This constant is the roster's only home: the provision
+# own role order (`coord` first, then the card's eight), then the behaviour
+# fields. This constant is the roster's only home: the provision
 # skill's prose, the boards doctrine and the alias tables cite it, and
 # `tests/wekan-board-provision/surface.sh` f8 reddens when prose and data
 # diverge.
@@ -204,7 +220,7 @@ RULES_ARTIFACT = "charts/wekan/rules/board-rules-v12.99-research-rounds.json"
 # endpoint until the deferred hosted card runs, so a Large card resolves to
 # inherit and says so (D19) — the option is the board's vocabulary, not a
 # promise about a backend.
-# `Max sessions` options are the STRINGS the card dictated (Q2): a dropdown
+# `Parallel Sessions` options are the STRINGS the card dictated (Q2): a dropdown
 # cannot store an int, so the number is text here and consumers coerce it.
 EFFORT_ROLES = (
     "coord",
@@ -214,7 +230,7 @@ EFFORT_ROLES = (
     "test",
     "code",
     "review-chunk",
-    "review",
+    "review-full",
     "deploy",
 )
 EFFORT_OPTIONS = (
@@ -226,7 +242,23 @@ EFFORT_OPTIONS = (
     "Urgent",
     "Interactive",
     "Skip",
+    # APPENDED, never inserted (AD-296 C04): the option-id mint is
+    # `cf259<letter><index>` and live cards already store ids, so an insertion
+    # would shift every later index and silently invalidate the stored answers.
+    "Medium",
 )
+# Dated retirement (2026-12-17, AD-296 C04, owner Q7/Q9): the `Provider`
+# dropdown FIELD is deleted from this roster — per-card routing keeps riding
+# the `Provider:` LABELS (PROVIDER_LABELS above, untouched) — and the
+# `slug`/`Priority` pair was never here (the engine owns neither; their
+# rename/delete are owner-applied board legs in the ticket's runbook). The
+# `Max sessions` field is RENAMED `Parallel Sessions` below; `PRs` joins as
+# the second agent-written TEXT field. Letter stability: the mint letter is
+# the field's POSITION, and the deletions sat at opposite ends of the old
+# list and cancel — every surviving dropdown keeps its letter (`Difficulty`
+# a, the nine `Effort:` cells b–j, `Interactive` k, `Parallel Sessions` l);
+# `PRs` takes position m, the letter `Provider` freed, and mints nothing
+# (a text field carries no options). `Medium`'s append moves no index.
 CUSTOM_FIELD_SPEC = [
     {
         "name": "Difficulty",
@@ -242,8 +274,12 @@ CUSTOM_FIELD_SPEC = [
         "type": "dropdown",
         "options": ["Real Time", "Async", "None"],
     },
-    {"name": "Max sessions", "type": "dropdown", "options": ["1", "2", "4", "6", "8"]},
-    {"name": "Provider", "type": "dropdown", "options": ["Local", "OpenRouter"]},
+    {"name": "Parallel Sessions", "type": "dropdown", "options": ["1", "2", "4", "6", "8"]},
+    # The engine's text field: no options, so no dropdownItems and no minted
+    # ids — `create_custom_field` takes `settings` as optional ({} for
+    # non-dropdowns, the wekan-mcp tool signature), and the create action
+    # below carries no settings payload for it.
+    {"name": "PRs", "type": "text", "options": []},
 ]
 
 # Why the engine mints option ids at all: the pinned v12.99 REST create stores
@@ -253,11 +289,11 @@ CUSTOM_FIELD_SPEC = [
 # apply). A plan whose apply is meant to land, and to land the same thing
 # twice, therefore has to carry ids.
 # The grammar is the one that apply used (prefix + field letter + option
-# index, `cf259a0`…`cf259m1`) rather than a label hash, so re-provisioning the
-# ruled roster names the options the live board already carries. Minting from
-# the spec keeps that reproducible; no consumer hardcodes an id, because the
-# create path being caller-supplied means only a `get_custom_field` read names
-# the truth (F3).
+# index, `cf259a0`…`cf259l7` under the AD-296 C04 roster) rather than a label
+# hash, so re-provisioning the ruled roster names the options the live board
+# already carries. Minting from the spec keeps that reproducible; no consumer
+# hardcodes an id, because the create path being caller-supplied means only a
+# `get_custom_field` read names the truth (F3).
 OPTION_ID_PREFIX = "cf259"
 
 
@@ -334,7 +370,7 @@ def mirror_titles(backlog_titles):
     In Process outcome lists — never Planning-vocabulary lists — so a
     human-placed Backlog homonym of either is excluded the same way:
     the exclusion is by title (case-insensitive), and a homonym in
-    Backlog must not earn a Planning mirror, a Bucket label, or a rule
+    Backlog must not earn a Planning mirror, a Pipeline label, or a rule
     pair.
     """
     never_mirror = {
@@ -356,11 +392,11 @@ def existing_rule_keys(rules):
     """Case-folded identity of every rule already on the board.
 
     A rule counts under its own title and, when trigger AND action
-    together pin this spec's bucket rule (a Planning-scoped
-    createCard/moveCard adding that list's own Bucket label), under the
-    canonical bucket title — so an applied rule still matches even if its
-    stored title drifted. A Planning-scoped activity alone is not a
-    bucket rule: a human checklist or notification rule on a mirrored
+    together pin this spec's per-list rule (a Planning-scoped
+    createCard/moveCard adding that list's own Pipeline label), under the
+    canonical per-list title — so an applied rule still matches even if its
+    stored title drifted. A Planning-scoped activity alone is not
+    a per-list rule: a human checklist or notification rule on a mirrored
     list must not cancel the pair the spec wants to add. WeKan's "*"
     means "any", not "planning" or a list name, so wildcard triggers
     contribute no canonical key.
@@ -378,14 +414,14 @@ def existing_rule_keys(rules):
             continue
         activity = str(trigger.get("activityType") or "").strip()
         list_name = str(trigger.get("listName") or "").strip()
-        bucket_label = f"{BUCKET_PREFIX}{list_name}"
-        adds_bucket = str((rule.get("action") or {}).get("addLabel") or "")
+        pipeline_label = f"{PIPELINE_PREFIX}{list_name}"
+        adds_label = str((rule.get("action") or {}).get("addLabel") or "")
         if (
             list_name
-            and adds_bucket.strip().lower() == bucket_label.lower()
+            and adds_label.strip().lower() == pipeline_label.lower()
             and activity.lower() in (a.lower() for a in RULE_ACTIVITIES)
         ):
-            keys.add(f"{bucket_label}{RULE_TITLE_SEP}{activity}".lower())
+            keys.add(f"{pipeline_label}{RULE_TITLE_SEP}{activity}".lower())
     return keys
 
 
@@ -451,29 +487,38 @@ def dropdown_items(field_index, labels):
 def custom_field_drift(snapshot):
     """One action per CUSTOM_FIELD_SPEC entry the captured roster does not satisfy.
 
-    Absent field → a create; present field whose stored `dropdownItems` differ →
-    an option-drift report. Option lists are final at creation through the
-    sanctioned surface (`dev-boards` registers no field update or delete verb),
-    so the second shape is HUMAN-EXECUTED and the engine has no applicable
-    action for it — naming both lists is the whole service it can render.
-    Presence is judged by NAME, case-insensitively, like every other engine
-    match: a human-spelled near-miss keeps its spelling and earns no create.
+    Absent field → a create; present dropdown whose stored `dropdownItems`
+    differ → an option-drift report. A text field grades PRESENCE only — it
+    carries no options to drift, so its create action carries no settings
+    payload (the `create_custom_field` tool takes settings as optional and
+    defaults it to {}). Option lists are final at creation through the
+    sanctioned surface (`dev-boards` registers no field update or delete
+    verb), so the second shape is HUMAN-EXECUTED and the engine has no
+    applicable action for it — naming both lists is the whole service it can
+    render. Presence is judged by NAME, case-insensitively, like every other
+    engine match: a human-spelled near-miss keeps its spelling and earns no
+    create.
     """
     captured = snapshot["custom_fields"]
     by_name = {str(name).strip().lower(): value for name, value in captured.items()}
     actions = []
     for index, field in enumerate(CUSTOM_FIELD_SPEC):
-        want = option_texts(field["options"])
+        is_dropdown = field["type"] == "dropdown"
+        want = option_texts(field.get("options")) if is_dropdown else []
         key = field["name"].lower()
         if key not in by_name:
+            action = {
+                "action": "create_custom_field",
+                "name": field["name"],
+                "type": field["type"],
+            }
+            if is_dropdown:
+                action["settings"] = {
+                    "dropdownItems": dropdown_items(index, want),
+                }
             actions.append(
                 {
-                    "action": "create_custom_field",
-                    "name": field["name"],
-                    "type": field["type"],
-                    "settings": {
-                        "dropdownItems": dropdown_items(index, want),
-                    },
+                    **action,
                     # Intent, not effect: the deployed create ignores the
                     # always-on flag and backfills nothing, so the flag states
                     # what future cards get and existing cards are attached by
@@ -481,6 +526,8 @@ def custom_field_drift(snapshot):
                     "automatically_on_card": True,
                 }
             )
+            continue
+        if not is_dropdown:
             continue
         entry = by_name[key]
         settings = entry.get("settings") if isinstance(entry, dict) else None
@@ -563,13 +610,13 @@ def plan_actions(snapshot):
     label_seen = {name.lower() for name in (snapshot.get("labels") or {})}
     rule_seen = existing_rule_keys(snapshot.get("rules"))
     for title in mirror:
-        bucket_label = f"{BUCKET_PREFIX}{title}"
-        if bucket_label.lower() not in label_seen:
+        pipeline_label = f"{PIPELINE_PREFIX}{title}"
+        if pipeline_label.lower() not in label_seen:
             actions.append(
-                {"action": "create_label", "name": bucket_label, "color": BUCKET_COLOR}
+                {"action": "create_label", "name": pipeline_label, "color": PIPELINE_COLOR}
             )
         for activity in RULE_ACTIVITIES:
-            rule_title = f"{bucket_label}{RULE_TITLE_SEP}{activity}"
+            rule_title = f"{pipeline_label}{RULE_TITLE_SEP}{activity}"
             if rule_title.lower() in rule_seen:
                 continue
             actions.append(
@@ -581,7 +628,7 @@ def plan_actions(snapshot):
                         "listName": title,
                         "swimlaneName": TARGET_SWIMLANE,
                     },
-                    "label": bucket_label,
+                    "label": pipeline_label,
                 }
             )
     for name, color in (*PROVIDER_LABELS, PARALLEL_LABEL):
@@ -624,9 +671,14 @@ def render_create_rule(action):
 
 
 def render_create_custom_field(action):
+    settings = action.get("settings")
+    if not settings:
+        # A text field carries no dropdownItems (AD-296 C04's PRs): the
+        # create call's settings default to {} server-side.
+        return f'create_custom_field "{action["name"]}" ({action["type"]}: no options)'
     return (
         f'create_custom_field "{action["name"]}" ({action["type"]}: '
-        f"{', '.join(item['name'] for item in action['settings']['dropdownItems'])})"
+        f"{', '.join(item['name'] for item in settings['dropdownItems'])})"
     )
 
 

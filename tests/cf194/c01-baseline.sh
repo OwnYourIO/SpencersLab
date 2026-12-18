@@ -26,7 +26,7 @@ LIB="$TMP/lib.py"
 # --- b1: the live agent rows are the ground truth the pins must move to -----
 for f in "$DEV_PR_SRC" "$DEV_PR_GEN"; do
   [ -f "$f" ] || fail "b1: $f missing"
-  python3 - "$f" "$LIB" <<'PY' || fail "b1: agent-dev-pr does not carry the 2026-12-04 allows for git add / git commit"
+  python3 - "$f" "$LIB" <<'PY' || fail "b1: agent-dev does not carry the git add / git commit allows (AD-296 C03: the single implementer)"
 import json, sys, subprocess
 path, lib = sys.argv[1], sys.argv[2]
 rows = json.loads(subprocess.run([sys.executable, lib, "perms", path], check=True,
@@ -36,7 +36,7 @@ for res in ("git add *", "git commit *"):
     assert eff == ["allow"], f"{path}: {res} effects {eff}, want exactly ['allow']"
 PY
 done
-ok "b1: agent-dev-pr source and mirror both answer allow for 'git add *' and 'git commit *'"
+ok "b1: agent-dev source and mirror both answer allow for 'git add *' and 'git commit *'"
 
 # --- b2: the agent-perms A11 tuple agrees with those live rows --------------
 python3 - "$PERMS_SH" "$DEV_PR_SRC" "$LIB" <<'PY' || fail "b2: tests/agent-perms/surface.sh DEV_SUFFIX disagrees with the live agent rows (the A11 drift C01 removes, or a re-drift of it)"
@@ -50,6 +50,12 @@ env = {"sh": lambda res, eff: {"action": "shell", "resource": res, "effect": eff
        # constant PR_CRED, which DEV_SUFFIX now references; the exec env must
        # carry it or the tuple read dies in a NameError the arm reports as drift.
        "PR_CRED": {"action": "shell", "resource": "git credential fill*", "effect": "allow"}}
+# AD-296 C07 re-pin: the agentdev entry DERIVES its deny rows from GIT_SHARED
+# (the canonical floor's single home), so the exec env must carry that constant
+# too — the same hoisted-constant disease as PR_CRED above.
+g = re.search(r"^GIT_SHARED = \[.*?^\]", text, re.S | re.M)
+assert g, "no GIT_SHARED block found in the suite"
+exec(compile(g.group(0), "<GIT_SHARED>", "exec"), env)
 exec(compile(m.group(0), "<DEV_SUFFIX>", "exec"), env)
 WRITE = ("git add *", "git commit *")
 live = {r["resource"]: r["effect"] for r in json.loads(
@@ -84,22 +90,22 @@ assert "-local" in block, "the comment no longer states the -local deny twin"
 PY
 ok "b3: the DEV_SUFFIX comment dates the ruling (2026-12-04 / cf-178 ruling 9), states the -pr ALLOW and the -local deny beside the tuple"
 
-# --- b4: standalone-agents S3 sanctioned delta follows the same ruling ------
-python3 - "$STANDALONE_SH" <<'PY' || fail "b4: giteffect.py's sanctioned delta still demands the denies the ruling retired (the S3 red C01 clears)"
+# --- b4: standalone-agents S2 sanctioned delta is admin-tier delta-aware ------
+# AD-296 C02/C03 re-pin: the cf-58 giteffect.py want table (the -local/-pr
+# add/commit asymmetry) retired with the standalone family collapse — the
+# sanctioned delta is now the admin-tier effect row, pinned by S2's action-keyed
+# comparator (deny on dev, ask on admin). This leg keeps the audit habit: the
+# comparator must key the ACTION, not the resource (a resource filter matches
+# nothing and makes the delta vacuous).
+python3 - "$STANDALONE_SH" <<'PY' || fail "b4: S2's sanctioned-delta comparator is missing or keys the resource instead of the action (a vacuous delta is the drift this audit exists for)"
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
-m = re.search(r"want = \{\s*\"local\": \{([^}]*)\},\s*\"pr\": \{([^}]*)\},", text)
-assert m, "no giteffect.py want table found"
-
-def effects(body):
-    return dict((k, v) for k, v in re.findall(r'"(git (?:add|commit) \*)"\s*:\s*"(\w+)"', body))
-
-local, pr = effects(m.group(1)), effects(m.group(2))
-assert local == {"git add *": "deny", "git commit *": "deny"}, f"devlocal delta moved: {local}"
-assert pr == {"git add *": "allow", "git commit *": "allow"}, f"devpr delta is {pr}, want both allow"
-assert "2026-12-04" in text, "the S3 sanctioned-delta documentation names no ruling for the moved pair"
+m = re.search(r'str\(r\.get\("action", ""\)\) == "admin\*"', text)
+assert m, "S2 carries no action-keyed admin* delta comparator"
+assert re.search(r'want deny', text) and re.search(r'want ask', text), \
+    "S2's delta expectations (dev deny / admin ask) are not both pinned"
 PY
-ok "b4: S3's sanctioned delta admits the -pr pair with its ruling cited and keeps devlocal denied"
+ok "b4: S2's sanctioned delta is the action-keyed admin-tier row (deny on dev, ask on admin)"
 
 # --- b5: noop-marker N3's scan shape and the documented reader-path state ---
 N3W=$(py window "$NOOP_SH" n3)

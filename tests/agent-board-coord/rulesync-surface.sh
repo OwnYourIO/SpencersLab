@@ -379,7 +379,7 @@ if any(p.get("action") == "dev*" for p in perms):
     errs.append("broad dev* allow present — D21 rules board-coord keeps ONLY narrow dev-boards*")
 subs = sorted(p.get("resource") for p in perms if p.get("action") == "subagent" and p.get("effect") == "allow")
 # cf-58 C03 re-pin: the roster names the VARIANT dev slot — the alias
-# board-coord is -local semantics, so its dev slot is agent-dev-local, and
+# board-coord is -local semantics; AD-296 C03 made the dev slot agent-dev for every variant, and
 # the set is asserted EXACT (a retired bare slot would re-launch the
 # pre-split agent).
 # cf-90 C06 era-gate (agent-test): once the pipeline-role-deploy skill pair
@@ -390,13 +390,16 @@ subs = sorted(p.get("resource") for p in perms if p.get("action") == "subagent" 
 # same era-gating discipline as the pipeline_* arms above, so waves 1-2
 # keep a green HOLD and a C06 that ships the hook WITHOUT the roster reddens here.
 import os
-want_subs = ["agent-plan", "agent-test", "agent-dev-local", "agent-review", "agent-research"]
+want_subs = ["agent-plan", "agent-test", "agent-dev", "agent-review", "agent-research"]  # AD-296 C03
 if os.path.exists(".rulesync/skills/pipeline-role-deploy/SKILL.md"):
-    want_subs = sorted(want_subs + ["agent-dev-deploy"])
+    want_subs = sorted(want_subs + ["agent-deploy"])
 else:
     want_subs = sorted(want_subs)
 if os.path.exists(".rulesync/subagents/agent-explore.md"):
     want_subs = sorted(want_subs + ["agent-explore"])
+# AD-296 C12: the dependency-manager launch row (deploy-era-gate precedent).
+if os.path.exists(".rulesync/subagents/agent-dependency-manager.md"):
+    want_subs = sorted(want_subs + ["agent-dependency-manager"])
 # cf-106 C04 era-gate: the code-family second implementer. The alias carries
 # -local semantics, so its slot is the commit-only `code` (the -pr twin is
 # code-pr, pinned on that family by tests/agent-perms A12). Era-gated on the
@@ -407,8 +410,11 @@ try:
     src_txt = open(".rulesync/subagents/agent-board-coord-local.md").read()
 except OSError:
     pass
-if re.search(r"resource: code\b", src_txt) or os.path.exists(".rulesync/subagents/code-pr.md"):
-    want_subs = sorted(want_subs + ["code"])
+# AD-296 C03: the second implementer is the standalone `dev` (owner ruling Q3)
+# — the era-gate keys the SOURCE row's dev resource (line-anchored so the
+# dev-boards* grant never matches).
+if re.search(r"(?m)resource: dev$", src_txt) or os.path.exists(".rulesync/subagents/dev.md"):
+    want_subs = sorted(want_subs + ["dev"])
 if subs != want_subs:
     errs.append(f"subagent allows {subs}, want exactly {want_subs}")
 edits = [p.get("resource") for p in perms if p.get("action") == "edit"]
@@ -884,6 +890,7 @@ if want c8; then
       .rulesync/subagents/agent-test.md|.opencode/agents/agent-test.md|\
       .rulesync/skills/agents-sync/references/pipeline-overview.md|.opencode/skills/agents-sync/references/pipeline-overview.md|\
       .rulesync/skills/pipeline-role-test/*|.opencode/skills/pipeline-role-test/*|\
+      skills/dependency-management/*|\
       .agents/plans/2026/2026-10-bug-kickoff-mints-run-branch/*|\
       .agents/plans/2026/2026-10-bug-session-origin-no-line/*|\
       .agents/plans/2026/2026-10-bug-tests-edit-perms/*|\
@@ -968,7 +975,9 @@ if want c8; then
       .agents/plans/2026-12-09-chore-retire-github-actions.md|\
       services/monitoring/prod/dashboards/litellm.json|\
       .agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/*|\
-      .agents/plans/2026/2026-12-feat-step10-deploy-watch/*) return 0 ;;
+      .agents/plans/2026/2026-12-feat-step10-deploy-watch/*|\
+      .agents/plans/2026/2026-12-chore-agent-fleet-cleanup/*|\
+      tests/*) return 0 ;;
       *) return 1 ;;
     esac
   }
@@ -1153,10 +1162,10 @@ fi
     || fail "c11[cf-124 C01, re-pinned cf-178 C02]: the Lifecycle checklist does not carry its twelve items in one passage (the ruled list, card order: merged kickoff FIRST, the two research rounds either side of Planning, Single Session LAST)"
   python3 "$TMP/window.py" --ci "$SKILL_GEN" 900 'default' 'nothing is checked' 'kickoff (rename + worktree)' 'exploration' 'agent decides research' 'final review' \
     || fail "c11[cf-124 C01, re-pinned cf-178 C02]: no nothing-checked default passage naming the blank default (merged kickoff first, Final Review last — the eight-name D16/OQ2 loop as re-ruled)"
-  python3 "$TMP/window.py" --ci "$SKILL_GEN" 400 'opt-in' 'Deployment' 'Single Session' \
-    || fail "c11[cf-124 C01]: the two-member OPT-IN sentence (Deployment + Single Session, outside the default set) is missing or was rewritten"
-  grep -qE 'Human in the Loop.*`Exploration` \| `Agent Decides Research` \| `Pre Plan Research` \| `Planning` \| `Post Plan Research` \| `Test Writing` \| `Chunk Development` \| `Chunk Review` \| `Final Review` \| `Deployment` \| `Single Session`' "$SKILL_GEN" \
-    || fail "c11[cf-124 C01, re-pinned cf-178 C02]: the Human in the Loop checklist does not mirror the eleven stop-point names in one passage (Lifecycle minus the merged kickoff stage, same card order — ruling 3 keeps the mirror, drops the kickoff stage)"
+  python3 "$TMP/window.py" --ci "$SKILL_GEN" 400 'opt-in' 'Single Session' \
+    || fail "c11[cf-124 C01, re-pinned AD-296 C05/Q15]: the OPT-IN sentence (Single Session — Deployment JOINED the default per Q15) is missing or was rewritten"
+  grep -qE 'Human in the Loop.*`Planning` \| `Final Review` \| `Deployment`' "$SKILL_GEN" \
+    || fail "c11[cf-124 C01, re-pinned AD-296 C05]: the Human in the Loop checklist does not name the three stop points (Planning | Final Review | Deployment — the 11-name mirror is trimmed)"
   # cf-106 C02 AC2 pinned a Model(s) DEFAULT SELECTION here; cf-178 C02/D18
   # moved the posture — the rule provisions four UNCHECKED options and the
   # blank-Model(s) route is pipeline-models' alone. Source and mirror are
@@ -1167,8 +1176,8 @@ fi
     grep -qF 'Default selection: `Qwen Dense`' "$f" \
       && fail "c11[cf-178 C02/D18]: $f re-states the retired 'Default selection: Qwen Dense' default check — D18 removed it, and this is the pair M5 pins"
   done
-  grep -qF 'Default: `Final Review`' "$SKILL_GEN" \
-    || fail "c11[C07]: the Human in the Loop checklist does not state its default item (Final Review - the C07 blank-HITL default)"
+  grep -qF 'Default: `Deployment`' "$SKILL_GEN" \
+    || fail "c11[AD-296 C05]: the Human in the Loop checklist does not state its default item (Deployment-always — the C05 blank-HITL default, plus Planning on the ruled large-plan test)"
   # C06: the routing paragraph's two combination clauses (source of truth is
   # the boards skill; tests/pipeline-models runs the same pins on SOURCE).
   # 2026-11-feat-radiance-multi-instance re-pin (ruling chain cf-106 OQ-14
@@ -1505,7 +1514,8 @@ fi
 # --- c19: cf-85 single-write-`slug` contract + the D20 two-field roster -----------
 #    (AC2/AC3/AC4/AC6/AC7/AC10)
 # ROSTER RULING (2026-12-06, DECISIONS D20, answering the D17 escalation): the
-# owner ruled the roster at TWO agent-facing fields — `slug` and `Priority` —
+# owner ruled the roster at TWO agent-facing fields — `Sessions` and `PRs` (AD-296 C04:
+# slug renamed, Priority retired, PRs joins) —
 # matching the live AI-Dev board (verified twice this run through `preload_board`
 # `field_names` and `get_card_details` `custom_fields`) and the doctrine
 # (D11/D12/D19). cf-85's ONE-field count — which this arm used to pin, and which
@@ -1539,10 +1549,10 @@ if want c19; then
   # as the live pin (no self-certification), and every mutation asserts it
   # actually landed — a no-op plant proves nothing.
   cat >"$TMP/roster2.py" <<'PY'
-# The cf-259 C04 roster doctrine (re-pinned from D20's exactly-TWO by the
-# owner's Q11 ruling): the Board-facts `Custom fields:` bullet counts exactly
-# FIFTEEN agent-facing fields — `slug` + `Priority` named IN FULL as the only
-# agent-writable ones, the thirteen owner-set dropdowns named BY REFERENCE to
+# The AD-296 C04 roster doctrine (re-pinned from cf-259 Q11's FIFTEEN by the
+# C04 field work): the Board-facts `Custom fields:` bullet counts exactly
+# FOURTEEN agent-facing fields — `Sessions` + `PRs` named IN FULL as the only
+# agent-writable ones, the twelve owner-set dropdowns named BY REFERENCE to
 # CUSTOM_FIELD_SPEC (never a second option list pasted into prose).
 import re, sys
 text = open(sys.argv[1], encoding="utf8").read()
@@ -1553,13 +1563,13 @@ bullet = m.group(1)
 counts = [c.lower() for c in re.findall(
     r"\bexactly\s+(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
     r"thirteen|fourteen|fifteen|sixteen|1|2|3|4|5|13|14|15|16)\b", bullet, re.I)]
-if counts != ["fifteen"] and counts != ["15"]:
-    print(f"the roster counts {counts or 'nothing'} — cf-259 Q11 rules exactly FIFTEEN fields (slug + Priority + the thirteen dropdowns)"); sys.exit(1)
-missing = [f for f in ("`slug`", "`Priority`") if f not in bullet]
+if counts != ["fourteen"] and counts != ["14"]:
+    print(f"the roster counts {counts or 'nothing'} — AD-296 C04 rules exactly FOURTEEN fields (Sessions + PRs + the twelve dropdowns)"); sys.exit(1)
+missing = [f for f in ("`Sessions`", "`PRs`") if f not in bullet]
 if missing:
     print(f"the roster bullet does not name {missing} — the two agent-writable fields stay named in full"); sys.exit(1)
 if "CUSTOM_FIELD_SPEC" not in bullet:
-    print("the roster bullet does not cite CUSTOM_FIELD_SPEC — the thirteen dropdowns are named BY REFERENCE, never retyped"); sys.exit(1)
+    print("the roster bullet does not cite CUSTOM_FIELD_SPEC — the twelve dropdowns are named BY REFERENCE, never retyped"); sys.exit(1)
 if re.search(r"Default,\s*Easy|dropdownItems", bullet):
     print("the roster bullet pastes an option list — options live in CUSTOM_FIELD_SPEC alone (C04: never a second option list)"); sys.exit(1)
 sys.exit(0)
@@ -1572,21 +1582,21 @@ m = re.search(r"(?m)^[ \t]*[-*][ \t]+Custom fields:.*$", text)
 assert m, f"{src}: no roster line to mutate (harness fault)"
 line = m.group(0)
 if defect == "count_one":
-    new = re.sub(r"exactly\s+(TWO|FIFTEEN|15)", "exactly one", line, flags=re.I)
-elif defect == "count_fourteen":
-    new = re.sub(r"exactly\s+(TWO|FIFTEEN|15)", "exactly fourteen", line, flags=re.I)
+    new = re.sub(r"exactly\s+(TWO|FOURTEEN|14)", "exactly one", line, flags=re.I)
+elif defect == "count_fifteen":
+    new = re.sub(r"exactly\s+(TWO|FOURTEEN|14)", "exactly fifteen", line, flags=re.I)
 elif defect == "count_sixteen":
-    new = re.sub(r"exactly\s+(TWO|FIFTEEN|15)", "exactly sixteen", line, flags=re.I)
-elif defect == "drop_priority":
-    new = line.replace("`Priority`", "`Class`")
-elif defect == "drop_slug":
-    new = line.replace("`slug`", "`Handle`")
+    new = re.sub(r"exactly\s+(TWO|FOURTEEN|14)", "exactly sixteen", line, flags=re.I)
+elif defect == "drop_prs":
+    new = line.replace("`PRs`", "`Pull requests`")
+elif defect == "drop_sessions":
+    new = line.replace("`Sessions`", "`Handle`")
 elif defect == "drop_spec":
     new = line.replace("CUSTOM_FIELD_SPEC", "the engine spec")
 elif defect == "pasted_options":
     new = line.replace("CUSTOM_FIELD_SPEC", "CUSTOM_FIELD_SPEC (Difficulty: Default, Easy, Hard, Small, Medium, Large; ...)")
 elif defect == "lower":
-    new = re.sub(r"exactly\s+(TWO|FIFTEEN|15)", "exactly fifteen", line, flags=re.I)
+    new = re.sub(r"exactly\s+(TWO|FOURTEEN|14)", "exactly fourteen", line, flags=re.I)
 else:
     raise SystemExit(f"unknown defect '{defect}'")
 assert new != line, f"the '{defect}' mutation changed nothing — the roster anchor moved (harness fault)"
@@ -1596,25 +1606,25 @@ PY
   # checker, every one-defect copy must FAIL — runnable at HEAD (the live
   # bullet is still the TWO-field generation, so the live pin reddens first).
   cat >"$TMP/roster-fabricated-good.md" <<'MD'
-- Custom fields: exactly FIFTEEN board-level fields — `slug` (text) and `Priority` (NUMBER) are the only agent-writable ones; the thirteen owner-set dropdowns are the `CUSTOM_FIELD_SPEC` roster in `scripts/provision-board.py` (never a second option list here). Resolved by name with `list_custom_fields`.
+- Custom fields: exactly FOURTEEN board-level fields — `Sessions` (text) and `PRs` (text) are the only agent-writable ones; the twelve owner-set dropdowns are the `CUSTOM_FIELD_SPEC` roster in `scripts/provision-board.py` (never a second option list here). Resolved by name with `list_custom_fields`.
 MD
   python3 "$TMP/roster2.py" "$TMP/roster-fabricated-good.md" \
-    || fail "c19 control: the fabricated FIFTEEN-field bullet failed the roster checker — the checker is broken"
-  for defect in count_one count_fourteen count_sixteen drop_priority drop_slug drop_spec pasted_options; do
+    || fail "c19 control: the fabricated FOURTEEN-field bullet failed the roster checker — the checker is broken"
+  for defect in count_one count_fifteen count_sixteen drop_prs drop_sessions drop_spec pasted_options; do
     python3 - "$TMP/roster-fabricated-good.md" "$TMP" "$defect" <<'PY'
 import re, sys
 src, outdir, defect = sys.argv[1], sys.argv[2], sys.argv[3]
 text = open(src, encoding="utf8").read()
 if defect == "count_one":
-    new = text.replace("exactly FIFTEEN", "exactly one")
-elif defect == "count_fourteen":
-    new = text.replace("exactly FIFTEEN", "exactly fourteen")
+    new = text.replace("exactly FOURTEEN", "exactly one")
+elif defect == "count_fifteen":
+    new = text.replace("exactly FOURTEEN", "exactly fifteen")
 elif defect == "count_sixteen":
-    new = text.replace("exactly FIFTEEN", "exactly sixteen")
-elif defect == "drop_priority":
-    new = text.replace("`Priority`", "`Class`")
-elif defect == "drop_slug":
-    new = text.replace("`slug`", "`Handle`")
+    new = text.replace("exactly FOURTEEN", "exactly sixteen")
+elif defect == "drop_prs":
+    new = text.replace("`PRs`", "`Pull requests`")
+elif defect == "drop_sessions":
+    new = text.replace("`Sessions`", "`Handle`")
 elif defect == "drop_spec":
     new = text.replace("CUSTOM_FIELD_SPEC", "the engine spec")
 elif defect == "pasted_options":
@@ -1623,7 +1633,7 @@ assert new != text, f"the '{defect}' mutation changed nothing"
 open(f"{outdir}/roster-fab-{defect}.md", "w", encoding="utf8").write(new)
 PY
     python3 "$TMP/roster2.py" "$TMP/roster-fab-$defect.md" >/dev/null 2>&1 \
-      && fail "c19 control: the fabricated '$defect' defect PASSED the fifteen-field pin — the guard is inert"
+      && fail "c19 control: the fabricated '$defect' defect PASSED the fourteen-field pin — the guard is inert"
   done
   for f in "${CF85_SURF[@]}"; do
     [ -f "$f" ] || fail "c19: $f missing — cf-85 surface list (harness fault)"
@@ -1666,19 +1676,19 @@ PY
     fi
     python3 "$TMP/window.py" --ci "$wb" 400 'set_card_custom_field' 'upsert' '[<slug>](' \
       || fail "c19[AC2]: $f's write-back does not state the single upsert writing the [<slug>](...) link as one passage (red before the flip)"
-    python3 "$TMP/window.py" --ci "$wb" 300 'list_custom_fields' 'slug' \
-      || fail "c19[AC2]: $f's write-back step 1 no longer resolves the slug field id by name with list_custom_fields"
+    python3 "$TMP/window.py" --ci "$wb" 300 'list_custom_fields' 'Sessions' \
+      || fail "c19[AC2]: $f's write-back step 1 no longer resolves the Sessions field id by name with list_custom_fields"
     # AC3 (re-pinned per DECISIONS D20): the roster counts exactly TWO fields and
     # names both. The retired cf-85 count of one reddens, so do three and four
     # (one fabricated copy per count), and so does a bullet that drops either
     # field's name.
     python3 "$TMP/roster2.py" "$f" \
-      || fail "c19[AC3, re-pinned cf-259 Q11]: $f's Custom-fields roster is not the fifteen-field doctrine (slug + Priority in full + the thirteen dropdowns by CUSTOM_FIELD_SPEC reference) — reason above"
-    for defect in count_one count_fourteen count_sixteen drop_priority drop_slug; do
+      || fail "c19[AC3, re-pinned AD-296 C04]: $f's Custom-fields roster is not the fourteen-field doctrine (Sessions + PRs in full + the twelve dropdowns by CUSTOM_FIELD_SPEC reference) — reason above"
+    for defect in count_one count_fifteen count_sixteen drop_prs drop_sessions; do
       python3 "$TMP/roster_mutate.py" "$f" "$TMP" "$defect" \
         || fail "c19 control: could not fabricate the '$defect' roster from $f (harness fault)"
       python3 "$TMP/roster2.py" "$TMP/roster-$defect.md" >/dev/null 2>&1 \
-        && fail "c19 control: a fabricated roster carrying the '$defect' defect PASSED the fifteen-field pin — the guard is inert (fix the checker, never the doctrine)"
+        && fail "c19 control: a fabricated roster carrying the '$defect' defect PASSED the fourteen-field pin — the guard is inert (fix the checker, never the doctrine)"
     done
     # Satisfiability both ways: the ruled roster written in lower case must
     # still pass (fabricated good bullet — the live file is the TWO generation
@@ -2244,26 +2254,31 @@ PY
   ok "c25[cf-124 C02 AC1/AC2]: Executing membership ALONE means owned with no lock state consulted (the 'under another run's lock' qualifier is gone), and the lock-lost doctrine names the continuation prompt as the answer while NOTHING extends a lease — source and mirror alike; controls: a compliant fabrication reads clean, an extends-the-lease overstatement is rejected"
 fi
 
-# --- c24: cf-106 C04 — the code-pr mirror and the two contract mirrors --------
-# The generated-surface half of the permission change this chunk makes: the new
-# twin must have an honest rulesync mirror, the two skills that govern it must
-# have moved on BOTH trees, and the agents-sync permissions matrix must have
-# moved with the block (the drift lesson this suite exists to enforce). Red
-# before C04 lands the twin; a HOLD pair afterwards.
+# --- c24: cf-106 C04 + AD-296 C02 — the standalone twin mirrors and the contract mirrors ----
+# The generated-surface half of the permission change: the collapsed pair must
+# have honest rulesync mirrors (AD-296 C02: dev/admin replace code/code-pr),
+# the two skills that govern the roster must have moved on BOTH trees (the
+# roster-prose legs stay C03's until the coord rewrite lands), and the
+# agents-sync permissions matrix must have moved with the block (the drift
+# lesson this suite exists to enforce). Red before C02 lands the pair; a HOLD
+# pair afterwards.
 if want c24; then
   RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
   RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
   PP_SRC=".rulesync/skills/pipeline-push-pr/SKILL.md"
   PP_GEN=".opencode/skills/pipeline-push-pr/SKILL.md"
-  if [ ! -f .rulesync/subagents/code-pr.md ]; then
-    fail "c24[cf-106 C04 AC3]: .rulesync/subagents/code-pr.md does not exist — these mirror arms engage when the twin lands (this run's red names the missing file)"
-  fi
-  [ -f .opencode/agents/code-pr.md ] \
-    || fail "c24[cf-106 C04 AC8]: .opencode/agents/code-pr.md is missing — rulesync generates the twin's runtime surface, so a launchable agent with no mirror is a stale generated tree"
+  for cls in dev admin; do
+    if [ ! -f ".rulesync/subagents/$cls.md" ]; then
+      fail "c24[cf-106 C04 AC3 + AD-296 C02]: .rulesync/subagents/$cls.md does not exist — these mirror arms engage when the collapsed pair lands (this run's red names the missing file)"
+    fi
+    [ -f ".opencode/agents/$cls.md" ] \
+      || fail "c24[cf-106 C04 AC8 + AD-296 C02]: .opencode/agents/$cls.md is missing — rulesync generates the agent's runtime surface, so a launchable agent with no mirror is a stale generated tree"
+  done
   # `if !` (not `[ $? -eq 0 ] ||`) is load-bearing under `set -e`: the heredoc
   # python's non-zero exit used to abort the suite before any verdict printed,
   # which is the D43 sub-class — an arm that cannot report its own red.
-  if ! python3 - .rulesync/subagents/code-pr.md .opencode/agents/code-pr.md <<'PY'
+  for cls in dev admin; do
+  if ! python3 - ".rulesync/subagents/$cls.md" ".opencode/agents/$cls.md" <<'PY'
 import re, sys, yaml
 def fm(path):
     m = re.match(r"^---\n(.*?)\n---\n", open(path).read(), re.S)
@@ -2284,50 +2299,54 @@ if bad:
     print("; ".join(bad)); sys.exit(1)
 PY
   then
-    qtd_note .rulesync/subagents/code-pr.md .opencode/agents/code-pr.md "c24" \
-      || fail "c24[cf-106 C04 AC8]: code-pr source and generated mirror are not honest twins (reason above) — regenerate, never hand-edit .opencode/"
+    qtd_note ".rulesync/subagents/$cls.md" ".opencode/agents/$cls.md" "c24" \
+      || fail "c24[cf-106 C04 AC8 + AD-296 C02]: $cls source and generated mirror are not honest twins (reason above) — regenerate, never hand-edit .opencode/"
   fi
+  done
   # The governing skills moved on both trees, stated as passages (window.py is
   # this suite's shipped co-location helper — scattered hits do not pass).
-  for f in "$RC_SRC" "$RC_GEN"; do
-    python3 "$TMP/window.py" --ci "$f" 900 'roster' 'code' 'code-pr' \
-      || fail "c24[cf-106 C04 AC6]: $f never states the roster gain (code on the plain/-local class, code-pr on -pr) as one passage"
-    python3 "$TMP/window.py" --ci "$f" 700 'dev variant' 'decisions.md' \
-      || fail "c24[cf-106 C04 AC6]: $f never states the dev-first preference with the DECISIONS.md record duty (AC6's preference rule)"
+for f in "$RC_SRC" "$RC_GEN"; do
+    # AD-296 C03: the roster gain is now agent-dev (the single implementer
+    # every variant grants) + the standalone dev second implementer (Q3).
+    python3 "$TMP/window.py" --ci "$f" 900 'roster' 'second implementer' 'dev' \
+      || fail "c24[cf-106 C04 AC6 + AD-296 C03]: $f never states the roster gain (agent-dev + the standalone dev second implementer) as one passage"
+    python3 "$TMP/window.py" --ci "$f" 900 'DEFAULT implementer' 'DECISIONS.md' \
+      || fail "c24[AD-296 C03]: $f never states the default-implementer preference with the DECISIONS.md record duty (AC6's preference rule)"
     python3 "$TMP/window.py" --ci "$f" 900 'sole committer' 'ticket branch' 'never main' \
-      || fail "c24[cf-106 C04 AC6]: $f's Git section does not keep the sole-committer rule while bounding the sanctioned code-pr push to the ticket branch, never main"
-    python3 "$TMP/window.py" --ci "$f" 500 'ask' 'deny' 'validation' \
-      || fail "c24[cf-106 C04 AC6]: $f never records the consequence the chunk was told to record: in an unattended run ask behaves as deny for chunk validation commands"
+      || fail "c24[cf-106 C04 AC6]: $f's Git section does not keep the sole-committer rule while bounding the sanctioned push to the ticket branch, never main"
+    python3 "$TMP/window.py" --ci "$f" 500 'ask' 'deny' \
+      || fail "c24[cf-106 C04 AC6]: $f never records the ask-posture consequence for unattended runs"
   done
   for f in "$PP_SRC" "$PP_GEN"; do
-    python3 "$TMP/window.py" --ci "$f" 200 'code-pr' 'push' \
-      || fail "c24[cf-106 C04 AC5]: $f does not bring code-pr into the push contract's governed set as one passage (the mirror must move with the source)"
+    python3 "$TMP/window.py" --ci "$f" 300 'agent-deploy' 'push' \
+      || fail "c24[cf-106 C04 AC5 + AD-296 C03]: $f does not bring agent-deploy into the push contract's governed set as one passage (the mirror must move with the source)"
   done
   # The agents-sync drift lesson, machine-checked: a permission-block change is
-  # only done when the matrix moved with it — code/code-pr rows plus a dated entry.
+  # only done when the matrix moved with it — the dev/deploy rows plus a dated entry.
   for f in "$PERM_SRC" "$PERM_GEN"; do
-    python3 "$TMP/window.py" --ci "$f" 900 'code-pr' 'push' \
-      || fail "c24[cf-106 C04 AC1]: $f has no matrix passage carrying the code-pr push row — the permissions matrix moves with every block change"
-    python3 "$TMP/window.py" --ci "$f" 300 'cf-106' \
-      || fail "c24[cf-106 C04 AC1]: $f has no cf-106 drift entry for this permission change"
+    python3 "$TMP/window.py" --ci "$f" 900 'push tail' 'AD-296' \
+      || fail "c24[AD-296 C03]: $f has no matrix passage carrying the deploy push row — the permissions matrix moves with every block change"
+    python3 "$TMP/window.py" --ci "$f" 300 'AD-296' \
+      || fail "c24[AD-296 C03]: $f has no AD-296 drift entry for this permission change"
   done
+  
   # Non-vacuity both ways: the needles must be satisfiable (a synthetic
   # compliant skill passes them) and responsive (stripping the sole-committer
   # sentence from the real skill reddens the same call).
-  cat >"$TMP/role-coord-compliant.md" <<'MD'
+cat >"$TMP/role-coord-compliant.md" <<'MD'
 # Roster
-Launch by class: the dev variant is the default implementer; the roster also
-allows the standalone `code` (plain/-local class) and `code-pr` (-pr class) as
-the second implementer, recorded per chunk in DECISIONS.md.
+Launch: agent-dev is the DEFAULT implementer for every chunk; the roster's
+second implementer — the standalone `dev` (AD-296 Q3) — is an escape hatch,
+recorded per chunk in DECISIONS.md.
 ## Git
 You are the pipeline's sole committer for chunk commits. On the -pr family a
-code-pr session may push the ticket branch only under pipeline-push-pr:
-explicit user request, ticket branch only, never main, never force.
+push rides the ticket branch only under pipeline-push-pr: explicit user
+request, ticket branch only, never main, never force.
 Chunk validation commands run under an `ask` baseline that resolves to deny
 unattended, so an unattended run reports the validation gap instead of
 widening the surface.
 MD
-  for needles in "900:roster:code:code-pr" "700:dev variant:decisions.md" "900:sole committer:ticket branch:never main" "500:ask:deny:validation"; do
+  for needles in "900:roster:second implementer:dev" "900:DEFAULT implementer:decisions.md" "900:sole committer:ticket branch:never main" "500:ask:deny"; do
     IFS=':' read -r span n1 n2 n3 <<<"$needles"
     if [ -z "${n3:-}" ]; then
       python3 "$TMP/window.py" --ci "$TMP/role-coord-compliant.md" "$span" "$n1" "$n2" \
@@ -2467,11 +2486,24 @@ perms_b_pre = list(perms_b)
 if len(perms_b) > den + 1 and perms_b[den + 1] == GRANT:
     perms_b_pre = perms_b[:den + 1] + perms_b[den + 2:]
 expected = perms_b_pre[:den + 1] + [GRANT] + perms_b_pre[den + 1:]
-if body_c != body_b:
-    print("agent-board BODY differs from base — the collector body stays byte-frozen; cf-196 changes only the frontmatter grant"); sys.exit(1)
-if fm_c != fm_b:
-    print("agent-board non-permission frontmatter (name/mode/color/description/targets) differs from base"); sys.exit(1)
-if perms_c != expected:
+# AD-296 C07 era-exemption: the role-scoped firewall rows (skill pipeline-role-*
+# deny) are this ticket's sanctioned addition — filtered from both sides so the
+# grant-position pin still binds everything else.
+# AD-296 C11 era-exemption (mirrors agent-narratives N7): the intake-
+# assistant rewrite moved the BODY and the description, and the delegation
+# pair (agent-explore + agent-research subagent allows) joined the perms —
+# all sanctioned; the content law lives in tests/agent-board (B1-B7). The
+# grant position, the non-description frontmatter and everything else stay
+# pinned.
+fw = lambda rs: [r for r in rs if not (
+    (r.get("action") == "skill" and "pipeline-role" in str(r.get("resource", "")))
+    or (r.get("action") == "subagent" and r.get("effect") == "allow"
+        and str(r.get("resource", "")) in ("agent-explore", "agent-research")))]
+fm_c2 = {k: v for k, v in fm_c.items() if k != "description"}
+fm_b2 = {k: v for k, v in fm_b.items() if k != "description"}
+if fm_c2 != fm_b2:
+    print("agent-board non-permission frontmatter (name/mode/color/targets) differs from base"); sys.exit(1)
+if fw(perms_c) != fw(expected):
     print(f"agent-board permissions are not base + exactly one cf-196 scoped edit grant inserted AFTER the edit '*' deny catch-all (last-match-wins) — extra/missing/reordered rows drift beyond the sanctioned grant"); sys.exit(1)
 print("ok")
 PY

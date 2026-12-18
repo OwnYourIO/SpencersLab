@@ -43,7 +43,7 @@ PLAN_SHA="${PT_PLAN_SHA:-aaba9e48d6045355279ada312d5151af19b4a7887274447719eb222
 PLAIN_AGENTS=(agent-coord agent-coord-local agent-coord-pr
               agent-board-coord agent-board-coord-local agent-board-coord-pr
               agent-board agent-plan agent-research agent-test
-              agent-dev-local agent-dev-pr agent-review agent-fuser
+              agent-dev agent-deploy agent-review agent-fuser
               ask code debug planner review dev dev-local dev-pr)
 
 find_rulesync() {
@@ -258,17 +258,32 @@ if not files:
 for f in files:
     if ('question', '*', 'allow') not in perms(f):
         bad(f'{f}: question allow row missing — hard rule on EVERY agent')
-dvlp = perms(os.path.join(repo, '.opencode/agents/agent-dev-local.md'))
+dvlp = perms(os.path.join(repo, '.opencode/agents/agent-dev.md'))
 for row in (('edit', 'tests/**', 'deny'), ('edit', '.agents/plans/**', 'deny'), ('edit', '.rulesync/**', 'ask')):
     if row not in dvlp:
-        bad(f'agent-dev-local lost {row}')
+        bad(f'agent-dev lost {row}')
 if any(r.startswith('helm ') for (a, r, e) in dvlp if a == 'shell' and e == 'allow'):
     bad('helm shell rows leaked — the python port re-targets the shell allow-list')
 coord = perms(os.path.join(repo, '.opencode/agents/agent-coord-local.md'))
 launchable = {r for (a, r, e) in coord if a == 'subagent' and e == 'allow'}
-for need in ('agent-plan', 'agent-test', 'agent-dev-local', 'agent-review', 'agent-research'):
+for need in ('agent-plan', 'agent-test', 'agent-dev', 'agent-review', 'agent-research'):
     if need not in launchable:
         bad(f'coord roster lost {need}')
+# AD-296 C07: the ported copy cannot silently carry a weaker floor — the
+# sibling's git-deny block must equal this repo's generation's, carrier by carrier.
+import subprocess
+for carrier in ('agent-dev', 'agent-deploy'):
+    sib_p = os.path.join(repo, '.opencode/agents', carrier + '.md')
+    this_p = os.path.join(os.getcwd(), '.opencode/agents', carrier + '.md')
+    if not os.path.exists(this_p):
+        continue
+    def git_denies(p):
+        d = yaml.safe_load(re.match(r'^---\n(.*?)\n---\n', open(p).read(), re.S).group(1)) or {}
+        rows = ((d.get('opencode') or {}).get('permissions')) or d.get('permissions') or []
+        return sorted((r.get('action'), str(r.get('resource', '')), r.get('effect')) for r in rows
+                      if r.get('action') == 'shell' and str(r.get('resource', '')).startswith('git ') and r.get('effect') == 'deny')
+    if os.path.exists(sib_p) and git_denies(sib_p) != git_denies(this_p):
+        bad(f'{carrier}: the sibling copy\'s git-deny floor differs from this repo\'s generation — a weaker floor cannot silently port')
 print(f'ok: t5 — question allowed in all {len(files)} agents; dev denies/ask rows + coord roster green; shell list helm-free')
 PY
   then checks=$((checks + 1)); else fail 't5: generated-agent spot checks failed (reason above)'; fi

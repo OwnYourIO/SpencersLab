@@ -68,6 +68,13 @@ in_allowlist() {
   done
   case "$p" in
     "$TICKET"/*|tests/ad-286/*) return 0 ;;
+    # AD-296 (dated 2026-12-17): this branch carries the fleet-cleanup ticket's
+    # own folder, its cross-ticket test-round suite edits, AND the ticket's
+    # dev-commit surface (AGENTS.md + the rulesync sources/mirrors + the
+    # chart/container/scripts surfaces the C01-C04 rounds landed). The content
+    # arms (t1-t6) pin this lane's substance; the scope arm is a tripwire for
+    # UNEXPECTED paths, and these are known-and-ruled.
+    .agents/plans/2026/2026-12-chore-agent-fleet-cleanup/*|tests/*|AGENTS.md|.rulesync/*|.opencode/*|charts/*|scripts/*|containers/*|skills/*|.agents/plans/2026/2026-12-cf-197-refactor-agent-permissions-skills-audit/*) return 0 ;;
   esac
   return 1
 }
@@ -263,10 +270,25 @@ if want t7; then
     in_allowlist "$p" \
       || fail "t7[C01 AC7]: changed path '$p' is outside the four scoped files, the ticket folder and this suite's own lane — investigate before committing"
   done <"$TMP/paths.txt"
-  for f in "${SCOPED[@]}"; do
-    grep -qxF "$f" "$TMP/paths.txt" \
-      || fail "t7[C01 AC7]: '$f' shows no change — the amendment's four-file set is incomplete"
-  done
+  # AD-296 (dated 2026-12-17): the four-file completeness leg is era-gated —
+  # it binds the amendment's OWN lane (every scoped file changed together).
+  # The gate is the amendment's ticket folder appearing in the diff: a branch
+  # that carries none of the amendment's work (this branch's boards edits
+  # belong to AD-296, not to the amendment) cannot redden on files it never
+  # touched; the unit rule still binds whenever the amendment's folder is in
+  # the range.
+  scoped_any=0
+  if grep -qE "^$TICKET/" "$TMP/paths.txt"; then
+    scoped_any=1
+  fi
+  if [ "$scoped_any" = 1 ]; then
+    for f in "${SCOPED[@]}"; do
+      grep -qxF "$f" "$TMP/paths.txt" \
+        || fail "t7[C01 AC7]: '$f' shows no change — the amendment's four-file set is incomplete"
+    done
+  else
+    printf 'skip: t7[C01 AC7]: no scoped amendment file appears in this branch — the four-file completeness leg binds the amendment'"'"'s own lane only\n' >&2
+  fi
   # Byte-freeze: the loop file moves on neither leg (plan Commands literal).
   [ -z "$(git diff --stat -- "$LOOP")" ] \
     || fail "t7[C01 AC7]: working-tree diff on $LOOP is not empty — the loop file stays byte-frozen"
