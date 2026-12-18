@@ -368,6 +368,12 @@ permissions:
     resource: git * merge main*
     effect: allow
   - action: shell
+    resource: git merge origin/main*
+    effect: allow
+  - action: shell
+    resource: git * merge origin/main*
+    effect: allow
+  - action: shell
     resource: git push *--force-with-lease*
     effect: allow
   - action: shell

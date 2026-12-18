@@ -1,0 +1,29 @@
+{
+  "session": "agent-test",
+  "ticket": "ad-308-chore-fine-tune",
+  "date": "2026-12-18",
+  "suite": "tests/ad308-fine-tune/surface.sh",
+  "arms": {
+    "t1": { "verdict": "expected-red", "rule": "code not landed — C01 dev precedes the green run (AC1 unset-Interactive flip)" },
+    "t2": { "verdict": "green", "rule": "HOLD arm at authoring — three-mode consequence set + no-gate-cancellation sentence are today's text" },
+    "t3": { "verdict": "expected-red", "rule": "code not landed — reconciler-assumes-Provider-Local carve (AC7)" },
+    "t4": { "verdict": "expected-red", "rule": "positive arms code-not-landed (AC8 stamp pairing); negative arms green+HOLD (no cf259, no t10 ban, no c21 strays, write-back census clean in both twins)" },
+    "t5": { "verdict": "expected-red", "rule": "code not landed — companion cites in pipeline-role-dependency + agent-board (AC9)" }
+  },
+  "repairs": {
+    "cf178-reconcile-k10": "D-C10 repair landed: bare |cadence disjunct dropped from both regex occurrences; suite green end to end"
+  },
+  "scope_admits": "AD-308 own plan folder admitted into gate.sh t14 + agents-md.sh c7 + rulesync-surface.sh c8 (D9 once-per-ticket rule)",
+  "re_run_commands": {
+    "tests/cf96-coord/surface.sh": "green",
+    "tests/ad-273/surface.sh": "green",
+    "tests/ad296-questions/surface.sh": "green",
+    "tests/cf178-reconcile/surface.sh": "green",
+    "tests/provider-loops/surface.sh": "green (CHUNK_BASE=HEAD)",
+    "tests/agent-board-coord/rulesync-surface.sh": "green (CHUNK_BASE=HEAD)",
+    "tests/agent-board-coord/agents-md.sh": "green (CHUNK_BASE=HEAD)",
+    "tests/agent-board-coord/gate.sh": "green minus t17 (documented pre-existing red; provider-loops t6 runs it minus t17)",
+    "npx aislop scan --changes --json": "0 errors, 0 warnings"
+  },
+  "base_note": "suites run with CHUNK_BASE=HEAD (= origin/main 34c9d3f4e post-rebase); local main stale at f1be4340f — at the stale default base provider-loops t6 reddens on the AD-306/307 plan folders (committed, unadmitted — base artifact, not a code red)"
+}

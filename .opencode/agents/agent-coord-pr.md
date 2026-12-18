@@ -322,6 +322,12 @@ permissions:
     resource: git * merge main*
     effect: allow
   - action: shell
+    resource: git merge origin/main*
+    effect: allow
+  - action: shell
+    resource: git * merge origin/main*
+    effect: allow
+  - action: shell
     resource: git merge --abort
     effect: allow
   - action: shell

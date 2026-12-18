@@ -20,7 +20,7 @@
 # A10[AC9-or-form→cf-58 mechanism-integrity] A11[C02 git rows + push policy]
 # A12[C03 four-family: git-block order, roster dev slot; the alias-parity arm
 #      retired with owner ruling Q-A (2026-12-11) — no byte-identical pair left]
-# A12+cf-72[AC6: B-block rows 70/75 + the 90-command per-class verdict matrix
+# A12+cf-72[AC6: B-block rows 84/90 (post AD-308 C02) + the 92-command per-class verdict matrix
 # through family.py policybatch over the four sources and their mirrors]
 # A13[C02 AC5/C03 AC7 rename sweep + command→agent pairing]
 # A14[bug-board-coord-dev-boards-allow AC6: MCP action-glob vs registered server-name spelling]
@@ -582,6 +582,11 @@ GIT_SHARED = [
     sh("git * push *HEAD:main*", "deny"),
     sh("git merge main*", "allow"),
     sh("git * merge main*", "allow"),
+    # AD-308 C02 (owner instruction 2026-12-18): the current-base catch-up
+    # shape joins the sanctioned tail — the floor's merge denies above still
+    # refuse every other base form (origin/dev, a feature branch).
+    sh("git merge origin/main*", "allow"),
+    sh("git * merge origin/main*", "allow"),
     sh("git merge --abort", "allow"),
     sh("git * merge --abort", "allow"),
     sh("git merge --continue", "allow"),
@@ -656,7 +661,8 @@ DEV_SUFFIX = {
                  # without tripping the extras check.
                  + [sh("git push*dev*", "deny")],
 }
-# cf-72 B block totals: 70 rows alias/-local, 75 rows -pr — tails absolute
+# cf-72 B block totals: 84 rows -local, 90 rows -pr after AD-308 C02's two
+# added tail rows (82/88 pre-C02; the alias-era 70/75 was stale) — tails absolute
 # last, variant flip changes ONLY the tail (A12 gitrows pins whole+order per
 # class; the AC6 verdict matrix below pins what the sequence EVALUATES to).
 COORD_SUFFIX = {"local": GIT_SHARED + TAIL_LOCAL, "pr": [PR_CRED] + GIT_SHARED + TAIL_PR}
@@ -1590,6 +1596,13 @@ local	allow	git merge main
 pr	allow	git merge main
 local	allow	git -C /tmp/wk merge main
 pr	allow	git -C /tmp/wk merge main
+# AD-308 C02 (owner instruction 2026-12-18): the origin/main catch-up shape
+# joins the tail on the flavors that carry it (local + pr); the floor's merge
+# denies still refuse every other base form (G2's feature-x cells).
+local	allow	git merge origin/main
+pr	allow	git merge origin/main
+local	allow	git -C /tmp/wk merge origin/main
+pr	allow	git -C /tmp/wk merge origin/main
 local	allow	git merge --abort
 pr	allow	git merge --abort
 local	allow	git -C /tmp/wk merge --abort
@@ -1883,7 +1896,7 @@ PY
   # The alias description-tag pins retire with Q-A: no file carries an
   # "commit-only alias of ..." tag any more, and the four variants' own
   # frontmatter names are pinned by cf197 t22.
-  ok "A12[C03 + cf-72 AC6 + cf-90 C03]: four coord-family variants (+mirrors) exist and sync; alias parity retired with Q-A; API containment, git-block order (B block 70/75), roster dev slots, board extras, and the -pr-only push wiring all carry the C03 shape; every AC6 matrix cell evaluates as declared through family.py on sources AND mirrors; the naming surface is the FIVE-row shape and permissions.md moved with it"
+  ok "A12[C03 + cf-72 AC6 + cf-90 C03]: four coord-family variants (+mirrors) exist and sync; alias parity retired with Q-A; API containment, git-block order (B block 84/90, post AD-308 C02), roster dev slots, board extras, and the -pr-only push wiring all carry the C03 shape; every AC6 matrix cell evaluates as declared through family.py on sources AND mirrors; the naming surface is the FIVE-row shape and permissions.md moved with it"
 fi
 
 # --- A13: rename sweep + command→agent pairing (C02 AC5 + C03 AC4/AC7) ----------

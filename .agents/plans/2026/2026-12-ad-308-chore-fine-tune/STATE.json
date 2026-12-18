@@ -1,0 +1,82 @@
+{
+  "feature": "2026/2026-12-ad-308-chore-fine-tune",
+  "plan_status": "complete",
+  "coord_session": "ses_d7505fabbffeWIVok6AS24d0vA",
+  "test_session": "ses_d74ee5a20ffelhyhaLvvxNNDFl",
+  "current_wave": 1,
+  "updated_at": "2026-12-18T15:35:20-07:00",
+  "prs": [
+    { "number": 429, "branch": "ad-308-chore-fine-tune", "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/429", "opened_by": "agent-test", "head_at_open": "d9c1a4ae50bc3b66f446c1da5900455dc88b105a" }
+  ],
+  "kickoff": {
+    "slug": "ad-308-chore-fine-tune",
+    "type": "chore",
+    "card": "ARkFv3LzeQzyuYxPj",
+    "card_number": 308,
+    "worktree": "ad-308-chore-fine-tune",
+    "branch": "ad-308-chore-fine-tune",
+    "local": false,
+    "run_tag": null,
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "session_model": { "providerID": "gpu-ai", "id": "route:coord-easy", "variant": "default" },
+    "resolved_models": {
+      "route": "inherited base rows (Model(s) blank, Effort cells unset, Provider Local); coord session locked route:coord-easy",
+      "plan": null,
+      "code": null,
+      "context": null
+    },
+    "models": {
+      "coord": "route:coord-easy (Difficulty=Easy whole-run lock, Q13 coord half)",
+      "plan": "inherit base rows (Model(s) blank, Effort cells unset, Provider Local)",
+      "test": "inherit base rows",
+      "code": "inherit base rows",
+      "review": "inherit base rows"
+    },
+    "difficulty": "Easy (option cf259a1, owner-set field value — recorded, never a doctrine literal)",
+    "interactive": "None",
+    "priority": { "raw": null, "class": "default" },
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "claim": {
+      "set_id": "62895a99-d374-4d97-8505-67877a4122fe",
+      "pipelines": null,
+      "note": "claimed 2026-12-18 by the scheduled reconciler spawn (parent ses_d757b172affeiGwGaeYumlwRuQ); no race"
+    },
+    "provider": "Local (owner answer to the reconciler's ask-on-unlabeled, 2026-12-18, recorded in the brief)",
+    "lifecycle": "blank -> nine-stage standard default loop (HITL blank -> Deployment default; plan not LARGE, no containers/charts/services, so no Planning stop)",
+    "services": "blank -> work targets agent context + .rulesync/skills/boards (brief-recorded, no Services check to consume)"
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (review-chunk r1, ses_d74da2cfbffextE3nM7toTKyB0 — all validations green, 13/13 ACs, zero findings)",
+      "dev_session": "ses_d74e71143ffeVdsyEhkgHCpsn3",
+      "dev_commit": "1b4819963e11a72075f79af49db835ada1b16330",
+      "handoffs": [
+        "RESULT status: DONE chunk: C01 — dev ses_d74e71143ffeVdsyEhkgHCpsn3, commit 1b4819963e11a72075f79af49db835ada1b16330 (subject 'AD-308 chore —', Card: trailer), files: .rulesync/skills/boards/SKILL.md + .rulesync/skills/pipeline-role-dependency/SKILL.md + .rulesync/subagents/agent-board.md + the 3 generated mirrors; all Commands green (ad308-fine-tune t1-t5 green post-edit, cf96/ad-273/ad296/cf178/provider-loops/rulesync-surface/agents-md green, generate x2 + --check clean, aislop 0/0); deviations: CHUNK_BASE=HEAD/HEAD~1 spelling (stale local main), 3 wording deltas from recommended literals (all pin-verified), opt-in arms run explicitly; friction: read-prefix indent trap (worked), CHUNK_BASE artifact (worked), main-token shell floor (recorded)"
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (review-chunk r1, ses_d74965bd8ffeghzcLH3eZT2N5Z — seven suites green at e16c3fa28, census clean, zero findings)",
+      "dev_session": "ses_d74ac3edbffeJDEm0lZ2C8bMTb",
+      "dev_commit": "276e6e382",
+      "test_commit": "e16c3fa284cda (repair; prior bb446cc39)",
+      "handoffs": [
+        "minted 2026-12-18 by agent-plan on the owner's in-session instruction (DECISIONS Deferred): catch-up merge tail extended to the origin/main base shape — test follow-up (t6 arm + agent-perms/agent-deploy/cf178-pr-lane re-pins) -> dev (5 sources + permissions.md matrix row + generate, one commit citing the owner ruling) -> review",
+        "RESULT (test round, ses_d74b383abffeI4BSTXf3ulwAK6) status: DONE — t6 arm added (five-source tail-row pin, teeth-verified), agent-deploy t2 + agent-perms a12 re-pinned red-by-design, cf178-pr-lane P3 forward pin inert-until-dev, A25 floor parity untouched; commit bb446cc39 pushed (fast-forward, PR #429 update — no second PR); dev gate = t6 + agent-deploy t2 + agent-perms a12 all green after the rows land; friction: write tool declined /tmp/opencode (heredoc used)",
+        "RESULT (dev round, ses_d74ac3edbffeJDEm0lZ2C8bMTb) status: BLOCKED (validation-at-fault shape) — chunk landed at 276e6e382 (two tail rows after the C13 pair ×5 sources, floor untouched A25-green, permissions.md matrix row moved, mirrors regenerated, twin md5-identical, generate x2 + --check clean, aislop 0/0); gate red is a pin defect: t6 pair leg anchored INSIDE the C13 pair (contradicts GIT_SHARED/A12) + three missed absolute-copy suites (agent-dependency-manager L104, kickoff-branch L561/875, session-origin L508/783/1010); repair routed silently to the test session; commit-message ` merge ` token trips dev's own floor (message-file route used)",
+        "RESULT (test repair round, ses_d74b383abffeI4BSTXf3ulwAK6) status: DONE — t6 position leg re-anchored (rows[i+2:i+4] + C13-pair-intact check), three absolute-copy suites extended verbatim; all seven C02 suites GREEN at e16c3fa28 (pushed fast-forward, PR #429 update); base-scope reds remain attributed, unfixed"
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

@@ -877,6 +877,9 @@ if want c8; then
 # the running ticket's own plan folder joins the admit — the same
 # sanctioned-plan-folder class as cf-196/cf-178/cf-254 above; its surface
 # re-pins ride the tests/* admit already in this set.
+# AD-308 widening (2026-12-18, agent-test): the running ticket's own plan
+# folder joins the admit on the same once-per-ticket rule (D9; cf-254/cf-205
+# precedent) — SCOPE admit only, no content exemption.
   c8_admits() {
     case "$1" in
       "$SKILL_SRC"|"$AGENT_SRC"|"$CMD_SRC"|"$PERM_SRC"|"$RULES_SRC"|\
@@ -977,6 +980,7 @@ if want c8; then
       .agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/*|\
       .agents/plans/2026/2026-12-feat-step10-deploy-watch/*|\
       .agents/plans/2026/2026-12-chore-agent-fleet-cleanup/*|\
+      .agents/plans/2026/2026-12-ad-308-chore-fine-tune/*|\
       tests/*) return 0 ;;
       *) return 1 ;;
     esac

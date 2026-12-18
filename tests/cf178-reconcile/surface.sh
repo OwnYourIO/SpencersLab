@@ -708,6 +708,15 @@ fi
 # the release-wake model, never a re-prompt loop) and the reconciler's
 # no-branch-write bound (no merge, no push, no branch touch). Designed red
 # until C13 dev lands.
+#
+# AD-308 repair (decision D-C10, 2026-12-18, agent-test): the bounded-cadence
+# regex carried a bare `|cadence` disjunct, and the AD-298 sweep paragraph's
+# "Cadence: per tick" sentence satisfies it section-wide — so the cadence-drop
+# control went vacuous (the strip removed the conflict-watch sentence but the
+# sweep's `Cadence` still matched) and the suite sat permanently red on
+# pristine main. The disjunct is dropped from BOTH occurrences (main arm +
+# control copy): the real sentence `at most one prompt per run per state
+# change` keeps the main arm green, and the stripped copy no longer passes.
 if want k10; then
   for f in "$BD_SRC" "$BD_GEN"; do
     python3 - "$f" <<'PY' || \
@@ -724,7 +733,7 @@ if not re.search(r"(?i)prompt[^.]{0,200}coordinator|coordinator[^.]{0,200}prompt
     errs.append("no prompt-to-coordinator leg")
 if not re.search(r"(?i)catch[^.]{0,120}up|catch-up", flat):
     errs.append("no catch-up ask")
-if not re.search(r"(?i)(one|single|at most one)[^.]{0,120}prompt[^.]{0,120}(state change|per state)|cadence", flat):
+if not re.search(r"(?i)(one|single|at most one)[^.]{0,120}prompt[^.]{0,120}(state change|per state)", flat):
     errs.append("no bounded-cadence rule (one prompt per run per state change)")
 if not re.search(r"(?i)(never|no)[^.]{0,120}(merge|push)[^.]{0,120}(branch|itself)|never[^.]{0,80}(merge|push)[^.]{0,80}itself", flat):
     errs.append("no no-branch-write bound for the reconciler")
@@ -752,7 +761,7 @@ sec = m.group(0) if m else ""
 flat = re.sub(r"\s+", " ", sec)
 ok = (re.search(r"(?i)has_conflicts|merge_state", sec)
       and re.search(r"(?i)prompt[^.]{0,200}coordinator|coordinator[^.]{0,200}prompt", flat)
-      and re.search(r"(?i)(one|single|at most one)[^.]{0,120}prompt[^.]{0,120}(state change|per state)|cadence", flat)
+      and re.search(r"(?i)(one|single|at most one)[^.]{0,120}prompt[^.]{0,120}(state change|per state)", flat)
       and re.search(r"(?i)(never|no)[^.]{0,120}(merge|push)[^.]{0,120}(branch|itself)|never[^.]{0,80}(merge|push)[^.]{0,80}itself", flat))
 sys.exit(0 if ok else 1)
 PY

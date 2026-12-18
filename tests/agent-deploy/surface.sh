@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # agent-dev / agent-deploy collapse surface suite (AD-296 C03; extended by
-# C10's test-carrier parity and C13's catch-up duty — the test round writes
-# every chunk's tests once, so this is the END-STATE form of the retired
-# tests/agent-dev-deploy suite, git-mv'd per chunks/C03.md "## Tests").
+# C10's test-carrier parity, C13's catch-up duty and AD-308 C02's origin/main
+# tail extension — the test round writes every chunk's tests once, so this is
+# the END-STATE form of the retired tests/agent-dev-deploy suite, git-mv'd
+# per chunks/C03.md "## Tests").
 #
 # Pins chunks/C03.md t1-t6: agent-deploy's permission parity with agent-dev
 # modulo the sanctioned push tail, the main/dev deny verdicts through the
@@ -130,9 +131,13 @@ def sanctioned(r):
             # role contracts that are not its own) ride the delta too.
             or "pipeline-role" in res
             # AD-296 C13 (coord ruling 2026-12-18): the merge catch-up tail —
-            # the SANCTIONED local-main-ref spelling pair only (git merge
-            # origin/main and every other base form stay denied).
-            or res in ("git merge main*", "git * merge main*")
+            # the SANCTIONED local-main-ref spelling pair. AD-308 C02 (owner
+            # instruction 2026-12-18) extends the tail to the current-base
+            # shape: the two origin/main spellings join the sanctioned set;
+            # every OTHER merge target (origin/dev, a feature branch) stays
+            # denied by the floor.
+            or res in ("git merge main*", "git * merge main*",
+                       "git merge origin/main*", "git * merge origin/main*")
             # AD-310: the deploy watcher's message leg to its parent coord —
             # the fuser hand-back pair, exact spellings only (get verifies the
             # parent id, post delivers the hand-back prompt); any other api
@@ -177,10 +182,12 @@ if want t2; then
     'shell|git push origin ad-296-ticket-branch --force-with-lease|allow' \
     'shell|git push --force-with-lease origin main|deny' \
     'shell|git merge main|allow' \
+    'shell|git merge origin/main|allow' \
+    'shell|git -C /tmp/wk merge origin/main|allow' \
     'shell|git merge origin/dev|deny' \
     'shell|git merge ad-296-ticket-branch-feature|deny' \
     'shell|git pull origin main|notallow' \
-    || fail "t2[AC4]: agent-deploy's push/merge verdicts drifted — ticket-branch push/force allowed, main push denied in every spelling (the force allow must be inexpressible against main: deny rows ordered AFTER the force allow), and the AD-296 C13 merge tail admits the SANCTIONED local-main-ref spelling only (git merge main* allow after the floor's merge denies; origin/main and every other base form stay denied by the coord ruling of 2026-12-18)"
+    || fail "t2[AC4]: agent-deploy's push/merge verdicts drifted — ticket-branch push/force allowed, main push denied in every spelling (the force allow must be inexpressible against main: deny rows ordered AFTER the force allow), and the AD-296 C13 merge tail admits the SANCTIONED local-main-ref spellings; AD-308 C02 (owner instruction 2026-12-18) extends it to the origin/main base shape, so BOTH the local-main and origin/main spellings answer allow while the floor's merge denies still refuse every other merge target (origin/dev, a feature branch stay deny)"
   # agent-dev: NO push row at all — every push spelling is not-allow.
   python3 "$TMP/policy.py" "$ADEV" \
     'shell|git push origin ad-296-ticket-branch|notallow' \

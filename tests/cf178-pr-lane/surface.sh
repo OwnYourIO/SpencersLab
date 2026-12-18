@@ -330,7 +330,18 @@ for dep, base, label in (
                          # local-main-ref spellings, never a blanket merge
                          # keyword (the deny-floor merge rows and the
                          # dev/feature/pull/push-main denials stay denied).
-                         and str(r.get("resource", "")) not in ("git merge main*", "git * merge main*")
+                         # AD-308 C02 (owner instruction 2026-12-18): the two
+                         # origin/main spellings join the sanctioned tail on
+                         # the same source/mirror parity.
+                         and str(r.get("resource", "")) not in ("git merge main*", "git * merge main*",
+                                                                "git merge origin/main*", "git * merge origin/main*")
+                         # AD-310: the deploy watcher's message leg to its
+                         # parent coord — the same exact two spellings its
+                         # t1 sanctioned tuple admits (deploy-only; agent-dev
+                         # carries neither, so the symmetric strip is a
+                         # no-op there).
+                         and str(r.get("resource", "")) not in ("opencode api get /api/session*",
+                                                                "opencode api post /api/session/*")
                          and not (r.get("action") == "skill" and "pipeline-role" in str(r.get("resource", "")))]  # AD-296 C07 firewall rows
     a2 = tail(a)
     b2 = tail(b)

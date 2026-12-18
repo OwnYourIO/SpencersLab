@@ -102,9 +102,13 @@ if extra:
 # AD-296 review-full repair: C13's sanctioned merge catch-up tail
 # (git merge main* / git * merge main* allow) sits on agent-deploy ONLY —
 # the dependency manager has no merge duty, so the pair is a dep-side
-# sanctioned delta, never expected on the new lane.
+# sanctioned delta, never expected on the new lane. AD-308 C02 (owner
+# instruction 2026-12-18) extends that tail with the two origin/main
+# spellings — same dep-side delta.
 MERGE_TAIL = [{"action": "shell", "resource": "git merge main*", "effect": "allow"},
-              {"action": "shell", "resource": "git * merge main*", "effect": "allow"}]
+              {"action": "shell", "resource": "git * merge main*", "effect": "allow"},
+              {"action": "shell", "resource": "git merge origin/main*", "effect": "allow"},
+              {"action": "shell", "resource": "git * merge origin/main*", "effect": "allow"}]
 # AD-310: the deploy watcher's two session-API message rows are deploy-ONLY —
 # agent-deploy messages its parent coord when work goes back; the dependency
 # manager has no coordinator (its scheduled walk degrades to RESULT + card

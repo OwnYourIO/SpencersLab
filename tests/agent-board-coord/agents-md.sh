@@ -592,6 +592,9 @@ fi
 # precedent), and .agents/plans/templates/QUESTIONS.md joins as an EXACT path
 # beside the cf-140 C05 templates/PLAN.md + cf-178 C04 templates/STATE.json
 # lines — C01 minted the template. SCOPE admit only, no content exemption.
+# AD-308 (2026-12-18, agent-test): the running ticket's own plan folder joins
+# on the same once-per-ticket rule (D9; cf-254/cf-205 precedent) — SCOPE admit
+# only, no content exemption.
 if want c7; then
   { git diff --name-only "$BASE" || true; git ls-files --others --exclude-standard; } | sort -u >"$TMP/changed.txt"
   while IFS= read -r p; do
@@ -701,7 +704,8 @@ if want c7; then
       .agents/plans/2026-12-09-chore-retire-github-actions.md|\
       .agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/*|\
       .agents/plans/2026/2026-12-feat-step10-deploy-watch/*|\
-      .agents/plans/2026/2026-12-chore-agent-fleet-cleanup/*) : ;;
+      .agents/plans/2026/2026-12-chore-agent-fleet-cleanup/*|\
+      .agents/plans/2026/2026-12-ad-308-chore-fine-tune/*) : ;;
       *) fail "c7: path outside C04's in-scope set: $p (base: $BASE; cf-124 plan-folder + cf-143 radiance + cf-55 chart-half + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits and cf-161 plan-folder admit and cf-159 C28 push-argocd comment-only admit in the union and cf-178 plan-folder admit and cf-178 C04 templates/STATE.json admit and the 2026-12-09 GitHub-Actions-retirement admits and cf-179 plan-folder + charts/ai-router chart-tree admits (C01 review M1, cf-143 radiance precedent) and cf-179 C03 custom-values/gpu leg admit (C03 review M1, cf-55 precedent) and cf-179 C06 services/monitoring dashboard-entry admit (C06 hand-back) and cf-179 C07 transition-runbook note admit (C07 carry) and cf-179 AM-17 owner-review renames admit (charts/litellm tree + monitoring dashboard delivery) and cf-179 AM-22 D38 CNPG-rail admits (pg-litellm.yaml + pg-litellm-secret.yaml umbrella templates) and cf-196 own-plan-folder + charts/wekan directory admit and cf-197 own-plan-folder + plans-root PERMISSIONS-INVENTORY.md admits and cf-205 C05 urgency design-note + cf-205 C15 transition-contract note admits on the cf-179 C07 per-file .agents/notes class and cf-205 own-plan-folder directory admit (the ticket's own folder, cf-196/cf-178 precedent) and cf-254 own-plan-folder directory admit (the ticket's own folder, same precedent) in the union and the cf-194 plan-folder admit and the feat-step10-deploy-watch plan-folder admit (the ticket's own folder, cf-196/cf-254 precedent), D40 three-walker coherence)" ;;
     esac
   done <"$TMP/changed.txt"
