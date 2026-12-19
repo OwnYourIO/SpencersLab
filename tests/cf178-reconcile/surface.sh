@@ -71,10 +71,13 @@
 # negated beside Pipeline:] K9[AD-275 budget exclusion: question-paused /
 # Awaiting Answers out of N in src+mirror with paragraph parity, row-1
 # precedence and never-displace kept, otherwise-blocked still counts, plugin
-# scope predicate untouched].
+# scope predicate untouched] K10[AD-296 C13 conflict watch] K11[AD-351 C02
+# reuse-before-create: generalized read-only adoption passage ahead of the
+# renovate sweep, Board-facts/Creation-law/Tick-state HOLD sentences, the
+# reconciler body's prose duty].
 #
 # Usage:
-#   bash tests/cf178-reconcile/surface.sh          # K1..K9
+#   bash tests/cf178-reconcile/surface.sh          # K1..K11
 #   bash tests/cf178-reconcile/surface.sh K1 K8    # subset
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -103,11 +106,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 10); do WANT["k$i"]=1; done
+  for i in $(seq 1 11); do WANT["k$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^k([1-9]|10)$ ]] || fail "unknown check id '$a' (expected K1..K10)"
+    [[ "$lc" =~ ^k([1-9]|1[01])$ ]] || fail "unknown check id '$a' (expected K1..K11)"
     WANT["$lc"]=1
   done
 fi
@@ -767,6 +770,83 @@ sys.exit(0 if ok else 1)
 PY
   fi
   ok "K10[AD-296 C13 AC4]: the conflict watch names the field, the prompt, the cadence and the write bound (src+mirror; cadence-drop control bites)"
+fi
+
+# --- K11 [AD-351 C02 AC1/AC2]: reuse-before-create — generalized, read-only adoption ---
+# The ruled shape (batched round 2026-12-18, Q2 = generalized, Q3 = read-only):
+# before EVERY reconciler-initiated card creation the Reconcile section carries a
+# reuse check — match rule against the creation intent, consume-never-rewrite
+# read (the existing card's checklist/field answers are consumed, never mutated),
+# and the create-on-no-candidate degrade sitting AHEAD of the renovate-sweep
+# paragraph. The HOLD half pins the Board-facts/Creation-law postures the reuse
+# path must not displace. DESIGNED RED until C02 dev lands.
+if want k11; then
+  cat >"$TMP/k11.py" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+m = re.search(r"(?ms)^## Reconcile loop.*?(?=^## |\Z)", text)
+sec = m.group(0) if m else ""
+if not sec:
+    print("no Reconcile loop section"); sys.exit(1)
+flat = re.sub(r"\s+", " ", sec)
+errs = []
+if not re.search(r"(?i)re-?use|reuse", sec):
+    errs.append("no reuse-check passage in the Reconcile section")
+# Q2 generalized: the check runs before EVERY reconciler-initiated creation,
+# not only the renovate sweep's.
+if not re.search(r"(?i)before (any|every)[^.]{0,100}creat|every[^.]{0,100}card creation|every[^.]{0,100}creation", flat):
+    errs.append("the reuse check is not generalized to every card creation (Q2: sweep-only reading rejected)")
+# Q3 read-only adoption: consumes the card's answers, never mutates the card.
+if not re.search(r"(?i)(read-?only|consume)[^.]{0,240}(never (mutates|writes|changes)|without (mutating|writing))|never mutates[^.]{0,120}(existing|reused|candidate)|consume[^.]{0,120}never[^.]{0,80}mutat", flat):
+    errs.append("the adoption is not stated read-only (Q3: mutating takeover rejected)")
+# The degrade: no candidate → create as today.
+if not re.search(r"(?i)(no|without|none)[^.]{0,140}(reusable|matching|candidate|reuse)[^.]{0,200}creat|creat[^.]{0,200}(no|without|none)[^.]{0,140}(reusable|matching|candidate|reuse)", flat):
+    errs.append("the create-on-no-candidate degrade is missing")
+# Ordering: the reuse check sits AHEAD of the renovate sweep paragraph.
+use_m = re.search(r"(?i)re-?use|reuse", sec)
+sweep_m = re.search(r"\*\*The renovate sweep", sec)
+if use_m and sweep_m and use_m.start() > sweep_m.start():
+    errs.append("the reuse passage sits after the renovate-sweep paragraph — the check sits AHEAD of it")
+# HOLD: the postures the reuse path must not displace (whole file — they live
+# in Board facts / Creation law / Tick state, outside the Reconcile section).
+for needle in ("NEVER call `add_checklist`", "never creates or mutates labels (human-owned)", "never an item recording a human decision"):
+    if needle not in text:
+        errs.append(f"HOLD: posture sentence {needle!r} moved (AC2: the reuse path changes no Board-facts posture)")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+print("k11-ok")
+PY
+  for f in "$BD_SRC" "$BD_GEN"; do
+    python3 "$TMP/k11.py" "$f" \
+      || fail "K11[AD-351 C02 AC1/AC2]: $f lacks the generalized read-only reuse-before-create passage (match rule, consume-never-rewrite read, create-on-no-candidate degrade ahead of the renovate sweep) or moved a Board-facts/Creation-law/Tick-state HOLD sentence"
+  done
+  # The reconciler body carries the duty as prose (AC3 — K7 proves no row moved).
+  grep -qiE 're-?use' "$REC_SRC" \
+    || fail "K11[AD-351 C02 AC3]: $REC_SRC's body does not mirror the reuse duty as prose (no new permission row rides it — K7 holds the baseline)"
+  # Control: a copy that keeps the passage but DROPS the degrade reddens.
+  # The fixture drops EVERY sentence matching either arm of the degrade check
+  # (its pattern is a superset of both), so the copy cannot satisfy the leg —
+  # count=1 would grab the frontmatter span instead (it matches the pattern
+  # first in file order) and leave the degrade sentence standing, which made
+  # the control vacuous (AD-351 C02 dev round, validation_at_fault route-back).
+  rc=0
+  python3 - "$BD_SRC" "$TMP/k11-nodegrade.md" <<'PY' || rc=$?
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+drop = re.compile(
+    r"(?i)[^.]*?\b(no|without|none)\b[^.]*?(reusable|matching|candidate|reuse)[^.]*?creat[^.]*\."
+    r"|[^.]*?creat[^.]*?\b(no|without|none)\b[^.]*?(reusable|matching|candidate|reuse)[^.]*\."
+)
+t2 = drop.sub("", text)
+if t2 == text:
+    print("fixture: the degrade sentence lands with C02"); sys.exit(3)
+open(sys.argv[2], "w", encoding="utf8").write(t2)
+PY
+  if [ "$rc" -eq 0 ]; then
+    python3 "$TMP/k11.py" "$TMP/k11-nodegrade.md" >/dev/null 2>&1 \
+      && fail "K11 control: a degrade-dropped copy still passes — vacuous" || true
+  fi
+  ok "K11[AD-351 C02 AC1/AC2/AC3]: generalized read-only reuse passage ahead of the sweep (src+mirror), HOLD postures intact, reconciler body carries the duty, degrade-drop control bites"
 fi
 
 printf 'PASS: cf-178 C06 reconcile-tuning checks (%d ok)\n' "$checks"

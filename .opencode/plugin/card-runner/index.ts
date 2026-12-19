@@ -164,7 +164,7 @@ import { clearQuestionRecord, handleFormCreated, readQuestionRecord, recordQuest
 import { hashCardProjection, projectCard, readCardStore, retireCardStore, writeCardStore } from "./detect.ts";
 import { fetchPullsDelta, forgeTickPass, lookupForgePr } from "./forge.ts";
 import { cutoverSeedFromLocks, refreshAndClassify, scanRegistry } from "./registry-store.ts";
-import { claimRun, enrichTracked, joinRun, publishAgentHash, publishObservedHashes, registryStatus, releaseRun, RUN_RELEASE_OUTCOMES, snapshotRowHashes, buildVerbSpecs } from "./registry.ts";
+import { claimRun, enrichTracked, joinRun, publishAgentHash, publishObservedHashes, registryStatus, releaseRun, repointRun, RUN_RELEASE_OUTCOMES, snapshotRowHashes, buildVerbSpecs } from "./registry.ts";
 import { readReconcileState } from "./reconcile.ts";
 import { GUARDED_TOOLS, RUN_SUPERSEDED_STOP, WAKE_AGENTS, handleEvent, kickClassifyPass, makeFirewallGuard, wakeOnRelease } from "./firewall.ts";
 import { elapsedJumpChecked } from "./clock.ts";
@@ -554,6 +554,9 @@ export default Object.assign(plugin, {
   claimRun,
   releaseRun,
   registryStatus,
+  // AD-351 C01: the reconcile verb's session-override engine — the re-point
+  // write leg (the dispatcher in reconcile.ts calls it through the barrel).
+  repointRun,
   // cf-164 C01: the fourth verb's engine — the reconcile session-state read the
   // Reconcile leg calls through pipeline_reconcile_state.
   readReconcileState,
@@ -631,7 +634,7 @@ export { cutoverSeedFromLocks, refreshAndClassify, scanRegistry } from "./regist
 // direct import; all of these are hoisted function declarations, so the
 // cross-cycle bindings are live well before any call).
 export { appendRunAudit, getSessionSafe, listRunRows, nowOf, readRowSync, registryView, RUN_STALE_MS, recordTerminal, recordTimeUpdated, safeName, writeRunRow } from "./registry-store.ts";
-export { buildVerbSpecs, callingSession, claimRun, enrichTracked, joinRun, publishAgentHash, publishObservedHashes, registryStatus, releaseRun, RUN_RELEASE_OUTCOMES, snapshotRowHashes } from "./registry.ts";
+export { buildVerbSpecs, callingSession, claimRun, enrichTracked, joinRun, publishAgentHash, publishObservedHashes, registryStatus, releaseRun, repointRun, RUN_RELEASE_OUTCOMES, snapshotRowHashes } from "./registry.ts";
 // cf-164 C04 (the reconcile re-home): the registry leg keeps the verb specs and
 // imports reconcileAction off the barrel (star shape — a leg reaches another leg
 // only through here); both are hoisted function declarations, so the cross-cycle

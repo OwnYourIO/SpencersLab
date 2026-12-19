@@ -2188,6 +2188,101 @@ describe("g18: pipeline_reconcile_state rename — mounted session.update first,
   });
 });
 
+// --- g20: pipeline_reconcile_state re-point — the AD-351 session-override leg (C01) ---
+// The ruled mechanism (batched round 2026-12-18, Q1 = (a)): a new ACTION of the
+// existing reconcile verb re-points a card's tracked session row with supersession
+// forensics through buildNextRow's lineage fields — never a fifth pipeline_* tool
+// (g5's inventory holds) and never a status word. DESIGNED RED until C01 dev
+// lands: the dispatch refuses "re-point" as an unknown action today.
+describe("g20: pipeline_reconcile_state re-point — the AD-351 session-override leg (C01)", () => {
+  it("the verb schema carries re-point as a sixth action alongside the five shipped ones, and the tool inventory stays FOUR (C01 AC1)", async () => {
+    const o = await makeEnv();
+    try {
+      const { ctx } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+      await setupBounded(ctx);
+      const spec = seen_spec(ctx, "pipeline_reconcile_state");
+      const actions: string[] = spec.inputSchema?.properties?.action?.enum ?? [];
+      for (const a of ["read", "record-awaiting", "clear-question", "settle-form", "rename", "re-point"]) {
+        assert.ok(actions.includes(a), `the action enum carries ${a} — got ${JSON.stringify(actions)}`);
+      }
+      const pipelineTools = ctx.__seen.toolSpecs.filter((s: any) => /^pipeline_/.test(String(s.name))).map((s: any) => s.name);
+      assert.equal(pipelineTools.length, 4, `the re-point leg is an ACTION of the existing verb, never a fifth pipeline_* tool — got ${JSON.stringify(pipelineTools)}`);
+    } finally {
+      await o.cleanup();
+    }
+  });
+
+  it("re-point over a foreign LIVE row re-points the tracked session with supersession forensics and names the displaced holder (C01 AC1/AC2)", async () => {
+    const o = await makeEnv();
+    try {
+      const { ctx } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+      await setupBounded(ctx);
+      await callTool(ctx.__seen, "pipeline_claim", { cardId: "AD-351" }, "ses_old");
+      const before = await readRow(o.env, "AD-351");
+      const spec = seen_spec(ctx, "pipeline_reconcile_state");
+      const r = payloadOf(await spec.execute({ action: "re-point", cardId: "AD-351", sessionID: "ses_new" }, { session: { id: "ses_rec" } }));
+      assert.ok(r.ok !== false, `the re-point reports success — got ${JSON.stringify(r)}`);
+      const row = await readRow(o.env, "AD-351");
+      assert.equal(row.sessionID, "ses_new", "the row states the NEW occupant — the re-point re-points, never informs-only");
+      assert.equal(row.status, "live", "supersession is never a status word — the occupant carries the running generation's label");
+      assert.equal(row.supersededSessionID, "ses_old", "the lineage names the displaced session");
+      assert.equal(row.supersededSetId, String(before.setId), "the lineage carries the displaced row's setId");
+      assert.equal(typeof row.supersededAt, "number", "the lineage stamps the displacement");
+      assert.notEqual(row.setId, before.setId, "the new occupant gets a fresh run identity");
+      for (const k of ["cardId", "sessionID", "setId", "registeredAt", "lastSeenAt", "status", "at"]) {
+        assert.ok(hasOwn(row, k), `the re-pointed row keeps the g1 row shape (missing ${k})`);
+      }
+      assert.ok(JSON.stringify(r).includes("ses_old"), `the answer NAMES the displaced holder — got ${JSON.stringify(r)}`);
+    } finally {
+      await o.cleanup();
+    }
+  });
+
+  it("re-point on own and dead rows produces the shapes claimRun already sanctions — refresh on an own live row, takeover on a dead row (C01 AC2)", async () => {
+    const o = await makeEnv();
+    try {
+      const { ctx } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+      await setupBounded(ctx);
+      await callTool(ctx.__seen, "pipeline_claim", { cardId: "AD-351" }, "ses_self");
+      const spec = seen_spec(ctx, "pipeline_reconcile_state");
+      const rLive = payloadOf(await spec.execute({ action: "re-point", cardId: "AD-351", sessionID: "ses_self" }, { session: { id: "ses_self" } }));
+      assert.ok(rLive.ok !== false, `an own-row re-point succeeds — got ${JSON.stringify(rLive)}`);
+      const rowLive = await readRow(o.env, "AD-351");
+      assert.equal(rowLive.sessionID, "ses_self", "the own refresh keeps the occupant");
+      assert.equal(rowLive.status, "live");
+      assert.equal(rowLive.supersededSessionID, undefined, "an own refresh displaces nothing — no lineage rides it");
+      // The dead-row path: claimRun's sanctioned takeover shape — live again, the
+      // takeover recorded on the row (the stop text's resume posture lands here).
+      const rowPath = path.join(o.env.runtimeDir, ".pipeline", "runs", "AD-351.json");
+      const dead = { ...(await readRow(o.env, "AD-351")), status: "dead", deadAt: Date.now() };
+      writeFileSync(rowPath, JSON.stringify(dead));
+      const rDead = payloadOf(await spec.execute({ action: "re-point", cardId: "AD-351", sessionID: "ses_self" }, { session: { id: "ses_self" } }));
+      assert.ok(rDead.ok !== false, `a dead-row re-point succeeds — got ${JSON.stringify(rDead)}`);
+      const rowDead = await readRow(o.env, "AD-351");
+      assert.equal(rowDead.status, "live", "the takeover re-lives the row");
+      assert.equal(rowDead.sessionID, "ses_self");
+      assert.equal(rowDead.takeover, true, "the takeover is recorded on the row — claimRun's dead-path shape");
+    } finally {
+      await o.cleanup();
+    }
+  });
+
+  it("an unknown action is still refused BY NAME after the dispatch gains re-point (regression on the dispatch arm)", async () => {
+    const o = await makeEnv();
+    try {
+      const { ctx } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+      await setupBounded(ctx);
+      const spec = seen_spec(ctx, "pipeline_reconcile_state");
+      const r = payloadOf(await spec.execute({ action: "bogus-action" }, { session: { id: "ses_rec" } }));
+      assert.equal(r.ok, false, "a write request never receives the read payload as a fake success");
+      assert.equal(r.reason, "unsupported_action");
+      assert.ok(String(r.error ?? "").includes("bogus-action"), `the refusal names the bogus action — got ${JSON.stringify(r)}`);
+    } finally {
+      await o.cleanup();
+    }
+  });
+});
+
 // --- g19: the doctrine sync — FOUR verbs, canonical link, /cards/ banned (C04) ---
 describe("g19: doctrine sync — the THREE→FOUR flip and the canonical card-link form (C04)", () => {
   it("no literal \"THREE pipeline_* tools\"/\"three tools\" survives in the .rulesync sources or the regenerated surfaces, and the boards skill names the new verb", () => {
@@ -2223,6 +2318,31 @@ describe("g19: doctrine sync — the THREE→FOUR flip and the canonical card-li
       "the short /cards/<number> form is called out as wrong in the same section (the always-link rule)",
     );
     assert.ok(/always.?link/i.test(text) || text.includes("cardLink"), "the always-link rule (every comment/report carries the link, branch, PR) is stated");
+  });
+
+  it("the AD-351 re-point mechanism is named in every doctrine text the ruling moved (C01 AC3)", () => {
+    // The four doctrine texts the C01 chunk moves together with the mechanism —
+    // boards skill (source + mirror), the rules source + its AGENTS.md twin, the
+    // reconciler source + mirror, and the permissions matrix log — must name the
+    // re-point leg so the shipped verb and the doctrine agree (AC3's mutual
+    // consistency; the never-claims wording survives beside it, not against it).
+    const files = [
+      ".rulesync/skills/boards/SKILL.md",
+      ".opencode/skills/boards/SKILL.md",
+      ".rulesync/rules/overview.md",
+      "AGENTS.md",
+      ".rulesync/subagents/agent-card-reconcile.md",
+      ".opencode/agents/agent-card-reconcile.md",
+      ".rulesync/skills/agents-sync/references/permissions.md",
+    ];
+    for (const f of files) {
+      const text = readFileSync(f, "utf8");
+      assert.ok(/re-?point/i.test(text), `${f}: the moved doctrine text must name the re-point mechanism (C01 AC3)`);
+    }
+    assert.ok(
+      readFileSync(".rulesync/skills/agents-sync/references/permissions.md", "utf8").includes("AD-351"),
+      "the permissions.md dated-append log entry names the AD-351 ruling (the :119 precedent's shape)",
+    );
   });
 });
 

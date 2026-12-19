@@ -16,13 +16,24 @@
 # HOLDing byte-present, the name-keyed law (no label id, RESEARCH_LABEL only),
 # and the AGENTS.md agent-board bullet's creation-time-duty clause (T5 parity).
 #
+# AD-351 C03 extension (B1 re-pin + B9-B11): the agent-board authority package
+# — B1's census gains the ruled session-API spawn rows (post /api/session* +
+# post /api/session/*) and the read-only pipeline_status row, and bans
+# pipeline_claim/pipeline_release (Q5); B7's parity reads the new bullet wording
+# (kickoff authority); B9 pins the spawn shape (spawn-contract cite,
+# agent-board-coord-pr default, one-spawn ceiling — Q4/Q6); B10 the "Board
+# Agent" title-keeping (Q7, S3); B11 the request-gated label/tick authority
+# with the tick-state protections HOLDing (Q8). DESIGNED RED until C03 dev
+# lands.
+#
 # Red posture: designed-red until C11 dev lands; falsifiers on the parse arms.
 # B8's carve-out arms are designed-red until AD-314 C01 dev lands; its HOLD
-# and name-keyed arms are green at base.
+# and name-keyed arms are green at base. B1/B7's AD-351 extensions and B9-B11
+# are designed-red until AD-351 C03 dev lands.
 # Offline-deterministic: pure tree/parse + text pins.
 #
 # Usage:
-#   bash tests/agent-board/surface.sh            # B1..B8
+#   bash tests/agent-board/surface.sh            # B1..B11
 #   bash tests/agent-board/surface.sh B3         # subset
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -43,11 +54,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6 7 8; do WANT["b$i"]=1; done
+  for i in $(seq 1 11); do WANT["b$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^b[1-8]$ ]] || fail "unknown check id '$a' (expected B1..B8)"
+    [[ "$lc" =~ ^b([1-9]|1[01])$ ]] || fail "unknown check id '$a' (expected B1..B11)"
     WANT["$lc"]=1
   done
 fi
@@ -58,7 +69,7 @@ if want b1; then
   for f in "$AB" "$AB_GEN"; do
     [ -f "$f" ] || fail "B1[AC1]: $f missing"
     python3 - "$f" <<'PY' || \
-      fail "B1[AC1]: $f breaks the intake-assistant surface — exactly two subagent allow rows (agent-explore, agent-research), dev-boards* the only MCP grant, edit denied outside charts/wekan/rules/**, question allowed (repo hard rule)"
+      fail "B1[AC1]: $f breaks the intake-assistant surface — exactly two subagent allow rows (agent-explore, agent-research), dev-boards* the only MCP grant, edit denied outside charts/wekan/rules/**, question allowed (repo hard rule); AD-351 C03: the ruled spawn session rows (opencode api post /api/session* + post /api/session/*) and the read-only pipeline_status row present, pipeline_claim/pipeline_release absent (Q5)"
 import re, sys, yaml
 path = sys.argv[1]
 text = open(path).read()
@@ -83,9 +94,20 @@ for p in edits:
         print(f"edit allow outside charts/wekan/rules/**: {r}"); sys.exit(1)
 if not any(p.get("action") == "question" and p.get("effect") == "allow" for p in perms):
     print("no explicit question allow (repo hard rule)"); sys.exit(1)
+# AD-351 C03 (Q4/Q5): the spawn contract's session rows and the read-only
+# registry read; the registration pair stays absent — never-claims intact.
+rows = [(str(p.get("action", "")), str(p.get("resource", "*")), str(p.get("effect", ""))) for p in perms]
+for need in (("shell", "opencode api post /api/session*", "allow"),
+             ("shell", "opencode api post /api/session/*", "allow"),
+             ("pipeline_status", "*", "allow")):
+    if need not in rows:
+        print(f"missing ruled row {need} (AD-351 C03 Q4/Q5)"); sys.exit(1)
+for banned in ("pipeline_claim", "pipeline_release"):
+    if any(r[0] == banned for r in rows):
+        print(f"{banned} row present — Q5 rules the read-only status row alone; a claim row would register agent-board as a run"); sys.exit(1)
 PY
   done
-  ok "B1[AC1]: two delegation rows, dev-boards* only MCP, edit contained, question allowed — source and mirror"
+  ok "B1[AC1]: two delegation rows, dev-boards* only MCP, edit contained, question allowed, AD-351 spawn + pipeline_status rows in / claim+release out — source and mirror"
 fi
 
 # --- B2: the four gates, ordered (AC1) ---------------------------------------------------------------
@@ -219,7 +241,7 @@ fi
 if want b7; then
   grep -qiE 'agent-board' AGENTS.md || fail "B7[AC6]: AGENTS.md lost the agent-board bullet"
   python3 - <<'PY' || \
-    fail "B7[AC6]: the AGENTS.md agent-board bullet does not match the body's role sentence (intake assistant, card ops + light planning, gates, packs; still not a coordinator)"
+    fail "B7[AC6]: the AGENTS.md agent-board bullet does not match the body's role sentence (intake assistant, card ops + light planning, gates, packs; still not a coordinator) — AD-351 C03: the bullet carries the ruled kickoff authority (it may spawn a coord session), replacing 'never launches a coord'"
 import re
 agents = open("AGENTS.md").read()
 m = re.search(r"(?s)`agent-board`[^\n]*\n?(.*?)(?:\n- |\n\n)", agents)
@@ -230,8 +252,10 @@ if "intake" not in low:
     print("bullet does not say intake assistant"); raise SystemExit(1)
 if "coordinator" not in low:
     print("bullet does not keep the 'not a coordinator' law"); raise SystemExit(1)
+if not re.search(r"(?i)kick ?off|spawn", low):
+    print("bullet does not carry the AD-351 C03 kickoff/spawn authority (Q4 direct spawn)"); raise SystemExit(1)
 PY
-  ok "B7[AC6]: AGENTS.md bullet matches the intake-assistant role sentence"
+  ok "B7[AC6]: AGENTS.md bullet matches the intake-assistant role sentence + the AD-351 kickoff authority"
 fi
 
 # --- B8 (AD-314 C01): the creation-time Research carve-out (AC1/AC2 + T5 parity) ----
@@ -281,6 +305,103 @@ if not ("research" in low and re.search(r"creation|create", low)):
     print("the agent-board bullet never names the creation-time Research-flag duty"); sys.exit(1)
 PY
   ok "B8[AD-314 C01 AC1/AC2+T5]: creation-time carve-out pinned in both homes, posture sentences HOLD, name-keyed (no id), AGENTS.md parity clause"
+fi
+
+# --- B9 (AD-351 C03, Q4/Q6): the spawn shape -------------------------------------------------------
+# The agent source carries the kickoff-spawn duty: the spawn-contract CITE (the
+# boards skill Reconcile section — never a restated copy), the agent-board-coord-pr
+# default (owner directive 2026-12-14) and the one-spawn-per-session ceiling.
+# DESIGNED RED until C03 dev lands.
+if want b9; then
+  python3 - "$AB" <<'PY' || \
+    fail "B9[AD-351 C03 AC1/Q4/Q6]: $AB does not carry the spawn shape — the spawn-contract cite (boards skill Reconcile section), the agent-board-coord-pr default and the one-spawn ceiling"
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+errs = []
+if not re.search(r"(?i)spawn contract", text):
+    errs.append("no spawn-contract cite")
+if not re.search(r"(?i)boards skill|boards SKILL|/boards", text):
+    errs.append("the cite does not name the boards skill's Reconcile section")
+if "agent-board-coord-pr" not in text:
+    errs.append("no agent-board-coord-pr default")
+if not re.search(r"(?i)(at most )?one spawned coord|one spawn per|a single spawn|ONE coord session", text):
+    errs.append("no one-spawn-per-session ceiling (Q6)")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+PY
+  ok "B9[AD-351 C03 AC1/Q4/Q6]: spawn-contract cite, coord-pr default and one-spawn ceiling present in the agent source"
+fi
+
+# --- B10 (AD-351 C03, Q7): the "Board Agent" title-keeping -----------------------------------------
+# Doctrine-only (S3: title is recognition, never identity): the session KEEPS
+# "Board Agent" and is never renamed to a card slug or run name — source, mirror
+# and the AGENTS.md bullet parity. DESIGNED RED until C03 dev lands.
+if want b10; then
+  for f in "$AB" "$AB_GEN"; do
+    python3 - "$f" <<'PY' || \
+      fail "B10[AD-351 C03 AC2/Q7]: $f does not carry the 'Board Agent' title-keeping instruction (keeps the title, never renamed to a slug/run name)"
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+if "Board Agent" not in text:
+    print("no 'Board Agent' title"); sys.exit(1)
+if not re.search(r"(?i)(keeps?|keep|retains?|never renam)[^.]{0,160}Board Agent|Board Agent[^.]{0,160}(never renam|keeps? its title|not renamed)", text):
+    print("the title-keeping sentence is missing (never renamed to a slug/run name)"); sys.exit(1)
+PY
+  done
+  python3 - <<'PY' || \
+    fail "B10[AD-351 C03 AC2]: the AGENTS.md agent-board bullet lacks the 'Board Agent' title-keeping parity"
+import re
+text = open("AGENTS.md", encoding="utf8").read()
+m = re.search(r"(?s)`agent-board`[^\n]*\n?(.*?)(?:\n- |\n\n)", text)
+if not m:
+    print("no agent-board bullet"); raise SystemExit(1)
+if "Board Agent" not in m.group(0):
+    print("the bullet never names the 'Board Agent' title-keeping"); raise SystemExit(1)
+PY
+  ok "B10[AD-351 C03 AC2/Q7]: 'Board Agent' title-keeping pinned source + mirror + AGENTS.md parity"
+fi
+
+# --- B11 (AD-351 C03, Q8): the request-gated label/tick authority + surviving protections ----------
+# The Intake assistant section gains the on-request label/tick authority (any
+# card the user directs; the Type item tickable on request), and the Tick-state
+# subsection's protections HOLD for agent-board's reach: isFinished true-only,
+# the five standard checklists, never an item recording a human decision.
+# DESIGNED RED until C03 dev lands; the HOLD needles are green at base.
+if want b11; then
+  for f in "$BOARDS" "$BOARDS_GEN"; do
+    python3 - "$f" <<'PY' || \
+      fail "B11[AD-351 C03 AC3/Q8]: $f lacks the request-gated label/tick authority (Intake section: on explicit user request, any card, Type tickable) or the Tick-state subsection lost a protection for agent-board's reach"
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+errs = []
+sec_m = re.search(r"(?ms)^## Intake assistant and skill packs[^\n]*\n.*?(?=^## |\Z)", text)
+sec = sec_m.group(0) if sec_m else ""
+if not sec:
+    errs.append("no Intake assistant section")
+else:
+    if not re.search(r"(?i)agent-board", sec):
+        errs.append("the Intake section does not name agent-board's authority")
+    if not re.search(r"(?i)(explicit )?user (request|direction|asks|directions)|on (the )?user'?s? (request|direction)|when (the )?user (asks|requests)", sec):
+        errs.append("the authority is not request-gated (Q8: explicit user request)")
+    if not re.search(r"(?i)label", sec):
+        errs.append("no label-mutation authority")
+    if not re.search(r"(?i)Type[^.]{0,160}tick|tick[^.]{0,160}Type", sec):
+        errs.append("the Type checklist item is not stated tickable on request (Q8's confirmed interpretation)")
+tick_m = re.search(r"(?ms)^### Tick state only.*?(?=^## |^### |\Z)", text)
+tick = tick_m.group(0) if tick_m else ""
+if not tick:
+    errs.append("no Tick state only subsection")
+else:
+    if not re.search(r"(?i)agent-board", tick):
+        errs.append("the Tick-state subsection does not extend for agent-board's on-request reach")
+    for needle in ("isFinished` true and never false", "only the five standard kickoff checklists", "never an item recording a human decision"):
+        if needle not in tick:
+            errs.append(f"HOLD: Tick-state protection {needle!r} moved (AC3: the protections survive for agent-board)")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+PY
+  done
+  ok "B11[AD-351 C03 AC3/Q8]: request-gated label/tick authority (Type tickable) in the Intake section; Tick-state protections HOLD for agent-board's reach (src+mirror)"
 fi
 
 printf 'PASS: agent-board checks (%d ok)\n' "$checks"

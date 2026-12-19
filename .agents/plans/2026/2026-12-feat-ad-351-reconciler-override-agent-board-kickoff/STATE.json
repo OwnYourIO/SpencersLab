@@ -1,0 +1,91 @@
+{
+  "feature": "2026/2026-12-feat-ad-351-reconciler-override-agent-board-kickoff",
+  "plan_status": "complete",
+  "final_review": "APPROVED (review-full, session ses_d7302be90ffe1dqR0rraTzF1Ub, tip 2567bc84e: full suite green except pre-existing cf251 X2 + documented gate t17; seven between-chunk coherence checks verified; findings appended to chunk files)",
+  "last_handoff": "RESULT\nstatus: DONE\nchunk: plan\nfiles_changed: [tests/opencode/card-runner-registry.test.ts, tests/cf178-reconcile/surface.sh, tests/agent-board/surface.sh, chunks/C01.md, chunks/C02.md, chunks/C03.md (## Test notes sections), test_results.json, PR-body.md, PR-body.json]\ncommands_run: [node --test tests/opencode/card-runner-registry.test.ts => fail (89 tests: 85 pass, 4 fail — ALL four are the new designed-red arms: g20 schema/foreign-LIVE/own-dead + g19 doctrine; the unknown-action regression arm is green), bash tests/cf178-reconcile/surface.sh => fail (K11 designed-red; K1..K10 green incl. K7), bash tests/agent-board/surface.sh => fail (B1 extension/B7 needle/B9-B11 designed-red; B2-B6/B8 green), bash tests/agent-perms/surface.sh => pass (A25 audit surface, no edit), bash tests/cf254-agent-context-tuning/surface.sh => fail (PRE-EXISTING s6 — scope census whitelists only the cf-254 ticket folder), bash tests/cf251-pr-endstate/surface.sh => fail (PRE-EXISTING X2 — committed at base a42adbbc5), rulesync generate --check => pass, git push + git ls-remote => pass (3e1ec0a6d on origin), PR create-or-update => POST only (no open PR across 49 open PRs / 3 pages) => PR #447, PR read-back by head => pass (open, head 3e1ec0a6d, base main, body blocks + footer verified), CI read-back => pass (runs 2270/2271 on commit_sha 3e1ec0a6d, prettyref #447, both SUCCESS)]\ndeviations: (1) PR-body.md/PR-body.json authored by this session in the ticket folder — the run has no docs lane; (2) the tests pin the new action literal `re-point` — a dev choosing a different literal reddens g20 and is adjudicated in review; (3) PR-body.json committed with the C03 commit.\nfriction: forge list endpoints ignore their sha/run filters on this build — resolution: per-run REST reads keyed on commit_sha + prettyref.\nopen_questions: none\nnext_suggested: coord records test_session + the FIRST PR entry (PR #447) in STATE.json, then runs the chunk loop in id order C01 → C02 → C03.\n\nPREVIOUS (plan round 2, DONE): nine batched-round answers folded; plan_status approved. PREVIOUS (plan round 1, NEEDS_INFO): Q1-Q9 — answered at recommendations (card comment 7JggRWJSEcNXCxBD4).",
+  "coord_session": "ses_d735cef60ffeiAz9CHZ7OIxTSa",
+  "test_session": "ses_d733f2533ffesK3e30A6T3SzE3",
+  "prs": [
+    {
+      "number": 447,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/447",
+      "head": "ad-351-reconciler-override-agent-board-kickoff",
+      "head_sha": "8d5c2854b",
+      "state": "open",
+      "opened_by": "agent-test",
+      "ci": "FINAL (step-10 watcher, head 8d5c2854b): runs 2350 (drift) + 2349 (quality-gate/aislop) both SUCCESS, bound by commit_sha + Ref #447; mergeable true vs main @ 84c99aef2; agent-machinery-only diff — no deployment surface beyond CI"
+    }
+  ],
+  "current_wave": 1,
+  "updated_at": "2026-12-18T22:28-07:00",
+  "kickoff": {
+    "slug": "ad-351-reconciler-override-agent-board-kickoff",
+    "worktree": ".agents/worktrees/ad-351-reconciler-override-agent-board-kickoff",
+    "branch": "ad-351-reconciler-override-agent-board-kickoff",
+    "origin_dir": "/home/coder/SpencersLab",
+    "models": {
+      "plan": "gpu-ai/swift-qwen4-35b-radiance-tp2 (route:plan-easy)",
+      "code": "gpu-ai/swift-qwen4-35b-radiance-tp2 (route:dev-easy)"
+    },
+    "local": true,
+    "session_model": { "providerID": "gpu-ai", "id": "route:coord", "variant": "default" },
+    "resolved_models": {
+      "route": "inherited (Difficulty Easy routes SUBAGENTS; the coord session itself runs route:coord per its record)",
+      "plan": "swift-qwen4-35b-radiance-tp2",
+      "code": "swift-qwen4-35b-radiance-tp2",
+      "context": "as-declared"
+    },
+    "priority": { "raw": null, "class": "default" },
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "interactive": "None",
+    "card": "adoRzAbGRjvftp8Kj",
+    "board_context": null,
+    "claim": { "set_id": "3843f8e6-fa3f-4da3-b6e9-65e65692a2c4", "pipelines": null },
+    "stamps": {
+      "preload": { "at": "2026-12-18T22:00-0700", "tool": "none", "cards": "n/a", "degraded": true },
+      "card_details": { "at": "2026-12-18T22:00-0700", "tool": "get_card_details", "degraded": false }
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d7335711effet7o4ZYqU3RWpZ7",
+      "review_session": "ses_d732dc7e4ffe2Aw6uFiymcfdJ9",
+      "dev_commit": "7016621e0c05aeb3422af69591cab80c8a6071ad",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        "RESULT\nstatus: DONE\nchunk: C01\nfiles_changed: [.opencode/plugin/card-runner/registry.ts, .opencode/plugin/card-runner/reconcile.ts, .opencode/plugin/card-runner/index.ts, .rulesync/rules/overview.md, .rulesync/skills/boards/SKILL.md, .rulesync/skills/agents-sync/references/permissions.md, .rulesync/subagents/agent-card-reconcile.md, AGENTS.md, .opencode/agents/agent-card-reconcile.md, .opencode/skills/boards/SKILL.md, .opencode/skills/agents-sync/references/permissions.md]\ncommands_run: [node --test tests/opencode/card-runner-registry.test.ts => pass (89/89; base was 85/89 with the four designed-red arms), bash tests/cf178-reconcile/surface.sh => fail (K11 only — C02's designed-red arm, HOLD postures intact), bash tests/cf178-reconcile/surface.sh K1..K10 => pass (19 ok, K7's 28-row baseline green in source AND mirror), bash tests/cf254-agent-context-tuning/surface.sh => fail (PRE-EXISTING s6), bash tests/cf251-pr-endstate/surface.sh => fail (PRE-EXISTING X2 at base), bash tests/cf251-pr-endstate/surface.sh X1 X3 X4 X5 X6 X7 => pass (8 ok, X4 byte-check green), bash tests/agent-perms/surface.sh => pass (30 ok, A25 floor parity intact), bash tests/agent-board/surface.sh => fail (B1 C03 designed-red, baseline unchanged), rulesync generate => pass, rulesync generate --check => pass (no-op), tsc --noEmit -p tsconfig.opencode.json => pass, npx aislop ci --changes => pass (0 errors; 3 file-size warnings), git commit => pass (7016621e0, Card: AD-351 trailer)]\ndeviations: (1) the action property's description gained a re-point clause beyond the chunk note's enum+blurb reading — additive, content-JSON shape intact; (2) aislop file-too-large warning: registry.ts crossed 441 lines (426→486) with repointRun — splitting the module family is beyond the chunk, CI floor is error-severity-only; (3) repointRun joined the barrel's default-export seam object — additive, mirrors the readReconcileState seam.\nfriction: none\nopen_questions: none\nnext_suggested: coord records C01 DONE + commit 7016621e0, runs review-chunk, then opens wave 2 (C02 → C03)."
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "dev_session": "ses_d73291468ffe6sWM3Q3hOH9DRF",
+      "review_session": "ses_d73215ea6ffeMiulKwOMm0on7N",
+      "dev_commit": "33c8953f1",
+      "last_verdict": "APPROVED",
+      "handoffs": []
+    },
+    "C03": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 3,
+      "review_rounds": 1,
+      "dev_session": "ses_d731f5e48ffechriZgX9lKzwMA",
+      "review_session": "ses_d730cb303ffecp3l8hWDaZTdOo",
+      "dev_commit": "31a21a8e4",
+      "last_verdict": "APPROVED (census exactly as ruled; title sentence verbatim; HOLD needles untouched; twins one commit-set; test repairs coherent). Reviewer routing: own-plan-folder scope admit (gate.sh t14/board-context t6 + cf254 s6, cf-194 D40 pattern) to the test session before review-full — pre-existing guard, proven red at d9244fa88, not a C03 fault",
+      "handoffs": []
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

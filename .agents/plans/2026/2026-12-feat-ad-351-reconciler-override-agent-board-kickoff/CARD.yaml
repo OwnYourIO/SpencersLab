@@ -1,0 +1,208 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-18T22:00-0700, from get_card_details via agent-board-coord-pr (AD-351 run)
+# writer: agent-board-coord-pr   role: claimed card of this run
+id: adoRzAbGRjvftp8Kj
+card_number: 351
+title: "Reconciler: session override + card reuse; agent-board: kickoff + board-mutation authority"
+description: |
+  Intake (2026-12-18, agent-board; amended twice same day on owner direction): five owner asks, grounded by an agent-explore round before filing.
+
+  **Ask 1 — the reconciler must be able to override a card's tracked ("lead") session.**
+  The card-runner plugin keeps one registry row per card; the row's `sessionID` is the tracked session (the coord run for that card). Today only `pipeline_claim` writes that row (newest-registration-wins — `claimRun` re-points even over a live holder), and `agent-card-reconcile` deliberately does NOT hold that verb: it carries `pipeline_status` + `pipeline_reconcile_state` alone, and its write legs (`record-awaiting`, `clear-question`, `settle-form`, `rename`) are bounded to "never a run row, never the board". The owner wants the reconciler able to update/override the tracked session.
+
+  Grounded surfaces:
+  - `.opencode/plugin/card-runner/registry.ts` (`buildNextRow` row shape, `claimRun` re-point law) + `reconcile.ts` (write-leg dispatch; the "never a run row" bound).
+  - `.rulesync/subagents/agent-card-reconcile.md` frontmatter — the `pipeline_*` rows + never-claims comment; its shell rows are session-API only and cannot reach registry rows.
+  - Candidate mechanisms for the plan round to rule: (a) a NEW `pipeline_reconcile_state` write leg re-pointing the row's `sessionID` with supersession forensics — smallest blast radius, keeps never-claims intact; touches reconcile.ts + the registry verb schema + the g-pin suites (28-row pin baseline). (b) granting `pipeline_claim` — the override already works via claimRun, but inverts the "registered holder stays the working session" law; moves four doctrine texts together.
+  - Doctrine texts either mechanism must move: boards SKILL.md Reconcile section (never-claims + Creation-roster verbs + Transport holders line), AGENTS.md "Pipeline worker iterations", `.rulesync/skills/agents-sync/references/permissions.md` matrix cell + dated-append log, the agent source (edit `.rulesync/`, then `rulesync generate`).
+  - Constraints: never mint a fifth `pipeline_*` verb (names are frozen — a rename re-pins rows, skill strings and agent bodies); SANCTIONED_STOP_TEXT is byte-checked against the boards skill by test g17.
+
+  **Ask 2 — when the reconcile is getting set up: reuse a card before creating its own.**
+  Look for an existing card to reuse and take over its config before creating a new one. Grounded fact: the reconciler's ONLY card-creation surface is the renovate sweep (AD-298, into Low Priority), whose tracked-check is a Low-Priority text scan (PR number / `renovate/…` branch) — dedupe-only, never adoption; no reuse/adoption path exists anywhere in the boards skill, agent source or plugin today. Plan-round open items (owner rulings): scope — sweep-only vs generalized to any card creation / the pre-spawn re-check; and what "take over a card's config" means — read-only adoption of an existing card's checklist/field answers vs mutating an existing card (which collides with the Creation law, human-owned labels, and the owner-set dropdowns).
+
+  **Ask 3 (amendment, owner-directed 2026-12-18) — update `agent-board` so it can kick off cards, similar to `agent-card-reconcile`.**
+  Today the `agent-board` intake assistant never launches a coord (its only MCP grant is `dev-boards`; its subagent rows are agent-explore/agent-research alone), so a card it takes in cannot be kicked off from there. The owner wants agent-board able to kick off cards the way the reconciler does. Grounding:
+  - The reconciler's spawn contract is the shape to mirror: pre-spawn re-check (**Executing** membership + registry evidence the card is unowned), routing resolution via `pipeline-models`, `POST /api/session` carrying `agent` + `model` + `location:{"directory":…}` + small `metadata`, the first prompt carrying the whole intake brief (~1.2 KB body ceiling → HANDOFF file route), default variant `agent-board-coord-pr` (owner directive 2026-12-14), and a one-spawn-at-a-time ceiling.
+  - Surfaces the change touches: `.rulesync/subagents/agent-board.md` frontmatter (session-API rows — `opencode api post /api/session*` / `post /api/session/*` — plus a spawn-authorizing comment), the AGENTS.md `agent-board` bullet ("never launches a coord"), the boards skill's Intake assistant section, the permissions.md matrix cell; edit `.rulesync/` sources then `rulesync generate`.
+  - Plan-round open items: direct spawn (agent-board runs the spawn contract itself) vs delegated kickoff (hand the card to the live reconciler / wake it); anti-double-take with the reconciler's hourly walk (Executing membership + the spawned coord's own claim are the protection); whether agent-board gains a read-only `pipeline_status` row for the pre-spawn unowned check (a `pipeline_claim` row would register it as a run — likely not wanted); the spawn ceiling.
+
+  **Ask 4 (amendment, owner-directed 2026-12-18) — `agent-board` keeps its session named "Board Agent".**
+  A stable session title for the intake assistant, mirroring the reconciler's stable-title precedent (S3: "Agent Card Reconcile Loop" — recognition keys on the agent name plus metadata, the title is a breadcrumb, never a key). Grounding:
+  - agent-board has no kickoff rename today (it is not a coord — the slug rename belongs to board-coord runs); its session title comes from the launcher. The ask is doctrine/instruction: the agent-board session KEEPS "Board Agent" and is never renamed to a card slug or run name.
+  - Surfaces the change touches: `.rulesync/subagents/agent-board.md` (a title-keeping instruction; enforcement-at-start would ride a session rename — the reconciler's `rename` leg writes titles through the mounted `session.update`, a precedent), the AGENTS.md `agent-board` bullet, the boards skill's Intake assistant section if the doctrine lands there; edit `.rulesync/` then `rulesync generate`.
+  - Plan-round open items: how it is kept (rename-at-start vs launch-time title vs a guard against later renames) and the confirmation that nothing keys on the title — the S3 posture stands: title is recognition, never identity.
+
+  **Ask 5 (amendment, owner-directed 2026-12-18) — grant `agent-board` board-mutation authority: label mutation + checkbox ticking on request.**
+  The owner directs that `agent-board` be allowed to (a) mutate labels on existing cards and (b) tick checklist checkboxes when the user asks. This broadens the current board-facts posture for agent-board specifically:
+  - Labels: today human-owned, agent never mutates (one creation-time `Research` carve-out). The card requests agent-board gain `set_card_labels` authority on owner/user direction.
+  - Checkboxes: today the tick-state law restricts ticking (isFinished true-only, five standard checklists, never HITL/Single Session human stops). The card requests agents tick checkboxes when asked — including the Type checklist item ("Type in the check list," owner 2026-12-18 — interpretation: the Type checklist item is among those tickable on request; confirm).
+  - Surfaces: `.rulesync/subagents/agent-board.md` (grants/comments), the boards skill Board facts (label + tick-state postures), permissions.md matrix cell; edit `.rulesync/` then `rulesync generate`.
+  - Plan-round open items: how far the label/checkbox authority reaches (all cards vs owner-held only), and whether the tick-state law's HITL/Single Session protections survive for agent-board.
+
+  **Stamp**: Difficulty=Easy (owner's "on easy") + Interactive=None (its ruled pair), stamped at creation with option ids resolved live by name.
+  **Not research-directed** — no Research label. Checklists left blank (owner answer-set; kickoff routes from blank defaults).
+list_id: XhDyShvuwhGWzWH2z
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: 3
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "Sessions": null
+  "Difficulty": "cf259a1"
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  "Interactive": "cf259k2"
+  "Parallel sessions": null
+  "Provider": null
+sessions_stack: []
+current_session: null
+checklists:
+  - id: WP2gxQNXQDKdZx2sg
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: g3znzkckvkbwhyHeP
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: adzhibDTHztB2C6n2
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: em3atpa3XQpdRSfqN
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: 8GkzbBo3RHnZde5RL
+    title: "Human in the Loop"
+    items:
+      - title: "Planning"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+dependencies: []
+comments:
+  items:
+    - id: dzsHATx7JQNesBwsX
+      comment: "Amended 2026-12-18 on owner direction (intake session): added Ask 3 — update `agent-board` so it can kick off cards similar to `agent-card-reconcile` (spawn contract to mirror, surfaces touched, and plan-round open items are in the description). Title updated to carry all three asks. Asks 1-2 unchanged."
+      author_id: kmgkchZY7s6sC7AbP
+      author_name: null
+      created_at: null
+      modified_at: null
+    - id: SNeTtBZ7NTq9cZo2Y
+      comment: "Amended 2026-12-18 (second, owner-directed): added Ask 4 — `agent-board` keeps its session named \"Board Agent\" (stable-title precedent: the reconciler's S3 row). Description updated; title unchanged (it already names the agent-board work). Asks 1-3 unchanged."
+      author_id: kmgkchZY7s6sC7AbP
+      author_name: null
+      created_at: null
+      modified_at: null
+    - id: hLEXnRc3CQ6GRhG4S
+      comment: "Amended 2026-12-18 (third, owner-directed): added Ask 5 — grant agent-board board-mutation authority (mutate labels on existing cards; tick checklist checkboxes when asked, incl. the Type item — interpretation flagged for confirmation). Title updated. Asks 1-4 unchanged."
+      author_id: kmgkchZY7s6sC7AbP
+      author_name: null
+      created_at: null
+      modified_at: null
+    - id: 9WNaTXGDukea6QPfM
+      comment: "**Claimed** 2026-12-18T22:00-0700 — run: agent-board-coord-pr (AD-351). Session ad-351-reconciler-override-agent-board-kickoff; model gpu-ai/route:coord (record; brief's runner literal recorded as disagreement); tiers route:<role>-easy; consumed: Provider Local (AD-308), Difficulty Easy, Interactive None, blank Lifecycle -> default loop, blank HITL -> defaults; slug provisional (Type unchecked)."
+      author_id: kmgkchZY7s6sC7AbP
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 4
+  overflow: 0
+  timestamps: unavailable
+attachments: []

@@ -99,24 +99,32 @@ if not perms or perms[0] != deny:
 allows = [p for p in perms if p.get("effect") == "allow"]
 # The chunk asserts the allow set EXACTLY: read areas, skill, question,
 # execute, and dev-boards* as the only MCP grant. Anything extra (a dev*,
-# a readonly*, an edit) is a privilege deviation, not a draft. Shell's ONE
-# exception is board-tick-cleanup C01 (OQ9 user ruling): a trailing `ls *`
-# allow sitting AFTER the shell-'*' deny. ls_gate owns count, exact shape
-# and position for EVERY shell allow — no other shell grant can slip past
-# it — which is what lets the action-set arm below discount shell without
-# widening the ban (mirror of the t4 sanctioned-moves treatment).
+# a readonly*, an edit) is a privilege deviation, not a draft. Shell allows
+# are adjudicated by the shell gate below — AD-351 C03 (Q4/Q5) joins the
+# C01/OQ9 `ls *` allow with the two session-API POST rows of the ruled
+# spawn contract, ALL sitting AFTER the shell-'*' deny (last-match-wins);
+# the gate owns count, exact shapes and position for EVERY shell allow —
+# no other shell grant can slip past it — which is what lets the
+# action-set arm below discount shell without widening the ban (mirror of
+# the t4 sanctioned-moves treatment).
 LS_ALLOW = {"action": "shell", "resource": "ls *", "effect": "allow"}
+POST_SESSION_STAR = {"action": "shell", "resource": "opencode api post /api/session*", "effect": "allow"}
+POST_SESSION_SUB = {"action": "shell", "resource": "opencode api post /api/session/*", "effect": "allow"}
 SHELL_DENY = {"action": "shell", "resource": "*", "effect": "deny"}
 shell_allows = [p for p in perms if p.get("action") == "shell" and p.get("effect") == "allow"]
 deny_at = next((i for i, p in enumerate(perms) if p == SHELL_DENY), None)
-ls_gate_ok = (not shell_allows) or (
-    len(shell_allows) == 1 and shell_allows[0] == LS_ALLOW
-    and deny_at is not None and perms.index(LS_ALLOW) > deny_at)
-if not ls_gate_ok:
-    errs.append(f"shell allows {shell_allows}, want none or exactly the one 'ls *' allow AFTER the shell '*' deny (C01/OQ9 read-only exception — last-match-wins only grants ls reads)")
+want_shell = [LS_ALLOW, POST_SESSION_STAR, POST_SESSION_SUB]
+_rk = lambda p: (p.get("action"), p.get("resource"), p.get("effect"))
+shell_gate_ok = (not shell_allows) or (
+    sorted(map(_rk, shell_allows)) == sorted(map(_rk, want_shell))
+    and deny_at is not None and all(perms.index(p) > deny_at for p in shell_allows))
+if not shell_gate_ok:
+    errs.append(f"shell allows {shell_allows}, want none or exactly the three ruled allows ('ls *' + the two 'opencode api post /api/session…' rows of AD-351 C03 Q4/Q5) AFTER the shell '*' deny (last-match-wins grants only those)")
 # AD-296 C11: the delegation pair's subagent allows join the sanctioned
 # action set (agent-board's two rows, offered not auto-launched).
-want_actions = sorted({"read", "skill", "question", "execute", "dev-boards*", "subagent"})
+# AD-351 C03 (Q5): the read-only pipeline_status row joins it — the census
+# stays registration-free (pipeline_claim/pipeline_release never appear).
+want_actions = sorted({"read", "skill", "question", "execute", "dev-boards*", "subagent", "pipeline_status"})
 got_actions = sorted({p.get("action") for p in allows if p.get("action") not in ("shell", "edit")})
 if got_actions != want_actions:
     errs.append(f"allow actions {got_actions}, want exactly {want_actions}")

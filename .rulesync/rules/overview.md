@@ -224,8 +224,15 @@ container images (`containers/`). **ArgoCD applies everything — never
   write for research-directed or investigative cards (owner directive
   2026-12-18, cited there); loads the
   task-relevant skill pack named by the boards skill's Intake assistant
-  section. Not a pipeline coordinator — it never launches a coord, owns no
-  plan folder and writes no repo file outside its artifact grant; the
+  section. Ruled authority (AD-351 C03, batched-round rulings Q4/Q7/Q8): on
+  user direction it may kick off a card by spawning ONE top-level
+  `agent-board-coord-pr` session under the boards skill's Reconcile spawn
+  contract (cited, never restated; `pipeline_status` read-only, never
+  `pipeline_claim`), keeps its session titled "Board Agent" (never renamed
+  to a slug or run name), and on explicit user request may mutate labels and
+  tick checkboxes on any card the user directs under the tick-state law's
+  surviving protections. Still not a pipeline coordinator — it owns no plan
+  folder and writes no repo file outside its artifact grant; the
   `/wekan-board-context` collector command runs as it.
 - `/wekan-board-provision` (default agent) — board-structure provisioning
   entry: runs the `wekan-board-provision` skill over the offline engine
@@ -462,7 +469,12 @@ never CLAIMS — it runs no `pipeline_claim` for itself, the spawned coord
 performs the registration, so the registered holder stays the working
 session — and its board writes are bounded to the Reconcile duties: the
 Awaiting Answers, Timeout and answered-question Executing moves plus
-comments, as the `boards` skill's Reconcile loop section allows. The
+comments, as the `boards` skill's Reconcile loop section allows. Its one
+registry write is the `re-point` action of `pipeline_reconcile_state`
+(AD-351 C01, batched-round ruling Q1 = (a)): it re-points a card's tracked
+session row at the session that actually runs the card — supersession rides
+the row's lineage fields, never a status word, never a claim — so stale
+tracking is overridden without a claim row. The
 release wakes the reconciler: every non-empty `pipeline_release` posts
 the released card and the outcome to the tracked session
 through the plugin — done/abandoned (and a legacy `handoff`, DEPRECATED

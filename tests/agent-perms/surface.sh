@@ -2245,6 +2245,7 @@ PY
       case "${f##*/}" in
         agent-board-coord.md|agent-board-coord-local.md|agent-board-coord-pr.md) role=coord ;;
         agent-card-reconcile.md) role=reconcile ;;
+        agent-board.md) role=board ;;
       esac
       got=$(python3 "$TMP/family.py" piperows "$f")
       case "$role" in
@@ -2260,9 +2261,16 @@ PY
             esac
           done
           ;;
+        # AD-351 C03 (Q5): the intake assistant holds the read-only registry
+        # evidence row for its ruled direct-spawn pre-check — exactly
+        # pipeline_status, never a registration row (never-claims intact).
+        board)
+          [ "$got" = "pipeline_status" ] \
+            || fail "A15[AD-351 C03 Q5]: $f's pipeline_* allow rows are [$got], want exactly pipeline_status — Q5 read-only registry evidence; never-claims intact (pipeline_claim/pipeline_release never ride agent-board)"
+          ;;
         other)
           [ -z "$got" ] \
-            || fail "A15[C03]: $f holds pipeline_* allow rows [$got] — the only sanctioned grantees are the board-coord pair and agent-card-reconcile; every other agent holds none (C07 AC3)"
+            || fail "A15[C03]: $f holds pipeline_* allow rows [$got] — the only sanctioned grantees are the board-coord pair, agent-card-reconcile and agent-board's Q5 read row; every other agent holds none (C07 AC3)"
           ;;
       esac
     done
@@ -2305,7 +2313,7 @@ open(sys.argv[2], "w").write("---\n" + yaml.safe_dump(data) + "---\n" + m.group(
 PY
     python3 "$TMP/family.py" locktools "$TMP/rec-leak.md" reconcile >/dev/null 2>&1 \
       && fail "A15[C03 AC7]: NEGATIVE CONTROL FAILED — locktools accepted the reconcile set PLUS pipeline_claim, so a claim row on the walker (the one verb that breaks the ownership test) would pass this guard"
-    ok "A15[C03]: every agent's pipeline_* allow set matches its sanctioned role pair (board-coord trio, reconcile pair, none elsewhere), and locktools both accepts the reconcile-role pair shape and rejects it plus a third verb"
+    ok "A15[C03]: every agent's pipeline_* allow set matches its sanctioned role pair (board-coord trio, reconcile pair, agent-board's Q5 pipeline_status read row, none elsewhere), and locktools both accepts the reconcile-role pair shape and rejects it plus a third verb"
 
     for f in .rulesync/subagents/agent-coord-local.md .rulesync/subagents/agent-plan.md .rulesync/subagents/agent-dev.md; do
       v=$(python3 "$TMP/family.py" action "$f" 'pipeline_claim' 2>/dev/null || true)

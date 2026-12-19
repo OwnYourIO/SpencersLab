@@ -645,12 +645,20 @@ expected = perms_b_pre[:den + 1] + [GRANT] + perms_b_pre[den + 1:]
 # the description, and the delegation pair (agent-explore + agent-research
 # subagent allows) joined the permissions — all three are this ticket's
 # sanctioned change; the content law now lives in tests/agent-board (B1-B7).
+# AD-351 C03 era-exemption: the agent-board authority package joins the
+# permissions with the ruled spawn rows (Q4/Q5) — the read-only
+# pipeline_status allow and the two session-API POST shell allows — filtered
+# from both sides by the same pattern, so the grant-position pin still binds
+# everything else.
 # What stays pinned: the grant position (edit '*' deny + the scoped allow
 # after it), the non-description frontmatter, and everything else byte-stable.
 fw = lambda rs: [r for r in rs if not (
     (r.get("action") == "skill" and "pipeline-role" in str(r.get("resource", "")))
     or (r.get("action") == "subagent" and r.get("effect") == "allow"
-        and str(r.get("resource", "")) in ("agent-explore", "agent-research")))]
+        and str(r.get("resource", "")) in ("agent-explore", "agent-research"))
+    or (r.get("action") == "pipeline_status" and r.get("effect") == "allow")
+    or (r.get("action") == "shell" and r.get("effect") == "allow"
+        and str(r.get("resource", "")) in ("opencode api post /api/session*", "opencode api post /api/session/*")))]
 if fw(perms_c) != fw(expected):
     print("agent-board permissions are not base + exactly one cf-196 scoped edit grant inserted AFTER the edit '*' deny catch-all"); sys.exit(1)
 fm_c2 = {k: v for k, v in fm_c.items() if k != "description"}
@@ -746,7 +754,7 @@ PBC
   git show "$BASE:.rulesync/subagents/agent-board.md" >"$TMP/n7-board-base.md"
   python3 "$TMP/boardgrant.py" "$TMP/n7-board-drift.md" "$TMP/n7-board-base.md" >/dev/null 2>&1 \
     && fail "N7 control: a fabricated permission row on agent-board still passed the grant-aware freeze — the pin is vacuous"
-  ok "N7[C06 AC5 + Q-C re-pin]: agent-fuser is byte-frozen vs $BASE and carries no narrative section; the nine V1 stage sources are pinned ABSENT (the ruling-17 carve and the 3-plan/6-review keeps retired with Q-C); the seven ruling-17 stage agents moved ONLY by dropping their model: row; agent-board.md (source AND mirror) equals base plus ONLY the cf-196 scoped charts/wekan/rules/** edit grant inserted after the edit '*' deny catch-all (last-match-wins), description-era-exempt, body content owned by tests/agent-board — and a fabricated PERMISSION row is caught (the C11-era control)"
+  ok "N7[C06 AC5 + Q-C re-pin]: agent-fuser is byte-frozen vs $BASE and carries no narrative section; the nine V1 stage sources are pinned ABSENT (the ruling-17 carve and the 3-plan/6-review keeps retired with Q-C); the seven ruling-17 stage agents moved ONLY by dropping their model: row; agent-board.md (source AND mirror) equals base plus ONLY the cf-196 scoped charts/wekan/rules/** edit grant inserted after the edit '*' deny catch-all (last-match-wins), description-era-exempt, body content owned by tests/agent-board — the AD-351 C03 era-exemption (pipeline_status + the two session-API post rows) rides the same filter, and a fabricated PERMISSION row is caught (the C11-era control)"
 fi
 
 # --- N8: THE ARTIFACT line, pinned verbatim in the plan's Round-3 section ----------

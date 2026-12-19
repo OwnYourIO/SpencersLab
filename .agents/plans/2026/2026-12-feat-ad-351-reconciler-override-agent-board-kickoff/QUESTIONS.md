@@ -1,0 +1,24 @@
+# Questions
+
+Append-only. Never delete entries — re-status them: open → resolved. Written only by the coord; everyone reads this at run start (the FRICTION.md discipline).
+
+Questions = every question the coord considered while triaging it before asking the user — each with its possible answers and the one it picked — recorded regardless of which rung settled it.
+
+- YYYY-MM-DD · <rung: research|placeholder|reversible|planner|user> · <the question> — options: <a | b | c> — taken: <the answer picked + one-line why> · <open|resolved>
+
+- 2026-12-18 · placeholder · Type checklist unchecked — the slug carries no `<type>`, so the feature folder name and slug are provisional — options: feat | chore | refactor | other — taken: provisional slug `ad-351-reconciler-override-agent-board-kickoff`, folder best-guess `2026-12-feat-…` (the five asks add new capability — session override, card reuse, kickoff authority, title-keeping, mutation grants — feat is the best guess); confirms via the batched plan-question round per the launch brief · open
+  - re-status 2026-12-18: became Q9 of the batched round; best guess `feat` recorded, run continues on it (Interactive=None — written ask, never waited on) · resolved (best guess)
+
+Batched plan-question round (2026-12-18, Interactive=None → card-comment channel, run continues on recorded best guesses; owner overturns via card comment or the PR's `## Open questions` boxes once the first PR exists):
+
+- 2026-12-18 · user · Q1 (Ask 1) — reconciler session-override mechanism — options: (a) new `pipeline_reconcile_state` write-leg re-pointing the row's sessionID with supersession forensics | (b) grant `pipeline_claim` to agent-card-reconcile — taken: (a) — keeps never-claims intact and the K7 28-row pin frozen; (b) re-pins K7 and flips four doctrine texts · resolved (best guess)
+- 2026-12-18 · user · Q2 (Ask 2) — card-reuse scope — options: generalized pre-creation check (any card creation / the pre-spawn re-check) | sweep-only (renovate sweep) — taken: generalized pre-creation check · resolved (best guess)
+- 2026-12-18 · user · Q3 (Ask 2) — what "take over a card's config" means — options: read-only consumption of an existing card's checklist/field answers | mutating takeover of an existing card — taken: read-only consumption — mutating collides with the Creation law, human-owned labels and owner-set dropdowns · resolved (best guess)
+- 2026-12-18 · user · Q4 (Ask 3) — agent-board kickoff shape — options: direct spawn (agent-board runs the spawn contract itself) | delegated kickoff (hand the card to the live reconciler / wake it) — taken: direct spawn, mirroring the reconciler's spawn contract · resolved (best guess)
+- 2026-12-18 · user · Q5 (Ask 3) — does agent-board gain a read-only `pipeline_status` row for the pre-spawn unowned check — options: yes, read-only | no — taken: yes, read-only; never `pipeline_claim` (a claim row would register agent-board as a run) · resolved (best guess)
+- 2026-12-18 · user · Q6 (Ask 3) — spawn ceiling — options: one spawn per agent-board session | other — taken: one spawn per agent-board session · resolved (best guess)
+- 2026-12-18 · user · Q7 (Ask 4) — how the "Board Agent" title is kept — options: doctrine-only instruction (never rename to a slug/run name) | rename-at-start | guard machinery — taken: doctrine-only — S3 posture: title is recognition, never identity; no machinery · resolved (best guess)
+- 2026-12-18 · user · Q8 (Ask 5) — reach of label-mutation + checkbox-ticking authority — options: any card on explicit user direction | owner-held cards only — taken: any card on explicit user direction; tick-state protections survive (true-only, five standard checklists, never HITL/Single-Session items); the Type item is tickable on request · resolved (best guess)
+- 2026-12-18 · user · Q9 (Type) — confirm `feat` — options: feat | chore | refactor | other — taken: feat — renames folder/slug/branch/worktree/session if the owner rules otherwise · resolved (best guess)
+- 2026-12-18 · user · Q10 (C01 review, non-blocking) — `repointRun` omits a `heldCardOf` guard for the NAMED session: a caller-error re-point at a session already holding another live card leaves two rows naming one session (the claim path enforces one-card-per-session via `already_held`; this path does not, by design, documented in code, no AC requires it) — options: accept as ruled | guard in a follow-up card | fold a guard into C02 — taken: accept as ruled (reversible rung: caller-error edge, documented; if the owner wants the guard it is a one-line follow-up) — the PR's Open questions block carries the box at close-out · resolved (best guess)
+  - reviewer's cosmetic note: agent-perms prints 28 ok vs the dev hand-back's 30 — same script/tree, PASS verdict gates; no action.

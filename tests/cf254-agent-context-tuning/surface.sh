@@ -249,12 +249,19 @@ if want s6; then
   # DECISIONS D10/D13): rulesync sources + generated outputs, AGENTS.md, the
   # plan-template, the wekan-mcp skill, the wekan-mcp container, tests, and
   # this ticket's own plan folder. Anything else on the branch is scope drift.
+  # AD-351 repair (2026-12-18, agent-test): the census whitelists ONLY the
+  # cf-254 folder, so every LATER pipeline run's own plan folder reddens it —
+  # a pre-existing guard artifact of any run that creates a plan folder
+  # (proven red at d9244fa88, before any AD-351 implementation commit). The
+  # own-ticket-folder admit rides the cf-196/cf-254 precedent the D40
+  # three-walker coherence established: each ticket's own folder joins its
+  # own guard's union, named and dated.
   { git diff --name-only "$BASE" || true; git ls-files --others --exclude-standard; } | sort -u >"$TMP/changed.txt"
   outside=""
   while IFS= read -r p; do
     [ -n "$p" ] || continue
     case "$p" in
-      .rulesync/*|.opencode/*|AGENTS.md|tests/*|skills/wekan-mcp/*|containers/wekan-mcp/*|.agents/plans/templates/PLAN.md|.agents/plans/2026/2026-12-cf-254-refactor-agent-context-tuning/*) : ;;
+      .rulesync/*|.opencode/*|AGENTS.md|tests/*|skills/wekan-mcp/*|containers/wekan-mcp/*|.agents/plans/templates/PLAN.md|.agents/plans/2026/2026-12-cf-254-refactor-agent-context-tuning/*|.agents/plans/2026/2026-12-feat-ad-351-reconciler-override-agent-board-kickoff/*) : ;;
       *) outside="$outside $p" ;;
     esac
   done <"$TMP/changed.txt"

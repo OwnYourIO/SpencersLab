@@ -1,0 +1,20 @@
+{
+  "written_at": "2026-12-18T22:45-07:00",
+  "author": "agent-test (AD-351 test wave, -pr lane)",
+  "surfaces": {
+    "tests/opencode/card-runner-registry.test.ts": "g20 family (4 arms) + g19 doctrine-update arm — C01",
+    "tests/cf178-reconcile/surface.sh": "K11 arm (WANT K1..K11) — C02",
+    "tests/agent-board/surface.sh": "B1 census extension + B7 needle + B9/B10/B11 arms (WANT B1..B11) — C03"
+  },
+  "baseline_at_test_write": {
+    "node --test tests/opencode/card-runner-registry.test.ts": "89 tests: 85 pass, 4 fail — the 3 g20 behavior arms + the g19 doctrine arm (designed red: re-point unimplemented); g20's unknown-action regression arm green",
+    "bash tests/cf178-reconcile/surface.sh": "K11 red (designed: no reuse passage); K1..K10 unchanged, K7 green",
+    "bash tests/agent-board/surface.sh": "B1/B7 extensions + B9-B11 red (designed); B2-B6/B8 green at base",
+    "bash tests/agent-perms/surface.sh": "green (A25 audit surface, no edit)",
+    "bash tests/cf254-agent-context-tuning/surface.sh": "s6 red — PRE-EXISTING: scope census whitelists only the cf-254 ticket folder; this run's untracked ticket folder trips it on any non-cf-254 branch. Not this session's red.",
+    "bash tests/cf251-pr-endstate/surface.sh": "X2 red — PRE-EXISTING: pipeline-role-dependency/SKILL.md (committed at base a42adbbc5, AD-320) quotes the pulls create endpoint; untouched by this diff.",
+    "rulesync generate --check": "green (no source edits in the test wave)"
+  },
+  "red_posture": "Every new arm asserts behavior the implementation has not landed yet — expected-red until the chunk dev sessions land; never weakened.",
+  "test_records": "chunk '## Test notes' sections carry the per-chunk traces"
+}

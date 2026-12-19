@@ -13,7 +13,7 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { DEFAULT_RECONCILE_BYTE_CAP, logNote, readConfig, storeFs } from "./core.ts";
-import { callingSession, clearQuestionRecord, elapsedJumpChecked, listRunRows, lookupForgePr, readQuestionRecord, recordAwaitingAnswer, recordTerminal, recordTimeUpdated, RUN_STALE_MS } from "./index.ts";
+import { callingSession, clearQuestionRecord, elapsedJumpChecked, listRunRows, lookupForgePr, readQuestionRecord, recordAwaitingAnswer, recordTerminal, recordTimeUpdated, repointRun, RUN_STALE_MS } from "./index.ts";
 
 // ── The reconcile session-state read (cf-164 C01) ─────────────────────────
 //
@@ -865,8 +865,10 @@ async function renameAction(env: any, args: any): Promise<any> {
 // The verb's action dispatch. The read stays exactly what C01 defined — a pure
 // read that writes nothing; the write legs mutate plugin-owned .pipeline files
 // through the existing writers, or one session Form through a settle surface, or
-// one session title plus its worktree branch title through the rename surfaces —
-// never a run row, never the board (board moves are the reconciler's, never a
+// one session title plus its worktree branch title through the rename surfaces,
+// or — re-point only (AD-351 C01) — the card's own run row through
+// repointRun's supersession write: the reconciler's session-override leg, still
+// never a claim — never the board (board moves are the reconciler's, never a
 // verb write's). An action this verb does not implement is refused BY NAME:
 // answering the read payload to a write request would read to the caller as
 // success.
@@ -877,5 +879,6 @@ export async function reconcileAction(env: any, args: any, context: any): Promis
   if (action === "clear-question") return clearQuestionAction(env, args);
   if (action === "settle-form") return settleFormAction(env, args);
   if (action === "rename") return renameAction(env, args);
-  return { ok: false, reason: "unsupported_action", error: `action "${action}" is not implemented; pipeline_reconcile_state ships read|record-awaiting|clear-question|settle-form|rename` };
+  if (action === "re-point") return repointRun(env, args);
+  return { ok: false, reason: "unsupported_action", error: `action "${action}" is not implemented; pipeline_reconcile_state ships read|record-awaiting|clear-question|settle-form|rename|re-point` };
 }
