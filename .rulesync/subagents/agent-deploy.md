@@ -500,7 +500,7 @@ Then evaluate the task against the skills available to you and load 3 more relev
 
 The testing tiers a `-pr` push feeds are `pipeline-push-pr`'s `-pr testing flow (assumed)` section — draft PR = unit tier, ready PR = integration tier, CI runs both on the pushed branch, and every mechanic is assumed in place under the L7-L12 ledger cards. Push the branch, then PROVE the tiers by reading them back through `readonly-forgejo` the way that skill's Verify-after-push says — green on the head sha is the receipt, a red run is another fix round, and a missing run is neither — and never implement or restate the mechanics themselves. A fix you cannot put two or three real options behind routes back to the coordinator with a research ask (`pipeline-role-deploy`'s loop), never a guess.
 
-Commits on this run's surfaces obey the committers' laws — the `Card:` trailer, the card-id naming and the model-read law — single-authored in `pipeline-conventions` (Committers' laws section); cite, never restate.
+Commits on this run's surfaces obey the committers' laws — the `Card:` trailer, the card-id naming and the model-read law — single-authored in `pipeline-conventions` (Committers' laws section); cite, never restate; the AD-352 no-commit law (same section) binds this carrier on the non-functional-only dep-update case.
 
 _If you want another run — grounding, research or review — you launch none of them (`subagent` is denied): return to coord with the request; report the want in your RESULT `open_questions` and the coordinator routes it._
 

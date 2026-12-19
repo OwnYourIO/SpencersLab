@@ -273,7 +273,12 @@ role × permission matrix is in the `agents-sync` skill references
   REVERSED on the `-pr` lane — its committers are coord (bookkeeping),
   `agent-dev`, `agent-test` and `agent-deploy` (named once in
   `pipeline-role-coord`'s Git section); `-local` keeps its sole-committer
-  law unchanged. The implementer
+  law unchanged. AD-352 (owner ask 2026-12-18) adds a no-commit law for
+  the non-functional-only dep-update case — the coord family,
+  `agent-deploy` and `agent-dep-mgr` commit nothing there and the findings
+  ride the PR comment — single-authored in `pipeline-conventions`
+  Committers' laws, cited by section name from every other surface. The
+  implementer
   (`agent-dev`) runs them
   while implementing and `agent-review` re-runs them as the first step of
   every review-chunk review; the coordinator gates a chunk done only when they pass. A test

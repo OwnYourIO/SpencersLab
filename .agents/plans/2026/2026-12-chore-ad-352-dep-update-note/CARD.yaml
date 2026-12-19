@@ -1,0 +1,79 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-18T21:52:00-07:00, from get_card_details via agent-board-coord-pr (ses_d737024b5ffe5wG0d2djtShYlC)
+# writer: agent-board-coord-pr   role: claimed card of this run
+# note: deployed build predates cf-169 — the tool returned no comments block; rendered empty per schema degrade.
+id: QRJmWcWoHS2H3WReQ
+card_number: 352
+title: "Dep-update note: non-functional-only → no commit, PR-comment findings (coord/deploy/dep-mgr)"
+description: |
+  Intake (2026-12-18, agent-board): owner ask; one clarifying round settled the trigger (reading A ruled 2026-12-18).
+
+  **The note** (owner-directed): for a dependency update that does NOT require any functional code changes for tests to pass — i.e. the change needed is confined to tests and/or context — the agent must NOT commit its work; it leaves its findings as a comment on the PR instead.
+
+  **Agents to note**: the coord family, `agent-deploy`, and `agent-dep-mgr`.
+
+  **Homes the note lands in** (edit `.rulesync/` sources, then `rulesync generate`):
+  - `pipeline-role-coord` (the shared coord process — every coord variant loads it),
+  - `pipeline-role-deploy` (`agent-deploy`'s contract),
+  - `pipeline-role-dependency` (`agent-dep-mgr`'s ladder skill),
+  - plus the agent sources (`.rulesync/subagents/agent-dep-mgr.md`, `agent-deploy.md`) and AGENTS.md (via `.rulesync/rules/`) if the doctrine needs a line there.
+
+  **Grounded context**:
+  - `agent-dep-mgr` already POSTs findings to each renovate PR and never merges/closes/rebases — this note adds the no-commit leg for the non-functional-only case. The plan round should rule whether that is a restatement of dep-mgr's existing posture or a real boundary against its changelog ladder / the coord bookkeeping commits.
+  - On the `-pr` lane coord is a committer (bookkeeping) and `agent-deploy` pushes the ticket branch; the note tells both to withhold a commit for a non-functional-only dep update and comment the PR instead.
+
+  **Plan-round open items**: the exact trigger wording (the owner's parenthetical was self-contradictory; reading A ruled — "no functional code needed, tests/context only"); whether the note is one shared line cited by all three role skills or three copies; whether AGENTS.md needs a doctrine line; how it interacts with dep-mgr's existing POST-findings duty and the `-pr` committer set.
+
+  **Stamp**: Difficulty=Easy + Interactive=None (owner's "easy difficulty" + the ruled pair), option ids resolved live by name.
+  **Not research-directed** — no Research label. Checklists blank (owner answer-set; kickoff routes from defaults).
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -42
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "Sessions": "[ad-352-dep-update-note](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d737024b5ffe5wG0d2djtShYlC)"
+  "Difficulty": "cf259a1"
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  "Interactive": "cf259k2"
+  "Parallel sessions": null
+  "Provider": null
+sessions_stack: []
+current_session: null
+checklists:
+  - id: 8bFpXKs3aogpmdDWg
+    title: "Model(s)"
+    items: []
+  - id: GEf7YvCXAMPAhFAjN
+    title: "Services"
+    items: []
+  - id: rhth3BZYyghjKgDgq
+    title: "Type"
+    items: []
+  - id: s7otBfjdjQnSfosjn
+    title: "Lifecycle"
+    items: []
+  - id: mfPuPDJduFnvWZSjL
+    title: "Human in the Loop"
+    items: []
+dependencies: []
+comments:
+  items: []
+  total: 0
+  overflow: 0
+  timestamps: unavailable
+attachments: []

@@ -1,0 +1,20 @@
+# Decisions
+
+Append-only. Newest at the bottom. Format: date, who (plan|cord|human), decision, alternatives rejected, why.
+
+## Conventions
+- Cite-never-restate for shared law: the AD-352 no-commit law is authored ONCE in `pipeline-conventions` Committers' laws (all three named agents MUST-load that skill); every other surface cites the section by name. Rejected: three (or seven) independent copies — silent drift, and the repo's own convention names the single home pattern ("named once in `pipeline-role-coord`'s Git section … cited everywhere else, never restated"; triage ladder prose rung: "write the law completely once in its home").
+
+## Decisions
+- 2026-12-18 plan: single chunk C01 (one law, one commit). The rulesync generate step forces sources + generated surfaces into one commit anyway; splitting would leave a half-regenerated tree between commits. Rejected: separate chunks for skills vs sources vs AGENTS.md — no independent merge point exists.
+- 2026-12-18 plan: Q2 ruling — home of the law is `pipeline-conventions` Committers' laws, not `pipeline-role-coord` Git. The Git section keeps the roster anchor and gains a cite sentence; the committers'-laws section is the laws-that-travel-with-the-commit-right home and is already cited by name from all three role skills. Rejected: coord Git as authored home (deploy/dependency cite the roster there, but the LAW belongs with the laws).
+- 2026-12-18 plan: Q3 ruling — YES to a doctrine line: one sentence in `.rulesync/rules/overview.md` Pipeline specifics beside the committers-roster summary, citing the home. Rejected: no AGENTS.md line (owner explicitly allowed it; the doctrine changes committer behavior and belongs in the always-loaded summary) and a full restatement (violates cite-never-restate).
+- 2026-12-18 plan: Q5 ruling — for `agent-dep-mgr` the note is a REAL boundary, not a restatement of the comment duty: its permission block allows `git add/commit/push` today (EXPLORE.md §4) and its Hard rule hedges "when you make any"; the note forbids the commit for the non-functional-only case. The comment duty (post findings, never merge/close/rebase) stays as-is; the new law sits beside it. Rejected: restatement reading (leaves the capability unaddressed).
+- 2026-12-18 plan: Q4 degrade clause — where an agent holds no PR-comment write channel (`agent-deploy`'s forge reads are `readonly-forgejo`), the "comment on the PR" leg degrades to RESULT + card comment (the dep-mgr scheduled-path pattern). Prose law only; no permission row changes, no new grants. Rejected: widening deploy's forge grant to make the comment literal (owner-owned decision, out of scope).
+- 2026-12-18 plan: coord-family subagent sources NOT edited (four `agent-coord-*`/`agent-board-coord-*` files untouched). `pipeline-role-coord` is one shared skill MUST-loaded by all four variants; a description/body edit in the sources would engage the coord twin law for zero behavioral gain. Rejected: per-source clauses (twin-law surface for nothing).
+- 2026-12-18 plan: type = `chore` (Q1 best guess; Type checklist item unchecked). Machinery/prose edit of the agent contract surfaces, not a feature.
+- 2026-12-18 coord: `Agent Decides Research` resolved to NO research round — the task is doctrine-text editing whose ground truth is this repo (all six asks grounded by the scout; planner ruled every open item from repo evidence). Rejected: an agent-research round (nothing external to research).
+- 2026-12-18 coord: plan approved without a HITL pause — the card's Human in the Loop checklist is blank, so the default applies: `Deployment` always; `Planning` only when LARGE (4+ containers/charts/services). This plan touches `.rulesync/` prose sources and their generated surfaces only — ZERO containers/charts/services — so no Planning stop. Record count: 0 of 4+ rule surfaces.
+
+## Deferred
+- Q1 (Type checklist): if the owner rules a different type at the batched round, only the folder/type naming changes — no chunk content.

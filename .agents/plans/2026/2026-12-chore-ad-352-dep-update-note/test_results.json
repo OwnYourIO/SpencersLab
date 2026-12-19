@@ -1,0 +1,15 @@
+{
+  "role": "agent-test",
+  "session": "ses_d735e2d5cffel7wYuNNQbXFOVQ",
+  "written_at": "2026-12-18T22:05:00-07:00",
+  "suite": "tests/ad-352-dep-update-note/surface.sh",
+  "checks": {
+    "t1": { "ac": "C01 AC1", "verdict": "red-designed", "detail": "no AD-352 law text in pipeline-conventions Committers' laws yet" },
+    "t2": { "ac": "C01 Tests (single-authority)", "verdict": "red-designed", "detail": "trigger wording occurs 0 times across .rulesync/; exactly 1 required" },
+    "t3": { "ac": "C01 AC2", "verdict": "red-designed", "detail": "none of the six cite surfaces carries an AD-352 cite yet" },
+    "t4": { "ac": "C01 AC3", "verdict": "green-hold", "detail": "rulesync generate --check clean, second generate no-op, pair bodies in parity" },
+    "t5": { "ac": "C01 AC4", "verdict": "green-hold", "detail": "npx aislop ci --changes clean at base" },
+    "t6": { "ac": "C01 AC5", "verdict": "green-hold", "detail": "tests/agent-perms/surface.sh exit 0" }
+  },
+  "green_path_simulation": "law bullet + six cites + rulesync generate -> t1/t2/t3 pass; tree reverted clean"
+}

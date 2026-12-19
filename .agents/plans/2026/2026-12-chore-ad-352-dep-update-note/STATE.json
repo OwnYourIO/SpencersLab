@@ -1,0 +1,90 @@
+{
+  "feature": "2026/2026-12-chore-ad-352-dep-update-note",
+  "plan_status": "complete",
+  "coord_session": "ses_d737024b5ffe5wG0d2djtShYlC",
+  "test_session": "ses_d735e2d5cffel7wYuNNQbXFOVQ",
+  "current_wave": 1,
+  "updated_at": "2026-12-18T21:46:10-07:00",
+  "plan_handoff": "RESULT\nstatus: DONE\nchunk: plan\nfiles_changed: [.agents/plans/2026/2026-12-chore-ad-352-dep-update-note/2026-12-18-chore-ad-352-dep-update-note.md, .agents/plans/2026/2026-12-chore-ad-352-dep-update-note/STATE.json, .agents/plans/2026/2026-12-chore-ad-352-dep-update-note/DECISIONS.md, .agents/plans/2026/2026-12-chore-ad-352-dep-update-note/chunks/C01.md]\ncommands_run: [cp templates + mkdir chunks => pass, python3 -m json.tool STATE.json => pass]\ndeviations: none\nfriction: none\nopen_questions: Q1 (Type item unchecked) — best guess `chore` — impact: folder/type naming only. Q2 (one shared line vs three copies) — ruled: ONE authored law in pipeline-conventions Committers' laws (all three agents MUST-load it), cited by section name from the three role skills, both agent sources and overview.md — impact: file count; copies would drift. Q3 (AGENTS.md doctrine line?) — ruled: YES, one citing sentence in overview.md Pipeline specifics beside the committers-roster summary — impact: one generated AGENTS.md line. Q4 (coord/deploy comment channel) — best guess: prose-only, \"comment on the PR\" degrades to RESULT + card comment where no write channel exists (agent-deploy's forge reads are readonly-forgejo) — impact: wording of the deploy cite; no permission change. Q5 (restatement vs real boundary for dep-mgr) — ruled: REAL boundary (dep-mgr's permission block allows commits today; the note forbids the non-functional-only case) — impact: the dep-mgr cite sharpens the existing \"when you make any\" hedge. Q6 (trigger wording) — owner already ruled reading A (2026-12-18), recorded verbatim — impact: none.\nnext_suggested: coord runs the batched plan round on Q1-Q5 (Q6 is settled), folds answers, sets plan_status approved, then launches agent-test for C01's validation greps.",
+  "plan_session": "ses_d7369d122ffeCKI2c32dDzbkH5",
+  "kickoff": {
+    "slug": "ad-352-dep-update-note",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-352-dep-update-note",
+    "branch": "ad-352-dep-update-note",
+    "card": "QRJmWcWoHS2H3WReQ",
+    "card_number": 352,
+    "models": {
+      "plan": "gpu-ai/swift-qwen4-35b-radiance-tp2",
+      "code": "gpu-ai/swift-qwen4-35b-radiance-tp2"
+    },
+    "local": true,
+    "priority": { "raw": null, "class": "default" },
+    "interactive": "None",
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "session_model": null,
+    "resolved_models": {
+      "route": null,
+      "plan": "gpu-ai/swift-qwen4-35b-radiance-tp2",
+      "code": "gpu-ai/swift-qwen4-35b-radiance-tp2",
+      "context": null
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d73554499ffeGrWRfreTF2c2TU",
+      "dev_commit": "028568bde4de4d11896e86c5bf565c193aa72fb3",
+      "handoffs": [
+        {
+          "from": "test",
+          "session": "ses_d735e2d5cffel7wYuNNQbXFOVQ",
+          "at": "2026-12-18T21:58:00-07:00",
+          "result": "RESULT\nstatus: DONE\nchunk: C01\nfiles_changed: [tests/ad-352-dep-update-note/surface.sh, .agents/plans/2026/2026-12-chore-ad-352-dep-update-note/test_results.json, .agents/plans/2026/2026-12-chore-ad-352-dep-update-note/chunks/C01.md]\ncommands_run: [bash tests/ad-352-dep-update-note/surface.sh t1 => fail (expected-red, no law yet), t2 => fail (expected-red, 0 trigger hits), t3 => fail (expected-red, no AD-352 cite), t4 => pass (rulesync generate --check clean + pair parity), t5 => pass (aislop ci --changes clean), t6 => pass (agent-perms green), green-path simulation t1+t2+t3 => pass then reverted clean, git push => pass (ls-remote read-back b0516e3), PR create => pass (#445, 201, footer+head+base read back), CI read => pass (#2256/#2255 success on head sha)]\ndeviations: test commit carries the whole ticket folder alongside the suite; suite is a shell check script per the chunk's sanctioned form.\nfriction: none\nopen_questions: none — Q1-Q6 recorded in QUESTIONS.md and mirrored on PR #445.\nnext_suggested: coord records PR #445 as the run's FIRST PR LIST entry, then launches agent-dev for C01."
+        },
+        {
+          "from": "dev",
+          "session": "ses_d73554499ffeGrWRfreTF2c2TU",
+          "at": "2026-12-18T22:10:00-07:00",
+          "result": "RESULT\nstatus: DONE\nchunk: C01\nfiles_changed: [.rulesync/skills/pipeline-conventions/SKILL.md, .rulesync/skills/pipeline-role-coord/SKILL.md, .rulesync/skills/pipeline-role-deploy/SKILL.md, .rulesync/skills/pipeline-role-dependency/SKILL.md, .rulesync/subagents/agent-dep-mgr.md, .rulesync/subagents/agent-deploy.md, .rulesync/rules/overview.md, AGENTS.md, .opencode/agents/agent-dep-mgr.md, .opencode/agents/agent-deploy.md, .opencode/skills/pipeline-conventions/SKILL.md, .opencode/skills/pipeline-role-coord/SKILL.md, .opencode/skills/pipeline-role-deploy/SKILL.md, .opencode/skills/pipeline-role-dependency/SKILL.md]\ncommands_run: [rulesync generate => pass (7 files), rulesync generate --check => pass (t4), npx aislop ci --changes => pass (t5), bash tests/agent-perms => pass (t6), bash tests/ad-352-dep-update-note/surface.sh => pass (t1-t6, pre- AND post-commit on 028568bde), git commit => pass (028568bde4de4d11896e86c5bf565c193aa72fb3, trailer Card: AD-352 ad-352-dep-update-note)]\ndeviations: none — sources + generated surfaces in one commit; STATE.json left unstaged; law text carries ruling-A wording verbatim, appears exactly once in .rulesync/; every cite one sentence naming the Committers' laws home\nfriction: none\nopen_questions: none\nnext_suggested: coord records the handoff, then launches agent-review for C01"
+        },
+        {
+          "from": "review",
+          "session": "ses_d7342d84effeUZ9XZqDI66Xjwv",
+          "at": "2026-12-18T22:20:00-07:00",
+          "verdict": "APPROVED",
+          "result": "RESULT\nstatus: DONE\nchunk: C01\nfiles_changed: [.agents/plans/2026/2026-12-chore-ad-352-dep-update-note/chunks/C01.md]\ncommands_run: [rulesync generate --check => pass, npx aislop ci --changes => pass, bash tests/agent-perms/surface.sh => pass, bash tests/ad-352-dep-update-note/surface.sh => pass (t1-t6)]\ndeviations: none\nfriction: none\nopen_questions: none\nnext_suggested: coord records APPROVED (review_rounds 1), proceeds on the -pr lane shape"
+        },
+        {
+          "from": "review-full",
+          "session": "ses_d733e63d2ffebpC2teKmvDE86g",
+          "at": "2026-12-18T22:35:00-07:00",
+          "verdict": "APPROVED",
+          "result": "RESULT\nstatus: DONE\nchunk: plan\nfiles_changed: [.agents/plans/2026/2026-12-chore-ad-352-dep-update-note/chunks/C01.md]\ncommands_run: [rulesync generate --check => pass, npx aislop ci --changes => pass (score 100, 0 errors), bash tests/agent-perms/surface.sh => pass (28 ok), bash tests/ad-352-dep-update-note/surface.sh => pass (t1-t6)]\ndeviations: none\nfriction: none\nopen_questions: none\nnext_suggested: coord proceeds on the -pr lane end-state shape (step-10 deploy watcher launch, PR #445 close-out) with the plan marked complete"
+        },
+        {
+          "from": "deploy-watch",
+          "session": "ses_d733a8f7affee2hB3Hdq88cMUv",
+          "at": "2026-12-18T22:50:00-07:00",
+          "result": "RESULT\nstatus: DONE\nchunk: deploy-watch\nfiles_changed: []\ncommands_run: [readonly-forgejo get_pull_request_by_index(445) => pass (open, mergeable true, head d6b7f1d2f), list_workflow_runs(head_sha d6b7f1d2f) => pass (2 runs), get_workflow_run => pass (2266 aislop/quality-gate success, 2267 rulesync/drift success), get_action_job_logs => pass (both job-succeeded), merge-tree => pass (no conflicts, base 4 behind, no catch-up owed)]\ndeviations: none\nfriction: list_workflow_runs display ids vs get_workflow_run database ids mismatched on first read — resolved in-run\nopen_questions: none\nnext_suggested: verified-complete recorded; merge human-owned"
+        }
+      ]
+    }
+  },
+  "prs": [
+    {
+      "number": 445,
+      "branch": "ad-352-dep-update-note",
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/445",
+      "opened_by": "agent-test",
+      "state": "open"
+    }
+  ],
+  "blocked": [],
+  "deferred": []
+}
