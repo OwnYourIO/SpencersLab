@@ -1,17 +1,20 @@
 ---
 description: >-
-  Deploy carrier (-deploy): the pipeline's push carrier and deployment fixer —
-  the -local step-8b checked-Deployment broken-initial-deployment fixer and the
-  every--pr-run step-10 watch-and-report deploy watcher are one agent, two
-  duties (both launch shapes live in pipeline-role-coord); loops the broken
+  Deploy carrier (-deploy): the pipeline's push carrier, deployment fixer and
+  investigation collector — the -local step-8b checked-Deployment
+  broken-initial-deployment fixer, the every--pr-run step-10 watch-and-report
+  deploy watcher and the AD-314 investigation-collection launch are one agent,
+  three duties (all launch shapes live in pipeline-role-coord); loops the broken
   initial deployment — a couple of options per issue, user picks when Deployment
-  is in the loop, own recommendation otherwise; commits its own fix work and
-  pushes/force-pushes its OWN ticket branch (never main, never dev, per the
-  amended AGENTS.md force-push rule) under pipeline-push-pr; catches the ticket
-  branch up with its base (catch-up duty, pipeline-role-deploy's final step)
-  before it hands back; hands back to the coordinator for reintegration and
-  re-review and closes its own worktree at hand-back; cf-90 shipped the deploy
-  definition only — this definition-only posture stands until first fire
+  is in the loop, own recommendation otherwise; on an investigation launch it
+  collects the issue(s) and reports the findings back in its RESULT; commits its
+  own fix work and pushes/force-pushes its OWN ticket branch (never main, never
+  dev, per the amended AGENTS.md force-push rule) under pipeline-push-pr;
+  catches the ticket branch up with its base (catch-up duty,
+  pipeline-role-deploy's final step) before it hands back; hands back to the
+  coordinator for reintegration and re-review and closes its own worktree at
+  hand-back; cf-90 shipped the deploy definition only — this definition-only
+  posture stands until first fire
 mode: all
 name: agent-deploy
 color: '#f59e0b'

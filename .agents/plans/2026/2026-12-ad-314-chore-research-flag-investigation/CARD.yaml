@@ -1,0 +1,67 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-18T17:12:00-07:00, from get_card_details via agent-board-coord-pr (ses_d7464be0bffe688VW7hPO4JSiR)
+# writer: agent-board-coord-pr   role: claimed card of this run
+# note: deployed build predates the cf-169 comments block and the attachment tools —
+#       comments/attachments render degraded; one claim comment exists (id 2ZJkKKG3PuaqWXtmP).
+id: HBfyJJSsSY9pxeLzy
+card_number: 314
+title: "Board creation agents: Research flag for research-directed/investigative work; investigations collect via deploy"
+description: |
+  Owner directive, 2026-12-18 — board creation agents + investigations. Two items:
+
+  **1. Research flag at creation:** the board creation agents (the agent-board intake assistant and every card-creation path) must add the **Research** label/flag when the work is research-directed OR an investigation. DOCTRINE TENSION to reconcile: the Research label is currently human-owned (agents never create or mutate labels) — this owner directive authorizes that one write at creation time for research-directed/investigative work; the run reconciles the doctrine homes (boards skill label posture, intake assistant section) and records any board-side artifact change for the owner.
+
+  **2. Investigations use deploy:** for investigations, the coordinator should use **agent-deploy** to collect and report the issue(s) — the deploy agent gathers the investigation's findings and reports them. Reconcile the deploy agent's role extension (currently the push/deploy watcher + catch-up duty) and its contract home (pipeline-role-deploy).
+
+  Routing: Easy lock for this run (owner, "Easy everything go"); provider Local (owner's standing default for reconcile spawns, AD-308 directive 3).
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -28
+parent_id: ""
+label_ids: []
+labels: {}
+custom_fields:
+  "Sessions": "[ad-314-chore-research-flag-investigation](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d7464be0bffe688VW7hPO4JSiR)"
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Parallel sessions": null
+  "Provider": null
+sessions_stack: ["[ad-314-chore-research-flag-investigation](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d7464be0bffe688VW7hPO4JSiR)"]
+current_session: "[ad-314-chore-research-flag-investigation](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d7464be0bffe688VW7hPO4JSiR)"
+checklists:
+  - id: omq8QkkrHT6p2LMQL
+    title: "Model(s)"
+    items: []
+  - id: 3TBvqDLgwD2SJCaCp
+    title: "Services"
+    items: []
+  - id: sp4STcAY25LjwS3gS
+    title: "Type"
+    items: []
+  - id: bXXWuP6qEdoNmzGgB
+    title: "Lifecycle"
+    items: []
+  - id: GvPrb6txfowxTkqBY
+    title: "Human in the Loop"
+    items: []
+dependencies: []
+comments:
+  items: []
+  total: 1
+  overflow: 0
+  timestamps: unavailable
+attachments: []

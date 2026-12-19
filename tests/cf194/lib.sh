@@ -66,7 +66,12 @@ SERVER_PY="containers/wekan-mcp/wekan_mcp/server.py"
 # detector fires, c09 p6, c10 x3) compare the measured body against THIS value
 # with the slack floor below, and the mirror stays derived (D69). A future move
 # of this number is a dated owner ruling, like each one before it.
-DISCIPLINE_BYTES=170000
+# AD-314 (2026-12-18, coord ruling recorded in the ticket's DECISIONS.md): the
+# line moved 170 000 -> 200 000 because the C01 prose delta pushed the body past
+# it — the runtime cap rose in the same round (.opencode/opencode.jsonc
+# max_bytes 175 000 -> 205 000, dev 61ecd7778), keeping this line strictly under
+# the cap as z2 requires.
+DISCIPLINE_BYTES=200000
 # Body-room slack (the discharged C10 reservation). Origin: this constant
 # reserved headroom for C10's same-bytes rewrite of the verdict-rule paragraph
 # (owner ruling 2026-12-10 on the C07 reviewer's measurement; the planning-time

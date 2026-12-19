@@ -592,6 +592,10 @@ fi
 # precedent), and .agents/plans/templates/QUESTIONS.md joins as an EXACT path
 # beside the cf-140 C05 templates/PLAN.md + cf-178 C04 templates/STATE.json
 # lines — C01 minted the template. SCOPE admit only, no content exemption.
+# AD-314 (2026-12-18, agent-test, coord-routed): this ticket's own plan folder
+# joins on the once-per-ticket rule (cf-254/cf-106 own-plan-folder precedent,
+# D40 three-walker coherence with gate.sh t14 + rulesync-surface.sh c8). SCOPE
+# admit only, no content exemption.
 # AD-308 (2026-12-18, agent-test): the running ticket's own plan folder joins
 # on the same once-per-ticket rule (D9; cf-254/cf-205 precedent) — SCOPE admit
 # only, no content exemption.
@@ -679,6 +683,7 @@ if want c7; then
       .agents/plans/templates/STATE.json|\
       .agents/plans/templates/QUESTIONS.md|\
       .agents/plans/2026/2026-12-ad-273-feat-coord-question-triage/*|\
+      .agents/plans/2026/2026-12-ad-314-chore-research-flag-investigation/*|\
       .agents/plans/2026/2026-11-cf-160-feat-move-gpus-to-gpu-cluster/*|\
       .agents/plans/2026/2026-11-cf-161-chore-update-radiance/*|\
       .agents/plans/2026/2026-12-cf-168-feat-cards-top-of-lists/*|\

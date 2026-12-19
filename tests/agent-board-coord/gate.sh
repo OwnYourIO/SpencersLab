@@ -424,8 +424,8 @@ if not matched_end:
 # cf-72 B-block re-pin (2026-10-29, card #72): after the matched sanctioned
 # block the only permitted continuation is comment lines (source tree only —
 # the rulesync YAML round-trip strips them from the generated mirror) plus
-# the sanctioned git block, whole and in order — the sixty-eight SHARED rows
-# (one `git *` broad-write allow, the 51-row deny floor, the 16 exception
+# the sanctioned git block, whole and in order — the EIGHTY SHARED rows
+# (one `git *` broad-write allow, the 63-row deny floor, the 16 exception
 # re-allows) plus the variant push tail: the two-row alias/-local tail
 # (`git push*` + the `git *push*` substring row), the seven-row -pr tail
 # (main-leg, zero-arg -C and every force spelling). EFFECT-AWARE and
@@ -474,6 +474,17 @@ COMMON = [T(r, e) for r, e in (
     ("git * branch -c * main*", "deny"),
     ("git branch -C main*", "deny"),
     ("git * branch -C main*", "deny"),
+    # AD-296 #419 (2026-12-17) grew the shipped floor with the -B/--move/
+    # --delete branch family and the HEAD:main push denies; the comparator
+    # re-pins to the shipped block here (AD-314 validation repair).
+    ("git branch -B main*", "deny"),
+    ("git * branch -B main*", "deny"),
+    ("git branch --move main*", "deny"),
+    ("git * branch --move main*", "deny"),
+    ("git branch --move * main*", "deny"),
+    ("git * branch --move * main*", "deny"),
+    ("git branch --delete main*", "deny"),
+    ("git * branch --delete main*", "deny"),
     ("git branch -C * main*", "deny"),
     ("git * branch -C * main*", "deny"),
     ("git worktree add * main*", "deny"),
@@ -487,6 +498,13 @@ COMMON = [T(r, e) for r, e in (
     ("git * --force*", "deny"),
     ("git * -f *", "deny"),
     ("git * -P *", "deny"),
+    # The push-main deny quartet rides INSIDE the shared block on every
+    # variant (before the merge re-allows), per the shipped AD-296 #419
+    # blocks — not in the tails.
+    ("git push*main*", "deny"),
+    ("git * push *main*", "deny"),
+    ("git push*HEAD:main*", "deny"),
+    ("git * push *HEAD:main*", "deny"),
     ("git merge main*", "allow"),
     ("git * merge main*", "allow"),
     ("git merge --abort", "allow"),
@@ -538,7 +556,14 @@ while k < len(lines):
                 k += 3
                 continue
         if gi < len(COMMON):
-            if lines[k:k + 3] != list(COMMON[gi]):
+            # Same quote normalization as the PR rows: rulesync's YAML
+            # round-trip quotes resources with special chars in the mirror,
+            # so a quoted spelling of a sanctioned row is that row.
+            got = list(lines[k:k + 3])
+            q = re.match(rf"^{ind}  resource: '(.*)'$", got[1])
+            if q:
+                got[1] = f"{ind}  resource: {q.group(1)}"
+            if got != list(COMMON[gi]):
                 print(f"a shell row continues the block after the sanctioned form and is not the next sanctioned git-block row (want {COMMON[gi]}, got {lines[k:k + 3]}) — unsanctioned shell grant"); sys.exit(1)
             gi += 1
             k += 3
@@ -1128,6 +1153,10 @@ fi
 # precedent), and .agents/plans/templates/QUESTIONS.md joins as an EXACT path
 # beside the cf-140 C05 templates/PLAN.md + cf-178 C04 templates/STATE.json
 # lines — C01 minted the template. SCOPE admit only, no content exemption.
+# AD-314 (2026-12-18, agent-test, coord-routed): this ticket's own plan folder
+# joins on the once-per-ticket rule (cf-254/cf-106 own-plan-folder precedent,
+# D40 three-walker coherence with rulesync-surface.sh c8 + agents-md.sh c7).
+# SCOPE admit only, no content exemption.
 # AD-308 (2026-12-18, agent-test): the running ticket's own plan folder joins
 # on the same once-per-ticket rule (D9; cf-254/cf-205 precedent) — SCOPE admit
 # only, no content exemption.
@@ -1234,6 +1263,7 @@ if want t14; then
       .agents/plans/templates/STATE.json|\
       .agents/plans/templates/QUESTIONS.md|\
       .agents/plans/2026/2026-12-ad-273-feat-coord-question-triage/*|\
+      .agents/plans/2026/2026-12-ad-314-chore-research-flag-investigation/*|\
       .agents/plans/2026/2026-12-ad-193-feat-wekan-mcp-delete-checklist-tool/*|\
       .agents/plans/2026/2026-11-cf-160-feat-move-gpus-to-gpu-cluster/*|\
       .agents/plans/2026/2026-11-cf-161-chore-update-radiance/*|\

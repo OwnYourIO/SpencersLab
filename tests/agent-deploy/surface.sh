@@ -23,10 +23,18 @@
 # Red posture: designed-red until C03 lands (agent-dev.md / agent-deploy.md
 # do not exist yet); falsifiers on the parity arm.
 #
+# AD-314 C02 extension (t9/t10): the deploy carrier's THIRD duty — the
+# investigation-collection leg. t9 pins the three-duty wording and the new
+# section (source + mirror) with its AC2 facts; t10 is the negative pair: no
+# "two duties" survives any carrier surface (C02 AC1), and the new section's
+# subagent / pipeline-role-research mentions stay in deny context only (C02
+# AC5 — the duty implies no spawns, with fabricated violating/compliant
+# controls proving the arm's teeth). DESIGNED RED until C02 dev lands.
+#
 # Offline-deterministic: frontmatter parse + text pins only.
 #
 # Usage:
-#   bash tests/agent-deploy/surface.sh            # t1..t8
+#   bash tests/agent-deploy/surface.sh            # t1..t10
 #   bash tests/agent-deploy/surface.sh t2 t4      # subset
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -39,7 +47,9 @@ ATEST=".rulesync/subagents/agent-test.md"
 ATEST_GEN=".opencode/agents/agent-test.md"
 RDEV=".rulesync/skills/pipeline-role-dev/SKILL.md"
 RDEP=".rulesync/skills/pipeline-role-deploy/SKILL.md"
+RDEP_GEN=".opencode/skills/pipeline-role-deploy/SKILL.md"
 RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
+RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
 MODELS=".rulesync/skills/pipeline-models/SKILL.md"
 CF_SRC=(.rulesync/subagents/agent-coord-local.md
         .rulesync/subagents/agent-coord-pr.md
@@ -60,11 +70,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6 7 8; do WANT["t$i"]=1; done
+  for i in 1 2 3 4 5 6 7 8 9 10; do WANT["t$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^t[1-8]$ ]] || fail "unknown check id '$a' (expected t1..t8)"
+    [[ "$lc" =~ ^t([1-9]|10)$ ]] || fail "unknown check id '$a' (expected t1..t10)"
     WANT["$lc"]=1
   done
 fi
@@ -341,6 +351,86 @@ if not re.search(r"(?i)never[^.]{0,60}(advance|move)[^.]{0,30}main|main[^.]{0,60
     print("the never-advance-base direction is not stated"); sys.exit(1)
 PY
   ok "t8[C13 AC1]: catch-up duty pinned as the deploy contract's final step, base-into-branch direction only"
+fi
+
+# --- t9 (AD-314 C02 AC1/AC2): the three-duty reword + the investigation section ---------
+# The carrier's duty count moves two -> three in EVERY home the chunk names
+# (pipeline-role-deploy source + mirror; the agent-deploy frontmatter mirrors
+# it), and the new section names the launch shape (coordinator launches), the
+# collect-and-report loop, the RESULT-carried report, and the no-spawn posture.
+if want t9; then
+  for f in "$RDEP" "$RDEP_GEN" "$ADEP" "$ADEP_GEN"; do
+    grep -qiE 'three duties' "$f" \
+      || fail "t9[AD-314 C02 AC1]: $f does not carry the three-duty wording — the reword lands source AND mirror together"
+  done
+  python3 - "$RDEP" "$RDEP_GEN" <<'PY' || \
+    fail "t9[AD-314 C02 AC2]: pipeline-role-deploy lacks the '## The investigation collection duty' section, or the section omits a pinned fact (launched by the coordinator / collects and reports / RESULT carries the report / no spawns implied)"
+import re, sys
+ok = True
+for path in sys.argv[1:]:
+    text = open(path, encoding="utf8").read()
+    m = re.search(r"(?ms)^##[^\n]*investigation[^\n]*\n(.*?)(?=^## |\Z)", text)
+    if not m:
+        print(f"{path}: no investigation-collection section heading"); ok = False; continue
+    sec = m.group(0).lower()
+    for label, pat in (
+        ("launch-by-coordinator", r"coordinator[^.]{0,80}launch|launch[^.]{0,80}coordinator"),
+        ("collect-and-report", r"collect[^.]{0,120}report|report[^.]{0,120}collect"),
+        ("RESULT-carried report", r"result"),
+        ("no-spawn posture", r"no spawn|never spawn|without spawning|implies no|spawns nothing|no `?subagent"),
+    ):
+        if not re.search(pat, sec):
+            print(f"{path}: the section omits {label}"); ok = False
+sys.exit(0 if ok else 1)
+PY
+  ok "t9[AD-314 C02 AC1/AC2]: three-duty wording in all four homes; investigation section names launch shape, collect-and-report, RESULT report, no spawns"
+fi
+
+# --- t10 (AD-314 C02 AC1/AC5 negatives): no "two duties" survives; spawn tokens deny-only ---
+# AC1's grep is the arm: 'two duties' anywhere in the carrier/contract/coord
+# surfaces is the un-reworded remnant. AC5 scans the new section: every
+# subagent / pipeline-role-research mention must sit in a deny-context line —
+# the duty wording never implies a launch or a research load. Fabricated
+# violating + compliant copies prove the scan's teeth and scope.
+if want t10; then
+  for f in "$ADEP" "$ADEP_GEN" "$RDEP" "$RDEP_GEN" "$RC_SRC" "$RC_GEN"; do
+    grep -qiE 'two duties' "$f" \
+      && fail "t10[AD-314 C02 AC1]: $f still says 'two duties' — the C02 reword must clear every carrier/contract/coord home" || true
+  done
+  cat >"$TMP/denyonly.py" <<'PY'
+import re, sys
+TOKEN = re.compile(r"subagent|pipeline-role-research", re.I)
+DENY = re.compile(r"deny|denied|denies|never|no\b|not\b|forbid|without", re.I)
+def scan(path):
+    text = open(path, encoding="utf8").read()
+    m = re.search(r"(?ms)^##[^\n]*investigation[^\n]*\n(.*?)(?=^## |\Z)", text)
+    if not m:
+        return False
+    bad = False
+    for line in m.group(0).splitlines():
+        if TOKEN.search(line) and not DENY.search(line):
+            print(f"{path}: affirmative spawn-capability line in the investigation section: {line.strip()[:100]}")
+            bad = True
+    return bad
+sys.exit(1 if any(scan(p) for p in sys.argv[1:]) else 0)
+PY
+  cat >"$TMP/t10-violating.md" <<'MD'
+## The investigation collection duty
+
+The coordinator launches you; you may spawn subagents to research the issue and load pipeline-role-research for depth.
+MD
+  cat >"$TMP/t10-compliant.md" <<'MD'
+## The investigation collection duty
+
+The coordinator launches you with the investigation ask; the duty implies no subagent launch and never loads pipeline-role-research — deep research stays the coordinator's route.
+MD
+  python3 "$TMP/denyonly.py" "$RDEP" "$RDEP_GEN" \
+    || fail "t10[AD-314 C02 AC5]: the investigation section teaches a spawn or a research load — the frontmatter denies subagent and pipeline-role-research and the duty wording must never imply either"
+  python3 "$TMP/denyonly.py" "$TMP/t10-violating.md" >/dev/null 2>&1 \
+    && fail "t10 control: the fabricated spawn-teaching copy PASSED the deny-context scan — the arm is inert"
+  python3 "$TMP/denyonly.py" "$TMP/t10-compliant.md" >/dev/null 2>&1 \
+    || fail "t10 control: the fabricated deny-context copy was REJECTED — the scan is overscoped (dev could not write the ruled sentence)"
+  ok "t10[AD-314 C02 AC1/AC5]: 'two duties' dead in all six homes; investigation-section spawn tokens deny-only, teeth and scope controlled"
 fi
 
 printf 'PASS: agent-deploy checks (%d ok)\n' "$checks"

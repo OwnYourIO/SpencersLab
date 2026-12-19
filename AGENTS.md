@@ -174,7 +174,9 @@ container images (`containers/`). **ArgoCD applies everything — never
   watcher's read-back; the watcher's duty now includes base currency — a reconcile
   conflict prompt sends it to catch the branch up with its base before hand-back,
   AD-296 C13), while the same `agent-deploy` stays the `-local` step-8b checked-Deployment
-  fixer;
+  fixer, and — since AD-314 — carries the owner-directed investigation-collection duty
+  (the coordinator launches it to gather and report an investigation's findings;
+  `pipeline-role-deploy` owns the contract);
   `agent-dep-mgr` is the renovate follow-up worker (AD-296 C12) —
   it walks the new and updated renovate PRs after the nightly renovate pass,
   assesses deployment risk and POSTS its findings on each PR (never merges,
@@ -223,7 +225,10 @@ container images (`containers/`). **ArgoCD applies everything — never
   planning through the `dev-boards` MCP surface (its only MCP grant, no
   admin-tier WeKan fallback); runs the four intake gates before a card is
   submitted and may offer an `agent-explore`/`agent-research` round (its
-  only two subagent rows, offered never auto-launched); loads the
+  only two subagent rows, offered never auto-launched); applies the boards
+  skill's Board facts carve-out — the one creation-time `Research` label
+  write for research-directed or investigative cards (owner directive
+  2026-12-18, cited there); loads the
   task-relevant skill pack named by the boards skill's Intake assistant
   section. Not a pipeline coordinator — it never launches a coord, owns no
   plan folder and writes no repo file outside its artifact grant; the

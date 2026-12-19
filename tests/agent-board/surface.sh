@@ -10,11 +10,19 @@
 # byte-for-byte] B4[AC3 single home] B5[AC4 external handoff] B6[AC2
 # availability law] B7[AC6 AGENTS.md parity].
 #
+# AD-314 C01 extension (B8): the Board facts label bullet's ONE creation-time
+# Research carve-out (research-directed/investigative work, owner directive
+# 2026-12-18) in boards source AND mirror, the human-owned posture sentences
+# HOLDing byte-present, the name-keyed law (no label id, RESEARCH_LABEL only),
+# and the AGENTS.md agent-board bullet's creation-time-duty clause (T5 parity).
+#
 # Red posture: designed-red until C11 dev lands; falsifiers on the parse arms.
+# B8's carve-out arms are designed-red until AD-314 C01 dev lands; its HOLD
+# and name-keyed arms are green at base.
 # Offline-deterministic: pure tree/parse + text pins.
 #
 # Usage:
-#   bash tests/agent-board/surface.sh            # B1..B7
+#   bash tests/agent-board/surface.sh            # B1..B8
 #   bash tests/agent-board/surface.sh B3         # subset
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -22,6 +30,7 @@ cd "$(git rev-parse --show-toplevel)"
 AB=".rulesync/subagents/agent-board.md"
 AB_GEN=".opencode/agents/agent-board.md"
 BOARDS=".rulesync/skills/boards/SKILL.md"
+BOARDS_GEN=".opencode/skills/boards/SKILL.md"
 RULES_SRC=".rulesync/rules/overview.md"
 
 checks=0
@@ -34,11 +43,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6 7; do WANT["b$i"]=1; done
+  for i in 1 2 3 4 5 6 7 8; do WANT["b$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^b[1-7]$ ]] || fail "unknown check id '$a' (expected B1..B7)"
+    [[ "$lc" =~ ^b[1-8]$ ]] || fail "unknown check id '$a' (expected B1..B8)"
     WANT["$lc"]=1
   done
 fi
@@ -223,6 +232,55 @@ if "coordinator" not in low:
     print("bullet does not keep the 'not a coordinator' law"); raise SystemExit(1)
 PY
   ok "B7[AC6]: AGENTS.md bullet matches the intake-assistant role sentence"
+fi
+
+# --- B8 (AD-314 C01): the creation-time Research carve-out (AC1/AC2 + T5 parity) ----
+# The exception's single home is the Board facts label bullet (DECISIONS
+# 2026-12-18): the arm pins the carve-out's own needles THERE (in both homes),
+# HOLDs the posture sentences the carve-out must not displace, and forbids the
+# label id — the name-keyed law (DECISIONS Conventions) leaves RESEARCH_LABEL
+# the only Research reference a repo file may carry.
+if want b8; then
+  python3 - "$BOARDS" "$BOARDS_GEN" <<'PY' || \
+    fail "B8[AD-314 C01 AC1]: the Board facts label bullet lacks the ONE creation-time carve-out (research-directed/investigative work, creation time, owner directive 2026-12-18) in source AND mirror, or a posture sentence it must not displace moved (never-creates-or-mutates, ask-on-unlabeled D17/D19, never-creates-mutates-or-deletes) — designed red until C01 dev lands"
+import re, sys
+ok = True
+for path in sys.argv[1:]:
+    text = open(path, encoding="utf8").read()
+    m = re.search(r"(?m)^- Board label \*\*Research\*\*.*$", text)
+    if not m:
+        print(f"{path}: no Board facts label bullet"); ok = False; continue
+    bullet = m.group(0)
+    if not (re.search(r"(?i)research-directed|investigative", bullet)
+            and re.search(r"(?i)creation[- ]time|at creation|when creating|upon creat", bullet)
+            and "2026-12-18" in bullet):
+        print(f"{path}: the label bullet carries no creation-time Research carve-out citing the 2026-12-18 owner directive"); ok = False
+    if "never creates or mutates labels (human-owned)" not in bullet:
+        print(f"{path}: the bullet lost its 'never creates or mutates labels (human-owned)' posture sentence (AC1 HOLD)"); ok = False
+for pat in (r"Labels stay human-owned \(D17/D19\)", r"never creates, mutates or deletes one"):
+    hits = sum(1 for path in sys.argv[1:] if re.search(pat, open(path, encoding="utf8").read()))
+    if hits != len(sys.argv[1:]):
+        print(f"posture sentence {pat!r} missing from {hits}/{len(sys.argv[1:])} homes (AC1 HOLD — the carve-out cites, it does not erase)"); ok = False
+sys.exit(0 if ok else 1)
+PY
+  for f in "$BOARDS" "$BOARDS_GEN"; do
+    grep -qF 'ysSmS5' "$f" \
+      && fail "B8[AD-314 C01 AC2]: $f names the Research label id — the law is name-keyed (RESEARCH_LABEL, runtime resolution); label ids stay fixture-only" || true
+    grep -qF 'RESEARCH_LABEL' "$f" \
+      || fail "B8[AD-314 C01 AC2]: $f lost the RESEARCH_LABEL constant — the carve-out must ride it"
+  done
+  python3 - <<'PY' || \
+    fail "B8[AD-314 C01 T5]: the AGENTS.md agent-board bullet lacks the creation-time Research-flag clause — overview.md carries the parity sentence in the SAME commit (C01 T5)"
+import re, sys
+text = open("AGENTS.md", encoding="utf8").read()
+m = re.search(r"(?s)`agent-board`[^\n]*\n?(.*?)(?:\n- |\n\n)", text)
+if not m:
+    print("no agent-board bullet"); sys.exit(1)
+low = m.group(0).lower()
+if not ("research" in low and re.search(r"creation|create", low)):
+    print("the agent-board bullet never names the creation-time Research-flag duty"); sys.exit(1)
+PY
+  ok "B8[AD-314 C01 AC1/AC2+T5]: creation-time carve-out pinned in both homes, posture sentences HOLD, name-keyed (no id), AGENTS.md parity clause"
 fi
 
 printf 'PASS: agent-board checks (%d ok)\n' "$checks"

@@ -116,8 +116,16 @@
 # t11/t12/t13 min-spans on the amended passage and records "(min span N)"
 # notes; caps move only if headroom demands — C01's minima precedent).
 #
+# t18[AD-314 C01 T2/AC2-AC4 — creation-time write mechanics: the Follow-up
+#     Mechanics paragraph and the Intake assistant section carry the shared
+#     name-keyed creation-time shape (RESEARCH_LABEL + set_card_labels +
+#     the build-pin probe/degrade template); minus-Research inheritance and
+#     the D14 sole trigger HOLD byte-present. DESIGNED RED on the two new
+#     legs until C01 dev lands; the HOLD and id-negative legs are green at
+#     base.]
+#
 # Usage:
-#   bash tests/boards-deps/surface.sh            # t1..t14
+#   bash tests/boards-deps/surface.sh            # t1..t18
 #   bash tests/boards-deps/surface.sh t3         # subset
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -132,11 +140,11 @@ fail() { printf 'FAIL: %s\n' "$1" >&2; FAILED=1; exit 1; }
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 17); do WANT["t$i"]=1; done
+  for i in $(seq 1 18); do WANT["t$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^t([1-9]|1[0-7])$ ]] || fail "unknown check id '$a' (expected t1..t17)"
+    [[ "$lc" =~ ^t([1-9]|1[0-8])$ ]] || fail "unknown check id '$a' (expected t1..t18)"
     WANT["$lc"]=1
   done
 fi
@@ -767,6 +775,31 @@ if errs:
 PY
   done
   ok "t17[AD-296 C14 AC5]: the overflow/read law window is pinned in the Long-form handoff section (src+mirror; the paste-falsifier class banned)"
+fi
+
+# --- t18 [AD-314 C01 T2/AC2-AC4]: the creation-time Research write shape -------------
+# The Follow-up-cards probe/degrade law is the TEMPLATE (DECISIONS 2026-12-18),
+# so both creation surfaces (Follow-up Mechanics, Intake assistant) must name
+# the shared shape in one passage: name-keyed RESEARCH_LABEL, runtime id
+# resolution, one set_card_labels call, and the labels-to-apply degrade. The
+# new legs are designed red until C01 dev lands; the inheritance/D14 HOLDs and
+# the id-negative are base-green law.
+if want t18; then
+  check_pair "t18[AD-314 C01 T2]" "Follow-?up cards" 2200 \
+    'set_card_labels' 'research-directed|investigative' 'RESEARCH_LABEL' \
+    || fail "t18[AD-314 C01 T2]: the Follow-up Mechanics paragraph does not carry the creation-time write shape (name-keyed RESEARCH_LABEL + set_card_labels for research-directed/investigative cards) in one passage — designed red until C01 dev"
+  check_pair "t18[AD-314 C01 T2]" "Intake assistant" 2200 \
+    'set_card_labels' 'RESEARCH_LABEL' 'degrade|labels to apply' \
+    || fail "t18[AD-314 C01 T2]: the Intake assistant section does not name the creation-time leg with its degrade template — the intake gates 2/4 offers (research round / follow-up card) are creation surfaces and must cite the shared shape (designed red until C01 dev)"
+  for f in "$SRC" "$GEN"; do
+    grep -qF 'ysSmS5' "$f" \
+      && fail "t18[AD-314 C01 AC2 negative]: $f names the Research label id — the creation-time write resolves the id at runtime (preload block / get_board); no repo file ever names it" || true
+    grep -qF 'carries EVERY label of its parent EXCEPT `Research`' "$f" \
+      || fail "t18[AD-314 C01 AC4 HOLD]: $f's minus-Research parent-label inheritance rule moved — the creation-time write must not disturb it"
+    grep -qF 'The label is the ONLY trigger (D14)' "$f" \
+      || fail "t18[AD-314 C01 AC4 HOLD]: $f's research-only sole-trigger sentence (D14) moved — the carve-out authorizes a creation-time WRITE, it never touches the label's consumption side"
+  done
+  ok "t18[AD-314 C01 T2/AC2/AC4]: creation-time write shape pinned in both creation surfaces (set_card_labels + RESEARCH_LABEL + degrade template), inheritance + D14 HOLD, no label id — designed red until C01"
 fi
 
 printf 'PASS: boards dependency-gate/preload/sibling/follow-up checks (%d ok)\n' "$checks"

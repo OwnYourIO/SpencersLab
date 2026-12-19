@@ -44,11 +44,13 @@ KEPT=('## Board facts' '## Stage map' '### Blank defaults' '### Transition' '###
 
 # --- z1 + z2: the cap is read, not restated, and sits above the discipline --
 # D92 re-pin (2026-12-15): the cap moved 160 000 -> 175 000 with the line
-# (owner ruling — main grew the body past both). The pin's purpose survives
-# unchanged: catch an UNNOTICED cap move in either direction; the expected
-# value tracks the dated ruling, and nothing else may touch it silently.
+# (owner ruling — main grew the body past both). AD-314 re-pin (2026-12-18):
+# the cap moved 175 000 -> 205 000 with the line 170 000 -> 200 000 (coord
+# ruling, DECISIONS.md; dev 61ecd7778 landed the jsonc half). The pin's purpose
+# survives unchanged: catch an UNNOTICED cap move in either direction; the
+# expected value tracks the dated ruling, and nothing else may touch it silently.
 CAP=$(py cap "$CONFIGC" | jq -r .max_bytes)
-[ "$CAP" -eq 175000 ] || fail "z1: tool_output.max_bytes is $CAP, want 175000 (D92 raises it with the discipline line so a whole-file read of the canonical body cannot truncate mid-contract)"
+[ "$CAP" -eq 205000 ] || fail "z1: tool_output.max_bytes is $CAP, want 205000 (AD-314 raises it with the discipline line so a whole-file read of the canonical body cannot truncate mid-contract)"
 ok "z1: the runtime cap reads $CAP from $CONFIGC"
 [ "$DISCIPLINE_BYTES" -lt "$CAP" ] || fail "z2: the repo discipline line ($DISCIPLINE_BYTES) is not strictly below the runtime cap ($CAP) — the discipline line would then be the thing that truncates, not the thing that keeps headroom"
 ok "z2: the discipline line ($DISCIPLINE_BYTES B) sits strictly below the runtime cap ($CAP B), leaving $((CAP - DISCIPLINE_BYTES)) B of transition room"
