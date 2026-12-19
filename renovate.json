@@ -426,7 +426,7 @@
       "sourceUrl": "https://github.com/supabase/postgres"
     },
     {
-      "description": "Point the changelog fetcher at the toolhive-operator upstream; stacklok is the live org (containers/toolhive is a 404), releases named v0.70.1-style. Matcher keys on matchDepNames: these are oci:// helm-chart deps filed under the docker datasource with depName = chart name and packageName = the full ghcr.io/stacklok/toolhive/<chart> path, and matchPackageNames matches packageName, so it can never fire for them.",
+      "description": "Point the changelog fetcher at the toolhive-operator upstream; stacklok is the live org (containers/toolhive is a 404), releases named v0.70.1-style. Matcher keys on matchDepNames: these are oci:// helm-chart deps filed under the docker datasource with depName = chart name and packageName = the full ghcr.io/stacklok/toolhive/<chart> path, and matchPackageNames matches packageName, so it can never fire for them. Also groups the two deps into ONE PR: upstream ships operator and operator-crds at the SAME version, and the ungrouped split (Renovate PRs #417/#418) opened a crds bump while the operator stayed behind — a non-null groupName keeps the pair version-locked in a single update (the `group` key stays unused: current Renovate enables grouping via `groupName` alone, and `group` is the group's config object, not a boolean).",
       "matchDatasources": [
         "docker"
       ],
@@ -434,7 +434,8 @@
         "toolhive-operator",
         "toolhive-operator-crds"
       ],
-      "sourceUrl": "https://github.com/stacklok/toolhive"
+      "sourceUrl": "https://github.com/stacklok/toolhive",
+      "groupName": "toolhive"
     },
     {
       "description": "Point the changelog fetcher at the neo4j upstream; the image carries no OCI source label.",

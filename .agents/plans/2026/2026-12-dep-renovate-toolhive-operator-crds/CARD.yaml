@@ -1,0 +1,184 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-18T14:05:00-07:00, from get_card_details via agent-board-coord-pr (ses_d75613683fferpgwRC6tL9u7tm)
+# writer: agent-board-coord-pr   role: claimed card of this run
+id: S2ACBRXkFxNFXjaiy
+card_number: 301
+title: "Renovate PR #418: Update toolhive-operator-crds Docker tag to v0.81.0"
+description: |
+  Renovate PR #418: Update toolhive-operator-crds Docker tag to v0.81.0
+
+  **PR:** [#418](https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/418)
+  **Branch:** `renovate/toolhive-operator-crds-0.x`
+  **Dependency:** toolhive-operator-crds (Docker tag) → v0.81.0
+
+  Consumer duties per AD-296 §G and AD-297 (agent-dependency-manager nightly walk: risk assessment, findings POSTed on the PR, changelog ladder — cited, not restated here).
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -27
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "slug": null
+  "Priority": null
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Max sessions": null
+  "Provider": null
+sessions_stack: []
+current_session: null
+checklists:
+  - id: fH3Rtu4K3c3XvpFiD
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: SafwpNpW4cN2RJwHu
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: j779iu94JR2jeWM3w
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: yL4pzKyiRPw34M4aB
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: 2GzBQbHXya4K3WZp2
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+dependencies: []
+comments:
+  items:
+    - id: aqJ5TnS6Hi2Hi9trW
+      comment: "Claimed AD-301 — run: renovate PR consumer tracking (AD-298 output); models: coord route:coord-easy, all subagents -easy cell (owner directive 2026-12-15); checklists consumed blank; Provider ask firing; slug pending"
+      author_id: null
+      author_name: null
+      created_at: null
+      modified_at: null
+    - id: JgLxD3LPEe8yo93ej
+      comment: "Answers landed (in-session, user): Provider = Local, Type = dep, slug = ad-301-dep-renovate-toolhive-operator-crds. Card back to Executing; kickoff proceeding."
+      author_id: null
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 2
+  overflow: 0
+  timestamps: unavailable
+attachments: []

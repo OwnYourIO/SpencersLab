@@ -1,0 +1,122 @@
+{
+  "feature": "2026/2026-12-dep-renovate-toolhive-operator-crds",
+  "plan_status": "complete",
+  "coord_session": "ses_d75613683fferpgwRC6tL9u7tm",
+  "test_session": "ses_d7509d63fffe8YebQj6mWc0LWt",
+  "pr_list": [
+    {"number": 425, "branch": "ad-301-dep-renovate-toolhive-operator-crds", "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/425", "opened_by": "agent-test (run's FIRST PR)", "head": "e3ff90ba6", "ci": "green (#2051 aislop, #2052 rulesync)"}
+  ],
+  "current_wave": 1,
+  "updated_at": "2026-12-18T14:00:29-07:00",
+  "kickoff": {
+    "slug": "ad-301-dep-renovate-toolhive-operator-crds",
+    "card": "S2ACBRXkFxNFXjaiy",
+    "cardNumber": 301,
+    "provider": "Local",
+    "type": "dep",
+    "models": {
+      "plan": "route:plan-easy",
+      "code": "route:dev-easy"
+    },
+    "local": true,
+    "interactive": "Real Time",
+    "parallel_sessions": {
+      "raw": null,
+      "effective": 4
+    },
+    "priority": {
+      "raw": null,
+      "class": "default"
+    },
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-301-dep-renovate-toolhive-operator-crds",
+    "branch": "ad-301-dep-renovate-toolhive-operator-crds",
+    "origin_dir": "/home/coder/SpencersLab",
+    "board_context": "present at launch (dev-boards preload block, board TNQJ2BrXenZovngTS)",
+    "claim": {
+      "set_id": "939991bb-b000-46b5-996e-ec2ac225eac3"
+    },
+    "session_model": {"providerID": "gpu-ai", "id": "route:coord-easy", "variant": "default"},
+    "resolved_models": {
+      "route": "owner directive 2026-12-15 (Low Priority → easy model, all roles -easy)",
+      "plan": "route:plan-easy",
+      "code": "route:dev-easy",
+      "context": null
+    },
+    "preload": {"at": "2026-12-18T12:26:42-07:00", "tool": "launch-board-context-block", "cards": "snapshot", "degraded": "block rode the launch (leg-1 equivalent); no claim-time preload_board call spent"},
+    "card_details": {"at": "2026-12-18T13:05:00-07:00", "tool": "get_card_details", "degraded": false}
+  },
+  "plan_handoff": {
+    "status": "DONE",
+    "chunk": "plan",
+    "files_changed": [".agents/plans/2026/2026-12-dep-renovate-toolhive-operator-crds/2026-12-18-dep-renovate-toolhive-operator-crds.md", ".agents/plans/2026/2026-12-dep-renovate-toolhive-operator-crds/STATE.json", ".agents/plans/2026/2026-12-dep-renovate-toolhive-operator-crds/QUESTIONS.md", ".agents/plans/2026/2026-12-dep-renovate-toolhive-operator-crds/DECISIONS.md", ".agents/plans/2026/2026-12-dep-renovate-toolhive-operator-crds/chunks/C01.md", ".agents/plans/2026/2026-12-dep-renovate-toolhive-operator-crds/FRICTION.md"],
+    "commands_run": ["python3 -m json.tool STATE.json => pass", "python3 -m json.tool renovate.json => pass", "grep toolhive rule count (1) => pass", "grep 0.80.0 in tests/ (0 hits) => pass", "grep t10 floor >=0.63.0 => pass", "git status (ticket folder only) => pass", "readonly-forgejo PR #418 index+files+diff => pass", "readonly-forgejo open PR list (#417+#418 both open) => pass", "GitHub compare v0.80.0...v0.81.0 crd-path filter => pass"],
+    "deviations": "none",
+    "friction": "none",
+    "open_questions": "Q1 pair-vs-#418-only (guess: pair, comment on #418); Q2 verdict lettering (guess: safe to merge)",
+    "next_suggested": "coord records the batched plan-question round, then runs C01 and posts the findings comment on PR #418 via global-forgejo as the end-state action"
+  },
+  "chunks": {
+    "test_handoff": {
+      "status": "DONE",
+      "chunk": "plan",
+      "files_changed": ["tests/ad-301-dep-renovate-toolhive-operator-crds/surface.sh", ".agents/plans/2026/2026-12-dep-renovate-toolhive-operator-crds/chunks/C01.md"],
+      "commands_run": ["bash tests/ad-301-dep-renovate-toolhive-operator-crds/surface.sh Y1 Y2 Y3 Y5 => pass", "bash tests/ad-301-dep-renovate-toolhive-operator-crds/surface.sh Y4 => fail (expected-red: findings file not yet landed)", "npx aislop ci --changes => pass", "git commit e3ff90ba6 + push => pass", "POST /pulls => 201 PR #425", "readonly-forgejo read-backs => pass"],
+      "deviations": "PR-body.json authored at /tmp/opencode/ad-301-pr-body.json (write grant); coord may copy into ticket folder",
+      "friction": "none",
+      "open_questions": "none",
+      "next_suggested": "coord records PR #425 as FIRST PR LIST entry, then launches C01 dev"
+    },
+    "C01": {
+      "dev_session": "ses_d75057cf4ffeNOKy5EHt40xZvD",
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (review-chunk, ses_d7503d436ffeJbzXzfuWEGzRHL)",
+      "handoffs": [{
+        "status": "DONE",
+        "chunk": "C01",
+        "files_changed": [".agents/plans/2026/2026-12-dep-renovate-toolhive-operator-crds/FINDINGS-PR-418.md"],
+        "commands_run": ["readonly-forgejo PR 418/417 reads => pass", "list_pull_request_files 418 => pass (Chart.yaml + Chart.lock only)", "get_pull_request_diff 418 => pass (crds 0.80.0->0.81.0, operator stays 0.80.0)", "GitHub compare v0.80.0...v0.81.0 crd filter => pass (only virtualmcpservers additive)", "python3 -m json.tool renovate.json => pass", "grep toolhive renovate.json => pass (one rule)", "grep 0.80.0 charts/hivetools tests => pass", "grep forgejo-mcp.sh exact pins => pass (empty)", "bash tests/ad-301-.../surface.sh => pass (Y1-Y5)", "npx aislop scan ticket folder => pass (0 analyzable)", "git commit 8e34c95c7 => pass"],
+        "deviations": "FINDINGS-PR-418.md written via shell heredoc (write/edit denied twice on the path)",
+        "friction": "write/edit denied on ticket-folder deliverable path; resolved via shell heredoc",
+        "open_questions": "none — Q1/Q2 confirmed by live reads",
+        "next_suggested": "review-chunk C01, then coord-side PR #418 comment"
+      }]
+    },
+    "C02": {
+      "dev_session": "ses_d74d34116ffeJmcD00c4LDVtO2",
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (review-chunk C02, ses_d74006764ffewbCYbr5J2DQQkp; independent re-verification of every criterion)",
+      "handoffs": [{
+        "status": "DONE",
+        "chunk": "C02",
+        "files_changed": ["renovate.json"],
+        "commands_run": ["helm dependency update => pass (lock unchanged — consistent, no fix needed)", "python3 -m json.tool renovate.json => pass", "forgejo-renovate.sh => pass (10 ok, t9 skip)", "surface.sh pre-commit => Y5 expected-red (C01 scope check), post-commit => pass 5/5", "global-renovate validate_config => pass", "global-renovate lint_config => pass for toolhive rule (6 pre-existing warns)", "test_package_rules x2 => pass (both deps match the grouping rule, groupName toolhive + sourceUrl)", "npx aislop ci --changes => pass", "git commit 03ffd9ce6 => pass"],
+        "deviations": "group: true (brief's example) is stale on the 45.x line — shipped shape is groupName alone (non-null groupName enables grouping; sourceUrl/matchDepNames preserved, rule count 52 unchanged)",
+        "friction": "global-renovate isolated-filesystem gotcha — AD-214 localhost http.server workaround",
+        "open_questions": "none — note: PR #417 (pre-grouping) stays standalone; the NEXT wave exercises the grouping",
+        "next_suggested": "review-chunk C02 on 03ffd9ce6"
+      }],
+      "brief": "USER DIRECTIVE 2026-12-18 (post-close-out): (1) DONE by coord — merged origin/main ff2d1b92b (clean; PR #418 MERGED 21:55:35Z, crds 0.81.0 on main; #417 still open). (2) Verify/fix charts/hivetools/Chart.lock consistency with Chart.yaml (merged lock reads crds 0.81.0 + operator 0.80.0 digest 24ab50af… — verify via helm dependency update, export PATH=$HOME/.local/bin:$PATH; commit only if it changes; never hand-bump versions). (3) Renovate grouping: add/extend a packageRule so toolhive-operator + toolhive-operator-crds update TOGETHER in ONE PR at the SAME version (the #417/#418 split is the defect); preserve the AD-230 sourceUrl/matchDepNames changelog behavior; validate via global-renovate validate_config + lint_config. Run tests/services/forgejo-renovate.sh + tests/ad-301-.../surface.sh honestly — a suite red on the new rule shape routes to the test session, dev never edits tests. Files in scope: renovate.json (edit), charts/hivetools/Chart.lock (regenerate-if-broken). Commit subject starts AD-301, Card: trailer; never push."
+    }
+  },
+  "review_full": {
+    "status": "DONE",
+    "verdict": "APPROVED",
+    "session": "ses_d750143dcffeJWL1QCsu4cHOVg",
+    "commands_run": ["bash tests/ad-301-.../surface.sh => pass (5/5)", "plan Commands verbatim => pass", "npx aislop scan => pass (0 analyzable)", "git diff e3ff90ba6..HEAD => pass (ticket-folder only, clean, Card trailer both commits)", "readonly-forgejo list_issue_comments 418+425 => pass (AC4 coord leg pending by design)"],
+    "open_questions": "none",
+    "next_suggested": "coord end-state legs: PR #418 findings comment, push + PR #425 update, card to Review"
+  },
+  "blocked": [],
+  "deferred": []
+}
