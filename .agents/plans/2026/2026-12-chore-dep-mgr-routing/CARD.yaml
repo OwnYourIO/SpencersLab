@@ -1,0 +1,124 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-18T22:08:00-07:00, from get_card_details via agent-board-coord-pr (ses_d735fb3caffeQcak8g2cu7Co6u)
+# writer: agent-board-coord-pr   role: claimed card of this run
+id: kyi9PD6otg5tWjjWR
+card_number: 347
+title: "Route coord dependency-management (renovate) work to agent-dep-mgr instead of planner"
+description: |
+  ## Ask
+  When coord routes dependency-management work for renovate (post-renovate PR assessment/follow-up, dep-update handling), it must launch the specialized `agent-dep-mgr` (the renovate follow-up worker, AD-296 C12) instead of routing that work to `planner`.
+
+  ## Context / prior ruling this amends
+  AGENTS.md currently rules: "the coord family launches it ONLY on request (the nightly walk itself is the scheduled run's)". This card amends that posture so dependency-management work routes to `agent-dep-mgr` by default rather than falling through to the planner/plan lane. The run and its reviewer should see the prior ruling named, not silently overwritten.
+
+  ## Leads (unverified — the run's Exploration stage grounds the real surfaces)
+  - `.rulesync/subagents/agent-coord-*.md` — the coord variant sources' Callable subagents rosters (agent-dep-mgr may need a subagent row where planner routing exists today).
+  - `pipeline-role-coord` contract skill (.rulesync/skills/) — the coord's routing duty.
+  - `.rulesync/subagents/agent-dep-mgr.md` — the dep-mgr definition (AD-296 C12).
+  - AGENTS.md fleet tables / .rulesync/rules/ — the recorded posture lines.
+  Sources live in .rulesync/** — edit sources then rulesync generate, never generated surfaces (repo hard rule).
+
+  ## Run mode
+  Agent pipeline run, easy mode — Difficulty: Easy stamped at creation (owner ask, 2026-12-18). Services: agent context; Type: chore checked at creation per owner answer.
+list_id: XhDyShvuwhGWzWH2z   # Not Started at collection time; run moved it to Executing (qZ9CLZqCRbv7NQQ6R) after the read
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: 1
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "Sessions": null
+  "Difficulty": "cf259a1"   # option id; label per launch brief: Easy
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Parallel sessions": null
+  "Provider": null
+sessions_stack: []
+current_session: null
+checklists:
+  - id: xaLZECNEjKyhRZnRm
+    title: "Model(s)"
+    items:
+      - {title: "Qwen Large", finished: false}
+      - {title: "Qwen Dense", finished: false}
+      - {title: "Qwen Flash", finished: false}
+      - {title: "Local (gpu-ai)", finished: false}
+  - id: 8kMe9PtfzTYFTxHHv
+    title: "Services"
+    items:
+      - {title: "backups", finished: false}
+      - {title: "dev", finished: false}
+      - {title: "gpu", finished: false}
+      - {title: "gpu-ai", finished: false}
+      - {title: "grow", finished: false}
+      - {title: "home", finished: false}
+      - {title: "infra", finished: false}
+      - {title: "media", finished: false}
+      - {title: "monitoring", finished: false}
+      - {title: "personal", finished: false}
+      - {title: "proxy-backup", finished: false}
+      - {title: "proxy-local", finished: false}
+      - {title: "proxy-remote", finished: false}
+      - {title: "home-assistant", finished: false}
+      - {title: "agent context", finished: true}
+      - {title: "HomeAssistant", finished: false}
+      - {title: "Home-Assistant-Label-based-Features", finished: false}
+      - {title: "brother-ptouch-automation", finished: false}
+      - {title: "CuratedForest.com", finished: false}
+  - id: NWrpyFr5WiQDD7m9F
+    title: "Type"
+    items:
+      - {title: "feat", finished: false}
+      - {title: "bug", finished: false}
+      - {title: "debug", finished: false}
+      - {title: "dep", finished: false}
+      - {title: "refactor", finished: false}
+      - {title: "chore", finished: true}
+      - {title: "docs", finished: false}
+  - id: oNLNfgYQq2ekwdxT6
+    title: "Lifecycle"
+    items:
+      - {title: "Kickoff (rename + worktree)", finished: false}
+      - {title: "Exploration", finished: false}
+      - {title: "Agent Decides Research", finished: false}
+      - {title: "Pre Plan Research", finished: false}
+      - {title: "Planning", finished: false}
+      - {title: "Post Plan Research", finished: false}
+      - {title: "Test Writing", finished: false}
+      - {title: "Chunk Development", finished: false}
+      - {title: "Chunk Review", finished: false}
+      - {title: "Final Review", finished: false}
+      - {title: "Deployment", finished: false}
+      - {title: "Single Session", finished: false}
+  - id: zqdBH9gApzobxkyTn
+    title: "Human in the Loop"
+    items:
+      - {title: "Planning", finished: false}
+      - {title: "Final Review", finished: false}
+      - {title: "Deployment", finished: false}
+dependencies: []
+comments:
+  items:
+    - id: "37rpqhb68LLdMWHHc"
+      comment: "**Claimed** by `agent-board-coord-pr` (AD-347 run). session: [ad-347-chore-dep-mgr-routing](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d735fb3caffeQcak8g2cu7Co6u) — slug/folder, consumed checklist answers, resolved tiers (Difficulty Easy → route:<role>-easy; Provider Local AD-308; Async; parallel 4), kickoff complete, prior ruling consumed not overwritten. (full text on the card)"
+      author_id: null
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 1
+  overflow: 0
+  timestamps: unavailable
+attachments: []

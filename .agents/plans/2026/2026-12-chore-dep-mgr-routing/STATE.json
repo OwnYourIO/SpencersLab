@@ -1,0 +1,89 @@
+{
+  "feature": "2026/2026-12-chore-dep-mgr-routing",
+  "plan_status": "complete",
+  "coord_session": "ses_d735fb3caffeQcak8g2cu7Co6u",
+  "coord_role": "agent-board-coord-pr",
+  "test_session": "ses_d73426c2effeDwybXTFNdenAAl",
+  "current_wave": 1,
+  "updated_at": "2026-12-18T22:35:00-07:00",
+  "prs": [
+    {
+      "number": 446,
+      "branch": "ad-347-chore-dep-mgr-routing",
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/446",
+      "head_sha": "9607ef0bc",
+      "state": "open",
+      "opened_by": "agent-test (run's FIRST PR, AD-296 C10 Q10)",
+      "ci": "runs #2219 + #2220 success on head sha"
+    }
+  ],
+  "kickoff": {
+    "slug": "ad-347-chore-dep-mgr-routing",
+    "type": "chore",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-347-chore-dep-mgr-routing",
+    "branch": "ad-347-chore-dep-mgr-routing",
+    "base": "main@108ca1f957728555d409f5253cd03962f8709fc2",
+    "origin_dir": "/home/coder/SpencersLab",
+    "session_model": "gpu-ai/route:coord",
+    "resolved_models": {
+      "route": "route:<role>-easy via Difficulty:Easy",
+      "plan": "gpu-ai/swift-qwen4-35b-radiance-tp2",
+      "code": "gpu-ai/swift-qwen4-35b-radiance-tp2",
+      "context": "report declared-vs-effective"
+    },
+    "local": true,
+    "priority": {
+      "raw": null,
+      "class": "default — field retired (AD-296); Difficulty:Easy names the lane, not a class"
+    },
+    "card": "kyi9PD6otg5tWjjWR / AD-347",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "interactive": "Async",
+    "parallel_sessions": {
+      "raw": null,
+      "effective": 4
+    },
+    "board_context": "none at claim (preload spent directly)",
+    "claim": {
+      "set_id": "a95d9cac-badc-416d-bf01-9de60cf5b986",
+      "pipelines": null,
+      "note": "fresh claim, no race, no takeover; reconciler spawn brief consumed (Provider Local per AD-308)"
+    },
+    "preload": {
+      "at": "2026-12-18T22:10:00-07:00",
+      "tool": "dev-boards.preload_board",
+      "cards": 235,
+      "degraded": "tools/list probe shell-denied (out-of-scope curl); relied on measured :v162 deploy fact — fat ask correct for that build"
+    },
+    "card_details": {
+      "at": "2026-12-18T22:08:00-07:00",
+      "tool": "dev-boards.get_card_details",
+      "degraded": false
+    }
+  },
+  "chunks": {
+    "plan": {
+      "status": "done",
+      "handoffs": [
+        "RESULT status: DONE chunk: plan — plan of record 2026-12-18-chore-dep-mgr-routing.md; single chunk C01 (S, wave 1); judgment: amend ONLY-on-request posture visibly (AD-296 C12 prior, AD-347 amendment, three wording shapes), NO new Stage-map leg; sources+rulesync generate one commit; A12/A16/G3 pins green by construction. open_questions Q1-Q4 continued on best guesses (QUESTIONS.md), batched for PR Open questions block.",
+        "REVIEW-FULL (ses_d7336a33fffe7dhr9n36N6gOuJ): APPROVED — full suite green, prior ruling named at every site, Q1-Q4 held, four card leads addressed or consciously not-needed, nothing fell between chunks. plan_status -> complete.",
+        "DEPLOY WATCHER (ses_d73339948ffeWuB3OqsPAnYyUi): verified-complete — CI green on head sha 349243393 (runs #2274 quality-gate aislop 100/100 + #2275 drift, both success, read through readonly-forgejo); PR #446 open, mergeable=true, merged=false; base currency: main tip moved to 84c99aef, mergeable read true -> no conflict, catch-up not triggered. Friction F2/F3 recorded; F3 open (aislop scope line — follow-up-card candidate)."
+      ]
+    },
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d733ce7d4ffedWsfJdDqaOXRNw",
+      "handoffs": [
+        "TEST RESULT (ses_d73426c2effeDwybXTFNdenAAl): tests written — tests/agent-dep-mgr/ad-347-routing-posture.sh (G1-G4 per chunk + G5 rulesync-currency arm); designed-red G1/G2/G3 until C01 lands, G4/G5 green-today; FIRST PR #446 opened, CI runs #2219/#2220 success on 9607ef0bc; Q1-Q4 ride PR ## Open questions block; no missing-red.",
+        "DEV RESULT (ses_d733ce7d4ffedWsfJdDqaOXRNw): DONE — sources (.rulesync/rules/overview.md, pipeline-role-coord skill, four coord subagent sources) + regenerated surfaces (AGENTS.md, 4 agent mirrors, skill mirror) in commit a5921927260831483b5d4442e4294b4e4180f915, subject 'AD-347: chore — amend dep-mgr launch posture to default routing (C01)', trailer Card: AD-347. Validations: rulesync generate + --check idempotent, pin ad-347-routing-posture.sh G1-G5 pass, agent-perms 28 ok, agent-dep-mgr surface 7 ok, aislop ci --changes 0/0. Wording: 'ROUTES dependency-management (renovate) work to it by default — AD-347 amends AD-296 C12's launch-on-request posture; nightly walk stays the scheduled run's'; no Stage-map leg; no roster/permission rows moved. Not pushed (dep carrier)."
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

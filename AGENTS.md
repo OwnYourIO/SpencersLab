@@ -184,8 +184,8 @@ container images (`containers/`). **ArgoCD applies everything — never
   (`pipeline-role-dependency`), and routes research/exploration asks back
   through the coordinator — on a scheduled run with no coordinator the ask
   rides its RESULT and the card comment, it never spawns; the coord family
-  launches it ONLY on request (the nightly walk itself is the scheduled
-  run's);
+  ROUTES dependency-management (renovate) work to it by default (AD-347 amends
+  AD-296 C12's launch-on-request posture; the nightly walk itself is the scheduled run's);
   `agent-explore` is the read-only scout the `Exploration` stage launches
   before research and planning — it grounds file locations and MCP/cluster
   ids and writes `EXPLORE.md` next to the plan file) —
