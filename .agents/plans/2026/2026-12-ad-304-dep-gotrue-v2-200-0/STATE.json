@@ -1,0 +1,71 @@
+{
+  "feature": "2026/2026-12-ad-304-dep-gotrue-v2-200-0",
+  "plan_status": "complete",
+  "final_review": {
+    "verdict": "APPROVED",
+    "session": "ses_d74f794e4ffe0iwoB5qKf2KAuI",
+    "model": "gpu-ai/route:plan-easy",
+    "round": 1,
+    "date": "2026-12-18",
+    "summary": "all validations fresh-pass; every AC met; findings comment 3027 verified live (sole comment, all elements, links verbatim); PR #426 open at 57d28cf; 3 commits all card-trailered; diff tests/+ticket-folder only; deployment grounding confirmed; findings empty at all severities"
+  },
+  "coord_session": "ses_d754f6e24ffeMqro1B45ozYuaO",
+  "test_session": "ses_d74fea8cdffec5GEor30uHhoVz",
+  "prs": [
+    { "number": 426, "branch": "ad-304-dep-gotrue-v2-200-0", "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/426", "opened_by": "test_session", "head_sha_at_open": "57d28cfd61252ce70a5101fdad6eee894e0e82dd", "red_adjudication": [], "head_sha_closeout": "56d67ae9220ecfcf873a2ea7c81b0a053d5db4e4", "closeout": "CI green on head (#2066/#2065 success, read back via readonly-forgejo); PR open — merge human-owned; no checked-Deployment verified depth claimed (blank Lifecycle); body carries Open questions + Friction blocks" }
+  ],
+  "deploy_watcher": {
+    "session": "ses_d74f5a473ffeLV6m4UIgiM9HR3",
+    "model": "gpu-ai/route:deploy-easy",
+    "verdict": "DONE — verified CI green on head 56d67ae92; base catch-up fired (main advanced to 34c9d3f4e; rebased 4/4 clean + --force-with-lease under the Q5 own-ticket-branch exception; pin-sweep 2/2 on rebased tree)",
+    "date": "2026-12-18"
+  },
+  "current_wave": 1,
+  "updated_at": "2026-12-18T15:30:00-07:00",
+  "kickoff": {
+    "slug": "ad-304-dep-gotrue-v2-200-0",
+    "type": "dep",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-304-dep-gotrue-v2-200-0",
+    "branch": "ad-304-dep-gotrue-v2-200-0",
+    "branch_mint_sha": "f1be4340f0f58ba340ba3a64023bc24e47c293e1",
+    "models": { "plan": "gpu-ai/route:plan-easy", "code": "gpu-ai/route:dev-easy" },
+    "local": true,
+    "lane": "-pr",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "priority": { "raw": null, "class": "default" },
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "interactive": "none",
+    "claim": { "set_id": "5a723270-456c-47b5-9932-7bb308e90e46" },
+    "board_context": {
+      "board": "AI-Dev",
+      "board_id": "TNQJ2BrXenZovngTS",
+      "card_id": "bZEi2Yy5jFwyTzKfJ",
+      "cardNumber": 304
+    },
+    "session_model": { "providerID": "gpu-ai", "id": "route:coord-easy", "variant": "default" },
+    "resolved_models": {
+      "route": "coord-easy (Low Priority owner directive 2026-12-15); coord session record read 2026-12-18: gpu-ai/route:coord-easy",
+      "plan": "route:plan-easy (directed; planner session not re-readable under coord's scoped session-api grant)",
+      "code": "route:dev-easy (directed; set at dev launch)",
+      "context": "declared-vs-effective pair not read at coord level — coord record carries no limit.context field; no drift observed"
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d74fa74ecfferKaj6PriDuUczt",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        "RESULT (test lane, agent-test ses_d74fea8cdffec5GEor30uHhoVz, 2026-12-18): status DONE; files tests/ad-304-dep-gotrue-v2-200-0/pin-sweep.sh (committed 57d28cf, trailer Card: AD-304 ad-304-dep-gotrue-v2-200-0) + C01.md Test notes + test_results.json + PR-body.json (uncommitted, coord bookkeeping); commands: pin-sweep.sh pass (2/2, green by design tripwire), git push verified via ls-remote, POST /pulls created PR #426 read back, workflow runs #2055/#2056 both success on 57d28cf after re-read; deviations none; friction: readonly-forgejo list_workflow_runs ignored sha filter (caller-side filtered); open_questions none; PR https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/426 recorded as PR LIST first entry.",
+        "RESULT (dev, agent-dev ses_d74fa74ecfferKaj6PriDuUczt, 2026-12-18): status DONE; files_changed [] (read-only chunk — no tracked change, conditional renovate.json branch dormant, nothing to commit); commands: pin-sweep grep pass, pin-sweep.sh 2/2 pass, grounding reads pass, readonly-forgejo get_pull_request_by_index(415) pass (open/unmerged/mergeable, 0 comments, rich rung-1 body), global-forgejo create_issue_comment(415) pass (comment id 3027), list_issue_comments read-back PASS (markers AD-304 + safe-to-merge + v2.200.0), git status clean; deviations none; friction none; open_questions none — Q1/Q2/Q3 best guesses held; next: review-chunk C01.",
+        "RESULT (review-chunk round 1, agent-review ses_d74f8db8affepX6Ai62Jolsdir, 2026-12-18): APPROVED; validations re-run fresh and passing (pin-sweep.sh 2/2, grep matches grounding, PR-state triple matches, comment 3027 sole + complete, no mutation trace); deviations none; friction: T-no-mutation session-tool-record unreadable from review — honest-substitute live-state read used; open_questions none."
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

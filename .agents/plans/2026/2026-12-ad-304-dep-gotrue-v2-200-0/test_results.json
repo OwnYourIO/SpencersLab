@@ -1,0 +1,23 @@
+{
+  "agent": "agent-test",
+  "session": "ses_d74fea8cdffec5GEor30uHhoVz",
+  "date": "2026-12-18",
+  "chunk": "C01",
+  "lane": "-pr",
+  "test_file": "tests/ad-304-dep-gotrue-v2-200-0/pin-sweep.sh",
+  "tests": {
+    "t1": "AC2 — gotrue pin files outside renovate.json are exactly charts/supabase/values.yaml",
+    "t2": "AC2 — the pin tag under the repository line reads v2.199.0"
+  },
+  "state_at_write": "GREEN at base — designed tripwire (the chunk expects no repo code change; the v2.200.0 bump rides Renovate PR #415, never this branch)",
+  "agent_run_checks": {
+    "T-comment": "readonly-forgejo list-comments on PR 415; findings markers (AD-304 + v2.200.0 verdict) present — AC4; recorded in chunks/C01.md ## Test notes, not pytest",
+    "T-state": "review re-reads PR 415 via get_pull_request_by_index vs the RESULT state triple — AC1",
+    "T-no-mutation": "session tool record shows no merge/close/rebase verb vs PR 415 — AC5"
+  },
+  "commands_run": [
+    "bash tests/ad-304-dep-gotrue-v2-200-0/pin-sweep.sh => pass",
+    "grep -rn 'gotrue' charts/ services/ custom-values/ renovate.json containers/ => pass (matches plan grounding: single pin + renovate.json rule)"
+  ],
+  "notes": "T-comment/T-state/T-no-mutation are MCP/review-read checks per the chunk's ## Tests — deliberately not pytest files (no repo surface to gate); conditional renovate.json branch stays dormant, so no rule-count re-pin test is written"
+}

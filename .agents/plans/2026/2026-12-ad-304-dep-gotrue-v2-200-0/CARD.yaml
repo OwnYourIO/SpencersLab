@@ -1,0 +1,61 @@
+# CARD.yaml — claimed-card snapshot for AD-304 (board AI-Dev, run ad-304-dep-gotrue-v2-200-0)
+# Captured: 2026-12-18T14:30:00-07:00 (post-plan write-back state — 53 unchecked checklist
+# items pruned per the Post-plan card write-back; Sessions/PRs fields absent from the live
+# board roster, write-back degraded and recorded in RESULT).
+# STALENESS: this dump is a point-in-time snapshot. The reconciler refreshes it in place on
+# detected human card changes; do not treat it as live board truth.
+# Source: one dev-boards get_card_details call (payload's comments block absent on the
+# deployed :v162 build — comments carried below from this run's own add_comment receipts).
+
+id: bZEi2Yy5jFwyTzKfJ
+card_number: 304
+title: "Renovate PR #415: Update supabase/gotrue Docker tag to v2.200.0"
+description: |
+  Renovate PR #415: Update supabase/gotrue Docker tag to v2.200.0
+
+  **PR:** [#415](https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/415)
+  **Branch:** `renovate/supabase-gotrue-2.x`
+  **Dependency:** supabase/gotrue (Docker tag) → v2.200.0
+
+  Consumer duties per AD-296 §G and AD-297 (agent-dependency-manager nightly walk: risk
+  assessment, findings POSTed on the PR, changelog ladder — cited, not restated here).
+list_id: qZ9CLZqCRbv7NQQ6R   # Executing
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -32
+parent_id: ""
+label_ids: []
+labels: {}
+custom_fields:
+  slug: null
+  Priority: null
+  Difficulty: null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review": null
+  "Effort: deploy": null
+  Interactive: null
+  "Max sessions": null
+  Provider: null
+slug_stack: []
+current_slug: null
+checklists:   # all five pruned to empty by this run's post-plan write-back (53 items deleted)
+  - { id: vkES9Spaw3FRB8m26, title: "Model(s)", items: [] }
+  - { id: fK2W5edRqzMxMvarr, title: "Services", items: [] }
+  - { id: HntipyaiTs3rKY6jb, title: "Type", items: [] }
+  - { id: GPYTg8iWbD58NThkJ, title: "Lifecycle", items: [] }
+  - { id: zeb85rLzPtXaBNa4c, title: "Human in the Loop", items: [] }
+dependencies: []
+comments:
+  - id: 3jpi2v2tXYvfM46kN
+    author: this run (claim comment)
+    text: "Claimed by board-coord run (AD-304). Repo: SpencersLab (default picker). Model tiers: Low Priority owner directive 2026-12-15 — coord on route:coord-easy, all subagent roles on their -easy cells. Consumed checklist answers: all five checklists blank — Lifecycle default loop (9 stages), HITL default (Deployment), Type unchecked and provider unlabeled: kickoff-round questions filed (batched), slug pending Type. Session link + plan folder follow at kickoff (session_rename pending). Claim: setId 5a723270-456c-47b5-9932-7bb308e90e46."
+  - id: AMaMGN3ETNPF2dv3R
+    author: this run (kickoff comment)
+    text: "Kickoff complete (AD-304). Session: https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d754f6e24ffeMqro1B45ozYuaO — slug ad-304-dep-gotrue-v2-200-0, branch+worktree minted at f1be4340f. Resolved on the batched round under the user's interactive=none answer: provider Local (recommended), Type dep; model tiers coord route:coord-easy, plan route:plan-easy, code route:dev-easy (Low Priority owner directive 2026-12-15). Plan folder: .agents/plans/2026/2026-12-ad-304-dep-gotrue-v2-200-0/ — agent-plan launched."
+attachments: []   # none (list_card_attachments not probed; card created by the renovate sweep without attachments)
