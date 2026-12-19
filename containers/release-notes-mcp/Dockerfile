@@ -13,7 +13,7 @@
 # against Docker Hub 2026-12-18). The base ships NO git (verified from the
 # node image's own Dockerfile) and npm's github: spec form shells out to git,
 # so git is installed here — the same apt belt as renovate-mcp.
-FROM node:26-bookworm-slim@sha256:83b11e2ee6dd5f53333df2d3ac948dc22e66696cc9c9ab2070ec87edda58db4b
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git ca-certificates \

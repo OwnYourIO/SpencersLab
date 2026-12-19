@@ -18,7 +18,7 @@
 # Built and pushed by .forgejo/workflows/build-containers.yaml as
 # ghcr.io/ownyourio/renovate-mcp. No ENTRYPOINT args: the MCPServer supplies
 # runtime configuration via env (RENOVATE_BASE_DIR, RENOVATE_MCP_REQUIRE_CLI).
-FROM node:26-bookworm-slim@sha256:83b11e2ee6dd5f53333df2d3ac948dc22e66696cc9c9ab2070ec87edda58db4b
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git ca-certificates \
