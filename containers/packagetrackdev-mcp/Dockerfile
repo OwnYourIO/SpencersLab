@@ -26,7 +26,7 @@ FROM node:26-bookworm-slim@sha256:83b11e2ee6dd5f53333df2d3ac948dc22e66696cc9c9ab
 ARG SUPERGATEWAY_VERSION=4.5.0
 RUN npm install -g supergateway@${SUPERGATEWAY_VERSION}
 
-FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
+FROM python:3.15-slim-bookworm@sha256:3f1c57229e6d4d05e1ddeedf43f48c5b8f9ed327b1a6983702b933012d737f3e
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git ca-certificates \
