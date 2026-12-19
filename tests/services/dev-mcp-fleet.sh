@@ -792,10 +792,10 @@ try:
     ok(f't7: spec.secrets name-uniqueness holds across all {len(servers)} rendered MCPServers (CRD list-map keyed by name, 2026-10-25 ruling)')
 
     pw = servers['mcp-playwright']
-    # AD-296 C14 round re-pin: the Renovate bump to v0.0.87 landed in the
+    # AD-334 re-pin: the Renovate bump to v0.0.88 landed in the
     # chart values — the pin follows the source it cites.
-    if pw.get('image') != 'mcr.microsoft.com/playwright/mcp:v0.0.87':
-        bad(f't7: mcp-playwright image is {pw.get("image")!r}, expected mcr.microsoft.com/playwright/mcp:v0.0.87 (the chart values verbatim — Renovate-bumped)')
+    if pw.get('image') != 'mcr.microsoft.com/playwright/mcp:v0.0.88':
+        bad(f't7: mcp-playwright image is {pw.get("image")!r}, expected mcr.microsoft.com/playwright/mcp:v0.0.88 (the chart values verbatim — Renovate-bumped)')
     if pw.get('transport') != 'streamable-http' or pw.get('mcpPort') != 8931 or pw.get('proxyPort') != 8080:
         bad(f't7: mcp-playwright transport/mcpPort/proxyPort is {pw.get("transport")!r}/{pw.get("mcpPort")!r}/{pw.get("proxyPort")!r}, expected streamable-http/8931/8080')
     ok('t7: MCPServer mcp-playwright — image, streamable-http, mcpPort 8931, proxyPort 8080 (C03 AC2)')

@@ -1330,7 +1330,7 @@ hivetools:
   mcp:
     playwright:
       enabled: true
-      image:  mcr.microsoft.com/playwright/mcp:v0.0.87
+      image:  mcr.microsoft.com/playwright/mcp:v0.0.88
       transport: streamable-http
       mcpPort: 8931
       proxyPort: 8080
