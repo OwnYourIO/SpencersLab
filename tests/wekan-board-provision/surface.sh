@@ -982,16 +982,23 @@ if want f4; then
   # still enforces that), so the moved fixtures' sha256 pins re-measure on
   # the landed engine. The intent is unchanged: no field actions, note on
   # stderr only.
+  # AD-309 C02 re-measurement (same precedent as the AD-296 review-full
+  # repair above): the corrected roster moved the engine spec, so the
+  # schema-2 fixtures' plans moved — matching/labelcase/no-parallel-label
+  # carry the corrected HITL extras (fixtures updated with the engine),
+  # drift keeps its old-world HITL (it IS the drift fixture) and its hash
+  # moves only because the drift action's artifact pointer re-issued. The
+  # intent is unchanged: no field actions, note on stderr only.
   cat >"$TMP/f4hashes.txt" <<'EOF'
 ai-dev-live-2026-10-31 4ec5546b47f281fe
 ai-dev-full-provisioned 97014bb6402e5499
 ai-dev-no-inbox 1ef2c638d480b78d
 ai-dev-no-awaiting-answers 97014bb6402e5499
 ai-dev-awaiting-answers-provisioned 37517e5f3dc66819
-ai-dev-schema2-matching 83de0e09ce97760b
-ai-dev-schema2-drift 41b5e2183fe0363c
-ai-dev-schema2-labelcase 83de0e09ce97760b
-ai-dev-schema2-no-parallel-label 6c27fb59f275a01b
+ai-dev-schema2-matching d391f08408b85d76
+ai-dev-schema2-drift 843b264efd4ac3be
+ai-dev-schema2-labelcase d391f08408b85d76
+ai-dev-schema2-no-parallel-label ba998818b4992997
 EOF
   while read -r fxname want_hash; do
     fx="$FXDIR/$fxname.json"

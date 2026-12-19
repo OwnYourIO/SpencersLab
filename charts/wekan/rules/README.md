@@ -4,19 +4,21 @@ This folder is the home of the AI-Dev board's Rules-Import-JSON envelopes:
 one generation per file, modify-only, imported by a human through WeKan UI →
 Rules → Import JSON, never applied by an agent.
 
-## CURRENT — `board-rules-v12.99-hitl-trim.json`
+## CURRENT — `board-rules-v12.99-hitl-corrected.json`
 
 The generation `scripts/provision-board.py` (`RULES_ARTIFACT`) points the
-drift action at: the AD-296 C05 HITL-trim envelope, re-issued by the ticket
-that trimmed the stop set (owner ruling 2026-12-17, Q13/Q15 generation) and
-tracked here per the cf-196 placement ruling (the artifact belongs in
-`charts/`, not a plan folder). Modify-only generation of the previous
-research-rounds envelope: the same five checklist sets, `Human in the Loop`
-now the three-item stop set `Planning,Final Review,Deployment`, `Lifecycle`
+drift action at: the AD-309 C02 corrected-HITL envelope, re-issued by the
+ticket that corrected the stop-set roster (owner ruling 2026-12-18, Q1/Q2)
+and tracked here per the cf-196 placement ruling (the artifact belongs in
+`charts/`, not a plan folder). Modify-only generation of the hitl-trim
+envelope: the same five checklist sets, `Human in the Loop` now the
+corrected four-item stop set
+`Research,Planning,Final Review,Deployment` (the AD-296 C05 three plus
+`Research` — a direction stop), `Lifecycle`
 still the twelve names led by the merged `Kickoff (rename + worktree)` stage,
 with **zero** `checkItem` extras — nothing arrives checked and the blank
 defaults govern. Its internal rule title is
-`Std checklists + defaults (v12.99 · HITL trim, no default check)`.
+`Std checklists + defaults (v12.99 · corrected HITL stop set of the research rounds generation, no default check)`.
 
 **Import status: not yet applied.** The owner's re-import of this file is the
 drift-closing leg (cf-196 D21), and the migration ORDER law rides with it:
@@ -25,6 +27,17 @@ engine's plan creates the `Pipeline: <list>` labels, (2) only THEN does
 Rules → Import JSON carry this artifact, (3) only then are the old
 Bucket-prefixed labels and their rule pairs retired. An artifact imported
 against a board that lacks the labels silently builds rules that never fire.
+The board-side apply is OWNER work, recorded as a follow-up — never
+agent-mutated.
+
+## SUPERSEDED — `board-rules-v12.99-hitl-trim.json`
+
+The AD-296 C05 HITL-trim envelope (owner ruling 2026-12-17, Q13/Q15
+generation): the five-set envelope with `Human in the Loop` at the
+three-item stop set `Planning,Final Review,Deployment`. Superseded by the
+corrected file above; kept as tracked history, never deleted. Its import was
+never confirmed before the correction — the live board's applied generation
+remains the kickoff-merge file below.
 
 ## SUPERSEDED — `board-rules-v12.99-research-rounds.json`
 
@@ -57,8 +70,12 @@ trim, `Model(s)` → `Qwen Dense` the single default check).
   `board-rules-v12.99-research-rounds.json`, moved into this folder by
   cf-196 C03 (`git mv`, content-free) as the file kept above.
 - AD-296 (C05): the HITL-trim re-issue as `board-rules-v12.99-hitl-trim.json`
-  (owner ruling 2026-12-17) — the CURRENT file above; the research-rounds
-  envelope it modifies stays as history.
+  (owner ruling 2026-12-17) — the research-rounds envelope it modifies stays
+  as history.
+- AD-309 (C02): the corrected-HITL re-issue as
+  `board-rules-v12.99-hitl-corrected.json` (owner ruling 2026-12-18, Q1/Q2)
+  — the CURRENT file above; the hitl-trim envelope it modifies stays as
+  history.
 
 Every superseded file stays where it was issued, as applied history.
 

@@ -15,7 +15,7 @@ description: >-
   its RESULT and the card comment, it never spawns; modelled on agent-deploy
   (AD-296 C12)
 mode: all
-name: agent-dependency-manager
+name: agent-dep-mgr
 color: '#10b981'
 permissions:
   - action: edit

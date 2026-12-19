@@ -211,9 +211,9 @@ PY
   ok "t2[cf-124 C01 AC3, re-pinned AD-296 C05/Q15]: blank-Lifecycle = the NINE-name default (everything EXCEPT Pre/Post Plan Research + Single Session; Deployment JOINS per Q15, superseding D16/OQ3), blank-HITL = Deployment-always + the 4+ blast-radius Planning test"
 fi
 
-# --- t3: HITL = the three-item stop set + the after-step stop (C01 AC1; re-pinned AD-296 C05) --
+# --- t3: HITL = the corrected stop-set roster + the after-step stop (C01 AC1; re-pinned AD-309 C02) --
 if want t3; then
-  python3 - "$SRC" "$TMP/parse.py" <<'PY' || fail "t3[cf-124 C01, re-pinned AD-296 C05]: the HITL alignment pins failed (reason above)"
+  python3 - "$SRC" "$TMP/parse.py" <<'PY' || fail "t3[cf-124 C01, re-pinned AD-309 C02]: the HITL alignment pins failed (reason above)"
 import re, sys
 sys.path.insert(0, ".")
 ns = {}
@@ -221,17 +221,17 @@ exec(open(sys.argv[2]).read(), ns)
 text = open(sys.argv[1]).read()
 b = ns["bullet"](text, "Human in the Loop")
 names = ns["checklist_names"](b)
-# AD-296 C05: the HITL roster trims 11 -> 3 — the human stops are Planning,
-# Final Review and Deployment (the mirror law's Lifecycle-minus-kickoff form
-# is retired with the trim). The checklist stays: it supplies the stop points.
-want = ["Planning", "Final Review", "Deployment"]
+# AD-309 C02 (Q1, owner): the HITL stop-set roster is CORRECTED — AD-296 C05's
+# three plus Research (the direction-setting stop). The trimmed Lifecycle
+# stage names stay legal Lifecycle STAGES; the correction is HITL-only.
+want = ["Research", "Planning", "Final Review", "Deployment"]
 if names != want:
-    print(f"t3: HITL items are {names} — want the AD-296 C05 three-item stop set {want} (the 11-name mirror is retired)"); sys.exit(1)
+    print(f"t3: HITL items are {names} — want the AD-309 C02 corrected 4-item stop set {want} (Research joins the AD-296 C05 three)"); sys.exit(1)
 if not re.search(r"even if", b or "", re.I) or not re.search(r"AFTER", b or "", re.I):
     print("t3: the HITL bullet must keep the stop rule 'the checked item stops the run AFTER that step (even if a later stage is skipped)' — C07 T4"); sys.exit(1)
 print("ok")
 PY
-  ok "t3[cf-124 C01, re-pinned cf-178 C02]: HITL = the 11 Lifecycle-minus-kickoff names in order (kickoff absent) + the AFTER-that-step-even-if-skipped stop rule"
+  ok "t3[cf-124 C01, re-pinned AD-309 C02]: HITL = the corrected 4-item stop set (Research/Planning/Final Review/Deployment) + the AFTER-that-step-even-if-skipped stop rule"
 fi
 
 # --- t4: row semantics — Single Session, Chunk Review, Chunk Development (C07 T2 / AC4) --

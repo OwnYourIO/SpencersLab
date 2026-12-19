@@ -162,7 +162,7 @@ container images (`containers/`). **ArgoCD applies everything — never
 - `admin` (`.agents/agents/admin.md`) — `dev`'s surface plus the `admin*`
   MCP tier at `ask` (confirm before any admin* call); never the
   coordinators' second-implementer slot (owner ruling Q3, 2026-12-17).
-- `agent-*` (`.agents/agents/agent-{coord-local,coord-pr,plan,explore,research,test,dev,deploy,dependency-manager,review,fuser,board-coord-local,board-coord-pr,card-reconcile}.md`;
+- `agent-*` (`.agents/agents/agent-{coord-local,coord-pr,plan,explore,research,test,dev,deploy,dep-mgr,review,fuser,board-coord-local,board-coord-pr,card-reconcile}.md`;
   the implementer ships as the single `agent-dev` for every variant — it may commit its
   approved chunk work, the launch message carries the commit-or-not instruction, and it
   never pushes (owner ruling 2026-12-17, AD-296 Q4); every coord variant launches this
@@ -175,7 +175,7 @@ container images (`containers/`). **ArgoCD applies everything — never
   conflict prompt sends it to catch the branch up with its base before hand-back,
   AD-296 C13), while the same `agent-deploy` stays the `-local` step-8b checked-Deployment
   fixer;
-  `agent-dependency-manager` is the renovate follow-up worker (AD-296 C12) —
+  `agent-dep-mgr` is the renovate follow-up worker (AD-296 C12) —
   it walks the new and updated renovate PRs after the nightly renovate pass,
   assesses deployment risk and POSTS its findings on each PR (never merges,
   closes or rebases one), owns the changelog duty ladder
@@ -369,8 +369,10 @@ role × permission matrix is in the `agents-sync` skill references
   opt-in, and nothing checked runs the standard default loop — the `boards`
   Stage map's Blank defaults section names its nine default stage names
   (`Deployment` joins per the owner's 2026-12-17 ruling Q15, superseding
-  D16/OQ3), and the Human in the Loop mirror is the three-item stop set
-  `Planning`/`Final Review`/`Deployment`), the routing dropdowns
+  D16/OQ3), and the Human in the Loop roster is the corrected four-item
+  stop set `Research`/`Planning`/`Final Review`/`Deployment` (AD-309 C02,
+  owner Q1 2026-12-18 — `Research`, a direction stop, joins the AD-296 C05
+  three; the seven other 11-name mirror items are pruned), the routing dropdowns
   route models first when populated with the Model(s) checklist still live as
   the fallback (the cf-259 transition; `pipeline-models` owns the mapping),
   those fields drive BEHAVIOUR as well (the `Interactive` field is question
@@ -473,7 +475,7 @@ carries zero enabled tasks); the file stays as dated history, never to be
 re-enabled without a fresh owner ruling, and its OpenChamber task is
 retired by the owner as scheduler hygiene. AD-296 C12 (2026-12-17) adds the
 third file, `.agents/loops/renovate-followup.md` (agent
-`agent-dependency-manager`, nightly `0 8 * * *` — a slot after the renovate
+`agent-dep-mgr`, nightly `0 8 * * *` — a slot after the renovate
 workflow's own `17 6 * * *` cron, the read recorded in the file): it ships
 `enabled: false` with the Q11 PLACEHOLDER model line — the owner-ruled
 runner-literal placeholder, byte-exact in the file (the owner names the
@@ -619,7 +621,7 @@ The coord family (all four variants) additionally carry the tier-less `global-*`
 | `readonly-<cluster>-postgres-<db>` | Querying a cluster's Postgres DB |
 | `global-searxng` | Web search: docs, chart research, image versions |
 | `global-playwright` | JS-heavy doc sites, UI verification |
-| `global-renovate` | Renovate dry-runs and config validation against this repo; the nightly post-renovate walk (`agent-dependency-manager`, AD-296 C12) rides it for config/rule validation of the PRs it assesses |
+| `global-renovate` | Renovate dry-runs and config validation against this repo; the nightly post-renovate walk (`agent-dep-mgr`, AD-296 C12) rides it for config/rule validation of the PRs it assesses |
 | `gpu-release-notes` | Changelog/release-notes research for deps (`changes_between` / `release_notes` / `search_changelog` — the renovate-changelog ladder's lower rungs, AD-294); GITHUB_TOKEN wired via Bitwarden ExternalSecret, lifting GitHub's anonymous 60 req/h ceiling |
 | `gpu-packagetrack` | Package version-range changelog research (`package_changes` / `package_versions` / `search_packages` across the PyPI/npm/crates.io + Packagist/NuGet/pub.dev/Go/Maven archives — the renovate-changelog ladder's lower rungs, AD-294); queries the packagetrack.dev SaaS backend (recorded dependency/risk); keyless-core per Q6 — no API key |
 | `readonly-global-grafana` / `admin-global-grafana` | Grafana dashboards/datasources/alerting (admin needs the admin SA token) |

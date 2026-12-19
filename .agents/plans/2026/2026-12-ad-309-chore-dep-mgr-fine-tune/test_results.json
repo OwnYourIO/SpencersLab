@@ -1,0 +1,70 @@
+{
+  "role": "agent-test",
+  "session": "test-writer for C01/C02/C03/C04/C04b (AD-309, run ad-309-chore-dep-mgr-fine-tune)",
+  "written": "2026-12-18",
+  "files": {
+    "C01": [
+      "tests/agent-dependency-manager -> tests/agent-dep-mgr (git mv + re-pin)",
+      "re-pinned: tests/agent-perms, tests/cf178-loops, tests/agent-narratives, tests/ad-298, tests/agent-board-coord/{rulesync-surface,gate}, tests/kickoff-branch, tests/session-origin, tests/ad296-questions, tests/ad296-final, tests/cf197-permissions-audit, tests/coord-inwork, tests/wekan-mcp/board-context, tests/cf178-model-routes, tests/cf178-pr-lane (agent-dependency-manager -> agent-dep-mgr everywhere, C01 AC1 demands zero hits in tests/)"
+    ],
+    "C02": [
+      "tests/cf178-vocabulary/surface.sh (V1 roster + message; artifact HITL home already pins artifact==HITL_ITEMS==roster, the C02 'new pin only if absent' is satisfied by this existing site)",
+      "tests/ad296-final/surface.sh (N2 HITL_ITEMS 3->4)",
+      "tests/cf96-lifecycle/surface.sh (t3 want list + messages)",
+      "tests/agent-board-coord/rulesync-surface.sh (c11 roster grep)",
+      "tests/agent-board-coord/agents-md.sh (c9: 'stop set'+'Research' window + 'three-item stop set' negative)",
+      "NOT re-pinned (checked, no live roster pin): tests/cf194 (lib.sh reads HITL_ITEMS dynamically), tests/wekan-mcp/board-context.sh (no roster sentence pin), tests/wekan-board-provision/checklist-cutover.sh (accepts any board-rules-v12.99* name)"
+    ],
+    "C03": [
+      "tests/agent-narratives/surface.sh N19 (four duty anchors + ask-if-unclear + never-close + coord cite/overview + body-parity of both mirrors)"
+    ],
+    "C04": [
+      "tests/ad-309/surface.sh (new ticket suite: t1 posture anchors, t2/t3 negatives per RESEARCH.md contradiction, t4 three cites, t5 generate idempotence + parity)"
+    ],
+    "C04b": [
+      "tests/opencode/dep-mgr-posture.test.ts (node --test: context-hook-only registration, agent-dep-mgr key match/mismatch, non-empty injection, absent-seam degrade, never-throw)"
+    ]
+  },
+  "results": {
+    "green-at-base": [
+      "tests/cf178-loops/surface.sh PASS",
+      "tests/kickoff-branch/surface.sh PASS",
+      "tests/ad-309 t2/t3/t5 PASS (negatives hold, generate idempotent + parity)"
+    ],
+    "designed-red (implementation not landed)": [
+      "tests/agent-dep-mgr/surface.sh G1 (agent-dep-mgr.md missing)",
+      "tests/ad-298 t8 (agent-dep-mgr.md missing)",
+      "tests/cf178-pr-lane P1 (agent-dep-mgr.md missing)",
+      "tests/cf178-model-routes R7 (map leg: agent-dep-mgr.md missing)",
+      "tests/coord-inwork i4 + tests/session-origin s4 (coord sources still name the old agent)",
+      "tests/ad296-questions Q7 (no home names agent-dep-mgr yet; harness fixed: pipefail killed the script on grep's no-match exit before the assertion could report)",
+      "tests/cf178-vocabulary V1 (roster still 3-item everywhere)",
+      "tests/cf96-lifecycle t3 (roster still 3-item)",
+      "tests/ad296-final N2 (HITL_ITEMS still 3)",
+      "tests/agent-board-coord/rulesync-surface c11 (roster still 3-item)",
+      "tests/agent-board-coord/agents-md c9 (three-item stop set still current)",
+      "tests/agent-narratives N19 (no dep-mgr doctrine sections yet)",
+      "tests/ad-309 t1/t4 (no posture section / cites yet)",
+      "node --test tests/opencode/dep-mgr-posture.test.ts (ERR_MODULE_NOT_FOUND — structural red)",
+      "pinned tsc gate: single error TS2307 on the not-yet-existing plugin module"
+    ],
+    "pre-existing (red on main, not this run's doing)": [
+      "tests/cf197-permissions-audit t17 (boards SKILL.md 186025 B > 183022 ratchet — identical on main; NOTE: C02 grows this file further, the ratchet is already over and owner-ruled for a raise)",
+      "tests/cf178-model-routes also red on main at R8 (live API read) — environment-flaky arm"
+    ],
+    "environmental": [
+      "tests/agent-board-coord/gate.sh t14 + tests/wekan-mcp/board-context t6 (which shells gate.sh): flag the UNTRACKED coord plan folder .agents/plans/2026/2026-12-ad-309-*/ as outside the per-ticket admit set — the own-plan-folder admit is the D9 once-per-ticket rule, coord's leg; all of THIS session's paths ride the tests/* admit"
+    ]
+  },
+  "assumptions": [
+    "C02 roster literal order is Q1's: Research, Planning, Final Review, Deployment (one literal, every site) — the c11/V1/t3 pins assert that order in the boards bullet",
+    "C03 section anchors pinned loosely (branch discipline / findings sharing / close-out / research-stop / renovate.json / ask-if-unclear / never-close) — heading wording is dev's, the tokens are the contract",
+    "C04 negative 'list by head' is case-sensitive; pipeline-role-coord's existing 'PR LIST by head branch' enumeration prose (Q10 close-out) is a different construction and untouched",
+    "C04b export shape is lenient by design: default function OR { setup } both accepted (the chunk names no export shape; card-runner precedent is { id, setup })"
+  ],
+  "friction": [
+    "ad296-questions Q7 died silently under set -euo pipefail (grep no-match exit propagated through the pipeline before the assertion reported) — fixed with || true inside the command substitution",
+    "session-origin/coord-inwork/cf178-model-routes/cf178-pr-lane reds all name the RENAME as the missing piece — expected, but four suites fail on the same absent file; review runs them together after C01",
+    "cf197 t17 boards-size ratchet is pre-red on main and C02 will deepen it — flag for coord/review so the red is never attributed to C02's roster edit"
+  ]
+}

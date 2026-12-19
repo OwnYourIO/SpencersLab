@@ -297,6 +297,7 @@
     },
     "Human in the Loop": {
       "items": [
+        "Research",
         "Planning",
         "Final Review",
         "Deployment"

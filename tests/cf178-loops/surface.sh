@@ -282,8 +282,8 @@ if not re.search(r"(?m)^enabled: false$", fm(".agents/loops/pipeline-worker.md")
 rf = fm(".agents/loops/renovate-followup.md")
 if not re.search(r"(?m)^enabled: false$", rf):
     print("renovate-followup.md is not enabled:false — the scheduler stays owner-enforced"); sys.exit(1)
-if not re.search(r"(?m)^agent: agent-dependency-manager$", rf):
-    print("renovate-followup.md does not name agent-dependency-manager"); sys.exit(1)
+if not re.search(r"(?m)^agent: agent-dep-mgr$", rf):
+    print("renovate-followup.md does not name agent-dep-mgr"); sys.exit(1)
 mm = re.search(r"(?m)^model: (.*)$", rf)
 if not mm or mm.group(1).strip() != "<PLACEHOLDER: owner-ruled runner literal>":
     print(f"renovate-followup model line is {mm.group(1).strip() if mm else 'missing'}, want the Q11 PLACEHOLDER byte-exact"); sys.exit(1)
@@ -294,7 +294,7 @@ print("ok")
 PY
   # Control: a resolved model id in the placeholder line reddens the same
   # checker (Q11 pinned — G6's twin at the roster level).
-  { printf -- '---\nname: renovate-followup\nschedule: 47 7 * * *\nenabled: false\nagent: agent-dependency-manager\nmodel: gpu-ai/qwen3.8-flash-next-radiance-long-context\n---\nbody\n'; } >"$TMP/s6-resolved.md"
+  { printf -- '---\nname: renovate-followup\nschedule: 47 7 * * *\nenabled: false\nagent: agent-dep-mgr\nmodel: gpu-ai/qwen3.8-flash-next-radiance-long-context\n---\nbody\n'; } >"$TMP/s6-resolved.md"
   python3 - "$TMP/s6-resolved.md" <<'PY' >/dev/null 2>&1 \
     && fail "S6 control: a loop file with a RESOLVED model id still passes — the Q11 placeholder pin is vacuous" || true
 import re, sys

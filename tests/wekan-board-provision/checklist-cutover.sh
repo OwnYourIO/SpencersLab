@@ -12,7 +12,7 @@
 # import wording, Research: Parallel, schema-2 capture), and the artifact
 # itself (five extras, zero checkItem, the cf-178 generation: rules
 # envelope, Services 19 = v1's 15 + the four fixed repo targets, Lifecycle 12
-# names with the merged kickoff first, HITL the 3-name stop set (AD-296 C05)).
+# names with the merged kickoff first, HITL the corrected 4-name stop set (AD-309 C02)).
 #
 # ENGINE JSON CONTRACT for schema 2 (dev implements to this — fixed here
 # because the assertions below are the interface, same posture as the
@@ -106,7 +106,7 @@ FX_DRIFT="$FXDIR/ai-dev-schema2-drift.json"
 FX_MATCH="$FXDIR/ai-dev-schema2-matching.json"
 FX_NOLABEL="$FXDIR/ai-dev-schema2-no-parallel-label.json"
 FX_CASE="$FXDIR/ai-dev-schema2-labelcase.json"
-ARTIFACT="charts/wekan/rules/board-rules-v12.99-hitl-trim.json"  # AD-296 C05 AC3
+ARTIFACT="charts/wekan/rules/board-rules-v12.99-hitl-corrected.json"  # AD-309 C02 AC3: the corrected-roster generation (hitl-trim stays applied history)
 V1=".agents/plans/2026/2026-10-cf-96-feat-dep-tracking-card-pickup/board-rules-v12.65.json"
 # cf-178 C02 (D11 naming, the per-generation re-issue law) + cf-196 D11/D20
 # (placement): the createCard rule-extra artifact is the one re-issued by the
@@ -445,8 +445,8 @@ if want t6; then
     || fail "t6[cf-124 C01 AC8]: the provision skill's checklist-extras paragraph still counts the pre-cf-124 Services set — the spec section names Services (19 items) now"
   grep -qE '12 stage names' "$SKILL" \
     || fail "t6[cf-178 C02 AC8]: the provision skill never names the 12-name Lifecycle generation (its vocabulary list re-derives from the landed boards text)"
-  grep -qE '3 stop-point|3-name Human in the Loop' "$SKILL" \
-    || fail "t6[cf-178 C02 AC8]: the provision skill never names the 3-name Human in the Loop stop set (Planning, Final Review, Deployment — AD-296 C05 trims the 11-name mirror) — the two lists differ BY DESIGN and the skill must say so"
+  grep -qE '4 stop-point|4-name Human in the Loop' "$SKILL" \
+    || fail "t6[cf-178 C02 AC8, re-pinned AD-309 C02]: the provision skill never names the 4-name corrected Human in the Loop stop set (Research, Planning, Final Review, Deployment — AD-309 C02, owner Q1) — the two lists differ BY DESIGN and the skill must say so"
   if grep -qE '13 stage names|11 stage names|Services \(15' "$SKILL"; then
     fail "t6[cf-178 C02 AC8 negative]: a stale count survives in the hand-managed provision skill (13/11 stage names, Services (15) — it is a current-state surface (never regenerates), so the sweep must reach it"
   fi
@@ -471,7 +471,7 @@ PY
 import sys
 t = open(sys.argv[1], encoding="utf-8").read()
 open(sys.argv[2], "w", encoding="utf-8").write(
-    t.replace("board-rules-v12.99-hitl-trim.json", "board-rules-v12.77-13item.json"))  # AD-296 C05: the current-generation artifact is the hitl-trim envelope
+    t.replace("board-rules-v12.99-hitl-corrected.json", "board-rules-v12.77-13item.json"))  # AD-309 C02: the current-generation artifact is the corrected-roster envelope
 PY
   if ! python3 - "$TMP/skill-stale-pointer.md" <<'PY' >/dev/null 2>&1
 import re, sys
@@ -499,7 +499,7 @@ fi
 # {"rules": [one createCard rule]}; the Services anti-retyping law
 # ("v1's 15 COPIED + the four fixed repo targets = 19", a stale 15-item copy is
 # the DETECTED defect) carries over unchanged. The shipped invariants move with
-# the ruling: five extras, Lifecycle the 12 ruled names, HITL the 3-name stop set
+# the ruling: five extras, Lifecycle the 12 ruled names, HITL the corrected 4-name stop set
 # names (Lifecycle minus the kickoff stage — the shared-constant trap is now a
 # detectable defect), ZERO checkItem actions (D18: nothing arrives checked), the
 # retired Model(s) label absent.
@@ -551,8 +551,8 @@ run = next((re.findall(r"`([^`]+)`", mm.group(0)) for mm in re.finditer(r"(?:`[^
 assert run and run[0] == "Kickoff (rename + worktree)" and run[-1] == "Single Session" and len(run) == 12, \
     f"boards skill list unreadable or drifted (artifact equality is pinned against it): {run}"
 assert adds["Lifecycle"] == run, f"artifact Lifecycle {adds['Lifecycle']} != the boards skill's landed 12-name text {run} (AC4: byte-equal or drift fails loudly)"
-assert adds["Human in the Loop"] == ["Planning", "Final Review", "Deployment"], (
-    f"artifact HITL {adds['Human in the Loop']} != the AD-296 C05 three-item stop set ['Planning', 'Final Review', 'Deployment'] "
+assert adds["Human in the Loop"] == ["Research", "Planning", "Final Review", "Deployment"], (
+    f"artifact HITL {adds['Human in the Loop']} != the AD-309 C02 corrected 4-item stop set ['Research', 'Planning', 'Final Review', 'Deployment'] "
     "(the mirror is the stop-point names; the kickoff stage is plumbing, never a human stop)")
 
 assert run == ["Kickoff (rename + worktree)", "Exploration", "Agent Decides Research",
@@ -631,7 +631,7 @@ elif defect == "checkitem_added": # a default check comes back (D18: zero checkI
 elif defect == "hitl_is_lifecycle": # the mirror collapses onto the stage list (the shared-constant trap)
     find("Human in the Loop", "addChecklistWithItems")[0]["checklistItems"] = \
         find("Lifecycle", "addChecklistWithItems")[0]["checklistItems"]
-elif defect == "hitl_fourth":     # AD-296 C05: a fourth HITL item re-added to the 3-name set
+elif defect == "hitl_fourth":     # a FIFTH HITL item on the corrected 4-name set (AD-296 C05 named it for the 3-name era; the defect shape survives the correction)
     tgt = find("Human in the Loop", "addChecklistWithItems")[0]
     tgt["checklistItems"] = ",".join(tgt["checklistItems"].split(",") + ["Exploration"])
 elif defect == "lifecycle_old13":  # the superseded 13-name stage list
@@ -661,7 +661,7 @@ json.dump(src["rules"], open(sys.argv[2], "w"))
 PJ
   python3 "$TMP/artifact_pins.py" "$TMP/art-barelist.json" "$V1" "$SRC_BOARDS" >/dev/null 2>&1 \
     && fail "t7 control: a bare-LIST artifact (no rules envelope) PASSED — the v12.77 envelope pin is inert (C01 T3 shape not enforced)"
-  ok "t7[cf-124 C01 AC6, re-pinned cf-178 C02]: artifact valid — one-rule rules envelope, five extras, Services = v1's 15 COPIED + the four fixed repo targets = 19 (a stale 15-copy or a missing CuratedForest.com is a detected defect), Type on the 7, Model(s) on the Dense four labels (v1 copy explicitly rejected), Lifecycle byte-equal to the boards skill's landed 12 names (merged kickoff first, Single Session last) and HITL the AD-296 C05 three-item stop set, ZERO checkItem actions (nothing arrives checked), NO custom-field action, retired label absent — control-proven: the copy-source is the pre-Dense generation and twelve fabricated defects (v1-copied Model(s), fifth label, retyped Services, stale-15 Services, missing CuratedForest.com, missing HITL extra, re-added default check, HITL collapsed onto Lifecycle, a fourth HITL item re-added, the superseded 13-name stage list, custom-field action, short Lifecycle) plus the bare-list shape are all rejected"
+  ok "t7[cf-124 C01 AC6, re-pinned cf-178 C02]: artifact valid — one-rule rules envelope, five extras, Services = v1's 15 COPIED + the four fixed repo targets = 19 (a stale 15-copy or a missing CuratedForest.com is a detected defect), Type on the 7, Model(s) on the Dense four labels (v1 copy explicitly rejected), Lifecycle byte-equal to the boards skill's landed 12 names (merged kickoff first, Single Session last) and HITL the AD-309 C02 corrected 4-item stop set, ZERO checkItem actions (nothing arrives checked), NO custom-field action, retired label absent — control-proven: the copy-source is the pre-Dense generation and twelve fabricated defects (v1-copied Model(s), fifth label, retyped Services, stale-15 Services, missing CuratedForest.com, missing HITL extra, re-added default check, HITL collapsed onto Lifecycle, a fourth HITL item re-added, the superseded 13-name stage list, custom-field action, short Lifecycle) plus the bare-list shape are all rejected"
 fi
 
 # --- t8: engine↔artifact equality, one more angle (AC4 + cf-124 C01) ---------------
@@ -679,11 +679,11 @@ sp.loader.exec_module(mod)
 spec = mod.CHECKLIST_SPEC
 lc = list(spec["Lifecycle"]["items"])
 hitl = list(spec["Human in the Loop"]["items"])
-if len(lc) != 12 or len(hitl) != 3:
+if len(lc) != 12 or len(hitl) != 4:
     print(f"t8: the engine spec carries {len(lc)} Lifecycle / {len(hitl)} HITL names — want the ruled "
-          "12 + 3 of the AD-296 C05 generation (the equality pin needs that spec landed)"); sys.exit(1)
-if hitl != ["Planning", "Final Review", "Deployment"]:
-    print(f"t8: engine HITL is not the AD-296 C05 3-item stop set ({hitl} vs ['Planning', 'Final Review', 'Deployment']) — the trim "
+          "12 + 4 of the AD-309 C02 generation (the equality pin needs that spec landed)"); sys.exit(1)
+if hitl != ["Research", "Planning", "Final Review", "Deployment"]:
+    print(f"t8: engine HITL is not the AD-309 C02 corrected 4-item stop set ({hitl} vs ['Research', 'Planning', 'Final Review', 'Deployment']) — the roster "
           "is the stage names a run can pause AFTER; collapsing them onto one constant, or letting the "
           "two drift apart, is the trap this pair exists to catch"); sys.exit(1)
 
@@ -712,7 +712,7 @@ if targets != want_checked:
 print("ok")
 PY
   then fail "t8[cf-178 C02/C02 AC5/C08 AC4]: engine↔artifact equality failed (reason above)"; fi
-  ok "t8[cf-178 C02 + C02 AC5/C08 AC4]: engine spec equals the artifact on the 12-name Lifecycle and the 3-name HITL stop set (AD-296 C05, pinned engine-side), on the Services 19-item split, AND on the Model(s) items plus the now-empty checked pair (one vocabulary generation on both sides)"
+  ok "t8[cf-178 C02 + C02 AC5/C08 AC4, re-pinned AD-309 C02]: engine spec equals the artifact on the 12-name Lifecycle and the corrected 4-name HITL stop set (AD-309 C02, pinned engine-side), on the Services 19-item split, AND on the Model(s) items plus the now-empty checked pair (one vocabulary generation on both sides)"
 fi
 
 # --- t9: the schema-2 capture path is executable end-to-end (C11 T4 / F5 defect) ---

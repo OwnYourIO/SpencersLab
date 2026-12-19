@@ -221,8 +221,10 @@ if want q7; then
   for f in "$COORD" "$PLAN" "$BOARDS"; do
     [ -f "$f" ] || fail "Q7[AC6]: $f missing"
   done
-  homes=$(grep -lE 'agent-dependency-manager' "$COORD" "$PLAN" "$BOARDS" 2>/dev/null | wc -l)
-  [ "$homes" -ge 1 ] || fail "Q7[AC6]: no named home carries the full usage table (it must name every fleet member incl. agent-dependency-manager)"
+  # `|| true` keeps pipefail from killing the script before the assertion
+  # reports: zero matches is the designed red, not a harness death.
+  homes=$(grep -lE 'agent-dep-mgr' "$COORD" "$PLAN" "$BOARDS" 2>/dev/null | wc -l || true)
+  [ "$homes" -ge 1 ] || fail "Q7[AC6]: no named home carries the full usage table (it must name every fleet member incl. agent-dep-mgr)"
   # Three-row condensed table + return-to-coord line in the other agent bodies.
   for f in .rulesync/subagents/agent-explore.md .rulesync/subagents/agent-research.md; do
     [ -f "$f" ] || fail "Q7[AC6]: $f missing"

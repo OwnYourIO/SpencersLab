@@ -110,14 +110,17 @@ SNAPSHOT_SCHEMA_V3 = "wekan-board-snapshot/3"
 # Decides Research` — and dropped `Human in the Loop` plus `Follow-up cards
 # created` (the first is the mirror's own name; the second stopped being a
 # stage bit: follow-up creation follows the request). The HITL mirror was
-# TRIMMED 11→3 on 2026-12-17 (AD-296 C05, owner): the human stops are
-# `Planning`, `Final Review` and `Deployment` only — the trimmed names stay
-# legal STAGES and Stage-map rows, the trim is HITL-only, and the two lists
-# differ BY DESIGN and must never be collapsed onto one constant. Nothing
+# TRIMMED 11→3 on 2026-12-17 (AD-296 C05, owner), then CORRECTED 3→4 on
+# 2026-12-18 (AD-309 C02, owner Q1): the human stops are `Research`,
+# `Planning`, `Final Review` and `Deployment` — Research is a DIRECTION
+# stop (checked only for direction-setting research asks), the trimmed
+# names stay legal STAGES and Stage-map rows, and both moves are HITL-only,
+# and the two lists differ BY DESIGN and must never be collapsed onto one
+# constant. Nothing
 # arrives checked (the extras carry no
 # `checkItem`), so the blank defaults govern: the nine stage names of the
 # blank default (Deployment joins per Q15, superseding D16/OQ3), the
-# three-item stop set as the blank HITL default.
+# four-item stop set as the blank HITL default (Research never defaults).
 # Services is the SPLIT law (cf-124 D22): the folder half is DERIVED from
 # `ls services/` — the surface test regenerates it from the repo, so folder
 # drift reddens loudly (D9) — while the six non-folder work targets are
@@ -141,13 +144,15 @@ LIFECYCLE_ITEMS = [
     "Deployment",
     "Single Session",
 ]
-# The three-item stop set (AD-296 C05, owner 2026-12-17): the human pauses
-# are Planning, Final Review and Deployment. NOT derived from
+# The corrected stop-set roster (AD-309 C02, owner Q1 2026-12-18): the human
+# stops are Research, Planning, Final Review and Deployment — Research joins
+# the AD-296 C05 three (2026-12-17) as a DIRECTION stop, checked only when
+# the human's ask is direction-setting research. NOT derived from
 # LIFECYCLE_ITEMS — the old Lifecycle-minus-kickoff mirror is retired with
 # the trim, and a future stage addition must not silently re-grow the stop
 # list. A LIST literal, not a tuple: the backfill suite's AST reader of
 # CHECKLIST_SPEC only resolves list literals into the imported spec.
-HITL_ITEMS = ["Planning", "Final Review", "Deployment"]
+HITL_ITEMS = ["Research", "Planning", "Final Review", "Deployment"]
 CHECKLIST_SPEC = {
     "Services": {
         "items": [
@@ -191,18 +196,19 @@ CHECKLIST_SPEC = {
     "Human in the Loop": {"items": HITL_ITEMS, "checked": []},
 }
 # The rules-import artifact the drift action points the human at: this
-# generation's, re-issued by AD-296 C05 for the HITL trim (named for the
-# deployed v12.99 pin; tracked at the charts home per the cf-196 D11/D20
-# placement ruling — the lineage runs from cf-124's 13-item generation
-# through cf-140's kickoff-merge file and AD-178's research-rounds file,
-# which stay beside this one as the applied history). Modify-only and never
+# generation's, re-issued by AD-309 C02 for the corrected HITL stop set
+# (named for the deployed v12.99 pin; tracked at the charts home per the
+# cf-196 D11/D20 placement ruling — the lineage runs from cf-124's 13-item
+# generation through cf-140's kickoff-merge file, AD-178's research-rounds
+# file and AD-296's hitl-trim file, which stay beside this one as the
+# applied history). Modify-only and never
 # applied by an
 # agent — the owner imports it after a board backup, and Rules → Import
 # JSON appends rather than replaces, so the stale rule's extras are cleared
 # first. Every earlier artifact stays as applied history. Rule titles match
 # case-insensitively and the import re-titles, so until the owner lands it the
 # next dry-run reports drift — the engine telling the truth.
-RULES_ARTIFACT = "charts/wekan/rules/board-rules-v12.99-hitl-trim.json"
+RULES_ARTIFACT = "charts/wekan/rules/board-rules-v12.99-hitl-corrected.json"
 
 # The custom-field roster (AD-296 C04, owner rulings Q7/Q9 of 2026-12-17,
 # superseding the cf-259 Q1/Q2/Q11 generation).

@@ -31,7 +31,7 @@
 # owner accepted that churn, guarded by the suites' label whitelists and the
 # human-merge posture. AD-297 (batched round Q3/Q4) moved only the image-pin
 # class into an automerge list — renovate.json carries a shortlist automerge
-# rule for the image pin, gated by draftPR + the dependency-manager
+# rule for the image pin, gated by draftPR + the dep-mgr
 # ready-flip — while the runs-on/uses-pin classes stay in no automerge list.
 #
 # The job-env RENOVATE_GIT_AUTHOR stamp pins the commit identity independently

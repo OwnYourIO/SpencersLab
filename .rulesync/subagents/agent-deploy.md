@@ -409,17 +409,15 @@ opencode:
     - action: shell
       resource: git * merge main*
       effect: allow
-      # AD-308 C02 (owner instruction 2026-12-18): the catch-up tail also
-      # reaches the current base. The `main*` pair above names the
-      # checkout-pinned local main, so a run whose checkout lags was
-      # floor-denied the base it sits behind; merging `origin/main` INTO the
-      # ticket branch never advances main, and the floor's merge denies still
-      # refuse every other target (origin/dev, a feature branch).
+      # Owner ruling (AD-309, fifth round, 2026-12-18): the origin/main form
+      # joins the pair — the local main ref goes stale and cannot be updated
+      # from a worktree while the main checkout holds the branch, so the
+      # remote-tracking spelling is the executable catch-up merge.
     - action: shell
-      resource: git merge origin/main*
+      resource: git merge origin/main
       effect: allow
     - action: shell
-      resource: git * merge origin/main*
+      resource: git * merge origin/main
       effect: allow
     - action: shell
       resource: git push *--force-with-lease*

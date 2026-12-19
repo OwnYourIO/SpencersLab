@@ -495,7 +495,7 @@ opencode:
     # AD-296 C12: the renovate follow-up lane — launched ONLY on request
     # (the nightly walk itself is the scheduled run's, not the coord's).
     - action: subagent
-      resource: agent-dependency-manager
+      resource: agent-dep-mgr
       effect: allow
     - action: execute
       resource: '*'
@@ -600,7 +600,7 @@ The ids below are exactly this file's `subagent` allow rows — the frontmatter 
 - `agent-review` — the per-chunk review (review-chunk) and the final whole-plan review (review-full), always a fresh session.
 - `dev` — the sanctioned second implementer (AD-296 Q3, the C02 collapse's standalone): the escape hatch for a chunk that needs file edits and branch handling in one session, recorded in `DECISIONS.md`; push sits at ask.
 - `agent-deploy` — the deploy carrier: the step-10 watcher on this lane (its -local twin duty is the step-8b fixer), launched after the step-9 report on EVERY `-pr` run (watch-and-report; the checked `Deployment` bit names the claimed depth, it never gates the launch); DEFINITION-ONLY until first fire.
-- `agent-dependency-manager` — the renovate follow-up lane; launched ONLY on request (the nightly walk itself is the scheduled run's, not the coord's — AD-296 C12).
+- `agent-dep-mgr` — the renovate follow-up lane; launched ONLY on request (the nightly walk itself is the scheduled run's, not the coord's — AD-296 C12).
 
 Three names stay off the roster on purpose. `agent-fuser` is user-launched, so no coordinator spawns it. `agent-board` and `agent-card-reconcile` are primary-mode sessions — a board worker and the scheduled walker — entered by a user or the scheduler. Since owner gate ruling Q-A the family carries no alias layer: the `/pipeline` commands name these variants in their `agent:` operand, so no launch surface addresses a retired name.
 

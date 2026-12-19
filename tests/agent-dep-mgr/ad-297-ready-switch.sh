@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # AD-297 C02 contract suite (2026/2026-12-ad-297-chore-renovate-auto-update,
-# chunks/C02.md "## Tests", AC1-AC5). The contract: the dependency-manager
+# chunks/C02.md "## Tests", AC1-AC5). The contract: the dep-mgr
 # grows ONE bounded duty — on a SAFE verdict for a draft shortlist PR, strip
 # the `WIP: ` title prefix via PATCH /pulls/{index} on the existing allowed
 # curl channel — added to, never substituted for, the comment duty and the
@@ -26,15 +26,15 @@
 # it) and G4 pins rulesync currency at all times.
 #
 # Usage:
-#   bash tests/agent-dependency-manager/ad-297-ready-switch.sh        # G1..G5
-#   bash tests/agent-dependency-manager/ad-297-ready-switch.sh G3     # subset
+#   bash tests/agent-dep-mgr/ad-297-ready-switch.sh        # G1..G5
+#   bash tests/agent-dep-mgr/ad-297-ready-switch.sh G3     # subset
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 SKILL=".rulesync/skills/pipeline-role-dependency/SKILL.md"
 SKILL_GEN=".opencode/skills/pipeline-role-dependency/SKILL.md"
-ADM=".rulesync/subagents/agent-dependency-manager.md"
-ADM_GEN=".opencode/agents/agent-dependency-manager.md"
+ADM=".rulesync/subagents/agent-dep-mgr.md"
+ADM_GEN=".opencode/agents/agent-dep-mgr.md"
 BASE="$(git merge-base main HEAD)"
 
 checks=0
@@ -95,7 +95,7 @@ fi
 # --- G3: permission block byte-identical to base except comments (AC3) -------------
 if want g3; then
   python3 - "$ADM" "$BASE" <<'PY' || \
-    fail "G3[AC3]: agent-dependency-manager's permission block changed beyond comments — C02 adds no rows; the ready-flip rides the existing curl + git-credential-fill rows"
+    fail "G3[AC3]: agent-dep-mgr's permission block changed beyond comments — C02 adds no rows; the ready-flip rides the existing curl + git-credential-fill rows"
 import re, subprocess, sys, yaml
 def perms(text):
     m = re.match(r"^---\n(.*?)\n---\n", text, re.S)

@@ -100,7 +100,7 @@ NON_ROSTER="agent-fuser agent-board agent-card-reconcile"
 # plan's 32 line was pre-derivation prose, superseded by the coord ruling.
 # NOTE the split's INVENTORY counterpart stays 36/27/9 — t2/t3/t10 key against
 # the $BASE_SHA snapshot, not the live tree (t26 pins that law).
-V2_SPLIT=19                 # sources with the `opencode.permissions:` array (AD-296 C12: agent-dependency-manager joins — 18 -> 19; AD-296 C03: the pipeline collapse took 20 -> 18 — agent-dev-local/-pr/-deploy/-deploy-pr out, agent-dev + agent-deploy in; the frozen cf-197 inventory keeps its historical numbers, this LIVE anchor moves with the population the message names — the DECISIONS dated-exception law covers the inventory's dated re-pin line)
+V2_SPLIT=19                 # sources with the `opencode.permissions:` array (AD-296 C12: agent-dep-mgr joins — 18 -> 19; AD-296 C03: the pipeline collapse took 20 -> 18 — agent-dev-local/-pr/-deploy/-deploy-pr out, agent-dev + agent-deploy in; the frozen cf-197 inventory keeps its historical numbers, this LIVE anchor moves with the population the message names — the DECISIONS dated-exception law covers the inventory's dated re-pin line)
 V1_SPLIT=0                  # sources with the `opencode.permission:` map (Q-C)
 DENYALL_PRIMARY=6           # sources whose FIRST row is `* * deny` (Q-A/Q-C)
 ROSTER_GLOBAL=18            # agents: keys in $GLOBAL_JSON (owner-only, unmoved)
@@ -441,11 +441,11 @@ if want t3; then
   # known machine-global orphan (EXPLORE §4a) nor the built-in `plan` that the
   # project's default_agent names.
   { base_sources; printf '%s\n' dependency-mapper docs-dev docs-user feature-generation pipeline planning tdd write-code plan; } \
-    | sort -u >"$TMP/allowed_keys.txt"
+    | LC_ALL=C sort -u >"$TMP/allowed_keys.txt"
   awk -F'|' '/^[[:space:]]*\|/ { c = $2; gsub(/^[ \t`*]+|[ \t`*]+$/, "", c); if (c != "") print c }' "$DOC" \
     | grep -E '^(agent-[a-z0-9-]+|code|code-pr|debug|dev|dev-local|dev-pr|planner|review|ask|[0-9]+[a-z]?-[a-z-]+)$' \
-    | sort -u >"$TMP/doc_keys.txt" || true
-  extra=$(comm -13 "$TMP/allowed_keys.txt" "$TMP/doc_keys.txt" | tr '\n' ' ')
+    | LC_ALL=C sort -u >"$TMP/doc_keys.txt" || true
+  extra=$(LC_ALL=C comm -13 "$TMP/allowed_keys.txt" "$TMP/doc_keys.txt" | tr '\n' ' ')
   [ -z "$extra" ] \
     || fail "t3[C01 AC1]: $DOC keys rows on agent name(s) no source defines:$extra— the row-key set is the source population plus the runtime roster's known machine-global names; a new one needs the dated fact that justifies it"
   ok "t3[C01 AC1]: all $(wc -l <"$TMP/known.txt") BASE-REVISION basenames are row keys and no phantom agent key is introduced (the retired names are base members; t22/t25 pin their live absence)"
@@ -488,11 +488,11 @@ if want t5; then
       || fail "t5[C01 AC2]: $DOC does not record the V1 leftover '$leftover' — AC2 names the two model: leftovers, the features/{NNNN}_{slug} grant fiction and the temperature rows as part of the split statement"
   done
   if rg=$(derive_global_roster 2>/dev/null) && [ -n "$rg" ]; then
-    printf '%s\n' "$rg" | sort -u >"$TMP/global.txt"
-    src_names | sort -u >"$TMP/local.txt"
+    printf '%s\n' "$rg" | LC_ALL=C sort -u >"$TMP/global.txt"
+    src_names | LC_ALL=C sort -u >"$TMP/local.txt"
     RG=$(wc -l <"$TMP/global.txt")
-    RC=$(comm -12 "$TMP/global.txt" "$TMP/local.txt" | wc -l)
-    RO=$(comm -13 "$TMP/local.txt" "$TMP/global.txt" | wc -l)
+    RC=$(LC_ALL=C comm -12 "$TMP/global.txt" "$TMP/local.txt" | wc -l)
+    RO=$(LC_ALL=C comm -13 "$TMP/local.txt" "$TMP/global.txt" | wc -l)
     basis="derived live from $GLOBAL_JSON"
   else
     RG=$ROSTER_GLOBAL; RC=$ROSTER_COLLIDE; RO=$ROSTER_ORPHAN
@@ -885,18 +885,18 @@ if want t20; then
     # quietly drops the retired rows read as consistent — the false green this
     # leg exists to refuse. C08 landed the full base-revision form across the
     # other count legs (t2/t3/t10), which still speak the live-ls law.
-    base_sources | sort -u >"$TMP/base-names.txt"
-    src_names | sort -u >"$TMP/live-names.txt"
+    base_sources | LC_ALL=C sort -u >"$TMP/base-names.txt"
+    src_names | LC_ALL=C sort -u >"$TMP/live-names.txt"
     base_n=$(wc -l <"$TMP/base-names.txt")
     live_n=$(wc -l <"$TMP/live-names.txt")
     { [ "$base_n" -gt 0 ] && [ "$live_n" -gt 0 ]; }       || fail "t20[C05]: the base revision $BASE_SHA or the working tree exposes no sources — the base-relative count cannot run (harness fault)"
     keyed=$(keyed_count_from "$DOC" "$TMP/base-names.txt")
     [ "$keyed" -eq "$base_n" ]       || fail "t20[C05]: the inventory keys $keyed of the $base_n sources that existed at $BASE_SHA — the doc must key the population it audited, retired names included (a row for a retired alias is history the owner gate read, not drift)"
-    added=$(comm -13 "$TMP/base-names.txt" "$TMP/live-names.txt" | tr '\n' ' ')
+    added=$(LC_ALL=C comm -13 "$TMP/base-names.txt" "$TMP/live-names.txt" | tr '\n' ' ')
     [ -z "$added" ]       || fail "t20[C05]: live sources absent from the audited revision:$added— a NEW agent file needs an inventory row AND the count anchors moved in the same change (route the suite delta to the test session)"
     v2=$( { read -r a _ < <(shape_split); printf '%s' "$a"; } )
     v1=$( { read -r _ b < <(shape_split); printf '%s' "$b"; } )
-    retired=$(comm -23 "$TMP/base-names.txt" "$TMP/live-names.txt" | tr '\n' ' ')
+    retired=$(LC_ALL=C comm -23 "$TMP/base-names.txt" "$TMP/live-names.txt" | tr '\n' ' ')
     ok "t20[C05]: keyed $keyed == base $base_n at $BASE_SHA, live $live_n (retired since the audit:${retired:- none}), live split $v2/$v1 — population law is base-relative; the full form landed with C08 (t2/t3/t10 key on base_sources too)"
   else
     skip "t20[C05]: no inventory yet (pre-C01), so there is nothing to reconcile against"

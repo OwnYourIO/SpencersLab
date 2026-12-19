@@ -3,7 +3,7 @@ name: renovate-followup
 schedule: 0 8 * * *
 enabled: false
 model: <PLACEHOLDER: owner-ruled runner literal>
-agent: agent-dependency-manager
+agent: agent-dep-mgr
 ---
 
 <!--

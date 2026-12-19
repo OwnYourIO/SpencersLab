@@ -584,6 +584,14 @@ C03_ROSTER_IN_ROWS = [{"action": "subagent", "resource": r, "effect": "allow"}
                       for r in ("agent-dev", "agent-deploy", "dev")]
 b_core = [p for p in b_core if p not in C03_ROSTER_OUT_ROWS and p not in C03_ROSTER_IN_ROWS]
 c_core = [p for p in c_core if p not in C03_ROSTER_OUT_ROWS and p not in C03_ROSTER_IN_ROWS]
+# AD-309 C01 (owner ruling Q3): the dependency-manager rename swaps the
+# launch row in the coord sources — the same sanctioned roster-swap class as
+# C03's, projected out of BOTH sides (the cfpins census above grades the
+# landed name).
+AD309_ROSTER_OUT_ROWS = [{"action": "subagent", "resource": "agent-dependency-manager", "effect": "allow"}]
+AD309_ROSTER_IN_ROWS = [{"action": "subagent", "resource": "agent-dep-mgr", "effect": "allow"}]
+b_core = [p for p in b_core if p not in AD309_ROSTER_OUT_ROWS and p not in AD309_ROSTER_IN_ROWS]
+c_core = [p for p in c_core if p not in AD309_ROSTER_OUT_ROWS and p not in AD309_ROSTER_IN_ROWS]
 want, i = splice([p for p in b_core if p not in SHELL7])
 if want is None:
     print(f"base must carry exactly one opencode '*' allow, found {i}"); sys.exit(1)
@@ -1060,10 +1068,10 @@ subs = sorted(p.get("resource") for p in ps if p.get("action") == "subagent" and
 # masked the staleness behind stop-at-first-red: the leg could not fail until
 # the controls before it went green. Pinned to the landed 8; dropping or
 # adding a launch right still reddens here.
-# AD-296 C12: the coord roster grew to nine — agent-dependency-manager's
+# AD-296 C12: the coord roster grew to nine — agent-dep-mgr's
 # request-only launch row joined the landed set.
 if subs != sorted(["agent-plan", "agent-test", "agent-dev", "agent-review", "agent-research",
-                   "agent-explore", "agent-deploy", "dev", "agent-dependency-manager"]):
+                   "agent-explore", "agent-deploy", "dev", "agent-dep-mgr"]):
     errs.append(f"subagent allows are {subs}, want the landed 9-name coord roster")
 edits = sorted(p.get("resource") for p in ps if p.get("action") == "edit")
 # CARD*.yaml joins the edit roster only on the BOARD pair (the card-run
@@ -1487,6 +1495,15 @@ if want s4; then
       python3 "$TMP/atpos4.py" "$f" \
         || fail "s4: $f is mid-merge (MERGE_HEAD present) and the resolution does not pre-validate the landing commit's arm-B posture — want the literal sanctioned family block + whole cf-72 continuation at the pinned position before the merge commit"
     else
+      # AD-309 C01 rename-era admit (owner ruling Q3; the ad-298 t5/t9
+      # shape-gate class): the sanctioned rename moved the launch row with
+      # the body's roster bullet — every changed line must carry the rename
+      # pair; any other delta still falls through to the rungs below.
+      if ! git diff --quiet "$BASE" -- "$f"; then
+        rename_bad=$(git diff -U0 "$BASE" -- "$f" | grep '^[+-]' | grep -v '^[+-][+-]' \
+          | grep -vc -e 'dependency-manager' -e 'dep-mgr' || true)
+        if [ "$rename_bad" = 0 ]; then continue; fi
+      fi
       # AD-296 C03 content-gate rung (mirrors kickoff-branch m4's): the
       # collapse's coord rewrite moves the roster prose + Git section with the
       # permission rows — no geometry expresses it. Bounded BY CONTENT: every

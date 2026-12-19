@@ -147,9 +147,9 @@ to wire, and shipping a rule that pretends otherwise is worse than the compare-l
   Boundary is the mounted PAT's write scopes.
 - **`skills/renovate-changelog/SKILL.md`** — the changelog-hunting ladder for turning a note-less Renovate PR into links and version-tagged upstream items; it builds on this skill's traps and never duplicates them.
 
-## The dependency-manager lane (AD-296 C12)
+## The dep-mgr lane (AD-296 C12)
 
-The nightly post-renovate worker (`agent-dependency-manager`, contract `pipeline-role-dependency`) walks the new and updated renovate PRs after the scheduled pass, assesses deployment risk and POSTS its findings on each PR — it never merges, closes or rebases one. The tool shapes this lane uses:
+The nightly post-renovate worker (`agent-dep-mgr`, contract `pipeline-role-dependency`) walks the new and updated renovate PRs after the scheduled pass, assesses deployment risk and POSTS its findings on each PR — it never merges, closes or rebases one. The tool shapes this lane uses:
 
 - **`global-renovate`** — config/rule validation of a PR's dep: `validate_config` + `test_package_rules` for a candidate `renovate.json` change (the standing add-without-asking policy above), `resolve_config` / `explain_config` for rule-provenance questions ("which packageRule matched this dep?"), `dry_run` for what the pass would actually do. The isolated-filesystem gotcha applies in full: validate an inline `configContent`, never a `configPath`.
 - **`readonly-forgejo`** — the walk's reads: `list_repo_pull_requests` (envelope shape per Tooling above, AD-306), `get_pull_request_by_index`, `list_pull_request_files`, `get_pull_request_diff`.

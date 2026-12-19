@@ -167,7 +167,7 @@ if want n2; then
   mirror=$(ls .opencode/agents/*.md 2>/dev/null | wc -l)
   [ "$mirror" = 19 ] || fail "N2[AC3]: .opencode/agents mirrors $mirror files, want 19 (no orphan)"
   python3 - scripts/provision-board.py <<'PY' || \
-    fail "N2[AC3]: engine count pins drift — EFFORT_ROLES 9, EFFORT_OPTIONS 9, LIFECYCLE_ITEMS 12, HITL_ITEMS 3, default Lifecycle 9, zero Bucket labels"
+    fail "N2[AC3]: engine count pins drift — EFFORT_ROLES 9, EFFORT_OPTIONS 9, LIFECYCLE_ITEMS 12, HITL_ITEMS 4 (AD-309 C02 corrected roster), default Lifecycle 9, zero Bucket labels"
 import ast, sys
 tree = ast.parse(open(sys.argv[1]).read())
 vals = {}
@@ -179,7 +179,7 @@ for node in tree.body:
                     vals[t.id] = ast.literal_eval(node.value)
                 except ValueError:
                     vals[t.id] = node.value
-want = {"EFFORT_ROLES": 9, "EFFORT_OPTIONS": 9, "LIFECYCLE_ITEMS": 12, "HITL_ITEMS": 3}
+want = {"EFFORT_ROLES": 9, "EFFORT_OPTIONS": 9, "LIFECYCLE_ITEMS": 12, "HITL_ITEMS": 4}  # AD-309 C02: the corrected stop-set roster is 4 names
 for k, n in want.items():
     got = vals.get(k)
     if not isinstance(got, (list, tuple)) or len(got) != n:
@@ -224,7 +224,7 @@ if want n3; then
     [ ! -d ".rulesync/skills/$s" ] || fail "N3: .rulesync/skills/$s survived"
     [ ! -d ".opencode/skills/$s" ] || fail "N3: orphan mirror .opencode/skills/$s"
   done
-  for f in planner dev review admin agent-dev agent-deploy agent-dependency-manager; do
+  for f in planner dev review admin agent-dev agent-deploy agent-dep-mgr; do
     [ -f ".rulesync/subagents/$f.md" ] || fail "N3: .rulesync/subagents/$f.md missing (the new fleet)"
     [ -f ".opencode/agents/$f.md" ] || fail "N3: mirror .opencode/agents/$f.md missing"
   done
@@ -257,6 +257,15 @@ fi
 if want n5; then
   base=$(git merge-base main HEAD 2>/dev/null || git rev-parse HEAD)
   touched=$(git diff --name-only "$base"...HEAD -- .agents/plans/ 2>/dev/null | grep -v "^$FOLDER/" || true)
+  # The leg's intent is HISTORICAL modification: a plan file that did not
+  # exist at base is a later ticket's own folder added on this branch (the
+  # D9 once-per-ticket folder), not history — filter those out; a touch of
+  # any file that DID exist at base still fails below.
+  hist=""
+  for f in $touched; do
+    if git cat-file -e "$base:$f" 2>/dev/null; then hist="$hist $f"; fi
+  done
+  touched="$hist"
   # AD-296 C15 repair: the cf-197 PERMISSIONS-INVENTORY.md carries a dated
   # exception mechanism — this ticket's C02/C03 re-pin records ride it (the
   # V2_SPLIT anchor re-pins with the population). A touch of THAT file is

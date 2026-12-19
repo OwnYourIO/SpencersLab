@@ -397,9 +397,9 @@ else:
     want_subs = sorted(want_subs)
 if os.path.exists(".rulesync/subagents/agent-explore.md"):
     want_subs = sorted(want_subs + ["agent-explore"])
-# AD-296 C12: the dependency-manager launch row (deploy-era-gate precedent).
-if os.path.exists(".rulesync/subagents/agent-dependency-manager.md"):
-    want_subs = sorted(want_subs + ["agent-dependency-manager"])
+# AD-296 C12: the dep-mgr launch row (deploy-era-gate precedent).
+if os.path.exists(".rulesync/subagents/agent-dep-mgr.md"):
+    want_subs = sorted(want_subs + ["agent-dep-mgr"])
 # cf-106 C04 era-gate: the code-family second implementer. The alias carries
 # -local semantics, so its slot is the commit-only `code` (the -pr twin is
 # code-pr, pinned on that family by tests/agent-perms A12). Era-gated on the
@@ -923,7 +923,7 @@ if want c8; then
       .agents/plans/2026/2026-10-cf-96-feat-dep-tracking-card-pickup/*|\
       charts/coder/coder-templates/kubernetes/main.tf|charts/coder/coder-templates/kubernetes-hardened/main.tf|\
       skills/wekan-board-provision/*|\
-      .opencode/plugin/pipeline-locks/*|.opencode/plugin/card-runner/*|.opencode/plugin/question-notify/*|.agents/loops/*|.gitignore|\
+      .opencode/plugin/pipeline-locks/*|.opencode/plugin/card-runner/*|.opencode/plugin/question-notify/*|.opencode/plugin/dep-mgr-posture/*|.agents/loops/*|.gitignore|\
       .agents/plans/2026/2026-11-cf-106-feat-coord-fixes/*|\
       .agents/plans/2026/2026-11-cf-143-feat-radiance-replaces-strata/*|\
       charts/radiance/*|charts/amd-gpu/*|charts/vllm/tests/*|charts/wekan/*|charts/litellm/*|\
@@ -980,7 +980,12 @@ if want c8; then
       .agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/*|\
       .agents/plans/2026/2026-12-feat-step10-deploy-watch/*|\
       .agents/plans/2026/2026-12-chore-agent-fleet-cleanup/*|\
+      .agents/plans/2026/2026-12-ad-309-chore-dep-mgr-fine-tune/*|\
       .agents/plans/2026/2026-12-ad-308-chore-fine-tune/*|\
+      .agents/plans/2026/2026-12-ad-306-bug-renovate-sweep-envelope-fix/*|\
+      .agents/plans/2026/2026-12-chore-reconcile-must-call-context/*|\
+      charts/hivetools/*|charts/langfuse/*|charts/supabase/*|\
+      .agents/plans/2026/2026-12-ad-310-chore-deploy-coord-handoff/*|\
       tests/*) return 0 ;;
       *) return 1 ;;
     esac
@@ -1168,8 +1173,8 @@ fi
     || fail "c11[cf-124 C01, re-pinned cf-178 C02]: no nothing-checked default passage naming the blank default (merged kickoff first, Final Review last — the eight-name D16/OQ2 loop as re-ruled)"
   python3 "$TMP/window.py" --ci "$SKILL_GEN" 400 'opt-in' 'Single Session' \
     || fail "c11[cf-124 C01, re-pinned AD-296 C05/Q15]: the OPT-IN sentence (Single Session — Deployment JOINED the default per Q15) is missing or was rewritten"
-  grep -qE 'Human in the Loop.*`Planning` \| `Final Review` \| `Deployment`' "$SKILL_GEN" \
-    || fail "c11[cf-124 C01, re-pinned AD-296 C05]: the Human in the Loop checklist does not name the three stop points (Planning | Final Review | Deployment — the 11-name mirror is trimmed)"
+  grep -qE 'Human in the Loop.*`Research` \| `Planning` \| `Final Review` \| `Deployment`' "$SKILL_GEN" \
+    || fail "c11[cf-124 C01, re-pinned AD-309 C02]: the Human in the Loop checklist does not name the corrected stop-set roster (Research | Planning | Final Review | Deployment — Q1, owner)"
   # cf-106 C02 AC2 pinned a Model(s) DEFAULT SELECTION here; cf-178 C02/D18
   # moved the posture — the rule provisions four UNCHECKED options and the
   # blank-Model(s) route is pipeline-models' alone. Source and mirror are

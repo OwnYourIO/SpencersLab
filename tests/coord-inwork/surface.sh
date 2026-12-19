@@ -443,7 +443,7 @@ want_order = ["agent-plan", "agent-test", slot, codeslot, "agent-review", "agent
               # AD-296 C12: the dependency manager's request-only launch row
               # rides the roster tail, after the deploy slot (twin of gate.sh
               # t17's want_order — keep in step).
-              "agent-dependency-manager"]
+              "agent-dep-mgr"]
 dups = sorted({r for r in subs if subs.count(r) > 1})
 missing, extra = sorted(set(want_order) - set(subs)), sorted(set(subs) - set(want_order))
 if missing or extra or dups:

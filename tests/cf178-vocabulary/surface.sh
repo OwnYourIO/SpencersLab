@@ -166,7 +166,7 @@ def lists():
     art = artifact_checklists(artifact(mod))
     homes["artifact Lifecycle"] = art.get("Lifecycle")
     homes["artifact HITL"] = art.get("Human in the Loop")
-    hitl = ["Planning", "Final Review", "Deployment"]  # AD-296 C05: the 3-item stop set replaces the 11-name mirror
+    hitl = ["Research", "Planning", "Final Review", "Deployment"]  # AD-309 C02 (Q1, owner): the corrected 4-item stop set — AD-296 C05's three plus Research
     for label, got in homes.items():
         want_list = hitl if "HITL" in label else LIFECYCLE
         if got != want_list:
@@ -292,7 +292,7 @@ if want v1; then
     [ -f "$f" ] || fail "V1[AC1]: $f missing (harness fault)"
   done
   CF178_PROVISION="$PROVISION" python3 "$TMP/vocab.py" "$BOARDS_SRC" "$BOARDS_GEN" lists \
-    || fail "V1[AC1/AC2]: the Lifecycle/HITL enumerations do not all parse to the ruled lists (designed red until C05: 12 with the merged kickoff + reinstated Pre/Post Plan Research, HITL = the 3-item stop set (AD-296 C05) — boards source+mirror, provision-board.py via LIFECYCLE_ITEMS + a separate HITL_ITEMS, and the artifact move as ONE generation)"
+    || fail "V1[AC1/AC2]: the Lifecycle/HITL enumerations do not all parse to the ruled lists (designed red until AD-309 C02: 12 with the merged kickoff + reinstated Pre/Post Plan Research, HITL = the corrected 4-item stop set (AD-309 C02, Q1: Research/Planning/Final Review/Deployment) — boards source+mirror, provision-board.py via LIFECYCLE_ITEMS + a separate HITL_ITEMS, and the artifact move as ONE generation)"
 
   # AD-296 C05: `Bucket: ` is banned on the engine/artifact/backfill surfaces —
   # the label family is Pipeline: now; a surviving Bucket: string is the drift.

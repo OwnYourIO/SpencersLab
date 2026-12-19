@@ -131,13 +131,11 @@ def sanctioned(r):
             # role contracts that are not its own) ride the delta too.
             or "pipeline-role" in res
             # AD-296 C13 (coord ruling 2026-12-18): the merge catch-up tail —
-            # the SANCTIONED local-main-ref spelling pair. AD-308 C02 (owner
-            # instruction 2026-12-18) extends the tail to the current-base
-            # shape: the two origin/main spellings join the sanctioned set;
-            # every OTHER merge target (origin/dev, a feature branch) stays
-            # denied by the floor.
+            # the SANCTIONED local-main-ref spelling pair, joined by the
+            # owner fifth-round ruling's origin/main re-allow pair (every
+            # OTHER base form stays denied).
             or res in ("git merge main*", "git * merge main*",
-                       "git merge origin/main*", "git * merge origin/main*")
+                       "git merge origin/main", "git * merge origin/main")
             # AD-310: the deploy watcher's message leg to its parent coord —
             # the fuser hand-back pair, exact spellings only (get verifies the
             # parent id, post delivers the hand-back prompt); any other api
@@ -187,7 +185,7 @@ if want t2; then
     'shell|git merge origin/dev|deny' \
     'shell|git merge ad-296-ticket-branch-feature|deny' \
     'shell|git pull origin main|notallow' \
-    || fail "t2[AC4]: agent-deploy's push/merge verdicts drifted — ticket-branch push/force allowed, main push denied in every spelling (the force allow must be inexpressible against main: deny rows ordered AFTER the force allow), and the AD-296 C13 merge tail admits the SANCTIONED local-main-ref spellings; AD-308 C02 (owner instruction 2026-12-18) extends it to the origin/main base shape, so BOTH the local-main and origin/main spellings answer allow while the floor's merge denies still refuse every other merge target (origin/dev, a feature branch stay deny)"
+    || fail "t2[AC4]: agent-deploy's push/merge verdicts drifted — ticket-branch push/force allowed, main push denied in every spelling (the force allow must be inexpressible against main: deny rows ordered AFTER the force allow), and the merge tail admits the SANCTIONED local-main-ref spelling pair PLUS the owner fifth-round origin/main re-allow (git merge main* + git merge origin/main — and the git -C form via the wildcard spelling — allow after the floor's merge denies; every other base form stays denied)"
   # agent-dev: NO push row at all — every push spelling is not-allow.
   python3 "$TMP/policy.py" "$ADEV" \
     'shell|git push origin ad-296-ticket-branch|notallow' \

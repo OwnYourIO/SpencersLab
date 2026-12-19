@@ -1,0 +1,322 @@
+{
+  "feature": "2026/2026-12-ad-309-chore-dep-mgr-fine-tune",
+  "plan_status": "complete",
+  "coord_session": "ses_d74e29060ffekwVygaC3teXdx5",
+  "test_session": "ses_d74d9a4e9ffedWoChhwaQ9SA07",
+  "pr_list": [
+    { "number": 430, "branch": "ad-309-chore-dep-mgr-fine-tune", "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/430", "opened_by": "agent-test", "state": "open", "head_sha": "0799151e0", "ci": "both runs success on head sha (readonly-forgejo read-back)" }
+  ],
+  "current_wave": 1,
+  "updated_at": "2026-12-18T15:07:00-07:00",
+  "kickoff": {
+    "slug": "ad-309-chore-dep-mgr-fine-tune",
+    "type": "chore",
+    "variant": "agent-board-coord-pr",
+    "worktree": ".agents/worktrees/ad-309-chore-dep-mgr-fine-tune",
+    "branch": "ad-309-chore-dep-mgr-fine-tune",
+    "branch_minted_at": "f1be4340f0f58ba340ba3a64023bc24e47c293e1",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "session_model": null,
+    "resolved_models": {
+      "route": "inherited",
+      "plan": null,
+      "code": null,
+      "context": null
+    },
+    "models_note": "inherit — no model passed for any tier (Provider Local + blank Model(s) + dropdowns unset); session record carries no explicit model",
+    "priority": { "raw": null, "class": "default" },
+    "interactive": "Real Time",
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "card": "exZi8JS4h5AxnrRZj",
+    "cardNumber": 309,
+    "claim": {
+      "set_id": "e6198322-11c7-4c71-8adf-3e01afd682c2",
+      "pipelines": null
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d74cfa289ffe9qQDoq7EyaI6L9",
+      "review_session": "ses_d74c1a26fffe75okX2kDR3AWD9",
+      "last_verdict": "APPROVED (review round 1; review notes in chunks/C01.md)",
+      "handoffs": [{
+        "session": "ses_d74cfa289ffe9qQDoq7EyaI6L9",
+        "role": "dev",
+        "status": "DONE",
+        "commit": "b6ae58928",
+        "commands_run": "grep zero-hits AC1 pass; rulesync generate x2 + --check pass; aislop ci --changes pass; agent-perms A25 pass; agent-dep-mgr G1-G7 pass; cf178-loops pass; kickoff-branch pass; ad296-questions/cf178-pr-lane/session-origin pass; era-reds routed to test session (repaired in 03082e951)"
+      }, {
+        "session": "ses_d74c1a26fffe75okX2kDR3AWD9",
+        "role": "review-chunk",
+        "status": "DONE",
+        "verdict": "APPROVED",
+        "findings": "minor-1: cf197 t5 crashes under default locale (sort/comm collation inversion agent-dep-mgr vs agent-deploy; LC_ALL=C completes) → silent test-session repair; minor-2: plan Commands AC1 note should exclude the tests/ era-gate fixtures (14 current hits) — recorded in DECISIONS.md; owner leg: loopFingerprint re-approval"
+      }]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d74bc2768ffeYX5hLzDCSNBHDr",
+      "review_session": "ses_d74ad01b0ffeOkzsHBwzwFDrhr",
+      "last_verdict": "APPROVED (review round 1; review notes in chunks/C02.md; c08 w7 validation-at-fault repaired mid-review by the test session, e1bcf7bb9)",
+      "handoffs": [{
+        "session": "ses_d74bc2768ffeYX5hLzDCSNBHDr",
+        "role": "dev",
+        "status": "DONE",
+        "commit": "dc6bf8236",
+        "commands_run": "rulesync generate x2 + --check pass; provision dry-run reports corrected 4-item HITL set naming board-rules-v12.99-hitl-corrected.json; five designed reds green (V1/t3/N2/c11/c9); AC1/AC3 greps pass; hitl-trim untouched; aislop 0 errors 2 pre-existing warnings on provision-board.py"
+      }, {
+        "session": "ses_d74ad01b0ffeOkzsHBwzwFDrhr",
+        "role": "review-chunk",
+        "status": "DONE",
+        "verdict": "APPROVED — all seven ACs met; failures found all attributed elsewhere (cf194 ratchet + c05/c06 pre-existing on main, apply-readback a1 live-board drift cf-259 leg, c08 w7 repaired mid-review)"
+      }]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d74b3c513ffe2oxz7U8cQyPwZ6",
+      "review_session": "ses_d74ad01afffeLTRis0LdyK7x4G",
+      "last_verdict": "APPROVED (review round 1; review notes in chunks/C03.md; one nit — coord-side verbatim sentence, non-blocking, future prose pass)",
+      "handoffs": [{
+        "session": "ses_d74b3c513ffe2oxz7U8cQyPwZ6",
+        "role": "dev",
+        "status": "DONE",
+        "commit": "c58bd5094",
+        "commands_run": "agent-narratives N19 green (all 19 ok); rulesync generate x2 + --check pass; agent-dep-mgr G1-G7 pass; ad-309 t2/t3/t5 pass (t1/t4 are C04's); agent-perms/cf178-loops/cf178-vocabulary/ad296-questions pass; aislop 0/0"
+      }, {
+        "session": "ses_d74ad01afffeLTRis0LdyK7x4G",
+        "role": "review-chunk",
+        "status": "DONE",
+        "verdict": "APPROVED — no blockers/majors/minors; one nit (coord-side verbatim sentence); deferred routing note: cf194 c08 w7 lacks a sanctioned-edit ledger for the C02 artifact → mechanical repair to the test session"
+      }]
+    },
+    "C04": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d74a8824fffeeFPR7ABnSLJVkG",
+      "review_session": "ses_d74a35490ffehRiJIju8YN3XKh",
+      "last_verdict": "APPROVED (review round 1; no blockers/majors/minors; review notes in chunks/C04.md; review scoped to the frozen 57fe7acb7 diff — the parallel C04b commit moved HEAD mid-review, reddening two scope-ledger arms on the plugin path, not a C04 fault)",
+      "handoffs": [{
+        "session": "ses_d74a8824fffeeFPR7ABnSLJVkG",
+        "role": "dev",
+        "status": "DONE",
+        "commit": "57fe7acb7",
+        "commands_run": "rulesync generate x2 + --check pass; ad-309 t1/t2/t3/t5 pass; t4 boards leg FAIL = faulty harness (repaired in f7aafc605); agent-narratives/cf178-vocabulary/cf178-loops/agent-perms/rulesync-surface pass; aislop score 100"
+      }, {
+        "session": "ses_d74a35490ffehRiJIju8YN3XKh",
+        "role": "review-chunk",
+        "status": "DONE",
+        "verdict": "APPROVED — every AC met; routing note: the .opencode/plugin/dep-mgr-posture/index.ts admit for wekan-mcp t6/t14 + rulesync-surface c8 scope ledgers goes to the test session alongside C04b's review"
+      }]
+    },
+    "C04b": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d74a3548effexwl7MZvR5tWfFA",
+      "review_session": "ses_d749c1255ffeZuCnCwHH0NeoyB",
+      "last_verdict": "APPROVED (review round 1; all four ACs met; review notes in chunks/C04b.md; routing note: card-runner-block b11 pre-existing on main → standing-red ledger)",
+      "handoffs": [{
+        "session": "ses_d74a3548effexwl7MZvR5tWfFA",
+        "role": "dev",
+        "status": "DONE",
+        "commit": "8c8877c0a",
+        "commands_run": "node --test dep-mgr-posture 4/6 pre-repair (degrade arms faulty — repaired in 5f48a1854, 6/6 after); pinned tsc pass (TS2307 cleared); aislop 100/100"
+      }, {
+        "session": "ses_d749c1255ffeZuCnCwHH0NeoyB",
+        "role": "review-chunk",
+        "status": "DONE",
+        "verdict": "APPROVED — AC1 context-hook-only, AC2 exact-key injection, AC3 never-throw degrade, AC4 zero permission rows; plugin-lane laws clean; three cite pointers resolve to real C04 sections"
+      }]
+    },
+    "C05": {
+      "status": "done",
+      "wave": 4,
+      "depends_on": ["C01"],
+      "owner_directive": "fourth round 2026-12-18 — agent-deploy checklist item (branch must not conflict with main; agent addresses conflicts) + the coord-pattern merge re-allow row on agent-deploy's floor so the duty is executable; then a FRESH agent-deploy launch runs the prepared catch-up recipe (STATE catch_up_merge.recipe)",
+      "dev_rounds": 1,
+      "review_rounds": 0,
+      "dev_session": "ses_d747e25c8ffeBMIMrwBvohLOEa",
+      "last_verdict": "DONE (commit 89481e1ed) — checklist item landed; the re-allow row needed NO edit: it already exists byte-for-byte (AD-296 C13, commit 8824643cf via PR #419), pinned by tests/agent-deploy t1/t2 to the local-main-ref spelling `git merge main` — `git merge origin/main` and every other base form deliberately stay denied per the 2026-12-18 coord ruling; agent-perms A25 green (28 ok)",
+      "handoffs": [{
+        "session": "ses_d747e25c8ffeBMIMrwBvohLOEa",
+        "role": "dev",
+        "status": "DONE",
+        "commit": "89481e1ed",
+        "commands_run": "rulesync generate x2 + --check pass; agent-perms 28 ok; agent-dep-mgr 7 ok; cf178-loops 6 ok; agent-deploy 8 ok (t1/t2 pin the merge tail); aislop 0/0"
+      }]
+    },
+    "C05b": {
+      "status": "done",
+      "wave": 4,
+      "depends_on": ["C01"],
+      "owner_ruling": "fifth round 2026-12-18 — floor amended: `git merge origin/main` re-allow alongside the local-main-ref pair (DECISIONS.md carries the ruling)",
+      "dev_rounds": 1,
+      "review_rounds": 0,
+      "dev_session": "ses_d747950bcffeAtICb6YYMECsBx",
+      "last_verdict": "DONE (commit a3465117d) — exact-spelling rows mirrored to the test session's pin; canonical floor byte-identical (A25 green); t1/t2 green (the test session's re-pin was already in the tree, carried in the commit); matrix untouched per the brief's fallback (no sole-spelling sentence exists); catch-up now executable in-repo",
+      "handoffs": [{
+        "session": "ses_d747950bcffeAtICb6YYMECsBx",
+        "role": "dev",
+        "status": "DONE",
+        "commit": "a3465117d",
+        "commands_run": "rulesync generate x2 + --check pass; agent-perms 28 ok; agent-deploy 8 ok (t1/t2 green); cf178-loops 6 ok; aislop 0/0",
+        "open_questions": "foreign uncommitted modification on tests/cf178-pr-lane/surface.sh appeared mid-run — ownership to confirm before the branch pushes"
+      }]
+    }
+  },
+  "review_full": {
+    "session_round_1": "ses_d74963355ffenEvKxaE394Cy4V",
+    "session_round_2": "ses_d748d2ed4ffeC51LzogjcpekRw",
+    "round_1": "BLOCKED — validation_at_fault on session-origin s4 + kickoff-branch m4 (incomplete era-gates); whole-plan judgment: goal met, zero chunk-level findings",
+    "round_2": "APPROVED — repairs 7461d8d8d confirmed (test files only, shape-gate class, no assertion loosened), CHUNK_BASE ritual honored, full suite green beyond the standing ledger; verdict appended to all five chunk files",
+    "final_verdict": "APPROVED"
+  },
+  "deploy_watcher": {
+    "session": "ses_d74877d83ffeatbgL6TiGtWrfE",
+    "status": "NEEDS_INFO (route-back: catch-up duty)",
+    "push": "7461d8d8d..3816f2cb7 pushed, ls-remote verified",
+    "pr_update": "#430 PATCHed to final-state body (title + what-shipped + 7 ticked Open questions + 11 Friction lines + footer + lineage), read back",
+    "ci": "VERIFIED — #2171 quality-gate + #2172 drift both success on head 3816f2cb7",
+    "route_back": "branch 10 commits behind origin/main (5aaa8e313), mergeable:false; catch-up = merge main into the branch, rename-aware on tests/agent-dependency-manager → tests/agent-dep-mgr; no git-merge row on agent-deploy — routed to dev (second implementer, AD-296 Q3)"
+  },
+  "catch_up_merge": {
+    "status": "COMPLETE — merge commit 71e90ade2, PR #430 mergeable: TRUE, both CI runs green on the head sha; branch catch-up-complete",
+    "watcher_round_2": {
+      "session": "ses_d7474793cffeuuQSEK8HL0SOyV",
+      "status": "NEEDS_INFO (route-back: tests/** edit deny)",
+      "resolved": "agent-deploy.md keeps OUR exact-spelling C05b tail (AD-308's wildcard variant dropped — same grant, exact spelling per ruling); permissions.md keeps MAIN's two row texts under agent-dep-mgr; mirrors regenerated green; validations green for everything the floor allows (rename grep, A25 subset, cf178-vocabulary, ad-309, cf178-loops, session-origin, kickoff-branch)",
+      "blocked": "5 test files UU behind the tests/** deny — exact union resolutions handed over: agent-board-coord trio keep BOTH folder lines; agent-deploy t1 hunk = our exact pair + their AD-310 api clause; t2 hunk = their assertion valid against our rows; cf178-pr-lane = union of both strip sets",
+      "pre_existing_gap": "tests/agent-dep-mgr G2 MERGE_TAIL red at branch tip 80affcdcb — C05b re-pin touched only tests/agent-deploy; test session adds the exact-spelling pair beside the wildcard pair"
+    },
+    "dev_result": "BLOCKED — dev's floor denies `merge *` with no exception re-allow; merge-tree precomputed: tree a18c4530, TWO conflicts only (.rulesync + .opencode mirrors of agents-sync permissions.md, one hunk each), everything else auto-merges incl. the rename-vs-modify test path",
+    "coord_result": "permission.rejected on `git merge origin/main` and bare `git merge` — the coord family's claimed merge exception does not survive the live matcher; fetch-into-main refused (main checkout holds it); denial honored, no bypass probed",
+    "recipe": "SANCTIONED SPELLING (C05 finding — tests/agent-deploy t1/t2 pin it): from the ticket worktree `git fetch origin` (remote-tracking only), verify local main == origin/main (5aaa8e313; if stale and not updatable from the worktree — the main checkout holds the branch — REPORT, never merge a stale base), then `git merge main` (the `git merge main*` allow tail; `git merge origin/main` stays denied by design) → resolve the ONE hunk in .rulesync/skills/agents-sync/references/permissions.md keeping MAIN's two row texts (deploy row with the AD-310 message-leg pair; dep-mgr row with the MINUS-note) under THIS branch's row name agent-dep-mgr → rulesync generate x2 + --check (regenerates the .opencode mirror) → rename grep + agent-perms + agent-dep-mgr + cf178-vocabulary + ad-309 suites (CHUNK_BASE on session-origin/kickoff-branch) → commit `AD-309: catch-up — base merged into ticket branch` with Card: AD-309 trailer → push the branch → re-read mergeable (expect true). PR merge stays human-owned."
+  },
+  "blocked": [],
+  "deferred": [],
+  "plan_handoff": {
+    "session": "ses_d74e0adefffeEX8KXj5HBDnSet",
+    "status": "DONE",
+    "round_2": {
+      "files_changed": [
+        "2026-12-18-chore-dep-mgr-fine-tune.md",
+        "STATE.json",
+        "DECISIONS.md",
+        "chunks/C02.md",
+        "chunks/C03.md",
+        "chunks/C04.md",
+        "chunks/C04b.md (new)"
+      ],
+      "commands_run": [
+        "python3 json.load STATE.json => pass (valid, plan_status approved, chunks C01/C02/C03/C04/C04b)",
+        "grep PLACEHOLDER/best-guess sweep => pass (only owner-owned Q11 references and the Q6 answer's history remain)"
+      ],
+      "deviations": "C04b added per the research's rank-2 recommendation; the rank-4 permission-evaluate hard block deliberately left as the owner's follow-up call",
+      "verdict": "DONE — plan_status approved; HITL Planning unchecked so no approval pause; open_questions none"
+    },
+    "files_changed": [
+      ".agents/plans/2026/2026-12-ad-309-chore-dep-mgr-fine-tune/2026-12-18-chore-dep-mgr-fine-tune.md",
+      ".agents/plans/2026/2026-12-ad-309-chore-dep-mgr-fine-tune/STATE.json",
+      ".agents/plans/2026/2026-12-ad-309-chore-dep-mgr-fine-tune/DECISIONS.md",
+      ".agents/plans/2026/2026-12-ad-309-chore-dep-mgr-fine-tune/FRICTION.md",
+      ".agents/plans/2026/2026-12-ad-309-chore-dep-mgr-fine-tune/chunks/C01.md",
+      ".agents/plans/2026/2026-12-ad-309-chore-dep-mgr-fine-tune/chunks/C02.md",
+      ".agents/plans/2026/2026-12-ad-309-chore-dep-mgr-fine-tune/chunks/C03.md",
+      ".agents/plans/2026/2026-12-ad-309-chore-dep-mgr-fine-tune/chunks/C04.md"
+    ],
+    "commands_run": [
+      "grep -rn agent-dependency-manager (full repo survey => 38 live files + dated history enumerated) => pass",
+      "rulesync source/skill/test pin survey => pass",
+      "python3 json.load STATE.json => pass"
+    ],
+    "open_questions": "Q1-Q7 answered by user in the batched round (QUESTIONS.md); research round reported",
+    "next_suggested": "plan relaunched with the answers + RESEARCH.md for rework; HITL Planning unchecked so no approval pause — straight to approved after rework"
+  },
+  "research": {
+    "session": "ses_d74deb64bffeOX3yslxsZY0hS2",
+    "rounds": 1,
+    "split_record": "one round — item 3's ask is a single mechanism question (deterministic PR-CI forcing); no split needed",
+    "files": ["RESEARCH.md"],
+    "status": "DONE",
+    "friction": "pipeline-push-pr's 'list-by-head read' names a parameter list_repo_pull_requests does not have — client-side-filter spelling recorded in RESEARCH.md contradictions"
+  },
+  "test_handoff": {
+    "session": "ses_d74d9a4e9ffedWoChhwaQ9SA07",
+    "status": "DONE",
+    "commit": "0799151e0",
+    "first_pr": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/430",
+    "verdicts": "expected-red: 16 suite arms + dep-mgr-posture ERR_MODULE_NOT_FOUND + pinned tsc TS2307 (absent plugin); green at base: cf178-loops, kickoff-branch, ad-309 t2/t3/t5; missing-red: none; pre-existing on main: cf197 t17 (boards size ratchet — never attribute to C02); environmental: gate.sh t14 flags the untracked coord plan folder (coord bookkeeping commit carries it)",
+    "uncommitted_for_coord_commit": ["test_results.json", "PR-body.json"],
+    "repair_round": {
+      "status": "DONE",
+      "commit": "03082e951",
+      "repaired": ["wekan-mcp t4 era-gate", "ad-298 t5/t9 rename shape-gate", "ad-298 t8 base-side frontmatter read", "session-origin s4", "kickoff-branch m4/fleet ladder"],
+      "standing_reds": "coord-inwork i4/i5 red on main AND branch with CHUNK_BASE set — pre-existing, treat as standing red; gate t14 own-plan-folder admit (coord D9 leg); ad-298 t9 provision-board.py freeze left frozen deliberately — C02's engine edit is a future collision routing as its own repair",
+      "pushed": "git push verified ls-remote 03082e951; PATCH /pulls/430 read-back ok; both CI runs success on head sha",
+      "repair_round_2": {
+        "status": "DONE",
+        "commit": "c49d8de21",
+        "repaired": ["cf197 t5 locale crash (LC_ALL=C on the sort+comm pairs)", "gate.sh t14 / agents-md c7 / rulesync-surface c8 own-plan-folder admit for this ticket's folder"],
+        "not_repaired": "cf197 t20 pre-red on main with the same added-set minus the rename's name — frozen-audited-revision reconciliation is a different ticket's routing, reported not swallowed",
+        "pushed": "ls-remote c49d8de21 verified; PR #430 open, no PATCH needed; both CI runs success on the new head"
+      },
+      "repair_round_3": {
+        "status": "DONE",
+        "commit": "303155a93",
+        "repaired": ["checklist-cutover t6/t7/t8 + ARTIFACT pointer → corrected roster/new artifact", "four schema fixtures' HITL extras (surgical text edit; drift fixture untouched)", "wekan-board-provision f4 sha256 re-measurement (suite precedent)", "ad-298 t9 freeze era-gate on the sanctioned C02 engine edit", "ad296-final N5 historical-touch leg (files absent at base filtered)"],
+        "not_repaired": "ad296-final N6 identity leg — pins ad-296's own minted slug, fails identically on main, unfixable off its branch by design — standing red",
+        "pushed": "ls-remote 303155a93 verified; PR #430 open; both CI runs success on the new head"
+      },
+      "repair_round_4": {
+        "status": "DONE",
+        "commit": "e1bcf7bb9",
+        "repaired": ["cf194 c08-create-defaults w7 sanctioned-edit ledger — the two C02-sanctioned paths (board-rules-v12.99-hitl-corrected.json + its README lineage row) join as exact paths; every other charts/** path still flags (control echo verified)"],
+        "note": "the review's cited file name c08-boards-manifest.sh does not exist — the w7 arm ships in c08-create-defaults.sh, same suite; confirmed landed green by the C02 reviewer mid-review",
+        "pushed": "ls-remote e1bcf7bb9 verified; PR #430 open; both CI runs success on the new head"
+      },
+      "repair_round_5": {
+        "status": "DONE",
+        "commit": "f7aafc605",
+        "repaired": ["ad-309 t4 boards leg: finditer over ALL Test Writing matches, row identified by its opening session sentence — criterion unchanged; t4 green on the landed C04 text, full ad-309 suite 5 ok (t1/t4 flipped green with C04)"],
+        "pushed": "ls-remote f7aafc605 verified; PR #430 open; both CI runs success on the new head"
+      },
+      "repair_round_6": {
+        "status": "DONE",
+        "commit": "5f48a1854",
+        "repaired": ["dep-mgr-posture.test.ts degrade arms wrapped with withSeen (ctx param widened to `object`) — suite 6/6 green on C04b's 8c8877c0a; pinned tsc rc=0 (TS2307 cleared with the plugin landing)"],
+        "pushed": "ls-remote 5f48a1854 verified; PR #430 open; both CI runs success on the new head"
+      },
+      "repair_round_7": {
+        "status": "DONE",
+        "commit": "c1c46cdbb",
+        "repaired": ["scope-ledger admit for .opencode/plugin/dep-mgr-posture/index.ts — gate t14, rulesync-surface c8, agents-md c7 (the D40 coherence trio; c7 admitted beyond the two named walkers because it flags the same path); control grep confirms other plugin paths still flag"],
+        "pushed": "ls-remote c1c46cdbb verified; PR #430 open; both CI runs success on the new head"
+      },
+      "repair_round_8": {
+        "status": "DONE",
+        "commit": "7461d8d8d",
+        "repaired": ["session-origin s4 body proof + kickoff-branch m4 diff-shape classifier — rename-era shape gates before the AD-296/ad273 rungs (the review-full's validation_at_fault pair); both suites pass under the TRUE chunk base"],
+        "measurement_law": "both suites default BASE=HEAD (CHUNK_BASE unset) so a bare run trivially passes the renamed coord files — every future verdict on these two suites MUST set CHUNK_BASE=$(git merge-base main HEAD)",
+        "pushed": "ls-remote 7461d8d8d verified; PR #430 open; both CI runs success on the new head"
+      }
+    }
+  }
+}

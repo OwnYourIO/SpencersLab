@@ -1,0 +1,80 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-18T15:20:00-07:00, from get_card_details via agent-board-coord-pr (ses_d74e29060ffekwVygaC3teXdx5)
+# writer: agent-board-coord-pr   role: claimed card of this run
+# note: deployed :v162 build predates cf-169 — the payload carries no comments/
+# attachments block; comments render empty here and must be read via list_comments.
+id: exZi8JS4h5AxnrRZj
+card_number: 309
+title: "agent-dep-mgr fine tune: rename, PR-CI test posture, research-HITL notes, branch discipline"
+description: |
+  Owner directive round, 2026-12-18 — agent-dependency-manager fine tune. Seven items:
+
+  **1. Rename:** `agent-dependency-manager` → `agent-dep-mgr` EVERYWHERE (agent definition sources + generated surfaces, AGENTS.md mentions, the `renovate-followup` loop file, pipeline-role-dependency, boards skill, gates — every surface that names it).
+
+  **2. HITL steps for dep-mgr runs:** use the Deployment and Research HITL steps. FLAGGED TENSION: the live Human in the Loop roster is the three-item stop set (Planning/Final Review/Deployment — AD-296 C05); there is no Research HITL item to check. The run reconciles the doctrine (treat Research as a direction-setting stop, and record what the board-side checklist artifact needs — owner-applied, never agent-mutated) and asks only if genuinely unsure.
+
+  **3. Test-agent posture change:** the test agent on dep-mgr runs currently WRITES tests; instead it should CREATE the PR (if none exists) or CHECK the existing PR for whether tests pass on it (PR CI as the verification). The coord runs ONE dedicated research round investigating how to force the agent to do that DETERMINISTICALLY — e.g. a prehook; the data would have to come from Forgejo (Actions CI state).
+
+  **4. Note for card-creating agents:** check the Research HITL step when the human is asking for research to set the direction of the project further.
+
+  **5. Research findings sharing:** when research is part of regular processing, the coord shares a brief overview of findings + which recommendations were taken because of it. When the Research HITL gate is stopped: produce a COMPLETE overview of findings with links to relevant resources, as a message to the user in the session AND on the PR if it's open. Do NOT open a PR to post findings.
+
+  **6. dep-mgr branch discipline:** all work on the assigned branch if given one; post to the PR it is working on. The only exception: a change to the renovate config file (renovate.json) — the run reconciles the exact shape of that exception, asking if unclear.
+
+  **7. Update-recommendation close-out:** if the recommendation is to update, the agent posts ONLY the comment to the PR, then abandons all context and archives the branch, worktree and session.
+
+  **8. Correct the Human in the Loop roster (owner, 2026-12-18):** the cards carry MORE HITL items than the current three-item stop set (the live mirror roster runs to eleven); the roster must be corrected — prune some of them, and **Research is one that WILL be used** as a stop. The run defines the corrected pruned stop-set roster (which items survive, which are pruned), reconciles the /boards skill's roster doctrine to it, and records the board-side checklist-artifact change for the owner to apply (never agent-mutated).
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -32
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "slug": null
+  "Priority": null
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Max sessions": null
+  "Provider": null
+sessions_stack: []
+current_session: null
+checklists:
+  - id: QtHcmkC7LxqZPTWTH
+    title: "Model(s)"
+    items: []
+  - id: hieyC49xErWJRbSbC
+    title: "Services"
+    items: []
+  - id: NBAiXCDBWTRFSa5z7
+    title: "Type"
+    items: []
+  - id: Aq74GoqGhZn3icby8
+    title: "Lifecycle"
+    items: []
+  - id: idEfysAAGCzcqWosL
+    title: "Human in the Loop"
+    items:
+      - title: "Deployment"
+        finished: true
+dependencies: []
+comments:
+  items: []
+  total: 0
+  overflow: 0
+  timestamps: unavailable
+attachments: []

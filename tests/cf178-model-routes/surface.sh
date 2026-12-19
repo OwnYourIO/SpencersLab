@@ -566,7 +566,7 @@ V1_PENDING = {"0-pipeline.md", "1-feature-generation.md", "2-dependency-map.md",
 EXPECTED = {
     "agent-board.md", "agent-board-coord-local.md", "agent-board-coord-pr.md",
     "agent-card-reconcile.md", "agent-coord-local.md", "agent-coord-pr.md",
-    "agent-dependency-manager.md",  # AD-296 C12's new lane
+    "agent-dep-mgr.md",  # AD-296 C12's new lane
     "agent-deploy.md", "agent-dev.md", "agent-explore.md", "agent-fuser.md", "agent-plan.md",
     "agent-research.md", "agent-review.md", "agent-test.md",
     # AD-296 C02: the standalone collapse — ask/code/code-pr/debug/dev-local/

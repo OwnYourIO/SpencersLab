@@ -75,7 +75,7 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-FIVE=(agent-coord-pr agent-board-coord-pr agent-deploy agent-dependency-manager)  # AD-296 C02/C03: the standalone code-pr and the agent-dev-pr/-deploy-pr push lanes retired with the collapses; AD-296 C12: the dependency manager joins the push-capable set (its curl + credential pair landed source AND mirror)
+FIVE=(agent-coord-pr agent-board-coord-pr agent-deploy agent-dep-mgr)  # AD-296 C02/C03: the standalone code-pr and the agent-dev-pr/-deploy-pr push lanes retired with the collapses; AD-296 C12: the dependency manager joins the push-capable set (its curl + credential pair landed source AND mirror)
 PUSH_SRC=(); PUSH_GEN=()
 for n in "${FIVE[@]}"; do PUSH_SRC+=(".rulesync/subagents/$n.md"); PUSH_GEN+=(".opencode/agents/$n.md"); done
 DEPLOY=".rulesync/subagents/agent-deploy.md"
@@ -327,14 +327,13 @@ for dep, base, label in (
                                      for k in ("push", "force", "curl", "credential fill"))
                          # AD-296 C13 (coord ruling 2026-12-18): the deploy
                          # catch-up merge tail — the exact two sanctioned
-                         # local-main-ref spellings, never a blanket merge
-                         # keyword (the deny-floor merge rows and the
+                         # local-main-ref spellings plus the owner
+                         # fifth-round origin/main re-allow pair, plus the
+                         # AD-310 fuser hand-back api pair, never a blanket
+                         # merge keyword (the deny-floor merge rows and the
                          # dev/feature/pull/push-main denials stay denied).
-                         # AD-308 C02 (owner instruction 2026-12-18): the two
-                         # origin/main spellings join the sanctioned tail on
-                         # the same source/mirror parity.
                          and str(r.get("resource", "")) not in ("git merge main*", "git * merge main*",
-                                                                "git merge origin/main*", "git * merge origin/main*")
+                                                                "git merge origin/main", "git * merge origin/main")
                          # AD-310: the deploy watcher's message leg to its
                          # parent coord — the same exact two spellings its
                          # t1 sanctioned tuple admits (deploy-only; agent-dev

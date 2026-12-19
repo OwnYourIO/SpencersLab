@@ -622,6 +622,7 @@ if want c7; then
       .agents/plans/2026/2026-10-bug-board-coord-dev-boards-allow/*|\
       skills/wekan-mcp/*|skills/wekan-api/*|containers/wekan-mcp/*|skills/container-creation/*|.opencode/plugin/board""-context/*|\
       .opencode/plugin/card-runner/*|\
+      .opencode/plugin/dep-mgr-posture/*|\
       .opencode/plugin/question-notify/*|.agents/loops/*|\
       .agents/plans/2026/2026-10-cf-75-bug-wekan-mcp-skill/*|\
       .agents/plans/2026/2026-10-docs-wekan-mcp-arg-ergonomics/*|\
@@ -705,6 +706,11 @@ if want c7; then
       .agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/*|\
       .agents/plans/2026/2026-12-feat-step10-deploy-watch/*|\
       .agents/plans/2026/2026-12-chore-agent-fleet-cleanup/*|\
+      .agents/plans/2026/2026-12-ad-309-chore-dep-mgr-fine-tune/*|\
+      .agents/plans/2026/2026-12-ad-306-bug-renovate-sweep-envelope-fix/*|\
+      .agents/plans/2026/2026-12-chore-reconcile-must-call-context/*|\
+      charts/hivetools/*|charts/langfuse/*|charts/supabase/*|\
+      .agents/plans/2026/2026-12-ad-310-chore-deploy-coord-handoff/*|\
       .agents/plans/2026/2026-12-ad-308-chore-fine-tune/*) : ;;
       *) fail "c7: path outside C04's in-scope set: $p (base: $BASE; cf-124 plan-folder + cf-143 radiance + cf-55 chart-half + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits and cf-161 plan-folder admit and cf-159 C28 push-argocd comment-only admit in the union and cf-178 plan-folder admit and cf-178 C04 templates/STATE.json admit and the 2026-12-09 GitHub-Actions-retirement admits and cf-179 plan-folder + charts/ai-router chart-tree admits (C01 review M1, cf-143 radiance precedent) and cf-179 C03 custom-values/gpu leg admit (C03 review M1, cf-55 precedent) and cf-179 C06 services/monitoring dashboard-entry admit (C06 hand-back) and cf-179 C07 transition-runbook note admit (C07 carry) and cf-179 AM-17 owner-review renames admit (charts/litellm tree + monitoring dashboard delivery) and cf-179 AM-22 D38 CNPG-rail admits (pg-litellm.yaml + pg-litellm-secret.yaml umbrella templates) and cf-196 own-plan-folder + charts/wekan directory admit and cf-197 own-plan-folder + plans-root PERMISSIONS-INVENTORY.md admits and cf-205 C05 urgency design-note + cf-205 C15 transition-contract note admits on the cf-179 C07 per-file .agents/notes class and cf-205 own-plan-folder directory admit (the ticket's own folder, cf-196/cf-178 precedent) and cf-254 own-plan-folder directory admit (the ticket's own folder, same precedent) in the union and the cf-194 plan-folder admit and the feat-step10-deploy-watch plan-folder admit (the ticket's own folder, cf-196/cf-254 precedent), D40 three-walker coherence)" ;;
     esac
@@ -802,8 +808,11 @@ if want c9; then
       || fail "c9[cf-124 C01, re-pinned cf-178 C02]: $f's board-coord paragraph does not name the 12-item checklist (the generation the owner ruled on 2026-12-06)"
     python3 "$TMP/negwin.py" --ci "$f" 900 'default' 'nine default stage names' \
       || fail "c9[cf-124 C01, re-pinned AD-296 C05/Q15]: $f never pairs the blank default with the NINE default stage names (Deployment joins per Q15, superseding D16/OQ3)"
-    python3 "$TMP/negwin.py" --ci "$f" 900 'three-item' 'Human in the Loop' \
-      || fail "c9[AD-296 C05]: $f's board-coord paragraph does not name the three-item HITL mirror (Planning, Final Review, Deployment — the 11-name mirror is trimmed)"
+    python3 "$TMP/negwin.py" --ci "$f" 900 'stop set' 'Research' \
+      || fail "c9[AD-309 C02]: $f's board-coord paragraph does not pair the HITL stop set with Research (the corrected roster Research/Planning/Final Review/Deployment — Q1, owner)"
+    if grep -q 'three-item stop set' "$f"; then
+      fail "c9[AD-309 C02 AC1]: $f still states the three-item stop set as current — the corrected roster replaces it on every current-state surface"
+    fi
     python3 "$TMP/negwin.py" --ci "$f" 1200 'lifecycle' 'kickoff (rename + worktree)' \
       || fail "c9[cf-124 C01, re-pinned cf-178 C02]: $f's stage sentence never names the merged leading stage — the paragraph must show what the checklist starts with (the two separate leading gates are gone)"
     if grep -qE 'the 11-item checklist|the 13-item checklist|seven stages|nine-stage default|eight default stage names|eight-name default' "$f"; then

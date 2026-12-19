@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# AD-296 agent-dependency-manager surface suite (C12, G1-G7).
+# AD-296 agent-dep-mgr surface suite (C12, G1-G7).
 #
 # Pins chunks/C12.md "## Tests": the new agent + hidden role skill exist and
 # are rulesync-generated, permission parity with agent-deploy modulo the
@@ -21,13 +21,13 @@
 # Offline-deterministic: pure tree/parse + text pins.
 #
 # Usage:
-#   bash tests/agent-dependency-manager/surface.sh            # G1..G7
-#   bash tests/agent-dependency-manager/surface.sh G6         # subset
+#   bash tests/agent-dep-mgr/surface.sh            # G1..G7
+#   bash tests/agent-dep-mgr/surface.sh G6         # subset
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-ADM=".rulesync/subagents/agent-dependency-manager.md"
-ADM_GEN=".opencode/agents/agent-dependency-manager.md"
+ADM=".rulesync/subagents/agent-dep-mgr.md"
+ADM_GEN=".opencode/agents/agent-dep-mgr.md"
 DEP=".rulesync/subagents/agent-deploy.md"
 SKILL=".rulesync/skills/pipeline-role-dependency/SKILL.md"
 SKILL_GEN=".opencode/skills/pipeline-role-dependency/SKILL.md"
@@ -40,7 +40,7 @@ FAILED=0
 ok() { checks=$((checks + 1)); printf 'ok: %s\n' "$1"; }
 fail() { printf 'FAIL: %s\n' "$1" >&2; FAILED=1; exit 1; }
 
-TMP=$(mktemp -d /tmp/opencode/agent-dependency-manager-test.XXXXXX) || { echo "harness: mktemp failed" >&2; exit 2; }
+TMP=$(mktemp -d /tmp/opencode/agent-dep-mgr-test.XXXXXX) || { echo "harness: mktemp failed" >&2; exit 2; }
 trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
@@ -75,7 +75,7 @@ fi
 # --- G2: permission parity with agent-deploy + sanctioned delta (AC2) -----------------------------
 if want g2; then
   python3 - "$ADM" "$DEP" <<'PY' || \
-    fail "G2[AC2]: agent-dependency-manager's permissions diverge from agent-deploy's beyond the sanctioned delta (the global-renovate* add) — the delta is enumerated in the suite, never left to prose"
+    fail "G2[AC2]: agent-dep-mgr's permissions diverge from agent-deploy's beyond the sanctioned delta (the global-renovate* add) — the delta is enumerated in the suite, never left to prose"
 import re, sys, yaml
 
 def perms(p):
@@ -98,7 +98,7 @@ DELTA_ALLOW = [{"action": "edit", "resource": ".rulesync/subagents/**", "effect"
 fw = lambda r: r.get("action") == "skill" and "pipeline-role" in str(r.get("resource", ""))
 extra = [r for r in adm if r not in dep and not RENOVATE(r) and r not in DELTA_ALLOW and not fw(r)]
 if extra:
-    print(f"unsanctioned extra rows on agent-dependency-manager: {extra}"); sys.exit(1)
+    print(f"unsanctioned extra rows on agent-dep-mgr: {extra}"); sys.exit(1)
 # AD-296 review-full repair: C13's sanctioned merge catch-up tail
 # (git merge main* / git * merge main* allow) sits on agent-deploy ONLY —
 # the dependency manager has no merge duty, so the pair is a dep-side
@@ -107,6 +107,11 @@ if extra:
 # spellings — same dep-side delta.
 MERGE_TAIL = [{"action": "shell", "resource": "git merge main*", "effect": "allow"},
               {"action": "shell", "resource": "git * merge main*", "effect": "allow"},
+              # the owner fifth-round ruling landed the EXACT origin/main
+              # pair on agent-deploy (C05b); the AD-308 wildcard spellings
+              # stay listed for the parity they document.
+              {"action": "shell", "resource": "git merge origin/main", "effect": "allow"},
+              {"action": "shell", "resource": "git * merge origin/main", "effect": "allow"},
               {"action": "shell", "resource": "git merge origin/main*", "effect": "allow"},
               {"action": "shell", "resource": "git * merge origin/main*", "effect": "allow"}]
 # AD-310: the deploy watcher's two session-API message rows are deploy-ONLY —
@@ -275,7 +280,7 @@ def ffield(name):
     return mm.group(1).strip() if mm else None
 if ffield("enabled") != "false":
     print(f"enabled: {ffield('enabled')!r}, want false"); sys.exit(1)
-if ffield("agent") != "agent-dependency-manager":
+if ffield("agent") != "agent-dep-mgr":
     print(f"agent: {ffield('agent')!r}"); sys.exit(1)
 sched = ffield("schedule") or ""
 if len(sched.split()) != 5:
@@ -297,11 +302,11 @@ fi
 # --- G7: code-tier citation, no new route base (AC4 + brief M) ---------------------------------------------
 if want g7; then
   python3 - "$MODELS" <<'PY' || \
-    fail "G7[brief M]: pipeline-models does not cite agent-dependency-manager under the CODE tier, or a twelfth route base appeared — it rides route:code*/route:deploy* as the deploy agent does"
+    fail "G7[brief M]: pipeline-models does not cite agent-dep-mgr under the CODE tier, or a twelfth route base appeared — it rides route:code*/route:deploy* as the deploy agent does"
 import re, sys
 text = open(sys.argv[1]).read()
-if "agent-dependency-manager" not in text:
-    print("no agent-dependency-manager citation"); sys.exit(1)
+if "agent-dep-mgr" not in text:
+    print("no agent-dep-mgr citation"); sys.exit(1)
 bases = re.search(r"eleven bases[^)]*", text)
 if not bases:
     print("no eleven-bases grammar sentence"); sys.exit(1)
@@ -309,4 +314,4 @@ PY
   ok "G7[brief M]: code-tier citation present, grammar stays eleven bases"
 fi
 
-printf 'PASS: agent-dependency-manager checks (%d ok)\n' "$checks"
+printf 'PASS: agent-dep-mgr checks (%d ok)\n' "$checks"

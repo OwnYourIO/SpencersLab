@@ -642,6 +642,13 @@ C03_ROSTER_IN_ROWS = [{"action": "subagent", "resource": r, "effect": "allow"}
 norm = [p for p in norm if p not in C03_ROSTER_OUT_ROWS and p not in C03_ROSTER_IN_ROWS]
 c_cmp = [p for p in c_core if p not in C03_ROSTER_OUT_ROWS and p not in C03_ROSTER_IN_ROWS]
 b_cmp = [p for p in b_core if p not in C03_ROSTER_OUT_ROWS and p not in C03_ROSTER_IN_ROWS]
+# AD-309 C01 (owner ruling Q3): the rename swaps the launch row — same
+# sanctioned roster-swap class, projected out of BOTH sides.
+AD309_ROSTER_OUT_ROWS = [{"action": "subagent", "resource": "agent-dependency-manager", "effect": "allow"}]
+AD309_ROSTER_IN_ROWS = [{"action": "subagent", "resource": "agent-dep-mgr", "effect": "allow"}]
+norm = [p for p in norm if p not in AD309_ROSTER_OUT_ROWS and p not in AD309_ROSTER_IN_ROWS]
+c_cmp = [p for p in c_cmp if p not in AD309_ROSTER_OUT_ROWS and p not in AD309_ROSTER_IN_ROWS]
+b_cmp = [p for p in b_cmp if p not in AD309_ROSTER_OUT_ROWS and p not in AD309_ROSTER_IN_ROWS]
 hit = None
 for form in forms:
     want, i = splice(norm, form)
@@ -1193,6 +1200,10 @@ C03_ROSTER_IN = [
     {"action": "subagent", "resource": "agent-deploy", "effect": "allow"},
     {"action": "subagent", "resource": "dev", "effect": "allow"},
 ]
+# AD-309 C01 (owner ruling Q3): the rename swapped the launch row — project
+# the pair out before the fleet arithmetic, which grades everything else.
+b = [p for p in b if p != {"action": "subagent", "resource": "agent-dependency-manager", "effect": "allow"}]
+c = [p for p in c if p != {"action": "subagent", "resource": "agent-dep-mgr", "effect": "allow"}]
 removed = [p for p in b if p not in c]
 roster_out = [p for p in removed if p in C03_ROSTER_OUT]
 fleet_removed = [p for p in removed if p not in C03_ROSTER_OUT]
@@ -1221,10 +1232,10 @@ added = [p for p in c if p not in b]
 # this ticket ever ran that way, so it stays unexcused here and falls
 # through to the arithmetic ladder, fail-closed). A LIVE-minus-read mutant
 # (the gone control) lands in exactly that [W] shape and must die.
-# AD-296 C12: the dependency-manager launch row is a sanctioned addition on
+# AD-296 C12: the dep-mgr launch row is a sanctioned addition on
 # every base era (the row exists iff the lane does) — filtered out before the
 # fleet arithmetic, whose ladder is unchanged.
-C12_ADD = {"action": "subagent", "resource": "agent-dependency-manager", "effect": "allow"}
+C12_ADD = {"action": "subagent", "resource": "agent-dep-mgr", "effect": "allow"}
 rest = [p for p in added if p != C12_ADD]
 if rest not in ([], [READ_ROW], [READ_ROW, WRITE_ROW]):
     print("permission-row delta is %r, want none, or the sanctioned fleet additions (read row alone = cf-251 era; read+write pair in family order = addendum on a pre-grant base)" % rest)
@@ -1402,6 +1413,16 @@ PY
       ns=$(git diff --numstat "$BASE" -- "$f" | head -n 1 || true)
       add=$(printf '%s' "${ns:-0	0}" | cut -f1)
       del=$(printf '%s' "${ns:-0	0}" | cut -f2)
+      # AD-309 C01 rename-era admit (owner ruling Q3; the ad-298 t5/t9
+      # shape-gate class): the sanctioned rename's +2/-2 delta (frontmatter
+      # launch row + body roster bullet) has no geometry on this classifier;
+      # every changed line must carry the rename pair, any other delta still
+      # falls through to the rungs below.
+      if ! git diff --quiet "$BASE" -- "$f"; then
+        rename_bad=$(git diff -U0 "$BASE" -- "$f" | grep '^[+-]' | grep -v '^[+-][+-]' \
+          | grep -vc -e 'dependency-manager' -e 'dep-mgr' || true)
+        if [ "$rename_bad" = 0 ]; then continue; fi
+      fi
       # AD-296 C03 content-gate rung: the collapse's coord rewrite moves the
       # roster prose + Git section with the permission rows — no historical
       # geometry expresses it. The rung bounds the rewrite BY CONTENT: every

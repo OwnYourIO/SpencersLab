@@ -152,12 +152,12 @@ PLAN=".agents/plans/2026/2026-11-cf-126-feat-compaction-pipeline-sessions/2026-1
 # agent-card-reconcile does NOT join: N6's fail-closed leg freezes every entry
 # against the settled base and the reconciler was created post-fork (it would
 # trip the "absent at the settled base" guard by design); N12 owns its surface.
-# AD-296 C12: agent-dependency-manager joins the in-scope roster (the array
+# AD-296 C12: agent-dep-mgr joins the in-scope roster (the array
 # keeps its historical name); its source + mirror are C12's, so every N arm
 # that iterates this set grades the new body with the rest.
 PIPE11=(agent-coord-local agent-coord-pr agent-board-coord-local
         agent-board-coord-pr agent-plan agent-test agent-explore agent-research
-        agent-review agent-dev agent-deploy agent-dependency-manager)
+        agent-review agent-dev agent-deploy agent-dep-mgr)
 STAND4=(planner dev review admin)
 OUTSRC=(agent-board agent-fuser)
 SDLC=(0-pipeline 1-feature-generation 2-dependency-map 3-plan 4-tdd 5-write-code 6-review 7a-docs-user 7b-docs-dev)
@@ -172,11 +172,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18; do WANT["n$i"]=1; done
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19; do WANT["n$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^n([1-9]|1[0-8])$ ]] || fail "unknown check id '$a' (expected N1..N18)"
+    [[ "$lc" =~ ^n([1-9]|1[0-9])$ ]] || fail "unknown check id '$a' (expected N1..N19)"
     WANT["$lc"]=1
   done
 fi
@@ -441,9 +441,9 @@ DESC_FREE = {"agent-deploy", "agent-review", "planner", "review"}
 # pinned by tests/standalone-agents (S1-S11), not by a freeze against a base
 # they never existed in. Any OTHER absent-at-base name stays the fail-closed
 # guard above (a rename-and-recreate must not hide).
-# AD-296 C12: agent-dependency-manager joins the post-fork creation set (the
+# AD-296 C12: agent-dep-mgr joins the post-fork creation set (the
 # arm's own reason line demands owner re-adjudication for post-fork creation).
-POST_FORK_NEW = {"dev", "admin", "agent-dev", "agent-deploy", "agent-dependency-manager"}
+POST_FORK_NEW = {"dev", "admin", "agent-dev", "agent-deploy", "agent-dep-mgr"}
 # The only header C03 rules into the coord bodies; the gate below keeps it from
 # becoming a blanket allowance for every lane.
 SANCTIONED_H = {"## Callable subagents"}
@@ -805,7 +805,7 @@ if want n10; then
     [ "$c" = "$n_roster" ] \
       || fail "N10[cf-140 C16 AC2 + C17 + Q-A re-pin + AD-296 C02 + C12]: only $c/$n_roster sections in $side name card-runner as the mechanics home (designed red before C16 dev — the sweep is name+vocabulary-only, the contract is unchanged)"
   done
-  ok "N10[cf-140 C16 AC2, Q-A re-pin + AD-296 C02 + C12]: card-runner is the mechanics home in all 16 bodies (16/16 sources, 16/16 mirrors — C12 added agent-dependency-manager)"
+  ok "N10[cf-140 C16 AC2, Q-A re-pin + AD-296 C02 + C12]: card-runner is the mechanics home in all 16 bodies (16/16 sources, 16/16 mirrors — C12 added agent-dep-mgr)"
 fi
 
 # --- N11: RETIRED — the whole-body twin law (alias pairs, AC3) -------------
@@ -1064,6 +1064,60 @@ sys.exit(0 if (re.search(r"(?i)comment", sec) and re.search(r"(?i)card|handoff",
 PY
   fi
   ok "N18[AD-296 C08]: the comments-ride-handoffs law has one home (pipeline-conventions' read order) and the boards card-read law cites it (erase control bites)"
+fi
+
+# --- N19 [AD-309 C03]: the dep-mgr role doctrine — four named duties, cited ---
+# The dependency skill carries the four new sections (branch discipline with
+# the Q6-ruled renovate.json exception + ask-if-unclear, research findings
+# sharing, update-recommendation close-out with the Q5 never-close posture,
+# research-stop behavior); pipeline-role-coord carries the coord-facing
+# sharing duty as a CITE of the dependency skill, never a restatement.
+# DESIGNED RED until C03 dev lands the sections.
+if want n19; then
+  python3 - .rulesync/skills/pipeline-role-dependency/SKILL.md <<'PY' || fail "N19[AD-309 C03 AC1/AC2/AC3]: the dependency skill does not carry all four doctrine duties (branch discipline / research findings sharing / update-recommendation close-out / research-stop — reason above)"
+import re, sys
+text = open(sys.argv[1]).read()
+low = text.lower()
+need = {
+    "branch discipline": r"branch discipline",
+    "renovate.json exception": r"renovate\.json",
+    "ask-if-unclear": r"ask[- ]if[- ]unclear|when asked",
+    "findings sharing": r"findings sharing|sharing research findings|shares? .{0,40}findings",
+    "close-out": r"close-?out",
+    "never-close posture": r"never[- ]clos",
+    "research-stop": r"research[- ]stop|research stop",
+}
+missing = [name for name, pat in need.items() if not re.search(pat, low)]
+if missing:
+    print("missing: " + "; ".join(missing)); sys.exit(1)
+PY
+  python3 - .rulesync/skills/pipeline-role-coord/SKILL.md <<'PY' || fail "N19[AD-309 C03 AC1]: pipeline-role-coord does not carry the coord-facing sharing duty citing the dependency skill (cite, never restate)"
+import re, sys
+text = open(sys.argv[1]).read()
+low = text.lower()
+if not re.search(r"pipeline-role-dependency", low):
+    print("no cite of pipeline-role-dependency"); sys.exit(1)
+if not re.search(r"(?i)overview", low):
+    print("no overview duty (the brief/complete overview sharing halves)"); sys.exit(1)
+PY
+  for pair in "pipeline-role-dependency" "pipeline-role-coord"; do
+    src=".rulesync/skills/$pair/SKILL.md"
+    gen=".opencode/skills/$pair/SKILL.md"
+    [ -f "$gen" ] || fail "N19[AD-309 C03]: generated mirror $gen missing (rulesync generate must ride the C03 commit)"
+    # Frontmatter is rulesync output (description reflow); the body is the
+    # contract text and must match (the ad-298 parity precedent).
+    python3 - "$src" "$gen" <<'PY' || fail "N19[AD-309 C03]: $gen body diverges from $src — regenerate, never hand-edit"
+import re, sys
+def body(p):
+    text = open(p, encoding="utf-8").read()
+    m = re.match(r"^---\n.*?\n---\n", text, re.S)
+    return (text[m.end():] if m else text).lstrip("\n")
+a, b = body(sys.argv[1]), body(sys.argv[2])
+if a.rstrip("\n") != b.rstrip("\n"):
+    print(f"{sys.argv[2]} body differs from {sys.argv[1]}"); sys.exit(1)
+PY
+  done
+  ok "N19[AD-309 C03]: the four dep-mgr duties live in the dependency skill and the coord cites the sharing duty (source and mirror in lockstep)"
 fi
 
 printf 'PASS: agent-narratives contract checks (%d ok)\n' "$checks"

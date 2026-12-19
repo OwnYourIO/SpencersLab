@@ -346,10 +346,18 @@ QA_GONE = not os.path.exists(".rulesync/subagents/agent-coord.md")
 C23_RETIRED_LABELS = {"dev-local", "dev-pr", "dev-deploy", "dev-deploy-pr"}
 C23_GONE = all(os.path.exists(f".rulesync/subagents/{s}.md")
                for s in ("dev", "admin", "agent-dev", "agent-deploy"))
+# AD-309 C01 (2026-12-18): the dependency manager's rename — the matrix row
+# moved WITH its agent source (the same-commit agents-sync duty, Q3-sanctioned).
+# Era-gated on the successor source existing and the old one gone; every
+# other lost base matcher still reddens.
+AD309_RETIRED_LABELS = {"agent-dependency-manager"}
+AD309_GONE = (os.path.exists(".rulesync/subagents/agent-dep-mgr.md")
+              and not os.path.exists(".rulesync/subagents/agent-dependency-manager.md"))
 missing = [x for x in blabels if nlabels.count(x) < 1
            and not (DISPATCH_GONE and x in DISPATCH_LABELS)
            and not (QA_GONE and x in QA_RETIRED_LABELS)
-           and not (C23_GONE and x in C23_RETIRED_LABELS)]
+           and not (C23_GONE and x in C23_RETIRED_LABELS)
+           and not (AD309_GONE and x in AD309_RETIRED_LABELS)]
 if missing:
     print(f"base matchers lost: {missing}"); sys.exit(1)
 # cf-90 C06 widening: the sanctioned row ADDITIONS are the cf-75 agent-board
@@ -376,7 +384,7 @@ admitted = {"board", "agent-board", "dev-deploy", "dev-deploy-pr", "explore",
             "agent-card-reconcile", "card-reconcile",
             # AD-296 C12: the dependency manager's matrix row (the new lane's
             # grant surface, same-commit agents-sync duty).
-            "agent-dependency-manager",
+            "agent-dep-mgr",
             # AD-296 C07 (dated 2026-12-17): the canonical-floor prose home —
             # the matrix's canonical-floor row IS the never-advance-main law's
             # single home (AGENTS.md cites it), added by C07's dev round with
@@ -628,6 +636,15 @@ for r in b:
                     continue
                 return False
             return True
+        if AD309_GONE:
+            # AD-309 C01 (owner ruling Q3): the rename touched prose/name
+            # strings INSIDE unchanged rows too (the canonical-floor census
+            # sentence) — admitted only where the row's bytes equal the base
+            # modulo the exact name substitution; any other rewrite falls
+            # through to the mover branches and the drift message.
+            cur = [x for x in n if x.split("|")[1].strip() == label]
+            if len(cur) == 1 and r.replace("agent-dependency-manager", "agent-dep-mgr") == cur[0]:
+                continue
         if label in C05_MOVERS:
             cur = [x for x in n if x.split("|")[1].strip() == label]
             if len(cur) == 1 and any(mk in cur[0] for mk in C05_MARKERS) and c05_carry(cur[0], r):
@@ -656,7 +673,41 @@ for r in b:
             print(f"the {label} row changed in a shape cf-197's rulings do not order "
                   f"(not a kept cell, not a re-pointed 'as X'/'same as X' reference, not a naming/isolation "
                   f"count restatement) — the sanctioned cf-197 movers are {sorted(CF197_MOVERS)}")
-        print(f"base row '{label}' changed byte-wise — the sanctioned matrix moves are the cf-75 agent-board insertion, the cf-76 review row, board-tick-cleanup C01's five shell-cell updates, cf-90 C06's deploy-pair rows + coord roster cell, the byte-exact coord-pr settled admission, seaweedfs-debug C07's dev-deploy edit-cell depth-2 move, and cf-126 C02's widened carries on the four coord-family mover rows plus the dispatch matcher addition; nothing else may drift"); sys.exit(1)
+        if AD309_GONE and label == "agent-dependency-manager":
+            # AD-309 C01 (owner ruling Q3): the rename moved this row's LABEL
+            # with its agent source — admitted only as the exact label pair
+            # with an unchanged cell count and every cell equal to the base
+            # modulo the name substitution; any other rewrite still falls
+            # through to the unexplained-drift message below.
+            cur = [x for x in n if x.split("|")[1].strip() == "agent-dep-mgr"]
+            oc = [c.strip() for c in r.strip().strip("|").split("|")]
+            bc = ([c.strip() for c in cur[0].strip().strip("|").split("|")]
+                  if len(cur) == 1 else [])
+            if len(bc) == len(oc) and all(
+                a == b or a.replace("agent-dependency-manager", "agent-dep-mgr") == b
+                or a.replace("agent-dependency-manager", "agent-dep-mgr") in b
+                for a, b in zip(oc, bc)
+            ):
+                continue
+            print("the 'agent-dependency-manager' row moved to 'agent-dep-mgr' in a shape the AD-309 C01 rename does not order (cell count moved, or a cell changed beyond the name substitution) — unexplained drift")
+            sys.exit(1)
+        if label == "deploy" and os.path.exists(".rulesync/subagents/agent-deploy.md") \
+                and "git merge origin/main" in open(".rulesync/subagents/agent-deploy.md").read():
+            # AD-309 C05b + AD-308/AD-310 (the catch-up tail era): the deploy
+            # row's shell cell grew additively — the sanctioned merge
+            # catch-up tail and the fuser message pair joined it. Admitted
+            # only as equal cell count with every base cell a substring of
+            # its successor; a rewritten or shrinking cell still falls
+            # through to the unexplained-drift message below.
+            cur = [x for x in n if x.split("|")[1].strip() == "deploy"]
+            oc = [c.strip() for c in r.strip().strip("|").split("|")]
+            bc = ([c.strip() for c in cur[0].strip().strip("|").split("|")]
+                  if len(cur) == 1 else [])
+            if len(bc) == len(oc) and all(a in b for a, b in zip(oc, bc)):
+                continue
+            print("the 'deploy' row changed in a shape the catch-up-tail era does not order (cell count moved, or a base cell's content is not contained in its successor) — unexplained drift")
+            sys.exit(1)
+        print(f"base row '{label}' changed byte-wise — the sanctioned matrix moves are the cf-75 agent-board insertion, the cf-76 review row, board-tick-cleanup C01's five shell-cell updates, cf-90 C06's deploy-pair rows + coord roster cell, the byte-exact coord-pr settled admission, seaweedfs-debug C07's dev-deploy edit-cell depth-2 move, cf-126 C02's widened carries on the four coord-family mover rows plus the dispatch matcher addition, the AD-309 C01 rename's label move, and the catch-up-tail era's additive deploy-cell growth; nothing else may drift"); sys.exit(1)
 PY
   ok "t4: role matrix (source + mirror) keeps every base row byte-identical except the sanctioned moves (C02 review row, board-tick-cleanup C01's five shell cells, cf-90 C06's deploy-pair rows + coord roster cell + the byte-exact coord-pr settled admission, seaweedfs-debug C07's dev-deploy edit-cell depth-2 move, and cf-126 C02's visibly-widened carries on coord-local/coord-pr/board-coord-local/board-coord-pr), carries the agent-board row (era-gated presence — post-landing it rides the base too), the dispatch matcher ONLY while the dispatcher source exists, its removal exempt once the source is gone, and its RE-APPEARANCE unadmitted with the source gone (cf-140 Q-B, one era-gate three faces — the n3 fold), the agent-card-reconcile matcher row the C17 text round's measured A22 shape demands, and with the deploy pair shipped both dev-deploy matchers must be present"
 fi

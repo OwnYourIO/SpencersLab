@@ -792,11 +792,11 @@ def cmd():
         # class split that keyed the era-gate dies with it.
         if os.path.exists(".rulesync/skills/pipeline-role-deploy/SKILL.md"):
             want = sorted(want + ["agent-deploy"])
-        # AD-296 C12: the coord family launches agent-dependency-manager on
+        # AD-296 C12: the coord family launches agent-dep-mgr on
         # request (the deploy-era-gate precedent — the row exists iff the lane
         # does).
-        if os.path.exists(".rulesync/subagents/agent-dependency-manager.md"):
-            want = sorted(want + ["agent-dependency-manager"])
+        if os.path.exists(".rulesync/subagents/agent-dep-mgr.md"):
+            want = sorted(want + ["agent-dep-mgr"])
         if codeslot:
             want = sorted(want + [codeslot])
         if allows != want:
@@ -1819,9 +1819,14 @@ AC6
       fail "A12[Q-D]: $PERM_GEN carries five-allows naming prose without the proven pre-C06 legacy rows — regenerate, never hand-edit .opencode/"
     fi
   fi
-  live_text "$PERM_SRC" | grep -qE 'four (kickoff/cleanup )?naming allows' \
-    || fail "A12[Q-D]: $PERM_SRC's live section never states the FOUR naming allows — a permission-block change is only done when the matrix moved with it"
-  if ! live_text "$PERM_GEN" | grep -qE 'four (kickoff/cleanup )?naming allows'; then
+  # Here-string, not a pipe: grep -q exits on the first match, and once the
+  # live section outgrew the pipe buffer awk died of SIGPIPE — pipefail then
+  # read the match as a pipeline failure (the merge-era size growth exposed
+  # it). The check's content is unchanged.
+  if ! grep -qE 'four (kickoff/cleanup )?naming allows' <<< "$(live_text "$PERM_SRC")"; then
+    fail "A12[Q-D]: $PERM_SRC's live section never states the FOUR naming allows — a permission-block change is only done when the matrix moved with it"
+  fi
+  if ! grep -qE 'four (kickoff/cleanup )?naming allows' <<< "$(live_text "$PERM_GEN")"; then
     if perm_mirror_lag "$PERM_GEN"; then
       printf 'skip: %s\n' "A12[lag class proved]: the mirror does not yet state the four naming allows — C06 regenerate" >&2
     else
@@ -2500,9 +2505,9 @@ fi
 # matrix rows name their unmoved text. HOLD after landing.
 if want a16; then
   mapfile -t permed < <(grep -l 'permissions:' .rulesync/subagents/*.md)
-  # AD-296 C12: agent-dependency-manager joins the population (19).
+  # AD-296 C12: agent-dep-mgr joins the population (19).
   [ "${#permed[@]}" -eq 19 ] \
-    || fail "A16[cf-140 C17 re-pin + AD-296 C02 + C12]: ${#permed[@]} sources carry a permissions: block, want 19 (20 through the C02 collapse, minus the four retired pipeline dev/deploy variants, plus agent-dev + agent-deploy in C03, plus agent-dependency-manager in C12; the mirror rides A16's own mirror loop). The count is a PIN: adding or retiring a permission-bearing source moves it deliberately, in the chunk that does it."
+    || fail "A16[cf-140 C17 re-pin + AD-296 C02 + C12]: ${#permed[@]} sources carry a permissions: block, want 19 (20 through the C02 collapse, minus the four retired pipeline dev/deploy variants, plus agent-dev + agent-deploy in C03, plus agent-dep-mgr in C12; the mirror rides A16's own mirror loop). The count is a PIN: adding or retiring a permission-bearing source moves it deliberately, in the chunk that does it."
   # Q-C (owner ruling 2026-12-11) deletes the nine V1 `0-pipeline`…`7b-docs-dev`
   # sources — the W3 "permissionless set" they were is gone, so every source now
   # owes a permissions: block and the `/[0-9]` exemption retires with them. This
@@ -3529,9 +3534,9 @@ PY
   # the source-side absences strictly.
   RETIRED_QA="agent-coord agent-board-coord dev"
   RETIRED_QC="0-pipeline 1-feature-generation 2-dependency-map 3-plan 4-tdd 5-write-code 6-review 7a-docs-user 7b-docs-dev"
-  # AD-296 C12: agent-dependency-manager joins the roster (19 lanes) — the
+  # AD-296 C12: agent-dep-mgr joins the roster (19 lanes) — the
   # renovate follow-up worker; absence is the designed red until dev lands.
-  ROSTER="agent-board agent-board-coord-local agent-board-coord-pr agent-card-reconcile agent-coord-local agent-coord-pr agent-dependency-manager agent-deploy agent-dev agent-explore agent-fuser agent-plan agent-research agent-review agent-test admin dev planner review"  # 19 lane files (C12's new lane)
+  ROSTER="agent-board agent-board-coord-local agent-board-coord-pr agent-card-reconcile agent-coord-local agent-coord-pr agent-dep-mgr agent-deploy agent-dev agent-explore agent-fuser agent-plan agent-research agent-review agent-test admin dev planner review"  # 19 lane files (C12's new lane)
   for tree in .rulesync/subagents .opencode/agents; do
     for r in $ROSTER; do
       [ -f "$tree/$r.md" ] || fail "A24[cf-140 C17 re-pin]: $tree/$r.md is missing (roster drift — record the shape, do not blame dev)"
@@ -3836,7 +3841,7 @@ def own_role(name):
     # AD-296 C12 repair: the dependency manager's contract ships as
     # `pipeline-role-dependency` (not the mechanical `…-manager` spelling) —
     # the derived candidate would demand denying the agent's OWN contract.
-    if stem == "agent-dependency-manager" and "pipeline-role-dependency" in roles:
+    if stem == "agent-dep-mgr" and "pipeline-role-dependency" in roles:
         return "pipeline-role-dependency"
     cand = "pipeline-role-" + stem.removeprefix("agent-")
     return cand if cand in roles else None

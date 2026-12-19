@@ -200,7 +200,13 @@ fi
 ok "w6b: the emit mode refuses to invent a board id"
 
 # --- w7: inert in production is a fact, and the diff proves it -----------
-BAD=$(changed_paths | grep -E '^(services|charts)/' || true)
+# Sanctioned-edit ledger (the ad-298 t9 class): AD-309 C02 (owner Q2) issues
+# the corrected-roster rules artifact and its README lineage row at the
+# lane-inert charts/wekan/rules/ home (the cf-196 placement ruling) — those
+# exact two paths are admitted; every OTHER services/** or charts/** path
+# still fails (the pins are Renovate's and the merge is the owner's).
+SANCTIONED_AD309_C02='^charts/wekan/rules/(board-rules-v12\.99-hitl-corrected\.json|README\.md)$'
+BAD=$(changed_paths | grep -E '^(services|charts)/' | grep -vE "$SANCTIONED_AD309_C02" || true)
 [ -z "$BAD" ] || fail "w7: this branch touches a manifest an agent must not move ($BAD) — the pins are Renovate's and the merge is the owner's"
 grep -q 'wekan-mcp:v162' services/dev/prod/values.yaml 2>/dev/null \
   || fail "w7: the deployed pin is no longer :v162 in services/dev/prod/values.yaml — if the owner's fan landed, this chunk's inert-in-production wording needs re-checking"

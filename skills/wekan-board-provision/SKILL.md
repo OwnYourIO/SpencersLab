@@ -74,16 +74,18 @@ the apply steps below, gated by a human-confirmed plan.
   Lifecycle (the 12 stage names in card order, `Kickoff (rename + worktree)`
   first and `Single Session` last, `Pre Plan Research` and `Post Plan
   Research` either side of `Planning`, unchecked so the blank nine-name
-  Lifecycle default governs), and Human in the Loop (the 3 stop-point
-  names — `Planning`, `Final Review`, `Deployment`; trimmed 11→3 on
-  2026-12-17, AD-296 C05, the trimmed names staying legal Lifecycle
-  stages — unchecked; the owner's 2026-12-17 vocabulary ruling). Against a
+  Lifecycle default governs), and Human in the Loop (the 4 stop-point
+  names — `Research`, `Planning`, `Final Review`, `Deployment`; the
+  AD-296 C05 three plus `Research`, a direction stop, corrected 3→4 on
+  2026-12-18, AD-309 C02 owner Q1, after the 11→3 trim of 2026-12-17 —
+  the trimmed names staying legal Lifecycle
+  stages — unchecked; the owner's 2026-12-18 vocabulary ruling). Against a
   schema-2 snapshot the engine diffs the captured extras against this
   spec and, on drift, emits ONE `update_createcard_checklists` action
   naming the current-generation rules-import artifact
-  `charts/wekan/rules/board-rules-v12.99-hitl-trim.json`
+  `charts/wekan/rules/board-rules-v12.99-hitl-corrected.json`
   (the artifact is re-issued by whichever ticket moved the checklist
-  vocabulary; the research-rounds, cf-124 13-item, cf-140 kickoff-merge,
+  vocabulary; the hitl-trim, research-rounds, cf-124 13-item, cf-140 kickoff-merge,
   cf-106 `board-rules-v12.65-dense.json` and cf-96
   `board-rules-v12.65.json` envelopes are all applied history per the
   `charts/wekan/rules/README.md` Filename lineage). A board still
@@ -236,10 +238,10 @@ through the WeKan UI wizard or Rules → Import JSON, never through any REST
 or MCP call — that is why this leg exists as a runbook action. The agent
 emits the recipe and stops: the owner takes a board backup FIRST, then
 WeKan UI → Rules → Import JSON of the artifact the plan names
-(`charts/wekan/rules/board-rules-v12.99-hitl-trim.json`,
-the v12.99 HITL-trim vocabulary generation), which replaces the
+(`charts/wekan/rules/board-rules-v12.99-hitl-corrected.json`,
+the v12.99 corrected-HITL vocabulary generation), which replaces the
 createCard rule's extras with the five-checklist v2 shape — the 12-name
-Lifecycle, the 3-name Human in the Loop stop set and **no** `checkItem`
+Lifecycle, the 4-name corrected Human in the Loop stop set and **no** `checkItem`
 extra, so nothing arrives checked. MIGRATION ORDER LAW (rules reference
 LABEL ids, never names): the engine's `Pipeline:` labels land FIRST, then
 the import carries the artifact whose actions reference them, and only

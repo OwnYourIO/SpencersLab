@@ -61,7 +61,7 @@ What each agent is for and its high-level access. One of the THREE full-table ho
 | `agent-dev` | the pipeline implementer; commits per launch message, never pushes | dev grants |
 | `agent-deploy` | the push tail and deploy watcher (ticket branch, never main/dev) | push + deploy surfaces |
 | `agent-review` | review-chunk / review-full, fresh sessions | read-only + validations |
-| `agent-dependency-manager` | the nightly post-renovate dependency lane (C12) | like `agent-deploy` |
+| `agent-dep-mgr` | the nightly post-renovate dependency lane (C12) | like `agent-deploy` |
 | `agent-fuser` | compares parallel runs, writes the fusion plan | planner-tier + git reads |
 | `agent-board` | board-MCP worker for any caller | `dev-boards` only |
 | `agent-card-reconcile` | the scheduled reconcile walker | bounded board writes + session API |

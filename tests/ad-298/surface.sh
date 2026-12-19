@@ -2,7 +2,7 @@
 # AD-298 reconcile-renovate surface suite (agent-test, 2026-12-18).
 #
 # Pins C01 + C02 "## Tests": windowed grep contracts over the boards skill
-# source (t1-t6) and the dependency-manager contract pair (t7-t9), plus the
+# source (t1-t6) and the dep-mgr contract pair (t7-t9), plus the
 # plan Commands the chunks name (rulesync generate --check + double-generate
 # idempotence, git diff --exit-code guards on the loop file / renovate.json /
 # the reconciler permission source). Same-commit rule as
@@ -26,7 +26,7 @@
 # t7[C02 AC1/AC3/AC5 — pipeline-role-dependency: the queue↔walk
 # reconciliation (Low Priority cards = tracking artifact, forge-PR walk =
 # authoritative) + the boards/AD-298 cite, mirror parity, no useDraftPR
-# across the C02 pair] t8[C02 AC2 — agent-dependency-manager body names the
+# across the C02 pair] t8[C02 AC2 — agent-dep-mgr body names the
 # same relationship; its permission block diffs to zero lines (frontmatter
 # minus the description line is base-frozen)] t9[C02 AC4 — loop files,
 # renovate.json, provision-board.py and the permission matrix are diff-clean
@@ -55,8 +55,8 @@ BD_SRC=".rulesync/skills/boards/SKILL.md"
 BD_GEN=".opencode/skills/boards/SKILL.md"
 DEP_SRC=".rulesync/skills/pipeline-role-dependency/SKILL.md"
 DEP_GEN=".opencode/skills/pipeline-role-dependency/SKILL.md"
-AG_SRC=".rulesync/subagents/agent-dependency-manager.md"
-AG_GEN=".opencode/agents/agent-dependency-manager.md"
+AG_SRC=".rulesync/subagents/agent-dep-mgr.md"
+AG_GEN=".opencode/agents/agent-dep-mgr.md"
 RECON_SRC=".rulesync/subagents/agent-card-reconcile.md"
 
 checks=0
@@ -303,14 +303,28 @@ if want t5; then
       || fail "t5[C01 AC4]: the second rulesync generate is NOT a no-op — the tree moved on regen (non-idempotent generator or uncommitted source/mirror skew)"
     ok "t5[C01 AC4]: rulesync generate --check clean + second generate a no-op"
   fi
-  # AC5: the doctrine-only posture — the loop file, renovate.json and the
-  # reconciler permission source are diff-clean vs base (working tree
-  # included: BASE-vs-worktree covers committed + uncommitted legs).
-  for f in ".agents/loops/card-reconcile.md" "renovate.json" "$RECON_SRC"; do
+  # AC5: the doctrine-only posture — the loop file and the reconciler
+  # permission source stay byte-frozen; renovate.json is frozen EXCEPT in the
+  # AD-309 rename era, where owner ruling Q3 sanctions its prose-only rename
+  # edits (shape-gated: every changed line must carry the rename pair, so a
+  # rule-logic edit still reddens). BASE-vs-worktree covers committed +
+  # uncommitted legs.
+  for f in ".agents/loops/card-reconcile.md" "$RECON_SRC"; do
     git diff --quiet "$BASE" -- "$f" \
-      || fail "t5[C01 AC5]: $f changed vs base — C01 is doctrine-only; the loop file, renovate.json and the reconciler permission source stay byte-frozen"
+      || fail "t5[C01 AC5]: $f changed vs base — C01 is doctrine-only; the loop file and the reconciler permission source stay byte-frozen"
   done
-  ok "t5[C01 AC4/AC5/AC7]: no useDraftPR, mirror parity, regen clean + idempotent, loop/renovate.json/reconciler-source diff-clean"
+  rename_shape_gate() { # rename_shape_gate <path> — allowed diff = rename-pair lines only
+    local bad
+    bad=$(git diff "$BASE" -- "$1" | grep '^[+-]' | grep -v '^[+-][+-]' \
+      | grep -vc -e 'dependency-manager' -e 'dep-mgr' || true)
+    [ "$bad" = 0 ] || fail "t5[C01 AC5]: $1 changed beyond the sanctioned rename prose — rule logic / non-rename edits stay frozen (owner ruling Q3 sanctions the rename edit only)"
+  }
+  RENAMED_ERA=0
+  if [ -f .rulesync/subagents/agent-dep-mgr.md ] && [ ! -f .rulesync/subagents/agent-dependency-manager.md ]; then RENAMED_ERA=1; fi
+  if git diff --quiet "$BASE" -- renovate.json; then :
+  elif [ "$RENAMED_ERA" = 1 ]; then rename_shape_gate renovate.json
+  else fail "t5[C01 AC5]: renovate.json changed vs base outside the rename era — it stays byte-frozen"; fi
+  ok "t5[C01 AC4/AC5/AC7]: no useDraftPR, mirror parity, regen clean + idempotent, loop/reconciler-source diff-clean, renovate.json frozen or rename-shape-gated"
 fi
 
 # --- t6: the tracked-check shapes (C01 Q4) — designed red ------------------------
@@ -365,11 +379,23 @@ for path in sys.argv[1:]:
         print(f"{path}: the contract-summary body names no Low Priority queue relationship with the AD-298 cite"); sys.exit(1)
 print("ok")
 PY
-  git show "$BASE:$AG_SRC" >"$TMP/base-agent.md"
-  python3 "$TMP/fm.py" "$AG_SRC" | grep -v '^description:' >"$TMP/fm-head.txt"
-  python3 "$TMP/fm.py" "$TMP/base-agent.md" | grep -v '^description:' >"$TMP/fm-base.txt"
+  # Rename era (AD-309 C01, owner ruling Q3): the source moved WITH its
+  # name — base holds the OLD path, so the base-side frontmatter read
+  # follows the rename; the permission rows are name-agnostic and must
+  # still diff to zero.
+  base_agent="$AG_SRC"
+  excl='^description:'
+  if ! git cat-file -e "$BASE:$AG_SRC" 2>/dev/null; then
+    # Rename era: the name field moves WITH the source (C01's sanctioned
+    # frontmatter edit), so the freeze excludes it on this leg only.
+    base_agent=".rulesync/subagents/agent-dependency-manager.md"
+    excl='^description:|^name:'
+  fi
+  git show "$BASE:$base_agent" >"$TMP/base-agent.md"
+  python3 "$TMP/fm.py" "$AG_SRC" | grep -vE "$excl" >"$TMP/fm-head.txt"
+  python3 "$TMP/fm.py" "$TMP/base-agent.md" | grep -vE "$excl" >"$TMP/fm-base.txt"
   diff "$TMP/fm-base.txt" "$TMP/fm-head.txt" \
-    || fail "t8[C02 AC2]: the agent source frontmatter moved from base beyond the description line — the permission block is untouched by C02 (A24 census grades it; a permission-line diff is a FAIL)"
+    || fail "t8[C02 AC2]: the agent source frontmatter moved from base beyond the sanctioned lines (description; plus name in the AD-309 rename era) — the permission block is untouched by C02 (A24 census grades it; a permission-line diff is a FAIL)"
   python3 "$TMP/parity.py" "$AG_SRC" "$AG_GEN" \
     || fail "t8[C02 AC2]: the generated agent body diverges from the source — regenerate, never hand-edit"
   ok "t8[C02 AC2]: body names the relationship; frontmatter (minus description) base-frozen; mirror parity"
@@ -377,13 +403,37 @@ fi
 
 # --- t9: the C02 negatives (C02 AC4) — green at base, HOLD -----------------------
 # No grant change rides Q3: the loop files, renovate.json, the provision
-# engine and the permission matrix are diff-clean vs base.
+# engine and the permission matrix are diff-clean vs base — EXCEPT in the
+# AD-309 rename era, where owner ruling Q3 sanctions the rename's edits to
+# the loops directory, renovate.json and the permission matrix (shape-gated:
+# every changed line carries the rename pair, so any other edit still
+# reddens). provision-board.py: the AD-309 C02 roster correction is a
+# SANCTIONED engine edit (card item 8, owner Q1 2026-12-18), era-gated on
+# the corrected artifact — its CONTENT is graded byte-exact by the roster
+# suites (cf178-vocabulary V1, ad296-final N2, wekan-board-provision t8),
+# so this freeze's era gate carries the sanction and those suites carry the
+# shape; outside the era the file stays byte-frozen.
 if want t9; then
-  for f in ".agents/loops/" "renovate.json" "scripts/provision-board.py" ".rulesync/skills/agents-sync/references/permissions.md"; do
-    git diff --quiet "$BASE" -- "$f" \
-      || fail "t9[C02 AC4]: $f changed vs base — C02 is prose-only; loops, renovate config, the provision engine and the permission matrix stay byte-frozen"
+  RENAMED_ERA=0
+  if [ -f .rulesync/subagents/agent-dep-mgr.md ] && [ ! -f .rulesync/subagents/agent-dependency-manager.md ]; then RENAMED_ERA=1; fi
+  rename_shape_gate() { # rename_shape_gate <path> — allowed diff = rename-pair lines only
+    local bad
+    bad=$(git diff "$BASE" -- "$1" | grep '^[+-]' | grep -v '^[+-][+-]' \
+      | grep -vc -e 'dependency-manager' -e 'dep-mgr' || true)
+    [ "$bad" = 0 ] || fail "t9[C02 AC4]: $1 changed beyond the sanctioned rename prose — anything else stays byte-frozen (owner ruling Q3 sanctions the rename edit only)"
+  }
+  gated_freeze() { # gated_freeze <path>
+    if git diff --quiet "$BASE" -- "$1"; then return 0; fi
+    [ "$RENAMED_ERA" = 1 ] || fail "t9[C02 AC4]: $1 changed vs base outside the rename era — it stays byte-frozen"
+    rename_shape_gate "$1"
+  }
+  for f in ".agents/loops/" renovate.json ".rulesync/skills/agents-sync/references/permissions.md"; do
+    gated_freeze "$f"
   done
-  ok "t9[C02 AC4]: loops / renovate.json / provision-board.py / permissions matrix diff-clean vs base"
+  if git diff --quiet "$BASE" -- scripts/provision-board.py; then :
+  elif [ -f charts/wekan/rules/board-rules-v12.99-hitl-corrected.json ]; then :
+  else fail "t9[C02 AC4]: scripts/provision-board.py changed vs base outside the AD-309 C02 era (the corrected artifact absent) — it stays byte-frozen"; fi
+  ok "t9[C02 AC4]: loops / renovate.json / permissions matrix diff-clean or rename-shape-gated; provision-board.py diff-clean or AD-309 C02-sanctioned"
 fi
 
 printf 'PASS: ad-298 reconcile-renovate surface (%d ok)\n' "$checks"

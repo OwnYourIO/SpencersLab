@@ -297,17 +297,10 @@
     },
     "Human in the Loop": {
       "items": [
-        "Exploration",
-        "Agent Decides Research",
-        "Pre Plan Research",
+        "Research",
         "Planning",
-        "Post Plan Research",
-        "Test Writing",
-        "Chunk Development",
-        "Chunk Review",
         "Final Review",
-        "Deployment",
-        "Single Session"
+        "Deployment"
       ],
       "checked": []
     },
