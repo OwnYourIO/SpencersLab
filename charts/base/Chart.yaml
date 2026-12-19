@@ -7,7 +7,7 @@ dependencies:
   version: 10.20.12
   repository: https://argoproj.github.io/argo-helm
 - name: cert-manager
-  version: v1.21.3
+  version: v1.22.0
   repository: https://charts.jetstack.io
 
 # Pinned source of the experimental-channel tcproutes CRD (traefik 3.7's
