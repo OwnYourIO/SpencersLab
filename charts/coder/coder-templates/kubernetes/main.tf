@@ -55,7 +55,7 @@ variable "openchamber_version" {
   type        = string
   description = "Pinned OpenChamber version (npm @openchamber/web)."
   # renovate: datasource=npm depName=@openchamber/web
-  default = "2.10.2"
+  default = "2.11.0"
 }
 
 variable "kilo_cli_version" {
