@@ -23,7 +23,7 @@
 # secret-forgejo-token.yaml).
 
 # renovate: datasource=npm depName=@opencode/cli
-opencode_version = "2.5.1"
+opencode_version = "2.6.4"
 # renovate: datasource=npm depName=@openchamber/web
 openchamber_version = "2.10.2"
 # renovate: datasource=npm depName=@kilocode/cli
