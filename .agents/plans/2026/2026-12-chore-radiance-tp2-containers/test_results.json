@@ -1,0 +1,45 @@
+{
+  "ticket": "AD-350",
+  "role": "agent-test",
+  "run": "ad-350-chore-radiance-tp2-containers",
+  "rounds": [
+    {
+      "at": "2026-12-18T21:05:00-07:00",
+      "commit": "c4051ea5ec090cb95ca3f8f7e58a17ac073b8bb6",
+      "checks": "t1..t7",
+      "pr": { "number": 440, "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/440" },
+      "forgejo_ci": { "runs_on_head": ["quality-gate:success", "drift:success"], "reds": 0 }
+    },
+    {
+      "at": "2026-12-19T04:45:00-07:00",
+      "commit": "a88edb429170be1d9469b5432d7e0bf88781dd05",
+      "checks": "C03 leg added: t3 widened to charts/+services/+custom-values/, t8 (dated live-read receipt)",
+      "pr": { "number": 440, "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/440", "note": "create-or-update deciding read: PR #440 open on the head — UPDATE path; body left to coord's close-out PATCH per the plan's PR-body risk row" },
+      "forgejo_ci": { "runs_on_head": ["#2248 quality-gate:success", "#2249 drift:success"], "reds": 0 },
+      "local_suite_state": "t1..t7 green (C01/C02 dev landed by coord mid-run), t8 expected-red (C03 receipt not landed yet)"
+    },
+    {
+      "at": "2026-12-19T05:20:00-07:00",
+      "commit": "d6ff1b6d2ca66a700933066493ec6443fe28f31c",
+      "checks": "C04 reshape: t3 -> scoped override-diff guard (charts/custom-values untouched; services diff = one additive file with the tag 2.10.0 addition), t5 band leg -> subtree extraction, t9 (new) rendered-values leg",
+      "pr": { "number": 440, "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/440", "note": "deciding read: PR #440 the single open PR on the head at d6ff1b6d2 — UPDATE posture" },
+      "forgejo_ci": { "runs_on_head": ["#2257 quality-gate:success", "#2258 drift:success"], "reds": 0 },
+      "local_suite_state": "t1..t8 green (C03 landed mid-run — receipt present), t9 expected-red (override not landed; swift render resolves 2.9.0)",
+      "verified": "base green; simulated landed state (image block at the lane container entry) turned t3+t9 green with flash still on base tag; charts/ breach probe reddened t3; all probes reverted, tree clean"
+    }
+  ],
+  "verdicts_round2": {
+    "t8": { "verdict": "expected-red", "why": "C03 dev has not performed the live MCP read / recorded tests/ad-350/c03-live-read.receipt yet — designed red" },
+    "t1..t7": { "verdict": "green", "why": "C01/C02 deliverables landed (FINDINGS.md exists with five sections + PENDING-BUMP provenance); guard/pin/env/smoke hold" }
+  },
+  "commands_run_round2": [
+    "bash tests/ad-350/surface.sh t3 t4 t5 t7 => pass",
+    "bash tests/ad-350/surface.sh t8 (empty receipt) => expected-red",
+    "bash tests/ad-350/surface.sh t8 (synthetic conforming receipt) => pass, receipt removed after",
+    "bash tests/ad-350/surface.sh (full) => t1..t7 pass, t8 expected-red",
+    "npx aislop ci --changes => 0 errors 0 warnings",
+    "git push origin ad-350-chore-radiance-tp2-containers => pass (ls-remote read-back a88edb429)",
+    "readonly-forgejo list_repo_pull_requests filtered by head => PR #440 open at a88edb429 (no second PR)",
+    "readonly-forgejo list_workflow_runs@head a88edb429 => 2 runs, both success (#2248 quality-gate, #2249 drift)"
+  ]
+}

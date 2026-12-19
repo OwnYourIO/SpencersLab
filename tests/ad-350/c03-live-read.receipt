@@ -1,0 +1,10 @@
+# C03 live-read receipt (AD-350) — recorded by the C03 dev leg.
+# Shape per chunks/C03.md Test notes: one plain-text line per fact.
+# Live reads performed via readonly-gpu-kubernetes MCP (no kubeconfig in the
+# agent shell); the suite's t8 leg guards this recorded receipt.
+read_at: 2026-12-18T21:47:00-07:00
+pod: gpu-radiance-swift-tp2-755846c8-lc8wh
+image: docker.io/stilldeadcode/radiance:2.10.0
+deployment: apps/v1 Deployment gpu-radiance-swift-tp2 (ns default) spec.template.spec.containers[radiance].image = docker.io/stilldeadcode/radiance:2.10.0, generation 19; last-applied-configuration carries 2.10.1 — ArgoCD/git history, not spec
+contrast: gpu-radiance-flash-tp1-7c8f58d76-v5qs7 runs docker.io/stilldeadcode/radiance:2.10.1
+verdict: SATISFIED

@@ -1,0 +1,13 @@
+# Friction
+
+Append-only. Never delete entries — re-status them: open → fixed (cause repaired) or ignored (accepted). Agents read this at run start so known workarounds are not rediscovered.
+
+Friction = anything an agent could not find or had no access to, crashes/tool/MCP failures, stale docs/plans, forced repeats or workarounds — each with the resolution actually used. Agents report via RESULT `friction:`; coord appends (its own items included).
+
+- 2026-12-18 · scout(C01-pre) · stale cf-269 EXPLORE line numbers post-merge — the cited swift-tp2 env/prefix-cache lines had drifted since AD-269 merged, so every cite had to be re-derived at HEAD before planning · resolution: scout re-derived all cites against HEAD (2026-12-18) and EXPLORE.md records the re-anchored line numbers · fixed
+- 2026-12-18 · research(C01-pre) · searxng_web_search takes arg `query` not `q`, and Codeberg HTML pages 403 for this lane's fetcher · resolution: `query` arg for search; Codeberg evidence via curl + the Codeberg API (tarball diff at tags) instead of HTML · fixed
+- 2026-12-18 · test · plan premise overtaken: Renovate PR #371 merged fleet-wide 2.10.1 onto origin/main after the branch was cut, so C02's "pending bump PR the owner merges" is already satisfied fleet-side · resolution: t4 written merge-base-relative; coord re-statused C02 as dated no-change confirmations (DECISIONS.md) · fixed
+- 2026-12-18 · test · `pytest charts/radiance/tests` carries 16 pre-existing reds at base 582cd5377 (main-side drift, e.g. amd-metrics-exporter ServiceMonitor vs the scrape ban) — not this branch's · resolution: recorded in test_results.json, not chased (no chunk of this ticket owns them); owner call on a follow-up card is open · open
+- 2026-12-18 · coord · first test-session launch died on a transient backend connection error on the swift-TP2 lane (`route:test-easy`) before any work; coord session rode the same lane and was answering · resolution: one retry on the same route (no substitute id, fail-loud law); second launch completed · fixed
+- 2026-12-19 · review-full · readonly-global-wekan MCP unreachable (ENOTFOUND mcp-mcp-wekan-readonly-headless) from the review session · resolution: card reads via dev-boards list_comments (read tier) · fixed
+- 2026-12-19 · deploy-watcher · `get_workflow_run`'s `run_id` is the database id, not the run number the list shows — first read hit an unrelated run · resolution: re-read with the database ids; both head-sha runs read back success · fixed

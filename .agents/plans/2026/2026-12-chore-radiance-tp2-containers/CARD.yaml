@@ -1,0 +1,184 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-18T16:10:00+00:00, from get_card_details via agent-board-coord-pr (ses_d73c0c23affeGPgDC0mzSOzH3o)
+# writer: agent-board-coord-pr   role: claimed card of this run
+id: MmrkZrwqduYCb7raa
+card_number: 350
+title: "Radiance containers: swift tp2 → 2.9.0/28GB, flash tp2 → 2.10.1+MTP; investigate slow W7900 load (0.4-0.5 GB/s vs peer 6 GB/s)"
+description: |
+  ## Ask (owner, 2026-12-18)
+  Update the radiance containers:
+  - **swift tp2 pod**: move to **2.9.0** with **28 GB system memory**.
+  - **flash tp2 pod**: move to **2.10.1** with **MTP**.
+
+  ## Observed problem to investigate (owner, same report)
+  W7900 is loading in Radiance, and its model load is SLOW. Owner-captured log lines:
+
+  ```
+  radiance I heat engine: 25078 movable units, 64 moves a step, decay 0.985 hysteresis 1.50 min-gain 2.50 layer-floor 0.50 credit cap 512 admit-heat 8.0
+  radiance I load: 8.04 GiB of 65.48 GiB read, 0.5 GB/s, at container offset 59657482240
+  radiance I load: 16.08 GiB of 65.48 GiB read, 0.4 GB/s, at container offset 68285468672
+  ```
+
+  The other pod loads the model at **~6 GB/s**; the owner expects this one to get **at least 3 GB/s**. The card must CHECK THE LOGS FURTHER: what path the container offsets point at (storage/disk read path), why throughput sits at 0.4-0.5 GB/s vs the peer's 6 GB/s (node, volume backend, cache, image layout), and whether the version/memory changes above interact with the load path.
+
+  ## Deliverable shape
+  Config change (versions + memory + MTP) landed per the container pipeline's rules (never hand-bump image tags by hand — the build-containers lane and calendar tags govern), PLUS an evidence-based finding on the slow W7900 load with logs as the source.
+
+  ## Leads (unverified)
+  - containers/ dir for the radiance image(s) + the tp2 pod workload specs (memory limit leg).
+  - llama-swap / radiance fleet config on the gpu cluster (readonly-* k8s reads; admin tier at ask).
+  - Grafana around the load windows; pod logs for the offset/throughput lines.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -41
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "Sessions": null
+  "Difficulty": "cf259a1"
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Parallel sessions": null
+  "Provider": null
+  "PRs": null
+sessions_stack: []
+current_session: null
+checklists:
+  - id: 6xYZEmuaGNJMBv67z
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: AWGeL2NBnh7DEgYRx
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: true
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: GCBcDt8CCM6KhfDSc
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: true
+      - title: "docs"
+        finished: false
+  - id: 2tw4Giad25SFzmP86
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: 5SfSvZEvZqNt2R5zX
+    title: "Human in the Loop"
+    items:
+      - title: "Planning"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+dependencies: []
+comments:
+  items:
+    - id: XPTEDpqcx23sJQ7Wm
+      comment: "Claimed by board run `ad-350-chore-radiance-tp2-containers`.\nSession: [coord session](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d73c0c23affeGPgDC0mzSOzH3o)\nModels: whole-run lock `Difficulty: Easy` → every role on `route:<role>-easy` (coord already route:coord-easy); provider Local (unlabeled, AD-308 assumption).\nConsumed: Type=chore; Services=gpu; Lifecycle blank → default 9-stage loop; HITL blank → defaults (Deployment; Planning only if plan ≥4 surfaces); Interactive unset → Async; Parallel Sessions unset → 4.\nPlan folder (to be minted): .agents/plans/2026/2026-12-chore-radiance-tp2-containers/\nCard: [AD-350](https://boards.spencerslab.com/b/TNQJ2BrXenZovngTS/ai-dev/MmrkZrwqduYCb7raa)"
+      author_id: kmgkchZY7s6sC7AbP
+      author_name: null
+      created_at: null
+      modified_at: null
+    - id: BkroCx6B7tjCfW6sg
+      comment: "Owner scope expansion (in-session, 2026-12-18), mid-run:\n- Inventory GPU VM memory usage — system memory reads ~93% despite most models being in VRAM.\n- Explore moving ngrams for swift-tp2 and flash-tp1 from SSD to RAM if not already in RAM (owner observes high SSD usage).\n- KV-limit investigation: owner hits KV limits around round 4-5 sessions; quantify how much RAM to add to raise that, and the ceiling.\n- Look at past usage via Grafana as evidence.\nRun consumes this as part of the same plan; exploration scout carries the extended ask."
+      author_id: kmgkchZY7s6sC7AbP
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 2
+  overflow: 0
+  timestamps: per-comment
+attachments: []

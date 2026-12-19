@@ -1,0 +1,134 @@
+{
+  "feature": "2026/2026-12-chore-radiance-tp2-containers",
+  "plan_status": "complete",
+  "coord_session": "ses_d73c0c23affeGPgDC0mzSOzH3o",
+  "test_session": "ses_d7399092cffeNM2E4MLXyjXy4r",
+  "prs": [
+    {
+      "number": 440,
+      "branch": "ad-350-chore-radiance-tp2-containers",
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/440",
+      "opened_by": "agent-test",
+      "note": "run's FIRST PR; test commit c4051ea5e; CI green on head sha at open (quality-gate #2226, drift #2227)"
+    }
+  ],
+  "current_wave": 1,
+  "updated_at": "2026-12-18T20:35:45-07:00",
+  "kickoff": {
+    "slug": "ad-350-chore-radiance-tp2-containers",
+    "type": "chore",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-350-chore-radiance-tp2-containers",
+    "branch": "ad-350-chore-radiance-tp2-containers",
+    "base": "main@582cd5377",
+    "card": "MmrkZrwqduYCb7raa",
+    "card_number": 350,
+    "claim_set_id": "9c9e54ce-fd42-48e9-8843-0336770fb25f",
+    "origin_dir": "/home/coder/SpencersLab",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "models": {
+      "plan": "route:plan-easy",
+      "code": "route:dev-easy"
+    },
+    "local": true,
+    "priority": {
+      "raw": null,
+      "class": "default"
+    },
+    "interactive": "Async",
+    "parallel_sessions": {
+      "raw": null,
+      "effective": 4
+    },
+    "session_model": "gpu-ai/route:coord-easy",
+    "resolved_models": {
+      "route": "difficulty-easy lock",
+      "plan": "route:plan-easy",
+      "code": "route:dev-easy"
+    },
+    "run_tag": null,
+    "claim": {
+      "set_id": "9c9e54ce-fd42-48e9-8843-0336770fb25f",
+      "pipelines": null,
+      "note": "manual board launch; no race, no takeover"
+    },
+    "preload": {
+      "at": "2026-12-18T20:05:00-07:00",
+      "tool": "preload_board",
+      "cards": 60,
+      "degraded": false
+    },
+    "card_details": {
+      "at": "2026-12-18T20:05:00-07:00",
+      "tool": "get_card_details",
+      "degraded": false
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d7389cac5ffeEVCTsw0Wb1r3RK",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        "RESULT status: DONE chunk: C01 — FINDINGS.md committed f59df53c6 (not pushed). Split-of-gap: slow W7900 load is NOT storage (197.4s wall vs 24.1s disk @2.9GB/s; gap in placement phase under 93% node pressure); ~93% RAM = authored pinned tiers (boot-print arithmetic closes to ~2-5GiB of RSS); ngram stays disk (76.3/47.7GiB locked vs 15.35GiB free); KV round-4-5 = swift-tp2 5.0-session pool, 49152 floor subsumed by observed 65664 union raise, RAM buys at most +2 mirror sessions, i8→i4r is the RAM-free lever. Suite t1/t2/t3/t7 pass; 16 base-red pytest reds not chased per test handoff. deviation: session-record API read unreachable from dev shell — reported not-guessed. friction: write tool denied for ticket-folder FINDINGS.md — shell heredoc used. notes: fleet already runs 2.10.1/2.10.0 images vs worktree pin 2.9.0 (C02 records reflect); peer ~6GB/s not reproducible (swift measured 2.5GB/s this boot); per-phase engine debug trace needs owner-run receipt.",
+        "RESULT status: DONE chunk: C01 (review-chunk round 1) — APPROVED. Validations first (helm lint/template, pin/env parity, surface.sh t1/t2/t3/t4/t5/t7 green; t6 red BY DESIGN — C02's PENDING-BUMP leg, not a fault); ACs all met; live evidence spot-checks match; arithmetic re-derives; 6GB/s peer figure honestly corrected to 2.5GB/s. open: do not gate C01 done-state on t6."
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d737ed490ffeLSTm9U7zw7DPyD",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        "RESULT status: DONE chunk: C02 — FINDINGS.md §6 append committed 02980fe0a (not pushed). PENDING-BUMP provenance re-derived 2026-12-19T04:14Z: 2.10.1 single-platform, amd64 manifest == tag digest sha256:50b818f1…, index-equals-latest verified. Suite t1-t7 ALL pass (t6 green). deviation: DECISIONS.md was coord-only — five dated no-change entries delivered as append-ready text, coord appended. Coord legs done: DECISIONS appends + findings card comment posted (zxanWtLYq9cfWgc2M). friction: none new.",
+        "RESULT status: DONE chunk: C02 (review-chunk round 1) — APPROVED. Validations fresh: helm lint/template, pin/env parity, scoped diff charts/services/custom-values EMPTY (zero code bytes), suite t1-t7 7/7 t6 green. Digest independently corroborated live (Docker Hub API == FINDINGS §6). Five dated no-change confirmations match cited evidence. AC4 coord legs done. No findings — not padded."
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": ["C02"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d7363f65affeshXmMOCb85R7AZ",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        "RESULT status: DONE chunk: plan (C03 test leg) — surface.sh t3 widened (charts/services/custom-values across all surfaces) + t8 new (pins tests/ad-350/c03-live-read.receipt: read timestamp, fresh pod name, observed 2.10.0, Deployment cross-read, SATISFIED-or-NEEDS_INFO verdict); commit a88edb429 pushed, PR #440 UPDATE path (no second PR), CI #2248/#2249 green; t1-t7 green, t8 expected-red until the receipt lands. PR body deliberately untouched — coord close-out PATCH owns it.",
+        "RESULT status: DONE chunk: C03 — commit 4837092c3 (not pushed). Verdict SATISFIED at read time: pod gpu-radiance-swift-tp2-755846c8-lc8wh + Deployment spec gen 19 both run radiance:2.10.0; flash-tp1 contrasts 2.10.1; last-applied-configuration reads 2.10.1 (= git-side drift evidence). Suite t1-t8 8/8 (t8 green, t3 zero-code-bytes green); aislop clean. Revert caveat recorded: not git-backed, next gpu sync reverts to 2.10.1. DURABLE-SHAPE RESIDUE (owner ruling): (a) revive per-lane override (D39-A rejected shape) or (b) fleet-wide downgrade contradicting the card's 2.10.1+MTP ask. friction: write tool denied for tests/ + ticket-folder paths — shell heredoc (C01 pattern recurring). Note: Deployment gen churned 17→19, pod kk6pk→lc8wh between reads — review should expect churn, report not merge.",
+        "RESULT status: DONE chunk: C03 (review-chunk round 1) — APPROVED. Validations fresh: suite 8/8 green, scoped diff empty, trailer law intact. Independent live re-verification (04:50:26Z): every receipt claim confirmed with NO drift (same pod name, gen 19 stable, last-applied 2.10.1 verified as the revert caveat's basis). All ACs met; durable-shape ruling correctly owner-residue. Two nits (card-comment leg posted directly by dev — outcome identical; receipt age-at-read not re-verifiable)."
+      ]
+    },
+    "C04": {
+      "status": "done",
+      "wave": 4,
+      "depends_on": ["C03"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d734297b9ffebMUPr4GjijdT9j",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        "RESULT status: DONE chunk: plan (C04 test reshape) — t3 reshaped (charts/custom-values untouched + services/ diff exactly the additive override hunk with the tag needle), t9 NEW (rendered-values: swift-tp2 resolves radiance:2.10.0, flash-tp1 chart base tag never 2.10.0; subtree extraction by key boundary), t5 band leg reshaped position-independent; four directions verified (base green, simulated landed green, charts breach red, probes reverted); commit d6ff1b6d2 pushed, PR #440 single open PR, CI #2257/#2258 green; t9 expected-red until the override lands.",
+        "RESULT status: DONE chunk: C04 — commit 3530a876f (not pushed). One hunk in services/gpu/prod/values.yaml: image block tag 2.10.0 ONLY at the swift-tp2 container entry (chart repository/pullPolicy kept via deep-merge), dated comment with ruling citation + held-pin semantics + freshly derived 2.10.0 digest (sha256:b2faff5c…, single-platform, verified full) + rebase line; FINDINGS §8 appended (render receipts: swift-tp2 → 2.10.0, flash-tp1 → base, never 2.10.0). Suite 10/10 (t3+t9 green), helm lint/template pass, aislop clean, charts/ byte-untouched.",
+        "RESULT status: DONE chunk: C04 (review-chunk round 1) — APPROVED. Authority check held (QUESTIONS Q5 ruling + DECISIONS superseding entry); lane-locality proven by reviewer's own renders (swift-tp2 2.10.0, flash-tp1 base); digest verified live byte-for-byte; suite 10/10; charts untouched; one cosmetic nit (abbreviated digest in the comment's pin-form line)."
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [],
+  "handoffs": {
+    "plan": [
+      "RESULT status: DONE chunk: plan — folder minted (plan of record 2026-12-18-chore-radiance-tp2-containers.md, STATE/DECISIONS/FRICTION/chunks C01-C02). Shape: version move lands via Renovate-owned pin path (no hand-bumped bytes; swift-tp2 already on 2.9.0); MTP needs no new env (RADIANCE_NUM_SPECULATIVE_TOKENS 3 already authored); memory band held 40Gi/60Gi (OQ2); ngram stays disk pending C01 pricing; bump explicitly NOT a load-speed fix (byte-identical load path). C01 (M, wave 1) live-evidence investigation -> FINDINGS.md; C02 (S, wave 2, dep C01) version-move prep + no-change records + findings card comment. friction: none new (two seeded items). open_questions: OQ1 flash-tp2 pod identity (guess flash-TP1), OQ2 28 GB meaning (guess no band change), OQ3 load-speed expectation (evidence: cannot fix), OQ4 fleet-wide vs per-lane (guess fleet-wide).",
+      "RESULT status: DONE chunk: plan (test) — tests/ad-350/surface.sh t1-t7 pinning C01/C02 Tests lists + Commands smoke; t4 merge-base-relative (Renovate #371 moved main to 2.10.1 post branch-cut); test commit c4051ea5e pushed, PR #440 opened (Route 2, 201), CI 2/2 green on head sha; t1/t2/t6 adjudicated expected-red (code not landed); 16 pre-existing base-red radiance pytest reds recorded not chased. open: coord re-status C02 premise (done — DECISIONS.md); owner call on follow-up card for the base-reds.",
+      "RESULT status: DONE chunk: plan (review-full, C01/C02 round) — APPROVED. Validations fresh (helm lint/template, suite t1-t7, pin/env parity, digest re-read corroborates §6); 6 commits, trailer law holds, scoped diff to code dirs EMPTY; card's full ask delivered across FINDINGS §1-§6; five dated no-change records map 1:1. Minors (snapshot drift, live files canonical): plan OQ4 lacks a QUESTIONS.md twin; PR-body Friction block predates FRICTION items 4-5. Condition: NOT complete-closeable until C03 (owner directive, comment MX8BDhZk9XECTqLXt, OQ5) lands and is re-reviewed.",
+      "RESULT status: DONE chunk: plan (review-full friction) — readonly-global-wekan MCP unreachable from the review session (ENOTFOUND); resolved via dev-boards list_comments. Recorded in FRICTION.md.",
+      "RESULT status: DONE chunk: plan (C03 replan) — owner directive folded as C03 (S, wave 3, dep C02). Fresh grounding read: swift-tp2 pod ALREADY runs radiance:2.10.0 (Deployment spec gen 17) vs main's fleet-wide 2.10.1 pin — git-unbacked live drift the next gpu sync reverts. C03 records SATISFIED-at-read-time (FINDINGS §7, dated receipts + revert caveat) and rides the durable-shape ruling as NEEDS_INFO with exactly two options (revive per-lane override — owner ruling against D39-A; or fleet-wide downgrade contradicting the card's 2.10.1+MTP ask). QUESTIONS.md numbering reconciled (OQ4 ledger-twinless note; Q5 dated taken line); PR-body Friction rides coord close-out PATCH. friction: none new."
+    ]
+  },
+  "updated_at_note": "plan approved without pause — board run, HITL Planning unchecked"
+}

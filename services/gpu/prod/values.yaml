@@ -5767,6 +5767,31 @@ radiance-swift-tp2:
         replicas: 1
         containers:
           radiance:
+            # [2026-12-19 AD-350 C04, dated — owner ruling (QUESTIONS.md Q5
+            # Taken line, owner in-session; card-comment lineage
+            # MX8BDhZk9XECTqLXt → ruling): swift-tp2 is HELD at radiance
+            # 2.10.0 by an explicit per-lane override — an owner ruling
+            # against D39-A for THIS lane only. The chart stays the sole
+            # composing site (D39-A intact for the fleet); this block is a
+            # values-layer deep-merge on the release side, so it carries
+            # tag ONLY — the chart's repository and pullPolicy survive the
+            # merge, and a copied repository would be a second source that
+            # can drift. HELD PIN: future Renovate bumps move the chart
+            # base and every sibling, never this lane — the lane tag
+            # carries no renovate annotation by design, deliberately
+            # outside Renovate's reach. Digest provenance (comment-only per
+            # the D2 ledger law, NO digest field): 2.10.0 is single-platform
+            # — the tag resolves straight to the amd64 image manifest
+            # sha256:b2faff5c248335e575bbbec60327ccfa6848bce42ab2f016a3a
+            # be58795acfa44 (459,643,532 B), read 2026-12-19T05:20Z via
+            # the Docker Hub tags API + a registry manifest read; the pin
+            # form is radiance:2.10.0@sha256:b2faff5c…. REBASE: onto main
+            # (base 2.10.1 via Renovate #371) this block is
+            # position-independent inside the lane subtree — swift-tp2
+            # resolves 2.10.0 against a 2.10.1 base, no conflict expected;
+            # the owner's rebase/force-push leg stays owner-owned.]
+            image:
+              tag: "2.10.0"
             # The lane's serving SPECIFICS (D43 shape, like every sibling):
             # FIFTEEN env entries — the five REQUIRED inputs the chart-owned
             # serve FORM guards (pack path, served id, tp, context, KV dtype)
