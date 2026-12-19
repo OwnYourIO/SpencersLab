@@ -88,8 +88,17 @@ forgejo:
         mailer:
           ENABLED: true
           SMTP_ADDR: "smtp-relay-mail"
+          # The smtp-relay-mail Service exposes 587 only; without this key
+          # Forgejo 17 infers port 25 from PROTOCOL=smtp and no mail ever
+          # delivers (cf-206).
+          SMTP_PORT: "587"
           FROM: "git@spencerslab.com"
           PROTOCOL: "smtp"
+        # Watcher/push/event mail defaults off in Forgejo 17 even with the
+        # mailer enabled; the flag rides the per-instance slice because the
+        # mailer itself is infra-only (dev has no relay).
+        service:
+          ENABLE_NOTIFY_MAIL: true
         # Package registries the cf-55 dual-publish CI pushes to (RESEARCH
         # V-3): [packages] gates BOTH the Helm chart registry (build-charts.yaml's
         # merged publisher, instance leg) and the OCI container registry

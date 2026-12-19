@@ -1,0 +1,81 @@
+{
+  "feature": "2026/2026-12-cf-206-feat-forgejo-email-smtp-relay",
+  "plan_status": "approved",
+  "coord_session": "ses_d7dbbc578ffeXkMDv0DVzjYgYm",
+  "test_session": "ses_d7a9ed3f7ffev0ATGIvGusYoWA",
+  "current_wave": 1,
+  "updated_at": "2026-12-17T10:50:00-07:00",
+  "awaiting_answers": {
+    "asked": "Batched plan-approval round, AD-206: Q1 PROTOCOL plaintext-vs-starttls (guess smtp), Q2 ENABLE_NOTIFY_MAIL (guess yes), Q3 mailer-ever-validated (guess never), Q4 FORCE_TRUST_SERVER_CERT (guess no), Q5 heal-two-pre-existing-reds (guess follow-up cards) — full text on the card comment and plan Open questions 1-5",
+    "at": "2026-12-17T08:30:00-07:00",
+    "state": "RESOLVED 2026-12-17: owner continued in-session without answering Q1-Q5 individually — 'Please continue' taken as approval on the recorded best guesses (all reversible per the plan's own triage); plan_status flipped to approved; owner also directed all future subagent work onto the -easy cells."
+  },
+  "kickoff": {
+    "slug": "cf-206-feat-forgejo-email-smtp-relay",
+    "type": "feat",
+    "worktree": "cf-206-feat-forgejo-email-smtp-relay",
+    "local": true,
+    "card": "cZgg84FM42JmhrbEv",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "priority": {
+      "raw": 5,
+      "class": "default"
+    },
+    "claim": {
+      "set_id": "c0f3f719-f943-4bbb-85ff-599da0997ad0",
+      "pipelines": null,
+      "note": "Takeover #2 2026-12-17: row dc4c3bdb read dead during the owner gap (reconciler dead-run triage fired); owner's in-session 'Please continue' answered the one sanctioned question — fresh registration c0f3f719 (takeover recorded by engine). Lineage: d2dd2a33 (first claim, dead-verdict) -> dc4c3bdb (takeover #1, dead-verdict) -> c0f3f719 (takeover #2, current). Card sat in Timeout (owner triage); owner's continue authorizes the move back to Executing."
+    },
+    "models": {
+      "plan": "gpu-ai/route:plan-easy",
+      "code": "gpu-ai/route:dev-easy"
+    },
+    "session_model": {
+      "providerID": "gpu-ai",
+      "id": "route:coord",
+      "variant": "default"
+    },
+    "resolved_models": {
+      "route": "route:coord",
+      "plan": "route:plan-easy",
+      "code": "route:dev-easy",
+      "context": null
+    },
+    "model_directive": "Owner directive 2026-12-17 (in-session): all future subagent work on the -easy cells — explore-easy, research-easy, plan-easy, test-easy, dev-easy, review-chunk-easy, review-easy, deploy-easy, final review route:plan-easy."
+  },
+  "chunks": {
+    "plan": {
+      "status": "approved",
+      "handoffs": [
+        {
+          "from": "agent-plan",
+          "session": "ses_d7ba9b433ffexZaawmnSUI19Yq",
+          "status": "DONE",
+          "at": "2026-12-17T07:55:00-07:00",
+          "summary": "Draft finalized against current tree (HEAD 6cf979e2d): mailer block 88-92 (PR #260 attribution corrected in DECISIONS), curatedforest helm repo prep added to Commands, infra-forgejo.sh criterion 5 baseline-relative (pre-existing proxy-local Chart.lock skew), forgejo-lfs.sh t11 excluded from C01 gates, deep-merge render proof pre/post emulated C01. plan_status stays draft — approval is the batched question round's answer.",
+          "result": "status: DONE\nchunk: plan\nfiles_changed: [plan of record, chunks/C01.md, DECISIONS.md]\nopen_questions: 5 (PROTOCOL plaintext-vs-starttls; ENABLE_NOTIFY_MAIL; mailer-ever-validated; FORCE_TRUST_SERVER_CERT; heal-two-pre-existing-reds) — all best-guessed, 1+3 settle at deploy, 2+4 reversible one-liners"
+        }
+      ]
+    },
+    "C01": {
+      "status": "pending",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": [
+        {
+          "from": "agent-test",
+          "session": "ses_d7a9ed3f7ffev0ATGIvGusYoWA",
+          "status": "DONE",
+          "at": "2026-12-17T11:10:00-07:00",
+          "summary": "tests/services/forgejo-mailer.sh written (exec bit): expected-red on pristine (t1 SMTP_PORT None), green on emulated post-change tree (5 ok). Shapes: t2 pins the five bitwardenIds keys in-suite (infra-forgejo.sh t6 red at HEAD never reaches its leg); SMTP_PORT asserted str-normalized; render leg builds charts/forgejo only, no umbrella. C01.md gained its own Test notes section.",
+          "result": "status: DONE\nchunk: C01\nfiles_changed: [tests/services/forgejo-mailer.sh, chunks/C01.md]\nfriction: none\nnext_suggested: C01 dev — baseline-first, two edits, suite+lint+greps, no forgejo-lfs t11 gate, no lock heal"
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

@@ -1,0 +1,185 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-11T22:48:33-0700, from get_card_details via agent-board-coord-pr
+# writer: agent-board-coord-pr   role: claimed card of this run
+id: cZgg84FM42JmhrbEv
+card_number: 206
+title: "Add email support to Forgejo in the infra cluster via smtp-relay"
+description: |
+  OWNER REQUEST 2026-12-11 (in the reconcile session).
+
+  ## Goal
+  Add email support to Forgejo (the git forge) in the infra cluster so it can send notification email - invitations, password resets, push/event notifications, etc. - using the lab's existing smtp-relay.
+
+  ## Context
+  - Forgejo runs in the infra cluster. Determine during Exploration HOW it is deployed and configured (a chart in this repo vs an external / standalone deployment) - the config surface depends on it.
+  - "the smtp-relay" is an EXISTING service in the lab. Locate it during Exploration: which cluster / namespace, its service name and port, whether it requires auth, and where its credentials live.
+
+  ## What to do
+  - Configure Forgejo's SMTP settings ([email.sender] in app.ini, or the equivalent env / config surface for the deployed version): SMTP_HOST, SMTP_FROM, SMTP_FROM_ADDRESS, and auth (USER / PASSWD) if the relay requires it.
+  - Wire the SMTP credentials through ExternalSecret + Bitwarden - never commit real secrets; placeholder OVERRIDE_VIA_CUSTOM_VALUES matched 1:1 by a custom-values/ entry.
+  - Point Forgejo at the smtp-relay host / port.
+  - Validate by sending a test email (a Forgejo notification or a direct SMTP test) and confirming delivery + checking Forgejo logs.
+
+  ## Exploration / research
+  - Locate smtp-relay: cluster, namespace, service, port, auth requirement.
+  - Determine Forgejo's deployment / config surface in this repo (chart? values? external?).
+  - Confirm the Forgejo email config keys for the deployed version.
+  - Check the relay is reachable from the Forgejo pod (network policy / DNS).
+
+  ## Deliverables
+  - Forgejo SMTP config wired to smtp-relay.
+  - Secrets via ExternalSecret + Bitwarden.
+  - A validated test email (evidence in the run's report).
+
+  ## Constraints
+  - ArgoCD applies everything - never kubectl apply from this repo.
+  - Secrets: ExternalSecret + Bitwarden only; never commit real secrets.
+  - Validate with helm lint / helm template if a chart changes.
+
+  ## Notes for the run
+  - Slug will be cf-<this-number>-feat-forgejo-email-smtp-relay.
+  - If Forgejo is NOT managed by this repo, report that as a finding and scope the card to what IS in this repo (or recommend the right surface) rather than forcing a change.
+  - Services ticked: infra. If smtp-relay lives under a different service, note it in the run's report.
+  - Keep it focused: this is one integration (Forgejo -> smtp-relay), not a mail-stack rebuild.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -14
+parent_id: ""
+label_ids: [PnhFKk, G7mzkC]
+labels:
+  PnhFKk: "Provider: Local"
+  G7mzkC: "Pipeline: Local"
+custom_fields:
+  "slug": "[cf-206-feat-forgejo-email-smtp-relay](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d97b99bccffeD7OFp87ggEn1lE)"
+  "Priority": null
+slug_stack: ["cf-206-feat-forgejo-email-smtp-relay"]
+current_slug: "cf-206-feat-forgejo-email-smtp-relay"
+checklists:
+  - id: ybZ5Xaqd3Zc6sNAPo
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: mGEbQPLzQBhNsidvD
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: true
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: uGYEuKjoGYw5dkZKp
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: true
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: azqjpNSF2gZ3gHcc9
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: true
+      - title: "Exploration"
+        finished: true
+      - title: "Agent Decides Research"
+        finished: true
+      - title: "Planning"
+        finished: true
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+      - title: "Follow-up cards created"
+        finished: false
+      - title: "Human in the Loop"
+        finished: false
+  - id: 5dGYJdDqMEQfzaqgm
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+dependencies: []
+comments:
+  items: []
+  total: 0
+  overflow: 0
+  timestamps: unavailable
