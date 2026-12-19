@@ -17,7 +17,7 @@
 FROM node:26-bookworm-slim
 
 # renovate: datasource=git-refs depName=assafelovic/gpt-researcher
-ARG GPTR_VERSION=149aadd22b24f0cd3043d461a3591dea09e2b257
+ARG GPTR_VERSION=972de01cdb27dd5008f165d54cf813189b2a2d2e
 
 # ca-certificates: node:*-slim ships no CA bundle, which git clone and npm
 # install both need for HTTPS (python:slim includes one, the backend image
