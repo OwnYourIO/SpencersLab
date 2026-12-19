@@ -1,0 +1,101 @@
+{
+  "feature": "2026/2026-12-ad-184-chore-wekan-rules-drift-alert",
+  "plan_status": "complete",
+  "coord_session": "ses_d744f7200ffeUxmUnAEiGd3u5M",
+  "test_session": null,
+  "test_writing": "no-test-files (approved plan: docs-only C01; validation = the plan's Commands block; coord record 2026-12-18)",
+  "current_wave": 1,
+  "updated_at": "2026-12-18T20:00:43-07:00",
+  "kickoff": {
+    "slug": "ad-184-chore-wekan-rules-drift-alert",
+    "card": "q6x9jp5dy2Wg93cFk",
+    "origin_dir": "/home/coder/SpencersLab",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "claim": {
+      "set_id": "a97c31d8-cf35-476b-bbce-db4ad51b2fe3",
+      "pipelines": null,
+      "note": "owner-directed named-card launch (intake path 2); slug corrected mid-kickoff to the spawn brief's pre-resolved ad-184-chore-... (feat-named interim surfaces removed uncommitted)"
+    },
+    "priority": { "raw": null, "class": "default" },
+    "preload": { "at": "2026-12-18T17:40:00-07:00", "tool": "dev-boards.preload_board", "cards": "in-process", "degraded": false },
+    "card_details": { "at": "2026-12-18T19:42:53-07:00", "tool": "dev-boards.get_card_details", "degraded": false },
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-184-chore-wekan-rules-drift-alert",
+    "branch": "ad-184-chore-wekan-rules-drift-alert",
+    "type": "chore",
+    "difficulty": null,
+    "provider": "Local",
+    "session_model": { "providerID": "gpu-ai", "id": "route:coord", "variant": "default" },
+    "models": {
+      "plan": "gpu-ai/route:plan-easy",
+      "code": "gpu-ai/route:dev-easy",
+      "note": "owner directive 2026-12-18 (in-session): easy models for ALL work — every role launches its route:<role>-easy row"
+    },
+    "resolved_models": {
+      "route": "route:coord (session alias; subagents on per-role base rows)",
+      "plan": "route:plan (per-role base row; every routing dropdown Default)",
+      "code": "route:dev (per-role base row; every routing dropdown Default)",
+      "context": "declared route rows only — the session record carried no limit.context (not read; reported not-read per the model-read law)"
+    },
+    "interactive": "Async",
+    "parallel_sessions": {
+      "raw": "1",
+      "effective": 1
+    },
+    "plan_round": {
+      "at": "2026-12-18T20:00:43-07:00",
+      "shape": "batched round answered, then owner DIRECTION PIVOT mid-replan (QUESTIONS.md pivot entry)",
+      "q1_alert_channel": "(c) plain job-red — superseded by pivot (moot)",
+      "q2_role_guard": "no guard (OWNER OVERRIDE) — superseded by pivot (moot)",
+      "q3_credentials": "as recommended: secret WEKAN_RULES_READ_TOKEN -> env WEKAN_TOKEN, variable WEKAN_BASE_URL, fail-closed, mint before arming — superseded by pivot (moot)",
+      "q4_interim_drift": "(b) generation classification + --strict — superseded by pivot (moot)",
+      "q5_diff_scope": "YES per-list Pipeline: pair coverage (OWNER OVERRIDE) — superseded by pivot (moot)",
+      "pivot": "context artifact only — canonical rules-snapshot/doc + read-order hook; NO workflow, NO schedule, NO script, NO Actions secret, NO automation of any shape; Q1-Q5 stand as history; DECISIONS.md D14 records the fold"
+    },
+    "local": true,
+    "run_tag": null
+  },
+  "board_context": {
+    "card": "AD-184 q6x9jp5dy2Wg93cFk",
+    "board": "AI-Dev",
+    "services": "agent context",
+    "request": "The feasible half of AD-178's board-rules-in-CI idea: a scheduled job exports the board rules over the read endpoints, diffs them against the git-canonical wekan-rules artifact, and alerts on drift. Read-only, no apply. Apply is impossible over REST (extras write-restricted) and the decomposed five-single-action shape loses deterministic checklist order.",
+    "blocked_on": "owner-minted WeKan read-scope PAT (re-worded from the card: the existing AD-178 PAT is a Forgejo credential, not a WeKan one)",
+    "dependencies": "parent: AD-178 (cf-178) follow-up card D"
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d73c03209ffeGapcId6RAvBaCS",
+      "review_session": "ses_d73b5cd2dffemP4klhK6x6xMlX",
+      "commit": "09c12612703bd0eb153bb92890b8a2f590136f78",
+      "last_verdict": "APPROVED (review-chunk: all 5 validations green, diff = 4 in-scope files, citations verified, Card: trailer present; nit — missing trailing newline in AGENT-CONTEXT.md, recorded in chunk Review notes)",
+      "handoffs": [
+        "RESULT\nstatus: DONE\nchunk: C01\nfiles_changed: [charts/wekan/rules/AGENT-CONTEXT.md, charts/wekan/rules/README.md, .rulesync/skills/boards/SKILL.md, .opencode/skills/boards/SKILL.md]\ncommands_run: [grep -c board-rules-v12.99-hitl-corrected.json AGENT-CONTEXT.md => pass (1); grep -c AGENT-CONTEXT.md boards source+mirror => pass (1/1); grep -c AGENT-CONTEXT.md README.md => pass (1); rulesync generate && rulesync generate --check => pass (1 file regenerated; no AGENTS.md change); bash tests/wekan-board-provision/surface.sh => pass (25 ok); bash tests/wekan-board-provision/checklist-cutover.sh => pass (11 ok); bash tests/wekan-board-provision/lane-inert.sh => pass (4 ok); npx aislop ci --changes => pass (0 errors, 0 warnings); git commit with Card: trailer => pass (09c12612703bd0eb153bb92890b8a2f590136f78, NOT pushed)]\ndeviations: none — per-file aislop form unsupported by aislop 0.25.0 for Markdown; the plan's CI-gate form npx aislop ci --changes was run instead and is clean\nfriction: none\nopen_questions: none\nnext_suggested: coord records the handoff and launches review-chunk on the committed diff (09c1261)."
+      ]
+    }
+  },
+  "owner_legs": [
+    "Standing parent leg (cf-196 D21): the owner re-import of charts/wekan/rules/board-rules-v12.99-hitl-corrected.json — until it lands, the live board runs the kickoff-merge generation and AGENT-CONTEXT.md's dated-fact line records the lag; when it lands, that one line refreshes from the README it cites",
+    "All job-shape owner legs (WeKan read PAT mint, Actions secret/variable, Q1-Q5 answers) are MOOT by the 2026-12-18 direction pivot (QUESTIONS.md pivot entry; DECISIONS.md D14)"
+  ],
+  "blocked": [],
+  "deferred": [],
+  "prs": [
+    {
+      "index": 438,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/438",
+      "head": "ad-184-chore-wekan-rules-drift-alert",
+      "head_sha": "72721af2c6f7b4fd5ca144fdfcf03fb9323e8e38",
+      "base": "main",
+      "state": "open",
+      "opened_by": "agent-deploy (step-10 watcher, folded creation duty — coord write grant refuses PR-body files)",
+      "ci_readback": "VERIFIED — 2 runs green on head sha (drift 22s, quality-gate/aislop 37s); mergeable true; merge human-owned",
+      "deploy_depth": "VERIFIED (Deployment in the blank-default stage set; CI green read-back per pipeline-role-coord step 10)"
+    }
+  ],
+  "content_landing_read": "NOT landed — PR #438 open, unmerged (content-vs-main comparison moot until merge; reported fact, nothing downstream consumes it)"
+}

@@ -1,0 +1,13 @@
+# Questions
+
+Append-only. Never delete entries — re-status them: open → resolved. Written only by the coord; everyone reads this at run start (the FRICTION.md discipline).
+
+Questions = every question the coord considered while triaging it before asking the user — each with its possible answers and the one it picked — recorded regardless of which rung settled it.
+
+- 2026-12-18 · placeholder · Type checklist unchecked — is this card feat or chore? — options: feat (new capability) | chore (tooling upkeep) — taken: chore, per the spawn brief's pre-resolved slug `ad-184-chore-wekan-rules-drift-alert` (consumed, never re-derived); the card's own content (a monitoring job over an existing artifact) supports the tooling reading · resolved
+- 2026-12-18 · user · Q1 alert channel — options: (a) HA REST + new secret | (b) WeKan card comment | (c) plain job-red — taken: **(c) job-red** (owner answered the batched round; alert-shaped first line keeps (a) a one-step add) · resolved
+- 2026-12-18 · user · Q2 ROLE-guard member — options: dev-member | prod-member | none — taken: **no guard** (OWNER OVERRIDE of the recommendation; the workflow ships without a ROLE clause — aislop/rulesync guardless posture; C02 fence expectations change with it) · resolved
+- 2026-12-18 · user · Q3 credential names + sequencing — options: recommended pair | custom — taken: **as recommended** — secret `WEKAN_RULES_READ_TOKEN` → env `WEKAN_TOKEN`, variable `WEKAN_BASE_URL`, fail-closed, mint before arming · resolved
+- 2026-12-18 · user · Q4 interim known drift — options: (a) red-always | (b) classify generations — taken: **(b)** KNOWN GENERATION warning + `--strict` · resolved
+- 2026-12-18 · user · Q5 diff scope — options: no | yes — taken: **YES** (OWNER OVERRIDE of the recommendation; the job ALSO reconciles the per-list `Pipeline: <list>` createCard/moveCard rule pairs — plan delta: C01/C02 grow a per-list coverage leg; the planner shapes the canonical side in the replan round) · superseded by the direction pivot below
+- 2026-12-18 · user · DIRECTION PIVOT — owner: "this isn't to create a forgejo job, it's to give the agents needed context to do their jobs"; shape question answered **Context artifact only** — options: on-demand diff script | context artifact only | keep CI job reframe — taken: **context artifact only**: a canonical rules-snapshot/doc in the repo that agent sessions read at kickoff; NO workflow, NO schedule, NO script, NO Actions secret, NO automation of any shape; drift detection is whatever agent work surfaces. Q1-Q5 job-shape answers stand as history only (moot); the card description's "scheduled job" wording is owner-superseded. · resolved

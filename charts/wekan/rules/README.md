@@ -20,6 +20,11 @@ with **zero** `checkItem` extras — nothing arrives checked and the blank
 defaults govern. Its internal rule title is
 `Std checklists + defaults (v12.99 · corrected HITL stop set of the research rounds generation, no default check)`.
 
+`AGENT-CONTEXT.md` (beside this file) is the kickoff-consumer context doc:
+it cites this §CURRENT as the canonical generation's single home and records
+the live-board lag, so a board run reads a stale-looking checklist vocabulary
+as the known generation lag (AD-184).
+
 **Import status: not yet applied.** The owner's re-import of this file is the
 drift-closing leg (cf-196 D21), and the migration ORDER law rides with it:
 rules reference LABEL ids, not names, so the sequence is (1) the provision

@@ -465,6 +465,8 @@ For card-driven runs this section REPLACES the live `pipeline-kickoff` questions
 
 Checked checklist items and set custom fields ARE the user's answers: consume them, do not re-ask what the card answers; only genuine gaps join the batched round.
 
+Before consuming the five standard checklist answers, read `charts/wekan/rules/AGENT-CONTEXT.md` — the canonical board-rules generation and the live-board lag it records, so a stale-looking checklist vocabulary reads as the known generation lag, not as drift (AD-184).
+
 **Ask when unclear** — when it is not clear which `Services`, `Type`, `Lifecycle` or `Human in the Loop` items apply to the card a run is creating or writing back to, the run ASKS rather than guessing silently, through the lane's channel (the question-channel table in `pipeline-conventions` — cite, never restate) and recorded in `QUESTIONS.md`. A blank checklist is still an answer (the Blank-defaults law): this duty is about a run that must CHOOSE items, and it never cancels that law. Where the question is which HITL items apply to a LARGE plan, the ruled test is the blast radius — four or more containers/charts/services — not the chunk count (Q13). Where the human's ask is research that sets the project's direction, the candidate HITL wording includes the `Research` stop (AD-309 C02 item 4) — direction-setting research is a stop point, so the wording offers `Research` beside the default pair and says why.
 
 - **type** — the checked Type item; none checked → the question joins the

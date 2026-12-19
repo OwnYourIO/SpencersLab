@@ -1,0 +1,198 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-18T19:42:53-07:00, from get_card_details via agent-board-coord-pr (coord_session ses_d744f7200ffeUxmUnAEiGd3u5M)
+# writer: agent-board-coord-pr   role: claimed card of this run
+id: q6x9jp5dy2Wg93cFk
+card_number: 184
+title: "Forgejo: read-only WeKan rules-drift alert job"
+description: |
+  Parent: AD-178 (b6cg9XYGMe8MqLWF8) — deferred from that run's planning round. Repo: SpencersLab. Service: agent context.
+
+  The one feasible half of the "Forgejo pipeline for board rules" idea from AD-178. Applying the multi-action rule from CI is NOT possible over REST (extras are read-only there), and a decomposed five-single-action shape loses deterministic checklist order (hardcoded sort:0 + unsorted trigger iteration).
+
+  What IS safe today: a scheduled job that exports the board rules over the read endpoints, diffs them against the git-canonical wekan-rules-1.0.0 artifact, and alerts on drift — read-only, no apply, so a wrong write can never damage the board the AI pipeline depends on.
+
+  Blocked on: a read-scope PAT mint (cf-140 O4 spirit — owner-owned). Note AD-178 established that a Forgejo PAT already exists and authenticates (the OpenChamber dev credential), so O4's premise may only need re-wording rather than a new mint.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -31
+parent_id: null
+label_ids: ["3PGnrD", "PnhFKk", "NHvBk5"]
+labels:
+  3PGnrD: "Pipeline: Context"
+  PnhFKk: "Provider: Local"
+  NHvBk5: "Pipeline: CICD"
+custom_fields:
+  "Sessions": null
+  "Difficulty": "cf259a0"
+  "Effort: coord": "cf259b0"
+  "Effort: explore": "cf259c0"
+  "Effort: research": "cf259d0"
+  "Effort: plan": "cf259e0"
+  "Effort: test": "cf259f0"
+  "Effort: code": "cf259g0"
+  "Effort: review-chunk": "cf259h0"
+  "Effort: review-full": "cf259i0"
+  "Effort: deploy": "cf259j0"
+  "Interactive": "cf259k0"
+  "Parallel sessions": "cf259l0"
+  "Provider": "cf259m0"
+sessions_stack: []
+current_session: null
+checklists:
+  - id: CDCSqMZGEwtbFermu
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: 9HfXJJygwbuFFRe3L
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: JDimLhe25KrCg364F
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: JJXRCg8JMfHNGhFm2
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+      - title: "Pre Research"
+        finished: false
+      - title: "Post Research"
+        finished: false
+  - id: qiZDi7WYKW9z5Tr38
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+      - title: "Pre Research"
+        finished: false
+      - title: "Post Research"
+        finished: false
+dependencies:
+  - to_id: b6cg9XYGMe8MqLWF8
+    type: fixes
+    color: "#eb144c"
+comments:
+  items:
+    - id: wdNTRbE6dSMk5dnTo
+      comment: |
+        Claimed for execution — AD-184 "Forgejo: read-only WeKan rules-drift alert job".
+        Session: https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=(pending-rename)
+        Variant: -pr (owner-directed launch; remote build/test depth). Provider: Local (label).
+        Model routing (dropdowns populated, all Default): plan/research/final-review on route:plan, explore on route:explore, test on route:test, dev on route:dev, review-chunk on route:review-chunk, deploy on route:deploy; provider gpu-ai alias front. Interactive: Async. Parallel sessions: 1.
+        Checklists consumed: all blank → standard default loop (nine default Lifecycle stages); Human in the Loop default = Deployment (+Planning if LARGE, judged from the approved plan).
+        Type: unchecked — best guess feat (new capability), recorded in QUESTIONS.md for the batched plan round.
+        Slug: ad-184-feat-forgejo-wekan-rules-drift-alert · Plan folder: .agents/plans/2026/2026-12-ad-184-feat-forgejo-wekan-rules-drift-alert/
+        Lineage: fixes-edge to AD-178 (b6cg9XYGMe8MqLWF8) — non-gating, noted.
+      author_id: kmgkchZY7s6sC7AbP
+      author_name: null
+      created_at: null
+      modified_at: null
+    - id: vNa68CC6QTSk7orPD
+      comment: |
+        Kickoff correction: the spawn brief's pre-resolved slug is authoritative — run surfaces now named ad-184-chore-wekan-rules-drift-alert (type chore, not the earlier guess feat); the earlier feat-named worktree/branch were removed uncommitted. Session link: https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d744f7200ffeUxmUnAEiGd3u5M · Plan folder: .agents/plans/2026/2026-12-ad-184-chore-wekan-rules-drift-alert/
+      author_id: kmgkchZY7s6sC7AbP
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 2
+  overflow: 0
+  timestamps: unavailable
+attachments: []
