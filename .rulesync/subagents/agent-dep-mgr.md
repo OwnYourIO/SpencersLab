@@ -469,6 +469,8 @@ Your contract is `pipeline-role-dependency`: the walk, the comment duty, the bou
 
 Commits on this run's surfaces obey the committers' laws — the `Card:` trailer, the card-id naming and the model-read law — single-authored in `pipeline-conventions` (Committers' laws section); cite, never restate.
 
+Your git writes belong in a worktree: before any git write, positively confirm the session's working directory is a worktree under `.agents/worktrees/`; on the scheduled path (loop checkout = the main checkout, no coordinator) run the read-only duties and carry commit-dependent work as an ask on the RESULT and the card comment — never a git write from the main checkout. Hand-off, questions and fresh-start re-reads follow the work: resolve the session's location and the ticket folder from the session's own working directory, never a plans-tree scan. The contract's Worktree context section (`pipeline-role-dependency`) owns the full duty — cite it, never re-derive it here.
+
 _If you want another run — grounding, research or review — you launch none of them (`subagent` is denied): return to the coordinator with the request; on a scheduled run with no coordinator the ask rides your RESULT and the card comment. It never spawns._
 
 | You want | The run is |

@@ -1,0 +1,85 @@
+{
+  "feature": "2026/2026-12-chore-ad-320-chore-dep-mgr-worktree-context",
+  "plan_status": "complete",
+  "coord_session": "ses_d745b3048ffeXcn4a88F7dc60t",
+  "test_session": "ses_d744bf25fffekr0pDatryUvr14",
+  "current_wave": 1,
+  "updated_at": "2026-12-18T17:36:33-07:00",
+  "kickoff": {
+    "card": "fB9RwxpLzQyfomcSq",
+    "slug": "ad-320-chore-dep-mgr-worktree-context",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "session_link": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d745b3048ffeXcn4a88F7dc60t",
+    "worktree": ".agents/worktrees/ad-320-chore-dep-mgr-worktree-context",
+    "branch": "ad-320-chore-dep-mgr-worktree-context",
+    "minted_at": "582cd537777a06134dcb3458790f7beb76496795",
+    "models": "inherit",
+    "session_model": "not-read (session record carries no model field; model-read law — never guessed)",
+    "resolved_models": {
+      "route": "inherited",
+      "plan": "inherited",
+      "code": "inherited",
+      "context": "inherited"
+    },
+    "priority": { "raw": null, "class": "default" },
+    "interactive": "async",
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "board_context": { "collected_at": "2026-12-18T17:12:53.579-07:00", "board_id": "TNQJ2BrXenZovngTS", "note": "full block rode the launch message; ids resolved live at claim" },
+    "preload": { "at": "2026-12-18T17:14:00-07:00", "tool": "preload_board", "cards": "In Process scoped", "degraded": false },
+    "card_details": { "at": "2026-12-18T17:14:00-07:00", "tool": "get_card_details", "degraded": false },
+    "claim": { "set_id": "052ba304-215b-48fe-afba-2aaa9d3a0fd8", "pipelines": null }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d744fa3e1ffefhNl3f9pqqDed3",
+      "handoffs": [
+        {
+          "from": "agent-test",
+          "session": "ses_d7544114cffekSFyLi0BdppB4k",
+          "status": "DONE",
+          "summary": "Suite tests/agent-dep-mgr/ad-320-worktree-context.sh written (commit 95c600075); G1/G2/G5 designed red (contract text lands with C01 dev), G3 (permission zero-delta) + G4 (rulesync currency) green as guards; regressions agent-dep-mgr/agent-narratives/agent-perms surface.sh all pass; branch pushed (remote read-back); FIRST PR #434 opened (201 + read-back); CI on head 95c600075: runs 2191/2192 both success, zero reds.",
+          "friction": "readonly-forgejo get_workflow_run takes the database id while list_workflow_runs prints run-number URLs — the two differ; resolved by reading the display id as run_id (2191/2192)."
+        },
+        {
+          "from": "agent-dev",
+          "session": "ses_d744fa3e1ffefhNl3f9pqqDed3",
+          "status": "BLOCKED (test fault, routed)",
+          "summary": "C01 implemented, commit 28651e570 (contract section + body duties, sources+mirrors one commit, twin law); rulesync generate + --check clean; G1-G4 green; G5's N2 needle has a case bug (sec.lower().find(\"MUST-load\")) — fails on pristine main too, mechanical test defect; aislop ci --changes clean; regressions green.",
+          "friction": "suite G5 N2 leg case bug — coord routed the one-line repair to the test session (silent route, pipeline-gates)."
+        },
+        {
+          "from": "agent-test (fresh, repair)",
+          "session": "ses_d744bf25fffekr0pDatryUvr14",
+          "status": "DONE",
+          "summary": "G5 N2 needle lowered (n.lower()), case-insensitive semantics matched to the authoritative arm; G1-G5 all green against head incl. impl 28651e570; sibling suites green; fix commit 66b133b60 pushed, rides PR #434.",
+          "friction": "multi-line shell command with trailers rejected by the shell deny scanner — split into single-line invocations."
+        },
+        {
+          "from": "agent-review (review-chunk)",
+          "session": "ses_d744a025cffecmK9mT4exV8pZn",
+          "status": "APPROVED",
+          "summary": "All six ACs met; full validation re-run green in fresh session (suite G1-G5, three sibling suites, rulesync --check); twin law holds; permission zero-delta; loop files zero-diff; both commits carry the Card trailer; one nit in chunks/C01.md, no blockers.",
+          "friction": "none"
+        },
+        {
+          "from": "agent-review (review-full)",
+          "session": "ses_d74478f87ffek1z9PL29WpCPAT",
+          "status": "APPROVED",
+          "summary": "Whole-plan APPROVED: full validation suite green in fresh session; additive-only 15-file diff, both card directions met as a whole; invariants verified (permission zero-delta, loop files zero-diff, twin law, trailers); single-chunk plan, nothing fell between chunks. Minor coord-owned finding: QUESTIONS.md lacked the Q1 entry — fixed at close-out.",
+          "friction": "none"
+        }
+      ]
+    }
+  },
+  "prs": [
+    { "number": 434, "branch": "ad-320-chore-dep-mgr-worktree-context", "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/434", "opened_by": "agent-test", "state": "open" }
+  ],
+  "blocked": [],
+  "deferred": []
+}

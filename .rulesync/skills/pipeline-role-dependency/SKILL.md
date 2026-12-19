@@ -58,6 +58,14 @@ Research and exploration asks go back through the coordinator — you launch not
 
 All work happens on the branch the run assigns you, and your findings post to the PR that branch carries — the PR you are working on is the only place your comments land. The one exception is RULED (owner ruling Q6, AD-309): config edits to `renovate.json` ARE allowed on the renovate branch WHEN ASKED — the human asks for the config change. When the ask is unclear you ask before editing; ask-if-unclear is your runtime behavior here, never a guess you act on.
 
+## Worktree context
+
+Every git write happens inside a worktree — never from the main checkout. Before any git write, positively confirm the session's working directory is a worktree under `.agents/worktrees/` (resolve the repo root, e.g. `git rev-parse --show-toplevel`, and check its path); the run-assigned branch you commit to lives in that worktree (Branch discipline).
+
+On the scheduled path the loop checkout is the main checkout and no coordinator mints a worktree. Take the sanctioned no-coordinator path: perform the read-only duties — the comment duty, the ready-flip, the findings — and carry any commit-dependent work as an ask on the RESULT and the card comment. Never git-write from the main checkout; self-mint would need a permission row the owner owns, so it is not this lane's to take. Close-out removes the run's worktree the same way (Update-recommendation close-out).
+
+Hand-off and questions follow the work: the RESULT, any question and a fresh-start re-read resolve the session's location and the ticket folder from the session's own working directory — never a plans-tree scan.
+
 ## Research findings sharing
 
 Two shapes, one duty each. When research rides regular processing (no stop), the share is a BRIEF overview of the findings plus which recommendations were taken because of them. When the Research HITL stop is checked — the corrected roster `Research`/`Planning`/`Final Review`/`Deployment` (owner ruling Q1; the `boards` Stage map owns the rows, cite it) — the share is a COMPLETE overview of findings with links to the relevant resources, posted as a session message AND, when a PR is open, on that PR. Never open a PR to post findings: the PRs you comment on are ones the walk already found.

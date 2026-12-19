@@ -1,0 +1,27 @@
+{
+  "role": "agent-test",
+  "at": "2026-12-18T17:30:00-07:00",
+  "suite": "tests/agent-dep-mgr/ad-320-worktree-context.sh",
+  "commit": "95c6000755924bde48c719791c1a57a8ee2e9052",
+  "pr": 434,
+  "results": {
+    "G1": "RED by design — verify-before-git-write duty + no-coordinator degrade wording absent from contract source (lands with C01 dev)",
+    "G2": "RED by design — hand-off grounding wording absent from contract source (lands with C01 dev)",
+    "G3": "GREEN — permission block equal to merge-base, zero row delta",
+    "G4": "GREEN — rulesync generate --check clean",
+    "G5": "RED by design — agent body duty sentences absent (N2 leg green today; body edit must keep trigger/fresh-start/cite elements)"
+  },
+  "regressions": {
+    "tests/agent-dep-mgr/surface.sh": "pass (7 ok)",
+    "tests/agent-narratives/surface.sh": "pass (19 ok)",
+    "tests/agent-perms/surface.sh": "pass (28 ok)"
+  },
+  "forgejo_ci": {
+    "head_sha": "95c6000755924bde48c719791c1a57a8ee2e9052",
+    "runs": [
+      { "id": 2191, "job": "quality-gate", "status": "success" },
+      { "id": 2192, "job": "drift", "status": "success" }
+    ],
+    "reds": 0
+  }
+}

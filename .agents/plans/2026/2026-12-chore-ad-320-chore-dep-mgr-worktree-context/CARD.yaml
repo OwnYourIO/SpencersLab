@@ -1,0 +1,70 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-18T17:23:00-07:00, from get_card_details via agent-board-coord-pr (ses_d745b3048ffeXcn4a88F7dc60t)
+# writer: agent-board-coord-pr   role: claimed card of this run
+id: fB9RwxpLzQyfomcSq
+card_number: 320
+title: "Dep-mgr worktree context: scheduled path has no coordinator — work must land in a worktree"
+description: |
+  Owner directive, 2026-12-18 — worktree context gap on the dep-mgr scheduled path.
+
+  **Finding (audit, 2026-12-18):** coord has the worktree context (kickoff mints it; path rides STATE.json + every launch brief); agent-deploy has it (inherits the coord's worktree via the launch brief; workspace-isolation tool rows + hand-back close in its definition). **agent-dep-mgr is the gap:** on the scheduled nightly path there is NO coordinator — nothing mints or moves a worktree for it (its own permission comment calls the surface "the surfaces their coordinator owns"), its body never tells it to verify it is working in a worktree, yet it holds git-write rows (add/commit/push). A scheduled dep-mgr doing commit work would do it in the loop's checkout — the main checkout.
+
+  **Directive:** give agent-dep-mgr the context it needs so its work is in a worktree — the scheduled path included. The run works out the exact mechanism (e.g. a worktree-verification duty before any git write in its contract + body; the sanctioned path when no coordinator exists to mint one — including whether a permission/launch-surface change is needed, which stays owner-owned), and asks only if genuinely unsure.
+
+  Rules law: edit the .rulesync/ sources (agent-dep-mgr.md, pipeline-role-dependency) and rulesync generate; never hand-edit generated surfaces.
+
+  **Scope addition (owner, 2026-12-18, second round):** ...AND the handoff/questions must FOLLOW the work — the dep-mgr's RESULT hand-off, questions and any follow-up context must be grounded in the worktree where the work actually happened (session location, ticket folder, branch and worktree consistent; a fresh start re-reads the folder through the session's location, never a plans-tree scan). The fix covers both directions: the work lands in the worktree, and the work's handoff/questions follow it there.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -29
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "Sessions": "[ad-320-chore-dep-mgr-worktree-context](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d745b3048ffeXcn4a88F7dc60t)"
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Parallel sessions": null
+  "Provider": null
+# The deployed get_card_details build (pre-cf-169) carries no comments leg and no
+# parsed slug stack; slug_stack/current_slug read empty on it. The Sessions raw
+# value above is the one-entry stack; comment history lives on the card.
+sessions_stack: ["[ad-320-chore-dep-mgr-worktree-context](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d745b3048ffeXcn4a88F7dc60t)"]
+current_session: "[ad-320-chore-dep-mgr-worktree-context](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d745b3048ffeXcn4a88F7dc60t)"
+checklists:
+  - id: EGcThBked3rMS7MBF
+    title: "Model(s)"
+    items: []
+  - id: uzEYRNEXAKLpcHeKd
+    title: "Services"
+    items: []
+  - id: imXoT2BeHvPqdEfsz
+    title: "Type"
+    items: []
+  - id: dmY2FbSczheLXcPF4
+    title: "Lifecycle"
+    items: []
+  - id: cjBun2zRevT2MHKLu
+    title: "Human in the Loop"
+    items: []
+dependencies: []
+comments:
+  items: []
+  total: 0
+  overflow: 0
+  timestamps: unavailable
+attachments: []
