@@ -20,7 +20,7 @@
 # git+ pin needs it (the same apt belt as renovate-mcp/release-notes).
 # supergateway needs node >=20 and bookworm's apt nodejs is 18, so the bridge
 # runtime rides a node stage copied in below instead of an apt install.
-FROM node:26-bookworm-slim@sha256:7aca44a7e957ff8170d0ea1fcfdc4c5828cd31927abd829007d4e5b668ad207e AS bridge
+FROM node:26-bookworm-slim@sha256:83b11e2ee6dd5f53333df2d3ac948dc22e66696cc9c9ab2070ec87edda58db4b AS bridge
 
 # renovate: datasource=npm depName=supergateway
 ARG SUPERGATEWAY_VERSION=4.5.0
