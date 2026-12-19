@@ -1,0 +1,22 @@
+{
+  "agent": "agent-test",
+  "date": "2026-12-19",
+  "suite": "tests/ad-374/surface.sh",
+  "results": {
+    "t1": "red-at-base (designed) — 'consideration' absent from the Reconcile section; turns green when dev lands the consideration-pass passage",
+    "t2": "red-at-base (designed) — 'picked up last' gloss still present; turns green when the L14 gloss is amended",
+    "t3": "green-at-base, HOLD — S7 exactly once per copy, walk-literal counts ≤ base, rulesync-surface + agents-md + ad-298 green with CHUNK_BASE set",
+    "t4": "green-at-base, HOLD — guard diffs clean, Destination line byte-identical, parity, regen hygiene, generated-diff confinement"
+  },
+  "commands_run": [
+    "bash tests/ad-374/surface.sh t1 => fail (designed red)",
+    "bash tests/ad-374/surface.sh t2 => fail (designed red)",
+    "bash tests/ad-374/surface.sh t3 => pass",
+    "bash tests/ad-374/surface.sh t4 => pass",
+    "CHUNK_BASE=$(git merge-base main HEAD) bash tests/agent-board-coord/rulesync-surface.sh => pass (after AD-374 plan-folder admit)",
+    "CHUNK_BASE=$(git merge-base main HEAD) bash tests/agent-board-coord/agents-md.sh => pass (after AD-374 plan-folder admit)",
+    "bash tests/ad-298/surface.sh => pass",
+    "bash tests/cf194/c09-boards-prose.sh => fail (PRE-EXISTING on main: p8 stale needle vs AD-296 #419 Q15 blank-defaults text; not fixed here, reported)",
+    "npx aislop ci --changes => pass (0 errors, 0 warnings)"
+  ]
+}

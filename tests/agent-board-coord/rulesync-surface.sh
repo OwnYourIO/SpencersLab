@@ -832,6 +832,10 @@ fi
 # joins on the once-per-ticket rule (cf-254/cf-106 own-plan-folder precedent,
 # D40 three-walker coherence with gate.sh t14 + agents-md.sh c7). SCOPE admit
 # only, no content exemption.
+# AD-374 (2026-12-19, agent-test): this ticket's own plan folder joins on the
+# once-per-ticket rule (cf-254/cf-106 own-plan-folder precedent, D40
+# three-walker coherence with agents-md.sh c7). SCOPE admit only, no content
+# exemption.
 if want c8; then
 # (round-5 entries ride the cf-55 lines inside c8_admits; provenance)
 # cf-55 ROUND 5 (2026-11-26, chunks/C14-C16.md; D52-D59): the shared-marker
@@ -989,6 +993,7 @@ if want c8; then
       .agents/plans/2026/2026-12-ad-308-chore-fine-tune/*|\
       .agents/plans/2026/2026-12-ad-306-bug-renovate-sweep-envelope-fix/*|\
       .agents/plans/2026/2026-12-chore-reconcile-must-call-context/*|\
+      .agents/plans/2026/2026-12-ad-374-chore-reconcile-low-priority-context/*|\
       charts/hivetools/*|charts/langfuse/*|charts/supabase/*|\
       .agents/plans/2026/2026-12-ad-310-chore-deploy-coord-handoff/*|\
       tests/*) return 0 ;;

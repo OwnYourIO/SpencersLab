@@ -1,0 +1,100 @@
+{
+  "feature": "2026/2026-12-ad-374-chore-reconcile-low-priority-context",
+  "plan_status": "complete",
+  "coord_session": "ses_d728181c8ffeXx44Se7cO2jtcJ",
+  "test_session": "ses_d7274ccbeffez4LYUmHGu22UPg",
+  "current_wave": 1,
+  "updated_at": "2026-12-19T04:15:00-07:00",
+  "deploy_watcher": {
+    "session": "ses_d7269991effeIBMQWqSy7vxP0Y",
+    "verdict": "PR open, merge human-owned — CI green on head eac2099ef (runs #2385/#2386 success); catch-up duty fired on mergeable=false: branch rebased onto fetched main (one both-sides conflict in boards SKILL.md resolved: this ticket's pass wording + AD-351 C03's Research-label sentence), mirror regenerated, validations re-run green, force-with-leased own ticket branch (AD-296 Q5); no VERIFIED depth claimed (blank Lifecycle default)"
+  },
+  "last_handoff": {
+    "agent": "agent-deploy",
+    "session": "ses_d7269991effeIBMQWqSy7vxP0Y",
+    "chunk": "plan",
+    "RESULT_head": "DONE — catch-up + watch complete; head eac2099ef, PR #467 mergeable, open, unmerged; no fix rounds needed"
+  },
+  "review_full": {
+    "session": "ses_d72bc59fffeRqKWLVxf7BafEm",
+    "verdict": "APPROVED",
+    "note": "all validations green independently (aislop score 100); AC1–AC6 verified; AD-298 sentence byte-identical; cf194 p8 pre-existing stale-red excluded per launch, not a finding; no findings"
+  },
+  "last_handoff": {
+    "agent": "agent-review",
+    "session": "ses_d72bc59fffeRqKWLVxf7BafEm",
+    "chunk": "plan",
+    "verdict": "APPROVED",
+    "RESULT_head": "review-full APPROVED — full suite green, whole-plan diff reviewed against goal + every AC, nothing fell between chunks, no findings"
+  },
+  "prs": [
+    {
+      "number": 467,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/467",
+      "head": "ad-374-chore-reconcile-low-priority-context",
+      "opened_by": "agent-test (run's FIRST PR)",
+      "state": "open",
+      "ci": "runs #2381/#2382 success on head 793b76bfc"
+    }
+  ],
+  "handoffs_history": [
+    {
+      "agent": "agent-test",
+      "session": "ses_d7274ccbeffez4LYUmHGu22UPg",
+      "note": "test-authoring hand-back: tests/ad-374/surface.sh t1–t4 authored (t1/t2 designed-red at base), PR #467 opened, CI success on 793b76bfc; full verbatim RESULT superseded by the agent-dev hand-back now in place"
+    }
+  ],
+  "last_handoff": {
+    "agent": "agent-dev",
+    "session": "ses_d726f68bfffeq4x2wVdpxeIEWO",
+    "chunk": "C01",
+    "RESULT": "status: DONE\nchunk: C01\nfiles_changed: [.rulesync/skills/boards/SKILL.md, .opencode/skills/boards/SKILL.md]\ncommands_run: [bash tests/ad-374/surface.sh t1 => pass (was red at base), bash tests/ad-374/surface.sh t2 => pass (was red at base), bash tests/ad-374/surface.sh t3 => pass, bash tests/ad-374/surface.sh t4 => pass, bash tests/ad-374/surface.sh (full) => pass 5 ok, env CHUNK_BASE=$(git merge-base main HEAD) bash tests/agent-board-coord/rulesync-surface.sh => pass (27 ok), env CHUNK_BASE=$(git merge-base main HEAD) bash tests/agent-board-coord/agents-md.sh => pass (14 ok), bash tests/ad-298/surface.sh => pass (10 ok), bash tests/cf194/c09-boards-prose.sh => fail (PRE-EXISTING p8 stale-red on main, unchanged — p1–p7 all pass, not fixed/absorbed per launch), rulesync generate => pass (1 file, boards mirror only), rulesync generate --check => pass, second rulesync generate => no-op, git diff --exit-code -- .agents/loops/ .rulesync/skills/pipeline-role-dependency/ .rulesync/subagents/agent-card-reconcile.md => pass, npx aislop ci --changes => pass (0 errors/0 warnings)]\ndeviations: none — chunk counter shape lowprio=<total>/<eligible>/<ineligible> used over the plan's superseded report-only wording (DECISIONS records the Q2 overrule superseding it)\nfriction: none\nopen_questions: none\nnext_suggested: coord marks C01 verified and launches review-chunk (review re-runs tests/ad-374/surface.sh first)\ncommit: fb996ecfe5f08b3e3a71a40ecd59b60d4b610536"
+  },
+  "kickoff": {
+    "slug": "ad-374-chore-reconcile-low-priority-context",
+    "type": "chore",
+    "worktree": ".agents/worktrees/ad-374-chore-reconcile-low-priority-context",
+    "branch": "ad-374-chore-reconcile-low-priority-context",
+    "origin_dir": "/home/coder/SpencersLab",
+    "local": true,
+    "models": {
+      "plan": "route:plan-easy",
+      "code": "route:dev-easy"
+    },
+    "session_model": "gpu-ai/route:coord-easy",
+    "resolved_models": {
+      "route": "Difficulty Easy lock",
+      "plan": "route:plan-easy",
+      "code": "route:dev-easy",
+      "context": null
+    },
+    "parallel_sessions": {
+      "raw": null,
+      "effective": 4
+    },
+    "interactive": "Async",
+    "priority": {
+      "raw": null,
+      "class": "default"
+    },
+    "claim": {
+      "set_id": "3df578c0-da37-43be-8e55-2a6635b2ab36"
+    },
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "card": "4eaSq24iJiTeJn5bY"
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d726f68bfffeq4x2wVdpxeIEWO",
+      "last_verdict": "APPROVED",
+      "handoffs": ["dev fb996ecfe DONE", "review APPROVED (ses_d726d3339ffeBq1PK6CTIV6SmY) — notes in chunks/C01.md"]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

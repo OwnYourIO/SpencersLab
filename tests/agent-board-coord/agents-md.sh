@@ -599,6 +599,10 @@ fi
 # AD-308 (2026-12-18, agent-test): the running ticket's own plan folder joins
 # on the same once-per-ticket rule (D9; cf-254/cf-205 precedent) — SCOPE admit
 # only, no content exemption.
+# AD-374 (2026-12-19, agent-test): this ticket's own plan folder joins on the
+# once-per-ticket rule (cf-254/cf-106 own-plan-folder precedent, D40
+# three-walker coherence with rulesync-surface.sh c8). SCOPE admit only, no
+# content exemption.
 if want c7; then
   { git diff --name-only "$BASE" || true; git ls-files --others --exclude-standard; } | sort -u >"$TMP/changed.txt"
   while IFS= read -r p; do
@@ -714,6 +718,7 @@ if want c7; then
       .agents/plans/2026/2026-12-ad-309-chore-dep-mgr-fine-tune/*|\
       .agents/plans/2026/2026-12-ad-306-bug-renovate-sweep-envelope-fix/*|\
       .agents/plans/2026/2026-12-chore-reconcile-must-call-context/*|\
+      .agents/plans/2026/2026-12-ad-374-chore-reconcile-low-priority-context/*|\
       charts/hivetools/*|charts/langfuse/*|charts/supabase/*|\
       .agents/plans/2026/2026-12-ad-310-chore-deploy-coord-handoff/*|\
       .agents/plans/2026/2026-12-ad-308-chore-fine-tune/*) : ;;
