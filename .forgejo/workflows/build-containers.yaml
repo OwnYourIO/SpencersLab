@@ -54,8 +54,8 @@
 # the same identity-from-the-password fact cf-6 states. The token also
 # authorizes the belt's manifest reads, so a credential or visibility
 # problem is a fatal HTTP code there, never a belt that silently
-# never walks. The PR lane keeps its own FORGE_PUSH_TOKEN login line (the
-# single-destination forge pr- tag; the fleet scripts never run there).
+# never walks. The PR lane leads with the fleet's forge pair identity
+# (PUSH_CONTAINER_FORGE_TOKEN); FORGE_PUSH_TOKEN stays as its fallback.
 # Retention is owner-side: forge Cleanup Rules scoped strictly
 # to pr-.* — latest is code-protected, but main and the calendar line survive
 # only while that pattern stays narrow.
@@ -634,7 +634,16 @@ jobs:
           set -euo pipefail
           forge_registry=${FORGE_SERVER_URL#https://}
           forge_registry=${forge_registry%/}
-          printf '%s' '${{ secrets.FORGE_PUSH_TOKEN }}' | docker login "$forge_registry" -u forge-push --password-stdin
+          # Fleet identity first (owner ruling 2026-12-10: the enumeration IS
+          # the config) — the same org pair secret the release job's fleet
+          # reads. The standalone secret stays as the fallback for an instance
+          # that carries no pair keys (a dev instance's PR tag goes to the dev
+          # registry under its own secret).
+          forge_token='${{ secrets.PUSH_CONTAINER_FORGE_TOKEN }}'
+          if [ -z "$forge_token" ]; then
+            forge_token='${{ secrets.FORGE_PUSH_TOKEN }}'
+          fi
+          printf '%s' "$forge_token" | docker login "$forge_registry" -u forge-push --password-stdin
 
       - name: build and push the pr tag
         if: forgejo.event_name == 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'dev')) && needs.detect-changes.outputs.changed-containers != '["none"]'

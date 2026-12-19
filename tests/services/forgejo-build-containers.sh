@@ -781,7 +781,7 @@ need(ghcr == 0,
 need(raw.count('GHCR_PUSH_PAT') == 0,
      f'GHCR_PUSH_PAT occurs {raw.count("GHCR_PUSH_PAT")} time(s) file-wide, comments included, expected zero (a retired credential name — the file must not teach a secret that does not exist)')
 need(forge == 1,
-     f'secrets.FORGE_PUSH_TOKEN occurs {forge} times file-wide, expected exactly once — the build-pr inline login only (the release job drives the enumerated fleet, whose tokens ride the pairs file, never a step binding; owner ruling 2026-12-10)')
+     f'secrets.FORGE_PUSH_TOKEN occurs {forge} times file-wide, expected exactly once — the build-pr fallback login only, behind the fleet pair identity (the release job drives the enumerated fleet, whose tokens ride the pairs file, never a step binding; owner ruling 2026-12-10)')
 
 
 def step_env_refs(job):
@@ -818,16 +818,17 @@ need(hits(runs_of('build-release'), 'secrets.') == 0,
      'a secrets.* interpolation sits in a build-release run body — the fleet script reads credentials from the pairs file only; interpolation into a body (argv/stdin literal) is retired')
 pr_text = runs_of('build-pr')
 need(hits(pr_text, 'FORGE_PUSH_TOKEN') == 1,
-     f'build-pr carries {hits(pr_text, "FORGE_PUSH_TOKEN")} forge-PAT references, expected exactly one login (the PR leg stays inline: one destination, no fleet)')
+     f'build-pr carries {hits(pr_text, "FORGE_PUSH_TOKEN")} forge-PAT references, expected exactly one — the fallback behind the pair identity (the PR leg stays inline: one destination, no fleet)')
+need(hits(pr_text, 'PUSH_CONTAINER_FORGE_TOKEN') == 1,
+     f'build-pr carries {hits(pr_text, "PUSH_CONTAINER_FORGE_TOKEN")} pair-token references, expected exactly one — the fleet forge identity the PR login leads with (owner ruling 2026-12-10: the enumeration IS the config)')
 outside = sum(step_env_refs(j)[0] for j in jobs if j not in ('build-release', 'build-pr'))
 need(outside == 0, f'{outside} push-PAT reference(s) bound in env of jobs other than build-release/build-pr (AC4 containment)')
-# build-pr is the inline era's survivor: its PAT must sit on a docker login
-# statement line; YAML block scalars keep run lines verbatim.
-for m in re.finditer(re.escape('secrets.FORGE_PUSH_TOKEN') + r'(?![0-9A-Za-z_])', pr_text):
-    line_end = pr_text.find('\n', m.start())
-    stmt = pr_text[pr_text.rfind('\n', 0, m.start()) + 1:len(pr_text) if line_end == -1 else line_end]
-    need('docker login' in stmt,
-         f'the build-pr push-PAT reference sits outside a docker login statement: {stmt.strip()!r}')
+# build-pr is the inline era's survivor: pair-first plumbing — the fallback
+# feeds the variable the single stdin docker login reads, never a second login.
+need('printf \'%s\' "$forge_token" | docker login' in pr_text,
+     'the build-pr login is not the single pair-first stdin login (the printf %s "$forge_token" | docker login shape)')
+need(pr_text.count('docker login') == 1,
+     f'build-pr carries {pr_text.count("docker login")} docker login statements, expected exactly one (pair-first with fallback, never a second login)')
 # The script side of the never-echo law: the login pipes the credential on
 # stdin (no -p argv leak).
 fleet_script = open('scripts/container-push-fleet.sh').read()
@@ -840,7 +841,7 @@ PY
   then
     return 1
   fi
-  ok "t7: PUSH_TOKEN_GH zero file-wide (the built-in channel retired, owner ruling 2026-12-10), GHCR_PUSH_PAT nowhere; FORGE_PUSH_TOKEN exactly once — the build-pr inline login only, the release job binds ZERO credential env keys (every fleet token rides the pairs file); zero run-body secret interpolation; script pipes credentials on stdin; automatic tokens absent [C02 AC4, 2026-12-10 enumeration-only re-aim]"
+  ok "t7: PUSH_TOKEN_GH zero file-wide (the built-in channel retired, owner ruling 2026-12-10), GHCR_PUSH_PAT nowhere; FORGE_PUSH_TOKEN exactly once file-wide — the build-pr fallback behind the fleet pair identity — and secrets.PUSH_CONTAINER_FORGE_TOKEN exactly once in build-pr (the PR leg leads with the fleet forge identity, owner ruling 2026-12-10); the release job binds ZERO credential env keys (every fleet token rides the pairs file); zero run-body secret interpolation in build-release; script pipes credentials on stdin; automatic tokens absent [C02 AC4, 2026-12-10 enumeration-only re-aim]"
 }
 
 leg_t8() {
