@@ -1,6 +1,6 @@
 dependencies:
 - name: keycloakx
   repository: https://codecentric.github.io/helm-charts
-  version: 7.4.0
-digest: sha256:f0f641fae2bd117a1094324cb329f2cd08bf195e0429b0487a502678ef229e74
-generated: "2026-10-25T08:57:04.158305284Z"
+  version: 7.4.1
+digest: sha256:f3f1aea4123c40c876ebe04c94f0a8ec39a531d3b4a763e50c9e419d96794b56
+generated: "2026-12-19T06:23:30.917980277Z"
