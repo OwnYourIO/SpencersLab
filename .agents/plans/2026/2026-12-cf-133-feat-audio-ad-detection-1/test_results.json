@@ -1,0 +1,44 @@
+{
+  "role": "agent-test",
+  "date": "2026-12-17",
+  "suite": "tests/containers/audio-ad-detection.sh",
+  "t_map": {
+    "t32": "C01 — argv option allow-list (player/sampleformat/logsink/hostID) + literal '--volume' absent from src (AC1)",
+    "t33": "C01 — StderrTailKeywords gains an error-class keyword (Exception/Fatal), keeps 'Snapclient terminated.' + 'Reconnecting' + the window-update leg (AC2)",
+    "t35": "C01 — image.tag in the REGISTRY calendar form yy.mm.N (not main, not the 20-prefixed ledger form), no pullPolicy: Always, no PIN-ME (AC4)",
+    "t29": "C01 — re-pinned: SNAP_STREAM_ID == SpencersStream, no TBD-owner anywhere in the chart, stream-assignment comment within 3 lines above; verdict-(a) custom-values absence relic DELETED per the re-run ruling (AC3)",
+    "t34": "C03 — verdict-(c) credential trio, arms (a)-(f) covering AC1-4 + AC5's testable comment half; red-for-absence until C03 dev lands",
+    "t7/t23/t25": "C03 — message-text-only verdict-(a)→(c) reword; assertions untouched; t6/t25/t31 pass unmodified",
+    "t30": "cascade — child re-entry runs the full suite minus itself; green when every other arm is green",
+    "C02": "no new t-suite (C02.md Tests: the roll's proof is hadolint + CI build + live read-back); existing suite must read the same shape at C01's close; no arm may demand default_source"
+  },
+  "measured": {
+    "precondition": "export PATH=$HOME/.local/bin:$PATH && helm dependency build charts/audio-ad-detection (gitignored app-template tgz; without it t25-t28+t30 mislead red)",
+    "pre_edit_suite": "31 ok / 0 failed / 0 skipped, exit 0 (matches the plan's Commands baseline)",
+    "post_edit_suite": "29 ok arms (t1-t28 + t31) / 20 fail() calls across 6 red arms / 0 skipped, exit 1",
+    "red_arms_designed": {
+      "t29": "3 fail calls: TBD-owner survives; SNAP_STREAM_ID not SpencersStream; no stream-assignment comment (all pre-C01-dev)",
+      "t30": "1 fail call: cascade — child re-entry exits 1 on the designed reds",
+      "t32": "2 fail calls: allow-list rejects 'volume'; '--volume' literal at SnapClientSupervisor.cs:343 (the designed red baseline)",
+      "t33": "1 fail call: no error-class keyword in StderrTailKeywords",
+      "t34": "9 fail calls: template absent; no envFrom; no services sentinel block; no custom-values UUID block; 'anonymous' comment survives; qualified render emits 0 ExternalSecrets (the designed red baseline); key/MQTT_USERNAME/MQTT_PASSWORD render legs follow the zero",
+      "t35": "4 fail calls: tag is 'main'; not a calendar form; pullPolicy Always survives; PIN-ME survives"
+    },
+    "disposal": "bash tests/argocd-fanout/disposal.sh — 7 ok, exit 0 (unchanged; C03's pair must keep d5 green)",
+    "tag_state": "scripts/forgejo-tag-state.sh latest containers/audio-ad-detection -> tag=containers/audio-ad-detection/2026.12.1 sha=8eaa4292a0a2fe8d49663fe89c24ac967b0d8025 (registry form 26.12.1; the t35 pin's source of truth)",
+    "helm_lint": "charts/audio-ad-detection: 1 linted, 0 failed",
+    "hadolint": "both Dockerfiles clean at --failure-threshold error (inherited warnings/info only — the t9 error-threshold reasoning)",
+    "aislop": "npx --yes aislop ci --changes: 0 errors / 0 warnings / 0 fixable",
+    "bash_n": "tests/containers/audio-ad-detection.sh: OK"
+  },
+  "green_path": {
+    "after_c01_dev": "red = {t30 cascade, t34} only — C01 AC5's designed state; t6/t25/t29/t32/t33/t35 green",
+    "after_c03_dev": "t1..t35 all green, exit 0 (the plan's Commands target)"
+  },
+  "notes": [
+    "t29's comment-window arm excludes the anchor line: SNAP_STREAM_ID itself contains 'STREAM' and would self-match the check (caught during baseline verification; window is now ln-3..ln-1).",
+    "t34's grep -c legs carry '|| true' — grep -c exits 1 on 0 matches, which would abort the suite under set -e; the zero is the data, not a broken command.",
+    "AC4's literal greps ('password: \"...\"' / 'username: \"...\"' case-insensitive) shape-constrain C03's template: the ESO target-template refs must not be double-quoted literal-shaped (single-quoted '{{ `{{ .mqtt_username }}` }}' passes; the criterion is AC4's own, not a dilution).",
+    "t34's broker-address leg is form-only (keys present + comment no longer claims anonymous): the actual host:port is the owner-supplied mint leg, unknowable to a static test (C03 AC5 / QUESTIONS Q3)."
+  ]
+}

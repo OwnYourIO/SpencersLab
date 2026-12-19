@@ -1,0 +1,206 @@
+{
+  "feature": "2026/2026-12-cf-133-feat-audio-ad-detection-1",
+  "plan_status": "approved",
+  "coord_session": "ses_d7c648f95ffe4YNmHCsCThhJRW",
+  "test_session": "ses_d7bb0f64bffeqxrtbr0e5T7Y0j",
+  "current_wave": 1,
+  "updated_at": "2026-12-17T07:02:17-07:00",
+  "kickoff": {
+    "slug": "cf-133-feat-audio-ad-detection-1",
+    "card": "NPuFqZkaYDtCcCeaB",
+    "card_number": 133,
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/cf-133-feat-audio-ad-detection-1",
+    "branch": "cf-133-feat-audio-ad-detection-1",
+    "branch_source": "main @ 32d542f0b (verified ancestor at run start)",
+    "origin_dir": "/home/coder/SpencersLab",
+    "coord_session": "ses_d7c648f95ffe4YNmHCsCThhJRW",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "run_tag": null,
+    "models": {
+      "plan": "gpu-ai/route:plan",
+      "code": "gpu-ai/route:dev",
+      "local": true,
+      "note": "Dense+Local q27 lane parked/unconfirmable -> NORMAL grammar BASE cells per owner directive 2026-12-16",
+      "priority_raw": 5
+    },
+    "priority": {
+      "raw": 5,
+      "class": "default"
+    },
+    "max_sessions": {
+      "raw": null,
+      "effective": 1
+    },
+    "interactive": "Real Time",
+    "claim": {
+      "set_id": "bbf9fcbc-a02d-4abf-85b0-031cd46a8814",
+      "pipelines": null,
+      "note": "takeover 2026-12-18: the prior registration (363897b4) named this same coord session and read dead overnight; the implementer's write hit RUN SUPERSEDED, the owner's 'continue and resume subagents' answered the one sanctioned question, fresh registration taken (takeover:true), takeover comment 7eGtYrbe5vvXn5uik. Original intake: scheduled spawn path 1."
+    },
+    "board_context": {
+      "board": "TNQJ2BrXenZovngTS",
+      "swimlane": "jLzy39L7djCRr67SF",
+      "lists": {
+        "not_started": "XhDyShvuwhGWzWH2z",
+        "executing": "qZ9CLZqCRbv7NQQ6R",
+        "review": "2B6wWGJ8Tetp5QWDJ"
+      }
+    },
+    "preload": {
+      "at": "2026-12-17",
+      "tool": "preload_board",
+      "cards": "In-Process-scoped",
+      "degraded": "build predates with_checklists — fat ask"
+    },
+    "card_details": {
+      "at": "2026-12-17",
+      "tool": "get_card_details",
+      "degraded": null
+    },
+    "consumed_checklists": {
+      "Services": "home",
+      "Type": "feat",
+      "Model(s)": ["Qwen Dense", "Local"],
+      "Lifecycle": [
+        "Kickoff (rename + worktree)",
+        "Exploration",
+        "Pre Plan Research",
+        "Planning",
+        "Post Plan Research",
+        "Test Writing",
+        "Chunk Development",
+        "Chunk Review",
+        "Final Review"
+      ],
+      "Human in the Loop": ["Deployment"]
+    },
+    "resume_note": "Sequential re-run (-1, D11 mint) of the completed ticket 2026/2026-11-cf-133-feat-audio-ad-detection, whose deliverables are on main and deployed. Prior folder is mined history, not truth: EXPLORE.md re-verified it live and found the deployed pod non-functional (snapclient child exits code=1 at 0s, 2301 restarts, HA never consumed the discovery payload).",
+    "post_plan_writeback": {
+      "at": "2026-12-17T04:52:00-07:00",
+      "slug_line": "[cf-133-feat-audio-ad-detection-1](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d7c648f95ffe4YNmHCsCThhJRW) appended to the legacy bare cf-133 line (read-modify-write, no line dropped)",
+      "priority": "5 (already explicit — left alone)",
+      "checklist_prune": "39/39 unchecked items deleted across the five checklists; read-back: zero unchecked remain",
+      "approval_comment": "iWLDbcw8THCxThCFQ"
+    },
+    "session_model": null,
+    "resolved_models": {
+      "route": null,
+      "plan": "gpu-ai/route:plan",
+      "code": "gpu-ai/route:dev",
+      "context": null
+    }
+  },
+  "stages": {
+    "Exploration": "done (agent-explore, EXPLORE.md; headline: deliverables on main and deployed, but the child flap means the tap has never carried audio; 7 open questions handed to research/planning)",
+    "Pre Plan Research": "done (R5 in RESEARCH.md; root cause = the bogus --volume 100 argv, 0.32+ fatal unknown-option; client 0.35 <-> server 0.28 protocol-compatible; #1571 merged 2026-11-25 but unreleased, so watchdog-only stands)",
+    "Planning": "DONE + APPROVED (agent-plan 2026-12-17. Draft carried 8 open questions; the batched owner round landed and the rework folded all eight in: Q1 roll stays in-ticket, Q2 SNAP_STREAM_ID=SpencersStream, Q3 verdict (c) add-on broker + Bitwarden creds (overrides the prior run's (a) re-point), Q4/Q5/Q6/Q8 as guessed, Q7 image pin closed this run at 26.12.1. C03 grew S->M for the credential leg; t-map t32/t33/t35 (C01) + t34 (C03) + the t29 re-pin with its verdict-(a) relic deleted. Approval is the owner round's, recorded here at the coord's authorization.)"
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_session": "ses_d7bab0452ffeU4nmGa2iRr9wsH",
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "commit": "8681f6784a3360243e035a381cff19d0d3ab3d77 (pushed)",
+      "carry_to_C03": "two verdict-(a) relics unchecked by any arm: NOTES.txt:20 're-point HA' bullet + services/home/prod/values.yaml audio-ad-detection comment 'verdict (a) carries no secrets' — C03's credential leg owns both (dev open_questions 1-2, reviewer Deferred)",
+      "handoffs": [
+        {
+          "role": "dev",
+          "session": "ses_d7bab0452ffeU4nmGa2iRr9wsH",
+          "at": "2026-12-17T07:40:00-07:00",
+          "status": "DONE",
+          "summary": "argv hot fix (deleted the bogus volume-flag token; comment corrected to the verified ServerSettings truth; StderrTailKeywords += Exception/Fatal, reconnect legs untouched) + chart values (SNAP_STREAM_ID=SpencersStream; tag 26.12.1 registry form, pullPolicy/PIN-ME removed) + NOTES.txt minimal TBD-owner edit (deviation 1: chart-wide t29/AC3 grep forced it). Validation: post-edit suite 33 ok, red={t30 cascade, t34 x9} = designed post-C01 state; t6/t29/t32/t33/t35 green; helm lint/template both arms 0 sentinels; disposal 7 ok; hadolint clean; aislop 100/0 errors (2 pre-existing warnings, plan-scoped out); --volume grep empty; docker/dotnet CI-deferred designed shape. Pushed: origin cf-133-feat-audio-ad-detection-1 @ 8681f6784. Open: NOTES.txt verdict-(a) bullet + services/home:115 comment left for C03's leg (deviation/open_questions 1-2)."
+        },
+        {
+          "role": "review",
+          "session": "ses_d7b7382bbffe63LMKzsJKw1ug9",
+          "at": "2026-12-17T08:05:00-07:00",
+          "status": "APPROVED (round 1)",
+          "summary": "All ACs met, zero findings. Fresh re-runs: red={t30,t34 x9} exactly; C01 arms 5 ok; disposal 7; lint/template 0 sentinels; --volume empty; pin matches ledger; hadolint exit 0; aislop 0/0; ls-remote confirms 8681f6784; branch history clean (no main-advance/force). Deviations 1/2/5 all check out. Deferred to DECISIONS: the two verdict-(a) relic strings (NOTES.txt:20, services/home comment) — C03's leg."
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "scope_note": "unconditional — owner Q1 kept the snapserver 0.28->0.35 roll in this ticket; default_source declined (D-entries in DECISIONS)",
+      "dev_session": "ses_d7b71d63effe3p2mlFUxp7FwGT",
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "commit": "05fa89bfd (pushed)",
+      "carry_to_C03": "(a) live drift: pod home-snapcast runs :latest while chart says :main — owner leg; (b) old-client watch set is FOUR (audio-kitchen, audio-bathroom-main, audio-dining-room, house-lights at v0.28.0) — C03's re-Hello read-back names all four; (c) both Dockerfiles now declare snapcast/snapcast 0.35.0 — one future Renovate PR bumps server+client together",
+      "handoffs": [
+        {
+          "role": "dev",
+          "session": "ses_d7b71d63effe3p2mlFUxp7FwGT",
+          "at": "2026-12-17T08:40:00-07:00",
+          "status": "DONE",
+          "summary": "containers/snapcast/Dockerfile fetch leg rewritten to the per-component server deb (ADD url idiom, zero .zip assets at v0.35.0), ARG SNAPCAST_VERSION=0.35.0 with the renovate github-releases annotation directly above; unzip dropped; everything else untouched, services values byte-identical, default_source declined. Static proof: deb sha256 measured = R5 [R5-17]; no pulse/pipewire deps (only delta libssl3); postinst/init.d/etc-default/systemd byte-identical to 0.28's; config keys source-proven at both tags (stream= alias of source). Deviation 1: snapclient necessarily drops from this image — verified safe (only consumer is charts/snapcast running snapserver; household players ship their own snapclient). Validation: suite byte-identical shape 33 ok red={t30,t34x9}; hadolint 0 errors no new codes; renovate manager replayed in Python = match; helm lint/template snapcast pass, render byte-identical; disposal 7; aislop 100/0/0. Pushed 05fa89bfd."
+        },
+        {
+          "role": "review",
+          "session": "ses_d7b50cde8ffewFesDle7wYYouz",
+          "at": "2026-12-17T09:05:00-07:00",
+          "status": "APPROVED (round 1)",
+          "summary": "All ACs met, zero findings. AC1-AC5 verified fresh: hadolint no new codes; renovate shape matches manager regex; suite = C01-close shape; deb artifact facts independently re-verified (sha256 = R5 [R5-17]); diff Dockerfile-only, values byte-identical, no hand-bumped versions. Deviation 1 (snapclient drop) checked out against chart values + player images. Deferred: dangling roc-toolkit comment line, inherited DL3008, owner-leg drift/watch window (in STATE)."
+        }
+      ]
+    },
+    "C03": {
+      "status": "blocked",
+      "wave": 3,
+      "depends_on": ["C01", "C02"],
+      "scope_note": "M — the verdict-(c) MQTT credential leg (chart env + envFrom + gated ExternalSecret + services sentinel + custom-values UUID) plus whole-plan validation and the owner-leg runbook; mint-gated, lands whole or not at all",
+      "blocked_reason": "Q9 (C03 mint inputs — Bitwarden login UUID + add-on broker host:port) asked at the gate 2026-12-17, window breached >15 min, sanctioned stop taken; recorded open in QUESTIONS.md. Best guess on record: end at C02, C03 executes on the owner's answer via the Awaiting Answers resume. Resume inputs to carry into the C03 launch: AC4 single-quoted ESO target-template refs (test_results.json), C01's two verdict-(a) relic strings (NOTES.txt:20, services/home comment), C02's four-stream old-client watch set + :latest/:main drift note.",
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": []
+    }
+  },
+  "stage_handoffs": [
+    {
+      "stage": "Exploration",
+      "session": "ses_d7c629d57fferyOAJMOw2mSlw7",
+      "at": "2026-12-17T04:20:00-07:00",
+      "status": "DONE",
+      "summary": "EXPLORE.md: deliverables on main and deployed but the live lane is broken (child exits code=1 ~0s, 2301 restarts, snapserver 0.28 logs no Hello); MQTT lane healthy; HA never re-pointed; SNAP_STREAM_ID TBD; needs-research flagged."
+    },
+    {
+      "stage": "Pre Plan Research",
+      "session": "ses_d7c57de2bffedSrbprI37Qu3KZ",
+      "at": "2026-12-17T04:28:00-07:00",
+      "status": "DONE",
+      "summary": "RESEARCH.md R5: root cause = bogus `--volume 100` argv (SnapClientSupervisor.cs:343), fatal unknown-option since snapclient 0.32.0; 0.35 client <-> 0.28 server wire-compatible; #1571 merged unreleased — watchdog-only stands."
+    },
+    {
+      "stage": "Planning",
+      "session": "ses_d7c47d5e6ffeODpFsDqJePQeP9",
+      "at": "2026-12-17T04:35:00-07:00 (draft) / 06:05 (approved after answer fold)",
+      "status": "DONE + APPROVED",
+      "summary": "Plan of record: C01 hot fix + SpencersStream + pin 26.12.1 / C02 snapserver roll (unconditional per Q1) / C03 verdict-(c) credential leg + whole-plan validation; 8 owner questions answered and folded; plan_status approved."
+    },
+    {
+      "stage": "Test Writing",
+      "session": "ses_d7bb0f64bffeqxrtbr0e5T7Y0j",
+      "at": "2026-12-17T07:10:00-07:00",
+      "status": "DONE",
+      "summary": "Suite extended t1..t35 (266+/34-): t32 argv allow-list + no --volume in src/ (red on :343 = designed baseline); t33 error-class stderr keyword; t29 re-pin to SpencersStream + verdict-(a) relic deleted; t35 registry-form pin 26.12.1 (no pullPolicy/PIN-ME); t34 credential-leg arms (a)-(f) red-for-absence (zero-ExternalSecret qualified render = baseline); t7/t23/t25 message-only (c)-reword; C02 mints NO arms per C02.md (hadolint + CI + live read-back are its proof). Post-edit measured: 29 ok / red = {t29,t30,t32,t33,t34,t35} all designed; disposal 7 ok; helm lint + hadolint + aislop clean. C03 dev constraint recorded in test_results.json: AC4 literal greps require single-quoted ESO target-template refs."
+    }
+  ],
+  "blocked": [],
+  "deferred": [
+    "main-side reds routed by the build-fix dev (NOT AD-133's, owner-routed): tests/renovate/dockerfile-pins.sh 4 fixture fails (stale pins vs main); tests/renovate/services-values-pins.sh v3 (49 vs 52 packageRules); tests/renovate/chart-lock-consistency.sh k2 (proxy-local external-dns 1.24.0 vs lock 1.23.0); main-fan red jobs push-coder-templates (14568) + push-argocd-release (14570) on runs 2203/2206 (logs 500 at the wrapper)",
+    "owner ruling: Patch A vs Patch B (trixie deb + t3 re-pin) before the next snapcast bump (Q10)",
+    "owner legs: mint the Bitwarden login item for the add-on broker's MQTT account and supply its UUID + the broker host:port (C03 is mint-gated); merge + fan; bump the image pin from 26.12.1 (pre-fix build) to the tag that fan mints; clear the retained discovery/online payloads orphaned on home-mosquitto; L5-L7 live legs (PVC + CLI + snapserver-restart watchdog)",
+    "follow-up card: HA automations + dashboard cards (prior deferred ask #1)",
+    "snapcast v0.36.0 release -> revisit #1563 watchdog posture and bump ARG SNAPCAST_VERSION",
+    "renovate.json calendar-rule re-target to the fleet registry (owner roll from the 2026-12-10 forge-only ruling; until it lands a fleet pin is not Renovate-tracked)",
+    "old-client watch window after the snapserver roll (audio-kitchen 0.28.0, house-lights 0.27.0)"
+  ]
+}

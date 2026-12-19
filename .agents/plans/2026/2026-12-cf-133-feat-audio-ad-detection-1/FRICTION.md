@@ -1,0 +1,18 @@
+# Friction
+
+Append-only. Never delete entries — re-status them: open → fixed (cause repaired) or ignored (accepted). Agents read this at run start so known workarounds are not rediscovered.
+
+Friction = anything an agent could not find or had no access to, crashes/tool/MCP failures, stale docs/plans, forced repeats or workarounds — each with the resolution actually used. Agents report via RESULT `friction:`; coord appends (its own items included).
+
+- YYYY-MM-DD · <role>(<chunk>) · <what happened + impact> · resolution: <what the agent did> · open
+- 2026-12-17 · explore · fresh worktree lacks the gitignored app-template tgz, so t25-t28/t30 read red until `helm dependency build` — a misleading suite baseline · resolution: recorded as a Commands precondition in the plan (PATH=$HOME/.local/bin:$PATH + helm dependency build first) · fixed
+- 2026-12-17 · research (pre-plan) · searxng tool named searxng_web_search not 'search'; several engines degraded (CAPTCHA/rate limits) · resolution: primary sources (GitHub API/raw at pinned tags) carried the findings · ignored
+- 2026-12-17 · plan · readonly Kubernetes tier cannot read Secrets (kubernetes-mcp-readonly forbidden on Secrets) — the add-on broker host:port is not agent-discoverable · resolution: C03 names it an owner leg with a zigbee2mqtt startup-log read as the agent-side alternative; no creds into the tree · open
+- 2026-12-17 · plan · GitHub raw doc path doc/jsonrpc_api/index.md does not exist at v0.28.0/v0.35.0; tree API listing truncates (group.hpp unfindable) · resolution: RPC method list grepped from server/server.cpp handler strings; group logic located via config.cpp symbols; the new-group default stream named as a Post Plan Research item, not guessed · ignored
+- 2026-12-17 · test (plan) · `grep -c` exits 1 on zero matches, which aborts a set -e suite — reads like a broken command · resolution: every count leg in t32-t35 carries `|| true`; the trap recorded in test_results.json notes · fixed
+- 2026-12-17 · test (plan) · t29 comment-window arm self-matched its own anchor (SNAP_STREAM_ID self-contains "STREAM") — a vacuous arm would have passed silently forever · resolution: window excludes the anchor line; caught by the measured baseline before hand-back · fixed
+- 2026-12-17 · coord · CARD.yaml description block condensed rather than byte-verbatim at write time (the verbatim research doc is huge and already lives on the live card + RESEARCH.md R5) · resolution: degrade declared in the dump header; the live card remains the request-text authority · ignored
+- 2026-12-18 · dev(post-rebase build fix) · a subagent implementer cannot clear RUN SUPERSEDED — the card row named the COORDINATOR's own dead session, not a rival run, so the whole fan-out stalled on a bookkeeping row · resolution: coord re-registered fresh (takeover recorded, card comment 7eGtYrbe5vvXn5uik), dev resumed on the same session; the sanctioned question belongs to the coord/owner, dev never routes around the gate · fixed
+- 2026-12-18 · dev(post-rebase build fix) · distro package naming undiscoverable from the sandbox (Ubuntu archive 403/rate-limit; packages.ubuntu.com answers 200 for phantom names) · resolution: truth read from CI's own apt wording + the deb's `readelf -d` NEEDED set · ignored
+- 2026-12-18 · dev(post-rebase build fix) · Forgejo job logs 500 on workflow_call wrapper jobs (14566/14568/14570) — only leaf jobs answer · resolution: enumerate leaf jobs by name via list_action_run_jobs · ignored
+- 2026-12-18 · dev(post-rebase build fix) · renovate matchStrings are Oniguruma `(?<n>` — the Python replay needs the `(?P<n>` conversion · resolution: C02's replay note extended with the detail · fixed

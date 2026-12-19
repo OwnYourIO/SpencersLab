@@ -1,0 +1,171 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-17T04:15:00-07:00 (claim time), from get_card_details via agent-board-coord-pr ses_d7c648f95ffe4YNmHCsCThhJRW
+# writer: agent-board-coord-pr ses_d7c648f95ffe4YNmHCsCThhJRW   role: claimed card of this run
+# note: rendered from the claim-time payload; the post-plan write-back (slug stack append,
+#       39-item checklist prune) landed AFTER this snapshot and is recorded in STATE.json
+#       kickoff.post_plan_writeback — the live card is newer than this dump.
+# degrade: the description block below is a CONDENSED rendering, not the verbatim text —
+#       the full research document rides the live card (and this folder's RESEARCH.md R5 +
+#       the prior run's folder carry the mined reading); the verbatim copy was not
+#       reproduced byte-for-byte at write time.
+id: NPuFqZkaYDtCcCeaB
+card_number: 133
+title: "Audio Ad Detection"
+description: |
+  The goal is to put together a container that can monitor an audio stream to detect ads. When this happens, it should update home assistant via mqtt. If it comes with a UI, great, but can also a home assistant UI in another card if needed.
+
+  See and adapt the following research for use in this repo. You should take the file path, not the pulse/pipewire paths.
+
+  # SoundFingerprinting on Kubernetes, Fed Live by Snapclient: Architecture, Manifests and Gotchas (November 2026)
+
+  You don't need a sound server. The most robust design is one container whose .NET worker launches `snapclient --player file:filename=stdout` as a child process, reads raw 48 kHz/16‑bit/stereo PCM from its stdout, downmixes and resamples to 5512 Hz mono float in managed code, and feeds `BlockingRealtimeCollection<AudioSamples>` → `RealtimeQueryCommand`. That design has no PulseAudio, PipeWire, ALSA device, Unix socket or shared memory. Use a PulseAudio null sink (in preference to PipeWire) only if a second consumer needs the same audio. One live bug matters: snapclient's `file` player can hang or segfault on a stream change (issue #1563, open as of November 2026). Your supervisor and probes must detect that and restart it.
+
+  [Full research document as delivered on the card — TL;DR, Key Findings A–E, manifest sketches (1) single-container recommended and (2) PulseAudio sidecar variant, Recommendations 1–6, Caveats. Verbatim text is on the live card; the prior run's folder 2026/2026-11-cf-133-feat-audio-ad-detection/ and this folder's RESEARCH.md R5 carry the mined, corrected reading of it — R5 root-caused the live failure to the worker's own bogus `--volume 100` argv (fatal unknown-option since snapclient 0.32.0), NOT to any version incompatibility, and corrected the intake's unverified claims (sampleformat downmix, snapshot API, NAudio resampler).]
+list_id: XhDyShvuwhGWzWH2z
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: 5
+parent_id: null
+label_ids: [PnhFKk, s6xmDW, urP8pR]
+labels:
+  PnhFKk: "Provider: Local"
+  s6xmDW: "Bucket: Home Assistant"
+  urP8pR: "Pipeline: Home Assistant"
+custom_fields:
+  "Priority": "5"
+  "slug": "cf-133-feat-audio-ad-detection"
+  "Interactive": null
+slug_stack: ["cf-133-feat-audio-ad-detection"]
+current_slug: "cf-133-feat-audio-ad-detection"
+checklists:
+  - id: hPop6hK3qeDqXATLu
+    title: "Model(s)"
+    items:
+      - title: "Qwen Dense"
+        finished: true
+      - title: "Local (gpu-ai)"
+        finished: true
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+  - id: ZHMfuZZiX2WPJn5PX
+    title: "Services"
+    items:
+      - title: "home"
+        finished: true
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: QKehbMwHnHSagAiaf
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: true
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: yQ9MqtwYMEHmeD6KQ
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: true
+      - title: "Exploration"
+        finished: true
+      - title: "Pre Research"
+        finished: true
+      - title: "Planning"
+        finished: true
+      - title: "Post Research"
+        finished: true
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: b4YrFp9ortfkz28As
+    title: "Human in the Loop"
+    items:
+      - title: "Final Review"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+      - title: "Pre Research"
+        finished: false
+      - title: "Post Research"
+        finished: false
+dependencies: []
+comments:
+  items: []
+  total: 0
+  overflow: 0
+  timestamps: unavailable

@@ -27,8 +27,16 @@ COPY --from=build /app/publish ./
 # idiom); the 592 KB deb persists as its ADD layer — not removable in a
 # later RUN.
 ADD https://github.com/snapcast/snapcast/releases/download/v${SNAPCAST_VERSION}/snapclient_${SNAPCAST_VERSION}-1_amd64_bookworm.deb /tmp/snapclient.deb
+# The runtime base carries no libFLAC.so.12: the Ubuntu 26.04 userland the 11.0
+# tags resolve to moved flac to SONAME 14 and left no provider for the old
+# name, so snapclient's one Debian-named dependency has no candidate (fan runs
+# 2203/2206: "snapclient … Depends: libflac12 … [no choices]"). This is that
+# dependency's own build from the distro the deb above was compiled for — the
+# SONAME the binary links, not a substitute — and both files go into one apt
+# call so the solver sees the local candidate for the dependency.
+ADD https://deb.debian.org/debian/pool/main/f/flac/libflac12_1.4.2+ds-2_amd64.deb /tmp/libflac12.deb
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends /tmp/snapclient.deb \
+    && apt-get install -y --no-install-recommends /tmp/libflac12.deb /tmp/snapclient.deb \
     && rm -rf /var/lib/apt/lists/*
 # ffmpeg + ffprobe: the promote --dir lane's arbitrary-format decoder. The
 # 18.0.0 base package ships only the 44-byte-header s16 decoder (its

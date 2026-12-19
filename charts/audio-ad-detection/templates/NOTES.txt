@@ -14,9 +14,9 @@ holds the model snapshot + the candidate dir (model + <=2 Gi candidates).
 
 Follow-ups:
 
-  - SNAP_STREAM_ID is "TBD-owner" until the owner supplies the family-TV
-    snapcast group name; until then the worker runs config-order with a
-    logged marker and performs no stream assignment.
+  - The stream tap is SNAP_STREAM_ID (SpencersStream, the roc-recv source):
+    the worker points its OWN snapclient group at that stream at startup, so
+    the household speaker groups keep their own assignment.
   - Verdict (a): re-point Home Assistant's single mqtt config entry
     (core-mosquitto, hassio) at the in-cluster home-mosquitto broker — a
     one-time HA UI action, no restarts (supports_reconfigure: true).

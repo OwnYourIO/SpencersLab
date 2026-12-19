@@ -14,16 +14,19 @@
 #
 # DEVIATION from the forgejo-runner shape: its fail() exits on the first
 # failure; here a failed arm reports and the run continues, with the exit code
-# carrying the aggregate. Reason: this script covers t1-t31 across six
-# chunks, and dev/review need per-test commands_run evidence — an abort-on-
-# first-fail run against the pre-dev tree would report only t1.
+# carrying the aggregate. Reason: this script covers t1-t35 across the prior
+# ticket's six chunks and the cf-133 re-run's three, and dev/review need
+# per-test commands_run evidence — an abort-on-first-fail run against the
+# pre-dev tree would report only t1.
 #
 # Authored-RED posture: against the pre-dev tree (implementation absent) every
 # content arm measures RED by design; t31 may already be green (it pins the
 # script's own constants against the plan of record, both of which pre-date
 # the dev chunks). GREEN only as dev lands C01..C05. A missing file is the
 # chunk-not-yet-implemented state, not a skip; a missing TOOL (hadolint,
-# helm) is an honest skip.
+# helm) is an honest skip. The re-run's arms join the posture the same way:
+# t32/t33/t35 + the t29 re-pin redden until the re-run's C01 dev lands, t34
+# reddens until C03, and t30 cascades from whichever arms are red.
 #
 # AC trace (per-chunk "## Tests" lists):
 # t1-t9   C01  Dockerfile pins (two pinned FROMs, renovate comment-above-ARG,
@@ -58,14 +61,24 @@
 # t25-t29 C04  render assertions (sentinel/ExternalSecret/credential-free,
 #             Recreate/1-replica/probes with no RMS, D-8 pair on/off gate,
 #             no Ingress + ClusterIP/10Gi RWO PVC + security context), the
-#             services charts: entry shape + no ingress subdomain + no
-#             custom-values entry (verdict (a)) + the TBD-owner placeholder,
-#             Chart.yaml pins (apiVersion v2, calendar Y.M.N, app-template 5.0.1)
-# t30-t31 C05  whole-plan validation re-entry (helm lint + t1..t29 re-run),
-#             plan-of-record pin of the ruled defaults (drift reddens)
+#             services charts: entry shape + no ingress subdomain + the
+#             SNAP_STREAM_ID tap pin (re-run C01: SpencersStream per Q2; the
+#             verdict-(a) custom-values absence relic is deleted — its
+#             replacement presence law is t34's arm (e)), Chart.yaml pins
+#             (apiVersion v2, calendar Y.M.N, app-template 5.0.1)
+# t30-t31 C05  whole-plan validation re-entry (helm lint + the full suite
+#             minus this arm), plan-of-record pin of the ruled defaults
+#             (drift reddens); the re-run's t30 follows the re-pinned arms
+#             automatically, t31 stays untouched
+# t32-t35 re-run (2026-12) C01/C03: t32 the argv option allow-list + no
+#             '--volume' anywhere in src (C01 AC1 — the --volume incident's
+#             regression pin), t33 the stderr keyword list keeps its watchdog
+#             keywords AND gains an error-class one (C01 AC2), t34 the
+#             verdict-(c) credential trio (C03 AC1-4), t35 the image pin
+#             closed at the published REGISTRY calendar tag (C01 AC4)
 #
 # Run from the repo root:
-#   bash tests/containers/audio-ad-detection.sh          # t1..t31
+#   bash tests/containers/audio-ad-detection.sh          # t1..t35
 #   bash tests/containers/audio-ad-detection.sh t3 t7    # subset
 set -euo pipefail
 
@@ -102,6 +115,7 @@ TMP="/tmp/opencode"
 mkdir -p "$TMP"
 RENDER="$TMP/aad-render-default.yaml"
 RENDER_OFF="$TMP/aad-render-off.yaml"
+RENDER_CREDS="$TMP/aad-render-creds.yaml"
 
 ok_count=0
 fail_count=0
@@ -113,11 +127,11 @@ skip() { skip_count=$((skip_count + 1)); printf 'skip: %s\n' "$1" >&2; }
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 31); do WANT["t$i"]=1; done
+  for i in $(seq 1 35); do WANT["t$i"]=1; done
 else
   for a in "$@"; do
-    [[ "$a" =~ ^t([1-9]|[12][0-9]|3[01])$ ]] || {
-      printf "unknown test id '$a' (expected t1..t31)\n" >&2
+    [[ "$a" =~ ^t([1-9]|[12][0-9]|3[0-5])$ ]] || {
+      printf "unknown test id '$a' (expected t1..t35)\n" >&2
       exit 2
     }
     WANT["$a"]=1
@@ -379,7 +393,7 @@ if want t7; then
     grep -rqF '5512:16:*' "$SRC" ||
       fail "t7: the '5512:16:*' default sample format is not in the source"
     grep -rq 'MQTT_BROKER_HOST' "$SRC" ||
-      fail "t7: MQTT_BROKER_HOST env name absent (default home-mosquitto — verdict (a))"
+      fail "t7: MQTT_BROKER_HOST env name absent (default home-mosquitto — the code default stays under verdict (c); the chart carries the add-on broker address)"
     grep -rqF 'home-mosquitto' "$SRC" ||
       fail "t7: the 'home-mosquitto' broker default is not in the source"
     grep -rqE '\b1883\b' "$SRC" ||
@@ -822,16 +836,16 @@ if want t23; then
   A=$fail_count
   if [ -d "$SRC" ]; then
     if grep -rqE 'password[[:space:]]*=[[:space:]]*"[A-Za-z0-9!#$%^&*_-]{4,}"' "$SRC"; then
-      fail "t23: a credential literal is assigned in $SRC — verdict (a) renders no credentials material anywhere in this run's tree"
+      fail "t23: a credential literal is assigned in $SRC — verdict (c) keeps credentials out of the worker source (they arrive through the t34 envFrom secret)"
     fi
     if grep -rqEi 'bitwarden|externalsecret|OVERRIDE_VIA|/var/run/secrets' "$SRC"; then
-      fail "t23: a secret-plumbing reference (bitwarden / ExternalSecret / OVERRIDE_VIA / mounted secret path) in $SRC — the (c) variant is a recorded one-paragraph fallback, not plumbing built in this run"
+      fail "t23: a secret-plumbing reference (bitwarden / ExternalSecret / OVERRIDE_VIA / mounted secret path) in $SRC — the (c) credential plumbing is chart-side (the gated ExternalSecret + envFrom, t34), never in the worker source"
     fi
     grep -rq 'MQTT_USERNAME' "$SRC" ||
-      fail "t23: MQTT_USERNAME env name absent — the optional credentials code path must be retained (authenticate only when both are set; the recorded fallback (c) costs no code change)"
+      fail "t23: MQTT_USERNAME env name absent — the credentials code path must stay (verdict (c) ships: authenticate only when both are set; the chart's envFrom supplies them)"
     grep -rq 'MQTT_PASSWORD' "$SRC" ||
       fail "t23: MQTT_PASSWORD env name absent"
-    if [ "$fail_count" -eq "$A" ]; then ok "t23: no credentials material in the worker source; the default connect path is anonymous (verdict (a)), the optional path is env-var-only"; fi
+    if [ "$fail_count" -eq "$A" ]; then ok "t23: no credentials material in the worker source; the connect path is env-var-only (verdict (c): credentials arrive via the t34 secret envFrom; no literal in source)"; fi
   else
     fail "t23: $SRC does not exist (C03 not implemented)"
   fi
@@ -886,10 +900,10 @@ if want t25; then
     fail "t25: helm template failed — the chart does not render yet (log at ${RENDER}.err)"
   else
     if grep -q 'OVERRIDE_' "$RENDER"; then
-      fail "t25: an OVERRIDE_* sentinel in the default render — the chart carries no secrets (verdict (a): no custom-values entry in this run)"
+      fail "t25: an OVERRIDE_* sentinel in the default render — the chart carries no secrets (verdict (c): the sentinel lives in the services values, not the chart — t34's 1:1 pair)"
     fi
     if grep -qE 'kind:[[:space:]]*ExternalSecret' "$RENDER"; then
-      fail "t25: an ExternalSecret kind in the render — the (c) plumbing is a recorded one-paragraph fallback, not built in this run"
+      fail "t25: an ExternalSecret kind in the render — the gated secret template (t34) renders nothing without bitwardenIds, and the chart values carry none"
     fi
     if grep -qiE '(password|secret)[[:space:]]*:[[:space:]]*"?[A-Za-z0-9]{8,}' "$RENDER"; then
       fail "t25: credential material in the default render"
@@ -1005,7 +1019,7 @@ if want t28; then
   fi
 fi
 
-# --- t29: services wiring + Chart.yaml pins + the TBD-owner placeholder ---
+# --- t29: services wiring + Chart.yaml pins + the SpencersStream tap pin ---
 if want t29; then
   A=$fail_count
   [ -f "$SERVICES_HOME" ] || fail "t29: $SERVICES_HOME does not exist"
@@ -1032,10 +1046,10 @@ if want t29; then
     if printf '%s\n' "$ingress_block" | grep -q 'audio-ad-detection'; then
       fail "t29: an ingress subdomains entry for audio-ad-detection — the proxy leg is N/A by design (no UI)"
     fi
-    [ -f "$CUSTOM_VALUES" ] || fail "t29: $CUSTOM_VALUES does not exist"
-    if [ -f "$CUSTOM_VALUES" ] && grep -q 'audio-ad-detection' "$CUSTOM_VALUES"; then
-      fail "t29: a custom-values entry for audio-ad-detection — verdict (a) renders no entry in this run (the (c) variant is the recorded fallback, not plumbing)"
-    fi
+    # No custom-values check here on purpose: the verdict-(a) absence relic
+    # ("no entry in this run") encoded a superseded verdict. Under (c) the
+    # presence law lives in t34's arm (e) + disposal.sh d5; deleting it here
+    # is what keeps every intermediate chunk's suite green (re-run ruling).
     [ -f "$CHART_YAML" ] || fail "t29: $CHART_YAML does not exist (C04 not implemented)"
     if [ -f "$CHART_YAML" ]; then
       grep -qE '^apiVersion:[[:space:]]*v2' "$CHART_YAML" ||
@@ -1053,15 +1067,23 @@ if want t29; then
     fi
     [ -f "$CHART_VALUES" ] || fail "t29: $CHART_VALUES does not exist (C04 not implemented)"
     if [ -f "$CHART_VALUES" ]; then
-      grep -qF 'SNAP_STREAM_ID: "TBD-owner"' "$CHART_VALUES" ||
-        fail "t29: the SNAP_STREAM_ID: \"TBD-owner\" documented placeholder is missing from the chart values (Q2: required value, family-TV group, name not yet supplied)"
+      # Re-run Q2 (2026-12-17): the tap is the roc-recv stream SpencersStream
+      # and the value is unconditional — no TBD-owner string remains anywhere
+      # in the chart (AC3).
+      if grep -rq 'TBD-owner' "$CHART_DIR"; then
+        fail "t29: a TBD-owner string survives in the chart — Q2 fixed the tap at SpencersStream; the value is unconditional now"
+      fi
+      grep -qE "SNAP_STREAM_ID:[[:space:]]*['\"]?SpencersStream['\"]?[[:space:]]*$" "$CHART_VALUES" ||
+        fail "t29: SNAP_STREAM_ID is not pinned at \"SpencersStream\" (the roc-recv source Q2 fixed; empty or another value leaves the detector untapped or mis-tapped)"
       ln=$(line_of "$CHART_VALUES" 'SNAP_STREAM_ID')
       if [ -n "$ln" ]; then
-        sed -n "$((ln > 3 ? ln - 3 : 1)),$ln p" "$CHART_VALUES" | grep -qi 'required' ||
-          fail "t29: no required-value comment within 3 lines above SNAP_STREAM_ID — the documented placeholder must be documented"
+        # Window excludes the anchor line: SNAP_STREAM_ID itself contains
+        # "STREAM" and would self-match the comment check.
+        sed -n "$((ln > 3 ? ln - 3 : 1)),$((ln - 1))p" "$CHART_VALUES" | grep -qi 'stream' ||
+          fail "t29: no stream-assignment comment within 3 lines above SNAP_STREAM_ID (AC3: the comment must describe a stream assignment)"
       fi
     fi
-    if [ "$fail_count" -eq "$A" ]; then ok "t29: charts: entry in the existing shape; no ingress subdomain; no custom-values entry (verdict (a)); Chart.yaml (v2, calendar Y.M.N, app-template 5.0.1); TBD-owner placeholder with its required-value comment"; fi
+    if [ "$fail_count" -eq "$A" ]; then ok "t29: charts: entry in the existing shape; no ingress subdomain; Chart.yaml (v2, calendar Y.M.N, app-template 5.0.1); SNAP_STREAM_ID pinned at SpencersStream with its stream-assignment comment"; fi
   fi
 fi
 
@@ -1069,8 +1091,9 @@ fi
 if want t30; then
   A=$fail_count
   if [ -n "${AAD_REENTER:-}" ]; then
-    # The child re-entry run: this arm IS the child's t1..t29 report, so the
-    # arm must not re-recurse (the AAD_REENTER guard breaks the cycle).
+    # The child re-entry run: this arm IS the child's full-suite-minus-t30
+    # report, so the arm must not re-recurse (the AAD_REENTER guard breaks
+    # the cycle).
     skip "t30: child re-entry run — the whole-plan arm is the child's t1..t29 report"
   else
     rc=0
@@ -1087,9 +1110,9 @@ if want t30; then
       tail -n 25 "$TMP/aad-reenter.log" >&2
     fi
     if [ "$rc" -eq 0 ]; then
-      if [ "$fail_count" -eq "$A" ]; then ok "t30: the whole-plan validation arm is green (helm lint + the t1..t29 re-run)"; fi
+      if [ "$fail_count" -eq "$A" ]; then ok "t30: the whole-plan validation arm is green (helm lint + the full-suite re-run)"; fi
     else
-      fail "t30: the whole-plan validation arm is not green (helm lint or the t1..t29 re-run failed; log at $TMP/aad-reenter.log)"
+      fail "t30: the whole-plan validation arm is not green (helm lint or the full-suite re-run failed; log at $TMP/aad-reenter.log)"
     fi
   fi
 fi
@@ -1136,6 +1159,215 @@ if want t31; then
     printf '%s' "$C05J" | grep -qF "$AP_CAP per day" ||
       fail "t31: C05.md no longer carries the per-day cap '$AP_CAP per day' (20 per day)"
     if [ "$fail_count" -eq "$A" ]; then ok "t31: the ruled defaults (120/5/120, 30/300/-45/14/200, 2/24h/20) are pinned in this script and still carried by the plan of record"; fi
+  fi
+fi
+
+# --- t32: argv option allow-list (regression pin for the --volume incident) --
+# R5 §1: the supervisor passed --volume 100, an option that has never existed
+# in snapclient; 0.32+ makes unknown options fatal, so the child died in
+# argument parsing before any socket. Red-on-both-arms against the pre-C01
+# tree is the designed baseline, not a regression.
+if want t32; then
+  A=$fail_count
+  if [ ! -d "$SRC" ]; then
+    fail "t32: $SRC does not exist (C01 not implemented)"
+  else
+    SUP="$SRC/SnapClientSupervisor.cs"
+    [ -f "$SUP" ] || SUP=$(find_src 'logsink')
+    if [ -z "$SUP" ]; then
+      fail "t32: no supervisor file found (neither src/SnapClientSupervisor.cs nor a file with the 'logsink' token)"
+    else
+      # The argv builder is the Arguments assignment through the positional
+      # URL line; these are the option tokens it emits.
+      opts=$(awk '/Arguments[[:space:]]*=/{f=1} f{print} f&&/SnapUrl/{exit}' "$SUP" |
+        grep -oE -- '--[A-Za-z][A-Za-z-]*' | sed 's/^--//' | sort -u || true)
+      if [ -z "$opts" ]; then
+        fail "t32: no --option tokens found in the argv builder region of $SUP — the Arguments builder moved or vanished"
+      else
+        bad=$(printf '%s\n' "$opts" | grep -vE '^(player|sampleformat|logsink|hostID)$' || true)
+        [ -z "$bad" ] ||
+          fail "t32: the argv builder emits option(s) outside the snapclient v0.35.0 allow-list (player/sampleformat/logsink/hostID): $(printf '%s\n' "$bad" | tr '\n' ' ')"
+      fi
+      hits=$(grep -rn -- '--volume' "$SRC" 2>/dev/null || true)
+      [ -z "$hits" ] ||
+        fail "t32: '--volume' survives in $SRC — the option has never existed and 0.32+ makes it fatal: $(printf '%s\n' "$hits" | head -3)"
+    fi
+    if [ "$fail_count" -eq "$A" ]; then ok "t32: argv options are allow-listed (player/sampleformat/logsink/hostID only) and '--volume' appears nowhere in src"; fi
+  fi
+fi
+
+# --- t33: the stderr tail keeps its watchdog keywords AND gains an error class
+# R5 §1.4: this incident's smoking gun ([Fatal] ... Exception: Unknown command
+# line argument) matched no keyword and was dropped. Q5 ruled keyword-add
+# only; the arm pins the add without trading away the watchdog/discriminator
+# keywords.
+if want t33; then
+  A=$fail_count
+  if [ ! -d "$SRC" ]; then
+    fail "t33: $SRC does not exist (C01 not implemented)"
+  else
+    SUP="$SRC/SnapClientSupervisor.cs"
+    [ -f "$SUP" ] || SUP=$(find_src 'StderrTailKeywords')
+    if [ -z "$SUP" ]; then
+      fail "t33: no supervisor file found (neither src/SnapClientSupervisor.cs nor a file with the 'StderrTailKeywords' token)"
+    else
+      blk=$(awk '/StderrTailKeywords[[:space:]]*=/{f=1} f{print} f&&/\};/{exit}' "$SUP")
+      [ -n "$blk" ] || fail "t33: no StderrTailKeywords array found in $SUP"
+      if [ -n "$blk" ]; then
+        printf '%s\n' "$blk" | grep -qE 'Exception|Fatal' ||
+          fail "t33: StderrTailKeywords carries no error-class keyword (Exception / Fatal) — a fatal child startup must reach the pod log (R5 §1.4; Q5)"
+        printf '%s\n' "$blk" | grep -qF 'Snapclient terminated.' ||
+          fail "t33: StderrTailKeywords lost 'Snapclient terminated.' — the death discriminator must not be traded away for the new keyword"
+        printf '%s\n' "$blk" | grep -qF 'Reconnecting' ||
+          fail "t33: StderrTailKeywords lost 'Reconnecting' — the outage-tolerance window keys on it"
+      fi
+      grep -qE '_lastReconnectKeywordAtTicks[[:space:]]*=' "$SUP" ||
+        fail "t33: the reconnect-keyword leg no longer updates the outage window (_lastReconnectKeywordAtTicks assignment gone from $SUP)"
+    fi
+    if [ "$fail_count" -eq "$A" ]; then ok "t33: StderrTailKeywords keeps 'Snapclient terminated.' + 'Reconnecting' (and the window-update leg) and gains an error-class keyword (Exception/Fatal)"; fi
+  fi
+fi
+
+# --- t34: the verdict-(c) credential trio (C03; red-for-absence until then) --
+# Q3 (2026-12-17): HA keeps core-mosquitto and the worker publishes there with
+# Bitwarden-backed credentials — arms (a)-(f) per C03's test list, covering
+# AC1-4. Today's qualified render answers ZERO ExternalSecrets; that zero is
+# the designed red baseline (grep -c exits 1 on 0 matches, hence the || true
+# — never a broken command).
+if want t34; then
+  A=$fail_count
+  SEC_TPL="$CHART_DIR/templates/secret-audio-ad-detection.yaml"
+  AAD_TEST_UUID="00000000-0000-0000-0000-000000000000"
+  if [ ! -f "$SEC_TPL" ]; then
+    fail "t34: $SEC_TPL does not exist (C03 not implemented — the gated ExternalSecret template)"
+  else
+    grep -qF '{{ if (index .Values "bitwardenIds") }}' "$SEC_TPL" ||
+      fail "t34: the template is not gated on bitwardenIds presence — an ungated ExternalSecret renders into every default deploy"
+    grep -qF '{{ end }}' "$SEC_TPL" ||
+      fail "t34: the bitwardenIds gate has no {{ end }}"
+    grep -qE 'kind:[[:space:]]*ExternalSecret' "$SEC_TPL" ||
+      fail "t34: the template does not emit kind: ExternalSecret"
+    grep -qF '{{ .Release.Name }}-secret' "$SEC_TPL" ||
+      fail "t34: the target name is not {{ .Release.Name }}-secret (the envFrom leg keys on it)"
+    grep -qE 'creationPolicy:[[:space:]]*Owner' "$SEC_TPL" ||
+      fail "t34: the target carries no creationPolicy: Owner (the zigbee2mqtt shape)"
+    grep -qE 'engineVersion:[[:space:]]*v2' "$SEC_TPL" ||
+      fail "t34: the target template is not engineVersion v2"
+    n_login=$(grep -c 'name: bitwarden-login' "$SEC_TPL" || true)
+    [ "$n_login" -eq 2 ] ||
+      fail "t34: found $n_login 'name: bitwarden-login' legs, expected exactly 2 (username + password; no bitwarden-uri leg — the broker host lives in plain chart values)"
+    grep -qE 'property:[[:space:]]*username' "$SEC_TPL" ||
+      fail "t34: no data leg reads property: username from bitwarden-login"
+    grep -qE 'property:[[:space:]]*password' "$SEC_TPL" ||
+      fail "t34: no data leg reads property: password from bitwarden-login"
+    n_keys=$(grep -cE 'key:[[:space:]]*\{\{[[:space:]]*index[[:space:]]+\.Values[[:space:]]+"bitwardenIds"' "$SEC_TPL" || true)
+    [ "$n_keys" -eq 2 ] ||
+      fail "t34: found $n_keys remoteRef key lines sourced from index .Values \"bitwardenIds\", expected 2"
+    grep -qE '^[[:space:]]*MQTT_USERNAME:' "$SEC_TPL" ||
+      fail "t34: the target template does not emit the MQTT_USERNAME key"
+    grep -qE '^[[:space:]]*MQTT_PASSWORD:' "$SEC_TPL" ||
+      fail "t34: the target template does not emit the MQTT_PASSWORD key"
+  fi
+  # (d) the container's envFrom leg — the zigbee2mqtt values shape.
+  vln=$(line_of "$CHART_VALUES" '^[[:space:]]*envFrom:')
+  if [ -z "$vln" ]; then
+    fail "t34: no envFrom leg in $CHART_VALUES (the container must mount {{ .Release.Name }}-secret)"
+  else
+    win=$(sed -n "$((vln + 1)),$((vln + 4))p" "$CHART_VALUES")
+    printf '%s\n' "$win" | grep -qF 'secretRef' ||
+      fail "t34: the envFrom leg is not a secretRef"
+    printf '%s\n' "$win" | grep -qF '{{ .Release.Name }}-secret' ||
+      fail "t34: the envFrom secretRef is not {{ .Release.Name }}-secret"
+  fi
+  # (e) the sentinel <-> UUID 1:1 pair — t29's deleted absence relic's
+  # replacement (the repo's 1:1 law; disposal.sh d5 recomputes the pairing).
+  svc_block=$(awk '/^audio-ad-detection:[[:space:]]*$/{f=1;next} f&&/^[^[:space:]]/{exit} f{print}' "$SERVICES_HOME")
+  if [ -z "$svc_block" ]; then
+    fail "t34: no top-level 'audio-ad-detection:' values block in $SERVICES_HOME (the per-app sentinel location, alongside hivetools:)"
+  else
+    n_sent=$(printf '%s\n' "$svc_block" | grep -c 'audio-ad-detection-mqtt:[[:space:]]*OVERRIDE_VIA_CUSTOM_VALUES' || true)
+    [ "$n_sent" -eq 1 ] ||
+      fail "t34: the services audio-ad-detection: block carries $n_sent 'audio-ad-detection-mqtt: OVERRIDE_VIA_CUSTOM_VALUES' lines, expected exactly 1"
+  fi
+  cv_block=$(awk '/^audio-ad-detection:[[:space:]]*$/{f=1;next} f&&/^[^[:space:]]/{exit} f{print}' "$CUSTOM_VALUES")
+  if [ -z "$cv_block" ]; then
+    fail "t34: no top-level 'audio-ad-detection:' block in $CUSTOM_VALUES (the owner's UUID leg; mint-gated — never a placeholder UUID)"
+  else
+    n_uuid=$(printf '%s\n' "$cv_block" | grep -cE 'audio-ad-detection-mqtt:[[:space:]]*[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}' || true)
+    [ "$n_uuid" -eq 1 ] ||
+      fail "t34: the custom-values audio-ad-detection: block carries $n_uuid UUID lines for 'audio-ad-detection-mqtt', expected exactly 1 (the 1:1 partner of the services sentinel)"
+  fi
+  # (f) no credential literal in the chart (AC4's greps) + the MQTT comment no
+  # longer claims the superseded verdict (a) shape (AC5's testable half).
+  lit=$(grep -rniE 'password:[[:space:]]*"[^"]' "$CHART_DIR" || true)
+  [ -z "$lit" ] ||
+    fail "t34: a credential-literal-shaped 'password: \"...\"' survives in the chart: $(printf '%s\n' "$lit" | head -3)"
+  lit=$(grep -rniE 'username:[[:space:]]*"[^"]' "$CHART_DIR" || true)
+  [ -z "$lit" ] ||
+    fail "t34: a credential-literal-shaped 'username: \"...\"' survives in the chart: $(printf '%s\n' "$lit" | head -3)"
+  if grep -qi 'anonymous' "$CHART_VALUES"; then
+    fail "t34: the chart values still call the broker anonymous — verdict (c) authenticates (AC5: the comment no longer claims anonymous/in-cluster)"
+  fi
+  grep -q 'MQTT_BROKER_HOST' "$CHART_VALUES" ||
+    fail "t34: MQTT_BROKER_HOST absent from the chart values (the broker-address leg must stay explicit)"
+  grep -q 'MQTT_BROKER_PORT' "$CHART_VALUES" ||
+    fail "t34: MQTT_BROKER_PORT absent from the chart values"
+  # The qualified render proves AC2: exactly one ExternalSecret keyed on the
+  # supplied UUID, carrying both MQTT keys, no literal credential material.
+  if ! helm_available; then
+    skip "t34: helm not available here; the qualified-render leg was not exercised (the static arms above stand)"
+  elif [ ! -d "$CHART_DIR" ]; then
+    fail "t34: $CHART_DIR does not exist (C03 not implemented)"
+  elif ! get_render "$RENDER_CREDS" --set "bitwardenIds.audio-ad-detection-mqtt=$AAD_TEST_UUID"; then
+    tail -n 20 "${RENDER_CREDS}.err" >&2
+    fail "t34: the qualified render failed (log at ${RENDER_CREDS}.err)"
+  else
+    n_es=$(grep -cE 'kind:[[:space:]]*ExternalSecret' "$RENDER_CREDS" || true)
+    [ "$n_es" -eq 1 ] ||
+      fail "t34: the qualified render emits $n_es ExternalSecrets, expected exactly 1 — zero is the pre-C03 baseline (the gated template is C03's to write)"
+    grep -qF "key: $AAD_TEST_UUID" "$RENDER_CREDS" ||
+      fail "t34: the rendered ExternalSecret's remoteRef.key is not the supplied UUID"
+    grep -qF 'MQTT_USERNAME' "$RENDER_CREDS" ||
+      fail "t34: the rendered target does not carry MQTT_USERNAME"
+    grep -qF 'MQTT_PASSWORD' "$RENDER_CREDS" ||
+      fail "t34: the rendered target does not carry MQTT_PASSWORD"
+    lit=$(grep -niE '(password|username):[[:space:]]*"[^"]' "$RENDER_CREDS" || true)
+    [ -z "$lit" ] ||
+      fail "t34: credential-literal-shaped material in the rendered objects: $(printf '%s\n' "$lit" | head -3)"
+  fi
+  if [ "$fail_count" -eq "$A" ]; then ok "t34: the verdict-(c) credential trio — gated ExternalSecret (bitwarden-login username/password legs, MQTT_USERNAME/MQTT_PASSWORD target, Owner policy), envFrom wiring, sentinel<->UUID 1:1 pair, no credential literal; the qualified render emits exactly one ExternalSecret keyed on the UUID"; fi
+fi
+
+# --- t35: the image pin is closed at the published REGISTRY calendar tag ----
+# Q7 (2026-12-17): the PIN-ME closes this run. The registry tag is yy.mm.N;
+# the ledger line containers/audio-ad-detection/2026.12.1 is the same stamp
+# read two ways and only the registry form is pullable (2026.12.1 in
+# image.tag is an ImagePullBackOff). The value-vs-ledger match is dev's
+# commands_run record (the ledger can move); this arm pins the FORM.
+if want t35; then
+  A=$fail_count
+  if [ ! -f "$CHART_VALUES" ]; then
+    fail "t35: $CHART_VALUES does not exist (C04 not implemented)"
+  else
+    tline=$(grep -E '^[[:space:]]*tag:' "$CHART_VALUES" | head -n 1 || true)
+    [ -n "$tline" ] || fail "t35: no image tag: line in $CHART_VALUES"
+    if [ -n "$tline" ]; then
+      tag=$(printf '%s\n' "$tline" | sed -E 's/^[^:]*:[[:space:]]*//' | tr -d "\"'")
+      [ "$tag" != "main" ] ||
+        fail "t35: image.tag is still 'main' — Q7 closed the PIN-ME at the published calendar tag"
+      if printf '%s\n' "$tag" | grep -qE '^20[0-9]{2}\.'; then
+        fail "t35: image.tag '$tag' is the LEDGER form (20-prefixed stamp); only the registry form yy.mm.N is pullable"
+      elif ! printf '%s\n' "$tag" | grep -qE '^[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,2}$'; then
+        fail "t35: image.tag '$tag' is not a calendar N.N.N release in the registry form ([0-9]+.[0-9]+.[0-9]+)"
+      fi
+    fi
+    if grep -qiE 'pullPolicy[^A-Za-z]*Always' "$CHART_VALUES"; then
+      fail "t35: pullPolicy Always survives in $CHART_VALUES — Q7 drops it with the pin"
+    fi
+    if grep -q 'PIN-ME' "$CHART_VALUES"; then
+      fail "t35: a PIN-ME token survives in $CHART_VALUES"
+    fi
+    if [ "$fail_count" -eq "$A" ]; then ok "t35: image.tag is the registry calendar form (yy.mm.N — not main, not the 20-prefixed ledger form), pullPolicy: Always gone, no PIN-ME token"; fi
   fi
 fi
 

@@ -55,15 +55,13 @@ app-template:
         main:
           image:
             repository: git.spencerslab.com/curatedforest/audio-ad-detection
-            # Brand-new image: no calendar tag exists yet, so track the
-            # rolling :main tag the build-containers workflow publishes
-            # (pinned-image rule's "no pinned version" exception) — the
-            # workflow pushes the tag set to both registries; the home
-            # cluster pulls the public instance one.
-            # PIN-ME: pin the first :yy.mm.N once a prod build lands, then
-            # drop pullPolicy: Always.
-            tag: main
-            pullPolicy: Always
+            # The published calendar release in the registry form (yy.mm.N;
+            # the ledger line containers/audio-ad-detection/2026.12.1 is the
+            # same stamp read two ways, and only this form is pullable). This
+            # build predates the snapclient argv fix, so the bump target is
+            # the tag this run's fan mints — read it with
+            # `bash scripts/forgejo-tag-state.sh latest containers/audio-ad-detection`.
+            tag: 26.12.1
           ports:
             - containerPort: 8080
               name: health
@@ -79,10 +77,11 @@ app-template:
             # Channels must be * (the CLI rejects numeric channels at startup);
             # 5512 is SoundFingerprinting's hard input rate.
             SNAP_SAMPLE_FORMAT: "5512:16:*"
-            # Required: the owner's snapcast group name (the family-TV group;
-            # not yet supplied). Until a real value lands the worker runs
-            # config-order with a logged marker; name supply is a C05 owner leg.
-            SNAP_STREAM_ID: "TBD-owner"
+            # A snapcast stream id (a stream's config name), not a group name:
+            # Group.SetStream points the detector's own group at it, so the
+            # household speakers keep their assignment. SpencersStream is the
+            # roc-recv source.
+            SNAP_STREAM_ID: "SpencersStream"
             # The 1780 JSON-RPC leg; the deployed server opens it without an
             # [auth] section.
             SNAP_RPC_URL: "http://home-snapcast-snapcast-http:1780/jsonrpc"

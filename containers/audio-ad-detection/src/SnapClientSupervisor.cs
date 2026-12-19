@@ -41,9 +41,14 @@ public sealed class SnapClientSupervisor : BackgroundService
     // never EOF — only child death closes the writer)
     private const int FrameBytes = 4;
 
+    // The drain logs only lines carrying one of these, so the error-class
+    // pair is a startup fatal's sole route into the pod log: snapclient
+    // throws in main() on an unusable option and exits before it opens a
+    // socket, which leaves the exit code alone saying nothing about why.
     private static readonly string[] StderrTailKeywords =
     {
         "Version ", "Connected to", "Reconnecting", "Snapclient terminated.",
+        "Exception", "Fatal",
     };
 
     private readonly WorkerConfig _config;
@@ -333,14 +338,16 @@ public sealed class SnapClientSupervisor : BackgroundService
         {
             FileName = "snapclient",
             // Foreground child (R2 implication 1); the file player is a
-            // recorder — 50 ms ticks, silence-on-underrun. Volume stays at
-            // 100% (the player applies it before the write — R2 §1).
+            // recorder — 50 ms ticks, silence-on-underrun. No volume flag:
+            // snapclient has never had one — the server holds client volume
+            // as group state and sends initial_volume in ServerSettings
+            // (R5 §1). An unknown option is fatal since 0.32.0, so every
+            // token below must be in snapclient's own option table.
             Arguments =
                 $"--player file:filename=stdout " +
                 $"--sampleformat {_config.SnapSampleFormat} " +
                 "--logsink stderr " +
                 $"--hostID {_config.SnapHostId} " +
-                "--volume 100 " +
                 _config.SnapUrl,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
