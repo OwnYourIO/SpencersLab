@@ -343,7 +343,7 @@ charts:
     namespace: default
     ServerSideApply: "true"
   open-webui:
-    version: 19.1.0
+    version: 19.3.0
     repository: https://helm.openwebui.com/
     namespace: default
     ServerSideApply: "false"
