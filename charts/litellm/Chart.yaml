@@ -1,6 +1,6 @@
 apiVersion: v2
 name: litellm
-version: 2026.12.18
+version: 2026.12.19
 appVersion: "1.114.0"
 dependencies:
 # The repo app-template idiom (charts/vllm/Chart.yaml note): the single dep
