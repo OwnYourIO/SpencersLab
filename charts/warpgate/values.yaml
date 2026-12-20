@@ -250,19 +250,37 @@ gitops:
   # that names the peer path.
   defaultTargetAuth:
     kind: publickey
-  # Operator input I-5 — owner answer 5 fixed these two sample entries and the
-  # names `vm-a`/`vm-b`, which are the same inventory C08 mirrors in its
-  # per-host token roster. `login` is the OS account Warpgate connects as
-  # (rendered to the document's `spec.options.ssh.username`), and the two paths
-  # never share one: agent-dev here, agent-admin on the admin instance.
+  # Operator input I-5 — the owner's first real inventory (five named
+  # `audio-*.<domain>` hosts), three of them grounded by the 2026-12-20 Grafana
+  # scout. `login` is the OS account Warpgate connects as (rendered to the
+  # document's `spec.options.ssh.username`), and the two paths never share one:
+  # agent-dev here, agent-admin on the admin instance.
   #
   # `host` is the target address as the bastion sees it (an IP or a name the
-  # node resolves), not the name Warpgate shows in its UI — that is `name`.
+  # node resolves), not the name Warpgate shows in its UI — that is `name`. The
+  # scout found no DNS evidence that the owner's FQDNs resolve on the bastion's
+  # resolver, so the grounded three carry the LAN IP here and keep the FQDN as
+  # `name`, the label the operator reads in the UI.
   targets:
-    - name: vm-a
+    - name: audio-office.spencerslab.com
+      login: agent-dev
+      host: "10.0.22.156"
+    - name: audio-kitchen.spencerslab.com
+      login: agent-dev
+      host: "10.0.22.157"
+    - name: audio-bathroom-main.spencerslab.com
+      login: agent-dev
+      host: "10.0.22.158"
+    # The owner named two more hosts and the scout could not ground either, so
+    # they stay visible as owner-input gaps rather than quietly missing:
+    # bedroom-main is absent from every Grafana datasource over 14 d (it may not
+    # exist at all), and dining-room's machine is real but its only log lines
+    # NAT the address away, leaving no provable IP. Both need the owner to say
+    # which address the bastion dials; do not guess one.
+    - name: audio-bedroom-main.spencerslab.com
       login: agent-dev
       host: "<PLACEHOLDER: I-5 target>"
-    - name: vm-b
+    - name: audio-dining-room.spencerslab.com
       login: agent-dev
       host: "<PLACEHOLDER: I-5 target>"
 

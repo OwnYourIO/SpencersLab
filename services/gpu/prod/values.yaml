@@ -1218,19 +1218,42 @@ warpgate-admin:
     targetGroups:
       - name: lab
         description: Lab VMs reachable only through a Warpgate bastion
-    # Owner answer 5's two samples, filled in for real by editing this list.
-    # `name` must equal the host C08's token roster declares; `host` is I-5's
-    # address and stays a placeholder until the owner supplies the inventory.
+    # Repeats the chart's roster because Helm replaces lists; the rationale for
+    # the IP-vs-FQDN split and the two ungrounded hosts lives there. C08's token
+    # roster below still names the retired `vm-a`/`vm-b` samples — dropping those
+    # tokens is a separate owner replan, and a half-drop would fail the service
+    # closed against a contract the chart still renders.
     targets:
-      - name: vm-a
-        description: Sample target — owner answer 5
+      - name: audio-office.spencerslab.com
+        description: Snapcast client, LAN 10.0.22.156
+        login: agent-admin
+        host: "10.0.22.156"
+        group: lab
+        roles:
+          - agents-admin
+      - name: audio-kitchen.spencerslab.com
+        description: Snapcast client, LAN 10.0.22.157
+        login: agent-admin
+        host: "10.0.22.157"
+        group: lab
+        roles:
+          - agents-admin
+      - name: audio-bathroom-main.spencerslab.com
+        description: Snapcast client, LAN 10.0.22.158
+        login: agent-admin
+        host: "10.0.22.158"
+        group: lab
+        roles:
+          - agents-admin
+      - name: audio-bedroom-main.spencerslab.com
+        description: Owner input owed — not found in any datasource
         login: agent-admin
         host: "<PLACEHOLDER: I-5 target>"
         group: lab
         roles:
           - agents-admin
-      - name: vm-b
-        description: Sample target — owner answer 5
+      - name: audio-dining-room.spencerslab.com
+        description: Owner input owed — machine exists, address not provable
         login: agent-admin
         host: "<PLACEHOLDER: I-5 target>"
         group: lab
@@ -1318,16 +1341,39 @@ warpgate-dev:
     targetGroups:
       - name: lab
         description: Lab VMs reachable only through a Warpgate bastion
+    # Repeats the chart's roster (Helm replaces lists); every entry logs in as
+    # agent-dev, the login this seat's denyLogins leaves standing.
     targets:
-      - name: vm-a
-        description: Sample target — owner answer 5
+      - name: audio-office.spencerslab.com
+        description: Snapcast client, LAN 10.0.22.156
+        login: agent-dev
+        host: "10.0.22.156"
+        group: lab
+        roles:
+          - agents-dev
+      - name: audio-kitchen.spencerslab.com
+        description: Snapcast client, LAN 10.0.22.157
+        login: agent-dev
+        host: "10.0.22.157"
+        group: lab
+        roles:
+          - agents-dev
+      - name: audio-bathroom-main.spencerslab.com
+        description: Snapcast client, LAN 10.0.22.158
+        login: agent-dev
+        host: "10.0.22.158"
+        group: lab
+        roles:
+          - agents-dev
+      - name: audio-bedroom-main.spencerslab.com
+        description: Owner input owed — not found in any datasource
         login: agent-dev
         host: "<PLACEHOLDER: I-5 target>"
         group: lab
         roles:
           - agents-dev
-      - name: vm-b
-        description: Sample target — owner answer 5
+      - name: audio-dining-room.spencerslab.com
+        description: Owner input owed — machine exists, address not provable
         login: agent-dev
         host: "<PLACEHOLDER: I-5 target>"
         group: lab
