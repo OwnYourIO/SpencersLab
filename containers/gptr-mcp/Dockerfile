@@ -37,7 +37,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends git \
 # on its own instruction, not the repo pin: a pin bump never re-pushes the
 # PyPI bulk (gpt-researcher pulls torch), same layering law as the backend
 # image.
-RUN pip install --no-cache-dir "fastmcp>=2.8.0" gpt-researcher python-dotenv
+#
+# gpt-researcher pinned 2026-12-20 (AD-388): 0.16.0 shipped
+# actions/query_processing.py with `from typing import Any, List, Dict`
+# BELOW the module-level `_normalize_sub_queries(parsed: Any, ...)` def, so
+# importing the package raised NameError and the sidecar crash-looped. Fixed
+# upstream 2026-08-23 (bea0ad07c3), released 0.16.1; the pin holds 0.17.0,
+# the newest working release — the Q3-accepted PyPI-latest drift lane must
+# not be able to resolve a broken publish silently again.
+RUN pip install --no-cache-dir "fastmcp>=2.8.0" "gpt-researcher==0.17.0" python-dotenv
 
 WORKDIR /app
 RUN git clone https://github.com/assafelovic/gptr-mcp.git . \
