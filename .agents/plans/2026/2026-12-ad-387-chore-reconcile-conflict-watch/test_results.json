@@ -1,0 +1,17 @@
+{
+  "agent": "agent-test",
+  "date": "2026-12-19",
+  "chunk": "C01",
+  "test_file": "tests/ad-387/surface.sh",
+  "tests": {
+    "a1": "AC1/AC2 — sweep leg: list_repo_pull_requests + the mergeable dirty signal in one Reconcile passage",
+    "a2": "AC2 — honesty law: mergeable-tied null/lazy-compute never-a-conflict sentence",
+    "a3": "AC3 — dead-session leg: Sessions-stack + prompt-archived-anyway + never-recreate + card-comment degrade",
+    "a4": "AC4 — bounded cadence: one prompt per PR per state change (the PR-scoped spelling, distinct from C13's per-run)",
+    "a5": "AC4 — no-merge/no-push/no-branch-write bound extended to the sweep",
+    "controls": "AC5 — cadence-strip + dead-leg-strip copies redden their needles (non-vacuous, the AD-308 lesson)"
+  },
+  "state_at_write": "red-by-design at base: a1/a2 ('mergeable' absent from the section), a3/a5 (groups present but scatter beyond one 2600-char window), a4 (no PR-scoped cadence spelling); both controls dormant (strip fixtures rc=3)",
+  "green_shape_verified": "synthetic post-landing fixture (dev-faithful paragraph inserted after the C13 paragraph): all five needles PASS; cadence-strip reddens a4 only, dead-leg-strip reddens a3 only — both controls bite surgically, other needles stay green on each stripped copy",
+  "notes": "offline-deterministic text pins; windowed-grep shape of tests/ad-298 (span 2600, runs BOTH source and mirror); the cadence strip is case-sensitive on 'PR' (an insensitive 'PR' matches the 'pr' inside 'prompt' and strips C13's own sentence — the K10-repair class); the dead-session strip is section-scoped (the whole-file form matches unrelated 'sessions'+'archived' spans outside the Reconcile section)"
+}

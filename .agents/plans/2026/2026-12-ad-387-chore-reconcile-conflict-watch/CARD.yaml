@@ -1,0 +1,84 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-19T16:45:23-07:00, from get_card_details via agent-board-coord-pr (coord of this run)
+# writer: agent-board-coord-pr   role: claimed card of this run
+id: cY2fDjcv7YLEpqJb5
+card_number: 387
+title: "Reconcile: per-tick PR conflict-watch — session not running → find the original coord via the Sessions stack and prompt it to catch the branch up with main"
+description: |
+  Owner directive 2026-12-19: add a per-tick conflict-watch duty to the reconcile agent (agent-card-reconcile).
+
+  Behavior to track:
+  - EVERY tick, read open PRs (the existing typed forge leg) and detect mergeable:false / dirty PRs.
+  - For each conflicted PR, identify the tracking card and its tracked session (registry row / Sessions stack).
+  - If the session IS running: the existing conflict-watch row applies — one prompt per run per state change (AD-296 C13).
+  - If the session is NOT running (dead / archived / no registry row): resolve the ORIGINAL coordinator session via the card's Sessions stack (newest non-empty line) and prompt it to fix the conflict — the 2026-12-19 pattern: merge base (main) into the branch, resolve keeping the branch intent alongside base advance, commit, push (owner push authorization named in the prompt), never touch main, read the PR back to confirm mergeable, stop-and-report rather than guess on an ungroundable conflict.
+
+  Reference implementation precedent: the 2026-12-19 owner-directed catch-ups for PRs #334 (AD-271), #388 (AD-252), #390 (AD-256), #450 (AD-368) — original-coord prompts delivered via the session API, all four PRs returned mergeable.
+
+  Surface: the reconcile agent's loop contract (.agents/loops/card-reconcile.md + the boards skill Reconcile section) — the duty becomes part of every tick, expected to check for conflicts on EVERY tick.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -45
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "Sessions": "[ad-387-chore-reconcile-conflict-watch](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d6f5a4eeeffeilW3mPtpe7h52k)"
+  "Difficulty": "cf259a1"
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  "Interactive": "cf259k0"
+  "Parallel sessions": null
+  "Provider": null
+  "Coord": null
+  "Variant": null
+sessions_stack:
+  - "[ad-387-chore-reconcile-conflict-watch](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d6f5a4eeeffeilW3mPtpe7h52k)"
+current_session: "[ad-387-chore-reconcile-conflict-watch](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d6f5a4eeeffeilW3mPtpe7h52k)"
+checklists:
+  - id: mXixRHyNyrcXrt4Zz
+    title: "Model(s)"
+    items: []
+  - id: vXHe68co2RenAfFKy
+    title: "Services"
+    items: []
+  - id: 32Z8oc3nkfuJseiJ5
+    title: "Type"
+    items: []
+  - id: CRQ4Rozt7aFfaWezd
+    title: "Lifecycle"
+    items: []
+  - id: E48uiyjmzhxKaSsg9
+    title: "Human in the Loop"
+    items: []
+dependencies: []
+comments:
+  items:
+    - id: Dnz9rPTWNxBdhWi3Y
+      comment: "**Claimed** — run registered (setId `28ffae57-e109-47c8-bbe2-c5400cde37db`), card moved to Executing. — session line, slug, plan folder, Provider Local / Interactive Async / tiers route:<role>-easy, consumed checklist answers, gates clear (full body on the card)"
+      author_id: null
+      author_name: null
+      created_at: null
+      modified_at: null
+    - id: ZLfSJBPQ7rpuSY69o
+      comment: "**Plan approved** — plan of record path, worktree/branch, single chunk C01, batched-round answers (chore confirmed; all four precedents stand; dead-session ruled prompt-archived-anyway; unmatched dirty PRs report-only) (full body on the card)"
+      author_id: null
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 2
+  overflow: 0
+  timestamps: unavailable
+attachments: []

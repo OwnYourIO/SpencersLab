@@ -1,0 +1,101 @@
+{
+  "feature": "2026/2026-12-chore-reconcile-conflict-watch",
+  "plan_status": "complete",
+  "coord_session": "ses_d6f5a4eeeffeilW3mPtpe7h52k",
+  "test_session": "ses_d6f4d9dc1ffe2ksUJx9otiZqZQ",
+  "deploy_session": "ses_d6f34015cffeFjVcpI23VLT9ak",
+  "current_wave": 1,
+  "updated_at": "2026-12-19T16:52:00-07:00",
+  "pr_list": [
+    {
+      "number": 475,
+      "branch": "ad-387-chore-reconcile-conflict-watch",
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/475",
+      "opened_by": "agent-test (run's FIRST PR, AD-296 C10)",
+      "head": "4f8f59420",
+      "ci": "both runs green on head sha 4f8f59420 (watcher read-back #2545/#2544); mergeable: true; end-state body PATCHed and read back proven",
+      "pushes": [
+        { "by": "agent-test", "range": "3872ba237 (first push)" },
+        { "by": "coord", "range": "3872ba237..4f8f59420 (ls-remote verified)" },
+        { "by": "agent-deploy (catch-up, user-directed)", "range": "5b44d5ff0..057b17da7 — merge of origin/main (AD-376 batch #472) resolved keeping the AD-387 paragraph verbatim + upstream's updated Creation roster; validations re-run green (K8 recorded baseline); PR read back mergeable on 057b17da7" },
+        { "by": "coord (catch-up round 2, user-directed; dev session resolved the files, coord committed)", "range": "a35f61341..0c895c8ba — merge of origin/main (AD-386 #474 coord-family rename) resolved keeping the AD-387 paragraph verbatim + upstream's updated roster (agent-board-coord/agent-variant-coord); no conflict markers, mirror consistent (grep-verified); local suite runs outside the coord shell grant — CI runs #2672/#2671 on the head sha are the verification signal; PR read back mergeable:true on 0c895c8ba", "validation_confirmed_by": "the round-2 agent-deploy carrier (ses_d6e96d985ffex1SzqsKCejEFh7) reported post-hoc: committed trees byte-identical to its stage-based resolution (src sha 6f6f1fc8…, mirror sha b666bdea…); ad-387 PASS 5 ok, cf178-loops PASS, agent-perms PASS, rulesync --check clean, aislop 100/0, loops freeze empty; ad-298 t5 + cf178-reconcile K5/K8 reds reproduced byte-identically on a clean origin/main worktree (AD-386 baseline reds, not merge regressions); CI #2672 success" },
+        { "by": "agent-deploy (fresh carrier ses_d6e9668f0ffe1z8wVWMQbKkcwU, fix-forward)", "range": "a40ddc295..450841fc7 — the merge resolution had silently dropped 6 AD-386 hunks outside the conflict hunk (role table, Provider filtering, spawn contract + 3 more) in both boards-skill files; 450841fc7 restores origin/main's source, re-inserts the AD-387 paragraph byte-exact, regenerates the mirror. FINAL VERIFIED STATE: tree vs origin/main 14 files +726/-0 (zero base content dropped); ad-387 PASS, cf178-loops PASS, agent-perms PASS, K9-K11 PASS, rulesync clean, aislop 0/0, loops freeze empty; baseline reds ad-298 t5 + cf178-reconcile K5-CONTROL (not K8 — corrected) reproduce on clean origin/main; PR #475 open, mergeable TRUE, head 450841fc7" }
+      ]
+    }
+  ],
+  "kickoff": {
+    "slug": "ad-387-chore-reconcile-conflict-watch",
+    "worktree": "ad-387-chore-reconcile-conflict-watch",
+    "branch": "ad-387-chore-reconcile-conflict-watch",
+    "card": "cY2fDjcv7YLEpqJb5",
+    "cardNumber": 387,
+    "local": true,
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "models": {
+      "plan": "gpu-ai/swift-qwen4-35b-radiance-tp2",
+      "code": "gpu-ai/swift-qwen4-35b-radiance-tp2"
+    },
+    "session_model": "gpu-ai/route:coord (session-record read at hand-off)",
+    "resolved_models": {
+      "route": "route:plan-easy (Difficulty Easy dropdown populated — every subagent tier is the role's -easy cell)",
+      "plan": "gpu-ai/swift-qwen4-35b-radiance-tp2",
+      "code": "gpu-ai/swift-qwen4-35b-radiance-tp2",
+      "context": null
+    },
+    "priority": { "raw": null, "class": "default — field retired (AD-296)" },
+    "claim": { "set_id": "28ffae57-e109-47c8-bbe2-c5400cde37db", "pipelines": null },
+    "interactive": "Async",
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "board_context": "present",
+    "preload": { "at": "2026-12-19T16:36:00-07:00", "tool": "preload_board", "cards": "In-Process-scoped", "degraded": false },
+    "card_details": { "at": "2026-12-19T16:45:23-07:00", "tool": "get_card_details", "degraded": false, "note": "comments block absent on :v162 build — list_comments read as degrade" }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d6f43d666ffel3O63fBOGT064D",
+      "dev_commit": "84e016536",
+      "last_verdict": null,
+      "handoffs": [
+        {
+          "agent": "agent-test",
+          "session": "ses_d6f4d9dc1ffe2ksUJx9otiZqZQ",
+          "status": "DONE",
+          "summary": "tests/ad-387/surface.sh authored (5 needle groups a1-a5 + 2 proven drop-controls, windowed-grep shape of ad-298, runs src+mirror); designed red at base, never weakened; committed 3872ba237 (AD-387 subject + Card: trailer), pushed, PR #475 opened (Route 2, body byte-exact incl. card-link footer + lineage + empty Q/F blocks); CI both runs green on head sha; regression Commands at base: cf178-loops/ad-298/agent-perms/rulesync --check/aislop green, 3 pre-existing/environmental reds routed to FRICTION.",
+          "files_changed": ["tests/ad-387/surface.sh", ".agents/plans/2026/2026-12-ad-387-chore-reconcile-conflict-watch/test_results.json", ".agents/plans/2026/2026-12-ad-387-chore-reconcile-conflict-watch/PR-body.json"]
+        },
+        {
+          "agent": "agent-dev",
+          "session": "ses_d6f43d666ffel3O63fBOGT064D",
+          "status": "DONE",
+          "commit": "84e016536",
+          "summary": "Duty paragraph landed in .rulesync/skills/boards/SKILL.md Reconcile section + regenerated mirror (exactly 2 files); ad-387 suite green (5 ok), cf178-loops/ad-298/agent-perms green, cf178-reconcile K8 pre-existing red only (K9-K11 subset pass, K10 control bites), aislop 0/0, loops diff empty (fingerprint freeze honoured); 3 declared deviations (a4 control dormancy vs K10 mutual exclusivity, C13 cite-never-restate, space-form 'never recreate').",
+          "files_changed": [".rulesync/skills/boards/SKILL.md", ".opencode/skills/boards/SKILL.md"]
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d6f3bfbe7ffejfCsFAT7d1UaqO",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "summary": "review-chunk round 1: all seven ACs met; the three declared deviations judged sound (a4-control dormancy structurally forced by K10 mutual exclusivity — two-sentence spelling is the unique both-green solution, K10 green unmodified with its control biting); three known reds byte-identical to recorded baselines; twin law holds; loops freeze honoured; aislop 0/0.",
+          "files_changed": [".agents/plans/2026/2026-12-ad-387-chore-reconcile-conflict-watch/chunks/C01.md"]
+        },
+        {
+          "agent": "agent-review (review-full)",
+          "session": "ses_d6f37d803ffeAKdaE9EJuuyH0I",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "summary": "Whole-plan review APPROVED: full validation suite run by the reviewer (ad-387 green, rulesync clean+no-op, cf178-loops/ad-298/agent-perms green, K9-K11 subset green with K10 control biting, aislop exit 0, loops diff empty); three known reds proven byte-identical to recorded baselines; duty paragraph carries every card ask; scope exact; one nit — 48ccbfa33 lacks the Card: trailer (carried on the next commit).",
+          "files_changed": [".agents/plans/2026/2026-12-ad-387-chore-reconcile-conflict-watch/chunks/C01.md"]
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}
