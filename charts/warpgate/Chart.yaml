@@ -7,7 +7,7 @@ description: The AD-252 Warpgate gate as ONE chart — the bastion wrapper aroun
   via `warpgateInstance.enabled` (the dependency condition),
   `scaffold.enabled`, `approvals.enabled` or the app-template
   `controllers.<name>.enabled` words.
-version: 2026.12.3
+version: 2026.12.4
 # The app this wrapper ships, and the image tag values.yaml pins (without the `v`
 # prefix the release tag carries: `v0.32.0` 404s on GHCR, `0.32.0` resolves).
 # The dependency's own Chart.yaml still says appVersion 0.31.0 while its
