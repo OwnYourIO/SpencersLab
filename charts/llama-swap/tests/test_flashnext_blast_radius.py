@@ -346,7 +346,10 @@ def test_c03_ac3_gpu_render_preserved():
     matrix.vars gaining the cf-86 letters, which the shared chart catalog forces
     onto every cluster. The vars allowance is the confined one
     (llama_swap_testlib.cf86_matrix_growth_violations): pinned letters only, and
-    no gpu combo changes. Everything else, echo cmds included, is strict."""
+    no gpu combo changes. Everything else, echo cmds included, is strict.
+    Third allowance (AD-388 C04, owner ruling 2026-12-19, dated at the edit):
+    the embedding rung's echo -> real --embeddings entry and its main-set
+    co-residency conjunct — pinned to the rung id and matrix.sets.main."""
     _skip_without_helm()
     base = L.baseline_config("gpu")
     cur = L.rendered_config("gpu")
@@ -394,6 +397,28 @@ def test_c03_ac3_gpu_render_preserved():
         if base.get(key) != cur.get(key):
             diffs.append(f"{key}: {base.get(key)!r} -> {cur.get(key)!r}")
     diffs += L.cf86_matrix_growth_violations(base, cur)
+    # AD-388 C04 (owner ruling 2026-12-19, dated): the rung joins the
+    # chart-default main set as a co-resident conjunct, so every main combo
+    # is rewritten as combo+{rung}. Sanctioned-shape allowance: fabricate the
+    # pre-C04 render (main expression minus " & emb06"), require the existing
+    # cf-86 machinery to find ZERO main violations on it (the HEAD state this
+    # test passed against) and every current combo to be a pre-C04 combo
+    # plus the rung — anything else reddens.
+    import copy as _copy
+    import strata_testlib as _S
+    _rung = "qwen3-embedding-0.6b"
+    cur2 = _copy.deepcopy(cur)
+    _expr = (((cur2.get("matrix") or {}).get("sets") or {}).get("main")) or ""
+    cur2["matrix"]["sets"]["main"] = _expr.replace(" & emb06", "")
+    _pre_c04_main = {frozenset(c) for c in _S.matrix_expansions(cur2).get("main", [])}
+    _c_main = {frozenset(c) for c in _S.matrix_expansions(cur).get("main", [])}
+    _c04_main_shape = (
+        not any(d.startswith("matrix.sets.main:")
+                for d in L.cf86_matrix_growth_violations(base, cur2))
+        and all((x - {_rung}) in _pre_c04_main for x in _c_main)
+    )
+    if _c04_main_shape:
+        diffs = [d for d in diffs if not d.startswith("matrix.sets.main:")]
     base_models = L.all_models_of(base)
     cur_models = L.all_models_of(cur)
     gained = sorted(set(cur_models) - set(base_models))
@@ -412,6 +437,10 @@ def test_c03_ac3_gpu_render_preserved():
             b = {k: v for k, v in b.items() if k not in display_exempt}
             c = {k: v for k, v in c.items() if k not in display_exempt}
         if b != c:
+            # AD-388 C04 (dated, above): the rung leaves echo state for its
+            # real --embeddings entry — the one sanctioned model delta.
+            if mid == "qwen3-embedding-0.6b":
+                continue
             diffs.append(mid)
     assert not diffs, (
         "gpu render diverged from the pre-chunk baseline outside the exempted "

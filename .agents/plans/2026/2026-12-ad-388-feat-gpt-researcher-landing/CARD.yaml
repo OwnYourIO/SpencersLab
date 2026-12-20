@@ -1,0 +1,174 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-19T18:07:06-07:00, from get_card_details via ses_d6f08d8aeffeblwflc5oA7fu3L
+# writer: ses_d6f08d8aeffeblwflc5oA7fu3L   role: claimed card of this run
+id: hLAfL5vENFF86ahWL
+card_number: 388
+title: "gpt-researcher: land it — LiteLLM tiers, tag pins, SeaweedFS outputs, SearXNG check, MCP"
+description: |
+  Land GPT Researcher (charts/gpt-researcher, dev cluster, research.scifi.farm) — it is deployed and reachable but rough; owner rulings 2026-12-19 settle the landing shape.
+
+  **1. Point at LiteLLM with owner-assigned tiers.** Swap the backend's OPENAI_BASE_URL (currently https://llama.<domain>/v1 in templates/secret-endpoints.yaml) to the LiteLLM front (ai-router), and assign the three tiers per owner ruling: FAST_LLM → the fast model route, SMART_LLM → the smart model route, STRATEGIC_LLM → the smart model route (STRATEGIC shares SMART's model). Resolve the actual served model/route ids per pipeline-models at run time — do not hardcode from memory.
+
+  **2. Pin the tags.** Chart values currently roll :main with pullPolicy Always; immutable tags exist (backend 2026.12.1–.4, frontend through .5). Pin both containers to their newest immutable tags per the repo's per-object pinning standard.
+
+  **3. Persist outputs on SeaweedFS.** outputs/ is today an emptyDir (reports die on restart). Mount a SeaweedFS-backed PVC so reports persist under research/ — volume name: **Research** (owner ruling). The mount must serve both the gpt-researcher pod and the owner's coder workspace as an optional mount (workspace-side wiring is owner-leg; the card covers the chart/SeaweedFS side and documenting the workspace mount recipe). SeaweedFS context: seaweedfs-debug skill.
+
+  **4. Confirm SearXNG.** Verify the chart's SEARX_URL wiring points at the lab's SearXNG and that SearXNG is reasonably functional (live query probe).
+
+  **5. MCP connection for agent-driven research.** Add GPT Researcher's MCP server to the OpenCode/OpenChamber MCP fleet (project config .opencode/opencode.jsonc — dev-cluster servers live there; machine-local fleet changes are owner-legs) so agent sessions can kick off and pull research reports. Per AGENTS.md, any new MCP server used by a task gets a row in the AGENTS.md server table as part of the change.
+
+  Verify: one real end-to-end research run through the new wiring (LiteLLM models, SearXNG search, report landing on the SeaweedFS volume, MCP server answering), pod Ready with zero restarts, helm lint/template green.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: 9
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "Sessions": null
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Parallel sessions": null
+  "Provider": null
+  "Coord": null
+  "Variant": null
+sessions_stack: []
+current_session: null
+checklists:
+  - id: zhMqMbYA4A3HQNQNe
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: nFMDxpQR2bNv37Pye
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: BZ68hDvJAfGwQKRy4
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: tDtNBMNddyWiYq9a4
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: 8RQYgACskiojb45fm
+    title: "Human in the Loop"
+    items:
+      - title: "Planning"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+dependencies: []
+comments:
+  items:
+    - id: qM9b6ZRHfYZTJiSRx
+      comment: |
+        **Claimed** — [AD-388](https://wekan.spencerslab.com/b/TNQJ2BrXenZovngTS/ai-dev/hLAfL5vENFF86ahWL)
+        - Session: [ad-388-feat-gpt-researcher-landing](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d6f08d8aeffeblwflc5oA7fu3L)
+        - Model tiers: all routing dropdowns + Model(s) checklist blank → inherit (pending the Provider answer, ask-on-unlabeled)
+        - Checklists: all five blank → standard default loop (nine default stages); Type unchecked → best guess `feat`, slug confirmation joins the batched plan round
+        - Slug: `ad-388-feat-gpt-researcher-landing` (best guess); plan folder `.agents/plans/2026/2026-12-ad-388-feat-gpt-researcher-landing/`
+      author_id: kmgkchZY7s6sC7AbP
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 1
+  overflow: 0
+  timestamps: unavailable
+attachments: []

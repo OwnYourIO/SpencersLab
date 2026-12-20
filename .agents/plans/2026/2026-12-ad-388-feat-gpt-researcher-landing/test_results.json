@@ -1,0 +1,38 @@
+{
+  "written_by": "agent-test",
+  "written_at": "2026-12-19",
+  "suites": {
+    "charts/gpt-researcher/tests/test_render.py": {
+      "chunk": "C01",
+      "runner": "pytest charts/gpt-researcher/tests -q (PATH=$HOME/.local/bin:$PATH)",
+      "baseline_2026_12_19": "6 pass / 7 fail — the 7 fails are the new C01 contracts (expected-red, code not landed)"
+    },
+    "tests/services/ad-388-seaweedfs-dev.sh": {
+      "chunk": "C02",
+      "runner": "bash tests/services/ad-388-seaweedfs-dev.sh",
+      "baseline_2026_12_19": "t1/t2/t3/t4 red (expected-red); t5 green (csi-driver chart untouched, lint belt)"
+    },
+    "tests/services/ad-388-gptr-mcp.sh": {
+      "chunk": "C03",
+      "runner": "bash tests/services/ad-388-gptr-mcp.sh",
+      "baseline_2026_12_19": "t1/t2 red (expected-red: no mcp-gptr-mcp entry, no client row); t3/t4 green at baseline"
+    },
+    "tests/containers/gptr-mcp.sh": {
+      "chunk": "C03",
+      "runner": "bash tests/containers/gptr-mcp.sh",
+      "baseline_2026_12_19": "red — precondition containers/gptr-mcp/Dockerfile missing (expected-red)"
+    }
+  },
+  "deviations": [
+    "C03 AC6 amended at test time: tests/renovate/dockerfile-pins.sh is already red on this branch with 4 baseline drift failures unrelated to this ticket (measured 2026-12-19); the contract became 'no NEW failure beyond baseline' instead of fully-green, which a dev cannot satisfy without an out-of-scope renovate-expectation repair.",
+    "C01 updated test_backend_endpoints_come_from_secret's OPENAI_BASE_URL expectation from the retired llama-swap host to the composed ai-router host — the chunk's own task list directs this update; no existing test was skipped or weakened."
+  ],
+  "ci_adjudication_2026_12_19": {
+    "head": "71ff18e64c3a35b962cd544215b44287888e93e5",
+    "pr": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/476",
+    "runs": {
+      "2578 drift": "success",
+      "2577 quality-gate": "failure — pre-existing false positive: security/hardcoded-secret at charts/rallly/templates/secret-rallly.yaml:17,43 (ESO template placeholders on main, untouched by this PR); neither expected-red nor missing-red — repo-baseline gate condition, routed to coord, not self-fixed"
+    }
+  }
+}

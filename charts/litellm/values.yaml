@@ -1212,6 +1212,21 @@ config:
     litellm_params:
       <<: *leg-swift-tp2
     model_info: *mi-swift-1m
+  # AD-388 C04 (owner ruling 2026-12-19): the ONE embedding row — documented
+  # OpenAI-Compatible-Embeddings shape (openai/ prefix + api_base at the gpu
+  # llama-swap front), its own routing group: no model_info marker (not needed
+  # for routing; RESEARCH finding 3), joins no fallback chain, C07 anchors
+  # untouched. model_name is the BARE served id: gptr-mcp addresses it as
+  # EMBEDDING=openai:<model_name> and gpt-researcher splits provider:model on
+  # a colon, so a lane:/emb: qualified name would double-colon the token; the
+  # bare id keeps EMBEDDING a clean openai:<token> (the c04 t2 contract). No
+  # model_group_alias entry: the bare model_name is already client-addressable,
+  # and a self-alias would shadow the group (uniqueness law).
+  - model_name: qwen3-embedding-0.6b
+    litellm_params:
+      model: openai/qwen3-embedding-0.6b
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
   # D42a (owner ruling 2026-12-11): the llama-swap passthrough block is removed —
   # this router serves radiance lanes only. The 31 dropped entries were the
   # whisper-large-v3 row, the llama.cpp text ids, and every qwen3-vl *caption /

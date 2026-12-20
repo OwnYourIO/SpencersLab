@@ -33,6 +33,10 @@ bitwardenIds:
   # login, WITH_API=true); the user must populate/verify the item — the
   # boards pod fails fast on an empty URI (visible by design).
   wekan-mcp: d8e2b2ca-792d-4e0a-86ae-b4ed0122c21a
+  # gpt-researcher-llm-key — the ai-router virtual key (bitwarden-fields
+  # api_key). Owner-minted item id (D-P48, AD-388 Q4), supplied by the
+  # owner on 2026-12-19.
+  gpt-researcher-llm-key: 459f86be-79a5-491a-80d7-b526002b1aaa
 
   # Read-scoped PAT for the dev forgejo MCP server (owner ruling OQ-5: a separate
   # item from `forgejo-token` above, which is a full-scope workspace push
@@ -139,3 +143,11 @@ searxng:
   bitwardenIds:
     # dev-searxng LOGIN item (password = the server secret_key).
     searxng: f90806ff-8ee5-435d-b2e2-b4ed0176d701
+
+# AD-388: dev has no SeaweedFS server — the csi-driver mounts infra's five
+# filers (gpu/home/infra precedent, custom-values/gpu shape verbatim).
+seaweedfs-csi-driver:
+  volume-count: 8
+  seaweedfs-csi-driver:
+    volume-count: 8
+    seaweedfsFiler: "seaweedfs-filer.infra.spencerslab.com:8880,seaweedfs-filer.infra.spencerslab.com:8881,seaweedfs-filer.infra.spencerslab.com:8882,seaweedfs-filer.infra.spencerslab.com:8883,seaweedfs-filer.infra.spencerslab.com:8884"

@@ -58,7 +58,8 @@ ARG WIDGET_SHA=0a1b2c3d4e5f60718293a4b5c6d7e8f901234567
 EOF
 
 # Every tracked containers Dockerfile feeds the leg matrix (the branch-aware
-# leg must extract 0 from all of them; the default leg only from gpt files).
+# leg must extract 0 from all of them; the default leg only from the gpt
+# files and the gptr-mcp sidecar, whose git-refs pins AC5/Q3 mandate).
 mapfile -t REAL_DOCKERFILES < <(git ls-files 'containers' | grep -E '(^|/)Dockerfile$')
 [ "${#REAL_DOCKERFILES[@]}" -ge 2 ] || { echo "fail: precondition: fewer than 2 tracked Dockerfiles under containers/"; exit 1; }
 
@@ -74,6 +75,10 @@ const read = (p) => readFileSync(p, 'utf8');
 const CW = realPaths.find((p) => p.endsWith('containers/coder-workspace/Dockerfile'));
 const GPT_BE = realPaths.find((p) => p.endsWith('containers/gpt-researcher/Dockerfile'));
 const GPT_FE = realPaths.find((p) => p.endsWith('containers/gpt-researcher-frontend/Dockerfile'));
+// AD-388 C03: the gptr-mcp sidecar carries the same git-refs ARG shape (Q3
+// build-time pin), so leg B expects its tuple there too — a legitimate
+// extraction, not a leak.
+const GPTR_MCP = realPaths.find((p) => p.endsWith('containers/gptr-mcp/Dockerfile'));
 
 // C02 task 1 names the pattern verbatim; the new manager is identified by it,
 // so a manager for the same file under a different pattern is still "missing".
@@ -99,6 +104,8 @@ const EXPECTED_GITPIN = [
 // a version — the version field carries the branch (A) or 'main' (B) via
 // manager-level templates.
 const EXPECTED_B_GPTR = [{ depName: 'assafelovic/gpt-researcher', currentDigest: GPTR_DIGEST }];
+const GPTR_MCP_DIGEST = '63884773685b1f12c7f0d9e283b3d71a5b9b5fda';
+const EXPECTED_B_GPTR_MCP = [{ depName: 'assafelovic/gptr-mcp', currentDigest: GPTR_MCP_DIGEST }];
 const EXPECTED_A_FIXTURE = [{ depName: 'acme/widget', branch: 'develop', currentDigest: '0a1b2c3d4e5f60718293a4b5c6d7e8f901234567' }];
 
 let pass = 0, fail = 0;
@@ -280,14 +287,20 @@ if (gitRefsMgrs.length !== 2 || !mgrA || !mgrB) {
   else if (aRealTotal === 0) ok(`g5: branch-aware leg A extracts 0 deps from all ${realPaths.length} tracked Dockerfiles`);
   else bad(`g5: branch-aware leg A extracted ${aRealTotal} dep(s) from tracked Dockerfiles — no tracked Dockerfile carries branch=, so the leg must be empty there`);
 
-  // B: exactly the gpt digest tuple in both files; 0 everywhere else — the
-  // mutual exclusion means B must not match the branch= fixture either.
+  // B: exactly the gpt digest tuple in both gpt files, the gptr-mcp tuple in
+  // the sidecar, 0 everywhere else — the mutual exclusion means B must not
+  // match the branch= fixture either.
   if (!resBGptBe.error) compareSet('g6: default leg B on gpt-researcher', resBGptBe.deps, EXPECTED_B_GPTR);
   if (!resBGptFe.error) compareSet('g6: default leg B on gpt-researcher-frontend', resBGptFe.deps, EXPECTED_B_GPTR);
+  if (GPTR_MCP) {
+    const resB = runManager(mgrB, read(GPTR_MCP));
+    if (resB.error) bad(`g6: default leg B on gptr-mcp: ${resB.error}`);
+    else compareSet('g6: default leg B on gptr-mcp', resB.deps, EXPECTED_B_GPTR_MCP);
+  }
   if (!resBCw.error) compareSet('g6: default leg B on coder-workspace (empty)', resBCw.deps, []);
   if (!resBFixture.error) compareSet('g6: default leg B on branch= fixture (empty — mutual exclusion)', resBFixture.deps, []);
   for (const p of realPaths) {
-    if (p === GPT_BE || p === GPT_FE) continue;
+    if (p === GPT_BE || p === GPT_FE || p === GPTR_MCP) continue;
     const res = runManager(mgrB, read(p));
     if (res.error) { bad(`g6: default leg B on ${p}: ${res.error}`); continue; }
     if (res.deps.length === 0) ok(`g6: default leg B extracts 0 deps from ${p}`);

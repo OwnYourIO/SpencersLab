@@ -124,11 +124,19 @@ def test_repl_tables_match_frozen_decisions():
     # REMOVED ids that lived only in the pre-capture gpu-ai golden are now
     # witnessed by the gpu-ai-local plan inventory; the 9 chart-side ones
     # still sit in the unchanged gpu golden.
-    assert set(L.REMOVED_IDS) <= g | set(L.GPUAI_LOCAL_IDS), (
-        "a REMOVED id is witnessed by neither golden nor the gpu-ai-local "
-        "plan inventory — table wrong"
+    # AD-388 C04 golden re-capture (dated, owner ruling 2026-12-19): the gpu
+    # golden now renders the full 60-ID catalog (P1 law — echoes included,
+    # removed ids absent in any form), so the chart-side REMOVED ids are
+    # witnessed by the CHART_MODEL_IDS inventory table instead of the golden;
+    # the gpu-ai-side four stay witnessed by GPUAI_LOCAL_IDS.
+    assert set(L.REMOVED_IDS) <= g | set(L.GPUAI_LOCAL_IDS) | set(L.CHART_MODEL_IDS), (
+        "a REMOVED id is witnessed by neither golden nor the frozen inventory "
+        "tables — table wrong"
     )
-    assert len(L.GPU_ENABLED_IDS) == 34 and len(L.GPU_ECHO_IDS) == 26
+    # AD-388 C04 (owner ruling 2026-12-19, dated): the gpu partition moves
+    # 34+26 -> 35+25 — the embedding rung leaves the echo side and joins the
+    # enabled side (family flip + chart-default main-set term).
+    assert len(L.GPU_ENABLED_IDS) == 35 and len(L.GPU_ECHO_IDS) == 25
     assert set(L.ENABLEMENT["gpu-ai"]["enabled"]) == set(L.CATALOG_IDS)
     assert not L.ENABLEMENT["gpu-ai"]["echo"]
     assert set(L.GPUAI_LOCAL_CATALOG_IDS) <= set(L.GPU_ECHO_IDS), "gpu-ai-local rungs are gpu echoes (P5)"
@@ -469,10 +477,16 @@ def test_c02_3_golden_baselines_match_plan_inventory():
     before the capture. Any other removal or addition still fails."""
     gpu_ids = set(L.all_models_of(L.golden_config("gpu")))
     ai_ids = set(L.all_models_of(L.golden_config("gpu-ai")))
-    assert gpu_ids == set(L.CHART_MODEL_IDS), (
-        f"golden gpu set != chart inventory: +{sorted(ai_ids - gpu_ids)} -{sorted(gpu_ids - ai_ids)}"
+    # AD-388 C04 golden re-capture (dated, owner ruling 2026-12-19): the gpu
+    # golden now renders the full 60-ID catalog (P1/CR2 law — echoes included,
+    # removed ids absent), so its inventory arm is the CATALOG, not the chart's
+    # pre-catalog 40; the gpu-ai arm's arithmetic below is unchanged and still
+    # resolves against it.
+    assert gpu_ids == set(L.CATALOG_IDS), (
+        f"golden gpu set != catalog inventory: +{sorted(gpu_ids - set(L.CATALOG_IDS))} "
+        f"-{sorted(set(L.CATALOG_IDS) - gpu_ids)}"
     )
-    assert len(gpu_ids) == 40
+    assert len(gpu_ids) == 60
     assert ai_ids == ((gpu_ids | set(L.GPUAI_LOCAL_IDS)) - set(L.REMOVED_IDS)
                       | set(C03_GOLDEN_ERA_ADDITIONS))
     assert len(ai_ids) == 60

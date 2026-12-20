@@ -674,8 +674,8 @@ config:
     # the dense + MoE trio via the matrix main set there, so RAG
     # workloads never evict the chat models. Own llama-server in
     # --embeddings mode; trivial footprint (~0.7 GiB weights + ~0.1 GiB
-    # KV at 8k ctx). The 8GiB gpu box keeps its tight single-model budget
-    # - this rung stays default-disabled there.
+    # KV at 8k ctx). Family default stays disabled; the 8GiB gpu box
+    # enables it per AD-388 C04 (owner ruling 2026-12-19).
     qwen3-embedding:
       enabled: false
       hfRepo: Qwen/Qwen3-Embedding-0.6B-GGUF
@@ -959,7 +959,10 @@ config:
       # default the gpu box rides). ornqbf is routable but fail-fast on gpu
       # (services/gpu disabled override) - matrix membership of a disabled
       # echo is the established pattern on that box.
-      main: "(q38q4 | q38q6 | q38q8 | q38bf16 | q27bq6 | q27bq8 | q38her | q35q6 | q35q8 | q35bf16 | q35b1m | homegpu | vl2bq8 | vl2bq4 | vl2bbf | vl4bq4 | vl4bq8 | vl4bbf | vl8bq4 | vl8bq8 | vl8bbf | vl30bq4 | vl30bq8 | vl30bbf | v4tq8 | v4tq4 | v4tbf | v30tq8 | v30tq4 | v30tbf | orniq2 | ornq3 | ornq4 | ornq5 | ornq6 | ornq8 | ornqbf | wsp) & homecpu"
+      # AD-388 C04 (2026-12-19): emb06 joins as a co-resident conjunct
+      # (the gpu-ai main-set precedent) — a setless rung would evict the
+      # resident chat model on every embedding request.
+      main: "(q38q4 | q38q6 | q38q8 | q38bf16 | q27bq6 | q27bq8 | q38her | q35q6 | q35q8 | q35bf16 | q35b1m | homegpu | vl2bq8 | vl2bq4 | vl2bbf | vl4bq4 | vl4bq8 | vl4bbf | vl8bq4 | vl8bq8 | vl8bbf | vl30bq4 | vl30bq8 | vl30bbf | v4tq8 | v4tq4 | v4tbf | v30tq8 | v30tq4 | v30tbf | orniq2 | ornq3 | ornq4 | ornq5 | ornq6 | ornq8 | ornqbf | wsp) & emb06 & homecpu"
 
 app-template:
   global:

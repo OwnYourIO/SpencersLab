@@ -1,0 +1,45 @@
+# Static PV+PVC pair for the gpt-researcher outputs volume (AD-388). Dev runs
+# NO SeaweedFS server: the driver mounts infra's filers (the gpu precedent),
+# and the `research` collection subpath is created lazily by the filer on
+# first write. Consumed via charts/gpt-researcher values
+# `persistence.outputs.existingClaim: research` (Q7: lowercase k8s names).
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: research
+spec:
+  accessModes:
+    - ReadWriteMany
+  capacity:
+    storage: 1000Gi
+  csi:
+    driver: seaweedfs-csi-driver
+    volumeHandle: research
+    volumeAttributes:
+      collection: dev
+      replication: "002"
+      path: /buckets/dev/research
+    readOnly: false
+  persistentVolumeReclaimPolicy: Retain
+  volumeMode: Filesystem
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: research
+spec:
+  storageClassName: ""
+  volumeName: research
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 1000Gi
+
+# Owner leg (AD-388 card item 3, out of this chunk's scope): to mount the
+# volume in a Coder workspace, add `existingClaim: research` under the
+# coder service's persistence values per the containers/coder-workspace
+# conventions (charts/coder carries no volume rows today). An empty mount
+# is expected until the first research write — the filer creates the
+# /buckets/dev/research path lazily, so verify writability, never assume it.

@@ -1,0 +1,136 @@
+{
+  "feature": "2026/2026-12-ad-388-feat-gpt-researcher-landing",
+  "plan_status": "complete",
+  "coord_session": "ses_d6f08d8aeffeblwflc5oA7fu3L",
+  "test_session": "ses_d6ef7fef5ffeRG4X6622s7Go96",
+  "current_wave": 1,
+  "updated_at": "2026-12-19T18:32:00-07:00",
+  "pr_list": [
+    { "n": 476, "branch": "ad-388-feat-gpt-researcher-landing", "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/476", "opened_by": "agent-test", "state": "open" }
+  ],
+  "kickoff": {
+    "slug": "ad-388-feat-gpt-researcher-landing",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-388-feat-gpt-researcher-landing",
+    "local": true,
+    "card": "hLAfL5vENFF86ahWL",
+    "origin_dir": "/home/coder/SpencersLab",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "provider": "Local (ask-on-unlabeled answered at kickoff; card label owed by owner)",
+    "interactive": "Async (unset default)",
+    "priority": { "raw": null, "class": "default" },
+    "board_context": { "collected": "2026-12-19T18:00:49-07:00", "source": "launch board block" },
+    "claim": { "set_id": "1c279647-2b7c-4f1a-a756-0d107e690fa2", "pipelines": null, "note": null },
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "session_model": null,
+    "resolved_models": {
+      "route": "inherit",
+      "plan": null,
+      "code": null,
+      "context": null,
+      "note": "session record carries no model field — inherit by miss, never guessed (model-read law)"
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "review",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d6ef09d55ffeutUqeuzGglin0J",
+      "dev_commits": ["3890cdb78"],
+      "last_verdict": "APPROVED (review-chunk round 1, ses_d6eee944affee4B4VH1YhMM5dT — validations pass, ACs met, 4 deviations accepted, 1 nit: missing trailing newline on ExternalSecret file)",
+      "handoffs": [{
+        "agent": "agent-dev", "round": 1, "status": "DONE", "commit": "3890cdb78",
+        "summary": "Chart rewire landed: compose-from-domain endpoint (https://ai-router.<domain>/v1), ExternalSecret gpt-researcher-llm-key seat + placeholder UUID, tier roster (FAST→flash-tp1, SMART/STRATEGIC→swift-tp2, raw ids), pins 2026.12.4/.5, existingClaim research; pytest 13/13; helm lint/template green.",
+        "deviations": "persistence volume key named `research` (= claim name, render contract); placeholder UUID quoted (YAML validity); pullPolicy: Always dropped on pinned images (drop-or-keep allowed); one amended pre-push commit message.",
+        "at": "2026-12-19T18:45:00-07:00"
+      }]
+    },
+    "C02": {
+      "status": "review",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 0,
+      "dev_session": "ses_d6eed7101ffeWKjLoSpRWC1f1s",
+      "dev_commits": ["a7d76c1b9"],
+      "test_repairs": ["ded442e74"],
+      "last_verdict": "APPROVED (review-chunk round 1, ses_d6ee9d019ffe2Ntav6CVLBbU0v — suite 5/5, AC1-AC5 met; 2 minors deferred: stale persistence.outputs comment ref + AC5 comment mechanism name (corrected recipe in review notes); 1 nit: EOF newlines)",
+      "handoffs": [{
+        "agent": "agent-dev", "round": 1, "status": "BLOCKED (test-side defect)", "commit": "a7d76c1b9",
+        "summary": "SeaweedFS 3-file landing committed: csi-driver chart entry consumed, custom-values/dev filer wiring, PV/PVC research template; t1/t3/t4/t5 green; t2 red on accessor path `.persistence.outputs.existingClaim` vs the approved `research` key (C01 deviation, Q7).",
+        "deviations": "AC5 coder-mount recipe documented as a comment in the new template (ticket records write-denied to dev); model-read not read (session API 401), inherit by miss.",
+        "resolution": "validation fault routed SILENTLY to test_session ses_d6ef7fef5ffeRG4X6622s7Go96 for the one-line key-path repair (mechanical, functionality-neutral); review-chunk launches once the repair rides PR #476.",
+        "at": "2026-12-19T19:00:00-07:00"
+      }]
+    },
+    "C03": {
+      "status": "dev",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 0,
+      "dev_session": "ses_d6ee7ff1effe78JVQ8Sx5XBijJ",
+      "dev_commits": ["01f493386"],
+      "test_repairs": ["bc1bf1f15"],
+      "last_verdict": "APPROVED (review-chunk round 1, ses_d6edc5509ffeR8KGsC9FRJzp7s — diff implements the chunk exactly, repairs verified; open question: ghcr.io/ownyourio pull path vs forge-only fleet enumeration — rides the step-10 watcher)",
+      "handoffs": [{
+        "agent": "agent-dev", "round": 1, "status": "BLOCKED (test-side defects)", "commit": "01f493386",
+        "summary": "gptr-mcp sidecar landed: containers/gptr-mcp Dockerfile (master 63884773 pin, streamable-http:8000, MiniLM baked), hivetools.mcp.gptr-mcp entry (tier roster C01, key seat C01), dev-gptr-mcp client row, AGENTS.md source row + regen. g1-g7 7/7, t2/t3 pass, aislop clean, rulesync check clean, render proves AC1+AC2 via lifted slice.",
+        "deviations": "EMBEDDING env added (plan's own risk note required it); python-dotenv in pip install; model-read not read (inherit by miss).",
+        "resolution": "two test-side repairs routed SILENTLY to test_session (t1 fixture lift hivetools.mcp→root mcp; dockerfile-pins.sh gptr-mcp tuple expectation) — both mechanical, verified-shape; review-chunk on green.",
+        "at": "2026-12-19T19:30:00-07:00"
+      }]
+    },
+    "C04": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": ["C03"],
+      "owner_directed": true,
+      "note": "Embedding route complete: bake strip 189c5cb90 + route landing 57daaa27c + contracts 2eaf1b222 + frozen-surface moves cbc710915.",
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d6e8eaa78ffem4xquFYJ6KLI0w",
+      "dev_commits": ["189c5cb90", "57daaa27c"],
+      "test_commits": ["2eaf1b222", "cbc710915"],
+      "last_verdict": "APPROVED (review-chunk round 1, ses_d6e7d5b2effe55XgYx5eqcNiPd — all 7 ACs met, baseline attribution verified, no new red)",
+      "handoffs": []
+    }
+  },
+  "blocked": [],
+  "final_review": {
+    "status": "APPROVED",
+    "session": "ses_d6eda01e4ffe4LigTsQMp64thx",
+    "rounds": 1,
+    "summary": "Full suite green (pytest 13/13, 3 lints, 2 renders, greps, suites 5/5+4/4+7/7, dockerfile-pins baseline, rulesync check); cross-chunk wiring verified (claim seat, key seat, tier roster byte-identical, AGENTS pairing); no blockers/majors.",
+    "at": "2026-12-19T20:00:00-07:00"
+  },
+  "final_review_round2_c04_delta": {
+    "status": "APPROVED",
+    "session": "ses_d6e7a9ee7ffejfQpzYA0Qz1Vwr",
+    "summary": "C04 delta over round 1: all validations pass with exact baseline attribution; 7 C04 ACs met; EMBEDDING/model_name/served-id three-way join exact; backend pin holds; C01-C03 undisturbed; no blockers/majors; round-1 nits stand.",
+    "at": "2026-12-19T22:10:00-07:00"
+  },
+  "deploy_watch": {
+    "session": "ses_d6ed739c7ffeWARmqmKRbkJzzB",
+    "status": "DONE — terminal green on b68b27530 (build-containers 2653 ✓ incl. gptr-mcp build terminal ~03:13Z; drift 2654 ✓; quality-gate 2652 ✓ — rallly false positive did not re-fire); earlier pass verified 5eef163b7. Heads since moved (2eaf1b222, 189c5cb90, 7b33f14cc + C04 landing pending) — the C04 delta needs its own final CI read at close-out.",
+    "carry_answers": "ghcr question answered by fact: fleet = FORGE-only enumeration, ghcr.io/ownyourio/gptr-mcp absent (403) — OWNER RULED (b) repin to forge; base catch-up: coord merged origin/main (clean, d7736df09 pushed). FINAL: all three tiers terminal-green on head 65f31b839 (build-containers 2701 ✓ incl. repinned gptr-mcp build; drift 2702 ✓; quality-gate 2700 ✓) — C04 delta verified-complete.",
+    "at": "2026-12-19T22:20:00-07:00"
+  },
+  "post_approval_followups": {
+    "uuid_seat": "0bb00bcb1 — real Bitwarden UUID seated (owner-supplied), pytest 13/13",
+    "repin": "8c17bf8aa — hivetools mcp.gptr-mcp repinned git.spencerslab.com/curatedforest/gptr-mcp:main (owner ruling b); suites green; t1 ghcr-literal repair ec87d25fb (silent route-back)",
+    "ci": "head ec87d25fb: quality-gate 2649 SUCCESS (rallly baseline cleared by the base merge), drift 2651 SUCCESS, build-containers 2650 in flight — final read-back rides the watcher",
+    "at": "2026-12-19T21:00:00-07:00"
+  },
+  "_last_handoff": {
+    "agent": "agent-test",
+    "session": "ses_d6ef7fef5ffeRG4X6622s7Go96",
+    "status": "DONE",
+    "pr": 476,
+    "summary": "All three chunks' validations authored; PR #476 opened (create-or-update, POST 201, read back); verdicts: C01 6 pass/7 expected-red, C02 t1-t4 expected-red (t5 green by design), C03 t1/t2 + containers red expected-red (t3/t4 baseline green); CI run 2578 drift success, run 2577 quality-gate failure = pre-existing rallly ESO placeholders on main (unrelated, not self-fixed); missing-red: none. Deviation: C03 AC6 amended at test time — dockerfile-pins.sh baseline-red on branch, contract became 'no NEW failure beyond baseline'.",
+    "at": "2026-12-19T18:32:00-07:00"
+  },
+  "deferred": []
+}

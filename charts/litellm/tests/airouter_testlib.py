@@ -98,6 +98,20 @@ PORT = 4000
 LANE_HOST_RE = re.compile(r"^http://(gpu-radiance|gpu-radiance-[a-z0-9-]+)\.default\.svc\.cluster\.local:8000/v1$")
 PASSTHROUGH_BASE = "http://gpu-llama-swap.default.svc.cluster.local:8080/v1"
 
+# AD-388 C04 (owner ruling 2026-12-19, DECISIONS.md, dated): the ONE
+# sanctioned embedding row rides the gpu-llama-swap api_base — D42a's
+# passthrough census and radiance-only census carve it out BY IDENTITY
+# (openai/-prefixed model + this exact name + this exact api_base), never by
+# class. Anything else on that api_base, or any other openai/ row, still
+# reddens every D42a arm.
+C04_EMBED_MODEL_NAME = "qwen3-embedding-0.6b"
+
+
+def is_c04_embedding(entry: dict) -> bool:
+    return (str(entry.get("model_name")) == C04_EMBED_MODEL_NAME
+            and str((entry.get("litellm_params") or {}).get("model", "")).startswith("openai/")
+            and (entry.get("litellm_params") or {}).get("api_base") == PASSTHROUGH_BASE)
+
 # --- cf-205: the lane rename SNAPSHOT (owner rulings D-P34/D-P35; cf-255; D-P38..D-P41) --
 # FOUR ERAS live in this table's shape and the checker must read all of them:
 #   pre-C08  — the nine `lane-*` dash deployments (banned ever after by LANE_NAME_HISTORY);

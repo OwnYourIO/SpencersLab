@@ -1,0 +1,246 @@
+#!/usr/bin/env bash
+# AD-388 C03 contract (gptr-mcp MCP server landing), service-side half, from
+# the chunk's "## Tests" section. The Dockerfile half lives in
+# tests/containers/gptr-mcp.sh. AC trace:
+#   t1[C03 AC1+AC2]  the dev hivetools slice renders MCPServer mcp-gptr-mcp:
+#                    image git.spencerslab.com/curatedforest/gptr-mcp:main
+#                    (owner ruling 2026-12-19 option b — the forge registry;
+#                    supersedes the chunk's ghcr AC text), transport
+#                    streamable-http, mcpPort
+#                    8000, env set (MCP_TRANSPORT, OPENAI_BASE_URL public
+#                    literal, tier roster, RETRIEVER/SEARX_URL in-cluster,
+#                    EMBEDDING as a clean openai:<model> token (C04 repin —
+#                    the value join rides ad-388-c04-embedding.sh t2), no
+#                    HF_HOME (bake dropped, owner ruling 2026-12-19), secrets[]
+#                    wired to the C01 key seat, ingress path
+#                    /gptr-mcp -> mcp-mcp-gptr-mcp-proxy:8000.
+#   t2[C03 AC3]      .opencode/opencode.jsonc carries dev-gptr-mcp with the
+#                    fleet's exact remote-entry shape.
+#   t3[C03 AC4]      rulesync generate --check clean (overview.md row edit +
+#                    regeneration committed together).
+#   t4[C03 AC6]      tests/renovate/dockerfile-pins.sh still green with the
+#                    new Dockerfile in its enumeration.
+#
+# t1 renders the hivetools chart from a /tmp COPY after `helm dependency
+# update` (its toolhive-operator deps are OCI; charts/**/charts is gitignored
+# and the worktree is never written) — registry-unreachable is skip-with-
+# warning, per tests/services/dev-mcp-fleet.sh. t3 uses npx --no-install so
+# rulesync never reaches the network by this script's fault.
+#
+# Usage: bash tests/services/ad-388-gptr-mcp.sh [t1] [t2] ...
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)" || { echo "fail: not in repo"; exit 2; }
+
+DEV_VALUES="services/dev/prod/values.yaml"
+HIVETOOLS_CHART="charts/hivetools"
+OC_CFG=".opencode/opencode.jsonc"
+
+checks=0
+fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
+ok() { checks=$((checks + 1)); printf 'ok: %s\n' "$1"; }
+skip() { printf 'SKIP: %s\n' "$1"; }
+
+# Test-id filter: no args runs everything; `want a b` runs when any of the
+# given ids was requested (so a render block can hang off t1 OR t2).
+REQUESTED=("$@")
+want() {
+  local id r
+  [ ${#REQUESTED[@]} -eq 0 ] && return 0
+  for id in "$@"; do
+    for r in "${REQUESTED[@]}"; do
+      [ "$id" = "$r" ] && return 0
+    done
+  done
+  return 1
+}
+
+helm_bin="${HELM_BIN:-}"
+if [ -z "$helm_bin" ]; then
+  if command -v helm >/dev/null 2>&1; then
+    helm_bin=$(command -v helm)
+  elif [ -x "$HOME/.local/bin/helm" ]; then
+    helm_bin="$HOME/.local/bin/helm"
+  fi
+fi
+
+WORK=$(mktemp -d /tmp/opencode/ad-388-gptr-mcp.XXXXXX)
+trap 'rm -rf "$WORK"' EXIT
+
+# --- t1: dev hivetools slice renders MCPServer mcp-gptr-mcp (C03 AC1+AC2) ----
+if want t1; then
+  if [ -z "$helm_bin" ]; then
+    skip "t1: no helm binary; hivetools render not run"
+  else
+    chart_copy="$WORK/hivetools"
+    cp -a "$HIVETOOLS_CHART" "$chart_copy"
+    if ! (cd "$chart_copy" && "$helm_bin" dependency update .) >"$WORK/dep.log" 2>&1; then
+      skip "t1: helm dependency update could not reach the OCI registry here; t1 not run (log at $WORK/dep.log)"
+    else
+      # Fixture: the dev hivetools slice LIFTED the way production lifts it —
+      # services/base/appset-charts.yaml merges the service `hivetools:` map's
+      # CONTENTS to the chart root, and charts/hivetools reads ONLY .Values.mcp
+      # there (wrapping as {"hivetools": ...} renders zero servers). Plus the
+      # render-time identity keys the chart's ingress template reads.
+      python3 - "$DEV_VALUES" "$WORK/fixture.yaml" <<'PY'
+import sys, yaml
+values = yaml.safe_load(open(sys.argv[1]))
+ht = values["hivetools"]
+fixture = {
+    "mcp": ht["mcp"],
+    "domain": "test.example.com",
+    "clusterName": "dev",
+    "subDomain": "dev",
+    "bitwardenIds": {"mcp-sso": "test-uuid"},
+}
+with open(sys.argv[2], "w") as fh:
+    yaml.safe_dump(fixture, fh)
+PY
+      if ! "$helm_bin" template dev "$chart_copy" -f "$WORK/fixture.yaml" \
+          >"$WORK/render.yaml" 2>"$WORK/render.err"; then
+        tail -n 30 "$WORK/render.err" >&2
+        fail "t1: helm template of the hivetools copy failed"
+      fi
+      HIVETOOLS_RENDER="$WORK/render.yaml" python3 - <<'PY'
+import os, re, sys, yaml
+
+docs = [d for d in yaml.safe_load_all(open(os.environ["HIVETOOLS_RENDER"])) if d]
+servers = [d for d in docs
+           if d.get("kind") == "MCPServer"
+           and d["metadata"]["name"] == "mcp-gptr-mcp"]
+if len(servers) != 1:
+    sys.exit(f"FAIL: t1: expected exactly one MCPServer mcp-gptr-mcp; found {len(servers)}")
+spec = servers[0]["spec"]
+env = {e["name"]: e.get("value") for e in spec.get("env", [])}
+bad = []
+if spec.get("image") != "git.spencerslab.com/curatedforest/gptr-mcp:main":
+    bad.append(f"image={spec.get('image')!r} (owner ruling 2026-12-19 option b: the forge registry literal)")
+if spec.get("transport") != "streamable-http":
+    bad.append(f"transport={spec.get('transport')!r}")
+if spec.get("mcpPort") != 8000:
+    bad.append(f"mcpPort={spec.get('mcpPort')!r}")
+for name, want in (
+    ("MCP_TRANSPORT", "streamable-http"),
+    ("OPENAI_BASE_URL", "https://ai-router.spencerslab.com/v1"),
+    ("FAST_LLM", "openai:qwen3.8-flash-next-radiance-tp1"),
+    ("SMART_LLM", "openai:swift-qwen4-35b-radiance-tp2"),
+    ("STRATEGIC_LLM", "openai:swift-qwen4-35b-radiance-tp2"),
+    ("RETRIEVER", "searx"),
+    ("SEARX_URL", "http://dev-searxng.default.svc.cluster.local:8080"),
+):
+    if env.get(name) != want:
+        bad.append(f"env {name}={env.get(name)!r} want {want!r}")
+# C04 repin (owner ruling 2026-12-19): EMBEDDING RETURNS as a clean
+# provider:model token routed at the LiteLLM embedding row — the exact value
+# join (openai:<litellm model_name>) is tests/services/ad-388-c04-embedding.sh
+# t2's contract; here the shape plus the still-dropped HF_HOME are pinned.
+if not re.fullmatch(r"openai:[A-Za-z0-9._-]+", str(env.get("EMBEDDING", ""))):
+    bad.append(f"EMBEDDING={env.get('EMBEDDING')!r} — the C04 repin owes a clean openai:<model> value")
+if "HF_HOME" in env:
+    bad.append("env HF_HOME present — the embedding bake was dropped (owner ruling 2026-12-19)")
+secrets = spec.get("secrets") or []
+if not secrets:
+    bad.append("secrets[] empty — the C01 key seat must wire OPENAI_API_KEY")
+else:
+    targets = [s.get("targetEnvName") for s in secrets]
+    if "OPENAI_API_KEY" not in targets:
+        bad.append(f"secrets[] targets {targets}; none is OPENAI_API_KEY")
+ingress = [d for d in docs if d.get("kind") == "Ingress"
+           and "mcp" in d["metadata"]["name"]]
+found_path = False
+for ing in ingress:
+    for rule in ing["spec"].get("rules", []):
+        for p in rule.get("http", {}).get("paths", []):
+            if p.get("path") == "/gptr-mcp":
+                found_path = True
+                backend = p["backend"]["service"]
+                if backend.get("name") != "mcp-mcp-gptr-mcp-proxy":
+                    bad.append(f"ingress /gptr-mcp routes to {backend.get('name')!r}, "
+                               "want mcp-mcp-gptr-mcp-proxy")
+if not found_path:
+    bad.append("no ingress path /gptr-mcp rendered")
+if bad:
+    sys.exit("FAIL: t1: " + "; ".join(bad))
+print("ok: t1: MCPServer mcp-gptr-mcp renders with image/transport/port/env/secrets + ingress path (C03 AC1+AC2)")
+PY
+      checks=$((checks + 1))
+    fi
+  fi
+fi
+
+# --- t2: client row in .opencode/opencode.jsonc (C03 AC3) ---------------------
+if want t2; then
+  grep -q '"dev-gptr-mcp"' "$OC_CFG" \
+    || fail "t2: $OC_CFG carries no dev-gptr-mcp entry"
+  grep -q 'https://mcp.dev.scifi.farm/gptr-mcp/mcp' "$OC_CFG" \
+    || fail "t2: dev-gptr-mcp does not point at https://mcp.dev.scifi.farm/gptr-mcp/mcp"
+  # Fleet remote-entry shape: type remote + the standard timeout pair on the
+  # same entry (dev-searxng is the shape reference; grep the entry's block).
+  python3 - "$OC_CFG" <<'PY'
+import re, sys
+text = open(sys.argv[1]).read()
+m = re.search(r'"dev-gptr-mcp"\s*:\s*\{', text)
+if not m:
+    sys.exit("FAIL: t2: no dev-gptr-mcp object in the mcp.servers map")
+start = m.end() - 1
+depth = 0
+for i in range(start, len(text)):
+    if text[i] == "{":
+        depth += 1
+    elif text[i] == "}":
+        depth -= 1
+        if depth == 0:
+            block = text[start:i + 1]
+            break
+else:
+    sys.exit("FAIL: t2: dev-gptr-mcp block has unbalanced braces")
+for frag in ('"type": "remote"', '"disabled": false', '"catalog": 60000', '"execution": 60000'):
+    if frag not in block:
+        sys.exit(f"FAIL: t2: dev-gptr-mcp entry lacks {frag} (fleet remote-entry shape)")
+print("ok: t2: dev-gptr-mcp carries the fleet's exact remote-entry shape (C03 AC3)")
+PY
+  checks=$((checks + 1))
+fi
+
+# --- t3: rulesync generated surfaces current (C03 AC4) ------------------------
+if want t3; then
+  if ! command -v npx >/dev/null 2>&1; then
+    skip "t3: npx not available; rulesync check not run"
+  elif ! npx --no-install rulesync generate --check >"$WORK/rulesync.log" 2>&1; then
+    tail -n 20 "$WORK/rulesync.log" >&2
+    fail "t3: rulesync generate --check dirty (source + generated must be committed together)"
+  else
+    ok "t3: rulesync generate --check clean (C03 AC4)"
+  fi
+fi
+
+# --- t4: renovate Dockerfile enumeration gains no NEW failures (C03 AC6) -----
+# Baseline caveat measured 2026-12-19: dockerfile-pins.sh is ALREADY red on
+# this branch with 4 drift failures (node/@opencode versions and the
+# gpt-researcher pin expectations lag renovate.json) — unrelated to this
+# ticket, so "fully green" is not a contract dev can satisfy here. The
+# contract is instead: the new gptr-mcp Dockerfile, now in the script's
+# per-file enumeration, must not ADD a failure (a malformed pin/annotation
+# shows up as a new subject line).
+if want t4; then
+  if ! command -v node >/dev/null 2>&1; then
+    export NVM_DIR=/home/coder/.nvm
+    # shellcheck disable=SC1091
+    [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh" >/dev/null 2>&1 || true
+  fi
+  if ! command -v node >/dev/null 2>&1; then
+    skip "t4: node not available; dockerfile-pins.sh not run"
+  else
+    bash tests/renovate/dockerfile-pins.sh >"$WORK/pins.log" 2>&1 || true
+    new_fail=$(grep -E '^fail: ' "$WORK/pins.log" | grep -vE \
+      'c2: new manager|c2: git-pin manager|g6: default leg B on gpt-researcher' || true)
+    if [ -n "$new_fail" ]; then
+      printf '%s\n' "$new_fail" >&2
+      fail "t4: dockerfile-pins.sh gained a failure beyond the 2026-12-19 baseline"
+    fi
+    ok "t4: dockerfile-pins.sh adds no failure beyond baseline (C03 AC6)"
+  fi
+fi
+
+[ "$checks" -gt 0 ] || { echo "fail: no checks ran"; exit 2; }
+echo "PASS: ad-388-gptr-mcp ($checks checks)"

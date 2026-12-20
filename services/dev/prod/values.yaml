@@ -136,6 +136,13 @@ charts:
   mosquitto:
     namespace: default
     ServerSideApply: "false"
+  # AD-388: SeaweedFS CSI consumer landing — driver only. Dev runs no
+  # seaweedfs server; the PVs bind to infra's filers via the filer wiring
+  # in custom-values/dev (gpu precedent, services/gpu L129-133 shape).
+  # No version/repository — internal chart.
+  seaweedfs-csi-driver:
+    namespace: default
+    ServerSideApply: "true"
 
   # External charts (with version and repository)
   cloudnative-pg:
@@ -646,3 +653,77 @@ hivetools:
           volumes:
             - name: tmp
               emptyDir: {}
+    # GPT Researcher's first-party MCP server (containers/gptr-mcp) —
+    # agent-driven research: deep_research/quick_search/write_report against
+    # the same ai-router tier roster + lab SearXNG as the backend chart.
+    # research_id state is in-memory and session-scoped; durable report
+    # retrieval stays the backend's /api/reports. Image rides the forge
+    # registry (owner ruling 2026-12-19, option b): the fleet's builds
+    # publish ONLY to the forge registry — ghcr.io/ownyourio had no tag to
+    # pull. :main + Always until this container's first calendar build
+    # lands on merge (mcp-servers.md brand-new-container pattern).
+    gptr-mcp:
+      enabled: true
+      image: git.spencerslab.com/curatedforest/gptr-mcp:main
+      transport: streamable-http
+      mcpPort: 8000
+      # OIDC temporarily disabled (2026-09) — uncomment to re-enable.
+      # oidc:
+      #   audience: gptr-mcp
+      # Research workload: tune at smoke.
+      resources:
+        limits:
+          cpu: '1'
+          memory: '2Gi'
+        requests:
+          cpu: '250m'
+          memory: '1Gi'
+      env:
+        - name: MCP_TRANSPORT
+          value: "streamable-http"
+        - name: OPENAI_BASE_URL
+          # Public ai-router front literal: service values are fleet config
+          # and already carry cross-cluster host literals (the searxng
+          # entry's own URL); the compose-from-domain law (AD-388 Q6)
+          # scopes to charts/gpt-researcher, never the fleet entry.
+          value: "https://ai-router.spencerslab.com/v1"
+        # AD-382 tier anchors (charts/litellm): flash-TP1 = Fast, swift-TP2
+        # = Smart; STRATEGIC shares SMART's model per the card. PARKED-lane
+        # caveat (cf-205 C13): 429/502-class until the owner boots the
+        # lanes; tolerated (AD-388 Q5).
+        - name: FAST_LLM
+          value: "openai:qwen3.8-flash-next-radiance-tp1"
+        - name: SMART_LLM
+          value: "openai:swift-qwen4-35b-radiance-tp2"
+        - name: STRATEGIC_LLM
+          value: "openai:swift-qwen4-35b-radiance-tp2"
+        # AD-388 C04 (owner ruling 2026-12-19): retrieval embeddings ride the
+        # LiteLLM embedding row (bare served-id model_name — colon-free so the
+        # provider:model parse stays clean); the bake is dropped, HF_HOME stays
+        # absent.
+        - name: EMBEDDING
+          value: "openai:qwen3-embedding-0.6b"
+        - name: RETRIEVER
+          value: "searx"
+        - name: SEARX_URL
+          value: "http://dev-searxng.default.svc.cluster.local:8080"
+      secrets:
+        # C01's key seat: charts/gpt-researcher's ExternalSecret target
+        # (single-key) → the list-map form is legal (mcp-servers.md).
+        - name: gpt-researcher-llm-key
+          key: OPENAI_API_KEY
+          targetEnvName: OPENAI_API_KEY
+      podTemplateSpec:
+        spec:
+          containers:
+            - name: mcp
+              # Rolling tag until the first calendar build lands (see above).
+              imagePullPolicy: Always
+              securityContext:
+                runAsUser: 65532
+                runAsGroup: 65532
+                runAsNonRoot: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL

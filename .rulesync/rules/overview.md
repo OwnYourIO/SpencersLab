@@ -661,7 +661,7 @@ The coord family (all three variants — the two board-family names plus the sol
 | `readonly-forgejo` | PR/CI/workflow reads on the prod forge `git.spencerslab.com` (ticket-branch build/test state, PR files) — nearly always for `-pr` lanes; granted to the coord family (explicit row), the scheduled reconciler `agent-card-reconcile` (explicit READ row, AD-272) and every wildcard-prefix role (`readonly*` allow) |
 | `global-forgejo` | Prod-forge write tier — EXPOSED on the shared ingress, unauthenticated at the MCP layer like the rest of the fleet (owner directive 2026-12-12; boundary = the PAT's write scopes, NetworkPolicy belt); reached by the 13 wildcard-prefix roles through their `global*` family allow, and by the coord family through its explicit per-server `global-forgejo*` row, added per the owner directive of 2026-12-12 (cf-197 addendum); no other agent carries a per-server forge write row |
 | `dev-forgejo` | Dev forge `git.scifi.farm` reads for the wildcard-prefix roles via the `dev*` allow; deliberately not granted to the coord family (coords keep only the explicit prod-forge rows the `-pr` end-of-run shape needs) |
-| `dev-<service>` (playwright, renovate, searxng, boards) | Dev-cluster utility MCPs over the public ingress `mcp.dev.scifi.farm/<name>/mcp`; tier-less, allowed to pipeline agents via a `dev*` allow rule |
+| `dev-<service>` (playwright, renovate, searxng, boards, gptr-mcp) | Dev-cluster utility MCPs over the public ingress `mcp.dev.scifi.farm/<name>/mcp`; tier-less, allowed to pipeline agents via a `dev*` allow rule |
 
 All three forge entries ride `charts/hivetools` MCPServer entries like the
 rest of the fleet (cluster objects `mcp-forgejo-readonly` / `mcp-global-forgejo`

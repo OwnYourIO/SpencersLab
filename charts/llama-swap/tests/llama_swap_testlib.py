@@ -675,14 +675,14 @@ CATALOG_IDS = [
     "whisper-large-v3",
 ]
 
-# gpu-ai-enabled catalog rungs (22 after the cf-86 pair): these render as
-# catalog echoes on gpu (CA1 isolation flip: absent -> present-as-echo).
+# gpu-ai-enabled catalog rungs (21 after the cf-86 pair; the embedding rung
+# left this list under AD-388 C04 2026-12-19 — enabled on BOTH boxes): these
+# render as catalog echoes on gpu (CA1 isolation flip: absent -> present-as-echo).
 GPUAI_LOCAL_CATALOG_IDS = [
     "ornith-1.5-122b-q3",
     "ornith-1.5-122b-q4",
     "ornith-1.5-122b-q5",
     "ornith-1.5-122b-q6",
-    "qwen3-embedding-0.6b",
     "qwen3.6-35b-a3b-q8-visual",
     "qwen3.8-27b-q8-1m",
     "qwen3.8-27b-q8-visual",
@@ -703,15 +703,15 @@ GPUAI_LOCAL_CATALOG_IDS = [
 ]
 
 # gpu renders these as fail-fast echoes: the 3 surviving golden byte-pinned
-# echoes + the C04 ornith bf16 echo + the gpu-ai-local catalog IDs (22 after
-# the cf-86 pair land, C03/C04).
+# echoes + the C04 ornith bf16 echo + the gpu-ai-local catalog IDs (21 after
+# the cf-86 pair land, C03/C04; the embedding rung left the echo side under
+# AD-388 C04 2026-12-19 — enabled on this box).
 GPU_ECHO_IDS = [
     "ornith-1.5-122b-q3",
     "ornith-1.5-122b-q4",
     "ornith-1.5-122b-q5",
     "ornith-1.5-122b-q6",
     "ornith-1.5-35b-a3b-bf16",
-    "qwen3-embedding-0.6b",
     "qwen3-vl-30b-a3b-bf16",
     "qwen3.6-35b-a3b-1m",
     "qwen3.6-35b-a3b-bf16",
@@ -736,9 +736,11 @@ GPU_ECHO_IDS = [
 
 # Enablement matrix (CA1 freeze; DECISIONS arithmetic "58 = gpu 34+24 /
 # gpu-ai 58+0", cf-86 moves the partition to 60 = gpu 34+26 / gpu-ai 60+0 —
-# the two new rungs are gpu-ai-only, gpu only echoes them). GPU_ENABLED_IDS
-# derives from the frozen partition — CATALOG minus the echoes — so the two
-# lists cannot drift apart silently.
+# the two new rungs are gpu-ai-only, gpu only echoes them). AD-388 C04
+# (owner ruling 2026-12-19) moves the gpu side to 35+25: the embedding rung
+# leaves the echo side and joins the enabled side (chart-default main set
+# carries emb06). GPU_ENABLED_IDS derives from the frozen partition —
+# CATALOG minus the echoes — so the two lists cannot drift apart silently.
 GPU_ENABLED_IDS = [i for i in CATALOG_IDS if i not in set(GPU_ECHO_IDS)]
 ENABLEMENT = {
     "gpu": {"enabled": GPU_ENABLED_IDS, "echo": GPU_ECHO_IDS},

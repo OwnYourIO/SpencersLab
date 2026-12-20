@@ -13,15 +13,20 @@
 # upstream publishes Docker Hub images only rarely (latest there is 2025-03)
 # and the lab build adds local embeddings + a non-root user.
 #
-# Secret-free of CREDENTIALS by design: LLM calls go to the lab llama-swap
-# endpoint, web search to the lab SearXNG instance, embeddings run locally in
-# the backend (sentence-transformers, baked into the image — llama-swap serves
-# no embedding model today). The endpoint URLs ride a chart-rendered Secret
-# (templates/secret-endpoints.yaml) and reach the container via secretKeyRef.
-# Hence no bitwardenIds in this chart.
+# LLM calls go to the lab LiteLLM front (ai-router) with the owner-ruled
+# tier roster; web search to the lab SearXNG instance; embeddings run locally
+# in the backend (sentence-transformers, baked into the image — the router
+# catalog serves no embedding model). Endpoint URLs ride a chart-rendered
+# Secret (templates/secret-endpoints.yaml); the ai-router virtual key rides a
+# Bitwarden ExternalSecret seat (templates/secret-gpt-researcher-llm-key.yaml).
 
 domain: OVERRIDE_VIA_APPSET
 clusterName: OVERRIDE_VIA_APPSET
+
+bitwardenIds:
+  # ai-router virtual key (bitwarden-fields `api_key`); the item is an
+  # owner-side mint (D-P48) — sentinel resolves via custom-values/dev.
+  gpt-researcher-llm-key: OVERRIDE_VIA_CUSTOM_VALUES
 
 app-template:
   global:
@@ -33,33 +38,40 @@ app-template:
         backend:
           image:
             repository: ghcr.io/ownyourio/gpt-researcher
-            # Brand-new in-repo container: no immutable :v<run> tag exists
-            # yet — track the rolling :main tag (docker-build.yaml pushes it
-            # on every merge) and pin a :v<run> once one is published.
-            tag: main
-            pullPolicy: Always
+            # Immutable calendar pin (newest ledger peel at authoring time);
+            # renovate's ghcr.io/ownyourio custom-versioning row owns bumps.
+            tag: 2026.12.4
           env:
             TZ: Etc/UTC
             LOGGING_LEVEL: INFO
-            # LLM backend = the lab llama-swap endpoint (OpenAI-compatible),
-            # from the endpoints Secret (templates/secret-endpoints.yaml).
-            # Mesh/LAN clients pass the hub ipAllowlist without SSO, same
-            # mechanism minuspod/immich-analyze use. llama-swap ignores the
-            # key, but the client demands a non-empty value.
+            # LLM backend = the lab LiteLLM front (ai-router, OpenAI-
+            # compatible), from the endpoints Secret
+            # (templates/secret-endpoints.yaml). ai-router is keyed: the
+            # per-caller virtual key arrives via secretKeyRef onto the
+            # ExternalSecret's own target (see bitwardenIds above).
             OPENAI_BASE_URL:
               valueFrom:
                 secretKeyRef:
                   name: gpt-researcher-endpoints
                   key: OPENAI_BASE_URL
-            OPENAI_API_KEY: dummy
-            # Model roster from the gpu-ai cluster (llama-swap /v1/models).
-            # provider:model format — provider `openai` = the endpoint above.
-            # Was the retired 8B coder-line entry (removed 2026-10-24 along
-            # with the qwen3 coder/30b-a3b/8b line); 27B dense is the cheapest
-            # surviving chat lane on the gpu-ai roster.
-            FAST_LLM: "openai:qwen3.6-27b-q8"
-            SMART_LLM: "openai:qwen38-orca"
-            STRATEGIC_LLM: "openai:qwen38-ara"
+            OPENAI_API_KEY:
+              valueFrom:
+                secretKeyRef:
+                  name: gpt-researcher-llm-key
+                  key: OPENAI_API_KEY
+            # Tier roster = the AD-382 tier anchors in
+            # charts/litellm/values.yaml: &leg-flash-tp1 @
+            # lane:flash-tp1-524k = Fast, &leg-swift-tp2 @ lane:swift-tp2-1m
+            # = Smart (AD-376 batch C07, review-approved); STRATEGIC shares
+            # SMART's model per the card. Raw served ids colon-free — a
+            # colon inside the id breaks gpt-researcher's provider:model
+            # split. PARKED-lane caveat (cf-205 C13): both lanes answer
+            # 429/502-class errors until the owner boots them; tolerated for
+            # the parked window (AD-388 Q5) — the e2e research run is an
+            # owner-gated verify step, not a defect signal.
+            FAST_LLM: "openai:qwen3.8-flash-next-radiance-tp1"
+            SMART_LLM: "openai:swift-qwen4-35b-radiance-tp2"
+            STRATEGIC_LLM: "openai:swift-qwen4-35b-radiance-tp2"
             # Web search via the lab SearXNG (JSON format already enabled
             # there since mcp-searxng consumes it) — endpoints Secret.
             RETRIEVER: searx
@@ -69,11 +81,12 @@ app-template:
                   name: gpt-researcher-endpoints
                   key: SEARX_URL
             # The context pipeline calls embeddings unconditionally
-            # (ContextCompressor → EmbeddingsFilter). llama-swap serves no
-            # embedding model, so use the local sentence-transformers model
-            # baked into the image (HF_HOME cache, no egress). Follow-up if
-            # llama-swap gains an embedding model: switch to
-            # openai:<model> against the same OPENAI_BASE_URL.
+            # (ContextCompressor → EmbeddingsFilter). The ai-router catalog
+            # serves no embedding model, so use the local
+            # sentence-transformers model baked into the image (HF_HOME
+            # cache, no egress). Follow-up if the router catalog gains an
+            # embedding model: switch to openai:<model> against the same
+            # OPENAI_BASE_URL.
             EMBEDDING: "huggingface:sentence-transformers/all-MiniLM-L6-v2"
             HF_HOME: /app/.hf-cache
           probes:
@@ -112,9 +125,7 @@ app-template:
           dependsOn: backend
           image:
             repository: ghcr.io/ownyourio/gpt-researcher-frontend
-            # Same story as the backend: rolling :main until a :v<run> pin.
-            tag: main
-            pullPolicy: Always
+            tag: 2026.12.5
           env:
             TZ: Etc/UTC
             NEXT_TELEMETRY_DISABLED: "1"
@@ -170,11 +181,11 @@ app-template:
           port: 8000
 
   persistence:
-    # Ephemeral scratch space for generated reports (dev workload; a PVC is
-    # an optional follow-up if reports should survive restarts). The backend
-    # resolves outputs/ against its CWD (/app/backend).
-    outputs:
-      type: emptyDir
+    # Reports persist across restarts on the SeaweedFS-backed `research`
+    # claim (SeaweedFS server runs on infra; consumers point at its filers).
+    # The backend resolves outputs/ against its CWD (/app/backend).
+    research:
+      existingClaim: research
       advancedMounts:
         gpt-researcher:
           backend:

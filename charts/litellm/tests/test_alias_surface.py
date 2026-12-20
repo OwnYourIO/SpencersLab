@@ -363,23 +363,31 @@ def check_radiance_only(cfg) -> list[str]:
     the spelling moves)."""
     errs = []
     ml = A.model_list(cfg)
-    if any(A.is_passthrough(e) for e in ml):
-        errs.append(f"passthrough rows back: {sorted(str(e.get('model_name')) for e in ml if A.is_passthrough(e))} "
+    # AD-388 C04 (owner ruling 2026-12-19, dated): the ONE embedding row is
+    # carved out of D42a's passthrough census BY IDENTITY (is_c04_embedding);
+    # every other passthrough/api_base finding stays strict.
+    if any(A.is_passthrough(e) and not A.is_c04_embedding(e) for e in ml):
+        errs.append(f"passthrough rows back: {sorted(str(e.get('model_name')) for e in ml if A.is_passthrough(e) and not A.is_c04_embedding(e))} "
                     "— D42a RETIRED the gpu-llama-swap passthrough (router is radiance-only)")
-    if any(A.PASSTHROUGH_BASE in str((e.get("litellm_params") or {}).get("api_base", "")) for e in ml):
+    if any(A.PASSTHROUGH_BASE in str((e.get("litellm_params") or {}).get("api_base", ""))
+           and not A.is_c04_embedding(e) for e in ml):
         errs.append("a llama-swap api_base row survived D42a — no router row may address gpu-llama-swap")
     names = [str(e.get("model_name")) for e in ml]
     lanes = sorted(n for n in names if A.is_lane_name(n))
     routes = sorted(n for n in names if n.startswith("route"))
-    other = sorted(n for n in names if n not in lanes and n not in routes)
+    # AD-388 C04 (dated, above): the embedding row joins the census by
+    # identity — census 88 -> 89, never a class loosening.
+    other = sorted(n for n in names if n not in lanes and n not in routes
+                   and n != A.C04_EMBED_MODEL_NAME)
     want_routes = len(A.ROUTE_SUFFIXES)
-    want_rows = LANE_ROW_COUNT + want_routes
+    want_rows = LANE_ROW_COUNT + want_routes + 1  # +1 = the AD-388 C04 embedding row (dated)
     want_rows_note = ("" if not _retired_note(sorted(set(A.route_alias_entries(cfg))
                                                        - set(A.ROUTE_SUFFIXES)))[0]
                       else " — plus C09-retired rows still present (see the alias-surface arm)")
     if len(ml) != want_rows or len(set(names)) != want_rows:
         errs.append(f"model_list is {len(ml)} rows / {len(set(names))} unique, want the {want_rows}-row radiance-only "
-                    f"census ({LANE_ROW_COUNT} lane rows + {want_routes} route:*, D42a census law)"
+                    f"census ({LANE_ROW_COUNT} lane rows + {want_routes} route:* + 1 C04 embedding row, "
+                    "D42a census law as amended by AD-388)"
                     + _owed_by(sorted(set(A.ROUTE_SUFFIXES) - set(A.route_alias_entries(cfg))))
                     + want_rows_note)
     if len(lanes) != LANE_ROW_COUNT or len(set(lanes)) != LANE_ROW_COUNT:
@@ -767,10 +775,15 @@ def test_ac1_global_timeouts():
 def test_passthrough_group():
     """D7 passthrough surface — RETIRED at D42a (2026-12-11, a1ca26e5e); the
     radiance-only census arm (test_radiance_only_d42a) grades the inverted
-    truth. Slot kept so the cited test inventory stays addressable."""
+    truth. Slot kept so the cited test inventory stays addressable.
+    AD-388 C04 carve-out (owner ruling 2026-12-19, dated): the ONE embedding
+    row rides the passthrough api_base by identity — carved out, never a
+    class loosening; any other passthrough row still reddens."""
     cfg = _cfg()
-    assert A.passthrough_entries(cfg) == {}, (
-        "passthrough rows exist — D42a retired them (see test_radiance_only_d42a)")
+    ptt = {k: v for k, v in A.passthrough_entries(cfg).items()
+           if not A.is_c04_embedding(v)}
+    assert ptt == {}, (
+        f"passthrough rows exist — D42a retired them (see test_radiance_only_d42a): {sorted(ptt)}")
 
 
 def test_compat_aliases_and_wildcards():

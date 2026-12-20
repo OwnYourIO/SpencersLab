@@ -1118,6 +1118,11 @@ model_list:
     max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:review-chunk-easy
+- litellm_params:
+    api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+    api_key: none
+    model: openai/qwen3-embedding-0.6b
+  model_name: qwen3-embedding-0.6b
 router_settings:
   context_window_fallbacks:
   - lane:flash-tp2-262k:

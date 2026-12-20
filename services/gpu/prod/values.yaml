@@ -569,13 +569,14 @@ llama-swap:
   # ACCEPTED-HEADROOM risk; U-3 observes the first marker-gated refetch, and a
   # later expansion remains an owner call — never a silent grow from git.
   # gpu working set (CA2 catalog enablement; frozen ENABLEMENT table
-  # charts/llama-swap/tests/llama_swap_testlib.py): 34 of the 58-ID catalog
+  # charts/llama-swap/tests/llama_swap_testlib.py): 35 of the 60-ID catalog
   # render live here, the rest stay the chart's default-disabled catalog
   # echoes (fail-fast "<id> is not enabled on this cluster"). Whole families
   # flip at family level; families with over-budget or gpu-ai-only rungs flip
   # per-rung. The 8GiB Radeon 780M budget is the filter (VRAM node-freeze
-  # incidents 2026-10-11/18): flash-next/122B/qwen38/qwen36/embedding/
-  # visual/1m/BF16 rungs never load on this box.
+  # incidents 2026-10-11/18): flash-next/122B/qwen38/qwen36/visual/1m/BF16
+  # rungs never load on this box. The embedding rung is the one exception —
+  # AD-388 C04 (owner ruling 2026-12-19) enables it here.
   config:
     families:
       qwen3.8-27b:
@@ -614,7 +615,12 @@ llama-swap:
       qwen3-vl-4b-thinking: {enabled: true}
       qwen3-vl-30b-a3b-thinking: {enabled: true}
       whisper: {enabled: true}
-      # Default-disabled here: ornith-1.5-122b, qwen3-embedding, qwen36,
+      # AD-388 C04 (owner ruling 2026-12-19): the embedding rung flips on
+      # here — RAG retrieval rides this box's llama-swap through the
+      # LiteLLM front; ~0.8 GiB co-residency beside the chat alternation is
+      # the accepted policy change (chart-default main set carries emb06).
+      qwen3-embedding: {enabled: true}
+      # Default-disabled here: ornith-1.5-122b, qwen36,
       # qwen38, qwen3.8-flash-next(-orca) - gpu-ai's set, echoed on this box.
     models:
       # ---- per-ID override layer (merged OVER the family expansion;
