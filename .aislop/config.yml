@@ -13,6 +13,11 @@ exclude:
   - coverage
   - _bmad/**
   - charts/llama-swap/scripts/gguf-py/**
+  # ExternalSecret→Bitwarden secret templates (the repo's mandated secrets
+  # pattern): their key-names (SECRET_PASSWORD, OIDC_CLIENT_SECRET, ...) are
+  # ESO template references resolved from Bitwarden at sync time, not embedded
+  # secrets, and security/hardcoded-secret flags them (AD-385 Q3).
+  - charts/*/templates/secret-*.yaml
 engines:
   format: true
   lint: true

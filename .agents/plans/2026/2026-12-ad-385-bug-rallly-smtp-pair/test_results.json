@@ -1,0 +1,21 @@
+{
+  "written_by": "agent-test (AD-385, 2026-12-19)",
+  "suite": "tests/ad-385-bug-rallly-smtp-pair/surface.sh",
+  "chunk": "C01",
+  "commit": "617454150347ff2fe7f364954e1962fb2d13758b",
+  "pr": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/473",
+  "results": {
+    "t1": "pass — helm lint + helm template rallly charts/rallly (plan Commands smoke)",
+    "t2": "FAIL (DESIGNED RED until C01 dev lands) — rendered secret carries active SMTP_USER: \"lab@OVERRIDE_VIA_APPSET\"; expected-red, not a missing-red: the criterion's failing shape is exactly what the test pins",
+    "t3": "pass (vacuous at base) — charts/ diff vs merge-base empty; the sanctioned file may move",
+    "t4": "pass — 7 OVERRIDE_VIA_CUSTOM_VALUES refs, sentinel kinds only {APPSET, CUSTOM_VALUES}"
+  },
+  "ci": {
+    "runs": [
+      { "run": 2485, "db_id": 2529, "job": "drift", "status": "success" },
+      { "run": 2484, "db_id": 2528, "job": "quality-gate", "status": "success" }
+    ],
+    "head_sha": "617454150347ff2fe7f364954e1962fb2d13758b",
+    "verdict": "all green on head sha; no CI red to adjudicate"
+  }
+}

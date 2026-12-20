@@ -1,0 +1,12 @@
+# Questions
+
+Append-only. Never delete entries — re-status them: open → resolved. Written only by the coord; everyone reads this at run start (the FRICTION.md discipline).
+
+Questions = every question the coord considered while triaging it before asking the user — each with its possible answers and the one it picked — recorded regardless of which rung settled it.
+
+- YYYY-MM-DD · <rung: research|placeholder|reversible|planner|user> · <the question> — options: <a | b | c> — taken: <the answer picked + one-line why> · <open|resolved>
+- 2026-12-19 · user · Q2: which SMTP fix option for the rallly pair-validator crash? — options: 1 unauthenticated (comment out SMTP_USER, chart-only) | 2 authenticated (SMTP_PWD via ExternalSecret+Bitwarden) — taken: option 1, owner's answer in the batched round — chart-only, no new secret; C01 stands as drafted · resolved
+- 2026-12-19 · planner · Q1: card Type confirmation (Type checklist unchecked) — options: bug | other — taken: `bug` best guess stands; the round's single selection was Q2, no surface renames (frozen-history law) — naming-only impact · resolved
+- 2026-12-19 · user · Q3 (deploy watcher, AD-385): quality-gate RED on PR #473 — aislop security/hardcoded-secret x2 at charts/rallly/templates/secret-rallly.yaml:17/:47 (SECRET_PASSWORD, OIDC_CLIENT_SECRET), both PRE-EXISTING ExternalSecret→Bitwarden template key-names, first in scan scope because C01 touched the file; gate-policy call — options: a) .aislop/config.yml exclusion for secret templates (repo-wide gate change) | b) per-finding suppression | c) accept-as-false-positive (red stands, merge human-owned anyway) — taken: superseded by the owner ruling below — adapt now via the managed mechanism · resolved
+- 2026-12-19 · user · Q3 refinement (deploy watcher): the RED does NOT reproduce locally — identical aislop@0.20.0 `ci --changes` on identical content (c18685696, same config, same change set) exits 0 locally while CI quality-gate #2532 flags x2 → a CI-runner-vs-workspace gate artifact, not a code defect and not locally reproducible. The ask stands and adds the engine-divergence question: why does CI flag pre-existing ExternalSecret→Bitwarden template lines local aislop does not · resolved
+- 2026-12-19 · user · Q3 ruling (owner, in-session): adapt now — research aislop's sanctioned reconciliation mechanism (config-level exclusion of secret templates vs inline suppression comment) and apply it in the MANAGED way; prefer the durable config-level exclusion where aislop supports it · resolved → C02

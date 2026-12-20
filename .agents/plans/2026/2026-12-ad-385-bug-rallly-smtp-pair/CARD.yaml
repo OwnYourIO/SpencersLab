@@ -1,0 +1,170 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-19T16:32:52-07:00, from get_card_details via coord ses_d6f6a1cccffevIdqfdD1331Up7
+# writer: agent-board-coord-pr   role: claimed card of this run
+id: j9E7sWyQxAcmXkcXY
+card_number: 385
+title: "rallly: clear failed Prisma migration blocking startup (P3009 crash loop)"
+description: |
+  **rallly** (home cluster, ns `default`) is in CrashLoopBackOff (~1649 restarts): startup `prisma migrate deploy` fails **P3009** — migration `20260619150228_fix_all_day_option_timezone_shift` has a failed `_prisma_migrations` row (started 2026-10-25, `finished_at NULL`, `applied_steps_count 0`) blocking ~51 queued migrations from image 4.18.0. Data intact (users 32, polls 10, options 89).
+
+  **Root cause (researched):** the migration is a guarded, idempotent data-fix (3 UPDATEs, upstream rallly PR #2470); the failure was environmental — lock timeout or a liveness-probe kill mid-run (the chart's probes can kill the container mid-migration; plausible original cause too). Postgres runs it as one implicit transaction → zero partial writes, so `resolve --rolled-back` + re-run is safe. **No image bump:** 4.18.0 is the latest release and migrations are baked per-tag — resolving the row is mandatory regardless.
+
+  **Fix — owner/admin leg (agent MCP DB role is read-only; no pod-exec grant):**
+  1. Read the original error: on `pg-home-rallly-1`, `SELECT migration_name, left(logs,500) FROM _prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL;`
+  2. (optional) `pg_dump` backup first
+  3. `UPDATE _prisma_migrations SET rolled_back_at = now() WHERE migration_name = '20260619150228_fix_all_day_option_timezone_shift' AND finished_at IS NULL AND rolled_back_at IS NULL;` — byte-equivalent to `prisma migrate resolve --rolled-back`
+  4. Restart the rallly deployment — the image runs `migrate deploy` at startup
+  5. Verify: pod Ready, restarts stop climbing, zero unfinished migration rows, polls page serves
+
+  **Risk note:** ~51 queued migrations is a long window; if the first restart is probe-killed mid-run, raise the liveness probe's `initialDelaySeconds` before retrying. During CrashLoopBackOff the app holds no DB locks, so the re-run window is quiet.
+
+  Sources: upstream commit ff699c7 (migration SQL), prisma-engines ARCHITECTURE.md (resolve/deploy semantics), prisma/orm discussion #30074 (stranded-row mechanism); live grounding via readonly-home-kubernetes + readonly-home-postgres-rallly (2026-12-19).
+list_id: XhDyShvuwhGWzWH2z
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: 9
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "Sessions": null
+  "Difficulty": "cf259a1"
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Parallel sessions": null
+  "Provider": null
+  "Coord": null
+  "Variant": null
+sessions_stack: []
+current_session: null
+checklists:
+  - id: GExj4CyWYupq22jAX
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: yDASkMtC2moW9eLRQ
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: AxyRP344dEdwCsfJu
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: aGZk4xSX8rBe63hFf
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: vQeKcJqRLfTvhqdYA
+    title: "Human in the Loop"
+    items:
+      - title: "Planning"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+dependencies: []
+comments:
+  items:
+    - id: jHCLEff3rbBFtxDny
+      comment: "Log check 2026-12-19 (post-resolve): the migration fix WORKED — the previous container ended on the old P3009, the current one applied the full 180-migration backlog (\"All migrations have been successfully applied.\"; no failed row remains in _prisma_migrations).\n\nNEW crash cause — env vars, exactly one implicated: SMTP_PWD. After migrations pass and Next.js reports Ready, startup validation fails:\n  Invalid environment variables: path ['SMTP_PWD'] — \"SMTP_USER and SMTP_PWD must be set together. Set both to use authenticated SMTP, or neither.\"\nThen: \"Failed to prepare server ... Invalid environment variables\" — the process never serves despite Ready 1/1 (misleading probes).\n\nChart cross-check: charts/rallly/templates/secret-rallly.yaml sets SMTP_HOST/SMTP_PORT/SMTP_USER (+REJECT_UNAUTHORIZED) but #SMTP_PWD is COMMENTED OUT (line 37). Image 4.18.0 enforces the USER/PWD pair, so the half-configured SMTP block is the crash.\n\nFix (chart change + ArgoCD sync; no DB action remains), owner's choice:\n1. Unauthenticated SMTP (simplest, likely right for the lab): also comment out SMTP_USER, keeping HOST/PORT for internal smtp-relay-mail — \"neither\" satisfies the validator.\n2. Authenticated SMTP: add SMTP_PWD via ExternalSecret+Bitwarden (new data entry; hard rule).\nVerify: pod Ready with zero restarts and the polls page serving."
+      author_id: kmgkchZY7s6sC7AbP
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 1
+  overflow: 0
+  timestamps: per-comment
+attachments: []

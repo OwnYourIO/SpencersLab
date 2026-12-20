@@ -1,0 +1,85 @@
+{
+  "feature": "2026/2026-12-ad-385-bug-rallly-smtp-pair",
+  "plan_status": "complete",
+  "coord_session": "ses_d6f6a1cccffevIdqfdD1331Up7",
+  "test_session": "ses_d6f589864ffevjVF0DVWODGLi9",
+  "current_wave": 1,
+  "updated_at": "2026-12-19T16:45:00-07:00",
+  "prs": [
+    {
+      "head": "ad-385-bug-rallly-smtp-pair",
+      "number": 473,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/473",
+      "opened_by": "agent-test (ses_d6f589864ffevjVF0DVWODGLi9), FIRST PR of the run"
+    }
+  ],
+  "kickoff": {
+    "slug": "ad-385-bug-rallly-smtp-pair",
+    "card": "j9E7sWyQxAcmXkcXY",
+    "card_number": 385,
+    "worktree": ".agents/worktrees/ad-385-bug-rallly-smtp-pair",
+    "branch": "ad-385-bug-rallly-smtp-pair",
+    "origin_dir": "/home/coder/SpencersLab",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "coord_session": "ses_d6f6a1cccffevIdqfdD1331Up7",
+    "models": {
+      "plan": "gpu-ai/swift-qwen4-35b-radiance-tp2 (route:plan-easy)",
+      "code": "gpu-ai/swift-qwen4-35b-radiance-tp2 (route:dev-easy → resolves to the same served id for easy cells)"
+    },
+    "local": true,
+    "priority": { "raw": null, "class": "default (field retired AD-296)" },
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "claim": { "set_id": "19d06fec-34df-45f4-b1ba-ea8e7cdae099", "pipelines": null },
+    "board_context": {
+      "collection_stamp": "2026-12-19T16:14:35-07:00",
+      "preload": { "at": "claim-time", "tool": "preload_board", "cards": "full In Process projection", "degraded": false },
+      "card_details": { "at": "claim-time", "tool": "get_card_details", "degraded": false }
+    },
+    "session_model": "not read (session record carries no model field)",
+    "resolved_models": {
+      "route": "route:<role>-easy cells (Difficulty=Easy)",
+      "plan": "gpu-ai/swift-qwen4-35b-radiance-tp2",
+      "code": "gpu-ai/swift-qwen4-35b-radiance-tp2",
+      "context": "not read"
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d6f533844ffer7bPN6rkZHlfzi",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        "RESULT dev C01 round 1: status DONE; files_changed [charts/rallly/templates/secret-rallly.yaml]; commands_run [helm dependency build => pass, helm lint => pass, helm template => pass, helm template --show-only secret-rallly => pass, bash tests/ad-385-bug-rallly-smtp-pair/surface.sh => pass (t2 flipped green), npx aislop ci --changes => pass]; deviations none; friction none; open_questions none; commits [ca9c573518b08cdd455f3628f27ef383b706b315] not pushed",
+        "RESULT review-chunk C01 round 1: status DONE; verdict APPROVED; validations all re-run green (lint/template/surface.sh t1-t4/aislop); AC1-AC3 verified; no blockers/majors/minors; notes appended to chunks/C01.md"
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d6f4464e7ffeRJ2oHv83MpdyEX",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        "RESULT dev C02 round 1: status DONE; files_changed [.aislop/config.yml]; mechanism = config exclude: glob charts/*/templates/secret-*.yaml (ruled first-choice; per-rule kill, inline suppression, baseline all rejected — AC2/AC3/0.200-pin reasons); empirical scope proof 38->115 = exactly the 77 secret templates; validations [aislop ci --changes --base origin/main => pass score 100, aislop ci --changes => pass, helm lint => pass, helm template => pass, surface.sh t1-t4 => pass]; deviations none; friction none; open_questions none (accepted trade-off noted: path-scoped exclusion gates out genuine secrets in those template files too — declarative ESO manifests, ruling-scoped); commits [ee47cd87a8fb5efbe836af0fb46f63e75776f113] not pushed",
+        "RESULT review-chunk C02 round 1: status DONE; verdict APPROVED; validations all re-run green (aislop ci --changes 0 errors, helm lint/template, surface t1-t4, explain-scope 115=38+77); AC1-AC3 + comment law verified; no findings; chunks/C02.md minted by the reviewer with ACs transcribed"
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [],
+  "deploy_watcher": {
+    "session": "ses_d6f4f9f88ffeB9ifC7Ekx0X2K3",
+    "result": "CI read-back head c18685696: drift GREEN; quality-gate RED — aislop security/hardcoded-secret x2 at charts/rallly/templates/secret-rallly.yaml (SECRET_PASSWORD :17, OIDC_CLIENT_SECRET :47), both PRE-EXISTING ExternalSecret->Bitwarden template refs, first in scan scope because C01 touched the file. REFINEMENT: not locally reproducible — identical aislop@0.20.0 ci --changes on identical content exits 0 locally → CI-runner-vs-workspace gate artifact, not a code defect. Base currency: branch current with main. NEEDS_INFO: gate-policy ask — config exclusion vs per-finding suppression vs accept-as-false-positive, plus the CI-vs-local engine-divergence question; watcher will not decide unilaterally.",
+    "second_pass": {
+      "session": "ses_d6f3e0dc0fferI4lCEkyyr5FQV",
+      "head": "817a1e3a4771885534f9330e03d0a3e0120165f4",
+      "result": "DONE — quality-gate GREEN (#2540) and drift GREEN (#2541) on head 817a1e3: C02's exclusion resolved the first-pass RED; divergence moot for this pattern post-exclusion. Branch current with main (0 behind); PR #473 open, mergeable: true, end-state blocks ticked. Deployment unchecked → no verified depth claimed; PR open, review it there; merge human-owned."
+    }
+  }
+}
