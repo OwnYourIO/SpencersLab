@@ -194,15 +194,15 @@ FEATURE5=".agents/plans/2026/2026-10-cf-58-feat-standalone-agent-merge"
 # coord aliases, so the family arrays carry the four variant files.
 CF_SRC=(.rulesync/subagents/agent-coord-local.md
         .rulesync/subagents/agent-coord-pr.md
-        .rulesync/subagents/agent-board-coord-local.md
+        .rulesync/subagents/agent-local-coord.md
         .rulesync/subagents/agent-board-coord-pr.md)
 CF_GEN=(.opencode/agents/agent-coord-local.md
         .opencode/agents/agent-coord-pr.md
-        .opencode/agents/agent-board-coord-local.md
+        .opencode/agents/agent-local-coord.md
         .opencode/agents/agent-board-coord-pr.md)
 RULES_SRC=".rulesync/rules/overview.md"
-AGENT_SRC=".rulesync/subagents/agent-board-coord-local.md"
-AGENT_GEN=".opencode/agents/agent-board-coord-local.md"
+AGENT_SRC=".rulesync/subagents/agent-local-coord.md"
+AGENT_GEN=".opencode/agents/agent-local-coord.md"
 COORD_SRC=".rulesync/subagents/agent-coord-local.md"
 COORD_GEN=".opencode/agents/agent-coord-local.md"
 KICK_SRC_DIR=".rulesync/skills/pipeline-kickoff"
@@ -816,10 +816,10 @@ t11_contract() { # one file, the whole AC1 string set
   got_op=$(awk '/^[[:space:]]*agent:/ { sub(/^[^:]*:[[:space:]]*/, ""); gsub(/[[:space:]]/, ""); print; exit }' "$f")
   case "$got_op" in
     agent-board-coord-pr) ;;
-    agent-board-coord-local)
+    agent-local-coord)
       case "$f" in
-        .opencode/*) skip "t11[PR-flip lag]: $f still targets 'agent-board-coord-local' — .opencode/commands is rulesync-owned; the flip's regenerate carries it to -pr" ;;
-        *) fail "t11: $f is a SOURCE still targeting 'agent-board-coord-local' — the owner directive of 2026-12-12 made -pr the board family's default launch variant" ;;
+        .opencode/*) skip "t11[PR-flip lag]: $f still targets 'agent-local-coord' — .opencode/commands is rulesync-owned; the flip's regenerate carries it to -pr" ;;
+        *) fail "t11: $f is a SOURCE still targeting 'agent-local-coord' — the owner directive of 2026-12-12 made -pr the board family's default launch variant" ;;
       esac ;;
     agent-board-coord)
       case "$f" in
@@ -1229,6 +1229,7 @@ if want t14; then
       .rulesync/skills/pipeline-role-plan/*|.opencode/skills/pipeline-role-plan/*|\
       .rulesync/skills/pipeline-role-deploy/*|.opencode/skills/pipeline-role-deploy/*|\
       .rulesync/skills/pipeline-role-research/*|.opencode/skills/pipeline-role-research/*|\
+      .rulesync/skills/pipeline-model-map/*|.opencode/skills/pipeline-model-map/*|\
       .agents/plans/2026/2026-11-bug-pipeline-locks-tick-pin/*|\
       .agents/plans/2026/2026-11-cf-106-feat-coord-fixes/*|\
       .agents/plans/2026/2026-11-cf-123-bug-tweak-init/*|\
@@ -1296,8 +1297,9 @@ if want t14; then
       charts/hivetools/*|charts/langfuse/*|charts/supabase/*|\
       .agents/plans/2026/2026-12-ad-310-chore-deploy-coord-handoff/*|\
       .agents/plans/2026/2026-12-feat-ad-351-reconciler-override-agent-board-kickoff/*|\
+      .agents/plans/2026/2026-12-ad-376-feat-mcp-board-coord-batch/*|\
       tests/*) : ;;
-      *) fail "t14: path outside the ticket's Files in scope: $p (base: $BASE, C02 AC4 + C03 AC5 scope + cf-52 + tests-edit-perms D4/D9 + cf-58 + cf-75 + cf-86 + cf-90 + cf-96 C09 coder-template + cf-96 C11 T5 container-creation-skill + cf-96 final-sweep role-research-skill + cf-124 plan-folder admit + cf-143 radiance-serving admits + cf-55 chart-half admits + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits + cf-161 plan-folder admit + cf-159 C28 push-argocd comment-only admit + cf-178 plan-folder admit + cf-178 C04 templates/STATE.json scope admit + 2026-12-09 GitHub-Actions-retirement admits + cf-196 own-plan-folder + charts/wekan directory admit + cf-205 C05 urgency design-note admit on the cf-179 C07 per-file .agents/notes class + cf-205 own-plan-folder directory admit (the ticket's own folder, cf-196/cf-178 precedent) + cf-205 charts/litellm/* chart-tree admit (the cf-179 AM-17 rename-era directory form the c7 union already carries; this ticket's five chart paths — values.yaml + the tests tree incl. the golden) + cf-205 C09 D-P36 services/monitoring/prod/dashboards/litellm.json per-file admit (the chain_view panel lane-id retarget into the C09 dev scope, dev cad821a1d; exact file only, no dashboards-dir glob — the cf-179 C06 per-file dashboard-entry class)) + cf-197 own-plan-folder/plans-root-inventory/agents-sync fourth-reference admits + cf-205 C15 .agents/notes/2026-12-10-cf-179-ai-router-transition-contract.md per-file admit (the T1 executed riders, chunks/C15.md task 4; agents-md c7 already carried it)) + cf-197 own-plan-folder/plans-root-inventory/agents-sync fourth-reference admits+ cf-194 plan-folder admit (its declared surfaces already ride this set; the three-walker coherence with agents-md.sh c7 and rulesync-surface.sh c8, D40; re-admitted on the D89 base) and the feat-step10-deploy-watch plan-folder admit (the ticket's own folder, same D40 three-walker coherence) + the feat-ad-351 plan-folder admit (the ticket's own folder, cf-196/cf-254 own-folder precedent — a later pipeline run's plan folder reddened this census at d9244fa88 before any implementation commit))" ;;
+      *) fail "t14: path outside the ticket's Files in scope: $p (base: $BASE, C02 AC4 + C03 AC5 scope + cf-52 + tests-edit-perms D4/D9 + cf-58 + cf-75 + cf-86 + cf-90 + cf-96 C09 coder-template + cf-96 C11 T5 container-creation-skill + cf-96 final-sweep role-research-skill + cf-124 plan-folder admit + cf-143 radiance-serving admits + cf-55 chart-half admits + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits + cf-161 plan-folder admit + cf-159 C28 push-argocd comment-only admit + cf-178 plan-folder admit + cf-178 C04 templates/STATE.json scope admit + 2026-12-09 GitHub-Actions-retirement admits + cf-196 own-plan-folder + charts/wekan directory admit + cf-205 C05 urgency design-note admit on the cf-179 C07 per-file .agents/notes class + cf-205 own-plan-folder directory admit (the ticket's own folder, cf-196/cf-178 precedent) + cf-205 charts/litellm/* chart-tree admit (the cf-179 AM-17 rename-era directory form the c7 union already carries; this ticket's five chart paths — values.yaml + the tests tree incl. the golden) + cf-205 C09 D-P36 services/monitoring/prod/dashboards/litellm.json per-file admit (the chain_view panel lane-id retarget into the C09 dev scope, dev cad821a1d; exact file only, no dashboards-dir glob — the cf-179 C06 per-file dashboard-entry class)) + cf-197 own-plan-folder/plans-root-inventory/agents-sync fourth-reference admits + cf-205 C15 .agents/notes/2026-12-10-cf-179-ai-router-transition-contract.md per-file admit (the T1 executed riders, chunks/C15.md task 4; agents-md c7 already carried it)) + cf-197 own-plan-folder/plans-root-inventory/agents-sync fourth-reference admits+ cf-194 plan-folder admit (its declared surfaces already ride this set; the three-walker coherence with agents-md.sh c7 and rulesync-surface.sh c8, D40; re-admitted on the D89 base) and the feat-step10-deploy-watch plan-folder admit (the ticket's own folder, same D40 three-walker coherence) + the feat-ad-351 plan-folder admit (the ticket's own folder, cf-196/cf-254 own-folder precedent — a later pipeline run's plan folder reddened this census at d9244fa88 before any implementation commit) + the AD-376 own-plan-folder admit (the batch run's ticket folder, same cf-196/cf-254 precedent; plan bookkeeping + test records + PR-body envelope ride it))" ;;
     esac
   done <"$TMP/changed.txt"
     ok "t14: changed paths limited to the ticket's Files in scope, round-2 surfaces, the cf-52 coord-pair widening, the tests-edit-perms D4/D9 widening (three 2026-10-bug-* folders), the kickoff-mints scripts/* admit, the cf-58 agent-surface widening, the cf-75 skill/plugin/gates/review/plan-and-result admits, the cf-75/cf-85/cf-72/board-tick-cleanup own-folder admits, the cf-86 plan-folder/serving-files/docs/image-build-surface admits, the cf-90 folder/provision-skill/role-plan/role-deploy admits, the cf-96 plan-folder + C09 coder-template + C11 T5 container-creation + final-sweep role-research-skill admits, the cf-106 own-folder admit, the cf-123 own-folder admit, the cf-124 own-folder admit, the cf-126 own-folder + C06-round-3 artifact admits (.openchamber/project.json + the canonical fixture, D37), the cf-143 own-folder + new-chart-trees/vllm-tests-era/ render-workflows/radiance-docs admits, and the cf-55 own-folder + chart-half admits (Forgejo release builder, deleted GitHub twin, C04 infra values, helm-chart-creation skill, renovate-mcp comment truth) + the cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + the cf-123 own-folder admit (bug-board-preload-lean-consumer) + the cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + the cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) the cf-140 C20 admits (.gitignore, npm surface package.json + package-lock.json, tsconfig.opencode.json, scoped .opencode/plugin/package.json, pipeline-locks type-widening cast) + the cf-159 C28 push-argocd comment-only admit (the build-charts.yaml re-cite, comment-only per the agents-md.sh c7 pin) + the 2026-12-09 GitHub-Actions-retirement admits (.github_old archive, the migrated rulesync/aislop gate workflows, the rules/skill truth re-cites, the owner-ruling plan file) + the cf-196 own-plan-folder admit and charts/wekan directory admit (the lane-inert rules/ home) + the cf-197 own-folder + plans-root PERMISSIONS-INVENTORY.md + agents-sync syncing-to-other-repos pair admits (the Q-A migration touched the fourth reference) + the cf-205 own-plan-folder directory admit (this ticket's own folder: STATE.json + chunk plans' bookkeeping, the D9 once-per-ticket rule, cf-196/cf-178 precedent) + the cf-205 charts/litellm/* chart-tree admit (values.yaml + the chart's tests tree; the c7 union has carried this directory since the cf-179 AM-17 rename, t14 lagged it) + the cf-205 C09 D-P36 services/monitoring/prod/dashboards/litellm.json per-file admit (the chain_view panel lane-id retarget landed with the C09 dev commit, D-P36; EXACT file only — the dashboards dir, its sibling values.yaml and the umbrella template stay refused)+ the cf-194 plan-folder admit (its declared surfaces already ride this set; the three-walker coherence with agents-md.sh c7 and rulesync-surface.sh c8, D40; re-admitted on the D89 base) + the feat-ad-351 plan-folder admit (the ticket's own folder, cf-196/cf-254 own-folder precedent; AD-351 test repair 2026-12-18) (whole-ticket scope union; base: $BASE)"
@@ -1339,6 +1341,15 @@ body_of() { awk 'c>=2{print} /^---$/{c++}' "$1"; }   # skeleton convention from 
 if want t15; then
   n=0
   for f in "$AGENT_SRC" "$AGENT_GEN"; do
+    # AD-380 bounded lag-skip: the converted source is C05's leg — while the
+    # file is absent the arm skips with a dated note (the strict presence pin
+    # rides tests/agent-perms/ad-380-local-coord.sh L1; once the conversion
+    # lands, t15 grades the file with no dilution — the skip fires ONLY on
+    # absence, never on a weak body).
+    if [ ! -f "$f" ]; then
+      printf 'skip: t15[AD-380 lag]: %s is absent — the agent-board-coord-local -> agent-local-coord conversion is C05'"'"'s leg; the converted file is graded here once it lands\n' "$f" >&2
+      continue
+    fi
     n=$((n + 1))
     body_of "$f" >"$TMP/t15-body-$n"
     grep -qF 'pipeline-boards-hourly' "$TMP/t15-body-$n" \
@@ -1347,7 +1358,11 @@ if want t15; then
       ! grep -qF -- "$mech" "$TMP/t15-body-$n" || fail "t15: $f body carries gate mechanics '$mech' — mechanics live in the script/command only (AC5)"
     done
   done
-  ok "t15: hourly pointer sentence present in source and mirror; no gate mechanics in the agent bodies (cf-58 presence re-pin of the frozen-body arms)"
+  if [ "$n" -eq 0 ]; then
+    printf 'skip: t15[AD-380 lag]: both converted-file homes absent — nothing to grade until C05 lands (the presence pin rides ad-380-local-coord.sh L1)\n' >&2
+  else
+    ok "t15: hourly pointer sentence present in source and mirror; no gate mechanics in the agent bodies (cf-58 presence re-pin of the frozen-body arms)"
+  fi
 fi
 
 # --- t16: rules surface — cf-58 RE-PIN of the additive-only arm ----------------
@@ -1633,8 +1648,8 @@ fi
 if want t20; then
   grep -qF '"agent-board-coord"' "$GATE" \
     || fail "t20[C03]: $GATE lacks the exact quoted alias name (red before C03)"
-  grep -qF '"agent-board-coord-local"' "$GATE" \
-    || fail "t20[C03]: $GATE lacks the exact quoted -local name (red before C03)"
+  grep -qF '"agent-local-coord"' "$GATE" \
+    || fail "t20[C03]: $GATE lacks the exact quoted -local name (red before C03; AD-380's rename re-pinned it)"
   grep -qF '"agent-board-coord-pr"' "$GATE" \
     || fail "t20[C03]: $GATE lacks the exact quoted -pr name (red before C03)"
   # cf-126 C01 AC3 re-pin (cf-140 C17 re-point): the disjunction is the
@@ -1646,15 +1661,24 @@ if want t20; then
   # expression GAINS the fourth leg, nothing else in the gate moves.
   grep -qF '"agent-card-reconcile"' "$GATE" \
     || fail "t20[cf-140 C17 re-pin]: $GATE lacks the exact quoted agent-card-reconcile name (designed red before C17 dev)"
-  grep -qF 'map(select(.agent == "agent-board-coord" or .agent == "agent-board-coord-local" or .agent == "agent-board-coord-pr" or .agent == "agent-card-reconcile"))' "$GATE" \
-    || fail "t20[cf-140 C17 re-pin]: $GATE's liveness disjunction is not the quadruple on the exact map(select(...)) line (the triple + the reconciler as the fourth leg, in that order)"
+  # AD-376 C04 (Q11): agent-dep-coord joins the liveness disjunction — the
+  # pin moves from the exact quoted order (C17's chunk shape) to per-name
+  # membership on the map(select(...)) line: every name pinned, no order
+  # over-constraint on the dev's re-point. AD-379 C04 repair wave: the
+  # AD-380 landed (8c554d802): the gate script carries agent-local-coord —
+  # the pins below name it (the earlier landed-state comment anticipated this
+  # re-pin; it is now the contract state).
+  for n in agent-board-coord agent-local-coord agent-board-coord-pr agent-card-reconcile agent-dep-coord; do
+    grep -qF ".agent == \"$n\"" "$GATE" \
+      || fail "t20[cf-140 C17 + AD-376 C04]: $GATE's liveness disjunction lacks .agent == \"$n\" (five legs: the legacy alias + both board-coord variants + the reconciler + agent-dep-coord per Q11)"
+  done
   ! grep -qE 'startswith|StartsWith|\| startswith' "$GATE" \
     || fail "t20[C03]: $GATE matches agent names by prefix — C03 pins explicit enumeration (agents-sync lesson: exact names only)"
   ! grep -qF 'map(select(.agent == "agent-board-coord"))' "$GATE" \
     || fail "t20[C03]: the old single-literal filter is still the liveness expression — C03 replaced it (red before C03)"
   run_gate --help
   cat "$TMP/g.out" "$TMP/g.err" >"$TMP/t20-help.txt"
-  for n in agent-board-coord agent-board-coord-local agent-board-coord-pr; do
+  for n in agent-board-coord agent-local-coord agent-board-coord-pr; do
     grep -qF "$n" "$TMP/t20-help.txt" \
       || fail "t20[C03]: --help/usage text never names $n — the header/usage update is part of the filter widening"
   done
@@ -1662,13 +1686,13 @@ if want t20; then
   # filter-line edit and NO other gate change (AC3), so widening the help
   # pin would force an out-of-scope usage edit on dev. The FIXTURE loop below
   # is what extends to the quadruple.
-  for n in agent-board-coord agent-board-coord-local agent-board-coord-pr agent-card-reconcile; do
+  for n in agent-board-coord agent-local-coord agent-board-coord-pr agent-card-reconcile agent-dep-coord; do
     envelope "$(sess "ses_$n" "$n" "fresh $n run" 2400 360)" >"$TMP/t20-$n.json"
     run_gate --json "$TMP/t20-$n.json"
     expect_verdict "t20 fixture: one fresh $n session counts as live" 2 "^GATE: LIVE ses_$n( |$)"
   done
   envelope "$(sess ses_a1 agent-board-coord 'stale alias' 2400 1200)" \
-           "$(sess ses_a2 agent-board-coord-local 'stale local' 2400 1200)" \
+           "$(sess ses_a2 agent-local-coord 'stale local' 2400 1200)" \
            "$(sess ses_a3 agent-board-coord-pr 'stale pr' 2400 1200)" \
            "$(sess ses_a4 agent-card-reconcile 'stale reconciler' 2400 1200)" >"$TMP/t20_stale.json"
   run_gate --json "$TMP/t20_stale.json"

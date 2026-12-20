@@ -467,11 +467,11 @@ if want h10; then
   # agent-coord / agent-board-coord / dev are deleted, so the rosters drop them
   # (PIPE13 + STAND4 = 17 bodies; FRESH6 = the four relaunch-fresh roles plus
   # the two surviving board-coord variants).
-  PIPE13=(agent-coord-local agent-coord-pr agent-board-coord-local
+  PIPE13=(agent-coord-local agent-coord-pr agent-local-coord
           agent-board-coord-pr agent-plan agent-test agent-explore agent-research
           agent-dev agent-deploy agent-review)
   STAND4=(planner dev review admin)
-  FRESH6="agent-plan agent-test agent-explore agent-research agent-board-coord-local agent-board-coord-pr"
+  FRESH6="agent-plan agent-test agent-explore agent-research agent-local-coord agent-board-coord-pr"
   for side in ".rulesync/subagents" ".opencode/agents"; do
     for n in "${PIPE13[@]}" "${STAND4[@]}"; do
       f="$side/$n.md"

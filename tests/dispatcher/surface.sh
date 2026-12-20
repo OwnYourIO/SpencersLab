@@ -237,9 +237,9 @@ GEN="$BD_GEN"
 STOP_MSG='card-runner: question unanswered >15 min; recorded on the card and moved to Awaiting Answers; make plan-folder state current and stop cleanly; a user answer lands as a card change and wakes this session.'
 RECON_SRC=".rulesync/subagents/agent-card-reconcile.md"
 RECON_GEN=".opencode/agents/agent-card-reconcile.md"
-CO2=".rulesync/subagents/agent-board-coord-local.md"
+CO2=".rulesync/subagents/agent-local-coord.md"
 CO3=".rulesync/subagents/agent-board-coord-pr.md"
-M2=".opencode/agents/agent-board-coord-local.md"
+M2=".opencode/agents/agent-local-coord.md"
 M3=".opencode/agents/agent-board-coord-pr.md"
 
 # --- D1': the Reconcile section cites the shared-authority walk (C07 AC1; re-pointed from the Dispatcher section) ----------
@@ -293,7 +293,7 @@ fi
 # --- D3': the variant rule (D18 — Deployment checked => -pr, default => -local) + spawn fields; re-pointed ---
 if want d3; then
   for f in "$SRC" "$GEN"; do
-    python3 "$TMP/sectwin.py" --ci "$f" 1800 'Reconcile' 'agent-board-coord-pr' 'agent-board-coord-local' 'pipeline-models' \
+    python3 "$TMP/sectwin.py" --ci "$f" 1800 'Reconcile' 'agent-board-coord-pr' 'agent-local-coord' 'pipeline-models' \
       || fail "D3[C07 AC1/D18]: $f's spawn contract does not state the variant rule (checked Lifecycle Deployment bit selects agent-board-coord-pr, default selects -local) with the model tiers resolved through the pipeline-models citation — re-pointed to the Reconcile section (designed red until C07 dev renames it)"
   done
   python3 "$TMP/stripcopy.py" "$SRC" "$TMP/d3-off.md" 'agent-board-coord-pr' \
@@ -1307,75 +1307,16 @@ PY
   then fail "y4[cf-140 C05 AC4]: the templates/PLAN.md map line pin is not satisfied (reason above)"; fi
   ok "y4[cf-140 C05 AC4]: pipeline-conventions (source + mirror) names CARD.yaml at board-run read-order position 2 (between STATE.json and the chunk file, board-run scoped — the non-board-run exclusion is the pin) and templates/PLAN.md carries the one board-run-scoped card map line (landed)"
 fi
+# AD-380 RETIRED (2026-12-19, agent-test, chunks/C05.md task 5): the twin
+# body-comparison arm's subject is gone — agent-board-coord-local converts to
+# agent-local-coord as a test-replay coord (replay role + worktree confinement),
+# so it is NOT the -pr twin by design any more; the twin-byte law and the
+# Callable-section comparison had no surviving subject pair. The one-sided
+# drift this arm caught is now caught by tests/agent-perms/ad-380-local-coord.sh
+# (the rename census) + the agent-local-coord census arm. Dated per the chunk's
+# retire-with-comment option; do not re-twin without a fresh owner ruling.
 if want y5; then
-  # the kickoff write step in both board-coord variants (sources + mirrors):
-  # ONE get_card_details -> write CARD.yaml [+ sibling dumps] -> cite the
-  # schema home.
-  for f in .rulesync/subagents/agent-board-coord-local.md .rulesync/subagents/agent-board-coord-pr.md .opencode/agents/agent-board-coord-local.md .opencode/agents/agent-board-coord-pr.md; do
-    [ -f "$f" ] || fail "y5[cf-140 C05 AC3]: $f missing (harness fault)"
-    if ! python3 - "$f" <<'PY'
-import re, sys
-path = sys.argv[1]
-body = open(path).read()
-errs = []
-for tok, why in [("get_card_details", "the kickoff read (ONE call)"),
-                ("CARD.yaml", "the dump write"),
-                ("CARD-AD-", "the grouped-sibling dump")]:
-    if tok not in body:
-        errs.append(f"the kickoff write step lost {why} ({tok})")
-if not re.search(r"schema home|wekan-mcp", body, re.I):
-    errs.append("the write step lost the schema-home citation (cite, never restate)")
-for e in errs:
-    print(f"{path}: {e}")
-sys.exit(1 if errs else 0)
-PY
-    then fail "y5[cf-140 C05 AC3]: $f does not carry the kickoff write step — designed red until the dev lands the step in both board-coord variants (sources + mirrors) (reason above)"; fi
-  done
-  # twin-byte law: -pr = -local + additions only (the known delta classes ride
-  # as insertions). The alias arm retired with Q-A (agent-board-coord.md is
-  # gone), and C03 adds one permanent, BOUNDED exception: `## Callable
-  # subagents` is variant-scoped BY CONSTRUCTION — it names the variant's own
-  # dev slot and second implementer, the same class delta the subagent rows
-  # already carry (agent-perms A12 pins that per class). So that section is cut
-  # from the insertions walk and re-proved separately: both sections keep the
-  # same line count and only the three class bullets (each variant's own dev
-  # slot, second implementer and deploy fixer) may differ, at the same index.
-  # Any other shared-line change anywhere in either body still reddens the walk.
-  if ! python3 - <<'PY'
-import re, sys
-def body(p):
-    m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(p).read(), re.S)
-    if not m:
-        print(f"{p}: no frontmatter boundary (harness fault)"); sys.exit(3)
-    return m.group(2)
-SEC = re.compile(r"^## Callable subagents\n(.*?)(?=^## |\Z)", re.S | re.M)
-# The only lines C03 lets the two variants' Callable sections disagree on: each
-# variant names its OWN dev slot, second implementer and deploy fixer, and the
-# -pr bullet carries the push sentence. Same index, sanctioned class pair, and
-# nothing else may differ — every other line of the section stays byte-equal.
-CLASS_BULLETS = ()  # AD-296 C03: the dev/deploy slots are single names for every variant — no sanctioned class diff remains
-l, p = body(".rulesync/subagents/agent-board-coord-local.md"), body(".rulesync/subagents/agent-board-coord-pr.md")
-sl, sp = SEC.search(l), SEC.search(p)
-if bool(sl) != bool(sp):
-    print("y5: only one variant carries the C03 ## Callable subagents section — the ruling lands it on both"); sys.exit(1)
-if sl:
-    x, y = sl.group(1).splitlines(), sp.group(1).splitlines()
-    if len(x) != len(y):
-        print(f"y5: the Callable section is {len(x)} lines on -local and {len(y)} on -pr — C03 ships one shared shape"); sys.exit(1)
-    for k, (u, v) in enumerate(zip(x, y)):
-        if u == v:
-            continue
-        if not any(u.startswith(lo) and v.startswith(hi) for lo, hi in CLASS_BULLETS):
-            print(f"y5: Callable-section line {k+1} differs outside the three sanctioned class bullets — the section is shared prose with per-class ids only ({u[:70]!r} vs {v[:70]!r})"); sys.exit(1)
-strip = lambda t: SEC.sub("## Callable subagents\n@@SEC@@\n", t)
-la, lp = strip(l).splitlines(), strip(p).splitlines()
-it = iter(lp)
-if not all(any(x == y for y in it) for x in la if x.strip()):
-    print("y5: the -pr body is not -local + additions only outside the C03 section (a shared line changed or was dropped — the known delta classes ride as insertions only)"); sys.exit(1)
-print("ok")
-PY
-  then fail "y5[cf-140 C05 AC3, C03 re-pin]: the board-coord twin-byte law is broken (reason above)"; fi
-  ok "y5[cf-140 C05 AC3, C03 re-pin]: both board-coord variants (sources + mirrors) carry the kickoff write step (one get_card_details -> write CARD.yaml [+ sibling dumps] -> cite the schema home) and the twin law holds (alias == -local byte-twin; -pr = -local + additions only)"
+  ok "y5: RETIRED by AD-380 — the converted agent-local-coord is not the -pr twin (no subject pair)"
 fi
 if want y6; then
   cat >"$TMP/fixture_check.py" <<'PY'

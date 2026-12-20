@@ -180,6 +180,12 @@ container images (`containers/`). **ArgoCD applies everything — never
   rides its RESULT and the card comment, it never spawns; the coord family
   ROUTES dependency-management (renovate) work to it by default (AD-347 amends
   AD-296 C12's launch-on-request posture; the nightly walk itself is the scheduled run's);
+  `agent-dep-coord` is the dependency-lane coordinator (AD-379, owner ruling Q5) —
+  a SOLO coord variant (one name, no `-local`/`-pr` pair), commit-only, built on
+  the coord-family baseline plus the board surface (dep cards are BOARD cards)
+  with subagent rows for `agent-dep-mgr` and `agent-deploy` ONLY: it owns dep
+  cards end to end, routes the dep work to the dep-mgr lane, and its push legs
+  ride its `agent-deploy` launch;
   `agent-explore` is the read-only scout the `Exploration` stage launches
   before research and planning — it grounds file locations and MCP/cluster
   ids and writes `EXPLORE.md` next to the plan file) —
@@ -188,17 +194,16 @@ container images (`containers/`). **ArgoCD applies everything — never
   `agent-research` on demand), one chunk at a time, with files as the only
   shared memory; when all chunks are done it runs a final whole-plan review
   (review-full) before marking the plan complete, then offers to plan fixes for the open
-  friction items. The coord agents come in two names each, per kind:
-  `agent-coord-local` and `agent-board-coord-local` are commit-only, while
-  `agent-coord-pr`/`agent-board-coord-pr` additionally push the ticket branch
+  friction items. The coord agents: `agent-coord-local` is commit-only while
+  `agent-coord-pr` additionally pushes the ticket branch
   for remote build/test under `pipeline-push-pr` (the plain
   `agent-coord`/`agent-board-coord` alias sources were retired 2026-12-11,
-  owner gate ruling Q-A; the remaining `-local`↔`-pr` pairs move shared rows
+  owner gate ruling Q-A; the remaining `-local`↔`-pr` pair — the coord pair
+  alone — moves shared rows
   in one commit — their in-source Twin-law comments are the survivors). `agent-fuser` (user-launched, on demand) compares parallel
   runs of the same ticket across branches and writes a user-confirmed fusion
   plan back into the chosen base branch for that session to execute.
-  `agent-board-coord-local` — board-driven family (its `-local`/`-pr`
-  variants; manual launches run ungated via `/pipeline-boards` or
+  `agent-board-coord-pr` / `agent-local-coord` — board-driven family (`agent-local-coord` is the test-replay conversion of the retired commit-only board-coord name, AD-380 de-twinning the pair; manual launches run ungated via `/pipeline-boards` or
   `/pipeline-boards-pr`; the hourly scheduled launch runs the gated
   `/pipeline-boards-hourly` on `-pr` (the owner directive of 2026-12-12 made the PR class the board family's default launch — a board run reaches the cf-251 PR end state), and the gate counts both
   board-coord variants beside the scheduled reconciler session
@@ -231,9 +236,13 @@ container images (`containers/`). **ArgoCD applies everything — never
   `pipeline_claim`), keeps its session titled "Board Agent" (never renamed
   to a slug or run name), and on explicit user request may mutate labels and
   tick checkboxes on any card the user directs under the tick-state law's
-  surviving protections. Still not a pipeline coordinator — it owns no plan
-  folder and writes no repo file outside its artifact grant; the
-  `/wekan-board-context` collector command runs as it.
+  surviving protections. Repo-context reads CONVERGE on the coord-family
+  posture (AD-383 owner ruling Q8): ONE `read *` allow directly after the
+  deny-all baseline with the `*.env` denies after it — every context source
+  reads, the write posture is the boundary and does not move. Still not a
+  pipeline coordinator — it owns no plan folder and writes no repo file
+  outside its artifact grant; the `/wekan-board-context` collector command
+  runs as it.
 - `/wekan-board-provision` (default agent) — board-structure provisioning
   entry: runs the `wekan-board-provision` skill over the offline engine
   `scripts/provision-board.py` (idempotent action plan, dry-run-first,
@@ -362,16 +371,15 @@ role × permission matrix is in the `agents-sync` skill references
   fuser writes `FUSION-REPORT.md` plus `<plan-file>-fusion.md` into the base
   branch's ticket folder and hands the confirmed plan back to that branch's
   pipeline session (its `coord_session` in `STATE.json`) for execution.
-- `agent-board-coord-local` (with `agent-board-coord-pr` pushing for remote
-  build/test) is the board-driven
+- `agent-board-coord-pr` (with `agent-local-coord`, the test-replay conversion, commit-only) is the board-driven
   family: card intake from the WeKan
   AI-Dev board replaces the live kickoff — pickup walks
   `Rework → Not Started → Low Priority` (top card first), the
   Services/Type/Model(s)/Lifecycle/Human in the Loop checklists plus the
-  fourteen-field custom-field roster (the `Sessions` field's append-only stack of
+  sixteen-field custom-field roster (the `Sessions` field's append-only stack of
   combined `[<slug>](<session link>)`
   values — newest LAST, this run's slug is its last non-empty line — and the
-  agent-written `PRs` field, the only two an agent writes, beside the twelve
+  agent-written `PRs` field, the only two an agent writes, the board-side `Variant` text field, beside the thirteen
   owner-set routing dropdowns) supply the
   kickoff answers — the
   checked Lifecycle items are the stages the run executes
@@ -456,10 +464,10 @@ either forwards its text to the live reconciler session (the proxy
 forward — end with the `delegated` marker) or the reconciler itself
 walks `Rework → Not Started → Low Priority`, pre-filters candidates by
 registry and **Executing** membership, and spawns a fresh TOP-LEVEL
-`agent-board-coord-local`/`agent-board-coord-pr` session per pickable
+`agent-local-coord`/`agent-board-coord-pr` session per pickable
 card — defaulting that coordinator's variant to `agent-board-coord-pr`
 unless the card or launch explicitly asks for the commit-only
-`agent-board-coord-local` (owner directive 2026-12-14; the checked
+`agent-local-coord` (owner directive 2026-12-14; the checked
 Lifecycle `Deployment` bit keeps its PR end-state depth and its
 deploy-fixer meaning), setting its model tiers from the routing
 dropdowns with the Model(s) checklist as the live fallback
@@ -628,7 +636,7 @@ user and let them run it.
 read-only pipeline stages) may use `readonly-*` servers only — never
 `admin-*`. The code agent may use `readonly-*` freely but must ask the
 user for explicit confirmation before using any `admin-*` server.
-The coord family (all four variants) additionally carry the tier-less `global-*` and `readonly-global-*` fleet grants (cf-126) plus the `readonly-forgejo*` prod-forge read row (cf-251, the `-pr` end-of-run PR/CI reads; owner ruling 2026-12-12 widened the PR release to every `-pr` run) and the `global-forgejo*` write row (owner directive 2026-12-12 — the PR-creation end state, boundary = the PAT's write scopes), with the `admin-*` tier still gated on explicit user confirmation exactly as for the code agent. The tier-less `global-*`/`readonly-*`/`dev-*` family allows are the 13 wildcard-prefix roles' reach law (they cover every tier-less member of the family, `global-forgejo` among them); the coord grants stay per-server name globs — eight rows since the coord family took its explicit `global-forgejo*` write row under the owner directive of 2026-12-12 — and the `admin-*` gate names the admin-tier prefix, which the deliberately tier-less `global-forgejo` sits outside: for the coord family the write tier's reach IS that explicit row. The scheduled reconciler `agent-card-reconcile` carries the `readonly-forgejo*` read row alone (AD-272 — PR/merge-state verification for the runs it spawns); no write tier, no fleet grants.
+The coord family (all five variants — the four paired ones plus the solo `agent-dep-coord`, AD-379 owner ruling Q5) additionally carry the tier-less `global-*` and `readonly-global-*` fleet grants (cf-126) plus the `readonly-forgejo*` prod-forge read row (cf-251, the `-pr` end-of-run PR/CI reads; owner ruling 2026-12-12 widened the PR release to every `-pr` run) and the `global-forgejo*` write row (owner directive 2026-12-12 — the PR-creation end state, boundary = the PAT's write scopes), with the `admin-*` tier still gated on explicit user confirmation exactly as for the code agent. The tier-less `global-*`/`readonly-*`/`dev-*` family allows are the 13 wildcard-prefix roles' reach law (they cover every tier-less member of the family, `global-forgejo` among them); the coord grants stay per-server name globs — eight rows since the coord family took its explicit `global-forgejo*` write row under the owner directive of 2026-12-12 — and the `admin-*` gate names the admin-tier prefix, which the deliberately tier-less `global-forgejo` sits outside: for the coord family the write tier's reach IS that explicit row. The scheduled reconciler `agent-card-reconcile` carries the `readonly-forgejo*` read row alone (AD-272 — PR/merge-state verification for the runs it spawns); no write tier, no fleet grants.
 
 | Server | Use when |
 |---|---|

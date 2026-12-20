@@ -189,21 +189,24 @@ fi
 # --- T4: engine cell set (AC4) --------------------------------------------------------
 if want t4; then
   python3 - "$ENGINE" <<'PY' || \
-    fail "T4[AC4]: EFFORT_ROLES is not the nine-cell tuple (review -> review-full, count unchanged) or CUSTOM_FIELD_SPEC still names 'Effort: review' — the cell keeps its CUSTOM_FIELD_SPEC position so its minted option-id letter does not move"
+    fail "T4[AC4]: MODEL_ROLES is not the nine-cell tuple (review -> review-full, count unchanged) or CUSTOM_FIELD_SPEC still names the retired 'Effort: review' cell — the cell keeps its CUSTOM_FIELD_SPEC position so its minted option-id letter does not move"
 import ast, sys
 tree = ast.parse(open(sys.argv[1]).read())
 val = None
 for node in tree.body:
-    if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "EFFORT_ROLES" for t in node.targets):
+    if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "MODEL_ROLES" for t in node.targets):
         val = ast.literal_eval(node.value)
 want = ("coord", "explore", "research", "plan", "test", "code", "review-chunk", "review-full", "deploy")
 if tuple(val or ()) != want:
-    print(f"EFFORT_ROLES = {val}, want {want}"); sys.exit(1)
+    print(f"MODEL_ROLES = {val}, want {want}"); sys.exit(1)
 spec_src = open(sys.argv[1]).read()
+# AD-377 C02: the retired-spelling regression — the restructure renamed the
+# cells to `Model: <role>`; a bare 'Effort: review' cell surviving the rename
+# is the stale-spelling class this leg exists to catch.
 if '"Effort: review"' in spec_src:
-    print("CUSTOM_FIELD_SPEC source still carries a bare 'Effort: review' cell"); sys.exit(1)
+    print("CUSTOM_FIELD_SPEC source still carries a bare 'Effort: review' cell (the retired spelling)"); sys.exit(1)
 PY
-  ok "T4[AC4]: EFFORT_ROLES is the ruled nine-cell tuple with review-full and no bare 'Effort: review' cell"
+  ok "T4[AC4]: MODEL_ROLES is the ruled nine-cell tuple with review-full and no bare 'Effort: review' cell (the retired-spelling regression holds)"
 fi
 
 # --- T5: role-skill shape (AC5) -------------------------------------------------------

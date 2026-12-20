@@ -1,7 +1,7 @@
 {
   "schema": "wekan-board-snapshot/3",
-  "collected_at": "2026-12-14",
-  "provenance": "cf-259 C01 agent-test fixture: the fifteen-field schema-3 board with ONE drifted option list \u2014 Difficulty stored without `Medium` \u2014 so the engine must emit EXACTLY one custom_field_options_drift (HUMAN-EXECUTED) and ZERO creates: options are immutable through the sanctioned surface, so drift is reportable and never applicable (designed red before C01 dev).",
+  "collected_at": "2026-12-19",
+  "provenance": "AD-376 C02 agent-test re-pin (2026-12-19): the sixteen-field state with ONE option drift \u2014 Model Map stored WITHOUT Fast (the surviving three only), every other field matching the restructured spec. Exactly one custom_field_options_drift is the expected plan (designed red until the C02 spec lands). custom_fields shape contract: name -> {type} for non-dropdowns, name -> {type: dropdown, settings: {dropdownItems: [option strings]}} for dropdowns.",
   "board": {
     "id": "TNQJ2BrXenZovngTS",
     "title": "AI-Dev"
@@ -61,16 +61,14 @@
     "Research": "green",
     "Ready for Work": "purple",
     "Pipeline: Local": "blue",
-    "Pipeline: CICD": "orange",
-    "Pipeline: Context": "yellow",
-    "Bucket Color": "darkgreen",
+    "Pipeline: CICD": "darkgreen",
     "Pipeline: Context": "darkgreen",
+    "Bucket Color": "darkgreen",
     "Pipeline: Features": "darkgreen",
     "Pipeline: Research": "darkgreen",
     "Pipeline: Outside Process": "darkgreen",
     "Pipeline: Dev Env": "darkgreen",
     "Pipeline: Home Assistant": "darkgreen",
-    "Pipeline: CICD": "darkgreen",
     "Pipeline: Wekan": "darkgreen",
     "Provider: API": "purple",
     "Provider: Local": "yellow",
@@ -363,19 +361,17 @@
     "Sessions": {
       "type": "text"
     },
-    "Difficulty": {
+    "Model Map": {
       "type": "dropdown",
       "settings": {
         "dropdownItems": [
           "Default",
           "Easy",
-          "Hard",
-          "Small",
-          "Large"
+          "Hard"
         ]
       }
     },
-    "Effort: coord": {
+    "Model: coord": {
       "type": "dropdown",
       "settings": {
         "dropdownItems": [
@@ -387,11 +383,12 @@
           "Urgent",
           "Interactive",
           "Skip",
-          "Medium"
+          "Medium",
+          "Fast"
         ]
       }
     },
-    "Effort: explore": {
+    "Model: explore": {
       "type": "dropdown",
       "settings": {
         "dropdownItems": [
@@ -403,11 +400,12 @@
           "Urgent",
           "Interactive",
           "Skip",
-          "Medium"
+          "Medium",
+          "Fast"
         ]
       }
     },
-    "Effort: research": {
+    "Model: research": {
       "type": "dropdown",
       "settings": {
         "dropdownItems": [
@@ -419,11 +417,12 @@
           "Urgent",
           "Interactive",
           "Skip",
-          "Medium"
+          "Medium",
+          "Fast"
         ]
       }
     },
-    "Effort: plan": {
+    "Model: plan": {
       "type": "dropdown",
       "settings": {
         "dropdownItems": [
@@ -435,11 +434,12 @@
           "Urgent",
           "Interactive",
           "Skip",
-          "Medium"
+          "Medium",
+          "Fast"
         ]
       }
     },
-    "Effort: test": {
+    "Model: test": {
       "type": "dropdown",
       "settings": {
         "dropdownItems": [
@@ -451,11 +451,12 @@
           "Urgent",
           "Interactive",
           "Skip",
-          "Medium"
+          "Medium",
+          "Fast"
         ]
       }
     },
-    "Effort: code": {
+    "Model: code": {
       "type": "dropdown",
       "settings": {
         "dropdownItems": [
@@ -467,11 +468,12 @@
           "Urgent",
           "Interactive",
           "Skip",
-          "Medium"
+          "Medium",
+          "Fast"
         ]
       }
     },
-    "Effort: review-chunk": {
+    "Model: review-chunk": {
       "type": "dropdown",
       "settings": {
         "dropdownItems": [
@@ -483,11 +485,12 @@
           "Urgent",
           "Interactive",
           "Skip",
-          "Medium"
+          "Medium",
+          "Fast"
         ]
       }
     },
-    "Effort: review-full": {
+    "Model: review-full": {
       "type": "dropdown",
       "settings": {
         "dropdownItems": [
@@ -499,11 +502,12 @@
           "Urgent",
           "Interactive",
           "Skip",
-          "Medium"
+          "Medium",
+          "Fast"
         ]
       }
     },
-    "Effort: deploy": {
+    "Model: deploy": {
       "type": "dropdown",
       "settings": {
         "dropdownItems": [
@@ -515,7 +519,8 @@
           "Urgent",
           "Interactive",
           "Skip",
-          "Medium"
+          "Medium",
+          "Fast"
         ]
       }
     },
@@ -541,7 +546,20 @@
         ]
       }
     },
+    "Coord": {
+      "type": "dropdown",
+      "settings": {
+        "dropdownItems": [
+          "Board PR",
+          "Local",
+          "Dep Mgr"
+        ]
+      }
+    },
     "PRs": {
+      "type": "text"
+    },
+    "Variant": {
       "type": "text"
     }
   }

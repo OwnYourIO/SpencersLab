@@ -772,16 +772,28 @@ engine_run() {
 
 # The ruled roster as data — the single source for the f-family expectations.
 cat >"$TMP/roster.py" <<'PY'
-# cf-259 C01 ruled roster (chunk Tasks): the thirteen dropdowns in spec order.
-DIFFICULTY = ["Default", "Easy", "Hard", "Small", "Medium", "Large"]
-EFFORT = ["Default", "Easy", "Hard", "Low", "High", "Urgent", "Interactive", "Skip", "Medium"]  # AD-296 C04: Medium APPENDED (index 8) — no existing option index moves
-EFFORT_ROLES = ["coord", "explore", "research", "plan", "test", "code",
-                "review-chunk", "review-full", "deploy"]
-SPEC = [("Difficulty", DIFFICULTY)] + \
-       [(f"Effort: {r}", EFFORT) for r in EFFORT_ROLES] + \
+# AD-376 C02 ruled roster (2026-12-19): the restructured fields in spec order —
+# Model Map (the renamed Difficulty, letter `a` stable), the nine Model: <role>
+# cells (renamed Effort:, letters b-j stable) at the TEN-option Q2 list
+# (Medium KEPT at index 8, Fast appended 9th — owner ruling Q2), Interactive,
+# Parallel Sessions, Coord (new; the live option names), then the two text
+# fields PRs + Variant. The Coord entry carries explicit LIVE option ids in
+# the create wire shape — it was created outside the engine's mint grammar, so
+# the cf259<letter><index> derivation does not apply to it (C02 task 3).
+MODEL_MAP = ["Default", "Easy", "Hard", "Fast"]
+MODEL = ["Default", "Easy", "Hard", "Low", "High", "Urgent", "Interactive", "Skip", "Medium", "Fast"]  # Q2: Medium kept, Fast appended
+MODEL_ROLES = ["coord", "explore", "research", "plan", "test", "code",
+               "review-chunk", "review-full", "deploy"]
+COORD_OPTIONS = ["Board PR", "Local", "Dep Mgr"]
+COORD_IDS = ["coord-board-pr", "coord-local", "coord-dep-mgr"]  # live ids, verbatim (not cf259 mints)
+SPEC = [("Model Map", MODEL_MAP)] + \
+       [(f"Model: {r}", MODEL) for r in MODEL_ROLES] + \
        [("Interactive", ["Real Time", "Async", "None"]),
         ("Parallel Sessions", ["1", "2", "4", "6", "8"]),
-        ("PRs", None)]  # AD-296 C04: Max sessions -> Parallel Sessions; Provider field retired; PRs joins as the agent-written TEXT field (no dropdownItems)
+        ("Coord", COORD_OPTIONS),
+        ("PRs", None),
+        ("Variant", None)]  # AD-376 C02: Difficulty/Effort retired; Coord + Variant join; Variant is TEXT (mirrors Sessions)
+COORD_FIELD = 12  # the Coord entry's spec position — its create carries the live ids, not mints
 
 def expected_creates():
     # cf-259 F1 (dated 2026-12-14, engine commit 6c4485a83): the v12.99 server
@@ -789,18 +801,23 @@ def expected_creates():
     # engine's positional mint {_id: cf259<letter><index>, name: <option>} —
     # letter = the field's spec position, index = the option position. The
     # equality stays ORDERED and the drop-one-option control still bites.
+    # AD-376 C02 exception: Coord was created OUTSIDE the engine's mint
+    # grammar, so its entry carries the live ids verbatim (spec position
+    # accounting: letters a-l + PRs=m unchanged; Coord/Variant are the
+    # post-mint additions recorded in the C02 diff comment).
     prefix = "cf259"
-    out = [{"action": "create_custom_field", "name": name, "type": "dropdown",
-             "settings": {"dropdownItems": [
-                 {"_id": f"{prefix}{chr(ord('a') + field)}{index}", "name": label}
-                 for index, label in enumerate(opts)]},
-             "automatically_on_card": True}
-            for field, (name, opts) in enumerate(SPEC) if opts is not None]
-    # AD-296 C04: the PRs text field takes its own action shape — no settings
-    # payload (the engine's dropdown-only mint never fires for it).
-    out += [{"action": "create_custom_field", "name": name, "type": "text",
-             "automatically_on_card": True}
-            for field, (name, opts) in enumerate(SPEC) if opts is None]
+    out = []
+    for field, (name, opts) in enumerate(SPEC):
+        if opts is None:
+            out.append({"action": "create_custom_field", "name": name, "type": "text",
+                        "automatically_on_card": True})
+            continue
+        ids = COORD_IDS if field == COORD_FIELD else [
+            f"{prefix}{chr(ord('a') + field)}{index}" for index in range(len(opts))]
+        out.append({"action": "create_custom_field", "name": name, "type": "dropdown",
+                    "settings": {"dropdownItems": [
+                        {"_id": oid, "name": label} for oid, label in zip(ids, opts)]},
+                    "automatically_on_card": True})
     return out
 PY
 
@@ -837,19 +854,19 @@ if got != want:
 print(f"exact-{len(want)}")
 PY
 
-python3 - "$TMP/roster.py" "$TMP/expect13.json" <<'PY'
+python3 - "$TMP/roster.py" "$TMP/expect15.json" <<'PY'
 import importlib.util, json, sys
 sp = importlib.util.spec_from_file_location("roster", sys.argv[1])
 mod = importlib.util.module_from_spec(sp); sp.loader.exec_module(mod)
 json.dump(mod.expected_creates(), open(sys.argv[2], "w"), indent=2)
 PY
 
-# --- f1 [AC1/AC2]: missing-fields -> EXACTLY the thirteen creates, in order ----
+# --- f1 [AC1/AC2]: missing-fields -> EXACTLY the fifteen creates, in order ----
 if want f1; then
   engine_run f1 "$S3_MISSING_FX" --format json \
     || fail "f1[cf-259 C01 AC1]: engine exited nonzero on the schema-3 missing-fields fixture — '$(head -1 "$TMP/f1.err")' (designed red: schema-3 support is C01's first task, not a harness fault)"
-  python3 "$TMP/check_creates.py" "$TMP/f1.out" "$TMP/expect13.json" \
-    || fail "f1[cf-259 C01 AC1]: the missing-fields fixture did not emit exactly the thirteen create_custom_field actions in spec order (reason above)"
+  python3 "$TMP/check_creates.py" "$TMP/f1.out" "$TMP/expect15.json" \
+    || fail "f1[cf-259 C01 AC1 + AD-376 C02]: the missing-fields fixture did not emit exactly the fifteen create_custom_field actions in spec order (reason above)"
   # AC2: --dry-run is the no-op shape — both invocations agree; two text runs
   # byte-identical; the text form carries one line per action.
   engine_run f1d "$S3_MISSING_FX" --dry-run --format json || fail "f1: plan-Commands dry-run shape nonzero"
@@ -860,20 +877,21 @@ if want f1; then
   cmp -s "$TMP/f1t.out" "$TMP/f1t2.out" \
     || fail "f1[cf-259 C01 AC2]: two text runs on the schema-3 fixture are not byte-identical"
   nlines=$(grep -c . "$TMP/f1t.out")
-  # AD-296 review-full repair: 14 = the thirteen creates + C05's
-  # update_createcard_checklists truth-teller (one line per emitted action).
-  [ "$nlines" -eq 14 ] || fail "f1[cf-259 C01 AC2 + AD-296 C05]: the text form printed $nlines non-empty lines, want 14 (one per emitted action: the thirteen creates + the truth-teller)"
+  # AD-376 C02 re-pin: 16 = the fifteen creates (the restructured roster:
+  # Model Map + nine Model: cells + Interactive + Parallel Sessions + Coord +
+  # PRs + Variant) + C05's update_createcard_checklists truth-teller.
+  [ "$nlines" -eq 16 ] || fail "f1[AD-376 C02 AC1]: the text form printed $nlines non-empty lines, want 16 (one per emitted action: the fifteen creates + the truth-teller)"
   # Control: the checker must REJECT a plan with one option dropped from one
   # field — pure-data discrimination, runnable before the engine exists.
-  python3 - "$TMP/expect13.json" "$TMP/expect13-dropped.json" <<'PY'
+  python3 - "$TMP/expect15.json" "$TMP/expect15-dropped.json" <<'PY'
 import json, sys
 plan = json.load(open(sys.argv[1]))
 plan[0]["settings"]["dropdownItems"] = plan[0]["settings"]["dropdownItems"][:-1]
 json.dump(plan, open(sys.argv[2], "w"))
 PY
-  python3 "$TMP/check_creates.py" "$TMP/expect13.json" "$TMP/expect13-dropped.json" >/dev/null 2>&1 \
-    && fail "f1 control: a plan with one option dropped from Difficulty PASSED the exact-set checker — the arm is vacuous"
-  ok "f1[cf-259 C01 AC1/AC2]: missing-fields -> EXACTLY the thirteen ordered creates (byte-equal option lists), dry-run/plain/text determinism, one-option-drop control rejected"
+  python3 "$TMP/check_creates.py" "$TMP/expect15.json" "$TMP/expect15-dropped.json" >/dev/null 2>&1 \
+    && fail "f1 control: a plan with one option dropped from Model Map PASSED the exact-set checker — the arm is vacuous"
+  ok "f1[AD-376 C02 AC1/AC2]: missing-fields -> EXACTLY the fifteen ordered creates (byte-equal option lists, Coord on live ids), dry-run/plain/text determinism, one-option-drop control rejected"
 fi
 
 # --- f2 [AC3]: matching fixture -> zero actions; the matcher reads NAMES -------
@@ -888,7 +906,7 @@ except (json.JSONDecodeError, OSError) as exc:
     print(f"no parsable plan ({exc}) — designed red: schema 3 is refused until C01 dev lands")
     sys.exit(1)
 if got:
-    print(f"the fifteen-field matching fixture must emit ZERO actions; got {len(got)}: {json.dumps(got)[:300]}")
+    print(f"the sixteen-field matching fixture must emit ZERO actions; got {len(got)}: {json.dumps(got)[:300]}")
     sys.exit(1)
 print("zero")
 PY
@@ -899,7 +917,7 @@ PY
   python3 - "$S3_MATCH_FX" "$TMP/f2-renamed.json" <<'PY'
 import json, sys
 fx = json.load(open(sys.argv[1]))
-fx["custom_fields"]["Difficultyy"] = fx["custom_fields"].pop("Difficulty")
+fx["custom_fields"]["Model Maap"] = fx["custom_fields"].pop("Model Map")
 json.dump(fx, open(sys.argv[2], "w"))
 PY
   engine_run f2r "$TMP/f2-renamed.json" --format json || true
@@ -908,15 +926,15 @@ PY
 import json, sys
 got = json.load(open(sys.argv[1]))
 hits = [a for a in got if a.get("action") == "create_custom_field"]
-if len(hits) != 1 or hits[0].get("name") != "Difficulty":
-    print(f"renaming one field must yield EXACTLY one create for 'Difficulty', got {json.dumps(got)[:300]}")
+if len(hits) != 1 or hits[0].get("name") != "Model Map":
+    print(f"renaming one field must yield EXACTLY one create for 'Model Map', got {json.dumps(got)[:300]}")
     sys.exit(1)
 PY
     then fail "f2 control: the renamed-field fixture did not yield exactly one create for the spec name — the matcher is not name-keyed"; fi
   else
     echo "note: f2 control inert at HEAD — the engine refuses schema 3 (designed red names it)" >&2
   fi
-  ok "f2[cf-259 C01 AC3]: fifteen-field matching fixture -> zero actions; name-keyed matcher control armed"
+  ok "f2[AD-376 C02 AC3]: sixteen-field matching fixture -> zero actions; name-keyed matcher control armed"
 fi
 
 # --- f3 [AC4]: option drift -> exactly one HUMAN-EXECUTED drift, zero creates --
@@ -932,7 +950,7 @@ except (json.JSONDecodeError, OSError) as exc:
     sys.exit(1)
 sp = importlib.util.spec_from_file_location("roster", sys.argv[2])
 mod = importlib.util.module_from_spec(sp); sp.loader.exec_module(mod)
-spec_opts = dict(mod.SPEC)["Difficulty"]
+spec_opts = dict(mod.SPEC)["Model Map"]
 creates = [a for a in got if a.get("action") == "create_custom_field"]
 drift = [a for a in got if a.get("action") == "custom_field_options_drift"]
 if creates:
@@ -940,12 +958,12 @@ if creates:
 if len(drift) != 1:
     print(f"exactly ONE custom_field_options_drift expected, got {len(drift)}: {json.dumps(got)[:300]}"); sys.exit(1)
 d = drift[0]
-if d.get("name") != "Difficulty":
-    print(f"the drift names {d.get('name')!r}, want 'Difficulty'"); sys.exit(1)
+if d.get("name") != "Model Map":
+    print(f"the drift names {d.get('name')!r}, want 'Model Map'"); sys.exit(1)
 if d.get("want") != spec_opts:
     print(f"drift 'want' {d.get('want')} != the spec list {spec_opts}"); sys.exit(1)
-if d.get("got") == spec_opts or "Medium" in (d.get("got") or []):
-    print(f"drift 'got' {d.get('got')} must carry the STORED list (Medium dropped), not the spec list"); sys.exit(1)
+if d.get("got") == spec_opts or "Fast" in (d.get("got") or []):
+    print(f"drift 'got' {d.get('got')} must carry the STORED list (Fast dropped), not the spec list"); sys.exit(1)
 print("one-drift")
 PY
   then fail "f3[cf-259 C01 AC4]: the option-drift fixture did not emit exactly one named drift with both lists (reason above)"; fi
@@ -957,8 +975,8 @@ PY
   python3 - "$S3_DRIFT_FX" "$TMP/f3-fixed.json" <<'PY'
 import json, sys
 fx = json.load(open(sys.argv[1]))
-fx["custom_fields"]["Difficulty"]["settings"]["dropdownItems"] = \
-    ["Default", "Easy", "Hard", "Small", "Medium", "Large"]
+fx["custom_fields"]["Model Map"]["settings"]["dropdownItems"] = \
+    ["Default", "Easy", "Hard", "Fast"]
 json.dump(fx, open(sys.argv[2], "w"))
 PY
   engine_run f3c "$TMP/f3-fixed.json" --format json || true
@@ -968,7 +986,7 @@ PY
   else
     echo "note: f3 control inert at HEAD — the engine refuses schema 3 (designed red names it)" >&2
   fi
-  ok "f3[cf-259 C01 AC4]: drifted options -> EXACTLY one HUMAN-EXECUTED custom_field_options_drift (name + got + want), zero creates; equalized-list control armed"
+  ok "f3[AD-376 C02 AC4]: drifted options -> EXACTLY one HUMAN-EXECUTED custom_field_options_drift (name + got + want), zero creates; equalized-list control armed"
 fi
 
 # --- f4 [AC5]: schema tolerance — every pre-existing plan is byte-stable -------
@@ -1095,8 +1113,9 @@ fi
 # --- f7 [AC9]: the skill's Custom-fields spec bullet (controls-first) -----------
 if want f7; then
   cat >"$TMP/skillfields.py" <<'PY'
-# The hand-managed provision skill must state the thirteen dropdowns BY NAME,
-# the creation-finality law, and the capture + human-executed-drift legs.
+# The hand-managed provision skill must state the restructured roster BY NAME
+# (AD-376 C02: thirteen dropdowns + two text fields), the creation-finality
+# law, and the capture + human-executed-drift legs.
 import re, sys
 sys.path.insert(0, sys.argv[2])
 import roster
@@ -1126,7 +1145,7 @@ import sys
 src, out, defect = sys.argv[1], sys.argv[2], sys.argv[3]
 text = open(src, encoding="utf-8").read()
 if defect == "onefield":
-    new = text.replace("Effort: deploy", "Effort: shipping", 1)
+    new = text.replace("Model: deploy", "Model: shipping", 1)
 elif defect == "finality":
     new = text.replace("final at creation", "final-ish", 1)
 else:
@@ -1143,7 +1162,7 @@ PY
   done
   python3 "$TMP/skillfields.py" "$SKILL" "$TMP" \
     || fail "f7[cf-259 C01 AC9]: the provision skill's Custom-fields spec is not the ruled roster (reason above; designed red before C01 dev)"
-  ok "f7[cf-259 C01 AC9]: the skill names all thirteen dropdowns, the final-at-creation law and the capture + human-executed-drift legs"
+  ok "f7[AD-376 C02 AC9]: the skill names the restructured roster (13 dropdowns + 2 text fields), the final-at-creation law and the capture + human-executed-drift legs"
 fi
 
 # --- f8 [AC9 parity]: engine spec == skill bullet, option lists per field ------
@@ -1162,8 +1181,8 @@ except AttributeError as exc:
 spec = getattr(mod, "CUSTOM_FIELD_SPEC", None)
 if spec is None:
     print("the engine carries no CUSTOM_FIELD_SPEC — C01's spec constant has not landed"); sys.exit(1)
-if len(spec) != 13:
-    print(f"CUSTOM_FIELD_SPEC carries {len(spec)} fields, want the ruled 13"); sys.exit(1)
+if len(spec) != 15:
+    print(f"CUSTOM_FIELD_SPEC carries {len(spec)} fields, want the ruled 15 (AD-376 C02 restructure — the spec's entries; Sessions rides the preexisting text map, never the spec)"); sys.exit(1)
 text = re.sub(r"\s+", " ", open(sys.argv[2], encoding="utf-8").read())
 errs = []
 for entry in spec:
@@ -1183,36 +1202,40 @@ PY
   python3 - "$TMP/f8-fake-engine.py" <<'PY'
 import sys
 spec = """CUSTOM_FIELD_SPEC = [
-    {"name": "Difficulty", "type": "dropdown", "options": ["Default", "Easy", "Hard", "Small", "Medium", "Large"]},
+    {"name": "Model Map", "type": "dropdown", "options": ["Default", "Easy", "Hard", "Fast"]},
 ] + [
-    {"name": f"Effort: {r}", "type": "dropdown",
-     "options": ["Default", "Easy", "Hard", "Low", "High", "Urgent", "Interactive", "Skip", "Medium"]}
+    {"name": f"Model: {r}", "type": "dropdown",
+     "options": ["Default", "Easy", "Hard", "Low", "High", "Urgent", "Interactive", "Skip", "Medium", "Fast"]}
     for r in ["coord", "explore", "research", "plan", "test", "code", "review-chunk", "review-full", "deploy"]
 ] + [
     {"name": "Interactive", "type": "dropdown", "options": ["Real Time", "Async", "None"]},
     {"name": "Parallel Sessions", "type": "dropdown", "options": ["1", "2", "4", "6", "8"]},
+    {"name": "Coord", "type": "dropdown", "options": ["Board PR", "Local", "Dep Mgr"]},
     {"name": "PRs", "type": "text"},
+    {"name": "Variant", "type": "text"},
 ]
 """
 open(sys.argv[1], "w").write(spec)
 PY
   python3 - "$TMP/f8-broken-skill.md" <<'PY'
 import sys
-# The fabricated bullet carries the ruled roster with Difficulty's `Medium`
+# The fabricated bullet carries the ruled roster with Model Map's `Fast`
 # renamed — the one-option divergence the parity arm exists to catch. Every
 # field name is spelled out so the ONLY defect is the renamed option.
-lines = ["- **Custom fields:** twelve dropdowns + one text field, options final at creation.",
-         "  Difficulty: Default, Easy, Hard, Small, Mediocre, Large."]
+lines = ["- **Custom fields:** thirteen dropdowns + two text fields, options final at creation.",
+         "  Model Map: Default, Easy, Hard, Quick."]
 for r in ["coord", "explore", "research", "plan", "test", "code", "review-chunk", "review-full", "deploy"]:
-    lines.append(f"  Effort: {r}: Default, Easy, Hard, Low, High, Urgent, Interactive, Skip, Medium.")
+    lines.append(f"  Model: {r}: Default, Easy, Hard, Low, High, Urgent, Interactive, Skip, Medium, Fast.")
 lines += ["  Interactive: Real Time, Async, None.",
           "  Parallel Sessions: 1, 2, 4, 6, 8.",
+          "  Coord: Board PR, Local, Dep Mgr.",
           "  PRs: text (no options).",
+          "  Variant: text (no options).",
           "  Capture: list_custom_fields + get_custom_field per field; drift is HUMAN-EXECUTED."]
 open(sys.argv[1], "w").write("\n".join(lines) + "\n")
 PY
   python3 "$TMP/parity.py" "$TMP/f8-fake-engine.py" "$TMP/f8-broken-skill.md" >/dev/null 2>&1 \
-    && fail "f8 control: a skill copy with Difficulty's Medium renamed to Mediocre PASSED the parity checker — the arm is vacuous"
+    && fail "f8 control: a skill copy with Model Map's Fast renamed to Quick PASSED the parity checker — the arm is vacuous"
   python3 "$TMP/parity.py" "$ENGINE" "$SKILL" \
     || fail "f8[cf-259 C01 AC9 parity]: engine CUSTOM_FIELD_SPEC and the skill bullet disagree (reason above; designed red before C01 dev)"
   ok "f8[cf-259 C01 AC9]: the engine spec and the skill bullet carry ONE option-list generation (one-option-divergence control rejected at HEAD)"

@@ -549,7 +549,7 @@ if want n3; then
   cat >"$TMP/agents.list" <<'LIST'
 .rulesync/subagents/agent-coord-local.md
 .rulesync/subagents/agent-coord-pr.md
-.rulesync/subagents/agent-board-coord-local.md
+.rulesync/subagents/agent-local-coord.md
 .rulesync/subagents/agent-board-coord-pr.md
 .rulesync/subagents/agent-dev.md
 .rulesync/subagents/agent-deploy.md

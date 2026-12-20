@@ -13,11 +13,14 @@ Design principles:
       unless a tool's purpose is to return them.
     - Errors are sanitized. No Authorization header, no raw request, no traceback.
     - Entity-level destructive tools (delete_board, delete_card, delete_list,
-      remove_member) are intentionally OMITTED. Four destructive ops ARE
+      remove_member) are intentionally OMITTED. Five destructive ops ARE
       exposed — remove_rule, delete_checklist_item, remove_card_dependency,
-      and delete_checklist — each bounded to a single rule/item/card-edge/
-      whole-checklist and needed for board hygiene; their docstrings mark
-      them as destructive. Add entity
+      delete_checklist, and delete_custom_field — each bounded to a single
+      rule/item/card-edge/whole-checklist/field and needed for board
+      hygiene; their docstrings mark them as destructive. The AD-376
+      custom-field management trio (rename_custom_field,
+      replace_dropdown_options, delete_custom_field) makes board field
+      restructures agent-executable. Add entity
       deletions back only if you want them, and mark with destructive hints.
     - WEKAN_MCP_READ_ONLY=true hides every write tool from the catalog
       (they are never registered), for the readonly server tier.
@@ -2686,6 +2689,137 @@ def upload_card_attachment(
         "file_size": result.get("fileSize"),
         "storage_backend": result.get("storageBackend"),
     }
+
+
+# AD-376 CUSTOM-FIELD MANAGEMENT (2026-12-19 batch): the bounded trio that
+# makes board field restructures agent-executable through dev-boards instead
+# of owner-UI-only — rename a field, replace its dropdown options, delete it.
+# Route facts grounded on upstream v12.99 (the deployed chart pin) AND main,
+# both source-checked for the ticket (EXPLORE A §3, ticket folder). The
+# load-bearing v12.99 fact: the field-level write routes carry NO 404 guard —
+# a missing or wrong-board field answers 200 having updated nothing — so
+# every verb pre-reads the field and fails loud itself (the archive_card
+# pattern), never trusting a server-side refusal.
+
+@_write_tool
+def rename_custom_field(board_id: str, field_id: str, name: str) -> dict:
+    """
+    Rename one named custom field — the board field list's name only; its
+    type, settings and every stored card value survive untouched (upstream
+    e2e rest-custom-field-update). The field-level PUT route carries NO 404
+    guard on the deployed v12.99 server (a missing field answers 200-no-op),
+    so this verb pre-reads the field via the get path and raises WekanError
+    on an absent id BEFORE any write — it never trusts a server-side
+    refusal. Bounded like the other write verbs: one named field per call —
+    no globs, no title matching, no bulk form.
+    """
+    field = _wekan.get(f"/api/boards/{board_id}/custom-fields/{field_id}") or {}
+    _embedded_error(field, "rename_custom_field")
+    if not field:
+        raise WekanError(
+            f"rename_custom_field: field {field_id} not found on board "
+            f"{board_id}; refusing to rename into the route's 200-no-op"
+        )
+    resp = _wekan.put(
+        f"/api/boards/{board_id}/custom-fields/{field_id}",
+        json_body={"name": name},
+    )
+    _embedded_error(resp, "rename_custom_field")
+    return {"renamed": True, "field_id": field_id, "name": name}
+
+
+@_write_tool
+def replace_dropdown_options(board_id: str, field_id: str, options: list) -> dict:
+    """
+    Replace a dropdown field's option list wholesale. Settings ride
+    VERBATIM as a JSON object (never the json.dumps string form — the
+    create-path precedent; the field-level route refuses it).
+
+    Option ids: name-matching items PRESERVE their existing option id —
+    stored card values ARE option ids (cf-259 C02), so a replace that keeps
+    a name never orphans the answers stored under it. NEW items must carry
+    a CALLER-SUPPLIED `_id`: this route stores the items verbatim and mints
+    nothing (only the separate dropdown-items POST route mints ids, and it
+    appends by name — a different operation). Removing an option orphans
+    the stored answers that referenced it; that orphaning boundary is the
+    ITEM level — a whole-field delete cascades instead (delete_custom_field).
+
+    Pre-read fail-loud: an absent field, and a field whose type is not
+    dropdown, raise WekanError BEFORE any write (v12.99 has no 404 guard).
+    One named field per call — no globs, no title matching, no bulk form.
+    """
+    field = _wekan.get(f"/api/boards/{board_id}/custom-fields/{field_id}") or {}
+    _embedded_error(field, "replace_dropdown_options")
+    if not field:
+        raise WekanError(
+            f"replace_dropdown_options: field {field_id} not found on board "
+            f"{board_id}; refusing to replace options on nothing"
+        )
+    if field.get("type") != "dropdown":
+        raise WekanError(
+            f"replace_dropdown_options: field {field_id} is a "
+            f"{field.get('type')!r}, not a dropdown; it has no options to replace"
+        )
+    existing = {
+        item.get("name"): item.get("_id")
+        for item in ((field.get("settings") or {}).get("dropdownItems") or [])
+        if item
+    }
+    items = []
+    for opt in options:
+        opt = opt if isinstance(opt, dict) else {}
+        opt_name = opt.get("name")
+        if not opt_name:
+            raise WekanError(
+                f"replace_dropdown_options: option {opt!r} carries no name; "
+                "every option needs one"
+            )
+        option_id = existing.get(opt_name) or opt.get("_id")
+        if not option_id:
+            raise WekanError(
+                f"replace_dropdown_options: new option {opt_name!r} carries no "
+                "caller-supplied _id — the field-level route mints none"
+            )
+        items.append({"_id": option_id, "name": opt_name})
+    resp = _wekan.put(
+        f"/api/boards/{board_id}/custom-fields/{field_id}",
+        json_body={"settings": {"dropdownItems": items}},
+    )
+    _embedded_error(resp, "replace_dropdown_options")
+    return {"replaced": True, "field_id": field_id, "count": len(items)}
+
+
+@_write_tool
+def delete_custom_field(board_id: str, field_id: str) -> dict:
+    """
+    DESTRUCTIVE: delete one named custom field. There is no undo — a deleted
+    field must be recreated via create_custom_field (and existing cards are
+    NOT backfilled by it; see that docstring). Bounded like the other
+    destructive verbs: one named field per call — no globs, no title
+    matching, no bulk form.
+
+    Cascade ledger (the upstream CustomFields.before.remove hook, identical
+    at v12.99 and main): the hook writes a deleteCustomField activity, drops
+    the field's activities, and $pulls the field's entry from EVERY card on
+    the board — so a field delete REMOVES the stored values from all cards;
+    it does NOT orphan them. The orphaning case is the opposite boundary:
+    removing a single dropdown ITEM (no verb here) leaves stored answers
+    pointing at the removed option id.
+
+    The DELETE route carries NO 404 guard on the deployed server (a repeat
+    delete answers 200), so this verb pre-reads and refuses an absent field
+    BEFORE any write — it never trusts a server-side refusal.
+    """
+    field = _wekan.get(f"/api/boards/{board_id}/custom-fields/{field_id}") or {}
+    _embedded_error(field, "delete_custom_field")
+    if not field:
+        raise WekanError(
+            f"delete_custom_field: field {field_id} not found on board "
+            f"{board_id}; refusing a delete into the route's 200-no-op"
+        )
+    resp = _wekan.delete(f"/api/boards/{board_id}/custom-fields/{field_id}")
+    _embedded_error(resp, "delete_custom_field")
+    return {"deleted": True, "field_id": field_id}
 
 
 def main() -> None:

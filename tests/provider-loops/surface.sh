@@ -190,7 +190,7 @@ if want t1; then
   # same-slot firing is the evidence), so the value is pinned, never dropped.
   # Era note (cf-197 C06-repin6 Q-A ccac17c9f + PR-FLIP owner directive of
   # 2026-12-12, commit e613594e6): the operand row moved agent-board-coord ->
-  # agent-board-coord-local (alias source C05-deleted; a loop must name a
+  # agent-local-coord (alias source C05-deleted; a loop must name a
   # loadable agent), then -> agent-board-coord-pr when the directive made the
   # PR class the board family's default launch variant. The live pin of record
   # is tests/cf178-loops S1. The double-taker guard (enabled) and the model
@@ -350,12 +350,16 @@ errs = []
 # cf-140 C17 Q-B re-point: the fourth leg is agent-card-reconcile — the
 # dispatch name retires with the agent (the liveness set is the final four:
 # three board-coord names + the reconciler).
-QUAD = ('| map(select(.agent == "agent-board-coord" or .agent == "agent-board-coord-local"'
-        ' or .agent == "agent-board-coord-pr" or .agent == "agent-card-reconcile"))')
+# AD-379 C04 (Q11) + AD-380 C05 (landed): the five-conjunct filter line —
+# the dep-coord leg joined the quadruple; the -local conjunct is the converted
+# agent-local-coord.
+QUAD = ('| map(select(.agent == "agent-board-coord" or .agent == "agent-local-coord"'
+        ' or .agent == "agent-board-coord-pr" or .agent == "agent-card-reconcile"'
+        ' or .agent == "agent-dep-coord"))')
 if QUAD not in text:
-    errs.append("the liveness disjunction is not the exact quadruple filter line (cf-126 C01 AC3; the pre-flip triple or any re-spelling is drift)")
-if text.count('.agent == ') != 4:
-    errs.append(f"{text.count('.agent == ')} name conjuncts, want exactly the four on the single filter line — the runner rides the gate, it does not replace it")
+    errs.append("the liveness disjunction is not the exact five-name filter line (cf-126 C01 AC3 + AD-379 C04; the pre-flip triple or any re-spelling is drift)")
+if text.count('.agent == ') != 5:
+    errs.append(f"{text.count('.agent == ')} name conjuncts, want exactly the five on the single filter line — the runner rides the gate, it does not replace it")
 for em in ("say_run() { printf 'GATE: RUN %s\\n' \"$1\"; exit 0; }",
            "say_skip() { printf 'GATE: SKIP %s\\n' \"$1\"; exit 1; }",
            "printf 'GATE: LIVE %s (%ss) %s\\n' \"$id\" \"$age\" \"$title\""):
@@ -384,7 +388,7 @@ PY
     fail "t6 control: the reconciler-leg-stripped mutant passed the content checker — the quadruple pin is vacuous"
   fi
   case "$out" in
-    *"quadruple filter line"*) ;;
+    *"five-name filter line"*) ;;
     *) fail "t6 control: the leg-stripped mutant reddened for the wrong reason ($out)" ;;
   esac
   sed 's/GATE: RUN %s/GATE: RUN/' "$GATE_SCRIPT" >"$TMP/t6-mverdict.sh"

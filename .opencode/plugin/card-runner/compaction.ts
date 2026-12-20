@@ -38,9 +38,14 @@ export const HANDOFF_ENTRY_KEY = "pipeline-handoff";
 const HANDOFF_FULL_AGENTS = [
   "agent-coord-local",
   "agent-coord-pr",
-  "agent-board-coord-local",
+  // AD-380 (2026-12-19): the test-replay conversion of the retired -local
+  // board-coord name — exact-value roster, loadable source only.
+  "agent-local-coord",
   "agent-board-coord-pr",
   "agent-card-reconcile",
+  // AD-376 C04 (owner ruling Q11): the solo dependency-lane coordinator joins
+  // the FULL leg — exact-value match, loadable source only.
+  "agent-dep-coord",
 ];
 
 // D9: the pointer law omits what's-done/what's-next ON PURPOSE — the small
@@ -61,11 +66,32 @@ const HANDOFF_GENERIC_SUMMARY =
 // STEP, no successor spawn, no handoff release, no end. A coord keeps its card
 // and its registration (cf-140 C17: the lease that once stood behind that word
 // is retired, so the note says what the registry actually holds).
-const HANDOFF_FULL_NOTE =
-  "compaction just fired — at your next step re-ground IN THIS session: first make the plan-folder state current (STATE.json), "
-  + "then re-read the plan folder in the read order, re-load the MUST-load skills, and continue at the step boundary. "
-  + "A coord keeps its registration and its card; no successor spawn, no handoff release, no end. "
-  + "The reconciler re-grounds in place too: no fresh-spawn, no end.";
+//
+// AD-381 C06 (AC1): the FULL note carries the skills-to-load clause. The
+// ORDER is law: MUST-load skills FIRST, then handoff-named skills — the
+// handoff-named set is whatever the ticket folder's read order surfaces
+// (RESEARCH.md / EXPLORE.md name their own), and loading it ahead of the
+// MUST-load contracts boots the session on the wrong law. The MUST-load
+// SET's carrier is the agent definition's MUST-load block (single source —
+// a hardcoded copy here drifts with every roster change); the branch names
+// the reconciler's stable trio (its body's list) and points the coord legs
+// at their definition. event.agent is already in hand at the leg selection.
+const HANDOFF_SKILLS_BY_AGENT: Record<string, string> = {
+  "agent-card-reconcile": "/wekan-mcp /boards /opencode",
+};
+const HANDOFF_SKILLS_DEFAULT = "your agent definition's MUST-load list";
+
+function handoffFullNote(agent: string): string {
+  const skills = HANDOFF_SKILLS_BY_AGENT[agent] ?? HANDOFF_SKILLS_DEFAULT;
+  return (
+    "compaction just fired — at your next step re-ground IN THIS session: first make the plan-folder state current (STATE.json), "
+    + "then re-read the plan folder in the read order, and load skills in the fixed order — the MUST-load skills FIRST, then any skills the handoff names "
+    + `(skills to load: ${skills})`
+    + " — then continue at the step boundary. "
+    + "A coord keeps its registration and its card; no successor spawn, no handoff release, no end. "
+    + "The reconciler re-grounds in place too: no fresh-spawn, no end."
+  );
+}
 const HANDOFF_GENERIC_NOTE =
   "compaction just fired — no pipeline protocol runs in this session: if a successor continues this work, it bootstraps from the context files "
   + "(read them in order, then load the MUST-load skills).";
@@ -100,7 +126,7 @@ export async function handleCompaction(env: any, event: any): Promise<void> {
     // host without it degrades to the summary leg alone — the summary
     // carries the law on builds without the seam.
     if (typeof env?.instructions?.entry?.put === "function") {
-      await env.instructions.entry.put({ sessionID, key: HANDOFF_ENTRY_KEY, value: full ? HANDOFF_FULL_NOTE : HANDOFF_GENERIC_NOTE });
+      await env.instructions.entry.put({ sessionID, key: HANDOFF_ENTRY_KEY, value: full ? handoffFullNote(String(event?.agent ?? "")) : HANDOFF_GENERIC_NOTE });
     } else {
       logNote(env, `compaction note undeliverable for ${sessionID}: no instructions-entry seam on this host — the pointer-shaped summary still carries the law`);
     }

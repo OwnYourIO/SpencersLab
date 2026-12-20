@@ -14,7 +14,7 @@
 # .agents/loops/** edits live here on purpose: one rotation per file.
 #
 # Era note (cf-197 C10-repin, 2026-12-12): the pipeline-worker operand row
-# moved agent-board-coord -> agent-board-coord-local under owner gate ruling
+# moved agent-board-coord -> agent-local-coord under owner gate ruling
 # Q-A (the alias source is C05-deleted; a loop must name a loadable agent),
 # landed by ccac17c9f as the one authorized prose move on the retired file —
 # the scheduler triple itself stays sealed by tests/cf179-router-doctrine c4.

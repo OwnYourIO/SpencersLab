@@ -42,9 +42,8 @@ docs are claims and the live `tools/list` is fact.
 
 | Server id | Deployment | Write surface | Credential |
 |---|---|---|---|
-| `dev-boards` | dev cluster `mcp.dev.scifi.farm/boards` — the pipeline board-intake endpoint | full, 47 tools | login-minted server-side: `WEKAN_USERNAME` + `WEKAN_PASSWORD` from a Bitwarden LOGIN item (the base URL rides that item's URI field) — the agent never handles credentials |
-| `admin-global-wekan` | gpu `wekan-admin` deployment | full, 47 tools — the AD-296 C14 attachment fold rides the same gate: the two attachment READS answer on every tier, the write verb only on the write tiers | one long-lived service-user bearer in the pod env |
-| `dev-boards` | dev cluster `mcp.dev.scifi.farm/boards` — the pipeline board-intake endpoint | full, 46 tools | login-minted server-side: `WEKAN_USERNAME` + `WEKAN_PASSWORD` from a Bitwarden LOGIN item (the base URL rides that item's URI field) — the agent never handles credentials |
+| `dev-boards` | dev cluster `mcp.dev.scifi.farm/boards` — the pipeline board-intake endpoint | full, 50 tools | login-minted server-side: `WEKAN_USERNAME` + `WEKAN_PASSWORD` from a Bitwarden LOGIN item (the base URL rides that item's URI field) — the agent never handles credentials |
+| `admin-global-wekan` | gpu `wekan-admin` deployment | full, 50 tools — the AD-296 C14 attachment fold rides the same gate: the two attachment READS answer on every tier, the write verb only on the write tiers | one long-lived service-user bearer in the pod env |
 | `readonly-global-wekan` | gpu `wekan-readonly` deployment | none — with `WEKAN_MCP_READ_ONLY=true` write tools are never registered, so they are absent from `tools/list` and uncallable even by accident | same bearer story as the admin tier |
 
 All three run the image built from `containers/wekan-mcp`, and every read or
@@ -52,7 +51,7 @@ write is scoped to the service user's board membership. Deployment wiring and
 the raw-REST fallback are the `wekan-api` skill's ground.
 
 The cf-96 surface plus cf-106 C07's `get_card_details` and the cf-140 C11
-reads (47 = 22 reads + 25 writes, repo source; the C11 rows NOT deployed
+reads (50 = 22 reads + 28 writes, repo source; the C11 rows NOT deployed
 until the owner's C19 probe chain — probe `tools/list` before trusting any
 of it): reads
 `list_board_dependencies` (board-wide Red Strings lines), `list_card_dependencies`
@@ -105,7 +104,17 @@ writes no card activity, no webhook, no `archivedAt` and no sole-parent
 subtask cascade (`list_card_activities` will not show it), change-history only;
 plus AD-193's `delete_checklist` — the fourth bounded destructive verb, one
 named checklist on one named card per call (the item cascade is a property of
-the server), reachable under explicit owner direction only.
+the server), reachable under explicit owner direction only; plus the AD-376
+custom-field management trio — `rename_custom_field`,
+`replace_dropdown_options` and `delete_custom_field` — bounded field
+restructure verbs on the field-level PUT/DELETE routes: each pre-reads the
+field and fails loud on an absent id before any write (v12.99 has no 404
+guard — a missing field answers 200-no-op), the options replace preserves
+option ids for name-matching items (stored card values ARE option ids) and
+requires caller-supplied ids for new ones, and the delete is the fifth
+bounded destructive verb whose before-remove hook `$pull`s the field's entry
+from every card (delete REMOVES stored values; only dropdown-ITEM deletion
+orphans them).
 
 **`preload_board` consumer law.** Everything above is this tool's own arg contract. The claim-time CONSUMER
 law — the mandatory `tools/list` probe, the lean ask that binds when the arg is advertised, and exactly which
@@ -144,8 +153,8 @@ human merge → ArgoCD sync → the MCPServer env entry); until then every deplo
 
 ## C11 read additions (cf-140)
 
-The cf-140 C11 reads — `list_card_activities` and `whoami` (47 = 22 reads
-+ 25 writes, repo source; NOT deployed until the owner's C19 probe chain —
+The cf-140 C11 reads — `list_card_activities` and `whoami` (50 = 22 reads
++ 28 writes, repo source; NOT deployed until the owner's C19 probe chain —
 probe `tools/list` before trusting either). Both stay `source-only 2026-11`
 until the owner's C19 probes upgrade them — the O6 ruling: the scoped
 `fields=activities` + `cardId` export behavior, the `modifiedAt`-no-bump
@@ -284,14 +293,15 @@ carries exactly this one pinned note line as the first trailing comment:
 
 Labels come from `get_board`, custom fields from `list_custom_fields` (items
 carry `{id, name, type}` — the key is `name`, not `title`). The AI-Dev roster is
-FOURTEEN fields since AD-296 C04 (2026-12-17): the two the pipeline writes
+SIXTEEN fields since AD-377 C02 (2026-12-19): the two the pipeline writes
 (`Sessions` text — the `slug` rename, its `[<slug>](<session link>)` value
-format unchanged — and `PRs` text) plus twelve owner-set dropdowns whose names
+format unchanged — and `PRs`), `Variant` text board-side, plus thirteen
+owner-set dropdowns whose names
 and option lists live as data in `scripts/provision-board.py`'s
 `CUSTOM_FIELD_SPEC` — cite that constant, never retype a list here. Dated
 retirement (AD-296 Q7/Q9): the `Priority` NUMBER and `Provider` dropdown
-FIELDS are gone — the serving class is inherited by the `Difficulty` +
-`Effort: <role>` dropdowns and provider routing rides the `Provider:` LABELS. A dropdown's stored card value is the
+FIELDS are gone — the serving class is inherited by the `Model Map` +
+`Model: <role>` dropdowns and provider routing rides the `Provider:` LABELS. A dropdown's stored card value is the
 OPTION ID, not its label (live create + read-back, cf-259 C02), and the create
 path stores the caller's option objects verbatim, so ids are caller-minted: no
 consumer may hardcode or memorize one, and id → label resolves through
@@ -524,7 +534,9 @@ a refresh of the frozen one.
   (`delete_board`, `delete_card`, `delete_list`, `remove_member`). The
   destructive ops that ARE exposed stay bounded to one object each —
   `remove_rule`, `delete_checklist_item`, the cf-96 single-card-edge
-  removal, and AD-193's `delete_checklist` (one named whole checklist; its
+  removal, AD-193's `delete_checklist` (one named whole checklist; its
   items and ticks cascade server-side, and standard-set duplicates wait on
-  explicit owner direction) — every one docstring-marked;
+  explicit owner direction), and AD-376's `delete_custom_field` (one named
+  field; the before-remove hook strips its stored values from every card) —
+  every one docstring-marked;
   `references/call-shapes.md` carries the row per tool.

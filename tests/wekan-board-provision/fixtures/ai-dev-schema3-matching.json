@@ -1,7 +1,7 @@
 {
   "schema": "wekan-board-snapshot/3",
-  "collected_at": "2026-12-14",
-  "provenance": "cf-259 C01 agent-test fixture: the fully-provisioned end state UNDER SCHEMA 3 \u2014 the schema-2 matching base grown with the two C09 In Process lists (so every pre-existing leg is zero-action) plus the post-ticket fourteen-field custom_fields map (Sessions + PRs agent-written text fields + the twelve CUSTOM_FIELD_SPEC dropdowns at the spec's option lists \u2014 AD-296 C04: slug->Sessions, Priority/Provider retired, Max sessions->Parallel Sessions, PRs text added, Effort options carry the nine-word list with Medium). The engine must emit ZERO actions on it once C01 dev lands schema-3 support (designed red before dev). custom_fields shape contract: name -> {type} for non-dropdowns, name -> {type: dropdown, settings: {dropdownItems: [option strings]}} for dropdowns \u2014 the get_custom_field capture the wekan-board-provision skill step 1 renders (call-shapes: dropdown options live in settings.dropdownItems).",
+  "collected_at": "2026-12-19",
+  "provenance": "AD-376 C02 agent-test re-pin (2026-12-19): the fully-provisioned end state UNDER SCHEMA 3 after the field restructure \u2014 the sixteen-field custom_fields map (Sessions + PRs + Variant agent-written text fields + the thirteen CUSTOM_FIELD_SPEC dropdowns at the spec's option lists: Model Map Default/Easy/Hard/Fast, the nine Model: <role> cells at the TEN-option Q2 list with Medium at index 8 and Fast at 9, Coord at the live option names, Interactive, Parallel Sessions). The engine must emit ZERO actions on it once the C02 spec lands (designed red before dev). custom_fields shape contract: name -> {type} for non-dropdowns, name -> {type: dropdown, settings: {dropdownItems: [option strings]}} for dropdowns \u2014 the get_custom_field capture the wekan-board-provision skill step 1 renders.",
   "board": {
     "id": "TNQJ2BrXenZovngTS",
     "title": "AI-Dev"
@@ -354,20 +354,35 @@
     "Sessions": {
       "type": "text"
     },
-    "Difficulty": {
+    "Model Map": {
       "type": "dropdown",
       "settings": {
         "dropdownItems": [
           "Default",
           "Easy",
           "Hard",
-          "Small",
+          "Fast"
+        ]
+      }
+    },
+    "Model: coord": {
+      "type": "dropdown",
+      "settings": {
+        "dropdownItems": [
+          "Default",
+          "Easy",
+          "Hard",
+          "Low",
+          "High",
+          "Urgent",
+          "Interactive",
+          "Skip",
           "Medium",
-          "Large"
+          "Fast"
         ]
       }
     },
-    "Effort: coord": {
+    "Model: explore": {
       "type": "dropdown",
       "settings": {
         "dropdownItems": [
@@ -379,11 +394,12 @@
           "Urgent",
           "Interactive",
           "Skip",
-          "Medium"
+          "Medium",
+          "Fast"
         ]
       }
     },
-    "Effort: explore": {
+    "Model: research": {
       "type": "dropdown",
       "settings": {
         "dropdownItems": [
@@ -395,11 +411,12 @@
           "Urgent",
           "Interactive",
           "Skip",
-          "Medium"
+          "Medium",
+          "Fast"
         ]
       }
     },
-    "Effort: research": {
+    "Model: plan": {
       "type": "dropdown",
       "settings": {
         "dropdownItems": [
@@ -411,11 +428,12 @@
           "Urgent",
           "Interactive",
           "Skip",
-          "Medium"
+          "Medium",
+          "Fast"
         ]
       }
     },
-    "Effort: plan": {
+    "Model: test": {
       "type": "dropdown",
       "settings": {
         "dropdownItems": [
@@ -427,11 +445,12 @@
           "Urgent",
           "Interactive",
           "Skip",
-          "Medium"
+          "Medium",
+          "Fast"
         ]
       }
     },
-    "Effort: test": {
+    "Model: code": {
       "type": "dropdown",
       "settings": {
         "dropdownItems": [
@@ -443,11 +462,12 @@
           "Urgent",
           "Interactive",
           "Skip",
-          "Medium"
+          "Medium",
+          "Fast"
         ]
       }
     },
-    "Effort: code": {
+    "Model: review-chunk": {
       "type": "dropdown",
       "settings": {
         "dropdownItems": [
@@ -459,11 +479,12 @@
           "Urgent",
           "Interactive",
           "Skip",
-          "Medium"
+          "Medium",
+          "Fast"
         ]
       }
     },
-    "Effort: review-chunk": {
+    "Model: review-full": {
       "type": "dropdown",
       "settings": {
         "dropdownItems": [
@@ -475,11 +496,12 @@
           "Urgent",
           "Interactive",
           "Skip",
-          "Medium"
+          "Medium",
+          "Fast"
         ]
       }
     },
-    "Effort: review-full": {
+    "Model: deploy": {
       "type": "dropdown",
       "settings": {
         "dropdownItems": [
@@ -491,23 +513,8 @@
           "Urgent",
           "Interactive",
           "Skip",
-          "Medium"
-        ]
-      }
-    },
-    "Effort: deploy": {
-      "type": "dropdown",
-      "settings": {
-        "dropdownItems": [
-          "Default",
-          "Easy",
-          "Hard",
-          "Low",
-          "High",
-          "Urgent",
-          "Interactive",
-          "Skip",
-          "Medium"
+          "Medium",
+          "Fast"
         ]
       }
     },
@@ -533,7 +540,20 @@
         ]
       }
     },
+    "Coord": {
+      "type": "dropdown",
+      "settings": {
+        "dropdownItems": [
+          "Board PR",
+          "Local",
+          "Dep Mgr"
+        ]
+      }
+    },
     "PRs": {
+      "type": "text"
+    },
+    "Variant": {
       "type": "text"
     }
   }

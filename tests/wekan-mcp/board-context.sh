@@ -361,11 +361,19 @@ C23_GONE = all(os.path.exists(f".rulesync/subagents/{s}.md")
 AD309_RETIRED_LABELS = {"agent-dependency-manager"}
 AD309_GONE = (os.path.exists(".rulesync/subagents/agent-dep-mgr.md")
               and not os.path.exists(".rulesync/subagents/agent-dependency-manager.md"))
+# AD-380 C05 (2026-12-19, 8c554d802): the board-coord-local -> agent-local-coord
+# conversion moved the matrix row WITH its agent source (the same-commit
+# agents-sync duty). Era-gated on the successor source existing and the old one
+# gone; every other lost base matcher still reddens.
+AD380_RETIRED_LABELS = {"board-coord-local"}
+AD380_GONE = (os.path.exists(".rulesync/subagents/agent-local-coord.md")
+              and not os.path.exists(".rulesync/subagents/agent-board-coord-local.md"))
 missing = [x for x in blabels if nlabels.count(x) < 1
            and not (DISPATCH_GONE and x in DISPATCH_LABELS)
            and not (QA_GONE and x in QA_RETIRED_LABELS)
            and not (C23_GONE and x in C23_RETIRED_LABELS)
-           and not (AD309_GONE and x in AD309_RETIRED_LABELS)]
+           and not (AD309_GONE and x in AD309_RETIRED_LABELS)
+           and not (AD380_GONE and x in AD380_RETIRED_LABELS)]
 if missing:
     print(f"base matchers lost: {missing}"); sys.exit(1)
 # cf-90 C06 widening: the sanctioned row ADDITIONS are the cf-75 agent-board
@@ -393,6 +401,16 @@ admitted = {"board", "agent-board", "dev-deploy", "dev-deploy-pr", "explore",
             # AD-296 C12: the dependency manager's matrix row (the new lane's
             # grant surface, same-commit agents-sync duty).
             "agent-dep-mgr",
+            # AD-379 C04: the dependency-lane coordinator's matrix row (the
+            # fifth coord variant's grant surface, same-commit agents-sync
+            # duty — owner ruling Q5's solo coord lane). Exact label, never a
+            # blanket skip: any other gained matcher still reddens.
+            "dep-coord",
+            # AD-380 C05: the converted source's successor row label (the
+            # same-commit agents-sync duty — the lost-side era-gate above
+            # admits the retired label; this admits its successor). Exact
+            # label: any other gained matcher still reddens.
+            "local-coord",
             # AD-296 C07 (dated 2026-12-17): the canonical-floor prose home —
             # the matrix's canonical-floor row IS the never-advance-main law's
             # single home (AGENTS.md cites it), added by C07's dev round with
@@ -653,6 +671,50 @@ for r in b:
             cur = [x for x in n if x.split("|")[1].strip() == label]
             if len(cur) == 1 and r.replace("agent-dependency-manager", "agent-dep-mgr") == cur[0]:
                 continue
+        if AD380_GONE and label == "board-coord-local":
+            # AD-380 C05 (8c554d802): the converted source's matrix row moved
+            # WITH its agent source — the row's LABEL renamed board-coord-local
+            # -> local-coord, and the git cell gained the de-twin note. Admitted
+            # only where the successor row keeps the base row's cell count, its
+            # label is the successor, every cell equals the base EXCEPT the git
+            # cell, and that cell carries the AD-380 de-twin marker. Any other
+            # rewrite falls through to the mover branches.
+            cur = [x for x in n if x.split("|")[1].strip() == "local-coord"]
+            if len(cur) == 1:
+                bc = [c.strip() for c in r.strip().strip("|").split("|")]
+                cc = [c.strip() for c in cur[0].strip().strip("|").split("|")]
+                # The landed shape: label renamed; the git cell (1) gained the
+                # AD-380 de-twin + worktree-confinement note; the mcp cell (3)
+                # moved the coord-family count (four -> five) with the
+                # carrier-count note. Every other cell stays byte-equal.
+                if (len(bc) == len(cc) and bc[0] == "board-coord-local"
+                        and cc[0] == "local-coord"
+                        and "AD-380" in cc[1] and "DE-TWINNED" in cc[1]
+                        and "; the rename is not growth, the carrier count holds" in cc[3]
+                        and all(a == b for i, (a, b) in enumerate(zip(bc, cc)) if i not in (0, 1, 3))):
+                    continue
+        # AD-379 C04 (2026-12-19): the fifth-coord-variant matrix move — the
+        # board-coord-local git cell and the canonical-floor row gained the
+        # family-count moves (four -> five coord variants; seventeen ->
+        # eighteen floor carriers, the eighteenth named). Admitted ONLY where
+        # the row's bytes equal the base modulo the exact count-move
+        # substitutions below; any other rewrite falls through to the mover
+        # branches and the drift message.
+        if label in ("board-coord-local",
+                     "canonical git floor (every git-carrying source, AD-296 C07 K(a))"):
+            cur = [x for x in n if x.split("|")[1].strip() == label]
+            ad379 = r
+            for _old, _new in (
+                ("the four coord variants carry the identical block",
+                 "the five coord variants carry the identical block"),
+                ("all seventeen git-carrying sources", "all eighteen git-carrying sources"),
+                ("the seventeenth is `agent-dep-mgr`, AD-296 C12)",
+                 "the seventeenth is `agent-dep-mgr`, AD-296 C12; the eighteenth is `agent-dep-coord`, AD-379)"),
+                ("The four coords carry it", "The five coords carry it"),
+            ):
+                ad379 = ad379.replace(_old, _new)
+            if len(cur) == 1 and ad379 == cur[0]:
+                continue
         if label in C05_MOVERS:
             cur = [x for x in n if x.split("|")[1].strip() == label]
             if len(cur) == 1 and any(mk in cur[0] for mk in C05_MARKERS) and c05_carry(cur[0], r):
@@ -817,12 +879,17 @@ errs = []
 # C17 Q-B re-pin: the final quadruple — the dispatcher conjunct retired with
 # its agent (and a live session under that retired name now answers GATE: RUN
 # by the hazard note the script itself states), the reconciler took its slot.
-QUAD = ('| map(select(.agent == "agent-board-coord" or .agent == "agent-board-coord-local"'
-        ' or .agent == "agent-board-coord-pr" or .agent == "agent-card-reconcile"))')
+# AD-379 C04 re-pin (2026-12-19): agent-dep-coord joined the gate roster
+# (owner ruling Q11) — the disjunction is the FIVE conjuncts below; AD-376
+# C05 (8c554d802) landed the gate-script rename, so the -local conjunct is
+# agent-local-coord (the pin names the landed gate).
+QUAD = ('| map(select(.agent == "agent-board-coord" or .agent == "agent-local-coord"'
+        ' or .agent == "agent-board-coord-pr" or .agent == "agent-card-reconcile"'
+        ' or .agent == "agent-dep-coord"))')
 if QUAD not in text:
-    errs.append("the liveness disjunction is not the exact final quadruple filter line — three board-coord names + the reconciler; a fifth name (the retired dispatcher back) or the old transition set is drift (AC6)")
-if text.count('.agent == ') != 4:
-    errs.append(f"{text.count('.agent == ')} name conjuncts, want exactly the four on the single filter line")
+    errs.append("the liveness disjunction is not the exact five-conjunct filter line — three board-coord-class names + the reconciler + agent-dep-coord (Q11); a sixth name (the retired dispatcher back) or the old transition set is drift (AC6)")
+if text.count('.agent == ') != 5:
+    errs.append(f"{text.count('.agent == ')} name conjuncts, want exactly the five on the single filter line")
 for em in ("say_run() { printf 'GATE: RUN %s\\n' \"$1\"; exit 0; }",
            "say_skip() { printf 'GATE: SKIP %s\\n' \"$1\"; exit 1; }",
            "printf 'GATE: LIVE %s (%ss) %s\\n' \"$id\" \"$age\" \"$title\""):
@@ -854,11 +921,11 @@ PY
   # final four names must all be present as quoted ids.
   grep -qF '"agent-board-dispatch"' "$GATE_SCRIPT" \
     && fail "t6[cf-140 C17]: the gate still carries the retired dispatcher as a counted id — Q-B retires it from the liveness set too"
-  for n in agent-board-coord agent-board-coord-local agent-board-coord-pr agent-card-reconcile; do
+  for n in agent-board-coord agent-local-coord agent-board-coord-pr agent-card-reconcile agent-dep-coord; do
     grep -qF "\"$n\"" "$GATE_SCRIPT" \
       || fail "t6[cf-126 C01 + C17]: the gate never names \"$n\" — the explicit enumeration (legend and filter alike) is the not-widened proof"
   done
-  ok "t6[cf-126 re-pin, C17 final set]: $GATE_SCRIPT holds the not-widened gate law as CONTENT (exact final quadruple filter — dispatcher out, reconciler in — byte-exact verdicts, marker/board bans, operand defaults, four names in the legend, the retired name uncounted), and both semantic mutants redden"
+  ok "t6[cf-126 re-pin, C17 final set, AD-379 C04]: $GATE_SCRIPT holds the not-widened gate law as CONTENT (exact five-conjunct filter — dispatcher out, reconciler + agent-dep-coord in — byte-exact verdicts, marker/board bans, operand defaults, five names in the legend, the retired name uncounted), and both semantic mutants redden"
   # CHUNK_BASE is pinned here, not unset: the same default-shape containment
   # validation-fix.sh t7 asks for — an ambient base must not silently re-base
   # these regression children, and the guarded children refuse a base-less run.

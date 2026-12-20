@@ -317,7 +317,7 @@ if want x4; then
   # byte-identical in every coord-side home of the spelling (the boards pair
   # above plus these sources); losing the alias file is the ruling, losing the
   # literal anywhere would be the drift this leg exists for.
-  for f in .rulesync/subagents/agent-board-coord-local.md .rulesync/subagents/agent-board-coord-pr.md; do
+  for f in .rulesync/subagents/agent-local-coord.md .rulesync/subagents/agent-board-coord-pr.md; do
     grep -qF "$LEGACY_STOP" "$f" \
       || fail "X4[C04 AC4]: $f lost the byte-identical sanctioned stop text (the coord-side home of the same spelling; the second spelling is ADDITIVE)"
   done

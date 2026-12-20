@@ -56,13 +56,13 @@ PERMS=".rulesync/skills/agents-sync/references/permissions.md"
 COORD_SRC=(
   .rulesync/subagents/agent-coord-local.md
   .rulesync/subagents/agent-coord-pr.md
-  .rulesync/subagents/agent-board-coord-local.md
+  .rulesync/subagents/agent-local-coord.md
   .rulesync/subagents/agent-board-coord-pr.md
 )
 COORD_GEN=(
   .opencode/agents/agent-coord-local.md
   .opencode/agents/agent-coord-pr.md
-  .opencode/agents/agent-board-coord-local.md
+  .opencode/agents/agent-local-coord.md
   .opencode/agents/agent-board-coord-pr.md
 )
 
@@ -350,11 +350,11 @@ text = open(sys.argv[1]).read()
 # AD-194 "inert" wording. The drift law this leg guards is unchanged: every
 # coord-variant cell must still name the create surface AND its ruled status —
 # a cell that forgets both is prose lagging code.
-VAR4 = ('coord-local', 'coord-pr', 'board-coord-local', 'board-coord-pr')
+VAR4 = ('coord-local', 'coord-pr', 'local-coord', 'board-coord-pr', 'dep-coord')  # AD-380: five rows — the converted local-coord + AD-379's dep-coord joined the Q-A four
 cells = [l for l in text.splitlines() if l.startswith('| ') and len(l.split('|')) > 1
          and l.split('|')[1].strip() in VAR4]
-if len(cells) != 4:
-    print('role matrix carries %d of the four coord-variant rows (want 4 — Q-A era)' % len(cells)); sys.exit(1)
+if len(cells) != 5:
+    print('role matrix carries %d of the five coord-variant rows (want 5 — AD-380 converted + AD-379 dep-coord joined the Q-A four)' % len(cells)); sys.exit(1)
 named = set()
 for line in cells:
     role = line.split('|')[1].strip()
@@ -367,14 +367,32 @@ for line in cells:
 # carry discipline tests/wekan-mcp/board-context.sh t4 pins). Losing the fact on a canonical row
 # kills its referencing twin too; an invented reference to a non-naming row
 # reddens both.
+# AD-379 C04 / AD-380 transitive reference-carry: rows reference carrying
+# rows in the matrix's idioms ("same as X", "as X", "X's", backtick `X`) —
+# and the chain may run pr -> local-coord -> coord-local (the pr row
+# de-twinned FROM local-coord by AD-380). Resolve transitively to a fixpoint
+# (bounded); a row that neither names the facts nor reaches a namer reddens.
+ALL_ROLES = {l.split('|')[1].strip() for l in cells}
+resolved = set(named)
+for _round in range(4):
+    grew = False
+    for line in cells:
+        role = line.split('|')[1].strip()
+        if role in resolved:
+            continue
+        low = line.lower()
+        for v in sorted(resolved):  # iterate the RESOLVED targets, not the unresolved
+            if (('same as ' + v) in low or ('as ' + v) in low
+                    or (v + "'s" in low) or ('`' + v + '`' in low)):
+                resolved.add(role); grew = True
+                break
+    if not grew:
+        break
 for line in cells:
     role = line.split('|')[1].strip()
-    if role in named:
+    if role in resolved:
         continue
     low = line.lower()
-    tgt = next((v for v in ('coord-local', 'board-coord-local') if (v in low and ('same as ' + v) in low) or (('as ' + v) in low and low.lstrip(' |').startswith(('as ' + v, 'same as')))), None)
-    if tgt and tgt in named:
-        continue
     if not any(k in low for k in ('worktree_create', 'worktree create', 'create row')):
         print('the %s cell neither names the worktree-create row nor references a variant cell that does' % role); sys.exit(1)
     print('the %s cell does not record the create row\'s ruled status (AD-194 inert or Q-D retired) and offers no valid reference carry' % role); sys.exit(1); sys.exit(1)

@@ -46,7 +46,7 @@ SKILLS_TREE_SHA="${LBF_SKILLS_TREE_SHA:-e2eee38a2c6446031104b959693cd4df3e273ea1
 # standalone ask/code/debug/planner/review/dev family). SDLC-stage agents are
 # NOT part of the ported set.
 PLAIN_AGENTS=(agent-coord agent-coord-local agent-coord-pr
-              agent-board-coord agent-board-coord-local agent-board-coord-pr
+              agent-board-coord agent-local-coord agent-board-coord-pr
               agent-board agent-plan agent-research agent-test
               agent-dev agent-deploy agent-review agent-fuser
               ask code debug planner review dev dev-local dev-pr)

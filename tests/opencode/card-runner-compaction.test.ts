@@ -193,7 +193,7 @@ describe("h1: the compaction re-home — pointer law, the entry-keyed note, the 
   // the alias sources, so no loadable session can ever select the FULL leg
   // under those names. Both join the generic-leg battery below, where a
   // zombie roster entry WOULD redden.
-  const FULL = ["agent-coord-local", "agent-coord-pr", "agent-board-coord-local", "agent-board-coord-pr", "agent-card-reconcile"];
+  const FULL = ["agent-coord-local", "agent-coord-pr", "agent-local-coord", "agent-board-coord-pr", "agent-card-reconcile"];
 
   for (const agent of FULL) {
     it(`${agent}: pointer-shape summary + the keyed handoff note`, async () => {
@@ -230,7 +230,7 @@ describe("h1: the compaction re-home — pointer law, the entry-keyed note, the 
     const { ctx } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
     await setupBounded(ctx);
     const request: any = { text: "", system: "" };
-    await seam("handleCompaction")(o.env, { sessionID: "ses_x", agent: "agent-board-coord-local", request });
+    await seam("handleCompaction")(o.env, { sessionID: "ses_x", agent: "agent-local-coord", request });
     const sum = `${request.text ?? ""} ${request.system ?? ""}`;
     assert.match(sum, /AD-140/, "a registry-mapped session names its card in the pointer (C15: the weave reads the registry, not the claims map)");
     await o.cleanup();
@@ -239,7 +239,7 @@ describe("h1: the compaction re-home — pointer law, the entry-keyed note, the 
   it("an unmapped session must not leak an undefined card into the summary", async () => {
     const o = await makeEnv();
     const request: any = { text: "", system: "" };
-    await seam("handleCompaction")(o.env, { sessionID: "ses_y", agent: "agent-board-coord-local", request });
+    await seam("handleCompaction")(o.env, { sessionID: "ses_y", agent: "agent-local-coord", request });
     assert.doesNotMatch(`${request.text} ${request.system}`, /undefined|null/, "no mapping must not leak an undefined card into the summary");
     await o.cleanup();
   });
@@ -305,6 +305,44 @@ describe("h1: the compaction re-home — pointer law, the entry-keyed note, the 
     const n = seen.hookNames.filter((x: string) => x === "compaction").length;
     assert.equal(n, 1, `exactly one process-wide compaction hook (repo-wide, the OQ3 ruling — NOT a per-agent set), saw ${JSON.stringify(seen.hookNames)}`);
     await o.cleanup();
+  });
+});
+
+// --- ad381: the compaction note carries the skills-to-load clause + order law
+// (AD-376 C06, AC1 + Q11 roster). The note today is generic (Scout D §1: no
+// per-agent seam — the cheapest travel is a constant branch on event.agent);
+// these arms are designed-red until C06 dev lands the clause, and the
+// dep-coord roster arm is designed-red until C04 lands HANDOFF_FULL_AGENTS.
+describe("ad381: the handoff note's skills clause + the order law (C06 AC1)", () => {
+  it("the FULL leg's note names the skills to load and orders them (MUST-load first, then handoff-named)", async () => {
+    const o = await makeEnv({ putStrict: true });
+    const request: any = { text: "", system: "" };
+    await seam("handleCompaction")(o.env, { sessionID: "ses_sk", agent: "agent-coord-local", request });
+    assert.equal(o.puts.length, 1);
+    const note = String(o.puts[0].value ?? "");
+    assert.match(note, /skill/i, "the note carries a skills-to-load clause (C06 AC1 — the skills are named in the note today by no carrier)");
+    assert.match(note, /MUST-load[^.]{0,120}first|first[^.]{0,120}MUST-load/i,
+      "the post-compaction order is law: MUST-load skills FIRST, then handoff-named skills (C06 AC1)");
+    await o.cleanup();
+  });
+
+  it("agent-dep-coord lands the FULL leg (Q11: it joins HANDOFF_FULL_AGENTS — C04's roster, re-verified here)", async () => {
+    const o = await makeEnv({ putStrict: true });
+    const request: any = { text: "", system: "" };
+    await seam("handleCompaction")(o.env, { sessionID: "ses_dc", agent: "agent-dep-coord", request });
+    assert.equal(o.puts.length, 1);
+    const note = String(o.puts[0].value ?? "");
+    assert.match(note, /STATE\.json/, "a dep-coord compaction rides the FULL handoff (STATE.json current FIRST) — the generic note would leave the coord successor unbootstrapped");
+    assert.match(note, /handoff/i, "and the handoff release wording");
+    await o.cleanup();
+  });
+
+  it("HANDOFF_FULL_AGENTS carries agent-dep-coord by name (the roster literal — a zombie or missing entry is the silent class)", () => {
+    const src = readFileSync(".opencode/plugin/card-runner/compaction.ts", "utf8");
+    const m = /HANDOFF_FULL_AGENTS[^=]*=\s*\[([^\]]*)\]/.exec(src);
+    assert.ok(m, "HANDOFF_FULL_AGENTS literal not found in compaction.ts");
+    assert.ok(m[1].includes('"agent-dep-coord"') || m[1].includes("'agent-dep-coord'"),
+      "agent-dep-coord is absent from HANDOFF_FULL_AGENTS (owner ruling Q11 — C04 lands it; designed red until then)");
   });
 });
 

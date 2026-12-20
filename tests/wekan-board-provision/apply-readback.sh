@@ -79,15 +79,16 @@ except AttributeError as exc:
 spec = getattr(mod, "CUSTOM_FIELD_SPEC", None)
 if spec is None:
     print("the engine carries no CUSTOM_FIELD_SPEC — C01 dev has not landed it"); sys.exit(1)
-if len(spec) != 13:
-    print(f"CUSTOM_FIELD_SPEC carries {len(spec)} fields, want the ruled 13"); sys.exit(1)
+if len(spec) != 15:
+    print(f"CUSTOM_FIELD_SPEC carries {len(spec)} fields, want the ruled 15 (AD-376 C02 restructure — the spec's entries; Sessions rides the preexisting text map, never the spec)"); sys.exit(1)
 out = {"dropdowns": [{ "name": e["name"], "type": e["type"],
                        "options": [str(o) for o in e["options"]] }
                       for e in spec if e.get("type") == "dropdown"],
        # AD-296 C04: the agent-written text pair — Sessions (the slug rename)
        # and PRs (new). Priority is retired; the engine's PRs entry is text,
        # so it rides the preexisting map (no dropdownItems to grade).
-       "preexisting": {"Sessions": "text", "PRs": "text"}}
+       # AD-376 C02: Variant joins as the third text field (mirrors Sessions).
+       "preexisting": {"Sessions": "text", "PRs": "text", "Variant": "text"}}
 json.dump(out, open(sys.argv[1], "w"), indent=1)
 PY
 
@@ -117,6 +118,10 @@ def main():
     ruled = {d["name"]: "Default" for d in spec["dropdowns"]}
     ruled["Interactive"] = "Real Time"
     ruled["Parallel Sessions"] = "1"
+    # AD-376 C02: Coord has NO ruled neutral value ("Default" is not among its
+    # options) — excluded from the backfill coverage set until a future ticket
+    # rules its neutral; the dropdown itself is still roster-graded by a1.
+    ruled.pop("Coord", None)
     errs = []
     ledger = []
     if ledger_path:
@@ -245,20 +250,21 @@ PY
 python3 - "$TMP" <<'PY'
 import json, os, sys
 tmp = sys.argv[1]
-names = ["Difficulty"] + [f"Effort: {r}" for r in
+names = ["Model Map"] + [f"Model: {r}" for r in
          ("coord", "explore", "research", "plan", "test", "code", "review-chunk", "review-full", "deploy")] \
-        + ["Interactive", "Parallel Sessions"]  # AD-296 C04: Provider field retired
+        + ["Interactive", "Parallel Sessions", "Coord"]  # AD-376 C02: restructured roster; Provider retired at AD-296 C04
 spec = {"dropdowns": [{"name": n, "type": "dropdown", "options": ["Default"]} for n in names],
         "preexisting": {"Sessions": "text", "PRs": "text"}}  # AD-296 C04
 json.dump(spec, open(os.path.join(tmp, "spec-ctl.json"), "w"))
 fields = [
     {"id": "fSess", "name": "Sessions", "type": "text", "dropdownItems": []},  # AD-296 C04: slug rename
     {"id": "fPRs", "name": "PRs", "type": "text", "dropdownItems": []},  # AD-296 C04: new text field
-    {"id": "fDiff", "name": "Difficulty", "type": "dropdown",
-     "dropdownItems": ["Default", "Easy", "Hard", "Small", "Medium", "Large"]},
+    {"id": "fVar", "name": "Variant", "type": "text", "dropdownItems": []},  # AD-376 C02: text field
+    {"id": "fMap", "name": "Model Map", "type": "dropdown",
+     "dropdownItems": ["Default", "Easy", "Hard", "Fast"]},  # AD-376 C02: renamed Difficulty
 ] + [
-    {"id": f"fEff{i}", "name": f"Effort: {r}", "type": "dropdown",
-     "dropdownItems": ["Default", "Easy", "Hard", "Low", "High", "Urgent", "Interactive", "Skip", "Medium"]}
+    {"id": f"fEff{i}", "name": f"Model: {r}", "type": "dropdown",
+     "dropdownItems": ["Default", "Easy", "Hard", "Low", "High", "Urgent", "Interactive", "Skip", "Medium", "Fast"]}
     for i, r in enumerate(("coord", "explore", "research", "plan", "test", "code",
                            "review-chunk", "review-full", "deploy"))
 ] + [
@@ -266,19 +272,21 @@ fields = [
      "dropdownItems": ["Real Time", "Async", "None"]},
     {"id": "fPar", "name": "Parallel Sessions", "type": "dropdown",
      "dropdownItems": ["1", "2", "4", "6", "8"]},
+    {"id": "fCoord", "name": "Coord", "type": "dropdown",
+     "dropdownItems": ["Board PR", "Local", "Dep Mgr"]},  # AD-376 C02: new dropdown
 ]
 cards = [
     {"id": "c1", "list_title": "Executing", "swimlane": "In Process", "archived": False,
      "labels": ["Provider: Local"],
-     "custom_fields": {"Difficulty": "Default",
-                       **{f"Effort: {r}": "Default" for r in
+     "custom_fields": {"Model Map": "Default",
+                       **{f"Model: {r}": "Default" for r in
                           ("coord", "explore", "research", "plan", "test", "code",
                            "review-chunk", "review-full", "deploy")},
                        "Interactive": "Real Time", "Parallel Sessions": "1"}},
     {"id": "c2", "list_title": "Not Started", "swimlane": "In Process", "archived": False,
      "labels": [],
-     "custom_fields": {"Difficulty": "Default",
-                       **{f"Effort: {r}": "Default" for r in
+     "custom_fields": {"Model Map": "Default",
+                       **{f"Model: {r}": "Default" for r in
                           ("coord", "explore", "research", "plan", "test", "code",
                            "review-chunk", "review-full", "deploy")},
                        "Interactive": "Real Time", "Parallel Sessions": "1"}},
@@ -288,10 +296,10 @@ cards = [
      "labels": ["Provider: API"], "custom_fields": {}},
 ]
 json.dump({"fields": fields, "cards": cards}, open(os.path.join(tmp, "rb-good.json"), "w"))
-ledger = [{"card_id": "c1", "field_id": "fDiff", "option_id": "Default", "verdict": "written"},
+ledger = [{"card_id": "c1", "field_id": "fMap", "option_id": "Default", "verdict": "written"},
           {"card_id": "c1", "field_id": "fInt", "option_id": "Real Time", "verdict": "written"},
           {"card_id": "c1", "field_id": "fPar", "option_id": "1", "verdict": "written"},
-          {"card_id": "c2", "field_id": "fDiff", "option_id": "Default", "verdict": "written"},
+          {"card_id": "c2", "field_id": "fMap", "option_id": "Default", "verdict": "written"},
           {"card_id": "c2", "field_id": "fInt", "option_id": "Real Time", "verdict": "written"},
           {"card_id": "c2", "field_id": "fPar", "option_id": "1", "verdict": "written"}]
 with open(os.path.join(tmp, "ledger-good.jsonl"), "w") as fh:
@@ -335,13 +343,13 @@ for d in spec["dropdowns"]:
         errs.append(f"{d['name']}: options {items} != the spec {d['options']}")
 extra = [n for n in names if n not in {**spec["preexisting"], **{d["name"]: 1 for d in spec["dropdowns"]}}]
 if extra:
-    errs.append(f"fields beyond the ruled fourteen: {extra}")  # AD-296 C04: fourteen-field roster
+    errs.append(f"fields beyond the ruled sixteen: {extra}")  # AD-376 C02: sixteen-field roster
 if errs:
     print("; ".join(errs)); sys.exit(1)
-print(f"fourteen-{len(names)}")
+print(f"sixteen-{len(names)}")
 PY
-  then fail "a1[cf-259 C02 AC3 + AD-296 C04]: the board's custom fields are not the ruled 14-field roster (reason above)"; fi
-  ok "a1[cf-259 C02 AC3 + AD-296 C04]: post-apply roster == CUSTOM_FIELD_SPEC + the Sessions/PRs text pair (14 total, no duplicates, nothing renamed)"
+  then fail "a1[AD-376 C02 AC3]: the board's custom fields are not the ruled 16-field roster (reason above)"; fi
+  ok "a1[AD-376 C02 AC3]: post-apply roster == CUSTOM_FIELD_SPEC + the Sessions/PRs/Variant text trio (16 total, no duplicates, nothing renamed)"
 fi
 
 # --- a2 [AC5]: zero-action verify + the pre-plan was NON-empty ----------------
@@ -383,7 +391,7 @@ def write(name, obj):
     json.dump(obj, open(os.path.join(tmp, name), "w"))
 
 # a wrong value on a written cell
-v = json.loads(json.dumps(rb)); v["cards"][0]["custom_fields"]["Difficulty"] = "Hard"
+v = json.loads(json.dumps(rb)); v["cards"][0]["custom_fields"]["Model Map"] = "Hard"
 write("rb-wrongvalue.json", v)
 # a Provider written on an unlabeled card — attributed through a ledger row
 # (the sweep's write set), the shape AC4 grades
@@ -394,8 +402,8 @@ write("ledger-unlabeled.jsonl", ledger + [{"card_id": "c2", "field_id": "fEff0",
 v = json.loads(json.dumps(rb)); v["cards"][0]["custom_fields"].pop("Interactive")
 write("rb-missing.json", v)
 # ledger rows onto an excluded-title card and an archived card
-write("ledger-excluded.jsonl", ledger + [{"card_id": "c3", "field_id": "fDiff", "option_id": "Default", "verdict": "written"}])
-write("ledger-archived.jsonl", ledger + [{"card_id": "c4", "field_id": "fDiff", "option_id": "Default", "verdict": "written"}])
+write("ledger-excluded.jsonl", ledger + [{"card_id": "c3", "field_id": "fMap", "option_id": "Default", "verdict": "written"}])
+write("ledger-archived.jsonl", ledger + [{"card_id": "c4", "field_id": "fMap", "option_id": "Default", "verdict": "written"}])
 PY
   for ctl in "rb-wrongvalue.json:ledger-good.jsonl" \
              "rb-missing.json:ledger-good.jsonl" \

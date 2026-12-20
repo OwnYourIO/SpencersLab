@@ -1,7 +1,7 @@
 ---
 targets:
   - '*'
-description: "Provision or update the AI-Dev board structure (Backlog→Planning list mirror, Pipeline: labels + per-list rule pairs, the `Provider:` and `Research: Parallel` label ensures, Inbox ensure, the twelve-dropdown + one-text-field custom-field roster ensure with its option-drift report) through the wekan-board-provision skill"
+description: "Provision or update the AI-Dev board structure (Backlog→Planning list mirror, Pipeline: labels + per-list rule pairs, the `Provider:` and `Research: Parallel` label ensures, Inbox ensure, the thirteen-dropdown + two-text-field custom-field roster ensure with its option-drift report) through the wekan-board-provision skill"
 ---
 Scope note (optional): $ARGUMENTS
 

@@ -46,14 +46,14 @@ OV_SRC=".rulesync/rules/overview.md"
 AGENTS_MD="AGENTS.md"
 A_COORD_L=".rulesync/subagents/agent-coord-local.md"
 A_COORD_P=".rulesync/subagents/agent-coord-pr.md"
-A_BCOORD_L=".rulesync/subagents/agent-board-coord-local.md"
+A_BCOORD_L=".rulesync/subagents/agent-local-coord.md"
 A_BCOORD_P=".rulesync/subagents/agent-board-coord-pr.md"
 A_REC=".rulesync/subagents/agent-card-reconcile.md"
 A_REC_GEN=".opencode/agents/agent-card-reconcile.md"
 A_DEPLOY=".rulesync/subagents/agent-deploy.md"
 A_DEPLOY_GEN=".opencode/agents/agent-deploy.md"  # AD-296 C03: the single deploy carrier (the -local fixer and the -pr watcher are one agent, two duties)
 COORD4="$A_COORD_L $A_COORD_P $A_BCOORD_L $A_BCOORD_P"
-COORD4_GEN=".opencode/agents/agent-coord-local.md .opencode/agents/agent-coord-pr.md .opencode/agents/agent-board-coord-local.md .opencode/agents/agent-board-coord-pr.md"
+COORD4_GEN=".opencode/agents/agent-coord-local.md .opencode/agents/agent-coord-pr.md .opencode/agents/agent-local-coord.md .opencode/agents/agent-board-coord-pr.md"
 
 checks=0
 FAILED=0

@@ -239,7 +239,7 @@ describe("t2: setup never throws on a hostile ctx (C03 AC5, D31 degrade law)", (
   });
   it("the agent filter is exact-name on the post-C10 triple — a prefix match would admit the -extended class, and the retired dispatcher AND alias must REJECT", () => {
     const is = seam("isBoardCoordAgent");
-    for (const agent of ["agent-board-coord-local", "agent-board-coord-pr", "agent-card-reconcile"]) {
+    for (const agent of ["agent-local-coord", "agent-board-coord-pr", "agent-card-reconcile"]) {
       assert.equal(is(agent), true, `${agent} must pass the filter (the post-C10 triple: Q-B retired the dispatcher name, cf-197 Q-A the alias twin — each in the commit that deleted its agent source)`);
     }
     for (const agent of ["agent-board-coord-extended", "agent-board-coord", "agent-coord", "agent-board", "agent-board-dispatch", "code", ""]) {

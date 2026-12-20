@@ -40,11 +40,11 @@ SK=".rulesync/skills/pipeline-role-coord/SKILL.md"
 SKG=".opencode/skills/pipeline-role-coord/SKILL.md"
 CS=(.rulesync/subagents/agent-coord-local.md
     .rulesync/subagents/agent-coord-pr.md
-    .rulesync/subagents/agent-board-coord-local.md
+    .rulesync/subagents/agent-local-coord.md
     .rulesync/subagents/agent-board-coord-pr.md)
 MS=(.opencode/agents/agent-coord-local.md
     .opencode/agents/agent-coord-pr.md
-    .opencode/agents/agent-board-coord-local.md
+    .opencode/agents/agent-local-coord.md
     .opencode/agents/agent-board-coord-pr.md)
 BASE="$(git merge-base main HEAD)"
 NIGHTLY="the nightly walk itself is the scheduled"
@@ -171,6 +171,14 @@ def perms(text):
 base = sys.argv[-1]
 for path in sys.argv[1:-1]:
     cur = perms(open(path).read())
+    # AD-380 C05 era-skip: a path absent at the diff base has no base blob to
+    # compare against — the rename-born source (agent-local-coord.md) is the
+    # class; its predecessor's block is graded by the surviving paths. Every
+    # path WITH a base blob still compares byte-for-byte.
+    if subprocess.run(['git', 'cat-file', '-e', f'{base}:{path}'],
+                      capture_output=True).returncode != 0:
+        print(f"note: {path} has no base blob (rename-born) — era-skipped", file=sys.stderr)
+        continue
     old = perms(subprocess.run(['git', 'show', f'{base}:{path}'],
                                capture_output=True, text=True, check=True).stdout)
     if cur != old:

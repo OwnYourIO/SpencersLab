@@ -10,9 +10,9 @@ board to the built-in spec: the Backlog→Planning list mirror, one
 `Pipeline: <list>` label plus a createCard/moveCard rule pair per Planning
 list, the Provider: API / Provider: Local and Research: Parallel labels, the
 Inbox ensure, the In Process Awaiting Answers + Timeout ensures (O3 =
-PROVISION BOTH), the twelve-dropdown + one-text-field custom-field roster
-(AD-296 C04: Difficulty, nine per-role Effort cells, Interactive, Parallel
-Sessions, PRs), and — schema 2 and 3 — the createCard checklist spec diff. Printing the plan
+PROVISION BOTH), the thirteen-dropdown + two-text-field custom-field roster
+(AD-377 C02: Model Map, nine per-role Model cells, Interactive, Parallel
+Sessions, Coord, PRs, Variant), and — schema 2 and 3 — the createCard checklist spec diff. Printing the plan
 IS the dry run (C01 AC5): this engine never applies — no network module, no
 credential argument, no environment read (C01 AC4) — because agent sessions
 hold no board credentials and every mutation is gated by the
@@ -35,10 +35,11 @@ stderr instead of an action, because a note is not an action — idempotence
 of the zero-action re-run must not depend on what a snapshot failed to
 capture.
 
-Why a stored option list is REPORTED and never fixed: WeKan dropdown options
-belong to the field's creation and `dev-boards` registers no field update or
-delete verb, so a drifted list is raw-REST/owner territory — the drift action
-names the field and both lists so the human sees the exact difference. A spec
+Why a stored option list is REPORTED and never fixed by the engine: the
+drift action names the field and both lists so the human (or the apply leg)
+sees the exact difference. Since AD-376 the wekan-mcp source carries bounded
+field-management verbs, deploy-gated like everything in that chain — the
+engine itself stays offline and renders no applicable action for drift. A spec
 field captured under another type reads option-less and lands here too:
 retyping a human-made field is the owner's move, never the engine's. Against
 a schema-1 or schema-2 snapshot the roster was never captured, so the field
@@ -210,25 +211,23 @@ CHECKLIST_SPEC = {
 # next dry-run reports drift — the engine telling the truth.
 RULES_ARTIFACT = "charts/wekan/rules/board-rules-v12.99-hitl-corrected.json"
 
-# The custom-field roster (AD-296 C04, owner rulings Q7/Q9 of 2026-12-17,
-# superseding the cf-259 Q1/Q2/Q11 generation).
-# ORDERED, and the order is the apply order: `Difficulty` leads because it
-# picks the lane, the nine per-role effort cells follow in the alias grammar's
+# The custom-field roster (AD-377 C02 restructure, owner rulings Q2/Q3 of
+# 2026-12-19, superseding the AD-296 C04 generation).
+# ORDERED, and the order is the apply order: `Model Map` leads because it
+# picks the lane, the nine per-role model cells follow in the alias grammar's
 # own role order (`coord` first, then the card's eight), then the behaviour
-# fields. This constant is the roster's only home: the provision
-# skill's prose, the boards doctrine and the alias tables cite it, and
-# `tests/wekan-board-provision/surface.sh` f8 reddens when prose and data
-# diverge.
-# Nine effort FIELDS and not one, because a WeKan card holds one value per
+# fields, then the live-born additions. This constant is the roster's only
+# home: the provision skill's prose, the boards doctrine and the alias tables
+# cite it, and `tests/wekan-board-provision/surface.sh` f8 reddens when prose
+# and data diverge.
+# Nine model FIELDS and not one, because a WeKan card holds one value per
 # field and the card asks for per-role control (DECISIONS D8). `dev` is
 # deliberately unaddressable — the implementer's lane is reached through the
-# `code` cell (D6). `Difficulty: Large` is a provisioned option with no served
-# endpoint until the deferred hosted card runs, so a Large card resolves to
-# inherit and says so (D19) — the option is the board's vocabulary, not a
-# promise about a backend.
+# `code` cell (D6). The lane words are DATA here and their resolution law
+# lives in `pipeline-models` (the collapse + Fast rows), never in this file.
 # `Parallel Sessions` options are the STRINGS the card dictated (Q2): a dropdown
 # cannot store an int, so the number is text here and consumers coerce it.
-EFFORT_ROLES = (
+MODEL_ROLES = (
     "coord",
     "explore",
     "research",
@@ -239,7 +238,7 @@ EFFORT_ROLES = (
     "review-full",
     "deploy",
 )
-EFFORT_OPTIONS = (
+MODEL_OPTIONS = (
     "Default",
     "Easy",
     "Hard",
@@ -252,28 +251,39 @@ EFFORT_OPTIONS = (
     # `cf259<letter><index>` and live cards already store ids, so an insertion
     # would shift every later index and silently invalidate the stored answers.
     "Medium",
+    # APPENDED 2026-12-19 (AD-377 C02, owner Q2 — the KEEP-Medium override):
+    # `Medium` stays at index 8 and `Fast` joins after it, same append-only
+    # id-stability law as Medium's own append (`Fast` mints `cf259b<9>`).
+    "Fast",
 )
 # Dated retirement (2026-12-17, AD-296 C04, owner Q7/Q9): the `Provider`
 # dropdown FIELD is deleted from this roster — per-card routing keeps riding
-# the `Provider:` LABELS (PROVIDER_LABELS above, untouched) — and the
-# `slug`/`Priority` pair was never here (the engine owns neither; their
-# rename/delete are owner-applied board legs in the ticket's runbook). The
-# `Max sessions` field is RENAMED `Parallel Sessions` below; `PRs` joins as
-# the second agent-written TEXT field. Letter stability: the mint letter is
-# the field's POSITION, and the deletions sat at opposite ends of the old
-# list and cancel — every surviving dropdown keeps its letter (`Difficulty`
-# a, the nine `Effort:` cells b–j, `Interactive` k, `Parallel Sessions` l);
-# `PRs` takes position m, the letter `Provider` freed, and mints nothing
-# (a text field carries no options). `Medium`'s append moves no index.
+# the `Provider:` LABELS (PROVIDER_LABELS above, untouched); its LIVE removal
+# is an owner-applied board leg (the AD-376 delete verb post-deploy, or the
+# owner UI) — and the `slug`/`Priority` pair was never here (the engine owns
+# neither). Dated restructure (2026-12-19, AD-377 C02, owner Q2/Q3):
+# `Difficulty` renames `Model Map` — options Small/Medium/Large retire and
+# `Fast` joins — and the nine `Effort:` cells rename `Model:` at the
+# ten-option list above; the live-born `Coord` dropdown and `Variant` text
+# field join; the live `Parallel sessions` renames to this spec spelling on
+# the BOARD side (Q3) — the engine's case-insensitive presence match absorbs
+# the case drift meanwhile. Letter stability: the mint letter is the field's
+# POSITION, and every minting dropdown keeps its letter (`Model Map` a, the
+# nine `Model:` cells b–j, `Interactive` k, `Parallel Sessions` l). `Coord`
+# sits at position 12 but carries its LIVE option ids verbatim — it was
+# created board-side outside this engine's mint grammar, so the
+# `cf259<letter><index>` derivation never runs for it — and `PRs` (13) and
+# `Variant` (14) are text and mint nothing, so no stored option id moves
+# anywhere in this restructure.
 CUSTOM_FIELD_SPEC = [
     {
-        "name": "Difficulty",
+        "name": "Model Map",
         "type": "dropdown",
-        "options": ["Default", "Easy", "Hard", "Small", "Medium", "Large"],
+        "options": ["Default", "Easy", "Hard", "Fast"],
     },
     *(
-        {"name": f"Effort: {role}", "type": "dropdown", "options": list(EFFORT_OPTIONS)}
-        for role in EFFORT_ROLES
+        {"name": f"Model: {role}", "type": "dropdown", "options": list(MODEL_OPTIONS)}
+        for role in MODEL_ROLES
     ),
     {
         "name": "Interactive",
@@ -281,11 +291,24 @@ CUSTOM_FIELD_SPEC = [
         "options": ["Real Time", "Async", "None"],
     },
     {"name": "Parallel Sessions", "type": "dropdown", "options": ["1", "2", "4", "6", "8"]},
-    # The engine's text field: no options, so no dropdownItems and no minted
+    # Coord was created board-side 2026-12-19 OUTSIDE this engine (live field
+    # TJqSSy8QyNxbB4k5Q), so its stored option ids are not cf259 mints — the
+    # entry carries them verbatim and the create path below rides them instead
+    # of minting (AD-377 C02 task 3).
+    {
+        "name": "Coord",
+        "type": "dropdown",
+        "options": ["Board PR", "Local", "Dep Mgr"],
+        "option_ids": ["coord-board-pr", "coord-local", "coord-dep-mgr"],
+    },
+    # The engine's text fields: no options, so no dropdownItems and no minted
     # ids — `create_custom_field` takes `settings` as optional ({} for
     # non-dropdowns, the wekan-mcp tool signature), and the create action
-    # below carries no settings payload for it.
+    # below carries no settings payload for them. `Variant` mirrors `Sessions`
+    # (board-side text field; the engine ensures presence and never writes a
+    # value into either text field).
     {"name": "PRs", "type": "text", "options": []},
+    {"name": "Variant", "type": "text", "options": []},
 ]
 
 # Why the engine mints option ids at all: the pinned v12.99 REST create stores
@@ -295,11 +318,13 @@ CUSTOM_FIELD_SPEC = [
 # apply). A plan whose apply is meant to land, and to land the same thing
 # twice, therefore has to carry ids.
 # The grammar is the one that apply used (prefix + field letter + option
-# index, `cf259a0`…`cf259l7` under the AD-296 C04 roster) rather than a label
+# index, `cf259a0`…`cf259l9` under the AD-377 C02 roster) rather than a label
 # hash, so re-provisioning the ruled roster names the options the live board
 # already carries. Minting from the spec keeps that reproducible; no consumer
 # hardcodes an id, because the create path being caller-supplied means only a
-# `get_custom_field` read names the truth (F3).
+# `get_custom_field` read names the truth (F3). The one entry that does NOT
+# mint is `Coord` — its live ids ride the spec's `option_ids` verbatim (the
+# comment above the entry records why).
 OPTION_ID_PREFIX = "cf259"
 
 
@@ -475,14 +500,30 @@ def option_texts(items):
     return texts
 
 
-def dropdown_items(field_index, labels):
-    """The `{_id, name}` pairs one `create_custom_field` action carries."""
+def dropdown_items(field_index, labels, option_ids=None):
+    """The `{_id, name}` pairs one `create_custom_field` action carries.
+
+    A spec entry may carry `option_ids` — the field's LIVE option ids, for a
+    field created outside this engine's mint grammar (Coord, AD-377 C02):
+    they ride verbatim and no letter is derived. Otherwise the mint is the
+    `cf259<letter><index>` grammar, letter = the field's spec position.
+    """
     if field_index >= 26:
         # Past 'z' the letter grammar would silently mint brace-prefixed ids.
         fail(
             f"custom-field roster exceeds the {OPTION_ID_PREFIX}<letter><index> "
             f"option-id grammar at field #{field_index} — the mint needs a new grammar"
         )
+    if option_ids is not None:
+        if len(option_ids) != len(labels):
+            fail(
+                f"custom-field entry carries {len(option_ids)} option_ids for "
+                f"{len(labels)} options — the ids must line up 1:1"
+            )
+        return [
+            {"_id": str(option_id), "name": label}
+            for option_id, label in zip(option_ids, labels)
+        ]
     letter = chr(ord("a") + field_index)
     return [
         {"_id": f"{OPTION_ID_PREFIX}{letter}{index}", "name": label}
@@ -497,11 +538,15 @@ def custom_field_drift(snapshot):
     differ → an option-drift report. A text field grades PRESENCE only — it
     carries no options to drift, so its create action carries no settings
     payload (the `create_custom_field` tool takes settings as optional and
-    defaults it to {}). Option lists are final at creation through the
-    sanctioned surface (`dev-boards` registers no field update or delete
-    verb), so the second shape is HUMAN-EXECUTED and the engine has no
-    applicable action for it — naming both lists is the whole service it can
-    render. Presence is judged by NAME, case-insensitively, like every other
+    defaults it to {}). Option lists were final at creation through the
+    older sanctioned surface; since AD-376 the wekan-mcp server source
+    carries the bounded `rename_custom_field` / `replace_dropdown_options`
+    / `delete_custom_field` verbs (deploy-gated — the fleet runs the pinned
+    image, so probe `tools/list` before trusting them), and the second
+    shape is applied by whichever leg the deploy state allows: those verbs
+    once the chain lands, the owner UI as the interim fallback. The engine
+    itself renders no action for it — naming both lists is the whole
+    service it can render. Presence is judged by NAME, case-insensitively, like every other
     engine match: a human-spelled near-miss keeps its spelling and earns no
     create.
     """
@@ -520,7 +565,7 @@ def custom_field_drift(snapshot):
             }
             if is_dropdown:
                 action["settings"] = {
-                    "dropdownItems": dropdown_items(index, want),
+                    "dropdownItems": dropdown_items(index, want, field.get("option_ids")),
                 }
             actions.append(
                 {

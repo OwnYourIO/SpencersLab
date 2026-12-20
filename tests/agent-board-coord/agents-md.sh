@@ -230,7 +230,7 @@ if want c2; then
     grep -qF 'dev-pr' "$f" && grep -qF 'dev-local' "$f" \
       || fail "c2[cf-58 C02]: $f never names the dev variants (red before C02 — the split is invisible in the roster)"
     if [ -f .rulesync/subagents/agent-coord-local.md ]; then
-      for name in agent-coord-local agent-coord-pr agent-board-coord-local agent-board-coord-pr; do
+      for name in agent-coord-local agent-coord-pr agent-local-coord agent-board-coord-pr; do
         grep -qF "$name" "$f" || fail "c2[cf-58 C03]: $f never names $name (C03's rewritten Agents bullet must name the coord variants + aliases)"
       done
       grep -qF '/pipeline-pr' "$f" || fail "c2[cf-58 C03]: $f lacks the /pipeline-pr launch guidance (C03's launch-sentence rewrite)"
@@ -319,14 +319,14 @@ if want c5; then
     grep -qE '^[|][[:space:]]*(coord|board-coord)[[:space:]]*[|]' "$1"
   }
   for f in "$PERM_SRC" "$PERM_GEN"; do
-    row=$(grep -E '^\|[[:space:]]*board-coord-local[[:space:]]*\|' "$f" || true)
+    row=$(grep -E '^\|[[:space:]]*local-coord[[:space:]]*\|' "$f" || true)  # AD-380: the converted source's matrix row label
     if [ -z "$row" ]; then
       if perm_mirror_lag "$f"; then printf 'skip: %s\n' "c5[Q-A lag]: $f has no board-coord-local row — pre-C06 mirror" >&2; continue; fi
-      fail "c5: $f has no board-coord-local row in the role matrix (Q-A renamed the rows to the variant names)"
+      fail "c5: $f has no local-coord row in the role matrix (Q-A renamed the rows to the variant names; AD-380 renamed the converted one)"
     fi
     if ! echo "$row" | grep -qF 'dev-boards'; then
       if perm_mirror_lag "$f"; then printf 'skip: %s\n' "c5[Q-A lag]: $f's board-coord-local cell still holds the pre-Q-A reference wording (no dev-boards grant in the cell) — rulesync regenerates it at C06" >&2; continue; fi
-      fail "c5: $f board-coord-local row does not carry the NARROW dev-boards* spelling (D21 — server-name spelling, re-pinned 2026-10-27 by 2026-10-bug-board-coord-dev-boards-allow)"
+      fail "c5: $f local-coord row does not carry the NARROW dev-boards* spelling (D21 — server-name spelling, re-pinned 2026-10-27 by 2026-10-bug-board-coord-dev-boards-allow)"
     fi
     # The row may mention broad `dev*` ONLY as the denial D21 records; an
     # un-negated `dev*` in the row would re-grant the fleet-wide surface.
@@ -713,6 +713,7 @@ if want c7; then
       .agents/notes/2026-12-11-cf-205-urgency-tier-design-note.md|\
       .agents/plans/2026-12-09-chore-retire-github-actions.md|\
       .agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/*|\
+      .agents/plans/2026/2026-12-ad-376-feat-mcp-board-coord-batch/*|\
       .agents/plans/2026/2026-12-feat-step10-deploy-watch/*|\
       .agents/plans/2026/2026-12-chore-agent-fleet-cleanup/*|\
       .agents/plans/2026/2026-12-ad-309-chore-dep-mgr-fine-tune/*|\

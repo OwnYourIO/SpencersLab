@@ -156,18 +156,18 @@ BOARD_GEN=".opencode/skills/boards/SKILL.md"
 # split proofs read the -local variants, which is what the commands target.
 COORD_SRC=".rulesync/subagents/agent-coord-local.md"
 COORD_GEN=".opencode/agents/agent-coord-local.md"
-BCOORD_SRC=".rulesync/subagents/agent-board-coord-local.md"
-BCOORD_GEN=".opencode/agents/agent-board-coord-local.md"
+BCOORD_SRC=".rulesync/subagents/agent-local-coord.md"
+BCOORD_GEN=".opencode/agents/agent-local-coord.md"
 # cf-58 C03 named six family files; the owner's Q-A ruling (2026-12-11)
 # retires the two aliases, so the i4/i6/i7 citation set is the four
 # variants, sources and generated mirrors.
 CF_SRC=(.rulesync/subagents/agent-coord-local.md
         .rulesync/subagents/agent-coord-pr.md
-        .rulesync/subagents/agent-board-coord-local.md
+        .rulesync/subagents/agent-local-coord.md
         .rulesync/subagents/agent-board-coord-pr.md)
 CF_GEN=(.opencode/agents/agent-coord-local.md
         .opencode/agents/agent-coord-pr.md
-        .opencode/agents/agent-board-coord-local.md
+        .opencode/agents/agent-local-coord.md
         .opencode/agents/agent-board-coord-pr.md)
 
 # Task 1.6 list; also the i5 freeze set. The fuser pair is named explicitly

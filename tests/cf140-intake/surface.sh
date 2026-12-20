@@ -37,9 +37,9 @@ SRC=".rulesync/skills/boards/SKILL.md"
 GEN=".opencode/skills/boards/SKILL.md"
 # Q-A (owner ruling 2026-12-11) deletes the agent-board-coord alias, so
 # the family this suite reads is the two variants, source and mirror.
-B_LO=".rulesync/subagents/agent-board-coord-local.md"
+B_LO=".rulesync/subagents/agent-local-coord.md"
 B_PR=".rulesync/subagents/agent-board-coord-pr.md"
-M_LO=".opencode/agents/agent-board-coord-local.md"
+M_LO=".opencode/agents/agent-local-coord.md"
 M_PR=".opencode/agents/agent-board-coord-pr.md"
 C1=".rulesync/commands/pipeline-boards.md"
 C2=".rulesync/commands/pipeline-boards-pr.md"

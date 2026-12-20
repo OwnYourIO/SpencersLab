@@ -17,7 +17,8 @@
 # Local` carve with the ask-on-unlabeled anchors (`ask-on-unlabeled`,
 # RECOMMENDED, manual, which provider) intact] t4[AC8 — the update-processing
 # stamp pairs `set_card_custom_field` with `Interactive`=`None` +
-# `Difficulty`=`Easy` in the sweep paragraph, the Follow-up cards section names
+# `Model Map`=`Easy` in the sweep paragraph (AD-377 C02: the field renamed
+# Difficulty -> Model Map), the Follow-up cards section names
 # the stamp, the Post-plan write-back section stays stamp-free (c28
 # neighborhood), and the word-trap negatives hold: no cf259 literal, no
 # t10-ban match, no c21 banned strays] t5[AC9 — the companion cites land in
@@ -228,7 +229,7 @@ if not m:
     errs.append("no renovate-sweep paragraph")
 else:
     para = m.group(0)
-    toks = ["set_card_custom_field", "`Interactive`", "`None`", "`Difficulty`", "`Easy`"]
+    toks = ["set_card_custom_field", "`Interactive`", "`None`", "`Model Map`", "`Easy`"]  # AD-377 C02: the stamp field renamed Difficulty -> Model Map
     spans = []
     for tok in toks:
         idx = para.lower().find(tok.lower())
@@ -327,12 +328,12 @@ fi
 if want t6; then
   T6_SRC=(.rulesync/subagents/agent-coord-local.md
           .rulesync/subagents/agent-coord-pr.md
-          .rulesync/subagents/agent-board-coord-local.md
+          .rulesync/subagents/agent-local-coord.md
           .rulesync/subagents/agent-board-coord-pr.md
           .rulesync/subagents/agent-deploy.md)
   T6_GEN=(.opencode/agents/agent-coord-local.md
           .opencode/agents/agent-coord-pr.md
-          .opencode/agents/agent-board-coord-local.md
+          .opencode/agents/agent-local-coord.md
           .opencode/agents/agent-board-coord-pr.md
           .opencode/agents/agent-deploy.md)
   for f in "${T6_SRC[@]}" "${T6_GEN[@]}"; do

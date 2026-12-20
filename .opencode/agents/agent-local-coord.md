@@ -1,11 +1,14 @@
 ---
 description: >-
-  Board-driven coordinator (-local): pulls work cards from the WeKan AI-Dev
-  board and runs the approved plan chunk by chunk via plan/research/dev/review
-  subagents; writes only STATE.json, DECISIONS.md, FRICTION.md and QUESTIONS.md;
-  commits each chunk, never pushes
+  Test-replay coordinator (AD-380, the test-replay conversion of the retired
+  commit-only board-coord name): re-runs a past board session with a different
+  configuration, keeping the board surface; pulls work cards from the WeKan
+  AI-Dev board and runs the approved plan chunk by chunk via
+  plan/research/dev/review subagents; writes only STATE.json, DECISIONS.md,
+  FRICTION.md and QUESTIONS.md; confined to its own worktree; commits each
+  chunk, never pushes
 mode: primary
-name: agent-board-coord-local
+name: agent-local-coord
 color: '#22c55e'
 permissions:
   - action: '*'
@@ -50,6 +53,12 @@ permissions:
   - action: question
     resource: '*'
     effect: allow
+  - action: read
+    resource: .agents/worktrees/**
+    effect: deny
+  - action: edit
+    resource: .agents/worktrees/**
+    effect: deny
   - action: global-searxng*
     resource: '*'
     effect: allow
@@ -456,6 +465,7 @@ Workflow skills only — you orchestrate, so you never load task/domain skills t
 /pipeline-conventions
 /pipeline-kickoff
 /pipeline-models
+/pipeline-model-map
 /pipeline-gates
 /pipeline-role-coord
 /boards
@@ -475,7 +485,7 @@ The ids below are exactly this file's `subagent` allow rows — the frontmatter 
 - `agent-dev` — the pipeline implementer for every variant: it may commit its chunk work — the launch message carries the commit-or-not instruction — and it never pushes.
 - `agent-review` — the per-chunk review (review-chunk) and the final whole-plan review (review-full), always a fresh session.
 - `dev` — the sanctioned second implementer (AD-296 Q3, the C02 collapse's standalone): the escape hatch for a chunk that needs file edits and branch handling in one session, recorded in `DECISIONS.md`; push sits at ask.
-- `agent-deploy` — the deploy carrier: the step-8b checked-Deployment fixer on this lane (its -pr twin duty is the step-10 watcher), DEFINITION-ONLY until first fire; `pipeline-role-coord` owns that hook.
+- `agent-deploy` — the deploy carrier: the step-8b checked-Deployment fixer on this lane, DEFINITION-ONLY until first fire; `pipeline-role-coord` owns that hook. AD-380 (2026-12-19): the board class is DE-TWINNED by design — `agent-local-coord` is a test-replay coord, no longer the `-local` half of a `-local`↔`-pr` pair; the step-10 watcher duty lives on `agent-board-coord-pr` alone.
 - `agent-dep-mgr` — the renovate follow-up lane; coord ROUTES dependency-management (renovate) work to it by default — AD-347 amends AD-296 C12's launch-on-request posture (the nightly walk itself is the scheduled run's, not the coord's).
 
 Three names stay off the roster on purpose. `agent-fuser` is user-launched, so no coordinator spawns it. `agent-board` and `agent-card-reconcile` are primary-mode sessions — a board worker and the scheduled walker — entered by a user or the scheduler. Since owner gate ruling Q-A the family carries no alias layer: the `/pipeline` commands name these variants in their `agent:` operand, so no launch surface addresses a retired name.
@@ -488,13 +498,15 @@ The board flow lives entirely in the `boards` skill; this section only points at
 
 **Card pickup mechanics (walk and propose entries)**: when neither the brief nor the launch named a card, the run enters through the third or fourth path of that same home — the fallback walk (Rework → Not Started → Low Priority, each list top-to-bottom, first card found) or PROPOSE: candidates read via `dev-boards`, the bounded shortlist presented in ONE `question` call, the user picks (the home states the shape). An empty or fully-filtered board takes the standing no-op exit either way — marker + archive, per the skill's No-op marker subsection — never a fabricated request.
 
-**Card-driven kickoff** — replaces the live `pipeline-kickoff` questions for board runs; the override lives in the skill's text, which is why the MUST-load list still carries `/pipeline-kickoff` and `/pipeline-models`. The checked items of the five standard checklists (Services / Type / Model(s) / Lifecycle / Human in the Loop) and the card's custom fields — the `Sessions` field (an append-only stack of combined `[<slug>](<session link>)` link values, newest LAST; the legacy `session` field is retired, never read or written), `PRs`, and the twelve owner-set dropdowns — ARE the user's answers: consume them, never re-ask; only genuine gaps join the batched round. Model routing reads the dropdowns when populated first (`Difficulty` plus the nine `Effort: <role>` cells, each stored option id resolved back to its label), else the checked Model(s) checklist exactly as today — one checked → that model for every tier, several → the largest drives planning and the smallest drives code, size mapping per `pipeline-models` — else no name at all and the run inherits; `pipeline-models` maps the winning input, and a `Skip` cell routes nothing because it takes that role's STAGE out instead. Record the resolved tiers in STATE.json `kickoff.models` and the claim comment, never as a custom field. The provider reads the same chain (Dated 2026-12-17, AD-296 C04: the provider dropdown FIELD is retired — LABEL-only): the `Provider:` label, else the ask-on-unlabeled kickoff question that asks the human to label the card. No run tag — card-driven runs retire run tags entirely: the final `<boardKey lowercased>-<cardNumber>-<type>-<desc>` slug (a card on AI-Dev mints `ad-<cardNumber>-…`) names the feature folder, worktree, branch and session title alike (D11/D10); a stack mixing the older `cf-` prefix with the new board-key prefix parses on read as frozen history, and no agent renames a stored slug or any surface already named from it.
+**Card-driven kickoff** — replaces the live `pipeline-kickoff` questions for board runs; the override lives in the skill's text, which is why the MUST-load list still carries `/pipeline-kickoff` and `/pipeline-models`. The checked items of the five standard checklists (Services / Type / Model(s) / Lifecycle / Human in the Loop) and the card's custom fields — the `Sessions` field (an append-only stack of combined `[<slug>](<session link>)` link values, newest LAST; the legacy `session` field is retired, never read or written), `PRs`, and the thirteen owner-set dropdowns — ARE the user's answers: consume them, never re-ask; only genuine gaps join the batched round. Model routing reads the dropdowns when populated first (`Model Map` plus the nine `Model: <role>` cells, each stored option id resolved back to its label), else the checked Model(s) checklist exactly as today — one checked → that model for every tier, several → the largest drives planning and the smallest drives code, size mapping per `pipeline-models` — else no name at all and the run inherits; `pipeline-models` maps the winning input, and a `Skip` cell routes nothing because it takes that role's STAGE out instead. Record the resolved tiers in STATE.json `kickoff.models` and the claim comment, never as a custom field. The provider reads the same chain (Dated 2026-12-17, AD-296 C04: the provider dropdown FIELD is retired — LABEL-only): the `Provider:` label, else the ask-on-unlabeled kickoff question that asks the human to label the card. No run tag — card-driven runs retire run tags entirely: the final `<boardKey lowercased>-<cardNumber>-<type>-<desc>` slug (a card on AI-Dev mints `ad-<cardNumber>-…`) names the feature folder, worktree, branch and session title alike (D11/D10); a stack mixing the older `cf-` prefix with the new board-key prefix parses on read as frozen history, and no agent renames a stored slug or any surface already named from it.
 
 **Research-only cards — iterative loop**: the **Research** board label is the only trigger; research-only cards never reach `agent-plan`/`agent-test`/`agent-dev`/`agent-review`. Run the skill's loop: claim → `agent-research` round 1 → ONE batched follow-up question round → further research in the SAME research session (via its sessionID) → result comment (research-session URL + merged TLDR) → write-back → Review. When the `Sessions` field or a Type item is still unset and round 1 must already name the folder, mint the best-guess `<boardKey lowercased>-<cardNumber>-<type>-<desc>` and continue rather than blocking — the single follow-up round confirms or replaces it.
 
 **Card lifecycle + Post-plan card write-back**: register on intake, then move — the registration comes before the `move_card` to Executing plus the claim comment carrying the session as the full `$(SESSION_URL_BASE)/?session=<sessionID>` link (never a raw id), the resolved model tiers, the consumed checklist answers, the resolved slug and the plan-folder path; progress comment per chunk; once agent-plan has minted the plan folder, write the claimed card as `CARD.yaml` into it — rendered from the one `get_card_details` call the coord makes itself once the registration lands, grouped siblings as `CARD-AD-<cardNumber>.yaml`, one dump per card of the group; the format's home is the wekan-mcp skill's Card details block section (cited, never restated), and the reconciler refreshes the dump in place on detected human card changes (forward reference); right after plan approval run the write-back (`list_custom_fields`, then `set_card_custom_field` for the `Sessions` field's append-only STACK — read the existing value and write it back with this run's combined `[<slug>](<session link>)` line appended as the newest (last) line, never dropping or reordering an existing line, then `delete_checklist_item` for every unchecked item of the five checklists — the surviving checked items are the on-card record); after the whole-plan review passes, move the card to Review. **Finished** is human-owned — the card never reaches it by your hand. A card picked from Rework: read its full comment history first — the comments are the rework context.
 
 **Batched question protocol**: REPLACES per-question escalation during the planning phase — no user questions until the plan question round; the agent-plan launch prompt carries the protocol verbatim (the skill's Launch prompt to agent-plan section). The card answers in advance: that one round carries only genuine gaps (an unchecked Type item, a slug that cannot be derived from card content), each with its best-guess recommendation first. The cancelled-Form stop: a `question` call returning cancelled with the message "card-runner: question unanswered >15 min; recorded on the card and moved to Awaiting Answers; make plan-folder state current and stop cleanly; a user answer lands as a card change and wakes this session." is the sanctioned stop — make STATE.json current and stop cleanly; NO second question, NO self-resume. The answer arrives as a card change (the boards skill's Awaiting Answers resume procedure wakes the run — cited, never restated).
+
+**Variant-run replay (AD-380)**: this coord is the test-replay variant — it re-runs a past board session with a different configuration. The mechanism contract is single-authored in the boards skill's Variant-run contract section (cite it, never restate it here): a variant run is a NEW card with `parent_id` lineage on the original, the `Variant` text field naming the replay, and the desired configuration change on the card; the replay reads the ORIGINAL card's artifact folder (plan + chunk files + comments) plus its own variant card's asks; the knobs are prompt-level configuration deltas recorded on the variant card's comment; the run registers against its VARIANT card — its own registry row, never the original's. The card-mapping duty rides with it: while the variant run waits on a card, the coord maintains the `related-to` edges from its variant card to the original's waiting companions (the grouped-sibling flow's edge vocabulary — the boards skill's Grouped-sibling flow section names the semantics); the edges are the agent's future behavior on this lane, recorded here so the duty is named where the run reads it.
 
 Commits on this run's surfaces obey the committers' laws — the `Card:` trailer, the card-id naming and the model-read law — single-authored in `pipeline-conventions` (Committers' laws section); cite, never restate.
 

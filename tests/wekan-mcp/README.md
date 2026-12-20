@@ -64,7 +64,12 @@ re-pin + AD-193's +1) and are red at base until the same landing.
 This folder carries a pre-declared designed-red window for cf-169 (plan
 cascade note, cf-168 precedent): `card-details.sh` t2/t6/t7 are red until C01
 lands the 17-key comments block in `server.py`, and t4's doc-parity half stays
-red until C02 moves the SKILL.md enumeration. t1/t3/t5 and every other suite
+red until C02 moves the SKILL.md enumeration. AD-376 window (2026-12-19,
+AD-376 C01 test round): `custom-field-mgmt.sh` t1-t6 are DESIGNED RED until
+the three custom-field verbs (rename/replace-options/delete) land in
+`server.py` + the doc sweep re-pins the counts 47 -> 50; t7's non-vacuity
+controls pass at this tip (compliant fixture + five drifts). The window
+closes the same way once the chunk lands. t1/t3/t5 and every other suite
 here are green at this tip except the two attributed pre-existing reds noted
 below; the cf-169 arms were proven satisfiable against
 scratch implementations (`/tmp/opencode/cf169-t7-proof/`,
@@ -89,7 +94,7 @@ doc changes: `create-card-position.sh` 20 arms, `tools.sh` 10,
 `rest-overview-v102.sh` 8 (since the cf-168 repair split its t5 into three
 legs), `preload-folds.sh` 7, `create-list.sh` 6, `skill-surface.sh` 8,
 `card-details.sh` 7, `archive-card.sh` 7 (AD-284 C01), `delete-checklist.sh` 7
-(AD-193 C01), `slug-stack.sh` 5.
+(AD-193 C01), `custom-field-mgmt.sh` 7 (AD-376 C01), `slug-stack.sh` 5.
 
 | Leg | Status | Why |
 |---|---|---|

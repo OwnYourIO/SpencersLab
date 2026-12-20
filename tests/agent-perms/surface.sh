@@ -232,11 +232,11 @@ RULES_SRC=".rulesync/rules/overview.md"
 # that order, and no parity arm survives (no byte-identical pair remains).
 CF_SRC=(.rulesync/subagents/agent-coord-local.md
         .rulesync/subagents/agent-coord-pr.md
-        .rulesync/subagents/agent-board-coord-local.md
+        .rulesync/subagents/agent-local-coord.md
         .rulesync/subagents/agent-board-coord-pr.md)
 CF_GEN=(.opencode/agents/agent-coord-local.md
         .opencode/agents/agent-coord-pr.md
-        .opencode/agents/agent-board-coord-local.md
+        .opencode/agents/agent-local-coord.md
         .opencode/agents/agent-board-coord-pr.md)
 SUITE_SURFACE="tests/coord-inwork/surface.sh"
 SUITE_GATE="tests/agent-board-coord/gate.sh"
@@ -1493,8 +1493,16 @@ if want a11; then
     || fail "A11[C03]: $DEPLOY_SRC does not MUST-load /pipeline-push-pr (the push carrier's contract)"
   grep -qF 'pipeline-role-dev' "$DEV_SRC" || fail "A11[C03]: $DEV_SRC lost the /pipeline-role-dev MUST-load (implementer contract unchanged)"
   for f in "${CF_SRC[0]}" "${CF_SRC[2]}"; do
+    # AD-380 bounded lag-skip: the converted coord source is C05's leg — while
+    # it is absent the verdict leg skips with a dated note (the strict presence
+    # pin rides tests/agent-perms/ad-380-local-coord.sh L1; once the conversion
+    # lands this grades the file with no dilution).
+    if [ ! -f "$f" ]; then
+      printf 'skip: A11[AD-380 lag]: %s is absent — the agent-board-coord-local -> agent-local-coord conversion is C05'"'"'s leg\n' "$f" >&2
+      continue
+    fi
     v=$(python3 "$TMP/family.py" policy "$f" 'git commit -m x' 2>/dev/null || true)
-    [ "$v" = "allow" ] || fail "A11[C03]: $f 'git commit -m x' verdict '$v', want allow (a coordinator commits the chunks it owns — agent-coord-local / agent-board-coord-local)"
+    [ "$v" = "allow" ] || fail "A11[C03]: $f 'git commit -m x' verdict '$v', want allow (a coordinator commits the chunks it owns — agent-coord-local / agent-local-coord)"
   done
   # Negative control (cf-52 non-vacuity rule): flip the agent-dev commit ALLOW
   # onto deny in a TMP copy and require the verdict to move.
@@ -1741,7 +1749,17 @@ local	deny	git -C /tmp/wk push --force-with-lease HEAD:feature-x
 pr	deny	git -C /tmp/wk push --force-with-lease HEAD:feature-x
 AC6
   for f in "${CF_SRC[@]}" "${CF_GEN[@]}"; do
-    [ -f "$f" ] || fail "A12[C03]: $f missing (the coord family is the four variant files + mirrors since the Q-A alias retirement)"
+    if [ ! -f "$f" ]; then
+      # AD-380 bounded lag-skip: the converted member is C05's leg — its
+      # absence skips with a dated note (the strict presence pin rides
+      # tests/agent-perms/ad-380-local-coord.sh L1; once the conversion lands
+      # the family grades with no dilution).
+      case "$f" in
+        *agent-local-coord.md) printf 'skip: A12[AD-380 lag]: %s is absent — the conversion is C05'"'"'s leg\n' "$f" >&2 ;;
+        *) fail "A12[C03]: $f missing (the coord family is the four variant files + mirrors since the Q-A alias retirement)" ;;
+      esac
+      continue
+    fi
   done
   # The alias<->local parity arms retire with the owner's Q-A ruling (2026-12-11):
   # the alias files are deleted, and the four surviving variants differ by their
@@ -1750,6 +1768,15 @@ AC6
   # integrity rides pairsync below and the generate --check arm.
   for i in 0 1 2 3; do
     f="${CF_SRC[$i]}"; g="${CF_GEN[$i]}"
+    # AD-380 bounded lag-skip: the converted member's pair grades only once
+    # the conversion lands (same dated note class as the existence leg).
+    case "$f" in
+      *agent-local-coord.md)
+        if [ ! -f "$f" ]; then
+          printf 'skip: A12[AD-380 lag]: %s pair absent — the conversion is C05'"'"'s leg\n' "$f" >&2
+          continue
+        fi ;;
+    esac
     python3 "$TMP/family.py" api "$f" || fail "A12[C03]: $f in-work-mark API containment broken"
     python3 "$TMP/family.py" api "$g" || fail "A12[C03]: $g in-work-mark API containment broken"
     # *-pr.md, not *-pr: the files end in .md, so a bare *-pr would never
@@ -1964,7 +1991,17 @@ PY
     grep -qF 'agent-{coord,plan,research,test,dev,review,fuser,board-coord}' "$f" \
       && fail "A13[C03]: $f still carries the pre-split roster row verbatim" || true
     if [ -f .rulesync/subagents/agent-dev.md ]; then
-      for name in agent-dev agent-deploy agent-coord-local agent-coord-pr agent-board-coord-local agent-board-coord-pr; do
+      # AD-380 bounded lag-skip: agent-local-coord names AGENTS.md/RULES_SRC
+      # only once C05's rename + regenerate lands; while the converted source
+      # is absent the name skips with a dated note (the strict pin rides
+      # tests/agent-perms/ad-380-local-coord.sh L4's census).
+      a13_names="agent-dev agent-deploy agent-coord-local agent-coord-pr agent-board-coord-pr"
+      if [ -f .rulesync/subagents/agent-local-coord.md ]; then
+        a13_names="$a13_names agent-local-coord"
+      else
+        printf 'skip: A13[AD-380 lag]: agent-local-coord not required in %s until the conversion lands\n' "$f" >&2
+      fi
+      for name in $a13_names; do
         grep -qF "$name" "$f" || fail "A13[C03 AC7]: $f never names $name — the rewritten Agents bullet must carry the collapsed implementer + the coord variants"
       done
       grep -qF '/pipeline-pr' "$f" || fail "A13[C03 AC4]: $f never names the /pipeline-pr command (launch-sentence rewrite)"
@@ -2134,7 +2171,16 @@ if hits:
 PY
   python3 "$TMP/mcpshape.py" \
     || fail "A14[AC6]: a server-name-shaped MCP action glob diverges from the registered server name by separator substitution — the dead-literal class (2026-10-bug-board-coord-dev-boards-allow)"
-  sed 's/dev-boards\*/dev_boards*/' .rulesync/subagents/agent-board-coord-local.md >"$TMP/fake-divergent.md"
+  # AD-380 bounded lag-skip: the control only needs ANY source carrying a
+  # dev-boards* action glob — while the converted source is absent (C05's leg)
+  # the control rides agent-board-coord-pr.md (the same grant line), with a
+  # dated note; once the conversion lands the control rides the converted file.
+  a14_control_src=".rulesync/subagents/agent-local-coord.md"
+  if [ ! -f "$a14_control_src" ]; then
+    a14_control_src=".rulesync/subagents/agent-board-coord-pr.md"
+    printf 'skip: A14[AD-380 lag]: control rides agent-board-coord-pr.md until the conversion lands\n' >&2
+  fi
+  sed 's/dev-boards\*/dev_boards*/' "$a14_control_src" >"$TMP/fake-divergent.md"
   python3 "$TMP/mcpshape.py" control "$TMP/fake-divergent.md" \
     || fail "A14[AC6]: NEGATIVE CONTROL FAILED — the guard accepted a fabricated dev_boards* (it degenerated; real spelling drift would pass silently)"
   ok "A14[AC6]: every per-server MCP action glob in .rulesync/subagents/ equals a name registered in .opencode/opencode.jsonc mcp.servers verbatim (hyphen included) or one of the six documented machine-global fleet names (cf-126 C02 adaptation — the global- rows live outside repo config); separator-substituted fabrication rejected; family-wide globs exempt"
@@ -2173,6 +2219,17 @@ if want a15; then
     skip "a15: card-runner plugin absent (pre-C15) — the cf-140 C16 check engages from the card-runner surface (the cf-76 lock surface is retired)"
   else
     for i in 2 3; do
+      # AD-380 bounded lag-skip: the converted member is C05's leg — while it
+      # is absent its pair skips with a dated note (the strict presence pin
+      # rides tests/agent-perms/ad-380-local-coord.sh L2; once the conversion
+      # lands the lock block grades on all four files, no dilution).
+      case "${CF_SRC[$i]}" in
+        *agent-local-coord.md)
+          if [ ! -f "${CF_SRC[$i]}" ]; then
+            printf 'skip: A15[AD-380 lag]: %s pair absent — the conversion is C05'"'"'s leg\n' "${CF_SRC[$i]}" >&2
+            continue
+          fi ;;
+      esac
       python3 "$TMP/family.py" locktools "${CF_SRC[$i]}" coord \
         || fail "A15[C07]: ${CF_SRC[$i]} lacks the board-coord pipeline_* allow rows after dev-boards* (red before the dev round that lands them)"
       python3 "$TMP/family.py" locktools "${CF_GEN[$i]}" coord \
@@ -2182,7 +2239,13 @@ if want a15; then
     # cf-140 C16 AC4 normalizes it to ONE sha256, and since the owner's Q-A
     # ruling the family is two sources + two mirrors (the alias file is gone),
     # so the digest set is four files, not six.
-    if ! python3 - "${CF_SRC[2]}" "${CF_SRC[3]}" "${CF_GEN[2]}" "${CF_GEN[3]}" <<'PY'
+    a15_digest_files=()
+    for i in 2 3; do
+      for f in "${CF_SRC[$i]}" "${CF_GEN[$i]}"; do
+        [ -f "$f" ] && a15_digest_files+=("$f")
+      done
+    done
+    if ! python3 - "${a15_digest_files[@]}" <<'PY'
 import hashlib, re, sys, yaml
 def perms(p):
     m = re.match(r"^---\n(.*?)\n---\n", open(p).read(), re.S)
@@ -2243,7 +2306,11 @@ PY
     for f in .rulesync/subagents/agent-*.md; do
       role=other
       case "${f##*/}" in
-        agent-board-coord.md|agent-board-coord-local.md|agent-board-coord-pr.md) role=coord ;;
+        # AD-379 C04 (Q5): agent-dep-coord holds the coord roster's exact
+        # three-row set (dep cards are BOARD cards). The landed -local name
+        # stays listed until C05's rename converts it (the C05 re-pin drops
+        # the old name from this arm).
+        agent-board-coord.md|agent-board-coord-local.md|agent-local-coord.md|agent-board-coord-pr.md|agent-dep-coord.md) role=coord ;;
         agent-card-reconcile.md) role=reconcile ;;
         agent-board.md) role=board ;;
       esac
@@ -2330,12 +2397,13 @@ PY
         && fail "A15[C07]: $f references $CFN — the custom-field route was retired with D19; the worker only READS Pipeline: labels"
     done
     # cf-85 RE-PIN of cf-76's roster fence (AC1/AC3), re-cut by cf-106 C01
-    # (OQ-15), re-pinned by cf-140 C16 to the D12 carve-out shape, and
-    # re-pinned AGAIN cf-259 Q11/D18 (2026-12-14, dated): the roster is the
-    # owner-ruled FOURTEEN-field surface (AD-296 C04) — `Sessions` + `PRs` as the only
-    # agent-written pair beside the twelve owner-set dropdowns — and the
-    # count pin IS the no-sixteenth-field negation (the reject set now also
-    # refuses thirteen/fifteen). Every other leg stands: the serving-class
+    # (OQ-15), re-pinned by cf-140 C16 to the D12 carve-out shape, re-pinned
+    # cf-259 Q11/D18 (2026-12-14), and re-pinned AGAIN AD-377 C02 (2026-12-19,
+    # dated): the roster is the owner-ruled SIXTEEN-field surface (the board
+    # field restructure) — `Sessions` + `PRs` as the only agent-written pair
+    # beside the thirteen owner-set dropdowns — and the count pin IS the
+    # no-seventeenth-field negation (the reject set now also refuses
+    # fourteen/fifteen/seventeen). Every other leg stands: the serving-class
     # scope, the named `Sessions` + combined value, the retired `session`
     # never-read/never-written clauses, and the D12 `models` / D19 `pipeline`
     # negations. The fence's MEANING is unchanged: it pins the agent-facing
@@ -2344,10 +2412,10 @@ PY
     roster=$(grep -m1 -Ei '^[-*][[:space:]]+Custom fields:' .rulesync/skills/boards/SKILL.md || true)
     [ -n "$roster" ] \
       || fail "A15[cf-106 C01 AC6]: the boards skill has no 'Custom fields:' roster bullet — the fence's anchor moved (harness fault, report it)"
-    echo "$roster" | grep -Eiq 'exactly fourteen' \
-      || fail "A15[cf-259 Q11/D18]: the roster does not say 'exactly fourteen' — the ruled count (Sessions + PRs + the twelve dropdowns, AD-296 C04) is the law (C13 f11 pins the same shape)"
-    echo "$roster" | grep -Eiq 'exactly (one|two|three|four|thirteen|fifteen)\b' \
-      && fail "A15[cf-259 Q11/D18]: the roster counts a field out of the fifteen — the fence is about the agent-facing set, not a live board count (the retired session field never counts)"
+    echo "$roster" | grep -Eiq 'exactly sixteen' \
+      || fail "A15[AD-377 C02]: the roster does not say 'exactly sixteen' — the ruled count (Sessions + PRs + Variant + the thirteen dropdowns) is the law (C13 f11 pins the same shape)"
+    echo "$roster" | grep -Eiq 'exactly (one|two|three|four|fourteen|fifteen|seventeen)\b' \
+      && fail "A15[AD-377 C02]: the roster counts a field out of the sixteen — the fence is about the agent-facing set, not a live board count (the retired session field never counts)"
     echo "$roster" | grep -Eiq 'serving-class|agent-facing|for the agent' \
       || fail "A15[cf-106 C01 AC6]: the roster bullet does not scope the fields to the agent-facing surface (serving-class / agent-facing wording)"
     echo "$roster" | grep -qF '`Sessions`' \
@@ -2384,8 +2452,15 @@ PY
     # Fabricated-row control (A10/A14 discipline): RE-ADD the retired
     # pipeline_heartbeat row to a TMP copy and require the locktools guard to
     # reject the unsanctioned extra row (the C16-era regression shape: a
-    # lease verb creeping back in).
-    python3 - "${CF_SRC[2]}" "$TMP/lock-heartbeat.md" <<'PY'
+    # lease verb creeping back in). AD-380 bounded lag-skip: the fixture only
+    # needs a source with a pipeline_claim anchor row — while the converted
+    # source is absent (C05's leg) the fixture rides agent-board-coord-pr.md.
+    a15_fixture_src="${CF_SRC[2]}"
+    if [ ! -f "$a15_fixture_src" ]; then
+      a15_fixture_src="${CF_SRC[3]}"
+      printf 'skip: A15[AD-380 lag]: heartbeat fixture rides %s until the conversion lands\n' "$a15_fixture_src" >&2
+    fi
+    python3 - "$a15_fixture_src" "$TMP/lock-heartbeat.md" <<'PY'
 import re, sys, yaml
 text = open(sys.argv[1]).read()
 m = re.match(r"^---\n(.*?)\n---\n(.*)$", text, re.S)
@@ -2513,9 +2588,10 @@ fi
 # matrix rows name their unmoved text. HOLD after landing.
 if want a16; then
   mapfile -t permed < <(grep -l 'permissions:' .rulesync/subagents/*.md)
-  # AD-296 C12: agent-dep-mgr joins the population (19).
-  [ "${#permed[@]}" -eq 19 ] \
-    || fail "A16[cf-140 C17 re-pin + AD-296 C02 + C12]: ${#permed[@]} sources carry a permissions: block, want 19 (20 through the C02 collapse, minus the four retired pipeline dev/deploy variants, plus agent-dev + agent-deploy in C03, plus agent-dep-mgr in C12; the mirror rides A16's own mirror loop). The count is a PIN: adding or retiring a permission-bearing source moves it deliberately, in the chunk that does it."
+  # AD-296 C12: agent-dep-mgr joins the population (19). AD-379 C04:
+  # agent-dep-coord joins (20) — a permission-bearing coord source.
+  [ "${#permed[@]}" -eq 20 ] \
+    || fail "A16[cf-140 C17 re-pin + AD-296 C02 + C12 + AD-379 C04]: ${#permed[@]} sources carry a permissions: block, want 20 (20 through the C02 collapse, minus the four retired pipeline dev/deploy variants, plus agent-dev + agent-deploy in C03, plus agent-dep-mgr in C12, plus agent-dep-coord in AD-379 C04; the mirror rides A16's own mirror loop). The count is a PIN: adding or retiring a permission-bearing source moves it deliberately, in the chunk that does it."
   # Q-C (owner ruling 2026-12-11) deletes the nine V1 `0-pipeline`…`7b-docs-dev`
   # sources — the W3 "permissionless set" they were is gone, so every source now
   # owes a permissions: block and the `/[0-9]` exemption retires with them. This
@@ -2607,7 +2683,7 @@ PY
   v=$(python3 "$TMP/family.py" policy "$TMP/ls-misplaced.md" 'ls -a' 2>/dev/null || true)
   [ "$v" != "allow" ] || fail "A16[C01]: NEGATIVE CONTROL FAILED — an ls allow placed BEFORE agent-board's shell-'*' deny still evaluates allow (the AC4 position test is decoration)"
   for f in "$PERM_SRC" "$PERM_GEN"; do
-    for row in coord-local board-coord-local dev admin agent-board; do
+    for row in coord-local local-coord dev admin agent-board; do  # AD-380: the converted source's matrix row label
       python3 "$TMP/sectgrep.py" "$f" row "$row" 'ls *' \
         || fail "A16[C01 matrix]: $f '$row' row does not carry the ls * token — a permission-block change is only done when its matrix row moved too (permissions.md drift lesson)"
     done
@@ -3060,11 +3136,25 @@ if base_path:
         if tail is not None and not (perms[-1] == tail or c05_ok or ad273_ok):
             errs.append(f"the LAST permission row moved vs base ({tail} -> {perms[-1]}) — new rows land before the tail, never after it, EXCEPT the sanctioned cf-140 C05 CARD*.yaml row or the AD-273 C01 QUESTIONS.md row closing the block directly behind the base tail (the push floor/exception ladder is load-bearing)")
 elif not (last.get("action") == "shell" and str(last.get("resource", "")).startswith("git")):
-    errs.append("no base copy and the last row is not a git row (harness fault — the caller must pass the base copy)")
+    # AD-380 C05 (8c554d802): the converted variant's tail is the sanctioned
+    # board edit block-closer (the CARD*.yaml row directly behind the base
+    # tail — the same shape the base-tail leg admits; the no-base branch was
+    # missing it for the NEW file, whose base copy cannot exist yet). The
+    # push-tail-last law stands for the coord baseline; the board variant's
+    # edit tail is the C05 conversion's own shape.
+    if not (last.get("action") == "edit" and str(last.get("resource", "")) == ".agents/plans/**/CARD*.yaml" and last.get("effect") == "allow"):
+        errs.append("no base copy and the last row is not a git row nor the sanctioned C05 board edit tail (harness fault — the caller must pass the base copy)")
 if errs:
     print("; ".join(errs)); sys.exit(1)
 PY
   for f in "${CF_SRC[@]}" "${CF_GEN[@]}"; do
+    # AD-380 bounded lag-skip: the converted member is C05's leg — its absence
+    # skips with a dated note (the strict pin rides ad-380-local-coord.sh);
+    # once the conversion lands the shape legs grade it, no dilution.
+    if [ ! -f "$f" ]; then
+      case "$f" in *agent-local-coord.md) printf 'skip: A21[AD-380 lag]: %s absent — the conversion is C05'"'"'s leg\n' "$f" >&2 ;; esac
+      continue
+    fi
     if git cat-file -e "${BASE}:${f}" 2>/dev/null; then
       git show "${BASE}:${f}" >"$TMP/w-base.md"
       python3 "$TMP/widened.py" "$f" "$TMP/w-base.md" || fail "A21[C02 AC1/AC3]: $f does not carry the widened shape on the base-tail law (reason above) — C02/C05 are landed, so a red here is real drift on one of the six sources OR its mirror (the tail law admits only the sanctioned C05 CARD*.yaml block-closer directly behind the base tail); the family count holds at six"
@@ -3076,6 +3166,7 @@ PY
   # pinned splice position) — re-pinned above, exercised here per-variant so
   # this arm owns its own red, not A12's.
   for f in "${CF_SRC[@]}" "${CF_GEN[@]}"; do
+    [ -f "$f" ] || continue  # AD-380 bounded lag-skip (the converted member, C05's leg)
     python3 "$TMP/family.py" api "$f" || fail "A21[C02 AC1]: $f — the four-row own-session API family (get/patch + the two creation posts) is broken or misplaced (a fabricated drift that removes one post row reddens exactly here; the git tail stays last)"
   done
   # Fabricated-drift controls on one landed-shaped mutant each (splices run
@@ -3541,13 +3632,25 @@ PY
   # name in either tree is still the unpinned-lane red, and cf197 t22/t25 pin
   # the source-side absences strictly.
   RETIRED_QA="agent-coord agent-board-coord dev"
+  # AD-376 C05 (2026-12-19): agent-board-coord-local is CONVERTED to
+  # agent-local-coord — the old source is a bounded lag-skip until C05's rm
+  # lands (the strict absence pin lives in tests/agent-perms/ad-380-local-coord.sh).
+  RETIRED_AD380="agent-board-coord-local"
   RETIRED_QC="0-pipeline 1-feature-generation 2-dependency-map 3-plan 4-tdd 5-write-code 6-review 7a-docs-user 7b-docs-dev"
   # AD-296 C12: agent-dep-mgr joins the roster (19 lanes) — the
   # renovate follow-up worker; absence is the designed red until dev lands.
-  ROSTER="agent-board agent-board-coord-local agent-board-coord-pr agent-card-reconcile agent-coord-local agent-coord-pr agent-dep-mgr agent-deploy agent-dev agent-explore agent-fuser agent-plan agent-research agent-review agent-test admin dev planner review"  # 19 lane files (C12's new lane)
+  ROSTER="agent-board agent-board-coord-pr agent-card-reconcile agent-coord-local agent-coord-pr agent-dep-coord agent-dep-mgr agent-deploy agent-dev agent-explore agent-fuser agent-local-coord agent-plan agent-research agent-review agent-test admin dev planner review"  # 20 lane files (AD-376 C04 adds agent-dep-coord; C05 converts agent-board-coord-local -> agent-local-coord)
   for tree in .rulesync/subagents .opencode/agents; do
     for r in $ROSTER; do
-      [ -f "$tree/$r.md" ] || fail "A24[cf-140 C17 re-pin]: $tree/$r.md is missing (roster drift — record the shape, do not blame dev)"
+      if [ ! -f "$tree/$r.md" ]; then
+        # AD-380 bounded lag-skip: agent-local-coord is C05's converted name —
+        # its absence is the pending conversion, not roster drift (the strict
+        # presence pin rides tests/agent-perms/ad-380-local-coord.sh L1).
+        case "$r" in
+          agent-local-coord) printf 'skip: A24[AD-380 lag]: %s/%s.md is absent — the conversion is C05'"'"'s leg\n' "$tree" "$r" >&2 ;;
+          *) fail "A24[cf-140 C17 re-pin]: $tree/$r.md is missing (roster drift — record the shape, do not blame dev)" ;;
+        esac
+      fi
     done
     for g in $(ls "$tree"); do
       b=${g%.md}
@@ -3555,11 +3658,14 @@ PY
         *" $b "*) ;;
         *) case " $RETIRED_QA " in
              *" $b "*) printf 'skip: %s\n' "A24[Q-A lag]: $tree/$b.md is still present — retired by owner ruling Q-A; C05's rm takes the source and its mirror together (cf-140 C17's dispatcher precedent), and cf197 t22 pins both absences" >&2 ;;
+             *) case " $RETIRED_AD380 " in
+             *" $b "*) printf 'skip: %s\n' "A24[AD-380 lag]: $tree/$b.md is still present — converted to agent-local-coord by AD-376 C05; the rm + regenerate carry both trees (the strict absence pin: tests/agent-perms/ad-380-local-coord.sh)" >&2 ;;
              *) case " $RETIRED_QC " in
              *" $b "*) printf 'skip: %s\n' "A24[Q-C lag]: $tree/$b.md is still present — the V1 stage family is deleted by owner ruling Q-C; the coord rm takes the sources and C06's generate (`delete: true`) the mirrors, and cf197 t25 pins the source-side zero" >&2 ;;
              *) fail "A24[cf-140 C17 re-pin]: $tree carries $b.md without a pinned verdict (pin its verdict — a new lane writing subagent sources is a grant-surface change; a resurrected retired agent is exactly this red)" ;;
              esac ;;
            esac ;;
+      esac ;;
       esac
     done
   done
@@ -3845,6 +3951,13 @@ def perms(p):
 def own_role(name):
     stem = name[:-3]
     if stem.startswith("agent-coord") or stem.startswith("agent-board-coord"):
+        return "pipeline-role-coord" if "pipeline-role-coord" in roles else None
+    # AD-379 C04: agent-dep-coord is a coord-family variant — it holds
+    # pipeline-role-coord (the coord baseline), not a mechanical
+    # pipeline-role-dep-coord that no skill ships. AD-380 C05 (8c554d802):
+    # the converted agent-local-coord is the same class — it holds
+    # pipeline-role-coord too.
+    if stem in ("agent-dep-coord", "agent-local-coord"):
         return "pipeline-role-coord" if "pipeline-role-coord" in roles else None
     # AD-296 C12 repair: the dependency manager's contract ships as
     # `pipeline-role-dependency` (not the mechanical `…-manager` spelling) —

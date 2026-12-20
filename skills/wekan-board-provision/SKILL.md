@@ -1,6 +1,6 @@
 ---
 name: wekan-board-provision
-description: "Provision or update the AI-Dev WeKan board structure idempotently — mirror Planning's lists from Backlog, ensure one Pipeline: <list> label plus a createCard/moveCard rule pair per Planning list, ensure the Provider: API / Provider: Local and Research: Parallel labels, ensure Inbox exists in Backlog, ensure the twelve-dropdown + one-text-field custom-field roster, and diff the createCard rule's checklist extras (12-item Lifecycle — merged `Kickoff (rename + worktree)` leading, `Pre Plan Research`/`Post Plan Research` around `Planning` — plus the three-item Human in the Loop stop set, nothing default-checked) against the spec via a schema-2 or schema-3 snapshot. Use when asked to (re-)provision the board, when /wekan-board-provision runs, or when the action plan of scripts/provision-board.py must be applied through dev-boards or raw REST."
+description: "Provision or update the AI-Dev WeKan board structure idempotently — mirror Planning's lists from Backlog, ensure one Pipeline: <list> label plus a createCard/moveCard rule pair per Planning list, ensure the Provider: API / Provider: Local and Research: Parallel labels, ensure Inbox exists in Backlog, ensure the thirteen-dropdown + two-text-field custom-field roster, and diff the createCard rule's checklist extras (12-item Lifecycle — merged `Kickoff (rename + worktree)` leading, `Pre Plan Research`/`Post Plan Research` around `Planning` — plus the three-item Human in the Loop stop set, nothing default-checked) against the spec via a schema-2 or schema-3 snapshot. Use when asked to (re-)provision the board, when /wekan-board-provision runs, or when the action plan of scripts/provision-board.py must be applied through dev-boards or raw REST."
 ---
 
 # WeKan board provisioning
@@ -95,30 +95,37 @@ the apply steps below, gated by a human-confirmed plan.
   Against a schema-1 snapshot the spec is UNVERIFIABLE and the engine
   prints only a runbook note on stderr — a note is not an action.
 - **Custom fields** (schema `wekan-board-snapshot/3` only): the board's
-  roster is FOURTEEN fields (AD-296 C04) — the two agent-written TEXT fields
-  `Sessions` (the `slug` rename; the engine never touches either text field)
-  and `PRs` — plus the TWELVE dropdowns the owner ruled for cf-259
-  (Q1/Q2/Q11) as adjusted by AD-296 (Q7/Q9: the `Provider` field retired,
-  `Max sessions` renamed `Parallel Sessions`). In spec order — `Difficulty`:
-  Default, Easy, Hard, Small, Medium, Large; then the nine per-role effort
-  fields `Effort: coord`, `Effort: explore`, `Effort: research`,
-  `Effort: plan`, `Effort: test`, `Effort: code`, `Effort: review-chunk`,
-  `Effort: review-full`, `Effort: deploy`, each Default, Easy, Hard, Low,
-  High, Urgent, Interactive, Skip, Medium (`Medium` APPENDED 2026-12-17,
-  never inserted — the minted option ids must not shift); then
+  roster is SIXTEEN fields (AD-377 C02) — the two agent-written TEXT fields
+  `Sessions` (the `slug` rename; the engine never writes a value into either
+  text field) and `PRs`, the board-side `Variant` text field, plus the
+  THIRTEEN dropdowns the owner ruled for cf-259 (Q1/Q2/Q11) as adjusted by
+  AD-296 (Q7/Q9: the `Provider` field retired, `Max sessions` renamed
+  `Parallel Sessions`) and restructured by AD-377 C02 (owner Q2/Q3).
+  In spec order — `Model Map`:
+  Default, Easy, Hard, Fast; then the nine per-role
+  model fields `Model: coord`, `Model: explore`, `Model: research`,
+  `Model: plan`, `Model: test`, `Model: code`, `Model: review-chunk`,
+  `Model: review-full`, `Model: deploy`, each Default, Easy, Hard, Low,
+  High, Urgent, Interactive, Skip, Medium, Fast (`Medium` APPENDED 2026-12-17
+  and `Fast` APPENDED 2026-12-19, never inserted — the minted option ids
+  must not shift); then
   `Interactive`: Real Time, Async, None; `Parallel Sessions`: 1, 2, 4,
   6, 8 (the options are strings — a dropdown stores no int, consumers
-  coerce); then `PRs` (text — no options, and its create action carries no
-  `dropdownItems`). Per absent field the engine emits one
+  coerce); then `Coord`: Board PR, Local, Dep Mgr (born board-side outside
+  the engine, so its create action carries the LIVE option ids verbatim —
+  never cf259 mints); then the two TEXT fields `PRs` and `Variant` (no
+  options, and their create actions carry no `dropdownItems`). Per absent
+  field the engine emits one
   `create_custom_field` carrying its option list — dropdowns only; the text
   field's action carries no `settings` payload (`create_custom_field` takes
   it as optional, `{}` for non-dropdowns); per present DROPDOWN field whose
   stored `settings.dropdownItems` differ it emits one
   `custom_field_options_drift`, which is **HUMAN-EXECUTED**: a dropdown's
-  options are final at creation through the sanctioned surface — `dev-boards`
-  registers no field-update or delete verb — so drift is reported and never
-  applicable. The text fields grade PRESENCE only — they carry no options to
-  drift.
+  options were final at creation through the older sanctioned surface; the
+  AD-376 wekan-mcp verbs (rename / replace-options / delete) close that gap
+  once their deploy chain lands, and until then the drift is reported for
+  the owner/raw-REST leg. The text fields grade PRESENCE only — they carry
+  no options to drift.
   Fields match by NAME, case-insensitively, and the engine never renames,
   retypes or deletes a field it does not recognize: a human-spelled near-miss
   keeps its spelling and a board field outside the roster is left alone.

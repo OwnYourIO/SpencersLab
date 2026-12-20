@@ -16,6 +16,13 @@
 # HOLDing byte-present, the name-keyed law (no label id, RESEARCH_LABEL only),
 # and the AGENTS.md agent-board bullet's creation-time-duty clause (T5 parity).
 #
+# AD-383 extension (B12): the owner ruling Q8 read-shape CONVERGE — ONE
+# `read *` allow directly after the `* * deny` baseline with the *.env/*.env.*
+# read denies AFTER it (the D12/OQ8 ordering law), replacing the four
+# enumerated read rows; the write posture is untouched. B12 walks the block
+# with last-match-wins and grades each probe path's effect. DESIGNED RED
+# until C08 dev lands the converge.
+#
 # AD-351 C03 extension (B1 re-pin + B9-B11): the agent-board authority package
 # — B1's census gains the ruled session-API spawn rows (post /api/session* +
 # post /api/session/*) and the read-only pipeline_status row, and bans
@@ -33,7 +40,7 @@
 # Offline-deterministic: pure tree/parse + text pins.
 #
 # Usage:
-#   bash tests/agent-board/surface.sh            # B1..B11
+#   bash tests/agent-board/surface.sh            # B1..B12
 #   bash tests/agent-board/surface.sh B3         # subset
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -54,11 +61,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 11); do WANT["b$i"]=1; done
+  for i in $(seq 1 12); do WANT["b$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^b([1-9]|1[01])$ ]] || fail "unknown check id '$a' (expected B1..B11)"
+    [[ "$lc" =~ ^b([1-9]|1[0-2])$ ]] || fail "unknown check id '$a' (expected B1..B12)"
     WANT["$lc"]=1
   done
 fi
@@ -402,6 +409,61 @@ if errs:
 PY
   done
   ok "B11[AD-351 C03 AC3/Q8]: request-gated label/tick authority (Type tickable) in the Intake section; Tick-state protections HOLD for agent-board's reach (src+mirror)"
+fi
+
+# --- B12 (AD-383, owner ruling Q8): the CONVERGED read shape, evaluated -----
+# The ordered-rule walk is the contract: last match wins. The four enumerated
+# read rows are gone; ONE `read *` allow sits directly after the master deny
+# with the *.env/*.env.* read denies AFTER it; everything outside the read
+# family is untouched (the write posture is the boundary).
+if want b12; then
+  for f in "$AB" "$AB_GEN"; do
+    python3 - "$f" <<'PY' || \
+      fail "B12[AD-383 AC1/AC2]: $f does not carry the converged read shape — ONE read-star allow directly after the master deny, the env read denies after IT (D12/OQ8 ordering), the four enumerated read rows gone, and the last-match-wins walk grades every probe (read .env DENIED; read .rulesync/subagents/agent-board.md + read scripts/provision-board.py ALLOWED; edit outside charts/wekan/rules/** DENIED)"
+import fnmatch, re, sys, yaml
+path = sys.argv[1]
+text = open(path, encoding="utf8").read()
+m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+assert m, f"{path}: no frontmatter"
+fm = yaml.safe_load(m.group(1)) or {}
+perms = ((fm.get("opencode") or {}).get("permissions")) or fm.get("permissions") or []
+rows = [(str(p.get("action", "")), str(p.get("resource", "")), str(p.get("effect", ""))) for p in perms]
+
+# Structural: the master deny leads; the read family is exactly one allow.
+assert rows[0] == ("*", "*", "deny"), f"{path}: the block does not lead with the master deny: {rows[0]}"
+read_allows = [(a, r, e) for a, r, e in rows if a == "read" and e == "allow"]
+assert read_allows == [("read", "*", "allow")], f"{path}: the read-allow family is {read_allows}, want exactly [('read', '*', 'allow')] (the four enumerated rows are gone)"
+# Ordering: the env denies sit AFTER the read-allow (D12/OQ8).
+allow_idx = rows.index(("read", "*", "allow"))
+env_deny_idx = [i for i, (a, r, e) in enumerate(rows) if a == "read" and e == "deny" and r in ("*.env", "*.env.*")]
+assert len(env_deny_idx) >= 2, f"{path}: the *.env/*.env.* read denies are not both present: {env_deny_idx}"
+assert all(i > allow_idx for i in env_deny_idx), f"{path}: an env deny sits BEFORE the read-allow — the ordering law (D12/OQ8) died"
+
+# Evaluation walk: last match wins; `*` spans `/` (permissions.md flat-matcher law).
+def verdict(action, resource):
+    eff = "deny"
+    for a, r, e in rows:
+        if a == action and fnmatch.fnmatch(resource, r):
+            eff = e
+    return eff
+
+probes = [
+    ("read", ".env", "deny"),
+    ("read", "sub/dir/secrets.env", "deny"),
+    ("read", "nested.env", "deny"),
+    ("read", ".rulesync/subagents/agent-board.md", "allow"),
+    ("read", "scripts/provision-board.py", "allow"),
+    ("read", "AGENTS.md", "allow"),
+    ("edit", "charts/wekan/rules/x.md", "allow"),
+    ("edit", "charts/other/values.yaml", "deny"),
+    ("edit", ".rulesync/subagents/agent-board.md", "deny"),
+]
+for action, resource, want_eff in probes:
+    got = verdict(action, resource)
+    assert got == want_eff, f"{path}: {action} {resource} grades '{got}', want '{want_eff}' (last-match-wins walk)"
+PY
+  done
+  ok "B12[AD-383 AC1/AC2]: converged read shape — structure (one read-allow, env denies after) + last-match-wins probes on source AND mirror"
 fi
 
 printf 'PASS: agent-board checks (%d ok)\n' "$checks"

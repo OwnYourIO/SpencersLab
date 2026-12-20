@@ -121,11 +121,11 @@ FEATURE5=".agents/plans/2026/2026-10-cf-58-feat-standalone-agent-merge"
 RULES_SRC=".rulesync/rules/overview.md"
 
 SKILL_SRC=".rulesync/skills/boards/SKILL.md"
-AGENT_SRC=".rulesync/subagents/agent-board-coord-local.md"   # Q-A retired the alias
+AGENT_SRC=".rulesync/subagents/agent-local-coord.md"   # Q-A retired the alias
 CMD_SRC=".rulesync/commands/pipeline-boards.md"
 PERM_SRC=".rulesync/skills/agents-sync/references/permissions.md"
 SKILL_GEN=".opencode/skills/boards/SKILL.md"
-AGENT_GEN=".opencode/agents/agent-board-coord-local.md"
+AGENT_GEN=".opencode/agents/agent-local-coord.md"
 CMD_GEN=".opencode/commands/pipeline-boards.md"
 PERM_GEN=".opencode/skills/agents-sync/references/permissions.md"
 
@@ -335,8 +335,8 @@ assert m, "no YAML frontmatter"
 fm = yaml.safe_load(m.group(1))
 perms = fm.get("permissions") or []
 errs = []
-if fm.get("name") != "agent-board-coord-local":
-    errs.append(f"name is {fm.get('name')!r}, want agent-board-coord-local (Q-A)")
+if fm.get("name") != "agent-local-coord":
+    errs.append(f"name is {fm.get('name')!r}, want agent-local-coord (Q-A)")
 if fm.get("mode") != "primary":
     errs.append(f"mode is {fm.get('mode')!r}, want primary")
 color = fm.get("color")
@@ -407,7 +407,7 @@ if os.path.exists(".rulesync/subagents/agent-dep-mgr.md"):
 # regenerate — before C04 the wave stays green.
 src_txt = ""
 try:
-    src_txt = open(".rulesync/subagents/agent-board-coord-local.md").read()
+    src_txt = open(".rulesync/subagents/agent-local-coord.md").read()
 except OSError:
     pass
 # AD-296 C03: the second implementer is the standalone `dev` (owner ruling Q3)
@@ -437,9 +437,9 @@ edits = [p.get("resource") for p in perms if p.get("action") == "edit"]
 # AD-273 C01 (2026-12-15): the coord write-scope widening adds the QUESTIONS.md
 # ledger grant to every coord variant (five -> six here); same exact-enumeration
 # law — re-pin to the contract, never to a tree snapshot.
-want_edits = sorted([".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md", ".agents/plans/**/QUESTIONS.md", ".agents/plans/**/CARD*.yaml", "charts/wekan/rules/**"])
+want_edits = sorted([".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md", ".agents/plans/**/QUESTIONS.md", ".agents/plans/**/CARD*.yaml", "charts/wekan/rules/**", ".agents/worktrees/**"])  # the seventh row: AD-380 C05's worktree-confinement DENY (DECISIONS D6 — read+edit deny rows, ordered after the read-* family, outside the byte-frozen floor)
 if sorted(edits) != want_edits:
-    errs.append(f"edit allows are {edits}, want ONLY the five plan-state + dump files plus the cf-196 rules-artifact file")
+    errs.append(f"edit rows are {edits}, want ONLY the five plan-state + dump files plus the cf-196 rules-artifact allow plus the AD-380 C05 worktree-confinement deny")
 if errs:
     print("; ".join(errs))
     sys.exit(1)
@@ -474,9 +474,9 @@ PY
     if out=$(python3 "$TMP/c2perm.py" "$TMP/c2-nocard.md" 2>&1); then
       fail "c2 control: removing the CARD*.yaml row passed the exact edit enumeration — the guard matches whatever is present (the count is the point)"
     fi
-    case "$out" in *"edit allows are"*) ;; *) fail "c2 control: the removed-row mutant reddened for the wrong reason ($out) — the pin must name the edit enumeration" ;; esac
+    case "$out" in *"edit rows are"*) ;; *) fail "c2 control: the removed-row mutant reddened for the wrong reason ($out) — the pin must name the edit enumeration" ;; esac
   fi
-  ok "c2: generated agent frontmatter (name, distinct color, question + dev-boards* allows, NO broad dev* (D21), the era-gated subagent roster — eight with cf-106 C04's code slot, FIVE edit allows: the three plan-state files + the cf-140 C05 CARD*.yaml dump row + the cf-196 C02 charts/wekan/rules/** rules-artifact file (exact enumeration; the removal control reddens))"
+  ok "c2: generated agent frontmatter (name, distinct color, question + dev-boards* allows, NO broad dev* (D21), the era-gated subagent roster — eight with cf-106 C04's code slot, SEVEN edit rows: the three plan-state files + the cf-140 C05 CARD*.yaml dump row + the cf-196 C02 charts/wekan/rules/** rules-artifact file + the AD-380 C05 .agents/worktrees/** confinement deny (exact enumeration; the removal control reddens))"
 
   # cf-58 C02/C03 re-pin: the PORT_REF frozen-permission-walk (the second
   # arm of this check) is RETIRED — the sanctioned delta grew from "the two
@@ -596,7 +596,7 @@ if want c5; then
   cmd_gen_op=$(awk '/^agent:/ {print $2; exit}' "$CMD_GEN")
   case "$cmd_gen_op" in
     agent-board-coord-pr) : ;;
-    agent-board-coord-local) printf 'skip: %s\n' "c5[PR-flip lag]: $CMD_GEN still targets 'agent-board-coord-local' — the flip's regenerate carries it to -pr" >&2 ;;
+    agent-local-coord) printf 'skip: %s\n' "c5[PR-flip lag]: $CMD_GEN still targets 'agent-local-coord' — the flip's regenerate carries it to -pr" >&2 ;;
     agent-board-coord) printf 'skip: %s\n' "c5[Q-A lag]: $CMD_GEN still targets 'agent-board-coord' — .opencode/commands regenerates at C06" >&2 ;;
     *) fail "c5: $CMD_GEN targets '$cmd_gen_op', neither the migrated operand nor the retired alias" ;;
   esac
@@ -613,8 +613,8 @@ if want c6; then
   for f in "$PERM_SRC" "$PERM_GEN"; do
     # Q-A renamed the matrix rows to the variant names the sources carry; a red
     # on the .opencode mirror is the pre-C06 regenerate lag (same class as S8).
-    grep -qE '^\|[[:space:]]*board-coord-local[[:space:]]*\|' "$f" \
-      || fail "c6: $f has no board-coord-local row in the role matrix (Q-A renamed the rows)"
+    grep -qE '^\|[[:space:]]*local-coord[[:space:]]*\|' "$f" \
+      || fail "c6: $f has no local-coord row in the role matrix (AD-380 renamed it from board-coord-local; Q-A renamed the rows)"
     grep -q 'dev-boards' "$f" || fail "c6: $f does not explain the dev-boards allow"
     grep -qE '^\|[[:space:]]*coord-local[[:space:]]*\|' "$f" \
       || fail "c6: $f lost the coord-local row (the matrix must stay, not be replaced)"
@@ -893,7 +893,9 @@ if want c8; then
       "$SKILL_SRC"|"$AGENT_SRC"|"$CMD_SRC"|"$PERM_SRC"|"$RULES_SRC"|\
       "$SKILL_GEN"|"$AGENT_GEN"|"$CMD_GEN"|"$PERM_GEN"|AGENTS.md|\
       containers/wekan-mcp/*|skills/wekan-api/*|tests/*|"$FEATURE"/*|\
-      "$FEATURE2"/*|"$FEATURE3"/*|"$FEATURE4"/*|scripts/*|.rulesync/commands/pipeline-boards-hourly.md|\
+      "$FEATURE2"/*|"$FEATURE3"/*|"$FEATURE4"/*|\
+      .agents/plans/2026/2026-12-ad-376-feat-mcp-board-coord-batch/*|\
+      scripts/*|.rulesync/commands/pipeline-boards-hourly.md|\
       .opencode/commands/pipeline-boards-hourly.md|\
       .rulesync/subagents/agent-coord.md|.opencode/agents/agent-coord.md|\
       .rulesync/skills/pipeline-kickoff/SKILL.md|.opencode/skills/pipeline-kickoff/SKILL.md|\
@@ -1489,7 +1491,7 @@ if bad:
 PY
   done
   # Q-A (2026-12-11): the board-coord family is the -local and -pr variants.
-  for f in .rulesync/subagents/agent-board-coord-local.md .opencode/agents/agent-board-coord-local.md \
+  for f in .rulesync/subagents/agent-local-coord.md .opencode/agents/agent-local-coord.md \
            .rulesync/subagents/agent-board-coord-pr.md .opencode/agents/agent-board-coord-pr.md \
            .rulesync/commands/pipeline-boards.md .opencode/commands/pipeline-boards.md \
            .rulesync/commands/pipeline-boards-pr.md .opencode/commands/pipeline-boards-pr.md; do
@@ -1558,8 +1560,8 @@ fi
 CF85_SKILL=("$SKILL_SRC" "$SKILL_GEN")
 CF85_SURF=(
   "$SKILL_SRC" "$SKILL_GEN"
-  .rulesync/subagents/agent-board-coord-local.md .rulesync/subagents/agent-board-coord-pr.md
-  .opencode/agents/agent-board-coord-local.md .opencode/agents/agent-board-coord-pr.md
+  .rulesync/subagents/agent-local-coord.md .rulesync/subagents/agent-board-coord-pr.md
+  .opencode/agents/agent-local-coord.md .opencode/agents/agent-board-coord-pr.md
   "$CMD_SRC" .rulesync/commands/pipeline-boards-pr.md
   "$CMD_GEN" .opencode/commands/pipeline-boards-pr.md
 )
@@ -1570,8 +1572,9 @@ if want c19; then
   cat >"$TMP/roster2.py" <<'PY'
 # The AD-296 C04 roster doctrine (re-pinned from cf-259 Q11's FIFTEEN by the
 # C04 field work): the Board-facts `Custom fields:` bullet counts exactly
-# FOURTEEN agent-facing fields — `Sessions` + `PRs` named IN FULL as the only
-# agent-writable ones, the twelve owner-set dropdowns named BY REFERENCE to
+# SIXTEEN agent-facing fields — `Sessions` + `PRs` named IN FULL as the only
+# agent-writable ones (Variant rides as the board-side text field), the
+# thirteen owner-set dropdowns named BY REFERENCE to
 # CUSTOM_FIELD_SPEC (never a second option list pasted into prose).
 import re, sys
 text = open(sys.argv[1], encoding="utf8").read()
@@ -1582,13 +1585,13 @@ bullet = m.group(1)
 counts = [c.lower() for c in re.findall(
     r"\bexactly\s+(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
     r"thirteen|fourteen|fifteen|sixteen|1|2|3|4|5|13|14|15|16)\b", bullet, re.I)]
-if counts != ["fourteen"] and counts != ["14"]:
-    print(f"the roster counts {counts or 'nothing'} — AD-296 C04 rules exactly FOURTEEN fields (Sessions + PRs + the twelve dropdowns)"); sys.exit(1)
+if counts != ["sixteen"] and counts != ["16"]:
+    print(f"the roster counts {counts or 'nothing'} — AD-377 C02 rules exactly SIXTEEN fields (Sessions + PRs + Variant + the thirteen dropdowns)"); sys.exit(1)
 missing = [f for f in ("`Sessions`", "`PRs`") if f not in bullet]
 if missing:
     print(f"the roster bullet does not name {missing} — the two agent-writable fields stay named in full"); sys.exit(1)
 if "CUSTOM_FIELD_SPEC" not in bullet:
-    print("the roster bullet does not cite CUSTOM_FIELD_SPEC — the twelve dropdowns are named BY REFERENCE, never retyped"); sys.exit(1)
+    print("the roster bullet does not cite CUSTOM_FIELD_SPEC — the thirteen dropdowns are named BY REFERENCE, never retyped"); sys.exit(1)
 if re.search(r"Default,\s*Easy|dropdownItems", bullet):
     print("the roster bullet pastes an option list — options live in CUSTOM_FIELD_SPEC alone (C04: never a second option list)"); sys.exit(1)
 sys.exit(0)
@@ -1601,11 +1604,11 @@ m = re.search(r"(?m)^[ \t]*[-*][ \t]+Custom fields:.*$", text)
 assert m, f"{src}: no roster line to mutate (harness fault)"
 line = m.group(0)
 if defect == "count_one":
-    new = re.sub(r"exactly\s+(TWO|FOURTEEN|14)", "exactly one", line, flags=re.I)
+    new = re.sub(r"exactly\s+(SIXTEEN|16|FOURTEEN|14)", "exactly one", line, flags=re.I)
 elif defect == "count_fifteen":
-    new = re.sub(r"exactly\s+(TWO|FOURTEEN|14)", "exactly fifteen", line, flags=re.I)
-elif defect == "count_sixteen":
-    new = re.sub(r"exactly\s+(TWO|FOURTEEN|14)", "exactly sixteen", line, flags=re.I)
+    new = re.sub(r"exactly\s+(SIXTEEN|16|FOURTEEN|14)", "exactly fifteen", line, flags=re.I)
+elif defect == "count_fourteen":
+    new = re.sub(r"exactly\s+(SIXTEEN|16|FOURTEEN|14)", "exactly fourteen", line, flags=re.I)
 elif defect == "drop_prs":
     new = line.replace("`PRs`", "`Pull requests`")
 elif defect == "drop_sessions":
@@ -1613,9 +1616,9 @@ elif defect == "drop_sessions":
 elif defect == "drop_spec":
     new = line.replace("CUSTOM_FIELD_SPEC", "the engine spec")
 elif defect == "pasted_options":
-    new = line.replace("CUSTOM_FIELD_SPEC", "CUSTOM_FIELD_SPEC (Difficulty: Default, Easy, Hard, Small, Medium, Large; ...)")
+    new = line.replace("CUSTOM_FIELD_SPEC", "CUSTOM_FIELD_SPEC (Model Map: Default, Easy, Hard, Fast; ...)")
 elif defect == "lower":
-    new = re.sub(r"exactly\s+(TWO|FOURTEEN|14)", "exactly fourteen", line, flags=re.I)
+    new = re.sub(r"exactly\s+(SIXTEEN|16|FOURTEEN|14)", "exactly sixteen", line, flags=re.I)
 else:
     raise SystemExit(f"unknown defect '{defect}'")
 assert new != line, f"the '{defect}' mutation changed nothing — the roster anchor moved (harness fault)"
@@ -1625,21 +1628,21 @@ PY
   # checker, every one-defect copy must FAIL — runnable at HEAD (the live
   # bullet is still the TWO-field generation, so the live pin reddens first).
   cat >"$TMP/roster-fabricated-good.md" <<'MD'
-- Custom fields: exactly FOURTEEN board-level fields — `Sessions` (text) and `PRs` (text) are the only agent-writable ones; the twelve owner-set dropdowns are the `CUSTOM_FIELD_SPEC` roster in `scripts/provision-board.py` (never a second option list here). Resolved by name with `list_custom_fields`.
+- Custom fields: exactly SIXTEEN board-level fields — `Sessions` (text), `PRs` (text) and the board-side `Variant` (text) are the agent-facing trio; the thirteen owner-set dropdowns are the `CUSTOM_FIELD_SPEC` roster in `scripts/provision-board.py` (never a second option list here). Resolved by name with `list_custom_fields`.
 MD
   python3 "$TMP/roster2.py" "$TMP/roster-fabricated-good.md" \
-    || fail "c19 control: the fabricated FOURTEEN-field bullet failed the roster checker — the checker is broken"
-  for defect in count_one count_fifteen count_sixteen drop_prs drop_sessions drop_spec pasted_options; do
+    || fail "c19 control: the fabricated SIXTEEN-field bullet failed the roster checker — the checker is broken"
+  for defect in count_one count_fifteen count_fourteen drop_prs drop_sessions drop_spec pasted_options; do
     python3 - "$TMP/roster-fabricated-good.md" "$TMP" "$defect" <<'PY'
 import re, sys
 src, outdir, defect = sys.argv[1], sys.argv[2], sys.argv[3]
 text = open(src, encoding="utf8").read()
 if defect == "count_one":
-    new = text.replace("exactly FOURTEEN", "exactly one")
+    new = text.replace("exactly SIXTEEN", "exactly one")
 elif defect == "count_fifteen":
-    new = text.replace("exactly FOURTEEN", "exactly fifteen")
-elif defect == "count_sixteen":
-    new = text.replace("exactly FOURTEEN", "exactly sixteen")
+    new = text.replace("exactly SIXTEEN", "exactly fifteen")
+elif defect == "count_fourteen":
+    new = text.replace("exactly SIXTEEN", "exactly fourteen")
 elif defect == "drop_prs":
     new = text.replace("`PRs`", "`Pull requests`")
 elif defect == "drop_sessions":
@@ -1647,7 +1650,7 @@ elif defect == "drop_sessions":
 elif defect == "drop_spec":
     new = text.replace("CUSTOM_FIELD_SPEC", "the engine spec")
 elif defect == "pasted_options":
-    new = text.replace("never a second option list here", "Difficulty: Default, Easy, Hard, Small, Medium, Large")
+    new = text.replace("never a second option list here", "Model Map: Default, Easy, Hard, Fast")
 assert new != text, f"the '{defect}' mutation changed nothing"
 open(f"{outdir}/roster-fab-{defect}.md", "w", encoding="utf8").write(new)
 PY
@@ -1702,12 +1705,12 @@ PY
     # (one fabricated copy per count), and so does a bullet that drops either
     # field's name.
     python3 "$TMP/roster2.py" "$f" \
-      || fail "c19[AC3, re-pinned AD-296 C04]: $f's Custom-fields roster is not the fourteen-field doctrine (Sessions + PRs in full + the twelve dropdowns by CUSTOM_FIELD_SPEC reference) — reason above"
-    for defect in count_one count_fifteen count_sixteen drop_prs drop_sessions; do
+      || fail "c19[AC3, re-pinned AD-377 C02]: $f's Custom-fields roster is not the sixteen-field doctrine (Sessions + PRs in full + Variant + the thirteen dropdowns by CUSTOM_FIELD_SPEC reference) — reason above"
+    for defect in count_one count_fifteen count_fourteen drop_prs drop_sessions; do
       python3 "$TMP/roster_mutate.py" "$f" "$TMP" "$defect" \
         || fail "c19 control: could not fabricate the '$defect' roster from $f (harness fault)"
       python3 "$TMP/roster2.py" "$TMP/roster-$defect.md" >/dev/null 2>&1 \
-        && fail "c19 control: a fabricated roster carrying the '$defect' defect PASSED the fourteen-field pin — the guard is inert (fix the checker, never the doctrine)"
+        && fail "c19 control: a fabricated roster carrying the '$defect' defect PASSED the sixteen-field pin — the guard is inert (fix the checker, never the doctrine)"
     done
     # Satisfiability both ways: the ruled roster written in lower case must
     # still pass (fabricated good bullet — the live file is the TWO generation
@@ -1731,7 +1734,7 @@ PY
   done
   # AC7: the one-commit rule — every variant carries the same write-back
   # sentence. Q-A retired the alias, so the set is the two variants.
-  if ! python3 - .rulesync/subagents/agent-board-coord-local.md .rulesync/subagents/agent-board-coord-pr.md <<'PY'
+  if ! python3 - .rulesync/subagents/agent-local-coord.md .rulesync/subagents/agent-board-coord-pr.md <<'PY'
 import sys
 sets = []
 for p in sys.argv[1:3]:
@@ -1750,7 +1753,7 @@ PY
   # mirror drift; this names the needle whose count must match).
   for pair in "$SKILL_SRC|$SKILL_GEN" "$CMD_SRC|$CMD_GEN" \
               ".rulesync/commands/pipeline-boards-pr.md|.opencode/commands/pipeline-boards-pr.md" \
-              ".rulesync/subagents/agent-board-coord-local.md|.opencode/agents/agent-board-coord-local.md" \
+              ".rulesync/subagents/agent-local-coord.md|.opencode/agents/agent-local-coord.md" \
               ".rulesync/subagents/agent-board-coord-pr.md|.opencode/agents/agent-board-coord-pr.md" \
               "$RULES_SRC|AGENTS.md"; do
     src=${pair%|*}; gen=${pair#*|}
@@ -1948,7 +1951,7 @@ if want c20; then
   # alongside their sources, so the coord mirror set is the four variants.
   for f in .opencode/agents/agent-coord-local.md \
            .opencode/agents/agent-coord-pr.md \
-           .opencode/agents/agent-board-coord-local.md \
+           .opencode/agents/agent-local-coord.md \
            .opencode/agents/agent-board-coord-pr.md; do
     for row in 'ls' 'ls \*' 'pwd' 'pwd \*'; do
       c=$(grep -cE "^[[:space:]]+resource: ${row}$" "$f" || true)
@@ -2419,7 +2422,7 @@ if want c26; then
   # Q-A (owner ruling 2026-12-11): the coord family is the four variants.
   COORD4=(.rulesync/subagents/agent-coord-local.md
           .rulesync/subagents/agent-coord-pr.md
-          .rulesync/subagents/agent-board-coord-local.md
+          .rulesync/subagents/agent-local-coord.md
           .rulesync/subagents/agent-board-coord-pr.md)
   cat >"$TMP/parsed.py" <<'PY'
 # Parsed permission-list equality source<->mirror (dict + order — the honest
@@ -2462,8 +2465,14 @@ PY
   # explicit absence pins above.
   n_coord=$(ls "${COORD4[@]}" 2>/dev/null | wc -l)
   [ "$n_coord" -eq 4 ] || fail "c26[C02 AC1, Q-A re-pin]: the coord family counts $n_coord, want the family held at four variants (the aliases are retired; nothing else joins)"
-  n_boardfam=$(ls .rulesync/subagents/agent-board*.md 2>/dev/null | wc -l)
-  [ "$n_boardfam" -eq 3 ] || fail "c26[cf-140 C17 Q-B + Q-A re-pin]: the board-agent tree counts $n_boardfam, want the final THREE (the collector + the two board-coord variants — the dispatcher's name retired at Q-B, the alias's at Q-A)"
+  # AD-380 C05 (8c554d802): the converted source (agent-local-coord.md) no
+  # longer matches the agent-board* glob — the family is counted as the
+  # explicit three-member set (collector + the converted coord + the -pr
+  # variant), and the glob's teeth survive as the resurrection guard below
+  # (any agent-board* source OUTSIDE the set reddens).
+  n_boardfam=$(ls .rulesync/subagents/agent-board.md .rulesync/subagents/agent-local-coord.md .rulesync/subagents/agent-board-coord-pr.md 2>/dev/null | wc -l)
+  n_stray=$(ls .rulesync/subagents/agent-board*.md 2>/dev/null | grep -vE 'agent-board(-coord-pr)?\.md$' | wc -l || true)  # the || true: a fully-filtered grep exits 1 and pipefail would take the arm down (set -e)
+  [ "$n_boardfam" -eq 3 ] && [ "$n_stray" -eq 0 ] || fail "c26[cf-140 C17 Q-B + Q-A re-pin + AD-380]: the board-agent tree counts $n_boardfam (+$n_stray stray agent-board* sources), want the final THREE (the collector + agent-local-coord + agent-board-coord-pr — the dispatcher's name retired at Q-B, the alias's at Q-A, the converted coord renamed by AD-380)"
   # The collector shape check. cf-140 D2 froze agent-board.md byte-identical to
   # base (a pure collector: no write grant, no shape drift). cf-196 C02 grants the
   # whole board family — agent-board included — the scoped `edit charts/wekan/rules/**`
@@ -2514,10 +2523,20 @@ expected = perms_b_pre[:den + 1] + [GRANT] + perms_b_pre[den + 1:]
 # all sanctioned; the content law lives in tests/agent-board (B1-B7). The
 # grant position, the non-description frontmatter and everything else stay
 # pinned.
+# AD-383 C08 era-exemption (owner ruling Q8, 2026-12-19): the read family
+# CONVERGED — the four enumerated read allows were replaced by ONE `read *`
+# allow with the env denies after it. Both sides are stripped of the read
+# family so the grant-position pin binds everything else; the converged
+# shape's content law lives in tests/agent-board B12 (the ordered-rule walk),
+# mirroring the C11 precedent's "content law lives elsewhere" split.
+READ_FAMILY = {("read", "*", "allow"), ("read", "*.env", "deny"), ("read", "*.env.*", "deny"),
+               ("read", ".agents/plans/**", "allow"), ("read", ".opencode/skills/**", "allow"),
+               ("read", ".agents/skills/**", "allow"), ("read", "skills/**", "allow")}
 fw = lambda rs: [r for r in rs if not (
     (r.get("action") == "skill" and "pipeline-role" in str(r.get("resource", "")))
     or (r.get("action") == "subagent" and r.get("effect") == "allow"
-        and str(r.get("resource", "")) in ("agent-explore", "agent-research")))]
+        and str(r.get("resource", "")) in ("agent-explore", "agent-research"))
+    or ((r.get("action"), str(r.get("resource", "")), r.get("effect")) in READ_FAMILY))]
 fm_c2 = {k: v for k, v in fm_c.items() if k != "description"}
 fm_b2 = {k: v for k, v in fm_b.items() if k != "description"}
 if fm_c2 != fm_b2:
@@ -2567,7 +2586,7 @@ if d < 0 or m < 0 or i < 0 or not (d < m < i):
     sys.exit(1)
 print("chain-ok")
 PY
-  for f in .rulesync/subagents/agent-board-coord-local.md .rulesync/subagents/agent-board-coord-pr.md; do
+  for f in .rulesync/subagents/agent-local-coord.md .rulesync/subagents/agent-board-coord-pr.md; do
     [ -f "$f" ] || fail "c27: $f missing (harness fault)"
     python3 "$TMP/c27chain.py" "$f" \
       || fail "c27[cf-259 C04 AC1]: $f's Card-driven-kickoff routing does not read fields -> Model(s) -> inherit in one ordered passage (designed red until C04 dev)"
@@ -2642,7 +2661,7 @@ PY
   done
   # Teeth: a one-sided edit (the chain sentence in local only) must redden the
   # shared-row parity leg.
-  python3 - .rulesync/subagents/agent-board-coord-local.md "$TMP/c29-oneway.md" <<'PY'
+  python3 - .rulesync/subagents/agent-local-coord.md "$TMP/c29-oneway.md" <<'PY'
 import sys
 text = open(sys.argv[1], encoding="utf-8").read()
 open(sys.argv[2], "w", encoding="utf-8").write(text.replace("pipeline_claim", "pipeline_claim.PLANT", 1))
@@ -2659,7 +2678,7 @@ if want c30; then
   # Source↔mirror needle parity for the NEW sentences: a mirror-only hand-edit
   # cannot pass (generate --check itself is the suite-level arm's leg).
   for pair in ".rulesync/skills/boards/SKILL.md|.opencode/skills/boards/SKILL.md" \
-              ".rulesync/subagents/agent-board-coord-local.md|.opencode/agents/agent-board-coord-local.md" \
+              ".rulesync/subagents/agent-local-coord.md|.opencode/agents/agent-local-coord.md" \
               ".rulesync/subagents/agent-board-coord-pr.md|.opencode/agents/agent-board-coord-pr.md"; do
     IFS='|' read -r s g <<<"$pair"
     [ -f "$s" ] && [ -f "$g" ] || fail "c30: pair incomplete ($s / $g)"

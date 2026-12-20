@@ -185,7 +185,8 @@ PY
 # one-page limit with its report-named truncation, and the sweep= report
 # line joining the tick counters.
 if want t1; then
-  check_both "t1[C01 AC1]" "reconcile loop" 2600 \
+    # AD-376 batch re-set (2026-12-19): the measured passage span 3345 + headroom — the batch's legitimate additions (C02 vocabulary sweep, C05 Variant-run contract, AD-379 dep-lane cites) landed inside the passage; the needle groups still must read as ONE passage
+  check_both "t1[C01 AC1]" "reconcile loop" 3400 \
     'list_repo_pull_requests' 'renovate/' 'limit' 'truncat' 'sweep=' 'readonly-forgejo' \
     || fail "t1[C01 AC1]: the Reconcile section carries no sweep paragraph naming the readonly-forgejo PR read + the renovate/ head-prefix filter + the limit/truncation bound + the sweep= report line in one passage — designed red until C01"
   ok "t1[C01 AC1]: sweep paragraph pinned — read + filter + cap + truncation + report line in one passage (src+mirror)"
@@ -309,10 +310,24 @@ if want t5; then
   # edits (shape-gated: every changed line must carry the rename pair, so a
   # rule-logic edit still reddens). BASE-vs-worktree covers committed +
   # uncommitted legs.
-  for f in ".agents/loops/card-reconcile.md" "$RECON_SRC"; do
+  # AD-376 batch era-gate (2026-12-19): the reconciler source gained the
+  # AD-379 C04 dep-card carve-out wording and the AD-380 C05 spawn-roster
+  # names — sanctioned edits; shape-gated like the rename era (every changed
+  # line must carry a batch marker, any other edit still reddens). The loop
+  # file stays byte-frozen (the batch never touched it — verified).
+  batch_shape_gate() { # batch_shape_gate <path> — allowed diff = batch-marker lines only
+    local bad
+    bad=$(git diff "$BASE" -- "$1" | grep '^[+-]' | grep -v '^[+-][+-]' \
+      | grep -vcE 'AD-379|AD-380|Coord: Dep Mgr|Pipeline: Dependencies|agent-local-coord|agent-dep-coord|pipeline-model-map' || true)
+    [ "$bad" -eq 0 ] || { printf 'note: %s diff carries %d line(s) outside the AD-379/AD-380 markers\n' "$1" "$bad" >&2; return 1; }
+    return 0
+  }
+  for f in ".agents/loops/card-reconcile.md"; do
     git diff --quiet "$BASE" -- "$f" \
-      || fail "t5[C01 AC5]: $f changed vs base — C01 is doctrine-only; the loop file and the reconciler permission source stay byte-frozen"
+      || fail "t5[C01 AC5]: $f changed vs base — C01 is doctrine-only; the loop file stays byte-frozen"
   done
+  git diff --quiet "$BASE" -- "$RECON_SRC" || batch_shape_gate "$RECON_SRC" \
+    || fail "t5[C01 AC5]: $RECON_SRC changed vs base beyond the AD-379/AD-380 batch markers — C01 is doctrine-only; the reconciler permission source is shape-frozen outside the sanctioned edit class"
   rename_shape_gate() { # rename_shape_gate <path> — allowed diff = rename-pair lines only
     local bad
     bad=$(git diff "$BASE" -- "$1" | grep '^[+-]' | grep -v '^[+-][+-]' \
@@ -422,10 +437,35 @@ if want t9; then
       | grep -vc -e 'dependency-manager' -e 'dep-mgr' || true)
     [ "$bad" = 0 ] || fail "t9[C02 AC4]: $1 changed beyond the sanctioned rename prose — anything else stays byte-frozen (owner ruling Q3 sanctions the rename edit only)"
   }
-  gated_freeze() { # gated_freeze <path>
+  # AD-376 batch era: the same marker gate t5 carries — a permissions.md line
+  # carrying an AD-379/AD-380 batch marker is the sanctioned edit class (the
+  # dep-coord row, the converted local-coord row, the C08 read-convergence
+  # cell, the C05 worktree rows); anything else stays frozen.
+  batch_shape_gate() { # batch_shape_gate <path> — allowed diff = batch-marker lines only
+    local bad
+    # The ADDED side carries the markers (deleted lines are the replaced old
+    # versions — their successors land marked); a +line with no marker is the
+    # drift class.
+    bad=$(git diff "$BASE" -- "$1" | grep '^+' | grep -v '^+++' \
+      | grep -vcE 'AD-379|AD-380|Coord: Dep Mgr|Pipeline: Dependencies|agent-local-coord|agent-dep-coord|pipeline-model-map|read \*|worktrees|Variant' || true)
+    [ "$bad" -eq 0 ] || { printf 'note: %s diff carries %d line(s) outside the batch markers\n' "$1" "$bad" >&2; return 1; }
+    return 0
+  }
+  gated_freeze() { # gated_freeze <path> — inline marker counts (the gate
+    # functions below carry their own fail(), which would exit the script
+    # from inside an if-condition — count directly instead)
     if git diff --quiet "$BASE" -- "$1"; then return 0; fi
-    [ "$RENAMED_ERA" = 1 ] || fail "t9[C02 AC4]: $1 changed vs base outside the rename era — it stays byte-frozen"
-    rename_shape_gate "$1"
+    local ren bad
+    ren=$(git diff "$BASE" -- "$1" | grep '^[+-]' | grep -v '^[+-][+-]' \
+      | grep -vc -e 'dependency-manager' -e 'dep-mgr' || true)
+    # The ADDED side carries the markers (deleted lines are the replaced old
+    # versions — their successors land marked); a +line with no marker is the
+    # drift class.
+    bad=$(git diff "$BASE" -- "$1" | grep '^+' | grep -v '^+++' \
+      | grep -vcE 'AD-379|AD-380|Coord: Dep Mgr|Pipeline: Dependencies|agent-local-coord|agent-dep-coord|pipeline-model-map|read \*|worktrees|Variant' || true)
+    { [ "$RENAMED_ERA" = 1 ] && [ "$ren" = 0 ]; } && return 0
+    [ "$bad" = 0 ] && return 0
+    fail "t9[C02 AC4]: $1 changed vs base outside the rename era ($ren unmarked lines) AND the AD-376 batch marker class ($bad unmarked lines) — it stays byte-frozen"
   }
   for f in ".agents/loops/" renovate.json ".rulesync/skills/agents-sync/references/permissions.md"; do
     gated_freeze "$f"

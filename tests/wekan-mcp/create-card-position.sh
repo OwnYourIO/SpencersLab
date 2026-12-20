@@ -92,7 +92,7 @@ OQ1_DEFAULT="top"
 # brings the writes to 24. Same dated two-cause attribution style as
 # preload-folds.sh a0 (AD-193 DECISIONS D4). AD-296 C14 then adds the
 # attachment trio (+2 reads, +1 write) -> 22/25/47.
-REG_EXPECT="22 25 47"
+REG_EXPECT="22 28 50"  # AD-376 C01 absorb: the custom-field trio joins the write side
 # The evidence stamp C02 owes this change: house spelling plus this change's
 # month. A live stamp would claim the deployed build already accepts the argument.
 STAMP_DATE="2026-12"
@@ -1105,8 +1105,9 @@ if want t2; then
   read -r reads writes total <<<"$counts"
   # AD-193 + AD-296 C14 end state: the registry's write side is 25
   # (delete_checklist + the attachment trio's upload verb).
-  [ "$writes" -eq 25 ] \
-    || fail "t2: the _write_tool-decorated count is $writes, expected 25 — the write side moved beyond the merged end state (C01 AC2 + AD-193 + AD-296 C14)"
+  # AD-376 C01 absorb: the custom-field trio joins the write side (25 -> 28).
+  [ "$writes" -eq 28 ] \
+    || fail "t2: the _write_tool-decorated count is $writes, expected 28 — the write side moved beyond the merged end state (C01 AC2 + AD-193 + AD-296 C14 + AD-376 C01)"
   ok "t2: registry still $REG_EXPECT ($reads reads + $writes writes) — @mcp.tool and _write_tool counts unmoved by the new argument (C01 AC2)"
 fi
 

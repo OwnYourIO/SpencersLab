@@ -4,6 +4,28 @@
 // sibling leg.
 import { CANONICAL_HEADER, DEFAULT_ENABLED, FETCH_TIMEOUT_MS, MCP_SERVER_KEY, isBoardCoordAgent } from "./core.ts";
 
+// AD-381 C06 (owner ruling Q9): the every-message block. The once-mark's
+// SUPPRESSION leg is dead for board-coord-class agents — the expanded block
+// rides EVERY prompt — while the mark keeps its other duties: the
+// header-scan belt (mark-without-inject, below) and the write-before-fetch
+// record. The last-good cache is the degrade-to-last-good carrier: a failed
+// or over-budget fetch on a later prompt injects the last successfully
+// fetched block, never an empty or blocking prompt (a throwing prompt hook
+// blocks admission outright). The cache is process-local (module scope) and
+// capped — the mark is no longer a suppression state for injection (Q9),
+// only for the record duties above.
+const LAST_GOOD_CAP = 64;
+const lastGoodBlocks = new Map<string, string>();
+
+function rememberLastGood(sessionID: string, block: string): void {
+  lastGoodBlocks.set(sessionID, block);
+  while (lastGoodBlocks.size > LAST_GOOD_CAP) {
+    const oldest = lastGoodBlocks.keys().next().value;
+    if (oldest === undefined) break;
+    lastGoodBlocks.delete(oldest);
+  }
+}
+
 // The claim-time card-details leg is RETIRED here, not migrated: the claim
 // belong out of tool answers (RV §4.1), so the tool-hook on the claim tool,
 // its 12 s budget, its field-shape tolerance and its block formatter all die
@@ -23,7 +45,8 @@ function oneLine(value: any): string {
 // id, log is the degrade line, fetchTimeoutMs overrides the admission budget
 // (tests), once is the C03 filesystem mark adapter { write, read } — NO
 // in-memory fallback: a missing once degrades with one line and does not
-// inject, the mark is the ONLY suppression state.
+// inject (the adapter stays the wiring gate + record surface; since AD-381
+// C06 the mark no longer gates injection — Q9 killed its suppression leg).
 export function createPromptHandler(deps: any, opts: any = {}) {
   const enabled = opts?.enabled ?? DEFAULT_ENABLED;
   const safeLog = (message: string): void => {
@@ -67,23 +90,36 @@ export function createPromptHandler(deps: any, opts: any = {}) {
         await once.write(sessionID);
         return;
       }
-      const seen = await once.read(sessionID);
-      if (seen != null) return; // no-TTL mark: a mark of any age suppresses
 
-      // Write BEFORE fetch: a failed or hanging attempt still consumes the
-      // mark — re-firing the fetch on every later prompt of a degraded run
-      // would pay the admission budget repeatedly for a block the run can
-      // resolve itself (absence is designed-normal).
+      // Write BEFORE fetch (the mark's record duty survives Q9 even though
+      // its suppression leg died): a failed or hanging attempt still consumes
+      // the mark. AD-381 C06: there is NO suppression read here any more —
+      // the expanded block rides every prompt for this class (owner ruling
+      // Q9), so each prompt pays the fetch budget by design, and the
+      // degrade-to-last-good cache below is what keeps a degraded run cheap.
       await once.write(sessionID);
-      const block = await withinBudget(
-        Promise.resolve(deps.resolve(MCP_SERVER_KEY)),
-        deps.fetchTimeoutMs ?? FETCH_TIMEOUT_MS,
-        "prompt board context",
-      );
-      if (typeof block !== "string" || !block.startsWith(CANONICAL_HEADER)) {
+      let block: string | null = null;
+      try {
+        const fetched = await withinBudget(
+          Promise.resolve(deps.resolve(MCP_SERVER_KEY)),
+          deps.fetchTimeoutMs ?? FETCH_TIMEOUT_MS,
+          "prompt board context",
+        );
+        if (typeof fetched === "string" && fetched.startsWith(CANONICAL_HEADER)) block = fetched;
+      } catch {
+        // the fetch leg failed or overran its budget — degrade below, never
+        // throw (a throwing prompt hook blocks admission outright).
+      }
+      if (block === null) {
+        const lastGood = lastGoodBlocks.get(sessionID);
+        if (typeof lastGood === "string") {
+          event.prompt.text = `${text}\n\n${lastGood}`;
+          return;
+        }
         safeLog("board context unresolved — prompt left untouched");
         return;
       }
+      rememberLastGood(sessionID, block);
       // Append-only: rewriting the text would stale the attachment and
       // mention offsets the expanded command text may carry.
       event.prompt.text = `${text}\n\n${block}`;

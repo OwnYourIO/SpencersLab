@@ -1,0 +1,85 @@
+{
+  "feature": "2026/2026-12-ad-376-feat-mcp-board-coord-batch",
+  "plan_status": "complete",
+  "coord_session": "ses_d705444e5ffeeX7KAbWs6xlgND",
+  "test_session": "ses_d7026c625ffehls1ngyCuGld4R",
+  "pr_list": [
+    { "n": 472, "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/472", "head": "ad-376-feat-mcp-board-coord-batch", "sha": "6f16000e3", "opened_by": "test_session", "state": "open", "end_state": "title+body PATCH'd at close-out (commit 6f16000e3); 4 owner-leg boxes ride the body" }
+  ],
+  "current_wave": 1,
+  "updated_at": "2026-12-19T13:05:00-07:00",
+  "kickoff": {
+    "slug": "ad-376-feat-mcp-board-coord-batch",
+    "type": "feat",
+    "type_note": "confirmed feat by owner (batched round Q1, 2026-12-19)",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-376-feat-mcp-board-coord-batch",
+    "branch": "ad-376-feat-mcp-board-coord-batch",
+    "base_sha": "3b6d080d9ac588eb697f2d97cbc9cb8191f656b5",
+    "session_model": "not read — session record carries no model field (model-read law: reported, not guessed)",
+    "models": "inherit (provider Local, blank Model(s); pass no model anywhere) — planning tier EXPLICIT on route:plan per owner directive (DECISIONS D5)",
+    "resolved_models": {
+      "route": "inherit (default posture; plan lane named by owner ruling)",
+      "plan": "gpu-ai/qwen3.8-flash-next-radiance-tp1 (route:plan resolution target; rode by replan session ses_d70464afaffebU45M2OmlwrSea)",
+      "code": "inherited",
+      "context": "inherited"
+    },
+    "parallel_sessions": { "raw": 5, "effective": 5 },
+    "priority": { "raw": null, "class": "default", "note": "field retired AD-296" },
+    "interactive": "Async (unset default, AD-308)",
+    "card": "QaKzHfsw7KXPFNkXH (AD-376, anchor; AD-377..AD-383 unregistered under it per DECISIONS D1)",
+    "run_class": "-pr (agent-board-coord-pr)"
+  },
+  "chunks": {
+    "C01": { "status": "done", "wave": 1, "depends_on": [], "dev_rounds": 1, "review_rounds": 1, "dev_session": "ses_d70155bb0ffexr7HYEBGArmIN8", "review_session": "ses_d700dd0d0ffeRs3Z7slCCgXP8S", "commit": "2b1582e5b", "test_repair_commit": "a66607e3e", "last_verdict": "APPROVED", "handoffs": [
+      { "from": "agent-dev C01", "status": "NEEDS_INFO", "summary": "verbs implemented, t2-t7 green, registry 22/28/50 sanctioned arithmetic; NEEDS_INFO = coord routing of 3 mechanical test-lane repairs (t1 quoting bug, count-pin wave, stale delete-checklist pin) — routed back to test_session per validation-at-fault law", "commit": "2b1582e5b" },
+      { "from": "agent-test repair", "status": "DONE", "summary": "quoting fix + count-pin wave re-pinned; custom-field-mgmt 7/7 green, all touched suites pass; t18 stays red as README attributes (pre-existing)", "commit": "a66607e3e" },
+      { "from": "agent-review C01", "status": "DONE", "summary": "APPROVED — AC1-AC5 met, validations green (two battery reds pre-existing at base, attributed), trailer law holds, scope clean; two non-blocking nits recorded", "commit": null }
+    ] },
+    "C02": { "status": "done", "wave": 2, "depends_on": ["C01"], "dev_rounds": 1, "review_rounds": 1, "dev_session": "ses_d6fd9566cffeFtoIhrP7Eye3op", "review_session": "ses_d6fce390dffeGXIcXVxtAptM9S", "commit": "fa74b869b", "last_verdict": "APPROVED", "handoffs": [
+      { "from": "agent-dev C02", "status": "DONE", "summary": "CUSTOM_FIELD_SPEC restructure (15 entries; Coord pos 12; Medium cf259b8 + Fast cf259b9) + full docs sweep incl. commands; apply-leg record rides AD-377 card comment; 8 test-lane re-pin groups reported (route-back)", "commit": "fa74b869b" },
+      { "from": "agent-review C02", "status": "DONE", "summary": "APPROVED — AC1-AC4 met; apply-readback a1 attributed expected-red (deploy-gated board apply); one non-blocking nit (fresh-create Fast mint collides with retired cf259a3 on history boards)", "commit": null }
+    ] },
+    "C03": { "status": "done", "wave": 4, "depends_on": ["C02", "C05"], "dev_rounds": 1, "review_rounds": 1, "dev_session": "ses_d6fb1f1cbffeLxO6XSAEiXx91U", "review_session": "ses_d6fadf950ffeGKgh2ycGYkR6UI", "commit": "dd5cf1fe2", "test_repair_commit": "1c309137b", "last_verdict": "APPROVED", "handoffs": [
+      { "from": "agent-dev C03", "status": "DONE", "summary": "pipeline-model-map skill (4 semantics, citation-only toward pipeline-models) + MUST-load wiring on board-coord-pr/local-coord/card-reconcile; S2-S4 green; S1 needle collision routed to test lane", "commit": "dd5cf1fe2" },
+      { "from": "agent-test S1 re-pin", "status": "DONE", "summary": "S1 needle narrowed to the semantics carrier; suite green", "commit": "1c309137b" },
+      { "from": "agent-review C03", "status": "DONE", "summary": "APPROVED — AC1-AC3 met, framing question resolved sound (delegation to pipeline-models' both-populated paragraph), one cosmetic nit (trailing newline)", "commit": null }
+    ] },
+    "C04": { "status": "done", "wave": 1, "depends_on": [], "dev_rounds": 1, "review_rounds": 1, "dev_session": "ses_d700a7353ffebtKuRsyVK21Gi4", "review_session": "ses_d6ffce8dcffedhjhdmVSCdkUO1", "commit": "87dcb4614", "last_verdict": "APPROVED", "handoffs": [
+      { "from": "agent-dev C04", "status": "DONE", "summary": "agent-dep-coord solo variant + dep-mgr outcomes + sweep label writes (Q4) + Q11 rosters; rulesync generate+check green; own census arms green; trailer ruled per Q10 (Card: AD-379 stands); test-lane re-pins routed back", "commit": "87dcb4614" },
+      { "from": "agent-review C04", "status": "DONE", "summary": "APPROVED — AC1-AC4 met; all reds attributed to C05/C08/C06 legs or the concurrent repair; transient unbound-var resolved on rerun", "commit": null }
+    ] },
+    "C05": { "status": "done", "wave": 3, "depends_on": ["C02"], "dev_rounds": 1, "review_rounds": 1, "dev_session": "ses_d6fcac59bffexuSeljzFhsm7i5", "review_session": "ses_d6fbb9fe4ffe2tdUSUornIX7lb", "commit": "8c554d802", "test_repair_commit": "363dacc0b", "last_verdict": "APPROVED", "handoffs": [
+      { "from": "agent-dev C05", "status": "DONE", "summary": "agent-board-coord-local → agent-local-coord (git mv + regen + orphan sweep); board surface kept; de-twinned; worktree-deny rows outside the floor; Variant-run contract home = boards-skill subsection; 15-citation ripple swept, L4 census zero live hits", "commit": "8c554d802" },
+      { "from": "agent-test re-pin wave", "status": "DONE", "summary": "6 groups + 2 contract-side adaptations; L1-L6 green, perms full green, board-context t6 green; b4 deferral landed; attributed set untouched", "commit": "363dacc0b" },
+      { "from": "agent-review C05", "status": "DONE", "summary": "APPROVED — floor byte-identical, deny placement per D6, contract complete, zero live hits, parity green; done-gate closed on the re-pin wave's green landing", "commit": null }
+    ] },
+    "C06": { "status": "done", "wave": 1, "depends_on": [], "dev_rounds": 1, "review_rounds": 1, "dev_session": "ses_d6fe878faffeJqiNoxj2PvZgyR", "review_session": "ses_d6fe087c5ffe9nVB7Rb5gEa1Xo", "commit": "7ca446f1e", "test_repair_commit": "99901a18b", "last_verdict": "APPROVED", "handoffs": [
+      { "from": "agent-dev C06", "status": "DONE", "summary": "compaction skills clause + every-message block (Q9) + expanded sections + reference doc; loop file byte-frozen (no fingerprint rotation owed); tsc + openchamber + aislop green; two test-lane re-pins routed (b1 now, b4 at C05 gate)", "commit": "7ca446f1e" },
+      { "from": "agent-test b1 re-pin", "status": "DONE", "summary": "b1 roster re-pinned to the landed four-name set; all C06 arms green; residual reds = C05 ripple + pre-existing b11", "commit": "99901a18b" },
+      { "from": "agent-review C06", "status": "DONE", "summary": "APPROVED — all 8 designed-red arms fixed, tsc/surfaces green, zero reds introduced (two-worktree baseline diff); two non-blocking findings recorded", "commit": null }
+    ] },
+    "C07": { "status": "done", "wave": 1, "depends_on": [], "dev_rounds": 1, "review_rounds": 1, "dev_session": "ses_d6fde8e4fffeQvIRszYgFSKVob", "review_session": "ses_d6fdbbd70ffewAPPkrUA1nAvOu", "commit": "973b0ef9a", "last_verdict": "APPROVED", "handoffs": [
+      { "from": "agent-dev C07", "status": "DONE", "summary": "YAML anchors on the two serving legs, 77 route rows on merge keys, role params per rendered row, comments preserved; appVersion rider; parity green zero golden updates; T1/T3 flipped green", "commit": "973b0ef9a" },
+      { "from": "agent-review C07", "status": "DONE", "summary": "APPROVED — independent pre/post render parity textually identical; 532 comment lines survive; no blockers; one nit (Heavy has no serving leg, documented)", "commit": null }
+    ] },
+    "C08": { "status": "done", "wave": 1, "depends_on": [], "dev_rounds": 1, "review_rounds": 1, "dev_session": "ses_d6fdd6e79ffeKk1LDbYN9AubkA", "review_session": "ses_d6fdb0cd1ffe0WqEery1rUg3Az", "commit": "9d2aca80e", "test_commit": "7421729c1", "last_verdict": "APPROVED", "handoffs": [
+      { "from": "agent-dev C08", "status": "DONE", "summary": "agent-board read convergence: ONE read * after the deny baseline, *.env denies after that; matrix row moved same-commit; B12 green, agent-perms 28/28, no re-pins needed", "commit": "9d2aca80e" },
+      { "from": "agent-review C08", "status": "DONE", "summary": "APPROVED — ordered shape + B12 evaluation-order proof + same-commit landing; no findings", "commit": null }
+    ] }
+  },
+  "blocked": [],
+  "deferred": [],
+  "close_out": {
+    "deploy_watcher": { "session": "ses_d6efee296ffeXRvXZz1xHBAZV8", "verdict": "PR open, merge human-owned", "head_verified": "6f16000e", "ci": "build-containers GREEN (wekan-mcp PR arm), drift GREEN; quality-gate red = adjudicated rallly base-drift (AD-385/#473 fixed on main)", "mergeable": "false vs main (rallly drift class — owner rebase decision)" },
+    "cards": "all 8 in Review; registration released done",
+    "owner_legs": ["rallly rebase word (force-push needs explicit request)", "cf197 t19 cap raise", "agent-narratives N6 re-adjudication", "AD-377 board apply leg", "/tmp/opencode/c06-tdz-probe cleanup"]
+  },
+  "final_review": { "rounds": [
+    { "round": 1, "session": "ses_d6fac9384ffeM2hdB560kioLC5", "verdict": "CHANGES_REQUESTED", "summary": "zero code findings — all 15 items validation_at_fault (M1-M13), routed to test_session as one mechanical wave; notes commit 776fe49d0" },
+    { "round": 1, "sub": "test wave", "summary": "M1-M13 + 4 adjacent arms landed 535e7ad1f + cc2ebd3e1; 32-suite battery PASS; ONE code-lane finding surfaced: barrel TDZ (card-runner index.ts:525/core.ts:9 cycle, C06 import-order) — routed to C06 dev session" },
+    { "round": 1, "sub": "TDZ fix-round", "summary": "NON-REPRODUCING — barrel 22/22 green at 7ca446f1e AND head cc2ebd3e1; C06 diff-verified to change no module evaluation order; review-full's own round-1 notes record zero C06-attributed reds; probable source = misread of arm-(b)'s DESIGNED crash stderr (the partition contract's intended ReferenceError lines). CLOSED as misread; cycle is the cf-140 designed contract, out of C06's lanes contract. Probe worktree /tmp/opencode/c06-tdz-probe left for owner cleanup (remove grant denied)." },
+    { "round": 2, "session": "ses_d6f52c942ffe4eGsCV7doDlZc0", "verdict": "CHANGES_REQUESTED", "summary": "single mechanical arm M14 (board-preload-probe B5 five-variant pin) + zero code findings; TDZ closure confirmed; six prior-ticket scope guards recorded as F3 whitelist wording" },
+    { "round": 2, "sub": "M14 wave", "summary": "landed a02cc76de (M14 + N2 fold); board-preload-probe 6/6, ad296-final N1-N5 green; CI rallly red adjudicated EXTERNAL (AD-385/#473 fixed it on main; branch predates — rebase is the owner/coord call, force-push needs explicit request)" },
+    { "round": 3, "session": "ses_d6f0720bbffezlJML0eZUHU6Ky", "verdict": "APPROVED", "summary": "M14 closure verified, headline sweep green, scope clean since cc2ebd3e1 (tests + bookkeeping only); three prose-only label nits recorded (ad296-final:169/:214, board-preload-probe B2/B5 labels) — optional test-lane tidy, accepted as nits; whole-plan goal met as a whole" }
+  ] }
+}

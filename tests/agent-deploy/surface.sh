@@ -53,11 +53,11 @@ RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
 MODELS=".rulesync/skills/pipeline-models/SKILL.md"
 CF_SRC=(.rulesync/subagents/agent-coord-local.md
         .rulesync/subagents/agent-coord-pr.md
-        .rulesync/subagents/agent-board-coord-local.md
+        .rulesync/subagents/agent-local-coord.md
         .rulesync/subagents/agent-board-coord-pr.md)
 CF_GEN=(.opencode/agents/agent-coord-local.md
         .opencode/agents/agent-coord-pr.md
-        .opencode/agents/agent-board-coord-local.md
+        .opencode/agents/agent-local-coord.md
         .opencode/agents/agent-board-coord-pr.md)
 
 checks=0

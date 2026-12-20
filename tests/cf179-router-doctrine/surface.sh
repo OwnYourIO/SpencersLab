@@ -56,7 +56,7 @@ PRE_LOOPR_SHA=492baa8ac7811dcfcf4ab665ee44279a7bfe82cdbe5b197036e118cdad29db4f
 # keep landing here. The triple seal reddens on ANY scheduler-row move (the
 # teeth below plant one) while tolerating exactly the prose class the owner
 # authorizes; the operand VALUE is pinned where it lives (tests/cf178-loops
-# s-leg asserts agent == agent-board-coord-local) and retired-name hygiene in
+# s-leg asserts agent == agent-local-coord) and retired-name hygiene in
 # active code by cf197 t33. Re-capturing a whole-file hash instead would have
 # pinned the prose again and re-reddened on the next authorized note.
 PRE_LOOPW_SCHED=6da78c82ffe9283dd81346ac0bd6aa35e2100fc192bafb690a1cd23476deaad8
@@ -226,8 +226,8 @@ PY
   #      (to -pr, the board family's ruled default). The live row is now -pr,
   #      so the planted non-scheduler delta is -pr -> -local (the reverse of
   #      the ruled move — direction is irrelevant, only the scope is proved).
-  sed 's|^agent: agent-board-coord-pr$|agent: agent-board-coord-local|' "$LOOPW" >"$WORK/c4-prose.md"
-  grep -q '^agent: agent-board-coord-local$' "$WORK/c4-prose.md" \
+  sed 's|^agent: agent-board-coord-pr$|agent: agent-local-coord|' "$LOOPW" >"$WORK/c4-prose.md"
+  grep -q '^agent: agent-local-coord$' "$WORK/c4-prose.md" \
     || fail "c4 teeth: the sed could not plant an operand move (loop row text moved — re-anchor)"
   [ "$(python3 "$WORK/c4sched.py" "$WORK/c4-prose.md")" = "$PRE_LOOPW_SCHED" ] \
     || fail "c4 teeth: an operand-only (non-scheduler) edit moved the seal — the extraction is over-broad"

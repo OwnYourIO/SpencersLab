@@ -15,7 +15,7 @@
 #   legs + fail-loud] B2[OQ-N1 grant: one scoped row, four sources + four mirrors,
 #   uniform position, no broader mint] B3[effective verdict: the granted call
 #   evaluates allow on every coord file] B4[permissions.md moves with the
-#   rows: coord-local/board-coord-local matrix cells + drift entry] B5[containment:
+#   rows: coord-local/local-coord matrix cells + drift entry] B5[containment:
 #   the grant names only the four coord variant files; no api-post/run widening].
 #
 # Red posture: every arm is red until C03 dev lands the script + rows
@@ -35,14 +35,20 @@ SCRIPT="scripts/board-preload-probe.sh"
 PROBE_RES='bash scripts/board-preload-probe.sh *'
 # Q-A (2026-12-11) retires the coord aliases: the scoped probe grant
 # names the four variants only.
+# AD-379 C04 (Q5, dated 2026-12-19): agent-dep-coord is the ruled fifth
+# variant — dep cards are BOARD cards, and its permission block carries the
+# probe grant (:136) exactly as the four variants do. Same class as the
+# folded M12/M13 census extensions.
 CF_SRC=(.rulesync/subagents/agent-coord-local.md
         .rulesync/subagents/agent-coord-pr.md
-        .rulesync/subagents/agent-board-coord-local.md
-        .rulesync/subagents/agent-board-coord-pr.md)
+        .rulesync/subagents/agent-local-coord.md
+        .rulesync/subagents/agent-board-coord-pr.md
+        .rulesync/subagents/agent-dep-coord.md)
 CF_GEN=(.opencode/agents/agent-coord-local.md
         .opencode/agents/agent-coord-pr.md
-        .opencode/agents/agent-board-coord-local.md
-        .opencode/agents/agent-board-coord-pr.md)
+        .opencode/agents/agent-local-coord.md
+        .opencode/agents/agent-board-coord-pr.md
+        .opencode/agents/agent-dep-coord.md)
 PERM_SRC=".rulesync/skills/agents-sync/references/permissions.md"
 PERM_GEN=".opencode/skills/agents-sync/references/permissions.md"
 
@@ -197,7 +203,7 @@ if want b4; then
   }
   for f in "$PERM_SRC" "$PERM_GEN"; do
     [ -f "$f" ] || fail "B4: $f missing"
-    for row in coord-local board-coord-local; do
+    for row in coord-local local-coord; do  # AD-380: the converted row label
       if ! python3 - "$f" "$row" <<'PY'
 import re, sys
 path, anchor = sys.argv[1], sys.argv[2]
@@ -215,7 +221,7 @@ PY
       fail "B4[OQ-N1 matrix]: $f never names board-preload-probe (drift incidents entry)"
     fi
   done
-  ok "B4[OQ-N1]: permissions.md coord-local + board-coord-local rows and the drift log carry the scoped probe grant (source + mirror)"
+  ok "B4[OQ-N1]: permissions.md coord-local + local-coord rows and the drift log carry the scoped probe grant (source + mirror)"
 fi
 
 # --- B5: containment — exactly the four coord variant files, session-API family scoped (review rule) --

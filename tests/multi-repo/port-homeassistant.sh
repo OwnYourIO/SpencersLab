@@ -43,7 +43,7 @@ SKILLS_LOCK_SHA="${HA_SKILLS_LOCK_SHA:-ae0801939fbf0e710966c5d8a7fa9a07b1ea1011d
 SKILLS_TREE_SHA="${HA_SKILLS_TREE_SHA:-bb16be1d43b0f12c354486c5f349081c7db1e0014e3f71e352f9be729f22654f}"
 
 PLAIN_AGENTS=(agent-coord agent-coord-local agent-coord-pr
-              agent-board-coord agent-board-coord-local agent-board-coord-pr
+              agent-board-coord agent-local-coord agent-board-coord-pr
               agent-board agent-plan agent-research agent-test
               agent-dev agent-deploy agent-review agent-fuser
               ask code debug planner review dev dev-local dev-pr)

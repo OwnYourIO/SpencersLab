@@ -968,7 +968,7 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
       mkdirSync(path.join(o.env.runtimeDir, ".pipeline", "runs"), { recursive: true });
       const now = Date.now();
       const mk = (cardId: string, sessionID: string) => ({
-        cardId, slug: `cf-9-${cardId}-feat-x`, sessionID, variant: "agent-board-coord-local",
+        cardId, slug: `cf-9-${cardId}-feat-x`, sessionID, variant: "agent-local-coord",
         modelTier: null, board: "AI-Dev", stage: "Build", stageStatus: "running", location: o.env.runtimeDir,
         lastEvent: "claim", lastHeartbeat: now - 1000, handoffAt: null, abandonedAt: null, releasedAt: null,
         startedAt: now - 60_000, sessionLink: null,
@@ -992,7 +992,7 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
           sessionList: () => ({
             data: [
               {
-                id: "ses_p", title: "cf-9-card1 run", agent: "agent-board-coord-local",
+                id: "ses_p", title: "cf-9-card1 run", agent: "agent-local-coord",
                 location: { directory: "/repo/cf-9-card1" },
                 metadata: { card: "card1", cardNumber: 9, slug: "cf-9-card1-feat-x", variant: "coord-local", provider: "gpu-ai", pipelineDispatcher: false, pipelineNoop: false, tokens: { input: 9 }, cost: 1, cache: "/x", openchamber: { pinned: true } },
                 outcome: "finished",
@@ -1058,7 +1058,7 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
         assert.deepEqual(Object.keys(slim.ses_rec).sort(), SLIM_KEYS, "the marked reconciler's entry carries the same closed key set");
         assert.ok(Object.keys(slim.ses_k1).every((k: string) => SLIM_KEYS.includes(k)), "a partial record stays inside the closed set too — the bound holds per record, not per full fixture");
         assert.equal(slim.ses_p.directory, "/repo/cf-9-card1", "directory is location.directory flattened — the reconciler joins runs by worktree directory");
-        assert.equal(slim.ses_p.agent, "agent-board-coord-local", "agent rides the slim record");
+        assert.equal(slim.ses_p.agent, "agent-local-coord", "agent rides the slim record");
         assert.deepEqual(
           Object.keys(slim.ses_p.metadata).sort(),
           ["card", "cardNumber", "pipelineDispatcher", "pipelineNoop", "provider", "slug", "variant"],
@@ -1111,7 +1111,7 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
         for (let i = 0; i < 25; i++) {
           const id = `card${String(i).padStart(2, "0")}`;
           writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "runs", `${id}.json`), JSON.stringify({
-            cardId: id, slug: `cf-${i}-feat-padding-padding-padding-${i}`, sessionID: `ses_r${i}`, variant: "agent-board-coord-local",
+            cardId: id, slug: `cf-${i}-feat-padding-padding-padding-${i}`, sessionID: `ses_r${i}`, variant: "agent-local-coord",
             modelTier: null, board: "AI-Dev", stage: "Build", stageStatus: "running", location: null,
             lastEvent: "claim", lastHeartbeat: now - 1000, handoffAt: null, abandonedAt: null, releasedAt: null,
             startedAt: now - 60_000, sessionLink: null,
@@ -1173,7 +1173,7 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
         for (let i = 0; i < 20; i++) {
           const id = `card${String(i).padStart(2, "0")}`;
           writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "runs", `${id}.json`), JSON.stringify({
-            cardId: id, slug: `cf-9-pk${i}-feat-l`, sessionID: `ses_h${i}`, variant: "agent-board-coord-local",
+            cardId: id, slug: `cf-9-pk${i}-feat-l`, sessionID: `ses_h${i}`, variant: "agent-local-coord",
             modelTier: null, board: "AI-Dev", stage: "Build", stageStatus: "running", location: null,
             lastEvent: "claim", lastHeartbeat: now - 1000, handoffAt: null, abandonedAt: null, releasedAt: null,
             startedAt: now - 60_000, sessionLink: null,
@@ -1233,7 +1233,7 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
         for (let i = 0; i < 22; i++) {
           const id = `card${String(i).padStart(2, "0")}`;
           writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "runs", `${id}.json`), JSON.stringify({
-            cardId: id, slug: `cf-9-cd${i}-feat-c`, sessionID: fat(i), variant: "agent-board-coord-local",
+            cardId: id, slug: `cf-9-cd${i}-feat-c`, sessionID: fat(i), variant: "agent-local-coord",
             modelTier: null, board: "AI-Dev", stage: "Build", stageStatus: "running", location: null,
             lastEvent: "claim", lastHeartbeat: now - 1000, handoffAt: null, abandonedAt: null, releasedAt: null,
             startedAt: now - 60_000, sessionLink: null,
@@ -1351,7 +1351,7 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
         for (let i = 0; i < 10; i++) {
           const id = `card${String(i).padStart(2, "0")}`;
           writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "runs", `${id}.json`), JSON.stringify({
-            cardId: id, slug: `cf-9-fr${i}-feat-r`, sessionID: `ses_h${i}`, variant: "agent-board-coord-local",
+            cardId: id, slug: `cf-9-fr${i}-feat-r`, sessionID: `ses_h${i}`, variant: "agent-local-coord",
             modelTier: null, board: "AI-Dev", stage: "Build", stageStatus: "running", location: null,
             lastEvent: "claim", lastHeartbeat: now - 1000, handoffAt: null, abandonedAt: null, releasedAt: null,
             startedAt: now - 60_000, sessionLink: null,
@@ -1400,7 +1400,7 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
         for (let i = 0; i < 10; i++) {
           const id = `card${String(i).padStart(2, "0")}`;
           writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "runs", `${id}.json`), JSON.stringify({
-            cardId: id, slug: `cf-9-mf${i}-feat-r`, sessionID: `ses_h${i}`, variant: "agent-board-coord-local",
+            cardId: id, slug: `cf-9-mf${i}-feat-r`, sessionID: `ses_h${i}`, variant: "agent-local-coord",
             modelTier: null, board: "AI-Dev", stage: "Build", stageStatus: "running", location: null,
             lastEvent: "claim", lastHeartbeat: now - 1000, handoffAt: null, abandonedAt: null, releasedAt: null,
             startedAt: now - 60_000, sessionLink: null,
@@ -1450,7 +1450,7 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
         for (let i = 0; i < 10; i++) {
           const id = `card${String(i).padStart(2, "0")}`;
           writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "runs", `${id}.json`), JSON.stringify({
-            cardId: id, slug: `cf-9-fl${i}-feat-r`, sessionID: `ses_h${i}`, variant: "agent-board-coord-local",
+            cardId: id, slug: `cf-9-fl${i}-feat-r`, sessionID: `ses_h${i}`, variant: "agent-local-coord",
             modelTier: null, board: "AI-Dev", stage: "Build", stageStatus: "running", location: null,
             lastEvent: "claim", lastHeartbeat: now - 1000, handoffAt: null, abandonedAt: null, releasedAt: null,
             startedAt: now - 60_000, sessionLink: null,
@@ -1505,7 +1505,7 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
         const spec = seen_spec(ctx, "pipeline_reconcile_state");
         const now = Date.now();
         writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "runs", "card00.json"), JSON.stringify({
-          cardId: "card00", slug: "cf-9-ma0-feat-r", sessionID: "ses_h0", variant: "agent-board-coord-local",
+          cardId: "card00", slug: "cf-9-ma0-feat-r", sessionID: "ses_h0", variant: "agent-local-coord",
           modelTier: null, board: "AI-Dev", stage: "Build", stageStatus: "running", location: null,
           lastEvent: "claim", lastHeartbeat: now - 1000, handoffAt: null, abandonedAt: null, releasedAt: null,
           startedAt: now - 60_000, sessionLink: null,
@@ -1653,7 +1653,7 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
       mkdirSync(path.join(o.env.runtimeDir, ".pipeline", "runs"), { recursive: true });
       const now = Date.now();
       const mk = (cardId: string, sessionID: string) => ({
-        cardId, slug: `cf-${cardId}-feat-l`, sessionID, variant: "agent-board-coord-local", modelTier: null,
+        cardId, slug: `cf-${cardId}-feat-l`, sessionID, variant: "agent-local-coord", modelTier: null,
         board: "AI-Dev", stage: "Build", stageStatus: "running", location: null, lastEvent: "claim",
         lastHeartbeat: now - 1000, handoffAt: null, abandonedAt: null, releasedAt: null, startedAt: now - 60_000,
         sessionLink: null,
@@ -1725,7 +1725,7 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
       mkdirSync(path.join(o.env.runtimeDir, ".pipeline", "runs"), { recursive: true });
       const now = Date.now();
       writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "runs", "cR.json"), JSON.stringify({
-        cardId: "cR", slug: "cf-r-feat-r", sessionID: "ses_self", variant: "agent-board-coord-local", modelTier: null,
+        cardId: "cR", slug: "cf-r-feat-r", sessionID: "ses_self", variant: "agent-local-coord", modelTier: null,
         board: "AI-Dev", stage: "Build", stageStatus: "running", location: null, lastEvent: "claim",
         lastHeartbeat: now - 1000, handoffAt: null, abandonedAt: null, releasedAt: null, startedAt: now - 60_000,
         sessionLink: null, sessionExists: true, sessionTimeUpdated: now - 1000,
@@ -1771,7 +1771,7 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
       // An OLD archived session whose registry row also stopped long ago:
       // gone reads on the honest wall, but never on a jumped timeline.
       writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "runs", "cJ.json"), JSON.stringify({
-        cardId: "cJ", slug: "cf-j-feat-j", sessionID: "ses_j", variant: "agent-board-coord-local", modelTier: null,
+        cardId: "cJ", slug: "cf-j-feat-j", sessionID: "ses_j", variant: "agent-local-coord", modelTier: null,
         board: "AI-Dev", stage: "Build", stageStatus: "running", location: null, lastEvent: "abandoned",
         lastHeartbeat: now - 3 * 3600_000, handoffAt: null, abandonedAt: now - 3 * 3600_000, releasedAt: null,
         startedAt: now - 4 * 3600_000, sessionLink: null, sessionExists: true, sessionTimeUpdated: now - 3 * 3600_000 - 60_000,

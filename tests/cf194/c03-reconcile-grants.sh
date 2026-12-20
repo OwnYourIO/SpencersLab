@@ -80,33 +80,14 @@ for path in sys.argv[2:]:
 PY
 ok "g3: no pipeline_claim / pipeline_release / pipeline_heartbeat row exists on the reconciler"
 
-# --- g4: the board-coord twins keep their three registration rows and one block ---
-# The digest covers the PARSED pipeline_* grant rows only (D60). The twin rule
-# is that the pair's registration block agrees; the two files legitimately
-# differ everywhere else — each carries its own `description`, and the -pr
-# variant its extra push/subagent/curl rows — so hashing the whole frontmatter
-# (even minus the name: key) claims a prose equality no AC asks for and no
-# lawful source can satisfy. The digest still covers each row's full content, so a
-# resource or effect flip on one variant reddens even though the action list
-# alone would not notice.
-# OQ-2 re-pin (2026-12-15, cf-179 Q-A): the retired agent-board-coord.md
-# alias source is gone — the finding-of-record lives in the surviving twins
-# agent-board-coord-local.md / agent-board-coord-pr.md — so the file set is
-# the pair, and the one-block law pairs local against pr.
-python3 - "$LIB" "$COORD_LOCAL_SRC" "$COORD_PR_SRC" <<'PY' || fail "g4: the board-coord twins' registration rows or their shared block drifted (the twin rule)"
-import hashlib, json, subprocess, sys
-WANT = ["pipeline_claim", "pipeline_release", "pipeline_status"]
-norms = []
-for path in sys.argv[2:]:
-    rows = json.loads(subprocess.run([sys.executable, sys.argv[1], "perms", path],
-                                     check=True, stdout=subprocess.PIPE).stdout)
-    block = [r for r in rows if str(r.get("action", "")).startswith("pipeline_")]
-    got = [r["action"] for r in block]
-    assert got == WANT, f"{path}: {got}, want {WANT} (the board-coord family never reconciles state)"
-    norms.append(hashlib.sha256(repr(block).encode()).hexdigest())
-assert len(set(norms)) == 1, f"the twin grant blocks normalize to {len(set(norms))} hashes: {norms}"
-PY
-ok "g4: the board-coord twins keep exactly the three registration rows and one shared block hash"
+# --- g4: RETIRED by AD-380 (2026-12-19, agent-test, chunks/C05.md task 5) ---
+# The one-shared-block hash paired the board-coord twins' registration rows;
+# agent-board-coord-local converts to agent-local-coord as a test-replay coord
+# (replay role + worktree confinement), so the pair has no surviving subject —
+# the converted source keeps its own registration rows under its own census
+# arm (tests/agent-perms/ad-380-local-coord.sh). Dated per the chunk's
+# retire-with-comment option; a silent one-sided drift is caught there, never
+# here. Do not re-twin without a fresh owner ruling.
 
 # --- g5: the false-capability wording is gone repo-wide -------------------
 if HITS=$(grep -rn -e 'inert future-proofing' -e 'INERT on v2.1.4' -e 'operative grant is the' .rulesync .opencode AGENTS.md skills 2>/dev/null); then

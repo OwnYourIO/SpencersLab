@@ -632,3 +632,7 @@ Each name below keeps its §2a/§2b/§4 row for base parity and is retired here.
 | `7b-docs-dev` | RETIRED 2026-12-11, gate ruling Q-C |
 | `opencode_worktree_create` rows (G-1, 16 sources) | RETIRED 2026-12-11, gate ruling Q-D (13 survive Q-A, repo-wide zero) |
 | §4 collision rows for the 9 stage names | now orphans (owner-only map unchanged), Q-C |
+
+## 14. Dated re-pin (2026-12-19, AD-379 C04 — agent-dep-coord lands; rides AD-296 C15's dated-exception mechanism)
+
+The live V2 split is 20 (agent sources carrying the `opencode.permissions:` array; agent-dep-coord joins the population as a coord-family V2 source). The frozen snapshots in §12/§13 above keep their historical numbers per the DECISIONS dated-exception law; the LIVE anchor `V2_SPLIT` in `tests/cf197-permissions-audit/surface.sh` moves 19 → 20 in the same change.

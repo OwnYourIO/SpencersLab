@@ -611,9 +611,11 @@ import re, sys
 
 text = open(sys.argv[1]).read()
 names = re.findall(r'\.agent\s*==\s*"([^"]+)"', text)
-want = {"agent-board-coord", "agent-board-coord-local", "agent-board-coord-pr", "agent-card-reconcile"}
-if len(names) != 4:
-    print(f"{len(names)} name conjuncts, want exactly the four on the single filter line (the final set; the re-added fifth would be the retired dispatcher conjunct creeping back)"); sys.exit(1)
+# AD-379 C04 (Q11): agent-dep-coord joined the gate's liveness set — the
+# landed five-name set (AD-380's rename already landed in the conjuncts).
+want = {"agent-board-coord", "agent-local-coord", "agent-board-coord-pr", "agent-card-reconcile", "agent-dep-coord"}
+if len(names) != 5:
+    print(f"{len(names)} name conjuncts, want exactly the five on the single filter line (the final set; the re-added fifth would be the retired dispatcher conjunct creeping back)"); sys.exit(1)
 if set(names) != want:
     print(f"liveness set is {sorted(names)}, want {sorted(want)} — Q-B retired agent-board-dispatch from the gate with its agent and loop file; a rename here silently drops a live session from the gate's count (the same-commit law)"); sys.exit(1)
 print("ok")

@@ -37,7 +37,7 @@ in-repo server (`containers/wekan-mcp`), published as
   (Keycloak OIDC audience `wekan-readonly`): read tools only; write tools are
   never registered (`WEKAN_MCP_READ_ONLY=true`).
 - **`wekan-admin`** — `https://mcp.gpu.spencerslab.com/wekan-admin/mcp`
-  (audience `wekan-admin`): the full 47-tool surface. The two gpu tiers share
+  (audience `wekan-admin`): the full 50-tool surface. The two gpu tiers share
   one long-lived `WEKAN_TOKEN`.
 - **`boards`** on the dev cluster — the pipeline board-intake endpoint. It
   authenticates by login-mint instead: the pod gets `WEKAN_USERNAME` +
@@ -45,7 +45,7 @@ in-repo server (`containers/wekan-mcp`), published as
   item's URI field) and the client exchanges the pair for a bearer at
   startup, re-minting once on a 401.
 
-The server exposes 47 typed tools:
+The server exposes 50 typed tools:
 
 - **Read:** `list_boards`, `get_board`, `list_lists`, `list_swimlanes`,
   `list_cards_in_list`, `get_card`, `list_comments`, `list_checklists`,
@@ -135,7 +135,14 @@ The server exposes 47 typed tools:
   `upload_card_attachment` (a LOCAL FILE PATH streamed as the raw request
   body to the card — a missing path raises before any request; the WRITE
   verb of the attachment trio, so the read-only tier's catalog never lists
-  it)
+  it), and the AD-376 custom-field management trio —
+  `rename_custom_field`, `replace_dropdown_options` and
+  `delete_custom_field` (bounded field restructure on the field-level
+  PUT/DELETE routes; each pre-reads the field and fails loud on an absent
+  id before any write — v12.99 has no 404 guard; the options replace
+  preserves option ids for name-matching items and requires
+  caller-supplied ids for new ones; the delete is destructive — its
+  before-remove hook strips the field's stored values from every card)
 
 Using it keeps the credential (bearer or login pair) entirely out of model
 context — it lives only in the server pod, injected via ExternalSecret +

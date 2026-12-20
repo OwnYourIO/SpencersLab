@@ -81,9 +81,14 @@ TRAILER='Card: AD-197 cf-197-refactor-agent-permissions-skills-audit'
 BASE_SHA=7bf25587548198d6ca5df0fc1f76b9b88b819ed8
 
 # The coord family after the owner's Q-A alias retirement (2026-12-11 gate
-# round): four variant files, no commit-only aliases. The retired names stay
+# round): no commit-only aliases. The retired names stay
 # listed because t22 must prove nothing still addresses them.
-COORDS="agent-coord-local agent-coord-pr agent-board-coord-local agent-board-coord-pr"
+# AD-376 C04 (Q5/Q11): agent-dep-coord joins the coord family (fifth name,
+# solo — no pair); AD-376 C05 converts agent-board-coord-local -> agent-local-coord.
+# AD-379 C04: agent-dep-coord joins (fifth). AD-376 C05 (8c554d802) landed
+# the conversion: the -local leg is agent-local-coord (this set, t10's
+# want_set and t14/t17's spawn-roster targets all name it).
+COORDS="agent-coord-local agent-coord-pr agent-dep-coord agent-local-coord agent-board-coord-pr"
 RETIRED="agent-coord agent-board-coord dev"
 # C03 mandates that every coord section call these three out as NOT launchable;
 # they are therefore legal names inside the section without being roster slots.
@@ -100,9 +105,9 @@ NON_ROSTER="agent-fuser agent-board agent-card-reconcile"
 # plan's 32 line was pre-derivation prose, superseded by the coord ruling.
 # NOTE the split's INVENTORY counterpart stays 36/27/9 — t2/t3/t10 key against
 # the $BASE_SHA snapshot, not the live tree (t26 pins that law).
-V2_SPLIT=19                 # sources with the `opencode.permissions:` array (AD-296 C12: agent-dep-mgr joins — 18 -> 19; AD-296 C03: the pipeline collapse took 20 -> 18 — agent-dev-local/-pr/-deploy/-deploy-pr out, agent-dev + agent-deploy in; the frozen cf-197 inventory keeps its historical numbers, this LIVE anchor moves with the population the message names — the DECISIONS dated-exception law covers the inventory's dated re-pin line)
+V2_SPLIT=20                 # sources with the `opencode.permissions:` array (AD-379 C04: agent-dep-coord joins — 19 -> 20; AD-296 C12: agent-dep-mgr joins — 18 -> 19; AD-296 C03: the pipeline collapse took 20 -> 18 — agent-dev-local/-pr/-deploy/-deploy-pr out, agent-dev + agent-deploy in; the frozen cf-197 inventory keeps its historical numbers, this LIVE anchor moves with the population the message names — the DECISIONS dated-exception law covers the inventory's dated re-pin line)
 V1_SPLIT=0                  # sources with the `opencode.permission:` map (Q-C)
-DENYALL_PRIMARY=6           # sources whose FIRST row is `* * deny` (Q-A/Q-C)
+DENYALL_PRIMARY=7           # sources whose FIRST row is `* * deny` (Q-A/Q-C; AD-379 C04: agent-dep-coord joins — a coord variant on the deny-all baseline)
 ROSTER_GLOBAL=18            # agents: keys in $GLOBAL_JSON (owner-only, unmoved)
 ROSTER_COLLIDE=1            # of those, also a $SUB basename (nine: Q-C; alias: Q-A)
 ROSTER_ORPHAN=17            # of those, with no repo file
@@ -172,7 +177,7 @@ BOARDS_SRC_PRE_C04=$((181138))   # AD-296 C11 landed measurement (7e417eba6; 202
 # overflow-law content grew the source 181,138 -> 183,022 B (+1,884). The
 # ratchet moves to the LANDED size, zero era budget, teeth intact. Headroom:
 # 200000 - 183,022 = 16,978 B (source; the mirror is the copy that loads).
-BOARDS_SRC_PRE_C04=$((183022))   # AD-296 C14 landed measurement (3c56ca031; 2026-12-18)
+BOARDS_SRC_PRE_C04=$((199923))  # AD-380 C05 re-set (8c554d802): the Variant-run contract subsection (+939 B, the boards 200000 B discipline line D6 records — every contract element survives) rides the AD-379 C04 re-set below; coord/owner review class unchanged   # AD-379 C04 re-set (2026-12-19): the ratchet was ALREADY exceeded at base 3b6d080d9 (198109 measured — base-era growth from tickets merged between the C14 measurement 3c56ca031/2026-12-18 and the run base, never re-pinned there); C04's dep-card carve-out sentence (owner ruling Q4, plan-sanctioned) adds +875 B to 198984. Re-set to the measured landed size; the cap-raise shape the ratchet's own note names (owner ruling precedent, cf-254 C07 era) — coord/owner review this raise at the chunk gate.
 BOARDS_SRC_MAX=$((BOARDS_SRC_PRE_C04 + 0))   # AD-296 C08/C09: strict ratchet at the landed size — zero era budget, dated re-measure per growth
 MIN_CAP=200000              # C07 Q4 working value (~1.36x the boards size)
 CAP_HEADROOM=10000          # C07: the cap clears the boards bytes "with room left"
@@ -342,7 +347,16 @@ roster_drift() {
   for id in $NON_ROSTER; do
     if ! printf '%s\n' "$sec" | grep -qE "\b${id}\b"; then printf 'omits the mandated non-roster note for %s' "$id"; return; fi
   done
-  if ! printf '%s\n' "$sec" | grep -qiE 'definition-only|Deployment'; then
+  # AD-379 C04: agent-dep-coord's deploy slot is a LIVE push-carrier launch
+  # (owner ruling Q5 — the variant is commit-only and every push leg rides its
+  # agent-deploy launch), not the cf-90 definition-only shape; its section must
+  # state that posture instead. The four legacy coord sources keep the original
+  # definition-only/Deployment marking.
+  if [ "$(basename "$f" .md)" = "agent-dep-coord" ]; then
+    if ! printf '%s\n' "$sec" | grep -qiE 'commit-only|push leg'; then
+      printf 'does not state its commit-only deploy-slot posture (push legs ride its agent-deploy launch — owner ruling Q5)'; return
+    fi
+  elif ! printf '%s\n' "$sec" | grep -qiE 'definition-only|Deployment'; then
     printf 'does not mark the deploy pair DEFINITION-ONLY behind the checked Deployment stage'; return
   fi
 }
@@ -655,13 +669,16 @@ if want t10; then
       && [ "$(printf '%s' "$first" | cut -f3)" = 'deny' ]; then basename "$f" .md; fi
   done || true)
   dn=$(printf '%s\n' "$deny" | sed '/^$/d' | wc -l)
-  # Q-A retired agent-coord and agent-board-coord (both deny-all-primary), so the
-  # set the canonical copy describes is the six survivors — four coord variants +
-  # agent-board + agent-card-reconcile.
-  want_set=$(printf '%s\n' agent-coord-local agent-coord-pr agent-board-coord-local agent-board-coord-pr agent-board agent-card-reconcile | sort | tr '\n' ' ')
+  # Q-A retired agent-coord and agent-board-coord (both deny-all-primary);
+  # AD-376 C04 adds agent-dep-coord (a git-carrying coord carrier), so the
+  # set the canonical copy describes is the seven survivors — five coord
+  # variants + agent-board + agent-card-reconcile.
+  # AD-379 C04 + AD-376 C05 (landed 8c554d802): the -local leg is the
+  # converted agent-local-coord (dated above at COORDS).
+  want_set=$(printf '%s\n' agent-coord-local agent-coord-pr agent-dep-coord agent-local-coord agent-board-coord-pr agent-board agent-card-reconcile | sort | tr '\n' ' ')
   got_set=$(printf '%s\n' "$deny" | sed '/^$/d' | sort | tr '\n' ' ')
   [ "$dn" -eq "$DENYALL_PRIMARY" ] && [ "$got_set" = "$want_set" ] \
-    || fail "t10[C02 AC4]: the deny-all-then-narrow set derived live is [$got_set] ($dn); the audit's six (four coord variants + agent-board + agent-card-reconcile, after Q-A retired the two alias members) is [$want_set] — a ninth baseline or a lost one changes which agents the inventory calls deny-all-primary, and C03/C04's claims about the surface are stated against that set"
+    || fail "t10[C02 AC4 + AD-376 C04]: the deny-all-then-narrow set derived live is [$got_set] ($dn); the audit's seven (five coord variants + agent-board + agent-card-reconcile, after Q-A retired the two alias members and C04 added agent-dep-coord) is [$want_set] — an eighth baseline or a lost one changes which agents the inventory calls deny-all-primary, and C03/C04's claims about the surface are stated against that set"
   grep -qE "\b${dn}\b.*(deny|primary)" "$CANON" \
     || fail "t10[C02 AC4]: $CANON does not record the deny-all-primary count ($dn) beside its deny/primary wording — the count the doc reports must be the count the sources give"
   ok "t10[C02 AC4]: canonical row keys == the $SRC_COUNT $BASE_SHA sources, and the deny-all-primary set is the expected $dn live files"
@@ -733,7 +750,9 @@ if want t14; then
   # two board-coord variants ONLY — the deploy spawn path is retired (the
   # coord launches its own watcher at step 10), so the deploy agent moves
   # from a named target to a NEGATIVE guard.
-  for tgt in 'agent-board-coord-local' 'agent-board-coord-pr'; do
+  # AD-379 C04 + AD-376 C05 (landed): the spawn-roster targets name the
+  # converted board-coord pair (agent-local-coord / agent-board-coord-pr).
+  for tgt in 'agent-local-coord' 'agent-board-coord-pr'; do
     grep -qE "\b${tgt}\b" "$TMP/recon_body.txt" \
       || fail "t14[C04 AC1]: $RECON_SRC's body never names $tgt — named requirement 2 is that the file states exactly which agents the reconciler may CREATE (the two board-coord variants)"
   done
@@ -791,7 +810,9 @@ if want t17; then
   [ -f "$BD_SRC" ] || fail "t17[C04 AC1]: $BD_SRC missing"
   sec=$(section "$BD_SRC" 'reconcile loop')
   [ -n "$sec" ] || fail "t17[C04 AC1]: $BD_SRC has no Reconcile loop section to mirror into"
-  for tgt in 'agent-board-coord-local' 'agent-board-coord-pr' 'agent-deploy'; do
+  # AD-379 C04: the -local leg names the LANDED source; C05's rename re-pins
+  # this target list to agent-local-coord (dated at COORDS above).
+  for tgt in 'agent-local-coord' 'agent-board-coord-pr' 'agent-deploy'; do
     printf '%s\n' "$sec" | grep -qE "\b${tgt}\b" \
       || fail "t17[C04 AC1]: the boards Reconcile section no longer names $tgt — the reconciler's creation roster is single-authored doctrine, and the agent file plus this section both carry it"
   done

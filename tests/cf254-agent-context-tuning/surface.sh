@@ -63,7 +63,8 @@ HOURLY_GEN=".opencode/commands/pipeline-boards-hourly.md"
 PERMS_REF=".rulesync/skills/agents-sync/references/permissions.md"
 PERMS_GEN=".opencode/skills/agents-sync/references/permissions.md"
 CR_RECONCILE=".opencode/plugin/card-runner/reconcile.ts"
-COORD4=".rulesync/subagents/agent-coord-local.md .rulesync/subagents/agent-coord-pr.md .rulesync/subagents/agent-board-coord-local.md .rulesync/subagents/agent-board-coord-pr.md"
+# AD-376 C04 (Q5/Q11): agent-dep-coord joins; C05 converts agent-board-coord-local -> agent-local-coord.
+COORD4=".rulesync/subagents/agent-coord-local.md .rulesync/subagents/agent-coord-pr.md .rulesync/subagents/agent-dep-coord.md .rulesync/subagents/agent-local-coord.md .rulesync/subagents/agent-board-coord-pr.md"
 
 # The legacy sanctioned stop, byte-for-byte (stored-literal pattern of
 # tests/cf251-pr-endstate; drift in any home reddens s5).
@@ -210,7 +211,7 @@ fi
 
 # --- s5: stop-text six-home byte-equality belt (C05 AC4) ---------------------------
 if want s5; then
-  for f in "$BD_SRC" "$BD_GEN" .rulesync/subagents/agent-board-coord-local.md .rulesync/subagents/agent-board-coord-pr.md "$CR_RECONCILE"; do
+  for f in "$BD_SRC" "$BD_GEN" .rulesync/subagents/agent-local-coord.md .rulesync/subagents/agent-board-coord-pr.md "$CR_RECONCILE"; do
     [ -f "$f" ] || fail "s5[C05 AC4]: $f missing"
     grep -qF "$LEGACY_STOP" "$f" \
       || fail "s5[C05 AC4]: $f lost the legacy sanctioned stop BYTE-IDENTICAL — the four-home literal is frozen wording (cf140 families); C02/C03 must move eligibility gates, never spellings"

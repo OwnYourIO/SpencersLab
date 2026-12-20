@@ -206,7 +206,12 @@ ok "w6b: the emit mode refuses to invent a board id"
 # exact two paths are admitted; every OTHER services/** or charts/** path
 # still fails (the pins are Renovate's and the merge is the owner's).
 SANCTIONED_AD309_C02='^charts/wekan/rules/(board-rules-v12\.99-hitl-corrected\.json|README\.md)$'
-BAD=$(changed_paths | grep -E '^(services|charts)/' | grep -vE "$SANCTIONED_AD309_C02" || true)
+# AD-382 C07 (2026-12-19, dated): the LiteLLM tier-indirection chunk — the
+# owner-ruled Q7 rider (Chart.yaml appVersion sync) + the plan-approved
+# values-layer anchor refactor + its authoring-layer test arm. Exact paths;
+# every OTHER services/** or charts/** path still fails.
+SANCTIONED_AD382_C07='^charts/litellm/(Chart\.yaml|values\.yaml|tests/test_tier_authoring\.py)$'
+BAD=$(changed_paths | grep -E '^(services|charts)/' | grep -vE "$SANCTIONED_AD309_C02|$SANCTIONED_AD382_C07" || true)
 [ -z "$BAD" ] || fail "w7: this branch touches a manifest an agent must not move ($BAD) — the pins are Renovate's and the merge is the owner's"
 grep -q 'wekan-mcp:v162' services/dev/prod/values.yaml 2>/dev/null \
   || fail "w7: the deployed pin is no longer :v162 in services/dev/prod/values.yaml — if the owner's fan landed, this chunk's inert-in-production wording needs re-checking"

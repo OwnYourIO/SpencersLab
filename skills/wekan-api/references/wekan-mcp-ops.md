@@ -165,6 +165,19 @@ parameter and no label tool on the MCP surface. Workaround (proven):
   for single-writer flows).
 - Values are written as given — text fields take strings; number/checkbox
   coercion is not implemented.
+- The AD-376 management trio (`rename_custom_field`,
+  `replace_dropdown_options`, `delete_custom_field`) covers field
+  restructures agent-side. The deployed v12.99 field-level write routes
+  carry NO 404 guard (a missing field answers 200-no-op), so each verb
+  pre-reads and fails loud itself — never trust a server-side refusal
+  there. The options replace preserves option ids for name-matching items
+  (stored card values ARE option ids) and requires caller-supplied ids for
+  new ones; the field-level route mints none. A field delete's
+  before-remove hook `$pull`s the field's entry from every card — stored
+  values are REMOVED, not orphaned; only dropdown-ITEM deletion orphans
+  stored answers. Source-only until the owner's deploy chain lands
+  (source merge → build-containers fan → Renovate re-pin → ArgoCD sync);
+  probe `tools/list` before trusting any of it on a deployed tier.
 
 ## Deploy/verify loop (ToolHive + ghcr)
 

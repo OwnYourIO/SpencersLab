@@ -162,24 +162,28 @@ if want n2; then
   total=$(ls .rulesync/subagents/*.md 2>/dev/null | wc -l)
   agents=$(ls .rulesync/subagents/agent-*.md 2>/dev/null | wc -l)
   standalone=$((total - agents))
-  [ "$total" = 19 ] && [ "$agents" = 15 ] && [ "$standalone" = 4 ] \
-    || fail "N2[AC3]: .rulesync/subagents = $total ($agents agent-* + $standalone standalone), want 19 = 15 + 4"
+  # AD-379 C04 fold (dated 2026-12-19): agent-dep-coord joins the census —
+  # 20 = 16 + 4 (the ruled fifth coord variant; C05's conversion is rename,
+  # not growth). Same one-line census class as the folded M12/M13.
+  [ "$total" = 20 ] && [ "$agents" = 16 ] && [ "$standalone" = 4 ] \
+    || fail "N2[AC3]: .rulesync/subagents = $total ($agents agent-* + $standalone standalone), want 20 = 15 + 4"
   mirror=$(ls .opencode/agents/*.md 2>/dev/null | wc -l)
-  [ "$mirror" = 19 ] || fail "N2[AC3]: .opencode/agents mirrors $mirror files, want 19 (no orphan)"
+  [ "$mirror" = 20 ] || fail "N2[AC3]: .opencode/agents mirrors $mirror files, want 20 (no orphan — AD-379 C04 fold)"
   python3 - scripts/provision-board.py <<'PY' || \
-    fail "N2[AC3]: engine count pins drift — EFFORT_ROLES 9, EFFORT_OPTIONS 9, LIFECYCLE_ITEMS 12, HITL_ITEMS 4 (AD-309 C02 corrected roster), default Lifecycle 9, zero Bucket labels"
+    fail "N2[AC3]: engine count pins drift — MODEL_ROLES 9, MODEL_OPTIONS 9, LIFECYCLE_ITEMS 12, HITL_ITEMS 4 (AD-309 C02 roster, AD-377 C02 rename), default Lifecycle 9, zero Bucket labels"
 import ast, sys
 tree = ast.parse(open(sys.argv[1]).read())
 vals = {}
 for node in tree.body:
     if isinstance(node, ast.Assign):
         for t in node.targets:
-            if getattr(t, "id", "") in ("EFFORT_ROLES", "EFFORT_OPTIONS", "LIFECYCLE_ITEMS", "HITL_ITEMS", "BUCKET_PREFIX", "PIPELINE_PREFIX"):
+            # AD-377 C02 fold (dated with the restructure): the engine constants renamed EFFORT_* -> MODEL_*.
+            if getattr(t, "id", "") in ("MODEL_ROLES", "MODEL_OPTIONS", "LIFECYCLE_ITEMS", "HITL_ITEMS", "BUCKET_PREFIX", "PIPELINE_PREFIX"):
                 try:
                     vals[t.id] = ast.literal_eval(node.value)
                 except ValueError:
                     vals[t.id] = node.value
-want = {"EFFORT_ROLES": 9, "EFFORT_OPTIONS": 9, "LIFECYCLE_ITEMS": 12, "HITL_ITEMS": 4}  # AD-309 C02: the corrected stop-set roster is 4 names
+want = {"MODEL_ROLES": 9, "MODEL_OPTIONS": 10, "LIFECYCLE_ITEMS": 12, "HITL_ITEMS": 4}  # AD-377 C02 fold (dated with the restructure): the option list is the TEN-word Q2 list (Medium kept, Fast appended)  # AD-309 C02: the corrected stop-set roster is 4 names
 for k, n in want.items():
     got = vals.get(k)
     if not isinstance(got, (list, tuple)) or len(got) != n:

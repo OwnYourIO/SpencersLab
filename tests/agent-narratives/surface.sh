@@ -155,7 +155,7 @@ PLAN=".agents/plans/2026/2026-11-cf-126-feat-compaction-pipeline-sessions/2026-1
 # AD-296 C12: agent-dep-mgr joins the in-scope roster (the array
 # keeps its historical name); its source + mirror are C12's, so every N arm
 # that iterates this set grades the new body with the rest.
-PIPE11=(agent-coord-local agent-coord-pr agent-board-coord-local
+PIPE11=(agent-coord-local agent-coord-pr agent-local-coord
         agent-board-coord-pr agent-plan agent-test agent-explore agent-research
         agent-review agent-dev agent-deploy agent-dep-mgr)
 STAND4=(planner dev review admin)
@@ -273,7 +273,7 @@ fi
 # --- N3: role differentiation (AC1, the D35 roster) --------------------------------
 if want n3; then
   # Q-A (2026-12-11): the coord family this arm reads is the four variants.
-  for n in agent-coord-local agent-coord-pr agent-board-coord-local agent-board-coord-pr; do
+  for n in agent-coord-local agent-coord-pr agent-local-coord agent-board-coord-pr; do
     f=".rulesync/subagents/$n.md"
     python3 "$TMP/extract.py" "$f" "$HDR" "$TMP/sec.md" >/dev/null \
       || fail "N3[C06 AC1]: $f unreadable for the coord role needle set (designed red pre-C06)"
@@ -420,8 +420,10 @@ def split_all(t):
     if i < 0:
         i = fm.find("\npermissions:")
     return (fm[:i] if i >= 0 else fm), body
-COORD4 = {"agent-coord-local", "agent-coord-pr", "agent-board-coord-local",
-          "agent-board-coord-pr"}
+# AD-376 C04 (Q5/Q11): agent-dep-coord joins; C05 converts
+# agent-board-coord-local -> agent-local-coord.
+COORD4 = {"agent-coord-local", "agent-coord-pr", "agent-dep-coord",
+          "agent-local-coord", "agent-board-coord-pr"}
 # feat-step10-deploy-watch RE-PIN (2026-12-16): the deploy pair's
 # frontmatter DESCRIPTION is admitted to move — C01 re-keys the launch
 # condition off the card-checked Deployment stage (Q1/Q2), so the
@@ -870,7 +872,7 @@ for tok in ("ONLY file writes", "HANDOFF-scoped", "launch no subagents", "~3.0 K
 i = {t: text.find(t) for t in ("ONLY file writes", "HANDOFF-scoped", "launch no subagents", "~3.0 KB")}
 if max(i.values()) - min(i.values()) > 700:
     print(f"posture tokens span {max(i.values()) - min(i.values())} chars — they must read as ONE bullet (scattered clauses mean the reword dropped the sentence and re-added the words elsewhere)"); sys.exit(1)
-for tgt in ("agent-board-coord-local", "agent-board-coord-pr"):
+for tgt in ("agent-local-coord", "agent-board-coord-pr"):
     if tgt not in text:
         print(f"spawn roster lost {tgt} — the creation roster must stay intact"); sys.exit(1)
 # feat-step10-deploy-watch RE-PIN (2026-12-16): the deploy spawn path is

@@ -165,8 +165,8 @@ BOARD_GEN=".opencode/skills/boards/SKILL.md"
 # split proofs read the -local variants, which is what the commands target.
 COORD_SRC=".rulesync/subagents/agent-coord-local.md"
 COORD_GEN=".opencode/agents/agent-coord-local.md"
-BCOORD_SRC=".rulesync/subagents/agent-board-coord-local.md"
-BCOORD_GEN=".opencode/agents/agent-board-coord-local.md"
+BCOORD_SRC=".rulesync/subagents/agent-local-coord.md"
+BCOORD_GEN=".opencode/agents/agent-local-coord.md"
 PERM_SRC=".rulesync/skills/agents-sync/references/permissions.md"
 PERM_GEN=".opencode/skills/agents-sync/references/permissions.md"
 
@@ -1085,14 +1085,14 @@ if want m3; then
     # pre-C02 row says "none" there, so a reference form is accepted;
     # session-origin C02 legitimately moves the count three→four, so both
     # reference counts are admitted (naming the mint grant remains accepted).
-    row=$(grep -E '^\|[[:space:]]*board-coord-local[[:space:]]*\|' "$f" || true)
+    row=$(grep -E '^\|[[:space:]]*local-coord[[:space:]]*\|' "$f" || true)  # AD-380: the converted row label
     if [ -z "$row" ]; then
       if perm_mirror_lag "$f"; then printf 'skip: %s\n' "m3[Q-A lag]: $f has no board-coord-local row — pre-C06 mirror" >&2; continue; fi
-      fail "m3: $f has no board-coord-local row (Q-A renamed the rows; c5/c6 duty)"
+      fail "m3: $f has no local-coord row (AD-380 renamed the converted row; Q-A renamed the rest; c5/c6 duty)"
     fi
     case "$row" in
       *'kickoff-mint-branch.sh'*|*'same three scoped shell allows'*|*'same four scoped shell allows'*|*'same scoped-read family as coord'*) : ;;
-      *) fail "m3: $f board-coord-local shell cell lists neither the mint grant nor a current-count scoped-allows/family reference to the coord cell (the settled 2026-10-30 form names the family idiom) — red before C02 dev phase" ;;
+      *) fail "m3: $f local-coord shell cell lists neither the mint grant nor a current-count scoped-allows/family reference to the coord cell (the settled 2026-10-30 form names the family idiom) — red before C02 dev phase" ;;
     esac
     python3 "$TMP/sectgrep.py" "$f" section 'Drift incidents' 'kickoff-mint-branch' \
       || fail "m3: $f has no drift-log entry for the mint grant — red before C02 dev phase"
@@ -1357,7 +1357,8 @@ PY
     # Per-iteration mode reset: the rung selectors below are set-only, so a
     # stale cf88/cf196 from a previous file must not steer this one's want file.
     unset cf88 cf196 sed_start sed_end qd
-    case "$f" in *agent-board-coord*) adb=dev-boards ;; *) adb=none ;; esac
+    # AD-380: the converted source keeps the board surface — it grades under the board form.
+    case "$f" in *agent-board-coord*|*agent-local-coord*) adb=dev-boards ;; *) adb=none ;; esac
     git show "$BASE:$f" >"$TMP/m4-base-$n.md" 2>/dev/null || fail "m4: $f not readable at $BASE"
     python3 "$TMP/splice3.py" "$TMP/m4-base-$n.md" "$f" "$adb" \
       || fail "m4: $f satisfies neither arm A ($BASE perms + a sanctioned three-, four- or seven-allow form spliced after the opencode allow) nor arm B (committed base already carrying a sanctioned form at that position) (base: $BASE)"

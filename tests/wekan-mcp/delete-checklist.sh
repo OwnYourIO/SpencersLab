@@ -419,9 +419,13 @@ if want t1; then
   # predates AD-284; the measured base is 20/23/43, the ship target is
   # 20/24/44). This is the tools.sh t2 precedent: the ticket that moves the
   # registry pins the arithmetic it sanctioned.
-  [ "$REG_READS $REG_WRITES $REG_TOTAL" = "20 24 44" ] \
-    || fail "t1[AC1]: the registry counts $REG_READS $REG_WRITES $REG_TOTAL, want 20 24 44 — the AD-193 +1 write has not landed (designed red before C01 dev)"
-  ok "t1[AC1]: delete_checklist registers under @_write_tool only; the READ_ONLY gate line is intact; the registry counts read 20 24 44"
+  # AD-376 absorb wave: the stale AD-193-era 20/24/44 pin re-pins to the
+  # AD-296 C14 attachment trio (22/25/47) + the AD-376 C01 custom-field trio
+  # (22/28/50) in one dated step — the same absorb pattern the folder's
+  # README records for the AD-284 drift.
+  [ "$REG_READS $REG_WRITES $REG_TOTAL" = "22 28 50" ] \
+    || fail "t1[AC1]: the registry counts $REG_READS $REG_WRITES $REG_TOTAL, want 22 28 50 (the AD-296 C14 + AD-376 C01 absorbed arithmetic)"
+  ok "t1[AC1]: delete_checklist registers under @_write_tool only; the READ_ONLY gate line is intact; the registry counts read 22 28 50"
 fi
 
 # --- t2: route + return shape (AC2) — static route arm + offline exec ---------

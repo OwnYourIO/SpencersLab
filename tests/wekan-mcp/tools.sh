@@ -165,7 +165,7 @@ src = open(sys.argv[1]).read()
 tree = ast.parse(src)
 
 READS = 22   # AD-296 C14: +list_card_attachments +download_card_attachment (Q12: all tiers)
-WRITES = 25  # AD-193 delete_checklist + AD-296 C14 upload_card_attachment (the write verb the READ_ONLY gate keeps out of a read-only catalog)
+WRITES = 28  # AD-193 delete_checklist + AD-296 C14 upload_card_attachment + AD-376 C01 custom-field trio (the write verb the READ_ONLY gate keeps out of a read-only catalog)
 NEW = ['list_custom_fields', 'get_custom_field', 'create_custom_field',
        'set_card_custom_field', 'add_checklist_item', 'delete_checklist_item',
        'update_board', 'create_swimlane', 'create_label', 'list_board_members',
@@ -186,7 +186,10 @@ NEW = ['list_custom_fields', 'get_custom_field', 'create_custom_field',
        'delete_checklist',
        # AD-296 C14 (Q12): the attachment trio — two READS (+2 -> 22) and one
        # WRITE (+1 -> 25), the 47-tool ledger.
-       'list_card_attachments', 'download_card_attachment', 'upload_card_attachment']
+       'list_card_attachments', 'download_card_attachment', 'upload_card_attachment',
+       # AD-376 C01: the bounded custom-field management trio — three WRITES
+       # (+3 -> 28) and the 50-tool ledger; reads stay 22.
+       'rename_custom_field', 'replace_dropdown_options', 'delete_custom_field']
 BASE20 = ['list_boards', 'get_board', 'list_lists', 'list_swimlanes',
           'list_cards_in_list', 'get_card', 'list_comments', 'list_checklists',
           'get_checklist', 'list_rules', 'get_rule', 'create_card',

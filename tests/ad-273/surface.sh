@@ -55,7 +55,7 @@ PPR_SRC=".rulesync/skills/pipeline-push-pr/SKILL.md"
 PPR_GEN=".opencode/skills/pipeline-push-pr/SKILL.md"
 A_COORD_L=".rulesync/subagents/agent-coord-local.md"
 A_COORD_P=".rulesync/subagents/agent-coord-pr.md"
-A_BCOORD_L=".rulesync/subagents/agent-board-coord-local.md"
+A_BCOORD_L=".rulesync/subagents/agent-local-coord.md"
 A_BCOORD_P=".rulesync/subagents/agent-board-coord-pr.md"
 COORD4="$A_COORD_L $A_COORD_P $A_BCOORD_L $A_BCOORD_P"
 

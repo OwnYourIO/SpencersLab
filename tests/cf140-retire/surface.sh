@@ -218,17 +218,19 @@ fi
 # --- j6: the gate script's final four-name liveness set (AC4) -------------
 if want j6; then
   got=$( { grep -oE 'agent-board-coord(-local|-pr)?' "$GATE" | sort -u || true;
-           grep -oE 'agent-card-reconcile' "$GATE" | sort -u || true; } | tr '\n' ' ' )
-  want_set="agent-board-coord agent-board-coord-local agent-board-coord-pr agent-card-reconcile "
+           grep -oE 'agent-card-reconcile|agent-(dep-coord|local-coord)' "$GATE" | sort -u || true; } | tr '\n' ' ' )
+  # AD-376 C04 (Q11): agent-dep-coord joins the hourly gate's liveness set;
+  # AD-376 C05 converts agent-board-coord-local -> agent-local-coord.
+  want_set="agent-board-coord agent-board-coord-pr agent-card-reconcile agent-dep-coord agent-local-coord "
   [ "$got" = "$want_set" ] \
-    || fail "j6[C17 AC4]: the gate's liveness set is [$got] — want exactly the final FOUR (three board-coord names + agent-card-reconcile; the dispatch name retires with Q-B). Red before C17 dev re-points the script"
+    || fail "j6[C17 AC4 + AD-376 C04]: the gate's liveness set is [$got] — want exactly the final FIVE (the legacy alias + board-coord-pr + agent-card-reconcile + agent-dep-coord + agent-local-coord; the dispatch name retires with Q-B). Red until the C04/C05 dev re-points the script"
   grep -q 'agent-board-dispatch' "$GATE" \
     && fail "j6[C17 AC4]: the gate still counts the retired agent-board-dispatch — the liveness set is FOUR post-Q-B"
   # Drift control: strip the reconciler name from a temp copy — the set pin
   # must fail on the crippled script (non-vacuity).
   sed 's/agent-card-reconcile/agent-card-RECONCILE-STRIPPED/g' "$GATE" >"$TMP/j6-stripped.sh"
   got2=$( { grep -oE 'agent-board-coord(-local|-pr)?' "$TMP/j6-stripped.sh" | sort -u || true;
-           grep -oE 'agent-card-reconcile' "$TMP/j6-stripped.sh" | sort -u || true; } | tr '\n' ' ' )
+           grep -oE 'agent-card-reconcile|agent-(dep-coord|local-coord)' "$TMP/j6-stripped.sh" | sort -u || true; } | tr '\n' ' ' )
   [ "$got2" = "$want_set" ] \
     && fail "j6 control: the reconciler-stripped copy still matched the four-name set — the pin is vacuous"
   ok "j6[C17 AC4]: the gate's liveness set is exactly the final four names (the dispatch name gone); the stripped-reconciler control reddens"

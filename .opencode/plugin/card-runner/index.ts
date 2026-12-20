@@ -158,12 +158,12 @@
 import fsp from "node:fs/promises";
 import { join } from "node:path";
 import { MCP_SERVER_KEY, appendAudit, readConfig, readOnceMark, resolveRoot, sweepOnceMarks, writeOnceMark, BOARD_COORD_AGENTS, BOARD_TITLE, DEFAULT_ENABLED, DEFAULT_QUESTION_DEDUPE_WINDOW_MS, DEFAULT_QUESTION_WINDOW_MS, FETCH_TIMEOUT_MS, SWIMLANE_TITLE, isBoardCoordAgent } from "./core.ts";
-import { formatBlock, makeCallTool, parseSseData, resolveBoardContext, resolveMcpUrl, unwrapToolResult } from "./block-fetch.ts";
+import { formatBlock, makeCallTool, parseSseData, renderExpandedSections, resolveBoardContext, resolveMcpUrl, unwrapToolResult } from "./block-fetch.ts";
 import { buildReloadCommand, createPromptHandler } from "./block-hook.ts";
 import { clearQuestionRecord, handleFormCreated, readQuestionRecord, recordQuestionAsk } from "./question.ts";
 import { hashCardProjection, projectCard, readCardStore, retireCardStore, writeCardStore } from "./detect.ts";
 import { fetchPullsDelta, forgeTickPass, lookupForgePr } from "./forge.ts";
-import { cutoverSeedFromLocks, refreshAndClassify, scanRegistry } from "./registry-store.ts";
+import { cutoverSeedFromLocks, listRunRows, refreshAndClassify, scanRegistry } from "./registry-store.ts";
 import { claimRun, enrichTracked, joinRun, publishAgentHash, publishObservedHashes, registryStatus, releaseRun, repointRun, RUN_RELEASE_OUTCOMES, snapshotRowHashes, buildVerbSpecs } from "./registry.ts";
 import { readReconcileState } from "./reconcile.ts";
 import { GUARDED_TOOLS, RUN_SUPERSEDED_STOP, WAKE_AGENTS, handleEvent, kickClassifyPass, makeFirewallGuard, wakeOnRelease } from "./firewall.ts";
@@ -309,10 +309,15 @@ export const plugin = {
         if (!url) throw new Error(`no URL discovered for ${MCP_SERVER_KEY}`);
         return url;
       };
-      // One resolve seam for both consumers: the prompt hook's first fetch
-      // and the refresh command's on-demand fetch run the same six legs.
-      const resolveBlock = async (serverId: string): Promise<string> =>
-        resolveBoardContext(
+      // One resolve seam for both consumers: the prompt hook's fetch and the
+      // refresh command's on-demand fetch run the same six legs, and since
+      // AD-381 C06 (owner ruling Q9) BOTH ride the expanded sessions:/prs:
+      // sections behind the board block — the every-message block's compact
+      // summary rows, inside the trimming law (block-fetch's section caps +
+      // per-section degrade; the deepest call shapes live only in the
+      // on-demand reference doc, skills/wekan-mcp/references/reconcile-context.md).
+      const resolveBlock = async (serverId: string): Promise<string> => {
+        const block = await resolveBoardContext(
           { callTool: makeCallTool(await discoverUrl()) },
           {
             boardTitle: BOARD_TITLE,
@@ -321,6 +326,13 @@ export const plugin = {
             collectedAt: localIso(),
           },
         );
+        const sections = await renderExpandedSections({
+          listRows: () => listRunRows(env),
+          lookupPr: (slug: string) => lookupForgePr(env, slug),
+          log,
+        });
+        return `${block}\n${sections}`;
+      };
       const handler = createPromptHandler({
         getAgent: async (sessionID: string) => (await ctx.session.get({ sessionID }))?.agent,
         resolve: resolveBlock,
@@ -514,6 +526,9 @@ export default Object.assign(plugin, {
   isBoardCoordAgent,
   formatBlock,
   resolveBoardContext,
+  // AD-381 C06 (Q9): the expanded sessions:/prs: section renderer — the
+  // trimming law's home (additive seam, barrel surface).
+  renderExpandedSections,
   parseSseData,
   unwrapToolResult,
   resolveMcpUrl,
@@ -604,7 +619,7 @@ export { BOARD_COORD_AGENTS, DEFAULT_ENABLED, DEFAULT_QUESTION_DEDUPE_WINDOW_MS,
 // restored here so the re-export surface stays complete. Type-only (erasable
 // syntax contract, R1 F4): erased by Node's type-strip, no runtime binding.
 export type { CardRunnerConfig, ForgeConfig } from "./core.ts";
-export { formatBlock, parseSseData, resolveBoardContext, resolveMcpUrl, unwrapToolResult } from "./block-fetch.ts";
+export { formatBlock, parseSseData, renderExpandedSections, resolveBoardContext, resolveMcpUrl, unwrapToolResult } from "./block-fetch.ts";
 export { createPromptHandler } from "./block-hook.ts";
 export { clearQuestionRecord, handleFormCreated, readQuestionRecord, recordQuestionAsk } from "./question.ts";
 export { hashCardProjection, projectCard, readCardStore, retireCardStore, writeCardStore } from "./detect.ts";

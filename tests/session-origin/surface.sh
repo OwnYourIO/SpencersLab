@@ -159,8 +159,8 @@ RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
 # split proofs read the -local variants, which is what the commands target.
 COORD_SRC=".rulesync/subagents/agent-coord-local.md"
 COORD_GEN=".opencode/agents/agent-coord-local.md"
-BCOORD_SRC=".rulesync/subagents/agent-board-coord-local.md"
-BCOORD_GEN=".opencode/agents/agent-board-coord-local.md"
+BCOORD_SRC=".rulesync/subagents/agent-local-coord.md"
+BCOORD_GEN=".opencode/agents/agent-local-coord.md"
 PERM_SRC=".rulesync/skills/agents-sync/references/permissions.md"
 PERM_GEN=".opencode/skills/agents-sync/references/permissions.md"
 POV_SRC=".rulesync/skills/agents-sync/references/pipeline-overview.md"
@@ -1723,7 +1723,7 @@ if want s6; then
   # Q-A re-address arm (cf-197): ruling Q-A retired the alias agents, and the
   # approved commit 98801f05b re-points every address inside the pipeline
   # commands from a retired alias to its surviving variant (agent-coord ->
-  # agent-coord-local, agent-board-coord -> agent-board-coord-local). Those
+  # agent-coord-local, agent-board-coord -> agent-local-coord). Those
   # moves are admitted ONLY by a class proof, never by a blanket roster: the
   # file must be one of the five pipeline commands, and its whole -U0 diff vs
   # the freeze base must reduce to alias-name substitutions — normalising
@@ -1747,15 +1747,15 @@ FILES = {"pipeline.md", "pipeline-pr.md", "pipeline-boards.md",
          "pipeline-boards-hourly.md", "pipeline-resume.md"}
 # cf-259 C04 admitted class (dated 2026-12-14, commit 8a7a627e1), re-pinned for
 # AD-296 C04 (dated 2026-12-17): the boards command pair's intake line — the
-# fourteen-field roster (Sessions + PRs + the twelve dropdowns) replaces the
-# old slug+Priority intake sentence, proven as a single-line swap carrying the
-# C04 roster markers on the added line. (The intake-line edit itself is an
+# sixteen-field roster (Sessions + PRs + Variant + the thirteen dropdowns)
+# replaces the old slug+Priority intake sentence, proven as a single-line swap
+# carrying the AD-377 C02 roster markers on the added line. (The intake-line edit itself is an
 # implementation move the coord routes after the test round — the class is
 # pre-admitted here so that swap reads as proven, not as frozen-command drift.)
 CF259_FILES = {"pipeline-boards.md", "pipeline-boards-pr.md"}
 OLD_INTAKE = "the `slug` field (value `[<slug>](<session link>)`), `Priority`"
-NEW_MARKERS = ("`Sessions`", "`PRs`", "twelve owner-set routing dropdowns")
-PAIRS = (("agent-board-coord-local", "@@A@@"), ("agent-coord-local", "@@A@@"),
+NEW_MARKERS = ("`Sessions`", "`PRs`", "thirteen owner-set routing dropdowns")
+PAIRS = (("agent-local-coord", "@@A@@"), ("agent-coord-local", "@@A@@"),
          ("agent-board-coord", "@@A@@"), ("agent-coord", "@@A@@"))
 def norm(text):
     for a, b in PAIRS:

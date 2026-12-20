@@ -599,18 +599,18 @@ fi
 # surface carries the literal, C06, on the 2026-12-07 runner ruling).
 if want n8; then
   # The retired file's own agent row and runner row: the agent row carries
-  # the owner-authorized Q-A operand (agent-board-coord-local, ccac17c9f —
+  # the owner-authorized Q-A operand (agent-local-coord, ccac17c9f —
   # the alias source is C05-deleted; adjudicated cf-197 C06 battery,
   # 2026-12-12) and the model row is
   # pinned to the served literal, end-anchored because the superseded public
   # id is a literal prefix of it (D83 — an unanchored match here went green
   # for two rounds while guarding nothing).
-  grep -qE '^agent: agent-board-coord-local$' "$LOOP" \
+  grep -qE '^agent: agent-local-coord$' "$LOOP" \
     || fail "N8[C01 AC2 negative, Q-A operand era]: $LOOP's agent row moved beyond the ruled -local operand (ccac17c9f) — repurposing the file is the rejected shape"
   grep -qE '^model: gpu-ai/qwen3\.8-flash-next-radiance-long-context$' "$LOOP" \
     || fail "N8[cf-178 C07 re-pin of the runner literal]: $LOOP's model row is not the served runner literal — cf-178 rulings 5 + 6 of 2026-12-07 moved it off the superseded 2026-11-22 public id (D35); it moves again only by a fresh owner ruling, never silently"
-  sed 's/^agent: agent-board-coord-local$/agent: agent-board-dispatch/' "$LOOP" >"$TMP/repurposed.md"
-  if grep -qE '^agent: agent-board-coord-local$' "$TMP/repurposed.md"; then
+  sed 's/^agent: agent-local-coord$/agent: agent-board-dispatch/' "$LOOP" >"$TMP/repurposed.md"
+  if grep -qE '^agent: agent-local-coord$' "$TMP/repurposed.md"; then
     fail "N8 control: the fabricated repurposing copy still matched the agent-row pin — the negative arm is vacuous"
   fi
   # Teeth for the model pin (D83): plant the superseded id on a scratch copy —

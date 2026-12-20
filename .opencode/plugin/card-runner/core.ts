@@ -416,11 +416,16 @@ export const DEFAULT_ENABLED = true;
 // The C04 roster, widened by C06: exact agent names, whole values (no
 // prefixes, no globs).
 export const BOARD_COORD_AGENTS = [
-  "agent-board-coord-local",
+  // AD-380 (2026-12-19): the test-replay conversion of the retired -local
+  // board-coord name — exact-value roster, whole values only.
+  "agent-local-coord",
   "agent-board-coord-pr",
   // cf-140 C06: a reconciler tick is board-decision context, so its first
   // prompt may ride the block (the hook mark suppresses repeats).
   "agent-card-reconcile",
+  // AD-376 C04 (owner ruling Q11): the solo dependency-lane coordinator is a
+  // board-coord-class agent — its dep cards are BOARD cards (Q5).
+  "agent-dep-coord",
   // cf-140 C17 (Q-B = RETIRE, owner ruled): `agent-board-dispatch` drops out.
   // A retired name in a live injection filter is the stale-present-tense class
   // in code form — the agent source is deleted in this same chunk, so the

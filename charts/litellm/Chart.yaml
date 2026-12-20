@@ -1,7 +1,7 @@
 apiVersion: v2
 name: litellm
 version: 2026.12.17
-appVersion: "1.113.0"
+appVersion: "1.114.0"
 dependencies:
 # The repo app-template idiom (charts/vllm/Chart.yaml note): the single dep
 # bundles the common chart internally, so the workload renders from this

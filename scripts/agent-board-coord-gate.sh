@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # agent-board-coord-gate.sh — answers the SESSION operand of the scheduled
 # board run: "is another board-coord session working right now?" — counting
-# agent-board-coord-local and agent-board-coord-pr (launches mint the -pr name
-# since the owner directive of 2026-12-12; -local stays a live loadable variant
-# any run may still carry) and agent-card-reconcile, plus the retired
+# agent-local-coord (the test-replay coord converted 2026-12-19 by AD-380)
+# and agent-board-coord-pr
+# (launches mint the -pr name since the owner directive of 2026-12-12) and
+# agent-card-reconcile, plus the retired
 # agent-board-coord alias: cf-197 C05 (Q-A = RETIRE the alias twins, owner
 # ruled 2026-12-11) deleted that agent source, and the entry stays only so a
 # board session already live before the deletion keeps counting until it ages
@@ -30,8 +31,9 @@
 # server discovery and auth, so this file holds no credentials (D1, D16).
 #
 # The coord filter is the agent name alone, enumerated explicitly for all
-# four liveness ids (the three loadable names, plus the retired alias kept
-# until it ages out) — exact names, never prefix matching. The listing API
+# five liveness ids (the four loadable names — both board-coord variants, the
+# reconciler and the solo agent-dep-coord, AD-379 Q11 — plus the retired alias
+# kept until it ages out) — exact names, never prefix matching. The listing API
 # also accepts a directory/project scope — smaller walks, but rejected: a
 # manual or worktree launch must stay visible to the main-checkout hourly run
 # and the other way around (D11: interactive launches count).
@@ -70,11 +72,13 @@ usage() {
 agent-board-coord-gate.sh — session operand of the /pipeline-boards-hourly gate
 
 Answers one question: is another board-coord session working right now? The
-liveness set is the four explicit agent ids — "agent-board-coord-local" and
+liveness set is the five explicit agent ids — "agent-local-coord" (the
+test-replay coord, AD-380) and
 "agent-board-coord-pr" (launches mint the -pr name since the owner directive of
-2026-12-12; -local stays live and loadable — every listed name counts),
-"agent-card-reconcile" (the scheduled reconciler the card-reconcile loop runs)
-and the retired "agent-board-coord" alias — its agent source is deleted (cf-197
+2026-12-12; every listed name counts),
+"agent-card-reconcile" (the scheduled reconciler the card-reconcile loop runs),
+"agent-dep-coord" (the solo dependency-lane coordinator, AD-379 owner ruling
+Q11) and the retired "agent-board-coord" alias — its agent source is deleted (cf-197
 C05, Q-A 2026-12-11), so that entry counts only a session that was already live
 before the deletion and can never match a new one — the enumeration is the
 whole count: a session under any other name is not counted at all. The retired
@@ -114,8 +118,9 @@ Flags:
                           can never mask real activity.
   --help                  This text.
 
-Liveness set: sessions whose agent is exactly one of "agent-board-coord-local",
-"agent-board-coord-pr", "agent-card-reconcile" (the scheduled reconciler), or
+Liveness set: sessions whose agent is exactly one of "agent-local-coord",
+"agent-board-coord-pr", "agent-card-reconcile" (the scheduled reconciler),
+"agent-dep-coord" (the solo dependency-lane coordinator, AD-379 Q11), or
 the retired "agent-board-coord" alias kept as legacy until it ages out (cf-197
 C05 deleted its source, Q-A 2026-12-11). The enumeration is explicit — every
 listed name counts, missing one would let two runs collide — then minus --self,
@@ -242,7 +247,7 @@ fi
 # when that tree age is within the threshold — the child rule is what closes
 # the coordinator's silence while it is blocked in a long subagent launch.
 # A missing/zero time reads as maximally old.
-# The four names below are the whole set (see --help): the three loadable ids
+# The five names below are the whole set (see --help): the four loadable ids
 # plus the retired alias, a cf-197 C10 legacy-keep that matches only a session
 # live before its source was deleted.
 # Output: one TSV per live coord — id, age_s, title, basis, own_s, child_s, dir.
@@ -253,7 +258,7 @@ if ! jq -r \
   --arg self "$self" '
   def clamped($ms): ($ms | if . < 0 then 0 else . end);
   . as $all
-  | map(select(.agent == "agent-board-coord" or .agent == "agent-board-coord-local" or .agent == "agent-board-coord-pr" or .agent == "agent-card-reconcile"))
+  | map(select(.agent == "agent-board-coord" or .agent == "agent-local-coord" or .agent == "agent-board-coord-pr" or .agent == "agent-card-reconcile" or .agent == "agent-dep-coord"))
   | map(select(.id != $self))
   | map(select((($now - (.time.created // 0)) | clamped(.)) >= $grace_ms))
   | map(

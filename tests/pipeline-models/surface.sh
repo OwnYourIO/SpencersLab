@@ -970,8 +970,8 @@ if want m7; then
     # fields exist, the Model(s) checklist stays live through the transition,
     # and the negation pairing (agent-perms A9's grep + neg12.py's law) must
     # stay readable. The 'serving-class' nature of Priority does not move.
-    python3 "$TMP/win.py" --ci "$f" 1400 'Difficulty' 'cf-259' \
-      || fail "M7[AC3, re-pinned cf-259 C04]: $f lacks the dated cf-259 retirement of the D12 'no models custom field' carve-out in the roster span (the fields exist; the checklist stays live through the transition; the negation must stay readable)"
+    python3 "$TMP/win.py" --ci "$f" 1400 'Model Map' 'cf-259' \
+      || fail "M7[AC3, re-pinned AD-377 C02]: $f lacks the dated cf-259 retirement of the D12 'no models custom field' carve-out in the roster span (the fields exist under the restructured names; the checklist stays live through the transition; the negation must stay readable)"
     # Retired-field roster semantics survive the re-pin.
     python3 "$TMP/win.py" --ci "$f" 400 'session' 'retired' \
       || fail "M7[AC3]: $f lost the 'legacy session field retired' roster semantic"

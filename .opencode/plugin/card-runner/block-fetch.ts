@@ -151,6 +151,112 @@ export async function resolveBoardContext(deps: any, opts: any): Promise<string>
   });
 }
 
+// AD-381 C06 (owner ruling Q9): the expanded sessions:/prs: sections. They
+// ride BEHIND the board-shape core (lists/cards/custom_fields/labels) as
+// summary rows only — the full opencode session-call shapes and the forgejo
+// API detail live ONLY in the on-demand reference doc
+// (skills/wekan-mcp/references/reconcile-context.md), never in the block.
+// The TRIMMING LAW is binding here: one compact line per item, fixed
+// per-section caps with a single `+N more` overflow line, and per-section
+// degrade — a failed fetch leg renders one `unavailable` line, never a
+// raise, never a blocking or empty prompt. The caps are the whole-block
+// byte-budget mechanism: bounded rows keep the expanded block inside the
+// 2x-today bound the block test pins.
+
+export const SESSIONS_SECTION_CAP = 6;
+export const PRS_SECTION_CAP = 6;
+// The prs leg's own budget: bounded parallel forge lookups behind one race —
+// a slow forge costs the section its `unavailable` line, never the prompt
+// (the hook's admission budget stays the outer bound).
+export const PRS_SECTION_BUDGET_MS = 3_000;
+
+export function renderSessionsSection(rows: any[]): string {
+  const list = Array.isArray(rows) ? rows.filter((r: any) => r && typeof r === "object") : [];
+  if (list.length === 0) return "sessions: []";
+  const lines = list.slice(0, SESSIONS_SECTION_CAP).map((r: any) =>
+    `  - ${String(r.cardId ?? "?")} ${String(r.slug ?? "")} ${String(r.status ?? "?")} session=${String(r.sessionID ?? "?")}`.replace(/\s+/g, " "),
+  );
+  if (list.length > SESSIONS_SECTION_CAP) lines.push(`  +${list.length - SESSIONS_SECTION_CAP} more`);
+  return ["sessions:", ...lines].join("\n");
+}
+
+export function renderPrsSection(entries: Array<{ cardId: string; obs: any }>): string {
+  const list = Array.isArray(entries) ? entries : [];
+  if (list.length === 0) return "prs: []";
+  const lines = list.slice(0, PRS_SECTION_CAP).map((e: any) => {
+    const obs = e?.obs && typeof e.obs === "object" ? e.obs : {};
+    const state = String(obs.state ?? "unknown");
+    const pr = obs.pr_number != null ? `pr #${obs.pr_number}` : "no pr";
+    const merge = obs.merge_state != null ? ` merge=${obs.merge_state}` : "";
+    return `  - ${String(e?.cardId ?? "?")}: ${pr} ${state}${merge}`;
+  });
+  if (list.length > PRS_SECTION_CAP) lines.push(`  +${list.length - PRS_SECTION_CAP} more`);
+  // The CI verdict is NOT answered by the plugin forge leg (the PR route
+  // carries no commit-status field and the leg builds no other route) — the
+  // section says so instead of fabricating one; the reference doc names the
+  // agent-tier carrier.
+  lines.push("  # ci verdicts: not answered by the plugin forge leg — resolve via the agent-tier forge read (references/reconcile-context.md)");
+  return ["prs:", ...lines].join("\n");
+}
+
+async function withinSectionBudget<T>(work: Promise<T>, ms: number): Promise<T> {
+  // The section's own bounded race — the same discipline as the hook's
+  // admission race, one layer down: a slow leg costs the section, never the
+  // prompt. The work promise keeps a race handler either way, so a late
+  // rejection after the timer fires stays handled (no unhandled rejection).
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      work,
+      new Promise<T>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`section budget ${ms} ms exceeded`)), ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// The two sections composed behind one board block. deps: listRows() answers
+// the RUN REGISTRY rows; lookupPr(slug) answers one forge observation
+// (never throws — the forge leg's own law). Per-section degrade: a failed
+// leg renders its `unavailable` line and the other section still renders.
+export async function renderExpandedSections(deps: any): Promise<string> {
+  const log = typeof deps?.log === "function" ? deps.log : () => undefined;
+  let rows: any[] = [];
+  let rowsOk = true;
+  try {
+    const listed = await deps.listRows();
+    rows = Array.isArray(listed) ? listed.filter((r: any) => r && typeof r === "object") : [];
+  } catch (err: any) {
+    rowsOk = false;
+    log(`block-expand: sessions leg degraded (${String(err?.message ?? err)})`);
+  }
+  const sessions = rowsOk ? renderSessionsSection(rows) : "sessions: unavailable";
+  let prs: string;
+  if (!rowsOk) {
+    prs = "prs: unavailable"; // no rows, no slugs to look up — the honest degrade
+  } else {
+    try {
+      const tracked = rows.slice(0, PRS_SECTION_CAP);
+      const entries = await withinSectionBudget(
+        Promise.all(
+          tracked.map(async (r: any) => ({
+            cardId: String(r?.cardId ?? "?"),
+            obs: await deps.lookupPr(String(r?.slug ?? "")),
+          })),
+        ),
+        PRS_SECTION_BUDGET_MS,
+      );
+      prs = renderPrsSection(entries);
+    } catch (err: any) {
+      log(`block-expand: prs leg degraded (${String(err?.message ?? err)})`);
+      prs = "prs: unavailable";
+    }
+  }
+  return `${sessions}\n${prs}`;
+}
+
 // Streamable-HTTP answers as SSE frames or plain JSON; "data:" frames win when
 // present. Anything unparseable is null — never a throw on the failure path.
 export function parseSseData(text: string): any | null {

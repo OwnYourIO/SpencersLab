@@ -564,9 +564,10 @@ V1_PENDING = {"0-pipeline.md", "1-feature-generation.md", "2-dependency-map.md",
               "3-plan.md", "4-tdd.md", "5-write-code.md", "6-review.md",
               "7a-docs-user.md", "7b-docs-dev.md"}
 EXPECTED = {
-    "agent-board.md", "agent-board-coord-local.md", "agent-board-coord-pr.md",
+    "agent-board.md", "agent-local-coord.md", "agent-board-coord-pr.md",
     "agent-card-reconcile.md", "agent-coord-local.md", "agent-coord-pr.md",
     "agent-dep-mgr.md",  # AD-296 C12's new lane
+    "agent-dep-coord.md",  # AD-379 C04's new lane (owner ruling Q5) — zero model: rows, like every subagent source
     "agent-deploy.md", "agent-dev.md", "agent-explore.md", "agent-fuser.md", "agent-plan.md",
     "agent-research.md", "agent-review.md", "agent-test.md",
     # AD-296 C02: the standalone collapse — ask/code/code-pr/debug/dev-local/

@@ -253,7 +253,7 @@ def allow_resources(path):
     return data, {(p.get('action'), p.get('resource'), p.get('effect')) for p in data.get('permissions') or []}
 
 coords = ['agent-coord', 'agent-coord-local', 'agent-coord-pr',
-          'agent-board-coord', 'agent-board-coord-local', 'agent-board-coord-pr']
+          'agent-board-coord', 'agent-local-coord', 'agent-board-coord-pr']
 seen = 0
 for c in coords:
     p = os.path.join(repo, '.opencode/agents', c + '.md')
@@ -305,7 +305,7 @@ def allow_resources(path):
 
 collisions = []
 for c in ('agent-coord', 'agent-coord-local', 'agent-coord-pr',
-          'agent-board-coord', 'agent-board-coord-local', 'agent-board-coord-pr'):
+          'agent-board-coord', 'agent-local-coord', 'agent-board-coord-pr'):
     p = os.path.join(repo, '.opencode/agents', c + '.md')
     if not os.path.isfile(p):
         continue

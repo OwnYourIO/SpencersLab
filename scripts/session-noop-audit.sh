@@ -72,7 +72,7 @@ CANONICAL_REPO="$canon" python3 - "$@" <<'PY'
 import argparse, datetime, json, os, re, sqlite3, sys
 from zoneinfo import ZoneInfo
 
-COORD_AGENTS = ("agent-board-coord", "agent-board-coord-local", "agent-board-coord-pr")
+COORD_AGENTS = ("agent-board-coord", "agent-local-coord", "agent-board-coord-pr", "agent-dep-coord")
 TURN_FLOOR = 3
 EXCERPT_LEN = 160
 

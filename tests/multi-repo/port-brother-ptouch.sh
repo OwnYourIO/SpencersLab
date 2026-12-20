@@ -41,7 +41,7 @@ CODE_SHA="${PT_CODE_SHA:-f07dac605d7f6b9e557a08b2b9ba7fa2d10e5b52d22752078e25a73
 PLAN_SHA="${PT_PLAN_SHA:-aaba9e48d6045355279ada312d5151af19b4a7887274447719eb2227729aa0cb}"
 
 PLAIN_AGENTS=(agent-coord agent-coord-local agent-coord-pr
-              agent-board-coord agent-board-coord-local agent-board-coord-pr
+              agent-board-coord agent-local-coord agent-board-coord-pr
               agent-board agent-plan agent-research agent-test
               agent-dev agent-deploy agent-review agent-fuser
               ask code debug planner review dev dev-local dev-pr)

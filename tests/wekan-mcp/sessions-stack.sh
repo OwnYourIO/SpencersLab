@@ -20,13 +20,13 @@
 #            with the A15 C16 re-pin in tests/agent-perms/surface.sh, the same
 #            fence; re-pinned AGAIN cf-259 Q11/D18, 2026-12-14, dated; and
 #            re-pinned ONCE MORE AD-296 C04, 2026-12-17, dated): exactly
-#            FOURTEEN board-level fields — `Sessions` (the combined
+#            SIXTEEN board-level fields — `Sessions` (the combined
 #            `[<slug>](<session link>)` value, format unchanged) + the
 #            agent-written `PRs` as the pair, beside the twelve
 #            owner-set dropdowns. `Priority` and the `Provider` FIELD are
 #            retired (AD-296 Q7/Q9); the `Provider:` LABELS survive.
 #            The fence pins the AGENT-FACING surface, not the live board's
-#            field count — the "exactly fourteen" count pin IS the
+#            field count — the "exactly sixteen" count pin IS the
 #            no-extra-field negation (the D19 fence shape, re-dated) — and
 #            the retired `session` field is named never read / never written.
 #            (A15 re-pins the same fence on the source bullet; this leg adds
@@ -536,16 +536,17 @@ cat >"$TMP/roster.py" <<'PY'
 # The D12 carve-out roster contract (re-pinned 2026-11-25, lockstep with the
 # A15 C16 re-pin in tests/agent-perms/surface.sh — the same fence), re-pinned
 # AGAIN cf-259 Q11/D18 (2026-12-14, dated), and re-pinned ONCE MORE AD-296
-# C04 (2026-12-17, dated): the COUNT leg reads the ruled FOURTEEN-field roster
+# C04 (2026-12-17, dated) + AD-377 C02 re-pin (2026-12-19): the COUNT leg reads the ruled SIXTEEN-field roster
 # (`Sessions` + `PRs` as the agent-written pair + the twelve owner-set
 # dropdowns — `Priority` and the `Provider` FIELD are retired, the value
 # format is unchanged); the reject set widens to thirteen/fifteen so a
 # one-field drift in either direction still reddens. Every other leg stands
 # (the D12/D19 negations, the session retirement clauses, the agent-facing
 # scope, the combined value).
-#   * the bullet counts exactly fourteen board-level fields and names BOTH
-#     agent-written ones — `Sessions` and `PRs`; a
-#     count of one/two/three/four/thirteen/fifteen fails — the count pin IS
+#   * the bullet counts exactly sixteen board-level fields and names BOTH
+#     agent-written ones — `Sessions` and `PRs` (Variant rides as the board-side
+#     text field); a count of one/two/three/four/fourteen/fifteen/seventeen
+#     fails — the count pin IS
 #     the no-extra-field negation (the D19 fence shape, re-dated);
 #   * the fence pins the AGENT-FACING surface, not the live board's field
 #     count (serving-class / agent-facing wording must be present);
@@ -565,10 +566,10 @@ if not re.search(r"`Sessions`", bullet):
     errs.append("bullet does not name `Sessions`")
 if not re.search(r"\[<slug>\]\(", bullet):
     errs.append("bullet does not state the combined [<slug>](<session link>) value")
-if not re.search(r"(?i)exactly[ ]+fourteen", bullet):
-    errs.append("bullet does not count exactly fourteen (the AD-296 C04 roster: Sessions + PRs + the twelve dropdowns)")
-if re.search(r"(?i)exactly[ ]+(one|two|three|four|thirteen|fifteen)\b", bullet):  # \b: "four" must not prefix-match "FOURTEEN" (defect 4)
-    errs.append("bullet counts a field out of the fourteen (the count pin is the no-extra-field negation; the retired session field never counts)")
+if not re.search(r"(?i)exactly[ ]+sixteen", bullet):
+    errs.append("bullet does not count exactly sixteen (the AD-377 C02 restructured roster: Sessions + PRs + Variant + the thirteen dropdowns)")
+if re.search(r"(?i)exactly[ ]+(one|two|three|four|fourteen|fifteen|seventeen)\b", bullet):  # \b: "four" must not prefix-match "FOURTEEN" (defect 4)
+    errs.append("bullet counts a field out of the sixteen (the count pin is the no-extra-field negation; the retired session field never counts)")
 if "PRs" not in bullet:
     errs.append("bullet does not declare the agent-written `PRs` field (Priority retired with AD-296 Q7/Q9)")
 if not re.search(r"(?i)serving-class|agent-facing|for the agent", bullet):
@@ -615,8 +616,8 @@ assert m, "fixture: no Custom fields bullet"
 # count, so a regressed live bullet fails the control loudly instead of the
 # positive control misreporting it. The restore-pre-D12 drift still
 # fabricates the stale generation on top.
-assert re.search(r"(?i)exactly[ ]+fourteen", m.group(0)), \
-    "fixture: the live bullet is not the AD-296 C04 fourteen-field roster — the control base cannot be built"
+assert re.search(r"(?i)exactly[ ]+sixteen", m.group(0)), \
+    "fixture: the live bullet is not the AD-377 C02 sixteen-field roster — the control base cannot be built"
 open(sys.argv[2], "w").write(text)
 PY
   python3 "$TMP/roster.py" "$TMP/roster-compliant.md" >/dev/null 2>&1 \
@@ -645,7 +646,7 @@ elif drift == "scope":
     b = b.replace("the serving-class NUMBER field", "the NUMBER field")  # AD-296 C04: the retirement sentence's phrase
     assert not re.search(r"(?i)serving-class|agent-facing|for the agent", b), "fixture: scope wording survived the strip"
 elif drift == "count":
-    b = b.replace("exactly FOURTEEN", "exactly THREE")
+    b = b.replace("exactly SIXTEEN", "exactly THREE")
     assert "exactly THREE" in b, "fixture: count drift did not apply"
 elif drift == "fence":
     b = b.replace("Nor a `pipeline` field — that route was retired with D19: pipeline identity is LABELS, never a field.", ".")
@@ -676,7 +677,7 @@ PY
   s5_drift "models" "a compliant bullet with the D12 no-models-field negation removed"
   s5_drift "session" "a compliant bullet with the retired session clause removed"
   s5_drift "value" "a compliant bullet with the combined value removed"
-  ok "S5[AC6]: the roster bullet on source AND mirror holds the AD-296 C04 roster shape — exactly fourteen (Sessions + agent-written PRs; Priority and the Provider FIELD retired, the Provider: LABELS survive) with the agent-facing surface scope, the never-read/never-written session wording, and the D12 no-models / D19 no-pipeline-field negations; the pre-D12 restoration and each single-guarantee drift are rejected, and a compliant wording passes"
+  ok "S5[AC6]: the roster bullet on source AND mirror holds the AD-377 C02 roster shape — exactly sixteen (Sessions + agent-written PRs/Variant; Priority and the Provider FIELD retired, the Provider: LABELS survive) with the agent-facing surface scope, the never-read/never-written session wording, and the D12 no-models / D19 no-pipeline-field negations; the pre-D12 restoration and each single-guarantee drift are rejected, and a compliant wording passes"
 fi
 
 printf 'PASS: cf-106 slug-stack contract checks (%d ok)\n' "$checks"

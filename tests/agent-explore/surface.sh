@@ -45,7 +45,7 @@ EXPLORE_SRC=".rulesync/subagents/agent-explore.md"
 EXPLORE_GEN=".opencode/agents/agent-explore.md"
 TWINS_SRC=(.rulesync/subagents/agent-coord-local.md
            .rulesync/subagents/agent-coord-pr.md
-           .rulesync/subagents/agent-board-coord-local.md
+           .rulesync/subagents/agent-local-coord.md
            .rulesync/subagents/agent-board-coord-pr.md)
 TWINS_GEN=.opencode/agents
 PERMS=".rulesync/skills/agents-sync/references/permissions.md"
@@ -178,7 +178,7 @@ PY
   # roster is exactly the four surviving variants, not a six-name list with a
   # tolerance bolted on.
   for gen in "${TWINS_GEN}"/agent-coord-local.md "${TWINS_GEN}"/agent-coord-pr.md \
-             "${TWINS_GEN}"/agent-board-coord-local.md "${TWINS_GEN}"/agent-board-coord-pr.md; do
+             "${TWINS_GEN}"/agent-local-coord.md "${TWINS_GEN}"/agent-board-coord-pr.md; do
     grep -qE 'resource: agent-explore' "$gen" \
       || fail "t2[C02 AC2/AC1]: $gen — the generated mirror lacks the agent-explore row; sources AND mirrors commit together (rulesync regeneration)"
   done

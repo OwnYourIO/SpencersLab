@@ -449,7 +449,23 @@ Valid `type`: `text`, `number`, `date`, `dropdown`, `checkbox`, `currency`, `str
 ### `PUT /api/boards/:boardId/custom-fields/:id`
 ### `DELETE /api/boards/:boardId/custom-fields/:id`
 
-For `dropdown` fields, there are additional endpoints to add/edit/delete items — check `models/customFields.js`.
+Route home correction: these WebApp.handlers routes (and the dropdown-item
+endpoints below) live in `server/models/customFields.js` — NOT
+`models/customFields.js`, which is the schema/hooks file. v12.99 posture:
+the PUT and DELETE carry **no 404 guard** — a missing or wrong-board field
+answers `200 {_id}` having updated/removed nothing, so callers must
+pre-read and fail loud themselves (the MCP `rename_custom_field` /
+`replace_dropdown_options` / `delete_custom_field` verbs do; main adds the
+pre-404 guard). The DELETE's `CustomFields.before.remove` hook `$pull`s the
+field's entry from EVERY card on the board (stored values are REMOVED, not
+orphaned) and drops the field's activities.
+
+For `dropdown` fields there are additional item endpoints under
+`/api/boards/:boardId/custom-fields/:id/dropdown-items` (POST adds by name
+with server-minted ids; PUT/DELETE address one item by `_id`) — same
+`server/models/customFields.js` home, same v12.99 no-404 posture; item
+deletion does NOT clean card values referencing the removed option id
+(those become orphaned).
 
 ## Labels
 
