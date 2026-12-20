@@ -32,13 +32,16 @@ ARG GPTR_MCP_VERSION=63884773685b1f12c7f0d9e283b3d71a5b9b5fda
 RUN apt-get update && apt-get install -y --no-install-recommends git \
     && rm -rf /var/lib/apt/lists/*
 
+# MCP server's deps from PyPI — server.py imports dotenv directly, fastapi/
+# uvicorn/pydantic ride fastmcp's own deps. Above the clone so the layer keys
+# on its own instruction, not the repo pin: a pin bump never re-pushes the
+# PyPI bulk (gpt-researcher pulls torch), same layering law as the backend
+# image.
+RUN pip install --no-cache-dir "fastmcp>=2.8.0" gpt-researcher python-dotenv
+
 WORKDIR /app
 RUN git clone https://github.com/assafelovic/gptr-mcp.git . \
     && git checkout "$GPTR_MCP_VERSION"
-
-# MCP server's deps from PyPI — server.py imports dotenv directly, fastapi/
-# uvicorn/pydantic ride fastmcp's own deps.
-RUN pip install --no-cache-dir "fastmcp>=2.8.0" gpt-researcher python-dotenv
 
 RUN groupadd --system --gid 65532 gptr-mcp \
     && useradd --system --uid 65532 --gid 65532 --shell /bin/false \
