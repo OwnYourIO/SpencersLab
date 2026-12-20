@@ -131,6 +131,26 @@ def without_c26_delta(seat: str, objs: list[dict]) -> list[dict]:
             if (o.get("kind"), o.get("name"), o.get("namespace")) not in delta]
 
 
+# Owner decision 2026-12-20 (DECISIONS.md): the bastion pods' NetworkPolicy
+# is DROPPED after the live apply refused it on the I-5 operator placeholder.
+# The frozen baselines still carry the captured object; the delta is named
+# here — the same belt mechanism C25_MOVED/C26_DELTA use for legitimate
+# post-capture deltas — and the capture scripts refuse to re-run (their
+# pre-merge proofs are gone), so a re-capture is not an available repair.
+# Only the bastion seat's own policy leaves; warpgate-db and warpgate-seed
+# stay and keep grading.
+# Second ruling 2026-12-20: the approvals seat's policy (gpu-warpgate-
+# approvals) is dropped the same way — it rendered I-5/I-8 into ipBlock.cidr
+# and would have refused the live apply minutes after the bastion one did.
+NETPOL_DROPPED = {("NetworkPolicy", "warpgate"),
+                  ("NetworkPolicy", "warpgate-approvals")}
+
+
+def without_dropped_netpol(seat: str, objs: list[dict]) -> list[dict]:
+    return [o for o in objs
+            if (o.get("kind"), o.get("name")) not in NETPOL_DROPPED]
+
+
 def deep_merge(base: dict, over: dict) -> dict:
     out = dict(base)
     for k, v in over.items():

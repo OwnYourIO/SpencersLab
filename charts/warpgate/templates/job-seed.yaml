@@ -57,11 +57,10 @@ spec:
   template:
     metadata:
       labels:
-        # `warpgate-seed`, not `warpgate`: the workload policy selects the
-        # bastion's own pods, and giving this Job those labels would put it
-        # inside a policy built for a long-running listener it is not. The seed
-        # pod gets its own pair of policies instead
-        # (templates/netpol-warpgate.yaml).
+        # `warpgate-seed`, not `warpgate`: the seed policy
+        # (templates/netpol-warpgate.yaml) selects this label pair, and the
+        # bastion's own workload policy was dropped by owner decision
+        # 2026-12-20 — nothing else polices a pod carrying the bastion labels.
         app.kubernetes.io/name: warpgate-seed
         app.kubernetes.io/instance: {{ .Release.Name }}
         app.kubernetes.io/component: seed

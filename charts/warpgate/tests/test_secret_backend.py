@@ -1,8 +1,10 @@
 # C18 — charts/warpgate: the OpenBao secret backend wiring (chunks/C18.md
 # AC2, AC3, AC5). The merged change must be INERT until the owner opens
 # Phase 4 (secretBackend.enabled false in the chart and both seats), and
-# ACTIVE — CA ConfigMap, 8200 egress, certificate target — exactly when the
-# values open it.
+# ACTIVE — CA ConfigMap, the openbao backend address in the seed Job's
+# config (re-homed 2026-12-20: the 8200 egress leg lived in the bastion
+# policy the owner dropped), certificate target — exactly when the values
+# open it.
 #
 # Red posture: the inert legs are graded against the SHIPPED seat state
 # (green once C18 lands its values without flipping the gate); the active
@@ -100,10 +102,19 @@ def test_active_render_wires_the_backend():
         "C18 AC3: the seat's CA PEM did not reach the render"
     )
     assert "8200" in blob, "C18 AC3: no 8200 egress leg in the active render"
-    nps = W.find(docs, "NetworkPolicy")
-    eg_blob = json.dumps([np["spec"].get("egress") or [] for np in nps])
-    assert "openbao" in eg_blob, (
-        "C18 AC3: the 8200 egress leg does not name the openbao namespace"
+    # Re-homed 2026-12-20: the 8200 EGRESS LEG lived in the bastion
+    # pods' NetworkPolicy, which the owner dropped (the live apply refused
+    # it on the I-5 placeholder). The C18 wiring that SURVIVES the drop is
+    # the seed Job's own config: PLAN.secretBackend.address carries the
+    # openbao namespace on 8200 — the object the backend wiring actually
+    # rides now. The netpol egress arm is unpoliced by the decision; there
+    # is no object left to grade an egress leg on.
+    seed_cms = [d for d in W.find(docs, "ConfigMap")
+                if (d.get("metadata") or {}).get("name") == "warpgate-seed-script"]
+    assert seed_cms, "C18 AC3: the active render carries no warpgate-seed-script ConfigMap"
+    assert ACTIVE_OVERLAY["secretBackend"]["address"] in json.dumps(seed_cms), (
+        "C18 AC3: the seed Job's config does not carry the openbao backend "
+        f"address {ACTIVE_OVERLAY['secretBackend']['address']!r}"
     )
     gitops_cms = _gitops_cms(docs)
     joined = json.dumps(gitops_cms)

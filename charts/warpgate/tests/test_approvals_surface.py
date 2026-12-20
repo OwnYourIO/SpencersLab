@@ -37,9 +37,12 @@ APPROVALS_CONTAINER = REPO_ROOT / "containers" / "warpgate-approvals"
 RELEASE = "warpgate-approvals"
 # C26 re-grade (task A / AC1): the chart-owned Ingress retires — the front
 # door moves onto the generic route behind the gpu-warpgate-approvals alias
-# (graded in test_c26_front_doors.py). The kind SET is unchanged: the app
-# Service and the default-namespace alias Service share the "Service" kind.
-EXPECTED_KINDS = {"Deployment", "Service", "NetworkPolicy", "ExternalSecret"}
+# (graded in test_c26_front_doors.py). The kind SET then loses one more
+# member: owner decision 2026-12-20 dropped the approvals NetworkPolicy
+# (the second ruling of the bastion-policy class — it rendered I-5/I-8 into
+# ipBlock.cidr and would have refused the live apply minutes after the
+# bastion one did), leaving exactly three kinds.
+EXPECTED_KINDS = {"Deployment", "Service", "ExternalSecret"}
 HOST_TOKEN_DIR = "/etc/approvals/hosts"
 PINNED_ENV = {"NTFY_BASE_URL", "NTFY_PUBLISH_TOKEN", "TOPIC_DEV", "TOPIC_ADMIN",
               "REQUEST_TTL_S", "HOST_TOKEN_DIR"}
@@ -141,11 +144,11 @@ _ok, _reason = helm_available()
 _requires_helm = pytest.mark.skipif(not _ok, reason=_reason)
 
 
-# --- C08 AC1, re-graded by C26: the kind set is exactly four ---------------------------
+# --- C08 AC1, re-graded by C26 + the 2026-12-20 approvals drop: the kind set is exactly three ---------------------------
 
 
 @_requires_helm
-def test_kind_set_is_exactly_four():
+def test_kind_set_is_exactly_three():
     docs = canonical_docs()
     kinds = {d.get("kind") for d in docs}
     assert kinds == EXPECTED_KINDS, (
@@ -296,20 +299,27 @@ def test_host_tokens_are_files_not_env():
     )
 
 
-# --- C08 AC5: the egress leg set is exactly two -----------------------------------------
+# --- C08 AC5, re-graded by the 2026-12-20 approvals drop: the policy is gone; grade its ABSENCE -------------------------
 
 
 @_requires_helm
-def test_egress_legs_are_exactly_two():
+def test_no_network_policy_exists():
+    """Owner decision 2026-12-20 (the second ruling of the bastion-policy
+    class): the approvals NetworkPolicy is DROPPED — it rendered I-5/I-8
+    into ipBlock.cidr and would have refused the live apply minutes after
+    the bastion one did. INVERTED arm, not a deleted one: the C08 AC5
+    egress shape (DNS + ntfy port, nothing else) graded on an object that
+    no longer exists; the surviving property is the ABSENCE, and the
+    falsifier is re-adding any NetworkPolicy to this seat."""
     docs = canonical_docs()
-    np = find(docs, "NetworkPolicy")[0]
-    flat = json.dumps(np["spec"].get("egress") or [])
-    assert "53" in flat, "C08 AC5: no DNS 53 egress leg"
-    assert "8080" in flat or "ntfy" in flat, "C08 AC5: no ntfy Service port egress leg"
-    for banned in ("warpgate-admin", "warpgate-dev", "6443", "kubernetes"):
-        assert banned not in flat, (
-            f"C08 AC5: the egress set carries {banned!r} — ntfy port + DNS 53 only"
-        )
+    nps = find(docs, "NetworkPolicy")
+    assert not nps, (
+        f"C08 AC5 (post-drop): the approvals seat renders {len(nps)} "
+        f"NetworkPolicy(ies) "
+        f"({[n['metadata'].get('name') for n in nps]}) — the approvals "
+        "policy was dropped by owner decision 2026-12-20; a policy here is "
+        "the falsifier this arm reddens"
+    )
 
 
 # --- C08 AC6, re-graded by C26 (task A / AC1): the Ingress contract retires -------------

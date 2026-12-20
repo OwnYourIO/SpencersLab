@@ -55,8 +55,12 @@ def test_seat_identity_against_baseline(seat):
     fixture = _fixture(seat)
     docs = ci.render_seat(seat, ci.MERGED_CHART)
     errs = ci.diff_reports(
-        ci.without_c26_delta(seat, ci.without_c25_moved(seat, fixture["objects"])),
-        ci.without_c26_delta(seat, ci.without_c25_moved(seat, ci.project_all(docs))))
+        ci.without_dropped_netpol(
+            seat, ci.without_c26_delta(
+                seat, ci.without_c25_moved(seat, fixture["objects"]))),
+        ci.without_dropped_netpol(
+            seat, ci.without_c26_delta(
+                seat, ci.without_c25_moved(seat, ci.project_all(docs)))))
     assert not errs, (
         f"C24 AC3: seat {seat!r} is NOT object-for-object identical to its "
         f"pre-merge baseline (captured at {fixture['capture']['commit']}):\n"

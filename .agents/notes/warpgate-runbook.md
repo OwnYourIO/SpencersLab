@@ -96,8 +96,11 @@ change there is a change to C09, C05, C11 and C04 together.
 
 ## 4. Placeholder inventory
 
-The repo carries 44 placeholders today, all `<PLACEHOLDER: …>` tokens under the
-owner directive of 2026-12-12 (re-counted 2026-12-20: leg O-1's handed UUIDs
+The repo carries 39 placeholders today, all `<PLACEHOLDER: …>` tokens under the
+owner directive of 2026-12-12 (re-counted 2026-12-20, second pass: the owner
+decision of the same day dropped the approvals NetworkPolicy and its seat's
+I-5/I-8 CIDR legs plus the three comment references in `charts/warpgate/`,
+44 → 39; before that, leg O-1's handed UUIDs
 filled 18 `custom-values/gpu/prod-values.yaml` legs, 24 → 6 there; before
 that, re-counted 2026-12-19: C21 deleted the five
 Secrets-Manager identifier legs from `custom-values/gpu/prod-values.yaml`,
@@ -108,26 +111,27 @@ the reviewer's check is:
 grep -rF "<PLACEHOLDER:" charts/ services/ custom-values/ containers/ scripts/ | wc -l
 ```
 
-That grep must print the same number this page states. Per-file breakdown at
-the time of writing (2026-12-19, re-counted for C21's five deleted
-Secrets-Manager identifier legs):
+That grep must print the same number this page states (39 as of 2026-12-20:
+the leg O-1 hand filled 18 legs 62 -> 44, then the approvals-netpol drop
+deleted the seat's I-5/I-8 pairs and three comment references 44 -> 39).
+Per-file breakdown at that re-count (2026-12-20):
 
 | Source | Lines | Input class |
 |---|---|---|
-| `custom-values/gpu/prod-values.yaml` | 6 | I-1 (the two token-proxy client legs + the two approvals host-token legs; the O-1 bastion/openbao UUIDs landed 2026-12-20), I-5 (targets), I-8 (approver CIDRs) |
-| `services/gpu/prod/values.yaml` | 10 | I-5 targets, I-8 approver CIDRs (incl. the approvals netpol pair the seat now carries), I-1 pointer comments |
+| `services/gpu/prod/values.yaml` | 8 | I-5 targets (4), I-8 approver CIDRs (1), I-1 pointer comments (3) |
 | `scripts/warpgate-target/bootstrap-target.sh` | 6 | I-5 client-key arguments, I-6 pointer |
-| `charts/warpgate/values.yaml` | 5 | I-5 target hosts + netpol CIDR (chart defaults), seat-carried notes |
-| `charts/warpgate/tests/test_token_proxy_render.py` | 2 | test fixture (grades the placeholder law) |
-| `charts/ntfy/values.yaml` | 2 | I-8 approver CIDRs |
-| `charts/openbao/tests/test_openbao_drift.py` | 2 | test fixture |
-| `charts/warpgate/tests/test_instance_split.py` | 2 | test fixture |
-| `charts/warpgate/tests/test_secret_backend.py` | 2 | test fixture |
-| `charts/warpgate/tests/test_target_auth.py` | 2 | test fixture |
+| `custom-values/gpu/prod-values.yaml` | 6 | I-1 (the two token-proxy client legs + the two approvals host-token legs, each at two read sites; the O-1 bastion/openbao UUIDs landed 2026-12-20) |
 | `scripts/warpgate-target/agent-admin.sudoers` | 2 | I-6 sudo allowlist |
-| `charts/warpgate/templates/netpol-warpgate-approvals.yaml` | 1 | I-5/I-8 CIDRs |
-| `charts/warpgate/templates/secret-warpgate-token-proxy.yaml` | 1 | sentinel-shape comment (grades the placeholder law) |
+| `charts/warpgate/values.yaml` | 2 | I-5 target hosts (chart defaults) |
+| `charts/warpgate/tests/test_token_proxy_render.py` | 2 | test fixture (grades the placeholder law) |
+| `charts/warpgate/tests/test_target_auth.py` | 2 | test fixture |
+| `charts/warpgate/tests/test_secret_backend.py` | 2 | test fixture |
+| `charts/warpgate/tests/test_instance_split.py` | 2 | test fixture |
+| `charts/openbao/tests/test_openbao_drift.py` | 2 | test fixture |
+| `charts/ntfy/values.yaml` | 2 | I-8 approver CIDRs |
 | `scripts/warpgate-target/README.md` | 1 | pointer |
+| `charts/warpgate/templates/secret-warpgate-token-proxy.yaml` | 1 | sentinel-shape comment (grades the placeholder law) |
+| `charts/warpgate/templates/netpol-warpgate.yaml` | 1 | the drop-story header comment quoting the refused I-5 placeholder |
 
 Classes: **I-1** Password-Manager item UUIDs (leg O-1 mints them; the
 addendum's additions — `openbao-unseal-key`, the two

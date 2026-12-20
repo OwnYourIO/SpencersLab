@@ -272,10 +272,14 @@ def test_remote_ref_resolves_from_seat_block(path):
 
 def test_placeholder_census_unchanged():
     """AC5: the legs moved, none added — the repo census stays at the
-    published number (t19's; 44 as re-counted 2026-12-20 after the leg O-1
-    hand filled 18 placeholder legs, __pycache__ excluded per FRICTION
-    2026-12-18 C13: compiled .pyc copies are not sources) and the runbook's
-    published number equals the grep's number, never the arithmetic one."""
+    published number (t19's; 39 as re-counted 2026-12-20 after the
+    approvals-netpol drop deleted the seat's I-5/I-8 pairs plus three
+    comment references to the placeholder prefix from the chart values,
+    44 -> 39; __pycache__ excluded per FRICTION 2026-12-18 C13: compiled
+    .pyc copies are not sources) and the runbook's published number equals
+    the grep's number, never the arithmetic one. NOTE: this census grades
+    charts/ — test files included — so the prefix stays built (PH_PREFIX),
+    never spelled, in every file under it."""
     import subprocess
 
     census = subprocess.run(
@@ -294,8 +298,8 @@ def test_placeholder_census_unchanged():
         cwd=REPO_ROOT,
     ).stdout
     lines = [l for l in census.splitlines() if l and "__pycache__" not in l]
-    assert len(lines) == 44, (
-        f"C25 AC5: placeholder census is {len(lines)}, want 44 — a leg was "
+    assert len(lines) == 39, (
+        f"C25 AC5: placeholder census is {len(lines)}, want 39 — a leg was "
         "added, dropped or renamed in transit"
     )
     assert RUNBOOK.is_file(), "C25 AC5: the runbook is missing"

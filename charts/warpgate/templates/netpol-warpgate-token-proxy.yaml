@@ -8,10 +8,9 @@ pod, a 443 ceiling for the Keycloak issuer}.
 The egress set is the whole statement (AC6): no leg opens the peer path's
 proxy pod — the seat never names it (a test grades exactly that), no leg
 reaches a Warpgate listener, the Kubernetes API or anything else. The 443
-leg is ports-only because a NetworkPolicy cannot name a hostname
-(charts/warpgate/templates/netpol-warpgate.yaml documents the same shape
-for the same reason); the DNS leg is ports-only for the coupling reason
-this chart's approvals role records.
+leg is ports-only because a NetworkPolicy cannot name a hostname; the DNS
+leg is ports-only for the same minimal-legs reason — the JWKS fetch needs
+cluster DNS and nothing named beyond it.
 
 Enforcement is unproven on this cluster (Flannel + embedded kube-router,
 the repo's own record); leg O-3 owns the break test. Same caveat as every

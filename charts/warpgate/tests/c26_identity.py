@@ -83,12 +83,21 @@ ALLOWED_REMOVED = {
     },
     "warpgate-admin": {
         ("Ingress", "warpgate-admin", "warpgate-admin"),
+        # Owner decision 2026-12-20: the bastion pods' NetworkPolicy is
+        # dropped (the live apply refused it on the I-5 placeholder; the
+        # owner accepted the regression). warpgate-db/warpgate-seed stay.
+        ("NetworkPolicy", "warpgate", "warpgate-admin"),
     },
     "warpgate-dev": {
         ("Ingress", "warpgate-dev", "warpgate-dev"),
+        ("NetworkPolicy", "warpgate", "warpgate-dev"),
     },
     "warpgate-approvals": {
         ("Ingress", "approvals", "warpgate-approvals"),
+        # Owner decision 2026-12-20 (second ruling of the bastion-policy
+        # class): the approvals NetworkPolicy is dropped — it rendered
+        # I-5/I-8 into ipBlock.cidr and would have refused the live apply.
+        ("NetworkPolicy", "warpgate-approvals", "warpgate-approvals"),
     },
 }
 

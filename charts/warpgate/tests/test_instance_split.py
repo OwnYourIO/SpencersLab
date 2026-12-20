@@ -183,58 +183,133 @@ def test_dev_seat_guard_rejects_admin_side_plants(plant, label):
 @_requires_helm
 @_requires_deps
 def test_netpol_flow_sets():
-    for name, own_toolhive, peer_toolhive, ssh_port in (
-            ("warpgate-admin", "mcp-ssh-admin", "mcp-ssh-dev", 2222),
-            ("warpgate-dev", "mcp-ssh-dev", "mcp-ssh-admin", 2223)):
+    # Owner decision 2026-12-20 (DECISIONS.md): the bastion pods'
+    # NetworkPolicy is DROPPED — the live apply refused it on the I-5
+    # operator placeholder, kube-router's policy agent on Flannel is
+    # unproven on gpu, and the owner accepted the regression on the
+    # namespace / per-instance DB / per-instance credentials as the real
+    # boundaries. What remains polices the SATELLITES. This arm grades the
+    # properties that survive the drop; the properties ONLY the removed
+    # document had (the Traefik proxy from-leg, the db:5432 and
+    # target-CIDR:22 egress legs, the 8888 ingress isolation) no longer
+    # exist anywhere — the bastion's ingress/egress are unpoliced by
+    # decision, so there is no object left to grade them on.
+    for name, peer_toolhive in (
+            ("warpgate-admin", "mcp-ssh-dev"),
+            ("warpgate-dev", "mcp-ssh-admin")):
         docs = W.docs_for(name)
-        nps = W.find(docs, "NetworkPolicy")
-        assert nps, f"C09 AC10: the {name} render carries no NetworkPolicy"
-        flat = json.dumps([np["spec"] for np in nps])
-        # The runbook's Phase 4 rows for this instance.
-        assert own_toolhive in flat, (
-            f"C09 AC10: the {name} netpol lacks the {own_toolhive} proxy from-leg"
+        nps = {np["metadata"]["name"]: np["spec"]
+               for np in W.find(docs, "NetworkPolicy")}
+        # The removed document must not come back: the render carries
+        # exactly the two satellite policies.
+        assert set(nps) == {"warpgate-db", "warpgate-seed"}, (
+            f"C09 AC10 (post-drop): the {name} render carries {sorted(nps)}, "
+            "want exactly warpgate-db + warpgate-seed — the bastion pods' "
+            "policy was dropped by owner decision 2026-12-20"
         )
-        # The egress legs are graded structurally: a NetworkPolicy names
-        # PODS, so the warpgate-db-rw Service leg is the podSelector of that
-        # Service's endpoint set (cnpg.io/cluster), never the Service name;
-        # ports serialize as integers, so the string spellings '"22"'/":22"
-        # never appear in a json.dumps blob.
-        legs = []
-        for np in nps:
-            for rule in np["spec"].get("egress") or []:
-                tos = rule.get("to") or []
-                ports = [p.get("port") for p in rule.get("ports") or []]
-                legs.append((tos, ports, rule))
-        db_leg = any(
-            5432 in ports and any(
-                (t.get("podSelector") or {}).get("matchLabels", {}).get("cnpg.io/cluster")
-                == "warpgate-db"
-                or "warpgate-db-rw" in json.dumps(t)
-                for t in tos
+        # warpgate-db: Ingress ONLY (egress left unpoliced rather than
+        # guessed at — allow-listing a CNPG pod's egress blind is not
+        # safe), podSelector on the cluster's pods, and the Phase 2 gate's
+        # ingress set: this namespace AND the CNPG operator namespace on
+        # 5432 + 8000, every other namespace denied.
+        db = nps["warpgate-db"]
+        assert db.get("policyTypes") == ["Ingress"], (
+            f"C09 AC10: warpgate-db policyTypes {db.get('policyTypes')!r}, "
+            "want Ingress only"
+        )
+        assert not db.get("egress"), (
+            "C09 AC10: warpgate-db carries an egress rule — the drop left "
+            "CNPG egress unpoliced by decision, not guessed at"
+        )
+        assert (db["podSelector"].get("matchLabels") or {}).get(
+            "cnpg.io/cluster") == "warpgate-db", (
+            "C09 AC10: warpgate-db does not select the CNPG cluster's pods"
+        )
+        ing = db.get("ingress") or []
+        own_ns = [r for r in ing
+                  if any("podSelector" in f for f in r.get("from") or [])]
+        op_ns = [r for r in ing
+                 if any("namespaceSelector" in f for f in r.get("from") or [])]
+        assert len(own_ns) == 1 and len(op_ns) == 1 and len(ing) == 2, (
+            f"C09 AC10: warpgate-db ingress is {ing!r} — want exactly one "
+            "own-namespace leg and one operator-namespace leg"
+        )
+        for rule in (own_ns[0], op_ns[0]):
+            ports = {p.get("port") for p in rule.get("ports") or []}
+            assert ports == {5432, 8000}, (
+                f"C09 AC10: warpgate-db ingress leg ports {ports!r}, want "
+                "5432 + 8000 (the bastion's connections and the operator's "
+                "instance-manager API)"
             )
-            for tos, ports, _ in legs
+        # The operator namespace leg names the operator's namespace —
+        # values.yaml's netpol.cnpgOperatorNamespace (default on this
+        # fleet, deviation D-1); it must NOT name the peer bastion's.
+        op_label = (op_ns[0]["from"][0]["namespaceSelector"]["matchLabels"] or {})
+        assert op_label.get("kubernetes.io/metadata.name") == "default", (
+            f"C09 AC10: warpgate-db operator leg names {op_label!r}"
         )
-        assert db_leg, (
-            f"C09 AC10: the {name} netpol lacks the warpgate-db-rw:5432 egress leg "
-            "(podSelector of the CNPG cluster's endpoint set + port 5432)"
+        assert peer_toolhive not in json.dumps(op_label), (
+            f"C09 AC10: warpgate-db names the peer ({peer_toolhive})"
         )
-        assert any(
-            22 in ports and any("ipBlock" in t for t in tos)
-            for tos, ports, _ in legs
-        ), f"C09 AC10: the {name} netpol lacks the target-CIDR:22 egress leg"
-        assert any(53 in ports for _, ports, _ in legs), (
-            f"C09 AC10: the {name} netpol lacks the DNS egress leg"
+        # warpgate-seed: the pod holding this instance's admin API token
+        # listens on NOTHING (ingress []) and its egress ceiling is
+        # exactly DNS + the same instance's bastion admin port — the
+        # surviving ceiling on the token holder.
+        seed = nps["warpgate-seed"]
+        assert seed.get("policyTypes") == ["Ingress", "Egress"], (
+            f"C09 AC10: warpgate-seed policyTypes {seed.get('policyTypes')!r}"
         )
-        # Forbidden edges: no rule from the peer MCP server to this instance.
+        assert seed.get("ingress") == [], (
+            "C09 AC10: warpgate-seed admits ingress — the token holder "
+            "must listen on nothing"
+        )
+        eg = seed.get("egress") or []
+        assert len(eg) == 2, (
+            f"C09 AC10: warpgate-seed egress is {eg!r} — the ceiling is "
+            "exactly DNS + the bastion admin port"
+        )
+        dns_ports = {p.get("port") for p in eg[0].get("ports") or []}
+        assert dns_ports == {53} and len(eg[0].get("ports") or []) == 2, (
+            f"C09 AC10: warpgate-seed DNS leg ports {dns_ports!r}, want "
+            "53 UDP + 53 TCP"
+        )
+        assert not (eg[0].get("to") or []), (
+            "C09 AC10: the DNS leg is cluster-wide (no to), ports-only"
+        )
+        ceil_ports = {p.get("port") for p in eg[1].get("ports") or []}
+        assert ceil_ports == {8888}, (
+            f"C09 AC10: warpgate-seed ceiling ports {ceil_ports!r}, want "
+            "the bastion's admin API port 8888"
+        )
+        ceil_to = (eg[1].get("to") or [{}])[0].get("podSelector", {})
+        assert (ceil_to.get("matchLabels") or {}).get(
+            "app.kubernetes.io/name") == "warpgate", (
+            "C09 AC10: the ceiling leg does not target the same instance's "
+            "bastion pods"
+        )
+        assert (ceil_to.get("matchLabels") or {}).get(
+            "app.kubernetes.io/instance") == name, (
+            f"C09 AC10: the ceiling leg targets instance "
+            f"{(ceil_to.get('matchLabels') or {}).get('app.kubernetes.io/instance')!r}, "
+            f"want {name!r} — the seed pod talks to ITS OWN bastion"
+        )
+        # AC10's peer-proxy-name rule, surviving form: with the bastion
+        # policy gone, the peer separation rests on the ToolHive server
+        # names and the credentials — the remaining objects must still
+        # name no peer proxy anywhere.
+        flat = json.dumps(list(nps.values()))
         assert peer_toolhive not in flat, (
-            f"C09 AC10: the {name} netpol admits the peer proxy ({peer_toolhive})"
+            f"C09 AC10: the {name} satellite policies name the peer proxy "
+            f"({peer_toolhive}) — the peer separation has no object left "
+            "to rest on but the names and the credentials"
         )
-        # No agent-reachable pod to the 8888 admin listener: the 8888 leg is
-        # the Traefik plane only, never a default-namespace pod selector.
-        for np in nps:
-            for rule in np["spec"].get("ingress") or []:
-                rule_blob = json.dumps(rule)
-                if "8888" in rule_blob:
-                    assert '"namespace": "default"' not in rule_blob, (
-                        f"C09 AC10: the {name} netpol admits a default-namespace pod to 8888"
-                    )
+        # The 8888 admin API's isolation from `default` was the removed
+        # policy's ingress leg; no surviving object may reintroduce an
+        # 8888 INGRESS rule without a belt to grade it.
+        for np_name, spec in nps.items():
+            for rule in spec.get("ingress") or []:
+                assert "8888" not in json.dumps(rule), (
+                    f"C09 AC10: {np_name} admits ingress to 8888 — the "
+                    "admin API is unpoliced by owner decision 2026-12-20; "
+                    "an ingress leg here needs a graded isolation belt"
+                )

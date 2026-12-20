@@ -202,43 +202,19 @@ warpgateInstance:
   enabled: false
 
 netpol:
-  # gpu's Traefik plane. What an Ingress-delivered request actually arrives
-  # FROM (kube-proxy rewrote the destination and Traefik made the connection),
-  # so this is the one ingress leg that carries HTTP traffic. Read live
-  # 2026-12-17: gpu runs Traefik as the `kube-system/traefik` Deployment.
-  proxyNamespace: kube-system
-  # The ToolHive platform's namespace: the two MCP server pods run on the shared
-  # platform in `default` rather than per-instance `mcp-admin`/`mcp-dev`
-  # namespaces (deviation D-4, accepted by owner answer 4).
-  toolhiveNamespace: default
-  # Which ToolHive proxy pod may reach THIS instance's SSH listener:
-  # `mcp-ssh-dev` for warpgate-dev, `mcp-ssh-admin` for warpgate-admin. Set per
-  # seat; the peer's name must never appear here (AC10 checks exactly that).
-  toolhiveName: mcp-ssh-dev
+  # Owner decision 2026-12-20 dropped the bastion pods' NetworkPolicy — the
+  # I-5 placeholder apply-refusal, the unproven kube-router enforcement on
+  # Flannel, and the namespace/DB/credential boundaries carrying the real
+  # isolation — and this block's other four keys (`proxyNamespace`,
+  # `toolhiveNamespace`, `toolhiveName`, `openbaoNamespace`) fed legs of that
+  # policy and are read by no remaining template, so they are deleted with
+  # it. `cnpgOperatorNamespace` survives: netpol-warpgate.yaml reads it. The
+  # approvals seat's netpol was dropped by a second owner ruling the same
+  # day; see the approvals role block below.
   # The CloudNativePG operator's namespace on this cluster (D-1: gpu runs it in
   # `default`, not the runbook's `cnpg-system`), which is where the instance
   # manager API calls on the database pods come from.
   cnpgOperatorNamespace: default
-  # The runbook's "Human admin network" row: sources allowed to reach the SSH
-  # listener and 443. It has NO operator-input id in the runbook's I-1..I-13
-  # roster and no CIDR may be invented here, so the leg renders only when the
-  # operator fills this list at the deploy window (leg O-3, which also owns the
-  # "is NetworkPolicy enforced at all" check this whole object depends on). An
-  # empty list adds no ingress rule, which fails CLOSED: until it is filled the
-  # only path into the listener is the instance's own ToolHive proxy pod.
-  adminCidrs: []
-  # Operator input I-5. Kept unfilled in Git under the runbook's placeholder
-  # rule, so the rendered `ipBlock.cidr` is invalid until leg O-3 fills or
-  # empties it — a refused object is loud, where an empty-by-default list would
-  # quietly cut the targets off the moment enforcement is switched on. Same law
-  # and same spelling as the approvals role and charts/ntfy.
-  targetCidrs:
-    - "<PLACEHOLDER: I-5 target CIDRs>"
-  # C18: the namespace OpenBao runs in (C14's application). The bastion's
-  # 8200 egress leg — rendered only while secretBackend.enabled — names this
-  # namespace and C14's server-pod labels; the seed Job's policy keeps C10's
-  # shape, so only the bastion can reach the CA.
-  openbaoNamespace: openbao
 
 gitops:
   # Fail-closed structural guard, ON in the chart and cleared ONLY by the admin
@@ -776,8 +752,16 @@ warpgate:
 # ---------------------------------------------------------------------------
 # approvals role — the per-command human approval service (ex
 # the warpgate-approvals chart, folded 2026-12-19). OFF at chart default: only
-# the warpgate-approvals seat turns it on (approvals.enabled gates the three
+# the warpgate-approvals seat turns it on (approvals.enabled gates the two
 # parent-side templates; controllers.approvals.enabled gates the Deployment).
+#
+# The approvals NetworkPolicy was dropped by owner decision 2026-12-20 (the
+# second ruling of the bastion-policy class, same I-5 placeholder refusal
+# class): the approval service's ingress and egress are now unrestricted, and
+# the I-8 approver-CIDR and I-5 target-CIDR legs no longer exist. What still
+# fails closed is the service's own tokens — it refuses every request without
+# a bearer token matching the host in the body, and no token approves
+# anything on its own.
 #
 # The reachability law the old chart recorded still holds and is why the URL
 # env values below are literals: a subchart only receives its own values plus
@@ -828,22 +812,10 @@ approvals:
   # consumers: `target.name` in the ES and `persistence.host-tokens.name` in
   # the seat's app-template block.
   tokensSecret: warpgate-approvals-tokens
-  netpol:
-    # The cluster's Traefik plane. Live read 2026-12-17: gpu runs Traefik in
-    # `kube-system` (Service `traefik`, External IP 10.0.22.205), the same
-    # namespace the infra netpol needed for the same reason. This is the ONE
-    # ingress leg that actually admits traffic — an Ingress arrives from the
-    # proxy pod, never from the caller's address.
-    proxyNamespace: kube-system
-    # Operator inputs I-5 and I-8. The chart default keeps both lists EMPTY:
-    # the `<PLACEHOLDER: …>` strings are seat-carried (the gpu seat block
-    # fills them), because a placeholder in THIS file would trip the values
-    # hygiene arm's known-input-id roster. The fail-closed law is unchanged —
-    # an entry that stays a `<PLACEHOLDER: …>` string is refused by the API
-    # server and the Application shows degraded; leg O-3 owns fill-or-empty
-    # before the first gpu sync.
-    targetCidrs: []
-    approverCidrs: []
+  # Owner decision 2026-12-20 deleted the `netpol` keys (proxyNamespace,
+  # targetCidrs, approverCidrs): their NetworkPolicy was dropped and no
+  # template reads them — the I-5/I-8 placeholder class is gone from this
+  # seat's rendered surface with it, ruled away, not lost.
 
 # ---------------------------------------------------------------------------
 # tokenProxy role — the Keycloak client-credentials proxies (ex

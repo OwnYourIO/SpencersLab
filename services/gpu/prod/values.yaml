@@ -1062,8 +1062,7 @@ warpgate-approvals:
   # C24: the seat's namespace, seat-shaped — the appset's helm.parameters
   # still win at deploy (they are the same word), and the role-file suites
   # render the seat element WITHOUT them, so the render must resolve the
-  # namespace-derived fields (the netpol's home, the TLS Secret name) from
-  # here.
+  # namespace-derived fields (the TLS Secret name) from here.
   namespace: warpgate-approvals
   approvals:
     enabled: true
@@ -1072,19 +1071,13 @@ warpgate-approvals:
         bitwardenIdKey: host-vm-a
       - name: vm-b
         bitwardenIdKey: host-vm-b
-    netpol:
-      # Operator inputs I-5 and I-8, kept unfilled in Git under the runbook's
-      # placeholder rule. They render into `ipBlock.cidr`, so the object is
-      # INVALID until they are filled or deleted: a NetworkPolicy carrying a
-      # `<PLACEHOLDER: …>` string is refused by the API server and the
-      # Application shows degraded. That refusal is the point — it is loud,
-      # where an empty-by-default list would sync a policy that quietly cuts
-      # the targets off the moment enforcement is switched on. Leg O-3 owns
-      # fill-or-empty before the first gpu sync.
-      targetCidrs:
-        - "<PLACEHOLDER: I-5 target CIDRs>"
-      approverCidrs:
-        - "<PLACEHOLDER: I-8 approver CIDRs>"
+    # Owner decision 2026-12-20 dropped the approvals NetworkPolicy — a
+    # second ruling of the bastion-policy class: its I-5/I-8 CIDR legs
+    # rendered `<PLACEHOLDER: …>` strings into `ipBlock.cidr`, so a live
+    # apply would have refused the object minutes after the bastion's did.
+    # The seat's `approvals.netpol` block (the two placeholders) is deleted
+    # with the policy; the approval service's ingress and egress are now
+    # unrestricted, and the fail-closed posture is the service's own tokens.
   # The pairing side of the trio: three sentinels in
   # this seat block (the merged chart's approvals role reads the chart-root
   # bitwardenIds map, and the appset route delivers these), three UUID legs
@@ -1154,11 +1147,11 @@ warpgate-approvals:
 
 # AD-252 C09: the two bastion seats. One chart, two instances: everything below
 # that differs between the two blocks IS the difference between the two bastions
-# (port, store, host, provider, target logins, which ToolHive proxy may reach
-# it), and templates/guard-warpgate.yaml fails the render when a copy of one of
-# those facts disagrees with its twin. The chart's own defaults are the DEV
-# shape, so `warpgate-dev` below restates rather than relies on them, and
-# `warpgate-admin` is the one seat that clears the `agent-admin` login guard.
+# (port, store, host, provider, target logins), and templates/guard-warpgate.yaml
+# fails the render when a copy of one of those facts disagrees with its twin. The
+# chart's own defaults are the DEV shape, so `warpgate-dev` below restates rather
+# than relies on them, and `warpgate-admin` is the one seat that clears the
+# `agent-admin` login guard.
 #
 # `sshPort` and `warpgate.setup.ssh` are the same number written twice because a
 # chart value cannot reference another value and the dependency cannot see the
@@ -1189,8 +1182,6 @@ warpgate-admin:
   alias:
     serversscheme: https
   sshPort: 2222
-  netpol:
-    toolhiveName: mcp-ssh-admin
   warpgate:
     # C18: the SA name C15's OpenBao auth role `admin-warpgate` binds
     # (bound_service_account_names=gpu-warpgate-admin, namespace
@@ -1290,8 +1281,6 @@ warpgate-dev:
   alias:
     serversscheme: https
   sshPort: 2223
-  netpol:
-    toolhiveName: mcp-ssh-dev
   warpgate:
     # C18: the SA name C15's OpenBao auth role `dev-warpgate` binds
     # (bound_service_account_names=gpu-warpgate-dev, namespace warpgate-dev)

@@ -30,9 +30,8 @@ appName").
 #
 # Egress is now policed, and only because it must be: the proxy fetches the
 # Keycloak JWKS document to verify tokens, so the policy carries a DNS leg and
-# a ports-only 443 ceiling for the issuer — the shape
-# charts/warpgate/templates/netpol-warpgate.yaml documents (a NetworkPolicy
-# cannot name a hostname, so 443 is a ceiling, not an allow-list of one). The
+# a ports-only 443 ceiling for the issuer — a NetworkPolicy cannot name a
+# hostname, so 443 is a ceiling, not an allow-list of one. The
 # C11 egress-absent posture does not survive: with the audience-bound tokens
 # gone, a wrong egress guess here would 401 every request, so the legs are the
 # minimum the JWKS fetch needs and nothing more. The Kubernetes-API-server
