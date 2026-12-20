@@ -37,8 +37,9 @@ FAST_LLM = "openai:qwen3.8-flash-next-radiance-tp1"
 SMART_LLM = "openai:swift-qwen4-35b-radiance-tp2"
 # Owner-direct 2026-12-20 (DECISIONS): ghcr calendar tags are absent — the
 # forge registry is the fleet's own output — so the pins are the registry-
-# proven yy.mm.N form on git.spencerslab.com/curatedforest.
-BACKEND_TAG = "26.12.4"
+# proven yy.mm.N form on git.spencerslab.com/curatedforest. Owner-directed
+# tag bump (same date): 26.12.5 carries the PYTHONPATH + re-layering fixes.
+BACKEND_TAG = "26.12.5"
 FRONTEND_TAG = "26.12.5"
 
 pytestmark = pytest.mark.skipif(

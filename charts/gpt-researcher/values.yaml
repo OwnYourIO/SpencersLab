@@ -42,12 +42,14 @@ app-template:
             # Owner ruling 2026-12-20 (AD-388): the ghcr calendar tags never
             # published (2026.12.4 probe 404 → ImagePullBackOff), so the pin
             # points at the fleet's own forge registry. Registry form is
-            # yy.mm.N — the ledger line containers/gpt-researcher/2026.12.4
+            # yy.mm.N — the ledger line containers/gpt-researcher/2026.12.5
             # is the same stamp read two ways and only this form is pullable
-            # (build-containers.yaml); tag verified on the registry's
-            # tags/list 2026-12-20. No renovate docker rule covers
-            # curatedforest/* — bumps are a manual ledger read.
-            tag: 26.12.4
+            # (build-containers.yaml). Bumped 26.12.4 → 26.12.5 (2026-12-20):
+            # 26.12.5 is the first tag carrying the PYTHONPATH + re-layering
+            # fixes (#498 via #499); the crash-looping 26.12.4 predates them.
+            # No renovate docker rule covers curatedforest/* — bumps are a
+            # manual ledger read.
+            tag: 26.12.5
           env:
             TZ: Etc/UTC
             LOGGING_LEVEL: INFO
