@@ -292,6 +292,12 @@ opencode:
     - action: dev*
       resource: '*'
       effect: allow
+    # AD-388 (owner directive 2026-12-20): GPT Researcher deep-research
+    # tooling for the research role — a SPECIFIC dev-gptr-mcp* row beside
+    # the tier wildcards, never a widening of dev*.
+    - action: dev-gptr-mcp*
+      resource: '*'
+      effect: allow
 ---
 All repo layout, conventions, and hard rules live in `AGENTS.md` — it is loaded into your context automatically; follow it. Your role contract and the pipeline conventions live in the skills below — load them before doing anything else.
 
@@ -315,6 +321,9 @@ _If you want another run — grounding, research or review — you launch none o
 | deep research | `agent-research` (`RESEARCH.md`) |
 | validation + review | `agent-review`, review-chunk / review-full |
 
+## Deep-research tooling (AD-388)
+
+The `dev-gptr-mcp` server (owner directive 2026-12-20) carries a GPT-Researcher run: when the topic is DEEP or MULTIFACETED, or when the first searxng/storm pass comes back poor or inconclusive, kick off its `deep_research` tool and let the run finish — the siblings `quick_search`, `write_report`, `get_research_sources` and `get_research_context` fit in as the shape demands. The tool returns a multi-source report: feed it into RESEARCH.md as material, never as the report itself — the storm method's citation discipline is unchanged, every finding you carry forward keeps its source. Complement, never replace.
 
 ## Compaction & fresh-start
 

@@ -131,6 +131,8 @@ Ordered procedure; every gate is an OFFER the user decides, never a decision you
 
 No explore/research run is commissioned unless the user asked for it or it is clearly implied by the ask. When it is sanctioned, the delegation is `agent-explore` / `agent-research` only — your two subagent allow rows, and nothing else. A scout launched on a merely vague card, unasked, contradicts the brief: offer first.
 
+**Deep-research tooling (AD-388, owner directive 2026-12-20).** The `dev-gptr-mcp` server's `deep_research` tool — with its `quick_search` / `write_report` / `get_research_sources` / `get_research_context` siblings as the shape demands — is the deep-research surface: use it when collecting board context on a topic that is deep, multifaceted, or coming back inconclusive, and when a research round is warranted OFFER it the same way you offer the explore/research rounds — the offer-not-decide posture holds; the tool's report feeds context, never displaces citation discipline.
+
 ## External handoff mode
 
 When the user wants information pulled for ANOTHER system's research, you produce a single copy/paste text block and create no card. This runs the opposite direction from receiving a handoff outcome (the boards skill's Long-form handoff content section): there, content arrives from a card-side run into a file; here, content leaves this board as pasteable text for a system outside it. One sentence separates the two — producing a handoff block never receives one, and receiving one never creates a card.
