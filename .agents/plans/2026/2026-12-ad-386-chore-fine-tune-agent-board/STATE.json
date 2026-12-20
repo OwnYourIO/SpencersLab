@@ -1,0 +1,118 @@
+{
+  "feature": ".agents/plans/2026/2026-12-ad-386-chore-fine-tune-agent-board",
+  "plan_status": "complete",
+  "coord_session": "ses_d6f64e175ffeHZWbn4Sx23fVwh",
+  "test_session": "ses_d6f54f0d5ffeDkq3jpyI21b1wC",
+  "current_wave": 2,
+  "updated_at": "2026-12-19T18:05:00-07:00",
+  "review_full": {
+    "session": "ses_d6ec800cefferFM786zZIBFHmd",
+    "verdict": "APPROVED",
+    "diff": "1f6d397ef..a64ee26f1, 101 files +2265/-2969",
+    "note": "all four scope items landed as ruled; b11 + junk arms + deferred stale-pin class recorded as step-9 observations"
+  },
+  "prs": [
+    {
+      "number": 474,
+      "branch": "ad-386-chore-fine-tune-agent-board",
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/474",
+      "state": "open",
+      "opened_by": "agent-test",
+      "head_at_open": "6f830c1f1",
+      "ci_at_open": "aislop/quality-gate success, rulesync/drift success"
+    }
+  ],
+  "kickoff": {
+    "slug": "ad-386-chore-fine-tune-agent-board",
+    "type": "chore",
+    "type_source": "best guess (Type checklist unchecked; batched round confirms)",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-386-chore-fine-tune-agent-board",
+    "branch": "ad-386-chore-fine-tune-agent-board",
+    "models": { "plan": "inherit", "code": "inherit" },
+    "local": true,
+    "provider": "Local",
+    "interactive": "Async",
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "claim": { "set_id": "e3f822f7-6cff-4a7a-a475-4e502c89a5f7", "pipelines": null },
+    "card": "5MtkREA97vnwYf6TX",
+    "session_model": null,
+    "resolved_models": {
+      "route": null,
+      "plan": null,
+      "code": null,
+      "context": null
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d6f4b3bd1ffeIDTH2Hs58LfaO2",
+      "review_session": "ses_d6f452b95ffeXTeBY0qVDJmJBY",
+      "commit": "7d983f1a565090e4b0ed784972ee914296a1cb28",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        "DONE 7d983f1a5 — main-checkout write restriction single-authored in pipeline-conventions EXPLORE.md bullet (detection git branch --show-current == main; coord persists findings in-message), cited from agent-explore body law, pipeline-role-research step 1, pipeline-role-coord Research+Exploration launch-brief law, four coord Callable rows; permission rows byte-unchanged. Commands: agent-explore 8 ok (t8 green), agent-perms 28 ok, rulesync-surface 27 ok, aislop clean, generate --check pass + no-op second run. Expected-red: B9 (C02's). Deviations: t8 pre-added by agent-test (read-only respected); b11 pre-existing red (AD-194, unrelated); plan Commands directory form unrunnable on Node v26 — glob form used.",
+        "REVIEW APPROVED (ses_d6f452b95ffeXTeBY0qVDJmJBY) — all validations pass; law single-authored + cited, permission rows byte-unchanged, twins in sync, aislop clean; B9/b11 reds accounted for (not C01's). Two non-blocking nits recorded in chunks/C01.md for C04's sweep: research step 4 / Hard-rules bullet 1 unconditional wording vs step 1 carve-out; agent-research.md frontmatter description."
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d6f41c008ffeDQLKNfvl0cwagp",
+      "review_session": "ses_d6f3cdb22ffe2tNFgTW4X2cLAM",
+      "commit": "9e4839328e1bdaa9d71e25c82f8f7fb80555a248",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        "DONE 9e4839328 — CLASS A strike: count words out of agent-board.md (:5, :142 — body replaced per chunk's stated replacement), boards/SKILL.md:757 clause, overview.md:228 (spawn shape kept per owner ruling); twins regenerated (3), no hand-edits; CLASS C + S6 byte-identical; B9 green incl. teeth arm. Commands: agent-board 11 ok, agent-perms 28 ok, agent-explore 8 ok, rulesync-surface 27 ok (CHUNK_BASE env), generate --check + no-op, aislop clean; b11 pre-existing red not this chunk.",
+        "REVIEW APPROVED (ses_d6f3cdb22ffe2tNFgTW4X2cLAM) — all validations pass; CLASS C + S6 byte-untouched; twins in sync; b11 accounted pre-existing; review notes appended to chunks/C02.md."
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d6f38e5a1ffei0gJs6xeGxt0j5",
+      "review_session": "ses_d6f30d830fferPl6Mlbzg5zLMz",
+      "test_session": "ses_d6f54f0d5ffeDkq3jpyI21b1wC",
+      "commit": "8706ac988",
+      "validation_repair": "ad62285b8 (c21 re-pinned to assume-Local vocabulary; t11 ok-line completion; pushed, rides PR #474)",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        "DONE-ish 8706ac988 but BLOCKED on stale test pin (validation_at_fault class): ask-on-unlabeled law removed entirely (assume Local every entry; override paths + human-owned label law survive); designed-red re-pins M13 + t11 green, t5 HOLD green; all other suites pass (agent-perms 28, agent-explore 8, agent-board 11, rulesync-surface 30, aislop clean, generate --check + no-op). c21 (rulesync-surface line 1990) pins the removed ask law as live — mechanical re-pin owed by the test session. Deviations: boards/SKILL.md :250 spawn-brief sentence + :783 heading narrowed — both in-scope file, AC1 admits no dangling ask reference.",
+        "TEST REPAIR ad62285b8 (ses_d6f54f0d5ffeDkq3jpyI21b1wC): c21 re-pinned mechanical — need('provider: local','assume','unlabeled','human-owned'), ok-line reworded; t11 ok-line cosmetic completion; c21 green, suite 27 ok, M13/t5/t11 green, b11 blame-proven pre-existing; pushed + ls-remote verified, PR #474 head ad62285b8.",
+        "REVIEW APPROVED (ses_d6f30d830fferPl6Mlbzg5zLMz) — all four ACs met; ask-on-unlabeled removed at every live surface, dated citations only; overrides + human-owned label law survive; deviations accepted (in-scope, AC1-required); b11 blamed pre-existing; pipeline-worker.md:38 stale cite rides as Deferred observation (retired loop file, out of plan scope)."
+      ]
+    },
+    "C04": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01", "C02", "C03"],
+      "dev_rounds": 1,
+      "review_rounds": 2,
+      "dev_session": "ses_d6f2b5e2cffeqt6P1kYeHp4hVo",
+      "review_session": "ses_d6ed2234cffeWzg4xICF27k8f0",
+      "commit": "20905987c",
+      "test_repair": "0b010d4ae (full stale-name re-pin round; pushed, rides PR #474; g4 byte-unchanged green)",
+      "last_verdict": "APPROVED (round 2 — both round-1 faults cleared, independently re-verified)",
+      "test_repair_2": "577d577c3 (round-2 re-pin: 21-suite MAJOR-1 list + MAJOR-2 c11; base-vs-HEAD proof 42/42 green; pushed, rides PR #474)",
+      "handoffs": [
+        "DONE impl 20905987c (46 files, +274/−2326) — roster merge landed: agent-board-coord (renamed -pr) + agent-variant-coord (new merge); four sources git rm'd; commands/skills/scripts/plugin swept; twins regenerated --delete (4 orphans), g4 byte-untouched 89/89; c31 + t23 designed-reds green. BLOCKED on the test sweep: tests/** denied to dev — 18 new node reds (card-runner-block 13 / compaction 5 / core 1, old-roster fixtures) + stale surface pins (agent-perms A10+, agent-explore t2, gate t11, rulesync-surface c1). Loop-file task VACUOUS (no coord name in card-reconcile.md — no fingerprint rotation). Deviations: floor denied a commit message containing 'merge' (reworded via -F); stash collision with a foreign ad-252 stash (recovered, no data loss).",
+        "TEST RE-PIN 0b010d4ae (ses_d6f54f0d5ffeDkq3jpyI21b1wC): all stale-name pins re-pinned to the two survivors — agent-perms 28 ok (A10 block-identity pin), agent-explore 8 ok, agent-board 11 ok, gate 22 ok, rulesync-surface 31 ok, node all-green-except-b11, g4 byte-unchanged; pushed + ls-remote verified, PR #474 head 0b010d4ae. Remaining reds: b11 (pre-existing AD-194) + five scope-guard arms rooted in untracked workspace junk (.agents/skills/storm/storm-runs/, containers/warpgate-ssh-mcp/, seatvals.yaml — none from this ticket; not admitted, not deleted). provider-loops t2's frozen-loop-body citation rides as a recorded observation.",
+        "REVIEW ROUND 1 BLOCKED (ses_d6f1077beffezhxaD0yIsTY2rc, validation_at_fault): implementation side sound — two-survivor roster landed, all plan-named validations pass, g4 byte-unchanged, loop file untouched (VACUOUS holds), twins --delete clean, aislop clean, junk arms green on clean checkout. TWO test faults route to the test session round 2: MAJOR-1 — 21 suites green-at-base red-at-HEAD on retired-name pins (full list in chunks/C04.md Review notes; contradicts AC1's tests/ clause); MAJOR-2 — agents-md.sh c11 control locator regex stale against C03's sentence rewrite (fabricates fault on any clean checkout). Reviewer's process finding: a base-vs-HEAD suite comparison is the complete detector for this class — recorded in FRICTION.",
+        "TEST RE-PIN ROUND 2 577d577c3 (ses_d6f54f0d5ffeDkq3jpyI21b1wC): all 21 MAJOR-1 suites re-pinned — base-vs-HEAD proof 42/42 green (2 clean detached worktrees); MAJOR-2 c11 locator re-pinned to C03's surviving sentence tail, green; three cross-ticket freeze arms (ad-298 t5/t9, ad-374 t4) re-pinned as era-gated admits with teeth intact; final sweep green except b11 (pre-existing) + five junk arms (clean-checkout green); 10 commits Card-trailed, PR #474 head 577d577c3.",
+        "REVIEW ROUND 2 APPROVED (ses_d6ed2234cffeWzg4xICF27k8f0) — both round-1 faults cleared on the reviewer's own re-runs (44/44 base+head, agents-md 14/14); full sweep green except b11 + junk arms; AC1-AC7 verified directly; one nit (agent-perms A21 misleading harness-fault message under a pre-rename CHUNK_BASE); deferred red-at-base stale-pin class (ad308 t3, cf197 t5, coord-inwork i4 + siblings) carried under Deferred for the step-9 report."
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

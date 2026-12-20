@@ -31,8 +31,10 @@ RECON_SRC=".rulesync/subagents/agent-card-reconcile.md"
 RECON_GEN=".opencode/agents/agent-card-reconcile.md"
 # OQ-2 (2026-12-15, cf-179 Q-A): COORD_SRC retired with the alias source
 # agent-board-coord.md — the surviving pair is the twins below.
-COORD_LOCAL_SRC=".rulesync/subagents/agent-local-coord.md"
-COORD_PR_SRC=".rulesync/subagents/agent-board-coord-pr.md"
+# AD-386 C04: the twin pair gives way to the two survivors (the roster
+# collapse's one-block law pairs them).
+COORD_LOCAL_SRC=".rulesync/subagents/agent-board-coord.md"
+COORD_PR_SRC=".rulesync/subagents/agent-variant-coord.md"
 DEV_PR_SRC=".rulesync/subagents/agent-dev.md"  # AD-296 C03: the single implementer
 DEV_PR_GEN=".opencode/agents/agent-dev.md"
 MODELS_SRC=".rulesync/skills/pipeline-models/SKILL.md"

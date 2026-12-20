@@ -1,0 +1,183 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-19T16:37:07-07:00, from get_card_details via coord ses_d6f64e175ffeHZWbn4Sx23fVwh
+# writer: coord ses_d6f64e175ffeHZWbn4Sx23fVwh   role: claimed card of this run
+id: 5MtkREA97vnwYf6TX
+card_number: 386
+title: Fine Tune agent-board
+description: |
+  Adjust the agent-board expectations around its two subagent rows (agent-explore / agent-research).
+
+  **The ask:** when an explore or research agent is running on the main branch or the main worktree, it is RESTRICTED FROM WRITING and must hand its findings back to the coord (the launching session) instead of writing files.
+
+  Context: agent-board and the board-coord family work interactively and on cards that may run without the Kickoff stage (uncommitted-in-place work — the checkout can be main / the main worktree). In that posture a scout writing files (e.g. EXPLORE.md / RESEARCH.md into the plans tree, or anywhere else) is the failure mode to close; the sanctioned shape is read-only inspection plus in-message handback, which both agents already do when no feature folder is handed to them.
+
+  Scope to work out during planning: where the restriction is expressed (launch briefs from agent-board/coord, the pipeline-role-explore / pipeline-role-research contracts, subagent permission rows) and how the main-branch/main-worktree condition is detected (session location vs worktree/branch of the launch dir). Enforcement may be brief-level and/or permission-level.
+
+  Source: owner interactive session 2026-12-19.
+list_id: XhDyShvuwhGWzWH2z
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: 9
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "Sessions": null
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Parallel sessions": null
+  "Provider": null
+  "Coord": null
+  "Variant": null
+sessions_stack: []
+current_session: null
+checklists:
+  - id: XZRmNuQiQm5QiQzgs
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: tStwd4kcgWbTBf6Bq
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: mxWpQRJCmFst3qafH
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: doK63N3r7i6QK3b2z
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: jkSbhFyj62FXaQT6T
+    title: "Human in the Loop"
+    items:
+      - title: "Planning"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+dependencies: []
+comments:
+  items:
+    - id: LLPGTyxRuF5Z5tHXW
+      comment: "Claimed by coord run. (session link, model tiers inherit, blank-default checklist consumption, best-guess slug ad-386-chore-fine-tune-agent-board, plan folder path)"
+      author_id: null
+      author_name: null
+      created_at: null
+      modified_at: null
+    - id: 7m9yHkuumkTDwPPPv
+      comment: "Kickoff done: worktree + branch ad-386-chore-fine-tune-agent-board minted (base 1f6d397ef), session moved into the ticket worktree. Provider answer: Local. Model tiers: inherit. Exploration stage launched."
+      author_id: null
+      author_name: null
+      created_at: null
+      modified_at: null
+    - id: FXMe46G4TWjWsaJoH
+      comment: "Scope update (live owner instructions 2026-12-19): (3) provider default Local; (4) coord rename/merge — best-guess reading recorded in QUESTIONS.md."
+      author_id: null
+      author_name: null
+      created_at: null
+      modified_at: null
+    - id: Knuj4djYYAJwLqQTz
+      comment: "Batched plan-question round complete (10/10 answered): roster confirmed (agent-board-coord + agent-variant-coord, all four coord sources retire), plain family merges too, run edits the loop-file name rows, provider ask removed entirely, checkout-based write restriction, detection signal delegated to the plan, S6 kept, overview.md:228 ceiling reading struck, test pins in scope, type chore confirmed."
+      author_id: null
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 4
+  overflow: 0
+  timestamps: unavailable
+attachments: []

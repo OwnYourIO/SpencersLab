@@ -35,20 +35,11 @@ SCRIPT="scripts/board-preload-probe.sh"
 PROBE_RES='bash scripts/board-preload-probe.sh *'
 # Q-A (2026-12-11) retires the coord aliases: the scoped probe grant
 # names the four variants only.
-# AD-379 C04 (Q5, dated 2026-12-19): agent-dep-coord is the ruled fifth
-# variant — dep cards are BOARD cards, and its permission block carries the
-# probe grant (:136) exactly as the four variants do. Same class as the
-# folded M12/M13 census extensions.
-CF_SRC=(.rulesync/subagents/agent-coord-local.md
-        .rulesync/subagents/agent-coord-pr.md
-        .rulesync/subagents/agent-local-coord.md
-        .rulesync/subagents/agent-board-coord-pr.md
-        .rulesync/subagents/agent-dep-coord.md)
-CF_GEN=(.opencode/agents/agent-coord-local.md
-        .opencode/agents/agent-coord-pr.md
-        .opencode/agents/agent-local-coord.md
-        .opencode/agents/agent-board-coord-pr.md
-        .opencode/agents/agent-dep-coord.md)
+# AD-386 C04: the coord family is the two survivors.
+CF_SRC=(.rulesync/subagents/agent-board-coord.md
+        .rulesync/subagents/agent-variant-coord.md)
+CF_GEN=(.opencode/agents/agent-board-coord.md
+        .opencode/agents/agent-variant-coord.md)
 PERM_SRC=".rulesync/skills/agents-sync/references/permissions.md"
 PERM_GEN=".opencode/skills/agents-sync/references/permissions.md"
 
@@ -199,32 +190,44 @@ if want b4; then
   # standalone-agents S8 hold the pair honest).
   perm_mirror_lag() {
     [ "$1" = "$PERM_GEN" ] || return 1
-    grep -qE '^[|][[:space:]]*(coord|board-coord)[[:space:]]*[|]' "$1"
+    grep -qE '^[|][[:space:]]*(agent-board-coord|agent-variant-coord)[[:space:]]*[|]' "$1"
   }
   for f in "$PERM_SRC" "$PERM_GEN"; do
     [ -f "$f" ] || fail "B4: $f missing"
-    for row in coord-local local-coord; do  # AD-380: the converted row label
-      if ! python3 - "$f" "$row" <<'PY'
+    # AD-386 C04 re-pin: the probe-grant check rides the agent-board-coord
+    # row; the agent-variant-coord row is a cross-reference row by design —
+    # its leg is that it cites the coord row.
+    if ! python3 - "$f" <<'PY'
 import re, sys
-path, anchor = sys.argv[1], sys.argv[2]
+path = sys.argv[1]
 hay = "\n".join(l for l in open(path).read().splitlines()
-                if re.match(r"^\|[ \t]*" + re.escape(anchor) + r"[ \t]*\|", l))
+                if re.match(r"^\|[ \t]*agent-board-coord[ \t]*\|", l))
 sys.exit(0 if hay and "board-preload-probe" in hay else 1)
 PY
-      then
-        if perm_mirror_lag "$f"; then printf 'skip: %s\n' "B4[Q-A lag]: $f '$row' row not yet in the pre-C06 mirror — rulesync regenerates it at C06" >&2; continue 2; fi
-        fail "B4[OQ-N1 matrix]: $f '$row' row does not name the probe grant — a permission-block change is only done when its matrix row moved too"
-      fi
-    done
+    then
+      if perm_mirror_lag "$f"; then printf 'skip: %s\n' "B4[lag]: $f agent-board-coord row not yet in the mirror — rulesync regenerates it" >&2; continue; fi
+      fail "B4[OQ-N1 matrix]: $f 'agent-board-coord' row does not name the probe grant — a permission-block change is only done when its matrix row moved too"
+    fi
+    if ! grep -qE '^\|[[:space:]]*agent-variant-coord[[:space:]]*\|' "$f" \
+       || ! python3 - "$f" <<'PY'
+import re, sys
+path = sys.argv[1]
+hay = "\n".join(l for l in open(path).read().splitlines()
+                if re.match(r"^\|[ \t]*agent-variant-coord[ \t]*\|", l))
+sys.exit(0 if hay and "agent-board-coord" in hay else 1)
+PY
+    then
+      fail "B4[AD-386 C04]: $f's agent-variant-coord row is missing or does not cite the agent-board-coord row — the merged row cites, it does not restate"
+    fi
     if ! grep -q 'board-preload-probe' "$f"; then
       if perm_mirror_lag "$f"; then printf 'skip: %s\n' "B4[Q-A lag]: $f carries no probe grant — pre-C06 mirror" >&2; continue; fi
       fail "B4[OQ-N1 matrix]: $f never names board-preload-probe (drift incidents entry)"
     fi
   done
-  ok "B4[OQ-N1]: permissions.md coord-local + local-coord rows and the drift log carry the scoped probe grant (source + mirror)"
+  ok "B4[OQ-N1; AD-386 C04]: permissions.md agent-board-coord row carries the scoped probe grant, the agent-variant-coord row cites it, and the drift log holds (source + mirror)"
 fi
 
-# --- B5: containment — exactly the four coord variant files, session-API family scoped (review rule) --
+# --- B5: containment — exactly the two coord survivors, session-API family scoped (review rule; AD-386 C04 re-pin) --
 # cf-126 C02 / Ruling OQ6 SUPERSESSION of the 2026-10-29 rejection (validation_
 # at_fault via coord, DECISIONS D24 route; dev + review adjudicated arm-side
 # debt — the code is correct): this leg's literal ban on 'opencode api post'
@@ -241,18 +244,15 @@ fi
 # proven to bite; a fifth api grant or a non-session POST endpoint reddens.
 if want b5; then
   holders=$(grep -l 'board-preload-probe' .rulesync/subagents/*.md || true)
-  want_h="$(printf '%s\n' "${CF_SRC[@]}" | sort)"
+  # AD-379 C04 (Q5): dep-coord carries the probe grant by the coord-family
+  # baseline — it joins the holder set with the two survivors.
+  want_h="$(printf '%s\n' "${CF_SRC[@]}" .rulesync/subagents/agent-dep-coord.md | sort)"
   got_h="$(printf '%s\n' $holders | sort)"
-  # Q-A retires the two coord alias sources (agent-coord.md,
-  # agent-board-coord.md) — byte-identical twins that carry the same grant until
-  # C05's rm removes them (cf197 t22 pins that absence). Only those two names are
-  # stripped, so the broad-mint teeth stay: any other extra holder reddens.
-  got_h_bounded=$(printf '%s\n' "$got_h" | grep -vE '/(agent-coord|agent-board-coord)\.md$' || true)
-  if [ "$got_h_bounded" != "$got_h" ]; then
-    printf 'skip: %s\n' "B5[Q-A lag]: the alias twins still carry the probe grant — C05's rm removes them (cf197 t22)" >&2
-  fi
-  [ "$got_h_bounded" = "$want_h" ] \
-    || fail "B5[OQ-N1]: the probe grant appears outside the four coord variants (got: $got_h_bounded) — review treats any broader mint as a deviation"
+  # AD-386 C04: the Q-A alias-strip leg retires with the aliases — both
+  # survivors carry the grant by the block-identity law, so the holder set is
+  # compared directly and any extra holder still reddens.
+  [ "$got_h" = "$want_h" ] \
+    || fail "B5[OQ-N1; AD-386 C04]: the probe grant appears outside the two coord survivors (got: $got_h) — review treats any broader mint as a deviation"
   cat >"$TMP/apifamily.py" <<'PY'
 import re, sys, yaml
 path = sys.argv[1]

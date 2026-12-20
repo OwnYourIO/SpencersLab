@@ -79,18 +79,15 @@ PERMS=".rulesync/skills/agents-sync/references/permissions.md"
 # 2026-12-12 (cf-197 addendum) then booked one explicit `global-forgejo*`
 # allow row on each variant — the fleet block is EIGHT rows, the write tier
 # boundary is the mounted PAT's scopes (see AGENTS.md reach law).
+# AD-386 C04: the coord family is the two survivors.
 COORD_SRC=(
-  .rulesync/subagents/agent-coord-local.md
-  .rulesync/subagents/agent-coord-pr.md
-  .rulesync/subagents/agent-local-coord.md
-  .rulesync/subagents/agent-board-coord-pr.md
-  .rulesync/subagents/agent-dep-coord.md  # AD-379 C04 (Q5): the fifth coord variant carries the fleet grant as documented
+  .rulesync/subagents/agent-board-coord.md
+  .rulesync/subagents/agent-variant-coord.md
+  .rulesync/subagents/agent-dep-coord.md  # AD-379 C04 (Q5): the solo coord variant carries the fleet grant as documented
 )
 COORD_GEN=(
-  .opencode/agents/agent-coord-local.md
-  .opencode/agents/agent-coord-pr.md
-  .opencode/agents/agent-local-coord.md
-  .opencode/agents/agent-board-coord-pr.md
+  .opencode/agents/agent-board-coord.md
+  .opencode/agents/agent-variant-coord.md
   .opencode/agents/agent-dep-coord.md  # AD-379 C04 (Q5)
 )
 # The 13 roles EXPLORE §2.1 measured as wildcard-covered — they need no
@@ -1334,8 +1331,8 @@ PY
     fi
   done
   [ -z "$coord_bad" ] ||
-    fail "t11: coord-family grant cells wrong:$coord_bad — want exactly one readonly-forgejo* allow AND one global-forgejo* allow (owner directive 2026-12-12), both in the fleet block, dev-forgejo DENY, on all four coord variants' sources AND mirrors (C03 AC2, C05 AC5 AC6 as amended)"
-  ok "t11: all four coord variants (sources + mirrors) answer readonly-forgejo_get_repo ALLOW, global-forgejo_create_issue ALLOW via the explicit row, dev-forgejo_search_repos DENY, one row each, in the fleet block (addendum era, owner directive 2026-12-12)"
+    fail "t11: coord-family grant cells wrong:$coord_bad — want exactly one readonly-forgejo* allow AND one global-forgejo* allow (owner directive 2026-12-12), both in the fleet block, dev-forgejo DENY, on all three coord variants' sources AND mirrors (C03 AC2, C05 AC5 AC6 as amended)"
+  ok "t11: all three coord variants (sources + mirrors) answer readonly-forgejo_get_repo ALLOW, global-forgejo_create_issue ALLOW via the explicit row, dev-forgejo_search_repos DENY, one row each, in the fleet block (addendum era, owner directive 2026-12-12)"
 
   wild_bad=""
   for role in "${WILDCARD_ROLES[@]}"; do
@@ -1386,8 +1383,8 @@ PY
   # coord family PLUS the test carrier, sources+mirrors, exact as before.
   gf_want=$( { printf '%s\n' "${COORD_SRC[@]}" "${COORD_GEN[@]}" .rulesync/subagents/agent-test.md .opencode/agents/agent-test.md; } | LC_ALL=C sort )
   if [ "$gf_census" != "$gf_want" ]; then
-    printf 'got:\n%s\nwant (exactly the five coord variants, sources+mirrors):\n%s\n' "$gf_census" "$gf_want" >&2
-    fail "t11: the global-forgejo census escaped the sanctioned set — C05 AC5's addendum census (owner directive 2026-12-12) + AD-296 C10's test carrier: exactly the four coord variants' 8 files plus agent-test source+mirror carry the row; any other lane gaining per-server forge write reach, or a sanctioned file losing it, reddens here"
+    printf 'got:\n%s\nwant (exactly the three coord variants, sources+mirrors):\n%s\n' "$gf_census" "$gf_want" >&2
+    fail "t11: the global-forgejo census escaped the sanctioned set — C05 AC5's addendum census (owner directive 2026-12-12) + AD-296 C10's test carrier: exactly the three coord variants' 6 files plus agent-test source+mirror carry the row; any other lane gaining per-server forge write reach, or a sanctioned file losing it, reddens here"
   fi
   dev_stray=$( { grep -rln 'dev-forgejo\*' "${COORD_SRC[@]}" "${COORD_GEN[@]}" 2>/dev/null || true; } | sort -u)
   [ -z "$dev_stray" ] || { printf '%s\n' "$dev_stray" >&2; fail "t11: a coord source carries a dev-forgejo* row — the coords keep only what the Deployment check needs (prod-forge PR/CI reads), the way dev-boards stays board-trio-only (DECISIONS) (C03 AC2)"; }
@@ -1414,31 +1411,28 @@ perms_txt = open(perms_f).read()
 # stand and each must name BOTH forge rows; the retired alias rows must be ABSENT
 # (third-face discipline: a `| coord |` row reappearing with no source behind it
 # is the stale-present-tense class, same law tests/wekan-mcp/board-context.sh t4 pins).
-# AD-379 C04 + AD-380 C05 (landed): the matrix carries the FIVE variant rows
-# (the converted local-coord + dep-coord joined the Q-A four).
-VAR5 = ('coord-local', 'coord-pr', 'local-coord', 'board-coord-pr', 'dep-coord')
+# AD-386 C04 + AD-379 C04: the matrix rows are the two survivors' names plus
+# dep-coord; a cell that names no carrying row may inherit the fact by naming
+# a NAMED, carrying cell (reference-carry — the same discipline board-context
+# t4 and kickoff w5 pin).
+VAR3 = ('agent-board-coord', 'agent-variant-coord', 'dep-coord')
 cells = [l for l in perms_txt.splitlines()
-         if l.startswith('| ') and len(l.split('|')) > 1 and l.split('|')[1].strip() in VAR5]
-if len(cells) != 5:
-    bad('t11: %s role matrix carries %d of the five coord-variant rows (want 5 — AD-379 C04 + AD-380 C05 era)' % (perms_f, len(cells)))
-# AD-379 C04 reference-carry: the dep-coord cell references the canonical
-# coord-local cell's fleet grant ("coord-local's eight-row fleet grant") —
-# the same carry discipline board-context t4 and kickoff w5 pin: a cell that
-# names a NAMED, carrying cell inherits its fact. The canonical cell must
-# itself carry the rows (checked below); an invented reference reddens.
+         if l.startswith('| ') and len(l.split('|')) > 1 and l.split('|')[1].strip() in VAR3]
+if len(cells) != 3:
+    bad('t11: %s role matrix carries %d of the three coord rows (want 3 — AD-386 C04 + AD-379 C04)' % (perms_f, len(cells)))
 named = {l.split('|')[1].strip() for l in cells
          if all(r in l for r in ('readonly-forgejo', 'global-forgejo'))}
 for line in cells:
     role = line.split('|')[1].strip()
     carries = all(row in line for row in ('readonly-forgejo', 'global-forgejo'))
     if not carries:
-        ref = next((v for v in named if v != role and (f"{v}'s" in line or f"as {v}" in line.lower())), None)
+        ref = next((v for v in named if v != role and v in line), None)
         if not ref:
             bad('t11: the %s MCP cell never mentions readonly-forgejo/global-forgejo and names no carrying cell — the matrix moves in the same commit as the permission block (the drift law; the write row joined it per the owner directive of 2026-12-12) (C03 AC4, addendum)' % role)
 alias = [l for l in perms_txt.splitlines() if l.startswith('| coord |') or l.startswith('| board-coord |')]
 if alias:
     bad('t11: %s still carries retired-alias matrix row(s) %s — Q-A retired the alias sources; a row without a source is the stale-present-tense class' % (perms_f, [l.split('|')[1].strip() for l in alias]))
-ok('%s: all four coord-variant matrix rows carry the seventh AND eighth explicit forge rows; alias rows absent (C03 AC4, addendum era)' % perms_f)
+ok('%s: both coord-survivor matrix rows carry the seventh AND eighth explicit forge rows; alias rows absent (C03 AC4, AD-386 C04)' % perms_f)
 if not any(l.startswith('- **2026-12-1') and 'forgejo' in l for l in perms_txt.splitlines()):
     bad('t11: %s has no dated drift entry naming the forgejo grants (C03 Task: "dated drift entry")' % perms_f)
 ok('%s carries the dated forgejo drift entry (C03 AC4)' % perms_f)

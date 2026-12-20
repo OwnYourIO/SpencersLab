@@ -547,10 +547,8 @@ fi
 # --- N3: no new shell grant anywhere (AC4) ---------------------------------------
 if want n3; then
   cat >"$TMP/agents.list" <<'LIST'
-.rulesync/subagents/agent-coord-local.md
-.rulesync/subagents/agent-coord-pr.md
-.rulesync/subagents/agent-local-coord.md
-.rulesync/subagents/agent-board-coord-pr.md
+.rulesync/subagents/agent-board-coord.md
+.rulesync/subagents/agent-variant-coord.md
 .rulesync/subagents/agent-dev.md
 .rulesync/subagents/agent-deploy.md
 .rulesync/subagents/agent-test.md

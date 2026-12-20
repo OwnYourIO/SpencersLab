@@ -108,9 +108,9 @@ if want t3; then
     || fail "t3[C03 AD-81]: the integration tier must stay keyed on ready_for_review (+synchronize after ready)"
   grep -qF 'pull_request.draft == false' "$PUSHPR" \
     || fail "t3[C03 AD-81]: the draft guard (github.event.pull_request.draft == false) vanished — the two-tier contract needs it to keep the integration tier off draft"
-  for f in agent-deploy agent-coord-pr agent-board-coord-pr; do
+  for f in agent-deploy agent-variant-coord agent-board-coord; do  # AD-386 C04: the survivors
     grep -qF 'pipeline-push-pr' ".rulesync/subagents/$f.md" \
-      || fail "t3[C03 AD-81 + AD-296 C03]: .rulesync/subagents/$f.md no longer cites pipeline-push-pr — the two-tier contract must be loaded/cited on every -pr surface (the collapsed set: the two coord-pr variants + the single agent-deploy)"
+      || fail "t3[C03 AD-81 + AD-296 C03]: .rulesync/subagents/$f.md no longer cites pipeline-push-pr — the two-tier contract must be loaded/cited on every push-capable surface (AD-386 C04: the two coord survivors + the single agent-deploy)"
   done
   ok "t3[C03 AD-81]: two-tier contract pinned on pipeline-push-pr + cited on all three -pr agent sources (AD-296 C03 collapsed set)"
 fi

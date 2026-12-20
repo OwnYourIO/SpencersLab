@@ -413,27 +413,19 @@ export const FETCH_TIMEOUT_MS = 8_000;
 // session alike — the restamp duty rides this note.
 export const DEFAULT_ENABLED = true;
 
-// The C04 roster, widened by C06: exact agent names, whole values (no
-// prefixes, no globs).
+// The coord roster: exact agent names, whole values (no prefixes, no globs).
+// AD-386 C04 (2026-12-19) merged the four former coord sources into the two
+// survivors; a retired name drops out with its source — the stale-present-
+// tense class in code form, the filter would key on an unloadable agent.
 export const BOARD_COORD_AGENTS = [
-  // AD-380 (2026-12-19): the test-replay conversion of the retired -local
-  // board-coord name — exact-value roster, whole values only.
-  "agent-local-coord",
-  "agent-board-coord-pr",
-  // cf-140 C06: a reconciler tick is board-decision context, so its first
-  // prompt may ride the block (the hook mark suppresses repeats).
-  "agent-card-reconcile",
+  "agent-board-coord",
+  "agent-variant-coord",
   // AD-376 C04 (owner ruling Q11): the solo dependency-lane coordinator is a
   // board-coord-class agent — its dep cards are BOARD cards (Q5).
   "agent-dep-coord",
-  // cf-140 C17 (Q-B = RETIRE, owner ruled): `agent-board-dispatch` drops out.
-  // A retired name in a live injection filter is the stale-present-tense class
-  // in code form — the agent source is deleted in this same chunk, so the
-  // filter would key on an unloadable agent.
-  // cf-197 C10 (Q-A = RETIRE the alias twins, owner ruled 2026-12-11) applies
-  // that same ruling to `agent-board-coord`: C05 deleted the alias source and
-  // the hourly launch mints `-local`, so the filter would key on an agent no
-  // session can load.
+  // cf-140 C06: a reconciler tick is board-decision context, so its first
+  // prompt may ride the block (the hook mark suppresses repeats).
+  "agent-card-reconcile",
 ];
 
 export function isBoardCoordAgent(agent: unknown): boolean {

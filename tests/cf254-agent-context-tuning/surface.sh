@@ -63,8 +63,7 @@ HOURLY_GEN=".opencode/commands/pipeline-boards-hourly.md"
 PERMS_REF=".rulesync/skills/agents-sync/references/permissions.md"
 PERMS_GEN=".opencode/skills/agents-sync/references/permissions.md"
 CR_RECONCILE=".opencode/plugin/card-runner/reconcile.ts"
-# AD-376 C04 (Q5/Q11): agent-dep-coord joins; C05 converts agent-board-coord-local -> agent-local-coord.
-COORD4=".rulesync/subagents/agent-coord-local.md .rulesync/subagents/agent-coord-pr.md .rulesync/subagents/agent-dep-coord.md .rulesync/subagents/agent-local-coord.md .rulesync/subagents/agent-board-coord-pr.md"
+COORD4=".rulesync/subagents/agent-board-coord.md .rulesync/subagents/agent-variant-coord.md .rulesync/subagents/agent-dep-coord.md"  # AD-386 C04 survivors + AD-379 C04 dep-coord
 
 # The legacy sanctioned stop, byte-for-byte (stored-literal pattern of
 # tests/cf251-pr-endstate; drift in any home reddens s5).
@@ -211,7 +210,7 @@ fi
 
 # --- s5: stop-text six-home byte-equality belt (C05 AC4) ---------------------------
 if want s5; then
-  for f in "$BD_SRC" "$BD_GEN" .rulesync/subagents/agent-local-coord.md .rulesync/subagents/agent-board-coord-pr.md "$CR_RECONCILE"; do
+  for f in "$BD_SRC" "$BD_GEN" .rulesync/subagents/agent-board-coord.md .rulesync/subagents/agent-variant-coord.md "$CR_RECONCILE"; do
     [ -f "$f" ] || fail "s5[C05 AC4]: $f missing"
     grep -qF "$LEGACY_STOP" "$f" \
       || fail "s5[C05 AC4]: $f lost the legacy sanctioned stop BYTE-IDENTICAL — the four-home literal is frozen wording (cf140 families); C02/C03 must move eligibility gates, never spellings"
@@ -262,7 +261,10 @@ if want s6; then
   while IFS= read -r p; do
     [ -n "$p" ] || continue
     case "$p" in
-      .rulesync/*|.opencode/*|AGENTS.md|tests/*|skills/wekan-mcp/*|containers/wekan-mcp/*|.agents/plans/templates/PLAN.md|.agents/plans/2026/2026-12-cf-254-refactor-agent-context-tuning/*|.agents/plans/2026/2026-12-feat-ad-351-reconciler-override-agent-board-kickoff/*) : ;;
+      # AD-386 C04 admit (once-per-ticket plan folder + the two scripts the
+      # roster collapse legitimately moved): the scope union is this ticket's
+      # census, but the branch carries later tickets' landed surfaces too.
+      .rulesync/*|.opencode/*|AGENTS.md|tests/*|skills/wekan-mcp/*|containers/wekan-mcp/*|.agents/plans/templates/PLAN.md|.agents/plans/2026/2026-12-cf-254-refactor-agent-context-tuning/*|.agents/plans/2026/2026-12-feat-ad-351-reconciler-override-agent-board-kickoff/*|.agents/plans/2026/2026-12-ad-386-chore-fine-tune-agent-board/*|scripts/agent-board-coord-gate.sh|scripts/session-noop-audit.sh) : ;;
       *) outside="$outside $p" ;;
     esac
   done <"$TMP/changed.txt"

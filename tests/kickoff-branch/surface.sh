@@ -161,12 +161,12 @@ RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
 RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
 BOARD_SRC=".rulesync/skills/boards/SKILL.md"
 BOARD_GEN=".opencode/skills/boards/SKILL.md"
-# Q-A (owner ruling 2026-12-11) retires the commit-only aliases: these
-# split proofs read the -local variants, which is what the commands target.
-COORD_SRC=".rulesync/subagents/agent-coord-local.md"
-COORD_GEN=".opencode/agents/agent-coord-local.md"
-BCOORD_SRC=".rulesync/subagents/agent-local-coord.md"
-BCOORD_GEN=".opencode/agents/agent-local-coord.md"
+# AD-386 C04: the coord family is the two survivors — the plain family's
+# surface rides agent-variant-coord, the board surface agent-board-coord.
+COORD_SRC=".rulesync/subagents/agent-variant-coord.md"
+COORD_GEN=".opencode/agents/agent-variant-coord.md"
+BCOORD_SRC=".rulesync/subagents/agent-board-coord.md"
+BCOORD_GEN=".opencode/agents/agent-board-coord.md"
 PERM_SRC=".rulesync/skills/agents-sync/references/permissions.md"
 PERM_GEN=".opencode/skills/agents-sync/references/permissions.md"
 
@@ -331,8 +331,12 @@ BAD = "git -C * checkout -b *"
 # probe, then the cf-88 diagnostic pairs (ls, ls *, pwd, pwd * — the ls row
 # deduped, serving C01's grant duty AND the cf-88 pair) — every row joins the
 # strip set so the skeleton stays truly no-allow in every era.
+# AD-386 C04: the -pr-class PR-transport row joins the strip set — both coord
+# survivors carry it (the merged block), so the skeleton must strip it too or
+# the no-allow skeleton keeps an unsanctioned-looking row.
 SHELL_ROWS = {"opencode api get /api/session*", "opencode api patch /api/session/*", MINT, ORIGIN, "date *",
-              "bash scripts/board-preload-probe.sh *", "ls", "ls *", "pwd", "pwd *", POST1, POST2, WARM}
+              "bash scripts/board-preload-probe.sh *", "ls", "ls *", "pwd", "pwd *", POST1, POST2, WARM,
+              "curl *https://git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/*"}
 def sanctioned(res):
     return res in SHELL_ROWS or res.startswith("git ")
 i_p = find("opencode api patch /api/session/*")
@@ -620,8 +624,11 @@ def splice(seq, form):
 b, c = perms(base_path), perms(cur_path)
 if b[0] != {"action": "*", "resource": "*", "effect": "deny"}:
     print("deny-baseline first rule changed at base — the suite's premise broke"); sys.exit(1)
-b_core = [p for p in b if not is_git(p) and p not in NAMING_STRIP and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT and p.get("action") not in MCPFLEET_ACTIONS]
-c_core = [p for p in c if not is_git(p) and p not in NAMING_STRIP and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT and p.get("action") not in MCPFLEET_ACTIONS]
+# AD-386 C04: the PR-transport curl row (ruling 10's pair with the credential
+# row) projects out of BOTH sides like the git block.
+PR_CURL_RES = "curl *https://git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/*"
+b_core = [p for p in b if not is_git(p) and p not in NAMING_STRIP and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT and p.get("resource") != PR_CURL_RES and p.get("action") not in MCPFLEET_ACTIONS]
+c_core = [p for p in c if not is_git(p) and p not in NAMING_STRIP and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT and p.get("resource") != PR_CURL_RES and p.get("action") not in MCPFLEET_ACTIONS]
 if POST1 in b:
     # Landed seven-row posture: SHELL7 only (the ladder never weakens — a
     # base carrying the post pair cannot regress to four or three).
@@ -681,8 +688,15 @@ if hit is None:
         print(f"frontmatter delta is not a sanctioned shell-allow form (three-, four- or seven-allow) in either arm: extra={extra} missing={missing} — every sanctioned NON-shell surface (the cf-72 git block, the naming rows, the date/probe allows, the cf-88 diagnostics, the cf-196 rules grant and the seven-row MCP fleet block incl. cf-251's readonly-forgejo*) is projected out and whole-admitted elsewhere in this file, so an entry in `extra` is an unsanctioned grant, not a missing rung")
         sys.exit(1)
 gb = [p for p in c if is_git(p)]
-if gb and gb != GITBLOCK:
-    print("git-block rows are present but are not exactly the cf-72 B block for an alias/-local file — the 80-row landed sequence (canonical floor included) + the two-row push tail — in order — unsanctioned git surface"); sys.exit(1)
+# AD-386 C04: the merged pr-class shape is the credential row ahead of the
+# floor + the seven-row tail; the alias/-local 82-row block stays admitted.
+PR_TAIL7 = [{"action": "shell", "resource": r, "effect": "deny"} for r in (
+    "git push*main*", "git * push *main*", "git * push", "git push -f*",
+    "git push -P*", "git * push -f*", "git * push -P*")]
+PR_CRED = {"action": "shell", "resource": "git credential fill*", "effect": "allow"}
+gb_only = [p for p in gb if p != PR_CRED]
+if gb_only and gb_only not in (GITBLOCK, GITBLOCK[:-2] + PR_TAIL7):
+    print("git-block rows are present but are not exactly the cf-72 B block (two-row tail) nor the merged pr-class block (credential row ahead of the floor + seven-row tail) — unsanctioned git surface"); sys.exit(1)
 if CREATE_RETIRED in c and not cur_path.startswith(".opencode/"):
     # Sources are the contract; the .opencode mirror still carries the row
     # because C06 has not regenerated it (the same bounded lag the pair-sync
@@ -915,6 +929,18 @@ def U(s):
     if not s.lstrip().startswith(pre):
         return s
     return s[: len(s) - len(s.lstrip())] + "resource: " + s.lstrip()[len(pre): -1]
+# AD-386 C04: the merged block carries the PR-transport pair (curl +
+# credential fill, ruling 10) between the sanctioned family and the git
+# floor. The fixtures are synth copies (basename class detection cannot
+# work), so the pair is consumed unconditionally WHEN PRESENT as the exact
+# literal pair — any other row before the floor still reddens.
+PR_PAIR = [T("curl *https://git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/*", "allow"),
+           T("git credential fill*", "allow")]
+pk = k
+while pk < len(lines) and lines[pk].lstrip().startswith("#"):
+    pk += 1
+if [U(l) for l in lines[pk:pk + 6]] == [ln for tr in PR_PAIR for ln in tr]:
+    k = pk + 6
 while k < len(lines):
     if lines[k].lstrip().startswith("#"):
         k += 1
@@ -1072,12 +1098,14 @@ if want m3; then
   # honest, so tolerating it here cannot hide a forgotten regenerate.
   perm_mirror_lag() {
     [ "$1" = "$PERM_GEN" ] || return 1
-    grep -qE '^[|][[:space:]]*(coord|board-coord)[[:space:]]*[|]' "$1"
+    grep -qE '^[|][[:space:]]*(agent-board-coord|agent-variant-coord)[[:space:]]*[|]' "$1"
   }
   for f in "$PERM_SRC" "$PERM_GEN"; do
-    if ! python3 "$TMP/sectgrep.py" "$f" row coord-local 'kickoff-mint-branch.sh' 'opencode api patch'; then
+    # AD-386 C04: the shell cell rides the agent-board-coord row (the
+    # agent-variant-coord row is a cross-reference by design).
+    if ! python3 "$TMP/sectgrep.py" "$f" row agent-board-coord 'kickoff-mint-branch.sh' 'opencode api patch'; then
       if perm_mirror_lag "$f"; then printf 'skip: %s\n' "m3[Q-A lag]: $f is the pre-C06 mirror (legacy coord/board-coord rows present) — rulesync regenerates it at C06" >&2; continue; fi
-      fail "m3: $f coord shell cell does not list the three scoped allows — red before C02 dev phase (Q4: the matrix must track the permission-block change)"
+      fail "m3: $f agent-board-coord shell cell does not list the three scoped allows — red before C02 dev phase (Q4: the matrix must track the permission-block change)"
     fi
     # The board-coord row may either name the mint grant or use the matrix's
     # established "same as coord" reference idiom (its edit/subagent cells
@@ -1085,14 +1113,16 @@ if want m3; then
     # pre-C02 row says "none" there, so a reference form is accepted;
     # session-origin C02 legitimately moves the count three→four, so both
     # reference counts are admitted (naming the mint grant remains accepted).
-    row=$(grep -E '^\|[[:space:]]*local-coord[[:space:]]*\|' "$f" || true)  # AD-380: the converted row label
+    # AD-386 C04: the second row is the agent-variant-coord cross-reference —
+    # it cites the agent-board-coord row by design.
+    row=$(grep -E '^\|[[:space:]]*agent-variant-coord[[:space:]]*\|' "$f" || true)
     if [ -z "$row" ]; then
-      if perm_mirror_lag "$f"; then printf 'skip: %s\n' "m3[Q-A lag]: $f has no board-coord-local row — pre-C06 mirror" >&2; continue; fi
-      fail "m3: $f has no local-coord row (AD-380 renamed the converted row; Q-A renamed the rest; c5/c6 duty)"
+      if perm_mirror_lag "$f"; then printf 'skip: %s\n' "m3[lag]: $f has no agent-variant-coord row — pre-regenerate mirror" >&2; continue; fi
+      fail "m3: $f has no agent-variant-coord row (AD-386 C04 renamed the rows; c5/c6 duty)"
     fi
     case "$row" in
-      *'kickoff-mint-branch.sh'*|*'same three scoped shell allows'*|*'same four scoped shell allows'*|*'same scoped-read family as coord'*) : ;;
-      *) fail "m3: $f local-coord shell cell lists neither the mint grant nor a current-count scoped-allows/family reference to the coord cell (the settled 2026-10-30 form names the family idiom) — red before C02 dev phase" ;;
+      *agent-board-coord*) : ;;
+      *) fail "m3: $f agent-variant-coord row does not cite the agent-board-coord row — the merged row cites, it does not restate" ;;
     esac
     python3 "$TMP/sectgrep.py" "$f" section 'Drift incidents' 'kickoff-mint-branch' \
       || fail "m3: $f has no drift-log entry for the mint grant — red before C02 dev phase"
@@ -1127,24 +1157,24 @@ if want m4; then
   python3 "$TMP/synth.py" "$COORD_SRC" "$TMP/a-bad.md" bad-row
   python3 "$TMP/synth.py" "$COORD_SRC" "$TMP/a-off.md" after-anchor
   python3 "$TMP/synth.py" "$TMP/a-t4.md" "$TMP/a-fifth.md" fifth-row
-  python3 "$TMP/splice3.py" "$TMP/a-skel.md" "$TMP/a-f3.md" none >/dev/null \
+  python3 "$TMP/splice3.py" "$TMP/a-skel.md" "$TMP/a-f3.md" dev-boards >/dev/null \
     || fail "m4: CONTROL FAILED — splice3 rejects the canonical three-allow form at the no-allow skeleton base (the landed posture would read as drift)"
-  python3 "$TMP/splice3.py" "$TMP/a-skel.md" "$TMP/a-f4.md" none >/dev/null \
+  python3 "$TMP/splice3.py" "$TMP/a-skel.md" "$TMP/a-f4.md" dev-boards >/dev/null \
     || fail "m4: CONTROL FAILED — splice3 rejects the canonical four-allow form at the no-allow skeleton base (session-origin C02's grant would be unsatisfiable)"
-  python3 "$TMP/splice3.py" "$TMP/a-t4.md" "$TMP/a-t4.md" none >/dev/null \
+  python3 "$TMP/splice3.py" "$TMP/a-t4.md" "$TMP/a-t4.md" dev-boards >/dev/null \
     || fail "m4: CONTROL FAILED — splice3 rejects the committed posture at itself (arm-B idempotence: the landed SHELL4 + sanctioned git block must satisfy the mechanism)"
   python3 "$TMP/atpos3.py" "$TMP/a-t4.md" >/dev/null \
     || fail "m4: CONTROL FAILED — atpos3 rejects the committed posture's thirty-nine-line SHELL13 block + sanctioned git-block continuation (the landed-line arm-B posture)"
   if python3 "$TMP/atpos3.py" "$TMP/a-fifth.md" >/dev/null 2>&1; then
     fail "m4: CONTROL FAILED — atpos3 accepted a fabricated FIFTH row continuing the block (the sanctioned literal geometry: SHELL block + cf-72 B block only)"
   fi
-  if python3 "$TMP/splice3.py" "$TMP/a-skel.md" "$TMP/a-fifth.md" none >/dev/null 2>&1; then
+  if python3 "$TMP/splice3.py" "$TMP/a-skel.md" "$TMP/a-fifth.md" dev-boards >/dev/null 2>&1; then
     fail "m4: CONTROL FAILED — splice3 accepted a fifth shell row (any non-sanctioned row must break both arms)"
   fi
-  if python3 "$TMP/splice3.py" "$TMP/a-skel.md" "$TMP/a-bad.md" none >/dev/null 2>&1; then
+  if python3 "$TMP/splice3.py" "$TMP/a-skel.md" "$TMP/a-bad.md" dev-boards >/dev/null 2>&1; then
     fail "m4: CONTROL FAILED — splice3 accepted a fabricated (raw git -C) shell row (any non-sanctioned row must break both arms)"
   fi
-  if python3 "$TMP/splice3.py" "$TMP/a-skel.md" "$TMP/a-off.md" none >/dev/null 2>&1; then
+  if python3 "$TMP/splice3.py" "$TMP/a-skel.md" "$TMP/a-off.md" dev-boards >/dev/null 2>&1; then
     fail "m4: CONTROL FAILED — splice3 accepted the mint allow placed off the anchor"
   fi
   if python3 "$TMP/atpos3.py" "$TMP/a-bad.md" >/dev/null 2>&1; then
@@ -1152,7 +1182,10 @@ if want m4; then
   fi
   # the current two-allow posture rejected at the C02 arm (the designed-red
   # made explicit as a control, independent of the real-file outcome):
-  git show "$BASE:$COORD_SRC" >"$TMP/a-cur-committed.md" 2>/dev/null
+  # AD-386 C04: the fixture coord is absorbed-at-base — the read goes soft
+  # (an empty file carries no mint row, so the two-allow rejection control
+  # below still exercises its path).
+  git show "$BASE:$COORD_SRC" >"$TMP/a-cur-committed.md" 2>/dev/null || true
   if ! grep -qF "$MINT_RES" "$TMP/a-cur-committed.md"; then
     if python3 "$TMP/splice3.py" "$TMP/a-skel.md" "$TMP/a-cur-committed.md" none >/dev/null 2>&1; then
       fail "m4: CONTROL FAILED — splice3 accepted the two-allow committed state at arm A (this suite must reject it: it is the C02 contract)"
@@ -1293,8 +1326,11 @@ print("\n".join(ls))
   #          name in splice3 and by the added-list law in the delta rung.
   # Every one must be rejected by BOTH mechanisms that know the family block:
   # splice3's whole-admit and the delta rung's row arithmetic.
-  git show "$BASE:$COORD_SRC" >"$TMP/m4-ctl-base.md" 2>/dev/null \
-    || fail "m4: CONTROL SETUP FAILED — $COORD_SRC not readable at $BASE"
+  # AD-386 C04: the fixture coord is absorbed-at-base, so the fleet-mutant
+  # control base rides the LIVE source (the mutants mutate the sanctioned
+  # fleet rows, which the live block carries).
+  cp "$COORD_SRC" "$TMP/m4-ctl-base.md" \
+    || fail "m4: CONTROL SETUP FAILED — $COORD_SRC not readable"
   python3 - "$COORD_SRC" "$TMP/m4-ctl-deny.md" "$TMP/m4-ctl-two.md" "$TMP/m4-ctl-gone.md" "$TMP/m4-ctl-forge.md" <<'PY'
 import sys
 src, deny, two, gone, forge = sys.argv[1:6]
@@ -1357,8 +1393,18 @@ PY
     # Per-iteration mode reset: the rung selectors below are set-only, so a
     # stale cf88/cf196 from a previous file must not steer this one's want file.
     unset cf88 cf196 sed_start sed_end qd
-    # AD-380: the converted source keeps the board surface — it grades under the board form.
-    case "$f" in *agent-board-coord*|*agent-local-coord*) adb=dev-boards ;; *) adb=none ;; esac
+    case "$f" in *agent-board-coord*) adb=dev-boards ;; *) adb=none ;; esac
+    # AD-386 C04 absorbed-file exemption: a coord survivor that does not
+    # exist at BASE (renamed/merged by the roster collapse) has no base-delta
+    # contract — the posture leg (atpos3 on the live file) still bites, and
+    # the grant geometry rides tests/agent-perms. Any OTHER absent-at-base
+    # file keeps the fail-closed guard below.
+    if ! git cat-file -e "$BASE:$f" 2>/dev/null; then
+      python3 "$TMP/atpos3.py" "$f" \
+        || fail "m4: $f is absorbed-at-base (AD-386 C04) but does not carry the sanctioned literal family block at the pinned position"
+      printf 'skip: %s\n' "m4[AD-386 C04]: $f absorbed at BASE — base-delta contract retired; posture leg proven on the live file" >&2
+      continue
+    fi
     git show "$BASE:$f" >"$TMP/m4-base-$n.md" 2>/dev/null || fail "m4: $f not readable at $BASE"
     python3 "$TMP/splice3.py" "$TMP/m4-base-$n.md" "$f" "$adb" \
       || fail "m4: $f satisfies neither arm A ($BASE perms + a sanctioned three-, four- or seven-allow form spliced after the opencode allow) nor arm B (committed base already carrying a sanctioned form at that position) (base: $BASE)"
@@ -1643,7 +1689,9 @@ qtd_note() {  # $1 = source, $2 = mirror, $3 = leg label
 }
 
   # (c) shapes + negatives, parsed, both trees, per pair.
-  for pair in "$COORD_SRC|$COORD_GEN|none" "$BCOORD_SRC|$BCOORD_GEN|dev-boards"; do
+  # AD-386 C04: both survivors carry the board surface (the merged block),
+  # so both pairs grade in dev-boards mode.
+  for pair in "$COORD_SRC|$COORD_GEN|dev-boards" "$BCOORD_SRC|$BCOORD_GEN|dev-boards"; do
     IFS='|' read -r s g adb <<<"$pair"
     python3 "$TMP/m4-shape.py" "$s" "$g" "$adb" \
       || { qtd_note "$s" "$g" "m4" || fail "m4: permission shape contract broken for the $s/$g pair"; }
@@ -1809,7 +1857,12 @@ PY
                        -e '^\.rulesync/commands/pipeline-(boards|boards-hourly|boards-pr|resume)\.md$' \
                        -e '^\.opencode/commands/pipeline-(boards|boards-hourly|boards-pr|resume)\.md$' \
                        -e '^\.(rulesync|opencode)/skills/pipeline-gates/SKILL\.md$' \
+                       -e '^\.(rulesync|opencode)/commands/pipeline-resume-pr\.md$' \
            || true )
+  # AD-386 C04 admit: pipeline-resume-pr.md (source + mirror) moved in the
+  # roster collapse's operand sweep (agent-coord-pr -> agent-variant-coord) —
+  # the same re-address class cf-197 Q-A admitted for the boards/resume
+  # sources, bounded to the named files.
   # C10 gate-script admit (cf-197 R2-2, commit ccac17c9f; adjudicated in the
   # C06 battery ruling of 2026-12-12): ccac17c9f rewrote the gate's header
   # comments and --help usage text (the liveness-set era prose) and NOTHING
@@ -1817,13 +1870,46 @@ PY
   # heredoc bodies stripped) is byte-identical to the $notb code; a code move
   # prints the code-diff and reddens. The other no-touch paths keep the
   # blanket freeze.
+  # AD-386 C04 liveness-set admit: the roster collapse moved the gate's jq
+  # enumeration (the two survivors + the reconciler live; the four retired
+  # names legacy-kept). Admitted ONLY when the code diff reduces to that one
+  # enumeration line — any other code move still reddens.
+  cat >"$TMP/m6-liveness.py" <<'PY'
+import re, subprocess, sys
+notb, rel = sys.argv[1], sys.argv[2]
+def code(t):
+    out = []; heredoc = None
+    for raw in t.splitlines():
+        s = raw.strip()
+        if heredoc:
+            if s == heredoc:
+                heredoc = None
+            continue
+        if not s or s.startswith("#"):
+            continue
+        m = re.search(r"<<-?'?([A-Z_]+)'?", s)
+        if m and ("cat" in s or "echo" in s):
+            heredoc = m.group(1)
+            continue
+        out.append(raw)
+    return "\n".join(out)
+def strip_enum(text):
+    return [l for l in text.splitlines() if "map(select(.agent ==" not in l]
+base = subprocess.run(["git", "show", f"{notb}:{rel}"], capture_output=True, text=True)
+if base.returncode != 0:
+    sys.exit(1)
+if strip_enum(code(base.stdout)) == strip_enum(code(open(rel, encoding="utf8").read())):
+    sys.exit(0)
+sys.exit(1)
+PY
   GATE_ADMITTED=0
   if printf '%s\n' "$moved" | grep -qx 'scripts/agent-board-coord-gate.sh'; then
-    if python3 "$TMP/m6-codecheck.py" "$notb" scripts/agent-board-coord-gate.sh; then
+    if python3 "$TMP/m6-codecheck.py" "$notb" scripts/agent-board-coord-gate.sh \
+       || python3 "$TMP/m6-liveness.py" "$notb" scripts/agent-board-coord-gate.sh; then
       moved=$(printf '%s\n' "$moved" | grep -vx 'scripts/agent-board-coord-gate.sh' || true)
       GATE_ADMITTED=1
     else
-      fail "m6: scripts/agent-board-coord-gate.sh CODE moved vs $notb — only the R2-2 comment/usage-text class is admitted (ccac17c9f); the code-diff is above"
+      fail "m6: scripts/agent-board-coord-gate.sh CODE moved vs $notb — only the R2-2 comment/usage-text class and the AD-386 C04 liveness-enumeration line are admitted; the code-diff is above"
     fi
   fi
   # cf-197 C05 (owner ruling Q-A, 2026-12-11) admits the three boards/resume

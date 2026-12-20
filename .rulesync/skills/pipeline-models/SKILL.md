@@ -237,7 +237,7 @@ The AI-Dev board carries drop-down custom fields whose values route a run. Their
 **Coexistence precedence (the P1 transition law, dated 2026-12-14).** Two positional chains, each read once per role at spawn and reported in the RESULT:
 
 - Model routing: the dropdowns when populated win first — `Model Map` plus the nine `Model: <role>` cells; else the checked Model(s) checklist, which stays live and four-item through this transition (DECISIONS D14 — an in-flight card's checked items still route it); else no name at all, and the run takes the inherited session model under the inherit law above (the Launch rules section — this section sits after it).
-- Provider (Dated 2026-12-17, AD-296 C04, owner Q7: the provider dropdown FIELD is retired — LABEL-only): the card's `Provider:` label routes exactly as today; else the kickoff's ask-on-unlabeled question stands.
+- Provider (Dated 2026-12-17, AD-296 C04, owner Q7: the provider dropdown FIELD is retired — LABEL-only): the card's `Provider:` label routes exactly as today; else (Dated 2026-12-19, AD-386 C03, owner instruction: the ask-on-unlabeled question is removed entirely) assume `Provider: Local` — an unlabeled card is a default, never a question; a specific ask/answer still routes.
 
 **Model Map — the collapse (DECISIONS D3; restructured 2026-12-19, AD-377 C02, owner Q2).** The field word is owner-facing vocabulary; the alias stays the grammar. The lane words cover a two-lane front, so the collapse is the design, not an omission. Dated 2026-12-19 (AD-377 C02): the Small and Large options retired with the restructure — no option names a hosted endpoint any more, and the retired letters (`cf259a3`–`cf259a5`) stay retired on the apply leg:
 

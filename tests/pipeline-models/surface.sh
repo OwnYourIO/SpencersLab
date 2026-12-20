@@ -3263,12 +3263,15 @@ def first(pat):
 d, m_, i = first(r"dropdowns[^.]{0,40}populated"), first(r"model\(s\)"), first(r"inherit")
 if not (d is not None and m_ is not None and i is not None and d < m_ < i):
     errs.append(f"the routing chain does not read fields -> Model(s) -> inherit in order (d={d}, m={m_}, i={i})")
-# chain 2: Provider field -> label -> ask-on-unlabeled
-p, l, a = first(r"provider.{0,4}field"), first(r"provider.{0,4}:?.{0,3}label"), first(r"ask[- ]on[- ]unlabeled")
-if p is None or l is None or a is None:
-    errs.append("the provider chain needles are absent (field / label / ask-on-unlabeled)")
-elif not (p < l < a):
-    errs.append(f"the provider chain does not read field -> label -> ask in order (p={p}, l={l}, a={a})")
+# chain 2 (AD-386 C03 re-pin): Provider label -> else assume Local. The field
+# leg retired with AD-296 C04 (never re-demanded); the ask-on-unlabeled leg is
+# struck by the owner's 2026-12-19 instruction — an unlabeled card assumes
+# Local at every entry, no question, label + specific answers still route.
+l, a = first(r"provider.{0,4}:?.{0,3}label"), first(r"assume[^.]{0,60}local|default[s]? to[^.]{0,40}local")
+if l is None or a is None:
+    errs.append("the provider chain needles are absent (label / assume-Local)")
+elif not (l < a):
+    errs.append(f"the provider chain does not read label -> assume-Local in order (l={l}, a={a})")
 # lane-wins + tier-as-client-variant
 if not re.search(r"(wins the lane|difficulty[^.]{0,80}lane)", text):
     errs.append("no 'Difficulty wins the lane' statement")
@@ -3287,7 +3290,7 @@ PY
   printf '%s\n' "Routing resolves the checked Model(s) checklist first, else the dropdowns when populated, else inherit. The Provider: label wins, then the provider\` field, then ask-on-unlabeled. Difficulty wins the lane and the tier word arrives client-side as an effort variant. Difficulty: Large outranks the Provider field." >"$TMP/m13-reversed.md"
   python3 "$TMP/precedence.py" "$TMP/m13-reversed.md" >/dev/null 2>&1 \
     && fail "M13 teeth: a copy reversing the fields-vs-Model(s) order passed the precedence checker"
-  ok "M13[cf-259 C03 AC5]: both chains ordered (fields→Model(s)→inherit; field→label→ask), lane-wins + tier-as-variant + Large-outranks-Provider stated; the reversed copy reddens"
+  ok "M13[cf-259 C03 AC5; AD-386 C03 re-pin]: both chains ordered (fields→Model(s)→inherit; label→assume-Local — the ask-on-unlabeled leg struck), lane-wins + tier-as-variant + Large-outranks-Provider stated; the reversed copy reddens"
 fi
 
 if want m14; then

@@ -53,8 +53,8 @@ What each agent is for and its high-level access. One of the THREE full-table ho
 | `dev` | standalone implementer; the sanctioned SECOND implementer slot on a chunk (AD-296 Q3) — never `admin` in this slot | full git-write, push at ask |
 | `review` | advisory code review, never edits | read-only |
 | `admin` | `dev`'s surface plus the `admin*` tier at ask; never the second implementer (Q3) | dev + admin-at-ask |
-| `agent-coord-local` / `agent-coord-pr` | run an approved plan chunk by chunk | coord grants; commit-only / +ticket-branch push |
-| `agent-board-coord-pr` / `agent-local-coord` | the board-driven family (`agent-local-coord` = the test-replay conversion, AD-380) | coord grants + board surface |
+| `agent-board-coord` | the board-driven family | coord grants + board surface |
+| `agent-variant-coord` | the merged flexible coordinator — the plain `/pipeline` family's surface and the board commit-only posture both ride it | coord grants + board surface |
 | `agent-plan` | mints and replans the ticket folder | plan-folder writes |
 | `agent-explore` | the read-only scout, `EXPLORE.md` — any run shape, several scouts when the topics separate | read-only |
 | `agent-research` | deep research rounds, `RESEARCH.md` | read-only + web |

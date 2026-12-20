@@ -611,13 +611,16 @@ import re, sys
 
 text = open(sys.argv[1]).read()
 names = re.findall(r'\.agent\s*==\s*"([^"]+)"', text)
-# AD-379 C04 (Q11): agent-dep-coord joined the gate's liveness set — the
-# landed five-name set (AD-380's rename already landed in the conjuncts).
-want = {"agent-board-coord", "agent-local-coord", "agent-board-coord-pr", "agent-card-reconcile", "agent-dep-coord"}
-if len(names) != 5:
-    print(f"{len(names)} name conjuncts, want exactly the five on the single filter line (the final set; the re-added fifth would be the retired dispatcher conjunct creeping back)"); sys.exit(1)
+# AD-386 C04 + AD-379 C04 (Q11) + the 2026-12-20 topology ruling (agent-local-
+# coord subsumed): the liveness set is the three live coord names + the
+# reconciler, with the five retired names legacy-kept (cf-197 C05 shape).
+want = {"agent-board-coord", "agent-variant-coord", "agent-dep-coord", "agent-card-reconcile",
+        "agent-board-coord-local", "agent-board-coord-pr",
+        "agent-coord-local", "agent-coord-pr", "agent-local-coord"}
+if len(names) != 9:
+    print(f"{len(names)} name conjuncts, want exactly the nine on the single filter line (the three live coord names + the reconciler + the five legacy-kept retired names)"); sys.exit(1)
 if set(names) != want:
-    print(f"liveness set is {sorted(names)}, want {sorted(want)} — Q-B retired agent-board-dispatch from the gate with its agent and loop file; a rename here silently drops a live session from the gate's count (the same-commit law)"); sys.exit(1)
+    print(f"liveness set is {sorted(names)}, want {sorted(want)} — a rename here silently drops a live session from the gate's count (the same-commit law)"); sys.exit(1)
 print("ok")
 PY
   # Fabricated-drift control (AC2): strip the reconciler leg — the arm must

@@ -315,15 +315,18 @@ low = sec.lower()
 bad = []
 if not re.search(r"routes[^.\n]{0,60}(models?|not pickups)|routing[^.\n]{0,60}models?", low):
     bad.append("the section never says the Provider label ROUTES models rather than filtering pickups (C10 task: provider stops being a scheduler split)")
-if not re.search(r"unlabeled[^.]{0,200}(ask|kickoff)|(ask|kickoff)[^.]{0,200}unlabeled", low):
-    bad.append("the section lost the ask-on-unlabeled rule (the one kickoff ask, Local recommended first per C02)")
+# AD-386 C03 re-pin: the unlabeled leg is the DEFAULT, never a question — the
+# ask-on-unlabeled kickoff question is removed entirely (owner instruction
+# 2026-12-19): an unlabeled card assumes Provider: Local at every entry.
+if not re.search(r"unlabeled[^.]{0,240}(assume|default)[^.]{0,80}local|assume[^.]{0,80}local[^.]{0,240}unlabeled", low):
+    bad.append("the section lost the assume-Local default for unlabeled cards (AD-386 C03: the ask-on-unlabeled question is retired — a default, never a question)")
 print("; ".join(bad))
 sys.exit(1 if bad else 0)
 PY
   then
     fail "t5[cf-106 C10 AC3]: the boards Provider filtering section is not yet the per-card-routing contract the single runner cites (red until C10 rewrites it)"
   fi
-  ok "t5[cf-106 C10 AC3]: the loop body cites the boards Provider filtering section, and that section reads as per-card routing with the unlabeled ask"
+  ok "t5[cf-106 C10 AC3; AD-386 C03 re-pin]: the loop body cites the boards Provider filtering section, and that section reads as per-card routing with the assume-Local unlabeled default"
 fi
 
 # --- t6: the gate CONTENT law holds, and its contract still passes (AC5) -------
@@ -347,19 +350,18 @@ if want t6; then
 import sys
 text = open(sys.argv[1]).read()
 errs = []
-# cf-140 C17 Q-B re-point: the fourth leg is agent-card-reconcile — the
-# dispatch name retires with the agent (the liveness set is the final four:
-# three board-coord names + the reconciler).
-# AD-379 C04 (Q11) + AD-380 C05 (landed): the five-conjunct filter line —
-# the dep-coord leg joined the quadruple; the -local conjunct is the converted
-# agent-local-coord.
-QUAD = ('| map(select(.agent == "agent-board-coord" or .agent == "agent-local-coord"'
-        ' or .agent == "agent-board-coord-pr" or .agent == "agent-card-reconcile"'
-        ' or .agent == "agent-dep-coord"))')
+# AD-386 C04 re-pin: the liveness set is the two coord survivors + the
+# reconciler, with the four retired names legacy-kept (cf-197 C05 shape) —
+# nine conjuncts on the single filter line.
+QUAD = ('| map(select(.agent == "agent-board-coord" or .agent == "agent-variant-coord"'
+        ' or .agent == "agent-dep-coord" or .agent == "agent-card-reconcile"'
+        ' or .agent == "agent-board-coord-local" or .agent == "agent-board-coord-pr"'
+        ' or .agent == "agent-coord-local" or .agent == "agent-coord-pr"'
+        ' or .agent == "agent-local-coord"))')
 if QUAD not in text:
-    errs.append("the liveness disjunction is not the exact five-name filter line (cf-126 C01 AC3 + AD-379 C04; the pre-flip triple or any re-spelling is drift)")
-if text.count('.agent == ') != 5:
-    errs.append(f"{text.count('.agent == ')} name conjuncts, want exactly the five on the single filter line — the runner rides the gate, it does not replace it")
+    errs.append("the liveness disjunction is not the exact AD-386 C04 filter line (survivors + reconciler + legacy-kept retired names; any re-spelling is drift)")
+if text.count('.agent == ') != 9:
+    errs.append(f"{text.count('.agent == ')} name conjuncts, want exactly the nine on the single filter line — the runner rides the gate, it does not replace it")
 for em in ("say_run() { printf 'GATE: RUN %s\\n' \"$1\"; exit 0; }",
            "say_skip() { printf 'GATE: SKIP %s\\n' \"$1\"; exit 1; }",
            "printf 'GATE: LIVE %s (%ss) %s\\n' \"$id\" \"$age\" \"$title\""):
@@ -388,7 +390,7 @@ PY
     fail "t6 control: the reconciler-leg-stripped mutant passed the content checker — the quadruple pin is vacuous"
   fi
   case "$out" in
-    *"five-name filter line"*) ;;
+    *"AD-386 C04 filter line"*) ;;
     *) fail "t6 control: the leg-stripped mutant reddened for the wrong reason ($out)" ;;
   esac
   sed 's/GATE: RUN %s/GATE: RUN/' "$GATE_SCRIPT" >"$TMP/t6-mverdict.sh"
@@ -618,31 +620,36 @@ PY
   ok "t10[cf-123 C02 AC5]: the legacy task is named enabled:false (the 2026-11-07 live state) and the 'also enabled' phrasing is gone"
 fi
 
-# --- t11 [cf-259 C04 e3]: the provider chain — field -> label -> ask -----------
+# --- t11 [cf-259 C04 e3; AD-386 C03 re-pin]: the provider chain — label -> assume Local -----------
 #
-# Opt-in until C04 is reviewed. The chain is the transition's provider half:
-# AD-296 C04: the `Provider` FIELD is retired — the routing is the `Provider:` LABEL, else
-# the ask-on-unlabeled kickoff question (which stays, never weakened).
+# Opt-in until C04 is reviewed. AD-296 C04 retired the `Provider` FIELD;
+# AD-386 C03 (owner instruction 2026-12-19) removes the ask-on-unlabeled
+# question ENTIRELY: an unlabeled card assumes `Local` at every entry, and a
+# `Provider:` label or a specific ask/answer/contradiction still routes.
 if want t11; then
   BD=".rulesync/skills/boards/SKILL.md"
   [ -f "$BD" ] || fail "t11: $BD missing (harness fault)"
-  python3 "$TMP/win.py" --ci "$BD" 2500 'provider:` label' 'ask-on-unlabeled' \
-    || fail "t11[AD-296 C04]: $BD does not read the provider chain (Provider: LABEL -> ask-on-unlabeled — the Provider FIELD is retired, the routing is label-only) as one passage (designed red until C04 dev)"
-  # Teeth: a copy that removed the ask-on-unlabeled leg must fail loudly.
-  python3 - "$BD" "$TMP/t11-noask.md" <<'PY'
+  python3 "$TMP/win.py" --ci "$BD" 2500 'provider:` label' 'assume' 'unlabeled' \
+    || fail "t11[AD-386 C03]: $BD does not read the provider chain (Provider: LABEL -> assume Local on an unlabeled card, no ask) as one passage (designed red until C03 dev)"
+  # Negative: the live ask law is gone — the ask bullet's operative sentence
+  # must not survive (a dated retirement citation of the phrase is fine; the
+  # MUST-ask command is the law).
+  cat >"$TMP/t11-noask.py" <<'PY'
 import sys
-text = open(sys.argv[1], encoding="utf-8").read()
-new = text.replace("ask-on-unlabeled", "ask-when-unlabeled")
-assert new != text, "the strip plant changed nothing (harness fault)"
-open(sys.argv[2], "w", encoding="utf-8").write(new)
+sys.exit(1 if "MUST ask the user which provider applies" in open(sys.argv[1], encoding="utf-8").read() else 0)
 PY
-  python3 "$TMP/win.py" --ci "$TMP/t11-noask.md" 2500 'provider:` label' 'ask-on-unlabeled' >/dev/null 2>&1 \
-    && fail "t11 teeth: a copy that removed the ask-on-unlabeled leg passed the chain pin"
+  python3 "$TMP/t11-noask.py" "$BD" \
+    || fail "t11[AD-386 C03]: $BD still carries the ask-on-unlabeled ask law (MUST ask the user which provider applies) — the question is removed entirely (owner instruction 2026-12-19)"
+  # Teeth: the ask-law-planted copy must be SEEN by the negative pin.
+  { cat "$BD"; printf '\nA run that takes an unlabeled card MUST ask the user which provider applies (plant).\n'; } >"$TMP/t11-plant.md"
+  if python3 "$TMP/t11-noask.py" "$TMP/t11-plant.md" >/dev/null 2>&1; then
+    fail "t11 teeth: the ask-law-planted copy passed the negative pin — the pin is vacuous"
+  fi
   # AD-296 C04: the Provider FIELD is retired — the field-then-label precedence
   # sentence must be gone; the routing rides the LABEL only.
   grep -qE 'Provider` field[^.]{0,40}wins[^.]{0,40}populated|Provider field wins when populated' "$BD" \
     && fail "t11[AD-296 C04]: $BD still carries the field-then-label precedence sentence — the Provider FIELD is retired (C04/Q7); the routing is label-only"
-  ok "t11[cf-259 C04 e3/AC2]: the provider chain reads LABEL -> ask-on-unlabeled in one passage (AD-296 C04: the field leg is retired); the ask-leg-stripped copy reddens"
+  ok "t11[cf-259 C04 e3; AD-386 C03 re-pin]: the provider chain reads LABEL -> assume-Local in one passage and the MUST-ask law is absent (plant seen by the negative pin); the field leg stays retired"
 fi
 
 printf 'PASS: provider loop-tasks contract checks (%d ok)\n' "$checks"

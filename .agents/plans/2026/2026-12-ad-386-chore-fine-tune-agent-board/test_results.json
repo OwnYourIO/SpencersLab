@@ -1,0 +1,33 @@
+{
+  "role": "agent-test",
+  "date": "2026-12-19",
+  "lane": "-pr",
+  "files_written": [
+    "tests/agent-explore/surface.sh",
+    "tests/agent-board/surface.sh",
+    "tests/pipeline-models/surface.sh",
+    "tests/provider-loops/surface.sh",
+    "tests/agent-board-coord/rulesync-surface.sh",
+    "tests/agent-board-coord/gate.sh",
+    "tests/agent-board-coord/agents-md.sh"
+  ],
+  "checks": [
+    { "id": "agent-explore t8", "chunk": "C01", "verdict": "designed-red", "reason": "the main-checkout carve-out + detection law land with C01 dev; t1 (permission rows) green and byte-untouched" },
+    { "id": "agent-board B9", "chunk": "C02", "verdict": "designed-red", "reason": "the CLASS A ceiling regex is now a NEGATIVE pin; the ceiling sentence still lives in the source until C02 dev; plant falsifier bites; B10/B11 untouched and green" },
+    { "id": "pipeline-models M13", "chunk": "C03", "verdict": "designed-red", "reason": "chain 2 re-pinned to label -> assume-Local; the assume-Local sentence lands with C03 dev. NOTE: M13 was ALREADY red at base on the retired field-leg needle (pre-existing drift, not C03's)" },
+    { "id": "provider-loops t5", "chunk": "C03", "verdict": "green-hold", "reason": "the AD-308 reconciler sentence already satisfies the assume-Local needle; the arm becomes discriminating as a pair with t11" },
+    { "id": "provider-loops t11", "chunk": "C03", "verdict": "designed-red", "reason": "the MUST-ask law still lives in the boards source until C03 dev; negative pin + plant teeth" },
+    { "id": "agent-board-coord c31", "chunk": "C04", "verdict": "designed-red", "reason": "the two-name roster sources/twins land with C04 dev (opt-in, the c27..c30 discipline)" },
+    { "id": "agent-board-coord t23", "chunk": "C04", "verdict": "designed-red", "reason": "agent-variant-coord is absent from the gate script until C04 dev; the agent-board-coord LIVE leg is a HOLD" }
+  ],
+  "commands_run": [
+    "bash tests/agent-explore/surface.sh => fail (t1..t7 ok, t8 designed-red)",
+    "bash tests/agent-board/surface.sh B1..B8,B10,B11 => pass; B9 designed-red",
+    "bash tests/pipeline-models/surface.sh m13 => fail (designed-red; pre-existing field-leg drift also present at base)",
+    "bash tests/provider-loops/surface.sh t1..t5,t7,t9..t11 => t5 green, t11 designed-red, rest green",
+    "CHUNK_BASE=<merge-base> bash tests/agent-board-coord/gate.sh t23 => fail (designed-red)",
+    "CHUNK_BASE=<merge-base> bash tests/agent-board-coord/rulesync-surface.sh c31 => fail (designed-red)",
+    "bash -n on all seven edited suites => pass"
+  ],
+  "notes": "The ~50-file existing-suite name sweep for the retired coord names is C04 dev's task (chunk Tasks), not a test-round pin; the loop-file frozen-lines check is a review-run command."
+}

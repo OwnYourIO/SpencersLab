@@ -35,18 +35,26 @@
 # rulesync re-serializes mirrors, so byte equality is the wrong invariant
 # (agent-perms law).
 #
+# AD-386 C01 extension (t8): the main-branch/main-worktree write restriction
+# for the scouts — on main (detection: `git branch --show-current` == main in
+# the scout's own working directory) agent-explore writes NOTHING, even with a
+# feature folder handed, and hands findings back in the RESULT-bearing message;
+# the single home is pipeline-conventions' EXPLORE.md/RESEARCH.md bullets.
+# DESIGNED RED until C01 dev lands. t1 stays untouched — the permission rows
+# (edit `*` deny + `.agents/plans/**` allow) do NOT move (C01 AC2).
+#
 # Usage:
-#   bash tests/agent-explore/surface.sh            # t1..t6
+#   bash tests/agent-explore/surface.sh            # t1..t8
 #   bash tests/agent-explore/surface.sh t2         # subset
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 EXPLORE_SRC=".rulesync/subagents/agent-explore.md"
 EXPLORE_GEN=".opencode/agents/agent-explore.md"
-TWINS_SRC=(.rulesync/subagents/agent-coord-local.md
-           .rulesync/subagents/agent-coord-pr.md
-           .rulesync/subagents/agent-local-coord.md
-           .rulesync/subagents/agent-board-coord-pr.md)
+# AD-386 C04 re-pin: the coord family is the two survivors (the four former
+# sources retired in one merge).
+TWINS_SRC=(.rulesync/subagents/agent-board-coord.md
+           .rulesync/subagents/agent-variant-coord.md)
 TWINS_GEN=.opencode/agents
 PERMS=".rulesync/skills/agents-sync/references/permissions.md"
 PERMS_GEN=".opencode/skills/agents-sync/references/permissions.md"
@@ -61,11 +69,11 @@ fail() { printf 'FAIL: %s\n' "$1" >&2; FAILED=1; exit 1; }
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6 7; do WANT["t$i"]=1; done
+  for i in 1 2 3 4 5 6 7 8; do WANT["t$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^t[1-7]$ ]] || fail "unknown check id '$a' (expected t1..t7)"
+    [[ "$lc" =~ ^t[1-8]$ ]] || fail "unknown check id '$a' (expected t1..t8)"
     WANT["$lc"]=1
   done
 fi
@@ -164,21 +172,19 @@ perms = ns["perms"]
 for path in sys.argv[2:]:
     seq = [r.get("resource") for r in perms(path) if r.get("action") == "subagent" and r.get("effect") == "allow"]
     if "agent-explore" not in seq:
-        print(f"t2: {path} carries no agent-explore subagent allow — C02 T3 widens every coord variant in one commit (designed red before C02 dev)"); sys.exit(1)
+        print(f"t2: {path} carries no agent-explore subagent allow — the coord roster must name it (designed red before the widening lands)"); sys.exit(1)
     if not ("agent-research" in seq and seq.index("agent-explore") > seq.index("agent-research")):
-        print(f"t2: {path} — the explore row must ride the existing roster block AFTER agent-research (same relative position across twins)"); sys.exit(1)
+        print(f"t2: {path} — the explore row must ride the existing roster block AFTER agent-research (same relative position across the survivors)"); sys.exit(1)
     deploy = [x for x in ("agent-deploy",) if x in seq]
     if deploy and seq.index("agent-explore") > seq.index(deploy[0]):
         print(f"t2: {path} — explore row sits after the deploy row; the T3 anchor is before the deploy row's comment block"); sys.exit(1)
-print("ok: t2 — the four coord variants carry agent-explore between research and the deploy row")
+print("ok: t2 — the two coord survivors carry agent-explore between research and the deploy row")
 PY
-  then fail "t2[C02 AC2]: the four-variant roster pin failed (reason above)"; fi
-  # Q-A (owner ruling 2026-12-11, rm in e7b95d1b3) deleted the alias mirrors
-  # WITH their sources — generate does not prune an orphaned mirror, so the
-  # roster is exactly the four surviving variants, not a six-name list with a
-  # tolerance bolted on.
-  for gen in "${TWINS_GEN}"/agent-coord-local.md "${TWINS_GEN}"/agent-coord-pr.md \
-             "${TWINS_GEN}"/agent-local-coord.md "${TWINS_GEN}"/agent-board-coord-pr.md; do
+  then fail "t2[C02 AC2; AD-386 C04]: the two-survivor roster pin failed (reason above)"; fi
+  # AD-386 C04 re-pin: the roster is exactly the two surviving coord names
+  # (the four former variants retired in one merge; generate --delete swept
+  # their mirrors).
+  for gen in "${TWINS_GEN}"/agent-board-coord.md "${TWINS_GEN}"/agent-variant-coord.md; do
     grep -qE 'resource: agent-explore' "$gen" \
       || fail "t2[C02 AC2/AC1]: $gen — the generated mirror lacks the agent-explore row; sources AND mirrors commit together (rulesync regeneration)"
   done
@@ -197,7 +203,7 @@ if perms(src) != perms(gen):
 print("ok: mirror parses equal to source")
 PY
   then fail "t2[C02 AC1]: explore source↔mirror parity failed (reason above)"; fi
-  ok "t2[C02 AC2]: agent-explore allow present on the four coord sources + their mirrors at the pinned position, explore mirror parses equal (Q-A retired the alias pair)"
+  ok "t2[C02 AC2; AD-386 C04]: agent-explore allow present on the two coord survivors + their mirrors at the pinned position, explore mirror parses equal"
 fi
 
 # --- t3: RETIRED — the coord alias-pair parity duty (C02 AC2, Q-A 2026-12-11) ----
@@ -229,7 +235,8 @@ if not any(re.match(r"^\|\s*`?explore`?\s*\|", l) for l in lines):
 explore_row = next(l for l in lines if re.match(r"^\|\s*`?explore`?\s*\|", l))
 if "EXPLORE.md" not in explore_row:
     print(f"t4: {path} — the explore matrix row does not name the EXPLORE.md artifact (its deliverable column)"); sys.exit(1)
-if not any(re.match(r"^\|\s*`?coord", l) and "explore" in l for l in lines):
+# AD-386 C04 re-pin: the coord cells are the two survivors' rows.
+if not any(re.match(r"^\|\s*`?agent-(board-coord|variant-coord)", l) and "explore" in l for l in lines):
     print(f"t4: {path} — the coord rows' subagent cells were not widened with explore (plan/research/explore/test/… sequence)"); sys.exit(1)
 if not any("No-git-write roster" in l and "agent-explore" in l for l in lines):
     print(f"t4: {path} — the No-git-write roster sentence does not name agent-explore (C02 T4)"); sys.exit(1)
@@ -320,6 +327,60 @@ sys.exit(0 if ok else 1)
 PY
   fi
   ok "t7[AD-296 C09]: the multi-scout section shape lives once in pipeline-conventions' EXPLORE.md contract and the agent body cites it (strip control bites)"
+fi
+
+# --- t8 [AD-386 C01]: the main-checkout write restriction -----------------------
+# The scout's carve-out: when the checkout is the main branch / main worktree
+# (one signal covers both readings — a linked worktree never holds `main`),
+# the scout writes NOTHING and the launching coord persists the findings. The
+# law is single-authored in pipeline-conventions' EXPLORE.md/RESEARCH.md
+# bullets (including the detection sentence, stated once THERE); the agent
+# body carries its own conditional in the deliverable law. DESIGNED RED until
+# C01 dev lands; the strip control proves the arms non-vacuous.
+if want t8; then
+  cat >"$TMP/t8conv.py" <<'PY'
+# The conventions home: one of the EXPLORE.md/RESEARCH.md bullets must carry
+# the carve-out in full — main checkout, write-nothing, launcher persists,
+# and the detection signal stated once here.
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+bullets = re.findall(r"(?m)^- `(?:EXPLORE|RESEARCH)\.md`[^\n]*(?:\n(?<!^- )[^\n]+)*", text)
+def ok(b):
+    return (re.search(r"(?i)main (branch|worktree|checkout)", b)
+            and re.search(r"(?i)writes? nothing|never writes?|does not write|no file", b)
+            and re.search(r"(?i)(coord|launcher|launching)[^.]{0,160}persist|persist[^.]{0,160}(coord|launcher|launching)", b)
+            and "git branch --show-current" in b)
+sys.exit(0 if any(ok(b) for b in bullets) else 1)
+PY
+  python3 "$TMP/t8conv.py" "$CONV_SRC" \
+    || fail "t8[AD-386 C01 AC1]: pipeline-conventions' EXPLORE.md/RESEARCH.md bullet does not carry the main-checkout carve-out (main + writes-nothing + launcher-persists + the git branch --show-current detection law, stated once in the artifact's home)"
+  python3 - "$EXPLORE_SRC" <<'PY' \
+    || fail "t8[AD-386 C01 AC1]: the agent-explore deliverable law does not carry the conditional (checkout is main => no EXPLORE.md even when a feature folder was handed; findings ride the RESULT-bearing message; self-verify with git branch --show-current)"
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+ok = (re.search(r"(?i)main (branch|worktree|checkout)", text)
+      and "git branch --show-current" in text
+      and re.search(r"(?i)in-message|in the (result|message)|result-bearing message|hand.?back|returns? the (section|content)", text)
+      and re.search(r"(?i)writes? nothing|does not write|no (EXPLORE|file)|never writ|no write", text))
+sys.exit(0 if ok else 1)
+PY
+  # Strip control: remove the detection-law lines from a conventions copy —
+  # the single-home arm must redden (a carve-out without its detection law is
+  # not the contract). Skipped with a note when the sentence has not landed.
+  rc=0
+  python3 - "$CONV_SRC" "$TMP/t8-stripped.md" <<'PY' || rc=$?
+import sys
+text = open(sys.argv[1], encoding="utf8").read()
+kept = [l for l in text.splitlines(keepends=True) if "git branch --show-current" not in l]
+if len(kept) == len(text.splitlines(keepends=True)):
+    print("fixture: the detection law lands with C01 dev"); sys.exit(3)
+open(sys.argv[2], "w", encoding="utf8").write("".join(kept))
+PY
+  if [ "$rc" -eq 0 ]; then
+    python3 "$TMP/t8conv.py" "$TMP/t8-stripped.md" >/dev/null 2>&1 \
+      && fail "t8 control: the detection-law-stripped copy still passes — the single-home arm is vacuous" || true
+  fi
+  ok "t8[AD-386 C01]: the main-checkout write restriction lives once in pipeline-conventions (carve-out + detection law) and the agent body carries the conditional (strip control bites)"
 fi
 
 printf 'PASS: agent-explore subagent/wiring checks (%d ok)\n' "$checks"

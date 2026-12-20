@@ -72,7 +72,12 @@ CANONICAL_REPO="$canon" python3 - "$@" <<'PY'
 import argparse, datetime, json, os, re, sqlite3, sys
 from zoneinfo import ZoneInfo
 
-COORD_AGENTS = ("agent-board-coord", "agent-local-coord", "agent-board-coord-pr", "agent-dep-coord")
+# AD-386 C04 retired the -local/-pr coord names 2026-12-19; the entries stay
+# so in-window sessions on them still classify, and agent-variant-coord joined
+# as the merged coord name. The 2026-12-20 topology ruling subsumed
+# agent-local-coord (entry kept for in-window classification); agent-dep-coord
+# (AD-379) joins as the solo coord name.
+COORD_AGENTS = ("agent-board-coord", "agent-variant-coord", "agent-dep-coord", "agent-board-coord-local", "agent-board-coord-pr", "agent-local-coord")
 TURN_FLOOR = 3
 EXCERPT_LEN = 160
 

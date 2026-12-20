@@ -564,10 +564,10 @@ V1_PENDING = {"0-pipeline.md", "1-feature-generation.md", "2-dependency-map.md",
               "3-plan.md", "4-tdd.md", "5-write-code.md", "6-review.md",
               "7a-docs-user.md", "7b-docs-dev.md"}
 EXPECTED = {
-    "agent-board.md", "agent-local-coord.md", "agent-board-coord-pr.md",
-    "agent-card-reconcile.md", "agent-coord-local.md", "agent-coord-pr.md",
+    "agent-board.md", "agent-board-coord.md", "agent-variant-coord.md",
+    "agent-card-reconcile.md",
+    "agent-dep-coord.md",  # AD-379 C04's new lane (owner ruling Q5)
     "agent-dep-mgr.md",  # AD-296 C12's new lane
-    "agent-dep-coord.md",  # AD-379 C04's new lane (owner ruling Q5) — zero model: rows, like every subagent source
     "agent-deploy.md", "agent-dev.md", "agent-explore.md", "agent-fuser.md", "agent-plan.md",
     "agent-research.md", "agent-review.md", "agent-test.md",
     # AD-296 C02: the standalone collapse — ask/code/code-pr/debug/dev-local/
@@ -627,7 +627,8 @@ ROWSPY
   if ! python3 "$TMP/r7_rows.py" "$TMP/r7-tree" >/dev/null 2>&1; then
     fail "R7 control: the staged copy of a passing tree fails the shipped leg — the control harness is broken, not the arm"
   fi
-  python3 - "$TMP/r7-tree/agent-coord-local.md" <<'PLANT2PY' \
+  # AD-386 C04: the plant rides a survivor lane.
+  python3 - "$TMP/r7-tree/agent-board-coord.md" <<'PLANT2PY' \
     || fail "R7 control: could not plant the row (fixture fault)"
 import sys
 path = sys.argv[1]
@@ -638,9 +639,9 @@ if planted == text:
 open(path, "w", encoding="utf8").write(planted)
 PLANT2PY
   if python3 "$TMP/r7_rows.py" "$TMP/r7-tree" >/dev/null 2>&1; then
-    fail "R7 control: a planted model row on agent-coord-local escapes the SHIPPED map leg — vacuous"
+    fail "R7 control: a planted model row on the survivor lane escapes the SHIPPED map leg — vacuous"
   fi
-  ok "R7 control: planting a model row on agent-coord-local reddens the shipped map leg (staged-tree control)"
+  ok "R7 control: planting a model row on a survivor lane reddens the shipped map leg (staged-tree control)"
   # Second plant, opposite direction, on its OWN fresh staged tree (a shared tree
   # would not isolate the leg): the map's other half is a LOST row. Without this
   # the leg could count rows only upward and a silent deletion of one of the two

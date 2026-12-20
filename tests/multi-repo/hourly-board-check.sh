@@ -118,14 +118,17 @@ if want t2; then
 import sys
 text = open(sys.argv[1]).read()
 errs = []
-# AD-379 C04 (Q11) + AD-380 C05 (landed): the five-conjunct filter line.
-QUAD = ('| map(select(.agent == "agent-board-coord" or .agent == "agent-local-coord"'
-       ' or .agent == "agent-board-coord-pr" or .agent == "agent-card-reconcile"'
-       ' or .agent == "agent-dep-coord"))')
+# AD-386 C04 re-pin: the two coord survivors + the reconciler live, the four
+# retired names legacy-kept (cf-197 C05 shape) — nine conjuncts.
+QUAD = ('| map(select(.agent == "agent-board-coord" or .agent == "agent-variant-coord"'
+        ' or .agent == "agent-dep-coord" or .agent == "agent-card-reconcile"'
+        ' or .agent == "agent-board-coord-local" or .agent == "agent-board-coord-pr"'
+        ' or .agent == "agent-coord-local" or .agent == "agent-coord-pr"'
+        ' or .agent == "agent-local-coord"))')
 if QUAD not in text:
-    errs.append("the liveness disjunction is not the exact four-name filter line — the final sanctioned set post-Q-B (the cf-126 transition shape or any other edit is drift)")
-if text.count('.agent == ') != 5:
-    errs.append(f"{text.count('.agent == ')} name conjuncts, want exactly the five on the single filter line")
+    errs.append("the liveness disjunction is not the exact AD-386 C04 filter line — the two coord survivors + the reconciler + the four legacy-kept retired names (any other edit is drift)")
+if text.count('.agent == ') != 9:
+    errs.append(f"{text.count('.agent == ')} name conjuncts, want exactly the nine on the single filter line")
 for em in ("say_run() { printf 'GATE: RUN %s\\n' \"$1\"; exit 0; }",
            "say_skip() { printf 'GATE: SKIP %s\\n' \"$1\"; exit 1; }",
            "printf 'GATE: LIVE %s (%ss) %s\\n' \"$id\" \"$age\" \"$title\""):
@@ -143,7 +146,7 @@ print("; ".join(errs))
 sys.exit(1 if errs else 0)
 PY
   python3 "$T2D/gatecontent.py" "$GATE_SCRIPT" \
-    || fail "t2[cf-126 re-pin of AC2, cf-140 C17 re-pin]: $GATE_SCRIPT violates the gate CONTENT law (reason above) — the executable surface moved beyond the sanctioned four-name final set"
+    || fail "t2[cf-126 re-pin of AC2, cf-140 C17 re-pin]: $GATE_SCRIPT violates the gate CONTENT law (reason above) — the executable surface moved beyond the sanctioned AD-386 C04 liveness set"
   # C17 drift control (the chunk's own spec): strip the RECONCILER name —
   # the fourth leg is what moved at Q-B, so it is the regression leg.
   # (The C06 transition control — strip the dispatch leg — retires: the leg
@@ -156,7 +159,7 @@ PY
   if python3 "$T2D/gatecontent.py" "$T2D/t2-mverdict.sh" >/dev/null 2>&1; then
     fail "t2 control: a mutated RUN emission passed the verdict leg — the emissions pin is vacuous"
   fi
-  ok "t2[cf-126 re-pin of AC2, cf-140 C17 re-pin]: the gate's executable logic is confined to the sanctioned four-name final set (filter line exact, verdict emissions byte-exact, bans intact, defaults/flags present), and the leg-stripped and verdict-mutated copies redden"
+  ok "t2[cf-126 re-pin of AC2, cf-140 C17 re-pin]: the gate's executable logic is confined to the sanctioned AD-386 C04 liveness set (filter line exact, verdict emissions byte-exact, bans intact, defaults/flags present), and the leg-stripped and verdict-mutated copies redden"
 
   help_out=$(bash "$GATE_SCRIPT" --help 2>&1) || fail "t2: bash $GATE_SCRIPT --help exited non-zero"
   for marker in 'GATE: RUN' 'GATE: LIVE' 'GATE: SKIP'; do
@@ -165,10 +168,10 @@ PY
   # The usage legend follows the filter (the retired triple-ids sentence would
   # teach a gate that hides a liveness name): four ids named in --help (the
   # final set post-Q-B; the dispatch name retires with the agent).
-  for n in agent-board-coord agent-local-coord agent-board-coord-pr agent-card-reconcile; do
-    printf '%s\n' "$help_out" | grep -qF "\"$n\"" || fail "t2[cf-126 C01, cf-140 C17 re-pin]: --help never names \"$n\" — the usage legend teaches the liveness set (the final four post-Q-B)"
+  for n in agent-board-coord agent-variant-coord agent-dep-coord agent-card-reconcile; do  # AD-386 C04: the live set
+    printf '%s\n' "$help_out" | grep -qF "\"$n\"" || fail "t2[cf-126 C01, cf-140 C17 re-pin; AD-386 C04]: --help never names \"$n\" — the usage legend teaches the liveness set"
   done
-  ok "t2: --help exits 0 printing the GATE: RUN / GATE: LIVE / GATE: SKIP legend and the four explicit liveness ids"
+  ok "t2: --help exits 0 printing the GATE: RUN / GATE: LIVE / GATE: SKIP legend and the live liveness ids"
 
   python3 - "$GATE_SCRIPT" <<'PY'
 import re, sys

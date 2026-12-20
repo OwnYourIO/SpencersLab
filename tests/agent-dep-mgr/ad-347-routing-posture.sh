@@ -38,14 +38,11 @@ OV=".rulesync/rules/overview.md"
 AG="AGENTS.md"
 SK=".rulesync/skills/pipeline-role-coord/SKILL.md"
 SKG=".opencode/skills/pipeline-role-coord/SKILL.md"
-CS=(.rulesync/subagents/agent-coord-local.md
-    .rulesync/subagents/agent-coord-pr.md
-    .rulesync/subagents/agent-local-coord.md
-    .rulesync/subagents/agent-board-coord-pr.md)
-MS=(.opencode/agents/agent-coord-local.md
-    .opencode/agents/agent-coord-pr.md
-    .opencode/agents/agent-local-coord.md
-    .opencode/agents/agent-board-coord-pr.md)
+# AD-386 C04: the coord family is the two survivors.
+CS=(.rulesync/subagents/agent-board-coord.md
+    .rulesync/subagents/agent-variant-coord.md)
+MS=(.opencode/agents/agent-board-coord.md
+    .opencode/agents/agent-variant-coord.md)
 BASE="$(git merge-base main HEAD)"
 NIGHTLY="the nightly walk itself is the scheduled"
 
@@ -100,10 +97,11 @@ for i in hits:
         sys.exit(1)
 PY
   done
-  # Twin law: roster line + frontmatter comment byte-identical across the
-  # four coord sources, and each mirror's roster line equals its source's.
+  # Single-source law (AD-386 C04): roster line + frontmatter comment
+  # byte-identical across the two coord survivors, and each mirror's roster
+  # line equals its source's.
   python3 - "${CS[@]}" "${MS[@]}" <<'PY' || \
-    fail "G2[AC3 twin law]: the dep-mgr roster line / frontmatter comment diverge across the four coord sources or between source and mirror"
+    fail "G2[AC3 twin law]: the dep-mgr roster line / frontmatter comment diverge across the two coord survivors or between source and mirror"
 import re, sys
 def roster(p):
     m = re.search(r"(?m)^- `agent-dep-mgr`.*$", open(p).read())
@@ -121,7 +119,7 @@ def comment(p):
         out.append(lines[idx])
     assert out, f"{p}: no comment block above the row"
     return "\n".join(out)
-srcs, mirrors = sys.argv[1:5], sys.argv[5:9]
+srcs, mirrors = sys.argv[1:3], sys.argv[3:5]
 for name, fn in (("roster line", roster), ("frontmatter comment", comment)):
     vals = {fn(p) for p in srcs}
     if len(vals) != 1 or None in vals:
@@ -159,35 +157,15 @@ PY
   ok "G3[AC2/D3]: every reworded site names AD-296 C12 + AD-347 and keeps the nightly-walk exclusion"
 fi
 
-# --- G4: zero permission-row movement on the four coord sources (AC4) ----------------------
+# --- G4: RETIRED with AD-386 C04 ------------------------------------------
+# The arm froze the four pre-rename coord sources' permission blocks against
+# the branch base (C01's wording-only contract). All four sources retired in
+# the roster collapse and the survivors do not exist at the base, so the
+# base comparison is unsatisfiable by construction; the live permission
+# contract is pinned by tests/agent-perms (A10-A16) and the survivors'
+# block identity by G2's leg above.
 if want g4; then
-  python3 - "${CS[@]}" "$BASE" <<'PY' || \
-    fail "G4[AC4]: a coord source's permission block changed — C01 is wording-only; the subagent agent-dep-mgr allow rows and every other row stay byte-equal to the branch base"
-import re, subprocess, sys, yaml
-def perms(text):
-    m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
-    fm = yaml.safe_load(m.group(1)) or {}
-    return ((fm.get("opencode") or {}).get("permissions")) or fm.get("permissions") or []
-base = sys.argv[-1]
-for path in sys.argv[1:-1]:
-    cur = perms(open(path).read())
-    # AD-380 C05 era-skip: a path absent at the diff base has no base blob to
-    # compare against — the rename-born source (agent-local-coord.md) is the
-    # class; its predecessor's block is graded by the surviving paths. Every
-    # path WITH a base blob still compares byte-for-byte.
-    if subprocess.run(['git', 'cat-file', '-e', f'{base}:{path}'],
-                      capture_output=True).returncode != 0:
-        print(f"note: {path} has no base blob (rename-born) — era-skipped", file=sys.stderr)
-        continue
-    old = perms(subprocess.run(['git', 'show', f'{base}:{path}'],
-                               capture_output=True, text=True, check=True).stdout)
-    if cur != old:
-        added = [r for r in cur if r not in old]
-        removed = [r for r in old if r not in cur]
-        print(f'{path}: rows added {added}, removed {removed}', file=sys.stderr)
-        sys.exit(1)
-PY
-  ok "G4[AC4]: permission blocks equal branch-base on all four coord sources — zero drift"
+  ok "G4[AC4]: RETIRED with AD-386 C04 — the frozen pre-rename sources no longer exist; the live contract rides tests/agent-perms"
 fi
 
 # --- G5: rulesync currency (AC5) -------------------------------------------------------------

@@ -193,7 +193,10 @@ describe("h1: the compaction re-home — pointer law, the entry-keyed note, the 
   // the alias sources, so no loadable session can ever select the FULL leg
   // under those names. Both join the generic-leg battery below, where a
   // zombie roster entry WOULD redden.
-  const FULL = ["agent-coord-local", "agent-coord-pr", "agent-local-coord", "agent-board-coord-pr", "agent-card-reconcile"];
+  // AD-386 C04 + AD-379 C04 re-pin: the roster is the two coord survivors +
+  // dep-coord + the reconciler (the four former coord sources retired in one
+  // roster collapse; the topology ruling subsumed agent-local-coord).
+  const FULL = ["agent-board-coord", "agent-variant-coord", "agent-dep-coord", "agent-card-reconcile"];
 
   for (const agent of FULL) {
     it(`${agent}: pointer-shape summary + the keyed handoff note`, async () => {
@@ -230,7 +233,7 @@ describe("h1: the compaction re-home — pointer law, the entry-keyed note, the 
     const { ctx } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
     await setupBounded(ctx);
     const request: any = { text: "", system: "" };
-    await seam("handleCompaction")(o.env, { sessionID: "ses_x", agent: "agent-local-coord", request });
+    await seam("handleCompaction")(o.env, { sessionID: "ses_x", agent: "agent-board-coord", request });
     const sum = `${request.text ?? ""} ${request.system ?? ""}`;
     assert.match(sum, /AD-140/, "a registry-mapped session names its card in the pointer (C15: the weave reads the registry, not the claims map)");
     await o.cleanup();
@@ -239,7 +242,7 @@ describe("h1: the compaction re-home — pointer law, the entry-keyed note, the 
   it("an unmapped session must not leak an undefined card into the summary", async () => {
     const o = await makeEnv();
     const request: any = { text: "", system: "" };
-    await seam("handleCompaction")(o.env, { sessionID: "ses_y", agent: "agent-local-coord", request });
+    await seam("handleCompaction")(o.env, { sessionID: "ses_y", agent: "agent-board-coord", request });
     assert.doesNotMatch(`${request.text} ${request.system}`, /undefined|null/, "no mapping must not leak an undefined card into the summary");
     await o.cleanup();
   });
@@ -317,7 +320,7 @@ describe("ad381: the handoff note's skills clause + the order law (C06 AC1)", ()
   it("the FULL leg's note names the skills to load and orders them (MUST-load first, then handoff-named)", async () => {
     const o = await makeEnv({ putStrict: true });
     const request: any = { text: "", system: "" };
-    await seam("handleCompaction")(o.env, { sessionID: "ses_sk", agent: "agent-coord-local", request });
+    await seam("handleCompaction")(o.env, { sessionID: "ses_sk", agent: "agent-board-coord", request });
     assert.equal(o.puts.length, 1);
     const note = String(o.puts[0].value ?? "");
     assert.match(note, /skill/i, "the note carries a skills-to-load clause (C06 AC1 — the skills are named in the note today by no carrier)");

@@ -601,22 +601,19 @@ describe("b1: setup registers exactly one prompt hook; the agent filter is exact
     assert.equal(hooks.filter(([n]) => n === "prompt").length, 1);
     assert.ok(((ctx as any).__logs ?? []).length >= 1, "the missing command surface degrades with a line");
   });
-  it("isBoardCoordAgent accepts exactly the landed roster and nothing else — the retired dispatcher AND the retired alias REJECT (no prefix, no glob)", () => {
+  it("isBoardCoordAgent accepts exactly the AD-386 C04 + AD-379 C04 roster and nothing else — the retired names REJECT (no prefix, no glob)", () => {
     const is = seam("isBoardCoordAgent");
-    // AD-379 C04 (Q11) + AD-376 C05 (landed 8c554d802): the roster is the
-    // final four-name set — the -local leg is the converted agent-local-coord.
-    for (const agent of ["agent-local-coord", "agent-board-coord-pr", "agent-card-reconcile", "agent-dep-coord"]) {
-      assert.equal(is(agent), true, `${agent} must pass the filter (the landed roster: the two board-coord variants + the reconciler + agent-dep-coord per Q11 — Q-B retired the dispatcher name, cf-197 Q-A the alias twin, each in the commit that deleted its agent source)`);
+    for (const agent of ["agent-board-coord", "agent-variant-coord", "agent-dep-coord", "agent-card-reconcile"]) {
+      assert.equal(is(agent), true, `${agent} must pass the filter (the roster: the two coord survivors + dep-coord per Q11 + the reconciler)`);
     }
-    for (const agent of ["agent-board-coord-extended", "agent-board-coord", "agent-coord", "agent-board", "agent-board-dispatch", "code", "agent-coord-local", "build", "", undefined, null]) {
-      assert.equal(is(agent as any), false, `${String(agent)} must not pass the filter (EXACT name — a prefix match would admit the -extended class; agent-board-coord passing again would re-inject board blocks for the Q-A-retired alias C05 deleted)`);
+    for (const agent of ["agent-board-coord-extended", "agent-coord", "agent-board", "agent-board-dispatch", "agent-coord-local", "agent-coord-pr", "agent-board-coord-local", "agent-board-coord-pr", "agent-local-coord", "code", "build", "", undefined, null]) {
+      assert.equal(is(agent as any), false, `${String(agent)} must not pass the filter (EXACT name — a prefix match would admit the -extended class; a retired coord name passing again would re-inject board blocks for an agent whose source is deleted)`);
     }
   });
   it("the roster is whole values — no globs, no prefixes", () => {
     const roster = (mod.BOARD_COORD_AGENTS ?? mod.default?.BOARD_COORD_AGENTS) as string[];
     assert.ok(Array.isArray(roster), "BOARD_COORD_AGENTS must be exported");
-    // AD-379 C04 (Q11) + AD-376 C05 (landed): the final four-name set.
-    assert.deepEqual([...roster].sort(), ["agent-board-coord-pr", "agent-card-reconcile", "agent-dep-coord", "agent-local-coord"]);
+    assert.deepEqual([...roster].sort(), ["agent-board-coord", "agent-card-reconcile", "agent-dep-coord", "agent-variant-coord"]);
     for (const entry of roster) assert.ok(!entry.includes("*"), `roster entry ${entry} is a glob, not a whole value`);
   });
   it("the retired card-details leg is ABSENT from the source (no claim-time tool hook, no amendAnswer)", () => {
@@ -637,8 +634,8 @@ describe("b1: setup registers exactly one prompt hook; the agent filter is exact
 describe("b2: a FRESH handler instance still injects for board-coord agents (AD-381 rewire of the cross-instance arm)", () => {
   it("the two-process shape injects on BOTH instances' prompts (every-message law — no cross-instance suppression)", async () => {
     const o = await makeOnceEnv();
-    const a = fakeHandlerDeps({ agent: "agent-board-coord-pr", once: o.once });
-    const b = fakeHandlerDeps({ agent: "agent-board-coord-pr", once: o.once }); // same runtimeDir, fresh instance
+    const a = fakeHandlerDeps({ agent: "agent-board-coord", once: o.once });
+    const b = fakeHandlerDeps({ agent: "agent-board-coord", once: o.once }); // same runtimeDir, fresh instance
     const ha = seam("createPromptHandler")(a.deps, { enabled: true });
     const hb = seam("createPromptHandler")(b.deps, { enabled: true });
     const first = coordEvent("ses_b2", "msg_1");
@@ -660,11 +657,11 @@ describe("b2: a FRESH handler instance still injects for board-coord agents (AD-
 // block byte budget, per-section degrade — a failed leg renders one
 // `unavailable` line, never a raise, never a blocking or empty prompt).
 // Designed-red until C06 dev lands; the roster arm is designed-red until
-// C04 (agent-dep-coord) + C05 (agent-local-coord) land their shared pins.
+// C04 (agent-dep-coord) + the AD-386 survivors land their shared pins.
 describe("ad381: every-message injection, degrade-to-last-good, the trimming law (C06 AC2/AC3)", () => {
   it("a second prompt in the SAME session also injects (the once-mark no longer suppresses for board-coord-class agents)", async () => {
     const o = await makeOnceEnv();
-    const { deps, calls } = fakeHandlerDeps({ agent: "agent-board-coord-pr", once: o.once });
+    const { deps, calls } = fakeHandlerDeps({ agent: "agent-board-coord", once: o.once });
     const h = seam("createPromptHandler")(deps, { enabled: true });
     const first = coordEvent("ses_ad1", "msg_1");
     assert.equal(await runHandler(h, first), null);
@@ -681,7 +678,7 @@ describe("ad381: every-message injection, degrade-to-last-good, the trimming law
     const o = await makeOnceEnv();
     let n = 0;
     const deps: Record<string, any> = {
-      getAgent: async () => "agent-board-coord-pr",
+      getAgent: async () => "agent-board-coord",
       resolve: async () => {
         n++;
         if (n > 1) throw new Error("board fetch failed");
@@ -710,7 +707,7 @@ describe("ad381: every-message injection, degrade-to-last-good, the trimming law
 
   it("the whole block stays within its byte budget (the BLOCK's own bound — starting bound: no more than 2x today's block; the ~1.2 KB/~3.0 KB SPAWN bounds are boards SKILL.md:250's, cite-only, never blended)", async () => {
     const o = await makeOnceEnv();
-    const { deps } = fakeHandlerDeps({ agent: "agent-board-coord-pr", once: o.once });
+    const { deps } = fakeHandlerDeps({ agent: "agent-board-coord", once: o.once });
     const h = seam("createPromptHandler")(deps, { enabled: true });
     const ev = coordEvent("ses_ad3", "msg_1");
     assert.equal(await runHandler(h, ev), null);
@@ -721,11 +718,11 @@ describe("ad381: every-message injection, degrade-to-last-good, the trimming law
     await o.cleanup();
   });
 
-  it("isBoardCoordAgent covers the final roster (agent-card-reconcile + agent-dep-coord per Q11; agent-local-coord post-C05; no zombie old name)", () => {
+  it("isBoardCoordAgent covers the post-ruling roster (agent-card-reconcile + agent-dep-coord per Q11; the AD-386 survivors; the topology ruling subsumed agent-local-coord; no zombie old name)", () => {
     const roster = (mod.BOARD_COORD_AGENTS ?? mod.default?.BOARD_COORD_AGENTS) as string[];
     assert.deepEqual([...roster].sort(),
-      ["agent-board-coord-pr", "agent-card-reconcile", "agent-dep-coord", "agent-local-coord"],
-      "BOARD_COORD_AGENTS is the final four-name set (C04 adds agent-dep-coord per Q11; C05 converts agent-board-coord-local -> agent-local-coord) — designed red until both land");
+      ["agent-board-coord", "agent-card-reconcile", "agent-dep-coord", "agent-variant-coord"],
+      "BOARD_COORD_AGENTS is the post-ruling four-name set (Q11 adds agent-dep-coord; the AD-386 C04 survivors; the 2026-12-20 ruling subsumed agent-local-coord)");
     const is = seam("isBoardCoordAgent");
     assert.equal(is("agent-board-coord-local"), false,
       "the retired name is rejected — a zombie entry in a live injection filter is the stale-present-tense class");
@@ -735,7 +732,7 @@ describe("ad381: every-message injection, degrade-to-last-good, the trimming law
     assert.ok(existsSync("skills/wekan-mcp/references/reconcile-context.md"),
       "skills/wekan-mcp/references/reconcile-context.md is missing — the on-demand reference doc (C06 task 3) has not landed");
     const o = await makeOnceEnv();
-    const { deps } = fakeHandlerDeps({ agent: "agent-board-coord-pr", once: o.once });
+    const { deps } = fakeHandlerDeps({ agent: "agent-board-coord", once: o.once });
     const h = seam("createPromptHandler")(deps, { enabled: true });
     const ev = coordEvent("ses_ad4", "msg_1");
     assert.equal(await runHandler(h, ev), null);
@@ -749,7 +746,7 @@ describe("ad381: every-message injection, degrade-to-last-good, the trimming law
 describe("b3: write-before-fetch consumes the mark even on fetch failure (C04, owner ruling #5 migrated)", () => {
   it("a failed resolve still leaves the mark written (a later follow-up does not re-pay the budget)", async () => {
     const o = await makeOnceEnv();
-    const { deps, calls } = fakeHandlerDeps({ agent: "agent-local-coord", resolveThrows: true, once: o.once });
+    const { deps, calls } = fakeHandlerDeps({ agent: "agent-board-coord", resolveThrows: true, once: o.once });
     const h = seam("createPromptHandler")(deps, { enabled: true });
     const ev = coordEvent("ses_b3", "msg_1");
     assert.equal(await runHandler(h, ev), null, "a failed fetch degrades (never throws — a throwing prompt hook blocks admission)");
@@ -764,7 +761,7 @@ describe("b3: write-before-fetch consumes the mark even on fetch failure (C04, o
 describe("b4: a prompt already carrying the canonical header is marked WITHOUT injecting (brief-carried spawns never double-inject)", () => {
   it("mark written, no second injection, when the first prompt already carries the block (the reconciler's handed-off launch brief shape)", async () => {
     const o = await makeOnceEnv();
-    const { deps } = fakeHandlerDeps({ agent: "agent-local-coord", once: o.once });
+    const { deps } = fakeHandlerDeps({ agent: "agent-board-coord", once: o.once });
     const h = seam("createPromptHandler")(deps, { enabled: true });
     const ev = coordEvent("ses_b4", "msg_1", `here is your context:\n${EXPECTED_BLOCK}\nnow run the gate`);
     assert.equal(await runHandler(h, ev), null);
@@ -855,7 +852,7 @@ describe("b7: the 8 s admission budget — the constant ruling + the hang race (
   });
   it("settles within the budget when the resolve leg hangs (the bounded race, not a transport abort, is the guard)", async () => {
     const o = await makeOnceEnv();
-    const { deps, calls } = fakeHandlerDeps({ agent: "agent-local-coord", resolveHangs: true, fetchTimeoutMs: 30, once: o.once });
+    const { deps, calls } = fakeHandlerDeps({ agent: "agent-board-coord", resolveHangs: true, fetchTimeoutMs: 30, once: o.once });
     const h = seam("createPromptHandler")(deps, { enabled: true });
     const ev = coordEvent("ses_b7", "msg_1");
     const budgetMs = 5000;
@@ -880,7 +877,7 @@ describe("b8: hostile-ctx never-throw battery — a throwing/hanging leg blocks 
     ["resolve hangs", { resolveHangs: true, fetchTimeoutMs: 30 }],
   ] as const) {
     it(`${name} -> resolves with an untouched prompt + one degrade line`, async () => {
-      const { deps, calls } = fakeHandlerDeps({ agent: "agent-local-coord", ...opts });
+      const { deps, calls } = fakeHandlerDeps({ agent: "agent-board-coord", ...opts });
       const h = seam("createPromptHandler")(deps, { enabled: true });
       const ev = coordEvent("ses_b8", "msg_1");
       assert.equal(await runHandler(h, ev), null, `${name}: the hook must RESOLVE (a throw/hang blocks admission outright — OpenCode does not admit the prompt)`);
@@ -889,7 +886,7 @@ describe("b8: hostile-ctx never-throw battery — a throwing/hanging leg blocks 
     });
   }
   it("a ctx whose log itself throws still resolves (the throw cannot escape the hook)", async () => {
-    const { deps } = fakeHandlerDeps({ agent: "agent-local-coord", resolveThrows: true });
+    const { deps } = fakeHandlerDeps({ agent: "agent-board-coord", resolveThrows: true });
     (deps as any).log = () => { throw new Error("log boom"); };
     const h = seam("createPromptHandler")(deps, { enabled: true });
     assert.equal(await runHandler(h, coordEvent("ses_b8l", "msg_1")), null);
@@ -1129,7 +1126,7 @@ describe("M2: resolveBoardContext migrated arms — name/title mapping + swimlan
 describe("M3: once-mark migrated arms — per-session (not global) guard, non-coord skip without consuming the slot (succession of S4)", () => {
   it("keeps the guard per-session (not global): a different session still gets its block", async () => {
     const o = await makeOnceEnv();
-    const { deps } = fakeHandlerDeps({ agent: "agent-local-coord", once: o.once });
+    const { deps } = fakeHandlerDeps({ agent: "agent-board-coord", once: o.once });
     const handler = seam("createPromptHandler")(deps, { enabled: true });
     await handler(coordEvent("ses_ma", "msg_1"));
     const b = coordEvent("ses_mb", "msg_2");
@@ -1157,7 +1154,7 @@ describe("M4: handler migrated arms — event.agent dual-read, the empty-resolve
     const o = await makeOnceEnv();
     const { deps, calls } = fakeHandlerDeps({ agent: "agent-coord", once: o.once });
     const handler = seam("createPromptHandler")(deps, { enabled: true });
-    const ev = { sessionID: "ses_m4", messageID: "msg_1", agent: "agent-board-coord-pr", prompt: { text: "hi" } };
+    const ev = { sessionID: "ses_m4", messageID: "msg_1", agent: "agent-board-coord", prompt: { text: "hi" } };
     await handler(ev);
     assert.equal(calls.getAgent.length, 0, "the dual-read must not pay a lookup when the event carries the agent");
     assert.ok(ev.prompt.text.includes(EXPECTED_BLOCK), "the event-carried agent must admit the injection (without a once surface this arm would be vacuous — the injection pin needs the mark surface live)");
@@ -1165,7 +1162,7 @@ describe("M4: handler migrated arms — event.agent dual-read, the empty-resolve
   });
   it("an empty resolve answer never injects (the prompt stays untouched, one degrade line)", async () => {
     const o = await makeOnceEnv();
-    const { deps, calls } = fakeHandlerDeps({ agent: "agent-local-coord", resolveValue: "", once: o.once });
+    const { deps, calls } = fakeHandlerDeps({ agent: "agent-board-coord", resolveValue: "", once: o.once });
     const handler = seam("createPromptHandler")(deps, { enabled: true });
     const ev = coordEvent("ses_m4e", "msg_1");
     assert.equal(await runHandler(handler, ev), null);
@@ -1267,7 +1264,7 @@ describe("M7: setup wiring migrated arms — DEFAULT_ENABLED gate, enabled:false
     }
   });
   it("the enabled:false arm never touches the prompt and never fetches", async () => {
-    const { deps, calls } = fakeHandlerDeps({ agent: "agent-local-coord" });
+    const { deps, calls } = fakeHandlerDeps({ agent: "agent-board-coord" });
     const handler = seam("createPromptHandler")(deps, { enabled: false });
     const ev = coordEvent("ses_a", "msg_1");
     assert.equal(await runHandler(handler, ev), null);
@@ -1276,7 +1273,7 @@ describe("M7: setup wiring migrated arms — DEFAULT_ENABLED gate, enabled:false
     assert.equal(calls.log.length, 0, "the OFF arm is the shipped degrade path — silent, not an error log per prompt");
   });
   it("with no opts the handler behaves exactly like the shipped default (C04 inversion: the in-memory-fallback era becomes the no-once degrade)", async () => {
-    const { deps, calls } = fakeHandlerDeps({ agent: "agent-local-coord" });
+    const { deps, calls } = fakeHandlerDeps({ agent: "agent-board-coord" });
     const handler = seam("createPromptHandler")(deps);
     const ev = coordEvent("ses_a", "msg_1");
     await handler(ev);

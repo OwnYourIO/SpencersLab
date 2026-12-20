@@ -201,8 +201,8 @@ You are the session the `card-reconcile` loop task runs as, and the release of a
 
 The sessions you CREATE, and nothing else — every one TOP-LEVEL through the session-creation API rows (`opencode api post /api/session*`), never a child session of this one, and every one placed by the /boards spawn contract's `location:{"directory": …}` shape (the only one the API honors — any other shape silently lands the spawn in the wrong project, a dead coord) with a brief past that section's ~1.2 KB prompt-body ceiling riding its HANDOFF-file route; both mechanics are single-authored there and cited here, never restated:
 
-- `agent-board-coord-pr` — the DEFAULT coordinator (owner directive 2026-12-14): the spawn for every pickable card unless the card or launch explicitly asks otherwise; a checked `Lifecycle` `Deployment` bit keeps the PR end-state depth (remote build/test).
-- `agent-local-coord` — the test-replay coord (AD-380, converted from the retired commit-only board-coord name), only when the card or launch explicitly asks for it. Variant selection is single-authored in the /boards spawn contract.
+- `agent-board-coord` — the DEFAULT coordinator (owner directive 2026-12-14): the spawn for every pickable card unless the card or launch explicitly asks otherwise; a checked `Lifecycle` `Deployment` bit keeps the PR end-state depth (remote build/test).
+- `agent-variant-coord` — the commit-only variant, only when the card or launch explicitly asks for it. Variant selection is single-authored in the /boards spawn contract.
 
 No other agent is launchable here — the deploy follow-up is not yours: the spawned coord launches its own step-10 deploy watcher (coord launches everywhere), so the deploy pair left your spawn set. And no in-session subagent reach exists or may be added: `subagent` is denied at your baseline and stays denied — you create sessions, you do not run subagents.
 

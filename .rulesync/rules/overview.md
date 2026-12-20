@@ -156,7 +156,7 @@ container images (`containers/`). **ArgoCD applies everything — never
 - `admin` (`.agents/agents/admin.md`) — `dev`'s surface plus the `admin*`
   MCP tier at `ask` (confirm before any admin* call); never the
   coordinators' second-implementer slot (owner ruling Q3, 2026-12-17).
-- `agent-*` (`.agents/agents/agent-{coord-local,coord-pr,plan,explore,research,test,dev,deploy,dep-mgr,review,fuser,board-coord-local,board-coord-pr,card-reconcile}.md`;
+- `agent-*` (`.agents/agents/agent-{board-coord,variant-coord,plan,explore,research,test,dev,deploy,dep-mgr,review,fuser,card-reconcile}.md`;
   the implementer ships as the single `agent-dev` for every variant — it may commit its
   approved chunk work, the launch message carries the commit-or-not instruction, and it
   never pushes (owner ruling 2026-12-17, AD-296 Q4); every coord variant launches this
@@ -167,7 +167,7 @@ container images (`containers/`). **ArgoCD applies everything — never
   (every `-pr` run; the checked `Deployment` bit names the claimed VERIFIED depth via the
   watcher's read-back; the watcher's duty now includes base currency — a reconcile
   conflict prompt sends it to catch the branch up with its base before hand-back,
-  AD-296 C13), while the same `agent-deploy` stays the `-local` step-8b checked-Deployment
+  AD-296 C13), while the same `agent-deploy` stays the commit-only step-8b checked-Deployment
   fixer, and — since AD-314 — carries the owner-directed investigation-collection duty
   (the coordinator launches it to gather and report an investigation's findings;
   `pipeline-role-deploy` owns the contract);
@@ -189,24 +189,28 @@ container images (`containers/`). **ArgoCD applies everything — never
   `agent-explore` is the read-only scout the `Exploration` stage launches
   before research and planning — it grounds file locations and MCP/cluster
   ids and writes `EXPLORE.md` next to the plan file) —
-  chunk-based pipeline: `agent-coord-local` (primary) runs an approved plan through
+  chunk-based pipeline: `agent-variant-coord` runs an approved plan through
   fresh `agent-plan`/`agent-test`/`agent-dev`/`agent-review` subagents (plus
   `agent-research` on demand), one chunk at a time, with files as the only
   shared memory; when all chunks are done it runs a final whole-plan review
   (review-full) before marking the plan complete, then offers to plan fixes for the open
-  friction items. The coord agents: `agent-coord-local` is commit-only while
-  `agent-coord-pr` additionally pushes the ticket branch
-  for remote build/test under `pipeline-push-pr` (the plain
-  `agent-coord`/`agent-board-coord` alias sources were retired 2026-12-11,
-  owner gate ruling Q-A; the remaining `-local`↔`-pr` pair — the coord pair
-  alone — moves shared rows
-  in one commit — their in-source Twin-law comments are the survivors). `agent-fuser` (user-launched, on demand) compares parallel
+  friction items. The coord family's board-driven surface is TWO names (AD-386
+  C04, 2026-12-19 — the four former coord sources retired in one merge; the solo
+  `agent-dep-coord`, AD-379, is described above): `agent-board-coord` (board-driven,
+  the renamed `-pr` duties) and `agent-variant-coord` (the merged flexible one:
+  the plain family's duties and the board `-local` commit-only posture fold into
+  it — the `/pipeline`-family commands name it, and it pushes the ticket branch
+  for remote build/test under `pipeline-push-pr` when the launch carries the
+  `-pr` instruction). The twin-pair law is retired repo-wide with the last pair;
+  its replacement is the single-source/generated-twin law: one source per agent,
+  one generated twin, no pair to move together. `agent-fuser` (user-launched, on demand) compares parallel
   runs of the same ticket across branches and writes a user-confirmed fusion
   plan back into the chosen base branch for that session to execute.
-  `agent-board-coord-pr` / `agent-local-coord` — board-driven family (`agent-local-coord` is the test-replay conversion of the retired commit-only board-coord name, AD-380 de-twinning the pair; manual launches run ungated via `/pipeline-boards` or
+  `agent-board-coord` — board-driven family (manual launches run ungated via `/pipeline-boards` or
   `/pipeline-boards-pr`; the hourly scheduled launch runs the gated
-  `/pipeline-boards-hourly` on `-pr` (the owner directive of 2026-12-12 made the PR class the board family's default launch — a board run reaches the cf-251 PR end state), and the gate counts both
-  board-coord variants beside the scheduled reconciler session
+  `/pipeline-boards-hourly` (the owner directive of 2026-12-12 made the PR class the board family's default launch — a board run reaches the cf-251 PR end state), and the gate counts the coord
+  names (both board-family names plus the solo `agent-dep-coord`) beside the
+  scheduled reconciler session
   `agent-card-reconcile` — the `.agents/loops/card-reconcile.md` task's
   agent, which walks the board on the scheduled path and spawns the coord,
   never claiming itself (see Pipeline worker iterations; the dispatcher this
@@ -230,8 +234,8 @@ container images (`containers/`). **ArgoCD applies everything — never
   2026-12-18, cited there); loads the
   task-relevant skill pack named by the boards skill's Intake assistant
   section. Ruled authority (AD-351 C03, batched-round rulings Q4/Q7/Q8): on
-  user direction it may kick off a card by spawning ONE top-level
-  `agent-board-coord-pr` session under the boards skill's Reconcile spawn
+  user direction it may kick off a card by spawning a top-level
+  `agent-board-coord` session under the boards skill's Reconcile spawn
   contract (cited, never restated; `pipeline_status` read-only, never
   `pipeline_claim`), keeps its session titled "Board Agent" (never renamed
   to a slug or run name), and on explicit user request may mutate labels and
@@ -251,7 +255,7 @@ container images (`containers/`). **ArgoCD applies everything — never
 ## Feature pipeline (agent-*)
 
 A chunk-based pipeline for multi-step work, complementary to the standalone
-`planner`/`dev` agents (single-shot planning/implementation). `agent-coord-local` runs an
+`planner`/`dev` agents (single-shot planning/implementation). `agent-variant-coord` runs an
 approved plan chunk by chunk through fresh `agent-plan`/`agent-test`/
 `agent-dev`/`agent-review` subagents (the same implementer on every
 variant); files are the only shared memory.
@@ -371,7 +375,7 @@ role × permission matrix is in the `agents-sync` skill references
   fuser writes `FUSION-REPORT.md` plus `<plan-file>-fusion.md` into the base
   branch's ticket folder and hands the confirmed plan back to that branch's
   pipeline session (its `coord_session` in `STATE.json`) for execution.
-- `agent-board-coord-pr` (with `agent-local-coord`, the test-replay conversion, commit-only) is the board-driven
+- `agent-board-coord` is the board-driven
   family: card intake from the WeKan
   AI-Dev board replaces the live kickoff — pickup walks
   `Rework → Not Started → Low Priority` (top card first), the
@@ -404,7 +408,7 @@ role × permission matrix is in the `agents-sync` skill references
   folder, worktree, branch and session alike;
   run tags are retired for every flavor (cf-90) — both families name the
   run's surfaces from the slug alone; the hourly
-  gate counts both board-coord variants alike, so no live board run hides
+  gate counts the coord names alike, so no live board run hides
   from it;
   `Research`-labeled cards run the iterative research-only loop and end at
   Review — see the `boards` skill.
@@ -431,7 +435,7 @@ retires it, `pipeline_status` reads the registry, `pipeline_reconcile_state`
 answers the reconciler's session-state read and carries its write legs; the
 lease verb retired with the leases, so liveness derives from session records
 and never from pulses. Rows follow duty: the three registration verbs sit on
-the two board-coord variants alone, and `agent-card-reconcile` carries
+the two coord names alone, and `agent-card-reconcile` carries
 `pipeline_status` plus `pipeline_reconcile_state` and NOT the claim/release
 pair — it never registers a run (owner ruling 2026-12-11, cf-197 Q2).
 Parallel work keys on the card alone: two runs
@@ -464,10 +468,9 @@ either forwards its text to the live reconciler session (the proxy
 forward — end with the `delegated` marker) or the reconciler itself
 walks `Rework → Not Started → Low Priority`, pre-filters candidates by
 registry and **Executing** membership, and spawns a fresh TOP-LEVEL
-`agent-local-coord`/`agent-board-coord-pr` session per pickable
-card — defaulting that coordinator's variant to `agent-board-coord-pr`
-unless the card or launch explicitly asks for the commit-only
-`agent-local-coord` (owner directive 2026-12-14; the checked
+`agent-board-coord` session per pickable
+card — the commit-only `agent-variant-coord` only when the card or launch
+explicitly asks for it (owner directive 2026-12-14; the checked
 Lifecycle `Deployment` bit keeps its PR end-state depth and its
 deploy-fixer meaning), setting its model tiers from the routing
 dropdowns with the Model(s) checklist as the live fallback
@@ -515,7 +518,7 @@ NO scheduled taker runs at all until the owner approves one fingerprint —
 with the refusal tracks gone, single-scheduler is OWNER-enforced, never
 enable two scheduled surfaces at once, and scheduler decisions stay human-owned
 either way. The hourly gate (`scripts/agent-board-coord-gate.sh`) counts
-the reconciler name beside the two surviving board-coord names (the final
+the reconciler name beside the two surviving coord names (the final
 three — a session under a retired name still answers RUN while the gate's
 legacy-kept entry stands, which is why the invariant is the
 owner's) — a live
@@ -526,7 +529,9 @@ reconciler session answers LIVE while its own `time.updated` stays fresh
 The Provider label is per-card routing inside the run: the reconciler's
 one scheduled walk serves both flavors and the card's `Provider:` label
 routes the model, so the walk applies no provider filter (the `boards`
-skill's Provider filtering section owns the routing + the unlabeled-card ask).
+skill's Provider filtering section owns the routing + the assume-Local default for
+unlabeled cards — the unlabeled-card ask removed entirely, AD-386 owner
+instruction 2026-12-19).
 The walk itself stays in the coord as the FALLBACK path (D5, the
 removal-evaluation answer) — for the boards-command entries only:
 `/pipeline-boards`, `/pipeline-boards-hourly` and their pr/scheduled forms
@@ -636,7 +641,7 @@ user and let them run it.
 read-only pipeline stages) may use `readonly-*` servers only — never
 `admin-*`. The code agent may use `readonly-*` freely but must ask the
 user for explicit confirmation before using any `admin-*` server.
-The coord family (all five variants — the four paired ones plus the solo `agent-dep-coord`, AD-379 owner ruling Q5) additionally carry the tier-less `global-*` and `readonly-global-*` fleet grants (cf-126) plus the `readonly-forgejo*` prod-forge read row (cf-251, the `-pr` end-of-run PR/CI reads; owner ruling 2026-12-12 widened the PR release to every `-pr` run) and the `global-forgejo*` write row (owner directive 2026-12-12 — the PR-creation end state, boundary = the PAT's write scopes), with the `admin-*` tier still gated on explicit user confirmation exactly as for the code agent. The tier-less `global-*`/`readonly-*`/`dev-*` family allows are the 13 wildcard-prefix roles' reach law (they cover every tier-less member of the family, `global-forgejo` among them); the coord grants stay per-server name globs — eight rows since the coord family took its explicit `global-forgejo*` write row under the owner directive of 2026-12-12 — and the `admin-*` gate names the admin-tier prefix, which the deliberately tier-less `global-forgejo` sits outside: for the coord family the write tier's reach IS that explicit row. The scheduled reconciler `agent-card-reconcile` carries the `readonly-forgejo*` read row alone (AD-272 — PR/merge-state verification for the runs it spawns); no write tier, no fleet grants.
+The coord family (all three variants — the two board-family names plus the solo `agent-dep-coord`, AD-379 owner ruling Q5) additionally carry the tier-less `global-*` and `readonly-global-*` fleet grants (cf-126) plus the `readonly-forgejo*` prod-forge read row (cf-251, the `-pr` end-of-run PR/CI reads; owner ruling 2026-12-12 widened the PR release to every `-pr` run) and the `global-forgejo*` write row (owner directive 2026-12-12 — the PR-creation end state, boundary = the PAT's write scopes), with the `admin-*` tier still gated on explicit user confirmation exactly as for the code agent. The tier-less `global-*`/`readonly-*`/`dev-*` family allows are the 13 wildcard-prefix roles' reach law (they cover every tier-less member of the family, `global-forgejo` among them); the coord grants stay per-server name globs — eight rows since the coord family took its explicit `global-forgejo*` write row under the owner directive of 2026-12-12 — and the `admin-*` gate names the admin-tier prefix, which the deliberately tier-less `global-forgejo` sits outside: for the coord family the write tier's reach IS that explicit row. The scheduled reconciler `agent-card-reconcile` carries the `readonly-forgejo*` read row alone (AD-272 — PR/merge-state verification for the runs it spawns); no write tier, no fleet grants.
 
 | Server | Use when |
 |---|---|

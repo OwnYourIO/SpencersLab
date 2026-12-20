@@ -53,11 +53,10 @@ BD_SRC=".rulesync/skills/boards/SKILL.md"
 BD_GEN=".opencode/skills/boards/SKILL.md"
 PPR_SRC=".rulesync/skills/pipeline-push-pr/SKILL.md"
 PPR_GEN=".opencode/skills/pipeline-push-pr/SKILL.md"
-A_COORD_L=".rulesync/subagents/agent-coord-local.md"
-A_COORD_P=".rulesync/subagents/agent-coord-pr.md"
-A_BCOORD_L=".rulesync/subagents/agent-local-coord.md"
-A_BCOORD_P=".rulesync/subagents/agent-board-coord-pr.md"
-COORD4="$A_COORD_L $A_COORD_P $A_BCOORD_L $A_BCOORD_P"
+# AD-386 C04: the coord family is the two survivors.
+A_COORD_L=".rulesync/subagents/agent-board-coord.md"
+A_COORD_P=".rulesync/subagents/agent-variant-coord.md"
+COORD4="$A_COORD_L $A_COORD_P"
 
 # The legacy sanctioned stop, byte-for-byte (the cf254 s5 stored literal;
 # C02 must never paraphrase it into the QUESTIONS.md wording).
@@ -207,17 +206,16 @@ res = sorted(p.get("resource") for p in perms
 print(" ".join(res))
 PY
   declare -A EDITS=()
-  for f in "$A_COORD_L" "$A_COORD_P" "$A_BCOORD_L" "$A_BCOORD_P"; do
+  # AD-386 C04: the coord family is the two survivors — the loop and the
+  # twin-law comparison ride them (their blocks are identical by the merge).
+  for f in "$A_COORD_L" "$A_COORD_P"; do
     [ -f "$f" ] || fail "t4[C01 AC4]: $f missing"
     EDITS[$f]=$(python3 "$TMP/agentq.py" "$f") \
       || fail "t4[C01 AC4]: $f violates the C01 widening contract (reason above) — designed red until C01"
   done
-  # Twin law: each pair's shared plans-edit rows are identical between halves.
   [ "${EDITS[$A_COORD_L]}" = "${EDITS[$A_COORD_P]}" ] \
-    || fail "t4[C01 AC4]: agent-coord pair plans-edit rows diverge (${EDITS[$A_COORD_L]} vs ${EDITS[$A_COORD_P]}) — shared rows move in one commit"
-  [ "${EDITS[$A_BCOORD_L]}" = "${EDITS[$A_BCOORD_P]}" ] \
-    || fail "t4[C01 AC4]: agent-board-coord pair plans-edit rows diverge (${EDITS[$A_BCOORD_L]} vs ${EDITS[$A_BCOORD_P]}) — shared rows move in one commit"
-  ok "t4[C01 AC4]: all four coord sources carry the QUESTIONS.md description clause + edit allow row, pair parity holds"
+    || fail "t4[C01 AC4]: coord survivors' plans-edit rows diverge (${EDITS[$A_COORD_L]} vs ${EDITS[$A_COORD_P]}) — shared rows move in one commit"
+  ok "t4[C01 AC4]: both coord survivors carry the QUESTIONS.md description clause + edit allow row, parity holds"
 fi
 
 # --- t5: rulesync generate --check (C01 AC5) ------------------------------------
@@ -340,12 +338,13 @@ if want t10; then
   # byte-equal in their homes, no third — QUESTIONS.md wording never enters
   # them. Homes per EXPLORE §7.3: boards src + push-pr src + the four coord
   # agent sources (the board-coord pair carries the cancelled-Form sentence).
-  for f in "$BD_SRC" "$PPR_SRC" "$A_BCOORD_L" "$A_BCOORD_P"; do
+  # AD-386 C04: the belt rides the two coord survivors.
+  for f in "$BD_SRC" "$PPR_SRC" "$A_COORD_L" "$A_COORD_P"; do
     [ -f "$f" ] || fail "t10[C02 AC5]: $f missing"
     grep -qF "$LEGACY_STOP" "$f" \
       || fail "t10[C02 AC5]: $f lost the legacy sanctioned stop BYTE-IDENTICAL — frozen wording (cf140/cf254 families); C02 must never touch the spellings"
   done
-  python3 - "$BD_SRC" "$PPR_SRC" "$A_BCOORD_L" "$A_BCOORD_P" <<'PY' || fail "t10[C02 AC5]: the stop-text belt broke (reason above)"
+  python3 - "$BD_SRC" "$PPR_SRC" "$A_COORD_L" "$A_COORD_P" <<'PY' || fail "t10[C02 AC5]: the stop-text belt broke (reason above)"
 import re, sys
 paths = sys.argv[1:]
 texts = {p: open(p, encoding="utf-8").read() for p in paths}

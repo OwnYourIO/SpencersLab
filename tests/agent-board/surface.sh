@@ -28,7 +28,8 @@
 # post /api/session/*) and the read-only pipeline_status row, and bans
 # pipeline_claim/pipeline_release (Q5); B7's parity reads the new bullet wording
 # (kickoff authority); B9 pins the spawn shape (spawn-contract cite,
-# agent-board-coord-pr default, one-spawn ceiling — Q4/Q6); B10 the "Board
+# default coord, per-request framing — AD-386 C02 moved it: the one-spawn
+# ceiling is struck, its regex is now a NEGATIVE pin); B10 the "Board
 # Agent" title-keeping (Q7, S3); B11 the request-gated label/tick authority
 # with the tick-state protections HOLDing (Q8). DESIGNED RED until C03 dev
 # lands.
@@ -314,29 +315,43 @@ PY
   ok "B8[AD-314 C01 AC1/AC2+T5]: creation-time carve-out pinned in both homes, posture sentences HOLD, name-keyed (no id), AGENTS.md parity clause"
 fi
 
-# --- B9 (AD-351 C03, Q4/Q6): the spawn shape -------------------------------------------------------
-# The agent source carries the kickoff-spawn duty: the spawn-contract CITE (the
-# boards skill Reconcile section — never a restated copy), the agent-board-coord-pr
-# default (owner directive 2026-12-14) and the one-spawn-per-session ceiling.
-# DESIGNED RED until C03 dev lands.
+# --- B9 (AD-351 C03, Q4/Q6; AD-386 C02 strike): the spawn shape, NO count cap ----
+# AD-386 C02 (owner batched-round answers #7/#8/#9, 2026-12-19): the CLASS A
+# "one coord per session" ceiling is struck — the count-cap regex is now a
+# NEGATIVE pin (source AND mirror) while the spawn-shape description survives:
+# spawn-contract cite, default coord (the needle spans both the pre-rename
+# agent-board-coord-pr spelling and the AD-386 C04 survivor agent-board-coord)
+# and the per-request framing that replaces the cap. A re-added ceiling — or a
+# struck shape description — reddens. DESIGNED RED until C02 dev lands.
 if want b9; then
-  python3 - "$AB" <<'PY' || \
-    fail "B9[AD-351 C03 AC1/Q4/Q6]: $AB does not carry the spawn shape — the spawn-contract cite (boards skill Reconcile section), the agent-board-coord-pr default and the one-spawn ceiling"
+  cat >"$TMP/b9shape.py" <<'PY'
 import re, sys
 text = open(sys.argv[1], encoding="utf8").read()
 errs = []
+if re.search(r"(?i)(at most )?one spawned coord|one spawn per|a single spawn|ONE coord session", text):
+    errs.append("the per-session count cap is back (struck by AD-386 C02 — owner answers #7/#8; S6's per-tick budget is a different law and lives in the boards skill)")
 if not re.search(r"(?i)spawn contract", text):
     errs.append("no spawn-contract cite")
 if not re.search(r"(?i)boards skill|boards SKILL|/boards", text):
     errs.append("the cite does not name the boards skill's Reconcile section")
-if "agent-board-coord-pr" not in text:
-    errs.append("no agent-board-coord-pr default")
-if not re.search(r"(?i)(at most )?one spawned coord|one spawn per|a single spawn|ONE coord session", text):
-    errs.append("no one-spawn-per-session ceiling (Q6)")
+if not re.search(r"(?i)default coord[^.]{0,60}agent-board-coord", text):
+    errs.append("no default coord named")
+if not re.search(r"(?i)per request|no per-session count cap", text):
+    errs.append("the spawn shape lost its per-request framing (the replacement law AD-386 C02 states)")
 if errs:
     print("; ".join(errs)); sys.exit(1)
 PY
-  ok "B9[AD-351 C03 AC1/Q4/Q6]: spawn-contract cite, coord-pr default and one-spawn ceiling present in the agent source"
+  for f in "$AB" "$AB_GEN"; do
+    python3 "$TMP/b9shape.py" "$f" \
+      || fail "B9[AD-386 C02 AC1]: $f carries the struck CLASS A count cap or lost the spawn shape (spawn-contract cite + default coord + per-request framing must survive)"
+  done
+  # Falsifier: a scratch copy with the old ceiling sentence reintroduced must
+  # fail B9 — the negative pin has teeth.
+  { cat "$AB"; printf '\nAt most ONE spawned coord per agent-board session: you handle one card request, you never walk the board and never burst spawns.\n'; } >"$TMP/b9-plant.md"
+  if python3 "$TMP/b9shape.py" "$TMP/b9-plant.md" >/dev/null 2>&1; then
+    fail "B9[AD-386 C02 teeth]: the ceiling-planted copy passed — the negative pin cannot see the planted sentence (vacuous)"
+  fi
+  ok "B9[AD-386 C02]: count cap ABSENT in source + mirror, spawn shape (cite + default coord + per-request) survives; the ceiling-planted copy reddens"
 fi
 
 # --- B10 (AD-351 C03, Q7): the "Board Agent" title-keeping -----------------------------------------

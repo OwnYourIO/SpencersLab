@@ -51,14 +51,11 @@ RDEP_GEN=".opencode/skills/pipeline-role-deploy/SKILL.md"
 RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
 RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
 MODELS=".rulesync/skills/pipeline-models/SKILL.md"
-CF_SRC=(.rulesync/subagents/agent-coord-local.md
-        .rulesync/subagents/agent-coord-pr.md
-        .rulesync/subagents/agent-local-coord.md
-        .rulesync/subagents/agent-board-coord-pr.md)
-CF_GEN=(.opencode/agents/agent-coord-local.md
-        .opencode/agents/agent-coord-pr.md
-        .opencode/agents/agent-local-coord.md
-        .opencode/agents/agent-board-coord-pr.md)
+# AD-386 C04: the coord family is the two survivors.
+CF_SRC=(.rulesync/subagents/agent-board-coord.md
+        .rulesync/subagents/agent-variant-coord.md)
+CF_GEN=(.opencode/agents/agent-board-coord.md
+        .opencode/agents/agent-variant-coord.md)
 
 checks=0
 FAILED=0

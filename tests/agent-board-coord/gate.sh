@@ -192,19 +192,17 @@ FEATURE3=".agents/plans/2026/2026-10-cf-52-feat-coord-session-inwork"
 FEATURE5=".agents/plans/2026/2026-10-cf-58-feat-standalone-agent-merge"
 # The owner's Q-A ruling (2026-12-11 gate round) retires the two commit-only
 # coord aliases, so the family arrays carry the four variant files.
-CF_SRC=(.rulesync/subagents/agent-coord-local.md
-        .rulesync/subagents/agent-coord-pr.md
-        .rulesync/subagents/agent-local-coord.md
-        .rulesync/subagents/agent-board-coord-pr.md)
-CF_GEN=(.opencode/agents/agent-coord-local.md
-        .opencode/agents/agent-coord-pr.md
-        .opencode/agents/agent-local-coord.md
-        .opencode/agents/agent-board-coord-pr.md)
+# AD-386 C04 re-pin: the two surviving coord names (the four former sources
+# retired in one merge; their permission blocks are byte-identical).
+CF_SRC=(.rulesync/subagents/agent-board-coord.md
+        .rulesync/subagents/agent-variant-coord.md)
+CF_GEN=(.opencode/agents/agent-board-coord.md
+        .opencode/agents/agent-variant-coord.md)
 RULES_SRC=".rulesync/rules/overview.md"
-AGENT_SRC=".rulesync/subagents/agent-local-coord.md"
-AGENT_GEN=".opencode/agents/agent-local-coord.md"
-COORD_SRC=".rulesync/subagents/agent-coord-local.md"
-COORD_GEN=".opencode/agents/agent-coord-local.md"
+AGENT_SRC=".rulesync/subagents/agent-board-coord.md"
+AGENT_GEN=".opencode/agents/agent-board-coord.md"
+COORD_SRC=".rulesync/subagents/agent-variant-coord.md"
+COORD_GEN=".opencode/agents/agent-variant-coord.md"
 KICK_SRC_DIR=".rulesync/skills/pipeline-kickoff"
 KICK_GEN_DIR=".opencode/skills/pipeline-kickoff"
 RC_SRC_DIR=".rulesync/skills/pipeline-role-coord"
@@ -229,10 +227,10 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 21); do WANT["t$i"]=1; done
+  for i in $(seq 1 23); do WANT["t$i"]=1; done
 else
   for a in "$@"; do
-    [[ "$a" =~ ^t([1-9]|1[0-9]|2[0-2])$ ]] || fail "unknown check id '$a' (expected t1..t22)"
+    [[ "$a" =~ ^t([1-9]|1[0-9]|2[0-3])$ ]] || fail "unknown check id '$a' (expected t1..t23)"
     WANT["$a"]=1
   done
 fi
@@ -528,7 +526,8 @@ TAILS = [[T("git push*", "deny"), T("git *push*", "deny")],
           T("git * push -P*", "deny")]]
 # OQ-2: the -pr class's sanctioned forge-transport rows, in landed order,
 # consumed between the SHELL13 family and the git floor (see the header note).
-IS_PR = os.path.basename(path).endswith("-pr.md")
+# AD-386 C04 re-pin: both survivors are the pr class (identical blocks).
+IS_PR = os.path.basename(path) in ("agent-board-coord.md", "agent-variant-coord.md")
 PR_ROWS = [T("curl *https://git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/*", "allow"),
            T("git credential fill*", "allow")]
 tr = 0
@@ -806,27 +805,13 @@ t11_contract() { # one file, the whole AC1 string set
   # substring with the host clarifier instead of trusting either alone.
   python3 "$TMP/win.py" --ci "$f" 200 '--threshold 0' 'host' \
     || fail "t11: $f pairs --threshold 0 with no on-the-host clarifier (C03 AC3 folded nit-1)"
-  # Q-A (2026-12-11) retired the agent-board-coord alias (that stays true); the
-  # PR-FLIP owner directive of 2026-12-12 (commit e613594e6) then made the
-  # board family's DEFAULT launch variant the PR CLASS, so the scheduled entry
-  # point targets agent-board-coord-pr. Era ladder: -pr is the ruled default;
-  # a mirror still on -local is the one-regenerate lag (rulesync owns
-  # .opencode/commands); a SOURCE still on -local missed the flip; the bare
-  # alias is dead in either tree's own way. Any other value is a defect.
+  # AD-386 C04 re-pin: the scheduled entry point targets agent-board-coord —
+  # the renamed survivor (the PR-flip era's -pr operand and the retired alias
+  # both give way to the merge). Any other value is a defect.
   got_op=$(awk '/^[[:space:]]*agent:/ { sub(/^[^:]*:[[:space:]]*/, ""); gsub(/[[:space:]]/, ""); print; exit }' "$f")
   case "$got_op" in
-    agent-board-coord-pr) ;;
-    agent-local-coord)
-      case "$f" in
-        .opencode/*) skip "t11[PR-flip lag]: $f still targets 'agent-local-coord' — .opencode/commands is rulesync-owned; the flip's regenerate carries it to -pr" ;;
-        *) fail "t11: $f is a SOURCE still targeting 'agent-local-coord' — the owner directive of 2026-12-12 made -pr the board family's default launch variant" ;;
-      esac ;;
-    agent-board-coord)
-      case "$f" in
-        .opencode/*) skip "t11[Q-A lag]: $f still targets 'agent-board-coord' — .opencode/commands is rulesync-owned and regenerates at C06" ;;
-        *) fail "t11: $f is a SOURCE still targeting the retired alias 'agent-board-coord' — Q-A migrated the operand (now to agent-board-coord-pr per the PR-flip directive)" ;;
-      esac ;;
-    *) fail "t11: $f frontmatter targets '$got_op', want agent-board-coord-pr (AC1 + owner directive 2026-12-12; Q-A retired the alias operand)" ;;
+    agent-board-coord) ;;
+    *) fail "t11: $f frontmatter targets '$got_op', want agent-board-coord (AD-386 C04: the renamed survivor is the scheduled entry point)" ;;
   esac
   python3 "$TMP/argcheck.py" "$f" \
     || fail "t11: $f puts \$ARGUMENTS inside a !\` shell block or omits it (AC1 — OpenCode expands args BEFORE shell blocks)"
@@ -1294,6 +1279,7 @@ if want t14; then
       .agents/plans/2026/2026-12-ad-308-chore-fine-tune/*|\
       .agents/plans/2026/2026-12-ad-306-bug-renovate-sweep-envelope-fix/*|\
       .agents/plans/2026/2026-12-chore-reconcile-must-call-context/*|\
+      .agents/plans/2026/2026-12-ad-386-chore-fine-tune-agent-board/*|\
       charts/hivetools/*|charts/langfuse/*|charts/supabase/*|\
       .agents/plans/2026/2026-12-ad-310-chore-deploy-coord-handoff/*|\
       .agents/plans/2026/2026-12-feat-ad-351-reconciler-override-agent-board-kickoff/*|\
@@ -1571,13 +1557,16 @@ if errs:
 PY
 if want t17; then
   for f in "${CF_SRC[@]}" "${CF_GEN[@]}"; do
-    [ -f "$f" ] || fail "t17[C03]: $f missing — the six-agent coord family is the re-pinned contract set (red before C03)"
+    [ -f "$f" ] || fail "t17[C03; AD-386 C04]: $f missing — the two-survivor coord family is the re-pinned contract set"
   done
   for f in "${CF_SRC[@]}" "${CF_GEN[@]}"; do
-    # *-pr.md not *-pr — the bare pattern never matches .md names and falls
-    # through to the -local arms (validation_at_fault round 3).
-    case "$f" in *-pr.md) cls=pr ;; *) cls=local ;; esac
-    case "$f" in *board-coord*) board=1 ;; *) board=0 ;; esac
+    # AD-386 C04 re-pin: both survivors carry the identical pr-class block
+    # (the merge left no -local rows behind), so every survivor grades as pr.
+    cls=pr
+    # AD-386 C04 re-pin: both survivors carry the identical block INCLUDING
+    # the board-run edit grants (CARD*.yaml + the rules artifact) — the
+    # board/non-board edit split is gone with the class split.
+    board=1
     python3 "$TMP/cfpins.py" "$f" "$cls" "$board" \
       || fail "t17[C03 + C17 exact-list re-pin]: $f violates the absolute coord-family contract (class $cls, board $board) — API four-in-order containment + the ordered script/date/diagnostic lists + git-only shells + roster slot + shapes (base: $BASE)"
     if git diff --quiet "$BASE" -- "$f"; then
@@ -1591,7 +1580,7 @@ if want t17; then
   # accepted all four (multi-form acceptor class this sweep hunts). The
   # no-op re-serialization control keeps the splice machinery honest.
   for form in api-truncate script-reorder date-duplicate diag-drop; do
-    python3 - .rulesync/subagents/agent-coord-local.md "$TMP/t17-$form.md" "$form" <<'PY'
+    python3 - .rulesync/subagents/agent-variant-coord.md "$TMP/t17-$form.md" "$form" <<'PY'
 import re, sys, yaml
 src, dst, form = sys.argv[1], sys.argv[2], sys.argv[3]
 m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(src).read(), re.S)
@@ -1646,12 +1635,17 @@ fi
 # the drift control strips the RECONCILER leg (the fourth leg is what
 # moved at Q-B, so it is the regression leg).
 if want t20; then
+  # AD-386 C04 re-pin: the liveness set is the two survivors + the reconciler;
+  # the four retired names ride the legacy-kept pattern (cf-197 C05 shape —
+  # still matched, so stale tracking never blinds the gate).
   grep -qF '"agent-board-coord"' "$GATE" \
-    || fail "t20[C03]: $GATE lacks the exact quoted alias name (red before C03)"
-  grep -qF '"agent-local-coord"' "$GATE" \
-    || fail "t20[C03]: $GATE lacks the exact quoted -local name (red before C03; AD-380's rename re-pinned it)"
-  grep -qF '"agent-board-coord-pr"' "$GATE" \
-    || fail "t20[C03]: $GATE lacks the exact quoted -pr name (red before C03)"
+    || fail "t20[AD-386 C04]: $GATE lacks the exact quoted agent-board-coord name"
+  grep -qF '"agent-variant-coord"' "$GATE" \
+    || fail "t20[AD-386 C04]: $GATE lacks the exact quoted agent-variant-coord name"
+  for legacy in agent-board-coord-local agent-board-coord-pr agent-coord-local agent-coord-pr agent-local-coord; do
+    grep -qF "\"$legacy\"" "$GATE" \
+      || fail "t20[AD-386 C04]: $GATE dropped the legacy-kept retired name $legacy — the cf-197 C05 pattern keeps it matched"
+  done
   # cf-126 C01 AC3 re-pin (cf-140 C17 re-point): the disjunction is the
   # QUADRUPLE — the fourth agent counts as LIVE while active (its own
   # time.updated freshness within the 15-min threshold; ACTIVE-ONLY, the
@@ -1661,16 +1655,14 @@ if want t20; then
   # expression GAINS the fourth leg, nothing else in the gate moves.
   grep -qF '"agent-card-reconcile"' "$GATE" \
     || fail "t20[cf-140 C17 re-pin]: $GATE lacks the exact quoted agent-card-reconcile name (designed red before C17 dev)"
-  # AD-376 C04 (Q11): agent-dep-coord joins the liveness disjunction — the
-  # pin moves from the exact quoted order (C17's chunk shape) to per-name
-  # membership on the map(select(...)) line: every name pinned, no order
-  # over-constraint on the dev's re-point. AD-379 C04 repair wave: the
-  # AD-380 landed (8c554d802): the gate script carries agent-local-coord —
-  # the pins below name it (the earlier landed-state comment anticipated this
-  # re-pin; it is now the contract state).
-  for n in agent-board-coord agent-local-coord agent-board-coord-pr agent-card-reconcile agent-dep-coord; do
+  # AD-376 C04 (Q11) + AD-386 C04 + the 2026-12-20 topology ruling: per-name
+  # membership on the map(select(...)) line — every name pinned, no order
+  # over-constraint: the three live coord names + the reconciler + the five
+  # legacy-kept retired names (agent-local-coord retired by the ruling,
+  # subsumed by agent-variant-coord).
+  for n in agent-board-coord agent-variant-coord agent-dep-coord agent-card-reconcile agent-board-coord-local agent-board-coord-pr agent-coord-local agent-coord-pr agent-local-coord; do
     grep -qF ".agent == \"$n\"" "$GATE" \
-      || fail "t20[cf-140 C17 + AD-376 C04]: $GATE's liveness disjunction lacks .agent == \"$n\" (five legs: the legacy alias + both board-coord variants + the reconciler + agent-dep-coord per Q11)"
+      || fail "t20[cf-140 C17 + AD-376 C04 + AD-386 C04]: $GATE's liveness disjunction lacks .agent == \"$n\" (nine legs: the three live coord names + the reconciler + the five legacy-kept retired names)"
   done
   ! grep -qE 'startswith|StartsWith|\| startswith' "$GATE" \
     || fail "t20[C03]: $GATE matches agent names by prefix — C03 pins explicit enumeration (agents-sync lesson: exact names only)"
@@ -1678,15 +1670,15 @@ if want t20; then
     || fail "t20[C03]: the old single-literal filter is still the liveness expression — C03 replaced it (red before C03)"
   run_gate --help
   cat "$TMP/g.out" "$TMP/g.err" >"$TMP/t20-help.txt"
-  for n in agent-board-coord agent-local-coord agent-board-coord-pr; do
+  for n in agent-board-coord agent-variant-coord agent-dep-coord agent-card-reconcile; do
     grep -qF "$n" "$TMP/t20-help.txt" \
-      || fail "t20[C03]: --help/usage text never names $n — the header/usage update is part of the filter widening"
+      || fail "t20[AD-386 C04]: --help/usage text never names $n — the header/usage update is part of the roster change"
   done
   # The --help/usage sweep above keeps its three-name loop: C01's task is the
   # filter-line edit and NO other gate change (AC3), so widening the help
   # pin would force an out-of-scope usage edit on dev. The FIXTURE loop below
   # is what extends to the quadruple.
-  for n in agent-board-coord agent-local-coord agent-board-coord-pr agent-card-reconcile agent-dep-coord; do
+  for n in agent-board-coord agent-variant-coord agent-dep-coord agent-card-reconcile; do
     envelope "$(sess "ses_$n" "$n" "fresh $n run" 2400 360)" >"$TMP/t20-$n.json"
     run_gate --json "$TMP/t20-$n.json"
     expect_verdict "t20 fixture: one fresh $n session counts as live" 2 "^GATE: LIVE ses_$n( |$)"
@@ -1697,9 +1689,11 @@ if want t20; then
            "$(sess ses_a4 agent-card-reconcile 'stale reconciler' 2400 1200)" >"$TMP/t20_stale.json"
   run_gate --json "$TMP/t20_stale.json"
   expect_verdict "t20 fixture: only stale board-coord/reconciler sessions -> RUN" 0 '^GATE: RUN( |$)'
-  envelope "$(sess ses_x agent-coord-pr 'fresh foreign coord' 2400 120)" >"$TMP/t20_foreign.json"
+  # AD-386 C04 re-pin: the foreign fixture is a genuinely non-coord agent —
+  # agent-coord-pr now rides the legacy-kept set and would answer LIVE.
+  envelope "$(sess ses_x agent-dev 'fresh foreign dev' 2400 120)" >"$TMP/t20_foreign.json"
   run_gate --json "$TMP/t20_foreign.json"
-  expect_verdict "t20 fixture: a fresh NON-board-coord session stays RUN" 0 '^GATE: RUN( |$)'
+  expect_verdict "t20 fixture: a fresh NON-coord session stays RUN" 0 '^GATE: RUN( |$)'
   # Fabricated-drift control (cf-126 C01 Tests: "a fabricated drift (removing
   # the dispatcher name) reddens", re-pointed by C17: strip the RECONCILER
   # name — the fourth leg is what moved at Q-B, so it is the regression
@@ -1716,7 +1710,7 @@ if want t20; then
     || fail "t20 control: the reconciler-leg-stripped copy answered rc=$RC (first line '$(head -1 "$TMP/g.out")') — want RUN: the fixture pair cannot tell the legs apart unless the stripped copy degrades"
   head -1 "$TMP/g.out" | grep -qE '^GATE: RUN' \
     || fail "t20 control: the reconciler-leg-stripped copy still counted the fresh reconciler LIVE — the quadruple pin is vacuous (name-leg matching not proven)"
-  ok "t20[C03 + cf-126 C01 + cf-140 C17 re-pin]: liveness set = the four explicit ids (alias + -local + -pr + agent-card-reconcile) as the exact quadruple filter line, no prefix matching, old single-literal filter gone; fixtures prove LIVE each / RUN stale-only / RUN foreign, and the leg-stripped copy degrades to RUN (the reconciler leg is load-bearing)"
+  ok "t20[C03 + cf-126 C01 + cf-140 C17 + AD-386 C04 re-pin]: liveness set = the two survivors + agent-card-reconcile, the four retired names legacy-kept (cf-197 C05 shape) on the exact filter line, no prefix matching; fixtures prove LIVE each / RUN stale-only / RUN foreign, and the leg-stripped copy degrades to RUN (the reconciler leg is load-bearing)"
 fi
 
 # --- t18: Session origin block contract across all four command files (C03) ---
@@ -1876,6 +1870,27 @@ PY
   bash tests/provider-loops/surface.sh t6 >/dev/null 2>&1 \
     || fail "t22[cf-259 C04 e11]: provider-loops t6 (the gate subset) is red on this changed set — the own-folder admit cascade FRICTION 2026-12-14 names"
   ok "t22[cf-259 C04 e11]: the cf-259 plan-folder admit sits inside the t14/c8/c7 blocks (windowed, strip-control reddens) and provider-loops t6 is green on the same changed set"
+fi
+
+# --- t23 [AD-386 C04 AC3]: the liveness set — the two surviving names ------------
+# The gate's liveness set becomes the confirmed roster — agent-board-coord
+# (renamed from -pr), agent-variant-coord (the merge) — plus the reconciler;
+# the four retired names ride the legacy-kept pattern (the cf-197 C05 rows
+# already demonstrate the shape). Content pin on the script + behaviour pins
+# over fixtures: a fresh session on each survivor answers LIVE.
+if want t23; then
+  [ -f "$GATE" ] || fail "t23[harness]: $GATE missing"
+  for name in '"agent-board-coord"' '"agent-variant-coord"' '"agent-card-reconcile"'; do
+    grep -qF -- "$name" "$GATE" \
+      || fail "t23[AD-386 C04 AC3]: $GATE never names $name — the confirmed roster + the reconciler ride the liveness set (designed red until C04 dev)"
+  done
+  envelope "$(sess ses_v agent-variant-coord 'variant-live' 2400 120)" >"$TMP/fx_v.json"
+  run_gate --json "$TMP/fx_v.json"
+  expect_verdict "t23: fresh agent-variant-coord session" 2 '^GATE: LIVE ses_v( |$)'
+  envelope "$(sess ses_b agent-board-coord 'board-live' 2400 120)" >"$TMP/fx_b.json"
+  run_gate --json "$TMP/fx_b.json"
+  expect_verdict "t23: fresh agent-board-coord session (HOLD — legacy-kept today, surviving name after C04)" 2 '^GATE: LIVE ses_b( |$)'
+  ok "t23[AD-386 C04 AC3]: liveness set names the two survivors + the reconciler; fresh sessions on both survivor names answer LIVE"
 fi
 
 printf 'PASS: agent-board-coord gate contract checks (%d ok)\n' "$checks"

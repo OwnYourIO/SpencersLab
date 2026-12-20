@@ -200,11 +200,13 @@ contract() { # label, ci(1|0), span, file, needles...
 if want p3; then
   for f in "$SRC" "$GEN"; do
     [ -f "$f" ] || fail "P3[AC3]: $f missing (red before C01)"
-    # 1. Applies-to — the four -pr consumers named; a -local/plain loader is drift.
+    # 1. Applies-to — the push-capable survivors named; a loader outside the
+    # set is drift (AD-386 C04: the two coord survivors + agent-deploy).
     # cf-106 C04 AC5 grows the governed set with the standalone code-pr twin:
     # the contract is the single push authority, so an agent that can push has
     # to sit inside it (red until C04 edits the skill on both trees).
-    contract applies-to 0 400 "$f" 'agent-coord-pr' 'agent-board-coord-pr' 'agent-deploy'
+    # AD-386 C04: the applies-to passage names the two coord survivors.
+    contract applies-to 0 400 "$f" 'agent-variant-coord' 'agent-board-coord' 'agent-deploy'
     contract drift-stop 1 300 "$f" 'drift' 'stop'
     # 2. Push rules — the AGENTS.md hard-rule citations + the standing-request basis.
     contract push-rules 1 900 "$f" 'AGENTS.md' 'main' 'force-push' 'self-remediat' 'human-owned'
@@ -287,10 +289,12 @@ fi
 # three coverage shapes, the credential env names, the fallback-to-live-
 # playwright rule, and the L7-L12 ledger pointers. Mechanics are ASSUMED,
 # never implemented here (AC3 fences the diff to text).
+# AD-386 C04: the push-capable coord set is the two survivors (both MUST-load
+# /pipeline-push-pr — the merged block carries the push duties).
 PR_SURF=(
   .rulesync/subagents/agent-deploy.md .opencode/agents/agent-deploy.md
-  .rulesync/subagents/agent-coord-pr.md .opencode/agents/agent-coord-pr.md
-  .rulesync/subagents/agent-board-coord-pr.md .opencode/agents/agent-board-coord-pr.md
+  .rulesync/subagents/agent-variant-coord.md .opencode/agents/agent-variant-coord.md
+  .rulesync/subagents/agent-board-coord.md .opencode/agents/agent-board-coord.md
 )
 if want p7; then
   for f in "$SRC" "$GEN"; do

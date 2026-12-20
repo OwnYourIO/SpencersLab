@@ -230,14 +230,14 @@ if want c2; then
     grep -qF 'dev-pr' "$f" && grep -qF 'dev-local' "$f" \
       || fail "c2[cf-58 C02]: $f never names the dev variants (red before C02 — the split is invisible in the roster)"
     if [ -f .rulesync/subagents/agent-coord-local.md ]; then
-      for name in agent-coord-local agent-coord-pr agent-local-coord agent-board-coord-pr; do
+      for name in agent-coord-local agent-coord-pr agent-board-coord-local agent-board-coord-pr; do
         grep -qF "$name" "$f" || fail "c2[cf-58 C03]: $f never names $name (C03's rewritten Agents bullet must name the coord variants + aliases)"
       done
       grep -qF '/pipeline-pr' "$f" || fail "c2[cf-58 C03]: $f lacks the /pipeline-pr launch guidance (C03's launch-sentence rewrite)"
       grep -qF '/pipeline-boards-pr' "$f" || fail "c2[cf-58 C03]: $f lacks the /pipeline-boards-pr command name"
     else
-      grep -qF 'agent-{coord,plan,research,test,dev-pr,dev-local,review,fuser,board-coord}' "$f" \
-        || fail "c2[cf-58 C02]: $f does not carry C02's pinned roster set agent-{...,dev-pr,dev-local,...} (red before C02)"
+      grep -qF 'agent-{board-coord,variant-coord,plan,explore,research,test,dev,deploy,dep-mgr,review,fuser,card-reconcile}' "$f" \
+        || fail "c2[AD-386 C04]: $f does not carry the pinned roster set agent-{board-coord,variant-coord,...} (the merged coord family)"
     fi
     grep -qF '/pipeline-boards' "$f" || fail "c2: $f never mentions /pipeline-boards"
   done
@@ -318,25 +318,26 @@ if want c5; then
     [ "$1" = "$PERM_GEN" ] || return 1
     grep -qE '^[|][[:space:]]*(coord|board-coord)[[:space:]]*[|]' "$1"
   }
+  # AD-386 C04 re-pin: the rows are the two survivors' names.
   for f in "$PERM_SRC" "$PERM_GEN"; do
-    row=$(grep -E '^\|[[:space:]]*local-coord[[:space:]]*\|' "$f" || true)  # AD-380: the converted source's matrix row label
+    row=$(grep -E '^\|[[:space:]]*agent-board-coord[[:space:]]*\|' "$f" || true)
     if [ -z "$row" ]; then
-      if perm_mirror_lag "$f"; then printf 'skip: %s\n' "c5[Q-A lag]: $f has no board-coord-local row — pre-C06 mirror" >&2; continue; fi
-      fail "c5: $f has no local-coord row in the role matrix (Q-A renamed the rows to the variant names; AD-380 renamed the converted one)"
+      if perm_mirror_lag "$f"; then printf 'skip: %s\n' "c5[lag]: $f has no agent-board-coord row — pre-regenerate mirror" >&2; continue; fi
+      fail "c5: $f has no agent-board-coord row in the role matrix (AD-386 C04 renamed the rows to the survivor names)"
     fi
     if ! echo "$row" | grep -qF 'dev-boards'; then
-      if perm_mirror_lag "$f"; then printf 'skip: %s\n' "c5[Q-A lag]: $f's board-coord-local cell still holds the pre-Q-A reference wording (no dev-boards grant in the cell) — rulesync regenerates it at C06" >&2; continue; fi
-      fail "c5: $f local-coord row does not carry the NARROW dev-boards* spelling (D21 — server-name spelling, re-pinned 2026-10-27 by 2026-10-bug-board-coord-dev-boards-allow)"
+      if perm_mirror_lag "$f"; then printf 'skip: %s\n' "c5[lag]: $f's agent-board-coord cell still holds the pre-merge reference wording (no dev-boards grant in the cell) — rulesync regenerates it" >&2; continue; fi
+      fail "c5: $f agent-board-coord row does not carry the NARROW dev-boards* spelling (D21 — server-name spelling, re-pinned 2026-10-27 by 2026-10-bug-board-coord-dev-boards-allow)"
     fi
     # The row may mention broad `dev*` ONLY as the denial D21 records; an
     # un-negated `dev*` in the row would re-grant the fleet-wide surface.
     if echo "$row" | grep -qF '`dev*`' && ! echo "$row" | grep -qE 'not[^|]*`dev\*`'; then
-      fail "c5: $f board-coord-local row grants/mentions \`dev*\` without negating it — D21: narrow dev-boards* only"
+      fail "c5: $f agent-board-coord row grants/mentions \`dev*\` without negating it — D21: narrow dev-boards* only"
     fi
-    grep -qE '^\|[[:space:]]*coord-local[[:space:]]*\|' "$f" \
-      || fail "c5: $f lost the coord-local row (merge, do not replace)"
+    grep -qE '^\|[[:space:]]*agent-variant-coord[[:space:]]*\|' "$f" \
+      || fail "c5: $f lost the agent-variant-coord row (merge, do not replace)"
   done
-  ok "c5: permissions.md (source + generated) carries the board-coord-local row with narrow dev-boards*, coord-local row intact (Q-A row names)"
+  ok "c5: permissions.md (source + generated) carries the agent-board-coord row with narrow dev-boards* and the agent-variant-coord row (AD-386 C04 row names)"
 fi
 
 # --- c6: the agent-coord text C04 must leave alone (C04 AC4) -------------------
@@ -603,6 +604,10 @@ fi
 # once-per-ticket rule (cf-254/cf-106 own-plan-folder precedent, D40
 # three-walker coherence with rulesync-surface.sh c8). SCOPE admit only, no
 # content exemption.
+# AD-386 (2026-12-19, agent-test): this ticket's own plan folder joins on the
+# once-per-ticket rule (cf-254/cf-106 own-plan-folder precedent, D40
+# three-walker coherence with gate.sh t14 + rulesync-surface.sh c8). SCOPE
+# admit only, no content exemption.
 if want c7; then
   { git diff --name-only "$BASE" || true; git ls-files --others --exclude-standard; } | sort -u >"$TMP/changed.txt"
   while IFS= read -r p; do
@@ -713,13 +718,13 @@ if want c7; then
       .agents/notes/2026-12-11-cf-205-urgency-tier-design-note.md|\
       .agents/plans/2026-12-09-chore-retire-github-actions.md|\
       .agents/plans/2026/2026-12-cf-194-bug-card-runner-tools-registration/*|\
-      .agents/plans/2026/2026-12-ad-376-feat-mcp-board-coord-batch/*|\
       .agents/plans/2026/2026-12-feat-step10-deploy-watch/*|\
       .agents/plans/2026/2026-12-chore-agent-fleet-cleanup/*|\
       .agents/plans/2026/2026-12-ad-309-chore-dep-mgr-fine-tune/*|\
       .agents/plans/2026/2026-12-ad-306-bug-renovate-sweep-envelope-fix/*|\
       .agents/plans/2026/2026-12-chore-reconcile-must-call-context/*|\
       .agents/plans/2026/2026-12-ad-374-chore-reconcile-low-priority-context/*|\
+      .agents/plans/2026/2026-12-ad-386-chore-fine-tune-agent-board/*|\
       charts/hivetools/*|charts/langfuse/*|charts/supabase/*|\
       .agents/plans/2026/2026-12-ad-310-chore-deploy-coord-handoff/*|\
       .agents/plans/2026/2026-12-ad-308-chore-fine-tune/*) : ;;
@@ -950,11 +955,13 @@ PY
   if ! python3 - "$RULES_SRC" "$TMP/rules-noroute.md" <<'PY'
 import re, sys
 t = open(sys.argv[1], encoding="utf-8").read()
-# The inter-word gap is \s+, not a literal space: the canonical cf-126
-# AGENTS.md wraps the sentence ("…unlabeled-card\nask)."), and a literal
-# space cannot cross a newline even under re.S — a locator shape-coupled to
-# incidental wrapping is inert on the base shape (V1, 2026-11-24).
-m = re.search(r"The\s+Provider label is per-card routing.*?unlabeled-card\s+ask\)\.\s", t, re.S)
+# The inter-word gap is \s+, not a literal space: the canonical AGENTS.md
+# wraps the sentence, and a literal space cannot cross a newline even under
+# re.S — a locator shape-coupled to incidental wrapping is inert on the base
+# shape (V1, 2026-11-24). AD-386 C03 re-pin: the locator rides the CURRENT
+# sentence tail (the assume-Local default sentence the C03 edit at 8706ac988
+# landed — the pre-C03 "unlabeled-card ask)" tail is gone from the tree).
+m = re.search(r"The\s+Provider label is per-card routing.*?removed entirely, AD-386 owner\s+instruction 2026-12-19\)\.\s", t, re.S)
 if not m:
     sys.exit("c11 control: the routing sentence is not in the expected shape in " + sys.argv[1])
 open(sys.argv[2], "w", encoding="utf-8").write(t[:m.start()] + t[m.end():])
@@ -1050,9 +1057,10 @@ if want c13; then
     # pair the gate with the reconciler for the shape to read truthfully.
     python3 "$TMP/negwin.py" --ci "$f" 900 'gate' 'reconciler' \
       || fail "c13[cf-140 C17 re-pin of C01 AC7/OQ2]: $f's worker paragraph never pairs the gate with the reconciler — the widened liveness count is part of the shape it must teach (designed red before C17 dev)"
-    # The Agents-section roster mention (AC7 tail).
-    python3 "$TMP/negwin.py" --ci "$f" 1600 'agent-board-coord-pr' 'agent-card-reconcile' \
-      || fail "c13[cf-140 C17 re-pin of C01 AC7]: $f's agent-family paragraph does not name agent-card-reconcile beside the board-coord variants (designed red before C17 dev)"
+    # The Agents-section roster mention (AC7 tail; AD-386 C04 re-pin: the
+    # needle rides the merged roster — a survivor beside the reconciler).
+    python3 "$TMP/negwin.py" --ci "$f" 1600 'agent-variant-coord' 'agent-card-reconcile' \
+      || fail "c13[cf-140 C17 re-pin of C01 AC7; AD-386 C04]: $f's agent-family paragraph does not name agent-card-reconcile beside the coord survivors (designed red before C17 dev)"
   done
   # Fabricated-drift control: a copy with the loop-file name moved out of
   # every window must redden the pairing arms (c10/c11 control discipline).

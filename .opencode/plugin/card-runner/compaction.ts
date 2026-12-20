@@ -28,20 +28,17 @@ import { appendAudit, joinRun, safeName } from "./index.ts";
 
 export const HANDOFF_ENTRY_KEY = "pipeline-handoff";
 
-// The FULL-leg roster: the four coord names and the reconciler. Membership is
+// The FULL-leg roster: the two coord names and the reconciler. Membership is
 // exact-value, so a name only selects this leg while an agent source answers to
-// it: cf-140 C17 (Q-B = RETIRE, owner ruled) dropped the dispatcher with its
-// agent, and cf-197 C10 (Q-A = RETIRE the alias twins, owner ruled 2026-12-11)
-// drops `agent-coord` and `agent-board-coord` the same way — C05 deleted both
-// alias sources, so no loadable agent can ever select the FULL leg under those
-// names and a kept entry would be dead weight in a live roster.
+// it: AD-386 C04 (2026-12-19) merged the four former coord sources into
+// `agent-board-coord` + `agent-variant-coord`, and the retired names drop out
+// with their sources — a kept entry would be dead weight in a live roster, the
+// same reasoning as cf-140 C17 and cf-197 C10 before it. (`agent-board-coord`
+// rejoins as the renamed survivor; cf-197 C10 had dropped it when its alias
+// source died.)
 const HANDOFF_FULL_AGENTS = [
-  "agent-coord-local",
-  "agent-coord-pr",
-  // AD-380 (2026-12-19): the test-replay conversion of the retired -local
-  // board-coord name — exact-value roster, loadable source only.
-  "agent-local-coord",
-  "agent-board-coord-pr",
+  "agent-board-coord",
+  "agent-variant-coord",
   "agent-card-reconcile",
   // AD-376 C04 (owner ruling Q11): the solo dependency-lane coordinator joins
   // the FULL leg — exact-value match, loadable source only.

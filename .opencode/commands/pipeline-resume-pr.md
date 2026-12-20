@@ -2,7 +2,7 @@
 description: >-
   Resume an approved plan with the coordinator only (pushes work for remote
   build/test)
-agent: agent-coord-pr
+agent: agent-variant-coord
 ---
 Resume the approved plan in feature folder: $ARGUMENTS
 If no folder is given, list the feature folders that contain a STATE.json and ask the user which one to resume.

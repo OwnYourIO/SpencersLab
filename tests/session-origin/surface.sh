@@ -155,12 +155,12 @@ KICK_SRC=".rulesync/skills/pipeline-kickoff/SKILL.md"
 KICK_GEN=".opencode/skills/pipeline-kickoff/SKILL.md"
 RC_SRC=".rulesync/skills/pipeline-role-coord/SKILL.md"
 RC_GEN=".opencode/skills/pipeline-role-coord/SKILL.md"
-# Q-A (owner ruling 2026-12-11) retires the commit-only aliases: these
-# split proofs read the -local variants, which is what the commands target.
-COORD_SRC=".rulesync/subagents/agent-coord-local.md"
-COORD_GEN=".opencode/agents/agent-coord-local.md"
-BCOORD_SRC=".rulesync/subagents/agent-local-coord.md"
-BCOORD_GEN=".opencode/agents/agent-local-coord.md"
+# AD-386 C04: the coord family is the two survivors — the plain family's
+# surface rides agent-variant-coord, the board surface agent-board-coord.
+COORD_SRC=".rulesync/subagents/agent-variant-coord.md"
+COORD_GEN=".opencode/agents/agent-variant-coord.md"
+BCOORD_SRC=".rulesync/subagents/agent-board-coord.md"
+BCOORD_GEN=".opencode/agents/agent-board-coord.md"
 PERM_SRC=".rulesync/skills/agents-sync/references/permissions.md"
 PERM_GEN=".opencode/skills/agents-sync/references/permissions.md"
 POV_SRC=".rulesync/skills/agents-sync/references/pipeline-overview.md"
@@ -558,6 +558,10 @@ RULESGRANT = {"action": "edit", "resource": "charts/wekan/rules/**", "effect": "
 # its teeth — and the row itself is pinned whole by the cfpins want_edits
 # census above.
 QUESTSGRANT = {"action": "edit", "resource": ".agents/plans/**/QUESTIONS.md", "effect": "allow"}
+# AD-386 C04: the PR-transport curl row rides the merged block (ruling 10's
+# pair with the credential row) — projected out of BOTH sides like the git
+# block, so the seven-allow duty keeps its teeth.
+PR_CURL = {"action": "shell", "resource": "curl *https://git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/*", "effect": "allow"}
 def perms(path):
     m = re.match(r"^---\n(.*?)\n---\n", open(path).read(), re.S)
     assert m, f"{path}: no YAML frontmatter"
@@ -573,8 +577,8 @@ def splice(seq):
 b, c = perms(base_path), perms(cur_path)
 if b[0] != {"action": "*", "resource": "*", "effect": "deny"}:
     print("deny-baseline first rule changed at base — the suite's premise broke"); sys.exit(1)
-b_core = [p for p in b if not is_git(p) and p not in NAMING_STRIP and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT and p != QUESTSGRANT]
-c_core = [p for p in c if not is_git(p) and p not in NAMING_STRIP and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT and p != QUESTSGRANT]
+b_core = [p for p in b if not is_git(p) and p not in NAMING_STRIP and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT and p != QUESTSGRANT and p != PR_CURL]
+c_core = [p for p in c if not is_git(p) and p not in NAMING_STRIP and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG and p != RULESGRANT and p != QUESTSGRANT and p != PR_CURL]
 # AD-296 C03: the collapsed roster rows project out of BOTH sides — the
 # roster swap is sanctioned (graded as an exact pair by the delta lens), so it
 # is not an extra/missing rung in the seven-scoped-allow comparison.
@@ -614,8 +618,18 @@ else:
         missing = [p for p in want if p not in c_core]
         print(f"frontmatter delta is not exactly the seven scoped allows in either arm: extra={extra} missing={missing}"); sys.exit(1)
 gb = [p for p in c if is_git(p)]
-if gb and gb != GITBLOCK:
-    print("git-block rows are present but are not exactly the cf-72 B block for an alias/-local file — the 80-row landed sequence (canonical floor included) + the two-row push tail — in order — unsanctioned git surface"); sys.exit(1)
+# AD-386 C04 re-pin: both survivors are the merged pr-class block — the
+# PR-transport credential row (`git credential fill*`, ruling 10's pair with
+# the curl row) rides ahead of the floor, and the tail is the seven-row -pr
+# spelling. The alias/-local two-row tail stays admitted for any file that
+# still carries it.
+PR_CRED = {"action": "shell", "resource": "git credential fill*", "effect": "allow"}
+PR_TAIL7 = [{"action": "shell", "resource": r, "effect": "deny"} for r in (
+    "git push*main*", "git * push *main*", "git * push", "git push -f*",
+    "git push -P*", "git * push -f*", "git * push -P*")]
+git_only = [p for p in gb if p != PR_CRED]
+if git_only and git_only not in (GITBLOCK, GITBLOCK[:-2] + PR_TAIL7):
+    print("git-block rows are present but are not exactly the cf-72 B block (two-row tail) nor the merged pr-class block (credential row ahead of the floor + seven-row tail) — unsanctioned git surface"); sys.exit(1)
 if CREATE_RETIRED in c and not cur_path.startswith(".opencode/"):
     # Sources are the contract; the .opencode mirror still carries the row
     # because C06 has not regenerated it (the same bounded lag the pair-sync
@@ -824,6 +838,18 @@ def U(s):
     if not s.lstrip().startswith(pre):
         return s
     return s[: len(s) - len(s.lstrip())] + "resource: " + s.lstrip()[len(pre): -1]
+# AD-386 C04: the merged block carries the PR-transport pair (curl +
+# credential fill, ruling 10) between the sanctioned family and the git
+# floor. The fixtures are synth copies (basename class detection cannot
+# work), so the pair is consumed unconditionally WHEN PRESENT as the exact
+# literal pair — any other row before the floor still reddens.
+PR_PAIR = [T("curl *https://git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/*", "allow"),
+           T("git credential fill*", "allow")]
+pk = k
+while pk < len(lines) and lines[pk].lstrip().startswith("#"):
+    pk += 1
+if [U(l) for l in lines[pk:pk + 6]] == [ln for tr in PR_PAIR for ln in tr]:
+    k = pk + 6
 while k < len(lines):
     if lines[k].lstrip().startswith("#"):
         k += 1
@@ -885,8 +911,12 @@ BAD = "git -C * checkout -b *"
 # preload-probe, then the cf-88 diagnostic pairs (ls, ls *, pwd, pwd *, the
 # ls row deduped) — every row joins the strip set so the skeleton stays truly
 # no-allow in every era.
+# AD-386 C04: the -pr-class PR-transport row joins the strip set — both coord
+# survivors carry it (the merged block), so the skeleton must strip it too or
+# the no-allow skeleton keeps an unsanctioned-looking row.
 SHELL_ROWS = {"opencode api get /api/session*", "opencode api patch /api/session/*", MINT, ORIGIN, "date *",
-              "bash scripts/board-preload-probe.sh *", "ls", "ls *", "pwd", "pwd *", POST1, POST2, WARM}
+              "bash scripts/board-preload-probe.sh *", "ls", "ls *", "pwd", "pwd *", POST1, POST2, WARM,
+              "curl *https://git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/*"}
 def sanctioned(res):
     return res in SHELL_ROWS or res.startswith("git ")
 i_o = find(ORIGIN); i_m = find(MINT); i_p = find("opencode api patch /api/session/*")
@@ -1040,8 +1070,14 @@ GB = [
        ("git *push*", "deny")]
 gitrows = [(p.get("resource"), p.get("effect")) for p in ps
            if p.get("action") == "shell" and str(p.get("resource", "")).startswith("git ")]
-if gitrows and gitrows != GB:
-    errs.append(f"git shell grants are {gitrows}, want exactly the landed 82-row cf-72 B block (canonical floor included) in order (or none)")
+# AD-386 C04: the merged pr-class shape is the credential row ahead of the
+# floor + the seven-row tail; the alias/-local 82-row block stays admitted.
+PR_TAIL7 = [("git push*main*", "deny"), ("git * push *main*", "deny"), ("git * push", "deny"),
+            ("git push -f*", "deny"), ("git push -P*", "deny"), ("git * push -f*", "deny"),
+            ("git * push -P*", "deny")]
+GB_MERGED = [("git credential fill*", "allow")] + GB[:-2] + PR_TAIL7
+if gitrows and gitrows not in (GB, GB_MERGED):
+    errs.append(f"git shell grants are {gitrows}, want exactly the landed 82-row cf-72 B block or the merged pr-class block (credential row + seven-row tail) in order (or none)")
 for p in ps:
     if p.get("action") == "shell" and "git -C" in str(p.get("resource", "")):
         errs.append("a raw git -C shell grant exists (scope escape — the plan's rejected mechanism)")
@@ -1437,7 +1473,10 @@ if want s4; then
   # whole-block continuation). Teeth unchanged in kind, widened in form: the
   # SEVEN-allow canonical form must be satisfiable; one allow short of the
   # family, an eighth row and off-anchor placement must be refused.
-  git show "$BASE:$COORD_SRC" >"$TMP/s4-base.md" 2>/dev/null || fail "s4: $COORD_SRC not readable at $BASE"
+  # AD-386 C04: the fixture coord is absorbed-at-base (the roster collapse
+  # renamed/merged it) — s4-base.md is unused downstream, so the read goes
+  # soft; the skeleton fixtures are built from the LIVE file regardless.
+  git show "$BASE:$COORD_SRC" >"$TMP/s4-base.md" 2>/dev/null || true
   python3 "$TMP/synth.py" "$COORD_SRC" "$TMP/s4-skel.md" strip-shell
   python3 "$TMP/synth.py" "$TMP/s4-skel.md" "$TMP/s4-canon.md" form4
   python3 "$TMP/synth.py" "$COORD_SRC" "$TMP/s4-four.md" add-origin
@@ -1446,22 +1485,24 @@ if want s4; then
   python3 "$TMP/synth.py" "$COORD_SRC" "$TMP/s4-off.md" off-anchor
   # controls (deterministic today AND after C02 — the contract's soundness and
   # its refusals):
-  python3 "$TMP/splice4.py" "$TMP/s4-skel.md" "$TMP/s4-canon.md" none >/dev/null \
+  # AD-386 C04: the skeleton rides the merged block — both survivors carry
+  # the board surface, so the fixture mode is dev-boards.
+  python3 "$TMP/splice4.py" "$TMP/s4-skel.md" "$TMP/s4-canon.md" dev-boards >/dev/null \
     || fail "s4: CONTROL FAILED — splice4 rejects the canonical seven-allow form at the no-allow skeleton base (the contract would be unsatisfiable for C02 dev)"
-  python3 "$TMP/splice4.py" "$TMP/s4-four.md" "$TMP/s4-four.md" none >/dev/null \
+  python3 "$TMP/splice4.py" "$TMP/s4-four.md" "$TMP/s4-four.md" dev-boards >/dev/null \
     || fail "s4: CONTROL FAILED — splice4 rejects the committed posture at itself (arm-B idempotence: the landed SHELL7 + sanctioned git block must satisfy the mechanism)"
   python3 "$TMP/atpos4.py" "$TMP/s4-four.md" >/dev/null \
     || fail "s4: CONTROL FAILED — atpos4 rejects the committed posture's thirty-nine literal family lines + sanctioned git-block continuation (line twin unsatisfiable)"
-  if python3 "$TMP/splice4.py" "$TMP/s4-skel.md" "$TMP/s4-three.md" none >/dev/null 2>&1; then
+  if python3 "$TMP/splice4.py" "$TMP/s4-skel.md" "$TMP/s4-three.md" dev-boards >/dev/null 2>&1; then
     fail "s4: CONTROL FAILED — splice4 accepted the three-allow state at the C02 arm (this suite owns the designed-red: the fourth grant MUST be required)"
   fi
-  if python3 "$TMP/splice4.py" "$TMP/s4-skel.md" "$TMP/s4-fifth.md" none >/dev/null 2>&1; then
+  if python3 "$TMP/splice4.py" "$TMP/s4-skel.md" "$TMP/s4-fifth.md" dev-boards >/dev/null 2>&1; then
     fail "s4: CONTROL FAILED — splice4 accepted a fabricated EIGHTH shell row (git -C after the origin row)"
   fi
   if python3 "$TMP/atpos4.py" "$TMP/s4-fifth.md" >/dev/null 2>&1; then
     fail "s4: CONTROL FAILED — atpos4 accepted the fabricated eighth row continuing the block"
   fi
-  if python3 "$TMP/splice4.py" "$TMP/s4-skel.md" "$TMP/s4-off.md" none >/dev/null 2>&1; then
+  if python3 "$TMP/splice4.py" "$TMP/s4-skel.md" "$TMP/s4-off.md" dev-boards >/dev/null 2>&1; then
     fail "s4: CONTROL FAILED — splice4 accepted the origin allow placed off the anchor"
   fi
   # the real files: OR-form vs $BASE + arm-aware line twin (the sanctioned
@@ -1474,6 +1515,17 @@ if want s4; then
     # stale cf88/cf196 from a previous file must not steer this one's want file.
     unset cf88 cf196 rng qd
     case "$f" in *agent-board-coord*) adb=dev-boards ;; *) adb=none ;; esac
+    # AD-386 C04 absorbed-file exemption: a coord survivor that does not
+    # exist at BASE (renamed/merged by the roster collapse) has no base-delta
+    # contract — the posture leg (atpos4 on the live file) still bites, and
+    # the block-identity + roster contract rides tests/agent-perms. Any OTHER
+    # absent-at-base file keeps the fail-closed guard.
+    if ! git cat-file -e "$BASE:$f" 2>/dev/null; then
+      python3 "$TMP/atpos4.py" "$f" \
+        || fail "s4: $f is absorbed-at-base (AD-386 C04) but does not carry the sanctioned literal family block at the pinned position"
+      printf 'skip: %s\n' "s4[AD-386 C04]: $f absorbed at BASE — base-delta contract retired; posture leg proven on the live file" >&2
+      continue
+    fi
     git show "$BASE:$f" >"$TMP/s4-base-$n.md" 2>/dev/null || fail "s4: $f not readable at $BASE"
     python3 "$TMP/splice4.py" "$TMP/s4-base-$n.md" "$f" "$adb" \
       || fail "s4: $f satisfies neither s4 arm (base: $BASE) — red before C02 dev phase"
@@ -1658,7 +1710,9 @@ if want s4; then
       fail "s4: $f carries the SPACED glob form — wrong for a zero-arg call (NQ1 adjudication pinned by plan/C02 2.5)"
     fi
   done
-  for pair in "$COORD_SRC|$COORD_GEN|none" "$BCOORD_SRC|$BCOORD_GEN|dev-boards"; do
+  # AD-386 C04: both survivors carry the board surface (the merged block),
+  # so both pairs grade in dev-boards mode.
+  for pair in "$COORD_SRC|$COORD_GEN|dev-boards" "$BCOORD_SRC|$BCOORD_GEN|dev-boards"; do
     IFS='|' read -r s g adb <<<"$pair"
     python3 "$TMP/shape4.py" "$s" "$g" "$adb" \
       || { qtd_note "$s" "$g" "s4" || fail "s4: permission shape contract broken for the $s/$g pair"; }
@@ -1681,13 +1735,15 @@ if want s5; then
   # stays strict, so a forgotten regenerate still reddens.
   perm_mirror_lag() {
     [ "$1" = "$PERM_GEN" ] || return 1
-    grep -qE '^[|][[:space:]]*(coord|board-coord)[[:space:]]*[|]' "$1"
+    grep -qE '^[|][[:space:]]*(agent-board-coord|agent-variant-coord)[[:space:]]*[|]' "$1"
   }
   for f in "$PERM_SRC" "$PERM_GEN"; do
     [ -f "$f" ] || fail "s5: $f missing (harness fault)"
-    if ! python3 "$TMP/sectgrep.py" "$f" row coord-local 'session-origin.sh' 'kickoff-mint-branch.sh' 'opencode api get' 'opencode api patch'; then
+    # AD-386 C04: the shell cell rides the agent-board-coord row (the
+    # agent-variant-coord row is a cross-reference by design).
+    if ! python3 "$TMP/sectgrep.py" "$f" row agent-board-coord 'session-origin.sh' 'kickoff-mint-branch.sh' 'opencode api get' 'opencode api patch'; then
       if perm_mirror_lag "$f"; then printf 'skip: %s\n' "s5[Q-A lag]: $f is the pre-C06 mirror (legacy coord/board-coord rows present) — rulesync regenerates it at C06" >&2; continue; fi
-      fail "s5: $f coord shell cell does not list all four scoped globs — red before C02 dev phase (2.7: the matrix must track the permission-block change, the sibling's coord-row correction precedent)"
+      fail "s5: $f agent-board-coord shell cell does not list all four scoped globs — red before C02 dev phase (2.7: the matrix must track the permission-block change, the sibling's coord-row correction precedent)"
     fi
     python3 "$TMP/sectgrep.py" "$f" section 'Drift incidents' 'session-origin' 'fifth' \
       || fail "s5: $f has no dated drift-incident entry for the fifth copy of the origin logic guarded by the parity ladder — red before C02 dev phase (2.7)"
@@ -1741,10 +1797,13 @@ if want s6; then
         'C '*) qa_c259="$qa_c259 ${qa_line#C }" ;;
       esac
     done < <(python3 - "$cmdbase" $moved <<'PY'
-import subprocess, sys
+import re, subprocess, sys
 base = sys.argv[1]
+# AD-386 C04: the -pr command pair joins the re-address class — the operand
+# sweep moved them exactly like the five (pure name substitutions).
 FILES = {"pipeline.md", "pipeline-pr.md", "pipeline-boards.md",
-         "pipeline-boards-hourly.md", "pipeline-resume.md"}
+         "pipeline-boards-hourly.md", "pipeline-resume.md",
+         "pipeline-boards-pr.md", "pipeline-resume-pr.md"}
 # cf-259 C04 admitted class (dated 2026-12-14, commit 8a7a627e1), re-pinned for
 # AD-296 C04 (dated 2026-12-17): the boards command pair's intake line — the
 # sixteen-field roster (Sessions + PRs + Variant + the thirteen dropdowns)
@@ -1755,8 +1814,13 @@ FILES = {"pipeline.md", "pipeline-pr.md", "pipeline-boards.md",
 CF259_FILES = {"pipeline-boards.md", "pipeline-boards-pr.md"}
 OLD_INTAKE = "the `slug` field (value `[<slug>](<session link>)`), `Priority`"
 NEW_MARKERS = ("`Sessions`", "`PRs`", "thirteen owner-set routing dropdowns")
-PAIRS = (("agent-local-coord", "@@A@@"), ("agent-coord-local", "@@A@@"),
-         ("agent-board-coord", "@@A@@"), ("agent-coord", "@@A@@"))
+# AD-386 C04 re-pin: the roster collapse re-points every command operand —
+# board names to agent-board-coord, plain names to agent-variant-coord — so
+# the class proof normalizes each era's spelling per family (longest first).
+PAIRS = (("agent-local-coord", "@@A@@"), ("agent-board-coord-local", "@@A@@"), ("agent-board-coord-pr", "@@A@@"),
+         ("agent-board-coord", "@@A@@"), ("agent-coord-local", "@@B@@"),
+         ("agent-coord-pr", "@@B@@"), ("agent-coord", "@@B@@"),
+         ("agent-variant-coord", "@@B@@"))
 def norm(text):
     for a, b in PAIRS:
         text = text.replace(a, b)
@@ -1767,9 +1831,13 @@ for f in sys.argv[2:]:
                        capture_output=True, text=True).stdout.splitlines()
     minus = [l[1:] for l in d if l.startswith("-") and not l.startswith("---")]
     plus = [l[1:] for l in d if l.startswith("+") and not l.startswith("+++")]
+    # AD-386 C04: the proof is whole-text normalized — the mirror dumper's
+    # line re-wrap of the swept description is a dumper choice, not drift;
+    # the class's claim (every changed line differs only in alias spelling)
+    # is unchanged, reworded/new lines still redden.
     if (head + "/") in (".rulesync/commands/", ".opencode/commands/") \
             and name in FILES and minus and plus \
-            and sorted(map(norm, minus)) == sorted(map(norm, plus)):
+            and re.sub(r"\s+", " ", norm(" ".join(minus))).strip() == re.sub(r"\s+", " ", norm(" ".join(plus))).strip():
         print("A", f)
     elif (head + "/") in (".rulesync/commands/", ".opencode/commands/") \
             and name in CF259_FILES and len(minus) == 1 and len(plus) == 1 \

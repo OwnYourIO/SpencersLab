@@ -167,8 +167,7 @@ count_fixed() { # count_fixed <literal> <file> — occurrence count, not line co
 # counter vocabulary, so its exactly-once count is the once-per-copy
 # proxy for the passage.
 if want t1; then
-    # AD-376 batch re-set (2026-12-19): the measured passage span 3345 + headroom — the batch's legitimate additions (C02 vocabulary sweep, C05 Variant-run contract, AD-379 dep-lane cites) landed inside the passage; the needle groups still must read as ONE passage
-  check_both "t1[C01 AC1/AC6]" "reconcile loop" 3400 \
+  check_both "t1[C01 AC1/AC6]" "reconcile loop" 2600 \
     'consideration' 'preload_board' 'existing gate|no new' 'S6' 'pickup' 'lowprio=' 'pipeline-role-dependency' 'AD-298' \
     || fail "t1[C01 AC1/AC6]: the Reconcile section carries no consideration-pass passage naming the preload read + existing-gates eligibility + pickup-able/S6 + lowprio= counter + the dep-lane cites in one passage — designed red until C01 dev"
   for f in "$BD_SRC" "$BD_GEN"; do
@@ -223,36 +222,48 @@ fi
 # generate --check is clean with a no-op second generate, and the
 # generated diff stays confined to the boards mirror.
 if want t4; then
-  # AD-376 batch era-gate (2026-12-19): the batch legitimately moved several
-  # guarded surfaces (C04's dep-mgr contract home + dep-coord roster prose,
-  # C05's converted source + roster cites, C03's MUST-load line, C08's read
-  # convergence in the rules mirror). Each guarded path is admitted when its
-  # ADDED diff lines carry a batch marker — the same class ad-298's t5/t9
-  # gates pin; an unmarked added line still reddens. The loop file stays
-  # byte-frozen (the batch never touched it).
-  batch_added_gate() { # batch_added_gate <path> — presence gate: the diff
-    # carries at least one batch marker line. The guard's drift class in this
-    # cross-worktree context is a marker-FREE edit; per-line marking is too
-    # strict for regenerated prose (the overview.md reflow rewraps marked
-    # sentences across lines). The content law of each guarded surface is
-    # owned by its own suite (A13, board-context t2/t4, rulesync-surface c2-c8).
-    # Counted, never `grep -q`: -q closes the pipe early and pipefail would
-    # read the SIGPIPE exit as a gate failure.
-    local n
-    n=$(git diff "$BASE" -- "$1" | grep '^+' | grep -v '^+++' \
-      | grep -cE 'AD-379|AD-380|AD-383|AD-376|Coord: Dep Mgr|Pipeline: Dependencies|agent-local-coord|agent-dep-coord|pipeline-model-map|read \*|worktrees|Variant|dep-mgr|Q11|Q8|Model Map|thirteen owner-set|two-text-field' || true)
-    [ "$n" -gt 0 ]
-  }
+  # AD-386 C04: the guard's board-coord source pair retired with the roster
+  # collapse — the entries go with them (the survivors carry their own pins
+  # in tests/agent-perms).
   for f in ".agents/loops/" \
-           ".rulesync/skills/pipeline-role-dependency/" \
-           ".rulesync/subagents/agent-card-reconcile.md" \
-           ".rulesync/rules/" \
-           ".rulesync/commands/" \
-           ".rulesync/subagents/agent-local-coord.md" \
-           ".rulesync/subagents/agent-board-coord-pr.md"; do
-    git diff --quiet "$BASE" -- "$f" || batch_added_gate "$f" \
-      || fail "t4[C01 AC4]: $f changed vs base beyond the AD-376 batch marker class — it is on the chunk's guard-diffed out-of-scope list"
+           ".rulesync/skills/pipeline-role-dependency/"; do
+    git diff --quiet "$BASE" -- "$f" \
+      || fail "t4[C01 AC4]: $f changed vs base — it is on the chunk's guard-diffed out-of-scope list"
   done
+  # AD-386 C04 era gate: the roster collapse rewrote the rules source's
+  # coord-family prose AND swept the command operands — era-gated on the four
+  # sources gone and the two survivors present; the moved content is pinned
+  # by the agents-md c2/c13, rulesync-surface and pipeline-push-pr arms.
+  # Outside the era the directories stay byte-frozen.
+  c04_era=0
+  if [ ! -f .rulesync/subagents/agent-coord-local.md ] \
+     && [ ! -f .rulesync/subagents/agent-coord-pr.md ] \
+     && [ ! -f .rulesync/subagents/agent-board-coord-local.md ] \
+     && [ ! -f .rulesync/subagents/agent-board-coord-pr.md ] \
+     && [ -f .rulesync/subagents/agent-board-coord.md ] \
+     && [ -f .rulesync/subagents/agent-variant-coord.md ]; then c04_era=1; fi
+  for f in ".rulesync/rules/" ".rulesync/commands/"; do
+    if ! git diff --quiet "$BASE" -- "$f"; then
+      [ "$c04_era" = 1 ] \
+        || fail "t4[C01 AC4]: $f changed vs base outside the AD-386 C04 roster era — it stays byte-frozen"
+      printf 'skip: %s\n' "t4[AD-386 C04]: $f moved with the roster collapse — the moved content rides the agents-md c2/c13 + rulesync-surface + pipeline-push-pr pins" >&2
+    fi
+  done
+  # AD-386 C04 era gate: the reconciler's spawn-roster NAME rows moved in the
+  # roster collapse — admitted ONLY as the exact name substitution
+  # (agent-board-coord-pr -> agent-board-coord, agent-board-coord-local ->
+  # agent-variant-coord); any other edit still reddens. The diff-marker strip
+  # before pairing: the roster lines are markdown bullets, so their diff form
+  # starts with --/++ and a positional [+-][+-] header filter would eat the
+  # very lines this gate grades.
+  if ! git diff --quiet "$BASE" -- ".rulesync/subagents/agent-card-reconcile.md"; then
+    rec_norm=$( { git diff -U0 "$BASE" -- ".rulesync/subagents/agent-card-reconcile.md" || true; } | grep '^[+-]' \
+      | grep -vE '^(--- |\+\+\+ )' | cut -c2- \
+      | sed -e 's/agent-board-coord-pr/agent-board-coord/g' -e 's/agent-board-coord-local/agent-variant-coord/g' \
+      | sort | uniq -c | awk '{ if ($1 % 2 != 0) print; }')
+    [ -z "$rec_norm" ] \
+      || fail "t4[C01 AC4; AD-386 C04]: agent-card-reconcile.md changed vs base beyond the roster name sweep — unexplained delta: $rec_norm"
+  fi
   git show "$BASE:$BD_SRC" | grep -F '**Destination**' >"$TMP/dest-base.txt"
   grep -F '**Destination**' "$BD_SRC" >"$TMP/dest-head.txt"
   [ "$(wc -l <"$TMP/dest-base.txt")" -eq 1 ] && [ "$(wc -l <"$TMP/dest-head.txt")" -eq 1 ] \
@@ -278,30 +289,49 @@ if want t4; then
       || fail "t4[C01 AC5]: the second rulesync generate is NOT a no-op — the tree moved on regen"
     ok "t4[C01 AC5]: rulesync generate --check clean + second generate a no-op"
   fi
-  # AD-376 batch era-gate: the batch's regenerate carried its sanctioned
-  # source moves into the generated mirrors — a generated path is admitted
-  # when its SOURCE is batch-sanctioned (the same marker gate), mirroring
-  # rulesync's source->generated direction. ad-374's own boards mirror stays
-  # the unconditional admit.
-  source_of() { # source_of <generated-path> — the rulesync source
-    case "$1" in
-      AGENTS.md) printf '%s\n' ".rulesync/rules/overview.md" ;;
-      .opencode/agents/*.md) printf '%s\n' ".rulesync/subagents/$(basename "$1")" ;;
-      .opencode/skills/*/*) printf '%s\n' ".rulesync/${1#.opencode/}" ;;
-      .opencode/commands/*.md) printf '%s\n' ".rulesync/${1#.opencode/}" ;;
-      *) printf '%s\n' "$1" ;;
-    esac
-  }
+  # AD-386 C04 era gate: the roster collapse regenerated the whole coord
+  # surface — during the era the generated diff is confined to the collapse's
+  # own surfaces (exact enumeration, never a blanket allow); outside it the
+  # strict boards-mirror confinement stands.
+  C04_GEN_ALLOW=(
+    .opencode/agents/agent-board-coord.md .opencode/agents/agent-variant-coord.md
+    .opencode/agents/agent-board.md .opencode/agents/agent-card-reconcile.md
+    .opencode/agents/agent-explore.md
+    .opencode/agents/agent-coord-local.md .opencode/agents/agent-coord-pr.md
+    .opencode/commands/pipeline.md .opencode/commands/pipeline-pr.md
+    .opencode/commands/pipeline-resume.md .opencode/commands/pipeline-resume-pr.md
+    .opencode/commands/pipeline-boards.md .opencode/commands/pipeline-boards-pr.md
+    .opencode/commands/pipeline-boards-hourly.md
+    .opencode/plugin/card-runner/core.ts .opencode/plugin/card-runner/compaction.ts
+    .opencode/skills/agents-sync/references/permissions.md
+    .opencode/skills/agents-sync/references/pipeline-overview.md
+    .opencode/skills/agents-sync/references/syncing-to-other-repos.md
+    .opencode/skills/boards/SKILL.md
+    .opencode/skills/pipeline-conventions/SKILL.md
+    .opencode/skills/pipeline-models/SKILL.md
+    .opencode/skills/pipeline-push-pr/SKILL.md
+    .opencode/skills/pipeline-role-coord/SKILL.md
+    .opencode/skills/pipeline-role-plan/SKILL.md
+    .opencode/skills/pipeline-role-research/SKILL.md
+    AGENTS.md
+  )
+  c04_era_gen=0
+  if [ ! -f .rulesync/subagents/agent-coord-local.md ] \
+     && [ ! -f .rulesync/subagents/agent-coord-pr.md ] \
+     && [ ! -f .rulesync/subagents/agent-board-coord-local.md ] \
+     && [ ! -f .rulesync/subagents/agent-board-coord-pr.md ] \
+     && [ -f .rulesync/subagents/agent-board-coord.md ] \
+     && [ -f .rulesync/subagents/agent-variant-coord.md ]; then c04_era_gen=1; fi
   while IFS= read -r p; do
     [ -n "$p" ] || continue
-    if [ "$p" = ".opencode/skills/boards/SKILL.md" ]; then continue; fi
-    # AD-376 batch era: the card-runner plugin is C06's chunk surface (the
-    # guard predates the batch — it never fenced .opencode/plugin/**, whose
-    # changes ride the chunk that owns them).
-    case "$p" in .opencode/plugin/card-runner/*) continue ;; esac
-    src=$(source_of "$p")
-    if git diff --quiet "$BASE" -- "$src" || ! batch_added_gate "$src"; then
-      fail "t4[C01 AC5]: generated diff escapes the boards mirror: $p (source $src carries no diff or no batch sanction)"
+    if [ "$c04_era_gen" = 1 ]; then
+      in_allow=0
+      for w in "${C04_GEN_ALLOW[@]}"; do [ "$p" = "$w" ] && in_allow=1; done
+      [ "$in_allow" = 1 ] \
+        || fail "t4[C01 AC5; AD-386 C04]: generated diff escapes the roster-collapse surface: $p"
+    else
+      [ "$p" = ".opencode/skills/boards/SKILL.md" ] \
+        || fail "t4[C01 AC5]: generated diff escapes the boards mirror: $p"
     fi
   done < <(git diff --name-only "$BASE" -- .opencode/ AGENTS.md)
   ok "t4[C01 AC4/AC5/AC6]: guard list diff-clean, Destination line byte-identical, parity, regen hygiene, generated diff confined"
