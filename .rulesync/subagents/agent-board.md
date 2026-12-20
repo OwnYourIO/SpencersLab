@@ -59,11 +59,25 @@ opencode:
     - action: execute
       resource: '*'
       effect: allow
-    # OQ7 (user-confirmed 2026-10-27): dev-boards* is the ONLY MCP grant — no
-    # admin-tier WeKan fallback. MCP tool ids keep the server name's hyphen
-    # spelling; an underscore respelling matches nothing and dies silently
-    # behind the deny-all (lesson 9deea82db).
+    # OQ7 (user-confirmed 2026-10-27): dev-boards* is the board MCP grant —
+    # no admin-tier WeKan fallback. MCP tool ids keep the server name's
+    # hyphen spelling; an underscore respelling matches nothing and dies
+    # silently behind the deny-all (lesson 9deea82db).
     - action: dev-boards*
+      resource: '*'
+      effect: allow
+    # AD-388 (owner directive 2026-12-20): the gptr-mcp grant — SPECIFIC
+    # dev-gptr-mcp*, the owner-named server, never the broad dev*: the
+    # narrow dev-boards scoping (D21 law) holds for every other dev-*
+    # server.
+    - action: dev-gptr-mcp*
+      resource: '*'
+      effect: allow
+    # readonly-* tier wildcard (AD-388, owner directive 2026-12-20: give
+    # agent-board the readonly-* tier — readonly-dev-kubernetes and
+    # siblings; new to this agent, whose only prior MCP grant was
+    # dev-boards). admin-* stays denied by the baseline.
+    - action: readonly*
       resource: '*'
       effect: allow
     # AD-351 C03 (Q5): the read-only registry read — the pre-spawn re-check's

@@ -227,7 +227,7 @@ container images (`containers/`). **ArgoCD applies everything — never
   `/pipeline` commands (`/pipeline-pr` for push-for-remote-build/test runs).
 - `agent-board` (`.agents/agents/agent-board.md`) — WeKan board intake
   assistant: card ops, board-context collection, board reads and light
-  planning through the `dev-boards` MCP surface (its only MCP grant, no
+  planning through the `dev-boards` MCP surface (plus `dev-gptr-mcp*` and the `readonly*` tier, owner directive 2026-12-20, no
   admin-tier WeKan fallback); runs the four intake gates before a card is
   submitted and may offer an `agent-explore`/`agent-research` round (its
   only two subagent rows, offered never auto-launched); applies the boards

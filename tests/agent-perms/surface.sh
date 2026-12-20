@@ -3934,13 +3934,16 @@ fi
 # --- A27 [AD-296 C11]: agent-board's intake-assistant census -------------------------------
 # The repurposing lands TWO subagent allow rows (agent-explore + agent-research,
 # the delegation law's sanctioned pair) on an otherwise unchanged narrow
-# surface: dev-boards* the only MCP grant, edit containment unchanged, and NO
-# git row at all (A25's directory-derived carrier set must keep excluding it —
-# it has no shell beyond its one ls * read).
+# surface: edit containment unchanged, and NO git row at all (A25's
+# directory-derived carrier set must keep excluding it — it has no shell
+# beyond its one ls * read).
+# Owner directive 2026-12-20 (dated): the MCP census grew from dev-boards*
+# to dev-boards* + dev-gptr-mcp* + readonly* — the hyphen-spelling law and
+# the no-fallback stance stand; only the census literal moves.
 if want a27; then
   for f in ".rulesync/subagents/agent-board.md" ".opencode/agents/agent-board.md"; do
     [ -f "$f" ] || fail "A27[AD-296 C11]: $f missing (harness fault)"
-    python3 - "$f" <<'PY' || fail "A27[AD-296 C11]: $f does not carry the intake-assistant census (regression: exactly TWO subagent allows — agent-explore + agent-research, no third; dev-boards* the only MCP grant in the hyphen spelling; edit stays denied outside charts/wekan/rules/**; zero git rows — the floor-parity carrier set keeps excluding it; not a coordinator)"
+    python3 - "$f" <<'PY' || fail "A27[AD-296 C11]: $f does not carry the intake-assistant census (regression: exactly TWO subagent allows — agent-explore + agent-research, no third; the MCP census is dev-boards* + dev-gptr-mcp* + readonly* per the owner directive 2026-12-20, hyphen spelling, no fallback; edit stays denied outside charts/wekan/rules/**; zero git rows — the floor-parity carrier set keeps excluding it; not a coordinator)"
 import re, sys, yaml
 def perms(path):
     m = re.match(r"^---\n(.*?)\n---\n", open(path, encoding="utf8").read(), re.S)
@@ -3959,8 +3962,10 @@ if not any(r.get("action") == "subagent" and r.get("resource") == "*" and r.get(
 mcp = sorted(str(r.get("action")) for r in rows
              if str(r.get("action", "")).startswith("dev") or str(r.get("action", "")).startswith("admin")
              or str(r.get("action", "")).startswith("readonly") or str(r.get("action", "")).startswith("global"))
-if mcp != ["dev-boards*"]:
-    errs.append(f"MCP grants are {mcp}, want exactly ['dev-boards*'] (the hyphen-spelling law, no fallback)")
+# Owner directive 2026-12-20 (dated): the census is dev-boards* +
+# dev-gptr-mcp* + readonly* — the hyphen-spelling law, no fallback.
+if mcp != ["dev-boards*", "dev-gptr-mcp*", "readonly*"]:
+    errs.append(f"MCP grants are {mcp}, want exactly ['dev-boards*', 'dev-gptr-mcp*', 'readonly*'] (the hyphen-spelling law, no fallback)")
 edits = [(str(r.get("resource")), r.get("effect")) for r in rows if r.get("action") == "edit"]
 if ("*", "deny") not in edits or ("charts/wekan/rules/**", "allow") not in edits:
     errs.append(f"edit containment moved: {edits}")

@@ -62,6 +62,12 @@ permissions:
   - action: dev-boards*
     resource: '*'
     effect: allow
+  - action: dev-gptr-mcp*
+    resource: '*'
+    effect: allow
+  - action: readonly*
+    resource: '*'
+    effect: allow
   - action: pipeline_status
     resource: '*'
     effect: allow
