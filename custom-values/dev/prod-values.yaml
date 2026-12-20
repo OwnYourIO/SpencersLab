@@ -35,7 +35,9 @@ bitwardenIds:
   wekan-mcp: d8e2b2ca-792d-4e0a-86ae-b4ed0122c21a
   # gpt-researcher-llm-key — the ai-router virtual key (Bitwarden LOGIN
   # item, built-in password field). Owner-minted item id (D-P48, AD-388
-  # Q4), supplied by the owner on 2026-12-19.
+  # Q4), supplied by the owner on 2026-12-19. Root copy only reaches
+  # dev-appset children; the path the dev-gpt-researcher Application
+  # actually reads is the gpt-researcher: slice below (AD-388 slice fix).
   gpt-researcher-llm-key: 459f86be-79a5-491a-80d7-b526002b1aaa
 
   # Read-scoped PAT for the dev forgejo MCP server (owner ruling OQ-5: a separate
@@ -108,6 +110,18 @@ forgejo-runner-dev:
     # The infra runner's item (dev-forgejo-prod-runner) was un-wired from dev by
     # user decision 2026-10-25 — the item stays in the vault for the pending
     # relocation (DECISIONS 2026-10-25), so it gets no dev slot.
+
+# AD-388 slice fix: appset-charts.yaml builds each per-chart app's values as
+# `merge $extraValues (index $.Values $appName)` — only shared-storage/
+# subDomain plus THIS app's top-level slice — so the root bitwardenIds map
+# above never reaches the dev-gpt-researcher Application, and its chart
+# sentinel would render unresolved. The coder slice (above) is the
+# precedent: per-app UUIDs live in the app's own slice. The root copy is
+# kept because the sentinel-parity test (charts/gpt-researcher/tests)
+# keys on it.
+gpt-researcher:
+  bitwardenIds:
+    gpt-researcher-llm-key: 459f86be-79a5-491a-80d7-b526002b1aaa
 
 home-assistant:
   # C10 owner delta (2026-11-01): dev's dedicated HA credentials. The owner

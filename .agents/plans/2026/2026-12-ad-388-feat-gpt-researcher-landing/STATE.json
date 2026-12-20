@@ -8,7 +8,8 @@
   "pr_list": [
     { "n": 476, "branch": "ad-388-feat-gpt-researcher-landing", "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/476", "opened_by": "agent-test", "state": "MERGED (owner, 2026-12-20)" },
     { "n": 491, "branch": "ad-388-fix-gpt-researcher-key-store", "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/491", "opened_by": "agent-test", "state": "MERGED (owner, 2026-12-20T15:30:31Z) — bitwarden-login/password repin" },
-    { "n": 496, "branch": "ad-388-fix-gpt-researcher-imgpins", "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/496", "opened_by": "agent-dev", "state": "open — image repin to forge registry (26.12.4/26.12.5, registry-proven form) + test-literal repair riding; CI green on head; merge human-owned" }
+    { "n": 496, "branch": "ad-388-fix-gpt-researcher-imgpins", "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/496", "opened_by": "agent-dev", "state": "MERGED (owner, 2026-12-20) — forge-registry image repin (26.12.4/26.12.5)" },
+    { "n": 497, "branch": "ad-388-fix-gpt-researcher-key-slice", "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/497", "opened_by": "agent-dev", "state": "open — gpt-researcher slice carries bitwardenIds (the charts-appset slice law; root map never reached per-chart apps); CI green on head 3e0d0e97b; merge human-owned" }
   ],
   "kickoff": {
     "slug": "ad-388-feat-gpt-researcher-landing",
