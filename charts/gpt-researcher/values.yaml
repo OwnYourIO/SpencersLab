@@ -24,8 +24,9 @@ domain: OVERRIDE_VIA_APPSET
 clusterName: OVERRIDE_VIA_APPSET
 
 bitwardenIds:
-  # ai-router virtual key (bitwarden-fields `api_key`); the item is an
-  # owner-side mint (D-P48) — sentinel resolves via custom-values/dev.
+  # ai-router virtual key (Bitwarden LOGIN item, built-in password field);
+  # the item is an owner-side mint (D-P48) — sentinel resolves via
+  # custom-values/dev.
   gpt-researcher-llm-key: OVERRIDE_VIA_CUSTOM_VALUES
 
 app-template:

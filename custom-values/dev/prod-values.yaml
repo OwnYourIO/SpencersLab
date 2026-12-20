@@ -33,9 +33,9 @@ bitwardenIds:
   # login, WITH_API=true); the user must populate/verify the item — the
   # boards pod fails fast on an empty URI (visible by design).
   wekan-mcp: d8e2b2ca-792d-4e0a-86ae-b4ed0122c21a
-  # gpt-researcher-llm-key — the ai-router virtual key (bitwarden-fields
-  # api_key). Owner-minted item id (D-P48, AD-388 Q4), supplied by the
-  # owner on 2026-12-19.
+  # gpt-researcher-llm-key — the ai-router virtual key (Bitwarden LOGIN
+  # item, built-in password field). Owner-minted item id (D-P48, AD-388
+  # Q4), supplied by the owner on 2026-12-19.
   gpt-researcher-llm-key: 459f86be-79a5-491a-80d7-b526002b1aaa
 
   # Read-scoped PAT for the dev forgejo MCP server (owner ruling OQ-5: a separate

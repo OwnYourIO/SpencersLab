@@ -6,7 +6,8 @@
   "current_wave": 1,
   "updated_at": "2026-12-19T18:32:00-07:00",
   "pr_list": [
-    { "n": 476, "branch": "ad-388-feat-gpt-researcher-landing", "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/476", "opened_by": "agent-test", "state": "open" }
+    { "n": 476, "branch": "ad-388-feat-gpt-researcher-landing", "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/476", "opened_by": "agent-test", "state": "MERGED (owner, 2026-12-20)" },
+    { "n": 491, "branch": "ad-388-fix-gpt-researcher-key-store", "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/491", "opened_by": "agent-test", "state": "open — post-deploy key-seat fix (bitwarden-login/password repin + seat-test repair); CI green on head 1015e680c; merge human-owned" }
   ],
   "kickoff": {
     "slug": "ad-388-feat-gpt-researcher-landing",

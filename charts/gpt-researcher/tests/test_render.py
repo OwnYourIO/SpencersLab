@@ -177,8 +177,13 @@ def test_key_externalsecret_seat():
     assert KEY_UUID in yaml.safe_dump(es), (
         "ExternalSecret does not resolve the --set bitwardenIds UUID")
     assert es["spec"].get("deletionPolicy") == "Delete"
-    # The item's api_key field is the source (bitwarden-fields per Q4).
-    assert "api_key" in yaml.safe_dump(es)
+    # Owner-direct 2026-12-20: the key comes from the item's built-in
+    # password field via the bitwarden-login store — the pre-ruling
+    # bitwarden-fields/api_key shape was wrong (DECISIONS 2026-12-20).
+    dump = yaml.safe_dump(es)
+    assert "bitwarden-login" in dump
+    assert "password" in dump
+    assert "bitwarden-fields" not in dump
 
 
 def test_backend_api_key_comes_from_externalsecret_target():
