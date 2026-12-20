@@ -78,6 +78,14 @@ cert-manager:
 
 argo-cd:
   fullnameOverride: "argocd"
+  # The 10.20.x redis-secret-init hook job races its own SA creation on k3s
+  # (token projection lags the pre-upgrade hook; the first attempt dies with
+  # "no configuration has been provided"). The argocd-redis secret is already
+  # seeded on every cluster — the job's first-password seeding is moot — so
+  # it is off fleet-wide (owner direction 2026-12-20, after the dev cutover
+  # sync hit it). Re-enable only with a root cause for the race.
+  redisSecretInit:
+    enabled: false
   server:
     authMode: sso
     sso:
