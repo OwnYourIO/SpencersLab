@@ -2,18 +2,19 @@
 // race and the reload command — the setup-wired surface over injected
 // seams. Star shape: this leg imports the core leg only, never a
 // sibling leg.
-import { CANONICAL_HEADER, DEFAULT_ENABLED, FETCH_TIMEOUT_MS, MCP_SERVER_KEY, isBoardCoordAgent } from "./core.ts";
+import { CANONICAL_HEADER, DEFAULT_ENABLED, FETCH_TIMEOUT_MS, MCP_SERVER_KEY, isBoardCoordAgent, isEveryMessageBoardAgent } from "./core.ts";
 
-// AD-381 C06 (owner ruling Q9): the every-message block. The once-mark's
-// SUPPRESSION leg is dead for board-coord-class agents — the expanded block
-// rides EVERY prompt — while the mark keeps its other duties: the
-// header-scan belt (mark-without-inject, below) and the write-before-fetch
-// record. The last-good cache is the degrade-to-last-good carrier: a failed
-// or over-budget fetch on a later prompt injects the last successfully
+// Owner ruling 2026-12-20 (scoped fix over AD-381 C06's every-message law):
+// the injection policy SPLITS by agent — agent-card-reconcile keeps the
+// every-message block (the reconciler decides on every tick), the rest of
+// the roster goes back to first-prompt-only via the once-mark's
+// suppression leg. The mark's other duties are unchanged for BOTH classes:
+// the header-scan belt (mark-without-inject, below) and the
+// write-before-fetch record. The last-good cache is the degrade-to-last-
+// good carrier: a failed or over-budget fetch injects the last successfully
 // fetched block, never an empty or blocking prompt (a throwing prompt hook
 // blocks admission outright). The cache is process-local (module scope) and
-// capped — the mark is no longer a suppression state for injection (Q9),
-// only for the record duties above.
+// capped.
 const LAST_GOOD_CAP = 64;
 const lastGoodBlocks = new Map<string, string>();
 
@@ -45,8 +46,8 @@ function oneLine(value: any): string {
 // id, log is the degrade line, fetchTimeoutMs overrides the admission budget
 // (tests), once is the C03 filesystem mark adapter { write, read } — NO
 // in-memory fallback: a missing once degrades with one line and does not
-// inject (the adapter stays the wiring gate + record surface; since AD-381
-// C06 the mark no longer gates injection — Q9 killed its suppression leg).
+// inject (the mark is the wiring gate + the first-prompt class's suppression
+// state; the every-message class skips the read, per the 2026-12-20 ruling).
 export function createPromptHandler(deps: any, opts: any = {}) {
   const enabled = opts?.enabled ?? DEFAULT_ENABLED;
   const safeLog = (message: string): void => {
@@ -72,6 +73,8 @@ export function createPromptHandler(deps: any, opts: any = {}) {
       const agent =
         typeof event?.agent === "string" ? event.agent : await deps.getAgent(sessionID);
       if (!isBoardCoordAgent(agent)) return;
+      // Owner ruling 2026-12-20: every-message is the reconciler's alone.
+      const everyMessage = isEveryMessageBoardAgent(agent);
 
       const once = deps.once;
       if (!once || typeof once.write !== "function" || typeof once.read !== "function") {
@@ -91,12 +94,16 @@ export function createPromptHandler(deps: any, opts: any = {}) {
         return;
       }
 
-      // Write BEFORE fetch (the mark's record duty survives Q9 even though
-      // its suppression leg died): a failed or hanging attempt still consumes
-      // the mark. AD-381 C06: there is NO suppression read here any more —
-      // the expanded block rides every prompt for this class (owner ruling
-      // Q9), so each prompt pays the fetch budget by design, and the
-      // degrade-to-last-good cache below is what keeps a degraded run cheap.
+      // First-prompt-only class: a marked session suppresses (the mark is
+      // the ONLY suppression state; the every-message class skips the read).
+      if (!everyMessage) {
+        const seen = await once.read(sessionID);
+        if (seen !== null) return;
+      }
+
+      // Write BEFORE fetch: a failed or hanging attempt still consumes the
+      // mark's record duty (header-scan belt, first-prompt suppression for
+      // the non-every-message class).
       await once.write(sessionID);
       let block: string | null = null;
       try {

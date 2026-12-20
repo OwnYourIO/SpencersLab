@@ -622,17 +622,17 @@ describe("b1: setup registers exactly one prompt hook; the agent filter is exact
   });
 });
 
-// --- b2: cross-INSTANCE behavior for board-coord agents — REWIRED by AD-381 --
-// The once-mark's SUPPRESSION leg dies with the Q9 ruling (owner 2026-12-19:
-// the FULL expanded block rides EVERY message for board-coord-class agents —
-// "the once-mark no longer suppresses it for these agents, keeps its other
-// duties"). The arm's two-instance shape survives with its assertion inverted:
-// a fresh handler instance (the other server process) must ALSO inject on its
-// own prompt — there is no cross-instance suppression state left for this
-// class. The mark's remaining duties (header-scan belt b4, write-before-fetch
-// b3, reload path) stay pinned by their own arms.
-describe("b2: a FRESH handler instance still injects for board-coord agents (AD-381 rewire of the cross-instance arm)", () => {
-  it("the two-process shape injects on BOTH instances' prompts (every-message law — no cross-instance suppression)", async () => {
+// --- b2: cross-INSTANCE behavior for board-coord agents — RE-SPLIT by the ----
+// 2026-12-20 owner ruling (scoped fix over AD-381 C06): the every-message
+// block is for agent-card-reconcile ONLY; the rest of the roster is
+// first-prompt-only again, so the once-mark's suppression leg revives and
+// the arm's two-instance shape returns: a fresh handler instance (the other
+// server process) must NOT re-inject — the filesystem mark is the shared
+// suppression state. The every-message arm for the reconciler rides the
+// ad381 block; the mark's other duties (header-scan belt b4,
+// write-before-fetch b3, reload path) stay pinned by their own arms.
+describe("b2: a FRESH handler instance does NOT re-inject for first-prompt-only board-coord agents (2026-12-20 re-split of the cross-instance arm)", () => {
+  it("the two-process shape suppresses the second instance's prompt (once-mark suppression law, cross-instance)", async () => {
     const o = await makeOnceEnv();
     const a = fakeHandlerDeps({ agent: "agent-board-coord", once: o.once });
     const b = fakeHandlerDeps({ agent: "agent-board-coord", once: o.once }); // same runtimeDir, fresh instance
@@ -644,24 +644,27 @@ describe("b2: a FRESH handler instance still injects for board-coord agents (AD-
     assert.ok(first.prompt.text.startsWith("run the hourly board gate"), "append must keep the original prompt a byte-exact prefix");
     const second = coordEvent("ses_b2", "msg_2");
     assert.equal(await runHandler(hb, second), null);
-    assert.ok(second.prompt.text.endsWith(`\n\n${EXPECTED_BLOCK}`),
-      "a follow-up served by a FRESH instance (the other server process) ALSO injects — the once-mark's suppression leg died with AD-381's Q9 ruling (every-message block for board-coord-class agents)");
+    assert.equal(second.prompt.text, "run the hourly board gate",
+      "a follow-up served by a FRESH instance (the other server process) is SUPPRESSED — first-prompt-only class: the once-mark's suppression leg is the injection gate (owner ruling 2026-12-20; the every-message law is the reconciler's alone)");
+    assert.equal(b.calls.resolve.length, 0, "the suppressed follow-up pays no fetch budget");
     await o.cleanup();
   });
 });
 
-// --- ad381: the every-message expanded block (AD-376 C06, owner ruling Q9) --
-// The FULL expanded board context rides EVERY prompt for board-coord-class
-// agents: sessions:/prs: compact sections inside the trimming law (one line
-// per item, per-section caps with a single `+N more` overflow line, whole-
-// block byte budget, per-section degrade — a failed leg renders one
-// `unavailable` line, never a raise, never a blocking or empty prompt).
-// Designed-red until C06 dev lands; the roster arm is designed-red until
-// C04 (agent-dep-coord) + the AD-386 survivors land their shared pins.
-describe("ad381: every-message injection, degrade-to-last-good, the trimming law (C06 AC2/AC3)", () => {
-  it("a second prompt in the SAME session also injects (the once-mark no longer suppresses for board-coord-class agents)", async () => {
+// --- ad381: the expanded block + the 2026-12-20 per-agent injection split ---
+// The FULL expanded board context rides EVERY prompt for the every-message
+// class (agent-card-reconcile ONLY, owner ruling 2026-12-20 — AD-381 C06's
+// scope narrowed from the whole roster); every other in-scope agent is
+// FIRST-PROMPT-ONLY via the once-mark's suppression leg (b2 pins the
+// cross-instance shape). sessions:/prs: compact sections inside the
+// trimming law (one line per item, per-section caps with a single
+// `+N more` overflow line, whole-block byte budget, per-section degrade —
+// a failed leg renders one `unavailable` line, never a raise, never a
+// blocking or empty prompt) are unchanged for both classes.
+describe("ad381: reconciler every-message, board-coord first-prompt-only, degrade-to-last-good, the trimming law (C06 AC2/AC3 + 2026-12-20 split)", () => {
+  it("a second prompt in the SAME agent-card-reconcile session also injects (the every-message law is the reconciler's alone)", async () => {
     const o = await makeOnceEnv();
-    const { deps, calls } = fakeHandlerDeps({ agent: "agent-board-coord", once: o.once });
+    const { deps, calls } = fakeHandlerDeps({ agent: "agent-card-reconcile", once: o.once });
     const h = seam("createPromptHandler")(deps, { enabled: true });
     const first = coordEvent("ses_ad1", "msg_1");
     assert.equal(await runHandler(h, first), null);
@@ -669,16 +672,31 @@ describe("ad381: every-message injection, degrade-to-last-good, the trimming law
     const second = coordEvent("ses_ad1", "msg_2");
     assert.equal(await runHandler(h, second), null);
     assert.ok(second.prompt.text.endsWith(`\n\n${EXPECTED_BLOCK}`),
-      "the follow-up ALSO injects — Q9: the expanded block rides every message (designed red before C06 dev)");
+      "the follow-up ALSO injects — the reconciler is the every-message class (owner ruling 2026-12-20 narrowing AD-381 C06's scope)");
     assert.ok(calls.resolve.length >= 2, "every-message means per-prompt fetch (the 8 s budget races each leg; a hung leg never blocks admission)");
     await o.cleanup();
   });
 
-  it("a failed fetch on a later prompt injects the LAST-GOOD block, never an empty or blocking prompt (degrade-to-last-good)", async () => {
+  it("a second prompt in the SAME agent-board-coord session does NOT inject (first-prompt-only, gated by the once-mark suppression leg)", async () => {
+    const o = await makeOnceEnv();
+    const { deps, calls } = fakeHandlerDeps({ agent: "agent-board-coord", once: o.once });
+    const h = seam("createPromptHandler")(deps, { enabled: true });
+    const first = coordEvent("ses_ad1f", "msg_1");
+    assert.equal(await runHandler(h, first), null);
+    assert.ok(first.prompt.text.endsWith(`\n\n${EXPECTED_BLOCK}`), "first prompt injects");
+    const second = coordEvent("ses_ad1f", "msg_2");
+    assert.equal(await runHandler(h, second), null);
+    assert.equal(second.prompt.text, "run the hourly board gate",
+      "the follow-up is SUPPRESSED — the mark's suppression leg is the injection gate for the first-prompt-only class (owner ruling 2026-12-20)");
+    assert.equal(calls.resolve.length, 1, "the suppressed follow-up pays no fetch budget");
+    await o.cleanup();
+  });
+
+  it("a failed fetch on a later every-message prompt injects the LAST-GOOD block, never an empty or blocking prompt (degrade-to-last-good)", async () => {
     const o = await makeOnceEnv();
     let n = 0;
     const deps: Record<string, any> = {
-      getAgent: async () => "agent-board-coord",
+      getAgent: async () => "agent-card-reconcile",
       resolve: async () => {
         n++;
         if (n > 1) throw new Error("board fetch failed");
@@ -693,7 +711,7 @@ describe("ad381: every-message injection, degrade-to-last-good, the trimming law
     const second = coordEvent("ses_ad2", "msg_2");
     assert.equal(await runHandler(h, second), null, "a failed fetch never throws the prompt (a throwing hook blocks admission)");
     assert.ok(second.prompt.text.endsWith(`\n\n${EXPECTED_BLOCK}`),
-      "the second prompt carries the last successfully-fetched block — degrade-to-last-good, never empty (designed red before C06 dev)");
+      "the second prompt carries the last successfully-fetched block — degrade-to-last-good, never empty");
     await o.cleanup();
   });
 
@@ -770,8 +788,8 @@ describe("b4: a prompt already carrying the canonical header is marked WITHOUT i
     assert.equal(typeof mark, "number", "the header scan MARKS the prompt without injecting — a follow-up in the same session is then suppressed by the mark");
     const follow = coordEvent("ses_b4", "msg_2");
     assert.equal(await runHandler(h, follow), null);
-    assert.ok(follow.prompt.text.endsWith(`\n\n${EXPECTED_BLOCK}`),
-      "the follow-up AFTER a marked brief-carried spawn injects — the once-mark's suppression leg died with AD-381's Q9 ruling (every-message block for board-coord-class agents); the header scan's mark-without-inject belt stands for the brief-carrying prompt itself");
+    assert.equal(follow.prompt.text, "run the hourly board gate",
+      "the follow-up AFTER a marked brief-carried spawn is SUPPRESSED — the header scan's mark-without-inject belt wrote the mark, and the first-prompt-only class gates injection on it (owner ruling 2026-12-20; the every-message reconciler class would still inject here)");
     await o.cleanup();
   });
 });

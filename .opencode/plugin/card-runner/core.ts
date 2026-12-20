@@ -423,8 +423,8 @@ export const BOARD_COORD_AGENTS = [
   // AD-376 C04 (owner ruling Q11): the solo dependency-lane coordinator is a
   // board-coord-class agent — its dep cards are BOARD cards (Q5).
   "agent-dep-coord",
-  // cf-140 C06: a reconciler tick is board-decision context, so its first
-  // prompt may ride the block (the hook mark suppresses repeats).
+  // cf-140 C06: a reconciler tick is board-decision context; the
+  // 2026-12-20 ruling makes it the only every-message agent (below).
   "agent-card-reconcile",
 ];
 
@@ -433,3 +433,8 @@ export function isBoardCoordAgent(agent: unknown): boolean {
   // C06 widener would be unreachable.
   return BOARD_COORD_AGENTS.includes(agent as string);
 }
+
+// Owner ruling 2026-12-20 (scoped fix over AD-381 C06): every-message injection is the reconciler's ALONE; the rest stays first-prompt-only.
+export const EVERY_MESSAGE_BOARD_AGENTS = ["agent-card-reconcile"];
+export const isEveryMessageBoardAgent = (agent: unknown): boolean =>
+  EVERY_MESSAGE_BOARD_AGENTS.includes(agent as string);

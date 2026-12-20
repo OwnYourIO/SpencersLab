@@ -157,7 +157,7 @@
 
 import fsp from "node:fs/promises";
 import { join } from "node:path";
-import { MCP_SERVER_KEY, appendAudit, readConfig, readOnceMark, resolveRoot, sweepOnceMarks, writeOnceMark, BOARD_COORD_AGENTS, BOARD_TITLE, DEFAULT_ENABLED, DEFAULT_QUESTION_DEDUPE_WINDOW_MS, DEFAULT_QUESTION_WINDOW_MS, FETCH_TIMEOUT_MS, SWIMLANE_TITLE, isBoardCoordAgent } from "./core.ts";
+import { MCP_SERVER_KEY, appendAudit, readConfig, readOnceMark, resolveRoot, sweepOnceMarks, writeOnceMark, BOARD_COORD_AGENTS, BOARD_TITLE, DEFAULT_ENABLED, DEFAULT_QUESTION_DEDUPE_WINDOW_MS, DEFAULT_QUESTION_WINDOW_MS, EVERY_MESSAGE_BOARD_AGENTS, FETCH_TIMEOUT_MS, SWIMLANE_TITLE, isBoardCoordAgent, isEveryMessageBoardAgent } from "./core.ts";
 import { formatBlock, makeCallTool, parseSseData, renderExpandedSections, resolveBoardContext, resolveMcpUrl, unwrapToolResult } from "./block-fetch.ts";
 import { buildReloadCommand, createPromptHandler } from "./block-hook.ts";
 import { clearQuestionRecord, handleFormCreated, readQuestionRecord, recordQuestionAsk } from "./question.ts";
@@ -524,6 +524,8 @@ export default Object.assign(plugin, {
   appendAudit,
   BOARD_COORD_AGENTS,
   isBoardCoordAgent,
+  EVERY_MESSAGE_BOARD_AGENTS,
+  isEveryMessageBoardAgent,
   formatBlock,
   resolveBoardContext,
   // AD-381 C06 (Q9): the expanded sessions:/prs: section renderer — the
@@ -613,7 +615,7 @@ export default Object.assign(plugin, {
   alertDeadRuns,
 });
 
-export { BOARD_COORD_AGENTS, DEFAULT_ENABLED, DEFAULT_QUESTION_DEDUPE_WINDOW_MS, DEFAULT_QUESTION_WINDOW_MS, EVENTS_FILE, FETCH_TIMEOUT_MS, RUNTIME_DIR, appendAudit, isBoardCoordAgent, readConfig, readOnceMark, resolveRoot, sweepOnceMarks, writeOnceMark } from "./core.ts";
+export { BOARD_COORD_AGENTS, DEFAULT_ENABLED, DEFAULT_QUESTION_DEDUPE_WINDOW_MS, DEFAULT_QUESTION_WINDOW_MS, EVENTS_FILE, EVERY_MESSAGE_BOARD_AGENTS, FETCH_TIMEOUT_MS, RUNTIME_DIR, appendAudit, isBoardCoordAgent, isEveryMessageBoardAgent, readConfig, readOnceMark, resolveRoot, sweepOnceMarks, writeOnceMark } from "./core.ts";
 // C21 minor-4 (2026-11-26 record): the two config interfaces were silently
 // dropped from the barrel surface at the split (zero consumers, inert) —
 // restored here so the re-export surface stays complete. Type-only (erasable
