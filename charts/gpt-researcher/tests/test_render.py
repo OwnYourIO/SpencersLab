@@ -35,8 +35,11 @@ RELEASE_NAME = "dev-gpt-researcher"
 KEY_UUID = "test-uuid-llm-key"
 FAST_LLM = "openai:qwen3.8-flash-next-radiance-tp1"
 SMART_LLM = "openai:swift-qwen4-35b-radiance-tp2"
-BACKEND_TAG = "2026.12.4"
-FRONTEND_TAG = "2026.12.5"
+# Owner-direct 2026-12-20 (DECISIONS): ghcr calendar tags are absent — the
+# forge registry is the fleet's own output — so the pins are the registry-
+# proven yy.mm.N form on git.spencerslab.com/curatedforest.
+BACKEND_TAG = "26.12.4"
+FRONTEND_TAG = "26.12.5"
 
 pytestmark = pytest.mark.skipif(
     shutil.which("helm") is None or not list(CHART_DIR.glob("charts/app-template-*.tgz")),
@@ -212,16 +215,18 @@ def test_tier_roster_is_ad382_mapping():
 
 
 def test_images_are_calendar_tag_pins():
-    # C01 AC2: both images pinned to their newest immutable calendar tags
-    # (the git-tag ledger's newest peels at authoring time), not the
-    # rolling :main.
+    # C01 AC2: both images pinned to their newest immutable calendar tags,
+    # not the rolling :main. Owner-direct 2026-12-20 (DECISIONS): the pins
+    # live on the forge registry — ghcr calendar tags are absent — in the
+    # registry-proven yy.mm.N form.
     docs = helm_template()
     deps = [d for d in docs if d.get("kind") == "Deployment"]
     containers = {c["name"]: c
                   for c in deps[0]["spec"]["template"]["spec"]["containers"]}
-    assert containers["backend"]["image"] == f"ghcr.io/ownyourio/gpt-researcher:{BACKEND_TAG}"
+    assert containers["backend"]["image"] == (
+        f"git.spencerslab.com/curatedforest/gpt-researcher:{BACKEND_TAG}")
     assert containers["frontend"]["image"] == (
-        f"ghcr.io/ownyourio/gpt-researcher-frontend:{FRONTEND_TAG}")
+        f"git.spencerslab.com/curatedforest/gpt-researcher-frontend:{FRONTEND_TAG}")
 
 
 def test_outputs_volume_consumes_research_pvc():

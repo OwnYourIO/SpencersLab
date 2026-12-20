@@ -38,10 +38,16 @@ app-template:
       containers:
         backend:
           image:
-            repository: ghcr.io/ownyourio/gpt-researcher
-            # Immutable calendar pin (newest ledger peel at authoring time);
-            # renovate's ghcr.io/ownyourio custom-versioning row owns bumps.
-            tag: 2026.12.4
+            repository: git.spencerslab.com/curatedforest/gpt-researcher
+            # Owner ruling 2026-12-20 (AD-388): the ghcr calendar tags never
+            # published (2026.12.4 probe 404 → ImagePullBackOff), so the pin
+            # points at the fleet's own forge registry. Registry form is
+            # yy.mm.N — the ledger line containers/gpt-researcher/2026.12.4
+            # is the same stamp read two ways and only this form is pullable
+            # (build-containers.yaml); tag verified on the registry's
+            # tags/list 2026-12-20. No renovate docker rule covers
+            # curatedforest/* — bumps are a manual ledger read.
+            tag: 26.12.4
           env:
             TZ: Etc/UTC
             LOGGING_LEVEL: INFO
@@ -125,8 +131,11 @@ app-template:
         frontend:
           dependsOn: backend
           image:
-            repository: ghcr.io/ownyourio/gpt-researcher-frontend
-            tag: 2026.12.5
+            repository: git.spencerslab.com/curatedforest/gpt-researcher-frontend
+            # Same 2026-12-20 repin as the backend (ghcr calendar tags
+            # absent); registry form yy.mm.N, tag verified on the registry's
+            # tags/list.
+            tag: 26.12.5
           env:
             TZ: Etc/UTC
             NEXT_TELEMETRY_DISABLED: "1"
