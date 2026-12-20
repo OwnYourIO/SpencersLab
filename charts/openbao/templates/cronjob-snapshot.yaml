@@ -92,6 +92,13 @@ spec:
             app.kubernetes.io/instance: {{ .Release.Name }}
             app.kubernetes.io/component: snapshot
         spec:
+          # OnFailure, because backoffLimit: 2 is this job's retry budget: the
+          # script fetches a fresh auth token every attempt, so an in-place
+          # container restart is a full retry that keeps the mounts attached —
+          # transient API hiccups recover without re-scheduling a pod, while a
+          # persistent failure still exhausts the budget and fails the Job with
+          # its log (failedJobsHistoryLimit keeps it readable).
+          restartPolicy: OnFailure
           serviceAccountName: openbao-snapshot
           securityContext:
             runAsNonRoot: true

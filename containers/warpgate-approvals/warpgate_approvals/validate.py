@@ -41,14 +41,15 @@ def request_id_or_none(prefix: str, path: str) -> Optional[str]:
     return remainder
 
 
-def create_fields(
-    payload: Any, host: str
-) -> tuple[Optional[dict[str, str]], Optional[str]]:
-    """Check a create body against the contract, bound to the presenting host.
+def create_fields(payload: Any) -> tuple[Optional[dict[str, str]], Optional[str]]:
+    """Check a create body against the field contract.
 
     The first value is the validated field map, the second a reason code, and exactly
-    one of the two is set. The caller supplies the host that the bearer token resolved
-    to; the body's own `host` field is checked against it and never trusted over it.
+    one of the two is set. The body's `host` is a self-declared label: the owner
+    ruling of 2026-12-20 dropped the per-host bearer tokens it used to be bound to
+    (recorded in `http_api`'s module docstring), so nothing here can check it
+    against an identity — it travels as an operator-facing label and an audit field
+    only.
     """
     if not isinstance(payload, dict):
         return None, "malformed-json"
@@ -57,11 +58,6 @@ def create_fields(
     values = {key: payload[key] for key in CREATE_FIELDS}
     if not all(isinstance(value, str) for value in values.values()):
         return None, "field-type"
-    if values["host"] != host:
-        # The token→host mapping is the authority. A wrapper that names another host
-        # is misconfigured, and guessing which half to believe is not an option on
-        # the path that decides what runs as root.
-        return None, "host-mismatch"
     command = values["command"]
     if not command or len(command.encode("utf-8")) > MAX_COMMAND_BYTES:
         return None, "command-size"
@@ -85,7 +81,7 @@ def decision_fields(
 
     Two encodings are read because two callers exist: ntfy's `http` action posts
     JSON, and the confirm page's script-free buttons post a form. Both carry the same
-    token; neither presents a session, a cookie, or a host token.
+    token; neither presents a session or a cookie.
     """
     text, reason = _decode(raw)
     if text is None:

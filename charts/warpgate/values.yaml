@@ -34,10 +34,18 @@ clusterName: gpu
 namespace: OVERRIDE_VIA_APPSET
 
 # The seat key (`warpgate-admin` / `warpgate-dev`). It is also the namespace
-# name C06 created and the prefix of every Password-Manager leg key this
-# instance reads, so the leg keys are derived from it rather than repeated per
-# instance.
+# name C06 created. The Password-Manager leg keys are NOT derived from it any
+# more: the owner's 2026-12-20 ruling moved every leg to the vault item
+# convention `<path>-warpgate-<suffix>`, so the derivation rides `legPath`
+# below instead.
 appName: warpgate
+
+# The path word (`admin` / `dev`) that drives every Password-Manager leg-key
+# derivation in templates/ — the owner's 2026-12-20 ruling: all legs follow
+# the vault item names, `<path>-warpgate-<suffix>`. A chart-root singleton
+# like `appName`, set per seat; the default is the dev shape, like the rest
+# of the instance-shaped defaults in this file.
+legPath: dev
 
 # The SSH listener port for THIS instance — the C02 contract
 # (.agents/notes/warpgate-network-ground.md): 2222 for warpgate-admin, 2223 for
@@ -54,9 +62,10 @@ sshPort: 2223
 
 # The Password-Manager login-item UUIDs this instance reads, by name. The seat
 # block (services/gpu/prod/values.yaml) carries the `OVERRIDE_VIA_CUSTOM_VALUES`
-# sentinels under `<appName>-<suffix>` keys and custom-values/gpu/prod-values.yaml
-# holds the matching UUID; this chart defaults the map empty because the roster
-# is instance-qualified by construction. A key with no leg renders an empty
+# sentinels under `<legPath>-warpgate-<suffix>` keys and
+# custom-values/gpu/prod-values.yaml holds the matching UUID; this chart
+# defaults the map empty because the roster is instance-qualified by
+# construction. A key with no leg renders an empty
 # `remoteRef.key`, which is not a bypass: the provider cannot resolve it, the
 # ExternalSecret stays NotReady and the target Secret keeps its old value or
 # never appears, so the pod does not start.
@@ -384,8 +393,8 @@ seed:
 
   # The service user's keypair. This is the private half only C11's MCP pod
   # normally sees, as one Password-Manager login item per instance
-  # (`warpgate-<appName>-mcp-key`) — the same item C11's pod reads through the
-  # umbrella's `warpgate-mcp-<path>-key` leg (the runbook's Phase 1 secrets
+  # (`<legPath>-warpgate-mcp-key`) — the same item C11's pod reads through
+  # the proxy seat's `<legPath>-warpgate-mcp-key` leg (the runbook's Phase 1 secrets
   # table row "Ed25519 private key for Warpgate user mcp-admin /
   # mcp-dev"; the 2026-12-17 one-item-two-readers ruling, carried by UUID
   # equality since the 2026-12-19 PM-only swap). The Job reads it to derive the
@@ -775,49 +784,39 @@ warpgate:
 #
 # The approvals NetworkPolicy was dropped by owner decision 2026-12-20 (the
 # second ruling of the bastion-policy class, same I-5 placeholder refusal
-# class): the approval service's ingress and egress are now unrestricted, and
-# the I-8 approver-CIDR and I-5 target-CIDR legs no longer exist. What still
-# fails closed is the service's own tokens — it refuses every request without
-# a bearer token matching the host in the body, and no token approves
-# anything on its own.
+# class), and the per-host bearer tokens were dropped by the owner's first
+# ruling of the same day: create and poll carry NO caller authentication.
+# RECORDED REGRESSION, accepted knowingly: with both the tokens and the netpol
+# gone, anything that can reach the service may open approvals under another
+# host's name. What still fails closed is everything else — the create body's
+# field set and command hash, the request TTL, the rate limits and the
+# single-use decision tokens; no request is approvable without the approver's
+# phone answer.
 #
 # The reachability law the old chart recorded still holds and is why the URL
 # env values below are literals: a subchart only receives its own values plus
 # `global`, so a chart-root domain reference inside the app-template subtree
 # renders empty. The parent-side templates CAN read the chart root — that is
-# why port/hosts live in this role block and the templates read
-# them from here, while `namespace`, `bitwardenIds` and the app-template
+# why port lives in this role block and the templates read
+# it from here, while `namespace`, `bitwardenIds` and the app-template
 # nameOverride stay chart-root singletons the seat fills.
 #
-# The three bitwardenIds legs (ntfy-publish-token + one per host) are NOT
+# The bitwardenIds leg (ntfy-publish-token, the ES's one and only leg) is NOT
 # declared here: the roster is seat-qualified by construction (the bastion
-# idiom), so the sentinels live in the gpu seat block and custom-values/gpu
-# pairs them — the same law the bastion legs ride.
+# idiom), so the sentinel lives in the gpu seat block and custom-values/gpu
+# pairs it — the same law the bastion legs ride.
 # ---------------------------------------------------------------------------
 approvals:
   enabled: false
-  # The container port, the Service port and the netpol ingress port — one
-  # number, read by the parent-side templates. It is 8080 and not 80: the
-  # container is `EXPOSE 8080` under a non-root uid that cannot bind a
-  # privileged port, and the port is a pinned fact shared with
-  # containers/warpgate-approvals (warpgate_approvals/config.py: LISTEN_PORT).
+  # The container port, the Service port — one number, read by the parent-side
+  # templates. It is 8080 and not 80: the container is `EXPOSE 8080` under a
+  # non-root uid that cannot bind a privileged port, and the port is a pinned
+  # fact shared with containers/warpgate-approvals
+  # (warpgate_approvals/config.py: LISTEN_PORT).
   # C26: it is also the port the default alias and the generic ingress entry
   # name (AC3's equality law).
   port: 8080
-  # The repo-side mirror of the I-5 target inventory: `name` is the host the
-  # wrapper says it is (the token file basename — `scripts/warpgate-target/
-  # approve-exec` derives its `host` field from `<host>.token`), and it is
-  # also the Secret key, the mounted file name and the PM item's subject.
-  # `bitwardenIdKey` names the `bitwardenIds` leg that carries that item's
-  # UUID. `vm-a` and `vm-b` are the two sample entries owner answer 5 asked
-  # for; the real inventory arrives as an edit here. Helm merges lists by
-  # REPLACEMENT, so the seat's copy is what the deployed release gets.
-  hosts:
-    - name: vm-a
-      bitwardenIdKey: host-vm-a
-    - name: vm-b
-      bitwardenIdKey: host-vm-b
-  # Where the publisher goes and where this pod may reach it. C07's Service
+  # Where the publisher goes. C07's Service
   # carries the release name (`gpu-ntfy`), in the `ntfy` namespace C06
   # created, on the port charts/ntfy pins. In-cluster rather than the public
   # origin: the publish leg stays inside the cluster, so no approval leaves
@@ -826,9 +825,9 @@ approvals:
     baseUrl: http://gpu-ntfy.ntfy.svc.cluster.local:8080
     namespace: ntfy
     port: 8080
-  # The Secret the ExternalSecret writes and the pod mounts. One name, two
-  # consumers: `target.name` in the ES and `persistence.host-tokens.name` in
-  # the seat's app-template block.
+  # The Secret the ExternalSecret writes; the pod consumes it through the
+  # NTFY_PUBLISH_TOKEN env secretKeyRef — the approvals pod mounts no volume
+  # at all (the host-token mount died with the per-host tokens, 2026-12-20).
   tokensSecret: warpgate-approvals-tokens
   # Owner decision 2026-12-20 deleted the `netpol` keys (proxyNamespace,
   # targetCidrs, approverCidrs): their NetworkPolicy was dropped and no
@@ -850,7 +849,7 @@ approvals:
 # gated on `tokenProxy.port` (the seat word: the seat blocks set it, the
 # chart default does not, so a bare render is inert) plus the `appName` seat
 # identity; the ESes additionally on their leg. Their values reads are the
-# seat's own root: `bitwardenIds.warpgate-mcp-<path>-key` and
+# seat's own root: `bitwardenIds.<legPath>-warpgate-mcp-key` and
 # `seed.exports.hostPublicKey` — the appset hands a per-app chart only its
 # seat block (C22 D-P), so the legs ride the seat blocks in
 # services/gpu/prod/values.yaml + custom-values/gpu.
@@ -929,10 +928,9 @@ app-template:
           # Repo convention (gpu runs the stakater reloader as its own release,
           # `gpu-reloader`). What it is for: `NTFY_PUBLISH_TOKEN` is read once at
           # startup, so a rotated publish token only reaches the process through
-          # a new pod. The per-host tokens do NOT need it — the service re-reads
-          # `HOST_TOKEN_DIR` every 5 s — and the annotation costs those pending
-          # requests when it does fire, which is the fail-closed direction the
-          # container contract already takes for any pod loss.
+          # a new pod. The annotation costs the pending requests when it fires,
+          # which is the fail-closed direction the container contract already
+          # takes for any pod loss.
           reloader.stakater.com/auto: "true"
         securityContext:
           # The namespace is labelled `restricted` by C06, so this posture is
@@ -941,14 +939,10 @@ app-template:
           #
           # 65532 is the uid/gid `containers/warpgate-approvals/Dockerfile`
           # mints and switches to; the pod says the same thing so a drift shows
-          # up as an admission failure rather than a permissions error. fsGroup
-          # is what makes the host-token files readable: a Secret volume is
-          # owned by root, and without the group both files would sit at 0440
-          # beyond the process that has to read them.
+          # up as an admission failure rather than a permissions error.
           runAsNonRoot: true
           runAsUser: 65532
           runAsGroup: 65532
-          fsGroup: 65532
           seccompProfile:
             type: RuntimeDefault
       containers:
@@ -1015,8 +1009,8 @@ app-template:
             # is a knob the image does not read.
             NTFY_BASE_URL: http://gpu-ntfy.ntfy.svc.cluster.local:8080
             # The one Secret value that rides the environment, and it is the one
-            # the service reads only at startup. The per-host tokens are files
-            # (see `host-tokens` below), never env entries.
+            # the service reads only at startup (the reloader annotation above is
+            # what lands a rotation).
             NTFY_PUBLISH_TOKEN:
               valueFrom:
                 secretKeyRef:
@@ -1028,7 +1022,6 @@ app-template:
             TOPIC_DEV: warpgate-dev-approvals
             TOPIC_ADMIN: warpgate-admin-approvals
             REQUEST_TTL_S: "300"
-            HOST_TOKEN_DIR: /etc/approvals/hosts
             # The origin an approver's phone reaches this service on, which the
             # service stamps into the Approve/Deny action URLs. Left unset it
             # falls back to loopback and every tap dies, so the request expires
@@ -1061,8 +1054,8 @@ app-template:
         http:
           port: 8080
           protocol: TCP
-  # persistence.host-tokens is deliberately NOT here: `globalMounts` mount
-  # into EVERY enabled controller, so a chart-default copy would land the
-  # host-token volume in the token-proxy pods too (a Secret that does not
-  # exist there — CreateContainerConfigError, and an AC3 identity diff). It
-  # rides the approvals seat block instead, beside the controller it feeds.
+  # No persistence at all on the approvals controller: the host-token volume it
+  # once carried died with the per-host tokens (owner ruling 2026-12-20), and
+  # `globalMounts` would mount any chart-default copy into EVERY enabled
+  # controller anyway — the token-proxy pods would get a Secret that does not
+  # exist there (CreateContainerConfigError, and an AC3 identity diff).

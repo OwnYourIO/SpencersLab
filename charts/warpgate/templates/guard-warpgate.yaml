@@ -56,7 +56,7 @@ once the ApplicationSet has resolved that host.
 {{- $deny := .Values.gitops.denyLogins | default list }}
 {{- range $target := .Values.gitops.targets | default list }}
   {{- if not $target.name }}
-    {{- fail "gitops.targets: an entry has no `name` — it is the GitOps resource name, the name users put before the colon in `user:target@host`, and the name C05's per-host token roster mirrors" }}
+    {{- fail "gitops.targets: an entry has no `name` — it is the GitOps resource name and the name users put before the colon in `user:target@host`" }}
   {{- end }}
   {{- if not $target.login }}
     {{- fail (printf "gitops.targets: target %s has no `login` — Warpgate would connect as the Warpgate username instead of a fixed OS account, which is the elevation the two-account split exists to prevent" $target.name) }}

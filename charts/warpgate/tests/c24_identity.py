@@ -151,6 +151,76 @@ def without_dropped_netpol(seat: str, objs: list[dict]) -> list[dict]:
             if (o.get("kind"), o.get("name")) not in NETPOL_DROPPED]
 
 
+# Owner ruling 2026-12-20: the per-host approval tokens are DROPPED, which
+# legitimately removed the HOST_TOKEN_DIR env, the host-tokens volume +
+# volumeMount, the fsGroup that existed only to make those files group-readable,
+# and the ExternalSecret's per-host legs. The frozen identity baselines still
+# carry the captured (pre-decision) render, so this strip removes EXACTLY those
+# fields from BOTH sides of the identity diff — every other field stays graded
+# field-for-field. Same belt spirit as NETPOL_DROPPED/ALLOWED_REMOVED, at the
+# field level. Re-introducing any of it reddens the approvals-surface arm
+# (test_host_tokens_are_gone), which is the falsifier for the drop.
+HOST_TOKEN_ENV = "HOST_TOKEN_DIR"
+HOST_TOKEN_VOLUME = "host-tokens"
+HOST_TOKEN_LEG_MARK = "approvals-host"
+
+
+def _strip_host_token_pod(pod: dict) -> dict:
+    pod = dict(pod)  # shallow copy; the sub-lists are rebuilt below
+
+    def _set_or_drop(container: dict, key: str, value: list) -> None:
+        # An emptied list is dropped, not left as [] — the render carries no
+        # such key once the host-token plumbing is gone, and {"volumes": []}
+        # != {} would read as a spurious CHANGED.
+        if value:
+            container[key] = value
+        else:
+            container.pop(key, None)
+
+    containers = []
+    for c in pod.get("containers") or []:
+        c = dict(c)
+        if "env" in c:
+            _set_or_drop(c, "env", [e for e in c["env"]
+                                    if (e.get("name") if isinstance(e, dict) else None) != HOST_TOKEN_ENV])
+        if "volumeMounts" in c:
+            _set_or_drop(c, "volumeMounts", [m for m in c["volumeMounts"]
+                                             if not (isinstance(m, dict) and m.get("name") == HOST_TOKEN_VOLUME)])
+        containers.append(c)
+    if "containers" in pod:
+        pod["containers"] = containers
+    _set_or_drop(pod, "volumes", [v for v in pod.get("volumes") or []
+                                  if not (isinstance(v, dict) and v.get("name") == HOST_TOKEN_VOLUME)])
+    # fsGroup existed only for the host-token files; with no volumes left it
+    # goes too. A pod that still has volumes keeps its fsGroup graded.
+    sc = pod.get("securityContext")
+    if isinstance(sc, dict) and "fsGroup" in sc and "volumes" not in pod:
+        sc = {k: v for k, v in sc.items() if k != "fsGroup"}
+        pod["securityContext"] = sc
+    return pod
+
+
+def strip_host_token_delta(objs: list[dict]) -> list[dict]:
+    """Apply the sanctioned host-token drop to PROJECTED identity objects (the
+    shape diff_reports/identity_diff compare): the workload podSpec loses the
+    host-token env/volume/mount/fsGroup, the ExternalSecret loses its
+    approvals-host legs. Idempotent; the render side has none of the fields to
+    strip, so this is a no-op there and a precise edit on the frozen baseline."""
+    out = []
+    for o in objs:
+        o = dict(o)
+        if o.get("kind") in ("Deployment", "Job", "StatefulSet") and isinstance(o.get("workload"), dict):
+            wl = dict(o["workload"])
+            if isinstance(wl.get("podSpec"), dict):
+                wl["podSpec"] = _strip_host_token_pod(wl["podSpec"])
+            o["workload"] = wl
+        elif o.get("kind") == "ExternalSecret" and isinstance(o.get("data"), list):
+            o["data"] = [leg for leg in o["data"]
+                         if HOST_TOKEN_LEG_MARK not in str(leg.get("remoteRefKey"))]
+        out.append(o)
+    return out
+
+
 def deep_merge(base: dict, over: dict) -> dict:
     out = dict(base)
     for k, v in over.items():
@@ -282,7 +352,11 @@ def project_all(docs: list[dict]) -> list[dict]:
 def diff_reports(fixture_objects: list[dict], rendered_objects: list[dict]) -> list[str]:
     """Human-readable diff lines between two projected object lists, keyed on
     (kind, name, namespace) so an added/removed object reads as a line and a
-    changed field reads as a path."""
+    changed field reads as a path. Both sides pass through the sanctioned
+    host-token strip first (owner ruling 2026-12-20)."""
+    fixture_objects = strip_host_token_delta(fixture_objects)
+    rendered_objects = strip_host_token_delta(rendered_objects)
+
     def key(p):
         return (str(p.get("kind")), str(p.get("name")), str(p.get("namespace")))
 

@@ -568,15 +568,21 @@ def test_guard_still_fails_on_a_wrong_external_host():
 
 PINNED_CV_LEGS = {
     "warpgate-ns": ["cert-manager-solver-token"],
-    "warpgate-approvals": ["host-vm-a", "host-vm-b", "ntfy-publish-token"],
-    "warpgate-admin": ["warpgate-admin-api-token", "warpgate-admin-db",
-                       "warpgate-admin-encryption-key", "warpgate-admin-mcp-key",
-                       "warpgate-admin-password", "warpgate-admin-sso-client-id",
-                       "warpgate-admin-sso-client-secret"],
-    "warpgate-dev": ["warpgate-dev-api-token", "warpgate-dev-db",
-                     "warpgate-dev-encryption-key", "warpgate-dev-mcp-key",
-                     "warpgate-dev-password", "warpgate-dev-sso-client-id",
-                     "warpgate-dev-sso-client-secret"],
+    # The two approvals host-token legs were dropped with the per-host tokens
+    # (owner ruling 2026-12-20); the pin keeps the surviving ntfy leg — a
+    # rename or a new mint of it still reddens this arm.
+    "warpgate-approvals": ["ntfy-publish-token"],
+    # Owner ruling 2026-12-20: every instance-scoped leg key moved to the
+    # vault-item convention <path>-warpgate-<suffix>. The pin tracks the new
+    # keys — the arm's teeth (redden on the NEXT unruled rename) are kept.
+    "warpgate-admin": ["admin-warpgate-api-token", "admin-warpgate-db",
+                       "admin-warpgate-encryption-key", "admin-warpgate-mcp-key",
+                       "admin-warpgate-password", "admin-warpgate-sso-client-id",
+                       "admin-warpgate-sso-client-secret"],
+    "warpgate-dev": ["dev-warpgate-api-token", "dev-warpgate-db",
+                     "dev-warpgate-encryption-key", "dev-warpgate-mcp-key",
+                     "dev-warpgate-password", "dev-warpgate-sso-client-id",
+                     "dev-warpgate-sso-client-secret"],
 }
 
 

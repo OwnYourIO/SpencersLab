@@ -43,9 +43,17 @@ RELEASE = "warpgate-approvals"
 # ipBlock.cidr and would have refused the live apply minutes after the
 # bastion one did), leaving exactly three kinds.
 EXPECTED_KINDS = {"Deployment", "Service", "ExternalSecret"}
+# The host-token volume mount and its HOST_TOKEN_DIR env were dropped with the
+# per-host tokens (owner ruling 2026-12-20); the constant stays so the inverted
+# arm can grade their ABSENCE.
 HOST_TOKEN_DIR = "/etc/approvals/hosts"
+# The service's config contract (containers/warpgate-approvals config.py
+# from_env): the five required keys. HOST_TOKEN_DIR left the roster with the
+# per-host tokens. APPROVALS_BASE_URL is optional in the service (loopback
+# default) but the chart renders it, so the env-match arm accepts it via the
+# README roster rather than pinning it here.
 PINNED_ENV = {"NTFY_BASE_URL", "NTFY_PUBLISH_TOKEN", "TOPIC_DEV", "TOPIC_ADMIN",
-              "REQUEST_TTL_S", "HOST_TOKEN_DIR"}
+              "REQUEST_TTL_S"}
 APPROVALS_TLS = "warpgate-approvals-tls"
 LOGIN_STORE = {"name": "bitwarden-login", "kind": "SecretStore"}
 
@@ -131,15 +139,6 @@ def main_container(docs: list[dict]) -> dict:
     return ctrs[0]
 
 
-def hosts_list() -> list[dict]:
-    hosts = approvals_values().get("hosts")
-    assert isinstance(hosts, list) and hosts, (
-        "C24: the approvals role block carries no hosts: list — owner answer 5's "
-        "two sample targets must be the seeded inventory"
-    )
-    return hosts
-
-
 _ok, _reason = helm_available()
 _requires_helm = pytest.mark.skipif(not _ok, reason=_reason)
 
@@ -194,29 +193,27 @@ def test_secret_shape_and_store():
     assert not spec.get("dataFrom"), "C08 AC2: dataFrom present — one read per leg"
     data = spec.get("data") or []
     keys = [d.get("secretKey") for d in data]
-    assert "NTFY_PUBLISH_TOKEN" in keys, f"C08 AC2: no NTFY_PUBLISH_TOKEN key ({keys})"
-    for h in hosts_list():
-        assert h.get("name") in keys, f"C08 AC2: no per-host key {h.get('name')!r} ({keys})"
+    # Owner ruling 2026-12-20: the per-host legs are gone — the ES renders
+    # EXACTLY ONE leg, the ntfy publish token. The falsifier is re-adding a
+    # host leg (or any second leg): the exact-key-set assert reddens.
+    assert keys == ["NTFY_PUBLISH_TOKEN"], (
+        f"C08 AC2: the ES renders {keys}, want exactly ['NTFY_PUBLISH_TOKEN'] — "
+        "the per-host legs were dropped (owner ruling 2026-12-20)"
+    )
     for d in data:
         rr = d.get("remoteRef") or {}
         assert rr.get("property") == "password", (
             f"C21 AC6: remoteRef carries property {rr.get('property')!r}, want password (D-O)"
         )
-    planted = {"approvals": {"hosts": [*hosts_list(),
-                                       {"name": "plant-host", "bitwardenIdKey": "plant-key"}]}}
-    docs2 = _render(planted)
-    es2 = find(docs2, "ExternalSecret")[0]
-    keys2 = [d.get("secretKey") for d in (es2["spec"].get("data") or [])]
-    assert "plant-host" in keys2 and len(keys2) == len(keys) + 1, (
-        f"C08 AC2: the planted host did not add a Secret key ({keys2})"
-    )
 
 
 @_requires_helm
 def test_empty_leg_plant_and_retired_host_delete():
-    """The fail-closed pair C08 shipped, unchanged by C21/C24: an empty leg
-    renders an empty remoteRef key, and a retired host loses its key under
-    deletionPolicy Delete."""
+    """The fail-closed empty-leg plant C08 shipped, kept; the retired-host
+    half is INVERTED by owner ruling 2026-12-20 — the per-host legs are gone,
+    so the surviving property is their ABSENCE (the falsifier is re-adding a
+    host leg). An empty ntfy leg still renders an empty remoteRef key
+    (NotReady-by-construction), and the ES still renders exactly one leg."""
     element = ci.seat_element(RELEASE)
     element.setdefault("bitwardenIds", {})["ntfy-publish-token"] = ""
     for k in sentinel_legs():
@@ -236,16 +233,20 @@ def test_empty_leg_plant_and_retired_host_delete():
         f"C08: the empty-leg plant rendered {refs.get('NTFY_PUBLISH_TOKEN')!r}, "
         "want an empty id (NotReady-by-construction)"
     )
-    hosts = [h for h in hosts_list() if h.get("name") != "host-vm-b"]
-    docs2 = _render({"approvals": {"hosts": hosts}})
-    es2 = find(docs2, "ExternalSecret")[0]
-    keys2 = {d.get("secretKey") for d in es2["spec"].get("data") or []}
-    assert "host-vm-b" not in keys2, f"C08: a retired host's key survived ({sorted(keys2)})"
-    target2 = es2["spec"].get("target") or {}
-    assert target2.get("deletionPolicy") == "Delete", (
-        f"C08: the retired-host Delete law moved — {target2.get('deletionPolicy')!r}"
+    # The retired-host property, inverted: no host-* leg survives anywhere in
+    # the seat's render (owner ruling 2026-12-20 dropped them).
+    blob = json.dumps(docs)
+    assert "host-vm-a" not in blob and "host-vm-b" not in blob, (
+        f"a retired host leg survived the drop: {sorted(k for k in refs if k.startswith('host-'))}"
     )
-    assert es2["spec"].get("deletionPolicy") is None, "C22/D-Q: spec-level deletionPolicy is pruned"
+    assert set(refs) == {"NTFY_PUBLISH_TOKEN"}, (
+        f"C08: the ES renders {sorted(refs)}, want exactly ['NTFY_PUBLISH_TOKEN']"
+    )
+    target2 = es["spec"].get("target") or {}
+    assert target2.get("deletionPolicy") == "Delete", (
+        f"C08: the Delete law moved — {target2.get('deletionPolicy')!r}"
+    )
+    assert es["spec"].get("deletionPolicy") is None, "C22/D-Q: spec-level deletionPolicy is pruned"
 
 
 # --- C08 AC3: no secret literals, sentinel sweep --------------------------------------
@@ -268,11 +269,16 @@ def test_no_secret_literals():
         assert n == 1, f"C08 AC3: sentinel key {k!r} has {n} custom-values legs, want exactly 1"
 
 
-# --- C08 AC4: host tokens are files, not env -------------------------------------------
+# --- C08 AC4, re-graded by owner ruling 2026-12-20: the host tokens are GONE; grade their ABSENCE -------------------------
 
 
 @_requires_helm
-def test_host_tokens_are_files_not_env():
+def test_host_tokens_are_gone():
+    """Owner ruling 2026-12-20 dropped the per-host approval tokens: the
+    HOST_TOKEN_DIR env, the token volume mount and the token Secret are gone.
+    INVERTED arm, not a deleted one — the surviving property is their
+    ABSENCE, and the falsifier is re-introducing any of them. The publish
+    token still rides the environment (it is the one leg the service reads)."""
     docs = canonical_docs()
     ctr = main_container(docs)
     dep = find(docs, "Deployment")[0]
@@ -281,21 +287,21 @@ def test_host_tokens_are_files_not_env():
     assert "NTFY_PUBLISH_TOKEN" in env_names, (
         f"C08 AC4: NTFY_PUBLISH_TOKEN does not ride the environment ({env_names})"
     )
-    for h in hosts_list():
-        assert h.get("name") not in env_names, (
-            f"C08 AC4: host token {h.get('name')!r} rides the environment — files only"
-        )
-    ht = [e for e in (ctr.get("env") or []) if e.get("name") == "HOST_TOKEN_DIR"]
-    assert ht and ht[0].get("value") == HOST_TOKEN_DIR, (
-        f"C08 AC4: HOST_TOKEN_DIR is {ht!r}, want {HOST_TOKEN_DIR}"
+    assert "HOST_TOKEN_DIR" not in env_names, (
+        f"C08 AC4 (post-drop): HOST_TOKEN_DIR rides the environment — the "
+        "per-host tokens were dropped (owner ruling 2026-12-20)"
     )
+    for h in ("host-vm-a", "host-vm-b"):
+        assert h not in env_names, (
+            f"C08 AC4 (post-drop): the host token {h!r} rides the environment"
+        )
     vol_blob = json.dumps(pod.get("volumes") or [])
     mounts = {m.get("mountPath") for m in (ctr.get("volumeMounts") or [])}
-    assert HOST_TOKEN_DIR in mounts, (
-        f"C08 AC4: no volumeMount at {HOST_TOKEN_DIR} ({sorted(m for m in mounts if m)})"
+    assert HOST_TOKEN_DIR not in mounts, (
+        f"C08 AC4 (post-drop): a volumeMount survives at {HOST_TOKEN_DIR}"
     )
-    assert "warpgate-approvals-tokens" in vol_blob, (
-        "C08 AC4: no volume sources the warpgate-approvals-tokens Secret"
+    assert "warpgate-approvals-tokens" not in vol_blob, (
+        "C08 AC4 (post-drop): a volume still sources the warpgate-approvals-tokens Secret"
     )
 
 

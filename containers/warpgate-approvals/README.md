@@ -20,12 +20,19 @@ target wrapper ──GET  /v1/requests/{id}?wait=30──▲                    
 
 Exactly these four, plus the probe. Any other path answers 404; any verb other than
 `GET` or `POST` answers 405. No endpoint lists pending requests and no endpoint
-approves without a token.
+approves without a decision token.
+
+**Recorded regression (owner ruling 2026-12-20, accepted after being shown it):**
+create and poll carry no caller authentication — the per-host bearer tokens were
+dropped, and the NetworkPolicy that was the boundary was dropped the same day, so
+anything that can reach this service may open an approval under any host's name.
+What still fails closed: the field set and command hash, the TTL, the rate limits
+and the single-use decision tokens.
 
 | Endpoint | Auth | Answers |
 |---|---|---|
-| `POST /v1/requests` | `Authorization: Bearer <host token>` | `201` with `id`, `status: pending`, `sha256`, `expires_at`, `expires_in_s`. Body must carry exactly `host`, `user`, `command`, `sha256`, `source_ip`; the SHA-256 is recomputed over `command` and a mismatch is rejected; the request is bound to the host the presented token belongs to, and a body that names another host is rejected. `user` must be `agent-dev` or `agent-admin`. |
-| `GET /v1/requests/{id}?wait=30` | same host token | `200` with `status` (`pending`, `approved`, `denied`, `expired`) and `sha256`. `wait` is clamped to the request's own remaining lifetime; a foreign host token gets `403` and never the record. |
+| `POST /v1/requests` | none (see the regression note above) | `201` with `id`, `status: pending`, `sha256`, `expires_at`, `expires_in_s`. Body must carry exactly `host`, `user`, `command`, `sha256`, `source_ip`; the SHA-256 is recomputed over `command` and a mismatch is rejected; `host` is a self-declared label nothing verifies. `user` must be `agent-dev` or `agent-admin`. |
+| `GET /v1/requests/{id}?wait=30` | none (the unguessable id is all there is) | `200` with `status` (`pending`, `approved`, `denied`, `expired`) and `sha256`. `wait` is clamped to the request's own remaining lifetime. |
 | `POST /v1/decisions/{id}` | none — the body carries the token | `200` with the resulting `status`. Body is `{"token": "…"}` (JSON, or the form encoding the confirm page posts) with an optional `decision` that must agree with the token presented. |
 | `GET /v1/confirm/{id}?token=…` | the request's approve token as a query parameter | `200` `text/html`: the full command, escaped, with Approve and Deny buttons that post to `/v1/decisions/{id}`. No script runs on this page. |
 | `GET /health` | none | `200 {"status":"ok"}` for the chart probe. |
@@ -49,7 +56,6 @@ for key — a test compares the two.
 | `TOPIC_DEV` | yes | Topic for `agent-dev` requests (`warpgate-dev-approvals`). |
 | `TOPIC_ADMIN` | yes | Topic for `agent-admin` requests (`warpgate-admin-approvals`), published at `Priority: 5`. |
 | `REQUEST_TTL_S` | no (300) | Seconds a request stays approvable. The runbook's 300 s is the default. |
-| `HOST_TOKEN_DIR` | yes | Directory of per-host bearer tokens, one file per target named `<host>.token`; the file's content is the token. Reloaded at most every 5 s, so a rotated token lands without a restart. |
 | `APPROVALS_BASE_URL` | no (`http://127.0.0.1:8080`) | The public origin the approver's phone reaches this service on, used to build the notification's action URLs — e.g. `https://approvals.gpu.spencerslab.com`. **Set this in production.** Left unset, the action URLs point at loopback: a tap cannot reach the service, so the request expires and the command is denied. It is deliberately *not* derived from the request's `Host` header — a compromised target that could choose that header could point the Approve button at its own listener and collect the single-use token when the approver taps it. |
 | `RATE_LIMIT_WINDOW_S` | no (60) | Window the three counters below are measured over. |
 | `RATE_LIMIT_DECISIONS_PER_IP` | no (30) | Decision attempts per source address per window. |
@@ -75,9 +81,7 @@ deny, and leaves nothing behind that could be approved later.
 | ntfy publish fails, returns non-2xx, times out, or is refused | `502`, the record is deleted — no token was ever sent, and none exists to spend |
 | Unknown Unix user | `400 unknown-user`, nothing published |
 | `sha256` does not match the command | `400 hash-mismatch`, nothing published |
-| Body `host` does not match the presenting token | `400 host-mismatch`, nothing published |
 | Request expires unanswered | status becomes `expired`, both tokens are cleared, later decisions get `410` |
-| Missing or wrong host token | `401` |
 | Over a rate limit | `429` — throttling denies, it never queues open |
 | Unhandled internal error | `500` with the exception's class name only, logged |
 
@@ -128,8 +132,8 @@ exec log and the ToolHive audit log), `decision`, the decision's source IP and t
 created/decided stamps. Rejections and throttles are logged with a closed-set reason
 code.
 
-**No secret is ever logged.** Not the decision tokens, not the ntfy publish token, not
-the host bearer tokens. Three measures make that structural rather than aspirational:
+**No secret is ever logged.** Not the decision tokens, not the ntfy publish token.
+Three measures make that structural rather than aspirational:
 the stdlib access log is disabled outright (the confirm endpoint's request line contains
 a token), tokens are stored in fields excluded from `repr()` so a traceback cannot print
 them, and no log line ever contains an exception message or upstream error text — only

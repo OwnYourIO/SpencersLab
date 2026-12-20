@@ -169,6 +169,10 @@ def identity_diff(fixture_objects: list[dict], rendered_objects: list[dict],
 
     fixture_objects = drop_pod_collisions(fixture_objects)
     rendered_objects = drop_pod_collisions(rendered_objects)
+    # The sanctioned host-token drop (owner ruling 2026-12-20), both sides —
+    # the same strip c24's diff_reports applies.
+    fixture_objects = ci.strip_host_token_delta(fixture_objects)
+    rendered_objects = ci.strip_host_token_delta(rendered_objects)
     fby = {(o.get("kind"), o.get("name"), o.get("namespace")): o
            for o in fixture_objects}
     rby = {(o.get("kind"), o.get("name"), o.get("namespace")): o

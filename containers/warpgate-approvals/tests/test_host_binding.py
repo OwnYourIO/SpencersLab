@@ -1,6 +1,16 @@
-# C03 AC1 cross-host rows — the per-host bearer token binds the request:
-# host A's token cannot create for host B, cannot poll B's request, and the
-# token→host mapping is authoritative over the body's `host` field.
+# Owner ruling 2026-12-20: the per-host approval tokens are DROPPED. create
+# and poll carry NO caller authentication, and the create body's `host` is a
+# self-declared label nothing verifies (http_api's module docstring records the
+# regression: anything reachable may open an approval under another host's
+# name). These arms pin the NEW contract — the falsifier is RE-INTRODUCING host
+# binding: if the service starts requiring a per-host token on create or poll,
+# filtering a poll by the caller's host, or checking `host` against an identity,
+# the matching arm reddens. A deleted arm would grade nothing; this one keeps
+# the teeth on the absence.
+#
+# The fail-closed core is untouched and graded elsewhere: create field-set +
+# command-hash recompute (test_rendering_and_secrets / test_request_lifecycle),
+# TTL, rate limits, single-use decision tokens, unknown-user refusal.
 #
 # Run per-directory: python3 -m pytest containers/warpgate-approvals/tests -q
 
@@ -9,45 +19,66 @@ from __future__ import annotations
 import hashlib
 import json
 
-from conftest import create_request, poll
-
 _SHA_UPTIME = hashlib.sha256(b"uptime").hexdigest()
 
 
-def test_host_a_cannot_create_for_host_b(server):
-    # The body claims host B while presenting A's token: the mapping wins —
-    # the request is bound to A (pollable with A, invisible to B) or refused.
-    body = {"host": "vm-b", "user": "agent-dev", "command": "uptime",
+def _create_body(host: str) -> dict:
+    return {"host": host, "user": "agent-dev", "command": "uptime",
             "sha256": _SHA_UPTIME, "source_ip": "10.0.22.205"}
-    status, text = server.request("POST", "/v1/requests", token=server.tokens["vm-a"], body=body)
-    if status >= 400:
-        return  # the service refused the mismatch outright — also compliant
-    rid = str(json.loads(text)["id"])
-    a_status, a_body = poll(server, "vm-a", rid)
-    assert a_status == 200, f"the request bound to neither host: A sees {a_status} {a_body!r}"
-    b_status, b_body = poll(server, "vm-b", rid)
-    assert b_status >= 400, f"host B can see the request created with A's token: {b_status}"
 
 
-def test_host_a_cannot_poll_b(server):
-    status, parsed = create_request(server, "vm-b", "agent-dev", "uptime")
-    assert status < 400, f"the legitimate create failed: {status} {parsed!r}"
-    rid = str(parsed["id"])
-    a_status, a_body = poll(server, "vm-a", rid)
-    assert a_status in (403, 404), (
-        f"a foreign host token polled another host's record and got {a_status}: {a_body!r}"
+def test_create_carries_no_caller_auth(server):
+    # No Authorization header at all: the create must still land. The old
+    # contract bound the request to the token's host; the new one binds to
+    # nothing — the host in the body is a label.
+    status, text = server.request("POST", "/v1/requests", body=_create_body("vm-b"))
+    assert status == 201, (
+        f"a tokenless create was refused ({status}): {text!r} — create must "
+        "carry no caller authentication (owner ruling 2026-12-20)"
+    )
+    parsed = json.loads(text)
+    assert parsed.get("status") == "pending", (
+        f"the tokenless create did not land a pending request: {parsed!r}"
     )
 
 
-def test_token_to_host_mapping_is_authoritative(server):
-    # Presenting A's token must land the request on A regardless of anything
-    # else in the body: create legitimately as A, verify the owner by polling
-    # with each token.
-    body = {"host": "vm-a", "user": "agent-dev", "command": "uptime",
-            "sha256": _SHA_UPTIME, "source_ip": "10.0.22.205"}
-    status, text = server.request("POST", "/v1/requests", token=server.tokens["vm-a"], body=body)
-    assert status < 400, f"the legitimate A create failed: {status} {text!r}"
+def test_poll_carries_no_caller_auth(server):
+    # A poll with no Authorization header resolves the request by id alone.
+    status, text = server.request("POST", "/v1/requests", body=_create_body("vm-b"))
+    assert status == 201, f"the legitimate create failed: {status} {text!r}"
     rid = str(json.loads(text)["id"])
-    assert poll(server, "vm-a", rid)[0] == 200
-    assert poll(server, "vm-b", rid)[0] >= 400
-    assert poll(server, "vm-c", rid)[0] >= 400
+    poll_status, poll_body = server.request("GET", f"/v1/requests/{rid}?wait=1")
+    assert poll_status == 200, (
+        f"a tokenless poll was refused ({poll_status}): {poll_body!r} — poll "
+        "must carry no caller authentication (owner ruling 2026-12-20)"
+    )
+
+
+def test_host_is_a_self_declared_label(server):
+    # `host` is verified against nothing: a create under a host with no token
+    # file at all lands, and the record is readable by ANY caller with no
+    # per-host visibility. The old contract made the token→host mapping
+    # authoritative; the new one has no mapping to be authoritative.
+    status, text = server.request(
+        "POST", "/v1/requests", body=_create_body("vm-unminted"))
+    assert status == 201, (
+        f"a create under an un-minted host label was refused ({status}): "
+        f"{text!r} — `host` must be a self-declared label, not an identity"
+    )
+    rid = str(json.loads(text)["id"])
+    poll_status, poll_body = server.request("GET", f"/v1/requests/{rid}?wait=1")
+    assert poll_status == 200, (
+        f"the record created under the label is not pollable ({poll_status}): "
+        f"{poll_body!r}"
+    )
+    view = json.loads(poll_body)
+    assert view.get("host") == "vm-unminted", (
+        f"the poll echo lost the self-declared label: {view!r}"
+    )
+    # No per-host visibility: the SAME record is readable again with no
+    # identity presented — there is no caller whose host could filter it.
+    again_status, _ = server.request("GET", f"/v1/requests/{rid}?wait=1")
+    assert again_status == 200, (
+        f"the second tokenless poll was refused ({again_status}) — a host "
+        "filter is being applied where there should be none"
+    )

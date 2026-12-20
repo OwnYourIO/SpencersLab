@@ -45,9 +45,16 @@ PM_STORE = {"name": "bitwarden-login", "kind": "SecretStore"}
 
 # Per-seat leg overlay: seven leg keys per bastion (D-O keeps every key),
 # values marked with the seat so a cross-seat leg read is visible in the
-# rendered remoteRef.key.
+# rendered remoteRef.key. Owner ruling 2026-12-20 moved every leg key to the
+# vault-item convention `<legPath>-warpgate-<suffix>` (legPath = the seat's
+# word, dev/admin); the derivation no longer rides appName.
+def _legpath(inst: str) -> str:
+    return inst[len("warpgate-"):]  # warpgate-dev -> dev, warpgate-admin -> admin
+
+
 def _legs(inst: str) -> dict:
-    return {f"{inst}-{s}": f"{inst}-mark-{s}"
+    lp = _legpath(inst)
+    return {f"{lp}-warpgate-{s}": f"{lp}-warpgate-mark-{s}"
             for s in ("db", "password", "encryption-key", "api-token",
                       "sso-client-id", "sso-client-secret", "mcp-key")}
 
@@ -141,12 +148,12 @@ def test_seat_leg_sets_are_disjoint():
                     f"{x.get('secretKey')!r} rendered an empty remoteRef.key — "
                     "the template reads a leg key the overlay does not carry"
                 )
-                assert key.startswith(f"{inst}-"), (
+                assert key.startswith(f"{_legpath(inst)}-warpgate-"), (
                     f"C21 AC7: {inst} seat reads leg {key!r} — every leg key "
-                    "must carry this seat's own prefix (D-L's per-seat leg "
-                    "discipline is the surviving fence)"
+                    "must carry this seat's own <legPath>-warpgate- prefix "
+                    "(D-L's per-seat leg discipline is the surviving fence)"
                 )
-                assert peer not in key, (
+                assert _legpath(peer) not in key, (
                     f"C21 AC7: {inst} seat names the peer prefix in leg {key!r}"
                 )
 
@@ -172,6 +179,7 @@ def test_db_leg_is_one_item_two_readers():
             f"C21: the two ESes read different items ({leg}) — the database "
             "password is ONE item with two consumers"
         )
-        assert list(leg.values())[0] == f"{inst}-mark-db", (
-            f"C21: the db legs read {leg!r}, not the seat's own <inst>-db leg"
+        assert list(leg.values())[0] == f"{_legpath(inst)}-warpgate-mark-db", (
+            f"C21: the db legs read {leg!r}, not the seat's own "
+            f"<legPath>-warpgate-db leg"
         )

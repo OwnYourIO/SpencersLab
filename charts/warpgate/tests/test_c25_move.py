@@ -169,16 +169,18 @@ def test_baseline_fixtures_complete_and_dated():
 
 
 def test_legs_live_in_seat_blocks():
-    """AC4: no `warpgate-mcp-*-key` key remains at the top level of
+    """AC4: no `<path>-warpgate-mcp-key` key remains at the top level of
     custom-values/gpu; each lives in its proxy seat block, is UUID/
-    placeholder-shaped, and still names the same PM item as the bastion
-    seat's `warpgate-<path>-mcp-key` leg (one item, two readers — D-U)."""
+    placeholder-shaped, and is the SAME key (one item, two readers — D-U) as
+    the bastion seat's twin leg. Owner ruling 2026-12-20 moved the leg keys
+    to `<legPath>-warpgate-<suffix>`; the produced Secret name
+    (warpgate-mcp-<path>-key) did NOT move (C21 AC5)."""
     cvv = yaml.safe_load(GPU_CV.read_text()) or {}
     top = cvv.get("bitwardenIds") or {}
     errs = []
     for path in ("dev", "admin"):
-        key = f"warpgate-mcp-{path}-key"
-        slug = f"warpgate-{path}-mcp-key"
+        key = f"{path}-warpgate-mcp-key"
+        slug = key  # one item, two readers: the same key on both seat blocks
         if key in top:
             errs.append(
                 f"AC4: top-level {key} leg survives — C25 moves it "
@@ -236,15 +238,18 @@ def test_legs_live_in_seat_blocks():
 @_requires_helm
 def test_remote_ref_resolves_from_seat_block(path):
     """AC4's render leg: with a test UUID injected at
-    `warpgate-token-proxy-<path>.bitwardenIds.warpgate-mcp-<path>-key`, the
+    `warpgate-token-proxy-<path>.bitwardenIds.<path>-warpgate-mcp-key`, the
     rendered ES's remoteRef.key RESOLVES FROM THAT SEAT BLOCK — a leg left
-    at the umbrella top level cannot reach the chart-level template."""
+    at the umbrella top level cannot reach the chart-level template. The leg
+    KEY moved to `<path>-warpgate-mcp-key` (owner ruling 2026-12-20); the
+    produced Secret NAME stays `warpgate-mcp-<path>-key` (C21 AC5)."""
     seat = f"warpgate-token-proxy-{path}"
-    key = f"warpgate-mcp-{path}-key"
+    leg_key = f"{path}-warpgate-mcp-key"
+    secret_name = f"warpgate-mcp-{path}-key"
 
     def mutate(element):
         ids = element.setdefault("bitwardenIds") or {}
-        ids[key] = TEST_UUID
+        ids[leg_key] = TEST_UUID
         element["bitwardenIds"] = ids
 
     docs = c25.render_seat(seat, mutate=mutate)
@@ -252,18 +257,18 @@ def test_remote_ref_resolves_from_seat_block(path):
         d
         for d in docs
         if d.get("kind") == "ExternalSecret"
-        and (d.get("metadata") or {}).get("name") == key
+        and (d.get("metadata") or {}).get("name") == secret_name
     ]
     assert es, (
-        f"C25 AC4: seat {seat} renders no ExternalSecret {key} — the moved "
+        f"C25 AC4: seat {seat} renders no ExternalSecret {secret_name} — the moved "
         "template is not gated on the seat-block leg"
     )
     refs = [
         (i.get("remoteRef") or {}).get("key") for i in (es[0]["spec"].get("data") or [])
     ]
     assert refs == [TEST_UUID], (
-        f"C25 AC4: {key} remoteRef keys {refs!r}, want [{TEST_UUID!r}] — "
-        f"the leg must resolve from {seat}.bitwardenIds.{key}"
+        f"C25 AC4: {leg_key} remoteRef keys {refs!r}, want [{TEST_UUID!r}] — "
+        f"the leg must resolve from {seat}.bitwardenIds.{leg_key}"
     )
 
 
@@ -272,14 +277,14 @@ def test_remote_ref_resolves_from_seat_block(path):
 
 def test_placeholder_census_unchanged():
     """AC5: the legs moved, none added — the repo census stays at the
-    published number (t19's; 39 as re-counted 2026-12-20 after the
-    approvals-netpol drop deleted the seat's I-5/I-8 pairs plus three
-    comment references to the placeholder prefix from the chart values,
-    44 -> 39; __pycache__ excluded per FRICTION 2026-12-18 C13: compiled
-    .pyc copies are not sources) and the runbook's published number equals
-    the grep's number, never the arithmetic one. NOTE: this census grades
-    charts/ — test files included — so the prefix stays built (PH_PREFIX),
-    never spelled, in every file under it."""
+    published number (t19's; 33 as re-counted 2026-12-20 after the O-10 hand
+    filled the two token-proxy client legs and one services comment mention,
+    36 -> 33, following the host-token removal 39 -> 36; __pycache__ excluded
+    per FRICTION 2026-12-18 C13: compiled .pyc copies are not sources) and
+    the runbook's published number equals the grep's number, never the
+    arithmetic one. NOTE: this census grades charts/ — test files included —
+    so the prefix stays built (PH_PREFIX), never spelled, in every file under
+    it."""
     import subprocess
 
     census = subprocess.run(
@@ -298,8 +303,8 @@ def test_placeholder_census_unchanged():
         cwd=REPO_ROOT,
     ).stdout
     lines = [l for l in census.splitlines() if l and "__pycache__" not in l]
-    assert len(lines) == 39, (
-        f"C25 AC5: placeholder census is {len(lines)}, want 39 — a leg was "
+    assert len(lines) == 33, (
+        f"C25 AC5: placeholder census is {len(lines)}, want 33 — a leg was "
         "added, dropped or renamed in transit"
     )
     assert RUNBOOK.is_file(), "C25 AC5: the runbook is missing"

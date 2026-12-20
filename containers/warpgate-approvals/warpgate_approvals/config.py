@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from pathlib import Path
 
 # Pinned by the container contract (`EXPOSE 8080`, C08's Service target port) and by
 # the black-box harness; it is not configurable because the chart and the wrapper
@@ -61,7 +60,6 @@ class Config:
     topic_dev: str
     topic_admin: str
     request_ttl_s: int
-    host_token_dir: Path
     approvals_base_url: str
     rate_limit_window_s: int
     rate_limit_decisions_per_ip: int
@@ -82,10 +80,6 @@ class Config:
         publish_token = _required_text(environ, "NTFY_PUBLISH_TOKEN")
         topic_dev = _required_topic(environ, "TOPIC_DEV")
         topic_admin = _required_topic(environ, "TOPIC_ADMIN")
-        token_dir = Path(_required_text(environ, "HOST_TOKEN_DIR"))
-        if not token_dir.is_dir():
-            raise ConfigError("HOST_TOKEN_DIR is not a directory")
-
         ttl = _positive_int(environ, "REQUEST_TTL_S", DEFAULT_REQUEST_TTL_S, MAX_TTL_S)
         window = _positive_int(
             environ, "RATE_LIMIT_WINDOW_S", DEFAULT_RATE_LIMIT_WINDOW_S, MAX_WINDOW_S
@@ -115,7 +109,6 @@ class Config:
             topic_dev=topic_dev,
             topic_admin=topic_admin,
             request_ttl_s=ttl,
-            host_token_dir=token_dir,
             approvals_base_url=_optional_origin(
                 environ, "APPROVALS_BASE_URL", LOOPBACK_BASE_URL
             ),

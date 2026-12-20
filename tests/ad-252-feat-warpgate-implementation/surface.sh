@@ -52,7 +52,8 @@
 #       pair named by the same PM item slug in both custom-values legs
 #   t19[C12 AC1-4,6; C21 AC8] docs: rulesync check, runbook tables,
 #       placeholder count (re-counted 2026-12-20: the leg O-1 hand filled
-#       18 legs 62->44, then the approvals-netpol drop 44->39)
+#       18 legs 62->44, the approvals-netpol drop 44->39, the host-token
+#       removal 39->36, the O-10 hand 36->33)
 #   t20[C12 AC5,AC7] secret sweep + the OpenCode snippet's single home
 #   t21[C13 AC1-AC5] keycloak script: bash -n, object set, create-or-update
 #       guards, secret hygiene, --verify field list (addendum, 2026-12-18)
@@ -116,7 +117,7 @@
 # contract carries into the new files, so the re-pin grades strictly more.
 #
 # Red posture: the C21 re-anchored arms (t1's chart-revert + seat-pin legs,
-# t2's sdk-server sweep, t18's store/property/two-readers legs, t19's 39
+# t2's sdk-server sweep, t18's store/property/two-readers legs, t19's 33
 # count, t30's O-leg rows, t31 whole) are DESIGNED RED against the current
 # BSM-shaped tree and go green only when the C21 swap lands; the chart's
 # pytest suites carry the same posture per suite. C22's legs (t32 whole, the
@@ -287,12 +288,20 @@ NAMED_PAIRS = {
         ("warpgate-ns.bitwardenIds.cert-manager-solver-token",
          (cvv.get("warpgate-ns") or {}).get("bitwardenIds") or {}),
     ],
-    "warpgate-mcp-dev-key": [
-        ("warpgate-token-proxy-dev.bitwardenIds.warpgate-mcp-dev-key",
+    # Owner ruling 2026-12-20: the mcp-key legs are ONE item read by TWO
+    # seats (the bastion + its proxy) under the <path>-warpgate-<suffix>
+    # convention — the same UUID on both. Each named pair lists both reader
+    # roots; the generic per-app arm below also accepts an equal-UUID pair.
+    "dev-warpgate-mcp-key": [
+        ("warpgate-dev.bitwardenIds.dev-warpgate-mcp-key",
+         (cvv.get("warpgate-dev") or {}).get("bitwardenIds") or {}),
+        ("warpgate-token-proxy-dev.bitwardenIds.dev-warpgate-mcp-key",
          (cvv.get("warpgate-token-proxy-dev") or {}).get("bitwardenIds") or {}),
     ],
-    "warpgate-mcp-admin-key": [
-        ("warpgate-token-proxy-admin.bitwardenIds.warpgate-mcp-admin-key",
+    "admin-warpgate-mcp-key": [
+        ("warpgate-admin.bitwardenIds.admin-warpgate-mcp-key",
+         (cvv.get("warpgate-admin") or {}).get("bitwardenIds") or {}),
+        ("warpgate-token-proxy-admin.bitwardenIds.admin-warpgate-mcp-key",
          (cvv.get("warpgate-token-proxy-admin") or {}).get("bitwardenIds") or {}),
     ],
 }
@@ -342,9 +351,17 @@ for k in sorted(want_keys):
             if v is not None:
                 seat_legs.append((f"{seat}.bitwardenIds.{k}", v))
     ok_legs = [(w, v) for w, v in seat_legs if valid(v)]
-    if len(ok_legs) != 1:
-        errs.append(f"SENTINEL-1-N: key {k!r} has {len(ok_legs)} valid per-app "
-                    f"legs (want exactly 1; found {seat_legs!r}) in {cv}")
+    if not ok_legs:
+        errs.append(f"SENTINEL-1-N: key {k!r} has no valid per-app leg "
+                    f"(found {seat_legs!r}) in {cv}")
+    elif len({str(v) for _, v in ok_legs}) > 1:
+        # Owner ruling 2026-12-20: the mcp-key legs are ONE item read by TWO
+        # seats (bastion + proxy) — the same UUID on both. Two legs with
+        # DIFFERENT values would be two items, breaking the one-item law;
+        # the equality itself is graded by t18.
+        errs.append(f"SENTINEL-1-N: key {k!r} has {len(ok_legs)} per-app legs "
+                    f"with DIFFERENT values ({ok_legs!r}) — one item, two "
+                    f"readers requires the SAME UUID on every seat")
     top = (cvv.get("bitwardenIds") or {}).get(k)
     if top is not None and valid(top):
         errs.append(f"SENTINEL-1-TOP: key {k!r} is a per-app sentinel with a "
@@ -358,7 +375,7 @@ for k in sorted(want_keys):
 # above stay blind until the move lands): exactly one valid leg, at the
 # named seat, and no top-level leg or top-level sentinel left behind.
 for path in ("dev", "admin"):
-    key = f"warpgate-mcp-{path}-key"
+    key = f"{path}-warpgate-mcp-key"
     seat = f"warpgate-token-proxy-{path}"
     seat_legs = []
     for s in ("warpgate-token-proxy-dev", "warpgate-token-proxy-admin"):
@@ -1000,19 +1017,19 @@ blk = d.get("warpgate-approvals")
 if not isinstance(blk, dict):
     errs.append("SIBLING-BLOCK: no sibling warpgate-approvals: values block")
 else:
-    # C24 task A: hosts is role-shaped — it lives in the approvals role
-    # block once the seat block is re-keyed to the merged schema.
+    # Owner ruling 2026-12-20: the per-host approval tokens are DROPPED —
+    # the hosts: roster is gone from the approvals role. INVERTED arm: the
+    # surviving property is its ABSENCE, and the falsifier is re-adding a
+    # hosts: list (or a per-host bitwardenIdKey leg) to this seat.
     hosts = (blk.get("approvals") or {}).get("hosts")
-    if not isinstance(hosts, list) or len(hosts) < 2:
-        errs.append(f"HOSTS: the approvals role block carries no two-sample-target hosts: list ({hosts!r}) — owner answer 5")
+    if hosts is not None:
+        errs.append(f"HOSTS-REGAINED: the approvals role block carries a hosts: list ({hosts!r}) — the per-host approval tokens were dropped (owner ruling 2026-12-20)")
     cvblk = (cvv.get("warpgate-approvals") or {}).get("bitwardenIds") or {}
     top = cvv.get("bitwardenIds") or {}
-    for h in (hosts if isinstance(hosts, list) else []):
-        if not isinstance(h, dict):
-            continue
-        k = h.get("bitwardenIdKey")
-        if k and not (k in cvblk or k in top):
-            errs.append(f"HOST-LEG: host {h.get('name')!r} names bitwardenIdKey {k!r} with no custom-values leg")
+    for home_name, home in (("seat", cvblk), ("top", top)):
+        for k in home:
+            if "host-vm" in str(k):
+                errs.append(f"HOST-LEG-REGAINED: {home_name} custom-values carries the dropped host-token leg {k!r}")
 # C26 task A: the approvals front door moved onto the generic route — the
 # entry must exist under the HOST-label key (clusterBase renders
 # <name>.<clusterName>.<domain>, so the key is `approvals`, not the
@@ -1041,7 +1058,7 @@ PY
 ); then fail "t12[C08 AC3; C26 AC2/AC3]: $out: $out"; fi
   out=$(python3 "$WORK/sweep.py" "$GPU_VALS" "$GPU_CV" "$SEAT_KEYS") \
     || fail "t12[C08 AC3]: $out"
-  ok "t12[C08 AC3; C26 AC2/AC3]: the approvals seat trio is wired, hosts carry UUID legs, ingress.subdomains.approvals routes through the generic config with no public-edge serviceName, sentinel sweep green"
+  ok "t12[C08 AC3; C26 AC2/AC3]: the approvals seat trio is wired, the hosts roster is gone (owner ruling 2026-12-20), ingress.subdomains.approvals routes through the generic config with no public-edge serviceName, sentinel sweep green"
 fi
 
 # ---------------------------------------------------------------------------
@@ -1110,13 +1127,33 @@ else:
     errs.append("CHART-MISSING: charts/warpgate/values.yaml absent (designed red until C09)")
 ALLOWED_IP = "10.0.22.205"
 ALLOWED_INPUTS = {"I-1", "I-5", "I-6", "I-13"}
+IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+
+
+def per_target_ips(doc):
+    """Coord ruling 2026-12-20: the rule's intent is 'no hardcoded IPs except
+    the node address'; Warpgate gitops targets LEGITIMATELY carry per-target
+    LAN IPs, so the IPs appearing in this block's gitops.targets (host values
+    and their descriptions) are an allowed exception class. An IP hardcoded
+    anywhere OUTSIDE the targets block still reddens."""
+    out = set()
+    gitops = (doc or {}).get("gitops") or {}
+    for t in gitops.get("targets") or []:
+        if isinstance(t, dict):
+            for v in t.values():
+                if isinstance(v, str):
+                    out.update(IP_RE.findall(v))
+    return out
+
+
 for src, doc in blocks.items():
     s = yaml.safe_dump(doc) if isinstance(doc, dict) else str(doc)
     if ":latest" in s or ":main" in s:
         errs.append(f"TAG-{src}: a latest/main image tag appears in the instance values")
-    for ip in set(re.findall(r"\b(?:\d{1,3}\.){3}\d{1,3}\b", s)):
-        if ip != ALLOWED_IP:
-            errs.append(f"IP-{src}: literal address {ip} — only the C02 contract address is allowed")
+    allowed = {ALLOWED_IP} | per_target_ips(doc)
+    for ip in set(IP_RE.findall(s)):
+        if ip not in allowed:
+            errs.append(f"IP-{src}: literal address {ip} — only the C02 contract address and per-target gitops-target IPs are allowed")
     for ph in re.findall(r"<PLACEHOLDER:\s*([^>]+)>", s):
         pid = ph.strip().split()[0]
         if pid not in ALLOWED_INPUTS and not ph.strip().startswith("warpgate client public key"):
@@ -1422,16 +1459,16 @@ cvv = yaml.safe_load(open(cvp)) or {}
 # C21 (2026-12-19 Password-Manager-only ruling): both key ESes live in
 # `default` and read the namespace-local bitwarden-login SecretStore with
 # property: password (D-O). The 2026-12-17 one-item-two-readers ruling
-# survives in substance: the bastion seat's <inst>-mcp-key leg and the
-# proxy seat's warpgate-mcp-<path>-key leg carry the SAME PM item, so both
-# placeholder legs must name that item's slug — the store-condition fence
-# that used to enforce this is gone, the equality is the whole guarantee.
-# C25 (D-U/D-P): the proxy leg's home is the PROXY SEAT block (the moved
-# template reads the app element, never the umbrella top level); the
-# top-level leg must be gone with the move.
+# survives in substance: owner ruling 2026-12-20 moved every leg key to
+# <legPath>-warpgate-<suffix>, so the bastion seat's and the proxy seat's
+# mcp-key legs are now the SAME key <path>-warpgate-mcp-key carrying the
+# SAME PM item — the equality is the whole guarantee. C25 (D-U/D-P): the
+# leg's home is the seat blocks (the template reads the app element, never
+# the umbrella top level); the top-level leg must be gone with the move.
+# The produced Secret NAME (warpgate-mcp-<path>-key) did NOT move (C21 AC5).
 for path in ("dev", "admin"):
-    slug = f"warpgate-{path}-mcp-key"
-    key = f"warpgate-mcp-{path}-key"
+    slug = f"{path}-warpgate-mcp-key"
+    key = slug  # one item, two readers: the same key on both seat blocks
     bastion_leg = ((cvv.get(f"warpgate-{path}") or {}).get("bitwardenIds") or {}).get(slug)
     proxy_leg = ((cvv.get(f"warpgate-token-proxy-{path}") or {}).get("bitwardenIds") or {}).get(key)
     top_leg = (cvv.get("bitwardenIds") or {}).get(key)
@@ -1585,13 +1622,15 @@ if want t19; then
     || fail "t19[C12 AC2]: placeholder count mismatch — repo grep $repo_count vs runbook $doc_count"
   # C21 AC8: the re-count after the five BSM identifier legs leave
   # custom-values/gpu (29 -> 24 there). Task F publishes the grep's number,
-  # never the arithmetic one. Re-counted twice on 2026-12-20: the leg O-1
-  # hand filled 18 placeholder legs (62 -> 44), then the approvals-netpol
-  # drop deleted the seat's I-5/I-8 pairs plus three comment references
-  # (44 -> 39); the runbook publishes 39.
-  [ "$doc_count" = "39" ] \
-    || fail "t19[C21 AC8]: the runbook publishes $doc_count placeholders — the published count is 39 (the 2026-12-20 approvals-drop re-count)"
-  ok "t19[C12 AC1-AC4,AC6; C21 AC8]: runbook tables complete (13 answers, 9 legs, 18 rows), placeholder counts equal at the published 39"
+  # never the arithmetic one. Re-counted four times on 2026-12-20: the leg
+  # O-1 hand filled 18 placeholder legs (62 -> 44), the approvals-netpol drop
+  # deleted the seat's I-5/I-8 pairs plus three comment references (44 -> 39),
+  # the host-token removal dropped the two host-vm legs (39 -> 36), then the
+  # O-10 hand filled the two token-proxy client legs plus one services comment
+  # mention (36 -> 33); the runbook publishes 33.
+  [ "$doc_count" = "33" ] \
+    || fail "t19[C21 AC8]: the runbook publishes $doc_count placeholders — the published count is 33 (the 2026-12-20 O-10 re-count)"
+  ok "t19[C12 AC1-AC4,AC6; C21 AC8]: runbook tables complete (13 answers, 9 legs, 18 rows), placeholder counts equal at the published 33"
 fi
 
 # ---------------------------------------------------------------------------
@@ -2104,8 +2143,12 @@ sys.exit(1 if errs else 0)
 PY
 ); then fail "t28[C18 AC8]: $out"; fi
   # The shared invariance pin (C18 AC8 + C19: both chunks assert ONE hash,
-  # so an edit in either direction reddens). Green at base; any edit reddens.
-  want_hash="0d7219b0d394de0b714d4e1f3f9ff9ebf86078016224415e82a1bd78fae15304"
+  # so an edit in either direction reddens). Re-anchored 2026-12-20: the
+  # host-token removal (cd3776fec) intentionally changed approve-exec
+  # (TOKEN_FILE -> HOST_ID in /etc/approve-exec/config, no Bearer header);
+  # the pin tracks the new intended state and still reddens any unintended
+  # edit.
+  want_hash="b0c1c840bef2c1cebbb62d78d8f0c01439624ac7aad88d7a5dc557a80bcf0a39"
   got_hash=$(sha256sum scripts/warpgate-target/approve-exec | cut -d' ' -f1)
   [ "$got_hash" = "$want_hash" ] \
     || fail "t28[C18 AC8]: approve-exec changed (sha256 $got_hash) — the approval gate must behave exactly as it does today (C18 AC8 / C19 do-not-touch)"
@@ -2524,7 +2567,7 @@ d = yaml.safe_load(open(sys.argv[1])) or {}
 errs = []
 top = d.get("bitwardenIds") or {}
 for path in ("dev", "admin"):
-    key = f"warpgate-mcp-{path}-key"
+    key = f"{path}-warpgate-mcp-key"
     if key in top:
         errs.append(f"SENTINEL-HOME: the {key} sentinel still stands at the gpu umbrella top level — the moved template reads the seat block (D-P)")
     seat = f"warpgate-token-proxy-{path}"

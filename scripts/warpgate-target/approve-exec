@@ -16,6 +16,11 @@
 # phone can. No result is kept between runs, so a killed wrapper or a restarted approval
 # service ends in a non-zero exit and the bytes never run.
 #
+# The create/poll requests carry NO credential: the owner ruling of 2026-12-20 dropped
+# the per-host bearer tokens (recorded in the service's http_api module docstring), so
+# the config's HOST_ID is a self-declared label the wrapper reads out of its own
+# root-owned config — a name, not an identity. The guarantee below is unchanged.
+#
 # The guarantee is that the bytes which run are the bytes that were hashed and shown. It
 # is not that they are safe: the approver sees one string that may be a whole program,
 # and it is the sshd Match block and the sudo rules that bound what those bytes can do.
@@ -52,17 +57,12 @@ perms_ok() { # <owner-uid> <3-digit-mode>: root owns it and neither group nor ot
 	return 0
 }
 
-require_unwritable() { # <path> [token]
+require_unwritable() { # <path>
 	local uid mode
 	uid=$(stat -c %u -- "$1") || path_fail "cannot stat $1"
 	mode=$(stat -c %a -- "$1") || path_fail "cannot stat $1"
 	perms_ok "$uid" "${mode: -3}" ||
 		path_fail "$1 must be root-owned and not writable by group or other"
-	# The host token is bounded by its group, so a mode that lets others read it too is a
-	# hygiene miss to report, not an opening worth denying every command for.
-	if [ "${2-}" = token ] && [ "${mode: -1}" != 0 ]; then
-		printf 'approve-exec: warning: %s is readable beyond the agent group\n' "$1" >&2
-	fi
 	return 0
 }
 
@@ -84,12 +84,11 @@ validate_config() {
 	[ "$((TIMEOUT_S + POLL_SLACK_S))" -le 330 ] ||
 		path_fail "TIMEOUT_S in $CONFIG_PATH plus its poll slack must fit inside the 330 s caller budget"
 	[ -n "${CA_FILE-}" ] && [ -r "${CA_FILE-}" ] || path_fail "CA_FILE in $CONFIG_PATH is unreadable"
-	[ -n "${TOKEN_FILE-}" ] || path_fail "TOKEN_FILE is not set in $CONFIG_PATH"
-	# The service maps the presented token to a host and rejects a body naming another, so
-	# the token file's own name is the only honest place this host's name can come from.
-	case ${TOKEN_FILE##*/} in
-	*.token) : ;;
-	*) path_fail "TOKEN_FILE in $CONFIG_PATH must be named <host>.token" ;;
+	# HOST_ID names this host in the request body. Since the 2026-12-20 token drop the
+	# service checks it against nothing — it is a label, not an identity — so the only
+	# rule left is that a name was supplied.
+	case ${HOST_ID-} in
+	'' | *[[:space:]]*) path_fail "HOST_ID in $CONFIG_PATH is not set to a single token" ;;
 	esac
 }
 
@@ -99,23 +98,17 @@ load_config() {
 	# shellcheck source=/dev/null
 	. "$CONFIG_PATH"
 	validate_config
-	HOST_ID=${TOKEN_FILE##*/}
-	HOST_ID=${HOST_ID%.token}
-	require_unwritable "$TOKEN_FILE" token
-	TOKEN=$(<"$TOKEN_FILE") || path_fail "cannot read $TOKEN_FILE"
-	[ -n "$TOKEN" ] || path_fail "$TOKEN_FILE is empty"
 }
 
 transport() { # <METHOD> <PATH> <JSON> <MAX_SECS> — sets HTTP_CODE and BODY; curl's status
 	# --proto and --no-location stop a redirect from moving this request off TLS or off
-	# the origin the config named, which is what binds the host token to a listener.
+	# the origin the config named.
 	local raw rc=0
 	local args=(
 		--silent --show-error --no-location
 		--proto '=https' --tlsv1.2
 		--connect-timeout "$CURL_CONNECT_S" --max-time "$4"
 		--cacert "$CA_FILE"
-		--header "Authorization: Bearer $TOKEN"
 		--request "$1" --write-out $'\n%{http_code}'
 	)
 	HTTP_CODE=000
@@ -231,9 +224,8 @@ selftest() { # <work-dir> — every branch, with no network, no root and no targ
 	}
 	require_unwritable() { :; }
 	load_config() { :; }
-	# gate reads these three as globals; the live path fills them from the config file.
+	# gate reads this as a global; the live path fills it from the config file.
 	HOST_ID=selftest-host
-	TOKEN=selftest-token
 	report() { # <name> <detail>
 		if [ "$3" = pass ]; then
 			printf 'ok:   %-26s %s\n' "$1" "$2"
@@ -343,7 +335,7 @@ $approved" "$cmd"
 	for url in 'http://127.0.0.1:18080' 'https://127.0.0.1:18080/' 'https://127.0.0.1:18080 x' 'https://'; do
 		got=0
 		(
-			APPROVAL_URL=$url TIMEOUT_S=300 CA_FILE=/dev/null TOKEN_FILE=/tmp/selftest-host.token
+			APPROVAL_URL=$url TIMEOUT_S=300 CA_FILE=/dev/null HOST_ID=selftest-host
 			validate_config
 		) || got=$?
 		[ "$got" -eq 78 ] || bad_count=$((bad_count + 1))
@@ -355,7 +347,7 @@ $approved" "$cmd"
 	fi
 	got=0
 	(
-		APPROVAL_URL=https://127.0.0.1:18080 TIMEOUT_S=300 CA_FILE=/dev/null TOKEN_FILE=/tmp/selftest-host.token
+		APPROVAL_URL=https://127.0.0.1:18080 TIMEOUT_S=300 CA_FILE=/dev/null HOST_ID=selftest-host
 		validate_config
 	) || got=$?
 	if [ "$got" -eq 0 ]; then
@@ -368,7 +360,7 @@ $approved" "$cmd"
 		read -r window want <<<"$budget"
 		got=0
 		(
-			APPROVAL_URL=https://127.0.0.1:18080 TIMEOUT_S=$window CA_FILE=/dev/null TOKEN_FILE=/tmp/selftest-host.token
+			APPROVAL_URL=https://127.0.0.1:18080 TIMEOUT_S=$window CA_FILE=/dev/null HOST_ID=selftest-host
 			validate_config
 		) || got=$?
 		if [ "$got" -eq "$want" ]; then
@@ -401,7 +393,7 @@ if [ "${1-}" = selftest ]; then
 	trap 'rm -rf "$WORK"' EXIT
 	TIMEOUT_S=300
 	CA_FILE=
-	TOKEN_FILE=
+	HOST_ID=
 	HTTP_CODE=000
 	BODY=
 	CURL_RC=0

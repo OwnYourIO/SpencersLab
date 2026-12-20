@@ -96,11 +96,15 @@ change there is a change to C09, C05, C11 and C04 together.
 
 ## 4. Placeholder inventory
 
-The repo carries 39 placeholders today, all `<PLACEHOLDER: …>` tokens under the
-owner directive of 2026-12-12 (re-counted 2026-12-20, second pass: the owner
-decision of the same day dropped the approvals NetworkPolicy and its seat's
-I-5/I-8 CIDR legs plus the three comment references in `charts/warpgate/`,
-44 → 39; before that, leg O-1's handed UUIDs
+The repo carries 33 placeholders today, all `<PLACEHOLDER: …>` tokens under the
+owner directive of 2026-12-12 (re-counted 2026-12-20, fourth pass: the O-10 hand
+filled the two token-proxy client legs and one services comment mention,
+36 → 33; third pass: the owner
+decision of the same day dropped the per-host approval tokens and their two
+`custom-values/gpu/prod-values.yaml` legs plus one services comment mention,
+39 → 36; before that, the second pass dropped the approvals NetworkPolicy and
+its seat's I-5/I-8 CIDR legs plus the three comment references in
+`charts/warpgate/`, 44 → 39; before that, leg O-1's handed UUIDs
 filled 18 `custom-values/gpu/prod-values.yaml` legs, 24 → 6 there; before
 that, re-counted 2026-12-19: C21 deleted the five
 Secrets-Manager identifier legs from `custom-values/gpu/prod-values.yaml`,
@@ -111,16 +115,20 @@ the reviewer's check is:
 grep -rF "<PLACEHOLDER:" charts/ services/ custom-values/ containers/ scripts/ | wc -l
 ```
 
-That grep must print the same number this page states (39 as of 2026-12-20:
-the leg O-1 hand filled 18 legs 62 -> 44, then the approvals-netpol drop
-deleted the seat's I-5/I-8 pairs and three comment references 44 -> 39).
-Per-file breakdown at that re-count (2026-12-20):
+That grep must print the same number this page states (33 as of 2026-12-20:
+the O-10 hand filled the two token-proxy client legs and one services comment
+mention, 36 -> 33; before that the host-token drop deleted the two approvals
+host legs 6 → 4 in `custom-values/gpu/prod-values.yaml` and one comment mention
+in `services/gpu/prod/values.yaml`; before that the leg O-1 hand filled 18 legs
+62 -> 44, then the approvals-netpol drop deleted the seat's I-5/I-8 pairs and
+three comment references 44 -> 39). Per-file breakdown at that re-count
+(2026-12-20, after the O-10 hand):
 
 | Source | Lines | Input class |
 |---|---|---|
-| `services/gpu/prod/values.yaml` | 8 | I-5 targets (4), I-8 approver CIDRs (1), I-1 pointer comments (3) |
+| `services/gpu/prod/values.yaml` | 6 | I-5 targets (4), I-8 approver CIDRs (1), I-1 pointer comments (1) |
 | `scripts/warpgate-target/bootstrap-target.sh` | 6 | I-5 client-key arguments, I-6 pointer |
-| `custom-values/gpu/prod-values.yaml` | 6 | I-1 (the two token-proxy client legs + the two approvals host-token legs, each at two read sites; the O-1 bastion/openbao UUIDs landed 2026-12-20) |
+| `custom-values/gpu/prod-values.yaml` | 2 | I-1 (the openchamber roster pair — the two token-proxy client legs were filled with their O-10 UUIDs 2026-12-20) |
 | `scripts/warpgate-target/agent-admin.sudoers` | 2 | I-6 sudo allowlist |
 | `charts/warpgate/values.yaml` | 2 | I-5 target hosts (chart defaults) |
 | `charts/warpgate/tests/test_token_proxy_render.py` | 2 | test fixture (grades the placeholder law) |
@@ -149,32 +157,43 @@ placeholder.
 
 The 2026-12-19 owner ruling (Password Manager only) retired the
 Secrets-Manager shape before anything was minted: no projects, no machine
-accounts, no hand-placed bootstrap Secrets — the vault work is **18 new
-Password-Manager LOGIN items**, one per value (D-O: every leg reads its own
+accounts, no hand-placed bootstrap Secrets — the vault work is **16 new
+Password-Manager LOGIN items** (the two `approvals-host-*` bearer items this
+roster once carried were dropped by the owner ruling of 2026-12-20 — the
+per-host approval tokens are gone; see the deviations note below), one per
+value (D-O: every leg reads its own
 item's `password`, never a custom field on a shared item), plus **one reused**
 item and **two minted at O-10**. Every item is named after the leg key it
-feeds, so the roster IS the leg list:
+feeds, so the roster IS the leg list — and since the owner's 2026-12-20
+ruling both names follow the `<path>-warpgate-<suffix>` vault convention,
+one word on each side:
 
 | PM item (LOGIN) | Carried value (as the item password, unless noted) | Feeds custom-values leg | Used by |
 |---|---|---|---|
-| `warpgate-admin-db` | the CNPG owner password | `warpgate-admin.warpgate-admin-db` | C09 DB URL + initdb (one item, two ESes) |
-| `warpgate-admin-password` | the built-in admin password | `warpgate-admin.warpgate-admin-password` | C09 (setup only, answer 11) |
-| `warpgate-admin-encryption-key` | credential encryption at rest | `warpgate-admin.warpgate-admin-encryption-key` | C09 |
-| `warpgate-admin-api-token` | the endpoint-scoped API token | `warpgate-admin.warpgate-admin-api-token` | C10 seed token (scoped, O-4) |
-| `warpgate-admin-sso-client-id` | the Keycloak client id | `warpgate-admin.warpgate-admin-sso-client-id` | C09 SSO (O-4 mints) |
-| `warpgate-admin-sso-client-secret` | its client secret | `warpgate-admin.warpgate-admin-sso-client-secret` | C09 SSO (O-4 mints) |
-| `warpgate-admin-mcp-key` | the Ed25519 private key — **the item password must carry the OpenSSH PEM with its real newlines** (`ssh-keygen -y` and OpenSSH both read the mounted bytes; a single-line or escaped value fails the first seed run) | `warpgate-admin.warpgate-admin-mcp-key` **and** the proxy seat's `warpgate-token-proxy-admin.warpgate-mcp-admin-key` (C25 moved it out of the top level) — the 2026-12-17 one-item-two-readers ruling: BOTH legs carry this SAME UUID | C10 seed Job + C11 MCP pod |
-| `warpgate-dev-db` | the CNPG owner password | `warpgate-dev.warpgate-dev-db` | C09 DB URL + initdb |
-| `warpgate-dev-password` | the built-in admin password | `warpgate-dev.warpgate-dev-password` | C09 |
-| `warpgate-dev-encryption-key` | credential encryption at rest | `warpgate-dev.warpgate-dev-encryption-key` | C09 |
-| `warpgate-dev-api-token` | the endpoint-scoped API token | `warpgate-dev.warpgate-dev-api-token` | C10 seed token (scoped, O-4) |
-| `warpgate-dev-sso-client-id` | the Keycloak client id | `warpgate-dev.warpgate-dev-sso-client-id` | C09 SSO (O-4) |
-| `warpgate-dev-sso-client-secret` | its client secret | `warpgate-dev.warpgate-dev-sso-client-secret` | C09 SSO (O-4) |
-| `warpgate-dev-mcp-key` | the Ed25519 private key (same PEM-newlines law) | `warpgate-dev.warpgate-dev-mcp-key` **and** the proxy seat's `warpgate-token-proxy-dev.warpgate-mcp-dev-key` (C25 moved it out of the top level) — same UUID in both legs | C10 seed Job + C11 MCP pod |
+| `admin-warpgate-db` | the CNPG owner password | `warpgate-admin.admin-warpgate-db` | C09 DB URL + initdb (one item, two ESes) |
+| `admin-warpgate-password` | the built-in admin password | `warpgate-admin.admin-warpgate-password` | C09 (setup only, answer 11) |
+| `admin-warpgate-encryption-key` | credential encryption at rest | `warpgate-admin.admin-warpgate-encryption-key` | C09 |
+| `admin-warpgate-api-token` | the endpoint-scoped API token | `warpgate-admin.admin-warpgate-api-token` | C10 seed token (scoped, O-4) |
+| `admin-warpgate-sso-client-id` | the Keycloak client id | `warpgate-admin.admin-warpgate-sso-client-id` | C09 SSO (O-4 mints) |
+| `admin-warpgate-sso-client-secret` | its client secret | `warpgate-admin.admin-warpgate-sso-client-secret` | C09 SSO (O-4 mints) |
+| `admin-warpgate-mcp-key` | the Ed25519 private key — **the item password must carry the OpenSSH PEM with its real newlines** (`ssh-keygen -y` and OpenSSH both read the mounted bytes; a single-line or escaped value fails the first seed run) | `warpgate-admin.admin-warpgate-mcp-key` **and** the proxy seat's `warpgate-token-proxy-admin.admin-warpgate-mcp-key` (C25 moved it out of the top level) — the 2026-12-17 one-item-two-readers ruling: BOTH legs carry this SAME UUID | C10 seed Job + C11 MCP pod |
+| `dev-warpgate-db` | the CNPG owner password | `warpgate-dev.dev-warpgate-db` | C09 DB URL + initdb |
+| `dev-warpgate-password` | the built-in admin password | `warpgate-dev.dev-warpgate-password` | C09 |
+| `dev-warpgate-encryption-key` | credential encryption at rest | `warpgate-dev.dev-warpgate-encryption-key` | C09 |
+| `dev-warpgate-api-token` | the endpoint-scoped API token | `warpgate-dev.dev-warpgate-api-token` | C10 seed token (scoped, O-4) |
+| `dev-warpgate-sso-client-id` | the Keycloak client id | `warpgate-dev.dev-warpgate-sso-client-id` | C09 SSO (O-4) |
+| `dev-warpgate-sso-client-secret` | its client secret | `warpgate-dev.dev-warpgate-sso-client-secret` | C09 SSO (O-4) |
+| `dev-warpgate-mcp-key` | the Ed25519 private key (same PEM-newlines law) | `warpgate-dev.dev-warpgate-mcp-key` **and** the proxy seat's `warpgate-token-proxy-dev.dev-warpgate-mcp-key` (C25 moved it out of the top level) — same UUID in both legs | C10 seed Job + C11 MCP pod |
 | `ntfy-publish-token` | the publish-only ntfy user's token | `warpgate-approvals.ntfy-publish-token` | C08 publisher (minted at O-5) |
-| `approvals-host-vm-a` | the 32-byte bearer token for vm-a | `warpgate-approvals.host-vm-a` | C08 per-target approval tokens |
-| `approvals-host-vm-b` | the 32-byte bearer token for vm-b | `warpgate-approvals.host-vm-b` | C08 |
 | `openbao-unseal-key` | the 32-byte static-seal key | `openbao.openbao-unseal-key` | C14 unseal Secret |
+
+**Dropped, not minted (owner ruling 2026-12-20):** the `approvals-host-vm-a` /
+`approvals-host-vm-b` per-target bearer items. The approval service no longer
+authenticates create or poll at all, so there is nothing to mint them for — and
+their `<PLACEHOLDER>` legs were failing ESO's whole-object resolution on
+`warpgate-approvals-tokens`, stranding the already-minted publish token behind
+them. Recorded regression, accepted knowingly: anything that can reach the
+approval service may open approvals under another host's name.
 
 **Reused, not minted:** `cert-manager-solver-token` — the existing login item
 `0f8504eb-1339-4a32-861b-af440002801e`. It pairs at two sites in
@@ -188,7 +207,14 @@ space to reconcile.
 
 **Minted at O-10, not here:** the `openchamber-dev` / `openchamber-admin`
 client credential pairs (one item each, the client id as `username` and the
-secret as `password` — C16's File 2 reads the pair, byte-stable).
+secret as `password` — C16's File 2 reads the pair, byte-stable). LANDED
+2026-12-20: the owner handed both item UUIDs and the two
+`<legPath>-warpgate-token-proxy-client` legs in
+`custom-values/gpu/prod-values.yaml` carry them (vault items
+`admin-warpgate-token-proxy` / `dev-warpgate-token-proxy`); the item's
+`username` stays the Keycloak client id (`openchamber-admin` /
+`openchamber-dev`) because the token proxy POSTs it as `client_id` at token
+time — never an `admin-ssh`/`dev-ssh` word.
 
 After every mint, replace the `<PLACEHOLDER: I-1 …>` leg in
 `custom-values/gpu/prod-values.yaml` with the item's UUID — one sentinel, one
@@ -267,7 +293,7 @@ per bastion, each with redirect URI
 redirect must match **exactly**: Warpgate 0.32.0 does not follow provider
 redirects, so a mismatch dead-ends the login with no recovery path in the UI.
 Create one human admin account per instance (answer 11) and hand the client
-ids/secrets to Bitwarden as the `warpgate-<instance>-sso-client-id/-secret`
+ids/secrets to Bitwarden as the `<legPath>-warpgate-sso-client-id/-secret`
 items (O-1 roster). Then mint the **scoped API token** the C10 seed Job runs
 as — restricted through `http.user_api_token_allowed_endpoints` to exactly:
 `ConfigEdit`, `UsersCreate`, `UsersEdit`, `AccessRolesAssign`,
@@ -628,7 +654,7 @@ verbatim around it) on the next sync. Empty changes nothing.
 Phase 6 step 5 — rotate the two MCP keys at the agreed 30-day interval:
 
 1. Mint the new pair as the Password-Manager login items
-   `warpgate-dev-mcp-key` / `warpgate-admin-mcp-key`, OVERWRITING the
+   `dev-warpgate-mcp-key` / `admin-warpgate-mcp-key`, OVERWRITING the
    existing items — the item names and their UUIDs stay, so no chart or
    ExternalSecret changes and the one-item-two-readers equality survives.
 2. Update the Warpgate credential for the service user (admin UI: the user's
@@ -798,9 +824,10 @@ table row here.
   key; the O-7 admin-UI copy is the only path. Recorded, not fixable repo-side.
 - **C10 store-ruling delta — LANDED, PM-era:** the 2026-12-17 ruling (one
   keypair item, both readers point there) survives the 2026-12-19 PM-only
-  swap in substance: the seat's `<inst>-mcp-key` leg and the proxy seat's
-  `warpgate-mcp-<path>-key` leg (C25 moved it out of the umbrella top level
-  with the ES) carry the SAME item UUID, both read through
+  swap in substance: the seat's `<legPath>-warpgate-mcp-key` leg and the proxy
+  seat's `<legPath>-warpgate-mcp-key` leg (same key, different seat blocks —
+  C25 moved the proxy side out of the umbrella top level with the ES) carry
+  the SAME item UUID, both read through
   their namespace-local `bitwarden-login` stores, so nothing is pending here —
   the UUID equality is the whole guarantee now that the store-condition fence
   is gone.

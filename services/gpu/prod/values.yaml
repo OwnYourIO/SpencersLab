@@ -770,8 +770,10 @@ openbao:
 # the openchamber-dev client credential, the admin seat only openchamber-admin,
 # so a compromised dev proxy mints no admin token even fully taken over. The
 # pairing side of the two sentinels below lives in custom-values/gpu under the
-# same `<appName>-client` keys (two `<PLACEHOLDER: …>` legs until O-1/O-10
-# mint the login items).
+# same `<legPath>-warpgate-token-proxy-client` keys — the O-10 hand UUIDs
+# landed 2026-12-20, so both legs carry real item ids (the owner's
+# 2026-12-20 ruling moved every leg key to the `<path>-warpgate-<suffix>`
+# vault convention).
 #
 # The image pin is `:main` + Always with the named follow-up to the first
 # `:yy.mm.N` (D-C — the fleet's calendar-tag idiom for a brand-new container;
@@ -783,15 +785,18 @@ openbao:
 # bit — the uid-1000 process could not read its own secret. The shape C11
 # landed for the same wall.
 warpgate-token-proxy-dev:
+  # The path word that drives the chart's leg-key derivations (owner ruling
+  # 2026-12-20: `<path>-warpgate-<suffix>`).
+  legPath: dev
   bitwardenIds:
-    warpgate-token-proxy-dev-client: OVERRIDE_VIA_CUSTOM_VALUES
+    dev-warpgate-token-proxy-client: OVERRIDE_VIA_CUSTOM_VALUES
     # C25 (D-U/D-P): the dev MCP pod's service-user key leg moved here from
     # the gpu umbrella top level because its ExternalSecret moved into this
     # seat's chart template — the appset hands a per-app chart only the seat
     # block, never the umbrella top level. Same PM item as the bastion seat's
-    # `warpgate-dev-mcp-key` leg (one item, two readers — the UUID equality
+    # `dev-warpgate-mcp-key` leg (one item, two readers — the UUID equality
     # between the two is the whole guarantee, surface.sh t18 grades it).
-    warpgate-mcp-dev-key: OVERRIDE_VIA_CUSTOM_VALUES
+    dev-warpgate-mcp-key: OVERRIDE_VIA_CUSTOM_VALUES
   # C24: the seat's port and netpol peers are role-shaped — they live in the
   # merged chart's tokenProxy role block, not at the seat root.
   tokenProxy:
@@ -928,15 +933,18 @@ warpgate-token-proxy-dev:
           - path: /tmp
 
 warpgate-token-proxy-admin:
+  # The path word that drives the chart's leg-key derivations (owner ruling
+  # 2026-12-20: `<path>-warpgate-<suffix>`).
+  legPath: admin
   bitwardenIds:
-    warpgate-token-proxy-admin-client: OVERRIDE_VIA_CUSTOM_VALUES
+    admin-warpgate-token-proxy-client: OVERRIDE_VIA_CUSTOM_VALUES
     # C25 (D-U/D-P): the admin MCP pod's service-user key leg moved here from
     # the gpu umbrella top level because its ExternalSecret moved into this
     # seat's chart template — the appset hands a per-app chart only the seat
     # block, never the umbrella top level. Same PM item as the bastion seat's
-    # `warpgate-admin-mcp-key` leg (one item, two readers — the UUID equality
+    # `admin-warpgate-mcp-key` leg (one item, two readers — the UUID equality
     # between the two is the whole guarantee, surface.sh t18 grades it).
-    warpgate-mcp-admin-key: OVERRIDE_VIA_CUSTOM_VALUES
+    admin-warpgate-mcp-key: OVERRIDE_VIA_CUSTOM_VALUES
   tokenProxy:
     port: 8612
     netpol:
@@ -1035,21 +1043,12 @@ warpgate-token-proxy-admin:
           - path: /tmp
 
 # AD-252 C08: the seat block for the gpu-warpgate-approvals release (C24:
-# re-keyed onto the merged chart's approvals role). Helm merges maps key by key
-# and REPLACES lists, so
-# this `hosts:` list — not the identical default in the chart's values.yaml — is
-# what the deployed release gets, the same law the `warpgate-ns:` roster above
-# states. It is the repo-side mirror of the I-5 target inventory: the owner fills
-# the real inventory HERE, and one target then costs three moves — an entry here,
-# a sentinel + UUID leg (below and in custom-values/gpu/prod-values.yaml), and the
-# Password-Manager item plus the wrapper token on the target (legs O-1 and O-7).
-#
-# `name` must equal the host C09's `gitops:` list declares and the basename of the
-# `<host>.token` file the target's wrapper presents (scripts/warpgate-target/
-# approve-exec reads its own host name out of that file name): the service binds
-# every request to the host the presented token belongs to, so a name that agrees
-# in one of the three places and not the others is a target whose commands can
-# never be approved. `vm-a`/`vm-b` are owner answer 5's two samples.
+# re-keyed onto the merged chart's approvals role). The per-host bearer-token
+# roster that used to live here was dropped by owner ruling 2026-12-20 (the
+# recorded regression is in containers/warpgate-approvals's http_api module
+# docstring and in the chart's approvals role block): with it, the seat's
+# I-5 target mirror, its host-* sentinel legs and its host-token volume mount
+# are gone too — the approvals pod mounts no volume at all now.
 #
 # The two ntfy topic names are deliberately NOT repeated here: `ntfy.topics`
 # directly above is this repo's single home for that pair, and the merged
@@ -1066,32 +1065,19 @@ warpgate-approvals:
   namespace: warpgate-approvals
   approvals:
     enabled: true
-    hosts:
-      - name: vm-a
-        bitwardenIdKey: host-vm-a
-      - name: vm-b
-        bitwardenIdKey: host-vm-b
     # Owner decision 2026-12-20 dropped the approvals NetworkPolicy — a
     # second ruling of the bastion-policy class: its I-5/I-8 CIDR legs
     # rendered `<PLACEHOLDER: …>` strings into `ipBlock.cidr`, so a live
     # apply would have refused the object minutes after the bastion's did.
     # The seat's `approvals.netpol` block (the two placeholders) is deleted
     # with the policy; the approval service's ingress and egress are now
-    # unrestricted, and the fail-closed posture is the service's own tokens.
-  # The pairing side of the trio: three sentinels in
-  # this seat block (the merged chart's approvals role reads the chart-root
-  # bitwardenIds map, and the appset route delivers these), three UUID legs
-  # under the same keys in
-  # custom-values/gpu/prod-values.yaml (all three are `<PLACEHOLDER: I-1 …>` until
-  # leg O-1 mints the three Password-Manager login items `ntfy-publish-token`,
-  # `approvals-host-vm-a` and `approvals-host-vm-b`). The publish token is ntfy's
-  # publish-only user's token (runbook Phase 5 step 4); the host-<name> legs are
-  # per-target bearer tokens, one per inventory entry, and there is no shared or
-  # admin token among them.
+    # unrestricted.
+  # The pairing side: one sentinel here, one UUID leg under the same key in
+  # custom-values/gpu/prod-values.yaml. The publish token is ntfy's
+  # publish-only user's token (runbook Phase 5 step 4); the two `host-*`
+  # per-target bearer legs were dropped by the owner's 2026-12-20 ruling.
   bitwardenIds:
     ntfy-publish-token: OVERRIDE_VIA_CUSTOM_VALUES
-    host-vm-a: OVERRIDE_VIA_CUSTOM_VALUES
-    host-vm-b: OVERRIDE_VIA_CUSTOM_VALUES
   app-template:
     global:
       # C24 task B: the library's name override is chart-wide, so each
@@ -1104,46 +1090,6 @@ warpgate-approvals:
     service:
       approvals:
         enabled: true
-    persistence:
-      # C24: seat-scoped on purpose — `globalMounts` mount into EVERY enabled
-      # controller, so a chart-default copy would land this volume in the
-      # token-proxy pods too (a Secret that does not exist there).
-      host-tokens:
-        # The per-host bearer tokens arrive as FILES, one per target, named
-        # `<host>.token` — never as one env var per host. The count grows with the
-        # inventory, and an env dump (a crash report, a `kubectl describe pod`
-        # against a container that took them that way) would be a token leak.
-        # Consumes the Secret this chart's own
-        # templates/secret-warpgate-approvals.yaml produces, through the library's
-        # `type: secret` volume render: `items` is the per-key `path:` mechanism
-        # that turns the Secret key `vm-a` into the file `vm-a.token`, and it is
-        # also what keeps `NTFY_PUBLISH_TOKEN` out of the mount — a Secret volume
-        # without `items` exposes every key it holds as a file.
-        #
-        # This list mirrors the `approvals.hosts` roster by hand, and it has to:
-        # the subchart cannot see chart-root values, so nothing can build it from
-        # there. The drift direction is fail-closed — a host added to the roster
-        # without its item here gets a Secret key with no file, so its wrapper
-        # presents no token, is answered 401 and denies the command, which is loud
-        # in the service's log rather than quietly approvable.
-        type: secret
-        name: warpgate-approvals-tokens
-        # root:65532 at 0440 — group-readable, nobody-writable. The pod's fsGroup
-        # is what puts that group on the mount; without it the files would be
-        # unreadable to uid 65532 and the service would refuse to start.
-        defaultMode: 0440
-        items:
-          - key: vm-a
-            path: vm-a.token
-          - key: vm-b
-            path: vm-b.token
-        globalMounts:
-          # One mount for the one container, read-only: the service never writes a
-          # token. The path is the same string `HOST_TOKEN_DIR` carries in the
-          # env block — the env entry says where to look, the mount puts the files
-          # there.
-          - path: /etc/approvals/hosts
-            readOnly: true
 
 # AD-252 C09: the two bastion seats. One chart, two instances: everything below
 # that differs between the two blocks IS the difference between the two bastions
@@ -1170,6 +1116,9 @@ warpgate-approvals:
 # host the Ingress and the C06 Certificate derive, so a stale literal is a
 # render failure rather than an SSO round trip that leaves the bastion.
 warpgate-admin:
+  # The path word that drives the chart's leg-key derivations (owner ruling
+  # 2026-12-20: `<path>-warpgate-<suffix>`).
+  legPath: admin
   # C24: the bastion role's switch — the merged chart's dependency condition
   # and every bastion parent-side template gate on it; only these two seats
   # turn it on.
@@ -1262,31 +1211,31 @@ warpgate-admin:
   # Seven legs, one per credential this instance reads. Each leg is its own
   # Password-Manager login item, read as that item's password through the
   # namespace-local `bitwarden-login` store (the 2026-12-19 owner ruling, D-O:
-  # one value per item, never a custom field on a shared item) — the leg keys
-  # are unchanged, only their meaning moved from project-scoped ids to item
-  # UUIDs. `mcp-key` keeps the DECISIONS 2026-12-17 one-item-two-readers
-  # ruling: its readers are the seed Job here and C11's MCP pod in `default`,
-  # and both legs (here and the proxy seat's `warpgate-mcp-admin-key` leg,
-  # which C25 moved out of the umbrella top level) carry the
-  # SAME item UUID. Minting one pair per instance would have meant two
-  # keypairs and a bastion told to trust a key the agent does not hold.
+  # one value per item, never a custom field on a shared item). The leg keys
+  # follow the owner's 2026-12-20 ruling — `<legPath>-warpgate-<item>`, the
+  # vault item names — derived by the chart from `legPath`. `mcp-key` keeps
+  # the DECISIONS 2026-12-17 one-item-two-readers ruling: its readers are the
+  # seed Job here and C11's MCP pod in `default`, and both legs (here and the
+  # proxy seat's `admin-warpgate-mcp-key` leg, which C25 moved out of the
+  # umbrella top level) carry the SAME item UUID. Minting one pair per
+  # instance would have meant two keypairs and a bastion told to trust a key
+  # the agent does not hold.
   #
   # The runbook's Phase 1 secrets table already carries the item ("Ed25519
-  # private key for Warpgate user mcp-admin / mcp-dev"), and names stay
-  # `<appName>-<item>`, derived by the chart from `appName`: one item per
+  # private key for Warpgate user mcp-admin / mcp-dev"): one item per
   # instance still, so the peer's key never reaches this path, and the two
   # blocks below never share a key. Separation here is leg discipline, not a
   # provider-enforced project: one vault account sits behind every webhook
   # store, so what keeps the paths apart is this seat's own leg set, the
   # namespace-local stores, the NetworkPolicies and the target's own sshd.
   bitwardenIds:
-    warpgate-admin-db: OVERRIDE_VIA_CUSTOM_VALUES
-    warpgate-admin-password: OVERRIDE_VIA_CUSTOM_VALUES
-    warpgate-admin-encryption-key: OVERRIDE_VIA_CUSTOM_VALUES
-    warpgate-admin-api-token: OVERRIDE_VIA_CUSTOM_VALUES
-    warpgate-admin-sso-client-id: OVERRIDE_VIA_CUSTOM_VALUES
-    warpgate-admin-sso-client-secret: OVERRIDE_VIA_CUSTOM_VALUES
-    warpgate-admin-mcp-key: OVERRIDE_VIA_CUSTOM_VALUES
+    admin-warpgate-db: OVERRIDE_VIA_CUSTOM_VALUES
+    admin-warpgate-password: OVERRIDE_VIA_CUSTOM_VALUES
+    admin-warpgate-encryption-key: OVERRIDE_VIA_CUSTOM_VALUES
+    admin-warpgate-api-token: OVERRIDE_VIA_CUSTOM_VALUES
+    admin-warpgate-sso-client-id: OVERRIDE_VIA_CUSTOM_VALUES
+    admin-warpgate-sso-client-secret: OVERRIDE_VIA_CUSTOM_VALUES
+    admin-warpgate-mcp-key: OVERRIDE_VIA_CUSTOM_VALUES
 
   # C10: seed this instance after every sync. On in both seats, off in the chart
   # default. `humanAdmin` and `exports` stay at the chart's placeholders until
@@ -1298,6 +1247,9 @@ warpgate-admin:
     accessRole: agents-admin
 
 warpgate-dev:
+  # The path word that drives the chart's leg-key derivations (owner ruling
+  # 2026-12-20: `<path>-warpgate-<suffix>`).
+  legPath: dev
   warpgateInstance:
     enabled: true
   # C26: the alias's serversscheme, the admin seat's twin (see there).
@@ -1380,13 +1332,13 @@ warpgate-dev:
         roles:
           - agents-dev
   bitwardenIds:
-    warpgate-dev-db: OVERRIDE_VIA_CUSTOM_VALUES
-    warpgate-dev-password: OVERRIDE_VIA_CUSTOM_VALUES
-    warpgate-dev-encryption-key: OVERRIDE_VIA_CUSTOM_VALUES
-    warpgate-dev-api-token: OVERRIDE_VIA_CUSTOM_VALUES
-    warpgate-dev-sso-client-id: OVERRIDE_VIA_CUSTOM_VALUES
-    warpgate-dev-sso-client-secret: OVERRIDE_VIA_CUSTOM_VALUES
-    warpgate-dev-mcp-key: OVERRIDE_VIA_CUSTOM_VALUES
+    dev-warpgate-db: OVERRIDE_VIA_CUSTOM_VALUES
+    dev-warpgate-password: OVERRIDE_VIA_CUSTOM_VALUES
+    dev-warpgate-encryption-key: OVERRIDE_VIA_CUSTOM_VALUES
+    dev-warpgate-api-token: OVERRIDE_VIA_CUSTOM_VALUES
+    dev-warpgate-sso-client-id: OVERRIDE_VIA_CUSTOM_VALUES
+    dev-warpgate-sso-client-secret: OVERRIDE_VIA_CUSTOM_VALUES
+    dev-warpgate-mcp-key: OVERRIDE_VIA_CUSTOM_VALUES
 
   # C10: the dev instance's own seed run — the `mcp-dev` user and the
   # `agents-dev` role, never the admin pair. Same placeholder posture as the

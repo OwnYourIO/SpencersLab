@@ -1,4 +1,4 @@
-"""The socket-facing surface: routing, auth, rate limits, and responses.
+"""The socket-facing surface: routing, rate limits, and responses.
 
 Routing is spelled out by hand rather than generated from a table or a framework,
 because a router that can invent an endpoint is the failure mode this service cannot
@@ -6,10 +6,20 @@ afford: an undocumented route that reads state is a route nobody reviewed agains
 fail-closed rules. A path that is not matched below answers 404; a verb that is not
 GET or POST answers 405.
 
+RECORDED REGRESSION (owner ruling 2026-12-20, accepted after being shown it): create
+and poll carry NO caller authentication. The per-host bearer tokens were dropped, and
+the NetworkPolicy that was the network-side boundary was dropped the same day, so
+anything that can reach this service may open an approval under any host's name —
+the `host` field in a create body is a self-declared label nothing verifies. What
+still fails closed: the create body's field set and command hash, the request TTL,
+the rate limits, and the single-use decision tokens — a decision still needs the
+token the approver's phone received, so no request is approvable without a human
+answer, only unboundedly nameable.
+
 The class is a mixin — `server.ApprovalServer` composes it with
 `http.server.BaseHTTPRequestHandler`, which owns `self.path`, `self.headers`,
 `self.rfile` and `self.wfile`, and exposes the wiring as `self.server.config`,
-`.store`, `.tokens`, `.limiter` and `.audit`.
+`.store`, `.limiter` and `.audit`.
 """
 
 from __future__ import annotations
@@ -34,7 +44,6 @@ from .store import (
 )
 
 DEFAULT_WAIT_S = 30
-BEARER_PREFIX = "Bearer "
 
 # A decision answers with one of these pairs. The table is closed so the audit reason
 # and the HTTP status can never disagree with each other.
@@ -125,21 +134,10 @@ class ApprovalHandler:
         if request_id is None:
             self._not_found()
             return
-        host = self._authenticated_host()
-        if host is None:
-            self._reject("poll.unauthenticated", source_ip=self._peer())
-            self._json(401, {"error": "unauthenticated"})
-            return
         approval = self.server.store.resolve(request_id)
         if approval is None:
-            self._reject("poll.unknown-request", host=host, id=request_id)
+            self._reject("poll.unknown-request", id=request_id)
             self._json(404, {"error": "unknown-request"})
-            return
-        if approval.host != host:
-            # A foreign host token learns nothing here: no id echo, no shape, no
-            # difference from "this request does not exist".
-            self._reject("poll.foreign-host", host=host, id=request_id)
-            self._json(403, {"error": "not-your-request"})
             return
         wait_s = self._wait_seconds()
         if wait_s is None:
@@ -159,19 +157,14 @@ class ApprovalHandler:
             self._reject("create.throttled", source_ip=peer)
             self._json(429, {"error": "throttled"})
             return
-        host = self._authenticated_host()
-        if host is None:
-            self._reject("create.unauthenticated", source_ip=peer)
-            self._json(401, {"error": "unauthenticated"})
-            return
         payload, reason = self._body_json(validate.MAX_CREATE_BODY_BYTES)
         if reason is not None:
-            self._reject(f"create.{reason}", host=host, source_ip=peer)
+            self._reject(f"create.{reason}", source_ip=peer)
             self._json(400, {"error": str(reason)})
             return
-        fields, reason = validate.create_fields(payload, host)
+        fields, reason = validate.create_fields(payload)
         if fields is None:
-            self._reject(f"create.{reason}", host=host, source_ip=peer)
+            self._reject(f"create.{reason}", source_ip=peer)
             self._json(400, {"error": str(reason)})
             return
         user = fields["user"]
@@ -179,12 +172,12 @@ class ApprovalHandler:
         topic = self.server.config.topics_by_user.get(user)
         if topic is None:
             # Only the two routed users may ask; anything else never reaches a phone.
-            self._reject("create.unknown-user", host=host, user=user, source_ip=peer)
+            self._reject("create.unknown-user", host=fields["host"], user=user, source_ip=peer)
             self._json(400, {"error": "unknown-user"})
             return
 
         approval = self.server.store.create(
-            host=host,
+            host=fields["host"],
             user=user,
             topic=topic,
             command=command,
@@ -292,9 +285,8 @@ class ApprovalHandler:
         token = values[0] if len(values) == 1 else ""
         approval = self.server.store.authorize_view(request_id, token)
         if approval is None:
-            # One answer for "no such request" and "wrong token": this is the only
-            # endpoint that names a request without a host token, so it must not also
-            # enumerate ids.
+            # One answer for "no such request" and "wrong token": this endpoint names
+            # a request without a session, so it must not also enumerate ids.
             self._reject("confirm.denied", id=request_id, decision_source_ip=peer)
             self._json(403, {"error": "not-authorised"})
             return
@@ -315,15 +307,6 @@ class ApprovalHandler:
     def _peer(self) -> str:
         address = getattr(self, "client_address", None) or ("unknown",)
         return str(address[0])
-
-    def _authenticated_host(self) -> Optional[str]:
-        header = self.headers.get("Authorization") or ""
-        if not header.startswith(BEARER_PREFIX):
-            return None
-        token = header[len(BEARER_PREFIX) :].strip()
-        if not token:
-            return None
-        return self.server.tokens.owner_of(token)
 
     def _body_json(self, limit: int) -> tuple[Optional[Any], Optional[str]]:
         raw, reason = self._raw_body(limit)

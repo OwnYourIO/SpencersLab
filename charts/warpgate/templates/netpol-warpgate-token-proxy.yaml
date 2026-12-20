@@ -17,7 +17,7 @@ the repo's own record); leg O-3 owns the break test. Same caveat as every
 netpol in this ticket.
 */ -}}
 {{- $ids := $.Values.bitwardenIds | default dict }}
-{{- $leg := index $ids "client" | default (index $ids (printf "%s-client" $.Values.appName)) }}
+{{- $leg := index $ids "client" | default (index $ids (printf "%s-warpgate-token-proxy-client" $.Values.legPath)) }}
 {{- if and (not $.Values.tokenProxy.initialInstall) $leg (ne $leg "OVERRIDE_VIA_CUSTOM_VALUES") }}
 {{- $name := index $.Values "app-template" "global" "nameOverride" }}
 apiVersion: networking.k8s.io/v1

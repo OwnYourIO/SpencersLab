@@ -120,7 +120,7 @@ the 30-day MCP key rotation.
   runs it: `shellcheck scripts/warpgate-target/*`. The local legs are
   `bash -n` plus `bash scripts/warpgate-target/approve-exec selftest`.
 
-## Wrapper and host token (unchanged from C05)
+## Wrapper and host identity (tokens dropped 2026-12-20)
 
 1. **Wrapper and config.** The wrapper runs as the connecting agent account,
    not as root; the file is root-owned so the account cannot edit it.
@@ -136,31 +136,22 @@ the 30-day MCP key rotation.
    ```sh
    APPROVAL_URL="https://approvals.gpu.spencerslab.com"
    CA_FILE="/etc/approve-exec/ca.crt"
-   TOKEN_FILE="/etc/approve-exec/warpgate-shared/<hostname>.token"
+   HOST_ID="<hostname>"
    TIMEOUT_S=300
    ```
 
-   `TOKEN_FILE` is named `<host>.token` because that name *is* the host
-   identity the approval service checks the presented token against; a file
-   whose name and token disagree is refused by the service and the wrapper
-   exits `78`.
+   `HOST_ID` is the name the wrapper puts in its request bodies. The owner
+   ruling of 2026-12-20 dropped the per-host bearer tokens (and with them
+   `TOKEN_FILE` and the token group): the service no longer checks the host
+   against anything, so `HOST_ID` is a label for the notification and the
+   audit log, not an identity — a wrong name mislabels a request, it does
+   not deny it. **Recorded regression, accepted by the owner:** with the
+   tokens and the approval NetworkPolicy both gone, anything that can reach
+   the approval service may open approvals under another host's name. What
+   still fails closed is the decision side: only the approver's phone token
+   approves a request, and every failure path here still denies (exit 78).
 
-2. **The host token.** It is the `warpgate-shared` per-target token from
-   Bitwarden — created by the operator, never written to this repository,
-   never generated here. The group that may read it contains only the two
-   agent accounts:
-
-   ```sh
-   getent group warpgate-exec >/dev/null || groupadd warpgate-exec
-   usermod -aG warpgate-exec agent-dev
-   usermod -aG warpgate-exec agent-admin
-   chown root:warpgate-exec /etc/approve-exec/<hostname>.token
-   chmod 0640 /etc/approve-exec/<hostname>.token
-   ```
-
-   The token can create and poll requests for this host and nothing else. It
-   cannot approve anything, which is why holding it is not an approval
-   capability.
+   There is no token file to install and no `warpgate-exec` group to create.
 
 ## Base Phase 6 gate, per target
 
