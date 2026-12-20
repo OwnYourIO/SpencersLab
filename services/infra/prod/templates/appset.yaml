@@ -19,7 +19,7 @@ spec:
                   # This is needed so renovate pick's up the version
                   # appName: base
                   # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
-                  baseChartVersion: 1.0.202
+                  baseChartVersion: 2026.12.15
                   values: {{ index $ "Values" | default dict | toJson }}
   template:
     metadata:

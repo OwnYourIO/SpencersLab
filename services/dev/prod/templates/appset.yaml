@@ -24,7 +24,7 @@ spec:
                   # appName: base
                   # renovate: datasource=helm registryUrl=https://git.spencerslab.com/api/packages/curatedforest/helm
                   # Forge-first cutover (2026-12-19): the forge registry never published 1.0.201 (legacy floor 1.0.202), so the dev cluster's chart.repo switch dead-ended the pin — jump to the latest forge stamp and track forge.
-                  baseChartVersion: 2026.12.14
+                  baseChartVersion: 2026.12.15
                   values: {{ index $ "Values" | default dict | toJson }}
   template:
     metadata:
