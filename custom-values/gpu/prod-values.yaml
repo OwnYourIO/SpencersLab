@@ -112,7 +112,7 @@ coder:
 # openbao chart's own namespace-local `bitwarden-login` store serves it.
 openbao:
   bitwardenIds:
-    openbao-unseal-key: "<PLACEHOLDER: I-1 PM login item openbao-unseal-key (password = 32-byte static-seal key) — leg O-1>"
+    openbao-unseal-key: b48b3f22-e885-4e93-9f52-b52600fcc497
 
 # AD-252 C16: the two token-proxy seat legs — the pairing side of the
 # `<appName>-client` sentinels in the gpu seat blocks (this file carries legs
@@ -130,14 +130,19 @@ openbao:
 # legs is the whole guarantee). Until O-1 hands the ids over they render into
 # `remoteRef.key`, the MCP pods sit in CreateContainerConfigError and the agent
 # path is dead — a visible failure, never an open one.
-warpgate-token-proxy-dev:
-  bitwardenIds:
-    warpgate-token-proxy-dev-client: "<PLACEHOLDER: I-1 openchamber-dev client login item — legs O-1/O-10>"
-    warpgate-mcp-dev-key: "<PLACEHOLDER: I-1 PM login item warpgate-dev-mcp-key (password = OpenSSH PEM) — leg O-1>"
 warpgate-token-proxy-admin:
   bitwardenIds:
     warpgate-token-proxy-admin-client: "<PLACEHOLDER: I-1 openchamber-admin client login item — legs O-1/O-10>"
-    warpgate-mcp-admin-key: "<PLACEHOLDER: I-1 PM login item warpgate-admin-mcp-key (password = OpenSSH PEM) — leg O-1>"
+    # 2026-12-20 O-1 hand: same item as the bastion seat's
+    # warpgate-admin-mcp-key leg — one item, two readers; the UUID equality
+    # between the two legs is the whole guarantee.
+    warpgate-mcp-admin-key: 2998b372-26d4-4164-8daf-b52600fbc33b
+warpgate-token-proxy-dev:
+  bitwardenIds:
+    warpgate-token-proxy-dev-client: "<PLACEHOLDER: I-1 openchamber-dev client login item — legs O-1/O-10>"
+    # 2026-12-20 O-1 hand: same item as the bastion seat's
+    # warpgate-dev-mcp-key leg — one item, two readers.
+    warpgate-mcp-dev-key: d5800470-71d5-4ec2-a2c2-b52600fc5e14
 
 # AD-252 C08: the three Password-Manager login-item UUIDs
 # gpu-warpgate-approvals reads through its namespace-local `bitwarden-login`
@@ -161,7 +166,7 @@ warpgate-token-proxy-admin:
 # its commands are undeliverable by construction.
 warpgate-approvals:
   bitwardenIds:
-    ntfy-publish-token: "<PLACEHOLDER: I-1 PM login item ntfy-publish-token (password = the publish token) — leg O-1>"
+    ntfy-publish-token: 369ff483-5a0d-4d74-ad29-b52600fe8225
     host-vm-a: "<PLACEHOLDER: I-1 PM login item approvals-host-vm-a (password = the host token) — leg O-1>"
     host-vm-b: "<PLACEHOLDER: I-1 PM login item approvals-host-vm-b (password = the host token) — leg O-1>"
 
@@ -214,23 +219,38 @@ warpgate-ns:
 # cannot start: nothing about an unfilled mint opens a path.
 warpgate-admin:
   bitwardenIds:
-    warpgate-admin-db: "<PLACEHOLDER: I-1 PM login item warpgate-admin-db — leg O-1>"
-    warpgate-admin-password: "<PLACEHOLDER: I-1 PM login item warpgate-admin-password — leg O-1>"
-    warpgate-admin-encryption-key: "<PLACEHOLDER: I-1 PM login item warpgate-admin-encryption-key — leg O-1>"
-    warpgate-admin-api-token: "<PLACEHOLDER: I-1 PM login item warpgate-admin-api-token — leg O-1>"
-    warpgate-admin-sso-client-id: "<PLACEHOLDER: I-1 PM login item warpgate-admin-sso-client-id — leg O-1>"
-    warpgate-admin-sso-client-secret: "<PLACEHOLDER: I-1 PM login item warpgate-admin-sso-client-secret — leg O-1>"
-    warpgate-admin-mcp-key: "<PLACEHOLDER: I-1 PM login item warpgate-admin-mcp-key (password = OpenSSH PEM) — leg O-1>"
+    warpgate-admin-db: 2901c5de-78df-48d9-9a3a-b52600faf540
+    # 2026-12-20 O-1 hand: this UUID is ALSO this file's `langflow:` item —
+    # the owner handed it as both Warpgate instances' built-in admin password,
+    # which couples langflow's rotation to Warpgate's admin password. Record
+    # as handed; do not unshare from here.
+    warpgate-admin-password: f7b628ec-2544-4c28-a476-b1a501487d99
+    warpgate-admin-encryption-key: ce216d3e-d296-4490-b643-b52600fb5fe1
+    warpgate-admin-api-token: 2011c27f-0827-4ee0-b3e0-b52600fb8128
+    # 2026-12-20 O-1 hand: ONE SSO item serves BOTH instances — username is
+    # the client id, password the client secret (the token-proxy one-item
+    # shape the chart's SSO legs read).
+    warpgate-admin-sso-client-id: 6df3ba21-f918-4096-a348-b52600fba473
+    warpgate-admin-sso-client-secret: 6df3ba21-f918-4096-a348-b52600fba473
+    # 2026-12-20 O-1 hand: same item as the proxy seat's
+    # warpgate-mcp-admin-key leg — one item, two readers.
+    warpgate-admin-mcp-key: 2998b372-26d4-4164-8daf-b52600fbc33b
 
 warpgate-dev:
   bitwardenIds:
-    warpgate-dev-db: "<PLACEHOLDER: I-1 PM login item warpgate-dev-db — leg O-1>"
-    warpgate-dev-password: "<PLACEHOLDER: I-1 PM login item warpgate-dev-password — leg O-1>"
-    warpgate-dev-encryption-key: "<PLACEHOLDER: I-1 PM login item warpgate-dev-encryption-key — leg O-1>"
-    warpgate-dev-api-token: "<PLACEHOLDER: I-1 PM login item warpgate-dev-api-token — leg O-1>"
-    warpgate-dev-sso-client-id: "<PLACEHOLDER: I-1 PM login item warpgate-dev-sso-client-id — leg O-1>"
-    warpgate-dev-sso-client-secret: "<PLACEHOLDER: I-1 PM login item warpgate-dev-sso-client-secret — leg O-1>"
-    warpgate-dev-mcp-key: "<PLACEHOLDER: I-1 PM login item warpgate-dev-mcp-key (password = OpenSSH PEM) — leg O-1>"
+    warpgate-dev-db: abc6d1ff-9f50-4fb6-b4fa-b52600fbfc54
+    # 2026-12-20 O-1 hand: the SAME item as warpgate-admin-password above —
+    # one item serves both instances' built-in admin password (and is also
+    # the `langflow:` item; see that leg's comment).
+    warpgate-dev-password: f7b628ec-2544-4c28-a476-b1a501487d99
+    warpgate-dev-encryption-key: 207523d2-2483-4b20-972e-b52600fc1c12
+    warpgate-dev-api-token: ba300f16-5cd0-44c6-8870-b52600fc38ac
+    # 2026-12-20 O-1 hand: the SAME SSO item as warpgate-admin above.
+    warpgate-dev-sso-client-id: 6df3ba21-f918-4096-a348-b52600fba473
+    warpgate-dev-sso-client-secret: 6df3ba21-f918-4096-a348-b52600fba473
+    # 2026-12-20 O-1 hand: same item as the proxy seat's
+    # warpgate-mcp-dev-key leg — one item, two readers.
+    warpgate-dev-mcp-key: d5800470-71d5-4ec2-a2c2-b52600fc5e14
 
 base:
   bitwardenIds:

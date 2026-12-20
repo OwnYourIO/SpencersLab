@@ -51,7 +51,8 @@
 #       the umbrella home retires with the move), and the one-item-two-readers
 #       pair named by the same PM item slug in both custom-values legs
 #   t19[C12 AC1-4,6; C21 AC8] docs: rulesync check, runbook tables,
-#       placeholder count (the re-counted 62 published by C21 task F)
+#       placeholder count (the re-counted 44, re-re-counted 2026-12-20
+#       after the leg O-1 hand filled 18 legs)
 #   t20[C12 AC5,AC7] secret sweep + the OpenCode snippet's single home
 #   t21[C13 AC1-AC5] keycloak script: bash -n, object set, create-or-update
 #       guards, secret hygiene, --verify field list (addendum, 2026-12-18)
@@ -115,7 +116,7 @@
 # contract carries into the new files, so the re-pin grades strictly more.
 #
 # Red posture: the C21 re-anchored arms (t1's chart-revert + seat-pin legs,
-# t2's sdk-server sweep, t18's store/property/two-readers legs, t19's 62
+# t2's sdk-server sweep, t18's store/property/two-readers legs, t19's 44
 # count, t30's O-leg rows, t31 whole) are DESIGNED RED against the current
 # BSM-shaped tree and go green only when the C21 swap lands; the chart's
 # pytest suites carry the same posture per suite. C22's legs (t32 whole, the
@@ -1446,8 +1447,20 @@ for path in ("dev", "admin"):
         s = str(v)
         if not (s.startswith("<PLACEHOLDER:") or (len(s) == 36 and s.count("-") == 4)):
             errs.append(f"UUID-LEGS: the {label} {key} leg {s!r} is neither a UUID nor a <PLACEHOLDER: …>")
-        elif slug not in s:
+        elif s.startswith("<PLACEHOLDER:") and slug not in s:
+            # The slug-inclusion check grades UNFILLED legs only: a filled
+            # UUID leg never contains the slug (the 2026-12-20 O-1 hand's
+            # shape flaw — the same guard test_c25_move carries). Filled
+            # legs are graded by the UUID equality below.
             errs.append(f"UUID-LEGS: the {label} {key} leg {s!r} does not name the shared PM item {slug!r} — the two readers must resolve to one item")
+    # One item, two readers, filled legs: the UUID equality IS the
+    # guarantee once both legs carry handed UUIDs (custom-values' own
+    # comment records it as the whole guarantee).
+    bs, ps = str(bastion_leg or ""), str(proxy_leg or "")
+    if (bs.startswith("<PLACEHOLDER:") is False and ps.startswith("<PLACEHOLDER:") is False
+            and len(bs) == 36 and bs.count("-") == 4
+            and len(ps) == 36 and ps.count("-") == 4 and bs != ps):
+        errs.append(f"UUID-LEGS: the bastion seat leg {bs!r} and the proxy seat leg {ps!r} are different UUIDs — the pair no longer reads one item")
 print(";".join(errs) if errs else "legs-ok")
 sys.exit(1 if errs else 0)
 PY
@@ -1572,10 +1585,11 @@ if want t19; then
     || fail "t19[C12 AC2]: placeholder count mismatch — repo grep $repo_count vs runbook $doc_count"
   # C21 AC8: the re-count after the five BSM identifier legs leave
   # custom-values/gpu (29 -> 24 there). Task F publishes the grep's number,
-  # never the arithmetic one — designed red until F lands.
-  [ "$doc_count" = "62" ] \
-    || fail "t19[C21 AC8]: the runbook publishes $doc_count placeholders — C21's re-count is 62 (five BSM identifier legs deleted)"
-  ok "t19[C12 AC1-AC4,AC6; C21 AC8]: runbook tables complete (13 answers, 9 legs, 18 rows), placeholder counts equal at the published 62"
+  # never the arithmetic one. Re-counted 2026-12-20 after the leg O-1 hand
+  # filled 18 placeholder legs (62 -> 44); the runbook publishes 44.
+  [ "$doc_count" = "44" ] \
+    || fail "t19[C21 AC8]: the runbook publishes $doc_count placeholders — the published count is 44 (the 2026-12-20 O-1 hand re-count)"
+  ok "t19[C12 AC1-AC4,AC6; C21 AC8]: runbook tables complete (13 answers, 9 legs, 18 rows), placeholder counts equal at the published 44"
 fi
 
 # ---------------------------------------------------------------------------

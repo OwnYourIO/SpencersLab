@@ -8,8 +8,10 @@
 #     legs may move. This arm is green before AND after the swap — it
 #     reddens if dev moves a produced name or key.
 #   - AC6: every PM read names bitwarden-login, kind: SecretStore, and
-#     carries property: password (D-O's single rule). DESIGNED RED against
-#     the BSM-shaped tree.
+#     carries property: password (D-O's single rule) — with the ONE named
+#     exception the 2026-12-20 O-1 hand introduced: WARPGATE_SSO_CLIENT_ID
+#     reads the login item's `username` (the client id), every other leg
+#     stays password. DESIGNED RED against the BSM-shaped tree.
 #   - AC7: the two seats' leg sets are disjoint — a seat's render names no
 #     leg key carrying the peer's prefix — and each seat reads its own
 #     <inst>-mcp-key leg (the seed-side reader of the one-item-two-readers
@@ -107,9 +109,19 @@ def test_every_read_is_the_pm_login_shape():
             )
             for x in spec.get("data") or []:
                 rr = x.get("remoteRef") or {}
-                assert rr.get("property") == "password", (
-                    f"C21 AC6: {inst}/{name} leg {x.get('secretKey')!r} carries "
-                    f"property {rr.get('property')!r}, want password (D-O)"
+                secret_key = x.get("secretKey")
+                # The 2026-12-20 O-1 hand: the owner handed ONE login item
+                # per instance carrying the SSO client id as its username and
+                # the client secret as its password, so the client-id leg
+                # reads `username` — the ONE named exception to D-O's
+                # password rule (the token-proxy template's one-item shape).
+                # Every other leg stays password; the exception is graded as
+                # exactly that leg, never as a blanket pass.
+                want = "username" if secret_key == "WARPGATE_SSO_CLIENT_ID" else "password"
+                assert rr.get("property") == want, (
+                    f"C21 AC6: {inst}/{name} leg {secret_key!r} carries "
+                    f"property {rr.get('property')!r}, want {want} (D-O; the "
+                    "SSO client-id leg alone reads the item's username)"
                 )
 
 

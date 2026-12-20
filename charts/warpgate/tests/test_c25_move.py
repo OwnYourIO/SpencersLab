@@ -195,7 +195,11 @@ def test_legs_live_in_seat_blocks():
             errs.append(
                 f"AC4: the seat {key} leg {s!r} is neither a UUID nor a {PH_PREFIX} …"
             )
-        elif slug not in s:
+        elif s.startswith(PH_PREFIX) and slug not in s:
+            # The slug-inclusion check grades UNFILLED legs only: a filled
+            # UUID leg never contains the slug, so the check fired on every
+            # handed leg (the 2026-12-20 O-1 hand's shape flaw). Filled legs
+            # are graded by the UUID equality below — one item, two readers.
             errs.append(
                 f"AC4: the seat {key} leg {s!r} does not name the "
                 f"shared PM item {slug!r} — the two readers must "
@@ -206,10 +210,24 @@ def test_legs_live_in_seat_blocks():
             errs.append(
                 f"AC4: the bastion warpgate-{path} block lacks the {slug} twin leg"
             )
-        elif slug not in str(twin):
+        elif str(twin).startswith(PH_PREFIX) and slug not in str(twin):
             errs.append(
                 f"AC4: the bastion twin leg {str(twin)!r} does not "
                 f"name item {slug!r} — the pair no longer reads one item"
+            )
+        elif (
+            s.startswith(PH_PREFIX) is False
+            and len(s) == 36 and s.count("-") == 4
+            and isinstance(twin, str)
+            and len(twin) == 36 and twin.count("-") == 4
+            and s != twin
+        ):
+            # Both legs filled with UUIDs: "one item, two readers" is the
+            # UUID equality itself (the owner's hand records it as the whole
+            # guarantee — custom-values' own comment says so).
+            errs.append(
+                f"AC4: the seat leg {s!r} and the bastion twin {twin!r} "
+                f"are different UUIDs — the pair no longer reads one item"
             )
     assert not errs, "C25 AC4:\n" + "\n".join(f"  {e}" for e in errs)
 
@@ -254,9 +272,10 @@ def test_remote_ref_resolves_from_seat_block(path):
 
 def test_placeholder_census_unchanged():
     """AC5: the legs moved, none added — the repo census stays at the
-    published 62 (t19's number; __pycache__ excluded per FRICTION 2026-12-18
-    C13: compiled .pyc copies are not sources) and the runbook's published
-    number equals the grep's number, never the arithmetic one."""
+    published number (t19's; 44 as re-counted 2026-12-20 after the leg O-1
+    hand filled 18 placeholder legs, __pycache__ excluded per FRICTION
+    2026-12-18 C13: compiled .pyc copies are not sources) and the runbook's
+    published number equals the grep's number, never the arithmetic one."""
     import subprocess
 
     census = subprocess.run(
@@ -275,8 +294,8 @@ def test_placeholder_census_unchanged():
         cwd=REPO_ROOT,
     ).stdout
     lines = [l for l in census.splitlines() if l and "__pycache__" not in l]
-    assert len(lines) == 62, (
-        f"C25 AC5: placeholder census is {len(lines)}, want 62 — a leg was "
+    assert len(lines) == 44, (
+        f"C25 AC5: placeholder census is {len(lines)}, want 44 — a leg was "
         "added, dropped or renamed in transit"
     )
     assert RUNBOOK.is_file(), "C25 AC5: the runbook is missing"

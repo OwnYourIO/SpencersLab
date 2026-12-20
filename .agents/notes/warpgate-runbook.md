@@ -56,7 +56,7 @@ verbatim in `STATE.json` `kickoff.owner_answers`). Nothing here reopens.
 | Q6 | **Two-entry sudo sample** with the root-shell-equivalence stop rule armed | C05 (`scripts/warpgate-target/agent-admin.sudoers`) |
 | Q7 | **LAN hosts** on the lab `letsencrypt-prod` ClusterIssuer, no proxy-remote leg: warpgate-admin/-dev, ntfy, approvals `.gpu.spencerslab.com` — **serving shape superseded 2026-12-19 (C26, A-Q20)**: all four are served by the gpu umbrella's generic config into `default` (TLS `cluster-wildcard-cert`) behind four `default` ExternalName aliases (`gpu-ntfy`, `gpu-warpgate-approvals`, `gpu-warpgate-admin`, `gpu-warpgate-dev`); the charts render no Ingress; the two namespace-local `<ns>-tls` Certificates + solver legs survive as PROCESS-level key pairs (the bastion listener terminates TLS on them — `warpgate.tls_cert_secret`), ntfy/approvals pairs retired; accepted costs of the move: no `websecure` entrypoint pin and no `ingressClassName` (the cluster runs no web→websecure redirect, so the moved hosts also answer cleartext), and every one rides `default-llama-timeouts` from the shared template. The SSH listeners (`gpu-warpgate-<path>-ssh`, 2222/2223, `externalTrafficPolicy: Local`) are untouched by any of this | C06 (certificates), C07/C08/C09 ingresses, C23/C26 (generic route) |
 | Q8 | **LAN/VPN approvers, one iOS approver**; ntfy `upstream-base-url` stays off; ntfy #1728 accepted | C07 (gate off, cost recorded) |
-| Q9 | **In-cluster OpenChamber**; ToolHive guarded by the Keycloak issuer config `warpgate-keycloak`, unique audiences `ssh-dev`/`ssh-admin` + a Cedar role gate, the C16 token proxy as the only caller; both servers `noIngress` — **the MCP-endpoint identity half superseded by the 2026-12-18 addendum** (the 2026-12-16 service-account shape is dated history; D-11) | C11, C17, O-10, O-12 |
+| Q9 | **In-cluster OpenChamber**; ToolHive guarded by the Keycloak issuer config `warpgate-keycloak`, unique audiences `ssh-admin`/`ssh-dev` + a Cedar role gate, the C16 token proxy as the only caller; both servers `noIngress` — **the MCP-endpoint identity half superseded by the 2026-12-18 addendum** (the 2026-12-16 service-account shape is dated history; D-11) | C11, C17, O-10, O-12 |
 | Q10 | **No backups** — Barman/ObjectStore/ScheduledBackup legs dropped; T-16 not applicable | C09 (absence), section 8 |
 | Q11 | **OIDC SSO**, one human admin per instance, built-in admin unused; Warpgate `sso_providers` `type: custom` against the infra Keycloak realm `SpencersLab`, secret via `config_env_var_replace` | C09 (config), C10 (link), O-4 |
 | Q12 | **Owner-run live checks** (leg O-3); the plan assumes documented behaviour meanwhile, with a per-namespace `pss:` escape hatch | C06 (`pss:` value), section 6 |
@@ -96,8 +96,10 @@ change there is a change to C09, C05, C11 and C04 together.
 
 ## 4. Placeholder inventory
 
-The repo carries 62 placeholders today, all `<PLACEHOLDER: …>` tokens under the
-owner directive of 2026-12-12 (re-counted 2026-12-19: C21 deleted the five
+The repo carries 44 placeholders today, all `<PLACEHOLDER: …>` tokens under the
+owner directive of 2026-12-12 (re-counted 2026-12-20: leg O-1's handed UUIDs
+filled 18 `custom-values/gpu/prod-values.yaml` legs, 24 → 6 there; before
+that, re-counted 2026-12-19: C21 deleted the five
 Secrets-Manager identifier legs from `custom-values/gpu/prod-values.yaml`,
 29 → 24 there). A planted placeholder must appear in the next regeneration;
 the reviewer's check is:
@@ -112,7 +114,7 @@ Secrets-Manager identifier legs):
 
 | Source | Lines | Input class |
 |---|---|---|
-| `custom-values/gpu/prod-values.yaml` | 24 | I-1 (Password-Manager item UUIDs — incl. `openbao-unseal-key` and the two token-proxy client legs), I-5 (targets), I-8 (approver CIDRs) |
+| `custom-values/gpu/prod-values.yaml` | 6 | I-1 (the two token-proxy client legs + the two approvals host-token legs; the O-1 bastion/openbao UUIDs landed 2026-12-20), I-5 (targets), I-8 (approver CIDRs) |
 | `services/gpu/prod/values.yaml` | 10 | I-5 targets, I-8 approver CIDRs (incl. the approvals netpol pair the seat now carries), I-1 pointer comments |
 | `scripts/warpgate-target/bootstrap-target.sh` | 6 | I-5 client-key arguments, I-6 pointer |
 | `charts/warpgate/values.yaml` | 5 | I-5 target hosts + netpol CIDR (chart defaults), seat-carried notes |
@@ -372,16 +374,16 @@ obeying anything.
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
     "servers": {
-      "ssh-dev": {
+      "ssh-admin": {
         "type": "remote",
-        "url": "http://warpgate-token-proxy-dev.default.svc.cluster.local:8611/mcp",
+        "url": "http://warpgate-token-proxy-admin.default.svc.cluster.local:8612/mcp",
         "oauth": false,
         "enabled": true,
         "timeout": { "execution": 420000 }
       },
-      "ssh-admin": {
+      "ssh-dev": {
         "type": "remote",
-        "url": "http://warpgate-token-proxy-admin.default.svc.cluster.local:8612/mcp",
+        "url": "http://warpgate-token-proxy-dev.default.svc.cluster.local:8611/mcp",
         "oauth": false,
         "enabled": true,
         "timeout": { "execution": 420000 }
@@ -674,14 +676,14 @@ not installed.
 | D-1 | No `external-secrets`/`cnpg-system`/`toolhive-system` namespaces — the operators already run in `default` on gpu | Phase 0/1 namespace layout |
 | D-2 | No `WARPGATE_ADMIN_TOKEN` (inert without a CLI flag the chart cannot pass); desired state synced through the admin API (`x-warpgate-token`); human replacement is one endpoint-scoped user API token | Phase 3 GitOps step |
 | D-3 | Release names `gpu-warpgate-admin`/`gpu-warpgate-dev` and namespace `warpgate-approvals` (repo naming rule) | Phase 3 naming |
-| D-4 | `ssh-dev`/`ssh-admin` run in `default` on the shared ToolHive platform, not in `mcp-dev`/`mcp-admin` namespaces | Phase 7 |
+| D-4 | `ssh-admin`/`ssh-dev` run in `default` on the shared ToolHive platform, not in `mcp-dev`/`mcp-admin` namespaces | Phase 7 |
 | D-5 | **VOID** — kube-vip privileges never applied; kube-vip not installed (answer 2) | — |
 | D-6 | Pins: Warpgate chart 0.3.0 / app 0.32.0, ToolHive 0.80.0, ESO bumped to 2.15.0, CNPG 1.31.0, PG `17.5-19-bookworm` | Phase 0 pin table (section 2) |
 | D-7 | One shared egress address, not two — the target address pin no longer tells dev from admin; separation rests on keys, accounts, databases, netpols | Section 3 contract; Phase 4/6 |
 | D-8 | No backups at all — a lost PVC means re-install + GitOps re-sync + target `authorized_keys` re-roll | Phase 2; T-16 (section 8) |
 | D-9 | Listeners are 10.0.22.205:**2222** (admin) / **2223** (dev), not both 2222 — ServiceLB binds one hostPort per Service | Section 3 contract |
 | D-10 | C01 upgrades gpu's ESO 0.19.1 → 2.15.0 — reason REPLACED 2026-12-19 (A-Q15): fleet parity with the infra seat and leaving the retired registry, not a provider requirement | Phase 1; leg O-2 |
-| D-11 | **Superseded (2026-12-18 addendum)** — the dedicated agent SA and its audience-bound mints are retired; the endpoint identity is now a Keycloak client per path (audiences `ssh-dev`/`ssh-admin`, Cedar role gate, token proxy the only caller); dated history, kept in DECISIONS.md | Phase 7; legs O-7/O-8 → O-12 |
+| D-11 | **Superseded (2026-12-18 addendum)** — the dedicated agent SA and its audience-bound mints are retired; the endpoint identity is now a Keycloak client per path (audiences `ssh-admin`/`ssh-dev`, Cedar role gate, token proxy the only caller); dated history, kept in DECISIONS.md | Phase 7; legs O-7/O-8 → O-12 |
 | D-12 | "The agent host has no route to target port 22" is not enforceable with the runtime in-cluster — the control is credential absence + key pinning + netpols, admitted rather than glossed | Phase 4 boundary; O-3 check 5 |
 | D-A | The token proxy is its own pod per path in `default`, not the addendum's loopback sidecar: the workspace pod's uid-1000 shell + `fsGroup: 1000` cannot be kept from reading anything a uid-1000 sidecar can, so the client secret leaves the agent's pod entirely at the cost of the literal `127.0.0.1:8611` | addendum §4 chain / Phase 2 step 4 |
 | D-B | One proxy Deployment per path, not one process with two listeners: a compromised dev proxy then holds no admin credential | addendum Phase 2 step 4 |
@@ -725,8 +727,8 @@ table row here.
 - **No shell in the Warpgate image.** Debug with an ephemeral container:
   `kubectl --context gpu -n warpgate-<path> debug -it <warpgate-pod> --image=busybox --target=warpgate -- sh`.
 - **Key rotation needs a pod restart** through the ToolHive annotation
-  `mcpserver.toolhive.stacklok.dev/restarted-at` on the `mcp-ssh-dev` /
-  `mcp-ssh-admin` MCPServers — a rotated Bitwarden item id or key does not
+  `mcpserver.toolhive.stacklok.dev/restarted-at` on the `mcp-ssh-admin` /
+  `mcp-ssh-dev` MCPServers — a rotated Bitwarden item id or key does not
   reach the running pod on its own.
 - **One replica per component**: a single gpu node means a node drain takes
   **both** bastions down together. There is no failover to test.
@@ -866,7 +868,7 @@ OpenCode (inside OpenChamber, in-cluster Coder workspace) → **token proxy**
 the addendum's loopback listener: 8611 dev / 8612 admin; obtains a Keycloak
 client-credentials token for `openchamber-dev`/`openchamber-admin`, sets
 `Authorization` on every request) → **ToolHive proxy** for MCPServer
-`ssh-dev`/`ssh-admin` (verifies issuer, signature, expiry, audience; the
+`ssh-admin`/`ssh-dev` (verifies issuer, signature, expiry, audience; the
 Cedar policy requires role `mcp-dev`/`mcp-admin` — Keycloak is verified here
 and nowhere else) → **MCP server pod** (`ssh -T mcp-dev:<target>@<bastion>
 -- <command>` over the static key — unchanged, and it stays a static key by
@@ -1005,7 +1007,7 @@ and `scripts/openbao/README.md`; V-7/V-9 run from the host through
 | Test | What it proves | Command / procedure | Expected result | Evidence (command, output, timestamp) |
 |---|---|---|---|---|
 | V-1 | Token claims per client | `echo '<client-secret>' \| scripts/warpgate-keycloak/create-mcp-clients.sh --verify openchamber-dev --realm SpencersLab` (and the admin twin) | `iss` is the realm URL; `aud` includes the path's audience and not the other; `roles` includes the path's role; `lifetime` 300 | |
-| V-2 | 401s for missing/wrong-audience tokens | curl each ToolHive proxy endpoint (`mcp-mcp-ssh-dev-proxy`/`-admin` in `default`) without a token, then with the other path's token | both rejected with 401 | |
+| V-2 | 401s for missing/wrong-audience tokens | curl each ToolHive proxy endpoint (`mcp-mcp-ssh-admin-proxy`/`-dev` in `default`) without a token, then with the other path's token | both rejected with 401 | |
 | V-3 | The approved path through the proxy | run an approved command through each token proxy across three token lifespans; grep the runtime's env and opencode config for bearer tokens | the command works each time; no bearer token in env or opencode.json | |
 | V-4 | Restart unseals with no manual step | `scripts/openbao/README.md` V-4: delete the OpenBao pod, watch it come back | unsealed with no manual step | |
 | V-5 | Two separate CAs | `scripts/openbao/README.md` V-5: read both mounts' CA configs | two different ED25519 CA fingerprints | |
