@@ -1,0 +1,52 @@
+{{- if .Values.scaffold.enabled }}
+{{- /*
+One Certificate per roster entry flagged `certificate: true`, in that entry's
+namespace, writing the `<namespace>-tls` Secret the instance's own listener
+serves: C26 (A-Q20) moved every HTTP front door onto the generic config in
+`default` (TLS from `cluster-wildcard-cert` there), so no Ingress reads these
+Secrets any more — the two bastions keep theirs because `warpgate.tls_cert_secret`
+is projected into the pod and its HTTP listener terminates TLS itself, while
+the ntfy/approvals entries stop issuing because nothing reads their pairs.
+The per-namespace ACME cost of the surviving two is recorded once, in
+values.yaml beside the roster.
+
+secretName is a CONTRACT, pinned by C09 (`warpgate-admin-tls`,
+`warpgate-dev-tls`) and pinned again by
+charts/warpgate/tests/test_scaffold_surface.py. It is derived from the
+NAMESPACE name, and `guard-warpgate.yaml` fails the render when a bastion's
+`tls_cert_secret` word disagrees with it.
+
+dnsNames use the cluster-scoped hostname form
+`<host>.<clusterName>.<domain>` — or `<host>.<subDomain>.<domain>` where an
+umbrella sets subDomain — the same construction the base wildcard uses, so the
+host this Certificate answers is the host the ingress and external-dns already
+agree on.
+*/ -}}
+{{- $clusterPart := .Values.clusterName }}
+{{- if hasKey .Values "subDomain" }}
+{{- $clusterPart = .Values.subDomain }}
+{{- end }}
+{{- range $entry := .Values.scaffold.namespaces }}
+{{- if $entry.certificate }}
+{{- $hosts := $entry.hosts | default list }}
+{{- if ne (len $hosts) 1 }}
+{{- fail (printf "namespaces entry %s must list exactly one host: the <namespace>-tls contract gives a namespace one Certificate, and a second host would put two Certificates on one Secret" $entry.name) }}
+{{- end }}
+{{- range $host := $hosts }}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ $host }}
+  namespace: {{ $entry.name }}
+spec:
+  dnsNames:
+    - {{ printf "%s.%s.%s" $host $clusterPart $.Values.domain }}
+  secretName: {{ printf "%s-tls" $entry.name }}
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

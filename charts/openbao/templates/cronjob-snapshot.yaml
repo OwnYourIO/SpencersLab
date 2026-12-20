@@ -1,0 +1,146 @@
+{{- /*
+C14 — phase 3 step 7: the Raft snapshot CronJob (A-Q6's chosen destination:
+a SeaweedFS-backed PVC, off-cluster from gpu because SeaweedFS runs on
+infra). The gpu seaweedfs shape is the STATIC PV/PVC pair
+(services/gpu/prod/templates/pvc-knowledge-seaweedfs.yaml: driver
+seaweedfs-csi-driver, storageClassName "", volumeName binding) — there is no
+`seaweedfs-storage` StorageClass in this repo, so this pair follows the real
+shape, not the chunk text's shorthand. Bucket-vs-filer is the open question
+the guess is recorded under: the CSI/filer mount is the best guess and the
+comment says so (A-Q13 in the question ledger; an S3 answer would swap this
+PVC for an uploader leg).
+
+The job authenticates with its OWN ServiceAccount (openbao-snapshot — the
+name C15's auth role binds, in THIS namespace, which is why the job runs
+here) through the Kubernetes auth method, saves a snapshot with the server
+image's own `bao` binary (same digest pin as the server), and keeps the
+newest N (snapshots.keep).
+
+The CA mount verifies the listener's TLS: the `openbao-ca` Secret is
+cert-manager's CA keypair; only ca.crt is projected — the private key never
+enters this pod.
+*/ -}}
+{{- if $.Values.snapshots.enabled }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: openbao-snapshot
+  namespace: {{ $.Values.namespace }}
+  labels:
+    app.kubernetes.io/name: openbao
+    app.kubernetes.io/instance: {{ .Release.Name }}
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: openbao-snapshots
+  labels:
+    app.kubernetes.io/name: openbao
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  accessModes:
+    - ReadWriteMany
+  capacity:
+    storage: {{ $.Values.snapshots.size }}
+  csi:
+    driver: seaweedfs-csi-driver
+    volumeHandle: openbao-snapshots
+    volumeAttributes:
+      collection: openbao-snapshots
+      replication: "003"
+      path: /buckets/openbao-snapshots
+  persistentVolumeReclaimPolicy: Retain
+  volumeMode: Filesystem
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: openbao-snapshots
+  namespace: {{ $.Values.namespace }}
+  labels:
+    app.kubernetes.io/name: openbao
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  storageClassName: ""
+  volumeName: openbao-snapshots
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: {{ $.Values.snapshots.size }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: openbao-snapshot
+  namespace: {{ $.Values.namespace }}
+  labels:
+    app.kubernetes.io/name: openbao
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  schedule: {{ $.Values.snapshots.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: openbao
+            app.kubernetes.io/instance: {{ .Release.Name }}
+            app.kubernetes.io/component: snapshot
+        spec:
+          serviceAccountName: openbao-snapshot
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: snapshot
+              image: "quay.io/openbao/openbao:{{ dig "server" "image" "tag" "" $.Values.openbao }}"
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  set -eu
+                  export BAO_ADDR="https://openbao.openbao.svc:8200"
+                  export BAO_CACERT="/openbao/tls/ca.crt"
+                  TOKEN="$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)"
+                  export BAO_TOKEN="$(bao write -field=token auth/kubernetes/login role=openbao-snapshot jwt="${TOKEN}")"
+                  STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+                  bao operator raft snapshot save "/snapshots/openbao-${STAMP}.snap"
+                  ls -1t /snapshots/openbao-*.snap | tail -n +$(( {{ $.Values.snapshots.keep }} + 1 )) | xargs -r rm -f
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 1000
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
+              volumeMounts:
+                - name: snapshots
+                  mountPath: /snapshots
+                - name: ca
+                  mountPath: /openbao/tls
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: snapshots
+              persistentVolumeClaim:
+                claimName: openbao-snapshots
+            - name: ca
+              secret:
+                secretName: openbao-ca
+                items:
+                  - key: ca.crt
+                    path: ca.crt
+            - name: tmp
+              emptyDir: {}
+{{- end }}

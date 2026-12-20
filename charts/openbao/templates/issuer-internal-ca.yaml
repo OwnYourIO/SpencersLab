@@ -1,0 +1,55 @@
+{{- /*
+C14 — the listener certificate's chain, self-contained in the `openbao`
+namespace (D-I): gpu runs only the `letsencrypt-prod` ClusterIssuer, so the
+namespace owns its own CA instead of adding a cluster-scoped object to a
+shared chart. Four objects in cert-manager's satisfaction order:
+selfsigned Issuer -> CA Certificate -> CA Issuer -> leaf (in
+certificate-openbao.yaml).
+
+The CA's private key lands in the `openbao-ca` Secret cert-manager creates
+for the isCA Certificate; the CA Issuer reads it back out. The snapshot
+CronJob mounts that same Secret to verify the listener's TLS.
+*/ -}}
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: openbao-ca-selfsigned
+  namespace: {{ $.Values.namespace }}
+  labels:
+    app.kubernetes.io/name: openbao
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: openbao-ca
+  namespace: {{ $.Values.namespace }}
+  labels:
+    app.kubernetes.io/name: openbao
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  isCA: true
+  commonName: openbao-ca
+  secretName: openbao-ca
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    name: openbao-ca-selfsigned
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: openbao-ca
+  namespace: {{ $.Values.namespace }}
+  labels:
+    app.kubernetes.io/name: openbao
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  ca:
+    secretName: openbao-ca

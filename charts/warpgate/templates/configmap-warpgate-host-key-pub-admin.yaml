@@ -1,0 +1,33 @@
+{{- /*
+C25 gate: the tokenProxy role renders this only at the admin proxy seat —
+`tokenProxy.port` is the seat word (set by the seat blocks, absent at chart
+default, so a bare render stays inert) and `appName` is the seat identity the
+ApplicationSet injects (charts/warpgate/values.yaml: "The seat's identity is
+appName").
+*/ -}}
+{{- if and $.Values.tokenProxy.port (eq ($.Values.appName | default "") "warpgate-token-proxy-admin") }}
+# AD-252 C11 — the admin bastion's SSH host key, in the namespace that mounts
+# it. Same shape as the dev twin, with the same single-value rule the move
+# reshaped: one leg O-7 value, written to this seat's
+# `seed.exports.hostPublicKey` (the bastion seat keeps its own copy for its
+# seed Job — the proxy seat's values root never receives that block, so O-7's
+# fill lands on both seats), read here for the pod in `default`.
+#
+# Pinned separately from the dev key because the two bastions generate their own
+# host keys into their own databases — a line copied from the wrong instance is
+# a refused connection, never a silent fallback.
+#
+# The line ssh will accept here is
+# `[gpu-warpgate-admin-ssh.warpgate-admin.svc.cluster.local]:2222 ssh-ed25519
+# <base64>`: the address this pod dials, with its non-standard port in brackets,
+# which is the form a UserKnownHostsFile entry is looked up under.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: warpgate-host-key-pub-admin
+  # The deployed word is `default` (D-J): the MCP pods mount this in their own
+  # namespace.
+  namespace: {{ $.Values.namespace }}
+data:
+  known_hosts: '{{ $.Values.seed.exports.hostPublicKey }}'
+{{- end }}

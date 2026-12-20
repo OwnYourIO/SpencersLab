@@ -1,0 +1,22 @@
+[project]
+name = "warpgate-token-proxy"
+# Cosmetic only: the image tags are minted by build-containers.yaml's calendar
+# scheme, and the chart pin comes from the same ledger.
+version = "0.1.0"
+description = "Keycloak client-credentials token proxy for the AD-252 MCP endpoints."
+requires-python = ">=3.12"
+# Deliberately empty. This proxy sits on the credential boundary between the
+# agent runtime and the MCP endpoints, so every line is review surface: the
+# HTTP stack, the token cache and the streaming all come from the standard
+# library.
+dependencies = []
+
+[project.scripts]
+warpgate-token-proxy = "warpgate_token_proxy.__main__:main"
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["warpgate_token_proxy*"]

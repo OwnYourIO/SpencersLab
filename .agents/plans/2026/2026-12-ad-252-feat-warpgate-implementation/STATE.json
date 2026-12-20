@@ -1,0 +1,867 @@
+{
+  "feature": "2026/2026-12-ad-252-feat-warpgate-implementation",
+  "plan_status": "complete",
+  "pm_only_replan": {
+    "at": "2026-12-19 (replan) + same-day batched round closed",
+    "by": "owner decision (in-session, after the PR end state) + agent-plan REPLAN of this folder",
+    "ruling": "Stick with Password Manager only \u2014 the Bitwarden Secrets Manager shape is dropped. Nothing was minted (O-1 unrun), so the unwind is repo-side only.",
+    "chunks_added": [
+      "C21"
+    ],
+    "waves_added": "12 (C21 alone; it edits the landed tree, so nothing runs after it with a stable claim about secret delivery)",
+    "chunks_reshaped": [
+      "C01",
+      "C06",
+      "C08",
+      "C09",
+      "C10",
+      "C11",
+      "C12",
+      "C14",
+      "C16",
+      "C20"
+    ],
+    "reshaping_law": "Every reshaped chunk keeps its id, its done status and its review record; each carries a dated 'Re-scope 2026-12-19' section naming the ACs the ruling supersedes. The executable work is C21 alone, because the swap is atomic: half-swapped, the renders name stores that do not exist, the sentinel\u2194custom-values 1:1 law breaks and every store-name test leg reddens at once.",
+    "superseded": [
+      "owner answer 3 (2026-12-16, BSM Free) on the product choice - the shape is dropped, the second-vault alternative stays rejected (A-Q16)",
+      "C01 AC1-AC5 (the BSM block: sdk-server, cert chain, three project ClusterSecretStores, hand-placed bitwarden-token-* Secrets)",
+      "D-D (the fourth BSM project for the unseal key) - replaced by a namespace-local bitwarden-login store (D-K + D-O)",
+      "the plan's D-N roster grouping - superseded by D-O (one item per value)",
+      "C06 AC2 store spelling, C08 AC2, C09 per-instance store isolation, C10/C11 store refs, C14 AC8 project arm",
+      "NOT superseded after the round: D-10 and leg O-2 (A-Q15 keeps the bump), C01 AC6/AC8, and C16 (no delta at all)"
+    ],
+    "corrections_measured_2026_12_19": "The scout premise 'the lab's PM stores are CLUSTER-SCOPED (serve any namespace)' is false: they are namespaced SecretStores in default (live on seven clusters; no ClusterSecretStore anywhere; no such kind on origin/main). Consequences: C14's store is namespace-local, and C16 needs NO template fix \u2014 its bitwarden-login/kind: SecretStore leg in default is already correct and 'fixing' it would break it. Second correction: gpu's ESO v0.19.1 already reconciles engineVersion v2 templates (23 Ready), target.deletionPolicy Delete (7) and per-item sourceRef.storeRef (13) across 34 Ready ExternalSecrets, so the bump has no remaining driver.",
+    "decisions_home": "DECISIONS.md, section 'Decisions \u2014 owner ruling 2026-12-19 (Password Manager only; REPLAN delta, chunk C21)' \u2014 the ruling, the measured facts, and derived D-K/D-L/D-M/D-N with their rejected alternatives",
+    "questions": "QUESTIONS.md 'Replan round (2026-12-19, Password-Manager-only -> chunk C21)' + 'Batched round closed (2026-12-19, same session)': A-Q4 resolved by the ruling, A-Q15/A-Q16/A-Q17 resolved by the owner (two overrides, one confirmation), plus the store-scope correction entry",
+    "weakened_guarantee": "D-L: one vault account behind every webhook store, so any namespace holding a store can read any item by UUID. The surviving controls are per-seat leg discipline, namespace-local (not cluster-scoped) store objects, the NetworkPolicies, the namespaces/PSS and the targets' own sshd \u2014 belts, and named as belts in the plan's Risks, the runbook \u00a712.3 layer list and C21 AC7.",
+    "round_closed": {
+      "at": "2026-12-19",
+      "by": "owner, in-session",
+      "A-Q15": "KEEP THE BUMP (overrides the plan's no-bump guess): gpu's seat moves to the forge-published 2026.12.2 / controller v2.15.0 wrapper for fleet parity and off the retired registry; leg O-2 stays live over a re-read base of 34 Ready ExternalSecrets; D-10 survives with its reason replaced, so the superseded-row entry naming D-10/O-2 as retired is corrected; C01 AC6/AC8 stay live; runbook \u00a72 keeps its before/after pin rows; t1's registry arm and t2's pin arm stay; C01's two-step landing note retires as moot because C21 ships no wrapper-chart content.",
+      "A-Q16": "ACCEPT AS SHIPPED (the plan's guess confirmed): the weakened store fence stands; D-L's belt-not-wall wording, the runbook 12.3 re-statement and C21 AC4/AC7 are the shipped shape; no second vault, no second bitwarden-cli.",
+      "A-Q17": "ONE ITEM PER VALUE (overrides the plan's per-concern guess): derived as D-O, D-N retired. All 21 leg keys stand (no renames, the 1:1 arms keep their shape); O-1 is 18 new items + 1 reused solver item + 2 client pairs at O-10; every value is read as its login item's password on bitwarden-login, so no bitwarden-fields read exists and one store kind ships (five bitwarden-login SecretStores: four from charts/warpgate-ns, one from charts/openbao); C14's unseal read becomes property password; placeholder legs 29 -> 24 in custom-values/gpu, tree 67 -> 62 expected.",
+      "decisions_home": "DECISIONS.md, section 'Decisions \u2014 batched round closed 2026-12-19 (A-Q15..A-Q17 answered by the owner, in-session)'"
+    }
+  },
+  "question_breach": {
+    "at": "2026-12-18",
+    "kind": "-pr-with-PR sanctioned spelling (card-runner cancel)",
+    "round": "addendum A-Q1..A-Q14 batched round",
+    "posture": "self-selected on each question's best guess (the plan's recommended option in every case); recorded on the card and posted on PR #388 with options + chosen answer; card stays Executing; a user answer still lands as a card change",
+    "self_selections": "A-Q1 one pod per path in default \u00b7 A-Q2 login.spencerslab.com / SpencersLab \u00b7 A-Q4 new openbao BSM project (D-D) \u00b7 A-Q5 yes, admin API for secret backends \u00b7 A-Q7 addendum on this branch first, base legs run once against the final design \u00b7 A-Q3 operator-run kcadm script (D-H) \u00b7 A-Q6 SeaweedFS PVC \u00b7 A-Q8 chart-derived gpu-warpgate-* SA names \u00b7 A-Q9 one Deployment per path (D-B) \u00b7 A-Q10 stop-and-report if single-node Raft unverifiable \u00b7 A-Q13 manual over root session (C05 precedent)"
+  },
+  "plan_status_note": "Base plan C01-C12 was complete (final review APPROVED 2026-12-17). The 2026-12-18 owner addendum extends this same plan of record with C13-C20, so the plan is open again in the approved state: the card's Human-in-the-Loop set is `Deployment` only, so Planning carries no separate approval pause and the batched round carries the answers. Base chunks stay done and untouched; only the pending addendum chunks were numbered. AMENDED 2026-12-19: the owner's Password-Manager-only ruling re-opens the plan in the same approved state with ONE pending chunk, C21 (wave 12) \u2014 the secret-delivery swap \u2014 plus dated re-scope sections on the ten chunks whose landed files or records move. The ruling is itself the approval input (the owner decided it in-session); A-Q15/A-Q16/A-Q17 came back the same day: A-Q15 KEEPS the gpu ESO bump (leg O-2 live, C01 AC6/AC8 live, D-10 kept with its reason replaced), A-Q16 accepts the weakened store fence as shipped, and A-Q17 rules one Password-Manager item per value (so no leg key renames and no bitwarden-fields read exists). C21's text already reads as the answers. RE-OPENED THE SAME DAY, STILL APPROVED: review-full over C01-C21 returned CHANGES_REQUESTED (two between-chunk defects, both mechanical, plus a stale PR body), so the plan carries ONE pending chunk, C22 (wave 13). No owner input is needed to run it - the review verdict is the approval input, no AC set is superseded, no new mint appears, and every produced Secret name and key is preserved; the owner's real gates stay where they were (the PR merge, the O-2 window, and the three unchanged owner-riding decisions). The coordinator may demote this to draft if it wants owner sign-off on the fix round before running it. RE-OPENED AGAIN THE SAME DAY, STILL APPROVED: the owner issued a chart-restructuring directive in-session at the PR end state (four parts: ntfy on the skill idiom with the service's generic ingress; the warpgate charts under a single charts/warpgate; the AD-252 service templates into the chart; an `ssh` alias served by proxy-local). It re-opens the plan with FIVE pending chunks, C23-C27 (waves 14-18), numbered after C22 and leaving every done record byte-intact with a dated pointer. The directive is the approval input, so the state stays approved and the waves run on the recorded best guesses; A-Q18..A-Q22 ride one batched round (ssh transport scope, which path and which chain, whether the bastion pin moves too, app-template 5.4.0 timing, token-proxy joining), and the owner's real gates are unchanged (the PR merge, the O-2 window, the three standing owner decisions, and the new public-host DNS publication C27 names). The batched round on A-Q18..A-Q22 closed the same day: four answers confirmed the plan's guesses and A-Q20 OVERRULED one (the two bastion front doors move to the generic config too), so C26 grew M -> L and C27 became values-only, while chunk ids, waves, dependencies and every secret-delivery invariant stayed. Still approved and still five pending chunks (C23-C27); the plan is now fully un-guessed - no wave rests on an answer the owner has not given - and the remaining owner-side items are unchanged: the PR merge, the O-2 window, the three standing decisions, and C27's public-DNS publication at the deploy window.",
+  "repick": {
+    "at": "2026-12-18",
+    "by": "owner directive (in-session)",
+    "claim_set_id": "a35b9518-d43d-4877-8d5f-fc7838dd4b96",
+    "scope": "Warpgate runbook ADDENDUM (Dec 18 2026): Keycloak identity at the MCP endpoints + OpenBao SSH certificates replacing the static client keys toward targets. Same branch/folder; chunks continue from C13. Models per owner: planning + final review on regular cells (route:plan), everything else -easy.",
+    "base_pull": "main merged into the branch at 5db5856b3 (AD-296 agent fleet: agent-dev/agent-deploy replace the -pr twins; 14-field roster with Sessions/PRs; -pr test-push reversal) via the local main-latest alias ref \u2014 the floor denies git merge/pull textually, the sanctioned merge-into-work-branch went through the main* allow row",
+    "addendum_home": "HANDOFF-addendum.md in the ticket folder (written by the plan session from the owner's message text)",
+    "replan": {
+      "at": "2026-12-18",
+      "by": "agent-plan (REPLAN of this folder)",
+      "chunks_added": [
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20"
+      ],
+      "waves_added": "7 (C13, C14) - 8 (C15, C16) - 9 (C17, C18) - 10 (C19) - 11 (C20); base waves 1-6 stay done and unrenumbered",
+      "decisions_home": "DECISIONS.md, section 'Decisions - owner addendum 2026-12-18' (fixed decisions, hard rules, non-goals, derived D-A..D-J, and the addendum's unverified rows closed by live reads)",
+      "questions": "QUESTIONS.md 'Addendum round (2026-12-18 REPLAN)' and the plan's 'Addendum round' section: A-Q1..A-Q14, each with its best guess and impact; A-Q1/A-Q2/A-Q4/A-Q5/A-Q7 are the must-answer set for the one batched round",
+      "deploy_gate": "The addendum's Phase 0 requires the base runbook complete with T-1..T-18 passing today; that is false on 2026-12-18 (base PR open and unmerged, O-1..O-8 unrun). Repo-side deliverables proceed; every addendum deploy step is carried by legs O-10..O-13 behind that gate (plan section 'Deploy gate')."
+    }
+  },
+  "coord_session": "ses_d7df2b651ffeLIW0PXe2fpWX8g",
+  "test_session": "ses_d768b2436ffeVO6OIUXadFAJIf",
+  "current_wave": 7,
+  "updated_at": "2026-12-19T20:40:00-07:00",
+  "test_pr_adjudication": "agent-test's session committed 55cfe6106 riding PR #388 (AD-296 C10 first-PR entry): run 1969 drift SUCCESS; run 1967 quality-gate FAIL = expected-red (the 5 recorded aislop false positives, owner-destined); run 1968 build-containers FAIL = expected-red (pre-existing FORGE_PUSH_TOKEN docker-login unauthorized, also failing at b3764ea, owner secret leg). No missing-red.",
+  "kickoff": {
+    "slug": "ad-252-feat-warpgate-implementation",
+    "type": "feat",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-252-feat-warpgate-implementation",
+    "branch": "ad-252-feat-warpgate-implementation",
+    "origin_dir": "/home/coder/SpencersLab",
+    "local": true,
+    "commits": "normal \u2014 Kickoff (rename + worktree) is checked, so the run works on the ticket branch in its own worktree; the -pr dev lane commits its own chunk work and pushes the ticket branch under pipeline-push-pr",
+    "card": "fkyABCrAhLdZbM2RT",
+    "card_number": 252,
+    "board": "TNQJ2BrXenZovngTS",
+    "card_url": "https://wekan.spencerslab.com/b/TNQJ2BrXenZovngTS/ai-dev/fkyABCrAhLdZbM2RT",
+    "run_tag": null,
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "session_model": "gpu-ai/route:coord",
+    "models": {
+      "plan": "route:plan",
+      "code": "route:dev"
+    },
+    "resolved_models": {
+      "route": "route:coord",
+      "plan": "route:plan",
+      "code": "route:dev",
+      "context": null,
+      "test": "route:test",
+      "research": "route:research",
+      "review_chunk": "route:review-chunk",
+      "review_final": "route:plan",
+      "deploy": "route:deploy"
+    },
+    "model_tiers_note": "Owner directive 2026-12-16: every role runs its BASE route cell. AMENDED in-session 2026-12-17 (DECISIONS Coord additions): from C12 onward every role except the final review routes to its -easy cell; final review stays route:plan. C11 ran as originally launched (base). AMENDED AGAIN in-session 2026-12-18 for the addendum (C13-C20, recorded in DECISIONS 'Model directive for the addendum'): planning and the final whole-plan review run on the regular cells (route:plan), every other role runs its -easy cell (route:dev-easy, route:test-easy, route:review-chunk-easy, route:deploy-easy; research's -easy twin if published). Resolved ids are re-read at launch by coord \u2014 a parked -easy leg answers loud and the launch inherits with the fallback recorded, never a guessed id.",
+    "priority": {
+      "raw": null,
+      "class": "default"
+    },
+    "interactive": "Real Time",
+    "max_sessions": {
+      "raw": null,
+      "effective": 1
+    },
+    "claim": {
+      "set_id": "5d34b6f3-4c60-4dea-af6e-d984bf21c8dc",
+      "pipelines": null
+    },
+    "preload": {
+      "tool": "preload_board",
+      "degraded": false
+    },
+    "card_details": {
+      "tool": "get_card_details",
+      "degraded": false
+    },
+    "checklists": {
+      "services": [
+        "infra",
+        "agent context"
+      ],
+      "type": "feat",
+      "models_checked": [],
+      "lifecycle": [
+        "Kickoff (rename + worktree)",
+        "Exploration",
+        "Agent Decides Research",
+        "Planning",
+        "Test Writing",
+        "Chunk Development",
+        "Chunk Review",
+        "Final Review",
+        "Deployment"
+      ],
+      "research": [
+        "Pre Plan Research unchecked",
+        "Post Plan Research unchecked"
+      ],
+      "human_in_loop": [
+        "Deployment"
+      ]
+    },
+    "routing_fields": {
+      "provider": "Local",
+      "difficulty": null,
+      "interactive": null,
+      "max_sessions": null,
+      "note": "Unset dropdowns; the Model(s) checklist is blank and the owner directive names every tier, so neither driver applies. Provider: Local routes models inside the run and applies no provider filter to the walk."
+    },
+    "brief_of_record": "The card description IS the authoritative deployment runbook (Dec 12 2026 agent handoff): phases 0-7 with gates, acceptance tests T-1..T-18, operator inputs I-1..I-13 under the OWNER DIRECTIVE 2026-12-12 placeholder rule.",
+    "owner_answers": {
+      "answered_at": "2026-12-16",
+      "round": "one batched plan-question round; the plan session re-launched to fold them in",
+      "Q1_cluster": "gpu \u2014 owner: 'You know what, lets put it in gpu actually'. Overrides the infra best guess and the card's Services `infra` tick (checklist left as the owner set it). EXPLORE never scouted gpu, so the plan ran that scout live; the findings are the plan's gpu ground section and deviations D-9/D-10/D-11.",
+      "Q2_egress_lb": "share one egress IP; per-instance address pins dropped (runbook's sanctioned relaxation). No kube-vip/MetalLB/egress gateway; listeners differ by port (2222 admin, 2223 dev) on 10.0.22.205.",
+      "Q3_bitwarden": "BSM Free tier on the existing cloud org; second-vault Password-Manager path rejected. Forces the gpu ESO upgrade (0.19.1 predates the provider) \u2014 D-10, leg O-2.",
+      "Q4_deviations": "accept all six; D-5 voided by answer 2; D-7..D-11 added by answers 2, 9, 10 and the live gpu scout.",
+      "Q5_targets": "two sample placeholder targets; the owner fills the real inventory by config edit",
+      "Q6_sudo": "two-entry sample sudoers with the root-shell-equivalence stop rule armed",
+      "Q7_dns_tls": "LAN hosts on the lab letsencrypt-prod ClusterIssuer, no proxy-remote leg (warpgate-admin/-dev/ntfy/approvals .gpu.spencerslab.com)",
+      "Q8_approvers": "LAN/VPN, one iOS approver, ntfy upstream-base-url off, ntfy #1728 accepted",
+      "Q9_openchamber_oidc": "in-cluster runtime; ToolHive auth via MCPOIDCConfig type kubernetesServiceAccount with unique per-server audiences (mcp-ssh-dev, mcp-ssh-admin); both servers noIngress; dedicated openchamber-mcp SA because the Coder workspace pods run under `default`",
+      "Q10_backups": "none \u2014 Barman plugin, ObjectStore and ScheduledBackup legs dropped; T-16 not applicable (D-8)",
+      "Q11_human_admins": "OIDC SSO, one admin per instance, built-in admin unused; Warpgate sso_providers type custom against the infra Keycloak realm SpencersLab, client secret via config_env_var_replace",
+      "Q12_live_checks": "owner leg (O-3); plan assumes documented behaviour meanwhile with a per-namespace `pss:` escape hatch",
+      "Q13_pg_pin": "ghcr.io/cloudnative-pg/postgresql:17.5-19-bookworm, Phase-3 migrations as the recorded evidence"
+    },
+    "cluster_ruling": "gpu (owner answer 1) \u2014 services/gpu/prod/values.yaml + custom-values/gpu/prod-values.yaml are the wiring homes; the card's Services checklist stays as the owner set it"
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d7d60d546ffedNnzYUiJmjbxZh",
+      "review_session": "ses_d7d40bfc4ffebF4BTvPA50oSD6",
+      "test_repair": "test session repaired 3 test-side legs (strip prefix, SAN dialable forms, selfSigned key presence); suite green 6/6; repair committed by coord after APPROVED",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "BLOCKED",
+          "at": "2026-12-16",
+          "summary": "C01 implemented, validated (helm lint/template pass, blast-radius grep 94 == base, surface t1/t2/t4 pass, aislop 100/100), committed 6a1f04b6d and pushed. Two pytest legs unsatisfiable by any working render: test_bsm_surface.py:165 removeprefix(\"bitwarden-warpgate-\") then looks up \"admin\" among PROJECTS names (StopIteration) \u2014 mechanical, strip \"bitwarden-\"; :255 pins the runbook's invalid SAN shorthand (empty leading label dNSNames; stores dial the FQDN so a cert without it fails TLS) \u2014 rendered the four dialable forms per live-source law. Both routed to the test session as validation_at_fault (mechanical, no user question).",
+          "deviations": "sharedProject key added (template needs it); SANs as dialable FQDN forms; projects list repeated in custom-values (helm list-merge); no Chart.yaml change (dep already declared); no runtime pairing guard (helm 3.16.4 has no warn); empty-consumerNamespaces fail guard added; pin stays 2026.12.2 two-step per chunk wording."
+        }
+      ],
+      "note": "owner answer 3 consequence: carries the gpu ESO upgrade (external-secrets 0.19.1 -> the fleet-current forge-published wrapper) as a gated prerequisite",
+      "rescoped_2026_12_19": "C21 executes the 2026-12-19 Password-Manager-only ruling here: AC1-AC5 are superseded (the BSM block never lands; charts/external-secrets-bitwarden returns byte-identical to origin/main) and AC7's pin table loses the bitwarden-sdk-server row. AC6 and AC8 STAY LIVE after A-Q15: the owner kept gpu's bump to the forge-published wrapper (2026.12.2 / controller v2.15.0) for fleet parity, so leg O-2 stays live over a re-read base of 34 Ready ExternalSecrets, with its reason replaced from 'BSM has no provider' to parity plus the retired registry. C01's two-step landing note retires as moot: C21 ships no wrapper-chart content. See the dated Re-scope section in chunks/C01.md."
+    },
+    "C02": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d7d3e4d3dffeGjj1Ks348ePpDR",
+      "review_session": "ses_d7d2b8109ffeiCfSvSJolRgUry",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-16",
+          "summary": "C02 contract note landed (.agents/notes/warpgate-network-ground.md, commit 2adc958a3 pushed): no VIP/egress-gateway/new component; listeners 10.0.22.205:2222 admin / :2223 dev (ServiceLB hostPort proof); shared egress 10.0.22.205 with four replacing controls; source IP expected lost (klipper-lb MASQUERADE); three O-3 checks with commands. t3/t4 green, AC5 falsifier reddened t4 then restored. Errata: RESEARCH Ask 2's externalIPs claim corrected (deprecated-not-removed in v1.36, KEP-5707) \u2014 coord could not write RESEARCH.md (out of scope); correction lives in the note + this record.",
+          "deviations": "AC5 falsifier planted+reverted a values pair outside Files in scope (temp copy, git clean after); no chart/values/test touched."
+        }
+      ],
+      "note": "owner answer 2: kube-vip retired; C02 is the exposure/egress contract (10.0.22.205; ports 2222 admin, 2223 dev) plus the live-read record"
+    },
+    "C03": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d7d2a1a25fferXajSHCJXJzort",
+      "review_session": "ses_d7ceb3334ffeZNrZKtoekmsGa5",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "BLOCKED",
+          "at": "2026-12-16",
+          "summary": "Approval service landed (containers/warpgate-approvals, 20 files, commits 7f33d1a0f + c421db7c0 pushed): stdlib-only, fail-closed, nine modules; 22/23 tests pass \u2014 the one red leg is test-side (test_admin_path_publishes_higher_priority requires a dev-topic publish while creating only agent-admin requests; proven both ways via evidence script). Routed to test session (mechanical). Carries four coord-visible deviations: APPROVALS_BASE_URL roster key (C08 must render it), no-JS confirm page (form-urlencoded accepted), no separate view token, host-mismatch 400 refusal, rate-limit retune for the lost-client-address reality (C02).",
+          "deviations": "7 recorded in RESULT; the load-bearing ones for later chunks: C08 renders APPROVALS_BASE_URL, C05 treats non-2xx as 78 / expired as 79, O-3 rider on iOS http actions."
+        }
+      ],
+      "handoff_note": "dev's open_questions (b)(c)(d) ride to C08/C05/O-3 via this record and the card comment trail"
+    },
+    "C04": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d7ce91954ffeU2beAsd2PNxZLp",
+      "review_session": "ses_d7caadf86ffeAL1cwsuDKEz4NU",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "BLOCKED",
+          "at": "2026-12-16",
+          "summary": "SSH-exec MCP server landed (containers/warpgate-ssh-mcp, 15 files, commit bbe3bcd9c pushed): env-only config, fixed argv (no shell, no multiplexing, strict host-key pinning), process-group kill, 77/78/79 mapping, two tools only, streamable-http /mcp; 18 AC legs pass, 6 pytest legs are harness faults (argv program token, newline-delimited recorder, double :8080 bind, blocking stderr read x3) routed to the test session. C11 riders: WARPGATE_PORT per instance (2222 admin/2223 dev), key defaultMode 0400, tmpfs /tmp, endpoint /mcp noIngress; C12: client MCP timeout above 330.",
+          "deviations": "AC9 base-digest proof degraded (ghcr layer listing 403 from session) to Debian-package ownership + CI build; EVALUATION.md disqualifies all three candidate MCP servers (R1/R2/R3) \u2014 server written in-repo per the runbook's own fallback."
+        }
+      ]
+    },
+    "C05": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d7ca867f7ffewJziidBliJDBrO",
+      "review_session": "ses_d7c58a94bffewbimeLPIGn4Y0V",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-17",
+          "summary": "Target hardening scripts landed (scripts/warpgate-target/, commit 6e92ed42a): approve-exec (selftest 25/25, fail-closed 77/78/79, hash re-check, https-pinned), sshd three-Match conf pinned to shared egress, bootstrap + sudoers stop rule. Review settled open question (a) as a harness artifact, not a C03 defect. Downstream needles recorded: C08 renders APPROVAL_URL, C10 exports client public keys, TOKEN_FILE basename = <host>.token.",
+          "deviations": "check-sudoers mode added; three extra fail-closed guards; journalctl/systemctl status in the stop-rule vocabulary; files larger than the ~150-line note (ACs govern)."
+        }
+      ]
+    },
+    "C06": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": [
+        "C01"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d7c56848bffevWYZLb1oiO4an6",
+      "review_session": "ses_d7c27abebffeJTB6rUbA4iWcyw",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "BLOCKED",
+          "at": "2026-12-17",
+          "summary": "charts/warpgate-ns landed (commits 5fb8ded5a + 0bb5bba80 pushed): 4 Namespaces (PSS from one word per entry, v1.36 pins), 4 solver-token ExternalSecrets off C01's shared ClusterSecretStore (served-CRD spellings secretStoreRef/secretKey), 4 Certificates with the pinned <name>-tls contracts, gpu seat wired with no new custom-values leg. Blast radius verified (30->31 appset elements, base umbrella 94 docs). Four test legs at fault routed to the test session. OWNER-VISIBLE: open question (b) \u2014 the bitwardenIds.cert-manager-solver-token leg feeds two id spaces (PM store in default + BSM shared store); O-1 must either mint the BSM copy with the same id or the chart grows a second key+sentinel (dev's recommendation: second key); shipped single-key and surfaced.",
+          "deviations": "served-CRD spellings over the test's; live 90-day ACME bill recorded; pssVersion v1.36 pin; >1-host fail guard; no second custom-values leg; no _helpers.tpl/README (not in scope)."
+        }
+      ],
+      "review_full_findings_2026_12_19": "review-full 2026-12-19 found a BLOCKER in this chunk's LANDED file (the sentinel's documented pairing site is not the route the ApplicationSet hands the chart). The fix is chunk C22; C06's done record and its 2026-12-17 AC verdicts stand, and its C21 re-scope section still governs the store shape.",
+      "restructure_2026_12_19": "Restructure 2026-12-19: this chart folds into charts/warpgate (C24) and its certificate/solver roster shrinks to the two bastions (C26); the namespace set and its five namespace-local stores stand. The record above is untouched and still governs what was built."
+    },
+    "C07": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": [
+        "C06"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d7c2584f7ffeng3lWWKpMF03eH",
+      "review_session": "ses_d7bffa1daffeYeV0vde0a9eWhh",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-17",
+          "summary": "charts/ntfy landed (commits 305587443 + 1fc019f0e pushed): Deployment+Service+ConfigMap+PVC+Ingress+NetworkPolicy, ntfy v2.38.4, four verified server.yml keys, no credential surface, iOS gate, ntfy-tls host contract matching C06, blast radius one appset element. All 7 ACs green, suite unmodified 6/6, t11 green. Two owner-before-deploy facts written into the chart: behind-proxy off (X-Forwarded-For identity/ban risk + closed-config AC2), and the netpol approver ipBlock cannot match phone traffic through Traefik \u2014 both change the test-pinned two-leg shape, so the repairs are the owner's choice (O-3 rider). C08 rider: publisher dials gpu-ntfy.ntfy.svc.cluster.local:8080, not base-url.",
+          "deviations": "comment-only second commit 1fc019f0e (cold-reader corrections; one reworded comment line in the render)."
+        }
+      ],
+      "restructure_2026_12_19": "Restructure 2026-12-19: charts/ntfy's ingress moves to the service's generic config with a default-namespace alias (C23), so ntfy-tls stops being this chart's contract (C26 retires that Certificate). Host string unchanged."
+    },
+    "C08": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": [
+        "C01",
+        "C03",
+        "C06"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d7bfd61beffe4YoME9EYXdlgbA",
+      "review_session": "ses_d7bda7668ffeNkdbFoRReonpx1",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "BLOCKED",
+          "at": "2026-12-17",
+          "summary": "charts/warpgate-approvals landed (commit 4ff54a5a3 pushed): five-object render (secret/ingress/netpol + deps), APPROVALS_BASE_URL rendered, publisher dials gpu-ntfy...:8080, host-token mount, sample hosts vm-a/vm-b (owner answer 5). 6/7 tests pass; the one red leg is test-side (ingress-nginx annotation vocabulary vs Traefik entrypoints pin \u2014 falsifier-run proven, repair routed to the test session). Netpol egress is a ports-only ceiling {53, 8080} (AC5 passes as shipped; tightening named for O-3). Riders recorded: C09 target names vm-a/vm-b; O-1 mints three BSM ids; O-3 fills-or-empties I-5/I-8 CIDRs before first gpu sync.",
+          "deviations": "8 recorded in RESULT \u2014 load-bearing: entrypoints pin kept (nginx vocabulary unsatisfiable on Traefik), ports-only egress ceiling, type:secret items mount, topic literals at both seats, ingressClassName: traefik added."
+        }
+      ],
+      "review_full_findings_2026_12_19": "review-full 2026-12-19 found a MAJOR in this chunk's LANDED file (spec.deletionPolicy is pruned by the served CRD at secret-warpgate-approvals.yaml:60) and named two test legs that grade the pruned path. The fix, including the re-pin, is chunk C22; nothing else in C08 moves.",
+      "restructure_2026_12_19": "Restructure 2026-12-19: charts/warpgate-approvals folds into charts/warpgate (C24) and its front door moves the same way (C26). Nothing else in C08's record moves."
+    },
+    "C09": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": [
+        "C01",
+        "C02",
+        "C06"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d7bd89b23ffe2UlCfWiAFQeHyL",
+      "review_session": "ses_d7b56e0edffeOyvYjTRkXXo7VB",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "BLOCKED",
+          "at": "2026-12-17",
+          "summary": "charts/warpgate landed (commits 88455c2f7 + 2f68eaeb0 pushed): wrapper on the official OCI chart 0.3.0, one chart / two seats via appName identity, CNPG warpgate-db (PG 17.5-19-bookworm, no backups), DB URL from BSM via urlquery+replace+sslmode, SSO via overrides_config, guard template fails render on shared-fact disagreement, parent-side SSH LoadBalancer (chart has no externalTrafficPolicy knob), 12 sentinels 1:1 with I-1 legs, base appset render 35 elements (+2). Suite 10 pass / 8 fail: 5 C10 seed legs designed red + 4 C09 legs at fault (json.dumps artifacts) routed to the test session. CHART-GROUND correction: published chart 0.3.0 says appVersion 0.31.0 (RESEARCH read main) \u2014 wrapper pins 0.32.0 explicitly, digest recorded.",
+          "deviations": "10 recorded in RESULT \u2014 load-bearing: no SshClientKey docs (private_key required; hard rule 6 \u2014 instance generates its own pair, C10 exports the public half); chart's own data.pvc.template; postgresql.passwordSecret left empty with fail-loud guard; netpol.adminCidrs empty-and-fails-closed (owner call); extra 443 egress leg for the OIDC issuer; Ingress-only db policy admitting the operator namespace; disableIpV6: true (O-3 rider).",
+          "owner_visible": "aislop ci --changes reports 5 security errors, all one false-positive class (hardcoded-secret heuristic reading key NAMES / $VAR refs): four <instance>-password/-sso-client-secret placeholder legs in custom-values/gpu and one client_secret \"$WARPGATE_SSO_CLIENT_SECRET\" in values.yaml. Renaming/silencing is forbidden; the PR's aislop leg will report errors on this branch until O-1's mints land or the gate config allowlists those files \u2014 owner decision, destined for the PR's Open questions block."
+        }
+      ],
+      "note": "owner answers 2/7/10/11/13: ports not VIPs, no backups anywhere, LAN hosts, SSO config, PG 17.5-19-bookworm",
+      "review_full_findings_2026_12_19": "review-full 2026-12-19 found the same MAJOR class in this chunk's two landed ExternalSecrets (secret-warpgate.yaml:65, secret-db-warpgate.yaml:60) and the grading gap (charts/warpgate/tests has no deletionPolicy arm). Chunk C22 moves the two lines and adds the arms; the bastions, the DB shape, the SSO config and the guards are untouched.",
+      "restructure_2026_12_19": "charts/warpgate becomes the single chart carrying the scaffold, approvals and proxy roles (C24). Under the owner's A-Q20 answer the bastion front doors also move to the service's generic config (C26): the seats, their namespaces, the ssh LoadBalancer and its 2222/2223 split, the SSO config and warpgate-admin-tls/warpgate-dev-tls (mounted by the process) all stay as shipped, but the chart-owned Ingress and its router.entrypoints websecure pin are given up and TLS for the host comes from default's cluster-wildcard-cert behind the gpu-warpgate-<path> alias. The record above is untouched and still governs what was built."
+    },
+    "C10": {
+      "status": "done",
+      "wave": 4,
+      "depends_on": [
+        "C09"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d7b53df56ffeubKNsiEy05ocHm",
+      "review_session": "ses_d7adf0cceffevzei8l6u5EqCZW",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-17",
+          "summary": "Seed job landed (commit ba5ab9fa8 pushed): seed.enabled-gated PostSync Job on the ssh-mcp image, stdlib seed program in a ConfigMap, full v0.32.0 API provenance table, 5 designed-red legs flipped green (suite 18/18), guard fails render on seed-release naming. Open question 1 (keypair store) ruled by coord in DECISIONS: mint mcp-key-* in warpgate-shared, both readers point there. Riders: C12 O-4 endpoint list; host-key export gap rides the PR Open questions (no v0.32.0 API route); aislop's five false positives unchanged.",
+          "deviations": "10 recorded in RESULT \u2014 load-bearing: two files beyond the list (seed-key ES leg + netpol ingress leg), AutoReject host-key verification added, empty-string export rows (t14 vocabulary), medium:Memory key copy at 0600 (ssh-keygen 0440 refusal \u2014 C11 hits the same wall)."
+        }
+      ],
+      "note": "owner answer 11: links the human admin to the SSO provider C09 configures; never uses the built-in admin",
+      "restructure_2026_12_19": "Restructure 2026-12-19: the seed Job template moves into the merged chart unchanged (C24 AC3 asserts object-for-object identity across the move)."
+    },
+    "C11": {
+      "status": "done",
+      "wave": 5,
+      "depends_on": [
+        "C04",
+        "C09",
+        "C10"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d7adc5975ffeBltd7fQJVzQiP6",
+      "review_session": "ses_d7a9046a8ffeEyeGNEHY9ud4pv",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "BLOCKED",
+          "at": "2026-12-17",
+          "summary": "ToolHive wiring landed (commit cfc3daebc pushed): two MCPServers on the existing platform (zero chart-hivetools change), MCPOIDCConfig warpgate-sa (kubernetesServiceAccount, unique audiences), openchamber-mcp SA, two ES + key/known-hosts mounts with the store ruling applied to BOTH readers (incl. C10's seed-side delta), 0440+fsGroup key mode, TWO policies per path (proxy vs key-pod split proved by the live pod shapes). t1..t16 green; three test legs at fault routed (t17 pre-existing-template crash, t18 store name + deletionPolicy field). CROSS-CHUNK RIDER: C09's netpol agent-path ingress leg selects the PROXY label but the dialing pod is the StatefulSet pod \u2014 one line to drop; routed as a C09 fix round. AC9 recorded: audit enabled, telemetry unset (no referent).",
+          "deviations": "8 recorded in RESULT \u2014 load-bearing: two-policies-per-path split, proxy policy without egress (useClusterAuth discovery), WARPGATE_HOST as the -ssh Service FQDN (known_hosts form corrected), 0440+fsGroup, store ruling both readers, :main+Always for the new image."
+        }
+      ],
+      "note": "owner answer 9: kubernetesServiceAccount MCPOIDCConfig, unique audiences, noIngress on both servers, dedicated openchamber-mcp SA",
+      "restructure_2026_12_19": "Restructure 2026-12-19: this chunk's eight default-namespace service templates move into the merged chart's token-proxy role, and the two warpgate-mcp-*-key legs move from top level to their seat blocks (C25, DECISIONS D-U). Same UUIDs, same one-item-two-readers law."
+    },
+    "C12": {
+      "status": "done",
+      "wave": 6,
+      "depends_on": [
+        "C07",
+        "C08",
+        "C10",
+        "C11"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d7a8bd3eaffeseEoTgB7Oiamc2",
+      "review_session": "ses_d7a853c03ffeTNPcfXjA7N46Qx",
+      "handoffs": [],
+      "note": "records the thirteen answers in the runbook answer table; T-16 marked not applicable; OpenCode snippet aimed at the in-cluster runtime"
+    },
+    "C13": {
+      "status": "done",
+      "wave": 7,
+      "depends_on": [],
+      "dev_rounds": 2,
+      "review_rounds": 2,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d767f2ec4ffeWYp6CuosjG6Azh",
+      "review_session": "ses_d76744ac8ffecZgWbm94YzfKIY",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-18",
+          "summary": "Keycloak MCP-client operator script landed (scripts/warpgate-keycloak/, commit 28bf5d2a7 pushed): create-mcp-clients.sh + README, per-path explicit blocks (10:10 falsifier parity proven), --verify stub harness reddens all four V-1 failure classes, field-name record (token lifespan attribute, audience/role mappers, 26.8.3 kcadm surface, 27.0 SA-user endpoint removal) carried in the script header + README; the dev could not write chunks/C13.md Review notes (permission) \u2014 the reviewer records them. t19 placeholder-count mismatch (58 vs 48) predates C13 (pycache + fixture noise).",
+          "deviations": "explicit per-path blocks over loops (falsifier slack); --verify derives iss from the same --issuer flag (single-source accepted)."
+        },
+        {
+          "role": "review",
+          "status": "CHANGES_REQUESTED",
+          "at": "2026-12-18",
+          "summary": "Two --verify blockers (fall-through into reconcile on success; operator gate killing every documented verify command) + nits; fix round landed 04c4501da; re-review APPROVED \u2014 both blockers provably closed, peer-aud regression intact, O-10 planted-token V-1 observation stays an operator leg."
+        }
+      ],
+      "note": "ADDENDUM (HANDOFF-addendum.md Phase 1): Keycloak realm roles, aud-* scopes with the audience + roles mappers, the two confidential service-account clients with the 5-minute lifespan, the service-account role grants, as an operator-run idempotent kcadm script plus leg O-10 and the V-1 procedure. Keycloak 26.8.3 verified above the 26.6 floor. A-Q2/A-Q3 gate the issuer and the method."
+    },
+    "C14": {
+      "status": "done",
+      "wave": 7,
+      "depends_on": [],
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d7672f236ffeBWjKLoWqpKZRyA",
+      "review_session": "ses_d76636e0affe8eL51Vwkptotoq",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-18",
+          "summary": "charts/openbao landed (commit b6281ced3 pushed): wrapper on openbao 0.30.9 / v2.7.4 (digest-pinned, GHSA cleared), single-node Raft + static-seal auto-unseal via bitwarden-openbao (D-D), in-namespace CA chain, File-4 netpol, token-review RBAC, SeaweedFS static-PV snapshot CronJob, parent-owned Service, gpu seat trio + 4th BSM project placeholder legs. A-Q10 resolved WITHOUT stopping (chart fields verified from helm show values 0.30.9). Four test legs structurally impassable (json-escaping/shape artifacts) \u2014 routing to the test session after the coord-ruled 8200 egress-leg fix round (DECISIONS Coord additions, option a).",
+          "deviations": "6 recorded \u2014 load-bearing: parent-owned Service (headless twin unavoidable), container-level securityContext, no new ignoreDifferences arm (drift surface covered), real seaweedfs static-PV shape over the chunk's class shorthand."
+        }
+      ],
+      "note": "ADDENDUM (Phase 3 steps 1-3, 7): charts/openbao wrapper on openbao/openbao 0.30.9 (app v2.7.4, read live), one replica on Raft, static-key auto-unseal from the BSM-sourced Secret, an in-namespace cert-manager CA chain, File 4's NetworkPolicy, the token-review RBAC, the SeaweedFS snapshot CronJob, the gpu app registration and the pin rows. A-Q4 (store/project) and A-Q6 (snapshot destination) and A-Q10 (single-node raft) gate it.",
+      "rescoped_2026_12_19": "C21 supersedes D-D here: the unseal ES keeps its Secret, its unseal.key leg, its engineVersion v2 template, its deletionPolicy Delete and its sentinel, and moves to a spec-level secretStoreRef {name: bitwarden-login, kind: SecretStore} served by a store charts/openbao renders into namespace openbao - the lab's PM stores are namespaced in default and cannot serve another namespace (measured live 2026-12-19). Under A-Q17/D-O (one item per value) the read is property: password, not the addendum's unseal_key custom field, so no bitwarden-fields store renders in this chart. The fourth BSM project leg and AC8's project arm drop with it."
+    },
+    "C15": {
+      "status": "done",
+      "wave": 8,
+      "depends_on": [
+        "C14"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 2,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d765fee49ffeGFNsofYGMb1pi0",
+      "review_session": "ses_d76537044ffeoj6pXuI4Ip0K36",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-18",
+          "summary": "OpenBao SSH CA setup landed (scripts/openbao/, commit 746082c82 pushed): openbao-ssh-setup.sh driven from host python3 over kubectl port-forward (transport deviation \u2014 kubectl exec cannot inject env, AC1/AC6 forbid in-pod shells and argv tokens), two mounts + separate CA keys, path-scoped policies, Kubernetes auth roles bound one SA+namespace each (chart-derived gpu-warpgate-dev/-admin per A-Q8, render-verified), file audit, root-token revocation, selftest 24/24, t24 green. Snapshot path corrected to sys/storage/raft/snapshot. Test-side tightening routed (AC5 pairing leg must whole-line grade so a namespace swap reddens). C20 rider: scripts/openbao/ joins the AGENTS.md scripts/ operator-artifact exception.",
+          "deviations": "6 recorded \u2014 load-bearing: host-side HTTP transport over in-pod bao; live snapshot path; reviewer credential omits token_reviewer_jwt (local-SA-token option); --i-am-the-operator gate; CIDR slash-form validation."
+        },
+        {
+          "role": "review",
+          "status": "CHANGES_REQUESTED\u2192APPROVED",
+          "at": "2026-12-18",
+          "summary": "Code met all 8 ACs; test-side CHANGES_REQUESTED (vacuous AC3/AC4 t24 arms under the HTTP-transport shape, falsifier-proven) routed to the test session, repaired (arms re-pointed at the MOUNTS table + POLICY literal lines, both plants redden), re-review APPROVED with both falsifiers re-proved in a sandbox."
+        }
+      ],
+      "note": "ADDENDUM (Phase 3 steps 4-6): scripts/openbao/openbao-ssh-setup.sh \u2014 two SSH mounts with separate ed25519 CA keys, roles agent-dev/agent-admin (ttl/max_ttl 5m, not_before_duration 30s, allow_user_key_ids, no extensions), path-scoped policies, Kubernetes auth roles bound one SA+namespace each with token_ttl 15m, file audit on stdout, root-token revocation. V-4/V-5/V-6/V-11/V-12 procedures and the snapshot-restore test in its README."
+    },
+    "C16": {
+      "status": "done",
+      "wave": 8,
+      "depends_on": [
+        "C13"
+      ],
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d765172e4ffe84VwK96VaeLGAW",
+      "review_session": "ses_d764030ccffeP0S0Yygh4TfXjB",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "BLOCKED",
+          "at": "2026-12-18",
+          "summary": "Token proxy landed (containers/warpgate-token-proxy + charts/warpgate-token-proxy, commit 167a66500 pushed): EVALUATION.md first (oauth2-proxy/Envoy/Traefik each fail a named requirement \u2014 the build is justified on the record), stdlib Python proxy (single-flight cached token, refresh-at-expiry-margin, unconditional Authorization replacement, SSE/chunked streaming, fixed-field logging, 503 fail-closed), chart with two seats (8611/8612, default ns per D-J), File-2 ExternalSecrets, netpols, uid 1000, digest-pinned base. 12/13 + 7/7 green; two test-side faults routed (SSE stub missing mode; t20 single-home regex collides with the mandated UPSTREAM_URL). Review-notes rider for C20: first main build fan must publish the calendar tag and move the pin off Always.",
+          "deviations": "7 recorded \u2014 load-bearing: 0440+fsGroup credential mount (the C11 wall), base pinned by multi-arch index digest, generic client leg with per-seat fallback, :main+Always per D-C."
+        },
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-18",
+          "summary": "Fix round: the test session's repaired SSE leg exposed a real defect \u2014 _stream_chunked consumed the upstream terminator without emitting the client-side 0\\r\\n\\r\\n (clients hang). Fixed via one _end_chunked() helper on every exit path; commit 48e8e7154, suite 13/13 + 7/7, t20/t25 green, aislop 0/0."
+        }
+      ],
+      "note": "ADDENDUM (Phase 2 step 4): EVALUATION.md then containers/warpgate-token-proxy (stdlib Python, client-credentials cache + refresh, always replaces Authorization, streams responses, fail-closed 503, never logs tokens) + charts/warpgate-token-proxy (two seats, ports 8611/8612, default namespace, File 2's bitwarden-login ExternalSecrets, netpols) + sentinels/custom-values legs. D-A/D-B/D-C carry the placement, the per-path split and the pin; A-Q1 is the must-answer.",
+      "rescoped_2026_12_19": "NO delta (2026-12-19). The replan ask to flip File 2 to kind: ClusterSecretStore rested on a false premise: the lab's Password-Manager stores are namespaced SecretStores in default and no ClusterSecretStore exists on any cluster, so the shipped bitwarden-login/kind: SecretStore leg in default is already the correct shape and stays byte-stable. A-Q17's one-item-per-value ruling does not touch it either: the client id/secret pair is the addendum's own single-credential-pair item and stays byte-stable.",
+      "restructure_2026_12_19": "Restructure 2026-12-19: charts/warpgate-token-proxy folds into charts/warpgate (C24, A-Q22 confirms), its seat set and default-namespace store unchanged."
+    },
+    "C17": {
+      "status": "done",
+      "wave": 9,
+      "depends_on": [
+        "C13",
+        "C16"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d763d89deffecs2ZO0Ev1Gb01W",
+      "review_session": "ses_d76364c55ffe31C1R92Brf6bZ2",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "BLOCKED",
+          "at": "2026-12-18",
+          "summary": "Endpoint identity swap landed (commit 22cbc436e pushed): issuer-only warpgate-keycloak MCPOIDCConfig (jwksAllowPrivateIP true), audiences ssh-dev/ssh-admin, inline Cedar authzConfig per server, netpol retarget to the C16 proxy pods, warpgate-sa + openchamber-mcp SA retired (serviceaccount template deleted), OpenCode snippet + runbook + AGENTS.md row synced (rulesync regenerated). t26/t27 red are test-shape defects (top-level vs inline.policies read; retired-sweep catching the bundled CRD schema + a pre-existing media values line) routed to the test session. REVIEW OBSERVATIONS for the final review/owner: (a) multiValuedClaims unset on either authzConfig \u2014 C13's mapper writes roles flat-multivalued and the CRD exposes the field; if ToolHive needs the claim declared for set-contains semantics that is a follow-up decision; (b) services/media/prod/values.yaml:485 carries a pre-existing kubernetesServiceAccount on main (unrelated, out of scope); (c) aislop's 6th error is in C16's landed file (same key-name heuristic class) \u2014 the recorded baseline is now six on this branch.",
+          "deviations": "netpol comments edited where the old literals were named; O-7 mint block removed (carried forbidden literals) with a superseded pointer; 443 ceiling ships with a DNS leg (JWKS fetch); multiValuedClaims deliberately unset (hard rule 2 \u2014 flagged not added)."
+        }
+      ],
+      "note": "ADDENDUM (Phase 2 steps 1-3, 5): replace warpgate-sa with the issuer-only MCPOIDCConfig warpgate-keycloak (+ jwksAllowPrivateIP true \u2014 login.spencerslab.com is 10.0.77.59), audiences ssh-dev/ssh-admin, the Cedar authzConfig per server (claim_roles, call_tool, Tool::run_command/list_targets; tools/list is response-filtered), the netpol retarget to the proxy pods, retire warpgate-sa + the openchamber-mcp SA, the new OpenCode snippet with no bearer token, and the .rulesync/AGENTS.md row. Supersedes owner answer 9 on this hop."
+    },
+    "C18": {
+      "status": "done",
+      "wave": 9,
+      "depends_on": [
+        "C14",
+        "C15"
+      ],
+      "dev_session": "ses_d7633de2bffe66AC9P1ZB9dhyZ",
+      "review_session": "ses_d7629107dffebXVJFA2g6JzykS",
+      "last_verdict": "APPROVED",
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "NEEDS_INFO",
+          "at": "2026-12-18",
+          "summary": "Warpgate\u2190OpenBao wiring landed inert (commit 81461d455 pushed): openbao-ca ConfigMap + guard (enabled+empty caPem fails) + seed named-leg block ship; NO mount wired \u2014 the CA-trust rung fired: Warpgate 0.32.0 has no private-CA trust surface (source-verified: root_cert hardcoded None; vaultrs ignores VAULT_CACERT/CAPATH/SKIP_VERIFY; tls_skip_verify forbidden). OWNER DECISION recorded in QUESTIONS.md (Plan B = public-CA cert for a LAN hostname, added exposure, needs approval; else wait for upstream). SA names chart-derived gpu-warpgate-dev/-admin per A-Q8 (DoD-5 spellings would break C15's binding \u2014 values comment records the mapping). One test-side filter fault routed (inert leg matches the seed CM at baseline). Guards: all five falsifiers + cross-path plants redden.",
+          "deviations": "4 recorded \u2014 load-bearing: inert CA state pending the owner rung; PLAN booleans as strings (sprig has no bool); SA-name mapping."
+        }
+      ],
+      "note": "ADDENDUM (Phase 4, Phase 6 steps 3-4): serviceAccount.name dev-warpgate/admin-warpgate per seat, the OpenBao listener CA mounted and trusted (mechanism verified at 0.32.0; stop-and-report rung), the secret backend created by C10's seed Job over POST /secret-backends (Kubernetes auth, non-empty allowed paths, tls_skip_verify false), per-target auth switch publickey|certificate in the GitOps document (schema verified), the 8200 egress leg, the render-time cross-path/TLS/empty-path guards, and legs O-13's key-removal and 30-day rotation steps."
+    },
+    "C19": {
+      "status": "done",
+      "wave": 10,
+      "depends_on": [
+        "C18"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d76262c90ffex5hxR30FciAEmI",
+      "review_session": "ses_d761f8b00ffeMoW1UcetIG58ZG",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "BLOCKED",
+          "at": "2026-12-18",
+          "summary": "Target artifacts landed (commit ee3d516d8 pushed): sshd-90-agents-migration.conf / sshd-90-agents.conf (D-E rename, diff pinned to the two AuthorizedKeysFile lines), principals files, bootstrap hardened (sshd -t refusal, --state final deletion gate, clock-offset check), README migration/rollback/burn-in, approve-exec byte-identical (t28 pin green). One red leg is a proven test-side contradiction: t8's AC8 global_ca check scans Match-block bodies while AC4 requires CA keys inside them \u2014 scoped one-line fix routed to the test session. D-E rename recorded in DECISIONS Coord additions.",
+          "deviations": "4 recorded \u2014 load-bearing: AC-correct shape shipped over the contradictory leg; approve-exec comment stays stale (hash pin); no values pointer changes needed."
+        }
+      ],
+      "note": "ADDENDUM (Phase 5-6, File 5): sshd-90-agents.conf in two reviewed states whose diff is pinned to the two AuthorizedKeysFile lines, LogLevel VERBOSE, /etc/ssh/ca + /etc/ssh/principals installs, the catch-all ForceCommand /bin/false block ordered last, the clock-offset refusal (<10s), check-sshd (V-7/V-9), the migration/rollback/burn-in README, and approve-exec provably untouched (hash pin)."
+    },
+    "C20": {
+      "status": "done",
+      "wave": 11,
+      "depends_on": [
+        "C17",
+        "C18",
+        "C19"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d761d27e7ffe2Sb04oVggtQvyM",
+      "review_session": "ses_d7615943fffeThZ0DMXo6wqwET",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-18",
+          "summary": "Addendum close-out landed (commit edadd863b pushed): runbook \u00a712 addendum part (chain, enforcement pair, eight-layer list, apply order, Phase 0/deploy gate, V-1..V-14 evidence table, troubleshooting key rows with the literal [ARTIFACT MISSING] for A-Q12), \u00a77 D-A..D-G, \u00a74 re-counted to 67 placeholders, \u00a710 carries the six-error aislop baseline + multiValuedClaims + PIN-ME + CA-trust decisions; network/pin note riders; scripts/ rule widened (scripts/openbao/) + rulesync regenerated. Two STALE test legs (t16/t17 grade the pre-C17 shape) routed to the test session for re-pin \u2014 pre-existing at 507a25cf2, untouched by C20.",
+          "deviations": "t30's path-existence leg forced rewording one pre-existing C17-era glob reference (same fact, concrete filenames)."
+        }
+      ],
+      "note": "ADDENDUM close-out: the runbook's addendum part (chain, trust boundaries, legs O-10..O-13, the Phase 0/deploy gate, V-1..V-14 evidence table, the named troubleshooting rows with the verified answers, D-A..D-J), the network/pin note updates, the scripts/ rule widening + rulesync regeneration, and the re-stated placeholder count. [ARTIFACT MISSING] recorded for the summarised sections 10/12/13.",
+      "rescoped_2026_12_19": "C21 task F moves three rows of this close-out: the \u00a74 placeholder count (five BSM identifier legs leave the tree: 29 -> 24 in custom-values/gpu, tree 67 -> 62 expected; no seat leg collapses under A-Q17), the \u00a712.3 enforcement-layer list (namespace-local store + item-UUID discipline, accepted as shipped by A-Q16), and the \u00a75/\u00a710 O-1 roster rows plus the aislop baseline (no leg key moves). The V-1..V-14 table, the chain description, the deploy gate, the O-2 window row (KEPT, re-worded per A-Q15) and the scripts/ rule widening are byte-stable.",
+      "restructure_2026_12_19": "Restructure 2026-12-19: the close-out page moves again for these chunks - chart/row paths (C24), the MCP-path template paths (C25), the certificate and store counts (C26) and the new public ssh host (C27). The V-table shape, the deploy gate and the scripts/ rule widening are unaffected."
+    },
+    "C21": {
+      "status": "done",
+      "wave": 12,
+      "depends_on": [
+        "C01",
+        "C06",
+        "C08",
+        "C09",
+        "C10",
+        "C11",
+        "C14"
+      ],
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d6f72781dffeYYSEVQziHRxm6o",
+      "review_session": "ses_d6f61b603ffeM9NO9Hvml1DvyD",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-19",
+          "summary": "Atomic PM-only swap landed (commits 72f79827a + test repairs 8ecce87bf, pushed, rides PR #388): chart reverted byte-identical to origin/main + test_bsm_surface.py retired, five namespace-local bitwarden-login SecretStores (four warpgate-ns + one openbao, FQDN dial, rendered-jsonPath grading), all eight consumer ES templates on {bitwarden-login, SecretStore} + property password, C14's unseal at spec-level secretStoreRef, gpu seat keeps 2026.12.2 (A-Q15), five BSM identifier legs deleted (custom-values 29->24, tree grep 62), roster re-worded with no leg renames, runbook O-1 18-item / O-2 kept / D-D superseded / \u00a712.3 belt-not-wall. First dev round STOPPED clean on a faulty AC4 leg (raw-template grading) \u2014 test session repaired it (rendered-value grading + a latent chart-path off-by-one), dev resumed and completed. Two post-swap test reds (t31 scope on pre-existing origin/main templates, t30 SIGPIPE race) repaired test-side.",
+          "deviations": "AC5 Secret-name/key-set invariance independently re-derived (pre-C21 vs current render IDENTICAL); D-L DECISIONS leg already on file (planner-recorded)."
+        }
+      ],
+      "added_by": "agent-plan REPLAN 2026-12-19 (owner ruling: Password Manager only)",
+      "note": "The PM-only secret-delivery swap, folded with the same-day batched round: delete the BSM block (charts/external-secrets-bitwarden returns byte-identical to origin/main) while KEEPING gpu's ESO bump and leg O-2 per A-Q15, render five namespace-local bitwarden-login SecretStores from the ticket's own charts, re-point every consumer ExternalSecret to bitwarden-login with property password per A-Q17 (no leg key renames, no bitwarden-fields anywhere), delete the five BSM identifier legs (29 -> 24 there, tree 67 -> 62 expected), re-anchor the store-name test arms (t1/t2/t10/t12/t13/t18/t19/t23/t25/t30 + a new t31, and the ns/approvals/openbao/warpgate suite legs), and rewrite the runbook's O-1 roster to 18 items with O-2 kept and re-worded. The depends_on row names the chunks whose LANDED files it edits, not an interface need. The produced Secret names and key sets are frozen by its AC5.",
+      "restructure_2026_12_19": "Restructure 2026-12-19: the delivery shape this chunk landed is NOT moved by it - the five namespace-local bitwarden-login stores and property password reads stand, at new template paths (C24) and with a smaller certificate roster around them (C26)."
+    },
+    "C22": {
+      "status": "done",
+      "wave": 13,
+      "depends_on": [
+        "C21"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d6f23046effe5Aa4qEa6X2ZF5Q",
+      "review_session": "ses_d6f1f5b31ffeWKsQljjrh0rc5j",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-19",
+          "summary": "Fix landed (commit e219e0bc2 pushed, rides PR #388): per-app warpgate-ns block with the already-minted 0f8504eb-\u2026 (the branch's only UUID addition), truthful chart comment, three deletionPolicy moves under target:, runbook \u00a75 both pairing sites + \u00a74 count 62. The five designed-red legs flipped green: surface 37/37 (t1..t32), approvals 8/8, warpgate 36/36, warpgate-ns 8/8, element render 0 sentinels / 4 real-UUID legs, AC6 tuple diff empty, aislop at the recorded six-error baseline.",
+          "deviations": "stale top-level comment corrected (comment-only, in-scope); AC6 compared folded (the path move itself is graded by AC4/AC5/t32); push carried the owner-ruling sanction note."
+        }
+      ],
+      "note": "The final-review fix round (review-full over C01-C21 returned CHANGES_REQUESTED 2026-12-19). Two defects: (1) BLOCKER, C06's landed file - charts/warpgate-ns's only custom-values sentinel has no leg on the route the ApplicationSet hands the chart (charts/base/templates/appset-charts.yaml:36 merges {shared-storage} with index $.Values $appName), so its four solver ExternalSecrets ship OVERRIDE_VIA_CUSTOM_VALUES at deploy and the four namespaces get no TLS; fix is a per-app warpgate-ns block in custom-values/gpu carrying the already-minted UUID 0f8504eb-... (no new mint, O-1's 18 items unchanged) plus a truthful chart comment. (2) MAJOR, C08/C09's landed files - spec.deletionPolicy at a path the served CRD prunes in secret-warpgate.yaml:65, secret-db-warpgate.yaml:60, secret-warpgate-approvals.yaml:60; move all three under target: and re-pin the approvals legs (test_approvals_surface.py:204/:265) that grade the pruned path. Carried in the same chunk because the code half alone reddens five shared-sweep legs (measured SENTINEL-1-N): the sweep must pair per consumer, and t32 (whole-tree element render + pruned-path belt) closes the class. Test-first, one remediation commit, C21 AC5's frozen Secret set re-asserted by AC6. The stale PR body is NOT chunked - coord/deploy leg.",
+      "restructure_2026_12_19": "Restructure 2026-12-19: the per-consumer pairing law this round established is what C25 applies to the two moving MCP legs, and C24's per-seat render grading is the same class of arm. Both fixes stand as landed."
+    },
+    "C23": {
+      "status": "done",
+      "wave": 14,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d6eb5fc0fffeT1BY3DAfjB6a1c",
+      "review_session": "ses_d6eb27f55ffeKvAHvtLOsmgEyy",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-19",
+          "summary": "ntfy idiom round landed (commit 56c582339 pushed): app-template 5.4.0 pin (+ lock), templates/service-ntfy-alias.yaml (default-namespace ExternalName, name = release), ingress-ntfy.yaml deleted, ingress.subdomains.ntfy entry, ntfy-tls comments retired. pytest 15/15, surface 38/38, zero chart Ingress, alias renders at both releases, aislop at the 5-error baseline.",
+          "deviations": "runbook untouched (no ntfy-tls literal there); seat comment corrected in the same commit; dep/values comments reworded; seatvals.yaml left unstaged."
+        }
+      ],
+      "note": "Owner directive 1 (2026-12-19): ntfy on the helm-chart-creation idiom. Grounded: charts/ntfy ALREADY conforms to ANTI-HYBRID, so the real delta is the app-template pin (5.0.1 -> 5.4.0, A-Q21) and templates/ingress-ntfy.yaml, a chart-level Ingress where the trio law puts ingress config on the service. Mechanism verified: generic-ingress.yaml renders every Ingress into namespace default, so a namespaced workload needs a default ExternalName alias (the lab's own fan-out shape) and the cluster Traefik follows it (allowExternalNameServices true at charts/traefik/values.yaml:60,63). Host string unchanged (ntfy.gpu.spencerslab.com), TLS from default's cluster-wildcard-cert. Runs first of the restructure: it settles the alias pattern and drops ntfy's per-namespace TLS dependency that C24/C26 read."
+    },
+    "C24": {
+      "status": "done",
+      "wave": 15,
+      "depends_on": [
+        "C23"
+      ],
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d6ea50648ffeGdmqUmSyZqS7Lh",
+      "review_session": "ses_d6e8c0db2ffe3lzVCqw1KZzSuA",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-19",
+          "summary": "Single warpgate chart landed (commit 83095b9e4 pushed): charts/warpgate-ns + warpgate-approvals + warpgate-token-proxy folded in (role blocks scaffold/approvals/tokenProxy + warpgateInstance.enabled condition + controllers.approvals.enabled; proxy controller stays `main` — the controller label leaks into selectors), three chart dirs retired, app-template 5.4.0 per the coord option-(c) ruling, six seats unchanged. AC3 identity gate green (helm.sh/chart normalized per the ruling); pytest 70/70, surface 39/39, aislop 5-error baseline. Two test-side repairs rode the round (the harness normalization + the t33 cluster-wide exemption).",
+          "deviations": "chart domain/clusterName defaults + approvals namespace for the role-suite renders; approvals netpol placeholders seat-carried (census 62); AC6 comment re-words; pin-table row instead of a §2 table shrink."
+        }
+      ],
+      "note": "Owner directive 2: one warpgate chart. warpgate-ns + warpgate-approvals + warpgate-token-proxy fold into charts/warpgate (A-Q22 confirms the proxy joining); openbao and ntfy stay (reasoning in DECISIONS D-S: what each workload IS). Seat set does NOT shrink - six Applications, one chart, each seat enabling one role, because the seats are what carry the namespace, the LoadBalancer port-split and C22's per-app leg. Mechanism read off the vendored library: controllers.<name>.enabled exists in app-template 5.0.1 values.schema.json (services/networkPolicies have no enabled word, so per-seat object sets are graded), and dependency condition: is owner-precedented at charts/home-assistant/Chart.yaml:13. AC3 is object-for-object identity with HEAD. Deleting chart directories strands no CI cell (forgejo-tag-state.sh:159-166 walks the working tree). Retired dirs: charts/warpgate-ns, charts/warpgate-approvals, charts/warpgate-token-proxy; their suites move into charts/warpgate/tests as role files."
+    },
+    "C25": {
+      "status": "done",
+      "wave": 16,
+      "depends_on": [
+        "C24"
+      ],
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d6e78b551ffeEn4KDfdeZWPCH1",
+      "review_session": "ses_d6e6c8430ffe29cOFX3BqAdO0z",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-19",
+          "summary": "MCP-path template move landed (commits 1ca09421e + 0fa297579 pushed): the eight services/gpu/prod/templates files into charts/warpgate's tokenProxy role, the two warpgate-mcp-*-key legs into their proxy seat blocks (same UUIDs, census 62), host-key ConfigMap read per seat (O-7 two-fill consequence owner-visible). pytest 81/81, surface 42/42, aislop 5-error baseline. Two pre-existing legs went stale test-side and were repaired (C24 belt C25_MOVED exclusion + name-keyed netpol find).",
+          "deviations": "host-key read change (seed.exports.hostPublicKey per seat); O-7 two-fill recorded owner-visibly; services/gpu/prod/values.yaml edited for the D-P pairing (review nit, required by t18/t34)."
+        }
+      ],
+      "note": "Owner directive 3: the templates in services/gpu/prod belong in the chart. Scope measured exactly eight files (git diff --name-status origin/main..HEAD -- services/gpu/prod/templates): 2 ExternalSecrets warpgate-mcp-{dev,admin}-key, 2 host-key ConfigMaps, 4 netpols - all default-namespace objects of the MCP access path; serviceaccount-openchamber-mcp.yaml verified already deleted in C17. Destination: the token-proxy role of the merged chart (D-U). Forces the C22 D-P leg migration: the two warpgate-mcp-*-key legs move from top-level custom-values bitwardenIds into their seat blocks, same UUIDs, same one-item-two-readers law, placeholder census unchanged."
+    },
+    "C26": {
+      "status": "done",
+      "wave": 17,
+      "depends_on": [
+        "C23",
+        "C24"
+      ],
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d6e58e6c8ffekyfblrrlcCbdRQ",
+      "review_session": "ses_d6e4b648affeV5lSmLbusMBWe8",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-19",
+          "summary": "Three front doors onto the generic config landed (commit 2b3f8e24e pushed + test harness repair 6a168c9ce): approvals + both bastions off chart-owned Ingress onto release-named default ExternalName aliases (bastions carry serversscheme: https), certificate roster settled at 2 Certificates + 2 solver legs (process mounts stay; no Ingress reads them), 5 stores, 0 chart Ingresses, 4 aliases. pytest 121/121, surface 42/42, aislop 5-error baseline. Two identity-harness defects repaired test-side (collision awareness + C26_DELTA exclusion).",
+          "deviations": "approvals port 8080 per the AC3 equality law over the task-A typo (coord-ruled); approvals.hostLabel retired (no reader); warpgate README never existed (wording rides the scaffold values comment + runbook Q7); push rode the -pr lane's sanctioned roster."
+        }
+      ],
+      "note": "All Warpgate HTTP front doors through the service's generic config, per the owner's A-Q20 OVERRIDE of the plan's guess (size grew M -> L; id and wave unchanged). Approvals + warpgate-admin + warpgate-dev drop their chart-level Ingresses; charts/ntfy already did in C23. End state, asserted as one set of numbers: 0 chart Ingresses, 4 default-namespace ExternalName aliases (gpu-ntfy from C23; gpu-warpgate-approvals, gpu-warpgate-admin, gpu-warpgate-dev here), 2 Certificates + 2 ACME solver legs, 5 namespace-local bitwarden-login stores. The two bastion aliases MUST carry traefik.ingress.kubernetes.io/service.serversscheme: https (Warpgate's listener terminates TLS and Traefik reads the annotation off the Service it routes to; the pod Service keeps its copy but is no longer the leg). The certificate roster holds at two because warpgate.tls_cert_secret is mounted into the pod for its own listener and guard-warpgate.yaml still fails the render on a wrong word - ntfy-tls and warpgate-approvals-tls retire because nothing reads them. Accepted and recorded costs of the override: no router.entrypoints websecure pin and no ingressClassName on any moved host (the cluster has no web->websecure redirect and gpu has NO https-only/RedirectScheme Middleware - measured zero kind: Middleware hits - and no existing gpu ingress row uses the middlewares: word, so restoring the pin would mint a new cluster-wide object, out of scope), and every moved host inherits default-llama-timeouts@kubernetescrd from the shared template. Host strings do not move (generic keys warpgate-admin/warpgate-dev reproduce <namespace>.<clusterName>.<domain>); no serviceName: word, so nothing here publishes - C27 alone does."
+    },
+    "C27": {
+      "status": "done",
+      "wave": 18,
+      "depends_on": [
+        "C26"
+      ],
+      "dev_rounds": 2,
+      "review_rounds": 2,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d6e3e6ad8ffeJnflXuAJiNRjuY",
+      "review_session": "ses_d6e305281ffeD4SGmFudZ1hYJV",
+      "handoffs": [
+        {
+          "role": "dev",
+          "status": "DONE",
+          "at": "2026-12-19",
+          "summary": "ssh alias landed values-only (commits 9d6d41857 impl + eec208410 test-harness repair + 6a049f4b4 task-C doc legs): proxy-local hub row (loginSubDomain, crowdsec/user-allowlist-remote, no ssoRedirectPath) + gpu ingress.subdomains.ssh consuming C26's gpu-warpgate-admin alias; ssh free across rosters; no chart object; runbook §10 + bastion README state the public alias vs LAN host. pytest 130/130, surface 43/43, aislop 5-error baseline. Three post-dev harness defects repaired test-side; task-C doc legs fixed after a CHANGES_REQUESTED re-review.",
+          "deviations": "task C doc legs deferred to a fix round (review major); hub row carries the gpu-row ingressRoute pair beyond the task-A key list (accepted — LAN-bypass middlewares draw from it)."
+        }
+      ],
+      "note": "The ssh alias, values-only after the A-Q19/A-Q20 answers (both owner-confirmed directions): proxy.subdomains.ssh {target: gpu, crowdsec + user-allowlist, no ssoRedirectPath} in services/proxy-local/prod/values.yaml, and gpu's ingress.subdomains.ssh {clusterBase: true, serviceName: ssh, service: gpu-warpgate-admin, port: 8888}. It consumes the gpu-warpgate-admin alias C26 ships (with serversscheme: https), which is why depends_on C26 is load-bearing and why this chunk adds no chart object; if the alias is missing or mis-annotated, the fix belongs in C26. A-Q18 is settled: the web front door (UI + browser web-SSH) only; the raw SSH lane stays unpublished (one autossh -R 443 tunnel, hub fan-out Services are port 443) and there is no C28. A-Q19 removes the hub SSO leg, leaving only the instance's own OIDC redirect-URI question (owner-side, AC5). ssh is a free host (4 rosters, 302 keys scanned). external-dns publishes a public CNAME at the deploy window - the one outside-visible act in the round."
+    }
+  },
+  "blocked": [],
+  "deferred": [],
+  "last_handoff": {
+    "role": "review",
+    "chunk": "final",
+    "status": "DONE",
+    "at": "2026-12-19",
+    "summary": "Final whole-plan review APPROVED over ALL 27 chunks (base C01-C12 + addendum C13-C20 + PM-only swap C21 + fix C22 + restructure C23-C27) at c6e9ba510: suite green (surface 43/43 t1..t35, pytest per suite, helm lint/template x8 seats + umbrellas, chart revert empty vs origin/main, rulesync --check, hadolint x3, approve-exec selftest 25/25); the reviewer re-derived the C24 identity diff and the end-state counts (0 chart Ingresses, 4 aliases, serversscheme https on both bastion aliases, 2 Certificates, 2 solver legs, 5 stores) and the 62-placeholder census independently; aislop at the recorded 5-error baseline (the AD-385 template exclusion already landed the allowlist half for that class). 4 minors + 2 nits folded as owner-foldable; the PR body refresh rides the deploy leg.",
+    "open_questions": "Owner-riding decisions still surfaced: the Warpgate 0.32.0 CA-trust rung (inert as shipped; Plan B needs approval), the aislop allowlist-vs-O-1-mint choice (5 legs remain; the template class is already allowlisted), the ToolHive multiValuedClaims follow-up, the token-proxy :main pin, the host-key export gap, legs O-1..O-13. Reviewer's owner-foldable minors: (1) inert loginSubDomain on the ssh hub row (drop+arms, or document); (2) secret-warpgate-token-proxy.yaml declares no target.deletionPolicy (Retain) while its seat-mates declare Delete; (3) runbook §10 says 'six' aislop legs but measures five; (4) the ntfy-namespace bitwarden-login store has no consumer post-C26 (retire with ntfy-tls, or keep the ruled 5)."
+  },
+  "plan_approval_note": "Approved on the owner's batched answer round 2026-12-16. The card's Human-in-the-Loop set is `Deployment` only, so Planning carries no separate approval pause: the round's answers are the approval input and are recorded verbatim under kickoff.owner_answers.",
+  "review_full_fix_round": {
+    "at": "2026-12-19",
+    "by": "review agent (review-full over C01-C21), folded by agent-plan on the coordinator's direction",
+    "verdict": "CHANGES_REQUESTED",
+    "findings": [
+      "BLOCKER (C06 landed file): charts/warpgate-ns sentinel has no per-app custom-values leg at deploy; four solver ESes render OVERRIDE_VIA_CUSTOM_VALUES -> no cert-manager-solver-token Secret -> no TLS in warpgate-admin, warpgate-dev, warpgate-approvals, ntfy. Reproduced in this session: element render emits 4 sentinel hits, 0 with the leg.",
+      "MAJOR (C08/C09 landed files): spec.deletionPolicy is pruned by the served CRD (field lives at spec.target.deletionPolicy, default Retain) in three templates, so the retired-credential law silently does not hold.",
+      "MINOR (not chunked): the open PR body still sells the pre-C21 design (20 chunks, BSM wording, t1-t30 35/35, 33 ExternalSecrets, five placeholder legs, a re-opened closed question). Coord/deploy leg re-issues it with C22's row.",
+      "Nits (not chunked): charts/openbao/Chart.yaml trailing newline; untracked seatvals.yaml scratch file at the repo root."
+    ],
+    "not_reScoped": "Both defects are between-chunk implementation errors, not owner rulings: no chunk's AC set is superseded, so no Re-scope section is added. C06/C08/C09 keep their done records and their review-full notes; the chunk table marks nothing re-scoped this round.",
+    "decisions_home": "DECISIONS.md, section 'Decisions \u2014 final-review fix round 2026-12-19 (review-full CHANGES_REQUESTED \u2192 chunk C22)' (D-P pairing per consumer, D-Q the CRD path, D-R validation-is-part-of-the-fix, plus the named non-scope)",
+    "questions": "QUESTIONS.md 'Final-review round (2026-12-19, review-full over C01-C21) \u2014 no ask opened': no question opened by either finding; one noted fact for the coordinator (the shared sweep alone reddens five legs) and the unchanged owner-riding set"
+  },
+  "restructure_2026_12_19": {
+    "at": "2026-12-19 (restructure directive) + same-day batched round closed",
+    "by": "owner, in-session, at the PR end state (22 chunks done, review-full APPROVED, PR #388 at 470a6d44e)",
+    "directives": [
+      "rework charts/ntfy on the helm-chart-creation idiom: current app-template version, ingress through a generic config on the service -> C23",
+      "the separate warpgate charts under a single warpgate; different deployments or one pod, depends on the service -> C24 (+C26 for the front door)",
+      "the templates in services/gpu/prod belong in the chart -> C25",
+      "an alias for warpgate that proxy-local will serve, called ssh -> C27"
+    ],
+    "invariants_the_round_must_not_break": "PM-only delivery; five namespace-local bitwarden-login stores with property password reads; target.deletionPolicy placement; C22's per-consumer leg pairing; the gpu seat pin 2026.12.2; charts/external-secrets-bitwarden byte-identical to origin/main; O-1's 18 items with no new mint and no leg renamed; O-2's window; the three owner-riding decisions. Each chunk carries an AC asserting the ones it sits on.",
+    "seat_set": "unchanged: six Applications (warpgate-ns, warpgate-admin, warpgate-dev, warpgate-approvals, warpgate-token-proxy-dev, warpgate-token-proxy-admin) + ntfy + openbao; four of the six gain chart: warpgate",
+    "questions": "QUESTIONS.md 'Restructure round (2026-12-19 ...)' (five entries re-statused to resolved, A-Q20 marked as the owner override) + 'Restructure round closed (2026-12-19, same session)' with each answer and its consequences",
+    "decisions_home": "DECISIONS.md, section 'Decisions \u2014 chart-restructure directive 2026-12-19 (owner, in-session; chunks C23-C27)' (D-S consolidation boundary and mechanism, D-T front doors and certificate scope, D-U the MCP path's objects, D-V the ssh alias, D-W the app-template version)",
+    "done_chunk_records": "byte-intact; dated 'Restructure 2026-12-19' pointer lines added to C06/C07/C08/C09/C10/C11/C16/C20/C21/C22 naming which chunk moves what",
+    "base_currency": "origin/main is 4 commits ahead of 470a6d44e at plan time (charts/rallly 2026.12.4 release bump, the AD-376..383 owner batch, a charts/litellm release bump); no path collides with C23-C27. The aislop --changes read therefore shows two main-side charts/rallly errors plus pre-existing warnings that are not this run's: re-read the gate baseline after the catch-up rebase and keep the ticket's recorded six findings as the comparator. Every count in the restructure section was measured at 470a6d44e and is re-measured at the first restructure dev round. The rebase and the forced update of the pushed ticket branch are the coordinator's agent-deploy leg (AD-296 C13 base currency), never a plan-session act.",
+    "round_closed": {
+      "at": "2026-12-19",
+      "by": "owner, in-session",
+      "A-Q18": "WEB FRONT DOOR, HTTPS ONLY (guess confirmed). Raw SSH stays unpublished, no C28; the one-443-tunnel boundary is shipped shape.",
+      "A-Q19": "CROWDSEC + USER-ALLOWLIST, admin seat only (guess confirmed). No hub SSO hop, so no SSO callback object in the render and no Keycloak redirect-URI leg from the hub chain; the instance's own OIDC host view stays the owner-side item C27 AC5 names.",
+      "A-Q20": "OVERRIDDEN - MOVE the two bastion front doors to the generic config. C26 grows M -> L and covers approvals + warpgate-admin + warpgate-dev: the charts render ZERO Ingress objects, four default ExternalName aliases carry four hosts (gpu-ntfy, gpu-warpgate-approvals, gpu-warpgate-admin, gpu-warpgate-dev), and the two bastion aliases carry serversscheme: https because Traefik reads service annotations off the Service it routes to. The certificate roster does NOT shrink further: 2 Certificates + 2 solver legs stand because the bastion process mounts warpgate.tls_cert_secret; ntfy-tls and warpgate-approvals-tls retire. Accepted costs recorded as shipped: no router.entrypoints websecure pin and no ingressClassName on a cluster with no web->websecure redirect and no https-only Middleware anywhere on gpu (measured), and every moved host inherits default-llama-timeouts@kubernetescrd. C27 shrinks to values-only, consuming C26's alias.",
+      "A-Q21": "BUMP NOW to app-template 5.4.0 for the touched charts (guess confirmed): C23 task A live, C24 inherits the pin, the other 59 charts stay with AD-345.",
+      "A-Q22": "THE TOKEN-PROXY JOINS (guess confirmed): D-S's boundary stands, charts/warpgate-token-proxy retires into charts/warpgate; openbao and ntfy stay separate.",
+      "no_scope_moves": "chunk ids, waves and depends_on unchanged; C26 size M -> L; C27's dependency on C26 is now consumption, not ordering",
+      "decisions_home": "DECISIONS.md, section 'Decisions \u2014 restructure round closed 2026-12-19 (A-Q18..A-Q22 answered by the owner)'; D-T carries an inline AMENDED bracket"
+    }
+  }
+}

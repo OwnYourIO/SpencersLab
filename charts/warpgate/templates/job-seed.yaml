@@ -1,0 +1,163 @@
+{{- if .Values.warpgateInstance.enabled }}
+{{- /*
+C10 — the PostSync seed Job.
+
+ArgoCD runs it after the instance's own objects are Synced, which is the first
+moment the admin API can exist; the script inside it waits for the listener to
+answer before it calls anything, because the pod comes up through the chart's
+setup init containers and the main process applies its database migrations
+before it binds its listeners, so the API really can refuse for a minute.
+
+The delete policy is `Succeeded`: a green seed leaves no residue behind, and a
+red one stays in the namespace with its pod log as the evidence of what the
+instance refused. `Failed` would delete exactly the run worth reading and
+`BeforeHookExecution` would keep a success around for no reason, so this is the
+spelling that satisfies both halves of "a failed PostSync is the visible signal
+that the instance is not configured".
+
+Why this image: C04's `warpgate-ssh-mcp` carries python 3.12 and the OpenSSH
+client, which is everything the seed needs (`ssh-keygen` to derive and to
+fingerprint), so the ticket builds no third container for a Job that runs once
+per sync (DECISIONS, 2026-12-16).
+
+Why the credential is an env var and never a file: the token is the one thing
+here that can reconfigure a bastion, and the secret-in-a-mounted-file shape
+outlives the process that needed it — it sits in a container's filesystem for
+the whole run and shows up in any `kubectl exec`/debug of that pod. An
+`secretKeyRef` env var exists only in that process's environment, which is what
+the script reads. The service user's keypair is the opposite case: `ssh-keygen
+-y` takes a file path, and the file is the mounted Secret (`optional: true`, so
+a mint that has not landed yet is a named blocker in the log rather than a pod
+stuck in CreateContainerConfigError).
+
+`automountServiceAccountToken: false` and no ServiceAccount of its own: the Job
+talks to the Warpgate admin API and to nothing else, so the Kubernetes API is
+not a thing it should even be able to reach with a token.
+*/ -}}
+{{- if .Values.seed.enabled }}
+{{- $seed := .Values.seed }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-seed
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: warpgate-seed
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: seed
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: Succeeded
+spec:
+  # One attempt, with a hard ceiling. The script's own bounded readiness wait is
+  # the retry logic; a Kubernetes-level retry on a missing operator input would
+  # only burn through the same blockers again while hiding the first log.
+  backoffLimit: 0
+  activeDeadlineSeconds: {{ add (int $seed.readyTimeoutSeconds) 300 }}
+  template:
+    metadata:
+      labels:
+        # `warpgate-seed`, not `warpgate`: the workload policy selects the
+        # bastion's own pods, and giving this Job those labels would put it
+        # inside a policy built for a long-running listener it is not. The seed
+        # pod gets its own pair of policies instead
+        # (templates/netpol-warpgate.yaml).
+        app.kubernetes.io/name: warpgate-seed
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: seed
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      # C06 labels both bastion namespaces Pod Security `restricted`, so a pod
+      # missing any of this is rejected at admission rather than run unconfined.
+      # 65532 is the uid/gid C04's Dockerfile pins; fsGroup is what makes the
+      # mode-0440 key mount readable by it.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: seed
+          image: "{{ $seed.image.repository }}:{{ $seed.image.tag }}"
+          imagePullPolicy: {{ $seed.image.pullPolicy }}
+          command:
+            - python3
+            - /seed/script/seed.py
+          env:
+            - name: PYTHONUNBUFFERED
+              value: "1"
+            # The scratch that `ssh-keygen` needs (it wants a writable home and
+            # a place to put the candidate key it fingerprints) on a pod whose
+            # root filesystem is read-only.
+            - name: TMPDIR
+              value: /seed/scratch
+            - name: WARPGATE_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: warpgate-secret
+                  key: WARPGATE_API_TOKEN
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            {{- toYaml $seed.resources | nindent 12 }}
+          volumeMounts:
+            - name: script
+              mountPath: /seed/script
+              readOnly: true
+            - name: inputs
+              mountPath: /seed/inputs
+              readOnly: true
+            - name: desired
+              mountPath: /seed/desired
+              readOnly: true
+            - name: service-user-key
+              mountPath: /seed/key
+              readOnly: true
+            - name: scratch
+              mountPath: /seed/scratch
+      volumes:
+        - name: script
+          configMap:
+            name: warpgate-seed-script
+            defaultMode: 0444
+        - name: inputs
+          configMap:
+            name: warpgate-seed-inputs
+            defaultMode: 0444
+        - name: desired
+          configMap:
+            name: warpgate-gitops
+            defaultMode: 0444
+        - name: service-user-key
+          secret:
+            # Published by templates/secret-warpgate-seed-key.yaml from the
+            # shared Bitwarden project. Optional so the missing-mint case
+            # reaches the script's named blocker instead of a container that
+            # cannot be created.
+            secretName: warpgate-seed-key
+            optional: true
+            # 0400 would be readable only by root:root; with the pod's fsGroup
+            # the group bit is what makes it readable at all.
+            defaultMode: 0440
+        - name: scratch
+          # Memory-backed, not node-backed: the service user's private key is
+          # copied here for one `ssh-keygen -y` call (OpenSSH refuses a key file
+          # its owner shares, and a Secret volume a non-root pod can read is
+          # group-readable by construction), so this directory briefly holds key
+          # material and must not be a file on the node's disk.
+          emptyDir:
+            medium: Memory
+{{- end }}
+{{- end }}

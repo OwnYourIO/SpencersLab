@@ -1,0 +1,51 @@
+{{- if or .Values.warpgateInstance.enabled .Values.approvals.enabled }}
+{{- /*
+C26 (A-Q20 override): the default-namespace ExternalName alias that lets the
+service's generic Ingress route to this namespaced workload — a v1 Ingress
+backend carries no namespace, so an Ingress rendered into `default` (every
+entry of services/gpu/prod/templates/generic-ingress.yaml) cannot name a
+Service in an instance namespace. Traefik follows the alias because
+allowExternalNameServices is on (charts/traefik/values.yaml,
+charts/base/templates/traefik-config.yaml). The chart renders NO Ingress of
+its own any more: the front doors live on the generic-config route like
+charts/ntfy's (C23).
+
+One template, seat-driven: the bastion role renders it for its TLS listener,
+the approvals role for its plain-HTTP one. The name is the coupling: it is
+this seat's release name (the `<serviceName>-<appName>` fullname, e.g.
+`gpu-warpgate-admin`), and the same string is what the service's
+`ingress.subdomains.<host>` `service:` field names — the two must never
+diverge. The namespace on the object is deliberately hardcoded `default`,
+NOT `.Values.namespace`: this is the one object that must NOT live in the
+release namespace.
+
+The serversscheme word is values-driven (`alias.serversscheme`, empty at the
+chart default): the bastion seats set `https` because Warpgate's HTTP
+listener is TLS-only and Traefik reads service annotations off the Service
+it ROUTES TO — the alias is the leg, the pod Service's copy stays only for a
+hypothetical namespace-local router. The approvals pod speaks plain HTTP, so
+its seat leaves the word empty and the alias carries no annotation.
+*/ -}}
+{{- $port := int .Values.approvals.port }}
+{{- if .Values.warpgateInstance.enabled }}
+{{- $port = int .Values.warpgate.service.ports.http }}
+{{- end }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}
+  namespace: default
+  labels:
+    app.kubernetes.io/name: {{ .Values.appName }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  {{- with .Values.alias.serversscheme }}
+  annotations:
+    traefik.ingress.kubernetes.io/service.serversscheme: {{ . }}
+  {{- end }}
+spec:
+  type: ExternalName
+  externalName: {{ .Release.Name }}.{{ .Values.namespace }}.svc.cluster.local
+  ports:
+    - port: {{ $port }}
+      protocol: TCP
+{{- end }}

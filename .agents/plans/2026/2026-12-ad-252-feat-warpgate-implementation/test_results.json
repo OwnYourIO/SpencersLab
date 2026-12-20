@@ -1,0 +1,21 @@
+{
+ "chunk": "C27",
+ "written_at": "2026-12-19",
+ "replaces": "C26's record (survives in this file's git history at the C26 test commits)",
+ "posture": "designed-red against the pre-alias tree at 1d9000cbf: neither values entry exists (proxy.subdomains.ssh, ingress.subdomains.ssh), so the entry legs, the pairing leg, both render legs and the collision scan all redden and flip green with dev's commit. The three falsifiers grade the grader via --set/--set-json overlays and pass on the pre-dev tree by design; the no-chart-object leg is green at base (C26's zero-Ingress law holds today).",
+ "items": {
+  "1_c27_suite": "charts/warpgate/tests/test_c27_ssh_alias.py — task A/B entry shapes (hub: target gpu + A-Q19 chain + no ssoRedirectPath + no clusterBase/service; gpu: clusterBase + serviceName ssh + service gpu-warpgate-admin + port 8888); the pairing law (entry service string == the ExternalName alias the merged chart renders at the gpu-warpgate-admin seat, with the C26 dependency asserted as the dependency: externalName into warpgate-admin, port 8888, serversscheme https); no-chart-object (seat zero Ingress + no chart values names an ssh route); the two renders (hub chain on ssh.<domain> with external-dns label + target and no ssh-sso-ingress and the LAN route; gpu umbrella exactly two ssh Ingresses — mesh hop + public host — both backends the alias, warpgate-admin LAN host unmoved); three in-test falsifiers (target flip, ssoRedirectPath, serviceName removal).",
+  "2_surface_t35": "surface.sh t35 — the values pair (rosters lifted as text blocks: proxy-local's values carry a duplicate &port anchor PyYAML rejects whole-file), the repo-wide collision scan (ssh in exactly two subdomains rosters: proxy-local's proxy.subdomains + gpu's ingress.subdomains), the gpu umbrella render leg (hosts + backends + LAN-host leg) and the helm-gated proxy-local render leg (ExternalName hop, middleware annotation, external-dns publication, no SSO callback, LAN route)."
+ },
+ "verdicts": {
+  "pytest_charts_warpgate_plus_ntfy": "5 failed / 125 passed — the five reds are the C27 legs for the designed reason; every other suite green",
+  "surface_sh_full": "t1..t34 green; t35 red on HUB-ENTRY / OWNER-ENTRY / COLLISION (designed)",
+  "falsifiers": "all three pass on the pre-dev tree (they grade the grader)"
+ },
+ "commands_run": [
+  "bash -n tests/ad-252-feat-warpgate-implementation/surface.sh => pass",
+  "python3 -m pytest charts/warpgate/tests/test_c27_ssh_alias.py -q => fail (5 designed red / 4 green)",
+  "python3 -m pytest charts/warpgate/tests charts/ntfy/tests -q => fail (5 designed red / 125 passed)",
+  "bash tests/ad-252-feat-warpgate-implementation/surface.sh => fail (t35 designed red; t1..t34 green)"
+ ]
+}

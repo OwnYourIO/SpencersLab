@@ -1,0 +1,21 @@
+[project]
+name = "warpgate-ssh-mcp"
+# Cosmetic only: the image tags are minted by build-containers.yaml's calendar
+# scheme, and the chart pin comes from the same ledger.
+version = "0.1.0"
+description = "Two-tool SSH-exec MCP server for the AD-252 Warpgate gate."
+requires-python = ">=3.12"
+# The MCP SDK's streamable-http surface (the transport the C11 ToolHive entry pins).
+# v2 renamed FastMCP to MCPServer; the range is capped below 3 so an incompatible
+# major cannot move the server's transport out from under the endpoint contract.
+dependencies = ["mcp>=2.0,<3.0"]
+
+[project.scripts]
+warpgate-ssh-mcp = "warpgate_ssh_mcp.server:main"
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["warpgate_ssh_mcp*"]

@@ -1,0 +1,248 @@
+# All three are ApplicationSet-injected Helm parameters
+# (`charts/base/templates/appset-charts.yaml`), and unlike most charts here all
+# three DO reach rendered output: the parent-side templates build the host, the
+# server.yml `base-url` and every object's namespace from them. A bare render with
+# the sentinels intact is therefore not a deployable shape — the chart's own suite
+# and the plan's Commands resolve all three before grading the render for leftover
+# sentinel strings.
+domain: OVERRIDE_VIA_APPSET
+clusterName: OVERRIDE_VIA_APPSET
+
+# The namespace this release deploys into. The gpu seat's
+# `charts: ntfy: namespace: ntfy` is what feeds it, and the ApplicationSet sends
+# that same word to `destination.namespace`, so the parent-side objects and the
+# app-template objects (which follow the Helm release namespace) land together.
+namespace: OVERRIDE_VIA_APPSET
+
+# The listen port, the Service port and the netpol port — one number, read by the
+# parent-side alias Service and NetworkPolicy templates. The app-template block below
+# carries the same figure in three places (containerPort, the Service port, the
+# `--listen-http` argument) because a subchart cannot see a chart-root value, the
+# same reachability law that renders searxng's `SEARXNG_BASE_URL` empty; moving
+# this number means moving those three with it.
+#
+# It is not 80. ntfy's own default listen address is `:80`, and this pod runs as a
+# non-root uid under the `restricted` posture C06 labels the namespace with, which
+# cannot bind a privileged port.
+port: 8080
+
+# The host label, not the FQDN: the rendered host is
+# `<hostLabel>.<clusterName>.<domain>`, the cluster-scoped form the service's
+# generic Ingress answers (the `ingress.subdomains.ntfy` entry in
+# services/gpu/prod/values.yaml), signed by default's `cluster-wildcard-cert`.
+# Owner answer 7 fixed `ntfy.gpu.spencerslab.com`; a rename here has to move the
+# seat's entry key in the same commit.
+hostLabel: ntfy
+
+# The block the four parent-side templates read. There is no `bitwardenIds` key
+# here because ntfy holds no Bitwarden item: its users, ACL entries and tokens live
+# in the SQLite `auth-file` on the PVC, made with the CLI in the pod. That is the
+# secret exception in the trio rule, so this seat grows no `custom-values` leg.
+ntfy:
+  # The PVC holding both SQLite files (`cache-file`, `auth-file`) and its size.
+  # 5 Gi is the repo's app-data tier; the message cache is 12 h of <=4 KiB
+  # messages and the auth database is a handful of rows, so this is headroom,
+  # not a working set.
+  persistence:
+    size: 5Gi
+
+  # Where server.yml keeps its two databases. Both are under the PVC mount, and
+  # they must differ: one SQLite file cannot be the cache and the auth store.
+  cacheFile: /var/lib/ntfy/cache.db
+  authFile: /var/lib/ntfy/auth.db
+
+  # Owner answer 8 (2026-12-16): one iOS approver, and the upstream stays OFF.
+  # WHAT ENABLING IT DISCLOSES: every published message makes this server send a
+  # poll request to the upstream carrying the message id and the SHA-256 of the
+  # topic URL (docs.ntfy.sh/config, "iOS instant notifications", read at v2.38.4).
+  # The hash is not a secret — anyone who knows the topic name computes it, and
+  # both topic names in this ticket are public knowledge (README.md) — so what the
+  # upstream learns is that this topic exists, that it was written to, at what
+  # moment, and which message id ties the two together. The message body never
+  # leaves this server. Owner answer 8 took the other side of that trade: with the
+  # gate off, iOS delivery is delayed — the same docs give 20-30 minutes typical
+  # and hours as the worst case while the app lives — and that latency is the
+  # accepted price, not a defect to fix by flipping this bit. RESEARCH Ask 4
+  # described the disclosure as "the topic name"; the docs at the pinned build say
+  # the digest of the topic URL, which is the weaker leak and the one recorded here.
+  iosUpstream:
+    enabled: false
+    # Only read when `enabled` is true. The token leg exists so an upstream that
+    # is rate-limited or protected can be used, but it is rendered straight into
+    # server.yml, so turning the gate on with a real token here would put a
+    # credential in a ConfigMap, which the plan's hard rule 6 forbids. The shape
+    # this gate is designed to carry is a public upstream needing no token;
+    # anything else needs the token to arrive by Secret first.
+    baseUrl: ""
+    accessToken: ""
+
+  # The two from-legs of the NetworkPolicy. The policy is a belt: see the header
+  # of templates/netpol-ntfy.yaml for why the boundary is `deny-all` and not this
+  # object. `approverCidrs` is operator input I-8.
+  netpol:
+    # Namespace holding the approval service — the only in-cluster publisher
+    # (C08). Its name is C06's, fixed by deviation D-3.
+    approvalsNamespace: warpgate-approvals
+    # `<PLACEHOLDER: I-8 approver CIDRs>`. The runbook's placeholder rule keeps
+    # this unfilled in Git; leg O-3 fills it at the deploy window. The list is
+    # what makes the ingress rule have its second from-leg, so an empty list
+    # renders a policy that admits nobody but the approval service — the safe
+    # direction, and why the template does not fail on it.
+    #
+    # Read before filling it in: if policies are enforced on gpu (the open O-3
+    # question), an ipBlock holding only the approvers' LAN/VPN ranges will NOT
+    # admit the phones, because the phones arrive through the cluster's Traefik
+    # plane and the pod sees that plane's pod address in the cluster pod CIDR
+    # (10.42.0.0/24 on gpu), not the caller's address. Widening the entry to the
+    # pod CIDR admits every pod in the cluster instead. O-3 decides which of those
+    # two it accepts; C08's netpol carries the same question on its own from-legs.
+    approverCidrs:
+      - "<PLACEHOLDER: I-8 approver CIDRs>"
+    # Only read when the iOS gate is on, and then only to shape the 443 egress leg:
+    # a NetworkPolicy matches addresses, not hostnames, so the wide default is what
+    # works without resolving `upstream-base-url` at render time. Narrow it to the
+    # upstream's published ranges if you turn the gate on.
+    upstreamEgressCidrs:
+      - 0.0.0.0/0
+
+app-template:
+  global:
+    # Every sibling app-template chart sets this (qdrant/mosquitto/vllm): without
+    # it the workload's `app.kubernetes.io/name` label is the release name, so a
+    # rename of the Application would silently change the label the netpol and any
+    # future monitoring match on.
+    nameOverride: ntfy
+    # No ServiceAccount object: ntfy never calls the K8s API, and the library
+    # would otherwise add an unprivileged default ServiceAccount to every render
+    # (the same reason the scaffold role (charts/warpgate) and charts/audio-ad-detection set it).
+    createDefaultServiceAccount: false
+
+  controllers:
+    ntfy:
+      # RWO PVC, and a second replica would put two writers on one SQLite file.
+      strategy: Recreate
+      replicas: 1
+      pod:
+        securityContext:
+          # The `restricted` posture C06 labels this namespace with is enforced, not
+          # advisory: a pod missing any of these is rejected at admission and the
+          # Application goes degraded. The pair the container carries (drop ALL, no
+          # privilege escalation) is the other half.
+          #
+          # The upstream image ships no ntfy user (`FROM alpine`, `COPY ntfy
+          # /usr/bin`, no `USER` line, read off the Dockerfile at tag v2.38.4), so
+          # the id is whatever the pod says it is. 65534 is alpine's `nobody`, which
+          # the image's own /etc/passwd does hold, so a passwd lookup of the running
+          # uid still resolves. There is no fsGroup on purpose: local-path
+          # provisions a hostPath PV and kubelet applies no fsGroup to hostPath.
+          # The write path works anyway because the provisioner's live setup script
+          # on gpu is `mkdir -m 0777 -p "${VOL_DIR}"` (read 2026-12-17 from the
+          # kube-system/local-path-config ConfigMap), so the volume root takes a
+          # database file from any uid.
+          runAsNonRoot: true
+          runAsUser: 65534
+          runAsGroup: 65534
+          seccompProfile: { type: RuntimeDefault }
+      containers:
+        main:
+          image:
+            repository: binwiederhier/ntfy
+            # Pinned stable, verified against the registry tag ledger
+            # (hub.docker.com/v2/repositories/binwiederhier/ntfy/tags, read
+            # 2026-12-17): v2.38.4 is the newest non-rolling, non-arch-suffixed
+            # tag, published 2026-12-08 — the same date as `latest`, so `latest`
+            # points at this build today and pinning is what keeps it here when
+            # the next release moves it. RESEARCH Ask 4 named the same version
+            # from the GitHub release list.
+            tag: v2.38.4
+            pullPolicy: IfNotPresent
+          # The image's ENTRYPOINT is `ntfy`, so args carry the subcommand.
+          # `--config` is the documented flag and `/etc/ntfy/server.yml` is both
+          # the mount point of the ConfigMap and ntfy's own default
+          # (server/config_unix.go: DefaultConfigFile), stated here so the
+          # dependency on that mount is visible in the pod spec.
+          #
+          # `--listen-http` is a flag and not a server.yml key on purpose: the
+          # config key set is closed to the four RESEARCH verified keys (see
+          # templates/configmap-ntfy-server.yaml), so the listen address can only
+          # come from the command line.
+          args:
+            - serve
+            - --config
+            - /etc/ntfy/server.yml
+            - --listen-http=:8080
+          ports:
+            - containerPort: 8080
+              name: http
+              protocol: TCP
+          probes:
+            # Both documented paths, verified in the pinned build's source
+            # (server/server.go at v2.38.4: `apiHealthPath = "/v1/health"`,
+            # `apiReadyPath = "/v1/ready"`), and neither is wrapped in an auth
+            # check in `handleInternal` — which is what makes them usable under
+            # `deny-all`, where a probe that had to authenticate would be a
+            # permanent failure.
+            liveness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /v1/health
+                  port: http
+            readiness:
+              enabled: true
+              custom: true
+              spec:
+                # The docs' own load-balancer recommendation: /v1/ready is the
+                # "send it clients" path, /v1/health is the "is the process up"
+                # path. Without clustering the two agree, so this pairing costs
+                # nothing and is right if clustering is ever turned on.
+                httpGet:
+                  path: /v1/ready
+                  port: http
+          resources:
+            # The repo's simple-app tier.
+            requests:
+              cpu: 50m
+              memory: 140Mi
+            limits:
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            # The two SQLite files are the only writes, and both sit on the PVC.
+            # Checked against the pinned source: the server never touches a temp
+            # directory (`os.TempDir`/`MkdirTemp` appear only in cmd/subscribe.go,
+            # a client-side command this container never runs), there is no HOME
+            # lookup, and attachments stay off because `attachment-cache-dir` is
+            # not one of the rendered keys — so there is no /tmp to give it.
+            readOnlyRootFilesystem: true
+
+  service:
+    ntfy:
+      controller: ntfy
+      type: ClusterIP
+      ports:
+        http:
+          port: 8080
+          protocol: TCP
+
+  persistence:
+    # The hand-written parent-context PVC (templates/pvc-ntfy-default.yaml, the
+    # qdrant idiom), consumed through existingClaim — never the library
+    # `type: persistentVolumeClaim` render.
+    data:
+      existingClaim: ntfy
+      globalMounts:
+        - path: /var/lib/ntfy
+    # The ConfigMap lands as a directory, which is what makes /etc/ntfy/server.yml
+    # exist for `--config` to read. It is read-only by nature, which is the point:
+    # server.yml never carries a credential (see templates/configmap-ntfy-server.yaml).
+    config:
+      type: configMap
+      name: ntfy-server-config
+      globalMounts:
+        - path: /etc/ntfy
+          readOnly: true

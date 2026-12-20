@@ -1,0 +1,26 @@
+apiVersion: v2
+name: openbao
+description: >-
+  Wrapper around the official OpenBao chart — the SSH CA of the Warpgate
+  certificate path (AD-252 addendum). Single-node Raft, static-key auto-unseal
+  from a Bitwarden Password-Manager login item, in-namespace cert-manager CA
+  chain, its own NetworkPolicy and a Raft-snapshot CronJob.
+version: 2026.12.1
+# The addendum's Phase 0 pin (2026-12-18): chart 0.30.9 / app v2.7.4 is the
+# newest published pair and clears GHSA-xjrm-7q3h-qvj3 (denial of service in
+# earlier 2.7.x builds). The wrapper states the app version itself because the
+# dependency's tag moves by hand against the upstream index (Renovate's helm
+# managers do not track this registry without a seat pin).
+appVersion: "2.7.4"
+dependencies:
+# HTTP dependency on the official chart — the upstream chart owns the workload
+# (the charts/warpgate + charts/forgejo wrapper precedent), so the second
+# renderer here would fight it. The parent adds only what the upstream chart
+# has no values for: the unseal ExternalSecret, the CA chain, the NetworkPolicy,
+# the token-review RBAC, the snapshot CronJob and the one Service the render
+# names (the upstream chart always renders its headless `-internal` Service
+# beside the main one, and AC3 grades exactly one Service — see
+# templates/service-openbao.yaml).
+- name: openbao
+  version: 0.30.9
+  repository: https://openbao.github.io/openbao-helm

@@ -1,0 +1,61 @@
+{{- if .Values.warpgateInstance.enabled }}
+{{- /*
+The public SSH listener — the one object in this chart the dependency cannot
+render, and the reason it is a parent-side template rather than a values change.
+
+The upstream chart has `service.type`, `service.annotations` and per-protocol
+`service.ports`, but no `externalTrafficPolicy` key anywhere in its
+`templates/service.yaml`, and the runbook's Phase 4 step 1 makes that field the
+mechanism (`Preserve the client IP so Warpgate's audit log and login protection
+see the real source. Use externalTrafficPolicy: Local on the LoadBalancer
+Service`). The chunk's instruction for a missing knob is to report it and carry
+on without patching Warpgate, so it is reported (C09 Review notes) and it lives
+here. Forking the chart to add one line would make every later upstream bump a
+merge; this file is four lines of YAML with no upgrade tax.
+
+Why not reuse the chart's own Service as the LoadBalancer: it publishes 8888
+beside 2222, and the runbook is explicit that the admin UI and admin API stay off
+the public listener. So the chart's Service stays ClusterIP (and is what
+in-cluster consumers such as C11's `ssh-*` server dial) and this object carries
+the listener alone.
+
+The two listeners differ by PORT and share one ADDRESS, which is a property of
+gpu rather than a choice: Klipper ServiceLB gives a LoadBalancer Service the
+node's own address and binds a hostPort equal to the Service port, and the node
+is one machine — two Services claiming 2222 would leave the second LB pod
+Pending forever. Hence 2222 admin / 2223 dev, from `sshPort`, in the seat.
+`externalTrafficPolicy: Local` costs nothing on a single node (every endpoint is
+local) and is what the cluster's existing LoadBalancer Service already runs.
+
+No address field and no load-balancer pool or egress annotation of any kind is
+set here: owner answer 2 declined every extra-address mechanism, the deprecated
+per-service extra-address field is a documented MITM primitive on a published
+removal path (CVE-2020-8554), and egress identity for both instances is the node
+address (deviation D-7). What the Service advertises is whatever ServiceLB
+chooses, which on this cluster is the single node address.
+*/ -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-ssh
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: warpgate
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  selector:
+    # The Deployment's own pod labels: the name the dependency derives from its
+    # chart name, and the release half it takes from the Application name
+    # (`gpu-warpgate-admin`, this repo's `<serviceName>-<appName>` rule).
+    app.kubernetes.io/name: warpgate
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - name: ssh
+      port: {{ int .Values.sshPort }}
+      # By name, not number: the container port is what `setup.ssh` names, and
+      # templates/guard-warpgate.yaml already proves that equals `sshPort`.
+      targetPort: ssh
+      protocol: TCP
+{{- end }}

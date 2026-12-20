@@ -1,0 +1,32 @@
+{{- /*
+C14 — the OpenBao listener certificate (the fourth object of the chain in
+issuer-internal-ca.yaml). The SAN set is the C01 lesson written down: every
+form a client dials must be in it, because TLS verification matches the
+presented certificate against the host the client used — and C18's Warpgate
+backends dial the short forms (https://openbao.openbao.svc:8200), the
+operator's kubectl port-forwards and the CronJob may dial the rest.
+*/ -}}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: openbao-tls
+  namespace: {{ $.Values.namespace }}
+  labels:
+    app.kubernetes.io/name: openbao
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  secretName: openbao-tls
+  commonName: openbao
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  dnsNames:
+    - openbao
+    - openbao.openbao
+    - openbao.openbao.svc
+    - openbao.openbao.svc.cluster.local
+  issuerRef:
+    name: openbao-ca
+    kind: Issuer
+    group: cert-manager.io

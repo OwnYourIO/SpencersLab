@@ -1,0 +1,103 @@
+{{- /*
+Belt for the approval channel. This is a belt, never the boundary.
+
+The boundary is ntfy's own access control: `auth-file` plus
+`auth-default-access: deny-all` in the ConfigMap, so an unidentified client can
+neither publish to nor read a topic no matter what reaches the pod. That is the
+load-bearing line, and it holds whether or not this object does anything.
+
+What this object cannot do is admit the approvers' phones the way its from-legs
+read. Traffic from a phone arrives at `https://ntfy.gpu.spencerslab.com`, is
+terminated by the cluster's Traefik, and reaches this pod **from the proxy's own
+pod address inside the cluster pod CIDR**, not from the caller's LAN or VPN
+address — an ipBlock of approver ranges cannot match it, and an egress source-IP
+loss the same shape is already the recorded reality on this cluster's SSH
+listeners (`.agents/notes/warpgate-network-ground.md`, "What Warpgate's audit log
+sees"). Read together with the enforcement question below, that means:
+
+  * If policies are enforced on gpu, the approver ipBlock leg as shipped admits
+    nothing and the phones are cut off; the fix is a leg for the Traefik plane
+    (a namespaceSelector on kube-system, exactly what
+    services/infra/prod/templates/netpol-mcp-global-forgejo.yaml needed for the
+    same reason) or a widened ipBlock holding the pod CIDR.
+  * If they are not enforced, this object is documentation and the phones work.
+
+Leg O-3 settles it with the one command the note prints
+(`iptables-save | grep -c KUBE-ROUTER` on the node) and the same question is open
+on C08's from-legs. Both resolutions change the two-leg shape this chart's test
+pins, so neither is a call this template makes.
+
+Enforcement itself is unproven: k3s runs Flannel with the embedded kube-router
+policy agent — no Cilium or Calico on these clusters — and the repo's own record
+is that the agent "is believed to enforce but is unproven here: no agent has
+pod-exec, so nobody has run a break test"
+(services/infra/prod/templates/netpol-mcp-global-forgejo.yaml). The selector
+carries the release half of the Deployment's own `spec.selector.matchLabels`; the
+label the pair leaves out names the controller, and this release has one, so the
+policy follows a renamed Application the way the pods do instead of silently
+selecting nothing.
+*/ -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ntfy
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: ntfy
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: ntfy
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # The publisher's namespace and the approver ipBlock(s), and nothing else —
+    # in particular no leg for either Warpgate instance, the MCP pods or the agent
+    # runtime, none of which has any reason to reach a notification server. The
+    # seat's I-8 list carries one entry, which is the two from-legs the chart's
+    # test pins; adding a range adds a leg of the same kind.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.ntfy.netpol.approvalsNamespace }}
+        {{- range $cidr := .Values.ntfy.netpol.approverCidrs }}
+        - ipBlock:
+            cidr: {{ $cidr | quote }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.port }}
+  egress:
+    # Cluster DNS, and nothing else by default. ntfy resolves no name of its own
+    # while the iOS upstream is off — this leg is here because the runbook's flow
+    # table says "All of the above | Cluster DNS | 53", and a default-deny egress
+    # policy that omits it would stop the container resolving at all. CoreDNS
+    # runs in kube-system on this cluster (k3s).
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    {{- if .Values.ntfy.iosUpstream.enabled }}
+    # The upstream hop, and it exists only with the iOS gate on (owner answer 8
+    # keeps it off, so this leg does not render today). A NetworkPolicy cannot
+    # name a host: `upstream-base-url` is a hostname, and the widest form is the
+    # only one that works without a DNS lookup at render time. Narrowing this to
+    # the upstream's real address ranges is the operator's edit, in
+    # `ntfy.netpol.upstreamEgressCidrs`.
+    - to:
+        {{- range $cidr := .Values.ntfy.netpol.upstreamEgressCidrs }}
+        - ipBlock:
+            cidr: {{ $cidr | quote }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: 443
+    {{- end }}

@@ -1,0 +1,9 @@
+dependencies:
+- name: warpgate
+  repository: oci://ghcr.io/warp-tech/helm-charts
+  version: 0.3.0
+- name: app-template
+  repository: https://bjw-s-labs.github.io/helm-charts/
+  version: 5.4.0
+digest: sha256:64c751414566d429072c064552aacc4453313cf9ae87a2d8b6e9192ee4edd73f
+generated: "2026-12-19T20:00:50.514714106-07:00"

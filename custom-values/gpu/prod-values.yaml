@@ -1,4 +1,13 @@
 bitwardenIds:
+  # The Cloudflare DNS-01 token item the base chart's `default` solver Secret
+  # reads (its consumer is charts/base's umbrella-level ES, which is fed this
+  # top-level map). AD-252 C22: the per-namespace copies rendered by
+  # the scaffold role (charts/warpgate) pair with the `warpgate-ns:` block below instead — the
+  # ApplicationSet hands a per-app chart only its own app block, never this
+  # file's top level — so the token is never minted a second time: one
+  # Password-Manager login item, one UUID, read through each namespace's own
+  # `bitwarden-login` store (the 2026-12-19 PM-only ruling closes the C06
+  # open question (b) — there is no second id space to reconcile).
   cert-manager-solver-token: 0f8504eb-1339-4a32-861b-af440002801e
   argocd-sso-secret: 6bc8ead2-faf6-4548-9831-b1a501646625
   # 2026-12-09 cf-179 C03 (OQ-2/D8), re-scoped by the owner's reopen #3
@@ -72,6 +81,12 @@ bitwardenIds:
   # Grafana Admin service-account token for the grafana-admin MCP tier.
   grafana-mcp-admin-token: d37bc58e-ab95-4935-83bc-b4be01021699
   wekan-mcp: e6761f4a-9813-4073-b539-b4bd002bc4b1
+  # AD-252 C16: the two token-proxy client login items (addendum Phase 1 step
+  # 6 / File 2) — the O-1/O-10 roster naming. The CONSUMING legs ride the
+  # per-seat blocks below under the `<appName>-client` keys; these two name
+  # the items for the runbook's placeholder roster (t25 grades the pair).
+  openchamber-dev-client: "<PLACEHOLDER: I-1 openchamber-dev client login item — legs O-1/O-10>"
+  openchamber-admin-client: "<PLACEHOLDER: I-1 openchamber-admin client login item — legs O-1/O-10>"
   # AD-294 Q5 owner leg CLOSED: points at the SAME custom-field item as
   # github-mcp above — field `token` carries the GitHub PAT the renovate
   # repo-clone leg already uses (ExternalSecret github-mcp, Ready in-cluster).
@@ -88,6 +103,134 @@ coder:
   coder:
     ingress:
       host: "*.spencerslab.com"
+
+# AD-252 C14: the OpenBao unseal key item's UUID — the pairing side of the
+# `openbao-unseal-key` sentinel in the gpu seat's `openbao:` block (this file
+# carries legs only, never sentinels). The item is a Password-Manager login
+# item (`openbao-unseal-key`) whose password carries the 32-byte static-seal
+# key — no custom field, no project (the 2026-12-19 PM-only ruling); the
+# openbao chart's own namespace-local `bitwarden-login` store serves it.
+openbao:
+  bitwardenIds:
+    openbao-unseal-key: "<PLACEHOLDER: I-1 PM login item openbao-unseal-key (password = 32-byte static-seal key) — leg O-1>"
+
+# AD-252 C16: the two token-proxy seat legs — the pairing side of the
+# `<appName>-client` sentinels in the gpu seat blocks (this file carries legs
+# only, never sentinels). Each is a Bitwarden LOGIN item's UUID: `username` is
+# the client id, `password` the client secret (addendum File 2). Legs O-1/O-10
+# mint the items; until then these render into `remoteRef.key` and the
+# ExternalSecrets stay NotReady — a visible failure, never an open one.
+#
+# C25 (D-U/D-P): the two `warpgate-mcp-<path>-key` legs joined these blocks
+# with their ExternalSecrets' move into the merged chart's tokenProxy role —
+# a chart-level template is fed the seat element, never this file's top level,
+# so the leg rides the seat root its consumer reads. Same PM items, same UUIDs
+# as the bastion seats' `warpgate-<path>-mcp-key` twins below (one item, two
+# readers — the DECISIONS 2026-12-17 ruling; the UUID equality between the two
+# legs is the whole guarantee). Until O-1 hands the ids over they render into
+# `remoteRef.key`, the MCP pods sit in CreateContainerConfigError and the agent
+# path is dead — a visible failure, never an open one.
+warpgate-token-proxy-dev:
+  bitwardenIds:
+    warpgate-token-proxy-dev-client: "<PLACEHOLDER: I-1 openchamber-dev client login item — legs O-1/O-10>"
+    warpgate-mcp-dev-key: "<PLACEHOLDER: I-1 PM login item warpgate-dev-mcp-key (password = OpenSSH PEM) — leg O-1>"
+warpgate-token-proxy-admin:
+  bitwardenIds:
+    warpgate-token-proxy-admin-client: "<PLACEHOLDER: I-1 openchamber-admin client login item — legs O-1/O-10>"
+    warpgate-mcp-admin-key: "<PLACEHOLDER: I-1 PM login item warpgate-admin-mcp-key (password = OpenSSH PEM) — leg O-1>"
+
+# AD-252 C08: the three Password-Manager login-item UUIDs
+# gpu-warpgate-approvals reads through its namespace-local `bitwarden-login`
+# store — the pairing side of the three seat sentinels in the
+# `warpgate-approvals:` block (this file carries legs only, never
+# sentinels: a placeholder here is an unfilled input, a sentinel here would be
+# an unpaired key). Leg O-1 mints all three items and hands over the UUIDs;
+# the publish token is the publish-only ntfy user's token the runbook's Phase
+# 5 step 4 mints (leg O-5 creates the user with `ntfy user add` +
+# `ntfy token add`).
+#
+# Each leg is what the ExternalSecret's `remoteRef.key` reads, and a UUID is an
+# identifier rather than a credential — which is exactly why it can sit in this
+# file while the token VALUES never do. Until O-1 fills them the UUIDs render
+# as placeholders, the ExternalSecret stays NotReady, and no host can present
+# a token: the approval path fails closed (the wrapper exits 78 and denies),
+# never open.
+#
+# The two `host-<name>` legs follow the chart's `hosts:` roster one-for-one; a
+# target added there needs a leg here and a PM item with the same subject, or
+# its commands are undeliverable by construction.
+warpgate-approvals:
+  bitwardenIds:
+    ntfy-publish-token: "<PLACEHOLDER: I-1 PM login item ntfy-publish-token (password = the publish token) — leg O-1>"
+    host-vm-a: "<PLACEHOLDER: I-1 PM login item approvals-host-vm-a (password = the host token) — leg O-1>"
+    host-vm-b: "<PLACEHOLDER: I-1 PM login item approvals-host-vm-b (password = the host token) — leg O-1>"
+
+# AD-252 C22: the per-app leg for the scaffold role's
+# `cert-manager-solver-token` sentinel — the SAME already-minted item as the
+# top-level leg above, spelled out here because the ApplicationSet
+# (charts/base/templates/appset-charts.yaml) hands a per-app chart only
+# `merge $extraValues (index $.Values $appName)`: this file's top level never
+# reaches it. Legs only, never sentinels — one vault item, two consumers:
+# charts/base's `default` ES reads the top-level leg, the four namespace
+# copies read this one.
+warpgate-ns:
+  bitwardenIds:
+    cert-manager-solver-token: 0f8504eb-1339-4a32-861b-af440002801e
+
+# AD-252 C09 + C10 + C11: the fourteen Password-Manager login-item UUIDs the
+# two bastions read — seven per instance, each leg its OWN login item read as
+# that item's password through the instance namespace's local `bitwarden-login`
+# store (the 2026-12-19 owner ruling D-O: one value per item, never a custom
+# field on a shared item). The leg keys are unchanged from the BSM era; only
+# their meaning moved from project-scoped secret ids to item UUIDs. The
+# `mcp-key` leg keeps the DECISIONS 2026-12-17 one-item-two-readers ruling: its
+# item `warpgate-<path>-mcp-key` is read by the seat's seed Job here AND by
+# C11's MCP pod through the proxy seat's `warpgate-mcp-<path>-key` leg (C25
+# moved it out of this file's top level with the ES into the merged chart) —
+# both legs carry the SAME UUID, and that equality is the whole guarantee (the
+# store-condition fence that used to back it is gone). The pairing side of the
+# fourteen chart sentinels in services/gpu/prod/values.yaml; legs only live
+# here, never sentinels.
+#
+# Leg O-1 mints each item and hands over its UUID. Key meanings, one line each,
+# because these are the names the runbook's O-1 roster will carry:
+#   <instance>-db               the CNPG owner password (initdb + Warpgate's URL)
+#   <instance>-password         the built-in admin password (setup only)
+#   <instance>-encryption-key   credential encryption at rest (openssl rand -base64 32)
+#   <instance>-api-token        the endpoint-scoped user API token C10 syncs with
+#   <instance>-sso-client-id    the Keycloak client id for this instance
+#   <instance>-sso-client-secret  its client secret
+#   <instance>-mcp-key          the service user's Ed25519 keypair (the runbook's
+#                               Phase 1 row), read by C10 to derive the public
+#                               half and by C11 for the agent path. The item's
+#                               password must carry the OpenSSH PEM with its
+#                               REAL newlines — C10 hands the mounted bytes to
+#                               `ssh-keygen -y` and C11 to OpenSSH, so a
+#                               single-line or \n-escaped value fails at the
+#                               first seed run.
+#
+# A UUID that stays a placeholder renders into `remoteRef.key` and leaves the
+# ExternalSecret NotReady, so the bastion's Secret is never written and its pod
+# cannot start: nothing about an unfilled mint opens a path.
+warpgate-admin:
+  bitwardenIds:
+    warpgate-admin-db: "<PLACEHOLDER: I-1 PM login item warpgate-admin-db — leg O-1>"
+    warpgate-admin-password: "<PLACEHOLDER: I-1 PM login item warpgate-admin-password — leg O-1>"
+    warpgate-admin-encryption-key: "<PLACEHOLDER: I-1 PM login item warpgate-admin-encryption-key — leg O-1>"
+    warpgate-admin-api-token: "<PLACEHOLDER: I-1 PM login item warpgate-admin-api-token — leg O-1>"
+    warpgate-admin-sso-client-id: "<PLACEHOLDER: I-1 PM login item warpgate-admin-sso-client-id — leg O-1>"
+    warpgate-admin-sso-client-secret: "<PLACEHOLDER: I-1 PM login item warpgate-admin-sso-client-secret — leg O-1>"
+    warpgate-admin-mcp-key: "<PLACEHOLDER: I-1 PM login item warpgate-admin-mcp-key (password = OpenSSH PEM) — leg O-1>"
+
+warpgate-dev:
+  bitwardenIds:
+    warpgate-dev-db: "<PLACEHOLDER: I-1 PM login item warpgate-dev-db — leg O-1>"
+    warpgate-dev-password: "<PLACEHOLDER: I-1 PM login item warpgate-dev-password — leg O-1>"
+    warpgate-dev-encryption-key: "<PLACEHOLDER: I-1 PM login item warpgate-dev-encryption-key — leg O-1>"
+    warpgate-dev-api-token: "<PLACEHOLDER: I-1 PM login item warpgate-dev-api-token — leg O-1>"
+    warpgate-dev-sso-client-id: "<PLACEHOLDER: I-1 PM login item warpgate-dev-sso-client-id — leg O-1>"
+    warpgate-dev-sso-client-secret: "<PLACEHOLDER: I-1 PM login item warpgate-dev-sso-client-secret — leg O-1>"
+    warpgate-dev-mcp-key: "<PLACEHOLDER: I-1 PM login item warpgate-dev-mcp-key (password = OpenSSH PEM) — leg O-1>"
 
 base:
   bitwardenIds:

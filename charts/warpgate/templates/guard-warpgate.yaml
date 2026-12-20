@@ -1,0 +1,118 @@
+{{- if .Values.warpgateInstance.enabled }}
+{{- /*
+Cross-checks between the chart-root values the parent-side templates read and
+the copies of the same facts the upstream chart reads, plus the one structural
+rule the runbook states as an absolute. This file renders no object: it exists
+so a seat that gets an identity input wrong fails the render instead of syncing
+a bastion that is quietly broken — the shape of every other guard in this
+ticket, because a LoadBalancer publishing a port the process does not listen on
+returns a connection Refused by nothing and an Application that reports Synced.
+
+Skipped while a value is still an `OVERRIDE_VIA_APPSET` sentinel, so
+`helm lint`/`helm template` on chart defaults can still run: the checks that
+compare a seat literal against the deploy-resolved host only mean something
+once the ApplicationSet has resolved that host.
+*/ -}}
+{{- $resolved := not (hasPrefix "OVERRIDE_" .Values.namespace) }}
+{{- if ne (int .Values.sshPort) (int .Values.warpgate.setup.ssh) }}
+  {{- fail (printf "sshPort %v and warpgate.setup.ssh %v disagree: the container listens on the setup port, so the listener this release publishes would reach nothing" .Values.sshPort .Values.warpgate.setup.ssh) }}
+{{- end }}
+{{- if ne (int .Values.warpgate.service.ports.ssh) 0 }}
+  {{- fail (printf "warpgate.service.ports.ssh is %v: the chart's ClusterIP Service must not publish SSH at all, because it cannot carry `externalTrafficPolicy` — the listener belongs to templates/service-warpgate-ssh.yaml alone, and a second route to the same port would be one that silently loses the client address" .Values.warpgate.service.ports.ssh) }}
+{{- end }}
+{{- if .Values.warpgate.postgresql.enabled }}
+  {{- fail "warpgate.postgresql.enabled must stay false: this ticket's database is the CloudNativePG cluster in templates/pg-warpgate.yaml. The bundled StatefulSet is a second, unpoliced, un-backed-up Postgres, and with no `passwordSecret` named it mints a fresh password on every render, which a database initialised by an earlier sync will not accept" }}
+{{- end }}
+{{- if .Values.seed.enabled }}
+  {{- $sub := .Values.warpgate.nameOverride | default "warpgate" }}
+  {{- if not (contains $sub .Release.Name) }}
+    {{- /*
+    C10 added this. The parent-side templates name the dependency's objects by
+    `.Release.Name` — the SSH Service in service-warpgate-ssh.yaml and the admin
+    API address the seed Job dials in configmap-seed-script.yaml — and that is
+    only true while the release name contains the dependency's chart name, which
+    is the condition the upstream `warpgate.fullname` helper tests before it
+    drops the prefix. A release named otherwise renders a Job that waits on a
+    Service that does not exist, and a PostSync failure is a slow way to learn it.
+    */}}
+    {{- fail (printf "seed.enabled is true but the release name %q does not contain %q: the parent-side templates address the dependency's Service as the release name, which the upstream fullname helper only makes true for such a name — the seed Job would dial a Service nothing renders" .Release.Name $sub) }}
+  {{- end }}
+{{- end }}
+{{- if $resolved }}
+  {{- if ne .Values.warpgate.tls_cert_secret (printf "%s-tls" .Values.namespace) }}
+    {{- fail (printf "warpgate.tls_cert_secret %q is not the certificate C06 issues into namespace %q (`%s-tls`): the HTTP listener would present a certificate no client trusts" .Values.warpgate.tls_cert_secret .Values.namespace .Values.namespace) }}
+  {{- end }}
+  {{- if not (hasPrefix "OVERRIDE_" .Values.domain) }}
+    {{- $clusterPart := .Values.clusterName }}
+    {{- if hasKey .Values "subDomain" }}
+      {{- $clusterPart = .Values.subDomain }}
+    {{- end }}
+    {{- $want := printf "%s.%s.%s" .Values.namespace $clusterPart .Values.domain }}
+    {{- if ne .Values.warpgate.configInputs.externalHost $want }}
+      {{- fail (printf "warpgate.configInputs.externalHost %q is not the instance host the Ingress and the C06 certificate use (%s): the SSO return URL would leave the bastion, and Warpgate takes external_host as a bare hostname with no scheme" .Values.warpgate.configInputs.externalHost $want) }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- $deny := .Values.gitops.denyLogins | default list }}
+{{- range $target := .Values.gitops.targets | default list }}
+  {{- if not $target.name }}
+    {{- fail "gitops.targets: an entry has no `name` — it is the GitOps resource name, the name users put before the colon in `user:target@host`, and the name C05's per-host token roster mirrors" }}
+  {{- end }}
+  {{- if not $target.login }}
+    {{- fail (printf "gitops.targets: target %s has no `login` — Warpgate would connect as the Warpgate username instead of a fixed OS account, which is the elevation the two-account split exists to prevent" $target.name) }}
+  {{- end }}
+  {{- if has $target.login $deny }}
+    {{- fail (printf "gitops.targets: target %s logs in as %q, which this instance forbids (gitops.denyLogins) — the dev bastion must hold no target reachable as the admin account" $target.name $target.login) }}
+  {{- end }}
+{{- end }}
+{{- /*
+C18: the secret-backend and certificate-target guards — addendum hard rule 2
+expressed as a build gate, the only place the rule is written as code. An
+empty allowedPaths allows ANY path, an unnamed role binds to no policy, an
+empty address points at nothing, skip-verify is the weakening the addendum
+forbids, and an enabled backend without its CA is a backend that will fall
+back to nothing — each fails the render with its own named message.
+*/ -}}
+{{- $sb := .Values.secretBackend | default dict }}
+{{- if $sb.enabled }}
+  {{- if not ($sb.allowedPaths | default list) }}
+    {{- fail "secretBackend.allowedPaths is empty: an empty list allows ANY path (Warpgate's own schema says so); name the one sign path this instance may use" }}
+  {{- end }}
+  {{- if not ($sb.role | default "") }}
+    {{- fail "secretBackend.role is empty: the Kubernetes auth role is what binds this instance's ServiceAccount to one OpenBao policy; an unnamed role is no role" }}
+  {{- end }}
+  {{- if not ($sb.address | default "") }}
+    {{- fail "secretBackend.address is empty: the backend would point at nothing" }}
+  {{- end }}
+  {{- if $sb.tlsSkipVerify }}
+    {{- fail "secretBackend.tlsSkipVerify is true: TLS verification is never disabled (addendum hard rule) — trust the listener CA through secretBackend.caPem instead" }}
+  {{- end }}
+  {{- if empty ($sb.caPem | default "" | trim) }}
+    {{- fail "secretBackend.enabled is true but secretBackend.caPem is empty: a backend that cannot verify its CA is a backend that will fall back to nothing" }}
+  {{- end }}
+{{- end }}
+{{- /* The cross-path scan: on an instance whose denyLogins includes
+agent-admin (the dev seat), no secretBackend or target-auth value may name
+the admin side. */ -}}
+{{- if has "agent-admin" $deny }}
+  {{- $banned := list "ssh-admin" "agent-admin" "admin-warpgate" }}
+  {{- $strings := list ($sb.name | default "" | toString) ($sb.role | default "" | toString) }}
+  {{- range $sb.allowedPaths | default list }}
+    {{- $strings = append $strings (toString .) }}
+  {{- end }}
+  {{- range $target := .Values.gitops.targets | default list }}
+    {{- with $target.auth }}
+      {{- $strings = append $strings (toString (.backend | default "")) }}
+      {{- $strings = append $strings (toString (.mount | default "")) }}
+      {{- $strings = append $strings (toString (.role | default "")) }}
+    {{- end }}
+  {{- end }}
+  {{- range $s := $strings }}
+    {{- range $b := $banned }}
+      {{- if contains $b $s }}
+        {{- fail (printf "secretBackend or target auth names %q, which this instance forbids (gitops.denyLogins includes agent-admin): the dev bastion must hold no backend, role or path that reaches the admin side" $s) }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- end }}

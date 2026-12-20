@@ -1,0 +1,80 @@
+{{- /*
+C14 — addendum File 4: the OpenBao NetworkPolicy. podSelector {} polices the
+whole namespace (the server StatefulSet and the snapshot CronJob), both
+directions default-deny.
+
+Ingress: the two Warpgate namespaces on 8200 — the only callers the design
+has (Warpgate's secret backends), selected by `kubernetes.io/metadata.name`
+(the C11 shape). An empty `from` list would be the fail-closed render; a
+`0.0.0.0/0` leg is the one this policy exists to prevent.
+
+Egress, exactly four legs (AC5 as amended by the coord ruling on C14's
+open question 2 — DECISIONS.md Coord additions): cluster DNS on 53 both
+protocols (the ports-only shape charts/warpgate/templates/netpol-warpgate.yaml
+records the reason for — naming the CoreDNS pods couples this policy to
+another chart's label set), the Kubernetes API on 6443 for the TokenReview
+calls the Kubernetes auth method makes, and the snapshot CronJob's same-
+namespace 8200 leg detailed below. The API leg names the NODE address
+(10.0.22.205, read live 2026-12-16 — the single gpu node), one ipBlock, no
+DNAT ambiguity; the ClusterIP alternative (10.43.0.1/32, the k3s service
+range's API front) is recorded here and deliberately NOT shipped, because C15's
+setup script points `auth/kubernetes/config` at the same node address and the
+two must agree. C15's script is the consumer of this choice.
+
+No 8200 egress to anywhere outside this namespace: openbao never dials
+Warpgate back (AC5's grep arm). The ONE 8200 leg that does exist is the
+snapshot CronJob's — coord ruling on C14's open question 2 (DECISIONS.md
+Coord additions, option (a)): the CronJob runs in this namespace (C15's
+auth-role binding keys on it) and its first act is a login against
+openbao:8200, so the egress set is four legs — DNS 53 both protocols, the
+API on 6443, and TCP 8200 restricted to this namespace's own server pods
+(`app.kubernetes.io/name` + `component: server`, the StatefulSet pod labels
+read off the render; the instance/chart-version labels are release- and
+version-derived and stay out of the selector). Without this leg the
+CronJob's first run is denied by its own namespace's policy.
+*/ -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: openbao
+  namespace: {{ $.Values.namespace }}
+  labels:
+    app.kubernetes.io/name: openbao
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: warpgate-dev
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: warpgate-admin
+      ports:
+        - protocol: TCP
+          port: 8200
+  egress:
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 10.0.22.205/32
+      ports:
+        - protocol: TCP
+          port: 6443
+    # The snapshot CronJob's login leg — same-namespace server pods only.
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: openbao
+              component: server
+      ports:
+        - protocol: TCP
+          port: 8200

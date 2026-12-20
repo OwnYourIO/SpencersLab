@@ -1,0 +1,83 @@
+{{- /*
+server.yml — the whole of ntfy's config surface, written from chart values.
+
+EXPLICIT KEY SET, NOT A PASSTHROUGH. The four keys below are the ones RESEARCH
+verified against the configuration docs at the pinned version (Ask 4,
+docs.ntfy.sh/config), plus the two the iOS gate owns. A values tree that carries
+anything else is IGNORED by this template by design: the runbook's hard rule 6
+puts no secret in a ConfigMap, and ntfy's declarative credential keys
+(`auth-users`, `auth-access`, `auth-tokens`) are exactly that — a bcrypt hash or
+a `tk_…` value in a ConfigMap, readable by anyone with a pod in the namespace or
+a git checkout. The chart's test grades the absence, with a plant that tries to
+smuggle them through values. Users and ACL entries are created with `ntfy user`
+/ `ntfy access` / `ntfy token` on the server, which is the documented route for
+a running instance and the only one this chart allows; the operator commands for
+leg O-5 are in README.md.
+
+`message-size-limit` is absent because it is already right: the default in the
+pinned build is `DefaultMessageSizeLimit = 4096` (server/config.go at v2.38.4)
+and the docs say that with APNS "the limit should stay 4K", so writing the key
+would be a fifth key for a value nothing changes. The approval service keeps its
+own messages under the same ceiling (C03 truncates and falls back to the confirm
+page).
+
+`behind-proxy` is deliberately NOT set here either, and that is a decision the
+operator should see: ntfy's docs warn that behind a proxy every visitor is rate
+limited as one unless it is on. It is off because the key set is closed, and
+because switching it on makes `X-Forwarded-For` — a client-controlled header
+this deployment cannot validate at the pod, since the pod is reached through
+Traefik — the identity used for rate limiting and bans. With `deny-all` auth the
+practical exposure is a request bucket shared between the approval service and
+the approvers' phones, not an authorisation shortcut. It is an open question,
+because settling it means a fifth key and a rule about who may set that header.
+
+The host and the namespace come from chart-root values, which is the whole
+reason this object is a parent-side template: the app-template subchart cannot
+read the top-level `domain`/`clusterName` the ApplicationSet injects (the
+searxng `SEARXNG_BASE_URL: https://` failure mode).
+*/ -}}
+{{- $host := printf "%s.%s.%s" .Values.hostLabel .Values.clusterName .Values.domain -}}
+{{- $ios := .Values.ntfy.iosUpstream -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ntfy-server-config
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: ntfy
+    app.kubernetes.io/instance: {{ .Release.Name }}
+data:
+  server.yml: |
+    # Managed by charts/ntfy — `kubectl edit` is reverted by the next ArgoCD sync.
+    # The external URL Traefik answers for, and the prefix ntfy builds any
+    # absolute URL from. https because the service's generic Ingress
+    # (ingress.subdomains.ntfy) terminates TLS with default's
+    # cluster-wildcard-cert.
+    base-url: "https://{{ $host }}"
+
+    # Both SQLite files on the PVC (templates/pvc-ntfy-default.yaml, mounted at
+    # /var/lib/ntfy). The message cache is what lets a phone that was offline
+    # catch up, and `auth-file` is what enables auth at all: with it set and
+    # `auth-default-access: deny-all`, an anonymous publish or subscribe is
+    # refused, which is the boundary this deployment rests on. The `database-url`
+    # PostgreSQL backend is not used — it would put a database in the approval
+    # path, and the docs pair `deny-all` with exactly this SQLite form.
+    cache-file: "{{ .Values.ntfy.cacheFile }}"
+    auth-file: "{{ .Values.ntfy.authFile }}"
+    auth-default-access: "deny-all"
+    {{- if $ios.enabled }}
+    # The iOS leg, and the disclosure it buys: every published message makes this
+    # server send a poll request to the upstream carrying the message id and the
+    # SHA-256 of the topic URL. The upstream learns that that topic exists and
+    # when it was written to; the body stays here. Owner answer 8 keeps this gate
+    # OFF for this deployment and accepts the delivery latency instead — see the
+    # `iosUpstream` comment in values.yaml and the same note in README.md before
+    # turning it on.
+    upstream-base-url: "{{ $ios.baseUrl }}"
+    {{- if $ios.accessToken }}
+    # Only for an upstream that is rate-limited or itself protected. A value here
+    # lands in a ConfigMap, so the shape the plan allows is an upstream that needs
+    # no token; see values.yaml.
+    upstream-access-token: "{{ $ios.accessToken }}"
+    {{- end }}
+    {{- end }}

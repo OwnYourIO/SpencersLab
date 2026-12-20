@@ -1,0 +1,267 @@
+{{- if .Values.warpgateInstance.enabled }}
+{{- /*
+The two pods of this bastion, policed. This is a belt and the plan never lets an
+isolation claim rest on it: kube-router's policy agent on Flannel is unproven on
+gpu (`.agents/notes/warpgate-network-ground.md`, O-3 check 3 — "Zero means the
+policies in this repo are inert on gpu, and then C09's netpols are
+documentation"), and the real boundaries are the namespace, the per-instance
+database and the per-instance credentials.
+
+What each policy covers, and what the runbook's Phase 4 table cannot be made to
+mean here:
+
+  warpgate (Ingress + Egress, so both directions default-deny):
+    in   — this instance's ToolHive pod, on this instance's SSH port; the
+           operator's admin CIDRs, on the SSH port and 443 (no leg at all until
+           leg O-3 fills `netpol.adminCidrs`, which fails closed); the Traefik
+           plane, on 8888, because an Ingress request arrives FROM the proxy pod
+           and never from the caller's address.
+    out  — this namespace's database, cluster DNS, the I-5 target CIDRs on 22,
+           and TCP 443 for the OIDC issuer.
+    never — the peer instance's proxy name appears nowhere in this object (AC10),
+           no `mcp-*` pod is ever given a route to a target, and no
+           `default`-namespace pod is ever given a route to 8888. The admin API
+           is reachable from the browser path only.
+
+  warpgate-db (Ingress only):
+    Allow-listing a CNPG pod's egress is not safe to do blind. The operator
+    drives an instance through the instance-manager API on port 8000 at the pod
+    address, from its own namespace (`default` on this fleet, deviation D-1), and
+    it queries the database from there too — so the ingress set names this
+    namespace and that one, and the policy denies every other namespace, which
+    is the property the runbook's Phase 2 gate asks for ("psql as warpgate
+    succeeds through the -rw service from a temporary pod in the same namespace
+    and fails from the other Warpgate namespace"). Egress is left unpoliced
+    rather than guessed at: no cluster in this fleet has ever policed a CNPG pod,
+    and on a single-instance cluster with no WAL archiving there is nothing for
+    an egress ceiling to protect.
+
+The database leg cannot name a Service: a NetworkPolicy selects PODS, and
+`warpgate-db-rw` is a Service whose endpoints are exactly the pods of this
+cluster. `cnpg.io/cluster: warpgate-db` (a label read off live gpu CNPG pods on
+2026-12-17) selects that same set — with `instances: 1` there is no replica for
+the two to disagree about.
+*/ -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: warpgate
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: warpgate
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: warpgate
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # The agent path: this instance's ToolHive pods, and only on this
+    # instance's listener port. The selector keys on `toolhive-name` ALONE,
+    # because the pod that dials the SSH listener is the MCP container's
+    # StatefulSet pod — labelled `app=mcp-<name>` + `toolhive-name` and NOT
+    # `app.kubernetes.io/name` (live read 2026-12-17; the two pod shapes are
+    # recorded in services/gpu/prod/templates/netpol-mcp-ssh-dev.yaml). Adding
+    # the proxy-only label back here would refuse the agent path while
+    # admitting a pod that never connects. `toolhive-name` is per-server, so
+    # every pod shape of the peer server's path still cannot satisfy it.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.netpol.toolhiveNamespace }}
+          podSelector:
+            matchLabels:
+              toolhive-name: {{ .Values.netpol.toolhiveName }}
+      ports:
+        - protocol: TCP
+          port: {{ int .Values.sshPort }}
+    {{- with .Values.netpol.adminCidrs }}
+    # The human path, on the SSH listener and on 443. Both arrive at their real
+    # source address on the SSH side only if ServiceLB preserves it, which
+    # .agents/notes/warpgate-network-ground.md expects it NOT to (klipper-lb
+    # MASQUERADEs to the node address), so this leg is the runbook's row written
+    # down and O-3's finding decides whether it can ever match. The 443 port is
+    # the row's "internal admin Ingress" half; it never carries a pod-bound
+    # request, because Traefik terminates TLS and the proxied leg below is the
+    # one that admits the browser.
+    - from:
+        {{- range $cidr := . }}
+        - ipBlock:
+            cidr: {{ $cidr | quote }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: {{ int $.Values.sshPort }}
+        - protocol: TCP
+          port: 443
+    {{- end }}
+    # The browser path to the app, the admin UI and the admin API. Traefik
+    # connects from its own pod, so this is the only way an HTTP request can
+    # arrive — and the only leg that reaches 8888, which is what keeps the admin
+    # API out of reach of every pod in `default`, the agent runtime included.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.netpol.proxyNamespace }}
+      ports:
+        - protocol: TCP
+          port: {{ int .Values.warpgate.service.ports.http }}
+    {{- if .Values.seed.enabled }}
+    # C10's PostSync seed Job, and nothing else, on the admin API port. The Job
+    # is a pod in this namespace, so the source is a podSelector alone — no
+    # namespace leg, which is how this stays narrower than the Traefik rule
+    # above it. Without it the Job cannot reach the API it exists to call, and
+    # the failure it produces is the intended signal, not a silent no-op.
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: warpgate-seed
+              app.kubernetes.io/instance: {{ .Release.Name }}
+      ports:
+        - protocol: TCP
+          port: {{ int .Values.warpgate.service.ports.http }}
+    {{- end }}
+  egress:
+    # Cluster DNS. Naming the destination (kube-system plus the CoreDNS pod
+    # labels) is what charts/ntfy does; it is avoided here for the reason
+    # this chart's approvals role records: it couples this policy to another
+    # chart's label set, and a mis-evaluated peer rule drops DNS and denies
+    # every session in flight.
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # This instance's own database, and nothing else's: the pod set is inside
+    # this namespace, whose name is this instance's, so the peer bastion's
+    # database is unreachable from here by construction.
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: warpgate-db
+      ports:
+        - protocol: TCP
+          port: 5432
+    # The way out to the targets — the only route the runbook allows, since the
+    # targets accept nothing but this instance's client key. Operator input I-5,
+    # invalid until leg O-3 fills or empties it.
+    - to:
+        {{- range $cidr := .Values.netpol.targetCidrs }}
+        - ipBlock:
+            cidr: {{ $cidr | quote }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: 22
+    # The OIDC issuer (Keycloak on infra, `login.spencerslab.com`). SSO cannot
+    # complete without it: Warpgate fetches the provider's discovery document
+    # and exchanges the authorization code server-side, from this pod. The
+    # runbook's Phase 4 table has no row for that hop, and a NetworkPolicy
+    # cannot name a hostname, so the leg is a port ceiling rather than a
+    # destination — the shape this chart's approvals role uses for the same
+    # reason. It opens 443 out, and pointedly does not open 22 or 5432 further
+    # than the two rules above already do.
+    - ports:
+        - protocol: TCP
+          port: 443
+    {{- if .Values.secretBackend.enabled }}
+    # C18: this pod to OpenBao's listener, on 8200 and in that namespace's
+    # server pods only (the labels read off C14's render — the same pair its
+    # own netpol uses for the snapshot CronJob's leg). The bastion is the
+    # ONLY signer: the seed Job's policy keeps C10's shape, which names no
+    # such leg, so a compromised seed pod cannot reach the CA.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.netpol.openbaoNamespace }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: openbao
+              component: server
+      ports:
+        - protocol: TCP
+          port: 8200
+    {{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: warpgate-db
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: warpgate
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: warpgate-db
+  policyTypes:
+    - Ingress
+  ingress:
+    # This namespace: the bastion's own connections on 5432 and whatever the
+    # instance manager needs between containers and pods of its own cluster.
+    - from:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 5432
+        - protocol: TCP
+          port: 8000
+    # The CloudNativePG operator's namespace, for the same two ports: the
+    # instance-manager API on 8000 is how the operator drives a pod, and
+    # refusing it would take a healthy database and report it degraded.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.netpol.cnpgOperatorNamespace }}
+      ports:
+        - protocol: TCP
+          port: 5432
+        - protocol: TCP
+          port: 8000
+{{- if .Values.seed.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: warpgate-seed
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: warpgate
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: seed
+  {{- /*
+  C10. The seed pod deliberately does NOT carry the bastion's own pod labels, so
+  the policy above would not select it and it would run with unrestricted
+  egress — a pod holding this instance's admin API token, in a namespace the
+  runbook wants default-denied. This object closes that: it listens on nothing,
+  and it talks to two things.
+  */}}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: warpgate-seed
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress: []
+  egress:
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: warpgate
+              app.kubernetes.io/instance: {{ .Release.Name }}
+      ports:
+        - protocol: TCP
+          port: {{ int .Values.warpgate.service.ports.http }}
+{{- end }}
+{{- end }}

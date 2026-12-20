@@ -1,0 +1,19 @@
+# agent-admin sudo entries — the I-6 allowlist (AD-252 runbook Phase 6 step 5)
+
+# Absolute paths only, one entry per command. A sudo rule that names a bare command
+# name resolves through the invoking account's PATH, and the agent account keeps its own
+# PATH: an allowlisted name is then whatever the agent can put in front of it.
+
+# NOPASSWD is required and not a convenience. sshd sets PermitTTY no for this account, so
+# there is no terminal for a password prompt and a password rule would only make the
+# refusal look like a bug. The bound on the account is the list itself.
+
+# Two sample entries, per the owner's answer 6. Replace both with the operator's I-6
+# list before this file is installed; bootstrap-target.sh refuses to install a file that
+# still carries a placeholder, and refuses any entry naming an editor, pager,
+# interpreter, package manager, find, tar, env or `systemctl edit` — sudo of those is a
+# root shell with a longer name. `systemctl status` and `journalctl` are refused for the
+# same reason: they page, and a pager reads `!` as a shell.
+
+agent-admin ALL=(root) NOPASSWD: <PLACEHOLDER: I-6 absolute command 1>
+agent-admin ALL=(root) NOPASSWD: <PLACEHOLDER: I-6 absolute command 2>

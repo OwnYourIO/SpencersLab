@@ -1,0 +1,29 @@
+{{- /*
+The default-namespace ExternalName alias that lets the service's generic Ingress
+route to this namespaced workload: a v1 Ingress backend carries no namespace, so
+an Ingress rendered into `default` (every entry of
+services/gpu/prod/templates/generic-ingress.yaml) cannot name a Service in
+`ntfy`. Traefik follows the alias because allowExternalNameServices is on
+(charts/traefik/values.yaml, charts/base/templates/traefik-config.yaml).
+
+The name is the coupling: it is this seat's release name (the library Service's
+`<serviceName>-<appName>` fullname), and the same string is what the service's
+`ingress.subdomains.ntfy` `service:` field names — the two must never diverge.
+The namespace on the object is deliberately hardcoded `default`, NOT
+`.Values.namespace`: this is the one object that must NOT live in the release
+namespace.
+*/ -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}
+  namespace: default
+  labels:
+    app.kubernetes.io/name: ntfy
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  type: ExternalName
+  externalName: {{ .Release.Name }}.{{ .Values.namespace }}.svc.cluster.local
+  ports:
+    - port: {{ .Values.port }}
+      protocol: TCP

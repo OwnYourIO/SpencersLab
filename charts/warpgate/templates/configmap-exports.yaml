@@ -1,0 +1,76 @@
+{{- if .Values.warpgateInstance.enabled }}
+{{- /*
+C10 — the two public-key contracts other chunks and the operator read.
+
+Both are ConfigMaps because both hold public halves: nothing in here is a
+credential, and the private halves never come near this chart (the service
+user's key arrives from Bitwarden straight into the MCP pod's Secret, and the
+instance's client key never leaves its database).
+
+WHY THE VALUES COME FROM GIT AND NOT FROM THE JOB. The obvious design is for
+the seed Job to write what it reads back into these objects. It does not, for
+two reasons that both bite. The first is ArgoCD: an Application with
+`prune: true` and self-healing compares the live object to Git on every sync,
+so a controller-written value is reverted, rewritten by PostSync, and reverted
+again — an OutOfSync flicker whose only output is noise. The second is the
+host key itself: Warpgate 0.32.0 serves no endpoint for the instance's own host
+key (the admin API's SSH surface is `/ssh/own-keys` for client keys and
+`/ssh/known-hosts` for what the instance trusts of others — see the C10 Review
+notes), so there is nothing to write from. What the Job does instead is print
+the client key it reads back through `/ssh/own-keys` and report a declared
+value that disagrees with it, which makes the operator's copy the one audited
+step in the path.
+
+So these two objects are a declared contract with a filled-in value behind
+them: leg O-7 copies each line out of the instance (the client key from the
+Job's log or `Config > SSH`, the host key from `Config > SSH > Host keys` in the
+admin UI) and commits it. An unfilled row renders empty, and both consumers
+refuse that loudly — C05's `check_key_line` rejects an unrecognised key type
+before it touches a target, and an ssh client with an empty `known_hosts` refuses
+the host it was told to pin — so a skipped leg is a failed deploy, never a
+bastion that trusts what the network happened to offer.
+
+The data key names are the contract C05 and C11 consume: `id_ed25519.pub` is
+the single `authorized_keys` line `scripts/warpgate-target/bootstrap-target.sh
+--dev-key/--admin-key` takes (that script adds the `restrict,from=` prefix
+itself), and `known_hosts` is the file C11 mounts and names in
+`UserKnownHostsFile`, so the mounted path reads `<mount>/known_hosts`.
+*/ -}}
+{{- if .Values.seed.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: warpgate-client-key-pub
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: warpgate
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: seed
+data:
+  # C05's input, and leg O-7's payload: the key this instance offers its
+  # targets, which is generated into this instance's own database and therefore
+  # differs between the two bastions by construction.
+  id_ed25519.pub: {{ .Values.seed.exports.clientPublicKey | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: warpgate-host-key-pub
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: warpgate
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: seed
+data:
+  # C11 pins this: one line for the address the MCP pod dials AND its port —
+  # `[gpu-warpgate-<path>-ssh.warpgate-<path>.svc.cluster.local]:<sshPort>
+  # ssh-ed25519 <base64>` — because that is what ssh matches a
+  # UserKnownHostsFile entry against, and a non-standard port matches only in
+  # brackets. The Service name and not the C02 node address is deliberate: an
+  # in-cluster hop to the listener keeps the pod's source IP, which is what the
+  # bastion's own ingress rule selects, where a hairpin to the node is
+  # MASQUERADEd away. A changed key here is a changed bastion; the runbook's
+  # T-12 is the test that proves the two agree.
+  known_hosts: {{ .Values.seed.exports.hostPublicKey | quote }}
+{{- end }}
+{{- end }}

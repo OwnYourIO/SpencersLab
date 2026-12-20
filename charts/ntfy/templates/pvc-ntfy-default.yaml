@@ -1,0 +1,40 @@
+{{- /*
+The hand-written repo PVC idiom (charts/qdrant, charts/home-assistant), consumed
+through `persistence.data.existingClaim` in values.yaml — never the library
+`type: persistentVolumeClaim` render, which no chart in this repo uses.
+
+Static name and an explicit namespace for the same reason: the claim has to be
+addressable from a chart whose release namespace is injected at deploy time, and
+a name that moves with the release would strand the data on a rename. RWO is not
+a default to widen: ntfy keeps two SQLite files on it and a second writer would
+corrupt them, which is also why the controller is `strategy: Recreate`.
+
+`local-path` is named rather than left to the cluster default so the volume is
+the same kind of volume everywhere this chart deploys, exactly as
+charts/home-assistant names it. On gpu that is also the default class, and its
+provisioner's live setup script is `mkdir -m 0777 -p "${VOL_DIR}"` (read from the
+kube-system/local-path-config ConfigMap on 2026-12-17) — the fact that makes the
+non-root pod in values.yaml able to create its database files, since kubelet
+applies no fsGroup to a hostPath-backed volume.
+
+ReclaimPolicy on this class is Delete: losing the release loses the cache and the
+user/ACL database. The cache is disposable by design (12 h of notifications); the
+users and ACL entries are not, and they exist only here — there is no backup path
+in this ticket (deviation D-8), so re-creating them means re-running the README's
+O-5 commands.
+*/ -}}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ntfy
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: ntfy
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: {{ .Values.ntfy.persistence.size }}

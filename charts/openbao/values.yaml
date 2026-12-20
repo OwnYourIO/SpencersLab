@@ -1,0 +1,243 @@
+# The OpenBao SSH CA of the Warpgate certificate path (AD-252 addendum
+# Phase 3). The ApplicationSet injects `namespace` as a Helm parameter and
+# merges the CONTENTS of the top-level `openbao:` seat block from
+# services/gpu/prod/values.yaml into the release (the C08 law: the appset
+# hands the chart the seat's contents, not the seat key), so everything the
+# seat decides — the unseal-key id, the snapshot gate — is a root key here.
+# The upstream chart owns the workload under the `openbao:` subchart key.
+
+namespace: OVERRIDE_VIA_APPSET
+
+# The addendum's first-pass guard (house conventions, §8): flip to `true` for
+# the very first sync when the Password-Manager item does not exist yet, so
+# the ExternalSecret is not rendered against a placeholder id. Leg O-1 mints
+# the item, so the steady state is `false` and the seat never sets it.
+initialInstall: false
+
+# Where the shared bw-cli webhook runs (charts/external-secrets-bitwarden's
+# Deployment + Service in `default`): this chart's store dials it by FQDN, and
+# ESO connects from the controller pod there, so no NetworkPolicy moves. An
+# identifier, never a sentinel.
+bitwardenCli:
+  namespace: default
+  port: 8087
+
+# Empty by default ON PURPOSE: the UUID guard below keys on this leg being
+# truthy, and the sentinel lives in the gpu seat — a sentinel here would make
+# the default render emit an ExternalSecret keyed on the sentinel string
+# (AC2 grades the default render inert). The seat carries the
+# OVERRIDE_VIA_CUSTOM_VALUES sentinel; custom-values/gpu carries the paired
+# leg.
+bitwardenIds:
+  openbao-unseal-key: ""
+
+# Raft snapshot retention (phase 3 step 7). The CronJob itself is inert with
+# these chart defaults (AC2); the gpu seat flips `enabled` and nothing else.
+snapshots:
+  enabled: false
+  # Hourly: a snapshot per hour keeps the newest-N window (below) at a day of
+  # history at N=24; the default N is a week.
+  schedule: "0 * * * *"
+  # Snapshots kept on the SeaweedFS volume; older ones are deleted by the
+  # CronJob itself after each successful save.
+  keep: 7
+  # Capacity of the snapshot PVC. Raft snapshots of two SSH CA keys are
+  # megabytes; 10Gi is the config-only tier with room for the keep window.
+  size: 10Gi
+
+openbao:
+  # The subchart cannot see top-level values (the reachability law), so the
+  # namespace it stamps on its own objects is set here — the same word the
+  # appset injects, so the two renders agree.
+  global:
+    namespace: openbao
+    # Listener TLS: the chart derives the https scheme (BAO_ADDR, probe
+    # scheme) from this flag, and the listener config below serves the
+    # cert-manager leaf.
+    tlsDisable: false
+
+  # D-I: the release name is
+  # gpu-openbao on the cluster, and every chart-derived name would carry that
+  # prefix — the address C18 writes into the Warpgate backends is the literal
+  # openbao.openbao.svc:8200, so the names are pinned, not derived.
+  fullnameOverride: openbao
+
+  # The agent injector, the CSI provider and the UI all stay off: this chart
+  # serves the two SSH mounts and nothing else (addendum non-goal), and each
+  # off component is also a ClusterRole/webhook the render must not carry
+  # (AC7 grades exactly one ClusterRole).
+  injector:
+    enabled: false
+  csi:
+    enabled: false
+  ui:
+    enabled: false
+
+  # The static-seal key id the raft config below references. Lives under the
+  # subchart key because the raft config is tpl'd in SUBCHART scope — a
+  # root-level `seal:` key is unreachable from there. NEVER reused on
+  # rotation: the docs' rule — a rotation mints a new id, sets it here with
+  # the new key as current and the old as previous, and restarts (the config
+  # is read at startup).
+  seal:
+    currentKeyId: openbao-static-v1
+
+  server:
+    # Digest-pinned to the app version (quay.io/openbao/openbao:2.7.4,
+    # manifest list sha256 read 2026-12-18 — .agents/notes/
+    # warpgate-version-pins.md). The CronJob rides the same digest.
+    image:
+      tag: "2.7.4@sha256:6e7c059d654591ae0bc342e9d86d7f8e8c63ecc3353d1b7ea9087da302969908"
+
+    # The chart's auth-delegator binding (system:auth-delegator) is OFF: the
+    # token-review RBAC this chart renders (templates/rbac-token-review.yaml)
+    # is the minimum the Kubernetes auth method needs, and a second binding of
+    # the same ServiceAccount to a broader built-in role would hollow that
+    # minimum out.
+    authDelegator:
+      enabled: false
+
+    serviceAccount:
+      create: true
+      # Stable name: the ClusterRoleBinding in rbac-token-review.yaml and any
+      # out-of-band audit of who reviews tokens key on it.
+      name: openbao
+      # The discovery Role/RoleBinding pair registers the server in the
+      # headless Service for HA discovery — pointless at one replica, and the
+      # headless Service does not exist here (below).
+      serviceDiscovery:
+        enabled: false
+
+    # Every chart Service is OFF: with `enabled: true` the chart renders the
+    # main Service AND its headless `-internal` twin (plus active/standby in
+    # HA mode), and AC3 grades exactly one Service — the parent-owned
+    # `openbao` in templates/service-openbao.yaml, which selects the
+    # StatefulSet pods by their stable labels. The StatefulSet's
+    # `serviceName: openbao-internal` field keeps pointing at a Service that
+    # does not exist; it is only a DNS-prefix hint and nothing dial's it
+    # (clusterAddr is set explicitly below).
+    service:
+      enabled: false
+
+    # Raft on one replica — the addendum's fixed decision, and the shape the
+    # chart expresses it in (A-Q10, read from `helm show values` + the chart's
+    # own templates 2026-12-18): ha.enabled + ha.replicas 1 + raft.enabled,
+    # with the server config a raw HCL string the chart tpl's. No chart
+    # guard, NOTES warning or schema constraint objects to a one-replica
+    # ensemble; the bootstrap happens at `bao operator init` (leg O-11),
+    # which is the operator's step, never this chart's.
+    ha:
+      enabled: true
+      replicas: 1
+      # The stable dial address, so neither address falls back to the pod IP
+      # or the (deliberately unrendered) headless Service name.
+      apiAddr: "https://openbao.openbao.svc:8200"
+      clusterAddr: "https://openbao.openbao.svc:8201"
+      # A PDB for a one-replica workload computes maxUnavailable (n/2)-1 < 0
+      # and blocks every eviction — off with the HA shape it belongs to.
+      disruptionBudget:
+        enabled: false
+      raft:
+        enabled: true
+        # BAO_RAFT_NODE_ID = pod name: the node id survives restarts, which
+        # is what lets the pod rejoin its own log unsealed (V-4).
+        setNodeId: true
+        # The server config, verbatim from the chart's own raft config slot
+        # (tpl'd in subchart scope). Field names read from the 2.7.x docs:
+        # the static seal takes current_key_id + a file:// current_key, keys
+        # are read at startup, rotation is a config change plus a restart.
+        # No service_registration: there is no headless Service to register
+        # into and no peer to discover at one replica.
+        config: |
+          ui = true
+
+          listener "tcp" {
+            address = "[::]:8200"
+            cluster_address = "[::]:8201"
+            tls_cert_file = "/openbao/tls/tls.crt"
+            tls_key_file = "/openbao/tls/tls.key"
+          }
+
+          storage "raft" {
+            path = "/openbao/data"
+          }
+
+          seal "static" {
+            current_key_id = "{{ .Values.seal.currentKeyId }}"
+            current_key = "file:///openbao/secrets/unseal.key"
+          }
+
+    # Raft on gpu's default storage class (what every gpu CNPG cluster uses).
+    dataStorage:
+      enabled: true
+      size: 10Gi
+      storageClass: local-path
+      accessMode: ReadWriteOnce
+
+    # The chart's own NetworkPolicy stays off: templates/netpol-openbao.yaml
+    # is the addendum's File 4, and two policies on one pod set would only
+    # intersect.
+    networkPolicy:
+      enabled: false
+    ingress:
+      enabled: false
+
+    # uid 1000 + read-only rootfs per the house conventions. The chart's
+    # default container context carries only allowPrivilegeEscalation:false,
+    # and its default pod context runs uid 100 — both replaced wholesale here
+    # (the helpers render the map given, no merge).
+    statefulSet:
+      securityContext:
+        pod:
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          fsGroup: 1000
+          seccompProfile:
+            type: RuntimeDefault
+        container:
+          # The container-level pair mirrors the pod's uid (the house AC9
+          # shape grades every container, probe sidecars included).
+          runAsNonRoot: true
+          runAsUser: 1000
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          # The container's start script writes /tmp/storageconfig.hcl, which
+          # the tmp emptyDir below carries.
+          readOnlyRootFilesystem: true
+
+    # The unseal key (ESO-owned Secret, mounted read-only at 0400), the
+    # listener certificate (cert-manager-owned) and the read-only-rootfs
+    # /tmp. The Secrets do not exist until ESO/cert-manager create them — a
+    # pending mount is the visible failure, the same pattern every other
+    # chart's ExternalSecret-backed volume runs.
+    volumes:
+      - name: openbao-unseal
+        secret:
+          secretName: openbao-unseal
+          # 0400 — the unseal key is owner-read-only; the server reads it at
+          # startup and nothing writes through this mount.
+          defaultMode: 0400
+      - name: openbao-tls
+        secret:
+          secretName: openbao-tls
+      - name: tmp
+        emptyDir: {}
+    volumeMounts:
+      - name: openbao-unseal
+        mountPath: /openbao/secrets
+        readOnly: true
+      - name: openbao-tls
+        mountPath: /openbao/tls
+        readOnly: true
+      - name: tmp
+        mountPath: /tmp
+
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 1Gi

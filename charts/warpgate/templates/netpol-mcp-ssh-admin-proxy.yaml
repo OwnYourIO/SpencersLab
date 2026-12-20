@@ -1,0 +1,52 @@
+{{- /*
+C25 gate: the tokenProxy role renders this only at the admin proxy seat —
+`tokenProxy.port` is the seat word (set by the seat blocks, absent at chart
+default, so a bare render stays inert) and `appName` is the seat identity the
+ApplicationSet injects (charts/warpgate/values.yaml: "The seat's identity is
+appName").
+*/ -}}
+{{- if and $.Values.tokenProxy.port (eq ($.Values.appName | default "") "warpgate-token-proxy-admin") }}
+# AD-252 C17 — the admin path's front door, policed (retargeted from the
+# 2026-12-18 addendum: the dialer of the ToolHive proxy is now the C16
+# token-proxy pod, not the Coder workspace pod).
+#
+# The mirror of netpol-mcp-ssh-dev-proxy.yaml: the pod that verifies the
+# ssh-admin-audience token, reachable only from this path's token-proxy pod —
+# the only pod holding the openchamber-admin client credential. Everything
+# that file records about the missing `kube-system` leg and about the egress
+# set (DNS + the ports-only 443 ceiling for the issuer's JWKS fetch) applies
+# here unchanged. The peer path's proxy pod is excluded by the instance label
+# alone, the same way the dev file excludes this one.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mcp-ssh-admin-proxy
+  # The deployed word is `default` (D-J): the ToolHive proxy pods run there.
+  namespace: {{ $.Values.namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcpserver
+      toolhive-name: mcp-ssh-admin
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: warpgate-token-proxy
+              app.kubernetes.io/instance: gpu-warpgate-token-proxy-admin
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - ports:
+        - protocol: TCP
+          port: 443
+{{- end }}

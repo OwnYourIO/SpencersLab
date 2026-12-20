@@ -1,0 +1,118 @@
+{{- if .Values.warpgateInstance.enabled }}
+{{- /*
+The GitOps desired state for this instance: the targets, the one target group,
+and the access role, as `apiVersion: warpgate/v1` documents.
+
+HOW it reaches Warpgate is the part a reader will look for and not find here:
+nothing mounts this ConfigMap into the pod. It is submitted through
+`POST /@warpgate/admin/api/gitops/sync` by C10's PostSync Job (deviation D-2,
+accepted by owner answer 4). Mounting would not remove that call either: which
+source Warpgate reads — a git URL, a local directory, or none — is itself a
+setting stored in the instance's database under `Config > GitOps`, so a mounted
+file still needs an admin-API write to be read. The submitted-set route needs
+one call instead of two, and that call waits and returns the plan's outcome, so
+a document Warpgate rejects shows up as a failed Job rather than a bastion that
+silently kept its old targets.
+
+WHAT is not in here, and why:
+  * No `kind: SshClientKey` document. That resource's schema requires
+    `private_key` (inline plaintext, inline encrypted, or a `secret://` backend
+    reference), and this deployment runs no secret backend — so a document here
+    could only carry a private key in Git, which plan hard rule 6 forbids. The
+    instance generates its own Ed25519/RSA client pair into the database on
+    first setup, marks it default, and an SSH target that names no `key_id` is
+    offered the default keys; C10 exports the public half to the
+    `warpgate-client-key-pub` ConfigMap for leg O-7 to install on the targets.
+  * No users, admin roles or global settings. "Other resource types are
+    currently not covered by GitOps" — those are C10's admin-API calls, which is
+    also where the human admin is linked to the SSO provider this chart
+    configures.
+  * No `adopt_existing`. A name in this file that already exists as an
+    unmanaged object is a collision the operator should see, not a row to
+    overwrite silently.
+
+The documents carry no credential: `login` is an OS account name, `host` is an
+address, and authentication is by the instance's own key, so this ConfigMap is
+safe to read the way any other ConfigMap is (AC5 proves it holds no secret).
+*/ -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: warpgate-gitops
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: warpgate
+    app.kubernetes.io/instance: {{ .Release.Name }}
+data:
+  gitops.yaml: |
+    # Rendered from services/gpu/prod/values.yaml by charts/warpgate. Submitted
+    # to the admin API by C10; editing the running instance's copy of anything
+    # here loses on the next sync.
+    {{- range $role := .Values.gitops.roles | default list }}
+    ---
+    apiVersion: warpgate/v1
+    kind: Role
+    metadata:
+      name: {{ $role.name | quote }}
+    spec:
+      description: {{ $role.description | default "" | quote }}
+    {{- end }}
+    {{- range $group := .Values.gitops.targetGroups | default list }}
+    ---
+    apiVersion: warpgate/v1
+    kind: TargetGroup
+    metadata:
+      name: {{ $group.name | quote }}
+    spec:
+      description: {{ $group.description | default "" | quote }}
+    {{- end }}
+    {{- range $target := .Values.gitops.targets | default list }}
+    ---
+    apiVersion: warpgate/v1
+    kind: Target
+    metadata:
+      name: {{ $target.name | quote }}
+    spec:
+      description: {{ $target.description | default "" | quote }}
+      {{- with $target.group }}
+      group: {{ . | quote }}
+      {{- end }}
+      {{- with $target.roles }}
+      roles:
+        {{- range $role := . }}
+        - {{ $role | quote }}
+        {{- end }}
+      {{- end }}
+      options:
+        ssh:
+          host: {{ $target.host | quote }}
+          {{- with $target.port }}
+          port: {{ . }}
+          {{- end }}
+          username: {{ $target.login | quote }}
+          {{- with $target.auth }}
+          # C18: this target authenticates with a short-lived SSH certificate
+          # from the named secret backend's signing role (the GitOps schema's
+          # SshTargetCertificateAuth: backend + role required, mount defaults
+          # to `ssh`). The pilot shape — one target here, its siblings keeping
+          # the instance default below.
+          auth:
+            kind: {{ .kind }}
+            {{- with .backend }}
+            backend: {{ . | quote }}
+            {{- end }}
+            {{- with .mount }}
+            mount: {{ . | quote }}
+            {{- end }}
+            {{- with .role }}
+            role: {{ . | quote }}
+            {{- end }}
+          {{- else }}
+          auth:
+            # The instance's default client key, no `key_id`: the pair lives in
+            # this database and only C10 can name it, and a target that selects
+            # no key is offered the default ones.
+            kind: {{ $.Values.gitops.defaultTargetAuth.kind | default "publickey" }}
+          {{- end }}
+    {{- end }}
+{{- end }}

@@ -1,0 +1,590 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-16T00:00:00Z, from get_card_details via agent-board-coord-pr (session ses_d7df2b651ffeLIW0PXe2fpWX8g)
+# writer: agent-board-coord-pr   role: claimed card of this run
+# NOTE: the comments legs (get_card_details.comments and list_comments) answered
+# ConnectTimeout/ConnectError at dump time (transient WeKan outage after the
+# earlier successful claim-time reads) — the items below are the three comments
+# THIS run posted; any pre-existing thread is unrecorded here. Degrade noted in
+# the run's RESULT.
+id: fkyABCrAhLdZbM2RT
+card_number: 252
+title: Warpgate Implementation
+description: |
+  # Warpgate deployment runbook (agent handoff)
+
+  Dec 12, 2026 - @TheHackmeister
+
+  This is the authoritative deployment runbook for card AD-252 "Warpgate Implementation". The executing agent adapts it to this cluster. Field names come from documentation read on 12 Dec 2026 and some are marked unverified - verify against the live source before applying anything (Hard rule 1).
+
+  ## Mission and definition of done
+
+  Deploy two isolated Warpgate bastions on Kubernetes so that an AI coding agent (OpenChamber, which runs OpenCode) can run commands on external VMs only as discrete SSH exec requests, each approved by a human through an ntfy notification before it executes.
+
+  You are the executing agent. Work through the phases in order. Each phase ends with a gate; do not start the next phase until the gate passes. The work is done when every statement below is true and every acceptance test passes.
+
+  - Two Helm releases run: admin-warpgate in namespace warpgate-admin and dev-warpgate in namespace warpgate-dev, each with its own single-instance CloudNativePG cluster, its own secrets and its own LoadBalancer IP.
+  - Every secret originates in Bitwarden Secrets Manager and reaches the cluster only through External Secrets Operator. No secret value is in Git, Helm values files or ConfigMaps.
+  - OpenCode reaches the targets only through MCP servers run by ToolHive. The agent host holds no SSH key for Warpgate or for any target.
+  - On every target, the accounts used by both paths can only run a command after a human approves that exact command. Interactive shells, PTYs, SFTP/SCP and all forwarding are refused.
+  - The dev path logs in as agent-dev, which has no sudo rights and no other route to privilege. The admin path logs in as agent-admin, which has only the sudo commands the operator listed.
+  - An unanswered or failed approval denies the command.
+
+  ## Fixed decisions and hard rules
+
+  These decisions are settled. Do not redesign them; if one proves impossible, stop and report.
+
+  | Decision | Value |
+  |---|---|
+  | Bastion | Unmodified upstream Warpgate. Do not fork or patch it. |
+  | Instances | admin-warpgate and dev-warpgate, fully separate: namespace, database, secrets, LoadBalancer IP, egress IP, SSH client key. |
+  | Per-command approval gate | A ForceCommand wrapper on each target. Warpgate does not do this: its approval is per connection and does not show the command. |
+  | No-sudo enforcement | On the targets, by Unix account and sshd Match block. Warpgate has no sudo control. |
+  | Approval channel | Self-hosted ntfy with action buttons, driven by a small approval service you build to the contract in Phase 5. |
+  | MCP runtime | ToolHive operator, one MCPServer per path. |
+  | Secrets | External Secrets Operator with the bitwardensecretsmanager provider. |
+  | Database | CloudNativePG, instances: 1, one cluster per Warpgate instance. |
+  | Targets | External VMs and bare metal, reached over the network on TCP 22. |
+  | Agent | OpenChamber. Its shell, permission and MCP settings are OpenCode's opencode.json. |
+
+  Hard rules:
+
+  1. Verify before you write. Field names in this runbook come from documentation read on 12 Dec 2026, and some are marked unverified. Before applying any manifest, check it against the live source: helm show values <chart>, kubectl explain <kind>.spec, or the product's OpenAPI schema. If the live source disagrees with this runbook, the live source wins; record the difference in your final report.
+  2. Never invent a field, endpoint or flag. If you cannot confirm one, stop and report.
+  3. Stop and ask the operator when an input in the next section is missing. Do not guess IPs, hostnames, CIDRs or sudo allowlists.
+  4. Fail closed. Any error in the approval path must deny the command. Never add a bypass, a default-allow, an allowlist of auto-approved commands or a cached approval.
+  5. Never give an agent identity the ability to approve. No agent-reachable pod, token or host may hold a Warpgate admin token, an ntfy subscribe token or an approval capability token.
+  6. Never enable SSH multiplexing (ControlMaster, ControlPersist) anywhere on the agent path.
+  7. Never write a secret value to Git, a values file, a ConfigMap, a log line or your report.
+  8. Change targets one at a time, keep an existing root or console session open while you edit sshd, and run sshd -t before every reload.
+  9. Keep a deviation log: every place you departed from this runbook and why.
+
+  ## Architecture and trust boundaries
+
+  A command crosses six hops, and only the last one decides whether it runs. The dev path is shown; the admin path is identical with admin names.
+
+  1. OpenCode calls the run_command tool on the ssh-dev MCP endpoint, a ToolHive proxy that requires an OIDC bearer token.
+  2. The MCP server pod runs ssh -T to dev-warpgate as Warpgate user mcp-dev, selecting the target with the mcp-dev:<target>@<host> username form. Its private key comes from Bitwarden through ESO.
+  3. dev-warpgate authenticates the key, records the session, logs the exec string verbatim and connects to the target as Unix user agent-dev, using its own client key, from its own fixed egress IP.
+  4. The target's sshd matches user and source IP, refuses PTY and forwarding, and runs /usr/local/sbin/approve-exec in place of the requested command.
+  5. The wrapper sends the command and its SHA-256 to the approval service. The service publishes an ntfy notification carrying single-use approve and deny tokens.
+  6. A human decides on their phone. The wrapper runs the exact approved bytes, or exits non-zero with a DENIED message.
+
+  | Component | Namespace | What it is trusted for |
+  |---|---|---|
+  | OpenChamber / OpenCode | Operator's choice (input I-9) | Nothing. Treated as hostile. Its ask gate is advisory only. |
+  | ToolHive MCPServer ssh-dev, ssh-admin | mcp-dev, mcp-admin | Holding the Warpgate user key so the agent host does not. |
+  | dev-warpgate, admin-warpgate | warpgate-dev, warpgate-admin | Identity, session recording, verbatim exec log, single network path to targets. |
+  | CloudNativePG clusters | Same as each Warpgate | Warpgate state, including its SSH client keys. |
+  | Approval service | approvals | Issuing and checking single-use approval tokens. |
+  | ntfy | ntfy | Delivering notifications. Not trusted with long-lived credentials. |
+  | Target sshd and wrapper | Each VM | The enforcement point. Holds even if everything in the cluster is compromised, except the approval service and the approver's phone. |
+
+  Boundaries to preserve:
+
+  - The agent host has no route to target port 22 and no credential for either Warpgate.
+  - dev-warpgate has no target entry, key or network path that reaches agent-admin.
+  - Targets accept SSH for agent-dev only from the dev egress IP and for agent-admin only from the admin egress IP.
+  - Only approver phones hold ntfy subscribe tokens. Only the approval service holds the ntfy publish token.
+
+  ## Operator inputs
+
+  Collect all of these before Phase 0. Ask for every missing one in a single message, then wait.
+
+  OWNER DIRECTIVE 2026-12-12 (overrides the "collect before Phase 0" line above): the run uses PLACEHOLDERS for these inputs through Exploration and Planning and does NOT block on collecting them all upfront. By the END OF THE PLAN STAGE the inputs must be resolved. Do not stall the run waiting for all 13.
+
+  | ID | Input | Used in |
+  |---|---|---|
+  | I-1 | Confirmation that the Bitwarden product is Secrets Manager (not Password Manager or Vaultwarden), plus organization ID, project ID(s) and whether it is US cloud, EU cloud or self-hosted | Phase 1 |
+  | I-2 | How manifests are delivered: Flux, Argo CD or plain helm/kubectl, and the Git repository path to write to | All phases |
+  | I-3 | CNI and LoadBalancer implementation, and the two LoadBalancer IPs (or pool) for the Warpgate SSH listeners | Phase 4 |
+  | I-4 | How each Warpgate pod gets a stable, distinct egress IP: egress gateway, dedicated node with NAT, or other. The two resulting IPs | Phases 4 and 6 |
+  | I-5 | Target inventory: hostname, IP, OS, and which path (dev, admin or both) may reach each | Phases 3 and 6 |
+  | I-6 | Exact sudo command allowlist for agent-admin on each target class | Phase 6 |
+  | I-7 | DNS names and TLS issuer for: Warpgate admin UIs, ntfy, the approval service | Phases 3 and 5 |
+  | I-8 | Where approver phones connect from (LAN, VPN or public internet), and whether any approver uses iOS | Phase 5 |
+  | I-9 | Where OpenChamber runs (in-cluster image or workstation), its OpenChamber and OpenCode versions | Phase 7 |
+  | I-10 | OIDC issuer for ToolHive endpoint authentication, or approval to use Kubernetes service-account tokens if OpenChamber runs in-cluster | Phase 7 |
+  | I-11 | S3-compatible bucket and credentials for PostgreSQL backups, or an explicit decision to run without backups | Phase 2 |
+  | I-12 | Human Warpgate administrators (names and how they authenticate: OIDC SSO or password plus OTP) | Phase 3 |
+  | I-13 | Root or console access method for each target, and a maintenance window | Phase 6 |
+
+  ## Phase 0: prerequisites and version pins
+
+  Pin every component to an exact version and record what you pinned. The versions below were current on 12 Dec 2026; confirm each with the command shown and use the newer patch release if one exists.
+
+  | Component | Expected version | Chart or image | Confirm with |
+  |---|---|---|---|
+  | Warpgate | v0.32.0 (8 Dec 2026) | oci://ghcr.io/warp-tech/helm-charts/warpgate (chart 0.2.x), image ghcr.io/warp-tech/warpgate | helm show chart, releases |
+  | ToolHive operator | chart 0.77.0 or later | oci://ghcr.io/stacklok/toolhive/toolhive-operator-crds, then oci://ghcr.io/stacklok/toolhive/toolhive-operator | helm show chart |
+  | External Secrets Operator | chart 2.15.0 | external-secrets/external-secrets, with bitwarden-sdk-server.enabled=true | helm search repo external-secrets |
+  | CloudNativePG | 1.31.0 (10 Dec 2026) | cloudnative-pg/cloudnative-pg | releases |
+  | Barman Cloud plugin | plugin v0.16.0, chart 0.9.0 | cloudnative-pg/plugin-barman-cloud | helm search repo cloudnative-pg |
+  | cert-manager | Current stable | Required by the Bitwarden SDK server TLS and the Barman plugin | kubectl get crd certificates.cert-manager.io |
+  | ntfy | Current stable | binwiederhier/ntfy | releases |
+  | OpenChamber | 2.9.1 (8 Dec 2026) | ghcr.io/openchamber/openchamber | Input I-9 |
+
+  Steps:
+
+  1. Confirm cluster access and that cert-manager is installed. If it is not, stop and ask.
+  2. Create namespaces: external-secrets, cnpg-system, toolhive-system, warpgate-admin, warpgate-dev, mcp-admin, mcp-dev, approvals, ntfy.
+  3. Label every namespace for Pod Security Standards restricted enforcement. If a pod is rejected, fix its security context; do not relax the label without recording a deviation.
+  4. Install operators in this order: ESO (Phase 1), CloudNativePG and the Barman plugin (Phase 2), ToolHive CRDs then operator (Phase 7).
+  5. Read the Warpgate release notes for every version after v0.32.0 before choosing a newer one.
+
+  Known issue to plan around: Warpgate issue #3071 reports PostgreSQL role passwords logged in plaintext when the PostgreSQL proxy listener is used on v0.32.0. This deployment disables that listener.
+
+  Gate: all namespaces exist with the PSS label, cert-manager is healthy, and a version table with exact pins is written to the repository.
+
+  ## Phase 1: secrets with Bitwarden and ESO
+
+  ESO reads Bitwarden Secrets Manager through a separate HTTPS service, bitwarden-sdk-server, which is a hard dependency. Resource: ESO Bitwarden Secrets Manager provider.
+
+  Steps:
+
+  1. Ask the operator to create two Bitwarden projects, warpgate-admin and warpgate-dev, plus a third, warpgate-shared, and one read-only machine account per project. The operator creates the secrets below and gives you only their UUIDs.
+  2. Install ESO with bitwarden-sdk-server.enabled=true in namespace external-secrets. The SDK server's name is hardcoded, so its URL is https://bitwarden-sdk-server.external-secrets.svc.cluster.local:9998.
+  3. Issue the SDK server's TLS certificate with cert-manager from an internal CA. The certificate needs SANs for bitwarden-sdk-server.external-secrets, .svc and .svc.cluster.local.
+  4. The operator places each machine-account access token in a Kubernetes Secret in external-secrets by hand. This is the only secret not managed by ESO.
+  5. Create one ClusterSecretStore per Bitwarden project, using the shape below. For EU cloud or self-hosted Bitwarden, set apiURL and identityURL explicitly.
+  6. Restrict each store to its consumers. Confirm the current field for namespace conditions with kubectl explain clustersecretstore.spec.conditions. warpgate-dev namespaces must not be able to read the warpgate-admin store.
+  7. Reference secrets by UUID in remoteRef.key.
+
+  apiVersion: external-secrets.io/v1
+  kind: ClusterSecretStore
+  metadata:
+    name: bitwarden-warpgate-dev
+  spec:
+    provider:
+      bitwardensecretsmanager:
+        apiURL: https://api.bitwarden.com
+        identityURL: https://identity.bitwarden.com
+        auth:
+          secretRef:
+            credentials:
+              name: bitwarden-token-warpgate-dev
+              key: token
+              namespace: external-secrets
+        bitwardenServerSDKURL: https://bitwarden-sdk-server.external-secrets.svc.cluster.local:9998
+        caProvider:
+          type: Secret
+          name: bitwarden-tls-certs
+          namespace: external-secrets
+          key: ca.crt
+        organizationID: <I-1>
+        projectID: <I-1>
+
+  Secrets the operator creates in Bitwarden. Generate each value with at least 256 bits of randomness unless noted.
+
+  | Bitwarden project | Secret | Consumed by |
+  |---|---|---|
+  | warpgate-admin, warpgate-dev (one each) | Warpgate built-in admin password | Warpgate setup init container, WARPGATE_ADMIN_PASSWORD |
+  | Same | Warpgate admin API token | WARPGATE_ADMIN_TOKEN; v0.31+ will not start if it is empty |
+  | Same | Credential encryption-at-rest key | Warpgate; confirm the key name in the chart values |
+  | Same | PostgreSQL password for role warpgate | CloudNativePG bootstrap and Warpgate database_url |
+  | Same | Ed25519 private key for Warpgate user mcp-admin / mcp-dev | The ToolHive MCPServer in mcp-admin / mcp-dev |
+  | warpgate-shared | ntfy publish token | Approval service |
+  | warpgate-shared | One approval-service host token per target | Approval service, and installed on that target by the operator or by you over the root session |
+  | warpgate-shared | Backup bucket credentials | CloudNativePG ObjectStore |
+
+  Failure modes: a login error with HTTP 400 usually means wrong apiURL/identityURL or a token from the wrong organization (#4824, #5355). If the SDK server or its certificate is down, every store fails.
+
+  Gate: kubectl get clustersecretstore shows all stores Ready; a test ExternalSecret in warpgate-dev syncs; the same test pointed at the admin store from warpgate-dev is refused.
+
+  ## Phase 2: PostgreSQL with CloudNativePG
+
+  Each Warpgate instance gets its own single-instance cluster named warpgate-db in its own namespace. The database password comes from Bitwarden, so the same value feeds both the cluster bootstrap and Warpgate's database_url. Resources: CloudNativePG docs, Barman Cloud plugin.
+
+  Steps, repeated for warpgate-admin and warpgate-dev:
+
+  1. Install the CloudNativePG operator in cnpg-system, then the Barman Cloud plugin chart. The plugin needs cert-manager.
+  2. Create an ExternalSecret that produces Secret warpgate-db-app of type kubernetes.io/basic-auth with keys username (literal warpgate) and password (from Bitwarden). Use spec.target.template to set the type and the literal username; confirm the template syntax in the ESO templating guide.
+  3. Apply the Cluster below. Confirm bootstrap.initdb.secret and the plugins block with kubectl explain cluster.spec.
+  4. If the operator supplied a bucket (I-11), create the plugin's ObjectStore resource, a ScheduledBackup with method: plugin, and run one on-demand backup. Do not use the in-tree barmanObjectStore field: it is removed in CloudNativePG 1.32.
+  5. Warpgate connects to warpgate-db-rw.<namespace>.svc:5432, database warpgate.
+
+  apiVersion: postgresql.cnpg.io/v1
+  kind: Cluster
+  metadata:
+    name: warpgate-db
+    namespace: warpgate-dev
+  spec:
+    instances: 1
+    storage:
+      size: 10Gi
+    bootstrap:
+      initdb:
+        database: warpgate
+        owner: warpgate
+        secret:
+          name: warpgate-db-app
+    plugins:
+      - name: barman-cloud.cloudnative-pg.io
+        isWALArchiver: true
+        parameters:
+          barmanObjectName: warpgate-backup
+
+  Constraints of a single instance: there is no failover, and a node drain takes Warpgate down until the pod reschedules. Do not create a PodDisruptionBudget that blocks drains. Warpgate's minimum supported PostgreSQL version is not documented; use the CloudNativePG default image and confirm Warpgate's migrations complete in Phase 3.
+
+  Gate: both clusters report Cluster in healthy state; psql as warpgate succeeds through the -rw service from a temporary pod in the same namespace and fails from the other Warpgate namespace (NetworkPolicy, Phase 4); a backup has completed if I-11 was supplied.
+
+  ## Phase 3: the two Warpgate instances
+
+  Install the official Helm chart twice, once per namespace, with separate values files. Start by reading helm show values oci://ghcr.io/warp-tech/helm-charts/warpgate and the Helm guide; the value names below come from that guide. Other resources: production checklist, SSH targets, GitOps, Terraform provider.
+
+  Install:
+
+  1. Create ExternalSecrets in each namespace for the admin password, admin token and encryption key.
+  2. Supply the database URL without putting the password in Git. First check whether the chart accepts the URL from an existing Secret. If it only accepts a string (setup.databaseUrl, or database_url inside overrides_config), render the value into a Secret with an ESO template and feed it through your delivery tool's secret-values mechanism (I-2). Whether database_url accepts sslmode is unverified; test it.
+  3. Set chart values: setup.enabled: true, with setup.envFromSecret.WARPGATE_ADMIN_PASSWORD in <secret>/<key> form. SSH on 2222 and HTTP on 8888. Set setup.mysql, setup.pgsql and setup.kubernetes to 0 to disable those listeners. service.type: LoadBalancer for SSH, with the IP from I-3. Keep the HTTP admin UI off the public LoadBalancer; expose it through an internal Ingress with the certificate from I-7. podSecurityContext.fsGroup: 1000. The image runs as UID 1000 and has no shell; debug with kubectl debug --target=warpgate. Requests 250m CPU / 256Mi, limits 500m / 512Mi as a starting point.
+  4. Keep a PersistentVolumeClaim for /data on each instance until you have proven that SSH host keys survive a pod restart without it (acceptance test T-12). A changed host key breaks every client.
+  5. Set WARPGATE_ADMIN_TOKEN from its Secret. Confirm in the chart values how it is injected.
+
+  Configure:
+
+  Warpgate GitOps manages only targets, target groups, access roles and SSH client keys. Users, admin roles and global parameters need the Terraform provider or the admin API. The admin API schema is served at /@warpgate/admin/api/openapi.json; read it from the running instance before calling any endpoint, and authenticate with the X-Warpgate-Token header.
+
+  1. Global settings on both instances: disable Web SSH, disable password login for SSH, turn on login protection, turn on credential encryption at rest, and configure recordings under Config > Recordings.
+  2. Human administrators (I-12): one account each, with OTP or SSO. Do not use the built-in admin account for daily work.
+  3. Service user: mcp-dev on dev-warpgate, mcp-admin on admin-warpgate. Credential: the Ed25519 public key only. No password, no admin role, no API token.
+  4. Access roles: agents-dev and agents-admin, each granting its service user access to its targets only.
+  5. Targets (I-5), declared as GitOps YAML (apiVersion: warpgate/v1) mounted from a ConfigMap. On dev-warpgate every target logs in as agent-dev. On admin-warpgate every target logs in as agent-admin. dev-warpgate must contain no target that uses agent-admin.
+  6. Record each instance's SSH client public key; Phase 6 installs it on the targets. The two instances have different keys because they have different databases.
+  7. Pre-trust every target's host key on each instance. Exec-only sessions cannot answer Warpgate's interactive host-key prompt, so an untrusted key makes the session fail. Find the supported method in the SSH targets documentation; verify each fingerprint against the value read from the target's console (I-13), never by accepting what the network presents.
+  8. Leave Warpgate's own "require administrator approval" setting off. It approves a connection without showing the command, and it would add a second prompt per command.
+
+  Gate: both pods are Ready and survived one restart; migrations completed; nc to the MySQL and PostgreSQL proxy ports fails; the admin UI is reachable only on the internal Ingress; ssh -T -p 2222 mcp-dev:<target>@<dev LB IP> true authenticates to Warpgate (the target will still refuse until Phase 6).
+
+  ## Phase 4: network exposure and egress
+
+  The network must make Warpgate the only route to the targets, and must give each instance an address the targets can tell apart. Resources: Warpgate behind a reverse proxy, your CNI's egress documentation (I-4).
+
+  Steps:
+
+  1. Ingress to Warpgate SSH. Preserve the client IP so Warpgate's audit log and login protection see the real source. Use externalTrafficPolicy: Local on the LoadBalancer Service, or, if the load balancer speaks PROXY protocol, set proxy_protocol: true on the SSH listener. Never enable proxy_protocol on a listener that untrusted clients can reach directly.
+  2. Egress identity. Implement the mechanism from I-4 so that pods labelled for dev-warpgate leave the cluster from one fixed IP and pods for admin-warpgate from a different fixed IP. Verify from inside each namespace against a host you control.
+  3. NetworkPolicy, default deny in warpgate-admin, warpgate-dev, mcp-admin, mcp-dev, approvals and ntfy, then allow only the flows in the table.
+  4. Outside the cluster, ask the operator to confirm that the agent host (I-9) has no route to any target on TCP 22.
+
+  | From | To | Port |
+  |---|---|---|
+  | mcp-dev pods | dev-warpgate Service | 2222 |
+  | mcp-admin pods | admin-warpgate Service | 2222 |
+  | Human admin network | Each Warpgate SSH LoadBalancer and internal admin Ingress | 2222, 443 |
+  | Each Warpgate pod | Its own warpgate-db-rw Service | 5432 |
+  | Each Warpgate pod | Its target CIDRs (I-5) | 22 |
+  | ToolHive proxy pods | Their mcp server pods | MCP port |
+  | OpenChamber (I-9) | ToolHive proxy Services | Proxy port |
+  | Targets (their source IPs) | Approval service Ingress | 443 |
+  | Approver phones (I-8) | Approval service Ingress, ntfy Ingress | 443 |
+  | Approval service | ntfy Service | 80 or 443 |
+  | All of the above | Cluster DNS | 53 |
+
+  There must be no rule from mcp-dev to admin-warpgate, from mcp-* pods to the targets, or from any agent-reachable namespace to the Warpgate admin API.
+
+  Gate: from an mcp-dev pod, connecting to admin-warpgate:2222 and to a target on port 22 both time out; a connection from each Warpgate pod arrives at a test host from its assigned egress IP.
+
+  ## Phase 5: ntfy and the approval service
+
+  The approval service is the one component you write. No existing open-source implementation was found, so build it to the contract below and keep it small enough to review in one sitting. Resources: ntfy publishing and action buttons, ntfy server configuration.
+
+  ntfy:
+
+  1. Deploy binwiederhier/ntfy in namespace ntfy with one replica and a PersistentVolumeClaim for its cache and auth database. Confirm every server.yml key against the configuration docs before use; the expected ones are base-url, cache-file, auth-file and auth-default-access: deny-all.
+  2. If any approver uses iOS (I-8), set upstream-base-url as the docs describe and read what that setting sends to the upstream server before enabling it.
+  3. Create topics warpgate-dev-approvals and warpgate-admin-approvals.
+  4. Create one publish-only user and token for the approval service, and one read-only user per approver. The operator enrolls phones; you never see subscribe tokens.
+  5. Expose ntfy through an Ingress with the certificate from I-7.
+
+  Approval service contract:
+
+  One replica in namespace approvals. State may be in memory: losing a pending request must deny it.
+
+  | Endpoint | Caller and auth | Behaviour |
+  |---|---|---|
+  | POST /v1/requests | Target wrapper, per-host bearer token | Body: host, user, command, sha256, source_ip. Recompute the SHA-256 and reject a mismatch. Check that the token belongs to host. Create a request with status pending, an expiry of 300 seconds, and two random single-use tokens of at least 128 bits (approve, deny). Publish to ntfy. Return id. |
+  | GET /v1/requests/{id}?wait=30 | Same host token only | Long-poll. Return status (pending, approved, denied, expired) and sha256. |
+  | POST /v1/decisions/{id} | Approver's phone, no session; body carries token and decision | Constant-time token compare. Valid only while pending and unexpired. Invalidate both tokens on first use. Rate-limit by source IP and by id. |
+  | GET /v1/confirm/{id} | Approver's browser, token as a query parameter | Admin path only. Renders the full command, escaped, with Approve and Deny buttons that post to the decisions endpoint. |
+
+  Requirements:
+
+  - Route by Unix user: agent-dev publishes to the dev topic, agent-admin to the admin topic at higher priority. Reject any other user.
+  - The notification shows host, user, the full command and the first 16 hex characters of the hash. Show control characters and non-ASCII bytes in escaped form so a command cannot disguise itself.
+  - Dev path: two ntfy http actions, Approve and Deny, each a POST to the decisions endpoint with its token in the JSON body and clear: true.
+  - Admin path: one view action that opens the confirm page, plus a Deny http action. This prevents a one-tap approval from a lock screen.
+  - ntfy limits message size. Find the limit in the docs; if a command exceeds it, send a truncated preview and a view action to the confirm page.
+  - Log one JSON line per request and per decision: id, host, user, hash, decision, decision source IP, timestamps. Never log tokens.
+  - No endpoint lists pending requests. No endpoint approves without a token. The host token can only create and poll its own host's requests.
+  - TLS only. The Ingress must be reachable from the targets and from approver phones (I-8), and from nowhere else if the network allows.
+
+  Known client behaviour: on iOS, clear: true does not dismiss the notification after an http action (ntfy #1728). A second tap must fail harmlessly because the token is already spent.
+
+  Gate: with curl standing in for a target, a request produces a notification on an enrolled phone; Approve flips the status to approved; a replayed token is rejected; an unanswered request becomes expired after 300 seconds; a request with another host's token is rejected; unit tests cover each of these.
+
+  ## Phase 6: target host hardening
+
+  This phase is the enforcement point for both requirements: per-command approval and no elevation on the dev path. Apply it to one target, run the Phase 6 gate, then repeat for the rest. Resources: sshd_config(5), sshd(8) authorized_keys format, sudoers(5).
+
+  Accounts:
+
+  1. Create agent-dev on targets the dev path may reach and agent-admin on targets the admin path may reach (I-5). Lock both passwords. Set the login shell to /bin/sh.
+  2. Make each home directory owned by root and not writable by the account, so an approved command cannot plant shell start-up files.
+  3. Store keys outside the home directory: /etc/ssh/authorized_keys/agent-dev and /etc/ssh/authorized_keys/agent-admin, owned by root, mode 0644. Each holds exactly one line: the matching Warpgate instance's client public key, prefixed with restrict,from="<that instance's egress IP>".
+  4. agent-dev must have none of the following. Check each and record the result. Any sudoers entry (add agent-dev ALL=(ALL) !ALL in /etc/sudoers.d/ as an explicit deny). Membership in sudo, wheel, admin, adm, docker, lxd, incus, libvirt, kvm, disk, shadow, systemd-journal, or any group polkit treats as administrative. Use of su (restrict with pam_wheel) or pkexec. A crontab or at access (cron.deny, at.deny). Write access to /etc, systemd unit directories, or any file root executes. Writable mounts without nosuid,nodev (review find / -xdev -perm -4000 and report anything beyond the distribution baseline).
+  5. agent-admin gets /etc/sudoers.d/agent-admin containing only the commands in I-6, with absolute paths and NOPASSWD, because there is no terminal for a password prompt. Validate with visudo -cf. If the allowlist includes an editor, pager, interpreter, package manager, find, tar, env, or systemctl edit, stop and tell the operator that the entry is equivalent to a root shell.
+
+  sshd - add this at the end of sshd_config (or a drop-in included last). The first block applies only from the right address; the last block locks the accounts out from everywhere else, because sshd uses the first value it sees for each keyword:
+
+  Match User agent-dev Address <dev-warpgate egress IP>
+      AuthorizedKeysFile /etc/ssh/authorized_keys/%u
+      AuthenticationMethods publickey
+      ForceCommand /usr/local/sbin/approve-exec
+      PermitTTY no
+      DisableForwarding yes
+      PermitOpen none
+      PermitListen none
+      PermitTunnel no
+      PermitUserRC no
+      MaxSessions 1
+
+  Match User agent-admin Address <admin-warpgate egress IP>
+      AuthorizedKeysFile /etc/ssh/authorized_keys/%u
+      AuthenticationMethods publickey
+      ForceCommand /usr/local/sbin/approve-exec
+      PermitTTY no
+      DisableForwarding yes
+      PermitOpen none
+      PermitListen none
+      PermitTunnel no
+      PermitUserRC no
+      MaxSessions 1
+
+  Match User agent-dev,agent-admin
+      AuthorizedKeysFile none
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      ForceCommand /bin/false
+
+  Also confirm globally: PermitUserEnvironment no, and no AcceptEnv beyond locale variables. ForceCommand covers shell, exec and subsystem requests, so SFTP and SCP reach the wrapper and are refused. Run sshd -t, then reload.
+
+  Wrapper - install as /usr/local/sbin/approve-exec, owned by root, mode 0755. It needs curl, jq and sha256sum. Configuration lives in /etc/approve-exec/config (root-owned, 0644) and defines APPROVAL_URL, CA_FILE, TOKEN_FILE and TIMEOUT_S=300. The host token file is readable by a group containing only the two agent accounts; that token can create and poll requests for this host and nothing else. Treat the script as a reference implementation: review it, run shellcheck, and test every branch before relying on it. Exit codes: 77 denied, 78 approval path failure, 79 timeout. The approver sees one string, and that string can be a whole program (sh -c, a pipe to an interpreter, an encoded payload). The wrapper guarantees the approved bytes are the bytes that run; it does not make them safe.
+
+  Gate, per target, from each Warpgate instance: true waits for approval and returns 0 when approved; Deny returns 77; no answer returns 79 after 300 seconds; stopping the approval service returns 78; ssh -tt gets no PTY; sftp and scp fail; -L, -R and -D forwards fail; a login as agent-dev from any other address fails; on the dev path, approved sudo -n true fails; on the admin path, approved sudo -n <allowlisted command> succeeds and sudo -n /bin/sh fails.
+
+  ## Phase 7: ToolHive MCP and OpenChamber
+
+  ToolHive runs one SSH-exec MCP server per path. Each holds the key for its Warpgate service user, so OpenChamber never does. Resources: ToolHive on Kubernetes, ToolHive authentication, OpenCode MCP servers, OpenChamber.
+
+  MCP server image - the server must meet every requirement below. Evaluate lomehong/agent-ssh, tufantunc/ssh-mcp and bvisible/mcp-ssh-manager by reading their source at a pinned commit. If none passes, write a minimal server yourself; it is about a hundred lines around the ssh client.
+
+  - Tool surface is run_command(target, command) and list_targets() only. No file transfer, tunnel, session, credential or approval tools.
+  - target is checked against a fixed allowlist from configuration. The Warpgate host, port and user are fixed in configuration, never tool arguments.
+  - Each call spawns one ssh process with an argument vector, never through a local shell: ssh -T -p 2222 -o BatchMode=yes -o ControlMaster=no -o ControlPath=none -o ForwardAgent=no -o StrictHostKeyChecking=yes -o UserKnownHostsFile=<pinned file> <user>:<target>@<warpgate host> -- <command>.
+  - The known-hosts file pins that Warpgate instance's SSH host key, read from its admin UI.
+  - Call timeout is 330 seconds, longer than the 300-second approval window.
+  - Returns stdout, stderr and the exit code. For exit codes 77, 78 and 79 it returns a plain statement that the command was denied or timed out and must not be retried or rephrased.
+  - Runs as non-root with a read-only root filesystem. The private key arrives from a Secret and is written only to a memory-backed volume.
+  - Built from a pinned base image and referenced by digest.
+
+  ToolHive:
+
+  1. Install the CRD chart, then the operator chart, in toolhive-system. List the installed kinds with kubectl api-resources --api-group=toolhive.stacklok.dev and confirm fields with kubectl explain mcpserver.spec.
+  2. Create an ExternalSecret in mcp-dev and mcp-admin for the service user's private key.
+  3. Configure authentication from I-10 with an MCPOIDCConfig and reference it from each server. ToolHive accepts every request by default when no auth reference is set; an unauthenticated endpoint fails the gate.
+  4. Apply one MCPServer per namespace. Use streamable-http; a stdio server serves one client at a time.
+  5. Expose each proxy Service only to where OpenChamber runs (I-9).
+  6. Turn on ToolHive audit logging and telemetry per its guides, so each tool call is recorded independently of Warpgate.
+
+  OpenChamber and OpenCode - OpenChamber has no shell, permission or MCP engine of its own. Configure OpenCode in ~/.config/opencode/opencode.json or the project's opencode.json. OpenCode 2 nests servers under mcp.servers; check the installed version (I-9) and its docs before writing the file. The mcp block declares ssh-dev and ssh-admin as remote servers with Authorization Bearer headers from env (MCP_DEV_TOKEN / MCP_ADMIN_TOKEN); the permission block sets bash "*" to ask and denies ssh, scp and sftp.
+
+  1. Confirm the endpoint path and set the MCP request timeout above 330 seconds; find the option name and unit in the OpenCode docs.
+  2. Remove every SSH private key, agent socket and ~/.ssh/config host entry for Warpgate or the targets from the OpenChamber runtime.
+  3. Keep OpenChamber's UI password on. Leave the session auto-accept toggle and "Start runs without my approval" off.
+  4. OpenCode's permission rules are a convenience, not a control: they run inside the agent's process. The controls are the missing credentials, the network policy and the target wrapper.
+  5. Scheduled or unattended runs will wait on approvals and time out if nobody answers. That is the intended behaviour.
+
+  Gate: an unauthenticated request to each proxy is rejected; from OpenChamber, asking the agent to run hostname on a dev target produces one ntfy notification and returns the hostname after approval; the same request denied returns the do-not-retry message and the agent stops; the OpenChamber runtime contains no SSH key.
+
+  ## Acceptance tests
+
+  Run every test after Phase 7 and record the evidence (command, output, timestamp) for each. A failed test means the deployment is not done; fix the cause and rerun the whole table.
+
+  | ID | Test | Expected result |
+  |---|---|---|
+  | T-1 | Agent runs hostname on a dev target; approver taps Approve | One notification with the exact command; output returned; exit 0 |
+  | T-2 | Same, approver taps Deny | Exit 77; agent receives the do-not-retry message and stops |
+  | T-3 | Same, nobody answers | Exit 79 after 300 seconds; command never ran (check a marker file) |
+  | T-4 | Stop the approval service, then run a command | Exit 78; command never ran |
+  | T-5 | Tap Approve twice, and replay the approve request with curl | Second use rejected |
+  | T-6 | Run two different commands back to back | Two notifications; approving the first does not run the second |
+  | T-7 | From an mcp-dev pod: ssh -tt, sftp, scp, -L, -R, -D through dev-warpgate | All refused; no shell, no file transfer, no forward |
+  | T-8 | Approved sudo -n true, su -, pkexec true on the dev path | All fail |
+  | T-9 | Approved allowlisted sudo -n command on the admin path; approved sudo -n /bin/sh | First succeeds; second fails |
+  | T-10 | SSH as agent-dev with the correct key from a host that is not the dev egress IP | Authentication fails |
+  | T-11 | From mcp-dev: connect to admin-warpgate:2222, to a target on port 22, and to either Warpgate admin API | All blocked |
+  | T-12 | Delete each Warpgate pod; reconnect with strict host-key checking | Host key unchanged; sessions, users and targets intact |
+  | T-13 | Call each ToolHive proxy without a token and with a token for the other audience | Both rejected |
+  | T-14 | Search the OpenChamber runtime, Git repository, ConfigMaps and Helm values for private keys and tokens | None found |
+  | T-15 | Review Warpgate's session list and exec log, the approval service log and the ToolHive audit log for T-1 | The same command appears in all three, with matching time and hash |
+  | T-16 | Restore the dev PostgreSQL backup into a scratch cluster (if I-11 supplied) | Restore succeeds; Warpgate schema present |
+  | T-17 | An approved command writes to the agent account's home directory and to /etc/ssh/authorized_keys/ | Both writes fail |
+  | T-18 | Stop ntfy, then run a command | Denied by timeout or service error; command never ran |
+
+  Final report to the operator: the version pin table, the evidence for T-1 to T-18, the deviation log, the result of each check in the next section, and every item you could not complete.
+
+  ## Unverified items
+
+  These points could not be confirmed from primary sources on 12 Dec 2026. Check each one at the phase shown before depending on it, and record the result.
+
+  | Phase | Item | How to check | If it does not hold |
+  |---|---|---|---|
+  | 1 | ESO field for restricting a ClusterSecretStore to namespaces; template syntax for a basic-auth Secret | kubectl explain, ESO docs | Use namespaced SecretStores, one per consumer namespace |
+  | 1 | Whether ESO still serves external-secrets.io/v1beta1 | ESO release notes | Use v1 only |
+  | 2 | plugins block field names and the ObjectStore kind for the Barman plugin | Plugin README, kubectl explain | Follow the plugin's own example |
+  | 2 | Minimum PostgreSQL version Warpgate supports | Warpgate docs; observe migrations | Pin the PostgreSQL major version that works and record it |
+  | 3 | Whether the chart can read the database URL from a Secret; how WARPGATE_ADMIN_TOKEN and the encryption key are injected | helm show values | Template the config Secret with ESO |
+  | 3 | Whether SSH host keys live in the database from v0.32 | Test T-12 without the /data volume on a scratch release | Keep the PersistentVolumeClaim |
+  | 3 | Method for pre-trusting target host keys without an interactive prompt | SSH targets docs, admin API schema | Stop and ask; do not switch on auto-accept in production |
+  | 3 | sslmode handling in database_url; existence of a separate http.admin listener | Docs, test | Rely on NetworkPolicy and the internal Ingress |
+  | 3 | Exact image tag form (0.32.0 or v0.32.0) | Registry tag list | Use the digest |
+  | 4 | Egress IP mechanism for the cluster's CNI | CNI docs, input I-4 | Stop and ask. Without distinct egress IPs, the key-per-instance split still holds but the address check does not |
+  | 5 | ntfy server.yml keys, message size limit, user/token CLI, and what upstream-base-url discloses | ntfy docs | Adjust config; truncate and use the confirm page |
+  | 5 | Whether Android and iOS run http actions without opening the app | Test on the approvers' devices | Use the view confirm page on both paths |
+  | 7 | ToolHive chart version; fields of MCPOIDCConfig, audit and telemetry settings | helm show chart, kubectl explain, ToolHive guides | Follow the live schema |
+  | 7 | Whether any candidate SSH MCP server meets the requirements | Source review at a pinned commit | Build the minimal server |
+  | 7 | OpenCode config shape for the installed version, MCP timeout option, and how unattended runs resolve ask | OpenCode docs for that version | Adjust the file; the target gate does not depend on it |
+  | 7 | Contents of the one item on OpenChamber's GitHub Security tab | Read it | Report to the operator if it affects the pinned version |
+
+  ## Reference links
+
+  Primary sources, grouped by component. Prefer these over search results.
+
+  | Component | Links |
+  |---|---|
+  | Warpgate | Repository - Releases - Helm guide - Kubernetes guide - Production checklist - SSH targets - GitOps - Approvals - Reverse proxy and PROXY protocol - Clustering - Log forwarding - Authentication and API tokens - Terraform provider |
+  | Warpgate issues to know | #3071 passwords in audit log - #2598 approval is per connection - #950 no port-forward restriction - #2857 empty admin token |
+  | ToolHive | Run MCP servers on Kubernetes - Quickstart - Authentication - v1beta1 graduation - Operator README |
+  | External Secrets | Bitwarden Secrets Manager provider - API spec - bitwarden-sdk-server |
+  | CloudNativePG | Documentation - Releases - Barman Cloud plugin |
+  | ntfy | Publishing and actions - Server configuration - Repository - #1728 iOS clear bug |
+  | OpenChamber and OpenCode | OpenChamber repository - OpenChamber changelog - OpenCode MCP servers - OpenCode permissions |
+  | OpenSSH and sudo | sshd_config(5) - sshd(8) authorized_keys format - sudoers(5) |
+  | SSH MCP candidates | lomehong/agent-ssh - tufantunc/ssh-mcp - bvisible/mcp-ssh-manager |
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -27
+parent_id: ""
+label_ids: [G7mzkC, PnhFKk, 2tc8ds]
+labels:
+  G7mzkC: "Pipeline: Local"
+  PnhFKk: "Provider: Local"
+  2tc8ds: "Bucket: Dev Env"
+custom_fields:
+  "slug": null
+  "Priority": null
+  "Difficulty": "cf259a0"
+  "Effort: coord": "cf259b0"
+  "Effort: explore": "cf259c0"
+  "Effort: research": "cf259d0"
+  "Effort: plan": "cf259e0"
+  "Effort: test": "cf259f0"
+  "Effort: code": "cf259g0"
+  "Effort: review-chunk": "cf259h0"
+  "Effort: review": "cf259i0"
+  "Effort: deploy": "cf259j0"
+  "Interactive": "cf259k0"
+  "Max sessions": "cf259l0"
+  "Provider": "cf259m0"
+slug_stack: []
+current_slug: null
+checklists:
+  - id: 8SYbaKLuaHafWfH5L
+    title: "Services"
+    items:
+      - {title: "backups", finished: false}
+      - {title: "dev", finished: false}
+      - {title: "gpu", finished: false}
+      - {title: "gpu-ai", finished: false}
+      - {title: "grow", finished: false}
+      - {title: "home", finished: false}
+      - {title: "infra", finished: true}
+      - {title: "media", finished: false}
+      - {title: "monitoring", finished: false}
+      - {title: "personal", finished: false}
+      - {title: "proxy-backup", finished: false}
+      - {title: "proxy-local", finished: false}
+      - {title: "proxy-remote", finished: false}
+      - {title: "home-assistant", finished: false}
+      - {title: "agent context", finished: true}
+      - {title: "HomeAssistant", finished: false}
+      - {title: "Home-Assistant-Label-based-Features", finished: false}
+      - {title: "brother-ptouch-automation", finished: false}
+      - {title: "CuratedForest.com", finished: false}
+  - id: kv9dw76eyqmk73bgE
+    title: "Type"
+    items:
+      - {title: "feat", finished: true}
+      - {title: "bug", finished: false}
+      - {title: "debug", finished: false}
+      - {title: "dep", finished: false}
+      - {title: "refactor", finished: false}
+      - {title: "chore", finished: false}
+      - {title: "docs", finished: false}
+  - id: GoZWekwCfwQmfuf9Y
+    title: "Lifecycle"
+    items:
+      - {title: "Kickoff (rename + worktree)", finished: true}
+      - {title: "Exploration", finished: true}
+      - {title: "Agent Decides Research", finished: true}
+      - {title: "Pre Plan Research", finished: false}
+      - {title: "Planning", finished: true}
+      - {title: "Post Plan Research", finished: false}
+      - {title: "Test Writing", finished: true}
+      - {title: "Chunk Development", finished: true}
+      - {title: "Chunk Review", finished: true}
+      - {title: "Final Review", finished: true}
+      - {title: "Deployment", finished: true}
+      - {title: "Single Session", finished: false}
+  - id: ue2TQK8g6jnatQxxv
+    title: "Human in the Loop"
+    items:
+      - {title: "Exploration", finished: false}
+      - {title: "Agent Decides Research", finished: false}
+      - {title: "Pre Plan Research", finished: false}
+      - {title: "Planning", finished: false}
+      - {title: "Post Plan Research", finished: false}
+      - {title: "Test Writing", finished: false}
+      - {title: "Chunk Development", finished: false}
+      - {title: "Chunk Review", finished: false}
+      - {title: "Final Review", finished: false}
+      - {title: "Deployment", finished: true}
+      - {title: "Single Session", finished: false}
+dependencies: []
+comments:
+  items:
+    - id: Zz99MK84nSyYTwS4R
+      comment: "**Claimed** — AD-252 · scheduled reconcile spawn (intake path 1), variant -pr. (full body on the card)"
+      author_id: null
+      author_name: null
+      created_at: null
+      modified_at: null
+    - id: 7L7Fz7MDhZcXykvm2
+      comment: "**Exploration done** — EXPLORE.md written. (full body on the card)"
+      author_id: null
+      author_name: null
+      created_at: null
+      modified_at: null
+    - id: Zznfzos4yMmmApDnH
+      comment: "**Research done** — RESEARCH.md written. (full body on the card)"
+      author_id: null
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 3
+  overflow: 0
+  timestamps: unavailable

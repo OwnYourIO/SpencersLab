@@ -1,0 +1,71 @@
+{{- /*
+Belt for one proxy seat — a belt, never the boundary. The boundary is the
+Keycloak client credential this pod alone holds plus ToolHive's audience
+check; this policy adds that only the agent runtime can complete a handshake
+here, and that the pod reaches exactly {cluster DNS, its own ToolHive proxy
+pod, a 443 ceiling for the Keycloak issuer}.
+
+The egress set is the whole statement (AC6): no leg opens the peer path's
+proxy pod — the seat never names it (a test grades exactly that), no leg
+reaches a Warpgate listener, the Kubernetes API or anything else. The 443
+leg is ports-only because a NetworkPolicy cannot name a hostname
+(charts/warpgate/templates/netpol-warpgate.yaml documents the same shape
+for the same reason); the DNS leg is ports-only for the coupling reason
+this chart's approvals role records.
+
+Enforcement is unproven on this cluster (Flannel + embedded kube-router,
+the repo's own record); leg O-3 owns the break test. Same caveat as every
+netpol in this ticket.
+*/ -}}
+{{- $ids := $.Values.bitwardenIds | default dict }}
+{{- $leg := index $ids "client" | default (index $ids (printf "%s-client" $.Values.appName)) }}
+{{- if and (not $.Values.tokenProxy.initialInstall) $leg (ne $leg "OVERRIDE_VIA_CUSTOM_VALUES") }}
+{{- $name := index $.Values "app-template" "global" "nameOverride" }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $.Values.appName }}
+  namespace: {{ $.Values.namespace }}
+  labels:
+    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # The in-cluster OpenChamber runtime, identified by the labels the live
+    # read of gpu shows on its pod (Coder 2.40.2, namespace `default`,
+    # 2026-12-17) — the same from-legs C11's netpols carry. One rule, one
+    # port: the seat's.
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: coder-workspace
+              com.coder.resource: "true"
+              com.coder.user.username: {{ .Values.tokenProxy.netpol.callerUsername }}
+      ports:
+        - protocol: TCP
+          port: {{ int $.Values.tokenProxy.port }}
+  egress:
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mcpserver
+              toolhive-name: {{ .Values.tokenProxy.netpol.toolhiveName }}
+      ports:
+        - protocol: TCP
+          port: 8080
+    - ports:
+        - protocol: TCP
+          port: 443
+{{- end }}

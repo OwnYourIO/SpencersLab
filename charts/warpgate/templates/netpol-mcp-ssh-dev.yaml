@@ -1,0 +1,92 @@
+{{- /*
+C25 gate: the tokenProxy role renders this only at the dev proxy seat —
+`tokenProxy.port` is the seat word (set by the seat blocks, absent at chart
+default, so a bare render stays inert) and `appName` is the seat identity the
+ApplicationSet injects (charts/warpgate/values.yaml: "The seat's identity is
+appName").
+*/ -}}
+{{- if and $.Values.tokenProxy.port (eq ($.Values.appName | default "") "warpgate-token-proxy-dev") }}
+# AD-252 C11 — the dev path's key-holding pod, policed.
+#
+# This is the belt, never the boundary, and the reason is structural: a
+# NetworkPolicy selects PODS by label and can never express "only a caller
+# holding an `ssh-dev` audience token". That test is the Keycloak audience
+# check (MCPOIDCConfig `warpgate-keycloak`, C17) plus this server's
+# `oidc.audience`, so the identity boundary is
+# hivetools.mcpOidcConfigs.warpgate-keycloak plus this server's `oidc.audience`, and
+# what this object can do is bound the damage of whatever else is running in
+# `default` underneath it — exactly the posture
+# services/infra/prod/templates/netpol-mcp-global-forgejo.yaml states for its own
+# tier. kube-router's policy agent on Flannel is unproven on gpu (leg O-3 owns
+# the enforcement check), so an inert policy costs nothing here and a real one
+# closes a hole the fleet has never policed.
+#
+# Which pod this selects, and why it is not the pair the fleet's other MCP policy
+# uses (both sets read live on 2026-12-17): the operator runs two pods per
+# server. `app.kubernetes.io/name=mcpserver` + `toolhive-name` is the PROXY pod,
+# the one that verifies the token and therefore the one that must stay open to
+# callers. The MCP container — this server's key, and the only thing that dials
+# Warpgate — runs in the StatefulSet pod, labelled `app=mcp-ssh-dev` +
+# `toolhive-name=mcp-ssh-dev` and NOT `app.kubernetes.io/name`. Selecting the
+# proxy here would police the wrong pod twice over: the egress set below would
+# name a bastion the proxy never contacts, and the pod that holds the key would
+# sit reachable from every pod in `default` on 8080, which is a way to run
+# commands through the mounted key without ever presenting a token.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mcp-ssh-dev
+  # The deployed word is `default` (D-J): the MCP server pods run there.
+  namespace: {{ $.Values.namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: mcp-ssh-dev
+      toolhive-name: mcp-ssh-dev
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Its own proxy pod, and nothing else: the proxy is the only legitimate
+    # front door because the proxy is where the audience is checked. Same
+    # namespace, so no namespaceSelector — and deliberately the peer server's
+    # proxy cannot satisfy `toolhive-name: mcp-ssh-dev`.
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mcpserver
+              toolhive-name: mcp-ssh-dev
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    # Cluster DNS. The listener is dialed by Service name, so a pod that cannot
+    # resolve it cannot reach it either; the destination is left unnamed here for
+    # the reason charts/warpgate records — naming kube-system's CoreDNS pods
+    # couples this policy to another chart's label set.
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # The dev bastion's SSH listener pod set, on the dev port and nowhere else.
+    # `gpu-warpgate-dev` is the release name behind the pod labels
+    # (charts/base's appset names releases `<serviceName>-<appName>`), and the
+    # `-ssh` Service's endpoints are exactly these pods, which is why the rule
+    # names pods and not a Service — a NetworkPolicy cannot select a Service.
+    # No target CIDR appears in this object: the runbook's Phase 4 row that
+    # wants "no route from the agent host to a target on 22" is carried by the
+    # absence of any such rule, and by credential absence on the runtime (D-12).
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: warpgate-dev
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: warpgate
+              app.kubernetes.io/instance: gpu-warpgate-dev
+      ports:
+        - protocol: TCP
+          port: 2223
+
+{{- end }}

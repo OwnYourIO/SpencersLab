@@ -1,0 +1,33 @@
+{{- /*
+C14 — the one Service the render names (AC3): `openbao` in namespace
+`openbao` on 8200, the literal address C18 writes into both Warpgate
+backends (https://openbao.openbao.svc:8200).
+
+The parent owns it because the upstream chart cannot render exactly one:
+with `server.service.enabled: true` it renders the main Service AND the
+headless `-internal` twin (plus active/standby in HA mode), and with
+`enabled: false` it renders none. The selector keys on the labels the
+StatefulSet pods carry independent of the release name (`app.kubernetes.io/
+name` comes from the subchart's chart name, `component: server` is the
+chart's own pod label), so the address holds under both the direct render
+and the gpu-openbao release.
+*/ -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: openbao
+  namespace: {{ $.Values.namespace }}
+  labels:
+    app.kubernetes.io/name: openbao
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  type: ClusterIP
+  publishNotReadyAddresses: true
+  ports:
+    - name: https
+      port: 8200
+      targetPort: 8200
+      appProtocol: https
+  selector:
+    app.kubernetes.io/name: openbao
+    component: server

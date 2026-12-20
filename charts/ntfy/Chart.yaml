@@ -1,0 +1,15 @@
+apiVersion: v2
+name: ntfy
+description: Self-hosted ntfy — the notification leg of the Warpgate approval path
+version: 2026.12.1
+appVersion: "2.38.4"
+dependencies:
+# The repo app-template idiom (skills/helm-chart-creation ANTI-HYBRID): one dep,
+# which bundles the common library internally and renders only the Deployment and
+# Service. The ConfigMap, PVC, NetworkPolicy and the default-namespace ExternalName
+# alias are parent-side templates below templates/, because each one needs
+# chart-root context the subchart cannot reach (`.Values.namespace`, the resolved
+# host, the explicit server.yml key set).
+- name: app-template
+  version: 5.4.0
+  repository: https://bjw-s-labs.github.io/helm-charts/

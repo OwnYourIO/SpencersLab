@@ -1,0 +1,46 @@
+apiVersion: v2
+name: warpgate
+description: The AD-252 Warpgate gate as ONE chart — the bastion wrapper around
+  the official Warpgate OCI chart (two seats, warpgate-admin/warpgate-dev) plus
+  the scaffold, approvals and token-proxy roles folded in (C24). One Helm
+  release renders one role — each of the six Applications enables exactly one
+  via `warpgateInstance.enabled` (the dependency condition),
+  `scaffold.enabled`, `approvals.enabled` or the app-template
+  `controllers.<name>.enabled` words.
+version: 2026.12.1
+# The app this wrapper ships, and the image tag values.yaml pins (without the `v`
+# prefix the release tag carries: `v0.32.0` 404s on GHCR, `0.32.0` resolves).
+# The dependency's own Chart.yaml still says appVersion 0.31.0 while its
+# published tag is 0.3.0, so the version this chart means is stated here and
+# pinned below the dependency, not inherited from it.
+appVersion: "0.32.0"
+dependencies:
+# NOTE: oci:// dependency — renovate's helm managers cannot track OCI registries,
+# so this version moves by hand against the GHCR tag ledger (the same note
+# charts/forgejo/Chart.yaml:8 carries for the same reason). ArgoCD 3.1 resolves
+# OCI deps natively and the registry is public/anonymous.
+#
+# Deliberately NOT the repo's app-template idiom for the BASTION workload: the
+# upstream chart owns the workload (its deployment.yaml hardcodes the container
+# command and its _helpers.tpl own the setup/init-container contract), so a
+# second renderer here would fight it. Wrapper charts that consume an upstream
+# product exist as charts/erp-next (HTTP dep) and charts/forgejo +
+# charts/hivetools (OCI deps). The app-template dep below serves the OTHER
+# roles only (approvals, token-proxy) — a two-dependency pairing no other
+# chart in this repo carries (DECISIONS D-S, owner-confirmed A-Q22).
+- name: warpgate
+  version: 0.3.0
+  repository: oci://ghcr.io/warp-tech/helm-charts
+  # The bastion role's switch (C24): an approvals, scaffold or proxy seat must
+  # not render a bastion. Same owner-precedented shape as
+  # charts/home-assistant/Chart.yaml:13. The bastion seats turn it on; every
+  # other seat leaves the chart default (false) and renders no dependency.
+  condition: warpgateInstance.enabled
+# The repo app-template idiom (skills/helm-chart-creation ANTI-HYBRID) for
+# the two app-template roles: one dep, which bundles the common library
+# internally. 5.4.0 per A-Q21 (the merged chart inherits C23's pin through the
+# vendored tarball). The scaffold role renders no workload at all and rides
+# this dep as the roster shape every charts/ member carries.
+- name: app-template
+  version: 5.4.0
+  repository: https://bjw-s-labs.github.io/helm-charts/

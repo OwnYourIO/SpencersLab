@@ -1,0 +1,82 @@
+{{- /*
+C25 gate: the tokenProxy role renders this only at the dev proxy seat —
+`tokenProxy.port` is the seat word (set by the seat blocks, absent at chart
+default, so a bare render stays inert) and `appName` is the seat identity the
+ApplicationSet injects (charts/warpgate/values.yaml: "The seat's identity is
+appName").
+*/ -}}
+{{- if and $.Values.tokenProxy.port (eq ($.Values.appName | default "") "warpgate-token-proxy-dev") }}
+# AD-252 C17 — the dev path's front door, policed (retargeted from the
+# 2026-12-18 addendum: the dialer of the ToolHive proxy is now the C16
+# token-proxy pod, not the Coder workspace pod).
+#
+# The pod with the token check. Its peer policy (netpol-mcp-ssh-dev.yaml) covers
+# the MCP container that holds the key; this one covers who may reach the
+# server at all. It is the belt again, not the boundary — a NetworkPolicy
+# matches pod labels and never a credential, so the identity rule lives in the
+# Keycloak audience + Cedar role check the proxy performs, and what this object
+# adds is that only this path's token-proxy can even complete a handshake here.
+# The workspace no longer dials this pod: it dials its own token-proxy seat,
+# which C16's netpol governs (that seat's chart carries the named
+# `com.coder.user.username` from-legs; the workspace leg is gone from here
+# because this policy no longer legitimately carries it).
+#
+# No `kube-system` leg, unlike services/infra/prod/templates/
+# netpol-mcp-global-forgejo.yaml: that policy carries one because the write tier
+# it guards is published on the shared ingress and Traefik forwards to it from
+# that namespace. Both warpgate servers are `noIngress: true`, so there is no
+# route for a proxy to serve and an ingress leg for the Traefik plane would
+# only widen the door for a caller that has none.
+#
+# Egress is now policed, and only because it must be: the proxy fetches the
+# Keycloak JWKS document to verify tokens, so the policy carries a DNS leg and
+# a ports-only 443 ceiling for the issuer — the shape
+# charts/warpgate/templates/netpol-warpgate.yaml documents (a NetworkPolicy
+# cannot name a hostname, so 443 is a ceiling, not an allow-list of one). The
+# C11 egress-absent posture does not survive: with the audience-bound tokens
+# gone, a wrong egress guess here would 401 every request, so the legs are the
+# minimum the JWKS fetch needs and nothing more. The Kubernetes-API-server
+# egress leg C11 declined to write stays unwritten — the pod no longer fetches
+# the cluster's OIDC documents at all.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mcp-ssh-dev-proxy
+  # The deployed word is `default` (D-J): the ToolHive proxy pods run there.
+  namespace: {{ $.Values.namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcpserver
+      toolhive-name: mcp-ssh-dev
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # This path's token-proxy pod, and nothing else: the only pod that holds
+    # the openchamber-dev client credential and therefore the only caller
+    # whose requests carry a verifiable ssh-dev-audience token. The instance
+    # label is what keeps the peer path's proxy pod (same nameOverride,
+    # different release) out; bjw-s stamps `app.kubernetes.io/instance` with
+    # the release name (charts/base names releases `<serviceName>-<appName>`).
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: warpgate-token-proxy
+              app.kubernetes.io/instance: gpu-warpgate-token-proxy-dev
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    # Cluster DNS — the issuer is resolved by name before 443 is reached.
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # The JWKS ceiling for the issuer (login.spencerslab.com, private IP —
+    # the reason the OIDC config carries jwksAllowPrivateIP: true).
+    - ports:
+        - protocol: TCP
+          port: 443
+{{- end }}

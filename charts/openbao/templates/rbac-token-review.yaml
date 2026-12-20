@@ -1,0 +1,45 @@
+{{- /*
+C14 — the minimum RBAC the Kubernetes auth method needs, and nothing else.
+
+A ClusterRole/ClusterRoleBinding is unavoidable here: TokenReview is a
+cluster-scoped API (authentication.k8s.io/tokenreviews), so the grant cannot
+be namespaced. What bounds the grant is NOT this object — it is the `bound_*`
+fields of C15's auth roles (bound_service_account_names +
+bound_service_account_namespaces per role), which decide WHICH identities may
+log in and what each may do once in. This object only lets the server ASK the
+API server to review a token, and it may read service accounts to resolve the
+review subject — read-only, one verb each, no secrets verb anywhere (the
+classic over-grant is `get` on secrets, and its absence is graded).
+*/ -}}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: openbao-token-review
+  labels:
+    app.kubernetes.io/name: openbao
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  rules:
+    - apiGroups: ["authentication.k8s.io"]
+      resources: ["tokenreviews"]
+      verbs: ["create"]
+    - apiGroups: [""]
+      resources: ["serviceaccounts"]
+      verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: openbao-token-review
+  labels:
+    app.kubernetes.io/name: openbao
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  roleRef:
+    apiGroup: rbac.authorization.k8s.io
+    kind: ClusterRole
+    name: openbao-token-review
+  subjects:
+    - kind: ServiceAccount
+      name: openbao
+      namespace: {{ $.Values.namespace }}

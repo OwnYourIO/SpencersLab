@@ -1,0 +1,35 @@
+{{- if .Values.warpgateInstance.enabled }}
+{{- /*
+C18 (addendum Phase 4 step 1): the OpenBao listener CA, as a ConfigMap this
+chart can mount where a trust mechanism can read it. PUBLIC certificate
+material — the CA's certificate, never its key — so Git and a ConfigMap are
+its right home (the same law as the client-key exports).
+
+Gated like C10's export legs: it renders only while secretBackend.enabled,
+and templates/guard-warpgate.yaml fails the render on enabled-with-empty-
+caPem, so an enabled render always carries a real PEM and a disabled render
+carries nothing at all (AC2: the shipped state stays inert).
+
+The mount itself is a deploy-window act, not a chart default: Warpgate
+0.32.0 was verified (2026-12-18) to give its Vault/OpenBao client no
+private-CA trust surface at all — the HTTP connector hardcodes the OS root
+store, vaultrs' VAULT_CACERT/VAULT_CAPATH are explicitly ignored, and
+tls_skip_verify is the only switch (forbidden) — so there is no path for a
+mount to point at yet. When the trust surface exists (or the owner's Plan B
+— a public-CA certificate for the OpenBao API — lands), the same seat edit
+that fills caPem adds the mount through the upstream chart's own
+`volumes`/`volume_mounts` values; see leg O-13.
+*/ -}}
+{{- if and .Values.secretBackend.enabled (not (empty (.Values.secretBackend.caPem | default ""))) }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openbao-ca
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: warpgate
+    app.kubernetes.io/instance: {{ .Release.Name }}
+data:
+  ca.pem: |
+    {{- .Values.secretBackend.caPem | nindent 4 }}
+{{- end }}{{- end }}

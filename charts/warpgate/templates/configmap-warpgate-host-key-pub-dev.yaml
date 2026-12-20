@@ -1,0 +1,44 @@
+{{- /*
+C25 gate: the tokenProxy role renders this only at the dev proxy seat —
+`tokenProxy.port` is the seat word (set by the seat blocks, absent at chart
+default, so a bare render stays inert) and `appName` is the seat identity the
+ApplicationSet injects (charts/warpgate/values.yaml: "The seat's identity is
+appName").
+*/ -}}
+{{- if and $.Values.tokenProxy.port (eq ($.Values.appName | default "") "warpgate-token-proxy-dev") }}
+# AD-252 C11 — the dev bastion's SSH host key, in the namespace that mounts it.
+#
+# C10 publishes this same line as the ConfigMap `warpgate-host-key-pub` in the
+# `warpgate-dev` namespace. Volumes cannot reach across namespaces, and the MCP
+# pod runs in `default`, so this is the `default`-namespace copy of the one
+# value leg O-7 copies out of the instance's admin UI. The copy is read from
+# THIS seat's `seed.exports.hostPublicKey` (the chart's seed-export leg — the
+# same key the bastion seat fills for its seed Job): the move into the chart
+# put the reader on the proxy seat's values root, which never receives the
+# bastion seat's block, so O-7's fill must land on both seats — one value,
+# two fills, a structural consequence of the move (D-U). Filling nothing
+# leaves this object empty, and an ssh client with an empty known_hosts file
+# refuses the host it was told to pin — every command fails, nothing silently
+# trusts the network.
+#
+# The key name `known_hosts` is C10's contract, so the mounted file reads
+# /run/secrets/warpgate-known-hosts/known_hosts, which is what the server entry
+# names as KNOWN_HOSTS_PATH. It is public key material: a ConfigMap is its right
+# home and no secret is involved.
+#
+# The line has to be written for the address this pod dials and its port:
+# `[gpu-warpgate-dev-ssh.warpgate-dev.svc.cluster.local]:2223 ssh-ed25519
+# <base64>`. ssh matches a UserKnownHostsFile entry against the host string it
+# was given, with a non-standard port in brackets, so a line copied with the
+# node address, or without the `:2223`, fails the connection rather than
+# falling back to trust.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: warpgate-host-key-pub-dev
+  # The deployed word is `default` (D-J): the MCP pods mount this in their own
+  # namespace.
+  namespace: {{ $.Values.namespace }}
+data:
+  known_hosts: '{{ $.Values.seed.exports.hostPublicKey }}'
+{{- end }}

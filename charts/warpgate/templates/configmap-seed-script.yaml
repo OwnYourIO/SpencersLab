@@ -1,0 +1,1228 @@
+{{- if .Values.warpgateInstance.enabled }}
+{{- /*
+C10 — the seed script the PostSync Job (templates/job-seed.yaml) runs, plus the
+one input too large and too key-shaped to live inside it.
+
+`warpgate-seed-script` holds the program; `warpgate-seed-inputs` holds the
+host-key roster it submits. The roster is a mounted file rather than a line
+inside the program because a filled-in RSA host key is a kilobyte of base64, and
+a key-shaped literal in the program is exactly what
+charts/warpgate/tests/test_seed_job.py::test_no_secret_in_script_or_render looks
+for. Everything else the script needs is small, identity-bearing and safer read
+from the program's own plan block, so Helm renders it there.
+
+WHAT THE SCRIPT IS ALLOWED TO CALL. Every endpoint below was read out of the
+pinned build's own source (v0.32.0) before it was written down, and the script
+re-reads the live `/@warpgate/admin/api/openapi.json` at run time and refuses to
+call a path that instance does not expose. That is plan hard rule 2 ("never
+invent a field, endpoint or flag") made executable: an upgrade that moves an
+endpoint fails this Job instead of silently seeding half a bastion. The path set,
+each with the file it came from, is in the C10 Review notes.
+
+WHY THE PHASES ARE SEPARATE. Each section reads, then plans, then applies, and
+the planning is pure functions over already-read state — so a session can drive
+the planner against a stub transport and prove a second run creates nothing
+(AC3). The one ordering that is not free: the global lockdown (`password_login_mode`,
+`web_clients_enabled`, `ssh_host_key_verification: AutoReject`) is applied LAST,
+after the accounts, the targets and the pre-trusted host keys are in. Flipping
+those switches on first would leave an instance that refuses the very connections
+the remaining steps exist to make work, and AutoReject before the known-hosts
+roster is loaded would strand every target mid-run.
+
+WHAT IT NEVER DOES. It never sends a password credential (owner answer 11 made
+the human account SSO-only). It never reads, writes or references the built-in
+administrator account — and the product's own `guard_user_mutation` refuses a
+mutation of a user who outranks the caller, so the built-in account is unreachable
+from here twice over. It never prints a token, a private key or a submitted key
+blob. And it never accepts a host key it was not handed out of band.
+*/ -}}
+{{- if .Values.seed.enabled }}
+{{- $seed := .Values.seed }}
+{{- $sb := .Values.secretBackend | default dict }}
+{{- $wanted := list }}
+{{- range $t := (.Values.gitops.targets | default list) }}
+{{- $wanted = append $wanted (dict "name" $t.name "host" $t.host "login" $t.login) }}
+{{- end }}
+{{- $plan := dict
+      "serviceUser" $seed.serviceUser
+      "accessRole" $seed.accessRole
+      "humanAdmin" $seed.humanAdmin
+      "ssoProviderName" .Values.warpgate.configInputs.ssoProviderName
+      "knownHostsFile" "/seed/inputs/known-hosts.json"
+      "desiredStateFile" "/seed/desired/gitops.yaml"
+      "serviceUserKeyFile" (printf "/seed/key/%s" $seed.serviceUserKey.secretKey)
+      "exports" $seed.exports
+      "wantedTargets" $wanted
+      "readyTimeoutSeconds" (int $seed.readyTimeoutSeconds)
+      "requestTimeoutSeconds" (int $seed.requestTimeoutSeconds)
+      "allowedSourceRanges" ($seed.serviceUserAllowedSourceRanges | default list)
+      "secretBackend" (dict
+        "enabled" (ternary "true" "false" ($sb.enabled | default false))
+        "name" ($sb.name | default "")
+        "address" ($sb.address | default "")
+        "role" ($sb.role | default "")
+        "allowedPaths" ($sb.allowedPaths | default list)
+        "caPemFilled" (ternary "true" "false" (not (empty ($sb.caPem | default "")))))
+}}
+{{- $transport := dict
+      "service" .Release.Name
+      "namespace" .Values.namespace
+      "port" (int .Values.warpgate.service.ports.http)
+      "sni" .Values.warpgate.configInputs.externalHost
+}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: warpgate-seed-inputs
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: warpgate
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: seed
+data:
+  # The target host keys to pre-trust, as the JSON list the Job submits one entry
+  # at a time. Public key material, so it is readable like any other ConfigMap;
+  # what must never appear in here is anything accepted off the network rather
+  # than read off the target's console (I-13).
+  known-hosts.json: |
+    {{ $seed.knownHosts | default list | toJson }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: warpgate-seed-script
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: warpgate
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: seed
+data:
+  seed.py: |
+    #!/usr/bin/env python3
+    """Configure a freshly installed Warpgate instance from GitOps (AD-252 C10).
+
+    Runs once as the chart's ArgoCD PostSync Job, against the instance's own
+    ClusterIP Service. The credential it presents is the endpoint-scoped user API
+    token the operator mints (leg O-4), read from the environment; it is never
+    written to a file and never printed. Warpgate's env-var admin token is not
+    reachable through the official chart at all, which is why this token is the
+    replacement (deviation D-2) and why no call here runs as a built-in account.
+
+    Exit 0 means the instance is configured. Anything else means it is not, which
+    is the entire point of a PostSync hook: a red sync is the visible signal, and
+    the chart leaves a failed Job in place so its log can be read.
+    """
+
+    from __future__ import annotations
+
+    import http.client
+    import json
+    import os
+    import re
+    import shutil
+    import socket
+    import ssl
+    import subprocess
+    import sys
+    import tempfile
+    import time
+    import urllib.parse
+
+    # Rendered by Helm from this chart's values. The files it names are mounted by
+    # templates/job-seed.yaml; nothing about the instance is guessed here.
+    PLAN = {{ $plan | toJson }}
+    TRANSPORT = {{ $transport | toJson }}
+
+    # The admin API is mounted at /@warpgate/admin/api (warpgate-admin/src/lib.rs
+    # `.server(...)`, and warpgate-core/src/cluster.rs builds peer URLs the same
+    # way). Every path below spells it out instead of concatenating it, so one
+    # grep shows the complete call surface of this Job.
+
+    # The header the admin API authenticates with. The live schema spells it
+    # X-Warpgate-Token (warpgate-admin/src/api/admin_scheme.rs, the
+    # TokenSecurityScheme key name); HTTP field names are case-insensitive per
+    # RFC 9110 section 5.1 and poem resolves them case-insensitively, so this
+    # keeps the plan's spelling and verifies that spelling against the running
+    # schema before the first authenticated call.
+    TOKEN_HEADER = "x-warpgate-token"
+
+    # Each line cites the v0.32.0 source that documents the path and its
+    # permission, because plan hard rule 2 forbids inventing an endpoint and the
+    # runbook tells the reader to trust the running schema over any prose. The
+    # mount prefix is warpgate-admin/src/lib.rs:15; the schema this list is
+    # checked against at run time is warpgate-admin/src/lib.rs:27.
+    ENDPOINTS = {
+        # parameters.rs:495 (get) / :522 (put), AdminPermission GitopsManage or ConfigEdit
+        "settings": ("GET", "/@warpgate/admin/api/parameters"),
+        "settings_write": ("PUT", "/@warpgate/admin/api/parameters"),
+        # users.rs:58 (list, `search` filter) / :82 (create, UsersCreate)
+        "users": ("GET", "/@warpgate/admin/api/users"),
+        "user_create": ("POST", "/@warpgate/admin/api/users"),
+        # public_key_credentials.rs:114 (list) / :138 (create), UsersEdit
+        "public_keys": ("GET", "/@warpgate/admin/api/users/{user_id}/credentials/public-keys"),
+        "public_key_create": ("POST", "/@warpgate/admin/api/users/{user_id}/credentials/public-keys"),
+        # roles.rs:37 (list, `search` filter); roles are created by GitOps, never here
+        "roles": ("GET", "/@warpgate/admin/api/roles"),
+        # users.rs:703 (list) / :731 (grant, AccessRolesAssign, idempotent grant)
+        "user_roles": ("GET", "/@warpgate/admin/api/users/{user_id}/roles"),
+        "user_role_grant": ("POST", "/@warpgate/admin/api/users/{user_id}/roles/{role_id}"),
+        # targets.rs:50 (list). Read only: targets are GitOps-owned, and creating
+        # one here would be an unmanaged row the next sync reports as a collision.
+        "targets": ("GET", "/@warpgate/admin/api/targets"),
+        # gitops.rs:148, GitopsManage; the body is SyncGitopsRequest {yaml, force_prune}
+        "gitops_sync": ("POST", "/@warpgate/admin/api/gitops/sync"),
+        # known_hosts_list.rs:73 (list) / :42 (add), ConfigEdit
+        "known_hosts": ("GET", "/@warpgate/admin/api/ssh/known-hosts"),
+        "known_host_add": ("POST", "/@warpgate/admin/api/ssh/known-hosts"),
+        # ssh_keys.rs:158 — the instance's own SSH CLIENT keys, public halves included
+        "client_keys": ("GET", "/@warpgate/admin/api/ssh/own-keys"),
+        # sso_credentials.rs:89 (list) / :113 (create), UsersEdit
+        "sso_credentials": ("GET", "/@warpgate/admin/api/users/{user_id}/credentials/sso"),
+        "sso_credential_create": ("POST", "/@warpgate/admin/api/users/{user_id}/credentials/sso"),
+        # admin_roles.rs:147 (list; any administrator)
+        "admin_roles": ("GET", "/@warpgate/admin/api/admin-roles"),
+        # users.rs:840 (list) / :865 (grant, AdminRolesManage, AlreadyExists on a re-grant)
+        "user_admin_roles": ("GET", "/@warpgate/admin/api/users/{user_id}/admin-roles"),
+        "user_admin_role_grant": ("POST", "/@warpgate/admin/api/users/{user_id}/admin-roles/{role_id}"),
+        # C18 — secret_backends.rs (read 2026-12-18): GET (list, ConfigEdit)
+        # and POST (create, ConfigEdit); POST answers 201 on create and 409
+        # on a duplicate name, so the GET-first read below is the idempotency
+        # and the 409 is a race this Job tolerates, never a retry loop.
+        "secret_backends": ("GET", "/@warpgate/admin/api/secret-backends"),
+        "secret_backend_create": ("POST", "/@warpgate/admin/api/secret-backends"),
+        # C18 — users.rs:253 (update, UsersEdit). The body REPLACES the row,
+        # so a partial update must resend the user's other fields verbatim.
+        "user_update": ("PUT", "/@warpgate/admin/api/users/{user_id}"),
+    }
+
+    # Global settings, the runbook's Phase 3.1 list, in the field names the pinned
+    # build's own update body uses (warpgate-admin/src/api/parameters.rs,
+    # ParameterUpdate):
+    #
+    #   web_clients_enabled False    "disable Web SSH".
+    #   password_login_mode Disabled  "disable password login for SSH". The enum in
+    #                                 warpgate-db-entities/src/Parameters.rs says
+    #                                 Disabled is "not offered and rejected by the
+    #                                 server"; Minimized only hides the form.
+    #   login_protection_enabled True "turn on login protection".
+    #   recordings_enable True        "configure recordings": the stored half of the
+    #                                 same setting C09 already passes as
+    #                                 --record-sessions at unattended-setup. The
+    #                                 storage stays at its Disk default, which is
+    #                                 the instance's /data volume.
+    #   ssh_host_key_verification AutoReject  not in the runbook's list, and it is
+    #                                 what makes its step 7 real. The product
+    #                                 default Prompt would leave an exec session
+    #                                 waiting for a human who is not there,
+    #                                 AutoAccept trusts the network, and only
+    #                                 AutoReject refuses an unknown key.
+    #
+    # Credential encryption at rest is deliberately absent: it is not an admin-API
+    # setting. It is the WARPGATE_ENCRYPTION_KEY environment variable
+    # (warpgate-common/src/encryption.rs), which C09 already mounts on the main
+    # container from this instance's Secret, and this Job has no key to set.
+    #
+    # Warpgate's own "require administrator approval" stays OFF, per target
+    # (Target.require_approval) and globally. It approves a connection without
+    # showing the command, so switching it on would put a second prompt on a path
+    # that already has one (runbook Phase 3.8). Do not "fix" that from here.
+    SETTINGS = {
+        "web_clients_enabled": False,
+        "password_login_mode": "Disabled",
+        "login_protection_enabled": True,
+        "recordings_enable": True,
+        "ssh_host_key_verification": "AutoReject",
+    }
+
+    # POST /gitops/sync answers 200 with a summary even when the plan did not
+    # apply, so only these two statuses mean the desired state is in. Anything
+    # else — Failed, needs_force, or a value this build invented — fails the run.
+    # warpgate-db-entities/src/ProviderSync.rs.
+    SYNC_OK = ("applied", "unchanged")
+
+    PLACEHOLDER_RE = re.compile(r"^\s*<\s*PLACEHOLDER", re.I)
+    ALGO_NAME_RE = re.compile(r"^(?:ssh-[a-z0-9\-]+|ecdsa-sha2-nistp\d{3}|sk-[a-z0-9\-]+)$")
+    # A GitOps Target document, matched as a whole line so a TargetGroup cannot
+    # satisfy it — which matters because this is the check that decides whether
+    # the bastion has any targets to configure at all.
+    TARGET_DOC_RE = re.compile(r"^kind:[ \t]*Target[ \t]*$", re.M)
+
+
+    class FatalError(Exception):
+        """Stop now: the instance is not configured and nothing later is safe."""
+
+
+    class ShapeError(FatalError):
+        """The payload is not the shape the pinned schema documents."""
+
+
+    def log(message: str) -> None:
+        print(_clean(message), flush=True)
+
+
+    def fail(message: str) -> None:
+        raise FatalError(message)
+
+
+    # --- value hygiene ------------------------------------------------------------
+
+
+    _REDACT: list[str] = []
+
+
+    def _clean(text: object) -> str:
+        """The single writer of every line this Job can produce."""
+        out = str(text)
+        for secret in _REDACT:
+            out = out.replace(secret, "[redacted]")
+        return re.sub(r"x-warpgate-token[\"']?\s*[:=]\s*[\"']?\S+",
+                      "x-warpgate-token: [redacted]", out, flags=re.I)
+
+
+    def is_unset(value: object) -> bool:
+        """The states that mean "the operator has not filled this in".
+
+        Both spellings count: the empty value the chart ships for a row nothing
+        may guess at, and the runbook's angle-bracket form a later edit may use
+        in its place.
+        """
+        if value is None:
+            return True
+        text = str(value).strip()
+        return text == "" or bool(PLACEHOLDER_RE.match(text))
+
+
+    def note_missing(label: str, leg: str, blockers: list[str]) -> None:
+        log(f"BLOCKED {label}: {leg}")
+        blockers.append(f"{label} — {leg}")
+
+
+    # --- transport ----------------------------------------------------------------
+
+
+    class _VerifiedConnection(http.client.HTTPSConnection):
+        """TLS to the in-cluster Service, verified against the public host name.
+
+        The certificate the instance serves is the one C06 issued for
+        `external_host` (C09 wires tls_cert_secret to it), and a cluster DNS name
+        is not on it. So the socket goes to the Service and the identity being
+        checked is the public host: verification stays completely on, with no
+        skip-verify flag anywhere in this file.
+        """
+
+        def __init__(self, host: str, port: int, context: ssl.SSLContext,
+                     sni: str, timeout: float) -> None:
+            super().__init__(host, port, context=context, timeout=timeout)
+            self._sni = sni
+
+        def connect(self) -> None:
+            sock = socket.create_connection((self.host, self.port), self.timeout)
+            self.sock = self._context.wrap_socket(sock, server_hostname=self._sni)
+
+
+    class AdminApi:
+        """The few HTTP verbs the admin API needs, with strict result shapes."""
+
+        def __init__(self, base_url: str, token: str, timeout: int, sni: str = "") -> None:
+            parsed = urllib.parse.urlsplit(base_url.rstrip("/"))
+            if parsed.scheme not in ("http", "https") or not parsed.hostname:
+                raise FatalError(f"the admin API base URL is unusable: {parsed.scheme!r} host")
+            self._scheme = parsed.scheme
+            self._host = parsed.hostname
+            self._port = parsed.port or (443 if parsed.scheme == "https" else 80)
+            self._root = parsed.path.rstrip("/")
+            # What the certificate is checked against. In-cluster that is the
+            # public host the certificate was issued for, not the Service name.
+            self._sni = sni or parsed.hostname
+            self._token = token
+            self._timeout = timeout
+
+        def _connection(self) -> http.client.HTTPConnection:
+            if self._scheme == "https":
+                return _VerifiedConnection(self._host, self._port,
+                                           ssl.create_default_context(),
+                                           self._sni, self._timeout)
+            return http.client.HTTPConnection(self._host, self._port, timeout=self._timeout)
+
+        def call(self, method: str, path: str, body: dict | None = None,
+                 params: dict | None = None, expect: tuple[int, ...] = (200,)):
+            """One call. A 404 reads back as None (absent); a 403 stops the run,
+            and any other answer off the documented success path fails naming the
+            endpoint. Nothing here retries: the sync re-fires the Job."""
+            target = path + ("?" + urllib.parse.urlencode(params) if params else "")
+            headers = {"Accept": "application/json", TOKEN_HEADER: self._token}
+            payload = None
+            if body is not None:
+                payload = json.dumps(body).encode()
+                headers["Content-Type"] = "application/json"
+            conn = self._connection()
+            try:
+                conn.request(method, self._root + target, body=payload, headers=headers)
+                response = conn.getresponse()
+                status, raw = response.status, response.read()
+            except (http.client.HTTPException, ssl.SSLError, OSError) as exc:
+                raise FatalError(f"{method} {path} did not answer: {exc}") from exc
+            finally:
+                conn.close()
+
+            if status == 403:
+                raise FatalError(
+                    f"{method} {path} answered 403: the scoped API token is not allowed "
+                    "here. Leg O-4 mints it with the permissions this Job needs and "
+                    "lists these paths under http.user_api_token_allowed_endpoints; a "
+                    "refusal is not something a retry can fix."
+                )
+            if status == 404 and method == "GET":
+                # Absent is a legitimate answer to a read, and the planner turns it
+                # into "create". On a write it is not: a 404 there means the object
+                # the path named is gone, and reporting success would be a lie.
+                return None
+            if status == 404 or status not in expect:
+                raise FatalError(f"{method} {path} answered {status}: {_snippet(raw)}")
+            return _json_or_none(raw, f"{method} {path}")
+
+        def get_list(self, key: str, params: dict | None = None) -> list:
+            """A read whose documented shape is an array. Anything else is a shape
+            failure, not a miss: guessing here is how a bastion ends up half
+            configured and reporting itself healthy."""
+            method, path = ENDPOINTS[key]
+            payload = self.call(method, path, params=params)
+            if payload is None:
+                return []
+            if not isinstance(payload, list):
+                raise ShapeError(f"GET {path} returned {type(payload).__name__}, not the "
+                                 "list its schema documents; refusing to plan against "
+                                 "an unreadable instance state")
+            return payload
+
+        def wait_until_answering(self, deadline_seconds: int) -> None:
+            """Wait for the listener to speak HTTP at all, then stop waiting.
+
+            The pod comes up through the chart's setup init containers, and the
+            main process applies its database migrations before it binds its
+            listeners (warpgate-core/src/db/mod.rs:118 `connect_to_db_and_migrate`),
+            so a PostSync Job can legitimately meet a refused connection for the
+            first minute. Any HTTP status counts as answering, including
+            401/403/404, because the question is whether the process is up. The
+            wait is bounded and its expiry is fatal.
+            """
+            method, path = ENDPOINTS["settings"]
+            started = time.monotonic()
+            last = "no attempt yet"
+            while time.monotonic() - started < deadline_seconds:
+                try:
+                    status, raw = self._probe(method, path)
+                except (http.client.HTTPException, ssl.SSLError, OSError) as exc:
+                    last = f"{type(exc).__name__}: {exc}"
+                    time.sleep(5)
+                    continue
+                log(f"instance answering (HTTP {status})")
+                return
+            fail(f"the admin API never answered within {deadline_seconds}s; last error: {last}")
+
+        def _probe(self, method: str, path: str):
+            conn = self._connection()
+            try:
+                conn.request(method, self._root + path,
+                             headers={"Accept": "application/json", TOKEN_HEADER: self._token})
+                response = conn.getresponse()
+                return response.status, response.read()
+            finally:
+                conn.close()
+
+        def check_schema(self) -> None:
+            """Read the running instance's own API shape before calling it.
+
+            The runbook's Phase 3 instruction made executable: the served
+            document is the authority on paths, and its security schemes are the
+            authority on the header name. A needed path that is not there is
+            fatal. A document this token cannot read is reported and the run
+            goes on, because every call that document would have pre-authorised
+            fails loudly on its own if the shape has moved.
+            """
+            try:
+                status, raw = self._probe("GET", "/@warpgate/admin/api/openapi.json")
+            except (http.client.HTTPException, ssl.SSLError, OSError) as exc:
+                log(f"openapi.json did not answer ({type(exc).__name__}); proceeding on "
+                    "the pinned shape and letting each call answer for itself")
+                return
+            if status != 200:
+                log(f"openapi.json answered {status}; proceeding on the pinned shape "
+                    "and letting each call answer for itself")
+                return
+            spec = _json_or_none(raw, "openapi.json")
+            if not isinstance(spec, dict):
+                log("openapi.json is not a JSON object; proceeding on the pinned shape")
+                return
+            served = {_normalise(p) for p in (spec.get("paths") or {})}
+            missing = [f"{method} {path}" for method, path in ENDPOINTS.values()
+                       if _normalise(path) not in served]
+            if missing:
+                fail("this instance does not expose endpoints this Job needs, so it "
+                     "would be seeding against a schema it does not have: "
+                     + "; ".join(missing))
+            schemes = (spec.get("components") or {}).get("securitySchemes") or {}
+            for scheme in schemes.values():
+                api_key = (scheme or {}).get("apiKey") or {}
+                name = api_key.get("name")
+                if api_key.get("in") == "header" and name and name.lower() != TOKEN_HEADER:
+                    fail(f"the running schema authenticates with the header {name!r}, "
+                         f"not {TOKEN_HEADER!r}; refusing to send a token anywhere else")
+            log(f"schema verified: {len(served)} paths, header {TOKEN_HEADER}")
+
+
+    def _normalise(path: str) -> str:
+        """Fold path parameters so a concrete call matches a schema template."""
+        return re.sub(r"\{[^}]+\}", "{}", path).lower()
+
+
+    def _snippet(raw: bytes) -> str:
+        text = raw.decode("utf-8", "replace") if raw else ""
+        return _clean(text[:300]) or "no body"
+
+
+    def _json_or_none(raw: bytes, where: str):
+        if not raw:
+            return None
+        try:
+            return json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise ShapeError(f"the response from {where} was not JSON: {exc}") from exc
+
+
+    def derive_base_url() -> tuple[str, str]:
+        """WARPGATE_API_URL is the test override; in-cluster it is derived.
+
+        The override wins whole, so a session can point this exact script at a
+        stub transport. In-cluster the address is this release's own ClusterIP
+        Service and the verified identity is the public host its certificate
+        carries, both rendered by the chart from the same seat that built the
+        Service.
+        """
+        override = os.environ.get("WARPGATE_API_URL", "").strip()
+        if override:
+            return override, ""
+        sni = str(TRANSPORT["sni"])
+        if is_unset(sni):
+            raise FatalError("the instance's external host is not configured, so the "
+                             "admin API certificate has nothing to verify against")
+        host = f"{TRANSPORT['service']}.{TRANSPORT['namespace']}.svc.cluster.local"
+        return f"https://{host}:{int(TRANSPORT['port'])}", sni
+
+
+    def connect() -> AdminApi:
+        token = os.environ.get("WARPGATE_API_TOKEN", "")
+        if not token:
+            raise FatalError(
+                "WARPGATE_API_TOKEN is empty. Leg O-4 mints the endpoint-scoped token, "
+                "leg O-1 places it in this instance's Bitwarden project, and "
+                "templates/secret-warpgate.yaml publishes it into warpgate-secret. This "
+                "Job never falls back to a built-in account, so without it there is "
+                "nothing to seed with."
+            )
+        base, sni = derive_base_url()
+        return AdminApi(base, token, int(PLAN["requestTimeoutSeconds"]), sni)
+
+
+    # --- ssh-keygen helpers -------------------------------------------------------
+
+
+    def _run_keygen(args: list[str], env: dict | None, what: str) -> str:
+        try:
+            proc = subprocess.run(["ssh-keygen", *args], capture_output=True, text=True,
+                                  timeout=30, check=False, env=env)
+        except (OSError, subprocess.SubprocessError) as exc:
+            fail(f"ssh-keygen could not run to {what}: {exc}")
+        if proc.returncode != 0:
+            # ssh-keygen names the file and the parse error; it never echoes a key.
+            detail = (proc.stderr or proc.stdout).strip().splitlines()
+            fail(f"ssh-keygen failed to {what}: {detail[:1]}")
+        return proc.stdout
+
+
+    def fingerprint(key_type: str, key_base64: str, scratch: str) -> str:
+        """The SHA256 fingerprint of a public key blob.
+
+        The image is C04's precisely because it carries the OpenSSH tools. This is
+        what proves a submitted blob parses before it is POSTed, and a fingerprint
+        is the only form of a key this Job is allowed to print.
+        """
+        path = os.path.join(scratch, "candidate.pub")
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(f"{key_type} {key_base64}\n")
+        words = _run_keygen(["-l", "-f", path], None, "fingerprint a host key").split()
+        os.unlink(path)
+        return words[1] if len(words) > 1 else "unknown"
+
+
+    def derive_public_key(private_key_file: str, scratch: str) -> str:
+        """The public half of the service user's keypair, as one OpenSSH line.
+
+        So no human copies a key from a terminal into an admin UI, and the
+        credential handed to Warpgate cannot disagree with the private key C11
+        mounts for the agent path.
+
+        The key is copied into `scratch` at mode 0600 first, because OpenSSH
+        refuses a private key its owner shares with anyone else and a Secret
+        volume a non-root pod can read is group-readable by construction
+        (kubelet owns the file; `fsGroup` is what makes it readable at all). The
+        scratch is the Job's memory-backed emptyDir, so the copy is the same kind
+        of storage the mount already was, and C04's SSH client runs the same
+        copy-to-tmpfs shape for the same reason.
+        """
+        if not os.access(private_key_file, os.R_OK):
+            raise FatalError(
+                f"the mounted service user key at {private_key_file} is not readable by "
+                f"uid {os.getuid()}: the Job mounts it at mode 0440 with the pod's "
+                "fsGroup, so a mismatch here is a pod-security change, not a secret problem"
+            )
+        copy = os.path.join(scratch, "id_for_derivation")
+        with open(private_key_file, "rb") as handle:
+            material = handle.read()
+        # The one place this Job holds the private half in memory. Registering it
+        # with the redactor is what makes "no key material in a log line" a property
+        # of the program rather than of the care taken in each message.
+        _REDACT.append(material.decode("utf-8", "ignore"))
+        fd = os.open(copy, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        try:
+            os.write(fd, material)
+        finally:
+            os.close(fd)
+        try:
+            home = os.path.join(scratch, "home")
+            os.makedirs(home, exist_ok=True)
+            line = _run_keygen(["-y", "-f", copy], dict(os.environ, HOME=home),
+                               "derive the service user public key from the key leg O-1 "
+                               "minted for this instance").strip()
+        finally:
+            os.unlink(copy)
+        if len(line.split()) < 2:
+            fail("ssh-keygen -y did not produce an OpenSSH public key line")
+        return line
+
+
+    # --- shared reads -------------------------------------------------------------
+
+
+    def find_by_name(items: list, field: str, name: str) -> dict | None:
+        for item in items:
+            if isinstance(item, dict) and item.get(field) == name:
+                return item
+        return None
+
+
+    def read_user(api: AdminApi, username: str) -> dict | None:
+        """Users are addressed by UUID, so a name is a list lookup."""
+        users = api.get_list("users", params={"search": username})
+        return find_by_name(users, "username", username)
+
+
+    def read_role(api: AdminApi, name: str) -> dict | None:
+        roles = api.get_list("roles", params={"search": name})
+        return find_by_name(roles, "name", name)
+
+
+    def _get_template_list(api: AdminApi, key: str, user_id: str) -> list:
+        """A read whose documented path carries a user id.
+
+        The schema documents each of these as an array, so a payload that is not
+        one is a shape failure rather than an empty result.
+        """
+        method, path = ENDPOINTS[key]
+        payload = api.call(method, path.format(user_id=user_id))
+        if payload is None:
+            return []
+        if not isinstance(payload, list):
+            raise ShapeError(f"GET {path} returned {type(payload).__name__}, not the "
+                             "list its schema documents")
+        return payload
+
+
+    def create_user(api: AdminApi, username: str, description: str) -> dict:
+        created = api.call("POST", ENDPOINTS["user_create"][1],
+                           body={"username": username, "description": description},
+                           expect=(200, 201))
+        if not isinstance(created, dict) or "id" not in created:
+            raise ShapeError("POST /users did not answer with the user it created")
+        return created
+
+
+    # --- step 1: the service user and its only credential -------------------------
+
+
+    def plan_public_key(held: list, wanted_key: str) -> bool:
+        """Pure: does this user still need the key attached?
+
+        True means attach it. A second run finds the same OpenSSH line already
+        among the user's credentials and returns False, which is the whole of the
+        idempotency claim for this step — and the only write in this section is a
+        public-key credential: the endpoint table has no password, OTP,
+        certificate or API-token path at all, so the runbook's "the Ed25519
+        public key only" is a property of what this file can call.
+        """
+        return not any(isinstance(e, dict) and e.get("openssh_public_key") == wanted_key
+                       for e in held)
+
+
+    def seed_service_user(api: AdminApi, scratch: str, blockers: list[str]) -> None:
+        """Phase 3 step 3: mcp-dev / mcp-admin, the public key and nothing else."""
+        name = PLAN["serviceUser"]
+        if is_unset(name):
+            raise FatalError("seed.serviceUser is not set, so there is no agent "
+                             "identity for this instance to have")
+        user = read_user(api, name)
+        if user is None:
+            log(f"service user: creating {name}")
+            user = create_user(api, name, "Agent path service user (AD-252)")
+        else:
+            log(f"service user: {name} already exists")
+
+        key_file = PLAN["serviceUserKeyFile"]
+        if not os.path.isfile(key_file):
+            note_missing(
+                f"no public key attached to {name}",
+                "leg O-1 has not minted this instance's service user keypair, so "
+                f"nothing is mounted at {key_file}; the agent path cannot authenticate "
+                "until it exists, and no password is created as a substitute",
+                blockers,
+            )
+            return
+
+        wanted = derive_public_key(key_file, scratch)
+        if not plan_public_key(_get_template_list(api, "public_keys", user["id"]), wanted):
+            log(f"service user: {name} already holds this key")
+            return
+        log(f"service user: attaching the derived key to {name}")
+        api.call("POST", ENDPOINTS["public_key_create"][1].format(user_id=user["id"]),
+                 body={"label": "GitOps (AD-252)", "openssh_public_key": wanted},
+                 expect=(200, 201))
+
+
+    # --- step 2: the desired state, through GitOps --------------------------------
+
+
+    def read_desired_state() -> str:
+        path = PLAN["desiredStateFile"]
+        try:
+            with open(path, encoding="utf-8") as handle:
+                text = handle.read()
+        except OSError as exc:
+            raise FatalError(
+                f"the GitOps desired state is not mounted at {path}: {exc}. "
+                "templates/configmap-warpgate-gitops.yaml is its only source, and "
+                "syncing nothing would leave this bastion with whatever targets it "
+                "happened to already have."
+            ) from exc
+        if not TARGET_DOC_RE.search(text):
+            raise FatalError(f"{path} declares no Target document; refusing to submit "
+                             "an empty desired state over a bastion that is meant to "
+                             "have targets")
+        return text
+
+
+    def plan_sync(yaml_text: str, targets: list, wanted: list[dict]) -> tuple[bool, str]:
+        """Pure: does the instance hold exactly the targets GitOps declares?
+
+        A sync is a write, so the decision to run one comes only from reads. A
+        missing name, or a target whose host or login has drifted from Git, means
+        this instance is not the state in the repository.
+        """
+        if not TARGET_DOC_RE.search(yaml_text):
+            return False, "the desired state declares no targets"
+        for want in wanted:
+            if is_unset(want.get("host")) or is_unset(want.get("login")):
+                # The chart ships the inventory as operator input I-5, so an
+                # unfilled host is the normal state of a fresh clone. Creating the
+                # target anyway would give the bastion a target whose address is a
+                # sentence about being a placeholder, and the first session against
+                # it would fail at name resolution rather than here.
+                raise FatalError(
+                    f"target {want.get('name')!r} has no address or login yet "
+                    f"(host={want.get('host')!r} login={want.get('login')!r}). Fill the "
+                    "inventory in services/gpu/prod/values.yaml (I-5, and leg O-3 "
+                    "confirms the CIDRs); syncing it as it stands would create a target "
+                    "that cannot be reached and hide the missing input inside Warpgate's "
+                    "database."
+                )
+        held = {t.get("name"): t for t in targets if isinstance(t, dict)}
+        for want in wanted:
+            got = held.get(want["name"])
+            if got is None:
+                return True, f"target {want['name']} is missing"
+            options = got.get("ssh")
+            if not isinstance(options, dict):
+                raise ShapeError(f"GET /targets returned target {want['name']} without "
+                                 "its ssh options")
+            if options.get("host") != want["host"] or options.get("username") != want["login"]:
+                return True, f"target {want['name']} has drifted from Git"
+            if got.get("require_approval"):
+                return True, f"target {want['name']} asks for administrator approval"
+        return False, "every target in Git is present and unchanged"
+
+
+    def sync_desired_state(api: AdminApi) -> None:
+        """Phase 3 step 5: submit the state C09's ConfigMap renders.
+
+        The local-directory source the runbook describes is not reachable: the
+        official chart exposes no volume knob for it, and which source Warpgate
+        reads is itself a database-resident setting, so a mounted file would need
+        an admin-API write anyway. Deviation D-2, accepted by owner answer 4.
+        """
+        yaml_text = read_desired_state()
+        targets = api.get_list("targets")
+        needed, reason = plan_sync(yaml_text, targets, PLAN["wantedTargets"])
+        if not needed:
+            log(f"gitops: no sync needed ({reason})")
+            return
+        log(f"gitops: syncing ({reason})")
+        summary = api.call("POST", ENDPOINTS["gitops_sync"][1],
+                           body={"yaml": yaml_text, "force_prune": False})
+        if not isinstance(summary, dict):
+            raise ShapeError("POST /gitops/sync answered without a sync summary")
+        outcome = str(summary.get("status", "")).lower()
+        if outcome not in SYNC_OK:
+            # A collision in particular means a name in Git already exists as an
+            # unmanaged row. C09 renders no adopt_existing on purpose, so this is
+            # the operator seeing that row rather than the Job overwriting it.
+            fail(f"gitops sync did not apply: status={outcome} "
+                 f"needs_force={summary.get('needs_force')} "
+                 f"stats={json.dumps(summary.get('stats'))} error={summary.get('error')}")
+        log(f"gitops: sync {outcome}")
+
+
+    # --- step 3: the access role and its assignment -------------------------------
+
+
+    def plan_assignment(held: list, role_id: str) -> bool:
+        """Pure: is this role already granted to this user?
+
+        The assignment endpoint itself is idempotent server-side
+        (`idempotent_grant`); the read is what keeps a second run from issuing a
+        write at all.
+        """
+        for item in held:
+            if not isinstance(item, dict):
+                continue
+            if item.get("id") == role_id or (item.get("role") or {}).get("id") == role_id:
+                return False
+        return True
+
+
+    def grant_access_role(api: AdminApi) -> None:
+        """Phase 3 step 4: hand the service user the role that reaches its targets.
+
+        The role OBJECT is not created here. It is one of the documents in the
+        GitOps desired state, so creating it through POST /roles would hand the
+        next sync an unmanaged row of the same name, which GitOps reports as a
+        collision.
+        """
+        user = read_user(api, PLAN["serviceUser"])
+        if user is None:
+            fail(f"service user {PLAN['serviceUser']} is gone after being seeded")
+        role = read_role(api, PLAN["accessRole"])
+        if role is None:
+            fail(f"access role {PLAN['accessRole']} does not exist after the sync; the "
+                 "desired state declares it, so a sync that reported success without "
+                 "creating it is not something this Job can paper over")
+        held = _get_template_list(api, "user_roles", user["id"])
+        if not plan_assignment(held, role["id"]):
+            log(f"access role: {PLAN['serviceUser']} already has {PLAN['accessRole']}")
+            return
+        log(f"access role: granting {PLAN['accessRole']} to {PLAN['serviceUser']}")
+        api.call("POST", ENDPOINTS["user_role_grant"][1].format(user_id=user["id"],
+                                                                role_id=role["id"]),
+                 body={}, expect=(200, 201, 409))
+
+
+    # --- step 4: the human administrator, by SSO only -----------------------------
+
+
+    def plan_sso_credential(held: list, provider: str, subject: str) -> bool:
+        """Pure: is this subject already linked to this provider?"""
+        for item in held:
+            if isinstance(item, dict) and item.get("subject") == subject \
+                    and item.get("provider") == provider:
+                return False
+        return True
+
+
+    def seed_human_admin(api: AdminApi, blockers: list[str]) -> None:
+        """Phase 3 step 2 and owner answer 11.
+
+        The only credential written here is the SSO one, matched on the provider's
+        stable subject claim, because C09 sets `match_by: subject`: an unverified
+        or reassigned email must never invent or reach a different account. The
+        person is then given the built-in administrator ROLE
+        (warpgate-core/src/consts.rs, `warpgate:admin`), which is what makes them
+        an administrator without the built-in ACCOUNT ever being used for daily
+        work — and the product's own `guard_user_mutation` refuses a mutation of
+        any user who outranks the caller, so that account is unreachable from here
+        as well as uninteresting to this Job.
+        """
+        admin = PLAN["humanAdmin"]
+        username, subject = admin.get("username"), admin.get("subject")
+        if is_unset(username) or is_unset(subject):
+            note_missing(
+                "human administrator not seeded",
+                f"leg O-4 has not registered the Keycloak client for "
+                f"{PLAN['ssoProviderName']!r} or reported the subject of the account "
+                "that person logs in as, so seed.humanAdmin is still empty; there is "
+                "no SSO identity to link yet and no password is created as a substitute",
+                blockers,
+            )
+            return
+
+        user = read_user(api, str(username))
+        if user is None:
+            log(f"human admin: creating {username}")
+            user = create_user(api, str(username), "Human administrator (SSO)")
+        else:
+            log(f"human admin: {username} already exists")
+
+        provider = str(PLAN["ssoProviderName"])
+        held = _get_template_list(api, "sso_credentials", user["id"])
+        if not plan_sso_credential(held, provider, str(subject)):
+            log(f"human admin: {username} is already linked to {provider}")
+        else:
+            body: dict = {"provider": provider, "subject": str(subject)}
+            if not is_unset(admin.get("email")):
+                body["email"] = str(admin["email"])
+            log(f"human admin: linking {username} to provider {provider} by subject")
+            api.call("POST", ENDPOINTS["sso_credential_create"][1].format(user_id=user["id"]),
+                     body=body, expect=(200, 201))
+
+        role_name = admin.get("adminRole")
+        if is_unset(role_name):
+            note_missing("no administrator role to grant",
+                         "seed.humanAdmin.adminRole is empty", blockers)
+            return
+        role = find_by_name(api.get_list("admin_roles"), "name", str(role_name))
+        if role is None:
+            fail(f"the administrator role {role_name} is not one of this instance's "
+                 "admin roles, so the human account would be left without the access "
+                 "the runbook asks for")
+        granted = _get_template_list(api, "user_admin_roles", user["id"])
+        if not plan_assignment(granted, role["id"]):
+            log(f"human admin: {username} already holds {role_name}")
+            return
+        log(f"human admin: granting the {role_name} role to {username}")
+        api.call("POST", ENDPOINTS["user_admin_role_grant"][1].format(user_id=user["id"],
+                                                                     role_id=role["id"]),
+                 expect=(200, 201, 409))
+
+
+    # --- step 5: pre-trust the targets --------------------------------------------
+
+
+    def read_known_hosts() -> list:
+        """The console-verified roster (I-13), from its mounted file.
+
+        An absent file is an empty roster; whether that is fatal depends on
+        whether this instance has any targets to trust, which is the caller's
+        question.
+        """
+        path = PLAN["knownHostsFile"]
+        try:
+            with open(path, encoding="utf-8") as handle:
+                entries = json.load(handle)
+        except FileNotFoundError:
+            return []
+        except ValueError as exc:
+            raise FatalError(f"{path} is not valid JSON: {exc}") from exc
+        if not isinstance(entries, list):
+            raise ShapeError(f"{path} must hold a JSON list, not {type(entries).__name__}")
+        return entries
+
+
+    def plan_known_hosts(entries: list, held: list) -> tuple[list, list[str]]:
+        """Pure: one write per entry the instance does not already trust.
+
+        The second value is the list of entries that are still placeholders: an
+        entry the operator has not filled is a blocker, never a POST of nothing.
+        """
+        trusted = {(e.get("host"), e.get("port"), e.get("key_type"))
+                   for e in held if isinstance(e, dict)}
+        wanted, unset = [], []
+        for entry in entries:
+            if not isinstance(entry, dict):
+                raise ShapeError("a seed.knownHosts entry is not an object")
+            host, key_type, key_base64 = (entry.get("host"), entry.get("key_type"),
+                                          entry.get("key_base64"))
+            port = entry.get("port", 22)
+            if is_unset(host) or is_unset(key_type) or is_unset(key_base64):
+                unset.append(f"known-host entry {host!r} is still a placeholder "
+                             "(I-13 console-verified key material is missing)")
+                continue
+            if not isinstance(port, int) or not 1 <= port <= 65535:
+                raise FatalError(f"{host} declares an out-of-range port: {port!r}")
+            if not ALGO_NAME_RE.match(str(key_type)):
+                raise FatalError(f"{host}:{port} declares a key_type that is not an "
+                                 f"OpenSSH algorithm name: {key_type!r}")
+            if (host, port, key_type) in trusted:
+                continue
+            wanted.append({"host": host, "port": port, "key_type": str(key_type),
+                           "key_base64": str(key_base64)})
+        return wanted, unset
+
+
+    def seed_known_hosts(api: AdminApi, scratch: str, blockers: list[str]) -> None:
+        """Phase 3 step 7: exec sessions cannot answer a host-key prompt."""
+        entries = read_known_hosts()
+        targets = PLAN["wantedTargets"]
+        if not entries:
+            if targets:
+                fail(
+                    f"seed.knownHosts is empty while this instance declares "
+                    f"{len(targets)} target(s): refusing to leave every target "
+                    "untrusted, because an untrusted host key makes each exec session "
+                    "fail at a prompt nothing can answer. Fill the roster from the "
+                    "fingerprints read at the target console (I-13) — never from keys "
+                    "accepted off the network — and this Job passes."
+                )
+            log("known hosts: nothing to trust, and no targets to trust it for")
+            return
+
+        held = api.get_list("known_hosts")
+        wanted, unset = plan_known_hosts(entries, held)
+        for item in unset:
+            note_missing("known host not submitted", item, blockers)
+        if not wanted:
+            log(f"known hosts: already trusted ({len(held)} entries on the instance)")
+            return
+        for entry in wanted:
+            printed = fingerprint(entry["key_type"], entry["key_base64"], scratch)
+            log(f"known host: trusting {entry['host']}:{entry['port']} "
+                f"{entry['key_type']} {printed}")
+            api.call("POST", ENDPOINTS["known_host_add"][1], body=entry)
+
+
+    # --- step 6: the exports other chunks consume ---------------------------------
+
+
+    def plan_exports(keys: list, declared: dict) -> tuple[str, list[str]]:
+        """Pure: the client key line to publish, and what is wrong with Git's copy.
+
+        Warpgate 0.32.0 serves no endpoint for the instance's own host key, so
+        that half arrives through the operator instead and is reported, not read.
+        `public_key` is the whole OpenSSH line as the instance stores it, and the
+        response's `kind` is its first token (warpgate-admin/src/api/ssh_keys.rs
+        derives `kind` by splitting `public_key`), so the line is taken verbatim
+        and the algorithm is read off it rather than trusted from `kind`.
+        """
+        notes: list[str] = []
+        ed25519 = [k for k in keys if isinstance(k, dict)
+                   and str(k.get("public_key", "")).startswith("ssh-ed25519 ")]
+        chosen = next((k for k in ed25519 if k.get("is_default")), None) \
+            or (ed25519[0] if ed25519 else None)
+        if chosen is None:
+            raise ShapeError("the instance's own key list holds no ed25519 client key, "
+                             "and the targets' authorized_keys line wants one")
+        exported = str(chosen["public_key"]).strip()
+        if is_unset(declared.get("clientPublicKey")):
+            notes.append("seed.exports.clientPublicKey is not filled in (leg O-7): "
+                         "install this line on the targets and commit it to Git")
+        elif str(declared["clientPublicKey"]).strip() != exported:
+            notes.append("seed.exports.clientPublicKey does not match the key this "
+                         "instance actually offers its targets; leg O-7 installs the "
+                         "line this run prints")
+        if is_unset(declared.get("hostPublicKey")):
+            notes.append("seed.exports.hostPublicKey is not filled in (leg O-7): Warpgate "
+                         "0.32.0 exposes no admin-API route for the instance's own host "
+                         "key, so read it from Config > SSH > Host keys and commit the "
+                         "<host> ssh-ed25519 <base64> line. C11 mounts it as the pinned "
+                         "known_hosts, and until it is real the agent path cannot verify "
+                         "the bastion it connects to")
+        return exported, notes
+
+
+    def publish_exports(api: AdminApi, blockers: list[str]) -> None:
+        """Phase 3 step 6: the client key, read back through the admin API.
+
+        This instance generated the keypair into its own database (C09 deviation
+        3), so this read is the route to its public half, and printing it is what
+        makes leg O-7's copy auditable: the run fails if the value in Git is not
+        the value the instance offers.
+        """
+        keys = api.get_list("client_keys")
+        if not keys:
+            raise FatalError("the instance has generated no SSH client key yet, so "
+                             "there is nothing to publish and no target that could "
+                             "trust it")
+        exported, notes = plan_exports(keys, PLAN["exports"])
+        for note in notes:
+            note_missing("export not complete", note, blockers)
+        log(f"export: client public key for the targets is {exported}")
+        if not notes:
+            log("export: Git declares the same client key, and a host key is filled in")
+
+
+    # --- step 7: the OpenBao secret backend (C18, addendum Phase 4) -----------
+
+
+    def plan_secret_backend(held: list, wanted: dict) -> bool:
+        """Pure: does the instance still lack the backend? True means create.
+
+        Never deletes and never updates an existing row: a backend an
+        operator changed by hand is theirs to reconcile, and the addendum's
+        rollback is a values flip plus a delete in the UI, not this Job's.
+        """
+        return find_by_name(held, "name", wanted["name"]) is None
+
+
+    def seed_secret_backend(api: AdminApi, blockers: list[str]) -> None:
+        """Create the instance's OpenBao backend through the admin API.
+
+        Kubernetes auth is the whole body's point: no token is stored in
+        Warpgate, so the request carries none. The backend's `namespace`
+        field is the Vault/OpenBao namespace and OpenBao has none, so it is
+        never sent; the auth `mount` is likewise omitted, which selects the
+        default `kubernetes` mount C15 enabled.
+        """
+        sb = PLAN["secretBackend"]
+        if sb.get("enabled") != "true":
+            log("secret backend: disabled, nothing to do")
+            return
+        if sb.get("caPemFilled") != "true":
+            note_missing(
+                "secret backend not created",
+                "secretBackend.caPem is empty: leg O-13 fills it from the "
+                "OpenBao listener CA before this instance may sign, and the "
+                "render guard refuses the combination outright — a backend "
+                "that cannot verify its CA is a backend that falls back to "
+                "nothing",
+                blockers,
+            )
+            return
+        wanted = {
+            "name": sb["name"],
+            "backend_type": "openbao",
+            "address": sb["address"],
+            "auth": {"method": "Kubernetes", "role": sb["role"]},
+            "tls_skip_verify": False,
+            "allowed_paths": list(sb["allowedPaths"]),
+        }
+        held = api.get_list("secret_backends")
+        if not plan_secret_backend(held, wanted):
+            log(f"secret backend: {sb['name']} already exists")
+            return
+        log(f"secret backend: creating {sb['name']} ({sb['address']}, "
+            f"paths {', '.join(wanted['allowed_paths'])})")
+        created = api.call("POST", ENDPOINTS["secret_backend_create"][1],
+                           body=wanted, expect=(200, 201, 409))
+        if isinstance(created, str):
+            log(f"secret backend: create answered conflict — {created}")
+
+    def plan_source_ranges(user: dict, wanted: list) -> bool:
+        """Pure: does the user's stored range list still differ from Git's?"""
+        return list(user.get("allowed_ip_ranges") or []) != list(wanted)
+
+
+    def seed_source_ranges(api: AdminApi) -> None:
+        """Addendum Phase 6 step 4: restrict the service user to its MCP
+        pods' source ranges — applied ONLY when the seed's
+        serviceUserAllowedSourceRanges value is non-empty; empty means the
+        Job changes nothing user-related.
+
+        The field's verified name on 0.32.0 is `allowed_ip_ranges`
+        (users.rs, UserDataRequest). The PUT replaces the row, so the user's
+        other fields are resent verbatim; `guard_user_mutation` refuses a
+        mutation of a user who outranks the caller, and the service user
+        holds no admin role, so no credential here can outrank it.
+        """
+        wanted = PLAN["allowedSourceRanges"]
+        if not wanted:
+            return
+        user = read_user(api, PLAN["serviceUser"])
+        if user is None:
+            fail(f"service user {PLAN['serviceUser']} is gone while source "
+                 "ranges are declared")
+        if not plan_source_ranges(user, wanted):
+            log("source ranges: already what Git declares")
+            return
+        log(f"source ranges: setting {PLAN['serviceUser']} to "
+            f"{', '.join(str(r) for r in wanted)}")
+        api.call("PUT", ENDPOINTS["user_update"][1].format(user_id=user["id"]),
+                 body={
+                     "username": user["username"],
+                     "description": user.get("description") or "",
+                     "credential_policy": user.get("credential_policy"),
+                     "rate_limit_bytes_per_second":
+                         user.get("rate_limit_bytes_per_second"),
+                     "allowed_ip_ranges": list(wanted),
+                 })
+
+
+    # --- step 8: the global lockdown, last ----------------------------------------
+
+
+    def plan_settings(stored: dict) -> dict:
+        """Pure: only the settings that differ. A second run writes nothing."""
+        return {key: want for key, want in SETTINGS.items() if stored.get(key) != want}
+
+
+    def apply_settings(api: AdminApi) -> None:
+        """Phase 3.1, applied after everything it would otherwise lock out."""
+        stored = api.call("GET", ENDPOINTS["settings"][1]) or {}
+        if not isinstance(stored, dict):
+            raise ShapeError("GET /parameters returned something that is not an object")
+        changes = plan_settings(stored)
+        if not changes:
+            log("settings: already what the runbook asks for")
+            return
+        log("settings: writing " + ", ".join(sorted(changes)))
+        api.call("PUT", ENDPOINTS["settings_write"][1], body=changes, expect=(200, 201))
+
+
+    # --- main ---------------------------------------------------------------------
+
+
+    def main() -> int:
+        scratch = tempfile.mkdtemp(prefix="warpgate-seed-")
+        blockers: list[str] = []
+        # Registered before anything can be logged, so the first line of a broken
+        # run is already covered by the redactor.
+        _REDACT.append(os.environ.get("WARPGATE_API_TOKEN", ""))
+        _REDACT.extend(str(e.get("key_base64", "")) for e in read_known_hosts()
+                       if isinstance(e, dict))
+        _REDACT[:] = [s for s in _REDACT if len(s) >= 8]
+        fatal = ""
+        try:
+            api = connect()
+            api.wait_until_answering(int(PLAN["readyTimeoutSeconds"]))
+            api.check_schema()
+            seed_service_user(api, scratch, blockers)
+            sync_desired_state(api)
+            grant_access_role(api)
+            seed_human_admin(api, blockers)
+            seed_known_hosts(api, scratch, blockers)
+            publish_exports(api, blockers)
+            seed_secret_backend(api, blockers)
+            seed_source_ranges(api)
+            apply_settings(api)
+        except FatalError as exc:
+            fatal = _clean(exc)
+        except Exception as exc:  # noqa: BLE001 - the Job's exit status is the signal
+            fatal = f"unexpected {type(exc).__name__}: {_clean(exc)}"
+        finally:
+            shutil.rmtree(scratch, ignore_errors=True)
+
+        # One run reports every problem it found, not only the first. A PostSync
+        # hook fires once per sync, and the operator should not spend a sync on
+        # each separate unfilled operator leg.
+        if fatal:
+            log(f"FATAL: {fatal}")
+        if blockers:
+            log("seed incomplete, operator inputs still outstanding:")
+            for item in blockers:
+                log(f"  - {item}")
+        if fatal or blockers:
+            return 1
+        log("seed complete: service user, desired state, access role, human admin, "
+            "known hosts, exports, secret backend and global settings are all in place")
+        return 0
+
+
+    if __name__ == "__main__":
+        sys.exit(main())
+{{- end }}
+{{- end }}

@@ -354,6 +354,23 @@ proxy:
           - "kube-system-crowdsec@kubernetescrd"
           - "user-allowlist@file"
 
+    # AD-252 C27 (D-V): the ssh alias — Warpgate's admin web front door at
+    # ssh.<domain>, gpu-row shape (target = the gpu cluster apex, so the
+    # ExternalName hop and external-dns follow gpu's traefik). No
+    # ssoRedirectPath on purpose (A-Q19): Warpgate's own login is its
+    # Keycloak round trip, and a hub SSO hop in front of it breaks the
+    # flow; crowdsec + user-allowlist-remote is the whole chain. The
+    # ingressRoute pair keeps LAN clients off the remote chain the same way
+    # the llama/ai-router/litellm rows do.
+    ssh:
+      target: gpu
+      middlewares: "kube-system-crowdsec@kubernetescrd,user-allowlist-remote@file"
+      loginSubDomain: "login"
+      ingressRoute:
+        middlewares:
+          - "kube-system-crowdsec@kubernetescrd"
+          - "user-allowlist@file"
+
     # ArgoCD hub host. Owner ruling 2026-12-10: OIDC-exempt, structural
     # parity with proxy-remote's edge route and the seven per-cluster
     # routes (the git/forms crowdsec-only precedent). ArgoCD answers 401

@@ -1,0 +1,413 @@
+#!/usr/bin/env bash
+# approve-exec — the per-command human approval gate (AD-252 runbook Phase 6).
+#
+# Installed at /usr/local/sbin/approve-exec, root-owned mode 0755, and named by the
+# ForceCommand lines of sshd-99-warpgate.conf. sshd applies ForceCommand to shell, exec
+# and subsystem requests alike (sshd_config(5)), so every route to a command on this host
+# arrives here, including the ones that name no command at all.
+#
+# The exit codes are the caller's contract, and the ssh MCP server turns 77/78/79 into a
+# do-not-retry statement for the agent:
+#   0   approved — the bytes ran, and this is their own status
+#   77  denied — the approver said no, or nothing was named that could be approved
+#   78  approval path failure — unreachable, TLS error, non-2xx, unusable answer
+#   79  no answer within TIMEOUT_S
+# Nothing here can approve a command: only a decision token carried by the approver's
+# phone can. No result is kept between runs, so a killed wrapper or a restarted approval
+# service ends in a non-zero exit and the bytes never run.
+#
+# The guarantee is that the bytes which run are the bytes that were hashed and shown. It
+# is not that they are safe: the approver sees one string that may be a whole program,
+# and it is the sshd Match block and the sudo rules that bound what those bytes can do.
+
+set -o pipefail
+
+CONFIG_PATH=/etc/approve-exec/config
+POLL_WAIT_S=30
+CURL_CONNECT_S=10
+POLL_SLACK_S=15
+CREATE_SLACK_S=30
+
+deny() {
+	printf 'approve-exec: DENIED %s\n' "$1" >&2
+	exit 77
+}
+
+path_fail() {
+	printf 'approve-exec: DENIED (approval path failure) %s\n' "$1" >&2
+	exit 78
+}
+
+timed_out() {
+	printf 'approve-exec: DENIED (no answer in %ss) %s\n' "$TIMEOUT_S" "$1" >&2
+	exit 79
+}
+
+perms_ok() { # <owner-uid> <3-digit-mode>: root owns it and neither group nor other writes
+	local group=${2:1:1} other=${2:2:1}
+	[ "$1" = 0 ] || return 1
+	case $group$other in
+	*[2367]*) return 1 ;;
+	esac
+	return 0
+}
+
+require_unwritable() { # <path> [token]
+	local uid mode
+	uid=$(stat -c %u -- "$1") || path_fail "cannot stat $1"
+	mode=$(stat -c %a -- "$1") || path_fail "cannot stat $1"
+	perms_ok "$uid" "${mode: -3}" ||
+		path_fail "$1 must be root-owned and not writable by group or other"
+	# The host token is bounded by its group, so a mode that lets others read it too is a
+	# hygiene miss to report, not an opening worth denying every command for.
+	if [ "${2-}" = token ] && [ "${mode: -1}" != 0 ]; then
+		printf 'approve-exec: warning: %s is readable beyond the agent group\n' "$1" >&2
+	fi
+	return 0
+}
+
+validate_config() {
+	case ${APPROVAL_URL-} in
+	https://*) : ;;
+	*) path_fail "APPROVAL_URL in $CONFIG_PATH is not an https origin: the approval path is TLS only" ;;
+	esac
+	case $APPROVAL_URL in
+	*[[:space:]]* | */) path_fail "APPROVAL_URL in $CONFIG_PATH carries whitespace or a trailing slash" ;;
+	esac
+	case ${TIMEOUT_S-} in
+	'' | *[!0-9]*) path_fail "TIMEOUT_S in $CONFIG_PATH is not a whole number of seconds" ;;
+	esac
+	[ "$TIMEOUT_S" -ge 1 ] || path_fail "TIMEOUT_S in $CONFIG_PATH must be at least 1"
+	# The MCP caller gives up on a call at 330 s. The last long-poll can outlive the
+	# deadline by its own slack, so the window plus that slack has to fit inside 330 or
+	# the agent sees a dropped connection instead of one of these exit codes.
+	[ "$((TIMEOUT_S + POLL_SLACK_S))" -le 330 ] ||
+		path_fail "TIMEOUT_S in $CONFIG_PATH plus its poll slack must fit inside the 330 s caller budget"
+	[ -n "${CA_FILE-}" ] && [ -r "${CA_FILE-}" ] || path_fail "CA_FILE in $CONFIG_PATH is unreadable"
+	[ -n "${TOKEN_FILE-}" ] || path_fail "TOKEN_FILE is not set in $CONFIG_PATH"
+	# The service maps the presented token to a host and rejects a body naming another, so
+	# the token file's own name is the only honest place this host's name can come from.
+	case ${TOKEN_FILE##*/} in
+	*.token) : ;;
+	*) path_fail "TOKEN_FILE in $CONFIG_PATH must be named <host>.token" ;;
+	esac
+}
+
+load_config() {
+	require_unwritable "$CONFIG_PATH"
+	# Sourcing is safe only because the file is root-owned and unwritable.
+	# shellcheck source=/dev/null
+	. "$CONFIG_PATH"
+	validate_config
+	HOST_ID=${TOKEN_FILE##*/}
+	HOST_ID=${HOST_ID%.token}
+	require_unwritable "$TOKEN_FILE" token
+	TOKEN=$(<"$TOKEN_FILE") || path_fail "cannot read $TOKEN_FILE"
+	[ -n "$TOKEN" ] || path_fail "$TOKEN_FILE is empty"
+}
+
+transport() { # <METHOD> <PATH> <JSON> <MAX_SECS> — sets HTTP_CODE and BODY; curl's status
+	# --proto and --no-location stop a redirect from moving this request off TLS or off
+	# the origin the config named, which is what binds the host token to a listener.
+	local raw rc=0
+	local args=(
+		--silent --show-error --no-location
+		--proto '=https' --tlsv1.2
+		--connect-timeout "$CURL_CONNECT_S" --max-time "$4"
+		--cacert "$CA_FILE"
+		--header "Authorization: Bearer $TOKEN"
+		--request "$1" --write-out $'\n%{http_code}'
+	)
+	HTTP_CODE=000
+	BODY=
+	if [ -n "$3" ]; then
+		args+=(--header 'Content-Type: application/json' --data-binary "$3")
+	fi
+	raw=$(curl "${args[@]}" "$APPROVAL_URL$2") || rc=$?
+	CURL_RC=$rc
+	[ "$rc" -eq 0 ] || return 1
+	HTTP_CODE=${raw##*$'\n'}
+	BODY=${raw%$'\n'"$HTTP_CODE"}
+	return 0
+}
+
+create_request() {
+	local payload
+	# jq builds the body so a command carrying quotes, newlines or control bytes cannot
+	# step outside its JSON string. The five fields are the whole contract.
+	payload=$(jq -cn --arg host "$HOST_ID" --arg user "$USER_ID" \
+		--arg command "$COMMAND" --arg sha256 "$SHA256" --arg source_ip "$SOURCE_IP" \
+		'$ARGS.named') || path_fail "cannot encode the request body"
+	transport POST /v1/requests "$payload" "$CREATE_SLACK_S" ||
+		path_fail "the approval service could not be reached (curl $CURL_RC)"
+	[ "$HTTP_CODE" = 201 ] || path_fail "the approval service answered $HTTP_CODE, not 201"
+	REQUEST_ID=$(printf '%s' "$BODY" | jq -r '.id // empty')
+	[ -n "$REQUEST_ID" ] || path_fail "the approval service answered without a request id"
+}
+
+wait_for_decision() {
+	local left wait_s status
+	while :; do
+		left=$((DEADLINE - $(date +%s)))
+		[ "$left" -gt 0 ] || timed_out "the request was never answered"
+		# The service clamps wait to the request's own remaining lifetime; clamping to this
+		# deadline as well is what keeps the whole run inside TIMEOUT_S.
+		wait_s=$POLL_WAIT_S
+		[ "$left" -lt "$wait_s" ] && wait_s=$left
+		transport GET "/v1/requests/$REQUEST_ID?wait=$wait_s" '' "$((wait_s + POLL_SLACK_S))" ||
+			path_fail "the approval service stopped answering (curl $CURL_RC)"
+		[ "$HTTP_CODE" = 200 ] || path_fail "the poll answered $HTTP_CODE"
+		# Re-checked before the exec: an answer carrying the hash of some other bytes is
+		# not an approval of the bytes in hand.
+		status=$(printf '%s' "$BODY" | jq -r '.sha256 // empty')
+		[ "$status" = "$SHA256" ] ||
+			path_fail "the answered request carries a different hash than the command in hand"
+		status=$(printf '%s' "$BODY" | jq -r '.status // empty')
+		case $status in
+		approved) deliver /bin/sh -c "$COMMAND" ;;
+		denied) deny "the approver refused this command" ;;
+		expired) timed_out "the window closed before anyone answered" ;;
+		pending) sleep 1 ;;
+		*) path_fail "the approval service answered an unusable status" ;;
+		esac
+	done
+}
+
+deliver() { # <argv...>
+	# One argv element to the shell: the exact bytes that were hashed, never re-split here.
+	# /bin/sh is the login shell the runbook pins for both agent accounts.
+	exec "$@"
+}
+
+gate() {
+	# Read without a command substitution: $(...) strips trailing newlines, and the hash
+	# has to cover the bytes sshd actually received.
+	COMMAND=${SSH_ORIGINAL_COMMAND-}
+	case $COMMAND in
+	*[![:space:]]*) : ;;
+	*) deny "no command was named: a shell or subsystem request has nothing to approve" ;;
+	esac
+	USER_ID=${USER:-$(id -un)}
+	SOURCE_IP=${SSH_CLIENT-}
+	[ -n "$SOURCE_IP" ] || SOURCE_IP=${SSH_CONNECTION-}
+	SOURCE_IP=${SOURCE_IP%% *}
+	# What this host's socket sees. The listeners do not preserve the connecting address
+	# (AD-252 C02), so this is the bastion's egress address and never the agent's.
+	[ -n "$SOURCE_IP" ] || SOURCE_IP=unknown
+	SHA256=$(printf '%s' "$COMMAND" | sha256sum)
+	SHA256=${SHA256%% *}
+	DEADLINE=$(($(date +%s) + TIMEOUT_S))
+	create_request
+	wait_for_decision
+	path_fail "the approved command could not be handed to the shell"
+}
+
+# The stubs below are reachable only through the `selftest` argument, and nothing in the
+# live path reads a switch that could select them: an environment switch here would be a
+# way for one approved command to skip the gate for the next one.
+selftest() { # <work-dir> — every branch, with no network, no root and no target files
+	local work=$1 got pass=0 fail=0
+	transport() {
+		local line rc n
+		line=$(sed -n 2p "$work/queue")
+		rc=$(sed -n 1p "$work/queue")
+		HTTP_CODE=${line%%$'\t'*}
+		BODY=${line#*$'\t'}
+		sed -n '3,$p' "$work/queue" >"$work/queue.next" && mv "$work/queue.next" "$work/queue"
+		n=$(($(cat "$work/n") + 1))
+		printf '%s %s\n' "$1" "$2" >"$work/req-$n.line"
+		printf '%s' "$3" >"$work/req-$n.body"
+		printf '%s' "$n" >"$work/n"
+		# A script that ran out is a service that stopped answering, never a silence to
+		# fall through: the caller must land on 78.
+		CURL_RC=${rc:-7}
+		[ -n "$rc" ] || HTTP_CODE=000
+		[ "$HTTP_CODE" = 000 ] && return 1
+		return 0
+	}
+	deliver() {
+		printf '%s\0' "$@" >"$work/argv"
+		exit 0
+	}
+	require_unwritable() { :; }
+	load_config() { :; }
+	# gate reads these three as globals; the live path fills them from the config file.
+	HOST_ID=selftest-host
+	TOKEN=selftest-token
+	report() { # <name> <detail>
+		if [ "$3" = pass ]; then
+			printf 'ok:   %-26s %s\n' "$1" "$2"
+			pass=$((pass + 1))
+		else
+			printf 'FAIL: %-26s %s\n' "$1" "$2" >&2
+			fail=$((fail + 1))
+		fi
+	}
+	# <name> <want-exit> <queue> [command]
+	run_branch() {
+		printf '%s\n' "$3" >"$work/queue"
+		: >"$work/argv"
+		printf '0' >"$work/n"
+		rm -f "$work"/req-*.line "$work"/req-*.body
+		got=0
+		(
+			# The outer cleanup trap is inherited: a branch that execs or exits must not
+			# take the recorded files with it.
+			trap - EXIT
+			SSH_ORIGINAL_COMMAND=${4-} gate
+		) || got=$?
+		if [ "$got" -eq "$2" ]; then
+			report "$1" "exit $got" pass
+		else
+			report "$1" "exit $got, want $2" fail
+		fi
+	}
+
+	local cmd sha entry created pending approved denied expired
+	cmd=$'echo "q\'uoted" && cat a | grep -c \'b\'\nz\n$(id -u) '
+	sha=$(printf '%s' "$cmd" | sha256sum | cut -d' ' -f1)
+	created=$(printf '0\n201\t{"id":"rq1","status":"pending","sha256":"%s","expires_in_s":300}' "$sha")
+	pending=$(printf '0\n200\t{"status":"pending","sha256":"%s"}' "$sha")
+	approved=$(printf '0\n200\t{"status":"approved","sha256":"%s"}' "$sha")
+	denied=$(printf '0\n200\t{"status":"denied","sha256":"%s"}' "$sha")
+	expired=$(printf '0\n200\t{"status":"expired","sha256":"%s"}' "$sha")
+
+	run_branch approved-run 0 "$created
+$approved" "$cmd"
+	local -a argv
+	mapfile -d '' -t argv <"$work/argv"
+	if [ "${#argv[@]}" -eq 3 ] && [ "${argv[0]}" = /bin/sh ] && [ "${argv[1]}" = -c ]; then
+		report exec-argv "the shell is handed /bin/sh -c plus one string" pass
+	else
+		report exec-argv "argv was not /bin/sh -c plus one string" fail
+	fi
+	if [ "$(printf '%s' "${argv[2]-}" | sha256sum | cut -d' ' -f1)" = "$sha" ]; then
+		report exec-bytes "the bytes handed to the shell hash to what was sent" pass
+	else
+		report exec-bytes "the bytes handed to the shell hash differently" fail
+	fi
+	if [ "$(jq -r .sha256 <"$work/req-1.body")" = "$sha" ] &&
+		[ "$(jq -r .command <"$work/req-1.body")" = "$cmd" ] &&
+		[ "$(jq -r .host <"$work/req-1.body")" = selftest-host ]; then
+		report request-body "host, command and hash match the command in hand" pass
+	else
+		report request-body "the request body is not the command in hand" fail
+	fi
+
+	run_branch denied-77 77 "$created
+$denied" "$cmd"
+	TIMEOUT_S=2
+	run_branch timeout-79 79 "$created
+$pending
+$pending
+$pending" "$cmd"
+	TIMEOUT_S=300
+	run_branch expired-79 79 "$created
+$expired" "$cmd"
+	run_branch path-refused-78 78 "$(printf '7\n000\t')" "$cmd"
+	run_branch path-tls-78 78 "$(printf '35\n000\t')" "$cmd"
+	run_branch path-non2xx-78 78 "$(printf '0\n503\t{"error":"unavailable"}')" "$cmd"
+	run_branch path-forbidden-78 78 "$(printf '0\n403\t{"error":"host-mismatch"}')" "$cmd"
+	run_branch path-unparseable-78 78 "$(printf '0\n200\tnot json at all')" "$cmd"
+	run_branch path-no-id-78 78 "$(printf '0\n201\t{\"status\":\"pending\"}')" "$cmd"
+	entry=$(printf '0\n200\t{"status":"approved","sha256":"%s"}' "$(printf no | sha256sum | cut -d' ' -f1)")
+	run_branch hash-mismatch-78 78 "$created
+$entry" "$cmd"
+	if [ -s "$work/argv" ]; then
+		report hash-mismatch-exec "a foreign hash still reached the shell" fail
+	else
+		report hash-mismatch-exec "a foreign hash never reached the shell" pass
+	fi
+	run_branch empty-command-77 77 "$created" ''
+	if [ "$(ls "$work" | grep -c '\.line$')" -eq 0 ]; then
+		report empty-command "nothing was sent when no command was named" pass
+	else
+		report empty-command "asked the service about an empty command" fail
+	fi
+
+	TIMEOUT_S=5
+	run_branch wait-clamped-0 0 "$created
+$approved" "$cmd"
+	TIMEOUT_S=300
+	local method poll waited
+	read -r method poll <"$work/req-2.line"
+	waited=${poll##*wait=}
+	if [ "$method" = GET ] && [ "${poll%%\?*}" = /v1/requests/rq1 ] &&
+		[ "$waited" -ge 1 ] && [ "$waited" -le 5 ]; then
+		report wait-clamped "the long-poll waited $waited, not $POLL_WAIT_S" pass
+	else
+		report wait-clamped "the long-poll asked for '$poll'" fail
+	fi
+
+	local url bad_count=0
+	for url in 'http://127.0.0.1:18080' 'https://127.0.0.1:18080/' 'https://127.0.0.1:18080 x' 'https://'; do
+		got=0
+		(
+			APPROVAL_URL=$url TIMEOUT_S=300 CA_FILE=/dev/null TOKEN_FILE=/tmp/selftest-host.token
+			validate_config
+		) || got=$?
+		[ "$got" -eq 78 ] || bad_count=$((bad_count + 1))
+	done
+	if [ "$bad_count" -eq 0 ]; then
+		report url-shape "every non-https or malformed origin is refused" pass
+	else
+		report url-shape "accepted $bad_count unusable origins" fail
+	fi
+	got=0
+	(
+		APPROVAL_URL=https://127.0.0.1:18080 TIMEOUT_S=300 CA_FILE=/dev/null TOKEN_FILE=/tmp/selftest-host.token
+		validate_config
+	) || got=$?
+	if [ "$got" -eq 0 ]; then
+		report url-accepted "a plain https origin passes" pass
+	else
+		report url-accepted "refused a usable origin" fail
+	fi
+	local budget window want
+	for budget in "315 0" "316 78" "330 78"; do
+		read -r window want <<<"$budget"
+		got=0
+		(
+			APPROVAL_URL=https://127.0.0.1:18080 TIMEOUT_S=$window CA_FILE=/dev/null TOKEN_FILE=/tmp/selftest-host.token
+			validate_config
+		) || got=$?
+		if [ "$got" -eq "$want" ]; then
+			report "window-$window" "TIMEOUT_S=$window answered $got" pass
+		else
+			report "window-$window" "TIMEOUT_S=$window answered $got, want $want" fail
+		fi
+	done
+
+	local owner mode expect bad_perms=0 spec
+	for spec in "0 644 0" "0 600 0" "0 640 0" "0 444 0" "1000 644 1" "0 664 1" "0 620 1" "0 602 1"; do
+		read -r owner mode expect <<<"$spec"
+		got=0
+		perms_ok "$owner" "$mode" || got=1
+		[ "$got" -eq "$expect" ] || bad_perms=$((bad_perms + 1))
+	done
+	if [ "$bad_perms" -eq 0 ]; then
+		report config-perms "root-owned and unwritable pass, the rest are refused" pass
+	else
+		report config-perms "$bad_perms permission cases answered wrong" fail
+	fi
+
+	printf 'approve-exec selftest: %d checks passed\n' "$pass"
+	[ "$fail" -eq 0 ] || printf 'approve-exec selftest: %d checks FAILED\n' "$fail" >&2
+	[ "$fail" -eq 0 ]
+}
+
+if [ "${1-}" = selftest ]; then
+	WORK=$(mktemp -d "${TMPDIR:-/tmp}/approve-exec-selftest.XXXXXX") || exit 78
+	trap 'rm -rf "$WORK"' EXIT
+	TIMEOUT_S=300
+	CA_FILE=
+	TOKEN_FILE=
+	HTTP_CODE=000
+	BODY=
+	CURL_RC=0
+	selftest "$WORK"
+	exit $?
+fi
+
+load_config
+gate

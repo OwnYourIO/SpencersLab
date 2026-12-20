@@ -1,0 +1,1078 @@
+# One chart, four roles, six seats (C24 — DECISIONS D-S, owner-confirmed
+# A-Q22): the ApplicationSet injects `appName`, `namespace`, `domain`,
+# `clusterName` and `serviceName` as Helm parameters
+# (charts/base/templates/appset-charts.yaml) and merges the CONTENTS of the
+# matching top-level seat block from services/gpu/prod/values.yaml into the
+# release. Each seat enables exactly ONE role and renders nothing else:
+#
+#   scaffold        the ticket's namespaces, PSS labels, namespace-local
+#                   bitwarden-login stores, ACME solver Secrets and
+#                   <ns>-tls Certificates (scaffold.enabled)
+#   warpgateInstance the bastion — the OCI dependency below (condition:
+#                   warpgateInstance.enabled), its CNPG cluster, seed Job and
+#                   ssh LoadBalancer; the two bastion seats' values live in
+#                   this file's root (sshPort/netpol/gitops/secretBackend/
+#                   seed/warpgate) exactly as before the merge
+#   approvals       the approval service (approvals.enabled + the
+#                   controllers.approvals.enabled controller)
+#   tokenProxy      the Keycloak client-credentials proxies (the seat's
+#                   controllers.main block + the leg-gated parent templates)
+#
+# Everything that differs between seats is either one of the injected words
+# or a key in that seat — this file is the shape the seats share.
+
+# The cluster-scoped host roots. `namespace` stays an OVERRIDE_VIA_APPSET
+# sentinel (every seat's is its own); `domain`/`clusterName` carry the lab's
+# real values as chart defaults rather than sentinels because the chart is
+# ticket-specific (its workload literals are gpu-hosted anyway) and the
+# role-file suites render the seat element WITHOUT the appset's --set legs —
+# a bare render must still resolve the cluster-scoped hosts. At deploy the
+# ApplicationSet's helm.parameters (cluster annotations) win over these
+# defaults, so nothing about the deploy-time resolution moves.
+domain: spencerslab.com
+clusterName: gpu
+namespace: OVERRIDE_VIA_APPSET
+
+# The seat key (`warpgate-admin` / `warpgate-dev`). It is also the namespace
+# name C06 created and the prefix of every Password-Manager leg key this
+# instance reads, so the leg keys are derived from it rather than repeated per
+# instance.
+appName: warpgate
+
+# The SSH listener port for THIS instance — the C02 contract
+# (.agents/notes/warpgate-network-ground.md): 2222 for warpgate-admin, 2223 for
+# warpgate-dev, both on the one node address, because Klipper ServiceLB binds a
+# hostPort per Service and gpu has one node. It is a seat key, never a constant
+# in a template, so moving a listener costs one line in
+# services/gpu/prod/values.yaml. The default is the dev port, like the rest of
+# the instance-shaped defaults in this file; the admin seat names 2222.
+# templates/guard-warpgate.yaml fails the render when this number and
+# `warpgate.setup.ssh` (the port the container listens on) disagree — publishing
+# a port the process does not listen on is a silent outage — and if the
+# dependency's ClusterIP Service publishes SSH at all.
+sshPort: 2223
+
+# The Password-Manager login-item UUIDs this instance reads, by name. The seat
+# block (services/gpu/prod/values.yaml) carries the `OVERRIDE_VIA_CUSTOM_VALUES`
+# sentinels under `<appName>-<suffix>` keys and custom-values/gpu/prod-values.yaml
+# holds the matching UUID; this chart defaults the map empty because the roster
+# is instance-qualified by construction. A key with no leg renders an empty
+# `remoteRef.key`, which is not a bypass: the provider cannot resolve it, the
+# ExternalSecret stays NotReady and the target Secret keeps its old value or
+# never appears, so the pod does not start.
+#
+# The weakened guarantee, named where a reader meets it (the 2026-12-19 ruling,
+# accepted as shipped): one vault account sits behind every webhook store, so a
+# namespace holding a `bitwarden-*` store can read ANY item in the vault by
+# UUID. Per-path separation rests on this seat's own leg set, the
+# NetworkPolicies, the namespace and the target's own sshd — never on the
+# store.
+bitwardenIds: {}
+
+# Where the shared bw-cli webhook runs: the charts/external-secrets-bitwarden
+# Deployment + Service in `default` on gpu (the lab's five Password-Manager
+# stores are namespaced SecretStores rendered there, and every consumer —
+# including the namespace-local stores the scaffold role renders — dials that
+# one pod over its cluster FQDN; ESO's webhook provider connects FROM the
+# controller pod in `default`, so no NetworkPolicy moves for any namespace
+# below). An identifier, never a sentinel: moving bw-cli is a values edit here
+# and nowhere else. Chart-root singleton (C24 collision rule): the scaffold
+# role's templates read it, no role block repeats it.
+bitwardenCli:
+  namespace: default
+  port: 8087
+
+# ---------------------------------------------------------------------------
+# scaffold role — the ticket's namespaces and their TLS/store scaffolding
+# (ex the warpgate-ns scaffold chart, folded 2026-12-19). OFF at chart default: only the
+# warpgate-ns seat turns it on.
+# ---------------------------------------------------------------------------
+scaffold:
+  # The single switch for the whole role (C24): the scaffold seat sets it
+  # true; every other seat leaves the chart default and renders no scaffold
+  # object.
+  enabled: false
+  # The single switch for the Namespace objects (C06). The four namespaces
+  # here are targets, not release namespaces, so without them nothing creates
+  # them at all; set it false only if the owner takes them over by hand (leg
+  # O-3's alternative), which takes the PSS labels with it. The Certificates
+  # and solver ExternalSecrets keep rendering either way.
+  createNamespaces: true
+  # Pin, not `latest`: a floating version would let a k3s upgrade change the
+  # enforced criteria under a running workload. v1.36 is what the gpu node
+  # runs (k3s v1.36.5+k3s1, live read 2026-12-16), so the pinned criteria and
+  # the API's own copy agree today; moving the node is what forces a move
+  # here.
+  pssVersion: v1.36
+  # One entry per namespace this ticket creates: the object name, its Pod
+  # Security Standards level, the ingress host labels it serves, and whether
+  # the roster issues this namespace's `<ns>-tls` Certificate + solver pair.
+  # `pss` is the owner answer 12 escape hatch — the unverifiable live checks
+  # (O-3: a workload pod under `restricted`) are answered by editing this word
+  # for one entry, never by rewriting a template. `hosts` are labels, not
+  # FQDNs: the domain suffix is the construction above, so moving clusters
+  # moves no list.
+  #
+  # C26 (A-Q20): every HTTP front door is served by the service's generic
+  # config in `default` behind a `default`-namespace ExternalName alias, so
+  # the shipped end state is ONE set of numbers: 0 chart Ingresses, 4 default
+  # aliases (gpu-ntfy + gpu-warpgate-approvals + gpu-warpgate-admin +
+  # gpu-warpgate-dev), 2 Certificates + 2 solver legs, 5 namespace-local
+  # bitwarden-login stores. `certificate: true` survives on exactly the two
+  # bastions because `warpgate.tls_cert_secret` is projected into the pod and
+  # its own listener terminates TLS; the ntfy/approvals entries keep their
+  # Namespace/store rows (the launch constraint holds the five stores) but
+  # issue no pair — nothing reads it after the move.
+  #
+  # Exactly one host per CERTIFICATED namespace is load-bearing, not
+  # tidiness: the Certificate contract is one Certificate per host writing a
+  # `<namespace>-tls` Secret, so a second label in one entry would put two
+  # Certificates on one Secret. The certificate template fails the render
+  # rather than shipping that fight.
+  #
+  # The list is REPLACED, not merged, when the gpu seat repeats it
+  # (services/gpu/prod/values.yaml, the `warpgate-ns:` block's scaffold role):
+  # the seat is what the deployed release gets, this default is what a bare
+  # render and the chart's own suite grade. An entry here without its twin
+  # there is inert in the cluster.
+  #
+  # Owner answer 7 fixed the roster as four cluster-scoped LAN hosts
+  # (warpgate-admin, warpgate-dev, ntfy, approvals — all .gpu.spencerslab.com)
+  # with no proxy-remote leg; C27's `ssh` entry is the only public name this
+  # ticket grows, and it rides the gpu umbrella's generic entry, not this
+  # roster. Appending a public name as a second host on an entry is the wrong
+  # way to ask for it, and the certificate template refuses that shape
+  # outright.
+  #
+  # Per-namespace issuance is what the ACME bill costs for the surviving
+  # two: the lab's own certificate on this issuer runs 90 days and renews
+  # with 30 left, so each bastion here orders a new certificate every ~60
+  # days — against Let's Encrypt's 50-certificates-per-registered-domain-
+  # per-week limit. That is the price of a key pair only its own namespace
+  # can read.
+  namespaces:
+    - name: warpgate-admin
+      pss: restricted
+      certificate: true
+      hosts:
+        - warpgate-admin
+    - name: warpgate-dev
+      pss: restricted
+      certificate: true
+      hosts:
+        - warpgate-dev
+    - name: warpgate-approvals
+      pss: restricted
+      hosts:
+        # The one entry whose host label is not the namespace name (owner
+        # answer 7 names the host `approvals`, deviation D-3 names the
+        # namespace `warpgate-approvals`). The label still rides the entry:
+        # it is the key the generic ingress entry renders its host from.
+        - approvals
+    - name: ntfy
+      pss: restricted
+      hosts:
+        - ntfy
+
+# ---------------------------------------------------------------------------
+# C26: the default-namespace alias this chart renders for its HTTP front door
+# (templates/service-alias.yaml) — the ExternalName the generic ingress entry
+# in services/gpu/prod/values.yaml routes to. The name is the coupling and is
+# never a value: the alias is the RELEASE name, so the generic entry's
+# `service:` string must equal `<serviceName>-<appName>`.
+# ---------------------------------------------------------------------------
+alias:
+  # The traefik serversscheme the alias stamps, empty = no annotation. The
+  # bastion seats set `https` (Warpgate's listener is TLS-only and Traefik
+  # reads the annotation off the Service it routes to); the approvals seat
+  # leaves the chart default empty because its pod speaks plain HTTP.
+  serversscheme: ""
+
+# ---------------------------------------------------------------------------
+# warpgateInstance role — the bastion itself (the OCI dependency below, gated
+# by its condition). OFF at chart default: only the two bastion seats turn it
+# on, and every bastion parent-side template in templates/ is gated on the
+# same word, so a role seat renders no bastion object at all. The bastion's
+# own values stay at the chart root exactly as they were before the merge
+# (sshPort/netpol/gitops/secretBackend/seed/warpgate below) — they collide
+# with no other role's keys, and re-keying them would only re-point twelve
+# template bodies for nothing.
+# ---------------------------------------------------------------------------
+warpgateInstance:
+  enabled: false
+
+netpol:
+  # gpu's Traefik plane. What an Ingress-delivered request actually arrives
+  # FROM (kube-proxy rewrote the destination and Traefik made the connection),
+  # so this is the one ingress leg that carries HTTP traffic. Read live
+  # 2026-12-17: gpu runs Traefik as the `kube-system/traefik` Deployment.
+  proxyNamespace: kube-system
+  # The ToolHive platform's namespace: the two MCP server pods run on the shared
+  # platform in `default` rather than per-instance `mcp-admin`/`mcp-dev`
+  # namespaces (deviation D-4, accepted by owner answer 4).
+  toolhiveNamespace: default
+  # Which ToolHive proxy pod may reach THIS instance's SSH listener:
+  # `mcp-ssh-dev` for warpgate-dev, `mcp-ssh-admin` for warpgate-admin. Set per
+  # seat; the peer's name must never appear here (AC10 checks exactly that).
+  toolhiveName: mcp-ssh-dev
+  # The CloudNativePG operator's namespace on this cluster (D-1: gpu runs it in
+  # `default`, not the runbook's `cnpg-system`), which is where the instance
+  # manager API calls on the database pods come from.
+  cnpgOperatorNamespace: default
+  # The runbook's "Human admin network" row: sources allowed to reach the SSH
+  # listener and 443. It has NO operator-input id in the runbook's I-1..I-13
+  # roster and no CIDR may be invented here, so the leg renders only when the
+  # operator fills this list at the deploy window (leg O-3, which also owns the
+  # "is NetworkPolicy enforced at all" check this whole object depends on). An
+  # empty list adds no ingress rule, which fails CLOSED: until it is filled the
+  # only path into the listener is the instance's own ToolHive proxy pod.
+  adminCidrs: []
+  # Operator input I-5. Kept unfilled in Git under the runbook's placeholder
+  # rule, so the rendered `ipBlock.cidr` is invalid until leg O-3 fills or
+  # empties it — a refused object is loud, where an empty-by-default list would
+  # quietly cut the targets off the moment enforcement is switched on. Same law
+  # and same spelling as the approvals role and charts/ntfy.
+  targetCidrs:
+    - "<PLACEHOLDER: I-5 target CIDRs>"
+  # C18: the namespace OpenBao runs in (C14's application). The bastion's
+  # 8200 egress leg — rendered only while secretBackend.enabled — names this
+  # namespace and C14's server-pod labels; the seed Job's policy keeps C10's
+  # shape, so only the bastion can reach the CA.
+  openbaoNamespace: openbao
+
+gitops:
+  # Fail-closed structural guard, ON in the chart and cleared ONLY by the admin
+  # seat: no target on this instance may connect as one of these OS logins.
+  # It is what makes "dev-warpgate must contain no target that uses
+  # agent-admin" a render-time property instead of an operator habit, and it is
+  # why the guard lives in the chart default rather than the dev seat — a seat
+  # that forgets to repeat a list keeps the chart's copy, so the planted-target
+  # leg of charts/warpgate/tests/test_instance_split.py cannot disarm it by
+  # replacing `gitops`.
+  denyLogins:
+    - agent-admin
+  # The defaults are the DEV shape, because that is the shape the guard above
+  # approves without any operator action: a bare render is the least-privileged
+  # instance, and only the admin seat deliberately clears the guard. Helm
+  # replaces lists rather than merging them, so both seats repeat this roster in
+  # services/gpu/prod/values.yaml and each seat's copy is what lands.
+  roles:
+    - name: agents-dev
+      description: Service users allowed to reach this instance's targets
+  targetGroups:
+    - name: lab
+      description: Lab VMs reachable only through a Warpgate bastion
+  # C18 (addendum Phase 4): the authentication a target document carries.
+  # `publickey` is the shipped default — the instance's own generated client
+  # key, no `key_id`, unchanged behaviour. `certificate` must be spelled per
+  # target (the GitOps schema `SshTargetCertificateAuth` requires `backend`
+  # and `role`, so a kind-level default cannot carry them): adding `auth:
+  # {kind: certificate, backend, mount, role}` to one target moves exactly
+  # that one target, the addendum's Phase 4 step 4/5 pilot shape, with the
+  # sibling keeping the default. The render-time guard in
+  # templates/guard-warpgate.yaml fails the render on any certificate auth
+  # that names the peer path.
+  defaultTargetAuth:
+    kind: publickey
+  # Operator input I-5 — owner answer 5 fixed these two sample entries and the
+  # names `vm-a`/`vm-b`, which are the same inventory C08 mirrors in its
+  # per-host token roster. `login` is the OS account Warpgate connects as
+  # (rendered to the document's `spec.options.ssh.username`), and the two paths
+  # never share one: agent-dev here, agent-admin on the admin instance.
+  #
+  # `host` is the target address as the bastion sees it (an IP or a name the
+  # node resolves), not the name Warpgate shows in its UI — that is `name`.
+  targets:
+    - name: vm-a
+      login: agent-dev
+      host: "<PLACEHOLDER: I-5 target>"
+    - name: vm-b
+      login: agent-dev
+      host: "<PLACEHOLDER: I-5 target>"
+
+# C18 (addendum Phase 4): this instance's OpenBao secret backend — the thing
+# that turns a session's target credential from a stored client key into a
+# 5-minute SSH certificate. OFF in the chart and in both seats: the merged
+# change deploys nothing until the owner opens Phase 4 (leg O-13), which is
+# what keeps the base run's T-1..T-18 gate meaningful rather than retroactive.
+#
+# The backend body carries NO token: `auth` is Kubernetes auth, so Warpgate
+# logs in with its own ServiceAccount's projected token and the only stored
+# credential in Warpgate stays the encryption key it already has. The
+# ServiceAccount identity is `warpgate.serviceAccount.name` in the subtree
+# below — it holds no Kubernetes RBAC at all, and its only power is what the
+# OpenBao policy behind the auth role named in `role` grants (C15:
+# `dev-warpgate` here, bound to SA `gpu-warpgate-dev` in namespace
+# `warpgate-dev` alone).
+#
+# `tlsSkipVerify` can never be true: templates/guard-warpgate.yaml fails the
+# render on it (addendum hard rule — never disable TLS verification). The
+# listener CA reaches the instance as `caPem` below, public certificate
+# material (never a key), rendered as the `openbao-ca` ConfigMap.
+#
+# The backend's Warpgate `namespace` field is the Vault/OpenBao NAMESPACE,
+# and OpenBao has none (the addendum's "OpenBao namespace openbao" is File
+# 1's Kubernetes namespace) — the seed therefore never sends it, and this
+# block deliberately has no `namespace` key: do not "fill it in" later.
+secretBackend:
+  enabled: false
+  name: openbao-dev
+  address: https://openbao.openbao.svc:8200
+  # The OpenBao Kubernetes auth role C15 created (scripts/openbao), bound to
+  # this instance's ServiceAccount and namespace alone.
+  role: dev-warpgate
+  # Non-empty in every render: an empty list allows ANY path (Warpgate's own
+  # `SecretBackendRequest` doc), and the guard fails the render on empty.
+  allowedPaths:
+    - ssh-dev/sign/agent-dev
+  tlsSkipVerify: false
+  # The OpenBao listener CA certificate (public material), read from
+  # charts/openbao's CA chain at the deploy window. Empty until leg O-13
+  # fills it; the guard fails the render on enabled+empty.
+  caPem: ""
+
+# C10: the PostSync seed Job — the thing that turns a freshly installed instance
+# into the bastion the runbook describes, without a human in the admin UI.
+#
+# Off in the chart and ON in both gpu seats. A bare render (helm lint, a scout
+# rendering this chart to look at it) must not produce a Job that calls an admin
+# API no operator has minted a token for yet; the two seats are the deliberate
+# opt-in, and the Job is additionally gated so it can never appear beside a
+# `seed.enabled: false` release.
+seed:
+  enabled: false
+
+  # The image is C04's SSH-exec MCP server, chosen for its python + OpenSSH
+  # tooling so this ticket builds no third container (DECISIONS 2026-12-16).
+  # `:main` + Always is the same named-follow-up shape the approvals role
+  # carries: the fleet registry has no calendar tag for a new image until the
+  # first main-sync fan publishes one, and the move to `:yy.mm.N` (dropping
+  # Always with it) is that chart's own follow-up, not a permanent state.
+  image:
+    repository: git.spencerslab.com/curatedforest/warpgate-ssh-mcp
+    tag: main
+    pullPolicy: Always
+
+  # How long the Job waits for the instance's HTTP listener to answer before it
+  # gives up. The pod comes up through the chart's setup init containers and the
+  # main process applies its database migrations before it binds its listeners, so
+  # a PostSync Job created seconds after the sync can legitimately meet a refused
+  # connection; the wait is bounded and its expiry is a failure, never a silent
+  # success.
+  readyTimeoutSeconds: 300
+
+  # Per-request socket timeout for every admin-API call, including the readiness
+  # probe and the schema read.
+  requestTimeoutSeconds: 30
+
+  # The Warpgate user the agent path authenticates as (runbook Phase 3 step 3):
+  # `mcp-dev` on this chart's default (dev) instance, `mcp-admin` in the admin
+  # seat. Its ONLY credential is the Ed25519 public key derived at seed time
+  # from `seed.serviceUserKey` below — no password, no API token, no admin role
+  # (the runbook's own wording, and AC7 re-asserts the dev instance carries no
+  # admin login).
+  serviceUser: mcp-dev
+
+  # C18 (addendum Phase 6 step 4, via leg O-13): restrict the service user to
+  # the source ranges of its MCP pods. The field's verified name on the 0.32.0
+  # user API is `allowed_ip_ranges` on `PUT /users/{user_id}` (users.rs,
+  # UserDataRequest — read 2026-12-18), which the seed applies only when this
+  # list is non-empty; empty means the Job changes nothing user-related. The
+  # PUT resends the user's other fields verbatim, because the endpoint
+  # replaces the row rather than patching it.
+  serviceUserAllowedSourceRanges: []
+
+  # The access role the user is granted. The role OBJECT is not created here: it
+  # is one of the documents in the GitOps desired state, so this chunk only
+  # assigns it. Creating it through `POST /roles` would hand the next sync an
+  # unmanaged row of the same name, which GitOps reports as a collision.
+  accessRole: agents-dev
+
+  # The service user's keypair. This is the private half only C11's MCP pod
+  # normally sees, as one Password-Manager login item per instance
+  # (`warpgate-<appName>-mcp-key`) — the same item C11's pod reads through the
+  # umbrella's `warpgate-mcp-<path>-key` leg (the runbook's Phase 1 secrets
+  # table row "Ed25519 private key for Warpgate user mcp-admin /
+  # mcp-dev"; the 2026-12-17 one-item-two-readers ruling, carried by UUID
+  # equality since the 2026-12-19 PM-only swap). The Job reads it to derive the
+  # public key with `ssh-keygen -y`, so nobody copies a key from a terminal
+  # into the admin UI and the credential pushed to Warpgate cannot disagree
+  # with the key C11 mounts. The volume is `optional`, so a mint that has not
+  # landed yet is a named blocker rather than a pod stuck in
+  # CreateContainerConfigError.
+  serviceUserKey:
+    # Sentinel key inside this instance's leg set, resolved through the
+    # ExternalSecret in templates/secret-warpgate-seed-key.yaml.
+    bitwardenIdKey: mcp-key
+    # The key's filename inside that Secret item's value map, and the mount name
+    # under /seed/key.
+    secretKey: key
+
+  # The human administrator (I-12), linked to the SSO provider C09 configures —
+  # owner answer 11, and the reason this is not a password step: the Job creates
+  # the account and attaches an SSO credential matched on the Keycloak `sub`
+  # claim (C09 sets `match_by: subject`), never a password credential, and the
+  # built-in `admin` account is never touched. Leg O-4 registers the Keycloak
+  # client and reports the subject back; until it does, both rows stay empty and
+  # the Job blocks naming O-4 — a guessed username would create an account nobody
+  # asked for.
+  humanAdmin:
+    username: ""
+    subject: ""
+    # Empty means "match by subject alone". An email is the fallback matcher the
+    # same endpoint offers; with `match_by: subject` it is not what links the
+    # login, so it stays empty unless the operator deliberately switches the
+    # provider to email matching.
+    email: ""
+    # The built-in administrator role (`BUILTIN_ADMIN_ROLE_NAME` in
+    # warpgate-core/src/consts.rs). Granting the ROLE to this account is what
+    # makes the human an administrator without ever using the built-in account.
+    adminRole: warpgate:admin
+
+  # Target host keys to pre-trust — operator input I-13, one entry per target
+  # key the console read verified. `POST /ssh/known-hosts` takes exactly these
+  # four fields, and the values are the console-verified material, never
+  # anything read off the network: an exec session cannot answer Warpgate's
+  # interactive host-key prompt, so an untrusted target key is a failed session.
+  #
+  # C18 note: certificate auth replaces the CLIENT credential only. Warpgate
+  # still has to trust the target's HOST key exactly as it does today, and
+  # hard rule 3 forbids auto-accepting it — this roster stays mandatory
+  # whichever auth kind the targets carry.
+  #
+  # Empty by default because there is nothing honest to put here from Git: the
+  # runbook's placeholder rule forbids inventing key material, and the Job fails
+  # closed the moment it sees targets without their keys (AC6). Example shape:
+  #   knownHosts:
+  #     - host: vm-a.lab.example
+  #       port: 22
+  #       key_type: ssh-ed25519
+  #       key_base64: <console-verified base64, never a fingerprint>
+  knownHosts: []
+
+  # The public halves other chunks consume, published as the two ConfigMaps in
+  # templates/configmap-exports.yaml: `warpgate-client-key-pub` is the key C05
+  # installs on the targets, `warpgate-host-key-pub` is the key C11 mounts as the
+  # agent path's pinned known_hosts. Public key material, so Git and a ConfigMap
+  # are its right home; the private halves never come near either.
+  #
+  # The client keypair is generated by the instance into its own database (C09
+  # deviation 3), so the seed Job reads the public half back through the admin API
+  # and prints it; leg O-7 copies that line here and onto the targets. Warpgate
+  # 0.32.0 serves no endpoint at all for the instance's host key, so that line
+  # comes from the admin UI instead — the same operator copy, no API behind it.
+  # Both rows stay empty until then, and the Job blocks on empty (naming O-7)
+  # rather than shipping a ConfigMap whose key nobody verified.
+  exports:
+    clientPublicKey: ""
+    hostPublicKey: ""
+
+  # Resources for a Job that makes a dozen HTTPS requests and runs ssh-keygen
+  # twice. The limits are what keeps a stuck PostSync from eating the node the
+  # bastions already live on.
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 192Mi
+
+# The upstream chart's own values.
+# Everything below the `warpgate:` key belongs to the dependency and reaches it
+# as its whole values tree. Because the subchart cannot see the chart-root
+# values above (the reachability law that renders searxng's SEARXNG_BASE_URL as
+# `https://`), the instance identity it needs lives in this subtree and in the
+# seat blocks that override it, and templates/guard-warpgate.yaml cross-checks
+# each copy against the chart-root original.
+warpgate:
+  # Keys the upstream chart ignores. They exist only because configmap.yaml
+  # renders `overrides_config` through `tpl` with the SUBCHART as its context,
+  # so a templated config can only read this subtree. Keep them in step with
+  # the seat that sets them.
+  configInputs:
+    # The instance's C06 host, built as `<namespace>.<clusterName>.<domain>` by
+    # the seat. Warpgate requires a bare hostname here (no scheme, no port),
+    # and it is the origin the SSO return URL is constructed from:
+    # https://<external_host>/@warpgate/api/sso/return (leg O-4 registers
+    # exactly that redirect URI on the Keycloak client).
+    externalHost: warpgate-dev.gpu.spencerslab.com
+    # Stable, unique-per-instance provider name (AC9). It is NOT derived from
+    # the release name on purpose: with `match_by: subject`, a stored SSO
+    # credential names its provider, so renaming the Application would silently
+    # log the human admin out of the instance.
+    ssoProviderName: warpgate-dev
+    ssoProviderLabel: Keycloak (SpencersLab)
+
+  image:
+    repository: ghcr.io/warp-tech/warpgate
+    # The pinned app (owner ruling D-6): chart 0.3.0 defaults to 0.31.0, and
+    # 0.32.0 is the release that carries the HIGH-severity listener-fd fix
+    # GHSA-crrq-jm9w-rv67 plus the new lp_preauth_* login-protection caps.
+    # Renovate tracks neither this tag (fleet convention is a hand move until
+    # the owner re-targets renovate.json) nor the OCI chart dep above.
+    #
+    # The tag resolves to OCI index
+    # sha256:0105e9c3ff9ed2d65a064973410db578eeeead7fb756e3a38f9dbb01e5f6ef5b
+    # (read from GHCR on 2026-12-17, the same probe that confirms the tag form:
+    # `0.32.0` answers 200, `v0.32.0` answers 404). The dependency's container
+    # line is a plain `repository:tag` concatenation with no digest field, so
+    # this is where the immutable reference can be recorded, not consumed.
+    tag: "0.32.0"
+    pullPolicy: IfNotPresent
+
+  # The image runs as UID 1000 and writes /data; fsGroup is what makes the
+  # mounted PVC and the projected seed files group-writable for the setup
+  # container, which is the documented requirement ("otherwise setup cannot
+  # write"). runAsNonRoot + RuntimeDefault seccomp are not decoration here:
+  # C06 labels both namespaces Pod Security `restricted`, so a pod missing any
+  # of it is rejected at admission and the Application goes degraded rather
+  # than running unconfined.
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+    # Deliberately not readOnlyRootFilesystem: `unattended-setup` and
+    # `internal-install-files` both write under /data, and the image ships no
+    # shell, so anything it touches outside its mounts cannot be checked from
+    # inside it. The drop-ALL and non-root posture above is what the runbook
+    # asks for.
+    readOnlyRootFilesystem: false
+
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+  # The chart's own Service: ClusterIP, in-cluster only. The public SSH
+  # listener is the parent-side LoadBalancer in
+  # templates/service-warpgate-ssh.yaml, because the chart has no
+  # `externalTrafficPolicy` knob and a LoadBalancer of its own would put the
+  # admin API (8888) on the node address too — which the runbook forbids.
+  service:
+    type: ClusterIP
+    annotations:
+      # Warpgate's HTTP listener serves TLS (the certificate below), and
+      # Traefik's Ingress provider picks HTTPS for the backend on this
+      # annotation — doc.traefik.io "Communication Between Traefik and Pods",
+      # option 3. Without it Traefik speaks cleartext to a TLS port and every
+      # admin request dies at the first byte. The lab's Traefik already runs
+      # `--serversTransport.insecureSkipVerify=true`
+      # (charts/base/templates/traefik-config.yaml:14), which is what lets it
+      # verify nothing against a pod-IP endpoint presenting the public-host
+      # certificate.
+      #
+      # C26: the annotation this copy carries is no longer the leg — the
+      # generic route lands on the default-namespace alias
+      # (templates/service-alias.yaml), whose own copy (the seat's
+      # `alias.serversscheme: https`) is what Traefik reads. This copy stays
+      # so a hypothetical namespace-local router would also be correct.
+      traefik.ingress.kubernetes.io/service.serversscheme: https
+    ports:
+      # 0, deliberately: the dependency's service template has no
+      # `externalTrafficPolicy` field, so the listener the runbook's Phase 4
+      # step 1 requires is the parent-side LoadBalancer in
+      # templates/service-warpgate-ssh.yaml. Publishing SSH on this ClusterIP
+      # too would hand in-cluster consumers a second route to the same port
+      # that carries no traffic policy at all.
+      ssh: 0
+      http: 8888
+      mysql: 0
+      pgsql: 0
+      kubernetes: 0
+      rdp: 0
+      vnc: 0
+
+  # The certificate C06 issues into this namespace (`<namespace>-tls`,
+  # the scaffold role's templates/certificate-warpgate.yaml). The chart projects
+  # its tls.crt/tls.key into the seed volume as /data/tls.certificate.pem and
+  # /data/tls.key.pem, which is where the config below points — the HTTP
+  # listener terminates TLS on the instance's own public-host certificate.
+  # C26: no Ingress reads this pair any more (the front door is the generic
+  # config in `default`, which terminates on `cluster-wildcard-cert`); the
+  # pair survives because the PROCESS reads it, and guard-warpgate.yaml still
+  # fails the render when this word disagrees with the namespace.
+  tls_cert_secret: warpgate-dev-tls
+
+  # Off, and stayed off deliberately: the database is the CloudNativePG cluster
+  # in templates/pg-warpgate.yaml. This is also where the runbook's "the chart
+  # must not mint a fresh password on every sync" concern actually dies — with
+  # the gate off, `postgresql.yaml` renders no Secret at all, and the empty
+  # `passwordSecret` below is never consulted (`warpgate.databaseUrl` prefers
+  # `setup.databaseUrl` in any case). Naming a `<secret>/<key>` here would point
+  # at a consumer that does not exist, so the guarantee is the fail-loud guard in
+  # templates/guard-warpgate.yaml instead: flipping this to true is a deliberate
+  # edit that has to argue with the render.
+  postgresql:
+    enabled: false
+    passwordSecret: ""
+
+  data:
+    pvc:
+      # Host keys and client keys are database-resident since 0.32 (RESEARCH
+      # Ask 1), so an external-DB install carries no strictly necessary state —
+      # but session recordings are written under /data, and losing them is the
+      # documented cost of `data.pvc: false`. The runbook keeps the PVC until
+      # acceptance test T-12 proves a pod delete keeps the host key; until then
+      # this stays true, and the Recreate strategy the chart adds for a
+      # ReadWriteOnce volume is what makes a restart a restart rather than a
+      # stuck rollout.
+      enabled: true
+      template:
+        accessModes:
+          - ReadWriteOnce
+        # gpu's default class (the class every CNPG cluster here uses too),
+        # named so a provisioner change cannot silently move the volume.
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 5Gi
+
+  setup:
+    enabled: true
+    # gpu's pod network is IPv4-only (Flannel, podCIDR 10.42.0.0/24, live read
+    # 2026-12-16), so the generated listener addresses must be the IPv4
+    # wildcard: left false, the chart writes `[::]` into every `listen` line of
+    # the config below, which is the upstream default but needs an IPv6-capable
+    # pod netns this cluster does not document. Leg O-3's checks are the place
+    # that would settle it; until then the narrower bind is the safe one, and it
+    # matches the `--listen-address=0.0.0.0` the setup arguments then carry.
+    disableIpV6: true
+    recordSessions: true
+
+    # The whole database URL lives in one Secret key, referenced as a variable
+    # and expanded by Kubernetes (`_helpers.tpl` rewrites `$VAR` to `$(VAR)` in
+    # the setup arguments). The password never appears in Git, in a rendered
+    # manifest or in an argument a `kubectl describe` would show, and it is
+    # percent-encoded in the ExternalSecret template because Warpgate parses the
+    # URL with the `url` crate (RESEARCH Ask 1).
+    databaseUrl: "$WARPGATE_DB_URL"
+
+    ssh: 2223
+    http: 8888
+    # All five non-SSH/HTTP listeners off — the mitigation for #3071
+    # (PostgreSQL passwords exposed in audit logs) and the surface the runbook's
+    # Phase 3 gate proves with `nc`. AC6 re-checks the render.
+    mysql: 0
+    pgsql: 0
+    kubernetes: 0
+    rdp: 0
+    vnc: 0
+
+    # The setup/init containers' environment. This is the ONLY place the SSO
+    # secrets can be listed for substitution: `config_env_var_replace` is
+    # applied by the `internal-install-files` init container, whose env comes
+    # from here (`warpgate.setupEnv` in the chart's _helpers.tpl), not from the
+    # main container's `envFromSecret`.
+    envFromSecret:
+      WARPGATE_ADMIN_PASSWORD: warpgate-secret/WARPGATE_ADMIN_PASSWORD
+      WARPGATE_DB_URL: warpgate-secret/databaseUrl
+      WARPGATE_SSO_CLIENT_ID: warpgate-secret/WARPGATE_SSO_CLIENT_ID
+      WARPGATE_SSO_CLIENT_SECRET: warpgate-secret/WARPGATE_SSO_CLIENT_SECRET
+
+  # The main container's environment. Both entries are read by the running
+  # process, not by setup: `WARPGATE_ENCRYPTION_KEY` is the chart's documented
+  # credential-encryption-at-rest knob (the values comment says outright that
+  # the setup container does not need it), and `WARPGATE_API_TOKEN` is the
+  # endpoint-scoped user token C10's PostSync Job presents as
+  # `x-warpgate-token`, published here so the credential exists only as a
+  # secretKeyRef on a pod that already owns the Secret. Warpgate itself reads
+  # no such variable — the env-based admin token it does read,
+  # WARPGATE_ADMIN_TOKEN, is gated behind a CLI flag this chart cannot pass
+  # (RESEARCH Ask 1, deviation D-2), which is why that name appears nowhere.
+  envFromSecret:
+    WARPGATE_ENCRYPTION_KEY: warpgate-secret/WARPGATE_ENCRYPTION_KEY
+    WARPGATE_API_TOKEN: warpgate-secret/WARPGATE_API_TOKEN
+
+  # Space-separated, substituted by `internal-install-files` into the rendered
+  # warpgate.yaml. Order matters only for values that reference other
+  # variables, and none of these do.
+  config_env_var_replace: WARPGATE_DB_URL WARPGATE_SSO_CLIENT_ID WARPGATE_SSO_CLIENT_SECRET
+
+  # The full config file. The chart renders this string, through `tpl`, into
+  # `<release>-config-overrides` and seeds it to /data/warpgate.yaml on every
+  # pod start — the chart's documented path for a config it does not generate
+  # itself, and the only upstream-sanctioned home for the two things this
+  # ticket needs and the chart exposes no value for: `external_host` and
+  # `sso_providers` (SSO is config-file territory per owner answer 11, not an
+  # API call). Nothing here bolts on behaviour the product lacks.
+  #
+  # The listener part is the chart's OWN `warpgate.config` helper rather than
+  # hand-written lines: it already derives the listen addresses from
+  # `setup.disableIpV6`, the ports from `setup.ssh` / `setup.http`, the
+  # certificate paths from the seed layout, and it omits a protocol block for
+  # every listener set to 0 — which is what makes "the five other listeners are
+  # disabled" a property of the render instead of of a copy that can drift. Only
+  # the two keys the helper cannot emit are appended, and neither collides with
+  # a key it writes.
+  #
+  # `trust_x_forwarded_headers` is absent on purpose rather than forgotten: it
+  # lives inside the `http` block, and writing it would mean re-writing that
+  # whole block by hand (YAML allows one). With `external_host` set explicitly —
+  # the documented primary control for building the SSO redirect — what the
+  # option would recover is the client address, which ServiceLB discards on the
+  # SSH listener anyway (.agents/notes/warpgate-network-ground.md, recorded
+  # limitation).
+  #
+  # Ports still have to match `setup.*` (the chart's own warning beside
+  # `overrides_config`), and templates/guard-warpgate.yaml proves the published
+  # listener and the container port agree; C10 re-checks the live config.
+  overrides_config: |
+    {{ include "warpgate.config" . }}
+    # Warpgate takes a bare hostname here: no scheme, no port. It is the origin
+    # the SSO round trip returns to, and leg O-4 registers the redirect URI
+    # `https://<this host>/@warpgate/api/sso/return` on the Keycloak client.
+    external_host: {{ .Values.configInputs.externalHost | quote }}
+    sso_providers:
+      - name: {{ .Values.configInputs.ssoProviderName | quote }}
+        label: {{ .Values.configInputs.ssoProviderLabel | quote }}
+        # Match by the provider's stable `sub` claim, not the email: the admin
+        # account is created and linked by C10, so a login whose email was
+        # never verified — or was reassigned — must not invent or reach a
+        # different account.
+        match_by: subject
+        auto_create_users: false
+        provider:
+          type: custom
+          # Keycloak on the infra cluster (the lab IdP; gpu runs none), realm
+          # SpencersLab. The issuer is the realm root: Warpgate discovers the
+          # endpoints from .well-known/openid-configuration.
+          issuer_url: https://login.spencerslab.com/realms/SpencersLab
+          client_id: "$WARPGATE_SSO_CLIENT_ID"
+          client_secret: "$WARPGATE_SSO_CLIENT_SECRET"
+          scopes: ["openid", "email", "profile"]
+
+  # The chart's deployment always names a ServiceAccount (its
+  # `warpgate.serviceAccountName` helper: `serviceAccount.name` when set,
+  # the release fullname otherwise, read off the extracted 0.3.0 chart on
+  # 2026-12-18 — it also sets no `automountServiceAccountToken`, so the pod
+  # gets the projected token C18's OpenBao login exchanges), so the choice is
+  # a dedicated one or the namespace's `default`. It is named explicitly
+  # because C15's OpenBao Kubernetes auth role binds EXACTLY this name in
+  # exactly this namespace (A-Q8: the chart-derived `gpu-warpgate-*` pair,
+  # not the addendum DoD-5's `dev-warpgate` spelling — that name is the
+  # OpenBao auth-role/policy name in `secretBackend.role`, bound to this SA).
+  # What the identity can and cannot do: it holds no Kubernetes RBAC at all
+  # (the pod calls no Kubernetes API — the `kubernetes` listener is off), and
+  # its only power is what the OpenBao policy behind that auth role grants —
+  # C15's `dev-warpgate` policy: sign on `ssh-dev/sign/agent-dev` and nothing
+  # else. A name change here silently breaks the OpenBao login, so it moves
+  # only together with C15's role and the seat.
+  serviceAccount:
+    create: true
+    name: gpu-warpgate-dev
+
+# ---------------------------------------------------------------------------
+# approvals role — the per-command human approval service (ex
+# the warpgate-approvals chart, folded 2026-12-19). OFF at chart default: only
+# the warpgate-approvals seat turns it on (approvals.enabled gates the three
+# parent-side templates; controllers.approvals.enabled gates the Deployment).
+#
+# The reachability law the old chart recorded still holds and is why the URL
+# env values below are literals: a subchart only receives its own values plus
+# `global`, so a chart-root domain reference inside the app-template subtree
+# renders empty. The parent-side templates CAN read the chart root — that is
+# why port/hosts live in this role block and the templates read
+# them from here, while `namespace`, `bitwardenIds` and the app-template
+# nameOverride stay chart-root singletons the seat fills.
+#
+# The three bitwardenIds legs (ntfy-publish-token + one per host) are NOT
+# declared here: the roster is seat-qualified by construction (the bastion
+# idiom), so the sentinels live in the gpu seat block and custom-values/gpu
+# pairs them — the same law the bastion legs ride.
+# ---------------------------------------------------------------------------
+approvals:
+  enabled: false
+  # The container port, the Service port and the netpol ingress port — one
+  # number, read by the parent-side templates. It is 8080 and not 80: the
+  # container is `EXPOSE 8080` under a non-root uid that cannot bind a
+  # privileged port, and the port is a pinned fact shared with
+  # containers/warpgate-approvals (warpgate_approvals/config.py: LISTEN_PORT).
+  # C26: it is also the port the default alias and the generic ingress entry
+  # name (AC3's equality law).
+  port: 8080
+  # The repo-side mirror of the I-5 target inventory: `name` is the host the
+  # wrapper says it is (the token file basename — `scripts/warpgate-target/
+  # approve-exec` derives its `host` field from `<host>.token`), and it is
+  # also the Secret key, the mounted file name and the PM item's subject.
+  # `bitwardenIdKey` names the `bitwardenIds` leg that carries that item's
+  # UUID. `vm-a` and `vm-b` are the two sample entries owner answer 5 asked
+  # for; the real inventory arrives as an edit here. Helm merges lists by
+  # REPLACEMENT, so the seat's copy is what the deployed release gets.
+  hosts:
+    - name: vm-a
+      bitwardenIdKey: host-vm-a
+    - name: vm-b
+      bitwardenIdKey: host-vm-b
+  # Where the publisher goes and where this pod may reach it. C07's Service
+  # carries the release name (`gpu-ntfy`), in the `ntfy` namespace C06
+  # created, on the port charts/ntfy pins. In-cluster rather than the public
+  # origin: the publish leg stays inside the cluster, so no approval leaves
+  # through the Traefik plane.
+  ntfy:
+    baseUrl: http://gpu-ntfy.ntfy.svc.cluster.local:8080
+    namespace: ntfy
+    port: 8080
+  # The Secret the ExternalSecret writes and the pod mounts. One name, two
+  # consumers: `target.name` in the ES and `persistence.host-tokens.name` in
+  # the seat's app-template block.
+  tokensSecret: warpgate-approvals-tokens
+  netpol:
+    # The cluster's Traefik plane. Live read 2026-12-17: gpu runs Traefik in
+    # `kube-system` (Service `traefik`, External IP 10.0.22.205), the same
+    # namespace the infra netpol needed for the same reason. This is the ONE
+    # ingress leg that actually admits traffic — an Ingress arrives from the
+    # proxy pod, never from the caller's address.
+    proxyNamespace: kube-system
+    # Operator inputs I-5 and I-8. The chart default keeps both lists EMPTY:
+    # the `<PLACEHOLDER: …>` strings are seat-carried (the gpu seat block
+    # fills them), because a placeholder in THIS file would trip the values
+    # hygiene arm's known-input-id roster. The fail-closed law is unchanged —
+    # an entry that stays a `<PLACEHOLDER: …>` string is refused by the API
+    # server and the Application shows degraded; leg O-3 owns fill-or-empty
+    # before the first gpu sync.
+    targetCidrs: []
+    approverCidrs: []
+
+# ---------------------------------------------------------------------------
+# tokenProxy role — the Keycloak client-credentials proxies (ex
+# the warpgate-token-proxy chart, folded 2026-12-19; A-Q22). There is no
+# `tokenProxy.enabled` switch because there is nothing to switch: the two
+# client-credential parent-side templates are gated by their own
+# initialInstall+leg condition (inert at chart default — no leg, no render),
+# and the workload rides the seat's `controllers.main` block.
+#
+# C25 (D-U): the MCP access path's eight objects moved here from
+# services/gpu/prod/templates — per path: the key ExternalSecret, the
+# host-key ConfigMap and the two netpols (templates/secret-warpgate-mcp-*,
+# configmap-warpgate-host-key-pub-*, netpol-mcp-ssh-*{,-proxy}). They are
+# gated on `tokenProxy.port` (the seat word: the seat blocks set it, the
+# chart default does not, so a bare render is inert) plus the `appName` seat
+# identity; the ESes additionally on their leg. Their values reads are the
+# seat's own root: `bitwardenIds.warpgate-mcp-<path>-key` and
+# `seed.exports.hostPublicKey` — the appset hands a per-app chart only its
+# seat block (C22 D-P), so the legs ride the seat blocks in
+# services/gpu/prod/values.yaml + custom-values/gpu.
+#
+# PLACEMENT, and why the addendum's loopback literal is gone on purpose
+# (D-A): the addendum shapes the proxy as a loopback sidecar beside
+# OpenChamber ("127.0.0.1:8611"). That shape cannot meet the addendum's own
+# custody clause here — the Coder workspace pod runs the shell as uid 1000
+# with fsGroup 1000, and the kubelet projects Secret volumes root-owned in
+# that group, so every mode a uid-1000 sidecar secret file can carry is a
+# mode the uid-1000 shell can read too. The shipped shape is ONE proxy pod
+# per path in `default` (D-J): the client secret never enters the agent's
+# pod at all. The caller dials the seat's ClusterIP Service DNS name
+# instead (C17's snippet carries it).
+#
+# TWO DEPLOYMENTS, NOT ONE PROCESS WITH TWO LISTENERS (D-B): the addendum's
+# literal is a single proxy with two listeners; splitting it means a
+# compromised dev proxy holds no admin credential. Ports 8611 dev / 8612
+# admin survive the split. Stated as a deliberate reading, not a silent
+# redesign.
+# ---------------------------------------------------------------------------
+tokenProxy:
+  # The seat's identity is `appName` (chart-root singleton, injected per
+  # seat). The Keycloak token endpoint (A-Q2: login.spencerslab.com / realm
+  # SpencersLab) is a literal for the reachability reason above. DRIFT RULE:
+  # moving the issuer moves this line with it.
+  tokenUrl: https://login.spencerslab.com/realms/SpencersLab/protocol/openid-connect/token
+  # The File-2 gate's first flag. With it false and no leg (the chart
+  # default), the render is inert — no ExternalSecret, no NetworkPolicy —
+  # which is the shape the other eight clusters run.
+  initialInstall: false
+  netpol:
+    # Which ToolHive proxy pod this seat's egress may reach: `mcp-ssh-dev`
+    # for the dev seat, `mcp-ssh-admin` for the admin seat. The peer's name
+    # must never appear in a seat's render (AC4's cross-path negatives check
+    # exactly that).
+    toolhiveName: mcp-ssh-dev
+    # The in-cluster OpenChamber runtime's from-legs, the same labels C11's
+    # netpols carry (live read of gpu, Coder 2.40.2, 2026-12-17). The
+    # username leg is what keeps a second workspace — or another user's —
+    # out.
+    callerUsername: thehackmeister
+
+# ---------------------------------------------------------------------------
+# The app-template role workloads (C24: the single map the merged chart
+# carries). The bastion and scaffold roles render NOTHING through it — every
+# controller is `enabled: false` at chart default, so the default render is
+# the inert shape; each role seat turns exactly its own on.
+# ---------------------------------------------------------------------------
+app-template:
+  global:
+    # No default ServiceAccount object: no workload here calls the Kubernetes
+    # API (the same reason charts/ntfy, the scaffold role and both folded
+    # roles set it false). `global.nameOverride` is NOT set here — it is
+    # chart-wide while the netpols select on the label it drives, so each
+    # app-template seat sets its OWN (task B).
+    createDefaultServiceAccount: false
+  controllers:
+    approvals:
+      # C24: the approvals workload, moved from the folded chart's values
+      # byte-stable; the seat flips `enabled` (the library's per-controller
+      # switch — services/persistence carry it too, networkPolicies do not,
+      # which is why AC4 grades the seat's object set rather than assuming
+      # it).
+      enabled: false
+      # Recreate, not RollingUpdate. Pending approvals live in the pod's memory
+      # and there is no shared state by design, so a rolling update would put a
+      # request from a target on pod A and its long-poll on pod B, and pod B can
+      # only answer "unknown id" — which the wrapper reads as a failed approval
+      # path (exit 78) and denies. One pod at a time makes that window a restart
+      # instead of a wrong answer.
+      strategy: Recreate
+      replicas: 1
+      pod:
+        annotations:
+          # Repo convention (gpu runs the stakater reloader as its own release,
+          # `gpu-reloader`). What it is for: `NTFY_PUBLISH_TOKEN` is read once at
+          # startup, so a rotated publish token only reaches the process through
+          # a new pod. The per-host tokens do NOT need it — the service re-reads
+          # `HOST_TOKEN_DIR` every 5 s — and the annotation costs those pending
+          # requests when it does fire, which is the fail-closed direction the
+          # container contract already takes for any pod loss.
+          reloader.stakater.com/auto: "true"
+        securityContext:
+          # The namespace is labelled `restricted` by C06, so this posture is
+          # enforced at admission, not advisory: a pod missing any of it is
+          # rejected and the Application goes degraded.
+          #
+          # 65532 is the uid/gid `containers/warpgate-approvals/Dockerfile`
+          # mints and switches to; the pod says the same thing so a drift shows
+          # up as an admission failure rather than a permissions error. fsGroup
+          # is what makes the host-token files readable: a Secret volume is
+          # owned by root, and without the group both files would sit at 0440
+          # beyond the process that has to read them.
+          runAsNonRoot: true
+          runAsUser: 65532
+          runAsGroup: 65532
+          fsGroup: 65532
+          seccompProfile:
+            type: RuntimeDefault
+      containers:
+        main:
+          image:
+            repository: git.spencerslab.com/curatedforest/warpgate-approvals
+            # PIN-ME (named follow-up, the brand-new-container shape from the
+            # container-creation skill): this image has no calendar tag until
+            # the first build fan runs on main after merge, so the pin tracks
+            # the rolling `:main` tag `.forgejo/workflows/build-containers.yaml`
+            # publishes. Move this to the first `:yy.mm.N` — the forge
+            # registry's `containers/warpgate-approvals/<20yy.M.N>` ledger tag,
+            # the same stamp — and drop `pullPolicy: Always` at the same time.
+            # Renovate does not track fleet-registry calendar tags today
+            # (DECISIONS, Deferred), so that move is a hand edit.
+            tag: main
+            pullPolicy: Always
+          ports:
+            - containerPort: 8080
+              name: http
+              protocol: TCP
+          probes:
+            # `/health` is the probe path the container README documents
+            # (200 {"status":"ok"}); it needs no token, so it answers under the
+            # netpol as shipped and never depends on a secret being present.
+            liveness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /health
+                  port: http
+            readiness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /health
+                  port: http
+          resources:
+            # The repo's simple-app tier. The working set is the pending-request
+            # map: one entry per unanswered command, a few hundred bytes each,
+            # expiring after 300 s — there is no cache and no queue to grow.
+            requests:
+              cpu: 50m
+              memory: 140Mi
+            limits:
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            # The container writes nothing: pending approvals are in-memory and
+            # the stdlib access log is disabled outright (its request line would
+            # carry a decision token), so there is no temp file to give it. No
+            # emptyDir, no PVC — durable approval state would be a reusable
+            # approval state, which the runbook forbids.
+            readOnlyRootFilesystem: true
+          env:
+            # The roster is containers/warpgate-approvals/README.md, key for key,
+            # and the chart's suite compares the two so they cannot drift.
+            # Nothing outside that table is set: a knob the README does not name
+            # is a knob the image does not read.
+            NTFY_BASE_URL: http://gpu-ntfy.ntfy.svc.cluster.local:8080
+            # The one Secret value that rides the environment, and it is the one
+            # the service reads only at startup. The per-host tokens are files
+            # (see `host-tokens` below), never env entries.
+            NTFY_PUBLISH_TOKEN:
+              valueFrom:
+                secretKeyRef:
+                  name: warpgate-approvals-tokens
+                  key: NTFY_PUBLISH_TOKEN
+            # The two topic names C07's seat writes once (`ntfy.topics` in
+            # services/gpu/prod/values.yaml) and leg O-5 creates with
+            # `ntfy access`; a rename moves all three in one commit.
+            TOPIC_DEV: warpgate-dev-approvals
+            TOPIC_ADMIN: warpgate-admin-approvals
+            REQUEST_TTL_S: "300"
+            HOST_TOKEN_DIR: /etc/approvals/hosts
+            # The origin an approver's phone reaches this service on, which the
+            # service stamps into the Approve/Deny action URLs. Left unset it
+            # falls back to loopback and every tap dies, so the request expires
+            # and the command is denied — this line is what makes the phone leg
+            # work at all (C03 deviation 1).
+            #
+            # It is a literal because of the reachability law: the value sits
+            # inside the app-template subtree, where `{{ .Values.domain }}`
+            # renders empty, and the sanctioned parent-context carrier for a
+            # resolved host is a ConfigMap consumed by `envFrom` — which this
+            # chart must not render (its suite pins the kind set to five
+            # objects). DRIFT RULE: this string is the same host the generic
+            # ingress entry renders from its `approvals` key
+            # (`approvals.<clusterName>.<domain>`), so moving that entry (or
+            # deploying this chart on another cluster or domain) must move this
+            # line with it — the seat block can override it key by key without
+            # touching the chart.
+            #
+            # The service deliberately does NOT take it from the request's Host
+            # header: a compromised target that could pick that header could
+            # point the Approve button at its own listener and collect the
+            # single-use token when the approver taps it.
+            APPROVALS_BASE_URL: https://approvals.gpu.spencerslab.com
+  service:
+    approvals:
+      enabled: false
+      controller: approvals
+      type: ClusterIP
+      ports:
+        http:
+          port: 8080
+          protocol: TCP
+  # persistence.host-tokens is deliberately NOT here: `globalMounts` mount
+  # into EVERY enabled controller, so a chart-default copy would land the
+  # host-token volume in the token-proxy pods too (a Secret that does not
+  # exist there — CreateContainerConfigError, and an AC3 identity diff). It
+  # rides the approvals seat block instead, beside the controller it feeds.

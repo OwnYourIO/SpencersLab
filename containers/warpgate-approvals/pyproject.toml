@@ -1,0 +1,22 @@
+[project]
+name = "warpgate-approvals"
+# Cosmetic only: the image tags are minted by build-containers.yaml's calendar
+# scheme, and the chart pin comes from the same ledger.
+version = "0.1.0"
+description = "Per-command SSH approval service for the AD-252 Warpgate gate."
+requires-python = ">=3.12"
+# Deliberately empty. This is the one component the runbook says the target gate
+# holds even if the cluster is compromised except for this service and the
+# approver's phone, so every dependency is review surface on a security boundary:
+# the HTTP stack, the templating and the crypto all come from the standard library.
+dependencies = []
+
+[project.scripts]
+warpgate-approvals = "warpgate_approvals.server:main"
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["warpgate_approvals*"]

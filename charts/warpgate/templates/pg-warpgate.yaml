@@ -1,0 +1,65 @@
+{{- if .Values.warpgateInstance.enabled }}
+{{- /*
+One CloudNativePG cluster per instance, in that instance's own namespace, named
+`warpgate-db` so its read-write endpoint is `warpgate-db-rw` — the host the
+database URL in templates/secret-warpgate.yaml composes and the name C11 and
+C12 both quote. Two instances, two clusters, one chart: nothing is shared
+between the bastions but an image reference.
+
+The gpu operator (1.31.0, chart 0.30.0, live read 2026-12-16) is what creates
+this; the chart declares no operator of its own and no `plugins:` block.
+
+Deliberately absent, both by owner decision rather than oversight:
+  * no `backup:` block, no `ObjectStore`, no `ScheduledBackup` and no Barman
+    plugin seat — owner answer 10 runs Warpgate without backups (deviation D-8).
+    The in-tree `barmanObjectStore` field is removed in CloudNativePG 1.32
+    anyway, so adopting it would have bought a migration on top of a decision
+    the owner did not make. Recovery is a re-install plus a GitOps re-sync, and
+    the target `authorized_keys` must be re-rolled with the new client key.
+  * no PodDisruptionBudget — the runbook names it outright ("Do not create a
+    PodDisruptionBudget that blocks drains"). With `instances: 1` a PDB on a
+    single replica blocks every drain of the node, and this cluster has exactly
+    one node.
+*/ -}}
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: warpgate-db
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: warpgate
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: database
+spec:
+  # Single instance: no failover, and a node drain takes this bastion until the
+  # pod reschedules. That is the accepted cost of running the pair on one node,
+  # recorded with the rest of the single-node consequences in
+  # .agents/notes/warpgate-network-ground.md.
+  instances: 1
+  # Owner answer 13. Warpgate documents no minimum PostgreSQL version (the
+  # runbook's own unverified row), so the pin is the image the lab already runs
+  # healthy instances on and the Phase 3 migration success is the evidence.
+  imageName: ghcr.io/cloudnative-pg/postgresql:17.5-19-bookworm
+  # A drained primary is restarted rather than waited for; with one instance
+  # there is no replica to promote, so the alternative (`supervised`) would
+  # hold the pod down for a switchover that cannot happen.
+  primaryUpdateStrategy: unsupervised
+  storage:
+    # Small by design: the schema holds users, targets, keys, roles and session
+    # metadata. Session recordings go to the Warpgate pod's own PVC, not here.
+    size: 10Gi
+    # gpu's default class, named so a change of default provisioner cannot
+    # silently move a bastion's database.
+    storageClass: local-path
+  monitoring:
+    enablePodMonitor: true
+  bootstrap:
+    initdb:
+      database: warpgate
+      # Must equal the `username` templates/secret-db-warpgate.yaml writes,
+      # because that one Secret is both the initdb owner and the role Warpgate
+      # connects as.
+      owner: warpgate
+      secret:
+        name: warpgate-db-app
+{{- end }}

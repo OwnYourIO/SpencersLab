@@ -1,0 +1,72 @@
+{{- /*
+C25 gate: the tokenProxy role renders this only at the admin proxy seat —
+`tokenProxy.port` is the seat word (set by the seat blocks, absent at chart
+default, so a bare render stays inert) and `appName` is the seat identity the
+ApplicationSet injects (charts/warpgate/values.yaml: "The seat's identity is
+appName").
+*/ -}}
+{{- if and $.Values.tokenProxy.port (eq ($.Values.appName | default "") "warpgate-token-proxy-admin") }}
+# AD-252 C11 — the admin path's key-holding pod, policed.
+#
+# The mirror of netpol-mcp-ssh-dev.yaml for the instance that carries the
+# `agent-admin` logins, which is the path the runbook is strictest about. Same
+# limit stated there: a NetworkPolicy selects PODS by label and can never gate on
+# a credential, so the boundary is the `ssh-admin` audience check (Keycloak,
+# C17) the proxy performs and this is the belt under it — it is what stops a pod in
+# `default` that has no token from reaching the MCP container that holds the
+# admin service user's key. Enforcement on kube-router/Flannel stays unproven
+# until leg O-3 runs the break test.
+#
+# The peer path appears nowhere in this object: not its namespace, not its
+# release name, not its port. The dev bastion is unreachable from here by
+# construction, and the dev server's key has no credential to try.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mcp-ssh-admin
+  # The deployed word is `default` (D-J): the MCP server pods run there.
+  namespace: {{ $.Values.namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: mcp-ssh-admin
+      toolhive-name: mcp-ssh-admin
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Only this server's own proxy pod, which is where the audience was already
+    # checked. `toolhive-name` is per-server, so the dev path's proxy does not
+    # satisfy it.
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mcpserver
+              toolhive-name: mcp-ssh-admin
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    # Cluster DNS: the listener is dialed by Service name.
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # The admin bastion's SSH listener pod set, on 2222 — the port that carries
+    # this instance's listener because both bastions share the node's single
+    # address (C02, D-9). The rule names pods, because a NetworkPolicy cannot
+    # select a Service and `-ssh`'s endpoints are exactly these pods.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: warpgate-admin
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: warpgate
+              app.kubernetes.io/instance: gpu-warpgate-admin
+      ports:
+        - protocol: TCP
+          port: 2222
+
+{{- end }}

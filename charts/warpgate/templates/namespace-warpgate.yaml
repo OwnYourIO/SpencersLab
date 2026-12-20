@@ -1,0 +1,41 @@
+{{- if .Values.scaffold.enabled }}
+{{- /*
+The only chart in this repo that renders a `kind: Namespace` object (DECISIONS
+2026-12-16: one chart owns the class, because the appset templatePatch syncs
+with `prune: true` — a second owner would put two Applications in a prune fight
+over one object, and deleting this object later deletes the namespace with it).
+C07, C08 and C09 consume these namespaces and never grow a Namespace template.
+
+ArgoCD's `syncOptions: CreateNamespace=true`
+(charts/base/templates/appset-charts.yaml) can bring a namespace into existence
+bare — with none of the labels below — before any object lands in it. This
+object's apply is therefore not what creates the namespace so much as what
+carries its posture onto it: nothing else in the repo writes PSS labels, and
+selfHeal restores them here if they are stripped by hand.
+
+Enforce, audit and warn all follow the entry's single `pss` word: a level that
+only audits would let a non-compliant pod schedule anyway, and the owner answer
+12 escape hatch is one word in values, not a per-label matrix. The three
+-version pins ride .Values.pssVersion so a node upgrade cannot silently
+re-point the criteria a running workload is held to.
+*/ -}}
+{{- if .Values.scaffold.createNamespaces }}
+{{- range $index, $entry := .Values.scaffold.namespaces }}
+{{- $pss := $entry.pss | default "restricted" }}
+{{- if $index }}
+---
+{{- end }}
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $entry.name }}
+  labels:
+    pod-security.kubernetes.io/enforce: {{ $pss }}
+    pod-security.kubernetes.io/enforce-version: {{ $.Values.scaffold.pssVersion }}
+    pod-security.kubernetes.io/audit: {{ $pss }}
+    pod-security.kubernetes.io/audit-version: {{ $.Values.scaffold.pssVersion }}
+    pod-security.kubernetes.io/warn: {{ $pss }}
+    pod-security.kubernetes.io/warn-version: {{ $.Values.scaffold.pssVersion }}
+{{- end }}
+{{- end }}
+{{- end }}
