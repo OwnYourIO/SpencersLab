@@ -5,7 +5,7 @@ description: >-
   certificate path (AD-252 addendum). Single-node Raft, static-key auto-unseal
   from a Bitwarden Password-Manager login item, in-namespace cert-manager CA
   chain, its own NetworkPolicy and a Raft-snapshot CronJob.
-version: 2026.12.1
+version: 2026.12.2
 # The addendum's Phase 0 pin (2026-12-18): chart 0.30.9 / app v2.7.4 is the
 # newest published pair and clears GHSA-xjrm-7q3h-qvj3 (denial of service in
 # earlier 2.7.x builds). The wrapper states the app version itself because the
