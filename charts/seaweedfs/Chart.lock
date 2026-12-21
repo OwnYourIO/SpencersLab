@@ -1,6 +1,6 @@
 dependencies:
 - name: seaweedfs
   repository: https://seaweedfs.github.io/seaweedfs/helm
-  version: 4.50.0
-digest: sha256:f0140ab63c2c63a72b546921b41a8656c17158088449ba2ec4f143823353e077
-generated: "2026-10-25T15:27:14.103375805Z"
+  version: 4.58.0
+digest: sha256:43e9061328687e1433513450476e9c853a7e18d1dc1a5e420925635bf325a1df
+generated: "2026-12-15T06:29:26.076138392Z"

@@ -1,9 +1,9 @@
 dependencies:
 - name: seaweedfs
   repository: https://seaweedfs.github.io/seaweedfs/helm
-  version: 4.50.0
+  version: 4.58.0
 - name: personal-appset
   repository: https://ownyourio.github.io/SpencersLab/
   version: 1.1.1
-digest: sha256:49590b96b1ddc040b325036bea83b461ae2bc449bae5795df13349430a97a610
-generated: "2026-10-25T15:27:27.025958708Z"
+digest: sha256:8e92a331dfb10152f248a6336b6642c0f5bd64828960a5bf5bb36d2f25443318
+generated: "2026-12-15T06:29:46.285721255Z"
