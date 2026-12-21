@@ -1,0 +1,78 @@
+{
+  "feature": "2026/2026-12-chore-forgejo-runner-storage-reclaim",
+  "plan_status": "complete",
+  "coord_session": "ses_d69c06bedffeCep0I3svVfJh6J",
+  "test_session": "ses_d69b83418ffeS4duW3QKGBQOEo",
+  "prs": [
+    {
+      "number": 507,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/507",
+      "head": "ad-402-chore-forgejo-runner-storage-reclaim",
+      "state": "open",
+      "opened_by": "agent-test",
+      "first_head_sha": "e8ce662fe"
+    }
+  ],
+  "current_wave": 1,
+  "updated_at": "2026-12-20T19:30:00-07:00",
+  "kickoff": {
+    "slug": "ad-402-chore-forgejo-runner-storage-reclaim",
+    "type": "chore",
+    "worktree": "ad-402-chore-forgejo-runner-storage-reclaim",
+    "branch": "ad-402-chore-forgejo-runner-storage-reclaim",
+    "branch_mint_sha": "783ad8fd5",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "models": {
+      "plan": "inherit",
+      "code": "inherit"
+    },
+    "local": true,
+    "interactive": "Async",
+    "parallel_sessions": {
+      "raw": null,
+      "effective": 4
+    },
+    "priority": {
+      "raw": null,
+      "class": "default"
+    },
+    "board_context": true,
+    "card": "XSyuPGPgXkjdat2xS",
+    "cardNumber": 402,
+    "session_model": null,
+    "resolved_models": {
+      "route": null,
+      "plan": null,
+      "code": null,
+      "context": null
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d69a49e6dffe2PDWI1nzbIrnDZ",
+      "review_session": "ses_d69a1d750ffeOFiEv90FME72WJ",
+      "handoffs": [
+        "REVIEW-CHUNK: RESULT status DONE, chunk C01 — verdict APPROVED (round 1); validations first gpu 25 ok / dev 66 ok, diff 4cc7874a5 meets AC1-AC6, scope clean to six in-scope files, independent debug-arm re-render confirms daemon.json dicts; no findings",
+        "DEV: RESULT status DONE, chunk C01 — T2-T5 landed (gpu+dev values replicas 10→6 + D57 re-date, chart builder_gc_keep_storage: 10GB key, configmap-dind-config daemon.json builder.gc render, self-gate untouched), commit 4cc7874a5; gpu suite 25 ok PASS, dev suite 66 ok PASS, aislop --changes clean; no deviations/friction/questions"
+      ]
+    },
+    "plan": {
+      "status": "done",
+      "handoffs": [
+        "DEPLOY-WATCHER(step 10): RESULT status DONE — remote branch was 5 commits behind (incl. dev 4cc7874a5); pushed ticket branch fast-forward afb35a196..ffd8ca71e under the -pr standing request (no force), ls-remote read back; CI on head ffd8ca71e: #2923 drift + #2924 quality-gate both success; PR #507 open, mergeable true, merged false, base 783ad8fd5 (mint point, no catch-up needed). VERIFIED depth claimed. Owner legs human-owned: merge, ArgoCD sync, PVC -11/-12 delete, per-ordinal pod restarts.",
+        "REVIEW-FULL: RESULT status DONE, chunk plan — verdict APPROVED; suites re-run fresh gpu 25 ok / dev 66 ok; full 783ad8fd5..HEAD diff meets goal + AC1-AC6, nothing between chunks; Deferred: frozen version-scoped historical claims in dev suite (t2:389/t15:816/t21) are stale-by-design, future dep-mgr pass",
+        "TEST-FOLD(D8): RESULT status DONE, chunk C01 — t17 re-pinned to AD-159 truth (six-label set, git.scifi.farm), t5/t9/t10 url re-pinned, commit afb35a196 pushed, PR #507 body PATCHed (read back); local reds only at the AD-402 unlanded pins, sims PASS 66/66 + 25/25",
+        "TEST: RESULT status DONE, chunk C01 (test leg) — pins amended red-first (gpu g2/g7/g8, dev t2/t18/t22 + folded dind 29.10.2 and runner 13.3.0 re-pins), commit e8ce662fe, PR #507 opened, CI #2917/#2918 GREEN on head sha, sim-proven target state gpu 25 ok / dev 66 ok; open_question: pre-existing staleness chain t17/t5/t9/t10 (AD-159-retired labels override + stale dev-forgejo url) blocks AC2 — coord routes FOLD (ladder rung 3: same class as owner-confirmed Q3, reversible mechanical re-pin)",
+        "RESULT\nstatus: DONE\nchunk: plan\nfiles_changed: [.agents/plans/2026/2026-12-chore-forgejo-runner-storage-reclaim/2026-12-20-chore-forgejo-runner-storage-reclaim.md, .agents/plans/2026/2026-12-chore-forgejo-runner-storage-reclaim/STATE.json, .agents/plans/2026/2026-12-chore-forgejo-runner-storage-reclaim/chunks/C01.md, .agents/plans/2026/2026-12-chore-forgejo-runner-storage-reclaim/DECISIONS.md]\ncommands_run: [bash tests/services/gpu-forgejo-runner.sh => pass (22 ok, baseline green), bash tests/services/dev-forgejo-runner.sh => fail (PRE-EXISTING: t2 dind-image pin 29.9.3 vs chart 29.10.2 from renovate 057e886fe - unrelated to AD-402, fold proposal in Q3; all AD-402-relevant legs otherwise ran)]\ndeviations: none\nfriction: three pipeline role skills (pipeline-role-test/-coord/-dev) denied by the planner permission block - proceeded on pipeline-conventions + pipeline-role-plan + pipeline-gates; writing-plans (superpowers) shape conflicts with the repo pipeline plan format - followed the pipeline-role-plan contract as authoritative\nopen_questions: Q1 gc values-key shape (best guess one key runner.dind.builder_gc_keep_storage: 10GB with enabled fixed true); Q2 builder.gc on both releases (best guess yes, chart-level backend-docker self-gate); Q3 fold the pre-existing dev t2 dind-image re-pin into C01 (best guess yes); Q4 gpu g8 folds into scope (best guess yes)\nnext_suggested: coord runs the batched question round on Q1-Q4, relaunches this session with the answers to fold them, sets plan_status approved, then launches agent-test on C01"
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

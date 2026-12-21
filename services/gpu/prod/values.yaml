@@ -1384,13 +1384,13 @@ litellm:
 forgejo-runner-gpu:
   runner:
     url: https://git.spencerslab.com
-  # Owner ruling 2026-11-26 (cf-55 round-5 directive 5, D57 amends B1):
-  # replicas 10 on one registration, capacity 1 per pod; the chart default
-  # stays single — both instances scale via their slices.
+  # Owner ruling 2026-12-20/21 (AD-402, amends D57 2026-11-26 cf-55 round-5
+  # directive 5): replicas 6 on one registration, capacity 1 per pod; the
+  # chart default stays single — both instances scale via their slices.
   app-template:
     controllers:
       runner:
-        replicas: 10
+        replicas: 6
 
 llama-swap:
   # cf-160 batched Q11 (2026-11-28 OWNER ruling): modelsPvcSize STAYS 300Gi

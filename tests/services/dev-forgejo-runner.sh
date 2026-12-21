@@ -7,7 +7,7 @@
 # (6-label act set — since the cf-55 fix round five of them ride the baked
 # job image, timeout 45m, shutdown_timeout 240s — drain strictly under the
 # 300s grace), hardened runner
-# (13.2.0 pin, dumb-init daemon, drop ALL, no register, no registration
+# (13.3.0 pin, dumb-init daemon, drop ALL, no register, no registration
 # env), VCTs data 2Gi + docker-data 10Gi local-path, grace 300 + fsGroup
 # 1000, no Ingress/LoadBalancer/cluster RBAC — deployed TWICE by the dev
 # ApplicationSet via the chart: alias (charts.forgejo-runner-dev +
@@ -221,9 +221,10 @@ fi
 # --- t2: single-instance render per release (C01 c2) ----------------------
 # Round 5 (C16/D57): the DEPLOYED dev shape joins the pair — the chart plus
 # the extracted top-level forgejo-runner-dev services slice (the only values
-# the appset merges, so replicas: 10 rides there). The two standalone
+# the appset merges, so the slice replicas ride there — 6 since the AD-402
+# owner ruling 2026-12-20/21 re-cut D57's 10). The two standalone
 # renders stay exactly the chart-default truth (the no-override case AC3
-# fences); the slice render flips the deployed replicas expectation to 10.
+# fences); the slice render flips the deployed replicas expectation to 6.
 if [ "$skip_helm" -eq 1 ]; then
   skip "t2: render not run (dependency update unavailable)"
 else
@@ -366,8 +367,8 @@ try:
         # values.yaml's renovate-tracked tag is the authority (RESEARCH
         # contradiction 5) — a values-only bump must resurface here as
         # contract drift, not ride silently past the suite.
-        if dind.get('image') != 'docker:29.9.3-dind':
-            bad(f't2: {release} — dind image is {dind.get("image")!r}, expected docker:29.9.3-dind')
+        if dind.get('image') != 'docker:29.10.2-dind':
+            bad(f't2: {release} — dind image is {dind.get("image")!r}, expected docker:29.10.2-dind (values.yaml renovate-tracked tag; the 29.9.3->29.10.2 re-pin of renovate 057e886fe folded into AD-402 C01)')
         if dind.get('restartPolicy') != 'Always':
             bad(f't2: {release} — dind restartPolicy is {dind.get("restartPolicy")!r}, expected Always (sidecar semantics — without it the pod dies when dockerd exits)')
         if ((dind.get('securityContext') or {}).get('privileged')) is not True:
@@ -386,14 +387,14 @@ try:
         # this pin holds; the pair itself is g7's diff fence.
         if dind.get('args') != ['--mtu=1450']:
             bad(f't2: {release} — dind args is {dind.get("args")!r}, expected exactly ["--mtu=1450"] — the run -3 egress ruling lands the documented MTU mitigation on every dind daemon; args are dockerd-prefixed by the image entrypoint (verified: docker:29.9.3-dind declares no Cmd)')
-        ok(f't2: {release} — dind sidecar — docker:29.9.3-dind, restartPolicy Always, privileged, socket startup+liveness probes, args [--mtu=1450]')
+        ok(f't2: {release} — dind sidecar — docker:29.10.2-dind, restartPolicy Always, privileged, socket startup+liveness probes, args [--mtu=1450]')
 
         cons = pod.get('containers') or []
         runner = next((c for c in cons if (c or {}).get('name') == 'runner'), None)
         if runner is None:
             bad(f't2: {release} — no container named runner')
-        if runner.get('image') != 'data.forgejo.org/forgejo/runner:13.2.0':
-            bad(f't2: {release} — runner image is {runner.get("image")!r}, expected data.forgejo.org/forgejo/runner:13.2.0')
+        if runner.get('image') != 'data.forgejo.org/forgejo/runner:13.3.0':
+            bad(f't2: {release} — runner image is {runner.get("image")!r}, expected data.forgejo.org/forgejo/runner:13.3.0 (values.yaml renovate-tracked tag; the 13.2.0->13.3.0 re-pin of renovate 89a648b00 folded into AD-402 C01, same class as the dind re-pin)')
         rsc = runner.get('securityContext') or {}
         if (rsc.get('capabilities') or {}).get('drop') != ['ALL']:
             bad(f't2: {release} — runner securityContext.capabilities.drop is {(rsc.get("capabilities") or {}).get("drop")!r}, expected [ALL] (only the dind sidecar is deliberately privileged)')
@@ -439,7 +440,7 @@ try:
         sec_name = (((vols.get(creds_vol) or {}).get('secret') or {}).get('secretName'))
         if sec_name != release:
             bad(f't2: {release} — creds volume {creds_vol!r} references Secret {sec_name!r}, expected {release!r} (each release mounts its own release-named target Secret)')
-        ok(f't2: {release} — runner — 13.2.0 pin, dumb-init daemon (no register), drop-ALL + no privilege escalation, CREDENTIALS_DIRECTORY/DOCKER_HOST and -c path consistent with the {release} mounts')
+        ok(f't2: {release} — runner — 13.3.0 pin, dumb-init daemon (no register), drop-ALL + no privilege escalation, CREDENTIALS_DIRECTORY/DOCKER_HOST and -c path consistent with the {release} mounts')
 
         bad_envs = []
         for c in ics + cons:
@@ -546,18 +547,19 @@ try:
 
     # Deployed dev shape (C16/D57): the appset merges ONLY the top-level
     # services slice, so the release this cluster actually runs carries
-    # replicas 10 — ten poller pods on ONE registration, one job per pod.
+    # replicas 6 — six poller pods on ONE registration, one job per pod
+    # (AD-402 owner ruling 2026-12-20/21 re-cut D57's 10).
     sdocs = [d for d in yaml.safe_load_all(open(render_slice)) if d]
     ssts = by_kind(sdocs, 'StatefulSet')
     if len(ssts) != 1:
         bad(f't2: the slice-overlay render carries {len(ssts)} StatefulSets, expected exactly 1')
     sspec = (ssts[0].get('spec')) or {}
-    if sspec.get('replicas') != 10:
-        bad(f't2: {rel_dev} DEPLOYED render — replicas is {sspec.get("replicas")!r}, expected 10 (owner ruling 2026-11-26, cf-55 round-5 directive 5: runners to replicas 10, both instances — B1 AS AMENDED per D57, NOT B1-as-written: 10 pods poll one (uuid, token) registration and capacity stays 1 per pod)')
+    if sspec.get('replicas') != 6:
+        bad(f't2: {rel_dev} DEPLOYED render — replicas is {sspec.get("replicas")!r}, expected 6 (owner ruling 2026-12-20/21, AD-402 amends D57 2026-11-26 cf-55 round-5 directive 5: both runner slices at replicas 6 — 6 pods poll one (uuid, token) registration and capacity stays 1 per pod)')
     svcts = {(v.get('metadata') or {}).get('name'): (v.get('spec') or {}) for v in (sspec.get('volumeClaimTemplates') or [])}
     if set(svcts) != {'data', 'docker-data'}:
         bad(f't2: {rel_dev} slice render — volumeClaimTemplates named {sorted(svcts)}, expected [data, docker-data] (the per-pod shape is not what scaled)')
-    ok(f't2: {rel_dev} with the services slice — replicas 10 (B1-as-amended, owner ruling 2026-11-26), VCTs unchanged data + docker-data')
+    ok(f't2: {rel_dev} with the services slice — replicas 6 (AD-402 owner ruling 2026-12-20/21 amends D57), VCTs unchanged data + docker-data')
 
     seen, dupes = set(), set()
     for render_file in (render_dev, render_infra):
@@ -940,19 +942,20 @@ PY
     exit 1
   fi
 fi
-# --- t17: dev release's own-registry labels override via the slice (red-first) -
+# --- t17: dev slice overlay rides the chart-default label set (AD-159 truth) -
 # The appset merges ONLY the top-level forgejo-runner-dev: slice into the dev
-# release, so from cf-6-debug-forge-runner-docker-1 (2026-11-22, family B
-# per-release ruling) the dev job-image labels come from that slice: the dev
-# runner pulls its OWN instance registry (git.scifi.farm/curatedforest/
-# forgejo-runner), not the infra-registry chart default. Helm REPLACES lists
-# wholesale — planning proved a four-entry overlay silently DROPPED
-# ubuntu-22.04 — so this leg pins the EXACT five-set, the act-22.04 entry
-# byte-identical to the chart default's, the slice url, and run-0's
-# container block surviving the overlay (a partial or mistyped override must
-# die here, loudly, never as a silently label-less runner). DESIGNED RED from
-# authoring until the DEV slice hunk lands: today the slice carries only
-# runner.url, so the overlay render shows the chart default, not the dev set.
+# release. From cf-6-debug-forge-runner-docker-1 (2026-11-22, family B
+# per-release ruling) the slice carried its OWN-registry labels override (the
+# dev runner pulled git.scifi.farm/curatedforest/forgejo-runner); owner ruling
+# AD-159 (2026-12-04, commit 6bb3189da) RETIRED that override — the dev
+# registry's calendar copy was never reliably populated — and the dev release
+# rides the chart default (AD-226 C02, 2026-12-15, widened it to six labels).
+# Helm REPLACES lists wholesale — planning proved a four-entry overlay
+# silently DROPPED ubuntu-22.04 — so the exact-set equality stays this leg's
+# teeth: whatever a later slice hunk does to the labels, a partial or
+# mistyped override must die here, loudly, never as a silently label-less
+# runner. This leg also pins the slice url (https://git.scifi.farm since
+# AD-159 run 114) and run-0's container block surviving the overlay.
 if [ "$skip_helm" -eq 1 ]; then
   skip "t17: dev-slice overlay render not run (dependency update unavailable)"
 else
@@ -1003,20 +1006,21 @@ def bad(msg):
     print(f'FAIL: {msg}', file=sys.stderr)
     sys.exit(1)
 
-# The dev five-set (AC2): four git.scifi.farm calendar refs + the plain
-# act-22.04 entry the override must re-declare (Helm replaces lists — the
-# act-22.04 line carries no forgejo-runner ref, so it disappears from a
-# partial override).
+# The chart-default six-set (AC2): five git.spencerslab.com calendar refs +
+# the plain act-22.04 entry. The exact-set equality is the list-replacement
+# trap's teeth — the act-22.04 line carries no forgejo-runner ref, so a
+# partial labels hunk in the slice drops it silently.
 DEV_LABELS = {
-    'ubuntu-latest:docker://git.scifi.farm/curatedforest/forgejo-runner:26.11.5',
-    'ubuntu-24.04:docker://git.scifi.farm/curatedforest/forgejo-runner:26.11.5',
+    'ubuntu-latest:docker://git.spencerslab.com/curatedforest/forgejo-runner:26.11.5',
+    'ubuntu-24.04:docker://git.spencerslab.com/curatedforest/forgejo-runner:26.11.5',
+    'ubuntu-26.04:docker://git.spencerslab.com/curatedforest/forgejo-runner:26.11.5',
     'ubuntu-22.04:docker://ghcr.io/catthehacker/ubuntu:act-22.04',
-    'docker:docker://git.scifi.farm/curatedforest/forgejo-runner:26.11.5',
-    'node22:docker://git.scifi.farm/curatedforest/forgejo-runner:26.11.5',
+    'docker:docker://git.spencerslab.com/curatedforest/forgejo-runner:26.11.5',
+    'node22:docker://git.spencerslab.com/curatedforest/forgejo-runner:26.11.5',
 }
 # The slice's own values, restated here so a slice hunk that fixes labels
 # but moves the url or breaks the container merge dies naming t17.
-SLICE_URL = 'http://dev-forgejo-http:3000'
+SLICE_URL = 'https://git.scifi.farm'
 CONTAINER = {'privileged': False, 'docker_host': 'unix:///var/run/docker.sock'}
 
 def labels_and_conn(render_file):
@@ -1035,10 +1039,10 @@ try:
     raw = open(t17_render).read()
     cfg, conn = labels_and_conn(t17_render)
     labels = conn.get('labels') or []
-    if len(labels) != 5:
-        bad(f't17: the slice overlay rendered {len(labels)} labels {sorted(labels)}, expected exactly 5 — Helm REPLACES lists wholesale, so every entry the dev release must advertise has to be re-declared in the slice; a dropped entry is invisible to the runner until a job requests it and dies unscheduled (cf-6 run-1 planning trap)')
+    if len(labels) != 6:
+        bad(f't17: the slice overlay rendered {len(labels)} labels {sorted(labels)}, expected exactly 6 — the chart-default set the dev release rides (AD-159 owner ruling 2026-12-04 retired the slice\'s own-registry override); Helm REPLACES lists wholesale, so a partial or mistyped labels hunk in the slice drops entries silently (cf-6 run-1 planning trap)')
     if set(labels) != DEV_LABELS:
-        bad(f't17: the dev release labels are {sorted(labels)}, expected the dev five-set {sorted(DEV_LABELS)} — four git.scifi.farm/curatedforest/forgejo-runner calendar refs (own-registry pull, owner ruling 2026-11-22) plus the plain act-22.04 entry')
+        bad(f't17: the dev release labels are {sorted(labels)}, expected the chart-default six-set {sorted(DEV_LABELS)} — five git.spencerslab.com/curatedforest/forgejo-runner calendar refs (the chart default names the infra-instance registry; AD-159 retired the slice\'s own-registry override) plus the plain act-22.04 entry')
     _, default_conn = labels_and_conn(default_render)
     default22 = [l for l in (default_conn.get('labels') or []) if l.startswith('ubuntu-22.04:')]
     got22 = [l for l in labels if l.startswith('ubuntu-22.04:')]
@@ -1050,7 +1054,7 @@ try:
         bad(f't17: the overlay render config.container is {(cfg or {}).get("container")!r}, expected exactly {CONTAINER!r} — run-0 pinned this block so jobs reach the in-pod dind socket; the slice overlay must not disturb it')
     if 'OVERRIDE_' in raw:
         bad('t17: the overlay render carries an OVERRIDE_* sentinel after --set of the sentinel UUID')
-    ok('t17: the extracted forgejo-runner-dev slice renders the dev five-set on git.scifi.farm + byte-identical act-22.04, exactly 5 labels, the slice url, run-0 container block, zero sentinels (list-replacement trap pinned)')
+    ok('t17: the extracted forgejo-runner-dev slice renders the chart-default six-set on git.spencerslab.com + byte-identical act-22.04, exactly 6 labels, the slice url, run-0 container block, zero sentinels (list-replacement trap pinned; AD-159 truth)')
     with open(count_file, 'w') as f:
         f.write(str(ok_n))
 except SystemExit:
@@ -1086,7 +1090,7 @@ SENTINEL = 'OVERRIDE_VIA_CUSTOM_VALUES'
 # (t2/t3) is chart-capability proof, not a deployed state.
 APP_KEYS = ('forgejo-runner-dev',)
 UNWIRED_KEY = 'forgejo-runner-infra'
-URLS = {'forgejo-runner-dev': 'http://dev-forgejo-http:3000'}
+URLS = {'forgejo-runner-dev': 'https://git.scifi.farm'}
 
 def load(path):
     # REDEFINED anchors are legal YAML (helm/Go accept them; PyYAML raises
@@ -1137,7 +1141,7 @@ try:
             bad(f't5: the top-level {key} slice has runner.url {url!r}, expected {URLS[key]!r} (load-bearing: the only place the per-app URL flows)')
     if UNWIRED_KEY in sv:
         bad(f't5: {dev_vals} still has the top-level {UNWIRED_KEY}: slice — with no charts.{UNWIRED_KEY} entry it would ride the merged values to no Application (un-wired 2026-10-25)')
-    ok('t5: the top-level slice carries the dev in-cluster URL http://dev-forgejo-http:3000 and no infra slice remains')
+    ok('t5: the top-level slice carries the dev slice URL https://git.scifi.farm (public https since AD-159 run 114) and no infra slice remains')
 
     # The client-only rationale must be documented adjacent to the aliased
     # entry, or the next reader assumes the missing ingress leg is an
@@ -1413,7 +1417,7 @@ def bad(msg):
 UUID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
 APP_KEYS = ('forgejo-runner-dev',)
 UNWIRED_KEY = 'forgejo-runner-infra'
-URLS = {'forgejo-runner-dev': 'http://dev-forgejo-http:3000'}
+URLS = {'forgejo-runner-dev': 'https://git.scifi.farm'}
 
 def load(path):
     # Same lenient anchor handling as the other loaders (see t5).
@@ -1459,7 +1463,7 @@ try:
             bad(f't9: the dev-appset values blob has no top-level {key} slice with runner.url {URLS[key]!r} (got {got!r} — the per-app URL slice is missing or wrong)')
     if UNWIRED_KEY in vals:
         bad(f't9: the dev-appset values blob still has a top-level {UNWIRED_KEY} slice (un-wired 2026-10-25)')
-    ok('t9: dev-appset values blob carries the top-level forgejo-runner-dev slice with the dev in-cluster URL, no infra slice')
+    ok('t9: dev-appset values blob carries the top-level forgejo-runner-dev slice with the dev slice URL https://git.scifi.farm, no infra slice')
 
     # "Resolved" = equal to what custom-values/dev carries for that app key —
     # the test asserts the flow, never the UUID value itself.
@@ -1632,7 +1636,7 @@ def bad(msg):
 UUID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
 APP_KEYS = ('forgejo-runner-dev',)
 UNWIRED_KEY = 'forgejo-runner-infra'
-URLS = {'forgejo-runner-dev': 'http://dev-forgejo-http:3000'}
+URLS = {'forgejo-runner-dev': 'https://git.scifi.farm'}
 
 def load(path):
     # Same lenient anchor handling as the other loaders (see t5).
@@ -1905,7 +1909,7 @@ fi
 # --- t13: cf-97 C05 dind-socket group grant + C06 identity pin (red-first) ---
 # The daemon passes uuid/token validation and dies at configCheck: ping to
 # unix:///var/run/docker.sock returns EACCES. Cause is pinned-image
-# arithmetic: docker:29.9.3-dind's base pre-adds group docker at a FIXED gid
+# arithmetic: docker:29.10.2-dind's base pre-adds group docker at a FIXED gid
 # (upstream 29/cli/Dockerfile addgroup) and dockerd serves the socket
 # root:docker 0660, so the uid-1000 runner needs group membership (DECISIONS
 # 2026-11-02, user ruling shape (a)). supplementalGroups exists only at the
@@ -1958,7 +1962,7 @@ try:
     sgs = psc.get('supplementalGroups')
     if not (isinstance(sgs, list) and 2375 in sgs):
         bad(f't13: {release} — pod spec.securityContext.supplementalGroups is {sgs!r}, expected to '
-            'contain 2375 — the pinned docker:29.9.3-dind pre-adds group docker at that fixed gid '
+            'contain 2375 — the pinned docker:29.10.2-dind pre-adds group docker at that fixed gid '
             'and serves the socket root:docker 0660 (upstream 29/cli addgroup line); without the '
             'membership the uid-1000 runner gets EACCES on ping — C05 adds the key')
     rsc = runner.get('securityContext') or {}
@@ -2002,8 +2006,8 @@ try:
             'socket group WITHOUT dropping hardening (shape (a), not a widening)')
     if rsc.get('allowPrivilegeEscalation') is not False:
         bad(f't13: {release} — runner allowPrivilegeEscalation is not false (C05 must keep it)')
-    if dind.get('image') != 'docker:29.9.3-dind':
-        bad(f't13: {release} — dind image is {dind.get("image")!r}, expected docker:29.9.3-dind — '
+    if dind.get('image') != 'docker:29.10.2-dind':
+        bad(f't13: {release} — dind image is {dind.get("image")!r}, expected docker:29.10.2-dind — '
             'the 2375 grant is coupled to THIS pin\'s pre-added group; a pin bump must re-check '
             'upstream before either side changes')
     if ((dind.get('securityContext') or {}).get('privileged')) is not True:
@@ -2017,7 +2021,7 @@ try:
         bad(f't13: {release} — dind now carries a DOCKER_TLS_CERTDIR env — the TLS TCP shape (b2) '
             'sneaking in behind the unix socket (C05 Notes: dind container untouched)')
     ok(f't13: {release} — posture intact: drop-ALL, no privilege escalation, privileged dind at the '
-       '29.9.3 pin, DOCKER_HOST on the unix socket, no TLS-certdir env (still shape (a))')
+       '29.10.2 pin, DOCKER_HOST on the unix socket, no TLS-certdir env (still shape (a))')
 
     with open(count_file, 'w') as f:
         f.write(str(ok_n))
@@ -2033,10 +2037,11 @@ PY
   fi
 fi
 
-# --- t18: the deployed services slice carries replicas 10 (C16 leg (a), D57) ----
+# --- t18: the deployed services slice carries replicas 6 (C16 leg (a), D57) ----
 # The ruling rides the SLICE, never the chart: the appset merges only this
-# top-level block, so this static pin is the durable record of where the 10
-# lives (t2's overlay render proves it survives the merge).
+# top-level block, so this static pin is the durable record of where the
+# slice replicas live — 6 since the AD-402 owner ruling 2026-12-20/21 re-cut
+# D57's 10 (t2's overlay render proves it survives the merge).
 if ! python3 - "$DEV_VALUES" <<'PY'
 import re, sys, yaml
 
@@ -2052,18 +2057,19 @@ if not isinstance(block, dict):
     print(f'FAIL: t18: {src} has no top-level forgejo-runner-dev: slice', file=sys.stderr)
     sys.exit(1)
 rep = (((block.get('app-template') or {}).get('controllers') or {}).get('runner') or {}).get('replicas')
-if rep != 10:
-    print(f'FAIL: t18: the dev slice carries app-template.controllers.runner.replicas {rep!r}, expected 10 — owner ruling 2026-11-26 (cf-55 round-5 directive 5, D57): both runner releases scale to 10 POLLER PODS on one registration via the per-slice override (the chart default stays 1)', file=sys.stderr)
+if rep != 6:
+    print(f'FAIL: t18: the dev slice carries app-template.controllers.runner.replicas {rep!r}, expected 6 — owner ruling 2026-12-20/21 (AD-402 amends D57 2026-11-26 cf-55 round-5 directive 5): both runner slices scale to 6 POLLER PODS on one registration via the per-slice override (the chart default stays 1)', file=sys.stderr)
     sys.exit(1)
 PY
 then
   fail "t18: see the t18 detail above"
 fi
-ok "t18: services/dev/prod/values.yaml forgejo-runner-dev block pins app-template.controllers.runner.replicas: 10 (owner ruling 2026-11-26, B1-as-amended — slice, not chart)"
+ok "t18: services/dev/prod/values.yaml forgejo-runner-dev block pins app-template.controllers.runner.replicas: 6 (owner ruling 2026-12-20/21, AD-402 amends D57 — slice, not chart)"
 
 # --- t19: capacity STAYS 1 in the deployed render (C16 leg (b), D57) ------------
-# The owner asked for 10 RUNNERS, not an in-pod queue: 10 pods x capacity 1
-# = 10 concurrent jobs, each pod inside its honest dind envelope. The
+# The owner asked for poller PODS, not an in-pod queue: 6 pods x capacity 1
+# = 6 concurrent jobs, each pod inside its honest dind envelope (AD-402
+# re-cut the 2026-11-26 ten to six). The
 # stay-1 decision is un-pinned today (scout §D) — this leg fences it, so a
 # future capacity bump is a ruling, not drift.
 if [ "$skip_helm" -eq 1 ]; then
@@ -2081,18 +2087,18 @@ data = (((es[0].get('spec') or {}).get('target') or {}).get('template') or {}).g
 cfg = yaml.safe_load(data.get('config.yaml') or '')
 cap = ((cfg or {}).get('runner') or {}).get('capacity')
 if cap != 1:
-    print(f'FAIL: t19: the deployed render carries runner.capacity {cap!r}, expected 1 — the stay-1 is a DECISION (D57: ten pods poll one registration; a capacity>1 route would fake parallelism inside one 2cpu/4Gi dind envelope), and secret-runner.yaml is not touched by the scale', file=sys.stderr)
+    print(f'FAIL: t19: the deployed render carries runner.capacity {cap!r}, expected 1 — the stay-1 is a DECISION (D57 stay-1, AD-402: six pods poll one registration; a capacity>1 route would fake parallelism inside one 2cpu/4Gi dind envelope), and secret-runner.yaml is not touched by the scale', file=sys.stderr)
     sys.exit(1)
 PY
   then
     fail "t19: see the t19 detail above"
   fi
-  ok "t19: the deployed (slice-overlay) render still carries runner capacity 1 — the stay-1 decision fenced (D57; 10 pods x 1 job, not a queue)"
+  ok "t19: the deployed (slice-overlay) render still carries runner capacity 1 — the stay-1 decision fenced (D57 stay-1, AD-402: 6 pods x 1 job, not a queue)"
 fi
 
 # --- t20: the chart default stays 1 without any override (C16 leg (c), D57) -----
 # The amended law keeps the single-pod DEFAULT so a future release cannot
-# silently inherit 10: with no slice merged, the STS renders replicas 1.
+# silently inherit the slice count: with no slice merged, the STS renders replicas 1.
 # (t2's no-override renders are the same witness for the two tested
 # releases; this leg names the MUTANT explicitly: chart-default changes
 # redden here and in t2's no-override case, per C16 AC3.)
@@ -2231,12 +2237,12 @@ try:
     parsed = json.loads(dj_off)
 except Exception as ex:
     need(False, f'daemon.json does not parse as JSON: {dj_off!r} ({ex})')
-need(parsed == {'debug': False},
-     f'daemon.json is {parsed!r}, expected exactly {{"debug": false}} — MINIMAL by law: a key duplicating a dockerd flag (mtu rides the dind args) is refused at reload (C22)')
+need(parsed == {'debug': False, 'builder': {'gc': {'enabled': True, 'defaultKeepStorage': '10GB'}}},
+     f'daemon.json is {parsed!r}, expected {{"debug": false, "builder": {{"gc": {{"enabled": true, "defaultKeepStorage": "10GB"}}}}}} — the C22 MINIMAL-by-law set AMENDED by the AD-402 owner ruling 2026-12-20/21: builder.gc joins daemon.json (the BuildKit cache cap that audit showed was ~90% of the dind store; enabled fixed true, cap from runner.dind.builder_gc_keep_storage); a key duplicating a dockerd flag is still refused at reload')
 cms_on = [d for d in on if d.get('kind') == 'ConfigMap']
 need(len(cms_on) == 1, 'the debug=true render changed the ConfigMap count')
 parsed_on = json.loads(((cms_on[0].get('data') or {}).get('daemon.json') or '').strip())
-need(parsed_on == {'debug': True}, f'the debug=true render carries daemon.json {parsed_on!r}, expected exactly {{"debug": true}}')
+need(parsed_on == {'debug': True, 'builder': {'gc': {'enabled': True, 'defaultKeepStorage': '10GB'}}}, f'the debug=true render carries daemon.json {parsed_on!r}, expected {{"debug": true, "builder": {{"gc": {{"enabled": true, "defaultKeepStorage": "10GB"}}}}}} (the builder.gc block is debug-independent — AD-402 owner ruling 2026-12-20/21)')
 
 sts_off = [d for d in off if d.get('kind') == 'StatefulSet']
 sts_on = [d for d in on if d.get('kind') == 'StatefulSet']
@@ -2266,12 +2272,12 @@ need(not [m for m in runner_mounts if (m or {}).get('name') == 'dind-config'],
 psc = (sts_off[0].get('spec') or {}).get('template', {}).get('spec', {}).get('securityContext') or {}
 need(psc.get('supplementalGroups') == [2375],
      f'pod supplementalGroups is {psc.get("supplementalGroups")!r}, expected [2375] — the gid-2375 socket-group grant is untouched law (C17 stamp)')
-print('  (t22: daemon.json {"debug": false} default, flips to true with the POD SPEC byte-identical; mount dind:/etc/docker non-subPath; ignore annotation present; args and gid-2375 unmoved)')
+print('  (t22: daemon.json {"debug": false, "builder": {"gc": {"enabled": true, "defaultKeepStorage": "10GB"}}} default, flips to true with the POD SPEC byte-identical; mount dind:/etc/docker non-subPath; ignore annotation present; args and gid-2375 unmoved)')
 PY
   then
     fail "t22: see the t22 detail above"
   fi
-  ok "t22: the C22 dind debug switch renders both ways — daemon.json is exactly {\"debug\": false} by default and flips to true with the pod spec byte-identical, mounted into dind at /etc/docker without subPath (kubelet propagation = the no-restart half), the ConfigMap release-named and reloader-ignored (auto-reload cannot roll the fleet), dind args and the gid-2375 grant untouched (cf-159 C22/D65)"
+  ok "t22: the C22 dind debug switch renders both ways — daemon.json is {\"debug\": false, \"builder\": {\"gc\": {\"enabled\": true, \"defaultKeepStorage\": \"10GB\"}}} by default (the builder.gc cap AMENDS the MINIMAL-by-law set per AD-402 owner ruling 2026-12-20/21) and flips to true with the pod spec byte-identical, mounted into dind at /etc/docker without subPath (kubelet propagation = the no-restart half), the ConfigMap release-named and reloader-ignored (auto-reload cannot roll the fleet), dind args and the gid-2375 grant untouched (cf-159 C22/D65)"
 fi
 
 # A successful run is the only moment the /tmp workspace can go — a failed

@@ -127,12 +127,19 @@ runner:
   # <release>-dind-config ConfigMap; daemon.json + SIGHUP is the ONLY
   # supported runtime log-level switch (RESEARCH.md R8: dockerd ships no
   # debug env var and POST /loglevel never existed on any Engine release).
-  # Keep daemon.json MINIMAL to the debug key: a daemon.json key that
-  # duplicates a startup flag (--mtu rides the dind args below) makes the
-  # daemon refuse the duplicated field at reload. Live flip = change this
-  # key -> ArgoCD sync -> ConfigMap updates -> kubelet propagates into the
-  # mounted pods (~1 min; the mount is non-subPath on purpose) -> owner runs
-  # per pod:
+  # MINIMAL-to-the-debug-key law AMENDED by the AD-402 owner ruling
+  # 2026-12-20/21: builder.gc joins daemon.json — the BuildKit build-cache
+  # cap the 2026-12-20 gpu audit showed was ~90% of the dind store.
+  # enabled stays fixed true in the template (no toggle); the cap rides
+  # builder_gc_keep_storage. builder.gc is NOT in Docker's SIGHUP-reload
+  # subset (daemon/reload.go), so this ConfigMap edit alone does not apply
+  # it — a dockerd restart does (owner-run: kubectl delete pod per
+  # ordinal). A daemon.json key that duplicates a startup flag (--mtu
+  # rides the dind args below) still makes the daemon refuse the
+  # duplicated field at reload. Live flip of debug = change this key ->
+  # ArgoCD sync -> ConfigMap updates -> kubelet propagates into the
+  # mounted pods (~1 min; the mount is non-subPath on purpose) -> owner
+  # runs per pod:
   #   kubectl -n default exec <pod> -c dind -- sh -c 'kill -HUP "$(cat /var/run/docker.pid)"'
   # No pod restart: the ConfigMap carries reloader.stakater.com/ignore so
   # the workload's auto-reload annotation cannot roll the fleet on a content
@@ -141,6 +148,7 @@ runner:
   # costs a rollout; debug VALUE flips never do.
   dind:
     debug: false
+    builder_gc_keep_storage: 10GB
   # Advertised runner labels, rendered verbatim into config.yaml's
   # server.connections.default.labels. The docker default is the baked
   # job-image set (cf-55 D39/D40), re-pointed to the instance registries

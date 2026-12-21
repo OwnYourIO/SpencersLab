@@ -3,11 +3,16 @@
 # switch (cf-159 C22 / RESEARCH.md R8): dockerd ships no debug env var and
 # POST /loglevel never existed on any Engine release; daemon.json {"debug":
 # true} + SIGHUP is official reload-table row 1, live without restart.
-# MINIMAL BY LAW: a key duplicating a dind arg flag (--mtu) is refused at
-# reload, so daemon.json carries the debug key and nothing else. Mounted at
-# /etc/docker WITHOUT subPath (persistence.dind-config) so kubelet feeds
-# updates into running pods; the ignore annotation below keeps Stakater
-# auto-reload from rolling the fleet when the content flips (cf-159 D65).
+# MINIMAL BY LAW — AMENDED by the AD-402 owner ruling 2026-12-20/21:
+# builder.gc joins the debug key (the BuildKit cache cap the 2026-12-20
+# audit showed was ~90% of the dind store), enabled fixed true, cap from
+# runner.dind.builder_gc_keep_storage; a key duplicating a dind arg flag
+# (--mtu) is still refused at reload. builder.gc is NOT in Docker's
+# SIGHUP-reload subset, so this ConfigMap's edit alone does not apply it —
+# a dockerd restart (owner-run pod delete) does. Mounted at /etc/docker
+# WITHOUT subPath (persistence.dind-config) so kubelet feeds updates into
+# running pods; the ignore annotation below keeps Stakater auto-reload from
+# rolling the fleet when the content flips (cf-159 D65).
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -16,5 +21,5 @@ metadata:
     reloader.stakater.com/ignore: "true"
 data:
   daemon.json: |
-    {"debug": {{ eq true .Values.runner.dind.debug }}}
+    {"debug": {{ eq true .Values.runner.dind.debug }}, "builder": {"gc": {"enabled": true, "defaultKeepStorage": {{ .Values.runner.dind.builder_gc_keep_storage | quote }}}}}
 {{- end }}

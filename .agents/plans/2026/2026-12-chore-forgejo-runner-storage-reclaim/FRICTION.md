@@ -1,0 +1,7 @@
+# FRICTION — ad-402-chore-forgejo-runner-storage-reclaim
+
+- [open] (plan session) Three pipeline role skills (pipeline-role-test/-coord/-dev) denied by the planner permission block — proceeded on pipeline-conventions + pipeline-role-plan + pipeline-gates. Resolution: contract skills the planner does not need are denied by design; proceed on the permitted set.
+- [open] (plan session) writing-plans (superpowers) shape conflicts with the repo pipeline plan format — resolution: followed the pipeline-role-plan contract as authoritative.
+- [fixed] (test leg) suite's stop-at-first-red design hid a pre-existing staleness chain behind t2 (planner baseline saw one red; the real chain is six legs) — resolution: /tmp sim clone enumeration of the post-landing state; four-leg fold routed as a test-round repair (t17/t5/t9/t10, same class as owner-confirmed Q3); fold landed afb35a196.
+- [open] (test leg) chunk's literal REPS4 byte-hunk re-pin insufficient against the whole-set/add-side-only checks — resolution: g7 fifth class + C22 class re-armed as exactly-once swap pairs per ninth/tenth-class precedent, sim-verified.
+- [open] (test leg) DEBUG_CM_NEW pin shipped with a missing closing brace — resolution: caught by the sim's t22 JSON parse, fixed pre-commit.

@@ -1,0 +1,96 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-20T18:47:30-07:00, from get_card_details via coord ses_d69c06bedffeCep0I3svVfJh6J
+# writer: coord ses_d69c06bedffeCep0I3svVfJh6J   role: claimed card of this run
+id: XSyuPGPgXkjdat2xS
+card_number: 402
+title: "forgejo-runner: replicas 10→6 (gpu+dev) + builder.gc cap — reclaim ~1.4 TiB docker-data"
+description: |
+  # forgejo-runner fleet: replicas 10→6 + builder.gc cap — reclaim ~1.4 TiB of docker-data
+
+  ## Problem
+  gpu k3s node shows ~1.6 TiB across ten `docker-data-gpu-forgejo-runner-gpu-0..9` PVCs (100–200 GiB each) under
+  `containerd/.../overlayfs/snapshots/`. Owner audit (2026-12-20, gpu-0 dind) settled the composition:
+  **198.1 GB BuildKit build cache vs 21 GB images** — cache is ~90% of every store. `buildx du` shows 182.1 GB
+  Private-and-reclaimable (only 16 GB Shared, so the moby/buildkit#7352 "shared records" bug is NOT the dominant
+  mechanism — no GC policy fires: the dind daemon.json carries only `debug`, and docuum sees images only).
+  Stuck-container leakage exists but is tiny (3 exited task containers).
+
+  ## Owner rulings (2026-12-20/21)
+  1. **Replicas 10 → 6, BOTH gpu and dev slices** (amends D57 "both instances" 10-replica ruling).
+  2. **Cleanup mechanism: builder.gc cap only** — daemon.json `{"builder":{"gc":{"enabled":true,"defaultKeepStorage":"10GB"}}}`
+     rendered through the existing dind-config ConfigMap; NOTE: `builder.gc` is NOT in Docker's SIGHUP-reload subset
+     (daemon/reload.go) — application requires a dockerd restart = one `kubectl delete pod` per ordinal (owner-run).
+  3. Owner deletes orphan PVC pairs -11/-12 via kubectl (whenScaled: Delete handles ordinals 6–9 automatically on scale-down).
+
+  ## Landing scope (repo)
+  - `services/gpu/prod/values.yaml:1384-1393` + `services/dev/prod/values.yaml:190-196`: replicas 10→6, re-date D57 comments.
+  - Chart dind-config render: add builder.gc block (amends the C22 daemon.json-MINIMAL ruling — owner-approved above).
+  - Test pins that go red and need amendment: gpu-forgejo-runner.sh g2 (:290-305), g7 byte-hunk (:802-804, :1210-1259);
+    dev-forgejo-runner.sh t2 (:549-560), t18 (:2036-2062) since dev follows.
+  - Expected steady state: ~30 GiB/replica × 6 ≈ 180 GiB ceiling vs ~1.6 TiB today.
+
+  ## Sequence (owner legs interleaved)
+  1. Land values + test amendments → ArgoCD sync → STS self-deletes ordinals 6-9 pods AND their PVCs.
+  2. Owner: `kubectl delete pvc -n default data-gpu-forgejo-runner-gpu-11 docker-data-gpu-forgejo-runner-gpu-11 data-gpu-forgejo-runner-gpu-12 docker-data-gpu-forgejo-runner-gpu-12`.
+  3. builder.gc lands with the dind-config render; owner runs `kubectl delete pod` per surviving ordinal to apply (restartPolicy: Always brings dind back).
+  4. Verify: `docker system df` inside dind shows cache capped; `df` on the node storage dir.
+
+  ## Research
+  Full reports: `/tmp/opencode/forgejo-runner-storage/RESEARCH-gptr.md` (incl. addendum) and `RESEARCH-baseline.md`
+  (session artifacts, 2026-12-20/21 research rounds — storm+searxng and gptr deep_research).
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -41
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "Sessions": "[ad-402-chore-forgejo-runner-storage-reclaim](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d69c06bedffeCep0I3svVfJh6J)"
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Parallel sessions": null
+  "Provider": null
+  "Coord": null
+  "Variant": null
+sessions_stack: ["[ad-402-chore-forgejo-runner-storage-reclaim](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d69c06bedffeCep0I3svVfJh6J)"]
+current_session: "[ad-402-chore-forgejo-runner-storage-reclaim](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d69c06bedffeCep0I3svVfJh6J)"
+checklists:
+  - id: nzPMNEnZrFXdL3zKi
+    title: "Model(s)"
+    items: []
+  - id: qxLJP2XcGTFaQjCtg
+    title: "Services"
+    items: []
+  - id: ei4esgGrn39QXCA3a
+    title: "Type"
+    items: []
+  - id: iT7FQZc9asnatLkBX
+    title: "Lifecycle"
+    items: []
+  - id: pShBRsDZkjqyYzSa4
+    title: "Human in the Loop"
+    items: []
+dependencies: []
+comments:
+  items: []
+  total: 0
+  overflow: 0
+  timestamps: unavailable
+  # DEGRADED: the deployed dev-boards build (:v162) does not answer the cf-169
+  # comments block. The card carries 3 comments at collection time (claim, plan
+  # approved) — read via list_comments when a thread is genuinely needed.
+attachments: []

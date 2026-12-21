@@ -20,7 +20,7 @@
 #   g7  blast radius: dev runner trio untouched, no gpu Forgejo or
 #       SeaweedFS, runner chart untouched beyond C04's swap         C05 AC6
 #   g8  the SERVICES slice carries app-template.controllers.runner.
-#       replicas: 10 — owner ruling 2026-11-26 (B1-as-amended)      C16 (a)
+#       replicas: 6 — owner ruling 2026-12-20/21 (AD-402 amends D57) C16 (a)
 #   g9  the deployed render keeps runner capacity 1 (stay-1 ruling)  C16 (b)
 #   g10 the chart default renders replicas 1 with NO override       C16 (c)
 #
@@ -199,9 +199,9 @@ else
 
     # --- g2: deployed-shape render of the gpu release (C05 AC1; round-5 C16) --
     # cv slice (vault slots) + the SERVICES top-level block (the ONLY values
-    # the appset merges — and since the owner ruling 2026-11-26, where the
-    # replicas: 10 slice lives, D57). Anchor-tolerant load: the gpu services
-    # file carries REDEF-style anchors.
+    # the appset merges — and since the owner ruling 2026-11-26 (D57), where
+    # the replicas slice lives; AD-402 re-cut it 10 -> 6 on 2026-12-20/21).
+    # Anchor-tolerant load: the gpu services file carries REDEF-style anchors.
     extract_slice "$GPU_CV" "$APP" "$WORK/runner-gpu-slice.yaml" g2
     gpu_services_slice="$WORK/gpu-services-slice.yaml"
     if ! python3 - "$GPU_VALUES" "$APP" "$gpu_services_slice" <<'PY'
@@ -287,8 +287,8 @@ try:
 
     sts = next(d for d in docs if d.get('kind') == 'StatefulSet')
     spec = sts.get('spec') or {}
-    if spec.get('replicas') != 10:
-        bad(f'g2: replicas is {spec.get("replicas")!r}, expected 10 — owner ruling 2026-11-26 (cf-55 round-5 directive 5): runners to replicas 10, both instances; B1 AS AMENDED per D57 (10 pods poll ONE registration, capacity stays 1 per pod) — the services slice carries the override, the chart default stays single')
+    if spec.get('replicas') != 6:
+        bad(f'g2: replicas is {spec.get("replicas")!r}, expected 6 — owner ruling 2026-12-20/21 (AD-402, amends D57 2026-11-26 cf-55 round-5 directive 5): both runner slices at replicas 6 (6 pods poll ONE registration, capacity stays 1 per pod) — the services slice carries the override, the chart default stays single')
     vcts = {(v.get('metadata') or {}).get('name'): (v.get('spec') or {}) for v in (spec.get('volumeClaimTemplates') or [])}
     if set(vcts) != {'data', 'docker-data'}:
         bad(f'g2: volumeClaimTemplates named {sorted(vcts)}, expected exactly [data, docker-data]')
@@ -302,7 +302,7 @@ try:
         # default needs no per-cluster override.
         if vspec.get('storageClassName') != 'local-path':
             bad(f'g2: VCT {name} storageClassName is {vspec.get("storageClassName")!r}, expected local-path')
-    ok('g2: replicas 10 via the services slice (B1-as-amended, owner ruling 2026-11-26), VCTs data 2Gi + docker-data 10Gi, both RWO local-path (gpu default StorageClass) — the per-pod shape did not scale, the pod count did')
+    ok('g2: replicas 6 via the services slice (AD-402 owner ruling 2026-12-20/21 amends D57), VCTs data 2Gi + docker-data 10Gi, both RWO local-path (gpu default StorageClass) — the per-pod shape did not scale, the pod count did')
 
     es = next(d for d in docs if d.get('kind') == 'ExternalSecret')
     data = (((es.get('spec') or {}).get('target') or {}).get('template') or {}).get('data') or {}
@@ -723,14 +723,16 @@ fi
 # belongs to the dev-forgejo-runner.sh t2 args render pin, the docker_host
 # precedent), and anything short of the exact pair — half, wrong value, flow
 # style, a third copy, another file — stays red. ROUND 5 C16 (owner ruling
-# 2026-11-26, D57) adds the FIFTH class: the replicas-10 scale hunk — the
-# byte-exact four-line shape `  app-template:` / `    controllers:` /
-# `      runner:` / `        replicas: 10` added ONCE under a runner release's
-# top-level slice (forgejo-runner-dev: on services/dev, forgejo-runner-gpu:
-# on services/gpu) and nowhere else — the same positional+shape+size
-# discipline as R2′, add-side only (a scale-down revert is a fresh ruling,
-# not a silent hunk; the render pins t2/g2 and the slice pins t18/g8 carry
-# the content law). SEVENTH class (disk-hygiene mitigation bundle, owner
+# 2026-11-26, D57) adds the FIFTH class: the replicas scale hunk under a
+# runner release's top-level slice (forgejo-runner-dev: on services/dev,
+# forgejo-runner-gpu: on services/gpu) — re-armed by AD-402 (owner ruling
+# 2026-12-20/21 amends D57) from the byte-exact four-line ADD block to the
+# exactly-once SWAP PAIR `        replicas: 10` -> `        replicas: 6`
+# (the ninth/tenth-class shape for a sanctioned value move): the three
+# block lines stay byte-context, and a revert, a half swap, a duplicate, or
+# a foreign position stays red — a fresh ruling re-arms, never a silent
+# hunk (the render pins t2/g2 and the slice pins t18/g8 carry the content
+# law). SEVENTH class (disk-hygiene mitigation bundle, owner
 # ruling 2026-12-05): the exact 29-line initContainers.docuum image-store
 # sidecar block added under charts/forgejo-runner/values.yaml alone — LRU
 # image-only eviction of the quota-free dind image stores, the fleet's
@@ -799,9 +801,13 @@ try:
     # lines invisible to the forgejo-runner filter (labels: key, act-22.04
     # entry) are bounded by the cap + dev-forgejo-runner.sh t17's exact
     # five-set, not by silence.
-    # C16/D57 fifth class: the byte-exact replicas-10 hunk shape (absolute
-    # indents as shipped under a top-level slice).
-    REPS4 = ('  app-template:', '    controllers:', '      runner:', '        replicas: 10')
+    # C16/D57 fifth class, re-armed by AD-402 (owner ruling 2026-12-20/21
+    # amends D57): the replicas swap pair. REPS4 is the NEW byte-exact shape,
+    # REPS4_OLD the value it replaces; the walk sanctions exactly one
+    # -OLD/+NEW pair per slice — the block's three structural lines are
+    # byte-context, never content.
+    REPS4 = ('  app-template:', '    controllers:', '      runner:', '        replicas: 6')
+    REPS4_OLD = ('  app-template:', '    controllers:', '      runner:', '        replicas: 10')
     DEV_CAL = re.compile(
         r'^[+-][ \t]*-[ \t]*\S+:docker://git\.scifi\.farm/curatedforest/forgejo-runner:[0-9]{2}\.[0-9]{2}\.[0-9]+[ \t]*$')
     DEV_KEYS = re.compile(r'^\+[ \t]*labels:[ \t]*$')
@@ -865,27 +871,33 @@ try:
     unsanc = [c for c in inslice
               if not (DEV_CAL.match(c[1] + c[2]) or DEV_KEYS.match(c[1] + c[2])
                       or DEV_2204.match(c[1] + c[2])
-                      or (c[1] == '+' and c[2] in REPS4))]
+                      or (c[1] == '+' and c[2] in REPS4)
+                      or (c[1] == '-' and c[2] in REPS4_OLD))]
     if unsanc:
         bad(f'g7: the forgejo-runner-dev slice carries an unsanctioned content move: {[c[2].strip() for c in unsanc][:4]} — inside the slice only the five-entry labels list (each changed forgejo-runner ref a git.scifi.farm/curatedforest calendar pin, added AND removed sides), its labels: key, and the byte-exact act-22.04 re-declaration may change; the url line and every other key stay byte-untouched (run-1 R2′)')
-    # Fifth-class fence (C16/D57): the shape is invisible to the
-    # forgejo-runner substring filter, so it needs its own walk — position
-    # decides legitimacy for it too, and the whole-set/once/add-only rules
-    # are the size discipline (the R2′ mirror the owner recipe names).
-    reps_moved = [c for c in changes if c[2] in REPS4]
+    # Fifth-class fence (C16/D57, re-armed AD-402): the shape is invisible
+    # to the forgejo-runner substring filter, so it needs its own walk —
+    # position and once-only rules survive the re-arm; the value law is now
+    # the exactly-one -OLD/+NEW swap pair (the ninth/tenth-class precedent).
+    reps_moved = [c for c in changes if c[2] in REPS4 or c[2] in REPS4_OLD]
     reps_out = [c for c in reps_moved if not in_slice(c)]
     if reps_out:
-        bad(f'g7: the replicas-10 hunk shape appears OUTSIDE the top-level forgejo-runner-dev slice: {[c[2] for c in reps_out][:4]} — C16/D57 sanctions the four-line shape under the release\'s own slice alone; the appset merges only that key, so a foreign-position app-template override is unsanctioned content')
-    reps_rem = [c for c in reps_moved if c[1] == '-']
-    if reps_rem:
-        bad(f'g7: the diff REMOVES replicas-hunk shape lines: {[c[2] for c in reps_rem][:4]} — the C15/D57 fifth class is add-side only (docker_host/MTU precedent); scaling a runner release back is a fresh owner ruling, and the content law rides t2/t18 render pins, not a silent hunk')
-    reps_add = [c for c in reps_moved if c[1] == '+']
-    if reps_add:
-        seen_each = [c[2] for c in reps_add]
-        if len(seen_each) != len(set(seen_each)):
-            bad(f'g7: a replicas-hunk shape line occurs more than ONCE in the services/dev diff ({seen_each}) — the sanctioned hunk is one occurrence per slice (second copy = a fork or a moved block)')
-        if set(seen_each) != set(REPS4):
-            bad(f'g7: the replicas-10 hunk is PARTIAL ({sorted(set(seen_each))} of the required four) — half, reordered-with-extras, or wrong-indent shape is not the byte-exact sanctioned hunk')
+        bad(f'g7: the replicas hunk shape appears OUTSIDE the top-level forgejo-runner-dev slice: {[c[2] for c in reps_out][:4]} — C16/D57 sanctions the shape under the release\'s own slice alone; the appset merges only that key, so a foreign-position app-template override is unsanctioned content')
+    seen_each = [c[2] for c in reps_moved]
+    if len(seen_each) != len(set(seen_each)):
+        bad(f'g7: a replicas-hunk shape line occurs more than ONCE in the services/dev diff ({seen_each}) — the sanctioned swap is one occurrence per slice (second copy = a fork or a moved block)')
+    reps_old_rm = [c for c in reps_moved if c[2] == REPS4_OLD[3] and c[1] == '-']
+    reps_new_add = [c for c in reps_moved if c[2] == REPS4[3] and c[1] == '+']
+    reps_wrong = [c for c in reps_moved
+                  if (c[2] == REPS4[3] and c[1] == '-') or (c[2] == REPS4_OLD[3] and c[1] == '+')]
+    reps_struct = [c for c in reps_moved if c[2] in REPS4[:3]]
+    if reps_wrong or reps_struct:
+        bad(f'g7: the replicas shape moved the wrong way or out of its value slot ({[(c[1], c[2].strip()) for c in (reps_wrong + reps_struct)][:4]}) — the AD-402 sanction is the -replicas: 10 / +replicas: 6 swap pair inside the slice; the three block lines are byte-context, and a revert or a block-shape move is a fresh owner ruling with a suite re-arm')
+    if reps_old_rm or reps_new_add:
+        if len(reps_old_rm) == 1 and len(reps_new_add) == 1:
+            ok('g7: fifth class re-armed (AD-402 owner ruling 2026-12-20/21 amends D57) — the exact replicas-10 -> replicas-6 swap pair inside the forgejo-runner-dev slice, once each, the three block lines byte-context, nothing else moved')
+        else:
+            bad(f'g7: the replicas hunk is not the sanctioned AD-402 swap pair (removed-10 x{len(reps_old_rm)}, added-6 x{len(reps_new_add)}) — exactly one -replicas: 10 and one +replicas: 6 per slice; a half swap is a fresh ruling with a suite re-arm, never a silent hunk')
     if len(inslice) > 12:
         bad(f'g7: {len(inslice)} changed content lines inside the forgejo-runner-dev slice — the sanctioned override is the five-entry list plus its labels: key (the landing changes 6, a ref-pair bump 8); more is a fork of the override, not a bump (run-1 R2′)')
     if content_changes and not any(re.search(r'\d{4}-\d{2}-\d{2}', c[2]) for c in changes
@@ -901,7 +913,7 @@ try:
                 and ('forgejo-runner' in l or re.search(r'relocat', l, re.I))]
         if not any(re.search(r'\d{4}-\d{2}-\d{2}', l) for l in hunk):
             bad(f'g7: the services/dev forgejo-runner comment hunk is undated — the sanctioned dev-surface edit is the dated cf-104 relocation truth (cf-6 OQ-C): {hunk[:4]}')
-    ok('g7: services/dev changed only dated comments, the sanctioned labels-override hunk inside the forgejo-runner-dev slice (dev-instance calendar refs, capped, dated), the once-only byte-exact replicas-10 shape under that slice alone when present (C16/D57 fifth class), and custom-values/dev gained none (cf-6 OQ-C + run-1 R2′ + round-5 C16)')
+    ok('g7: services/dev changed only dated comments, the sanctioned labels-override hunk inside the forgejo-runner-dev slice (dev-instance calendar refs, capped, dated), the once-only replicas-10 -> replicas-6 swap pair under that slice alone when present (C16/D57 fifth class, AD-402 re-arm), and custom-values/dev gained none (cf-6 OQ-C + run-1 R2′ + round-5 C16)')
 
     diff_text = git('diff', base, '--', 'charts/forgejo-runner')
     changed = [l for l in diff_text.splitlines()
@@ -987,12 +999,17 @@ try:
     # log-level path (daemon.json + SIGHUP; dockerd ships no debug env var
     # and POST /loglevel never existed), landed with the set-dind-debug lane
     # retirement. Value-exact lines, file-scoped, add-side only — the
-    # docker_host/MTU precedent: the nine values keys in values.yaml, the
-    # gate-check lines in secret-runner.yaml, the eleven content lines of
-    # templates/configmap-dind-config.yaml. Anything short of the exact sets
-    # is simply not exempted and the nonlab fence reddens it by name; a
-    # removal or a stray copy reddens explicitly (the compound-shape lesson).
-    DEBUG_VALUES = {'  dind:', '    debug: false',
+    # docker_host/MTU precedent: the ten values keys in values.yaml (the
+    # builder_gc_keep_storage key is the AD-402 addition, owner ruling
+    # 2026-12-20/21), the gate-check lines in secret-runner.yaml, and the
+    # content lines of templates/configmap-dind-config.yaml. Anything short
+    # of the exact sets is simply not exempted and the nonlab fence reddens
+    # it by name; a removal or a stray copy reddens explicitly (the
+    # compound-shape lesson) — with one AD-402 re-arm: the daemon.json line
+    # may be REMOVED only as the half of its -old/+new swap pair
+    # (DEBUG_CM_OLD below), the tenth-class drain-swap precedent.
+    GC_KEY = '    builder_gc_keep_storage: 10GB'
+    DEBUG_VALUES = {'  dind:', '    debug: false', GC_KEY,
                     '    dind-config:', '      type: configMap',
                     '      name: "{{ .Release.Name }}-dind-config"',
                     '      advancedMounts:', '        runner:', '          dind:',
@@ -1000,19 +1017,31 @@ try:
     DEBUG_GATE = ('{{- if get (default dict (get $at "persistence")) "dind-config" }}',
                   '{{- $lost = append $lost "persistence.dind-config" }}',
                   '{{- end }}')
+    # AD-402 re-arm (owner ruling 2026-12-20/21 amends the C22
+    # daemon.json-MINIMAL law): the daemon.json render swaps to the
+    # builder.gc-carrying line — DEBUG_CM_OLD is the removed half of that
+    # swap, sanctioned only as its exactly-once pair half; enabled stays
+    # fixed true, the cap rides the gc values key.
+    DEBUG_CM_OLD = '    {"debug": {{ eq true .Values.runner.dind.debug }}}'
+    DEBUG_CM_NEW = '    {"debug": {{ eq true .Values.runner.dind.debug }}, "builder": {"gc": {"enabled": true, "defaultKeepStorage": {{ .Values.runner.dind.builder_gc_keep_storage | quote }}}}}'
     DEBUG_CM = {'{{- if eq .Values.runner.backend "docker" }}', 'apiVersion: v1',
                 'kind: ConfigMap', 'metadata:', '  name: {{ .Release.Name }}-dind-config',
                 '  annotations:', '    reloader.stakater.com/ignore: "true"', 'data:',
-                '  daemon.json: |', '    {"debug": {{ eq true .Values.runner.dind.debug }}}',
+                '  daemon.json: |', DEBUG_CM_NEW,
                 '{{- end }}'}
-    dbg_vals, dbg_gate, dbg_cm_add, dbg_rm, dbg_stray, cur = set(), set(), set(), [], set(), None
+    dbg_vals, dbg_gate, dbg_cm_add, dbg_cm_old_rm, dbg_cm_new_add, dbg_rm, dbg_stray, cur = set(), set(), set(), [], [], [], set(), None
     for l in diff_text.splitlines():
         if l.startswith('+++ b/'):
             cur = l[6:]
         elif l[:1] in '+-' and l[1:].strip():
             t = l[1:]
-            if t in DEBUG_VALUES or t in DEBUG_CM or t in DEBUG_GATE:
-                if l.startswith('-'):
+            if t in DEBUG_VALUES or t in DEBUG_CM or t in DEBUG_GATE or t == DEBUG_CM_OLD:
+                if t == DEBUG_CM_OLD:
+                    if l.startswith('-') and (cur or '').endswith('templates/configmap-dind-config.yaml'):
+                        dbg_cm_old_rm.append(l)
+                    else:
+                        dbg_stray.add(f'{cur}: {t.strip()}')
+                elif l.startswith('-'):
                     dbg_rm.append(f'{cur}: {t.strip()}')
                 elif cur == 'charts/forgejo-runner/values.yaml' and t in DEBUG_VALUES:
                     dbg_vals.add(t)
@@ -1020,6 +1049,8 @@ try:
                     dbg_gate.add(t)
                 elif cur.endswith('templates/configmap-dind-config.yaml') and t in DEBUG_CM:
                     dbg_cm_add.add(t)
+                    if t == DEBUG_CM_NEW:
+                        dbg_cm_new_add.append(t)
                 else:
                     dbg_stray.add(f'{cur}: {t.strip()}')
     if dbg_rm:
@@ -1031,6 +1062,22 @@ try:
         nonlab = [l for l in nonlab
                   if not (l.startswith('+') and l[1:] in sanctioned_dbg)]
         ok('g7: sixth class (cf-159 C22 owner ruling 2026-12-04) — the dind debug switch added as the exact line set: runner.dind.debug + the dind-config daemon.json volume in values.yaml, the host-mode gate checks in secret-runner.yaml, and the self-gating configmap-dind-config.yaml template (daemon.json + SIGHUP per RESEARCH R8; the reloader-ignore annotation keeps the fleet from rolling on flips)')
+    # AD-402 re-arm legs (owner ruling 2026-12-20/21 amends the C22 MINIMAL
+    # law): the gc values key (pure add, values.yaml) and the daemon.json
+    # swap pair (config template). Each is exempted from nonlab only when
+    # its exact sanctioned shape is present; a half swap reddens by name
+    # (the tenth-class drain-swap precedent).
+    if GC_KEY in dbg_vals:
+        nonlab = [l for l in nonlab
+                  if not (l.startswith('+') and l[1:] == GC_KEY)]
+    if dbg_cm_old_rm or dbg_cm_new_add:
+        if len(dbg_cm_old_rm) == 1 and len(dbg_cm_new_add) == 1:
+            nonlab = [l for l in nonlab
+                      if not ((l[:1] == '-' and l[1:] == DEBUG_CM_OLD)
+                              or (l[:1] == '+' and l[1:] == DEBUG_CM_NEW))]
+            ok('g7: AD-402 re-arm (owner ruling 2026-12-20/21 amends the C22 MINIMAL law) — the daemon.json render swapped to the builder.gc line (enabled fixed true, cap from runner.dind.builder_gc_keep_storage) as the exactly-once pair in templates/configmap-dind-config.yaml; builder.gc is NOT in the SIGHUP-reload subset, so a dockerd restart (owner-run pod delete) applies it')
+        else:
+            bad(f'g7: the C22 daemon.json swap is HALF-present (removed-old x{len(dbg_cm_old_rm)}, added-new x{len(dbg_cm_new_add)}) — the AD-402 sanction is the whole exactly-once pair; retiring builder.gc is a fresh ruling with a suite amendment (the tenth-class drain-swap precedent)')
     # SEVENTH class (disk-hygiene mitigation bundle, owner ruling
     # 2026-12-05): the docuum image-store sidecar — the exact 29-line
     # initContainers.docuum block added under charts/forgejo-runner/values.yaml
@@ -1207,12 +1254,11 @@ try:
         bad(f'g7: charts/forgejo-runner diff moves non-comment, non-label lines: {nonlab[:4]} — only the labels list, its comments, and the sanctioned line classes may change (cf-6 docker_host line, run-3 MTU pair, C22 debug-switch sets, docuum sidecar block, PVC retention pair, drain swap + PDB pair, timeout swap); the image pins, the gid-2375 stamp, the labels and the --mtu line stay byte-untouched (renovate law)')
     ok(f'g7: charts/forgejo-runner diff is a bounded edit set ({len(imgs)} docker:// lines at cap 8, infra-instance calendar refs in / superseded pins out, ubuntu-22.04 stable, {len(sanctioned)}/1 sanctioned docker_host line, nothing else moved)')
 
-    # C16/D57 fifth class, gpu leg: services/gpu gains its OWN positional
-    # shape fence (the dev-side R2′ mirror) — the replicas-10 four-line hunk
-    # is sanctioned under the top-level forgejo-runner-gpu: slice ONLY,
-    # once, add-side; the rest of the services/gpu surface stays governed by
-    # the charts:/forbidden-entry checks below (this fence targets the
-    # shape class, not new blanket content law).
+    # C16/D57 fifth class, gpu leg (AD-402 re-arm): the replicas swap pair is
+    # sanctioned under the top-level forgejo-runner-gpu: slice ONLY — the rest
+    # of the services/gpu surface stays governed by the charts:/forbidden-entry
+    # checks below (this fence targets the shape class, not new blanket
+    # content law).
     GPU_SLICE_RE = re.compile(r'^forgejo-runner-gpu:[ \t]*$')
     gpu_diff_text = git('diff', base, '--', 'services/gpu')
     gcur_new = gcur_old = None
@@ -1236,27 +1282,31 @@ try:
         elif l.startswith(' '):
             gn_no += 1
             go_no += 1
-    gshape = [c for c in gchanges if c[2] in REPS4]
+    gshape = [c for c in gchanges if c[2] in REPS4 or c[2] in REPS4_OLD]
     gspan = slice_span(open(gpu_values).read(), GPU_SLICE_RE) if os.path.exists(gpu_values) else None
 
     def gpu_in_slice(c):
         return (c[0] == gpu_values and gspan is not None
                 and gspan[0] <= c[3] <= gspan[1])
 
-    grem = [c for c in gshape if c[1] == '-']
-    if grem:
-        bad(f'g7: the services/gpu diff REMOVES replicas-hunk shape lines: {[c[2] for c in grem][:4]} — the C16/D57 fifth class is add-side only (g8/g2 own the gpu content law)')
-    gadd = [c for c in gshape if c[1] == '+']
-    gout = [c for c in gadd if not gpu_in_slice(c)]
+    gout = [c for c in gshape if not gpu_in_slice(c)]
     if gout:
-        bad(f'g7: the replicas-10 hunk shape appears OUTSIDE the top-level forgejo-runner-gpu: slice ({[(c[0], c[2]) for c in gout][:4]}) — C16/D57 sanctions it under the release\'s own slice alone (the appset merges only this key); under any other block it is an unsanctioned app-template override')
-    if gadd:
-        gseen = [c[2] for c in gadd]
-        if len(gseen) != len(set(gseen)):
-            bad(f'g7: a replicas-hunk shape line occurs more than ONCE in the services/gpu diff ({gseen}) — one occurrence per slice (C16/D57 size discipline)')
-        if set(gseen) != set(REPS4):
-            bad(f'g7: the gpu replicas-10 hunk is PARTIAL ({sorted(set(gseen))} of the required four) — the sanctioned hunk is the byte-exact set')
-        ok('g7: fifth class gpu leg (C16/D57 owner ruling 2026-11-26) — the exact app-template/controllers/runner/replicas: 10 hunk added once under forgejo-runner-gpu: alone, nothing removed, nowhere else')
+        bad(f'g7: the replicas hunk shape appears OUTSIDE the top-level forgejo-runner-gpu: slice ({[(c[0], c[2]) for c in gout][:4]}) — C16/D57 sanctions it under the release\'s own slice alone (the appset merges only this key); under any other block it is an unsanctioned app-template override')
+    gseen = [c[2] for c in gshape]
+    if len(gseen) != len(set(gseen)):
+        bad(f'g7: a replicas-hunk shape line occurs more than ONCE in the services/gpu diff ({gseen}) — one occurrence per slice (C16/D57 size discipline)')
+    gold_rm = [c for c in gshape if c[2] == REPS4_OLD[3] and c[1] == '-']
+    gnew_add = [c for c in gshape if c[2] == REPS4[3] and c[1] == '+']
+    gwrong = [c for c in gshape
+              if (c[2] == REPS4[3] and c[1] == '-') or (c[2] == REPS4_OLD[3] and c[1] == '+')]
+    gstruct = [c for c in gshape if c[2] in REPS4[:3]]
+    if gwrong or gstruct:
+        bad(f'g7: the replicas shape moved the wrong way or out of its value slot ({[(c[1], c[2].strip()) for c in (gwrong + gstruct)][:4]}) — the AD-402 sanction is the -replicas: 10 / +replicas: 6 swap pair inside the slice; the three block lines are byte-context, and a revert or a block-shape move is a fresh owner ruling with a suite re-arm')
+    if gold_rm or gnew_add:
+        if len(gold_rm) == 1 and len(gnew_add) == 1:
+            ok('g7: fifth class gpu leg re-armed (AD-402 owner ruling 2026-12-20/21 amends D57) — the exact replicas-10 -> replicas-6 swap pair once under forgejo-runner-gpu: alone, the three block lines byte-context, nowhere else')
+        else:
+            bad(f'g7: the gpu replicas hunk is not the sanctioned AD-402 swap pair (removed-10 x{len(gold_rm)}, added-6 x{len(gnew_add)}) — exactly one -replicas: 10 and one +replicas: 6; a half swap is a fresh ruling with a suite re-arm')
 
     import yaml as _yaml
     lines = []
@@ -1286,7 +1336,7 @@ PY
   fi
 fi
 
-# --- g8: the deployed services slice carries replicas 10 (C16 leg (a)) ---------
+# --- g8: the deployed services slice carries replicas 6 (C16 leg (a)) ---------
 if ! python3 - "$GPU_VALUES" "$APP" <<'PY'
 import re, sys, yaml
 
@@ -1299,17 +1349,17 @@ for line in open(src):
 d = yaml.safe_load(''.join(lines)) or {}
 block = d.get(key) or {}
 rep = (((block.get('app-template') or {}).get('controllers') or {}).get('runner') or {}).get('replicas')
-if rep != 10:
-    print(f'FAIL: g8: {src} top-level {key} block carries app-template.controllers.runner.replicas {rep!r}, expected 10 — owner ruling 2026-11-26 (cf-55 round-5 directive 5, D57): BOTH runner releases scale via the per-slice override', file=sys.stderr)
+if rep != 6:
+    print(f'FAIL: g8: {src} top-level {key} block carries app-template.controllers.runner.replicas {rep!r}, expected 6 — owner ruling 2026-12-20/21 (AD-402 amends D57 2026-11-26 cf-55 round-5 directive 5): BOTH runner releases scale via the per-slice override', file=sys.stderr)
     sys.exit(1)
 PY
 then
   fail "g8: see the g8 detail above"
 fi
-ok "g8: services/gpu/prod/values.yaml forgejo-runner-gpu block pins app-template.controllers.runner.replicas: 10 (owner ruling 2026-11-26, B1-as-amended)"
+ok "g8: services/gpu/prod/values.yaml forgejo-runner-gpu block pins app-template.controllers.runner.replicas: 6 (owner ruling 2026-12-20/21, AD-402 amends D57)"
 
 # --- g9: capacity STAYS 1 in the deployed render (C16 leg (b), D57) ------------
-# 10 pods x capacity 1 = 10 concurrent jobs; an in-pod queue (capacity>1)
+# 6 pods x capacity 1 = 6 concurrent jobs; an in-pod queue (capacity>1)
 # would fake parallelism inside one dind envelope. The stay-1 is a DECISION
 # — fenced so a bump becomes a ruling, never drift.
 if [ "$skip_helm" -eq 1 ]; then
@@ -1333,7 +1383,7 @@ PY
   then
     fail "g9: see the g9 detail above"
   fi
-  ok "g9: the deployed gpu render carries runner capacity 1 — stay-1 fenced (D57: ten pods, one job each)"
+  ok "g9: the deployed gpu render carries runner capacity 1 — stay-1 fenced (D57 stay-1, AD-402: six pods, one job each)"
 fi
 
 # --- g10: chart default renders replicas 1 with NO slice (C16 leg (c)) ---------
