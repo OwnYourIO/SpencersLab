@@ -14,7 +14,7 @@ clusterName: OVERRIDE_VIA_APPSET
 
 charts:
   external-secrets-bitwarden:
-    version: 2026.12.2
+    version: 2026.12.3
     repository: https://git.spencerslab.com/api/packages/curatedforest/helm
     namespace: default
     ServerSideApply: "true"
