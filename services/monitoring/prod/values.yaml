@@ -38,7 +38,7 @@ charts:
     namespace: default
     ServerSideApply: "true"
   kube-prometheus-stack:
-    version: 96.8.2
+    version: 96.9.1
     repository: https://prometheus-community.github.io/helm-charts
     namespace: default
     ServerSideApply: "true"
