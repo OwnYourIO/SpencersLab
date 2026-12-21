@@ -423,9 +423,9 @@ if want t1; then
   # AD-296 C14 attachment trio (22/25/47) + the AD-376 C01 custom-field trio
   # (22/28/50) in one dated step — the same absorb pattern the folder's
   # README records for the AD-284 drift.
-  [ "$REG_READS $REG_WRITES $REG_TOTAL" = "22 28 50" ] \
-    || fail "t1[AC1]: the registry counts $REG_READS $REG_WRITES $REG_TOTAL, want 22 28 50 (the AD-296 C14 + AD-376 C01 absorbed arithmetic)"
-  ok "t1[AC1]: delete_checklist registers under @_write_tool only; the READ_ONLY gate line is intact; the registry counts read 22 28 50"
+  [ "$REG_READS $REG_WRITES $REG_TOTAL" = "23 28 51" ] \
+    || fail "t1[AC1]: the registry counts $REG_READS $REG_WRITES $REG_TOTAL, want 23 28 51 (the AD-296 C14 + AD-376 C01 + AD-384 C01 absorbed arithmetic)"
+  ok "t1[AC1]: delete_checklist registers under @_write_tool only; the READ_ONLY gate line is intact; the registry counts read 23 28 51"
 fi
 
 # --- t2: route + return shape (AC2) — static route arm + offline exec ---------

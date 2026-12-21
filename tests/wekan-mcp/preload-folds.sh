@@ -344,11 +344,13 @@ if want a0; then
   # AD-193 + AD-296 C14 re-pin: main moved writes 21->23 un-re-pinned and
   # AD-193 added delete_checklist -> 24; C14's attachment trio adds two READS
   # (20->22) and one WRITE (24->25); the fold pins still add NO tool.
-  [ "$REG_READS" = "22" ] || fail "a0[cf-140 tier-1 ruling + AD-193 + AD-296 C14]: the registry has $REG_READS reads, want 22 (derived from $SERVER via $PARITY, never a literal to re-pin)"
+  # AD-384 C01 absorb: search_cards joins the read side (22 -> 23); the fold
+  # pins still add NO tool.
+  [ "$REG_READS" = "23" ] || fail "a0[cf-140 tier-1 ruling + AD-193 + AD-296 C14 + AD-384 C01]: the registry has $REG_READS reads, want 23 (derived from $SERVER via $PARITY, never a literal to re-pin)"
   # AD-376 C01 absorb: the custom-field trio joins the write side (25 -> 28).
-  [ "$REG_WRITES" = "28" ] || fail "a0[cf-140 tier-1 ruling + AD-193 + AD-296 C14 + AD-376 C01]: the registry has $REG_WRITES writes, want 28 (AD-193 delete_checklist + C14 upload_card_attachment + AD-376 C01 custom-field trio)"
-  [ "$REG_TOTAL" = "50" ] || fail "a0[cf-140 tier-1 ruling + AD-193 + AD-296 C14 + AD-376 C01]: the registry total is $REG_TOTAL, want 50 (22 + 28; derived, never a literal to re-pin)"
-  ok "a0[cf-140 tier-1 ruling + AD-193 + AD-296 C14 + AD-376 C01]: the registry derives 22 28 50 — the six fold pins add no tool"
+  [ "$REG_WRITES" = "28" ] || fail "a0[cf-140 tier-1 ruling + AD-193 + AD-296 C14 + AD-384 C01]: the registry has $REG_WRITES writes, want 28 (AD-193 delete_checklist + C14 upload_card_attachment + AD-376 C01 custom-field trio)"
+  [ "$REG_TOTAL" = "51" ] || fail "a0[cf-140 tier-1 ruling + AD-193 + AD-296 C14 + AD-384 C01]: the registry total is $REG_TOTAL, want 51 (23 + 28; derived, never a literal to re-pin)"
+  ok "a0[cf-140 tier-1 ruling + AD-193 + AD-296 C14 + AD-376 C01 + AD-384 C01]: the registry derives 23 28 51 — the six fold pins add no tool"
 fi
 
 # --- p1: customFields (top-level) — proven (build() L256-259; streamArray L641) ---

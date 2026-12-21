@@ -92,7 +92,7 @@ OQ1_DEFAULT="top"
 # brings the writes to 24. Same dated two-cause attribution style as
 # preload-folds.sh a0 (AD-193 DECISIONS D4). AD-296 C14 then adds the
 # attachment trio (+2 reads, +1 write) -> 22/25/47.
-REG_EXPECT="22 28 50"  # AD-376 C01 absorb: the custom-field trio joins the write side
+REG_EXPECT="23 28 51"  # AD-384 C01 absorb: search_cards joins the read side (AD-376 C01 had it at 22 28 50)
 # The evidence stamp C02 owes this change: house spelling plus this change's
 # month. A live stamp would claim the deployed build already accepts the argument.
 STAMP_DATE="2026-12"

@@ -164,7 +164,7 @@ import ast, re, sys
 src = open(sys.argv[1]).read()
 tree = ast.parse(src)
 
-READS = 22   # AD-296 C14: +list_card_attachments +download_card_attachment (Q12: all tiers)
+READS = 23   # AD-384 C01: +search_cards (the board-scoped card search read; AD-296 C14 had it at 22)
 WRITES = 28  # AD-193 delete_checklist + AD-296 C14 upload_card_attachment + AD-376 C01 custom-field trio (the write verb the READ_ONLY gate keeps out of a read-only catalog)
 NEW = ['list_custom_fields', 'get_custom_field', 'create_custom_field',
        'set_card_custom_field', 'add_checklist_item', 'delete_checklist_item',
@@ -189,7 +189,10 @@ NEW = ['list_custom_fields', 'get_custom_field', 'create_custom_field',
        'list_card_attachments', 'download_card_attachment', 'upload_card_attachment',
        # AD-376 C01: the bounded custom-field management trio — three WRITES
        # (+3 -> 28) and the 50-tool ledger; reads stay 22.
-       'rename_custom_field', 'replace_dropdown_options', 'delete_custom_field']
+       'rename_custom_field', 'replace_dropdown_options', 'delete_custom_field',
+       # AD-384 C01: the card search read joins the READS side (+1 -> 23) and
+       # the 51-tool ledger; writes stay 28.
+       'search_cards']
 BASE20 = ['list_boards', 'get_board', 'list_lists', 'list_swimlanes',
           'list_cards_in_list', 'get_card', 'list_comments', 'list_checklists',
           'get_checklist', 'list_rules', 'get_rule', 'create_card',
@@ -241,7 +244,7 @@ allowed = {'WEKAN_MCP_LOG_LEVEL', 'WEKAN_MCP_READ_ONLY', 'WEKAN_MCP_HOST', 'WEKA
 extra = envs - allowed
 if extra:
     bad(f't2: new env vars read in server.py: {sorted(extra)} — C01 AC3 forbids new env vars (only {sorted(allowed)})')
-print(f'ok: t2 — {READS} @mcp.tool + {WRITES} @_write_tool == {READS + WRITES} distinct names, every pinned new name registered once each, the base 20 intact, no new env vars (C01 AC2+AC3 + add_checklist_item + cf-89 v102 + cf-96 extension + cf-106 C07 + cf-140 C11 + AD-284 C01 + AD-193 C01 + AD-296 C14 attachment trio)')
+print(f'ok: t2 — {READS} @mcp.tool + {WRITES} @_write_tool == {READS + WRITES} distinct names, every pinned new name registered once each, the base 20 intact, no new env vars (C01 AC2+AC3 + add_checklist_item + cf-89 v102 + cf-96 extension + cf-106 C07 + cf-140 C11 + AD-284 C01 + AD-193 C01 + AD-296 C14 attachment trio + AD-376 C01 + AD-384 C01)')
 PY
   then
     checks=$((checks + 1))

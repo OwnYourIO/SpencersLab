@@ -454,10 +454,11 @@ run_check() {
 if want a1; then
   # AD-193 + AD-296 C14 re-pin: AD-193's delete_checklist and C14's
   # attachment trio both join the write side (24 -> 25); C14 adds two reads.
-  [ "$REG_READS" = "22" ] || fail "a1[cf-140 C11 AC1 + AD-193 + AD-296 C14]: the registry has $REG_READS reads, want 22 (derived from $SERVER via $PARITY — designed red before C14 dev)"
+  # AD-384 C01 absorb: search_cards joins the read side (22 -> 23).
+  [ "$REG_READS" = "23" ] || fail "a1[cf-140 C11 AC1 + AD-193 + AD-296 C14 + AD-384 C01]: the registry has $REG_READS reads, want 23 (derived from $SERVER via $PARITY — designed red before C14 dev)"
   # AD-376 C01 absorb: the custom-field trio joins the write side (25 -> 28).
   [ "$REG_WRITES" = "28" ] || fail "a1[cf-140 C11 AC1 + AD-193 + AD-296 C14 + AD-376 C01]: the registry has $REG_WRITES writes, want 28 (AD-193 delete_checklist + C14 upload_card_attachment + AD-376 C01 custom-field trio)"
-  [ "$REG_TOTAL" = "50" ] || fail "a1[cf-140 C11 AC1 + AD-193 + AD-296 C14 + AD-376 C01]: the registry total is $REG_TOTAL, want 50 (the merged end state; derived, never a literal to re-pin)"
+  [ "$REG_TOTAL" = "51" ] || fail "a1[cf-140 C11 AC1 + AD-193 + AD-296 C14 + AD-376 C01 + AD-384 C01]: the registry total is $REG_TOTAL, want 51 (the merged end state; derived, never a literal to re-pin)"
   if ! run_check a1 "$SERVER"; then
     fail "a1[cf-140 C11 AC1+AC3]: the list_card_activities contract is not satisfied (reason above)"
   fi

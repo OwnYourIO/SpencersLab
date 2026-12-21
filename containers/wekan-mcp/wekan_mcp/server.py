@@ -2065,6 +2065,124 @@ def remove_card_dependency(
 
 
 @mcp.tool
+def search_cards(
+    board_id: str,
+    query: Optional[str] = None,
+    comment_query: Optional[str] = None,
+    card_number: Optional[int | str] = None,
+    card_id: Optional[str] = None,
+    list_id: Optional[str] = None,
+    swimlane_id: Optional[str] = None,
+    label_id: Optional[str] = None,
+    include_archived: bool = False,
+) -> list[dict]:
+    """
+    Search a board's cards: title substring (`query`), comment text
+    (`comment_query`), card number — the int or the `AD-<n>` display form —
+    internal id, plus list/swimlane/label filters; every given filter
+    narrows (AND-combined). The backend is ONE board-export GET filtered
+    client-side, NOT the by-list route: WeKan's collection endpoint
+    hard-projects cardNumber/labelIds away, so a by-list search would need
+    per-card hydration. The `fields=` trim is conditional —
+    `board-header,labels` on the headline path; a `comment_query` widens
+    the SAME single GET with `comments`, whose rows carry `cardId` + the
+    body, so the match is a client-side join (a card matches when ANY of
+    its comments matches). The cost of that widening is recorded and
+    accepted: a comment-query call's payload carries the board's comment
+    text (attachments always off); the headline path never pays it. Rows
+    are exactly `{id, card_number, title, archived, labels}` with `labels`
+    an id->name map from the export's labels section; comment bodies never
+    ride a row — read the card for the matching text.
+
+    A filter miss answers `[]`, never an error: an empty answer is a data
+    miss. Transport failure is the opposite: a bodyless, non-JSON or
+    200-with-error export answer raises, and so does a non-empty document
+    lacking the `cards` key (or the `comments` key on a comment-query
+    call) — the exporter assembles unselected sections as PRESENT empty
+    arrays, so a selected-but-absent key is a malformed pull, never an
+    empty section, and the payload carries no degradation flag.
+
+    Archived cards are excluded by default; `include_archived=True` opts
+    them IN alongside non-archived rows (inclusion, not replacement), and
+    every row keeps its `archived` flag so a mixed answer stays readable.
+    """
+    fields = "board-header,labels"
+    if comment_query:
+        fields += ",comments"
+    doc = _wekan.get(f"/api/boards/{board_id}/export?attachments=false&fields={fields}")
+    _embedded_error(doc, "search_cards")
+    if not isinstance(doc, dict) or not doc:
+        raise WekanError(
+            f"search_cards: the export answer is not a board document "
+            f"(got {type(doc).__name__})"
+        )
+    if "cards" not in doc:
+        raise WekanError(
+            "search_cards: the export document lacks the cards key — an "
+            "absent section is a malformed answer, not an empty one"
+        )
+    if comment_query and "comments" not in doc:
+        raise WekanError(
+            "search_cards: the export document lacks the comments key — "
+            "an absent section is a malformed answer, not an empty one"
+        )
+
+    needle = comment_query.lower() if comment_query else None
+    comment_hits: set = set()
+    if needle is not None:
+        for row in doc["comments"]:
+            if (
+                isinstance(row, dict)
+                and needle in str(row.get("comment") or "").lower()
+            ):
+                comment_hits.add(row.get("cardId"))
+
+    label_names = {
+        lbl.get("_id"): lbl.get("name")
+        for lbl in doc.get("labels", [])
+        if isinstance(lbl, dict)
+    }
+    rows = []
+    for card in doc["cards"]:
+        if not isinstance(card, dict):
+            continue
+        archived = bool(card.get("archived", False))
+        if archived and not include_archived:
+            continue
+        cid = card.get("_id")
+        if (
+            query is not None
+            and query.lower() not in str(card.get("title") or "").lower()
+        ):
+            continue
+        if needle is not None and cid not in comment_hits:
+            continue
+        if card_number is not None:
+            wanted = str(card_number).lower()
+            if wanted.startswith("ad-"):
+                wanted = wanted[3:]
+            if str(card.get("cardNumber")).lower() != wanted:
+                continue
+        if card_id is not None and cid != card_id:
+            continue
+        if list_id is not None and card.get("listId") != list_id:
+            continue
+        if swimlane_id is not None and card.get("swimlaneId") != swimlane_id:
+            continue
+        if label_id is not None and label_id not in (card.get("labelIds") or []):
+            continue
+        rows.append({
+            "id": cid,
+            "card_number": card.get("cardNumber"),
+            "title": card.get("title"),
+            "archived": archived,
+            "labels": {lid: label_names.get(lid)
+                       for lid in (card.get("labelIds") or [])},
+        })
+    return rows
+
+
+@mcp.tool
 def preload_board(
     board_id: str,
     swimlane_titles: Optional[list[str]] = None,

@@ -6,9 +6,11 @@ token stays out of the model's context.
 
 ## What this gives you
 
-- **50 typed tools** covering the high-frequency WeKan operations:
+- **51 typed tools** covering the high-frequency WeKan operations:
   read (boards, lists, swimlanes, cards, comments, checklists, automation
-  rules, board custom fields, board members, card dependency lines, whole-board
+  rules, board custom fields, board members, card dependency lines,
+  board-wide card search (title substring, comment text, card number/id,
+  list/swimlane/label filters, archived excluded by default), whole-board
   preload, one-card details, per-card activity history, the service user's
   own identity, card attachments — names and sizes, file bytes never ride a
   payload — and attachment download to a caller-named path; `get_card_details` answers a single card with its
@@ -162,6 +164,7 @@ API facts (token semantics, `WITH_API`, endpoint reference).
 | `create_label` | write | New-or-reused board label: (name, color) idempotent; 25 named colors validated client-side (hex rejected), gate board-admin-or-site-admin |
 | `list_board_dependencies` | read | The board's Red Strings dependency lines in one call (`from`/`to` ids + titles + cardNumbers + type/color/icon; archived cards excluded server-side) |
 | `list_card_dependencies` | read | One card's stored dependency entries `[{cardId, type, color, icon}]`, passed through as stored |
+| `search_cards` | read | Board-scoped card search on ONE board-export GET (`attachments=false`, `fields=board-header,labels` widened to `+comments` only for `comment_query`): `query` is a case-insensitive title substring, `comment_query` matches when ANY of a card's comment bodies matches (joined client-side on `cardId`), `card_number` takes the int or the `AD-<n>` display form, plus `card_id`/`list_id`/`swimlane_id`/`label_id` filters, AND-combined; archived cards EXCLUDED by default, `include_archived=True` opts them IN flagged; rows exactly `{id, card_number, title, archived, labels}` with `labels` an id→name map; a filter miss answers `[]`, a bodyless/cards-keyless export RAISES |
 | `preload_board` | read | One export call (attachments=false + fields trim, the `checklists` section requested) reshaped to swimlane→list→cards with each group's `title` beside its `id` and per-card `{id, card_number, label_ids, slug, archived, sort, parent_id, checklists}` — `checklists` being `[{id, title, items: [{title, finished}]}]` filtered to the five standard checklists plus the legacy `Research`/8-item Lifecycle spellings — plus the board's dependency lines and `label_names`/`field_names` maps; `swimlane_titles` bounds the grouping (default: every swimlane); `with_checklists` (optional bool, default false) bounds the per-card payload — the default is the lean answer, so the `checklists` key is omitted from every card map, omitted never `[]`, and `true` opts in to the per-card tree and the full eight fields; archived cards flagged, not dropped; titles/descriptions not carried |
 | `add_card_dependency` | write | UPSERT a typed card→card edge (repeat-add updates, never duplicates); 7 dependency types gated client-side before any request; same-board target only |
 | `edit_card_dependency` | write | Re-type/re-style an existing edge (PUT target-scoped route; at least one of type/color/icon; same client-side type gate) |

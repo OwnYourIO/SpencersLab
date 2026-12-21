@@ -1,0 +1,65 @@
+{
+  "feature": "2026/2026-12-ad-384-feat-card-search-tool",
+  "plan_status": "complete",
+  "test_session": "ses_d6e737684ffepv2yfrGqMohH6F",
+  "coord_session": "ses_d6e81b86dffe0kPvau3PnTG8l1",
+  "current_wave": 1,
+  "prs": [
+    {
+      "number": 477,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/477",
+      "head": "ad-384-feat-card-search-tool",
+      "opened_by": "test_session",
+      "opened_at_sha": "aed4f8b5f584bffe025ed4fd7af7aeede83d5a8a",
+      "state": "open"
+    }
+  ],
+  "updated_at": "2026-12-19T20:40:00-07:00",
+  "kickoff": {
+    "slug": "ad-384-feat-card-search-tool",
+    "worktree": ".agents/worktrees/ad-384-feat-card-search-tool",
+    "branch": "ad-384-feat-card-search-tool",
+    "models": "inherit",
+    "card": "SF8DyqZiK6Zy38sJg",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "priority": { "raw": null, "class": "default" },
+    "interactive": "Async",
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "session_model": null,
+    "resolved_models": {
+      "route": null,
+      "plan": null,
+      "code": null,
+      "context": null
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d6e6a2a5cffelpn7AOwhEs83MZ",
+      "last_verdict": "APPROVED (review-chunk round 1, head c9cb2caf3)",
+      "commits": ["aed4f8b5f", "9a7ab4c0b", "cd5298683", "4b8e1c959", "c9cb2caf3"],
+      "handoffs": [
+        {
+          "from": "agent-dev",
+          "session": "ses_d6e6a2a5cffelpn7AOwhEs83MZ",
+          "commit": "9a7ab4c0beedb50d8567293667a8b36a15af2f9a",
+          "status": "NEEDS_INFO",
+          "summary": "search_cards implemented + doc re-pin wave; card-search.sh 9/9 green, parity 23/28/51, py_compile + aislop green, docker CI-deferred (cf-77). AC6 seven-suite reds are literal count re-pins inside read-only test files (tools.sh t2, create-card-position.sh, delete-checklist.sh, custom-field-mgmt.sh, preload-folds.sh) + the Q6 README drive-by blocked by dev's tests/** deny — routed silently to the test session per pipeline-gates. Deviation: skills/wekan-api/SKILL.md added to the re-pin wave (AC6 parity arms scan it; plan's doc sweep missed it)."
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [],
+  "closeout": {
+    "deploy_watcher": "VERIFIED — CI 3/3 success on head 2f6ac9110 (#2736 quality-gate, #2737 build-containers PR arm, #2738 drift); base currency clean (mergeable: true); deployment surfaces healthy, post-merge chain human/owner-owned; verdict: PR open, merge human-owned",
+    "watcher_session": "ses_d6e4dc6c8ffecKCgMlN5ntbykJ",
+    "card_state": "Review (released done, 2026-12-19)",
+    "pr_list": ["https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/477"]
+  }
+}

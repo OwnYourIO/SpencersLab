@@ -15,19 +15,18 @@ one whole only when none of its legs is a designed red for another chunk.
 
 Every tool-count claim in this tree is checked against the `@mcp.tool` /
 `_write_tool` decorators in `server.py` by `tests/wekan-mcp/registry-parity.py`
-(the single reader — modes `counts`, `claims`, `rows`). It answers
-`20 21 41` today: cf-140 C11's two read tools (`list_card_activities`, `whoami`)
-grew the read side off C07's 18, so 20 reads + 21 writes = 41 is the current
-fact, and a future +1 moves the number without a suite edit. **Do not chase the
+(the single reader — modes `counts`, `claims`, `rows`). Run it for the live
+`reads writes total` fact and never re-type the number here: a future +1
+moves the number without a suite edit. **Do not chase the
 number when a count arm reddens** — the registry
 is the source, so the doc or runbook that drifted is what gets fixed
 (cf-68 FRICTION: hard-coded parity literals; DECISIONS 2026-11-04 C07 routing,
 OQ-13: re-pinning counts in the pre-ticket `cf96-deploy` suite is allowed and
 expected).
 
-Seven suites read it (`tools.sh`, `dependencies.sh`, `create-list.sh`,
+Eight suites read it (`tools.sh`, `dependencies.sh`, `create-list.sh`,
 `board-provisioning.sh`, `skill-surface.sh`, `create-card-position.sh`,
-`archive-card.sh`) plus
+`archive-card.sh`, `card-search.sh`) plus
 `tests/cf96-deploy/surface.sh`
 t3 — the counts are read into `REG_READS/REG_WRITES/REG_TOTAL`, and doc claims
 and table rows are compared against the registry rather than against prose.
@@ -60,6 +59,19 @@ went un-re-pinned in THREE arms, all absorbed under the coord ruling of
 `card-activities.sh` a1 and `create-card-position.sh` t2 each re-pin
 21/41 -> 24/44 with a dated two-cause attribution comment (AD-284's missed
 re-pin + AD-193's +1) and are red at base until the same landing.
+
+AD-384 window (2026-12-19, AD-384 C01 test round): `card-search.sh` a1-a7 are
+DESIGNED RED until the `search_cards` read tool + the doc/count re-pin sweep
+(22/28/50 -> 23/28/51) land in `server.py`; a8 is green at HEAD by design (the
+no-new-dependency guard) and a9's non-vacuity controls are green at this tip
+(compliant fixture satisfies every checker; eleven drifts each redden exactly
+their arm), so a red in a8/a9 names a broken harness, never a missing
+implementation. **Window CLOSED**: dev's `9a7ab4c0b` landed the tool + doc
+sweep and the suite reads 9/9 green; the review-round repair re-pinned the
+six inherited count literals (tools.sh t2 — the arithmetic home four nested
+suites read — create-card-position.sh, delete-checklist.sh,
+custom-field-mgmt.sh, preload-folds.sh, card-activities.sh) onto 23/28/51
+with the dated attribution the folder's absorb pattern carries.
 
 This folder carries a pre-declared designed-red window for cf-169 (plan
 cascade note, cf-168 precedent): `card-details.sh` t2/t6/t7 are red until C01
@@ -94,7 +106,8 @@ doc changes: `create-card-position.sh` 20 arms, `tools.sh` 10,
 `rest-overview-v102.sh` 8 (since the cf-168 repair split its t5 into three
 legs), `preload-folds.sh` 7, `create-list.sh` 6, `skill-surface.sh` 8,
 `card-details.sh` 7, `archive-card.sh` 7 (AD-284 C01), `delete-checklist.sh` 7
-(AD-193 C01), `custom-field-mgmt.sh` 7 (AD-376 C01), `slug-stack.sh` 5.
+(AD-193 C01), `custom-field-mgmt.sh` 7 (AD-376 C01), `card-search.sh` 9
+(AD-384 C01), `slug-stack.sh` 5.
 
 | Leg | Status | Why |
 |---|---|---|

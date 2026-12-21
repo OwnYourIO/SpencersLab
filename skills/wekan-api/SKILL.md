@@ -37,7 +37,7 @@ in-repo server (`containers/wekan-mcp`), published as
   (Keycloak OIDC audience `wekan-readonly`): read tools only; write tools are
   never registered (`WEKAN_MCP_READ_ONLY=true`).
 - **`wekan-admin`** — `https://mcp.gpu.spencerslab.com/wekan-admin/mcp`
-  (audience `wekan-admin`): the full 50-tool surface. The two gpu tiers share
+  (audience `wekan-admin`): the full 51-tool surface. The two gpu tiers share
   one long-lived `WEKAN_TOKEN`.
 - **`boards`** on the dev cluster — the pipeline board-intake endpoint. It
   authenticates by login-mint instead: the pod gets `WEKAN_USERNAME` +
@@ -45,7 +45,7 @@ in-repo server (`containers/wekan-mcp`), published as
   item's URI field) and the client exchanges the pair for a bearer at
   startup, re-minting once on a 401.
 
-The server exposes 50 typed tools:
+The server exposes 51 typed tools:
 
 - **Read:** `list_boards`, `get_board`, `list_lists`, `list_swimlanes`,
   `list_cards_in_list`, `get_card`, `list_comments`, `list_checklists`,
@@ -55,7 +55,13 @@ The server exposes 50 typed tools:
   carries `username: null` + a `username_resolution` note),
   `list_board_dependencies` / `list_card_dependencies` (the board's Red
   Strings lines board-wide / one card's stored edges, passed through as the
-  route answers), `preload_board` (ONE board-export GET — `attachments=false`
+  route answers), `search_cards` (board-scoped card search on ONE
+  board-export GET: case-insensitive title substring, comment-text
+  substring, card number — int or `AD-<n>` — id and list/swimlane/label
+  filters, AND-combined; archived excluded by default,
+  `include_archived=True` opts in flagged; rows exactly
+  `{id, card_number, title, archived, labels}` with `labels` an id→name
+  map), `preload_board` (ONE board-export GET — `attachments=false`
   plus a `fields=` selection — reshaped to swimlane→list→cards with per-card
   `{id, card_number, label_ids, slug, archived, sort, parent_id, checklists}`
   (`checklists` = `[{id, title, items: [{title, finished}]}]`, kickoff

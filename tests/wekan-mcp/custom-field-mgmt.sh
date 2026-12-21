@@ -115,10 +115,11 @@ for name in VERBS:
     if kinds != {"write"}:
         bad(f"t1: {name} must register through @_write_tool ONLY (the readonly tier hides writes by construction — no per-tier list), decorator kinds seen: {sorted(kinds) or 'none'}")
 
-# The sanctioned count arithmetic (chunk C01 AC1): reads stay 22, writes move
-# 25 -> 28, total 47 -> 50. The numbers are the chunk's re-pin, not a recall:
-# a future +1 moves them without a suite edit ONLY by re-pinning this arm in
-# the same commit (README count law).
+# The sanctioned count arithmetic: the numbers arrive as argv and are the
+# latest ticket's re-pin, not a recall — AD-384 C01 moved them 22/28/50 ->
+# 23/28/51 (search_cards joins the read side). A future +1 moves them
+# without a suite edit ONLY by re-pinning this arm in the same commit
+# (README count law).
 if len(sys.argv) > 2:
     want = tuple(int(x) for x in sys.argv[2].split())
     got = (sum(1 for n in tree.body if isinstance(n, ast.FunctionDef)
@@ -542,9 +543,9 @@ PYEOF
 
 # --- t1: registry arms (AC1) --------------------------------------------------
 if want t1; then
-  python3 "$TMP/t1check.py" "$SERVER" "22 28 50" >/dev/null \
-    || fail "t1[AC1]: the registry-arm contract is not satisfied (reason above; designed red before C01 dev — the sanctioned arithmetic is 22 reads / 28 writes / 50 total)"
-  ok "t1[AC1]: all three verbs register under @_write_tool only; the READ_ONLY gate is intact; the registry reads 22/28/50 (the C01 re-pin)"
+  python3 "$TMP/t1check.py" "$SERVER" "23 28 51" >/dev/null \
+    || fail "t1[AC1]: the registry-arm contract is not satisfied (reason above; designed red before C01 dev — the sanctioned arithmetic is 23 reads / 28 writes / 51 total)"
+  ok "t1[AC1]: all three verbs register under @_write_tool only; the READ_ONLY gate is intact; the registry reads 23/28/51 (the AD-384 C01 re-pin)"
 fi
 
 # --- t2: route legs (AC2) -----------------------------------------------------
