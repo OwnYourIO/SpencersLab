@@ -24,6 +24,28 @@ app-template:
             #LOG_LEVEL: debug
             TZ: Etc/UTC
             HOME: /tmp/
+        # AD-403 C03 (Q4 ruling): AirPlay input — writes into the snapserver's
+        # pipe:///tmp/snapfifo source over the shared /tmp, so iPhone audio
+        # joins the multi-room sync layer in-pod (localhost, never cross-pod).
+        shairport-sync:
+          dependsOn: main
+          image:
+            repository: docker.io/mikebrady/shairport-sync
+            # Newest release tag verified on Docker Hub's tags API 2026-12-20
+            # (digest matches :latest); plain tag, not -classic — AirPlay 2.
+            tag: "5.8.2"
+            pullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
       pod:
         securityContext:
           runAsUser: 1000
@@ -83,14 +105,47 @@ app-template:
 
           [http]
           doc_root = /usr/share/snapserver/snapweb
+    shairport-conf:
+      data:
+        shairport-sync.conf: |-
+          general = {
+            name = "snapcast-dev";
+          };
+          audio_backend = "pipe";
+          pipe = {
+            name = "/tmp/snapfifo";
+          };
 
   persistence:
     tmp:
       enabled: true
       existingClaim: snapcast-tmp
+      # advancedMounts replaces the default /<id> mount, so main keeps its
+      # explicit /tmp too — both containers must see the same snapfifo.
+      advancedMounts:
+        snapcast:
+          main:
+            - path: /tmp
+          shairport-sync:
+            - path: /tmp
+    shairport-conf:
+      type: configMap
+      # Direct-chart-deploy form: appset renders release dev-snapcast, and
+      # app-template names the ConfigMap <release>-<configMap id>.
+      name: "{{ .Release.Name }}-shairport-conf"
+      advancedMounts:
+        snapcast:
+          shairport-sync:
+            - path: /etc/shairport-sync.conf
+              subPath: shairport-sync.conf
     snapserver:
       type: configMap
-      name: "{{ .Release.Name }}-snapcast-snapserver-conf"
+      # Same direct-form law as shairport-conf above: the pre-C03
+      # <release>-snapcast-<id> template only resolved under the
+      # umbrella-subchart consumption shape, so the dev appset's direct
+      # deploy (release dev-snapcast) would mount a ConfigMap that never
+      # renders.
+      name: "{{ .Release.Name }}-snapserver-conf"
       globalMounts:
         - path: /etc/snapserver.conf
           subPath: snapserver.conf

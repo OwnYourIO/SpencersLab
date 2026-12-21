@@ -42,6 +42,13 @@ print("captured", A.GOLDEN_DIR / "config.yaml")
 PY
 """
 
+# [2026-12-21 AD-403 C02, dated: the whisper row (Q5) landed in values at
+# e08b32762 (after the AD-388 embedding row — list-order sensitive), and the
+# golden was re-captured through the CAPTURE recipe above at the close-out
+# round, so the equality arm grades the post-C02 config again. The cf-255
+# flow above stays the law for the NEXT re-capture: a test-session act,
+# coord-routed, never a silent rehash.]
+
 
 def _diff_paths(a, b, path="$"):
     """First few differing paths (diagnosability beats a boolean — a 40-key

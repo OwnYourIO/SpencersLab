@@ -264,8 +264,20 @@ proxy:
       target: lidarr
     betanin:
       target: betanin
-    slskd:
-      target: slskd
+    # Disabled 2026-12-20 (AD-403 C04): the slskd hub route was never enabled
+    # at the proxy-remote edge (no `slskd: enabled` entry there), so the edge
+    # had no route/cert for slskd.<domain> and served its Traefik default
+    # self-signed cert — the blackbox probe failed 24h+ on
+    # "unable to verify the first certificate". This entry also raced the
+    # media cluster's labeled slskd ingress for the slskd.<domain> DNS record;
+    # with it gone, the media ingress owns the host directly (wildcard-cert),
+    # the betanin/audiomuse pattern. Re-enabling as a real hub route needs the
+    # proxy-remote enablement AND a backend hop name that resolves to media
+    # (the ExternalName target must not be the public host — that loops).
+    #audiomuse/betanin carry the same latent state (public DNS -> an edge
+    # with no route); left standing as the accepted baseline.
+    #slskd:
+    #  target: slskd
     audiomuse:
       target: audiomuse
     shows:

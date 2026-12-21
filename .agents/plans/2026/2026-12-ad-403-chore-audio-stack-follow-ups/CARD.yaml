@@ -1,0 +1,38 @@
+# CARD dump — AD-403 · written by coord at kickoff from the claim-time get_card_details read.
+# Stale as of: 2026-12-20T19:40:00-07:00 (claim-time read; reconciler refreshes on human changes).
+card:
+  id: 8dxxQbZmKNYZx89Fr
+  card_number: 403
+  board_id: TNQJ2BrXenZovngTS
+  list: Executing (qZ9CLZqCRbv7NQQ6R)
+  swimlane: In Process (jLzy39L7djCRr67SF)
+  title: "Audio stack follow-ups: spotDL playlists, OPNsense mDNS reflector, snapcast/iPhone, litellm endpoints, failure investigations, SSO audit"
+  url: https://wekan.spencerslab.com/b/TNQJ2BrXenZovngTS/ai-dev/8dxxQbZmKNYZx89Fr
+labels: []            # no labels — default picker repo SpencersLab; Provider: Local assumed (unlabeled default)
+slug_stack:
+  - "[ad-403-chore-audio-stack-follow-ups](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d69914eafffen9LrJWq7S5UyRg)"
+current_slug: ad-403-chore-audio-stack-follow-ups
+custom_fields:
+  Sessions: "[ad-403-chore-audio-stack-follow-ups](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d69914eafffen9LrJWq7S5UyRg)"
+  PRs: null
+  all-thirteen-routing-dropdowns: unset   # Interactive=Async, Parallel Sessions=4 fan-out by default
+checklists_at_claim: ALL FIVE BLANK (post-plan write-back pruned every unchecked item; the blank defaults are the record)
+dependencies: []
+attachments: []
+request_summary: |
+  Eight items collected 2026-12-20 (board-agent session). Repo-workable: (1) spotDL playlists
+  ConfigMap fill — the 200-URL list rides the card description (the description IS the source;
+  6 editorial 37i9 shelves ruled OUT at the batched round → 194); (2) OPNsense mDNS repeater —
+  owner DECIDED (os-mdns-repeater firewall-native, both VLANs on OPNsense, no second daemon);
+  operator leg, no repo change; (3) iPhone audio = AirPlay via shairport-sync into snapcast
+  (charts/snapcast unwired in repo; trio target services/dev, sidecar shape — batched rulings);
+  (4) investigations: slskd TLS chain on slskd.spencerslab.com + lidarr nightly SQLite UNIQUE
+  constraint (Constraint 19) — repo fixes authorized (Q9); (5) litellm endpoint repoint for
+  audiomuse-ai + minuspod — whisper-large-v3 row + virtual key UUID 039cde29-c261-4591-bae7-b527002c5b7e
+  + MinusPod plain tag; (6) LazyLibrarian token — ANSWERED (no such setting, cosmetic); (7) SSO
+  audit — ANSWERED (nothing to add); (8) Bitwarden UUID leg — shared UUID abdfbf3d-… belongs to
+  listenbrainz; NO acoustid item exists; owner asked where to obtain an AcoustID key (research
+  note: free key from an acoustid.org account's API page).
+comments:
+  - claim comment (coord, session link + tiers + slug + registry setId 6e74d6b1)
+  - plan-approved comment (coord, plan path + chunk table)

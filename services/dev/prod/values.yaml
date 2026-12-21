@@ -136,6 +136,13 @@ charts:
   mosquitto:
     namespace: default
     ServerSideApply: "false"
+  # AD-403 C03 (Q3 ruling): the snapcast trio target is the dev category —
+  # the chart's LoadBalancer services carry the audio ports (1704/1705/4953
+  # + roc UDP); the ingress.subdomains entry below covers the snapweb UI.
+  # No secrets, so no custom-values leg.
+  snapcast:
+    namespace: default
+    ServerSideApply: "false"
   # AD-388: SeaweedFS CSI consumer landing — driver only. Dev runs no
   # seaweedfs server; the PVs bind to infra's filers via the filer wiring
   # in custom-values/dev (gpu precedent, services/gpu L129-133 shape).
@@ -178,6 +185,11 @@ ingress:
     home-assistant:
       service: dev-home-assistant
       port: 8123
+    # AD-403 C03: snapweb UI on the websocket port; release-derived Service
+    # name per the appset <serviceName>-<appName> law (dev-snapcast).
+    snapcast:
+      service: dev-snapcast-snapcast-http
+      port: 1780
     cluster:
       clusterBase: true
       service: argocd-server

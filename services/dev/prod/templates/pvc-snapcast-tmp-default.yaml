@@ -1,0 +1,16 @@
+# AD-403 C03: the snapcast chart mounts this claim at /tmp, where the
+# snapserver's pipe:///tmp/snapfifo source lives and the shairport-sync
+# sidecar writes (Q4 ruling). The chart consumes it via
+# persistence.tmp.existingClaim, so the claim must pre-exist the release —
+# home precedent: services/home/prod/templates/pvc-snapcast-tmp-default.yaml.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: snapcast-tmp
+  namespace: default
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

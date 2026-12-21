@@ -1288,6 +1288,19 @@ config:
       model: openai/qwen3-embedding-0.6b
       api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
       api_key: none
+  # AD-403 C02 (owner ruling Q5, 2026-12-20): MinusPod/AudioMuse transcription
+  # through this front — the gpu llama-swap whisper rung (its whisper-server
+  # registers --inference-path /v1/audio/transcriptions); api_key none because
+  # the internal litellm→llama-swap hop carries no auth, the callers
+  # authenticate to THIS front with their virtual keys. No model_info:
+  # audio_transcription, not a chat deployment, so the D15 rung chain never
+  # routes it (the pre-D42a whisper rows carried none either); the D42a census
+  # carves this row out BY IDENTITY (is_ad403_whisper), never by class.
+  - model_name: whisper-large-v3
+    litellm_params:
+      model: openai/whisper-large-v3
+      api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
   # AD-401 C03 (2026-12-21): the swift-spellbreaker rung row — Q5-ruled
   # served id, the llama-swap catalog rung's rendered id (chart family
   # swift-spellbreaker, enabled:false until the owner-built artifact lands;

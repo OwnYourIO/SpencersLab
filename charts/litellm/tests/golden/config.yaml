@@ -1144,6 +1144,11 @@ model_list:
     model: openai/qwen3-embedding-0.6b
   model_name: qwen3-embedding-0.6b
 - litellm_params:
+    api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+    api_key: none
+    model: openai/whisper-large-v3
+  model_name: whisper-large-v3
+- litellm_params:
     api_base: http://gpu-ai-llama-swap.default.svc.cluster.local:8080/v1
     api_key: none
     model: hosted_vllm/swift-spellbreaker-q6k

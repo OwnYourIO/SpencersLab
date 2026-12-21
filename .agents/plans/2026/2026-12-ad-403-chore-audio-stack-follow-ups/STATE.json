@@ -1,0 +1,205 @@
+{
+  "feature": "2026/2026-12-ad-403-chore-audio-stack-follow-ups",
+  "plan_status": "complete",
+  "coord_session": "ses_d69914eafffen9LrJWq7S5UyRg",
+  "test_session": "ses_d697a1187ffeecrTW8nxFNx4KG",
+  "current_wave": 1,
+  "pr_list": [
+    {
+      "pr": 508,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/508",
+      "head": "ad-403-chore-audio-stack-follow-ups",
+      "opened_by": "agent-test (ses_d697a1187ffeecrTW8nxFNx4KG)",
+      "ci": "green at test-write (aislop/quality-gate + rulesync/drift success on head sha)"
+    }
+  ],
+  "plan_handoff": {
+    "status": "DONE",
+    "verdicts": "9 expected-red (C01 fill x2, C02 row+repoint x4, C03 sidecar/trio x3), 2 preservation-green (litellm golden parity, snapcast no-second-daemon), 0 missing-red; C04 carries no suite per its Tests rule",
+    "session": "ses_d697a1187ffeecrTW8nxFNx4KG"
+  },
+  "updated_at": "2026-12-20T19:54:28-07:00",
+  "kickoff": {
+    "slug": "ad-403-chore-audio-stack-follow-ups",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-403-chore-audio-stack-follow-ups",
+    "branch": "ad-403-chore-audio-stack-follow-ups",
+    "origin_dir": "/home/coder/SpencersLab",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "models": {
+      "plan": "inherit",
+      "code": "inherit"
+    },
+    "priority": { "raw": null, "class": "default" },
+    "board_context": "AD-403 card read 2026-12-20 via dev-boards get_card_details (readonly-global-wekan DNS-dead; card_number 403, board TNQJ2BrXenZovngTS, cardId 8dxxQbZmKNYZx89Fr)",
+    "claim": { "set_id": "6e74d6b1-ddb1-4e8b-804c-68d36bfd09e9", "pipelines": null },
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "interactive": "async",
+    "session_model": null,
+    "resolved_models": {
+      "route": "inherited",
+      "plan": null,
+      "code": null,
+      "context": null
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d69744ce2ffeEQy4A81tfLRGTq",
+      "commit": "30b8f7490e5ae11bee566417ca35d6e943e348bc",
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C01",
+          "files_changed": ["charts/spotdl/templates/configmap-spotdl-playlists.yaml"],
+          "commands_run": ["grep -c playlist URLs (194) => pass", "uniq -d (empty) => pass", "grep -c 37i9 (0) => pass", "grep -c OVERRIDE (0) => pass", "helm lint charts/spotdl => pass", "helm template OVERRIDE count 0 => pass", "pytest charts/spotdl/tests/ (2 passed) => pass", "npx aislop ci --changes (0 errors) => pass", "helm lint all 4 charts => pass", "helm template litellm/minuspod/snapcast => pass"],
+          "deviations": "dropped the stale /<id> shape note (read false against a real list; broke AC-1 grep count); header avoids the literal 37i9 token so the raw-line grep holds — Q2 rationale preserved in prose",
+          "friction": "none",
+          "open_questions": "none",
+          "next_suggested": "review-chunk C01, then C02"
+        },
+        {
+          "status": "DONE",
+          "chunk": "C01",
+          "role": "review-chunk",
+          "verdict": "APPROVED",
+          "files_changed": [],
+          "commands_run": ["helm lint x4 => pass", "helm template x4 => pass (194 URLs, 0 OVERRIDE)", "grep AC1 arms => pass", "pytest (2 passed) => pass", "aislop ci --changes (0 errors) => pass", "card spot-check exact 194-id match => pass"],
+          "deviations": "none",
+          "friction": "none",
+          "open_questions": "none",
+          "next_suggested": "proceed to C02"
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d69713d14ffeF1AEc3QqrTqFzC",
+      "commit": "e08b32762c876b5938c2bed441006f6f8832bfe2",
+      "test_fix": {
+        "session": "ses_d697a1187ffeecrTW8nxFNx4KG",
+        "commit": "887df250f",
+        "note": "D42a-family carve-out (is_ad403_whisper identity) + embedding-arm re-key + golden recipe ARMED; close-out 8bd858c9f re-captured the golden post-e08b32762 and re-pinned testlib IMAGE 1.114.0->1.114.2 — full litellm suite 75/75 green, CI green on head"
+      },
+      "handoffs": [
+        {
+          "status": "BLOCKED",
+          "chunk": "C02",
+          "files_changed": [],
+          "commands_run": ["baseline pytest litellm (7 passed pre-edit) => pass", "Docker Hub tag 2.104.30 exists (digest sha256:1bb40dfb3026) => pass", "git show 1cb1bf82b stat => pass", "grep litellm ingress => pass (litellm.<domain> D37)"],
+          "deviations": "none — stopped before any edit per role law",
+          "friction": "none",
+          "open_questions": "three pre-existing litellm test arms contradict the Q5-ruled AC: test_radiance_only_d42a (census 90≠89, passthrough rows back), test_ad388_embedding_row (openai/ count 1→2), test_config_golden (golden lacks whisper row) — route to test session for identity carve-out + census + golden re-capture",
+          "next_suggested": "test-session round to amend the three arms, then relaunch dev on C02"
+        },
+        {
+          "status": "DONE",
+          "chunk": "C02",
+          "files_changed": ["charts/litellm/values.yaml", "charts/minuspod/templates/secret-minuspod.yaml", "charts/minuspod/values.yaml", "custom-values/media/prod-values.yaml"],
+          "commands_run": ["helm lint litellm+minuspod => pass", "helm template both => pass (repoint + sentinel render verified)", "sentinel 1:1 grep => pass", "pytest litellm => 73 pass, 2 fail (golden = expected-red routed; test_ac4 = pre-existing main red)", "pytest named arms (whisper/census/AD-388) => pass", "pytest minuspod => 3/3 pass", "aislop ci --changes => pass"],
+          "deviations": "additions-only litellm diff; store shape from the gpt-researcher precedent (test-store-agnostic)",
+          "friction": "none",
+          "open_questions": "golden re-capture routes to test session against e08b32762; pre-existing testlib IMAGE-pin red out of scope; MinusPod OPENAI_MODEL seed is a llama-swap-era id (operator Setting decides; no repo change)",
+          "next_suggested": "review-chunk C02, then golden re-capture + testlib re-pin to the test session"
+        },
+        {
+          "status": "DONE",
+          "chunk": "C02",
+          "role": "review-chunk",
+          "verdict": "APPROVED",
+          "files_changed": [],
+          "commands_run": ["helm lint+template litellm/minuspod => pass", "pytest litellm (73 pass, 2 adjudicated known-red) => pass", "pytest minuspod (3 pass) => pass", "aislop => pass", "docker hub tag re-verified => pass"],
+          "deviations": "none",
+          "friction": "none",
+          "open_questions": "golden re-capture remains the coord-routed test-session act",
+          "next_suggested": "gate C02 done; C03 next"
+        }
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d6966d434ffehg5yM98ewJZGvO",
+      "commit": "6b59fa2b2",
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C03",
+          "files_changed": ["charts/snapcast/values.yaml", "services/dev/prod/values.yaml", "services/dev/prod/templates/pvc-snapcast-tmp-default.yaml"],
+          "commands_run": ["helm lint x4 => pass", "helm template x4 + dev appset => pass", "pytest snapcast (4 passed) => pass", "trio greps => pass", "no-second-daemon grep => pass", "docker hub shairport-sync 5.8.2 verified => pass", "PVC 404 cluster read => pass", "aislop => pass"],
+          "deviations": "added the PVC template (existingClaim snapcast-tmp had no creator on dev — 404 read; home precedent followed); fixed a pre-existing snapserver-conf naming bug in the same template (unresolvable volume ref under direct-chart consumption); root global.nameOverride legacy shape untouched",
+          "friction": "chunks/C03.md edit denied (coord-owned file) — finding reported in RESULT instead",
+          "open_questions": "mDNS finding: no hostNetwork precedent in repo; shairport responder advertises from pod IP which cannot reach the LAN segment — hostNetwork:true on the controller is the fix if iPhone discovery fails; trade is review/owner's call",
+          "next_suggested": "review-chunk C03, then C04"
+        }
+      ]
+    },
+    "C04": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d6961bdf6ffe7NGnA9J7sd41sh",
+      "commit": "34e0e08deaf4e20b1c029bfe4d383f0d2ec90844",
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C04",
+          "files_changed": ["services/proxy-local/prod/values.yaml"],
+          "commands_run": ["openssl s_client x5 hosts x2 DNS views => evidence", "grafana probe_success => slskd=0 others=1", "cluster ingress/pod reads => pass", "docker hub lidarr tags => 3.1.6 line ended at 5141, nightlies on 4.0.0", "GitHub issue search => no open ForeignReleaseId issue", "stash cross-check duplicate-anchor pre-existing => pass", "aislop => pass"],
+          "deviations": "fix landed in services/proxy-local (the named cert/ingress clause), not the chunk's named files; helm render of proxy-local locally blocked by pre-existing Chart.lock drift (ArgoCD renders server-side) — validation = aislop + diff review",
+          "friction": "pod-log tail too short for the nightly crash stack — card's recorded error line used as signature",
+          "open_questions": "owner calls: betanin/audiomuse identical latent defect (fold into fix or complete hub route trio); blackbox DNS-override objects not steering probes; lidarr tag bump 4.0.0 line = owner/plugin-gated",
+          "next_suggested": "review-chunk C04; coord posts findings to the card"
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [],
+  "deploy_watch": {
+    "session": "ses_d6958946cffeexYl5git0ijPqj",
+    "verdict": "verified-complete",
+    "pushed": "8bd858c9f..8765febe1 (ordinary push, ls-remote verified)",
+    "ci": "aislop/quality-gate success + rulesync/drift success on head 8765feb",
+    "base_state": "2 commits behind main, conflict-free (merge-tree 0 hunks), PR mergeable: true",
+    "pr": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/508 (open, merge human-owned)"
+  },
+  "catch_up": {
+    "session": "ses_d6908ddbeffeDSF5Hzr47o0ywN",
+    "trigger": "owner ask + AD-387 conflict sweep (PR read mergeable:false after main advanced to 73e448387)",
+    "merge_sha": "733c74693f13d1774baf879fbe9a500f30348408",
+    "resolved": "litellm values (whisper + swift-spellbreaker rows coexist), airouter_testlib (both identity blocks), census 93 (three identity rows), golden re-captured 93 rows",
+    "state": "branch current with base; PR mergeable: true; CI green on head 733c74693 (runs #3001/#3002); suites litellm 80 / spotdl 2 / minuspod 3 / snapcast 4; aislop 0/0"
+  },
+  "plan_reviews": [
+    {
+      "round": 1,
+      "verdict": "CHANGES_REQUESTED",
+      "finding": "C02 cross-chunk major: MinusPod OPENAI_MODEL seed qwen3.6-27b-q6 is not served by the litellm front — post-deploy LLM path 404s until the operator sets a served model; mitigation leg not in DECISIONS Deferred nor on the card",
+      "session": "ses_d695bb2b1ffe6HGtgRx8ouX9ep"
+    },
+    {
+      "round": 2,
+      "scope": "C02 fix round ce3813de6 (OPENAI_MODEL seed re-point) — re-review of the touched surface",
+      "verdict": "APPROVED",
+      "session": "ses_d695bb2b1ffe6HGtgRx8ouX9ep"
+    }
+  ]
+}

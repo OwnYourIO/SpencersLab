@@ -369,30 +369,35 @@ def check_radiance_only(cfg) -> list[str]:
     ml = A.model_list(cfg)
     # AD-388 C04 (owner ruling 2026-12-19, dated): the ONE embedding row is
     # carved out of D42a's passthrough census BY IDENTITY (is_c04_embedding);
-    # every other passthrough/api_base finding stays strict.
-    if any(A.is_passthrough(e) and not A.is_c04_embedding(e) for e in ml):
-        errs.append(f"passthrough rows back: {sorted(str(e.get('model_name')) for e in ml if A.is_passthrough(e) and not A.is_c04_embedding(e))} "
+    # AD-403 C02 (Q5, dated) adds the ONE whisper row the same way — every
+    # other passthrough/api_base finding stays strict.
+    sanctioned = lambda e: A.is_c04_embedding(e) or A.is_ad403_whisper(e)
+    if any(A.is_passthrough(e) and not sanctioned(e) for e in ml):
+        errs.append(f"passthrough rows back: {sorted(str(e.get('model_name')) for e in ml if A.is_passthrough(e) and not sanctioned(e))} "
                     "— D42a RETIRED the gpu-llama-swap passthrough (router is radiance-only)")
     if any(A.PASSTHROUGH_BASE in str((e.get("litellm_params") or {}).get("api_base", ""))
-           and not A.is_c04_embedding(e) for e in ml):
+           and not sanctioned(e) for e in ml):
         errs.append("a llama-swap api_base row survived D42a — no router row may address gpu-llama-swap")
     names = [str(e.get("model_name")) for e in ml]
     lanes = sorted(n for n in names if A.is_lane_name(n))
     routes = sorted(n for n in names if n.startswith("route"))
-    # AD-388 C04 (dated, above): the embedding row joins the census by
-    # identity — census 88 -> 89, never a class loosening.
+    # AD-388 C04 (dated, above) + AD-401 (dated, above) + AD-403 C02 (dated,
+    # above): the three sanctioned rows join the census by identity — census
+    # 88 -> 89 -> 92 (AD-401: two breakout lane rows + the bare row) -> 93,
+    # never a class loosening.
     other = sorted(n for n in names if n not in lanes and n not in routes
-                   and n != A.C04_EMBED_MODEL_NAME
+                   and n not in (A.C04_EMBED_MODEL_NAME, A.AD403_WHISPER_MODEL_NAME)
                    and not any(A.is_ad401_bare_row(e) for e in ml if str(e.get("model_name")) == n))
     want_routes = len(A.ROUTE_SUFFIXES)
-    want_rows = LANE_ROW_COUNT + want_routes + 1 + 1  # +1 AD-388 C04 embedding row, +1 AD-401 bare row (both dated)
+    want_rows = LANE_ROW_COUNT + want_routes + 3  # +3 = AD-388 embedding + AD-401 bare + AD-403 whisper rows (dated)
     want_rows_note = ("" if not _retired_note(sorted(set(A.route_alias_entries(cfg))
                                                        - set(A.ROUTE_SUFFIXES)))[0]
                       else " — plus C09-retired rows still present (see the alias-surface arm)")
     if len(ml) != want_rows or len(set(names)) != want_rows:
         errs.append(f"model_list is {len(ml)} rows / {len(set(names))} unique, want the {want_rows}-row radiance-only "
                     f"census ({LANE_ROW_COUNT} lane rows + {want_routes} route:* + 1 C04 embedding row "
-                    "+ 1 AD-401 bare row, D42a census law as amended by AD-388/AD-401)"
+                    "+ 1 AD-401 bare row + 1 AD-403 whisper row, "
+                    "D42a census law as amended by AD-388/AD-401/AD-403)"
                     + _owed_by(sorted(set(A.ROUTE_SUFFIXES) - set(A.route_alias_entries(cfg))))
                     + want_rows_note)
     if len(lanes) != LANE_ROW_COUNT or len(set(lanes)) != LANE_ROW_COUNT:
@@ -418,7 +423,10 @@ def test_radiance_only_d42a():
     errs = check_radiance_only(cfg)
     assert not errs, f"D42a radiance-only failure: {errs}"
     # Teeth: plant a whisper-large-v3 passthrough row back — the exact retired
-    # shape — and the grader must catch census AND class.
+    # shape, and deliberately NOT the AD-403 sanctioned identity (the carve-out
+    # keys on the full `openai/whisper-large-v3` wire id, so this
+    # `custom_openai/` variant under the same name still reddens census AND
+    # class).
     planted = copy.deepcopy(cfg)
     planted["model_list"].append({
         "model_name": "whisper-large-v3",
@@ -789,10 +797,11 @@ def test_passthrough_group():
     truth. Slot kept so the cited test inventory stays addressable.
     AD-388 C04 carve-out (owner ruling 2026-12-19, dated): the ONE embedding
     row rides the passthrough api_base by identity — carved out, never a
-    class loosening; any other passthrough row still reddens."""
+    class loosening; AD-403 C02 (Q5, dated) adds the ONE whisper row the same
+    way; any other passthrough row still reddens."""
     cfg = _cfg()
     ptt = {k: v for k, v in A.passthrough_entries(cfg).items()
-           if not A.is_c04_embedding(v)}
+           if not (A.is_c04_embedding(v) or A.is_ad403_whisper(v))}
     assert ptt == {}, (
         f"passthrough rows exist — D42a retired them (see test_radiance_only_d42a): {sorted(ptt)}")
 

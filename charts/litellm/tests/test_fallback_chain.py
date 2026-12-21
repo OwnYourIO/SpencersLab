@@ -301,9 +301,10 @@ def test_ac4_passthrough_absent_from_chain():
     chain = A.normalize_fallbacks(cfg.get("router_settings") or {})
     # AD-388 C04 carve-out (owner ruling 2026-12-19, dated): the ONE embedding
     # row rides the passthrough api_base by identity — carved out, never a
-    # class loosening; any other passthrough group still reddens.
+    # class loosening; AD-403 C02 (Q5, dated) adds the ONE whisper row the
+    # same way; any other passthrough group still reddens.
     ptt = {k for k, v in A.passthrough_entries(cfg).items()
-           if not A.is_c04_embedding(v)}
+           if not (A.is_c04_embedding(v) or A.is_ad403_whisper(v))}
     assert ptt == set(), (
         f"passthrough groups are back: {sorted(ptt)} — D42a (2026-12-11) retired the "
         "llama-swap passthrough; the router is radiance-only")

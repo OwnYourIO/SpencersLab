@@ -80,7 +80,7 @@ CANONICAL_SETS = [
     "--set", "bitwardenIds.litellm_sso=test-uuid",
 ]
 
-IMAGE = "ghcr.io/berriai/litellm:1.114.0"  # D9 pin — never latest/main; 1.114.0 since the Renovate bump b638f04eb (pin re-set by the AD-296 C01 test round; was 1.113.4 from the cf-205 C08 era)
+IMAGE = "ghcr.io/berriai/litellm:1.114.2"  # D9 pin — never latest/main; 1.114.2 since the Renovate bump 2e794e8ca (#395, pin re-set by the AD-403 close-out test round against the chart's current tag; was 1.114.0 from the AD-296 C01 test round)
 # main sync (2026-12-13, dated re-pin per the AM-25 precedent: main's renovate d79d18a0f bumped
 # the shipped tag to the bare form 1.113.4 and test_render AC4 grades the pin against the render;
 # upstream release notes for 1.113.3/1.113.4 verified 2026-12-13 touch spend-ledger delivery,
@@ -110,6 +110,22 @@ C04_EMBED_MODEL_NAME = "qwen3-embedding-0.6b"
 def is_c04_embedding(entry: dict) -> bool:
     return (str(entry.get("model_name")) == C04_EMBED_MODEL_NAME
             and str((entry.get("litellm_params") or {}).get("model", "")).startswith("openai/")
+            and (entry.get("litellm_params") or {}).get("api_base") == PASSTHROUGH_BASE)
+
+
+# AD-403 C02 (owner ruling Q5, 2026-12-20, DECISIONS.md, dated): the ONE
+# sanctioned whisper row rides the same gpu-llama-swap api_base — the D42a
+# family's censuses carve it out BY IDENTITY (this exact name + this exact
+# wire id + this exact api_base), never by class. The identity keys on the
+# FULL wire id, so the D42a teeth — a re-planted `custom_openai/whisper-large-v3`
+# under the same name — still redden every arm that plants them.
+AD403_WHISPER_MODEL_NAME = "whisper-large-v3"
+AD403_WHISPER_MODEL = "openai/whisper-large-v3"
+
+
+def is_ad403_whisper(entry: dict) -> bool:
+    return (str(entry.get("model_name")) == AD403_WHISPER_MODEL_NAME
+            and str((entry.get("litellm_params") or {}).get("model", "")) == AD403_WHISPER_MODEL
             and (entry.get("litellm_params") or {}).get("api_base") == PASSTHROUGH_BASE)
 
 # AD-401 (2026-12-21): the C03 swift-spellbreaker row joins the D42a census BY

@@ -1,9 +1,14 @@
 bitwardenIds:
   # LOGIN item `minuspod`: password = master passphrase (MUST exist before
   # first boot or provider keys are stored plaintext; back it up offline —
-  # losing it makes stored keys/backups unrecoverable). LLM + Whisper both
-  # run on llama-swap (gpu cluster), which needs no API keys.
+  # losing it makes stored keys/backups unrecoverable).
   minuspod: OVERRIDE_VIA_CUSTOM_VALUES
+  # LOGIN item `minuspod-litellm-key` (AD-403 Q7, 2026-12-20): the owner-minted
+  # litellm per-caller virtual key, built-in password field (the
+  # gpt-researcher-llm-key precedent). One item feeds BOTH API keys — MinusPod
+  # authenticates to the litellm front with it (AD-403 Q5); the real UUID
+  # lives in custom-values/media only, per the sentinel law.
+  minuspod-litellm-key: OVERRIDE_VIA_CUSTOM_VALUES
 
 domain: OVERRIDE_VIA_APPSET
 
@@ -23,25 +28,31 @@ app-template:
           image:
             repository: ttlequals0/minuspod
             # Concrete version tag (repo pinning rule) == current stable
-            # channel. CAUTION: MinusPod publishes edge releases as
-            # <ver>-cpu tags several times a day — only merge Renovate bumps
-            # that match upstream STABLE release notes.
-            tag: 2.104.30-cpu
+            # channel, PLAIN form per AD-403 Q6 (2026-12-20): whisper is
+            # remote now (litellm front → gpu llama-swap whisper rung), so
+            # the -cpu variant's bundled whisper.cpp is dead weight.
+            # CAUTION: MinusPod publishes edge releases as <ver>-cpu tags
+            # several times a day — only merge Renovate bumps that match
+            # upstream STABLE release notes.
+            tag: 2.104.30
           env:
             TZ: America/Denver
-            # LLM via llama-swap on the gpu cluster (OpenAI-compatible, no
-            # auth — llama-swap apiKeys is empty). OPENAI_BASE_URL is
-            # domain-dependent → rendered in secret-minuspod.yaml. Model is a
-            # seed: OPENAI_MODEL only applies while the stored setting is
-            # unset; afterwards change it in Settings > AI models.
+            # LLM + Whisper both ride the litellm front (AD-403 Q5,
+            # 2026-12-20: litellm.<domain> → gpu-litellm; its
+            # whisper-large-v3 row hops the in-cluster gpu-llama-swap
+            # whisper rung). Both base URLs and both virtual keys are
+            # domain/secret-dependent → rendered in secret-minuspod.yaml
+            # (plaintext env keys would land in the DB per the template's
+            # first-boot law). Model is a seed: OPENAI_MODEL only applies
+            # while the stored setting is unset; afterwards change it in
+            # Settings > AI models. The seed MUST be a litellm-served id
+            # (review-full 2026-12-20): the front serves its
+            # model_group_alias keys, not the old llama-swap-era qwen3.6-*
+            # ids — qwen3.8-27b-radiance is the 27B-class served successor
+            # (alias → lane:27b-tp1-262k).
             LLM_PROVIDER: openai-compatible
-            OPENAI_API_KEY: not-needed
-            OPENAI_MODEL: qwen3.6-27b-q6
-            # Whisper via llama-swap's whisper.cpp (ggml-large-v3) on the gpu
-            # cluster — same endpoint as the LLM, no auth. WHISPER_API_BASE_URL
-            # is domain-dependent → rendered in secret-minuspod.yaml.
+            OPENAI_MODEL: qwen3.8-27b-radiance
             WHISPER_BACKEND: openai-api
-            WHISPER_API_KEY: not-needed
             WHISPER_API_MODEL: whisper-large-v3
             WHISPER_DEVICE: cpu
             # Behind the traefik ingress — real client IPs for rate limits/audit
@@ -54,7 +65,7 @@ app-template:
             # mounts at the default /app/data (2.95.3 path-precedence gotcha).
           envFrom:
             - secretRef:
-                name: *chartName   # MINUSPOD_MASTER_PASSPHRASE, WHISPER_API_KEY, OPENAI_BASE_URL, BASE_URL
+                name: *chartName   # MINUSPOD_MASTER_PASSPHRASE, OPENAI_BASE_URL, WHISPER_API_BASE_URL, BASE_URL, OPENAI_API_KEY, WHISPER_API_KEY
           probes:
             liveness: &probes
               enabled: true

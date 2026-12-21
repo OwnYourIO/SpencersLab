@@ -38,10 +38,21 @@ def test_embedding_row_present_and_shaped():
         pytest.skip(why)
     cfg = A.rendered_config()
     rows = _embedding_rows(cfg)
-    assert len(rows) == 1, (
-        f"expected exactly one openai/-prefixed embedding row in model_list, "
-        f"got {len(rows)} — the C04 row has not landed")
-    row = rows[0]
+    # AD-403 C02 (Q5, dated): the openai/-prefixed surface is keyed on the
+    # SANCTIONED identities (the C04 embedding row + the AD-403 whisper row,
+    # shape owned by test_ad403_whisper_row.py), never the bare prefix — and
+    # any row on that prefix outside the two identities still reddens here.
+    embeds = [r for r in rows if A.is_c04_embedding(r)]
+    assert len(embeds) == 1, (
+        f"expected exactly one C04 embedding row, got {len(embeds)} — the "
+        "embedding row has not landed or its identity moved")
+    unaccounted = [r for r in rows
+                   if not A.is_c04_embedding(r) and not A.is_ad403_whisper(r)]
+    assert not unaccounted, (
+        f"unaccounted openai/-prefixed rows: "
+        f"{[r.get('model_name') for r in unaccounted]} — the sanctioned surface "
+        "is the embedding + AD-403 whisper identities, nothing else")
+    row = embeds[0]
     params = row["litellm_params"]
     served = str(params["model"]).removeprefix("openai/")
     assert served == EMBED_ID, (
