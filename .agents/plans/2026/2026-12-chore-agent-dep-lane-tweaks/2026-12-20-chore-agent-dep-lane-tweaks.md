@@ -29,11 +29,13 @@ Four tweaks to the dependency-lane agent machinery, all landing as edits in `.ru
 |-----|-------|------|------|------------|--------------------|
 | C01 | Kickoff checks out the PR's branch (tweak 1) | M | 1 | [] | none — independent surface (mint script + kickoff skill) |
 | C02 | Dep-lane merge/verify/cleanup chain (tweaks 2+3+4 + owner direction) | L | 2 | [C01] | both chunks edit `.rulesync/subagents/agent-dep-coord.md` (C01 the grant-containment comment, C02 the cleanup section + roster bullet) — the sole-writer law forbids two writers of one file in one run; C02's cleanup gate also cites the merge duty C01's chunk order precedes |
+| C03 | Dep-lane extension — merge authority to dep-coord, dep-mgr WIP/changelog duties, dep-coord routing loop (owner 2026-12-21) | L | 3 | [C02] | amends the LANDED C02 wording preserve-and-append (same file set + `agent-dep-coord.md` sole-writer); the merge-clause move amends the duty C02 authored |
 
 ## Wave order
 
 1. C01
 2. C02
+3. C03 (extension round 2026-12-21; C01/C02 done and deployed — C03 amends their landed wording, never re-opens them)
 
 ## Risks / assumptions
 
@@ -52,6 +54,7 @@ Both entries are RESOLVED (owner, batched plan round 2026-12-20) — recorded he
 
 - **Q1 (card's own deferral) — RESOLVED, option (a).** How the AD-296 C12 "never merges, closes or rebases" posture is overridden for the dep-mgr approve+merge duty: **NARROW dated amendment on all three surfaces** (`agent-dep-mgr` frontmatter description, `pipeline-role-dependency` skill, `.rulesync/rules/**` behind `AGENTS.md`) plus the permissions-row prose — dep-mgr may approve+merge ONLY SAFE-verdict dep PRs under the AD-297 ready-flip precedent; close/rebase stay forbidden; zero new permission rows; mirrors the AD-347 amendment pattern.
 - **Q2 (post-merge red CI) — RESOLVED, owner redirect.** "It should not be merged until ALL stages pass, thus no red possible." The merge is GATED ON GREEN *BEFORE* merging: the chain is dep-mgr SAFE verdict → CI/build+test read back GREEN (the deploy watcher's CI reads, pre-merge) → THEN merge → post-merge watch of the job + cluster verification (the owner's live direction already recorded on the card) → conditional cleanup (archive session, remove worktree, delete local branch) only if all clean; not clean → stop and report, no cleanup. The pre-merge green gate is the dep-mgr's merge precondition — leanest shape under the zero-new-permission-rows constraint and the surfaces' existing grants is dep-mgr's OWN existing PR-CI verification duty (its three-read shape over `readonly-forgejo`, already granted) read as the gate.
+- **Q3 (extension round 2026-12-21 — the zero-new-rows finding).** Owner directive 2 ("agent-dep-coord needs to call plan, dev, and review agents") requires subagent rows dep-coord does not carry (AD-379 shipped it with `agent-dep-mgr` + `agent-deploy` ONLY) — a permission-block change the card's zero-new-rows constraint does not cover. Options: (a) add `agent-plan`/`agent-dev`/`agent-review` subagent allow rows + roster bullets, amending the "Two rows, nothing else" sentence with the owner-directive cite, and update the `ad-379-dep-coord.sh` P2 expectation in the same commit — RECOMMENDED, the owner's literal ask, dep-lane-scoped; (b) route change-work through dep-mgr (zero new rows) — contradicts the directive's wording. — recommended/best-guess taken: (a) — impact: the only permission-block change in the card; one test expectation updated; if the batched round rules (b), C03's routing-loop task is dropped and the rest stands.
 
 ## Planning notes (carried, not asked — scout caveats, resolved as DECISIONS entries)
 

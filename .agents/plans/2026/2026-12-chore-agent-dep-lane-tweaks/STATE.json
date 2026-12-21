@@ -9,12 +9,21 @@
       "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/510",
       "branch": "ad-416-chore-agent-dep-lane-tweaks",
       "opened_by": "agent-test",
-      "head_sha": "e09796ffa",
-      "ci": "green (runs #2952, #2953 success on e09796f)"
+      "head_sha": "5d48006c0",
+      "ci": "green (runs #2966, #2967 success on 5d48006c0; watcher verified #2960/#2961 on 967819748, mergeable:true)",
+      "state": "MERGED (owner landed 2026-12-21; C01+C02 content landed — branch recreated by the C03 test delta at 4c3e0e6fe)"
+    },
+    {
+      "number": 519,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/519",
+      "branch": "ad-416-chore-agent-dep-lane-tweaks",
+      "opened_by": "agent-test (follow-up PR, C03 extension round)",
+      "head_sha": "78a95cbde",
+      "ci": "green (runs #3037, #3038 success on 78a95cb)"
     }
   ],
-  "current_wave": 1,
-  "updated_at": "2026-12-20T21:51:30-07:00",
+  "current_wave": 3,
+  "updated_at": "2026-12-21T08:40:33-07:00",
   "kickoff": {
     "slug": "ad-416-chore-agent-dep-lane-tweaks",
     "type": "chore",
@@ -83,6 +92,20 @@
       "dev_commit": "76e5c4918",
       "handoffs": [
         "RESULT\nstatus: DONE\nchunk: C02\nfiles_changed: [.rulesync/skills/pipeline-role-dependency/SKILL.md, .rulesync/subagents/agent-dep-mgr.md, .rulesync/rules/overview.md, agents-sync/references/permissions.md, .rulesync/skills/pipeline-role-deploy/SKILL.md, .rulesync/subagents/agent-deploy.md, .rulesync/subagents/agent-dep-coord.md, .rulesync/skills/pipeline-role-coord/SKILL.md, .rulesync/skills/boards/SKILL.md, AGENTS.md (generated), + generated twins]\ncommands_run: [surface.sh t1-t17 => pass (17 ok), all re-grade suites => pass, ad-297-ready-switch (extra) => pass, bash -n mint script => pass, rulesync generate x2 + --check => pass, aislop ci --changes => pass (100, 0/0), git commit => 76e5c4918]\ndeviations: none (notes: C12 amendment uses preserve-and-append AD-347 pattern on all three surfaces — original prohibition sentences stay byte-present, keeps ad-297-ready-switch G1 green; VESTIGIAL narrowing does not reach twin (frontmatter comments stripped); merge-endpoint literal single-authored)\nfriction: none\nopen_questions: none\nnext_suggested: review-chunk C02 on 76e5c4918, then final whole-plan review"
+      ]
+    },
+    "C03": {
+      "status": "in-review",
+      "wave": 3,
+      "depends_on": ["C02"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d66b7cd13ffe6RaQ9m7qBX60YU",
+      "dev_commit": "68d72b6f5",
+      "handoffs": [
+        "RESULT\nstatus: DONE\nchunk: C03\nfiles_changed: [.rulesync/skills/pipeline-role-dependency/SKILL.md, .rulesync/subagents/agent-dep-mgr.md, .rulesync/rules/overview.md, .rulesync/subagents/agent-dep-coord.md, .rulesync/skills/pipeline-role-deploy/SKILL.md, .rulesync/subagents/agent-deploy.md, agents-sync/references/permissions.md, AGENTS.md (generated), + twins]\ncommands_run: [surface.sh 22 ok (t18-t22 green) => pass, ad-379-dep-coord 5 ok (P2 five-row green) => pass, agent-perms surface 28 ok => pass, kickoff-checkout 7 ok => pass, ad-297-ready-switch 5 ok (G1 byte-intact) => pass, t13 re-grade => pass, aislop 100 0/0 => pass, rulesync generate x2 + --check => pass, git commit => 68d72b6f5]\ndeviations: (1) permissions.md dep-coord row reworded off a count word (A12 stale-'five' guard false-positive); (2) Q3 built on (a) as ruled; (3) merge endpoint literal single-authored (t11)\nfriction: (1) A12 false-positive on count wording — reworded; (2) git commit denied on spaced 'merge' in subject (matcher reads raw text) — hyphenated\nopen_questions: none\nnext_suggested: review-chunk C03 on 68d72b6f5, then test session push + follow-up PR",
+        "RESULT\nstatus: DONE\nchunk: plan (FINAL review-full, extension round)\nfiles_changed: [chunks/C03.md (review notes only)]\ncommands_run: [full suite re-run fresh at 78a95cbde => all green (t1-t22, k1-k7, P1-P5, all re-grade suites, rulesync --check, aislop 0/0); kickoff-branch m4/w2 confirmed pre-existing base-reds]\ndeviations: none\nfriction: none\nopen_questions: none\nnext_suggested: plan complete; PR #519 green, merge owner-owned"
       ]
     }
   },

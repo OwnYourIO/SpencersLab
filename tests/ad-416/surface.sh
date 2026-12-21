@@ -36,13 +36,28 @@
 # (2026-12-20) and the own-card scoping, src+twin] t17[C02 AC4 — the NO-preload
 # carve-out: the boards consumer paragraph's dep-lane exception clause (owner
 # cite) + dep-coord's operative own-card sentence, src+twin, family default
-# untouched].
+# untouched] t17[C02 AC4 — the NO-preload
+# carve-out: the boards consumer paragraph's dep-lane exception clause (owner
+# cite) + dep-coord's operative own-card sentence, src+twin, family default
+# untouched] t18[C03 AC1 — dep-mgr duty refinements: the ready-flip trigger
+# reads LOW-or-SAFE (role-dependency + dep-mgr) and the changelog ladder
+# carries the attempt-to-find emphasis] t19[C03 AC1 — the merge-clause move:
+# dep-mgr's duty goes approve-side with the dated 2026-12-21 cite naming
+# dep-coord as the merge authority (role-dependency + dep-mgr + overview)]
+# t20[C03 AC2 — dep-coord's merge duty: merge gated on agent-deploy's good
+# PR-status read, riding the global-forgejo row, the green pre-merge gate
+# restated, src+twin] t21[C03 AC2 — the routing loop: the three new subagent
+# rows + roster bullets and the amended (not deleted) "Two rows, nothing
+# else" sentence with the owner cite, src+twin] t22[C03 AC3 — the main-sync.yaml
+# post-merge verification check (role-deploy + agent-deploy, src+twin)].
 #
-# Red posture: t1..t11 and t15..t17 are DESIGNED RED at base (no AD-416 text
+# Red posture: t1..t11 and t15..t22 are DESIGNED RED at base (no AD-416 text
 # exists in .rulesync/ yet — the implementation has not landed); t5 partially
 # green at base (the prohibition teeth exist pre-amendment and must survive
-# it); t12..t14 green at base, HOLD — they fail only on breach. The wording is
-# dev's; these needles are the contract.
+# it); t13/t14 green at base, HOLD; t12 is INTERMEDIATE-RED from the P2
+# expectation update onward (ad-379-dep-coord P2 now pins the five-row roster
+# ahead of the rows — it turns green again only when C03 dev lands them). The
+# wording is dev's; these needles are the contract.
 #
 # Offline-deterministic text pins plus the plan Commands gates; no server.
 #
@@ -91,11 +106,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 17); do WANT["t$i"]=1; done
+  for i in $(seq 1 22); do WANT["t$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^t([1-9]|1[0-7])$ ]] || fail "unknown check id '$a' (expected t1..t17)"
+    [[ "$lc" =~ ^t([1-9]|1[0-9]|2[0-2])$ ]] || fail "unknown check id '$a' (expected t1..t22)"
     WANT["$lc"]=1
   done
 fi
@@ -405,6 +420,106 @@ if want t17; then
       || fail "t17[C02 AC4]: $f — no operative no-claim-time-preload sentence (reads its own card) — designed red until dev"
   done
   ok "t17[C02 AC4]: NO-preload carve-out pinned — boards clause (src+twin) + dep-coord operative sentence (src+twin), family default intact"
+fi
+
+# --- t18: dep-mgr duty refinements (C03 AC1) — designed red -------------------------
+# Directive 1 (2026-12-21): the AD-297 ready-flip's verdict gate widens from
+# SAFE to LOW-or-SAFE (the AD-379 verdict equivalence extended to the flip's
+# own trigger; the DRAFT/shortlist scoping is NOT touched), and the changelog
+# ladder carries the owner's "attempt to find the correct changelog" emphasis
+# (a refinement of the missing-changelog rungs, not a new duty).
+if want t18; then
+  for f in "$DQ_SRC" "$DQ_GEN"; do
+    check_pair "$f" "t18[C03 AC1]" "FULL" 700 \
+      'WIP' 'LOW' 'SAFE' \
+      || fail "t18[C03 AC1]: $f — the ready-flip trigger names no LOW-or-SAFE gate — designed red until dev"
+    check_pair "$f" "t18[C03 AC1]" "FULL" 900 \
+      'changelog' 'attempt to find' \
+      || fail "t18[C03 AC1]: $f — the changelog ladder carries no attempt-to-find emphasis — designed red until dev"
+  done
+  for f in "$DM_SRC" "$DM_GEN"; do
+    check_pair "$f" "t18[C03 AC1]" "FULL" 900 \
+      'WIP' 'LOW' 'SAFE' \
+      || fail "t18[C03 AC1]: $f — the ready-flip wording names no LOW-or-SAFE gate — designed red until dev"
+  done
+  ok "t18[C03 AC1]: ready-flip LOW-or-SAFE trigger + changelog attempt emphasis pinned"
+fi
+
+# --- t19: the merge-clause move, dated cite (C03 AC1) — designed red -----------------
+# Reconciliation ruling: the MERGE clause moves out of dep-mgr's duty — the
+# role skill's duty section goes approve-side and every amended surface cites
+# 2026-12-21 and names dep-coord as the merge authority (the green pre-merge
+# gate survives the move, stated on both sides — dep-coord's side rides t20).
+if want t19; then
+  for f in "$DQ_SRC" "$DQ_GEN"; do
+    check_pair "$f" "t19[C03 AC1]" "FULL" 900 \
+      '2026-12-21' 'dep-coord' 'merge' 'deploy' \
+      || fail "t19[C03 AC1]: $f — the duty section carries no approve-side move citing 2026-12-21 + dep-coord + deploy — designed red until dev"
+  done
+  for f in "$DM_SRC" "$DM_GEN" "$OV_SRC"; do
+    check_pair "$f" "t19[C03 AC1]" "FULL" 700 \
+      '2026-12-21' 'dep-coord' 'merge' \
+      || fail "t19[C03 AC1]: $f — the amended sentence cites no 2026-12-21 merge-authority move to dep-coord — designed red until dev"
+  done
+  ok "t19[C03 AC1]: merge-clause move pinned on all amendment surfaces (dated cite + dep-coord authority)"
+fi
+
+# --- t20: dep-coord's merge duty (C03 AC2) — designed red -----------------------------
+# Directive 3: dep-coord merges after agent-deploy's PR-status verification
+# reads good — riding dep-coord's EXISTING global-forgejo* write row (dep-coord
+# carries NO curl row; a missing merge tool on the MCP surface is a finding,
+# never a new grant), one attempt, and the green pre-merge gate restated on
+# this side. The window must cover merge + the forge row + the verifier + the
+# green gate in one passage — the frontmatter's global-forgejo row alone does
+# not satisfy it (the row sits far from the duty prose).
+if want t20; then
+  for f in "$DC_SRC" "$DC_GEN"; do
+    check_pair "$f" "t20[C03 AC2]" "FULL" 2000 \
+      'merge' 'global-forgejo' 'agent-deploy' 'green' \
+      || fail "t20[C03 AC2]: $f — no merge-duty passage naming the global-forgejo row + agent-deploy verification + green gate — designed red until dev"
+  done
+  ok "t20[C03 AC2]: dep-coord merge duty pinned (src+twin): forge row + deploy verification + green gate"
+fi
+
+# --- t21: the routing loop — rows, bullets, amended sentence (C03 AC2) — designed red --
+# Directive 2 + FINDING (Q3 = (a)): three subagent allow rows land in the
+# frontmatter with matching roster bullets, and the "Two rows, nothing else"
+# sentence is AMENDED with the owner-directive cite — never deleted (the
+# preserve-and-append discipline; "the dep lane runs no plan loop" retires
+# with the same cite).
+if want t21; then
+  for f in "$DC_SRC" "$DC_GEN"; do
+    for sub in agent-plan agent-dev agent-review; do
+      grep -qE "resource: $sub" "$f" \
+        || fail "t21[C03 AC2]: $f — no subagent allow row for $sub — designed red until dev (P2 pins the same five-row set)"
+      grep -qE "^- \`$sub\`" "$f" \
+        || fail "t21[C03 AC2]: $f — no roster bullet for $sub — designed red until dev"
+    done
+    check_pair "$f" "t21[C03 AC2]" "FULL" 800 \
+      'Two rows, nothing else' '2026-12-21' \
+      || fail "t21[C03 AC2]: $f — the 'Two rows, nothing else' sentence is not amended with the 2026-12-21 owner cite — designed red until dev"
+  done
+  ok "t21[C03 AC2]: routing-loop rows + bullets + amended sentence pinned (src+twin)"
+fi
+
+# --- t22: the main-sync.yaml post-merge check (C03 AC3) — designed red ----------------
+# Directive 3 tail: after the merge dep-coord runs agent-deploy again to verify
+# main-sync.yaml ran correctly — the landed post-merge verification section
+# (role-deploy + agent-deploy description/body) gains the named extra read.
+# The never-approves-or-merges sentence stands (t7 pins it; merge authority
+# now sits with dep-coord, not deploy).
+if want t22; then
+  for f in "$DP_SRC" "$DP_GEN"; do
+    check_pair "$f" "t22[C03 AC3]" "FULL" 800 \
+      'main-sync.yaml' 'post-merge|after the merge|after merging' \
+      || fail "t22[C03 AC3]: $f — the post-merge verification section names no main-sync.yaml check — designed red until dev"
+  done
+  for f in "$DA_SRC" "$DA_GEN"; do
+    check_pair "$f" "t22[C03 AC3]" "FULL" 800 \
+      'main-sync' 'merge' \
+      || fail "t22[C03 AC3]: $f — the duty description/body names no main-sync post-merge check — designed red until dev"
+  done
+  ok "t22[C03 AC3]: main-sync.yaml post-merge check pinned (role-deploy + agent-deploy, src+twin)"
 fi
 
 # --- t12: zero permission-row drift (C01 AC4 + C02 AC5) — green at base, HOLD ------

@@ -11,6 +11,12 @@
 #   P2[AC1] permission shape: question allowed (repo hard rule); subagent
 #          allows EXACTLY {agent-dep-mgr, agent-deploy} — no dev/code row
 #          (dep work is dep-mgr's), with the matching roster bullets.
+#          AD-416 C03 delta (owner directive 2026-12-21, plan Q3 = (a)): the
+#          expectation leads the rows — the set widens to the five-row shape
+#          {agent-dep-mgr, agent-deploy, agent-dev, agent-plan, agent-review}
+#          and the three new roster bullets are pinned; P2 is INTERMEDIATE-RED
+#          until C03 dev lands the rows in the same sanctioned edit shape
+#          (the arm's own AC makes the frontmatter the authority).
 #   P3[AC1] board surface kept: dev-boards* + pipeline_claim/release/status.
 #   P4[AC1] COMMIT-ONLY: no `git push*` allow row (the coord-local tail's
 #          blanket push deny shape — push legs ride the agent-deploy launch).
@@ -60,7 +66,7 @@ for arm in p2 p3 p4 p5; do
 done
 
 if want p2; then
-  python3 - "$SRC" "$GEN" <<'PY' || fail "P2[AC1]: the subagent roster is not exactly {agent-dep-mgr, agent-deploy} with question allowed — no dev/code row (dep work is dep-mgr's; AD-379 C04)"
+  python3 - "$SRC" "$GEN" <<'PY' || fail "P2[AC1]: the subagent roster is not exactly {agent-dep-mgr, agent-deploy, agent-dev, agent-plan, agent-review} with question allowed — AD-416 C03 widens the roster per the owner directive 2026-12-21 (plan Q3 = (a)); intermediate red until dev lands the rows"
 import re, sys, yaml
 for path in sys.argv[1:]:
     m = re.match(r"^---\n(.*?)\n---\n", open(path).read(), re.S)
@@ -69,8 +75,8 @@ for path in sys.argv[1:]:
     perms = ((fm.get("opencode") or {}).get("permissions")) or fm.get("permissions") or []
     subs = sorted(p["resource"] for p in perms
                   if p.get("action") == "subagent" and p.get("effect") == "allow")
-    if subs != ["agent-dep-mgr", "agent-deploy"]:
-        print(f"{path}: subagent allows {subs}, want exactly [agent-dep-mgr, agent-deploy]"); sys.exit(1)
+    if subs != ["agent-dep-mgr", "agent-deploy", "agent-dev", "agent-plan", "agent-review"]:
+        print(f"{path}: subagent allows {subs}, want exactly [agent-dep-mgr, agent-deploy, agent-dev, agent-plan, agent-review]"); sys.exit(1)
     if not any(p.get("action") == "question" and p.get("effect") == "allow" for p in perms):
         print(f"{path}: no explicit question allow (repo hard rule)"); sys.exit(1)
 PY
@@ -78,8 +84,11 @@ PY
   for f in "$SRC" "$GEN"; do
     grep -qE '^- `agent-dep-mgr`' "$f" || fail "P2[AC1]: $f lacks the agent-dep-mgr roster bullet"
     grep -qE '^- `agent-deploy`' "$f" || fail "P2[AC1]: $f lacks the agent-deploy roster bullet"
+    grep -qE '^- `agent-dev`' "$f" || fail "P2[AC1]: $f lacks the agent-dev roster bullet (AD-416 C03)"
+    grep -qE '^- `agent-plan`' "$f" || fail "P2[AC1]: $f lacks the agent-plan roster bullet (AD-416 C03)"
+    grep -qE '^- `agent-review`' "$f" || fail "P2[AC1]: $f lacks the agent-review roster bullet (AD-416 C03)"
   done
-  ok "P2[AC1]: subagent allows exactly {agent-dep-mgr, agent-deploy}, question allowed, roster bullets paired"
+  ok "P2[AC1]: subagent allows exactly the five-row roster, question allowed, roster bullets paired"
 fi
 
 if want p3; then

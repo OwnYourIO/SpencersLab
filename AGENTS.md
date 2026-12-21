@@ -183,9 +183,11 @@ container images (`containers/`). **ArgoCD applies everything — never
   it walks the new and updated renovate PRs after the nightly renovate pass,
   assesses deployment risk and POSTS its findings on each PR (never merges,
   closes or rebases one; AD-416 amends AD-296 C12 — on a LOW-or-SAFE verdict
-  whose PR-CI read is GREEN it approves and merges per
-  `pipeline-role-dependency`'s approve-and-merge duty, one attempt;
-  close/rebase stay forbidden), owns the changelog duty ladder
+  whose PR-CI read is GREEN it approves per `pipeline-role-dependency`'s
+  approve-side duty; AD-416 C03, owner-directive 2026-12-21, moves the merge
+  call to `agent-dep-coord`, which merges only after its agent-deploy
+  PR-status verification reads good; close/rebase stay forbidden), owns the
+  changelog duty ladder
   (`pipeline-role-dependency`), and routes research/exploration asks back
   through the coordinator — on a scheduled run with no coordinator the ask
   rides its RESULT and the card comment, it never spawns; the coord family
@@ -194,8 +196,12 @@ container images (`containers/`). **ArgoCD applies everything — never
   `agent-dep-coord` is the dependency-lane coordinator (AD-379, owner ruling Q5) —
   a SOLO coord variant (one name, no `-local`/`-pr` pair), commit-only, built on
   the coord-family baseline plus the board surface (dep cards are BOARD cards)
-  with subagent rows for `agent-dep-mgr` and `agent-deploy` ONLY: it owns dep
-  cards end to end, routes the dep work to the dep-mgr lane, and its push legs
+  with subagent rows for `agent-dep-mgr` and `agent-deploy` ONLY (AD-416 C03,
+  owner-directive 2026-12-21, widens the roster with `agent-plan`/`agent-dev`/
+  `agent-review` for the dep-lane change loop): it owns dep
+  cards end to end, routes the dep work to the dep-mgr lane, is the lane's
+  merge authority (it merges only after its agent-deploy PR-status
+  verification reads good — owner-directive 2026-12-21), and its push legs
   ride its `agent-deploy` launch;
   `agent-explore` is the read-only scout the `Exploration` stage launches
   before research and planning — it grounds file locations and MCP/cluster
