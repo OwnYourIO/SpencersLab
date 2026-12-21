@@ -10,7 +10,7 @@
 # on 2026-12-18 — the multi-arch index digest, so the pin resolves per
 # platform. Renovate does not track this (the fleet-registry carve-out in
 # DECISIONS/Deferred applies): a base bump is a hand edit with a fresh read.
-FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+FROM python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
