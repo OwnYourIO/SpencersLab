@@ -176,7 +176,10 @@ container images (`containers/`). **ArgoCD applies everything — never
   `agent-dep-mgr` is the renovate follow-up worker (AD-296 C12) —
   it walks the new and updated renovate PRs after the nightly renovate pass,
   assesses deployment risk and POSTS its findings on each PR (never merges,
-  closes or rebases one), owns the changelog duty ladder
+  closes or rebases one; AD-416 amends AD-296 C12 — on a LOW-or-SAFE verdict
+  whose PR-CI read is GREEN it approves and merges per
+  `pipeline-role-dependency`'s approve-and-merge duty, one attempt;
+  close/rebase stay forbidden), owns the changelog duty ladder
   (`pipeline-role-dependency`), and routes research/exploration asks back
   through the coordinator — on a scheduled run with no coordinator the ask
   rides its RESULT and the card comment, it never spawns; the coord family

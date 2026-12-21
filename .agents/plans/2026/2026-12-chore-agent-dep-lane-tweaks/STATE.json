@@ -1,0 +1,95 @@
+{
+  "feature": "2026/2026-12-chore-agent-dep-lane-tweaks",
+  "plan_status": "complete",
+  "coord_session": "ses_d69264be7ffergc8G8Uk0JixaL",
+  "test_session": "ses_d691925ffffeBwXMd02i7rfpQu",
+  "prs": [
+    {
+      "number": 510,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/510",
+      "branch": "ad-416-chore-agent-dep-lane-tweaks",
+      "opened_by": "agent-test",
+      "head_sha": "e09796ffa",
+      "ci": "green (runs #2952, #2953 success on e09796f)"
+    }
+  ],
+  "current_wave": 1,
+  "updated_at": "2026-12-20T21:51:30-07:00",
+  "kickoff": {
+    "slug": "ad-416-chore-agent-dep-lane-tweaks",
+    "type": "chore",
+    "coord": "agent-board-coord",
+    "provider": "Local",
+    "interactive": "Async",
+    "worktree": ".agents/worktrees/ad-416-chore-agent-dep-lane-tweaks",
+    "branch": "ad-416-chore-agent-dep-lane-tweaks",
+    "origin_dir": "/home/coder/SpencersLab",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "priority": {
+      "raw": null,
+      "class": "default"
+    },
+    "card": "tdWk8xatLvcrhSk4B",
+    "card_number": 416,
+    "card_link": "https://wekan.spencerslab.com/b/TNQJ2BrXenZovngTS/ai-dev/tdWk8xatLvcrhSk4B",
+    "parallel_sessions": {
+      "raw": null,
+      "effective": 4
+    },
+    "models": {
+      "plan": "inherited",
+      "code": "inherited"
+    },
+    "session_model": "not-read (session record at plan time carries no model field; model-read law: reported, never guessed)",
+    "resolved_models": {
+      "route": "inherited",
+      "plan": "inherited",
+      "code": "inherited",
+      "context": null
+    }
+  },
+  "chunks": {
+    "plan": {
+      "status": "done",
+      "plan_session": "ses_d691fd201ffeWPdKfHDbK8Q5px",
+      "last_verdict": "DONE",
+      "handoffs": [
+        "RESULT\nstatus: DONE\nchunk: plan\nfiles_changed: [.agents/plans/2026/2026-12-chore-agent-dep-lane-tweaks/2026-12-20-chore-agent-dep-lane-tweaks.md, STATE.json, DECISIONS.md, chunks/C01.md, chunks/C02.md]\ncommands_run: [template copy => pass, grep/sed spot-checks => pass, rulesync --version (37.0.0) => pass]\ndeviations: none\nfriction: none\nopen_questions: Q1 (C12 override recording — batched round only, planner recommends (a) NARROW dated amendment on all three surfaces + permissions row, scoped to SAFE-verdict dep PRs under the AD-297 ready-flip precedent; (b) FULL retraction)\nnext_suggested: batched plan round with Q1; relaunch planner on the answer, then agent-test",
+        "RESULT\nstatus: DONE\nchunk: plan (FINAL review-full)\nfiles_changed: [chunks/C01.md, chunks/C02.md (review notes only)]\ncommands_run: [full suite re-run by reviewer => all pass (ad-416 17+7, re-grade set 6 suites, rulesync --check, aislop 0/0); kickoff-branch m4/w2 confirmed pre-existing base-reds on main@783ad8fd5]\ndeviations: none\nfriction: none\nopen_questions: none — uncommitted FRICTION.md append folded into the run's next bookkeeping commit\nnext_suggested: plan complete; PR #510 open + CI green; main landing owner-owned"
+      ]
+    },
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 2,
+      "review_rounds": 2,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d690b3553ffeiRaMf1ndF7v2gk",
+      "dev_commit": "e628d98135bd964e1b685da50dca35da7b16a979",
+      "handoffs": [
+        "RESULT\nstatus: DONE\nchunk: C01\nfiles_changed: [scripts/kickoff-mint-branch.sh, .rulesync/skills/pipeline-kickoff/SKILL.md, .rulesync/skills/pipeline-role-coord/SKILL.md, .rulesync/subagents/agent-dep-coord.md, + generated twins]\ncommands_run: [bash -n => pass, tests/ad-416/kickoff-checkout.sh k1-k5 => pass, tests/kickoff-branch/script.sh => pass, surface.sh t1-t3 => pass, t12/t13/t14 re-grade => pass, kickoff-branch surface m4 + worktree-route w2 => pre-existing base-red (verified identical on main), rulesync generate x2 + --check => pass, npx aislop ci --changes => pass (0 errors/0 warnings), git commit => 48e12e7c2]\ndeviations: none (notes: dep-coord containment edit lands in frontmatter comment only — twin byte-unchanged by rulesync; checkout fetch best-effort with refs existence check, refname regex admits slashes, basename rule mint-only per D3)\nfriction: none\nopen_questions: none\nnext_suggested: review-chunk C01, then wave-2 C02",
+        "RESULT\nstatus: DONE\nchunk: C01 (fix round 2 — review major: checkout -B diverged-local orphan)\nfiles_changed: [scripts/kickoff-mint-branch.sh]\ncommands_run: [bash -n => pass, k1-k5 => pass, kickoff-branch/script.sh => pass, manual diverged-local repro => pass (first run CHECKED_OUT / diverged re-run REJECT with both shas + unpushed commit preserved / reset-back resume CHECKED_OUT exit 0), surface.sh t1-t3+t12-t14 => pass, rulesync generate x2 + --check => pass, aislop ci --changes => pass, git commit => e628d981]\ndeviations: none (findings 2-3 left untouched as non-blocking)\nfriction: none\nopen_questions: test gap — existing k-legs do not cover the diverged-local case; two new legs needed (diverged → REJECT; idempotent resume → CHECKED_OUT), dev's manual repro proves both shapes — routed to test session\nnext_suggested: test legs, then review-chunk round 2 on e628d981"
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d68f863e2ffeFwCLJL8EKso5B7",
+      "dev_commit": "76e5c4918",
+      "handoffs": [
+        "RESULT\nstatus: DONE\nchunk: C02\nfiles_changed: [.rulesync/skills/pipeline-role-dependency/SKILL.md, .rulesync/subagents/agent-dep-mgr.md, .rulesync/rules/overview.md, agents-sync/references/permissions.md, .rulesync/skills/pipeline-role-deploy/SKILL.md, .rulesync/subagents/agent-deploy.md, .rulesync/subagents/agent-dep-coord.md, .rulesync/skills/pipeline-role-coord/SKILL.md, .rulesync/skills/boards/SKILL.md, AGENTS.md (generated), + generated twins]\ncommands_run: [surface.sh t1-t17 => pass (17 ok), all re-grade suites => pass, ad-297-ready-switch (extra) => pass, bash -n mint script => pass, rulesync generate x2 + --check => pass, aislop ci --changes => pass (100, 0/0), git commit => 76e5c4918]\ndeviations: none (notes: C12 amendment uses preserve-and-append AD-347 pattern on all three surfaces — original prohibition sentences stay byte-present, keeps ad-297-ready-switch G1 green; VESTIGIAL narrowing does not reach twin (frontmatter comments stripped); merge-endpoint literal single-authored)\nfriction: none\nopen_questions: none\nnext_suggested: review-chunk C02 on 76e5c4918, then final whole-plan review"
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [
+    "C01 review minor (2): best-effort fetch + local remote-tracking-ref check can CHECKED_OUT under a failed fetch with a stale origin ref — header documents the trade-off, hardening optional; not blocking, coord deferred",
+    "C01 review deferred (3): tests/ad-416/surface.sh t2 dep-coord twin leg passes on pre-existing text (grant-containment comment not in rulesync output) — test-author nuance; load-bearing guards are t2's RC leg + t14",
+    "C01 review deferred (4): tests/kickoff-branch m4/w2 base-reds confirmed pre-existing on main — outside this card"
+  ]
+}

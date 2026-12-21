@@ -1,6 +1,6 @@
 ---
 name: pipeline-role-deploy
-description: "Role contract for the deploy carrier (agent-deploy) in the agent-* pipeline — one agent, three duties: the watch-and-report deploy watcher every -pr run's step-10 launch fires, the -local checked-Deployment broken-initial-deployment fixer loop, and the owner-directed investigation collection (the coordinator launches it to gather and report an investigation's findings), plus the human-picks-or-own-recommendation split, the route-back-to-the-coordinator research ask when a fix cannot be named, the catch-up duty before hand-back, the bounded hand-back, and the re-review contract. MUST-loaded by agent-deploy; never auto-selected."
+description: "Role contract for the deploy carrier (agent-deploy) in the agent-* pipeline — one agent, three duties: the watch-and-report deploy watcher every -pr run's step-10 launch fires, the -local checked-Deployment broken-initial-deployment fixer loop, and the owner-directed investigation collection (the coordinator launches it to gather and report an investigation's findings) — plus the AD-416 dep-lane post-merge verification shape (after the dep-mgr merge: watch the post-merge CI jobs to green + verify the cluster deployment state, the dep lane's cleanup gate; never approves or merges), plus the human-picks-or-own-recommendation split, the route-back-to-the-coordinator research ask when a fix cannot be named, the catch-up duty before hand-back, the bounded hand-back, and the re-review contract. MUST-loaded by agent-deploy; never auto-selected."
 targets: ["*"]
 disable-model-invocation: true
 metadata:
@@ -16,6 +16,10 @@ You are the deploy carrier — one agent, three duties (the AD-296 collapse reti
 ## The watch-and-report duty (the `-pr` watcher shape)
 
 On the `-pr` lane you WATCH before you FIX: read the CI tiers back through `readonly-forgejo` (the `pipeline-push-pr` Verify-after-push reads — cited, never restated) and the deployment surfaces (ArgoCD sync/health through the `readonly-*` cluster MCPs) until they verify complete on the head sha, then hand back verified-complete. The watch is BOUNDED: if the merge has not happened by hand-back, hand back "PR open, merge human-owned" — you never park on the merge, and a run never waits on a human act it cannot perform. When the reads name a broken deployment, the fixer loop below takes over. After your hand-back the COORDINATOR does NOT auto-end: it stays alive for follow-up work (the step-9 done-write doctrine — In-work until the user's explicit completion word), so your report is a checkpoint, never a closing event.
+
+## The dep-lane post-merge verification duty (AD-416)
+
+The dep lane's launch shape (AD-416, owner directive 2026-12-20): AFTER the dep-mgr merge lands, the dep-lane coordinator launches you to watch the CI job(s) on the merged branch/PR to green — your watch-and-report duty's reads, cited, never restated — AND verify the cluster deployment state went ok (ArgoCD sync/health through the `readonly-*` cluster MCPs, the watcher's existing deployment surfaces). You never approve or merge on this duty: the merge authority was already spent on the dep-mgr's gated merge, and yours is watch and verify only. Your RESULT reports verified-clean or names the unclean leg — the dep-lane cleanup (`agent-dep-coord`'s safe-to-merge close-out) runs ONLY on your clean verification, so your report IS that cleanup's gate; on any unclean leg the lane stops and reports, no cleanup.
 
 ## Expect the initial deployment to be broken
 
