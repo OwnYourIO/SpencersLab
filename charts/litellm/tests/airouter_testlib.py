@@ -112,6 +112,22 @@ def is_c04_embedding(entry: dict) -> bool:
             and str((entry.get("litellm_params") or {}).get("model", "")).startswith("openai/")
             and (entry.get("litellm_params") or {}).get("api_base") == PASSTHROUGH_BASE)
 
+# AD-401 (2026-12-21): the C03 swift-spellbreaker row joins the D42a census BY
+# IDENTITY — a bare served-id row (the Q5 ruling keeps the id stable so the
+# consumer contract is a one-line change at artifact time), never a class
+# loosening: same carve shape as the AD-388 C04 embedding row above.
+AD401_BARE_MODEL_NAME = "swift-spellbreaker-q6k"
+AD401_BARE_WIRE = f"hosted_vllm/{AD401_BARE_MODEL_NAME}"
+# The two breakout lanes' engines: outside the catalog trio table by design
+# (AD-401 registers no provider rows), so every snapshot/rung gate that reads
+# the trio table names these explicitly instead of widening a class.
+AD401_LANE_ENGINES = frozenset({"nemochonk-nano-radiance-tp2", "swift-flash-radiance-tp2"})
+
+
+def is_ad401_bare_row(entry: dict) -> bool:
+    return (str(entry.get("model_name")) == AD401_BARE_MODEL_NAME
+            and str((entry.get("litellm_params") or {}).get("model", "")) == AD401_BARE_WIRE)
+
 # --- cf-205: the lane rename SNAPSHOT (owner rulings D-P34/D-P35; cf-255; D-P38..D-P41) --
 # FOUR ERAS live in this table's shape and the checker must read all of them:
 #   pre-C08  — the nine `lane-*` dash deployments (banned ever after by LANE_NAME_HISTORY);
@@ -146,6 +162,17 @@ LANE_RENAME: dict[str, tuple[str, str, str]] = {
     # cf-255 era: the Swift pair's dash names join as KEYS, their identity retired by the three-slot law:
     "lane-swift":      ("lane:swift-tp1-1m",     "swift-qwen4-35b-radiance",                 "gpu-radiance-swift"),
     "lane-swift-tp2":  ("lane:swift-tp2-1m",     "swift-qwen4-35b-radiance-tp2",             "gpu-radiance-swift-tp2"),
+    # AD-401 (2026-12-21): the two breakout lanes join the SNAPSHOT as their own
+    # dated wave — keys are their own-era three-slot names (never stale on
+    # arrival), values the ruled backends. Their engines are NOT in the catalog
+    # trio table (the breakouts register no provider rows — AD-401 ships no
+    # catalog surfaces), so the SNAPSHOT's engine column is trio_ids | 
+    # AD401_LANE_ENGINES by ruling, and their rung source is the LANE_RUNG_RULINGS
+    # overlay alone (the lanes' own declared rungs). C05 (owner directive, dated
+    # 2026-12-21): flash-swift -> swift-flash rename; BOTH lanes move to the
+    # 524288 rung (524k slot names, YaRN x2 over the 262144 trained ceiling).
+    "lane:nemo-tp2-524k":        ("lane:nemo-tp2-524k",        "nemochonk-nano-radiance-tp2", "gpu-radiance-nemochonk-tp2"),
+    "lane:swift-flash-tp2-524k": ("lane:swift-flash-tp2-524k", "swift-flash-radiance-tp2",    "gpu-radiance-swift-flash-tp2"),
 }
 LANE_NAMES = {old: new for old, (new, _engine, _host) in LANE_RENAME.items()}
 # Every spelling the lane surface has ever carried, oldest era first. The rename and
@@ -786,6 +813,18 @@ def lane_context_rungs() -> dict[str, int]:
 LANE_RUNG_RULINGS: dict[str, int] = {
     "qwen3.8-flash-next-radiance-tp1": 524288,   # D-P41 yarn:2 524k
     "qwen4-35b-radiance-tp2": 1048576,           # D-P39 native 1M
+    # AD-401 (2026-12-21): the two breakout lanes sit at their OWN declared
+    # rungs (nemochonk: R1 max-model-len 262144; flash-swift: the model's
+    # trained ceiling 262144, config.json read 2026-12-21). Their engines carry
+    # no catalog trio row (no provider registration), so the overlay IS their
+    # rung source — the checker grades want==got on these, the C12-era stale-
+    # 262144 tooth cannot bite at 262144 (scoped out in the ac3 teeth).
+    # C05 (owner directive, dated 2026-12-21): BOTH lanes move to the 524288
+    # rung (524k window over the trained ceiling, YaRN x2 fleet idiom) — the
+    # overlay follows the render, and the ac3 teeth scope now excludes both
+    # (a stale-524288 plant cannot redden a 524288-rung lane either).
+    "nemochonk-nano-radiance-tp2": 524288,
+    "swift-flash-radiance-tp2": 524288,
 }
 
 

@@ -341,12 +341,16 @@ def check_timeouts_global(cfg) -> list[str]:
     return errs
 
 
-LANE_ROW_COUNT = 11  # one lane deployment per gpu-radiance* release (EXPLORE §1 roster; names lane-*
+LANE_ROW_COUNT = 13  # one lane deployment per gpu-radiance* release (EXPLORE §1 roster; names lane-*
                      # until C08, lane:* pipes after, + the cf-255 dash pair — 11 since main
                      # 8a8a846b7, rename-invariant through C13's three-slot era)
 # [2026-12-12 cf-255, dated: 9 -> 11 — the Swift PAIR (lane-swift + lane-swift-tp2)
 # joins the radiance-only census with C02; the census counts derive from this
 # constant + the authorized route-suffix set, so the two new lane rows ride it.]
+# [AD-401, dated 2026-12-21: 11 -> 13 — the two breakout lanes (lane:nemo-tp2-262k,
+# lane:flash-swift-tp2-262k) join with C02/C04; their engines are outside the
+# catalog trio table by design (no provider rows), the SNAPSHOT carries them as
+# AD401_LANE_ENGINES.]
 
 
 def check_radiance_only(cfg) -> list[str]:
@@ -378,21 +382,22 @@ def check_radiance_only(cfg) -> list[str]:
     # AD-388 C04 (dated, above): the embedding row joins the census by
     # identity — census 88 -> 89, never a class loosening.
     other = sorted(n for n in names if n not in lanes and n not in routes
-                   and n != A.C04_EMBED_MODEL_NAME)
+                   and n != A.C04_EMBED_MODEL_NAME
+                   and not any(A.is_ad401_bare_row(e) for e in ml if str(e.get("model_name")) == n))
     want_routes = len(A.ROUTE_SUFFIXES)
-    want_rows = LANE_ROW_COUNT + want_routes + 1  # +1 = the AD-388 C04 embedding row (dated)
+    want_rows = LANE_ROW_COUNT + want_routes + 1 + 1  # +1 AD-388 C04 embedding row, +1 AD-401 bare row (both dated)
     want_rows_note = ("" if not _retired_note(sorted(set(A.route_alias_entries(cfg))
                                                        - set(A.ROUTE_SUFFIXES)))[0]
                       else " — plus C09-retired rows still present (see the alias-surface arm)")
     if len(ml) != want_rows or len(set(names)) != want_rows:
         errs.append(f"model_list is {len(ml)} rows / {len(set(names))} unique, want the {want_rows}-row radiance-only "
-                    f"census ({LANE_ROW_COUNT} lane rows + {want_routes} route:* + 1 C04 embedding row, "
-                    "D42a census law as amended by AD-388)"
+                    f"census ({LANE_ROW_COUNT} lane rows + {want_routes} route:* + 1 C04 embedding row "
+                    "+ 1 AD-401 bare row, D42a census law as amended by AD-388/AD-401)"
                     + _owed_by(sorted(set(A.ROUTE_SUFFIXES) - set(A.route_alias_entries(cfg))))
                     + want_rows_note)
     if len(lanes) != LANE_ROW_COUNT or len(set(lanes)) != LANE_ROW_COUNT:
         errs.append(f"lane rows are {sorted(set(lanes))} — want the {LANE_ROW_COUNT} lane groups "
-                    "(lane-*/lane:* eras both match; cf-255 grew the census nine -> eleven)")
+                    "(lane-*/lane:* eras both match; cf-255 grew the census nine -> eleven, AD-401 eleven -> thirteen)")
     if len(routes) != want_routes or len(set(routes)) != want_routes:
         errs.append(f"route:* rows are {sorted(set(routes))} — want the {want_routes} authorized aliases")
     if other:
@@ -581,11 +586,17 @@ def test_ac3_context_rungs_match_catalog():
     # Teeth twice (chunks/C12.md Tests-4): a stale 262144 plant on EACH reconfigured
     # LANE ROW must redden — the moved rung cells keep their bite. Scoped to lane rows
     # by name class so the C13 retargets (route rows joining the same engines) cannot
-    # turn this harness count into an era pin.
+    # turn this harness count into an era pin. AD-401 (2026-12-21): the two breakout
+    # lanes' ruled rung WAS 262144 — a stale-262144 plant could not redden them by
+    # construction, so the teeth scoped out; C05 (owner directive, dated 2026-12-21)
+    # moves both lanes to the 524288 rung, so the plant bites them too and the
+    # victims census is every ruled engine (the filter keeps the plant-value
+    # exclusion honest for any future 262144-rung ruling).
     victims = [str(e.get("model_name")) for e in A.model_list(good)
-               if A.engine_id(e) in A.LANE_RUNG_RULINGS and A.is_lane_name(e.get("model_name", ""))]
-    assert len(victims) == 2, \
-        f"teeth harness: expected exactly the two reconfigured lane rows, found {victims}"
+               if A.engine_id(e) in A.LANE_RUNG_RULINGS and A.LANE_RUNG_RULINGS[A.engine_id(e)] != 262144
+               and A.is_lane_name(e.get("model_name", ""))]
+    assert len(victims) == 4, \
+        f"teeth harness: expected exactly the four ruled-rung lane rows, found {victims}"
     for name in victims:
         stale = copy.deepcopy(good)
         for e in A.model_list(stale):
@@ -2027,8 +2038,10 @@ def check_lane_rename(cfg) -> list[str]:
     backends = {new: (engine, host) for (new, engine, host) in A.LANE_RENAME.values()}
     # The SNAPSHOT's backend column must agree with the live catalog trio table:
     # a drift here means the SNAPSHOT went stale, not that the config moved.
+    # AD-401 (2026-12-21): the two breakout engines are outside the trio table
+    # by design (no provider rows) — the column equals trio_ids | AD401_LANE_ENGINES.
     trio_ids = set(A.lane_context_rungs())
-    if {engine for (_new, engine, _host) in A.LANE_RENAME.values()} != trio_ids:
+    if {engine for (_new, engine, _host) in A.LANE_RENAME.values()} != trio_ids | set(A.AD401_LANE_ENGINES):
         return ["LANE_RENAME's engine column disagrees with the catalog trio table — "
                 "the SNAPSHOT needs a test-session re-pin against the live ids, never a silent config chase"]
     # [cf-205 C13, dated: every LANE_RENAME key is a retired spelling now — the C12
@@ -2043,7 +2056,7 @@ def check_lane_rename(cfg) -> list[str]:
         errs.append(f"ruled lane names absent from the surface: {missing}")
     extra = sorted(set(lanes) - set(backends))
     if extra:
-        errs.append(f"lane rows outside the ruled eleven: {extra}")
+        errs.append(f"lane rows outside the ruled snapshot: {extra}")
     for name, e in lanes.items():
         if name not in backends:
             continue

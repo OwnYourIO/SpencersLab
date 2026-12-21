@@ -335,6 +335,47 @@ charts:
     namespace: default
     ServerSideApply: "false"
     chart: radiance
+  # AD-401 C02 (R1 NemoChonk breakout, 2026-12-21): the TWELFTH release of the
+  # same chart dir — the NemoChonk Nano IQ8R TP2 lane (mistralai
+  # NemoChonk-Nano-95B-A7B-Preview, TP2-ONLY: R1 prices TP1 as
+  # arithmetic-unsupported). The roster chart: override is what lets one chart
+  # render it; no second chart exists. This key is the appName half the base
+  # generator concatenates with the serviceName into gpu-radiance-nemochonk-tp2,
+  # which is exactly the host the litellm lane row's api_base targets, so a
+  # drift here silently sends that row to a Service that never renders. Internal
+  # lane: no proxy/ingress entry (the cf-143 D8 keyless, cluster-internal
+  # posture every radiance lane keeps), no secrets, no custom-values leg — the
+  # trio law's documented skip, same as every sibling. Parked (replicas 0):
+  # boot rides the owner legs — radiance >=2.11.0 merge (the pack's
+  # mistrallarge5 arch, RESEARCH.md F4) + the disk ruling Q8 (the 55.15 GiB
+  # fetch against the 285.90/300 GiB face).
+  radiance-nemochonk-tp2:
+    namespace: default
+    ServerSideApply: "false"
+    chart: radiance
+  # AD-401 C04 (R4 flash-swift breakout, 2026-12-21): the THIRTEENTH release
+  # of the same chart dir — the flash-swift lane (ukisai Swift1.5-
+  # Qwen3.8-Flash-Next, the qwen4exp 180B-class post-trained sibling of
+  # qwen3.8-flash-next; R4). The roster chart: override is what lets one
+  # chart render it; no second chart exists. This key is the appName half the
+  # base generator concatenates with the serviceName into
+  # gpu-radiance-flash-swift-tp2, which is exactly the host the litellm lane
+  # row's api_base targets, so a drift here silently sends that row to a
+  # Service that never renders. Internal lane: no proxy/ingress entry (the
+  # cf-143 D8 keyless, cluster-internal posture every radiance lane keeps),
+  # no secrets, no custom-values leg — the trio law's documented skip, same
+  # as every sibling. Parked (replicas 0): NO public .rad pack exists for
+  # this model (owner/pack-builder leg — djeddyau shape, R4), and the
+  # disk-arithmetic gate binds HARDER at the Q6-ruled IQ4_M rung than at
+  # R4's refused primary (285.90/300 GiB face, Q8 pending).
+  # [AD-401 C05 (owner directive, dated 2026-12-21): the lane renamed
+  # flash-swift -> swift-flash — key radiance-swift-flash-tp2, host
+  # gpu-radiance-swift-flash-tp2 — and re-shaped enablement-ready at
+  # replicas 0; the pack facts stay PLACEHOLDER (owner/pack-builder leg).]
+  radiance-swift-flash-tp2:
+    namespace: default
+    ServerSideApply: "false"
+    chart: radiance
 
   # AD-252 C06: the scaffold release for the ticket's four namespaces. It applies
   # FROM `default` because its objects name their own target namespaces — the
@@ -2033,6 +2074,47 @@ llama-swap:
         filters:
           setParams:
             "priority?": 0
+      # [AD-401 C05 (owner directive, dated 2026-12-21): the NemoChonk hop is
+      # authored LIVE — the owner's choice overrides the cf-143 D13
+      # commented-posture for this lane (C04's "commented until boot wave"
+      # stance is superseded here). The cf-255 drift law's single-source pin
+      # is therefore satisfied now; the D13 evidence-file leg
+      # (charts/llama-swap/tests/evidence/radiance-nemochonk-tp2-peers-
+      # expected.yaml — a test-session artifact) is owed alongside it: a live
+      # hop without its evidence file reddens the peers suites until the test
+      # session lands the file. The lane rests at replicas 0 (the flip rides
+      # the PR #484 / radiance 2.11.0 merge — owner leg), so while it rests
+      # the hop answers the loud 502 peer-proxy error — the
+      # radiance-swift-tp2 steady-state shape above.]
+      radiance-nemochonk-tp2:
+        proxy: http://gpu-radiance-nemochonk-tp2.default.svc.cluster.local:8000
+        models:
+          - nemochonk-nano-radiance-tp2
+        timeouts:
+          responseHeader: 1800
+          connect: 30
+        filters:
+          setParams:
+            "priority?": 0
+      # [AD-401 C05 (dated 2026-12-21): the lane renamed
+      # flash-swift -> swift-flash. This hop stays COMMENTED — C05 gave the
+      # live-hop treatment to the nemochonk lane only (owner choice); this
+      # lane's pack facts are still PLACEHOLDER (no public .rad), so the
+      # cf-143 D13 posture stands: the cf-255 drift law's single-source pin
+      # and the D13 evidence-file leg
+      # (charts/llama-swap/tests/evidence/radiance-swift-flash-tp2-peers-
+      # expected.yaml — a test-session artifact) unfreeze this block
+      # together at the pack-builder boot wave (+ disk ruling Q8).]
+      # radiance-swift-flash-tp2:
+      #   proxy: http://gpu-radiance-swift-flash-tp2.default.svc.cluster.local:8000
+      #   models:
+      #     - swift-flash-radiance-tp2
+      #   timeouts:
+      #     responseHeader: 1800
+      #     connect: 30
+      #   filters:
+      #     setParams:
+      #       "priority?": 0
 
   # cf-160 C01 (owner batched Q2): the gpu router pod is CLAIM-LESS — the
   # cf-143 C10/D26 per-cluster bare amd.com/gpu limits ADD that stood here is
@@ -7055,6 +7137,269 @@ radiance-swift-tp2:
               limits:
                 cpu: "8"
                 memory: "60Gi"
+                amd.com/gpu-r9700: "2"
+        # No initContainers here (D35): the staging init is chart mechanism — the
+        # pinned curl image, the hash budget, the stage posture and the fetch
+        # FORM it runs, identical bytes to every sibling's by construction, with
+        # this lane's pack facts under radianceFetch above.
+
+# [AD-401 C02 (2026-12-21) — G4 prose law: this header states the lane's own
+# authority figures] the TWELFTH release: the NemoChonk Nano IQ8R TP2 lane
+# (mistralai NemoChonk-Nano-95B-A7B-Preview via 1337Hero/nemochonk-nano-
+# native-radiance), TP2-ONLY per R1 (TP1 arithmetic-unsupported), staging
+# nemochonk-nano-iq8r.rad (59,214,630,912 B = 55.15 GiB, lfs sha256
+# d56c59db…61c4da29, 2026-12-20 rebuild). [AD-401 C05 (owner directive,
+# dated 2026-12-21): ENABLEMENT-READY at replicas 0 — all wiring is real
+# (pack facts, live peers hop, real litellm row); the enablement flip rides
+# the PR #484 (radiance 2.11.0 WIP) merge, an owner leg — the C02 engine
+# gate no longer gates this lane's radiance leg. The served window doubles
+# to 524288 (YaRN x2 over the 262144 trained ceiling, boot-print-
+# adjudicated); the disk ruling Q8 stays owner-leg context for the boot
+# wave (the fetch lands the 285.90/300 GiB face harder — 55.15 GiB against
+# 14.10 GiB headroom).]
+radiance-nemochonk-tp2:
+  app-template:
+    # THE PACK — a file NO sibling lane shares: HF
+    # 1337Hero/nemochonk-nano-native-radiance, file nemochonk-nano-iq8r.rad,
+    # 59,214,630,912 bytes (55.15 GiB), lfs sha256
+    # d56c59dbd7310c4dac42d69878b84bea2504abb2f764d742548e9a3561c4da29
+    # (repo tree API read 2026-12-21; matches R1's 2026-12-20-rebuild fact),
+    # ungated. IQ8R trunk (int8/fwht128 codes), routed experts kept as
+    # Mistral's MXFP4 bytes, native MTP head, Pixtral vision tower (the
+    # pack's own radiance-iq8r.yaml is the serving-config source of truth
+    # the env below mirrors through the FORM's channels).
+    # The D43 pack truth holds as on every lane: modelPath, the env
+    # RADIANCE_MODEL_PATH below, and the config's model entry move together
+    # or not at all.
+    modelPath: /models/radiance/nemochonk-nano-iq8r.rad
+    # The four DATA answers the chart's generic staging FORM substitutes.
+    # A REAL FETCH at first boot — no sibling marker covers this file; the
+    # fetch is gated on the owner's disk ruling Q8 (parked).
+    radianceFetch:
+      lfsSha: d56c59dbd7310c4dac42d69878b84bea2504abb2f764d742548e9a3561c4da29
+      url: https://huggingface.co/1337Hero/nemochonk-nano-native-radiance/resolve/main/nemochonk-nano-iq8r.rad
+      marker: /models/radiance/.staged-$LFS_SHA
+    controllers:
+      radiance:
+        # THE ENABLEMENT-READY BOOT STATE (AD-401 C05 owner directive):
+        # replicas 0 — the flip rides the PR #484 (radiance 2.11.0) merge, an
+        # owner leg; every sync re-applies this 0 over a hand-scale. The hop
+        # is authored LIVE (owner choice — see the peers block's AD-401 C05
+        # note), so while the lane rests the hop answers the loud 502
+        # peer-proxy error: the sibling parked-lane steady state.
+        replicas: 0
+        containers:
+          radiance:
+            # The lane's serving SPECIFICS (D43 shape, like every sibling),
+            # mirroring the pack's radiance-iq8r.yaml through the FORM's
+            # channels. TWO pack facts have NO FORM channel at the 2.10.1
+            # pin and stay COMMENT facts for the >=2.11.0 boot wave, which
+            # must add the channels before they can be authored:
+            # vision-tower-placement: ram (the Pixtral tower RAM-resident —
+            # R1's load-bearing figure) and reasoning-effort /
+            # reasoning-effort-map (the pack's high/high-xhigh-max map).
+            # ABSENCES stay contract, env-shaped: no RADIANCE_TP_WIRE (R1
+            # leaves wht6 applicability for THIS arch an open item — the
+            # sibling TP2 lanes author it, this arch's split idiom is
+            # unverified); no RADIANCE_KV_RESIDENT and
+            # no RADIANCE_PREFIX_CACHE_MIB/TTL (no parking-tier ruling for
+            # this model yet — the boot print adjudicates the band); no
+            # RADIANCE_NGRAM_PLACEMENT (mistrallarge5 carries no PLE table);
+            # no RADIANCE_HC_WRITE_READ (retired at the 2.9.0 pin
+            # fleet-wide); no RADIANCE_CHECKPOINT_INTERVAL
+            # (engine-default-and-receipt-decides).
+            env:
+              # The served path, the modelPath above and the config's model
+              # entry are one fact read three times (the D43 served-path law).
+              - name: RADIANCE_MODEL_PATH
+                value: /models/radiance/nemochonk-nano-iq8r.rad
+              # KV bf16 per R1 (the pack's own radiance-iq8r.yaml concurs) —
+              # a REQUIRED per-lane input the FORM carries no default for.
+              - name: RADIANCE_KV_CACHE_DTYPE
+                value: bf16
+              # The served id is this lane's own (honest-id law); the -tp2
+              # suffix follows the q27/q435/swift TP2 siblings' spelling, and
+              # the litellm lane row + the peers hop route by it.
+              - name: RADIANCE_SERVED_ID
+                value: nemochonk-nano-radiance-tp2
+              # RADIANCE_TP "2" EQUALS this pod's claim pin (the cross-channel
+              # law): two R9700s, claimed 2 of 2 in both resource maps below.
+              - name: RADIANCE_TP
+                value: "2"
+              # THE DOUBLED WINDOW (AD-401 C05 owner directive): 524288 —
+              # YaRN x2 over the pack's 262144 trained ceiling
+              # (max-model-len), boot-print-adjudicated: the rope byte below
+              # is what reaches that far (the fleet's doubled-window idiom —
+              # the radiance-long-context / flash-tp1 pair authors the same
+              # yarn:2 beside its doubled RADIANCE_MAX_MODEL_LEN), and the
+              # boot print confirms the covered length warning-free.
+              - name: RADIANCE_MAX_MODEL_LEN
+                value: "524288"
+              # THE ROTARY OVERRIDE — the fleet's doubled-window pair byte:
+              # yarn:2 over the trained positions; quoted, because a bare
+              # yarn:2 is a YAML mapping-values shape (D2(c)).
+              - name: RADIANCE_ROPE_SCALING
+                value: "yarn:2"
+              # Expert tiering + the explicit host pool — the pack sets both
+              # ("On auto the expert pool is too small and startup runs out
+              # of memory"): placement expert_tiered, host pool 40960 MiB
+              # INSIDE the pod cgroup, which the memory band below funds.
+              - name: RADIANCE_PLACEMENT
+                value: expert_tiered
+              - name: RADIANCE_HOST_POOL_MIB
+                value: "40960"
+              # The pack's batch cap and MTP draft depth (native MTP head;
+              # depth is boot-print-adjudicated — depth 0 is always safe).
+              - name: RADIANCE_MAX_NUM_BATCHED_TOKENS
+                value: "2048"
+              - name: RADIANCE_NUM_SPECULATIVE_TOKENS
+                value: "3"
+              # The pack's memory reserve (gpu-headroom-mib 512 — the tight
+              # two-rank geometry).
+              - name: RADIANCE_GPU_HEADROOM_MIB
+                value: "512"
+              # THE PACK'S SAMPLER SET (temp 1.0 / top-p 1.0 / min-p 0.005;
+              # the pack names no top-k, so none is authored).
+              - name: RADIANCE_TEMPERATURE
+                value: "1.0"
+              - name: RADIANCE_TOP_P
+                value: "1.0"
+              - name: RADIANCE_MIN_P
+                value: "0.005"
+            resources:
+              # cpu 8 and the R9700 claim stay EQUAL at "2" in both maps
+              # (kubelet rejects requests != limits for an extended
+              # resource, and an unquoted claim number PENDINGs the pod
+              # forever). The memory band is a boot-print-adjudicated FIRST
+              # guess: the 40960 MiB host pool lands INSIDE the cgroup, so
+              # the request clears it plus the engine's working set, and the
+              # ceiling leaves headroom for tier spikes — the pack's
+              # benchmark ran on 2×R9700, its own band figures are not in
+              # R1, and the boot receipt adjudicates both.
+              requests:
+                cpu: "8"
+                memory: "64Gi"
+                amd.com/gpu-r9700: "2"
+              limits:
+                cpu: "8"
+                memory: "96Gi"
+                amd.com/gpu-r9700: "2"
+        # No initContainers here (D35): the staging init is chart mechanism — the
+        # pinned curl image, the hash budget, the stage posture and the fetch
+        # FORM it runs, identical bytes to every sibling's by construction, with
+        # this lane's pack facts under radianceFetch above.
+
+# [AD-401 C04 (2026-12-21) — G4 prose law: this header states the lane's own
+# authority figures] the THIRTEENTH release: the flash-swift lane (ukisai
+# Swift1.5-Qwen3.8-Flash-Next, the qwen4exp 180B-class post-trained sibling
+# of qwen3.8-flash-next — R4), TP2 on the R9700 pair per the two parked
+# breakouts' shape (the nemochonk sibling above, cf-255's swift pair),
+# claiming 2 of 2 in both resource maps, authors kv-cache-dtype i8, and
+# serves the 262144-token trained context. PARKED at replicas 0: NO public
+# .rad pack exists — every pack fact below the fetch scalars is an
+# owner/pack-builder leg (djeddyau shape, R4), and the disk-arithmetic gate
+# binds HARDER at the Q6-ruled IQ4_M rung than at R4's refused primary
+# (285.90/300 GiB face, Q8 pending — DECISIONS).
+# [AD-401 C05 (owner directive, dated 2026-12-21): renamed
+# flash-swift -> swift-flash (lane + served id) and re-shaped
+# ENABLEMENT-READY at replicas 0 — real litellm row, wiring real; the pack
+# facts stay PLACEHOLDER (no public .rad — owner/pack-builder leg), and the
+# GGUF-direct fallback is the llama-swap swift-flash family. The served
+# window doubles to 524288 (YaRN x2 over the 262144 trained ceiling,
+# boot-print-adjudicated); the disk-arithmetic gate binds HARDER at the
+# Q6-ruled IQ4_M rung (285.90/300 GiB face, Q8 pending).]
+radiance-swift-flash-tp2:
+  app-template:
+    # THE PACK — DOES NOT EXIST YET: no public .rad pack for this model
+    # (R4; owner/pack-builder leg). modelPath, the RADIANCE_MODEL_PATH env
+    # and the fetch scalars all stay marked placeholders; the D43
+    # served-path law moves the three together when the pack-builder leg
+    # ships one.
+    modelPath: "/models/radiance/<PLACEHOLDER: pack file name — owner/pack-builder leg>"
+    # The four DATA answers the chart's generic staging FORM substitutes —
+    # all placeholders: no public pack exists (AC3: placeholders only, no
+    # guessed sha/url). The marker keeps the fleet idiom.
+    radianceFetch:
+      lfsSha: "<PLACEHOLDER: no public .rad pack exists — owner/pack-builder leg>"
+      url: "<PLACEHOLDER: no public .rad pack exists — owner/pack-builder leg>"
+      marker: /models/radiance/.staged-$LFS_SHA
+    controllers:
+      radiance:
+        # THE ENABLEMENT-READY BOOT STATE (AD-401 C05 owner directive):
+        # replicas 0 — the pack-builder leg + the disk ruling are owner legs;
+        # every sync re-applies this 0 over a hand-scale. The hop stays
+        # commented (C05 gave the live-hop treatment to the nemochonk lane
+        # only — see the peers block's AD-401 C05 note).
+        replicas: 0
+        containers:
+          radiance:
+            # The lane's serving SPECIFICS — MINIMAL HONEST SET: the FORM's
+            # five loud-guarded required env entries plus the C05 window's
+            # rope byte (RADIANCE_ROPE_SCALING — the optional channel,
+            # authored beside the doubled RADIANCE_MAX_MODEL_LEN) and
+            # nothing else. Every other env a sibling lane authors
+            # (placement/host-pool, KV-resident/prefix-cache, sampler set,
+            # batch cap, speculative tokens, checkpoint interval, ngram
+            # placement) is a PACK fact
+            # with no pack yet — ABSENCES stay contract until the boot wave
+            # (the nemochonk sibling's absence posture, extended: this
+            # model's config.json DOES carry an MTP head and a PLE/ngram
+            # table, so the boot wave has real decisions to make, not just
+            # copies).
+            env:
+              # The served path, the modelPath above and the config's model
+              # entry are one fact read three times (the D43 served-path
+              # law) — placeholder-shaped until the pack-builder leg ships.
+              - name: RADIANCE_MODEL_PATH
+                value: "/models/radiance/<PLACEHOLDER: pack file name — owner/pack-builder leg>"
+              # i8 is the fn family's current-KV value on this box (fp8 is
+              # refused for this family on 2.x — the radiance-flash-tp1
+              # sibling's record); the model's own config carries no KV
+              # ruling, so the boot print adjudicates.
+              - name: RADIANCE_KV_CACHE_DTYPE
+                value: "i8"
+              # The served id is this lane's own (honest-id law); the -tp2
+              # suffix follows the q27/swift/nemochonk TP2 siblings'
+              # spelling, and the litellm lane row + the (commented) peers
+              # hop route by it. [AD-401 C05: renamed with the lane —
+              # flash-swift -> swift-flash.]
+              - name: RADIANCE_SERVED_ID
+                value: swift-flash-radiance-tp2
+              # RADIANCE_TP "2" EQUALS this pod's claim pin (the
+              # cross-channel law): two R9700s, claimed 2 of 2 in both
+              # resource maps below.
+              - name: RADIANCE_TP
+                value: "2"
+              # THE DOUBLED WINDOW (AD-401 C05 owner directive): 524288 —
+              # YaRN x2 over the model's 262144 trained ceiling
+              # (max_position_embeddings, config.json read 2026-12-21),
+              # boot-print-adjudicated: the rope byte below is what reaches
+              # that far (the fleet's doubled-window idiom — the
+              # radiance-long-context / flash-tp1 pair authors the same
+              # yarn:2 beside its doubled RADIANCE_MAX_MODEL_LEN), and the
+              # boot print confirms the covered length warning-free.
+              - name: RADIANCE_MAX_MODEL_LEN
+                value: "524288"
+              # THE ROTARY OVERRIDE — the fleet's doubled-window pair byte:
+              # yarn:2 over the trained positions; quoted, because a bare
+              # yarn:2 is a YAML mapping-values shape (D2(c)).
+              - name: RADIANCE_ROPE_SCALING
+                value: "yarn:2"
+            resources:
+              # cpu 8 and the R9700 claim stay EQUAL at "2" in both maps
+              # (kubelet rejects requests != limits for an extended
+              # resource, and an unquoted claim number PENDINGs the pod
+              # forever). The 110Gi band is a boot-print-adjudicated FIRST
+              # guess: the fn family's 180B-class lanes price it (same
+              # working-set class, the fn pair's request==limit law); the
+              # pack-builder's pack and the boot receipt replace it.
+              requests:
+                cpu: "8"
+                memory: "110Gi"
+                amd.com/gpu-r9700: "2"
+              limits:
+                cpu: "8"
+                memory: "110Gi"
                 amd.com/gpu-r9700: "2"
         # No initContainers here (D35): the staging init is chart mechanism — the
         # pinned curl image, the hash budget, the stage posture and the fetch

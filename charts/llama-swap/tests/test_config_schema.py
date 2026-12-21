@@ -132,6 +132,13 @@ def test_c02_chart_composition_hf_refs_match_golden():
                 # parametrization); skipping here removes a guaranteed
                 # post-CA2 KeyError without removing any assertion.
                 continue
+            if all(mid in goldens[c] and L.is_echo_cmd(goldens[c][mid]["cmd"]) for c in goldens):
+                # AD-401 (2026-12-21): the breakout rungs render fail-fast on
+                # BOTH goldens (disabled families) — no golden cmd carries a
+                # ref to cross-read; their -hf is inert chart-side data (the
+                # family block pins hfRepo/PLACEHOLDER discipline instead).
+                # Same skip class as above.
+                continue
             src = "gpu" if mid in goldens["gpu"] else "gpu-ai"
             gcmd = goldens[src][mid]["cmd"]
             if L.is_echo_cmd(gcmd):  # golden echo (surviving disables): ref lives in the other golden

@@ -281,9 +281,22 @@ config:
     # (was 48); the 1048576 rung stays entry-free and lane:35b-tp1-1m stays the
     # terminal (D-P43 ruled: the terminal STAYS — the only bootable 1M lane;
     # the parked swift legs and q435 TP2 take no chain role this round).]
+    # [AD-401 C05 (owner directive, dated 2026-12-21): the two AD-401
+    # breakout lanes move to the 524288 rung — their rows rename to the 524k
+    # slots (lane:nemo-tp2-524k, lane:swift-flash-tp2-524k, the latter
+    # carrying the flash-swift -> swift-flash rename) and the rung-VALUE law
+    # sends them to the lane:35b-tp1-1m terminal like every other 524288-rung
+    # source; their old 262k entries go away. The census re-derives to FIVE
+    # 262144-rung lane rows + 45 sources on the 524288 rung (the four 524288
+    # lane rows + the 41 route rows) = 50 entries; the terminal is unchanged
+    # (D-P43).]
     context_window_fallbacks:
     - lane:flash-tp2-262k:
       - lane:flash-tp2-524k
+    - lane:nemo-tp2-524k:
+      - lane:35b-tp1-1m
+    - lane:swift-flash-tp2-524k:
+      - lane:35b-tp1-1m
     - lane:flash-i4r-tp2-262k:
       - lane:flash-tp2-524k
     - lane:27b-tp1-262k:
@@ -625,6 +638,54 @@ config:
       stream_timeout: 7200
     model_info: &mi-swift-1m
       max_input_tokens: 1048576
+      supports_reasoning: true
+  # AD-401 C02 (2026-12-21): the NemoChonk Nano lane row — the
+  # radiance-nemochonk-tp2 lane's served id on the D-P38 three-slot grammar
+  # (lane:<model>-<tp>-<window>). INERT until the lane boots: the parked-leg
+  # posture of the D-P40/D-P42 block above applies — a resting lane's row
+  # answers its connection failure, the expected idle shape, never hidden.
+  # No alias key: the parked swift legs take no chain role at their TERMINAL
+  # 1048576 rung (cf-255 C12 note). [AD-401 C05 (owner directive, dated
+  # 2026-12-21): the row renames to the 524k slot — the lane serves 524288
+  # (YaRN x2 over the 262144 trained ceiling, boot-print-adjudicated) — so
+  # the D15 rung-value law gives it the lane:35b-tp1-1m terminal hop in
+  # context_window_fallbacks above. Enablement-ready at replicas 0: the flip
+  # rides the PR #484 (radiance 2.11.0) merge, an owner leg.]
+  - model_name: lane:nemo-tp2-524k
+    litellm_params:
+      model: hosted_vllm/nemochonk-nano-radiance-tp2
+      api_base: http://gpu-radiance-nemochonk-tp2.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 524288
+      supports_reasoning: true
+  # AD-401 C04 (2026-12-21): the flash-swift lane row — the
+  # radiance-swift-flash-tp2 lane's served id on the D-P38 three-slot grammar
+  # (lane:<model>-<tp>-<window>). INERT until the lane boots: the parked-leg
+  # posture of the D-P40/D-P42 block below applies — a resting lane's row
+  # answers its connection failure, the expected idle shape, never hidden.
+  # No alias key, no model_group_alias entry, no route-row membership (R4's
+  # fresh-urgent-rung / no-cheap-queue naming levers are NOT taken — the
+  # chunk's defaults-only law). [AD-401 C05 (owner directive, dated
+  # 2026-12-21): the lane renamed flash-swift -> swift-flash and the row
+  # renames to the 524k slot — the lane serves 524288 (YaRN x2 over the
+  # 262144 trained ceiling, boot-print-adjudicated) — so the D15 rung-value
+  # law gives it the lane:35b-tp1-1m terminal hop above. Enablement-ready at
+  # replicas 0; enablement rides the owner legs: the pack-builder leg (no
+  # public .rad pack — R4) + the disk ruling Q8 (IQ4_M binds harder, Q6
+  # override); the GGUF-direct fallback is the llama-swap swift-flash
+  # family.]
+  - model_name: lane:swift-flash-tp2-524k
+    litellm_params:
+      model: hosted_vllm/swift-flash-radiance-tp2
+      api_base: http://gpu-radiance-swift-flash-tp2.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 524288
       supports_reasoning: true
   # cf-205 C13 (owner rulings D-P40 + D-P42, dated 2026-12-13) — the route
   # BACKEND retarget applies to this and every grammar block below, and to
@@ -1226,6 +1287,26 @@ config:
     litellm_params:
       model: openai/qwen3-embedding-0.6b
       api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+  # AD-401 C03 (2026-12-21): the swift-spellbreaker rung row — Q5-ruled
+  # served id, the llama-swap catalog rung's rendered id (chart family
+  # swift-spellbreaker, enabled:false until the owner-built artifact lands;
+  # plan C03). BARE model_name = the served id, the AD-388 C04 embedding-row
+  # precedent for a non-lane row: this rung has no TP geometry and no ruled
+  # window, so the three-slot lane grammar has nothing to slot — the bare id
+  # keeps the consumer contract a one-line api_base change when the seat
+  # boots. PARKED-leg posture (D-P40/D-P42): until the rung loads this row
+  # answers its connection failure — the expected idle shape, never hidden.
+  # api_base targets the gpu-ai llama-swap front: R2's ~26.8 GiB Q6_K
+  # footprint has no room on the 8 GiB gpu box, the Strix APU seat is the
+  # only plausible host — the seat is a boot-print fact to settle at
+  # enablement. No model_info (no max_input_tokens, so the D15 chat-rung
+  # chain never routes this row — the D42a precedent sentence), no alias key
+  # (bare name is already client-addressable), no fallback-chain membership.
+  - model_name: swift-spellbreaker-q6k
+    litellm_params:
+      model: hosted_vllm/swift-spellbreaker-q6k
+      api_base: http://gpu-ai-llama-swap.default.svc.cluster.local:8080/v1
       api_key: none
   # D42a (owner ruling 2026-12-11): the llama-swap passthrough block is removed —
   # this router serves radiance lanes only. The 31 dropped entries were the

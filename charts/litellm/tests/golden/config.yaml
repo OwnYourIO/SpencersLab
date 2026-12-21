@@ -200,6 +200,26 @@ model_list:
     supports_reasoning: true
   model_name: lane:swift-tp2-1m
 - litellm_params:
+    api_base: http://gpu-radiance-nemochonk-tp2.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/nemochonk-nano-radiance-tp2
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: lane:nemo-tp2-524k
+- litellm_params:
+    api_base: http://gpu-radiance-swift-flash-tp2.default.svc.cluster.local:8000/v1
+    api_key: none
+    model: hosted_vllm/swift-flash-radiance-tp2
+    stream_timeout: 7200
+    timeout: 7200
+  model_info:
+    max_input_tokens: 524288
+    supports_reasoning: true
+  model_name: lane:swift-flash-tp2-524k
+- litellm_params:
     api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
     model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
@@ -1123,10 +1143,19 @@ model_list:
     api_key: none
     model: openai/qwen3-embedding-0.6b
   model_name: qwen3-embedding-0.6b
+- litellm_params:
+    api_base: http://gpu-ai-llama-swap.default.svc.cluster.local:8080/v1
+    api_key: none
+    model: hosted_vllm/swift-spellbreaker-q6k
+  model_name: swift-spellbreaker-q6k
 router_settings:
   context_window_fallbacks:
   - lane:flash-tp2-262k:
     - lane:flash-tp2-524k
+  - lane:nemo-tp2-524k:
+    - lane:35b-tp1-1m
+  - lane:swift-flash-tp2-524k:
+    - lane:35b-tp1-1m
   - lane:flash-i4r-tp2-262k:
     - lane:flash-tp2-524k
   - lane:27b-tp1-262k:

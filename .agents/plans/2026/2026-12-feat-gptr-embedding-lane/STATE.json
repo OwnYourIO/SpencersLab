@@ -1,0 +1,221 @@
+{
+  "feature": "2026/2026-12-feat-gptr-embedding-lane",
+  "plan_status": "complete",
+  "coord_session": "ses_d6a07a59fffeXuIrNJfDdy51gW",
+  "test_session": "ses_d69fa932affeUrJdyfFG40KT8b",
+  "prs": [
+    { "n": 506, "branch": "ad-401-feat-gptr-embedding-lane", "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/506", "opened_by": "agent-test", "state": "open" }
+  ],
+  "current_wave": 1,
+  "updated_at": "2026-12-21T01:40:00Z",
+  "final_review": {
+    "re_pin_wave": {
+      "session": "ses_d69fa932affeUrJdyfFG40KT8b",
+      "commit": "548b458bd",
+      "status": "DONE",
+      "summary": "13 wave reds resolved; suite at the 8 baseline reds; additions-only verified (+3 echo ids); three extra re-pin sites adjudicated stale-pin (schema skip class, ac3 victims filter, pipeline-models doctrine lane table — source+twin regenerated together)."
+    },
+    "review_full": {
+      "session": "ses_d698effddffeeC8nQ0uUPJRhbP",
+      "verdict": "APPROVED",
+      "summary": "Whole-plan review APPROVED: all validations re-run, 8 baseline reds re-proven at base, every batched-round answer honored tree-side, inert-surfaces law and committers' laws verified, aislop clean. Nits only: FRICTION C01 item stale-open (coord re-statused), stale 'owner-unruled' wording at charts/llama-swap/values.yaml L879."
+    },
+    "deploy_watcher": {
+      "session": "ses_d6a0561affe18NsQfBt1QyWFl",
+      "status": "DONE",
+      "verdict": "verified-complete",
+      "summary": "Both CI tiers (quality-gate, drift) GREEN on head sha 969a24f52 via readonly-forgejo; PR #506 mergeable:true, merged:false, head matches remote tip; branch current with base — no catch-up, no push. Content-landing read: NOT landed (branch ahead of main; merge human-owned)."
+    },
+    "deploy_watcher_c05_tail": {
+      "session": "ses_d692008f5ffe5dO1holxYwoBSF",
+      "status": "DONE",
+      "verdict": "verified-complete",
+      "summary": "Both CI tiers GREEN on head sha d5945c502 (sha cross-checked per run); PR #506 mergeable, open; merge human-owned."
+    }
+  },
+  "kickoff": {
+    "slug": "ad-401-feat-gptr-embedding-lane",
+    "type": "feat",
+    "card": "AD-401",
+    "card_id": "dbQY9ad5Sb6HqYKDT",
+    "worktree": ".agents/worktrees/ad-401-feat-gptr-embedding-lane",
+    "branch": "ad-401-feat-gptr-embedding-lane",
+    "branch_base": "783ad8fd5",
+    "models": { "plan": "inherit", "code": "inherit" },
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "interactive": "Async",
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "priority": { "raw": null, "class": "default" },
+    "origin_dir": "/home/coder/SpencersLab",
+    "claim": {
+      "set_id": "e116d35b-f422-4c14-811f-b7373338f726",
+      "pipelines": null,
+      "note": "manual named-card kickoff"
+    },
+    "session_model": null,
+    "resolved_models": {
+      "route": "inherited",
+      "plan": "inherit",
+      "code": "inherit",
+      "context": null
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "agent": "agent-test",
+          "session": "ses_d69fa932affeUrJdyfFG40KT8b",
+          "status": "DONE",
+          "summary": "All four chunks' tests written; PR #506 opened (first of the run); commits b53a05459/234019a84/c6853932e; reds adjudicated: 16 expected-red, 8 pre-existing baseline, zero missing-red; zero dev-gptr-mcp calls.",
+          "open_questions_routed": "C01 contradiction — coord ruled 2026-12-21: the chart-default-main emb06 conjunct drop is VOID (gpu box stays an enabled serving seat per Q2; R3 delta is gpu-ai-only); scope the drop to services/gpu-ai L757 only; revert golden/gpu.config.yaml main-expression amendment; test_ad388_* stays green unchanged."
+        },
+        {
+          "agent": "agent-dev",
+          "session": "ses_d69cf6a5fffeVKvAOt13hCZXyj",
+          "status": "BLOCKED",
+          "summary": "C01 delta implemented in tree (services/gpu-ai/prod/values.yaml only, UNCOMMITTED per role contract); AC1-AC6 met except the suite gate — 2 designed reds flipped GREEN, 2 NEW reds in test_flashnext_blast_radius.py gpu-ai guards (frozen cf-86 baseline, no AD-401 allowance); three-way grep proof recorded; AC5 untouched-files proven.",
+          "deviations": "no commit despite the -pr instruction — committing a gate-failing state refused; work in tree for the commit leg after the test-side repair"
+        },
+        {
+          "agent": "agent-test",
+          "session": "ses_d69fa932affeUrJdyfFG40KT8b",
+          "status": "DONE",
+          "summary": "validation-at-fault repair landed (92a757145): AD-401 allowances on the two gpu-ai guards in test_flashnext_blast_radius.py (exact-exception route, _ad401_stripped_base shared by both matrix sites); blast-radius 5/5 green; zero unowned reds."
+        },
+        {
+          "agent": "agent-dev",
+          "session": "ses_d69cf6a5fffeVKvAOt13hCZXyj",
+          "status": "DONE",
+          "summary": "C01 committed 02a9f8b3a (services/gpu-ai/prod/values.yaml only): R3 CPU-seat delta (-ngl 0, -t 8, gpu-ai main conjunct drop per the coord ruling scope), litellm row + gpu enablement untouched (AC5 proven), three-way grep proof recorded (AC6), zero dev-gptr-mcp calls. Suite: 17F/527P/9S llama-swap + 6F/72P litellm — 7+10 designed reds + 1 baseline, zero unowned.",
+          "deviations": "none"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d6a05c71870ffeOhN9J7k6VsQorH",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "summary": "Review-chunk C01: all validations run, every red attributed (15 designed C02-C04 expected-reds + 8 baseline proven identical at 783ad8fd5), AC4/AC5/AC6 verified, repair 92a757145 exact and non-weakening. Zero C01-owned reds."
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d6a05c398e7ffecFRQ8F5J7yohtg",
+          "status": "DONE",
+          "summary": "C02 committed 481a3da51 (insertions-only): nemochonk-nano disabled family + mxfp4-moe rung (no matrix var), parked radiance-nemochonk-tp2 lane (replicas 0, LFS sha recovered from HF tree API, peers hop commented per cf-143 D13), litellm lane:nemo-tp2-262k row + D15 chain entry. All four C02 contract legs green; zero dev-gptr-mcp; no pins/enablement touched.",
+          "deviations": "re-pin wave deferred to the test session as ONE post-C04 wave (coord-ruled); vision-tower ram/reasoning-effort recorded as comments (no FORM env channel at 2.10.1)"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d69bce52dffevzfWZiZYy5DwIc",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "summary": "Review-chunk C02: inert surfaces conform to the law; re-pin wave verified stale-pin-owned; baseline reds unchanged; zero C02 faults."
+        }
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d6a05b86c2cffe03LJkUITTnAxE9",
+          "status": "DONE",
+          "summary": "C03 committed 47f7f7d18: swift-spellbreaker family (enabled: false, PLACEHOLDER hfRepo per Q5, q6k rung with explicit served id, matrix var commented-only per the q38cyber precedent) + litellm bare-name row swift-spellbreaker-q6k (AD-388 C04 shape, api_base gpu-ai front). C03 legs green; zero dev-gptr-mcp; no pins touched.",
+          "deviations": "golden/census re-pin skipped per the coord-ruled post-C04 wave"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d6a05b13b1cffexQ6NoegWL39F7F",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "summary": "Review-chunk C03: all four ACs verified; every red attributed (8 baseline + 6 designed-C04 + 9 coord-owned wave); two nits for the re-pin wave (census widening for the bare row; api_base seat re-confirm at enablement)."
+        }
+      ]
+    },
+    "C04": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d69ad8380ffeZ10qVRI3OyRvP7",
+          "status": "DONE",
+          "summary": "C04 committed 8478141ba: flash-swift family (enabled: false, iq4m rung per the Q6 override, no matrix var, real BF16 hfRepo with owner-produced-artifact record) + parked radiance-flash-swift-tp2 lane (cf-255 C01 template, PLACEHOLDER pack facts, commented peers hop) + litellm lane:flash-swift-tp2-262k row + D15 hop. All 10 breakout contract legs green; aislop clean; zero dev-gptr-mcp.",
+          "deviations": "TP2 geometry authored as boot-print-adjudicated first guess (neither R4 nor the plan settles TP)"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d699d9a45ffe7U4tlQcUwSs118",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "summary": "Review-chunk C04: all four ACs met; every red attributed (8 baseline + 13 wave-owned); re-pin wave must widen the D42a census (92 rows / 13 lane groups), permit the bare swift-spellbreaker-q6k row, re-capture the litellm golden with all three breakout rows."
+        }
+      ]
+    }
+  },
+  "chunks_extra": {
+    "C05": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": ["C02", "C04"],
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "agent": "agent-dev",
+          "session": "ses_d6947826fffeptc3TKtR4K1l2M",
+          "status": "DONE",
+          "summary": "C05 committed c25f4f821: swift-flash rename on all parsed surfaces; both lanes MAX_MODEL_LEN 524288 + yarn:2 (dev deviation, fleet D-P41 idiom); litellm 524k slot rows + D15 re-cut; nemo peers hop LIVE (owner choice), swift-flash hop commented (dev reading); replicas 0 both; zero unowned reds (21 designed expected-reds)."
+        },
+        {
+          "agent": "agent-test",
+          "session": "ses_d69fa932affeUrJdyfFG40KT8b",
+          "status": "DONE",
+          "summary": "C05 re-pin wave ebfd56571 (pushed dev's c25f4f821 with it): 21 wave reds resolved, suite at the 8 baseline reds; nemochonk peers evidence file authored (D13 leg); rung overlay 262144->524288 both engines; D15 census re-derived to 50; pipeline-models lane table source+twin regenerated; ac3 victims census 2->4 adjudicated."
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d693c1b7cffeU5uCK0u5kkdZkV",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "summary": "yarn:2 conforming (fleet idiom, not a deviation); swift-flash commented hop stands (owner's live-hop override scoped to nemochonk; one-line unfreeze if the owner says so); D15 comment slip + stale lane name flagged minor -> fixed in d2acce55c; test wave's two beyond-itemization moves sound."
+        },
+        {
+          "agent": "agent-dev",
+          "session": "ses_d6947826fffeptc3TKtR4K1l2M",
+          "status": "DONE",
+          "summary": "Minor comment fixes d2acce55c: D15 census comment corrected to the landed 50/41 figures; stale radiance-flash-swift-tp2 lane name in the litellm comment renamed. Comments-only, no re-review owed."
+        }
+      ],
+      "note": "owner post-completion directive (DECISIONS.md Addendum, two entries): rename flash-swift -> swift-flash on all C04 surfaces; BOTH lanes MAX_MODEL_LEN 524288 + litellm 524k slot rows + D15 re-cut; NEMOCHONK ENABLEMENT-READY replicas 0 (real pack, peers hop authored live per owner choice, flip at PR #484 merge); SWIFT-FLASH same enablement-ready treatment (pack facts PLACEHOLDER — no public .rad; GGUF-direct fallback recorded); test pins re-pin test-side after dev."
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

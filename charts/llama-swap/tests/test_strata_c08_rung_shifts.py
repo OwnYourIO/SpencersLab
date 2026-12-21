@@ -334,11 +334,12 @@ def test_wave_outer_frozen_tables_are_sweep_invariant():
     the chunk's '-1' line recomputes to zero here (TEST_SPEC 9.15)."""
     import llama_swap_testlib as L
 
-    for name, length in (("CATALOG_IDS", 60), ("GPUAI_LOCAL_IDS", 15),
+    for name, length in (("CATALOG_IDS", 63), ("GPUAI_LOCAL_IDS", 15),
                          # AD-388 C04 (owner ruling 2026-12-19, dated): the
                          # embedding rung leaves both gpu-echo tables
-                         # (enabled on the gpu box now).
-                         ("GPU_ECHO_IDS", 25), ("GPUAI_LOCAL_CATALOG_IDS", 21)):
+                         # (enabled on the gpu box now). AD-401 (2026-12-21):
+                         # the three breakout rungs join the catalog + echo side.
+                         ("GPU_ECHO_IDS", 28), ("GPUAI_LOCAL_CATALOG_IDS", 21)):
         table = getattr(L, name)
         assert len(table) == length, f"{name} length {len(table)} != the measured {length}"
         assert not any(S.ABL_ID in i for i in table), f"{name} carries the inner id — the sweep cannot touch it"

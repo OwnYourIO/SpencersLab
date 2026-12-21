@@ -85,8 +85,10 @@ def test_c03_ac2_non_flashnext_models_identical_gpu_ai():
     cur_models = L.all_models_of(L.rendered_config("gpu-ai"))
     added = sorted(set(cur_models) - set(base_models))
     # cf-86 (DECISIONS "cf-86 model/source decisions") grows the roster by
-    # exactly the two heretic rungs; anything else added is scope creep.
-    strays = sorted(set(added) - set(L.CF86_NEW_IDS))
+    # exactly the two heretic rungs; AD-401 (2026-12-21) sanctions the three
+    # breakout rungs (echoes on gpu-ai too — disabled families); anything else
+    # added is scope creep.
+    strays = sorted(set(added) - set(L.CF86_NEW_IDS) - set(L.AD401_NEW_IDS))
     assert not strays, (
         f"gpu-ai render gained model ids {strays} — C03 scope is the existing flash-next "
         "family only (an escalation-C1 rung would be a DECISIONS-recorded, test-session-"
@@ -98,6 +100,13 @@ def test_c03_ac2_non_flashnext_models_identical_gpu_ai():
         )
     diffs = []
     for mid in sorted(set(base_models) & set(cur_models) - FN):
+        # AD-401 C01 (coord ruling 2026-12-21, DECISIONS.md Addendum): the
+        # embedding rung's gpu-ai CPU-seat delta (-ngl 0, -t 8) is the one
+        # sanctioned non-flash-next model delta — its exact cmd is pinned by
+        # the golden parity leg, so the exemption mirrors the gpu-side AD-388
+        # rung exemption shape rather than re-capturing the frozen baseline.
+        if mid == "qwen3-embedding-0.6b":
+            continue
         diffs += _diff_entries(base_models[mid], cur_models[mid], f"{mid}.")
     assert not diffs, (
         "gpu-ai: non-flash-next model fields diverged from the pre-chunk baseline "
@@ -170,6 +179,19 @@ def _hooks_scoped(h: dict) -> dict:
     return out
 
 
+def _ad401_stripped_base(base: dict) -> dict:
+    """AD-401 C01 (coord ruling 2026-12-21, DECISIONS.md Addendum): the gpu-ai
+    main's emb06 conjunct drop is ruled, so baseline-side matrix comparisons
+    take the SAME " & emb06" strip the gpu-side AD-388 allowance applies — an
+    exact exception, the frozen fixture stays byte-intact and the delta stays
+    visible (the cf-77 carve precedent)."""
+    import copy as _copy
+    out = _copy.deepcopy(base)
+    expr = (((out.get("matrix") or {}).get("sets") or {}).get("main")) or ""
+    out["matrix"]["sets"]["main"] = expr.replace(" & emb06", "")
+    return out
+
+
 def _cf77_peers_carved(base: dict, cur: dict) -> bool:
     """True iff the ONLY top-level base→cur differences are the pinned peers
     delta (cf-77's strata evidence shape + the cf-143 sanctioned wave —
@@ -201,7 +223,7 @@ def _cf77_peers_carved(base: dict, cur: dict) -> bool:
     # (a new rung needs both a matrix letter and a peers route), and any matrix
     # edit outside the pinned additive shape still refuses the carve, so the
     # peers delta goes red together with it.
-    if base.get("matrix") != cur.get("matrix") and _cf86_matrix_violations(base, cur):
+    if base.get("matrix") != cur.get("matrix") and _cf86_matrix_violations(_ad401_stripped_base(base), cur):
         return False
     evidence = yaml.safe_load(_STRATA_PEERS_EVIDENCE.read_text())["strata"]
     peers = cur["peers"]
@@ -320,7 +342,7 @@ def test_c03_ac2_matrix_hooks_scalars_identical():
             b, c = _hooks_scoped(b), _hooks_scoped(c)
         if b != c:
             diffs.append(f"{key}: {b!r} -> {c!r}")
-    diffs += _cf86_matrix_violations(base, cur)
+    diffs += _cf86_matrix_violations(_ad401_stripped_base(base), cur)
     if not carved and cur.get("peers") != base.get("peers"):
         diffs.append("peers delta present but NOT the pinned shape (cf-77 strata "
                      "evidence + the sanctioned wave states, with cf-178 D35's `radiance` "
@@ -425,7 +447,9 @@ def test_c03_ac3_gpu_render_preserved():
     lost = sorted(set(base_models) - set(cur_models))
     # cf-86: the two heretic rungs are gpu-ai-only, so on gpu they must arrive
     # as fail-fast echoes (P5 superset law) — nothing else may join or leave.
-    if set(gained) - set(CF86_IDS) or lost:
+    # AD-401 (2026-12-21): the three breakout rungs are sanctioned gpu additions
+    # (echoes by design — the enabled-rung arm below stays CF86-only).
+    if set(gained) - set(CF86_IDS) - set(L.AD401_NEW_IDS) or lost:
         diffs.append(f"gpu roster changed: gained {gained}, lost {lost}")
     for mid in set(gained) & set(CF86_IDS):
         if not L.is_echo_cmd(cur_models[mid]["cmd"]):

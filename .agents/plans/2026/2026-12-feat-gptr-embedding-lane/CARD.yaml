@@ -1,0 +1,181 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-21T00:33:32Z, from get_card_details via agent-board-coord (ses_d6a07a59fffeXuIrNJfDdy51gW)
+# writer: agent-board-coord   role: claimed card of this run
+id: dbQY9ad5Sb6HqYKDT
+card_number: 401
+title: "gptr-mcp embedding lane: wire the LiteLLM embedding row (Qwen3-Embedding-0.6B Q8_0 — research done, Radiance row validated, Qdrant dropped)"
+description: |
+  Work around the gptr-mcp embedding/retrieval degradation.
+
+  ## Context
+  - dev-gptr-mcp (containers/gptr-mcp, services/dev/prod/values.yaml hivetools.mcp.gptr-mcp) runs RETRIEVER=searx against dev-searxng, but its embedding layer is DEGRADED: the baked sentence-transformers layer was dropped 2026-12-19 (AD-388 C04 owner ruling) and the library falls back to OpenAI embeddings against ai-router, which serves none (see containers/gptr-mcp/Dockerfile).
+  - AD-388 C04 ruling: retrieval embeddings ride a LiteLLM embedding row (bare served-id model_name) — that row does not exist yet.
+
+  ## HARD CONSTRAINT
+  No research for this card via dev-gptr-mcp itself; research rides the agent-research lane (storm + web search).
+
+  ## Research — DONE 2026-12-20 (embedding rounds; TLDRs on this card's comments)
+  Full reports: /tmp/opencode/gptr-embedding-research/RESEARCH.md + RESEARCH-alternatives.md. Conclusions:
+  1. Qwen3-Embedding 0.6B/4B/8B (Apache 2.0) is the only open-weight Qwen text-embedding line.
+  2. 0.6B Q8_0 is the only comfortable option on CPU (~650 MB) and 8 GB VRAM/APU (~1 GB total).
+  3. The existing llama-swap Radiance row (Q8_0, --embeddings -c 8192 -np 2 -ngl 99, ttl 0, matrix-main) is validated — no change recommended.
+  4. Vector DB: NOT NEEDED (code-verified). Qdrant dropped.
+  5. Alternatives: non-Qwen field all below the pinned row; harrier-0.6b (leaderboard beater) inverts on retrieval + open llama.cpp bug #33465 + needs query instructions gptr never sends. VERDICT: don't switch.
+
+  ## Owner rulings (2026-12-20)
+  - Qdrant leg DROPPED. CONTEXT_FILTER stays AUTO.
+
+  ## Added research rounds (2026-12-20, owner directive — each a SEPARATE round; identify the builds via research, none exist in the repo yet)
+  Goal shape per the owner: make each model break out like the existing serving surfaces (llama-swap catalog family + matrix var, and/or Radiance lane release in services/gpu-ai).
+  R1. NemoChunk — identify the build (TP1 & TP2 fit on Radiance R9700s; .rad pack feasibility).
+  R2. swift-spellbreaker — Swift & Spellbreaker combined build, Q6_K reference build ("reference build at q6" — use Q6_K for this).
+  R3. Qwen3-Embedding-0.6B on CPU/APU with Radiance — APU-sidecar placement research (Strix 8060s pool vs R9700 cards; coexistence with Radiance lanes; where the emb06 sidecar should live).
+  R4. qwen3.8 flash-swift — identify the build (TP1 & TP2 fit).
+  Research reports: /tmp/opencode/gptr-model-breakouts/ (one file per round).
+
+  ## Remaining implementation leg (post-research)
+  - Wire the validated embedding model (Qwen3-Embedding-0.6B GGUF Q8_0) as a LiteLLM embedding row per AD-388 C04; update gptr-mcp EMBEDDING env.
+  - Breakouts R1/R2/R4 land per each round's findings (catalog family and/or Radiance lane).
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -40
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "Sessions": null
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Parallel sessions": null
+  "Provider": null
+  "Coord": null
+  "Variant": null
+sessions_stack: []
+current_session: null
+checklists:
+  - id: Ls8XsprvsKLDDHgWP
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: hhMxYy9j8PNnCYqgp
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: true
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: true
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: qenR4QSDDjnmsJL8Y
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: ZaWAK2R5FfuL8xNKx
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: MXd8G6e85PRJgEK3C
+    title: "Human in the Loop"
+    items:
+      - title: "Planning"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+dependencies: []
+comments:
+  items: []
+  total: 11
+  overflow: 0
+  timestamps: unavailable
+attachments: []

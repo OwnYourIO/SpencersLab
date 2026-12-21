@@ -615,6 +615,7 @@ REMOVED_IDS = [
 CATALOG_IDS = [
     "home-3b-v3",
     "home-3b-v3-gpu",
+    "nemochonk-nano-mxfp4-moe",
     "ornith-1.5-122b-q3",
     "ornith-1.5-122b-q4",
     "ornith-1.5-122b-q5",
@@ -672,7 +673,21 @@ CATALOG_IDS = [
     "qwen38-orca",
     "qwen38-orca-f16",
     "qwen38-rana",
+    "swift-flash-iq4m",
+    "swift-spellbreaker-q6k",
     "whisper-large-v3",
+]
+
+# AD-401 (2026-12-21): the three breakout rungs join the catalog as the dated
+# wave C02/C03/C04 deferred to — all three render as fail-fast echoes on BOTH
+# boxes (families default-disabled chart-side, no enablement row anywhere), so
+# they join the echo side only; GPU_ENABLED_IDS (derived) is unchanged at 35.
+# C05 (owner directive, dated 2026-12-21): flash-swift -> swift-flash rename —
+# the rung id follows the family id.
+AD401_NEW_IDS = [
+    "nemochonk-nano-mxfp4-moe",
+    "swift-flash-iq4m",
+    "swift-spellbreaker-q6k",
 ]
 
 # gpu-ai-enabled catalog rungs (21 after the cf-86 pair; the embedding rung
@@ -707,6 +722,7 @@ GPUAI_LOCAL_CATALOG_IDS = [
 # the cf-86 pair land, C03/C04; the embedding rung left the echo side under
 # AD-388 C04 2026-12-19 — enabled on this box).
 GPU_ECHO_IDS = [
+    "nemochonk-nano-mxfp4-moe",
     "ornith-1.5-122b-q3",
     "ornith-1.5-122b-q4",
     "ornith-1.5-122b-q5",
@@ -732,6 +748,8 @@ GPU_ECHO_IDS = [
     "qwen38-orca",
     "qwen38-orca-f16",
     "qwen38-rana",
+    "swift-flash-iq4m",
+    "swift-spellbreaker-q6k",
 ]
 
 # Enablement matrix (CA1 freeze; DECISIONS arithmetic "58 = gpu 34+24 /
@@ -739,7 +757,10 @@ GPU_ECHO_IDS = [
 # the two new rungs are gpu-ai-only, gpu only echoes them). AD-388 C04
 # (owner ruling 2026-12-19) moves the gpu side to 35+25: the embedding rung
 # leaves the echo side and joins the enabled side (chart-default main set
-# carries emb06). GPU_ENABLED_IDS derives from the frozen partition —
+# carries emb06). AD-401 (2026-12-21) grows the catalog to 63 = gpu 35+28 /
+# gpu-ai 63+0 — the three breakout rungs echo on BOTH boxes (disabled families,
+# no enablement row), so the gpu enabled side stays 35.
+# GPU_ENABLED_IDS derives from the frozen partition —
 # CATALOG minus the echoes — so the two lists cannot drift apart silently.
 GPU_ENABLED_IDS = [i for i in CATALOG_IDS if i not in set(GPU_ECHO_IDS)]
 ENABLEMENT = {
@@ -1033,6 +1054,14 @@ RESTING_RADIANCE_LANES = ("radiance-flash-tp1", "radiance-q27-tp2", "radiance-q2
                            # — PARKED AT LANDING at replicas 0 by the ruling ("that
                            # scale=0"), so it belongs here from its landing commit,
                            # the first lane that needs no boot-now carve at all.]
+                           # [AD-401 C05 (owner directive, dated 2026-12-21): the
+                           # nemochonk lane joins the resting tuple with its OWN
+                           # evidence file — the peers hop authored LIVE (owner
+                           # choice overrides the cf-143 D13 commented posture)
+                           # while the lane rests at replicas 0 (enablement-ready,
+                           # PR #484 merge gates the flip), so it rests exactly
+                           # like the siblings.]
+                           "radiance-nemochonk-tp2",
                            "radiance-q435-tp2",
                            # [2026-12-12 cf-255 owner batched-round answers, dated: the
                            # TENTH + ELEVENTH lanes — the STOCK Swift Qwen4-35B-A3B IQ4R

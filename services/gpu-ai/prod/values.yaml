@@ -613,6 +613,21 @@ llama-swap:
         ttl: 300
         capabilities: { in: [text, image], out: [text] }
 
+      # AD-401 C01 (R3 CPU-seat ruling, batched Q3): this rung is the gpu-ai
+      # CPU/APU seat — -ngl 0 keeps it off the iGPU and the explicit -t 8 pin
+      # replaces the ${threads} (-t 10) macro for this rung. The chart-default
+      # rung keeps -ngl 99/${threads} for the gpu box (owner Q1/Q2: both boxes
+      # stay enabled; the LiteLLM embedding row's api_base stays gpu-llama-swap),
+      # so the delta lives here, gpu-ai-only.
+      qwen3-embedding-0.6b:
+        use: []
+        flags: |
+          --embeddings
+          -c 8192
+          -np 2
+          --cache-ram 0
+          -ngl 0
+          -t 8
 
       # PHASE 2 — enable after sidecar provisioning (prepare → convert-cyber
       # → verify). Deliberately NO bootstrap here: a missing LoRA must fail
@@ -754,7 +769,12 @@ llama-swap:
         # ~17 GB) joins the dense alternation - another member of the ~38 GiB
         # dense weight class the trio math above budgets, never two dense
         # residents in one combo.
-        main: "(q38q4 | q38q6 | q38q8 | q38q8v | q27bq6 | q27bq8 | q38orca | q38ara | q38rana | q38hum | q38her | homegpu) & (q35q8 | q35q8v | q35q6 | q36her | q36hui | orniq2 | ornq3 | ornq4 | ornq5 | ornq6 | ornq8) & emb06 & homecpu"
+        # 2026-12-21 (AD-401 C01, coord ruling): the emb06 conjunct leaves the
+        # gpu-ai main — the tuned CPU seat (the per-ID qwen3-embedding-0.6b
+        # override above) stays addressable but is no longer REQUIRED resident
+        # in every trio combo. The chart-default main KEEPS its & emb06: the
+        # gpu box stays an enabled serving seat (batched round Q1/Q2).
+        main: "(q38q4 | q38q6 | q38q8 | q38q8v | q27bq6 | q27bq8 | q38orca | q38ara | q38rana | q38hum | q38her | homegpu) & (q35q8 | q35q8v | q35q6 | q36her | q36hui | orniq2 | ornq3 | ornq4 | ornq5 | ornq6 | ornq8) & homecpu"
         # Heavy / special models run alone (+ homecpu): requesting one evicts
         # the trio; requesting a trio member afterwards reloads it (weights
         # stay PVC-cached). F16 + 1M variants carry 34+ GiB KV of their own;

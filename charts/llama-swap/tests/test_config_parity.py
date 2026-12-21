@@ -136,7 +136,9 @@ def test_repl_tables_match_frozen_decisions():
     # AD-388 C04 (owner ruling 2026-12-19, dated): the gpu partition moves
     # 34+26 -> 35+25 — the embedding rung leaves the echo side and joins the
     # enabled side (family flip + chart-default main-set term).
-    assert len(L.GPU_ENABLED_IDS) == 35 and len(L.GPU_ECHO_IDS) == 25
+    # AD-401 (2026-12-21): the three breakout rungs join the echo side
+    # (disabled families on both boxes) — the enabled side stays 35.
+    assert len(L.GPU_ENABLED_IDS) == 35 and len(L.GPU_ECHO_IDS) == 28
     assert set(L.ENABLEMENT["gpu-ai"]["enabled"]) == set(L.CATALOG_IDS)
     assert not L.ENABLEMENT["gpu-ai"]["echo"]
     assert set(L.GPUAI_LOCAL_CATALOG_IDS) <= set(L.GPU_ECHO_IDS), "gpu-ai-local rungs are gpu echoes (P5)"
@@ -486,10 +488,12 @@ def test_c02_3_golden_baselines_match_plan_inventory():
         f"golden gpu set != catalog inventory: +{sorted(gpu_ids - set(L.CATALOG_IDS))} "
         f"-{sorted(set(L.CATALOG_IDS) - gpu_ids)}"
     )
-    assert len(gpu_ids) == 60
+    # AD-401 (2026-12-21): the post-C04 re-capture carries the full 63-ID
+    # catalog on both goldens (the three breakout echoes included).
+    assert len(gpu_ids) == 63
     assert ai_ids == ((gpu_ids | set(L.GPUAI_LOCAL_IDS)) - set(L.REMOVED_IDS)
                       | set(C03_GOLDEN_ERA_ADDITIONS))
-    assert len(ai_ids) == 60
+    assert len(ai_ids) == 63
 
 
 @pytest.mark.parametrize("cluster", CLUSTERS)

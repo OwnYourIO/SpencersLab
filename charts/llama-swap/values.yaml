@@ -868,6 +868,136 @@ config:
           capabilities: {in: [text, image], out: [text]}
           ttl: 300
 
+    # AD-401 C02 (R1 NemoChonk breakout, 2026-12-21): mistralai
+    # NemoChonk-Nano-95B-A7B-Preview — 95.2B/6.7B-active MoE, MXFP4 routed
+    # experts, native MTP head, vision, 1M trained ctx (R1). DISABLED
+    # PLACEHOLDER: the pinned unified-vulkan-284 engine base (e903ca76,
+    # 2026-12-16) predates ALL THREE NemoChonk llama.cpp PRs
+    # (#35028/#35052/#35206), so the arch fails to load at 284 (RESEARCH.md
+    # F2). Enablement is gated on the llama-swap >=285 merge (renovate PR
+    # #488, owner leg) AND the Q4 deferral ruling (GGUF secondary track,
+    # owner-unruled — DECISIONS Deferred). NO matrix var by design:
+    # run-alone-disabled (the over-budget class's no-var shape the vars-note
+    # above names), never preloaded. The Radiance track of the same model is
+    # the radiance-nemochonk-tp2 lane in services/gpu — enablement-ready at
+    # replicas 0 per the C05 owner directive (the flip rides the PR #484 /
+    # radiance >=2.11.0 merge — owner leg).
+    nemochonk-nano:
+      enabled: false
+      hfRepo: mrfakename/NemoChonk-Nano-95B-A7B-Preview-GGUF
+      dispName: NemoChonk Nano 95B
+      descBase: NemoChonk Nano 95B-A7B MoE (6.7B active, MTP, vision)
+      use: [threads]
+      # Placement regime is a boot-print fact, not settled by R1: the minimal
+      # literal leg keeps the disabled echo honest without claiming a regime
+      # this engine has never loaded (the v284 base cannot load the arch at
+      # all — RESEARCH.md F2).
+      flags: |
+        -ngl 99
+        --load-mode mmap
+      ttl: 300
+      capabilities: {in: [text, image], out: [text]}
+      quants:
+        mxfp4-moe:
+          tag: MXFP4_MOE
+          size: 53.4 GiB
+          descTail: "; {size} weights, MXFP4 routed experts; DISABLED placeholder — load needs llama-swap >=285 (PR #488 merge, owner leg; RESEARCH.md F2); run-alone, never preloaded"
+
+    # AD-401 C03 (R2/R5 swift-spellbreaker breakout, 2026-12-21): ukisai
+    # Swift-Qwen4-35B-A3B with the benthecarman spellbreaker attention-only
+    # edit substituted tensor-by-tensor (ROUTE 1 requantize, owner-picked),
+    # llama-quantize Q6_K over the published imatrix. DISABLED PLACEHOLDER:
+    # the artifact does not exist yet — the Stage-A/B build rides the plan
+    # text as owner/executable-outside-repo steps (DECISIONS inert-surfaces
+    # law), so hfRepo stays a marked <PLACEHOLDER> until the owner publishes
+    # the location (Q5 ruling; a guessed URL would bless an unpublished
+    # artifact). No engine gate: qwen4exp is upstream since 2026-08-27, well
+    # inside the pinned v284 base (RESEARCH.md F3) — enablement waits on the
+    # artifact + an owner enablement ruling, nothing else. NO matrix var:
+    # run-alone-disabled while it is an echo (a var in no set grants
+    # nothing; the commented vars row below is authored for the enablement
+    # moment, not parsed).
+    swift-spellbreaker:
+      enabled: false
+      hfRepo: "<PLACEHOLDER — owner-built Q6_K artifact upload location (Q5 ruling; build recipe lives in the plan text, owner-executable-outside-repo)>"
+      dispName: Swift Spellbreaker Q6_K
+      descBase: Swift-Spellbreaker Qwen4-35B-A3B (Swift overlay + spellbreaker attention edit)
+      use: [threads]
+      # Placement regime is a boot-print fact, not settled by R2: its
+      # ~26.8 GiB GPU-resident figure assumes the n-gram table
+      # disk-streamed; the minimal literal leg keeps the disabled echo
+      # honest without claiming a regime the artifact has never loaded
+      # (same posture as nemochonk-nano above).
+      flags: |
+        -ngl 99
+        --load-mode mmap
+      ttl: 300
+      capabilities: {in: [text], out: [text]}
+      quants:
+        q6k:
+          # The rendered id IS the served id (Q5): one stable token shared
+          # by the catalog rung and the litellm wire row.
+          id: swift-spellbreaker-q6k
+          tag: Q6_K
+          size: 26.8 GiB
+          descTail: "; {size} GPU-resident per R2 estimate (n-gram table disk-streamed); DISABLED placeholder — artifact owner-built outside the repo (plan C03 recipe); run-alone, never preloaded"
+
+    # AD-401 C04 (R4 flash-swift breakout, 2026-12-21): ukisai
+    # Swift1.5-Qwen3.8-Flash-Next — the qwen4exp 180B-class post-trained
+    # sibling of qwen3.8-flash-next (R4; HF API read 2026-12-21: arch
+    # qwen4_exp, 512 experts/top-10, MTP head in config.json, vision tower,
+    # 262,144 trained ctx, per-request reasoning_effort). DISABLED
+    # PLACEHOLDER: the IQ4_M GGUF does not exist yet — the repo ships BF16
+    # safetensors only (HF tree API read 2026-12-21), so the rung is a
+    # convert+quantize artifact an owner leg produces from that source
+    # (the plan's artifact-production out-of-scope law). The rung is IQ4_M
+    # by the Q6 USER OVERRIDE — R4's IQ3_S primary is REFUSED (the override
+    # is the ruling; test_ad401_breakouts reddens a re-appearing refused
+    # quant). Enablement gate: the disk-arithmetic ruling, which binds
+    # HARDER at IQ4_M than at the refused primary (285.90/300 GiB face, Q8
+    # pending — DECISIONS). spec rides the fn family's shape — the model's
+    # own config.json confirms the MTP head (hybrid, 1 layer); draft_n_max 2
+    # per fn; no `draft:` sidecar line (the orca/heretic rung-level
+    # precedent — the sidecar repo is an enablement-moment fact). NO matrix
+    # var by design: over-budget/no-enablement class, run-alone-disabled
+    # (the vars-note above names the over-budget class's no-var shape),
+    # never preloaded. The .rad track of the same model is the
+    # radiance-swift-flash-tp2 lane in services/gpu — enablement-ready at
+    # replicas 0 per the C05 owner directive; its pack facts stay
+    # PLACEHOLDER (no public .rad — owner/pack-builder leg), so the
+    # GGUF-direct fallback IS this family. [AD-401 C05 (owner directive,
+    # dated 2026-12-21): renamed from flash-swift -> swift-flash across
+    # every C04 surface — this family id, the lane, the served id and the
+    # litellm row; the GGUF legs keep their enablement gates.]
+    swift-flash:
+      enabled: false
+      hfRepo: ukisai/Swift1.5-Qwen3.8-Flash-Next
+      dispName: Swift1.5 Qwen3.8 Flash Next
+      descBase: Swift1.5-Qwen3.8-Flash-Next 180B-class MoE (512 experts/top-10, MTP, vision)
+      use: [threads]
+      spec: {'type': 'draft-mtp', 'draft_n_max': 2}
+      # Placement regime is a boot-print fact, not settled by R4: the minimal
+      # literal leg keeps the disabled echo honest without claiming a regime
+      # this engine has never loaded (same posture as nemochonk-nano /
+      # swift-spellbreaker above); the fn family's macro suite (ctx-256k,
+      # q38-sampling, q38-think) is an enablement-moment adoption.
+      flags: |
+        -ngl 99
+        --load-mode mmap
+      ttl: 300
+      capabilities: {in: [text, image], out: [text]}
+      quants:
+        iq4m:
+          tag: IQ4_M
+          # Size re-derived for IQ4_M at authoring time per the chunk: R4's
+          # IQ3_S ~78 GiB / IQ3_XXS 70.7 GiB figures do NOT carry over.
+          # Interpolation between R4's two anchors for this arch (IQ3_S
+          # 83.74 GB and Q4_K_S 113.1 GB) prices a 4-bit-class rung at
+          # ~90 GiB — an estimate, not a measurement (no published IQ4_M
+          # GGUF exists to size).
+          size: ~90 GiB
+          descTail: "; {size} weights (derived between R4's refused-primary ~78 GiB and Q4_K_S 105.3 GiB anchors — estimate, no published artifact measured); DISABLED placeholder — IQ4_M GGUF owner-produced from the BF16 source (convert+quantize; HF tree ships BF16 only, verified 2026-12-21); disk-arithmetic gate binds harder at this rung than at the refused primary (Q6 override; 285.90/300 GiB face, Q8 pending); run-alone, never preloaded"
+
 
   # Concurrency matrix (replaces legacy groups routing).
   # One GPU model at a time; homecpu (CPU) may run alongside any GPU model.
@@ -952,6 +1082,10 @@ config:
       o122q5: ornith-1.5-122b-q5
       o122q6: ornith-1.5-122b-q6
       # q38cyber: qwen38-cyber      # PHASE 2 (vars must not reference undefined models)
+      # AD-401 C03: authored-for-enablement, stays commented — the rung must
+      # not join any matrix surface while it is a disabled echo (artifact
+      # owner-built + enablement ruling are owner legs; Q5).
+      # ssbq6k: swift-spellbreaker-q6k
     sets:
       # C04 (2026-10-23): the Ornith 35B ladder joins the MoE alternation on
       # both clusters - one GPU model at a time still holds (gpu-ai narrows

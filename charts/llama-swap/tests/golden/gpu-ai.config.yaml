@@ -1,3 +1,12 @@
+# 2026-12-21 RE-CAPTURE (AD-401 C05 re-pin wave, test session): delta vs the
+# prior (post-C04) capture, annotations excluded: the C05 rename flash-swift ->
+# swift-flash (one model id swap) — no peers change on gpu-ai (the nemochonk
+# hop is gpu-only), every other byte identical (verified pre-capture).
+# 2026-12-21 RE-CAPTURE (AD-401 post-C04 re-pin wave, test session): delta vs the
+# prior (2026-11-22 C05) capture, annotations excluded: the AD-401 breakout wave —
+# +3 catalog echo entries (flash-swift-iq4m, nemochonk-nano-mxfp4-moe,
+# swift-spellbreaker-q6k) in the models map, additions-only (verified: no removals,
+# every non-models top-level key byte-identical before capture).
 # 2026-11-22 RE-CAPTURE (2026-11-feat-radiance-multi-instance C05 LANDING ROUND, test session;
 # delta note TEST_SPEC §13.2, golden law §12/§9 — re-capture is the landing round's, never a dev
 # edit). Captured from the C05 tree: services/gpu-ai/prod/values.yaml renders under the real
@@ -91,7 +100,7 @@ matrix:
   sets:
     main: (q38q4 | q38q6 | q38q8 | q38q8v | q27bq6 | q27bq8 | q38orca | q38ara | q38rana
       | q38hum | q38her | homegpu) & (q35q8 | q35q8v | q35q6 | q36her | q36hui | orniq2
-      | ornq3 | ornq4 | ornq5 | ornq6 | ornq8) & emb06 & homecpu
+      | ornq3 | ornq4 | ornq5 | ornq6 | ornq8) & homecpu
     solo: (q35bf16 | q35b1m | q38f16 | q38bf16 | q38q81m | fnq3 | fnq4 | fnher | fnorca
       | o122q3 | o122q4 | o122q5 | o122q6 | ornqbf | vl2bq8 | vl2bq4 | vl2bbf | vl4bq4
       | vl4bq8 | vl4bbf | vl8bq4 | vl8bq8 | vl8bbf | vl30bq4 | vl30bq8 | vl30bbf |
@@ -179,6 +188,22 @@ models:
     name: Home 3B v3 (Q8_0) - GPU
     proxy: http://localhost:${PORT}
     ttl: 0
+  nemochonk-nano-mxfp4-moe:
+    capabilities:
+      in:
+      - text
+      - image
+      out:
+      - text
+    cmd: |
+      /bin/sh -c "echo 'nemochonk-nano-mxfp4-moe is not enabled on this cluster - see the chart catalog' >&2; exit 1"
+    description: 'NemoChonk Nano 95B-A7B MoE (6.7B active, MTP, vision), MXFP4_MOE
+      quant; 53.4 GiB weights, MXFP4 routed experts; DISABLED placeholder — load needs
+      llama-swap >=285 (PR #488 merge, owner leg; RESEARCH.md F2); run-alone, never
+      preloaded'
+    name: NemoChonk Nano 95B (MXFP4_MOE)
+    proxy: none
+    ttl: 300
   ornith-1.5-35b-a3b-bf16:
     capabilities:
       in:
@@ -396,12 +421,12 @@ models:
     cmd: |
       ${server-cmd}
       -hf Qwen/Qwen3-Embedding-0.6B-GGUF:Q8_0
-      ${threads}
       --embeddings
       -c 8192
       -np 2
       --cache-ram 0
-      -ngl 99
+      -ngl 0
+      -t 8
     description: Qwen3-Embedding 0.6B text embeddings via /v1/embeddings, Q8_0 quant;
       always-ready sidecar
     name: Qwen3 Embedding 0.6B (Q8_0)
@@ -1351,6 +1376,40 @@ models:
       256k ctx
     name: Qwen3.8 27B RANA abliterated (Q6_K, MTP)
     proxy: http://localhost:${PORT}
+    ttl: 300
+  swift-flash-iq4m:
+    capabilities:
+      in:
+      - text
+      - image
+      out:
+      - text
+    cmd: |
+      /bin/sh -c "echo 'swift-flash-iq4m is not enabled on this cluster - see the chart catalog' >&2; exit 1"
+    description: Swift1.5-Qwen3.8-Flash-Next 180B-class MoE (512 experts/top-10, MTP,
+      vision), IQ4_M quant; ~90 GiB weights (derived between R4's refused-primary
+      ~78 GiB and Q4_K_S 105.3 GiB anchors — estimate, no published artifact measured);
+      DISABLED placeholder — IQ4_M GGUF owner-produced from the BF16 source (convert+quantize;
+      HF tree ships BF16 only, verified 2026-12-21); disk-arithmetic gate binds harder
+      at this rung than at the refused primary (Q6 override; 285.90/300 GiB face,
+      Q8 pending); run-alone, never preloaded
+    name: Swift1.5 Qwen3.8 Flash Next (IQ4_M, MTP)
+    proxy: none
+    ttl: 300
+  swift-spellbreaker-q6k:
+    capabilities:
+      in:
+      - text
+      out:
+      - text
+    cmd: |
+      /bin/sh -c "echo 'swift-spellbreaker-q6k is not enabled on this cluster - see the chart catalog' >&2; exit 1"
+    description: Swift-Spellbreaker Qwen4-35B-A3B (Swift overlay + spellbreaker attention
+      edit), Q6_K quant; 26.8 GiB GPU-resident per R2 estimate (n-gram table disk-streamed);
+      DISABLED placeholder — artifact owner-built outside the repo (plan C03 recipe);
+      run-alone, never preloaded
+    name: Swift Spellbreaker Q6_K (Q6_K)
+    proxy: none
     ttl: 300
   whisper-large-v3:
     capabilities:
