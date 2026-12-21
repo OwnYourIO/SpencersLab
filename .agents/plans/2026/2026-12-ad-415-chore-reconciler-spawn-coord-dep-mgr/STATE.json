@@ -1,0 +1,95 @@
+{
+  "feature": "2026/2026-12-ad-415-chore-reconciler-spawn-coord-dep-mgr",
+  "plan_status": "complete",
+  "coord_session": "ses_d693b0631ffen5wVqj9yo8j5fm",
+  "test_session": "ses_d692e27effferz0OvHCS1wyuX6",
+  "current_wave": 2,
+  "updated_at": "2026-12-20T22:05:00-07:00",
+  "review_full": {
+    "verdict": "APPROVED",
+    "session": "ses_d691db411ffeLVtMcWyWr5aDBx",
+    "head": "9907a7db2",
+    "base": "783ad8fd578e5a45f598bd88b0a47e4c0250d96f",
+    "notes": "all 4 suites green, trailers on all five commits, agent-dep-coord untouched; nit: PR body friction checkbox stale at test tip (fixed in close-out PATCH)"
+  },
+  "plan_handoff": {
+    "status": "DONE",
+    "verdict": "approved",
+    "batched_round": "Q1 override / Q2 YES (Deployment bit applies to dep-coord spawns) / Q3 both / Q4 chore / Q5 ok; owner addendum C02 confirmed",
+    "open_questions": "none"
+  },
+  "test_handoff": {
+    "status": "DONE",
+    "session": "ses_d692e27effferz0OvHCS1wyuX6",
+    "model": "gpu-ai/route:coord-easy (default)",
+    "commit": "ef0c56211",
+    "pr_first": { "number": 509, "branch": "ad-415-chore-reconciler-spawn-coord-dep-mgr", "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/509" },
+    "ci": "green on head ef0c56211 — quality-gate + drift success; zero reds",
+    "expected_red": "tests/ad-415-spawn-routing/surface.sh r1..r5 fail-by-design until C01 lands; HOLD suites green at base"
+  },
+  "prs": [
+    { "number": 509, "branch": "ad-415-chore-reconciler-spawn-coord-dep-mgr", "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/509", "opened_by": "agent-test", "state": "open" }
+  ],
+  "kickoff": {
+    "slug": "ad-415-chore-reconciler-spawn-coord-dep-mgr",
+    "worktree": "ad-415-chore-reconciler-spawn-coord-dep-mgr",
+    "branch": "ad-415-chore-reconciler-spawn-coord-dep-mgr",
+    "base": "783ad8fd578e5a45f598bd88b0a47e4c0250d96f",
+    "card": "AD-415",
+    "board": "TNQJ2BrXenZovngTS",
+    "models": {
+      "plan": "inherited",
+      "code": "inherited"
+    },
+    "local": true,
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "priority": {
+      "raw": null,
+      "class": "default"
+    },
+    "interactive": "Async",
+    "parallel_sessions": {
+      "raw": null,
+      "effective": 4
+    },
+    "session_model": "unread — session record carries no model field; inherit (no model passed, blank Model(s) + unset dropdowns)",
+    "resolved_models": {
+      "route": "inherited",
+      "plan": null,
+      "code": null,
+      "context": null
+    },
+    "preload": { "at": "2026-12-20T21:20:00-07:00", "tool": "preload_board", "cards": "in-process scoped", "degraded": false },
+    "card_details": { "at": "2026-12-20T21:35:00-07:00", "tool": "get_card_details", "degraded": "comments block absent (pre-cf-169 build) + list_card_attachments not in catalog — dump rendered with timestamps:unavailable and attachments:[]" }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d692700aeffel1lHUJdHoQYvyA",
+      "commit": "93aaa0209",
+      "last_verdict": "APPROVED (review-chunk round 1, all 7 ACs verified)",
+      "handoffs": [
+        { "from": "agent-dev", "status": "DONE", "commit": "93aaa0209", "files": 10, "deviations": "none", "friction": "none", "open_questions": "none", "commands": "rulesync generate x3 idempotent + --check pass; r1..r5 pass; holds agent-narratives 19/19, cf267-spawn-docs 10/10, feat-step10-deploy-watch 14/14; agent-dep-coord.md byte-untouched" }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d69222fa1ffezWCFAC99pVAnuk",
+      "commit": "9d67eddbd",
+      "last_verdict": "APPROVED (review-chunk round 1, all ACs verified)",
+      "handoffs": [
+        { "from": "agent-dev", "status": "DONE", "commit": "9d67eddbd", "files": 2, "deviations": "none (extra ad-415-spawn-routing guard run beyond plan)", "friction": "none", "open_questions": "none", "commands": "generate x2 idempotent + --check pass; all four suites pass; aislop ci --changes 0/0; commit 9d67eddbd with Card trailer" }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

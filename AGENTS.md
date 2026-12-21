@@ -367,6 +367,13 @@ role × permission matrix is in the `agents-sync` skill references
   pytest silently mass-skips its helm-guarded tests); `aislop` runs via
   `npx`; pytest runs per-directory (test basenames duplicate across chart
   suites).
+- Shell usage in agent sessions is restricted: the permission matcher reads
+  command text as literal prefixes, so compound constructs — pipes (`|`),
+  `&&`/`;` chaining, command substitution (`$(...)`) — can fall outside a
+  scoped allow row and be denied even when the bare command is allowed.
+  Prefer dedicated tools whenever one covers the need: MCP tools, the
+  `read`/`edit`/`write` tools, and `execute`/Code Mode for the `pipeline_*`
+  verbs — over the shell.
 - Deep research is commissioned, never ad hoc: any agent that needs it
   reports the need via RESULT, the coordinator launches `agent-research`
   (storm skill + `global-searxng`), and the summary lands in the feature
@@ -476,8 +483,10 @@ either forwards its text to the live reconciler session (the proxy
 forward — end with the `delegated` marker) or the reconciler itself
 walks `Rework → Not Started → Low Priority`, pre-filters candidates by
 registry and **Executing** membership, and spawns a fresh TOP-LEVEL
-`agent-board-coord` session per pickable
-card — the commit-only `agent-variant-coord` only when the card or launch
+coord session per pickable
+card — `agent-board-coord` by default, `agent-dep-coord` when the card's
+`Coord` dropdown reads `Dep Mgr` (owner ruling 2026-12-20), the
+commit-only `agent-variant-coord` only when the card or launch
 explicitly asks for it (owner directive 2026-12-14; the checked
 Lifecycle `Deployment` bit keeps its PR end-state depth and its
 deploy-fixer meaning), setting its model tiers from the routing

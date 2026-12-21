@@ -55,6 +55,7 @@ What each agent is for and its high-level access. One of the THREE full-table ho
 | `admin` | `dev`'s surface plus the `admin*` tier at ask; never the second implementer (Q3) | dev + admin-at-ask |
 | `agent-board-coord` | the board-driven family | coord grants + board surface |
 | `agent-variant-coord` | the merged flexible coordinator — the plain `/pipeline` family's surface and the board commit-only posture both ride it | coord grants + board surface |
+| `agent-dep-coord` | the dependency-lane coordinator (AD-379, owner ruling Q5) — dep cards end to end, routes the dep work to `agent-dep-mgr`; the `Coord`=`Dep Mgr` spawn target (AD-415) | coord-family baseline + board surface, commit-only (push legs ride its `agent-deploy` launch) |
 | `agent-plan` | mints and replans the ticket folder | plan-folder writes |
 | `agent-explore` | the read-only scout, `EXPLORE.md` — any run shape, several scouts when the topics separate | read-only |
 | `agent-research` | deep research rounds, `RESEARCH.md` | read-only + web |

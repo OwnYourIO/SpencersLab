@@ -1,0 +1,81 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-20T21:35:00-07:00, from get_card_details via agent-board-coord (AD-415 run)
+# writer: agent-board-coord   role: claimed card of this run
+id: Eb6xMsqciDnh9KX2q
+card_number: 415
+title: "chore: reconciler spawn routing — Coord=Dep Mgr cards spawn agent-dep-coord"
+description: |
+  Owner ruling 2026-12-20 (session ses_d6941da28ffeAK5aJZTh2fxjl2, direct instruction): when a card's Coord dropdown is set to Dep Mgr (coord-dep-mgr), the reconciler's spawn must set the initial session's agent to agent-dep-coord — the AD-379 dependency-lane coordinator — instead of the agent-board-coord default. The dep-lane coordinator owns dep cards end-to-end and routes the work to agent-dep-mgr itself; the Coord=Dep Mgr stamp names that lane.
+
+  Scope (edit .rulesync sources, then rulesync generate — never the generated mirrors by hand):
+  - boards skill, Reconcile section: the spawn-contract role paragraph and the Creation roster and verbs paragraph (agent-dep-coord joins the roster as the Coord=Dep Mgr target; agent-board-coord stays the default for every other pickable card).
+  - agent-card-reconcile agent source (.rulesync/subagents/): the spawn-roster bullets.
+  - rules overview / AGENTS.md spawn-roster mentions, if any, in the same change.
+  - agent-dep-coord's own definition (AD-379) stays untouched; its grant rows already cover the dep lane.
+
+  Context: the 2026-12-20 reconcile tick spawned AD-390 (Coord=Dep Mgr) as agent-board-coord under the old roster — that run stands as spawned (predates the ruling); the doctrine change governs future spawns. Services: agent context. Type: chore. Provider: Local assumed (unlabeled).
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -40
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "Sessions": "[ad-415-chore-reconciler-spawn-coord-dep-mgr](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d693b0631ffen5wVqj9yo8j5fm)"
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Parallel sessions": null
+  "Provider": null
+  "Coord": null
+  "Variant": null
+sessions_stack: ["[ad-415-chore-reconciler-spawn-coord-dep-mgr](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d693b0631ffen5wVqj9yo8j5fm)"]
+current_session: "[ad-415-chore-reconciler-spawn-coord-dep-mgr](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d693b0631ffen5wVqj9yo8j5fm)"
+checklists:
+  - id: bNgfcinLm9AfBTNuf
+    title: "Model(s)"
+    items: []
+  - id: 23TTNYT9zfyoviNMH
+    title: "Services"
+    items: []
+  - id: AQsK6tKz8k8X47zcg
+    title: "Type"
+    items: []
+  - id: GGkxsjYecYisoA32X
+    title: "Lifecycle"
+    items: []
+  - id: 6DKTevCoQt6GMg7MP
+    title: "Human in the Loop"
+    items: []
+dependencies: []
+comments:
+  items:
+    - id: 77wKcERa3SiXJxGXL
+      comment: "**Claimed** — AD-415 run registered (session: ad-415-chore-reconciler-spawn-coord-dep-mgr). Provider: Local (assumed). Models: inherit. All five checklists blank → default loop, HITL Deployment only. Slug/branch/worktree ad-415-chore-reconciler-spawn-coord-dep-mgr. PR lane."
+      author_id: null
+      author_name: null
+      created_at: null
+      modified_at: null
+    - id: nFx4zRLZuNhTSkgME
+      comment: "**Plan approved** — plan of record + C01/C02; batched round Q1 override / Q2 YES / Q3 both / Q4 chore / Q5 ok."
+      author_id: null
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 2
+  overflow: 0
+  timestamps: unavailable
+attachments: []

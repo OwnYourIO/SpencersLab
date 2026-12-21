@@ -203,6 +203,7 @@ The sessions you CREATE, and nothing else — every one TOP-LEVEL through the se
 
 - `agent-board-coord` — the DEFAULT coordinator (owner directive 2026-12-14): the spawn for every pickable card unless the card or launch explicitly asks otherwise; a checked `Lifecycle` `Deployment` bit keeps the PR end-state depth (remote build/test).
 - `agent-variant-coord` — the commit-only variant, only when the card or launch explicitly asks for it. Variant selection is single-authored in the /boards spawn contract.
+- `agent-dep-coord` — the `Coord`=`Dep Mgr` target (owner ruling 2026-12-20): a card whose `Coord` dropdown reads `Dep Mgr` (resolved live by name, never a hardcoded option id) spawns this instead of the default; a checked `Lifecycle` `Deployment` bit keeps the PR end-state on this lane too, its push legs riding its own `agent-dep-mgr`/`agent-deploy` launches (AD-379). Selection is single-authored in the /boards spawn contract.
 
 No other agent is launchable here — the deploy follow-up is not yours: the spawned coord launches its own step-10 deploy watcher (coord launches everywhere), so the deploy pair left your spawn set. And no in-session subagent reach exists or may be added: `subagent` is denied at your baseline and stays denied — you create sessions, you do not run subagents.
 

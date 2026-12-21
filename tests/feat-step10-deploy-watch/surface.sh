@@ -323,11 +323,14 @@ if want t10; then
       tests/coord-inwork/*|tests/pipeline-gates/*|tests/cf251-pr-endstate/*|tests/agent-deploy/*|tests/agent-board-coord/*|tests/card-reconcile/*|tests/cf267-spawn-docs/*|tests/cf197-permissions-audit/*|tests/agent-narratives/*|tests/agent-perms/*|tests/feat-step10-deploy-watch/*|tests/opencode/*|.agents/plans/2026/2026-12-chore-agent-fleet-cleanup/*|\
       tests/cf178-model-routes/*|tests/cf178-pr-lane/*|tests/cf194/*|tests/cf96-siblings/*|tests/services/*|tests/wekan-mcp/*|tests/kickoff-branch/*|tests/session-origin/*|\
       tests/agent-dependency-manager/*|.agents/plans/2026/2026-12-ad-310-chore-deploy-coord-handoff/*|\
-      .agents/plans/2026/2026-12-cf-197-refactor-agent-permissions-skills-audit/*)
+      .agents/plans/2026/2026-12-cf-197-refactor-agent-permissions-skills-audit/*|\
+      tests/ad-415-spawn-routing/*|.agents/plans/2026/2026-12-ad-415-chore-reconciler-spawn-coord-dep-mgr/*)
         # AD-296 re-pin rounds (C03 repair + the cf197 t5 dated-exception
         # inventory re-pin): the touched suite dirs and the dated-exception
         # inventory line ride this scope list. AD-310: the dep-manager suite
-        # (its G2 delta) and this ticket's folder join the scope.
+        # (its G2 delta) and this ticket's folder join the scope. AD-415
+        # (2026-12-20): the routing-pin suite and this ticket's folder join
+        # the scope — the untracked ticket folder reddens t10 until committed.
         ;;
       *) bad="$bad $path";;
     esac
