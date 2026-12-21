@@ -33,7 +33,7 @@ app-template:
         main:
           image:
             repository: ghcr.io/home-assistant/home-assistant
-            tag: 2026.12.2
+            tag: 2026.12.3
           env:
             TZ: Etc/UTC
           ports:
