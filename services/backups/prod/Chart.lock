@@ -1,12 +1,12 @@
 dependencies:
 - name: seaweedfs
   repository: https://seaweedfs.github.io/seaweedfs/helm
-  version: 4.58.0
+  version: 4.59.0
 - name: gitea
   repository: https://dl.gitea.com/charts/
   version: 12.7.0
 - name: backups-appset
   repository: https://ownyourio.github.io/SpencersLab/
   version: 1.1.1
-digest: sha256:b7c40febd1add06706dc1f56b7a8911ea83801dcdf1437094838d0f0d7d208f2
-generated: "2026-12-15T06:29:34.23841694Z"
+digest: sha256:4c65f467d4d0b56e41c36f88fde49546011f37254725703a4f946765e382a1b5
+generated: "2026-12-21T06:27:54.255633072Z"
