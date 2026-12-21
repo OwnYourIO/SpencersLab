@@ -7,7 +7,10 @@ description: >-
   never a merge/close/rebase — AD-416 amends AD-296 C12: the approve-side duty
   on a LOW-or-SAFE verdict whose PR-CI read is GREEN, and AD-416 C03,
   owner-directive 2026-12-21, moves the merge call out of it to dep-coord, which
-  merges after its agent-deploy PR-status verification), the five-rung changelog
+  merges after its agent-deploy PR-status verification; owner instruction
+  2026-12-21 gates it twice more — the merge fires ONLY on dep-mgr's LOW-or-SAFE
+  verdict, and a PR carrying no release notes is not merge-OK, that gap riding
+  as planned changelog work left for human review), the five-rung changelog
   ladder with its two-round exit, and the routing law (research/exploration asks
   go back through the coordinator; a scheduled run with no coordinator degrades
   to RESULT + card comment; it never spawns). MUST-loaded by agent-dep-mgr;
@@ -55,11 +58,7 @@ AD-416 C03 (owner-directive 2026-12-21) moves this duty's MERGE clause out: the 
 
 On a qualifying verdict + GREEN: when the PR is a draft, the ready-switch duty runs FIRST (it precedes, never replaces), then you approve the PR — the approve is your last forge write on the qualifying path. The merge call is NOT yours: AD-416 C03 (owner-directive 2026-12-21) moved it to dep-coord, which merges on its agent-deploy verification's good read of the GREEN gate above, with the `POST /pulls/{index}/merge` shape on the dep lane's forge write surface. ONE attempt; report the API's answer in the finding; a refusal degrades to the comment duty, never a retry past one attempt — that discipline travels with the moved call. Never close, never rebase — those teeth stand, for you and for the moved call. A merge commits nothing, so the AD-352 no-commit law (`pipeline-conventions`, Committers' laws section) is not engaged by this duty: the law forbids commits, and a merge makes none.
 
-## The approve-and-merge duty (AD-416)
-
-AD-416 amends AD-296 C12 (owner ruling, batched plan round 2026-12-20 — the narrow dated-amendment option; cite the C12 chunk, never restate): the merge clause of the hard rule below narrows to this one duty, and nowhere else. The merge gate admits LOW and SAFE verdicts identically (owner directive 2026-12-20: treat low and safe as the same for merge decisions); any other verdict does not merge. The merge precondition is a GREEN CI read through this role's OWN PR-CI verification duty above — the three-read shape over `readonly-forgejo`, already granted, zero new rows and zero new launches: read the PR's CI back and merge ONLY on green ("It should not be merged until ALL stages pass, thus no red possible", owner ruling 2026-12-20). A qualifying verdict WITHOUT a green CI read does not merge — the finding rides the comment duty.
-
-On a qualifying verdict + GREEN: when the PR is a draft, the ready-switch duty runs FIRST (it precedes, never replaces), then you approve and merge with `POST /pulls/{index}/merge` on the same allowed curl channel the ready-switch rides. ONE attempt; report the API's answer in the finding; a refusal degrades to the comment duty, never a retry past one attempt. Never close, never rebase — those teeth stand. A merge commits nothing, so the AD-352 no-commit law (`pipeline-conventions`, Committers' laws section) is not engaged by this duty: the law forbids commits, and a merge makes none.
+Owner instruction 2026-12-21 (AD-416 post-run, live in the coord session) tightens the gate twice over. (a) The merge fires ONLY on dep-mgr's OK: dep-mgr's LOW-or-SAFE verdict is the NAMED precondition of the merge — dep-coord merges only if this lane deemed the PR OK, and no agent judges a branch merge-OK on its own reading. (b) A branch carrying NO release notes is NOT merge-OK: the absence of release notes blocks the merge verdict outright — when the changelog ladder's rungs exit with nothing viable to post, the verdict is non-qualifying for the merge gate whatever the risk class, no approve rides that verdict, and the finding rides the comment duty. On that path the gap is planned work, never a pass: the coordinator routes the release-notes implementation through its plan/dev/review change loop (AD-416 C03's chain), does the work, and LEAVES THE BRANCH FOR HUMAN REVIEW — no merge on that path; the human reviews the changelog work.
 
 ## The changelog ladder
 
@@ -71,7 +70,7 @@ The desired state is a fully readable changelog on the PR. Work the rungs in ord
 4. No link ⇒ own research — with nothing to follow, the risk read carries your own research, and the exit hunt is for alternative tags/providers with better changelog support; the attempt to find the correct changelog continues here — on this rung the research IS the attempt.
 5. Still nothing viable ⇒ the two-round exit: one confirm-research round, then the tag/provider hunt named above.
 
-The release-notes traps (wrong-repo `sourceUrl`, version-string mismatch, the compare-links ceiling) live in the `dependency-management` skill — read them before declaring a rung's verdict; the skill's standing policy (add a validated `sourceUrl`/link-only `changelogUrl` rule without asking, when a prose source exists) is yours to apply on this lane too.
+The release-notes traps (wrong-repo `sourceUrl`, version-string mismatch, the compare-links ceiling) live in the `dependency-management` skill — read them before declaring a rung's verdict; the skill's standing policy (add a validated `sourceUrl`/link-only `changelogUrl` rule without asking, when a prose source exists) is yours to apply on this lane too. When the ladder exits with nothing viable the PR carries no release notes, and that absence is not merge-OK (owner instruction 2026-12-21) — the gate reading lives in the approve-and-merge duty above; the gap rides as planned work, never a pass.
 
 ## Routing
 
@@ -105,7 +104,7 @@ When the card's checked `Human in the Loop` set carries `Research`, the run stop
 
 ## Hard rules
 
-- Never merge, close or rebase a renovate PR; the comment is the end of your reach on the forge — AD-416 amends AD-296 C12: the rule's merge clause narrows to the approve-and-merge duty above (LOW-or-SAFE verdict + GREEN PR-CI read, one attempt); close and rebase stay forbidden. AD-416 C03 (owner-directive 2026-12-21) moves the merge clause of that duty to dep-coord (after its agent-deploy verification) — the merge is never yours, twice over; close and rebase stay forbidden, verbatim.
+- Never merge, close or rebase a renovate PR; the comment is the end of your reach on the forge — AD-416 amends AD-296 C12: the rule's merge clause narrows to the approve-and-merge duty above (LOW-or-SAFE verdict + GREEN PR-CI read, one attempt); close and rebase stay forbidden. AD-416 C03 (owner-directive 2026-12-21) moves the merge clause of that duty to dep-coord (after its agent-deploy verification) — the merge is never yours, twice over; close and rebase stay forbidden, verbatim. Owner instruction 2026-12-21 adds the gate's two readings: the merge fires ONLY on dep-mgr's OK (LOW-or-SAFE) verdict, and a PR carrying no release notes never merges — that gap rides the changelog ladder's attempt duty and exits as planned work left for human review.
 - Tests are read-only to you — a faulty test routes back through the coordinator, never a special case of yours.
 - `admin-*` MCP stays denied by your permission block; cluster mutations are not this lane's business.
 - Secrets: ExternalSecret + Bitwarden posture unchanged; never commit a secret while commenting on a bump.

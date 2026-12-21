@@ -339,7 +339,7 @@ app-template:
             # repository:/tag: shape (the dind and runner pins below are
             # verified-tracked the same way — the extraction comes from the
             # manager, not from any per-line annotation).
-            tag: 0.27.4
+            tag: 0.27.5
           # Native sidecar exactly like dind: kubelet starts it after dind
           # passes its socket startup probe, and the Always restartPolicy
           # re-runs docuum if it loses the daemon.
