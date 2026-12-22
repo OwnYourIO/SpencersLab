@@ -1,27 +1,70 @@
 {
   "feature": "2026/2026-12-chore-gpu-model-fleet-cleanup",
   "plan_status": "complete",
-  "final_review": { "verdict": "APPROVED", "rounds": 2, "session": "ses_d64f415f3ffeyxB0GadS3qn0eU", "note": "round 1 CHANGES_REQUESTED (cf179 c2 + relocation p7 validation_at_fault) resolved by d939cccfe + 1faca6793" },
+  "final_review_rework": { "verdict": "APPROVED", "session": "ses_d63a83742ffe4KRPWVg2oe8Zku", "head": "19eacf7cd", "base": "7d8fcd32c", "note": "rework round 2 — six owner rulings verified on shipped bytes; battery reproduces declared baselines; frozen literals unmoved; foreign agent-board edit in no commit" },
+  "rework": {
+    "opened_by": "owner instruction 2026-12-21 (session, post-merge)",
+    "claim_set_id": "ed58fb46-b49f-4e6e-afdf-d2dce66ec11e",
+    "branch": "ad-437-chore-gpu-model-fleet-cleanup-1",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-437-chore-gpu-model-fleet-cleanup-1",
+    "base_sha": "7d8fcd32c096e0e61807188b43a82374246b640f",
+    "model_directive": "all rework subagents on openrouter/qwen/qwen3.8-flash",
+    "pr": "new PR owed (run-1 PR #531 merged+re-applied)",
+    "plan_approved_at": "2026-12-21T17:44:00-07:00",
+    "rq1_ruling": "owner accepted split completion: C10 executes the repo fix if R1 finds one, else ships the owner-probe list; live 400 closure may be an owner key/config act"
+  },
+  "updated_at": "2026-12-21T19:07:50-07:00",
+  "final_review": {
+    "verdict": "APPROVED",
+    "rounds": 2,
+    "session": "ses_d64f415f3ffeyxB0GadS3qn0eU",
+    "note": "round 1 CHANGES_REQUESTED (cf179 c2 + relocation p7 validation_at_fault) resolved by d939cccfe + 1faca6793"
+  },
   "coord_session": "ses_d664213fcffezeKvPPAnuk3Llr",
   "test_session": "ses_d662fe569ffe5IU4YSmU8qQwTg",
-  "current_wave": 4,
-  "updated_at": "2026-12-21T17:02:10-07:00",
+  "current_wave": 8,
   "closeout": {
     "card": "Review (moved 2026-12-21, summary comment gfzDdDErxJAb6bnnR)",
     "release": "done (registration retired)",
-    "pr": { "number": 531, "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/531", "state": "open", "mergeable": true, "head": "98153ae6ea3e28656578165a8a7508299b62bb9f", "end_state_blocks": "present (Open questions Q1-Q11 ticked + Friction F4 + owner legs)" },
-    "deploy_watcher": { "session": "ses_d64f0ceacffeWhRpTILyOZSBoS", "verdict": "verified-complete", "push": "fast-forward fd856940a..98153ae6e (no force)", "ci_at_tip": "3/3 runs success (quality-gate, build-containers PR arm, drift)", "cluster": "16/16 ArgoCD Applications Synced+Healthy (pre-merge, untouched by design)", "content_landing": "NOT landed — branch diff vs main non-empty; merge human-owned" },
-    "owner_legs": ["frozen runner-literal move (6 carriers, fresh ruling)", "glimmer pack staging disk space ('space exists' word)"]
+    "pr": {
+      "number": 531,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/531",
+      "state": "open",
+      "mergeable": true,
+      "head": "98153ae6ea3e28656578165a8a7508299b62bb9f",
+      "end_state_blocks": "present (Open questions Q1-Q11 ticked + Friction F4 + owner legs)"
+    },
+    "deploy_watcher": {
+      "session": "ses_d64f0ceacffeWhRpTILyOZSBoS",
+      "verdict": "verified-complete",
+      "push": "fast-forward fd856940a..98153ae6e (no force)",
+      "ci_at_tip": "3/3 runs success (quality-gate, build-containers PR arm, drift)",
+      "cluster": "16/16 ArgoCD Applications Synced+Healthy (pre-merge, untouched by design)",
+      "content_landing": "NOT landed \u2014 branch diff vs main non-empty; merge human-owned"
+    },
+    "owner_legs": [
+      "frozen runner-literal move (6 carriers, fresh ruling)",
+      "glimmer pack staging disk space ('space exists' word)"
+    ]
   },
   "prs": [
     {
       "number": 531,
       "branch": "ad-437-chore-gpu-model-fleet-cleanup",
       "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/531",
-      "state": "open",
+      "state": "merged (revert+reapply cycle landed on main; rework opened by owner)",
       "opened_by": "agent-test",
-      "head_sha": "98153ae6ea3e28656578165a8a7508299b62bb9f",
+      "head_sha": "fb94013cf",
       "ci": "green at tip (quality-gate + build-containers PR arm + drift, runs 3163/3164/3165)"
+    },
+    {
+      "number": 532,
+      "branch": "ad-437-chore-gpu-model-fleet-cleanup-1",
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/532",
+      "state": "open",
+      "opened_by": "agent-test (rework)",
+      "head_sha": "335d33f39",
+      "ci": "green at head (quality-gate 3174 + drift 3175; build-containers arm correctly silent)"
     }
   ],
   "kickoff": {
@@ -36,20 +79,43 @@
     "cardNumber": 437,
     "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
     "session_model": null,
-    "session_model_note": "model field absent from the session-record answer — not read, not guessed (model-read law)",
+    "session_model_note": "model field absent from the session-record answer \u2014 not read, not guessed (model-read law)",
     "resolved_models": {
       "route": "inherited",
       "plan": null,
       "code": null,
       "context": null
     },
-    "priority": { "raw": null, "class": "default", "note": "field retired (AD-296); no Model Map / Model: cell populated" },
+    "priority": {
+      "raw": null,
+      "class": "default",
+      "note": "field retired (AD-296); no Model Map / Model: cell populated"
+    },
     "interactive": "Async",
-    "parallel_sessions": { "raw": null, "effective": 4 },
-    "claim": { "set_id": "30b2a43d-b2ab-4005-bc1f-edc1c9050def", "pipelines": null, "note": "clean claim, no contention" },
-    "board_context": { "collectedAt": "2026-12-21T10:54:54.506-07:00", "board_id": "TNQJ2BrXenZovngTS" },
-    "preload": { "at": "2026-12-21", "tool": "preload_board", "cards": "in-process scoped", "degraded": false },
-    "card_details": { "at": "2026-12-21", "tool": "get_card_details", "degraded": false },
+    "parallel_sessions": {
+      "raw": null,
+      "effective": 4
+    },
+    "claim": {
+      "set_id": "30b2a43d-b2ab-4005-bc1f-edc1c9050def",
+      "pipelines": null,
+      "note": "clean claim, no contention"
+    },
+    "board_context": {
+      "collectedAt": "2026-12-21T10:54:54.506-07:00",
+      "board_id": "TNQJ2BrXenZovngTS"
+    },
+    "preload": {
+      "at": "2026-12-21",
+      "tool": "preload_board",
+      "cards": "in-process scoped",
+      "degraded": false
+    },
+    "card_details": {
+      "at": "2026-12-21",
+      "tool": "get_card_details",
+      "degraded": false
+    },
     "plan_approved_at": "2026-12-21T11:22:10-07:00"
   },
   "chunks": {
@@ -61,7 +127,14 @@
       "review_rounds": 1,
       "last_verdict": "APPROVED",
       "dev_session": "ses_d661e59e6ffe10Lg4MFlXdFZWN",
-      "commits": ["3e0e14a5cd38e049c6ad509af04cb48582ab0bfb", "897ce09a2175bbefd67c59399e7617b7ee737cbc", "5d5357393834f096cbfd564ea804d328c158830c", "c045fd9baaeb4b158f26e04f517c5518e5cd3c94", "6fced214c9c40c7ea325595ae5a9cc4b4b958500", "1b225e67e7f75ccc318274a4a2ac65036aee4e07"],
+      "commits": [
+        "3e0e14a5cd38e049c6ad509af04cb48582ab0bfb",
+        "897ce09a2175bbefd67c59399e7617b7ee737cbc",
+        "5d5357393834f096cbfd564ea804d328c158830c",
+        "c045fd9baaeb4b158f26e04f517c5518e5cd3c94",
+        "6fced214c9c40c7ea325595ae5a9cc4b4b958500",
+        "1b225e67e7f75ccc318274a4a2ac65036aee4e07"
+      ],
       "review_session": "ses_d65c28f8effe1cCts044SEQadt",
       "handoffs": [
         {
@@ -69,16 +142,35 @@
           "status": "DONE",
           "verdict": "APPROVED",
           "session": "ses_d65c28f8effe1cCts044SEQadt",
-          "commands_run": ["helm lint => pass", "helm template => pass (0 sentinels)", "pytest test_ad437_c01_fleet.py => 13/13", "pytest radiance => 31F all inside declared terminal set (base cross-run 42F)", "radiance-relocation.sh p1-p8 => pass"],
-          "findings": "M1 test_pack_ledger_comment stale fn-lane leg → test session (mechanical retire); M2 values.yaml:1767,1912 stale peers proxy hosts → C04 hop retirement subsumes; frozen-surface staleness report carried to card"
+          "commands_run": [
+            "helm lint => pass",
+            "helm template => pass (0 sentinels)",
+            "pytest test_ad437_c01_fleet.py => 13/13",
+            "pytest radiance => 31F all inside declared terminal set (base cross-run 42F)",
+            "radiance-relocation.sh p1-p8 => pass"
+          ],
+          "findings": "M1 test_pack_ledger_comment stale fn-lane leg \u2192 test session (mechanical retire); M2 values.yaml:1767,1912 stale peers proxy hosts \u2192 C04 hop retirement subsumes; frozen-surface staleness report carried to card"
         },
         {
           "status": "NEEDS_INFO",
           "chunk": "C01",
-          "files_changed": ["services/gpu/prod/values.yaml"],
-          "commands_run": ["baseline pytest => pass (42f/484p pre-change)", "delete script => pass", "AC1/AC3 greps => pass", "AC2/4/5/6 yaml => pass", "helm lint => pass", "helm template => pass", "pytest test_ad437_c01_fleet.py => 12 pass / 1 fail (testlib permission-blocked)", "pytest radiance => 3 collection errors (rope-witness guards, resolve with testlib rename)", "radiance-relocation.sh => fail (test-session repair, reported)", "commit 3e0e14a5c => pass"],
+          "files_changed": [
+            "services/gpu/prod/values.yaml"
+          ],
+          "commands_run": [
+            "baseline pytest => pass (42f/484p pre-change)",
+            "delete script => pass",
+            "AC1/AC3 greps => pass",
+            "AC2/4/5/6 yaml => pass",
+            "helm lint => pass",
+            "helm template => pass",
+            "pytest test_ad437_c01_fleet.py => 12 pass / 1 fail (testlib permission-blocked)",
+            "pytest radiance => 3 collection errors (rope-witness guards, resolve with testlib rename)",
+            "radiance-relocation.sh => fail (test-session repair, reported)",
+            "commit 3e0e14a5c => pass"
+          ],
           "deviations": "peers-section served-id cascade beyond chunk exemption (AC3 pins it); testlib sweep reverted at the deny; dated AD-437 riders on swift-tp2/flash-tp2 lane headers",
-          "friction": "agent-dev deny on charts/**/tests/** blocks the chunk-listed radiance_testlib.py task — plan/permission drift; routed to test session",
+          "friction": "agent-dev deny on charts/**/tests/** blocks the chunk-listed radiance_testlib.py task \u2014 plan/permission drift; routed to test session",
           "open_questions": "testlib leg routing; keep-vs-drop the 8 drops' lane constants (recommend keep); radiance-relocation.sh + rope-witness guards routing"
         }
       ]
@@ -92,16 +184,21 @@
       "last_verdict": "APPROVED",
       "dev_session": "ses_d65b47ad6ffetshoiUJgDIQAnT",
       "review_session": "ses_d65ae39e8ffeh23SZffVYmhJt5",
-      "commits": ["1e0649481"],
+      "commits": [
+        "1e0649481"
+      ],
       "handoffs": [
         {
           "status": "NEEDS_INFO",
           "chunk": "C02",
           "files_changed": [],
-          "commands_run": ["write x2 on ticket-folder path => denied (.agents/plans/*/*)", "artifact staged /tmp/opencode/ad437-c02-ANALYSIS-swift-tp2-kv-np.md => pass"],
+          "commands_run": [
+            "write x2 on ticket-folder path => denied (.agents/plans/*/*)",
+            "artifact staged /tmp/opencode/ad437-c02-ANALYSIS-swift-tp2-kv-np.md => pass"
+          ],
           "deviations": "artifact home inside dev's deny; staged outside repo, no commit",
           "friction": "plan/permission drift (F5); placement routed to plan session",
-          "open_questions": "none — analysis final; placement leg only"
+          "open_questions": "none \u2014 analysis final; placement leg only"
         }
       ]
     },
@@ -114,16 +211,32 @@
       "last_verdict": "APPROVED",
       "dev_session": "ses_d65ae39e6ffe0ceAMOZBcfHDHi",
       "review_session": "ses_d65a7225fffe0WXRGYsU8kB0I4",
-      "commits": ["e7509edacc2bf7cbec66b3ac4cef410334785454", "9fa5138fcf37822efa4c1c60ea9b9b8d3f34e39b"],
+      "commits": [
+        "e7509edacc2bf7cbec66b3ac4cef410334785454",
+        "9fa5138fcf37822efa4c1c60ea9b9b8d3f34e39b"
+      ],
       "handoffs": [
         {
           "status": "DONE",
           "chunk": "C03",
-          "files_changed": ["charts/vllm/ (9 files)", "containers/vllm-radiance-mxfp4/ (2)", ".github_old/workflows/vllm-render-tests.yaml", "charts/llama-swap/tests/test_vllm_disable_contract.py + test_vllm_peer.py (deleted)", "services/gpu-ai/prod/values.yaml", ".opencode/opencode.jsonc", "charts/radiance/values.yaml"],
-          "commands_run": ["ad-437-vllm-removal.sh => pass 5/5", "AC2 greps => pass", "pytest llama-swap => 25F all pre-existing/designed", "helm lint/template radiance/litellm/llama-swap => pass"],
+          "files_changed": [
+            "charts/vllm/ (9 files)",
+            "containers/vllm-radiance-mxfp4/ (2)",
+            ".github_old/workflows/vllm-render-tests.yaml",
+            "charts/llama-swap/tests/test_vllm_disable_contract.py + test_vllm_peer.py (deleted)",
+            "services/gpu-ai/prod/values.yaml",
+            ".opencode/opencode.jsonc",
+            "charts/radiance/values.yaml"
+          ],
+          "commands_run": [
+            "ad-437-vllm-removal.sh => pass 5/5",
+            "AC2 greps => pass",
+            "pytest llama-swap => 25F all pre-existing/designed",
+            "helm lint/template radiance/litellm/llama-swap => pass"
+          ],
           "deviations": "17 further comment-only radiance values rewrites + 2 mixed-case vLLM mentions beyond the chunk's anchor list (comment class, substance kept)",
           "friction": "none new",
-          "open_questions": "residue routing: radiance Chart.yaml/NOTES.txt comment class + stale skills exemplars → C07; test surfaces grading deleted artifacts → test session; monitoring vllm metric namespace is legitimate, stays"
+          "open_questions": "residue routing: radiance Chart.yaml/NOTES.txt comment class + stale skills exemplars \u2192 C07; test surfaces grading deleted artifacts \u2192 test session; monitoring vllm metric namespace is legitimate, stays"
         }
       ]
     },
@@ -139,15 +252,28 @@
       "last_verdict": "APPROVED",
       "dev_session": "ses_d65a0d5b6ffeiNkZ36gaVhRR2s",
       "review_session": "ses_d6582b2b1ffe8T1VCymG37lrj5",
-      "commits": ["9c3969131", "acd5136d7ba54d21490e2e2fbfbd4963a6950f1a"],
+      "commits": [
+        "9c3969131",
+        "acd5136d7ba54d21490e2e2fbfbd4963a6950f1a"
+      ],
       "handoffs": [
         {
           "status": "DONE",
           "chunk": "C04",
-          "files_changed": ["charts/llama-swap/values.yaml", "services/gpu/prod/values.yaml", "services/gpu-ai/prod/values.yaml", "charts/llama-swap/tests/evidence/ (17 git-rm'd)"],
-          "commands_run": ["helm lint/template llama-swap+radiance+litellm => pass", "gpu/gpu-ai subtree renders => 4 keep-list models, peers {}, strata intact", "pytest test_ad437_c04_catalog.py => 9/9", "AC1 greps => pass"],
+          "files_changed": [
+            "charts/llama-swap/values.yaml",
+            "services/gpu/prod/values.yaml",
+            "services/gpu-ai/prod/values.yaml",
+            "charts/llama-swap/tests/evidence/ (17 git-rm'd)"
+          ],
+          "commands_run": [
+            "helm lint/template llama-swap+radiance+litellm => pass",
+            "gpu/gpu-ai subtree renders => 4 keep-list models, peers {}, strata intact",
+            "pytest test_ad437_c04_catalog.py => 9/9",
+            "AC1 greps => pass"
+          ],
           "deviations": "gpu disabled echoes authored (chunk presumed them); 4 evidence fixtures adjudicated (off-parity stays, re-baseline is test leg); testlib/goldens routed (F5 deny)",
-          "friction": "F5-class drift again (C04 task 5 scoped test writes); test_c04_verification.py collection-errors a bare pytest run — retirement routed",
+          "friction": "F5-class drift again (C04 task 5 scoped test writes); test_c04_verification.py collection-errors a bare pytest run \u2014 retirement routed",
           "open_questions": "test-side repair round routed; C07 residue noted (chart filterPresets/macros dead data)"
         }
       ]
@@ -162,16 +288,27 @@
       "review_session": "ses_d655e792cffenTGtgricXJnA55",
       "dev_rounds": 1,
       "review_rounds": 1,
-      "last_verdict": "APPROVED (open: route-row rung-VALUE question → planner consult)",
-      "commits": ["dd9cf16bbe8e04ecd6d3d06e09faa2ac89308d58", "e581e9c9a", "8bd3b1dddea3030f8c3ec8ced87d88f628c68b23", "f6615c071"],
+      "last_verdict": "APPROVED (open: route-row rung-VALUE question \u2192 planner consult)",
+      "commits": [
+        "dd9cf16bbe8e04ecd6d3d06e09faa2ac89308d58",
+        "e581e9c9a",
+        "8bd3b1dddea3030f8c3ec8ced87d88f628c68b23",
+        "f6615c071"
+      ],
       "handoffs": [
         {
           "status": "DONE",
           "chunk": "C05",
-          "files_changed": ["charts/litellm/values.yaml"],
-          "commands_run": ["helm lint/template litellm => pass (0 sentinels)", "pytest test_ad437_c05_restructure.py => 9/10 (golden leg routed)", "AC2/3/4/5 parse+greps => pass"],
+          "files_changed": [
+            "charts/litellm/values.yaml"
+          ],
+          "commands_run": [
+            "helm lint/template litellm => pass (0 sentinels)",
+            "pytest test_ad437_c05_restructure.py => 9/10 (golden leg routed)",
+            "AC2/3/4/5 parse+greps => pass"
+          ],
           "deviations": "fallbacks flat-scalar-map convergence; dated-history literals paraphrased (AC2 grep-zero law); row ids vision + muse-glimmer-30b-i8; mi anchors travel with legs",
-          "friction": "F5-class drift #3 (golden regen + 5 tests + census scoped to dev, deny-blocked) — routed to test session",
+          "friction": "F5-class drift #3 (golden regen + 5 tests + census scoped to dev, deny-blocked) \u2014 routed to test session",
           "open_questions": "census rung-consistency supersession (chunk directive is law); frozen-surface report unchanged from C01"
         }
       ]
@@ -187,17 +324,32 @@
       "dev_rounds": 1,
       "review_rounds": 1,
       "last_verdict": "APPROVED (covers C05 rung-fix round too)",
-      "commits": ["a9b7302ea", "f6615c071", "8bd3b1dddea3030f8c3ec8ced87d88f628c68b23", "eaba096dd"],
+      "commits": [
+        "a9b7302ea",
+        "f6615c071",
+        "8bd3b1dddea3030f8c3ec8ced87d88f628c68b23",
+        "eaba096dd"
+      ],
       "review_session": "ses_d654ad773ffedvJDXWVtPQEPT0",
       "handoffs": [
         {
           "status": "DONE",
           "chunk": "C06",
-          "files_changed": ["services/gpu/prod/values.yaml", "charts/litellm/values.yaml"],
-          "commands_run": ["yaml parse x2 => pass", "helm lint/template radiance+litellm => pass", "pytest test_ad437_c06_glimmer.py => 11/12 (AC1 allow-list leg → test session)", "radiance suite delta = exactly the 11 glimmer greens", "AC greps => pass", "HF tree API grounding => pass (oids recorded)"],
-          "deviations": "lfsShas shipped placeholder-per-contract with grounded oids recorded (IQ4R ab4b0d5d…, IQ8R 1dcb04ba…); testlib glimmer constants routed (F5 #5)",
-          "friction": "F5 #5; AC1 allow-list excludes C05's own test surfaces — one-line extension, test session",
-          "open_questions": "test convergence round: AC1 allow-list, LANE_ROW_COUNT 5→7 + golden, testlib glimmer constants"
+          "files_changed": [
+            "services/gpu/prod/values.yaml",
+            "charts/litellm/values.yaml"
+          ],
+          "commands_run": [
+            "yaml parse x2 => pass",
+            "helm lint/template radiance+litellm => pass",
+            "pytest test_ad437_c06_glimmer.py => 11/12 (AC1 allow-list leg \u2192 test session)",
+            "radiance suite delta = exactly the 11 glimmer greens",
+            "AC greps => pass",
+            "HF tree API grounding => pass (oids recorded)"
+          ],
+          "deviations": "lfsShas shipped placeholder-per-contract with grounded oids recorded (IQ4R ab4b0d5d\u2026, IQ8R 1dcb04ba\u2026); testlib glimmer constants routed (F5 #5)",
+          "friction": "F5 #5; AC1 allow-list excludes C05's own test surfaces \u2014 one-line extension, test session",
+          "open_questions": "test convergence round: AC1 allow-list, LANE_ROW_COUNT 5\u21927 + golden, testlib glimmer constants"
         }
       ]
     },
@@ -211,7 +363,16 @@
       ],
       "dev_session": "ses_d6544afd7ffeFD59p1czKLi1OC",
       "dev_rounds": 1,
-      "commits": ["ae39cef1ee34821c95b52507d7b2f7453cb53ae9", "d06f4dc98542dd7b06c2235e7cb55b8bc1906040", "fe7a6efce37a2267e799be2a035943b1e6c0bdf3", "cc0caefa198e2936112d8ef5fa1de320718ffe1f", "2c43a3f683d33fcd7855dde263c4a67fe03e3566", "d78d7a1899e434dc728171c9778a3379ba3bcb41", "d939cccfeb53202088865c9896e02792f9aca669", "1faca67939486389000fe063411fee80df182f0a"],
+      "commits": [
+        "ae39cef1ee34821c95b52507d7b2f7453cb53ae9",
+        "d06f4dc98542dd7b06c2235e7cb55b8bc1906040",
+        "fe7a6efce37a2267e799be2a035943b1e6c0bdf3",
+        "cc0caefa198e2936112d8ef5fa1de320718ffe1f",
+        "2c43a3f683d33fcd7855dde263c4a67fe03e3566",
+        "d78d7a1899e434dc728171c9778a3379ba3bcb41",
+        "d939cccfeb53202088865c9896e02792f9aca669",
+        "1faca67939486389000fe063411fee80df182f0a"
+      ],
       "review_session": "ses_d6501528fffe2ygMc4c2yu6jcx",
       "review_rounds": 2,
       "last_verdict": "APPROVED (round 2; round 1 CHANGES_REQUESTED resolved by d78d7a189)",
@@ -219,13 +380,179 @@
         {
           "status": "DONE",
           "chunk": "C07",
-          "files_changed": [".opencode/opencode.jsonc", ".rulesync/rules/overview.md", ".rulesync/skills/pipeline-models/SKILL.md", "AGENTS.md (generated)", "charts/immich-analyze/values.yaml", "charts/llama-swap/values.yaml", "charts/minuspod/values.yaml", "charts/radiance/Chart.yaml", "charts/radiance/templates/NOTES.txt", "skills/helm-chart-creation/SKILL.md"],
-          "commands_run": ["catalog AC1 greps => pass", "gpu-llama == 4 keep-list => pass", "ad-437-consumers.sh AC1/2 pass, AC3 read-shape bug (test-side)", "litellm 11F (compat+parity cleared; era staleness rest)", "radiance 16F (gated cleared; era pins rest)", "surface.sh c2 PASS", "rulesync generate+check => pass", "helm lint/template x5 => pass", "aislop ci --changes => 0/0"],
+          "files_changed": [
+            ".opencode/opencode.jsonc",
+            ".rulesync/rules/overview.md",
+            ".rulesync/skills/pipeline-models/SKILL.md",
+            "AGENTS.md (generated)",
+            "charts/immich-analyze/values.yaml",
+            "charts/llama-swap/values.yaml",
+            "charts/minuspod/values.yaml",
+            "charts/radiance/Chart.yaml",
+            "charts/radiance/templates/NOTES.txt",
+            "skills/helm-chart-creation/SKILL.md"
+          ],
+          "commands_run": [
+            "catalog AC1 greps => pass",
+            "gpu-llama == 4 keep-list => pass",
+            "ad-437-consumers.sh AC1/2 pass, AC3 read-shape bug (test-side)",
+            "litellm 11F (compat+parity cleared; era staleness rest)",
+            "radiance 16F (gated cleared; era pins rest)",
+            "surface.sh c2 PASS",
+            "rulesync generate+check => pass",
+            "helm lint/template x5 => pass",
+            "aislop ci --changes => 0/0"
+          ],
           "deviations": "route rows' limit.context cells converged (c2 requires); doctrine source converged beyond named lines; llama-swap SKILL.md had no vllm exemplar; Chart.yaml:1 residue reported",
-          "friction": "F5 #6 (tests/** pin classes assigned to C07 dev, deny-blocked — test round routed)",
+          "friction": "F5 #6 (tests/** pin classes assigned to C07 dev, deny-blocked \u2014 test round routed)",
           "open_questions": "final test convergence round running; owner-gated frozen report stands"
         }
       ]
+    },
+    "C08": {
+      "status": "done",
+      "wave": 5,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d645202f6ffe53T150PCz5PUJv",
+      "review_session": "ses_d64496f9fffekcQf9y1I5X19PO",
+      "commits": ["bbd16bf27"],
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C08",
+          "files_changed": ["charts/radiance/values.yaml (FORM only)"],
+          "commands_run": ["test_ad437_c08_fetch_quoting.py => 6/6", "radiance suite => 11F era-baseline, 0 new reds", "7-lane render: sh -n + bash -n all clean, working lanes diff = quote bytes only", "helm lint/template => pass", "aislop => 0/0"],
+          "deviations": "why-comment above block scalar (outside rendered bytes) pinning the quoting invariant",
+          "friction": "none",
+          "open_questions": "C13: stale 'designed-red today' test header narration (reviewer nit)"
+        }
+      ]
+    },
+    "C09": {
+      "status": "done",
+      "wave": 5,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d64496f9cffe40ekIgM9zHEQwT",
+      "review_session": "ses_d643ca9baffe3456uCLFiVGiTu",
+      "commits": ["a6f43c63b0a8b6e417ed0215ef9a9712e26c66d9"],
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C09",
+          "files_changed": ["charts/litellm/values.yaml", ".opencode/opencode.jsonc"],
+          "commands_run": ["test_ad437_c09_rung_revert.py => 8/8", "77 route refs *mi-fast-1m / 0 smart refs", "rendered census: 77×1048576, 524288=3 lanes, fb=3", "jsonc 36 twins flipped, trios untouched", "helm lint/template pass", "litellm-catalog surface 9 ok", "aislop 100/0"],
+          "deviations": "none; two stale-comment sites reported for C12/C13 (SKILL.md :181/:185 39-entry narration; jsonc:270 ctx narration)",
+          "friction": "honest baseline via in-place HEAD restore; coord bookkeeping commit mid-chunk — path-scoped add kept commit clean",
+          "open_questions": "none — 5 new reds C13-declared"
+        }
+      ]
+    },
+    "C10": {
+      "status": "done",
+      "wave": 6,
+      "depends_on": [
+        "C09"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d642d9c4dffeiS9vICUhedWO4L",
+      "review_session": "ses_d6415078effeXEnuNJD2QKg9FX",
+      "commits": ["9f19af11a55d9cd890ff1f884e85b8482e5e40ef"],
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C10",
+          "files_changed": ["charts/litellm/values.yaml (checksum/config anchor idiom, values-only)"],
+          "commands_run": ["rendered checksum/config 64-hex, sensitivity proven, CM bytes identical", "route census 77/alias 4/fallback 3 held", "pytest 9F all parent-set (0 C10-caused)", "P1 cluster probe => B-STALE-BOOT CONFIRMED", "aislop 0/0"],
+          "deviations": "no Chart.yaml hand-bump (CI lane stamps); alias surface no-op per R1 row C",
+          "friction": "session API 401 (model read not-read per law); compaction phantom git claims re-grounded",
+          "open_questions": "owner legs: rollout restart gpu-litellm (the merged checksum rolls it once at first apply), P2/P3/P5 probes (/tmp/opencode/ad437-c10-owner-probes.md), rev 39/gen 42 stall; stale D2 reloader comment → C13 docs leg"
+        }
+      ]
+    },
+    "C11": {
+      "status": "done",
+      "wave": 6,
+      "depends_on": [
+        "C09"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d642d9c4affe9JxtuaUnZBHkiS",
+      "review_session": "ses_d6428c65effeX7zvg6OjDaQmqk",
+      "commits": ["9b18ea5d4f034acd55faf37ecec85519eef4480e"],
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C11",
+          "files_changed": [".opencode/opencode.jsonc"],
+          "commands_run": ["test_ad437_c11_owner_floor.py => 4/4", "census 93=77+12+4, whole-file 97, twins 1048576", "byte-identical vs owner working file (review re-proved)", "aislop 100/0"],
+          "deviations": "none; row-4 compound resolves nothing, kept verbatim per floor ruling",
+          "friction": "pipeline-models surface M3 aborts on the ruled embedding dual-registration (D-P47) before M8 — C13 re-freeze territory",
+          "open_questions": "none"
+        }
+      ]
+    },
+    "C12": {
+      "status": "done",
+      "wave": 7,
+      "depends_on": [
+        "C09",
+        "C10"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (R5 checker defect confirmed -> C13 validation_at_fault leg)",
+      "dev_session": "ses_d6414afa9ffeyMKHxmuzy28UID",
+      "review_session": "ses_d63f9a911ffeupTDZAswMre1tk",
+      "commits": ["96eed3bf6"],
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C12",
+          "files_changed": [".rulesync/skills/pipeline-models/SKILL.md", ".opencode/skills/pipeline-models/SKILL.md (twin)"],
+          "commands_run": ["rulesync generate --check @commit => pass", "rework-model-map R1-R4/R6/R7 pass, R5 fail = proven checker defect", "surface.sh M1/M2/M4-M7/M10-M15 pass, M3/M8/M9 pre-existing", "cf178-model-routes 12 ok", "aislop 0/0"],
+          "deviations": "map readings for unnamed roles are dev adjudications (dep-mgr/coord/board/fuser/reconcile) — owner sanity pass; alias-intro rewording to dodge the cf178 first-mention reader",
+          "friction": "none new",
+          "open_questions": "C13 list: R5 :131 repair, cf179 c3 per-row raw-ids re-pin, M3/M8/M9 era ledger + 97-census + D-P47 embedding exception, trio-parity legs, golden/census arms from C09, optional G7"
+        }
+      ]
+    },
+    "C13": {
+      "status": "done",
+      "wave": 8,
+      "depends_on": [
+        "C08",
+        "C09",
+        "C10",
+        "C11",
+        "C12"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 0,
+      "last_verdict": "APPROVED (review round 1; detached-worktree method)",
+      "commits": ["31a1543709e0b6e3020385c985709b98a7f616d7", "09c897c79f2942faecf419239b6589d31d87988b"],
+      "review_session": "ses_d63b90f48ffeSqNtX0RduBybTu",
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C13",
+          "files_changed": ["charts/litellm/tests/{golden/config.yaml, test_fallback_chain.py, test_alias_surface.py, test_ad437_c09_rung_revert.py, test_ad437_c11_owner_floor.py}", "charts/radiance/tests/{test_ad437_c08_fetch_quoting.py, test_catalog_family.py, test_rope_channel.py}", "charts/llama-swap/tests/test_catalog_contract.py", "tests/{pipeline-models/surface.sh, pipeline-models/rework-model-map.sh, litellm-catalog/surface.sh, cf179-router-doctrine/surface.sh, cf194/c06-model-kickoff.sh}", "test_results.json rework_round"],
+          "commands_run": ["litellm 4F/98P declared", "radiance 11F/271P declared eras", "llama-swap 2F/406P (c15 CLEARED)", "pipeline-models M1-M15 pass (M6 live-red = FOREIGN agent-board edit only, clean at commit)", "rework-model-map R1-R7 all pass (R5 repaired)", "litellm-catalog 9 ok", "cf179 5 ok", "cf194 14 checks", "aislop 0/0", "commit 31a154370"],
+          "deviations": "n1/c15/floor-reading re-pins beyond the literal list (blanket ruling a); rulesync validated in detached copy to dodge the foreign edit",
+          "friction": "M6 foreign-edit class; provider-loops t14 scope-belt + kickoff-branch m4 pre-existing (report)",
+          "open_questions": "two stale-comment legs closed by the follow-up micro commit; owner should regenerate the agent-board twin for its uncommitted webfetch edit"
+        }
+      ],
+      "owner": "test session (sole writer of charts/**/tests/** + tests/**)"
     }
   },
   "blocked": [],

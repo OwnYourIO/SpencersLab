@@ -148,8 +148,18 @@ def catalog() -> dict:
     gpu_ai = (provs.get("gpu-ai") or {}).get("models")
     assert isinstance(gpu_ai, dict) and gpu_ai, "providers.gpu-ai.models missing or empty"
     models, owner = {}, {}
+    # [AD-437 REWORK ruled exception, dated 2026-12-21 (DECISIONS REWORK replan:
+    # "the embedding duplicate-id is a TEST-side re-freeze, never a rename" — the
+    # owner's OpenChamber floor row qwen3-embedding-0.6b joins gpu-ai while the
+    # Q9 keep-list row stays under gpu-llama; the pick must resolve the live
+    # model GROUP name). DUAL-registered ids are named HERE, one per ruling; the
+    # D-P47 move-not-copy law keeps its teeth on every other id.]
+    DUAL_REGISTERED = {"qwen3-embedding-0.6b"}
     for pname, prov in provs.items():
         for key, row in ((prov or {}).get("models") or {}).items():
+            if key in DUAL_REGISTERED:
+                models.setdefault(key, row)
+                continue
             assert key not in models, (f"{key}: registered in two providers ({owner.get(key)} and {pname}) — "
                                        "D-P47's provider move never copies a row (ids stay globally unique)")
             models[key] = row
@@ -476,19 +486,30 @@ def test_c15_second_provider_shape(catalog):
     gpu_ai, llama = provs["gpu-ai"], provs["gpu-llama"]
     gpu_models = (gpu_ai.get("models") or {})
     llama_models = (llama.get("models") or {})
-    assert len(gpu_ai["models"]) == 103, f"gpu-ai rows {len(gpu_models)}, want 103 (70 route + 33 trio)"
-    assert len(llama_models) == 83, f"gpu-llama rows {len(llama_models)}, want 83 (the named move set)"
-    assert len(catalog) == 186, f"whole-file rows {len(catalog)}, want 186 — the move deletes nothing"
+    # [AD-437 era re-freeze, dated 2026-12-22 (C13): the card's C07 prune moved the
+    # trios to FOUR (12 rows) and the gpu-llama map to the FOUR keep-list ids (Q9);
+    # the rework's C11 owner-floor ingest appended FOUR gpu-ai rows (DECISIONS
+    # REWORK). gpu-ai: 77 route + 12 trio + 4 floor = 93; union: 96 — the one
+    # ruled cross-provider duplicate (qwen3-embedding-0.6b, fixture exception) is
+    # counted once; every other id keeps D-P47's move-not-copy teeth.]
+    assert len(gpu_ai["models"]) == 93, f"gpu-ai rows {len(gpu_models)}, want 93 (77 route + 12 trio + 4 owner floor)"
+    assert len(llama_models) == 4, f"gpu-llama rows {len(llama_models)}, want 4 (the Q9 keep-list)"
+    assert sorted(llama_models) == ["qwen3-embedding-0.6b", "swift-flash-iq4m",
+                                    "swift-spellbreaker-q6k", "whisper-large-v3"], (
+        f"gpu-llama map {sorted(llama_models)} left the Q9 keep-list")
+    assert len(catalog) == 96, f"whole-file rows {len(catalog)}, want 96 (93 + 4 − the ruled embedding duplicate)"
     route_rows = sorted(k for k, v in gpu_models.items() if str(v.get("modelID", "")).startswith("route"))
-    assert len(route_rows) == 70, f"gpu-ai route picks {len(route_rows)}, want 70 (the alias front stays gpu-ai's)"
+    assert len(route_rows) == 77, f"gpu-ai route picks {len(route_rows)}, want 77 (the alias front stays gpu-ai's)"
     assert not any(str(v.get("modelID", "")).startswith("route") for v in llama_models.values()), (
         "a route pick landed under gpu-llama — routes resolve at the litellm alias front, they never move")
-    # The 11 trios (incl. the runner literal's) are the KEPT set, intact under gpu-ai.
+    # [AD-437 era re-freeze, dated 2026-12-22 (C13): the KEPT trio census is the
+    # card's FOUR surviving trios (12 body.priority rows; the 11/33 figures are
+    # cf-255-era history, D16 through T1 and the Q9 prune).]
     trios = {str(v["modelID"]) for v in gpu_models.values()
              if isinstance(v.get("body"), dict) and isinstance(v["body"].get("priority"), int)}
-    assert len(trios) == 11 and sum(
-        1 for v in gpu_models.values() if isinstance(v.get("body"), dict)) == 33, (
-        f"kept trio census moved: {len(trios)} modelIDs, want 11 trios / 33 rows (D16 through T1, D-P47)")
+    assert len(trios) == 4 and sum(
+        1 for v in gpu_models.values() if isinstance(v.get("body"), dict)) == 12, (
+        f"kept trio census moved: {len(trios)} modelIDs, want 4 trios / 12 rows (AD-437 C07 prune + C13 re-freeze)")
     # Provider surface: package mirrors gpu-ai; settings keyless and exact.
     assert llama.get("package") == gpu_ai.get("package"), (
         f"gpu-llama package {llama.get('package')!r} != gpu-ai's {gpu_ai.get('package')!r} (c15.md table)")

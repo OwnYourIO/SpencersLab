@@ -65,7 +65,12 @@ NEW_TRIOS = {
 
 
 def _family(catalog: dict) -> dict:
-    return {k: v for k, v in catalog.items() if "radiance" in k}
+    # [AD-437 C13 re-pin: the owner-floor compound row
+    # `radiance-long-context/qwen3.8-…-long-context` (DECISIONS REWORK, C11
+    # verbatim ingest) is a pick-surface row, NOT a family trio row — the
+    # slashed retired-llama-swap group form reads nothing on the trio law. The
+    # family census excludes it by shape, never by a growing id list.]
+    return {k: v for k, v in catalog.items() if "radiance" in k and "/" not in k}
 
 
 def _routed(catalog: dict) -> bool:

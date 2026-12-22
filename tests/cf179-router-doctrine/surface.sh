@@ -121,7 +121,7 @@ if want c2; then
   ok "c2[AC4-2]: the llama-swap-era loud-502 sentences stand verbatim in source and mirror (the amendment is scoped, not a replacement)"
 fi
 
-# --- c3: alias table still resolves to raw served ids + provision note (AC5) --------
+# --- c3: alias table route-centric + provision note (AC5, AD-437 REWORK re-pin) ----
 if want c3; then
   cat >"$WORK/c3check.py" <<'PY'
 import sys, re
@@ -141,10 +141,20 @@ if missing:
 flipped = [r for r, rest in rows.items() if re.search(r"gpu-ai/route:", rest)]
 if flipped:
     errs.append(f"alias rows resolving to a route: id ({flipped}) — the flip is the TRANSITION card's (T1), live targets stay raw served ids this run")
-served = [r for r, rest in rows.items() if re.search(r"gpu-ai/(?!route:)[A-Za-z0-9._-]+", rest)]
-if len(served) < len(rows):
-    errs.append(f"{len(rows) - len(served)} of {len(rows)} alias rows resolve to nothing but a route: id "
-                f"or an empty target — raw served ids live on both sides of T1 ({sorted(rows)[:4]})")
+# [AD-437 REWORK ruling 44 (DECISIONS REWORK, C12 redo): the per-row raw-served-id
+# census is RETIRED — the table's headline fact is route: callability, and the raw
+# spelling survives ONLY in the two backend-read pins (route:plan/route:code, the
+# M1 cells). The leg inverts: those two cells must carry a raw gpu-ai id, and a
+# route: row OUTSIDE them carrying one is the rejected resolves-to spelling.]
+pinned = {planning_key, "route:code"}
+raw_rows = {r for r, rest in rows.items() if re.search(r"gpu-ai/(?!route:)[A-Za-z0-9._-]+", rest)}
+if not pinned <= raw_rows:
+    errs.append(f"the backend-read pins lost their raw served ids: {sorted(pinned - raw_rows)} — M1 reads "
+                "gpu-ai/<served-id> from the plan/code cells; the two literal cells survive the redo")
+strays = sorted(raw_rows - pinned)
+if strays:
+    errs.append(f"rows outside the pinned cells still name raw gpu-ai ids: {strays[:4]}… ({len(strays)}) — "
+                "route-centric doctrine: callability is the headline, the raw spelling is the two pins only")
 note = "\n".join(lines)
 if not (re.search(r"route:\*", note) and re.search(r"provision", note, re.I)):
     errs.append("no 'catalog now provisions route:* alias rows' dated note beside the table (C05 AC5) — the inertness window is the ordering hazard the prose must state")
@@ -176,9 +186,13 @@ PY
 import re, sys
 src, dst = sys.argv[1:3]
 text = open(src, encoding="utf8").read()
-m = re.search(r"(?m)^\|\s*`route:[a-z0-9-]+`\s*\|\s*`gpu-ai/(?P<id>[A-Za-z0-9._-]+)`", text)
+# [AD-437 REWORK re-pin: the route-centric redo moved the raw id INSIDE the
+# pinned cells' prose (the cell no longer LEADS with it), so the plant matches a
+# route: row containing `gpu-ai/<raw id>` anywhere on the line and flips that id.
+# The victim stays read from the table — no id literal anchors it.]
+m = re.search(r"(?m)^\|\s*`route:[a-z0-9-]+`[^\n]*?`gpu-ai/(?P<id>[A-Za-z0-9._-]+)`", text)
 if m is None or m.group("id").startswith("route:"):
-    print("c3 teeth: no live alias row names a raw gpu-ai/ id to flip")
+    print("c3 teeth: no pinned alias row names a raw gpu-ai/ id to flip")
     sys.exit(3)
 open(dst, "w").write(text[:m.start("id")] + "route:planning" + text[m.end("id"):])
 PY
@@ -194,7 +208,7 @@ PY
   else
     fail "c3 teeth harness: could not build a flipped-row plant (alias table shape moved — re-anchor via the test session)"
   fi
-  ok "c3[AC5, era re-pinned cf-205 C11/D-P34]: all alias rows still resolve to raw served ids, the provisioned route:* note names the transition, and the D17 runner law stands — on the live row pre-C11, on its dated retirement row (transition law + route:coord recommendation) after"
+  ok "c3[AC5, era re-pinned AD-437 REWORK ruling 44]: the alias table is route-centric — the two backend-read pins (route:plan/route:code) keep the raw gpu-ai ids, no other row names one, the flipped-row plant still reddens (that flip is T1's), the provisioned route:* note names the transition, and the D17 runner law stands — on the live row pre-C11, on its dated retirement row (transition law + route:coord recommendation) after"
 fi
 
 # --- c4: loop-file scheduler state immutable (AC3, D17; C10-repin scope) ----------

@@ -689,7 +689,11 @@ function gpuModels(o) {
   for (const pname of Object.keys(provs)) {
     const mm = (provs[pname] || {}).models || {};
     for (const k of Object.keys(mm)) {
-      if (merged[k]) throw new Error(`${k}: registered in two providers — D-P47 makes catalog ids globally unique`);
+      if (merged[k] && k !== "qwen3-embedding-0.6b") throw new Error(`${k}: registered in two providers — D-P47 makes catalog ids globally unique`);
+      // [AD-437 REWORK ruled exception, dated: the owner-floor embedding row
+      // registers under BOTH providers by ruling (DECISIONS REWORK replan, C11);
+      // the union keeps the first — presence checks are provider-agnostic here.]
+      if (merged[k]) { continue; }
       merged[k] = mm[k];
     }
   }
@@ -1475,26 +1479,37 @@ if (AD437_BASE_KEYS.filter(k => k.startsWith('route:')).length !== 77)
 if (AD437_BASE_KEYS.filter(k => !k.startsWith('route:')).length !== 12)
   errs.push(`AD-437 era ledger: the gpu-ai raw base counts ${AD437_BASE_KEYS.filter(k => !k.startsWith('route:')).length}, want 12 (the four surviving trios)`);
 // D-P47 whole-file law: the flip MOVES rows, it deletes none — every provider's
-// keys unioned must keep the census with globally unique ids. [AD-437 re-pin,
-// dated: the census reads 93 post-card — gpu-ai 89 (77 route + 12 trio) +
-// gpu-llama 4 (the keep-list, owner card Q9); the 193 = 110 + 83 figure is
-// cf-259-era dated history.]
-const AD437_WHOLE_FILE_TOTAL = 93;
+// keys unioned must keep the census with globally unique ids. [AD-437 REWORK
+// step, dated 2026-12-21 (DECISIONS REWORK replan, C11): the owner's
+// OpenChamber floor adds FOUR gpu-ai rows (two lane names, the embedding GROUP
+// pick, the retired compound form) — the whole-file census moves 93→97 and the
+// D-P47 uniqueness law gains its ONE ruled exception, the embedding's
+// cross-provider duplicate (the floor wins the era; the id must stay keyed to
+// the live model GROUP name). The exception is NAMED per ruling; a second
+// duplicate still refuses — the teeth below keep the law non-vacuous.]
+const AD437_OWNER_FLOOR = [
+    "lane:flash-tp1-524k", "lane:swift-tp2-1m", "qwen3-embedding-0.6b",
+    "radiance-long-context/qwen3.8-flash-next-radiance-long-context"];
+const AD437_DUAL_REGISTERED = new Set(["qwen3-embedding-0.6b"]);
+const AD437_WHOLE_FILE_TOTAL = 97;
 const c15Union = new Set();
-let c15Dupes = 0;
+const dupeIds = [];
 for (const pname of Object.keys(provs)) {
   for (const k of Object.keys((provs[pname] || {}).models || {})) {
-    if (c15Union.has(k)) c15Dupes++;
+    if (c15Union.has(k)) dupeIds.push(k);
     c15Union.add(k);
   }
 }
-if (c15Dupes) errs.push(`catalog ids not globally unique: ${c15Dupes} duplicate(s) — D-P47's move never copies`);
-if (c15Union.size !== AD437_WHOLE_FILE_TOTAL)
-  errs.push(`whole-file catalog rows ${c15Union.size}, want ${AD437_WHOLE_FILE_TOTAL} (gpu-ai 89 + gpu-llama 4, AD-437 era; nothing leaves the file)`);
+const strayDupes = dupeIds.filter(k => !AD437_DUAL_REGISTERED.has(k));
+if (strayDupes.length) errs.push(`catalog ids not globally unique: ${strayDupes} — D-P47's move never copies (the AD-437 owner-floor exception names ONLY qwen3-embedding-0.6b)`);
+if (dupeIds.filter(k => AD437_DUAL_REGISTERED.has(k)).length > 1)
+  errs.push('the ruled embedding duplicate registered more than once over — the exception admits exactly the gpu-ai/gpu-llama pair');
+if (c15Union.size !== AD437_WHOLE_FILE_TOTAL - 1)
+  errs.push(`whole-file catalog rows ${c15Union.size}, want ${AD437_WHOLE_FILE_TOTAL - 1} (97 raw − the one ruled duplicate; gpu-ai 93 + gpu-llama 4, AD-437 REWORK era; nothing leaves the file)`);
 const liveKeys = Object.keys(models).sort();
 const added = liveKeys.filter(k => !AD437_BASE_KEYS.includes(k));
 const removed = AD437_BASE_KEYS.filter(k => !liveKeys.includes(k));
-const wantAdded = [].sort();
+const wantAdded = AD437_OWNER_FLOOR.slice().sort();
 const wantRemoved = [].sort();
 const deltaOk = (add, rem) =>
   JSON.stringify(add) === JSON.stringify(wantAdded) && JSON.stringify(rem) === JSON.stringify(wantRemoved);
@@ -1519,7 +1534,7 @@ if (CF205_C10_BASE_KEYS.filter(k => k.startsWith('route:')).length !== 70)
 // drift. Set-compared order-free.]
 const sortedJson = (xs) => JSON.stringify(xs.slice().sort());
 if (JSON.stringify(added) !== JSON.stringify(wantAdded))
-  errs.push(`live gpu-ai catalog rows added vs the AD-437 re-frozen base are ${JSON.stringify(added)}, want NONE (the base carries the owner's 77 route picks and the 12 surviving trio rows; the frozen delta bars a foreign row as firmly as it bars a survivor)`);
+  errs.push(`live gpu-ai catalog rows added vs the AD-437 re-frozen base are ${JSON.stringify(added)}, want EXACTLY the four owner floor rows ${JSON.stringify(wantAdded)} (the base carries the owner's 77 route picks and the 12 surviving trio rows; the C11 floor ingest is the era's only admitted addition)`);
 if (JSON.stringify(removed) !== JSON.stringify(wantRemoved))
   errs.push(`live gpu-ai catalog rows removed vs the AD-437 re-frozen base are ${JSON.stringify(removed)}, want NONE (the named departures landed with the card; a row gone OUTSIDE them is drift)`);
 // Teeth (M9-A2's philosophy carried onto the freeze): the planted seventh row
@@ -1541,7 +1556,7 @@ if (deltaOk(added.concat(['qwen3.8-27b-q4']).sort(), removed))
 if (errs.length) { console.log(errs.join('; ')); process.exit(1); }
 JS
   node "$TMP/rad-catalog.js" "$CAT" \
-    || fail "M8: the radiance catalog contract is violated (FOUR trios under one ladder after AD-437: flash-tp1 7/3/2 + flash-tp2 3/0/0 + swift-tp1 1/0/0 + swift-tp2 1/0/0 (the Swift pair mirrors urgent 1 by the dated mirror precedent) — shared modelIDs per trio, higher-wins un-inverted, ctx 262144/524288/1048576/1048576 per row, the served scalars riding the lane env (M8-B), input [text,image], tools true; frozen delta vs the AD-437 re-frozen base (named 27+3 trio departures + 6 arrivals, whole-file 93 census) (added == NONE, an extra row refuses) — AD-437 C07 convergence + M8 header)"
+    || fail "M8: the radiance catalog contract is violated (FOUR trios under one ladder after AD-437: flash-tp1 7/3/2 + flash-tp2 3/0/0 + swift-tp1 1/0/0 + swift-tp2 1/0/0 (the Swift pair mirrors urgent 1 by the dated mirror precedent) — shared modelIDs per trio, higher-wins un-inverted, ctx 262144/524288/1048576/1048576 per row, the served scalars riding the lane env (M8-B), input [text,image], tools true; frozen delta vs the AD-437 rework base (named 27+3 trio departures + 6 arrivals, then the C11 owner-floor step: added == the four floor rows, whole-file 97 with the one ruled embedding duplicate) — AD-437 C07 convergence + the rework C13 re-freeze + M8 header)"
   # M8-B: the ctx axis, both ends + the documented divergence. The cf-143 leg
   # asserted catalog ctx == the shipped maxModelLen; the owner's 2026-11-22
   # catalog edit (b3d7fada8, D27) makes the two figures deliberately different,
@@ -2172,10 +2187,10 @@ PY
     n=$(printf '%s\n' "$touched" | grep -c . || true)
     [ "$n" -eq 0 ] || [ "$n" -eq 6 ] \
       || fail "M8[cf-radiance C02 AC4]: the range vs $CF143_BASE_SHA moves $n of the 6 runner-literal carriers: $touched — the pairing law moves all six in one commit or none"
-    ok "M8: radiance TWO-trio HOLD (fn 9/5/1 + q27 8/4/0 under un-inverted higher-wins, shared modelIDs, the owner's 262144 ctx figure with the served 200000 scalar reconciled in prose (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure), [text,image] + tools) + serving cross-check (peers.radiance ABSENT and the honest id on exactly one hop at its own evidence floor 0 per cf-178 owner ruling D35; peers.radiance-q27 == its evidence floor 4) + re-frozen delta + strata DEMOTION shape (PM alternate kept, kickoff/boards barred, lane kept served) + negative peer-id bars + re-pinned class/favorited tables on source AND mirror + chart polarity comment + the runner-literal pairing leg, range-pairing checked vs $CF143_BASE_SHA"
+    ok "M8: radiance FOUR-trio HOLD (AD-437 re-freeze: flash-tp1 7/3/2 + flash-tp2 3/0/0 + the Swift PAIR 1/0/0 mirroring urgent 1, shared modelIDs per trio, higher-wins un-inverted, ctx 262144/524288/1048576/1048576 per row, the served scalars riding the per-lane env, [text,image] + tools) + serving cross-check (all-peers-out NEGATIVE per AD-437 Q11: no hop advertises a catalog id on either cluster) + the AD-437 REWORK frozen delta (added == the four owner floor rows, whole-file 97 with the one ruled embedding duplicate) + strata DEMOTION shape (PM alternate kept, kickoff/boards barred, controller/data intact) + negative peer-id bars + re-pinned class/favorited tables on source AND mirror + chart polarity comment + the runner-literal pairing leg, range-pairing checked vs $CF143_BASE_SHA"
   else
     skip "M8: runner-literal range half not run — review sets CF143_BASE_SHA=<merge-base> and re-runs M8 (git diff check, chunks/C02.md Tests)"
-    ok "M8: radiance TWO-trio HOLD (fn 9/5/1 + q27 8/4/0 under un-inverted higher-wins, shared modelIDs, the owner's 262144 ctx figure with the served 200000 scalar reconciled in prose (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure), [text,image] + tools) + serving cross-check (peers.radiance ABSENT and the honest id on exactly one hop at its own evidence floor 0 per cf-178 owner ruling D35; peers.radiance-q27 == its evidence floor 4) + re-frozen delta + strata DEMOTION shape (PM alternate kept, kickoff/boards barred, lane kept served) + negative peer-id bars + re-pinned class/favorited tables on source AND mirror + chart polarity comment + the runner-literal pairing leg with planted-drift teeth (range half skipped: CF143_BASE_SHA unset)"
+    ok "M8: radiance FOUR-trio HOLD (AD-437 re-freeze: flash-tp1 7/3/2 + flash-tp2 3/0/0 + the Swift PAIR 1/0/0 mirroring urgent 1, shared modelIDs per trio, higher-wins un-inverted, ctx 262144/524288/1048576/1048576 per row, the served scalars riding the per-lane env, [text,image] + tools) + serving cross-check (all-peers-out NEGATIVE per AD-437 Q11: no hop advertises a catalog id on either cluster) + the AD-437 REWORK frozen delta (added == the four owner floor rows, whole-file 97 with the one ruled embedding duplicate) + strata DEMOTION shape (PM alternate kept, kickoff/boards barred, controller/data intact) + negative peer-id bars + re-pinned class/favorited tables on source AND mirror + chart polarity comment + the runner-literal pairing leg with planted-drift teeth (range half skipped: CF143_BASE_SHA unset)"
   fi
 fi
 
@@ -2372,8 +2387,11 @@ const errs = [];
 // AC5 census. [AD-437 M9 re-freeze, dated: the family census reads the FOUR
 // surviving trios — 12 rows (33 → 12 with the card's drops; the frozen delta
 // below catches growth anywhere, the census catches a mix moving INSIDE the
-// family at constant total).]
-const famRows = Object.keys(models).filter(k => k.includes('radiance')).length;
+// family at constant total). [AD-437 REWORK C13 step, dated: the owner-floor
+// compound row (`radiance-long-context/…`, C11 verbatim per DECISIONS REWORK)
+// is a pick-surface entry, not a family trio row — the slashed form is excluded
+// by shape, the same law the radiance-suite readers carry.]]
+const famRows = Object.keys(models).filter(k => k.includes('radiance') && !k.includes('/')).length;
 if (famRows !== 12)
   errs.push(`radiance-family catalog rows: ${famRows}, want 12 — four trios: flash-TP1 + the ex-long-context TP2 + the Swift PAIR (AD-437 re-anchor)`);
 const rows = {};
@@ -2804,13 +2822,21 @@ assert AD437_REMOVED <= base, "AD-437 era ledger: a named removal is already abs
 base = (base - AD437_REMOVED) | AD437_ADDED
 assert len([k for k in base if not k.startswith("route:")]) == 12, \
     "AD-437 era ledger: the gpu-ai raw base must be the four surviving trios (12 rows)"
-want_added = set()
+# [AD-437 REWORK step, dated 2026-12-22 (C13, mirrors the M8-A2 re-freeze): the
+# C11 owner-floor ingest is the era's ONE admitted addition — the four rows the
+# owner re-added in the main checkout (DECISIONS REWORK: verbatim, the embedding
+# duplicate is ruled data, not drift). want_added names them; a fifth foreign row
+# still refuses the exact equality.]
+AD437R_OWNER_FLOOR = {"lane:flash-tp1-524k", "lane:swift-tp2-1m", "qwen3-embedding-0.6b",
+                      "radiance-long-context/qwen3.8-flash-next-radiance-long-context"}
+want_added = AD437R_OWNER_FLOOR
 want_removed = set()
 added = set(live) - base
 removed = base - set(live)
-assert added == want_added, (f"rows added vs the AD-437 re-frozen base: {sorted(added)[:6]}… — want NONE "
-                             "(the base carries the owner's 77 route picks and the 12 surviving trio rows; "
-                             "a survivor or a foreign row is a wave the test session did not author)")
+assert added == want_added, (f"rows added vs the AD-437 re-frozen base: {sorted(added)[:6]}… — want EXACTLY "
+                             "the four owner floor rows (the base carries the owner's 77 route picks and the "
+                             "12 surviving trio rows; a survivor, a foreign row, or a floor row renamed is a "
+                             "wave the test session did not author)")
 assert removed == want_removed, (
     "rows removed vs the AD-437 re-frozen base: "
     f"{sorted(removed)} — want NONE (the named departures landed with the card; a row gone "

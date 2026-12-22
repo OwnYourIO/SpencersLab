@@ -201,7 +201,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:coord-easy
 - litellm_params:
@@ -214,7 +214,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:coord
 - litellm_params:
@@ -238,7 +238,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:dev-easy
 - litellm_params:
@@ -270,7 +270,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:test-easy
 - litellm_params:
@@ -281,7 +281,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:test
 - litellm_params:
@@ -302,7 +302,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:review-full-easy
 - litellm_params:
@@ -334,7 +334,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:deploy-easy
 - litellm_params:
@@ -345,7 +345,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:deploy
 - litellm_params:
@@ -367,7 +367,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:debug-easy
 - litellm_params:
@@ -378,7 +378,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:debug
 - litellm_params:
@@ -402,7 +402,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:coord-interactive
 - litellm_params:
@@ -415,7 +415,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:coord-urgent
 - litellm_params:
@@ -428,7 +428,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:coord-low
 - litellm_params:
@@ -489,7 +489,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:test-interactive
 - litellm_params:
@@ -502,7 +502,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:test-urgent
 - litellm_params:
@@ -515,7 +515,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:test-high
 - litellm_params:
@@ -528,7 +528,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:test-low
 - litellm_params:
@@ -589,7 +589,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:deploy-interactive
 - litellm_params:
@@ -602,7 +602,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:deploy-urgent
 - litellm_params:
@@ -615,7 +615,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:deploy-high
 - litellm_params:
@@ -628,7 +628,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:deploy-low
 - litellm_params:
@@ -641,7 +641,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:debug-interactive
 - litellm_params:
@@ -654,7 +654,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:debug-urgent
 - litellm_params:
@@ -667,7 +667,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:debug-high
 - litellm_params:
@@ -680,7 +680,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:debug-low
 - litellm_params:
@@ -693,7 +693,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:coord-high
 - litellm_params:
@@ -767,7 +767,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:explore-easy
 - litellm_params:
@@ -841,7 +841,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:research-easy
 - litellm_params:
@@ -926,7 +926,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:plan-easy
 - litellm_params:
@@ -996,7 +996,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:code-easy
 - litellm_params:
@@ -1006,7 +1006,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:review-chunk
 - litellm_params:
@@ -1018,7 +1018,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:review-chunk-low
 - litellm_params:
@@ -1030,7 +1030,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:review-chunk-high
 - litellm_params:
@@ -1042,7 +1042,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:review-chunk-urgent
 - litellm_params:
@@ -1054,7 +1054,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:review-chunk-interactive
 - litellm_params:
@@ -1075,7 +1075,7 @@ model_list:
     stream_timeout: 7200
     timeout: 7200
   model_info:
-    max_input_tokens: 524288
+    max_input_tokens: 1048576
     supports_reasoning: true
   model_name: route:review-chunk-easy
 - litellm_params:
@@ -1114,42 +1114,6 @@ router_settings:
     lane:flash-tp1-524k: lane:swift-tp1-1m
     lane:flash-tp2-524k: lane:swift-tp1-1m
     lane:swift-flash-tp2-524k: lane:swift-tp1-1m
-    route:code-easy: lane:swift-tp1-1m
-    route:coord: lane:swift-tp1-1m
-    route:coord-easy: lane:swift-tp1-1m
-    route:coord-high: lane:swift-tp1-1m
-    route:coord-interactive: lane:swift-tp1-1m
-    route:coord-low: lane:swift-tp1-1m
-    route:coord-urgent: lane:swift-tp1-1m
-    route:debug: lane:swift-tp1-1m
-    route:debug-easy: lane:swift-tp1-1m
-    route:debug-high: lane:swift-tp1-1m
-    route:debug-interactive: lane:swift-tp1-1m
-    route:debug-low: lane:swift-tp1-1m
-    route:debug-urgent: lane:swift-tp1-1m
-    route:deploy: lane:swift-tp1-1m
-    route:deploy-easy: lane:swift-tp1-1m
-    route:deploy-high: lane:swift-tp1-1m
-    route:deploy-interactive: lane:swift-tp1-1m
-    route:deploy-low: lane:swift-tp1-1m
-    route:deploy-urgent: lane:swift-tp1-1m
-    route:dev-easy: lane:swift-tp1-1m
-    route:explore-easy: lane:swift-tp1-1m
-    route:plan-easy: lane:swift-tp1-1m
-    route:research-easy: lane:swift-tp1-1m
-    route:review-chunk: lane:swift-tp1-1m
-    route:review-chunk-easy: lane:swift-tp1-1m
-    route:review-chunk-high: lane:swift-tp1-1m
-    route:review-chunk-interactive: lane:swift-tp1-1m
-    route:review-chunk-low: lane:swift-tp1-1m
-    route:review-chunk-urgent: lane:swift-tp1-1m
-    route:review-full-easy: lane:swift-tp1-1m
-    route:test: lane:swift-tp1-1m
-    route:test-easy: lane:swift-tp1-1m
-    route:test-high: lane:swift-tp1-1m
-    route:test-interactive: lane:swift-tp1-1m
-    route:test-low: lane:swift-tp1-1m
-    route:test-urgent: lane:swift-tp1-1m
   cooldown_time: 15
   enable_health_check_routing: true
   enable_pre_call_checks: true

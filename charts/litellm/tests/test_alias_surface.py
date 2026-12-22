@@ -163,19 +163,37 @@ def check_rungs(cfg, rungs) -> list[str]:
     """AC3: every chat lane/alias declares model_info.max_input_tokens equal
     to its lane's rung; the rung source is the live catalog (limit.context)
     overlaid by the owner-ruled serve rungs (A.LANE_RUNG_RULINGS — cf-205 C12,
-    D-P39/D-P41 serve faces whose raw trios D-P43 rules to stay put)."""
+    D-P39/D-P41 serve faces whose raw trios D-P43 rules to stay put).
+    [AD-437 REWORK rung-revert, dated: the engine-rung law governs LANE rows
+    only. Route rows render the TOP rung (the alias-front client budget,
+    1048576 — DECISIONS-61: "Those should all remain 1m"), regardless of which
+    lane host they ride — the pre-revert shape graded route rows against their
+    backend engine's trio figure, which is the conversion the owner rejected.]"""
     errs = []
+    lane_rungs = [A.rung_of_group(cfg, str(e.get("model_name"))) for e in A.model_list(cfg)
+                  if A.is_lane_name(str(e.get("model_name", "")))
+                  and A.LANE_HOST_RE.match(str((e.get("litellm_params") or {}).get("api_base", "")))]
+    lane_rungs = [r for r in lane_rungs if r]
+    top_rung = max(lane_rungs) if lane_rungs else None
     for e in A.model_list(cfg):
         base = str((e.get("litellm_params") or {}).get("api_base", ""))
         name = str(e.get("model_name"))
         if not A.LANE_HOST_RE.match(base):
             continue  # passthrough groups sit outside the chat rungs (C02)
-        want = rungs.get(A.engine_id(e))
         got = (e.get("model_info") or {}).get("max_input_tokens")
-        if want is None:
-            errs.append(f"{name}: engine {A.engine_id(e)} not in the catalog trio table — rung source missing")
-        elif got != want:
-            errs.append(f"{name}: max_input_tokens {got} != catalog rung {want} for lane host {base}")
+        if A.is_lane_name(name):
+            want = rungs.get(A.engine_id(e))
+            if want is None:
+                errs.append(f"{name}: engine {A.engine_id(e)} not in the catalog trio table — rung source missing")
+            elif got != want:
+                errs.append(f"{name}: max_input_tokens {got} != catalog rung {want} for lane host {base}")
+            continue
+        if top_rung is None:
+            errs.append(f"{name}: no lane row rendered a rung — the top-rung derivation broke")
+        elif got != top_rung:
+            errs.append(f"{name}: max_input_tokens {got} != the derived top rung {top_rung} — route rows "
+                        "are entry-free AT the terminal rung after the AD-437 revert; an engine-trio "
+                        "rung left on a route row is the rejected-conversion shape")
     return errs
 
 
@@ -593,15 +611,23 @@ def test_ac3_context_rungs_match_catalog():
     errs = check_rungs(cfg, rungs)
     # Era-tolerant satisfiability proof (the C08-era sim pattern): over a copy with
     # the rung source applied, the whole checker must go green — the overlay is
-    # not an always-red. [AD-437 C07 convergence, dated (coord ruling: read the
-    # render): the sim fills EVERY row from the full rung map, not just the
-    # overlay — the vision row's missing rung is a DEV-side values gap (reported,
-    # never test-fixed), and the proof must stay satisfiable while it stands.]
+    # not an always-red. [AD-437 REWORK rung-revert, dated: the sim fills LANE rows
+    # from the engine rung map and every non-lane host row from the derived top
+    # rung — the same split law check_rungs grades; the vision row's rung is part
+    # of the top-rung class now, so the old dev-gap rider travels with the render.]
     good = copy.deepcopy(cfg)
     for e in A.model_list(good):
         ruled = rungs.get(A.engine_id(e))
-        if ruled is not None:
+        if ruled is not None and A.is_lane_name(str(e.get("model_name", ""))):
             e.setdefault("model_info", {})["max_input_tokens"] = ruled
+    top = max((r for r in ((e.get("model_info") or {}).get("max_input_tokens")
+                           for e in A.model_list(good) if A.is_lane_name(str(e.get("model_name", ""))))
+              if r), default=None)
+    assert top, "teeth harness: no lane rung to derive the top from"
+    for e in A.model_list(good):
+        if not A.is_lane_name(str(e.get("model_name", ""))) and A.LANE_HOST_RE.match(
+                str((e.get("litellm_params") or {}).get("api_base", ""))):
+            e.setdefault("model_info", {})["max_input_tokens"] = top
     assert not check_rungs(good, rungs), \
         f"the C12 ruling cannot be satisfied by a matching config — the checker is broken: {check_rungs(good, rungs)}"
     # Teeth twice (chunks/C12.md Tests-4): a stale 262144 plant on EACH reconfigured
@@ -637,16 +663,16 @@ def test_ac3_context_rungs_match_catalog():
         assert any(victim in e for e in check_rungs(raw, rungs)), \
             f"teeth: the raw-trio 262144 rung left on retargeted row {victim} escaped the checker"
     # C09-era: the victim is value-derived (route:planning retired); any chat
-    # alias on the 524288 rung grades the same rung checker.
+    # alias on the below-top rung grades the same rung checker. [AD-437 REWORK:
+    # route rows no longer render an engine rung, so the victim is the first
+    # route alias — a planted off-top rung must redden the top-rung arm.]
     planted = copy.deepcopy(good)
-    alias = next((e for s, e in A.route_alias_entries(planted).items()
-                  if A.rung_of_group(planted, f"route{A.route_sep(planted)}{s}") == 524288), None)
-    assert alias, "teeth impossible — no 524288-rung alias rendered; the main arm is already red"
+    alias = next((e for s, e in A.route_alias_entries(planted).items()), None)
+    assert alias, "teeth impossible — no route alias rendered; the main arm is already red"
     alias.setdefault("model_info", {})["max_input_tokens"] = 131072
     assert check_rungs(planted, rungs), "teeth: a planted wrong rung escaped the checker"
-    assert not errs, (f"AC3 rung failure (262144/524288/1048576 by lane, catalog-sourced with the "
-                      f"C12 serve-run ruling overlay) — designed-red until the C12 reconfig bytes "
-                      f"land (chunks/C12.md AC2, D-P39/D-P41): {errs}")
+    assert not errs, (f"AC3 rung failure (lane rows catalog-sourced with the C12 serve-run ruling "
+                      f"overlay; route rows at the derived top rung per the AD-437 revert): {errs}")
 
 
 def test_ac5_reasoning_effort_placement():
@@ -973,8 +999,10 @@ def _fabricated_alias(suffix: str, leg: str, effort=None, priority=None, sep: st
     """One model_list row built exactly per the matrix — the fabrication the
     non-vacuity controls grade, so a checker is proven to fire on shapes the
     tree does not carry yet (pre-C02 there is nothing to plant INTO). The row is
-    built on its leg's engine + host (cf-205 C13, D-P40/D-P42)."""
-    _pack, engine, host, _rung = A.leg_parts(leg)
+    built on its leg's engine + host (cf-205 C13, D-P40/D-P42), and stamps its
+    leg's rung in model_info (AD-437 REWORK: the chain-membership law reads the
+    ROW rung, so fabrications must carry it)."""
+    _pack, engine, host, rung = A.leg_parts(leg)
     params = {
         "model": f"hosted_vllm/{engine}",
         "api_base": f"http://{host}.default.svc.cluster.local:8000/v1",
@@ -986,7 +1014,8 @@ def _fabricated_alias(suffix: str, leg: str, effort=None, priority=None, sep: st
         params["reasoning_effort"] = effort
     if priority is not None:
         params["extra_body"] = {"priority": priority}
-    return {"model_name": f"route{sep}{suffix}", "litellm_params": params}
+    return {"model_name": f"route{sep}{suffix}", "litellm_params": params,
+            "model_info": {"max_input_tokens": rung}}
 
 
 def _matrix_cfg() -> dict:
@@ -1699,9 +1728,18 @@ def test_cf205_alias_trio_parity():
                         "(the doctrine row lands with C11 — designed-red naming C11, chunks/C11.md)")
             continue
         rest = hits[0]
-        if f"gpu-ai/{served}" not in rest:
-            errs.append(f"route:{suffix} doctrine row does not name the lane it pins on the router "
-                        f"(want gpu-ai/{served}): {rest[:90]!r}")
+        # [AD-437 REWORK route-centric redo (owner ruling 44, C12): the per-row
+        # raw-id equivalence retired with the resolves-to spelling — only the two
+        # M1-pinned cells keep the gpu-ai/<served-id> literal, and every OTHER
+        # row must carry NO gpu-ai/ raw-id at all. The served id is still READ
+        # off the render, never recalled.]
+        if suffix in ("plan", "code"):
+            if f"gpu-ai/{served}" not in rest:
+                errs.append(f"route:{suffix} lost the backend-read pin (want gpu-ai/{served}) — "
+                            "M1's two literal cells survive the redo per the rework ruling")
+        elif "gpu-ai/" in rest:
+            errs.append(f"route:{suffix} still names a gpu-ai raw id — the route-centric redo keeps "
+                        "the literal in the route:plan/route:code cells ONLY (owner ruling 44)")
         if "gpu-ai/route:" in rest:
             errs.append(f"route:{suffix} resolves to a route: id — the flip is T1's (c3 law)")
     errs += check_doctrine_placement(text)
@@ -1710,20 +1748,25 @@ def test_cf205_alias_trio_parity():
     errs += check_doctrine_rungs(text, aliases)
     # --- teeth (the F16 non-vacuity law, every one era-robust: each plant must
     # redden its checker in the pre-C11 table AND the C11 rewrite) -----------
-    # The flipped-row plant reads the served id OFF THE RENDER, so it survives every
-    # backend move (D-P40/D-P42 change what `route:coord` rides; the law it must not
-    # ride is a route: id, and that is what the plant tests).
-    coord_served = f"`gpu-ai/{A.engine_id(aliases['coord'])}`" if "coord" in aliases else None
-    planted = (text.replace(f"| `route:coord` | {coord_served}",
-                            "| `route:coord` | `gpu-ai/route:planning`", 1)
-               if coord_served else text)
+    # The flipped-row plant reads the served id OFF THE RENDER and rides a PINNED
+    # cell (route:code keeps the gpu-ai literal post-redo; a lane move changes
+    # which id, never the law that a route: id under gpu-ai/ is refused).
+    code_served = f"`gpu-ai/{A.engine_id(aliases['code'])}`" if "code" in aliases else None
+    planted = text
+    if code_served:
+        lines = text.splitlines(keepends=True)
+        for i, ln in enumerate(lines):
+            if ln.startswith("| `route:code`") and code_served in ln:
+                lines[i] = ln.replace(code_served, "`gpu-ai/route:planning`", 1)
+                break
+        planted = "".join(lines)
     if planted != text:
         prows = doctrine_alias_rows(planted)
-        assert prows.get("coord") and "gpu-ai/route:" in prows["coord"][0], \
+        assert prows.get("code") and "gpu-ai/route:" in prows["code"][0], \
             "teeth harness: the flipped-row plant did not land"
     else:
-        assert "route:coord" not in rows, \
-            "teeth: no `route:coord` row carrying the rendered served id to flip — the doctrine table drifted from the chart"
+        assert code_served and code_served in text, \
+            "teeth: no pinned cell carrying the rendered served id to flip — the doctrine table drifted from the chart"
     hosted_line = next(l for l in text.splitlines() if l.startswith(DOCTRINE_HOSTED_ANCHOR))
     misfiled = text.replace(hosted_line, hosted_line + "\n"
                             + "| `route:coord-low` | `gpu-ai/qwen4-35b-radiance` → fail loud | misplaced plant |", 1)
@@ -1969,67 +2012,44 @@ def check_role_tier_matrix(cfg, top_rungs: dict[str, int]) -> list[str]:
 
 
 def check_role_tier_fallbacks(cfg) -> list[str]:
-    """D15 chain duty under the rung-VALUE doctrine (DECISIONS 2026-12-21 planner
-    consult, rung-6): a composed row rendered BELOW the top rung — the 524288 Smart
-    leg — carries exactly one `context_window_fallbacks` entry stepping up to the
-    chain TERMINAL; a row on the 1048576 top rung (Fast leg) is terminal and takes
-    none (a terminal-rung entry is the AC4 error class test_fallback_chain grades).
-    Membership reads the leg RUNG, never a leg name. The terminal DERIVES from the
-    render (the chain's single distinct target), so a ladder re-derivation moves no
-    literal here."""
+    """D15 chain duty AFTER the AD-437 REWORK rung-revert (DECISIONS REWORK
+    replan: all 77 route rows render 1048576): the top rung is terminal and
+    entry-free, so NO route row is a chain source — the map carries only the
+    below-top LANE rows (the full-source census is test_fallback_chain's leg;
+    here the composed-tier slice is graded for refusals). The pre-revert arm
+    (below-top Smart rows step up and OWED entries) rode the rejected 524288
+    conversion and is retired with it. The terminal derives from the render,
+    never a recalled engine literal."""
     rs = cfg.get("router_settings") or {}
     chain = A.normalize_fallbacks(rs)
     if "__shape__" in chain:
         return [f"context_window_fallbacks shape broken (C07 leg): {chain['__shape__']}"]
     sep = A.route_sep(cfg) or ":"
-    # [AD-437 rung-fix, dated (DECISIONS rung-6): the C05 tier swap moved the
-    # long-context pack to the 1048576 Fast leg and the q435 pack to the 524288
-    # Smart leg, so the rung-VALUE law governs — below-top (Smart) rows step up to
-    # the terminal, the top-rung (Fast) rows are entry-free. The terminal derives
-    # from the render, never a recalled engine literal.]
-    targets = {t for ts in chain.values() for t in ts}
-    target = next(iter(sorted(targets))) if targets else None
     errs = []
-    for suffix, (leg, _effort, _priority) in ROLE_TIER_MATRIX_SNAPSHOT.items():
-        src = f"route{sep}{suffix}"
-        want = [target] if A.leg_parts(leg)[3] < TOP_ROUTE_RUNG else None
-        got = chain.get(src)
-        if want is not None and got != want:
-            errs.append(f"{src}: D15 entry {got!r}, want {want} — the row renders on the Smart "
-                        f"(524288) leg, which steps up to the terminal (rung-VALUE doctrine)")
-        elif want is None and got is not None:
-            errs.append(f"{src}: carries fallback {got!r} — the row renders on the Fast (1048576) "
-                        "top leg, which is terminal and takes no entry (rung-VALUE doctrine)")
+    route_sources = sorted(k for k in chain if k.startswith(f"route{sep}"))
+    if route_sources:
+        errs.append(f"route chain sources {route_sources[:4]}… ({len(route_sources)}) — after the "
+                    "rung revert every route row sits on the terminal 1048576 rung and takes NO "
+                    "fallback entry (DECISIONS REWORK: 'Those should all remain 1m')")
     return errs
 
 
 def _role_tier_cfg() -> dict:
-    """A config whose composed-tier slice is cell-perfect: the 40 grammar rows built per
-    the SNAPSHOT plus exactly the entries the below-terminal rows owe, at the terminal
-    the SNAPSHOT names for the 1M pack."""
+    """A config whose composed-tier slice is cell-perfect: the grammar rows built per
+    the SNAPSHOT and NO route chain entries (the rung-revert shape — the terminal rung
+    is entry-free; lane sources are test_fallback_chain's surface, not this sim's)."""
     rows = [_fabricated_alias(s, leg, effort, pri)
             for s, (leg, effort, pri) in ROLE_TIER_MATRIX_SNAPSHOT.items()]
-    # [AD-437 rung-fix, dated (DECISIONS rung-6): the terminal is lane:swift-tp1-1m
-    # and the entries ride the Smart (below-top, 524288) leg — the rung-VALUE
-    # doctrine the reconciled checker grades; the Fast (top-rung) leg is entry-free.]
-    terminal = "lane:swift-tp1-1m"
-    chain = [{f"route:{s}": [terminal]}
-             for s, (leg, _e, _p) in ROLE_TIER_MATRIX_SNAPSHOT.items()
-             if A.leg_parts(leg)[3] < TOP_ROUTE_RUNG]
-    return {"model_list": rows, "router_settings": {"context_window_fallbacks": chain}}
+    return {"model_list": rows, "router_settings": {"context_window_fallbacks": []}}
 
 
 def test_c07_role_tier_matrix_snapshot():
     """The composed tier matrix read as bytes (owner rulings D-P32, grown by
     D-P34/D-P35 to the 40 grammar cells — chunks/C07.md AC1/AC2 + C09.md):
     lane / effort-or-omission / stamped Option-A priority against the rendered
-    config, plus the 24 D15 entries and the 16 terminal-rung refusals graded on
-    the rendered router_settings. The C08 wave re-pointed the fallback target
-    onto the 1M terminal (engine-keyed through the lib SNAPSHOT, derived); the C09
-    wave grows the table, so
-    the 16 new-role legs + coord-high are designed-red naming C09 until the
-    grammar rows land, and the fallback leg follows them (the chain gains their
-    entries with the same chunk)."""
+    config, plus the rung-revert refusal leg: no route row carries a D15 entry
+    (all 77 render the terminal 1048576 rung — DECISIONS REWORK). The pre-revert
+    Smart-entry census retired with the rejected conversion."""
     cfg = _cfg()
     rungs = A.lane_top_rungs(cfg)
     errs = check_role_tier_matrix(cfg, rungs) + check_role_tier_fallbacks(cfg)
@@ -2052,9 +2072,9 @@ def test_c07_role_tier_matrix_snapshot():
         "teeth: a dropped effort byte on a coord row escaped — composed rows copy the base byte exactly"
     nofb = _role_tier_cfg()
     nofb["router_settings"]["context_window_fallbacks"] = [
-        e for e in nofb["router_settings"]["context_window_fallbacks"] if "route:coord-interactive" not in e]
+        {"route:coord-interactive": ["lane:swift-tp1-1m"]}]
     assert any("route:coord-interactive" in e for e in check_role_tier_fallbacks(nofb)), \
-        "teeth: a missing D15 entry for a Smart-leg (524288) composed row escaped (rung-VALUE doctrine)"
+        "teeth: a planted route entry (Smart-base suffix) escaped the refusal leg (rung-revert doctrine)"
     terminal = _role_tier_cfg()
     terminal["router_settings"]["context_window_fallbacks"].append(
         {"route:review-full-high": ["lane:swift-tp1-1m"]})

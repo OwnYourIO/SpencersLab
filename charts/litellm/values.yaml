@@ -57,7 +57,8 @@ keycloak:
 # the gpu-pg-litellm CR rides the same umbrella, so the flip never points at
 # a DB Git does not own. First boot converges through crashloops while CNPG
 # initdb bootstraps (D38 documented convergence, see templates/NOTES.txt).
-database:
+# (AD-437 C10: anchored for the defaultPodOptions checksum source below.)
+database: &litellmDatabase
   enabled: false
 
 # LiteLLM's BUILT-IN MCP Gateway: the static Git-owned server list (owner
@@ -76,7 +77,8 @@ database:
 # per-key MCP filtering is DB-only, so until T2 every router key sees this
 # list — owner accepted. Renders via the ConfigMap into config.yaml's
 # top-level mcp_servers: key (templates/configmap-litellm.yaml).
-mcpServers:
+# (AD-437 C10: anchored for the defaultPodOptions checksum source below.)
+mcpServers: &litellmMcpServers
   dev_playwright:
     url: https://mcp.dev.scifi.farm/playwright/mcp
     transport: http
@@ -131,7 +133,8 @@ mcpServers:
 # only; model_info.reasoning_effort_levels / rounding are deliberately NOT declared
 # — the radiance lane vocabulary is unconfirmed offline, so the clamp defers to the
 # C07 live probe rather than pinning an invented level set.
-config:
+# (AD-437 C10: anchored for the defaultPodOptions checksum source below.)
+config: &litellmConfig
   general_settings:
     master_key: os.environ/LITELLM_MASTER_KEY
     # D41 (owner prod observation 2026-12-10/11): NO active health scanner. The
@@ -292,59 +295,29 @@ config:
     # 262144-rung lane rows + 45 sources on the 524288 rung (the four 524288
     # lane rows + the 41 route rows) = 50 entries; the terminal is unchanged
     # (D-P43).]
-    # [AD-437 C05 (owner card + rulings Q3/Q4, dated 2026-12-21): the fleet
-    # prune re-derives the ladder. The 8 drops kill every 262144-rung source
-    # lane — that rung COLLAPSES (no surviving source row carries it; recorded
-    # here, never papered over with a replacement). The terminal moves off the
-    # dead q435 TP1 terminal (drop) to lane:swift-tp1-1m (Q4 CONFIRMED —
-    # the only surviving 1048576 lane, up at replicas 1; the D-P43
-    # "terminal stays" ruling was q435-specific). Surviving census: THREE
-    # 524288-rung lane sources (lane:flash-tp2-524k, lane:flash-tp1-524k,
-    # lane:swift-flash-tp2-524k) + the 36 Smart-tier route rows (*leg-smart,
-    # 524288 rung) each stepping up to the terminal = 39 entries; the 41
-    # Fast-tier route rows render at the 1048576 terminal rung post-tier-swap
-    # and stay entry-free — the rung-VALUE law governs route rows (planner
-    # consult adjudication, DECISIONS dated 2026-12-21).]
+    # [AD-437 C05+C09 (owner card + rulings Q3/Q4 + the rework ruling, dated
+    # 2026-12-21): the fleet prune re-derives the ladder. The 8 drops kill every
+    # 262144-rung source lane — that rung COLLAPSES (no surviving source row
+    # carries it; recorded here, never papered over with a replacement). The
+    # terminal moves off the dead q435 TP1 terminal (drop) to lane:swift-tp1-1m
+    # (Q4 CONFIRMED — the only surviving 1048576 lane, up at replicas 1; the
+    # D-P43 "terminal stays" ruling was q435-specific). The C05 rung conversion
+    # of the 36 Smart route rows is VOID: the owner's rework ruling rejects it
+    # ("Those should all remain 1m", DECISIONS REWORK 2026-12-21) and C09 moves
+    # every route model_info back to the *mi-fast-1m alias — the rejection
+    # named the rung byte, never the *leg-smart backend assignment. Census as
+    # shipped: THREE entries, the 524288-rung lane sources
+    # (lane:flash-tp2-524k, lane:flash-tp1-524k, lane:swift-flash-tp2-524k)
+    # each hopping to the terminal; the 1048576 terminal rung — all 77 route
+    # rows and the 1M lane rows — stays entry-free under the rung-VALUE law
+    # (planner-consult adjudication, superseded by the owner ruling the rework
+    # records). The overflow consequence, honestly: a route: request
+    # overflowing 1048576 ERRORS, it does not hop — the D15 ladder guards the
+    # 524288-rung lane rows only.]
     context_window_fallbacks:
       lane:swift-flash-tp2-524k: lane:swift-tp1-1m
       lane:flash-tp2-524k: lane:swift-tp1-1m
       lane:flash-tp1-524k: lane:swift-tp1-1m
-      route:code-easy: lane:swift-tp1-1m
-      route:coord: lane:swift-tp1-1m
-      route:coord-easy: lane:swift-tp1-1m
-      route:coord-high: lane:swift-tp1-1m
-      route:coord-interactive: lane:swift-tp1-1m
-      route:coord-low: lane:swift-tp1-1m
-      route:coord-urgent: lane:swift-tp1-1m
-      route:debug: lane:swift-tp1-1m
-      route:debug-easy: lane:swift-tp1-1m
-      route:debug-high: lane:swift-tp1-1m
-      route:debug-interactive: lane:swift-tp1-1m
-      route:debug-low: lane:swift-tp1-1m
-      route:debug-urgent: lane:swift-tp1-1m
-      route:deploy: lane:swift-tp1-1m
-      route:deploy-easy: lane:swift-tp1-1m
-      route:deploy-high: lane:swift-tp1-1m
-      route:deploy-interactive: lane:swift-tp1-1m
-      route:deploy-low: lane:swift-tp1-1m
-      route:deploy-urgent: lane:swift-tp1-1m
-      route:dev-easy: lane:swift-tp1-1m
-      route:explore-easy: lane:swift-tp1-1m
-      route:plan-easy: lane:swift-tp1-1m
-      route:research-easy: lane:swift-tp1-1m
-      route:review-chunk: lane:swift-tp1-1m
-      route:review-chunk-easy: lane:swift-tp1-1m
-      route:review-chunk-high: lane:swift-tp1-1m
-      route:review-chunk-interactive: lane:swift-tp1-1m
-      route:review-chunk-low: lane:swift-tp1-1m
-      route:review-chunk-urgent: lane:swift-tp1-1m
-      route:review-full-easy: lane:swift-tp1-1m
-      route:test: lane:swift-tp1-1m
-      route:test-easy: lane:swift-tp1-1m
-      route:test-high: lane:swift-tp1-1m
-      route:test-interactive: lane:swift-tp1-1m
-      route:test-low: lane:swift-tp1-1m
-      route:test-urgent: lane:swift-tp1-1m
     # Health-check routing (S19) is REQUIRED so a lane that just failed a real
     # request stays out of the chain instead of stalling every hop on it. Since
     # D41 the probe feed is gone and this flag acts on the request-time
@@ -366,6 +339,19 @@ config:
       # swift key -> swift-qwen4-35b-radiance-tp1). The four keys below are
       # the whole raw-served-id surface the front answers — clients keep
       # addressing the raw ids either way (the C13 law).]
+      # [AD-437 C10 (dated 2026-12-22, RESEARCH.md R1): the live route:* 400
+      # is NOT an alias-surface defect — all 77 route rows are model_list
+      # groups, and R1's fix-table row C refuses route:x alias keys as the
+      # fix (alias fallback drops per-row tier/effort bytes; emergency-only).
+      # Discriminated root cause is the stale-boot class (B-STALE-BOOT): the
+      # serving pod booted pre-card and DB-mode config ingest is boot-only.
+      # Repo-side repair lands as the defaultPodOptions checksum/config
+      # annotation (this chart, AD-437 C10); closing the wire error needs the
+      # owner legs named on the AD-437 card comment — the one-shot rollout
+      # restart of deployment/gpu-litellm plus probes P2 (/model/info),
+      # P3 (/key/info) and P5 (psql LiteLLM_ProxyModelTable) from RESEARCH.md
+      # R1, exact commands there and in the C10 RESULT. Split completion
+      # ruled (STATE rework rq1_ruling).]
       qwen3.8-flash-next-radiance-tp1: lane:flash-tp1-524k
       qwen3.8-flash-next-radiance-tp2: lane:flash-tp2-524k
       swift-qwen4-35b-radiance-tp1: lane:swift-tp1-1m
@@ -608,14 +594,14 @@ config:
       reasoning_effort: high
       extra_body:
         priority: 2
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:coord
     litellm_params:
       <<: *leg-smart
       reasoning_effort: high
       extra_body:
         priority: 2
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:coord-hard
     litellm_params:
       <<: *leg-fast
@@ -630,7 +616,7 @@ config:
     litellm_params:
       <<: *leg-smart
       reasoning_effort: high
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:dev
     litellm_params:
       <<: *leg-fast
@@ -644,12 +630,12 @@ config:
     litellm_params:
       <<: *leg-smart
       reasoning_effort: high
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:test
     litellm_params:
       <<: *leg-smart
       reasoning_effort: xhigh
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:test-hard
     litellm_params:
       <<: *leg-fast
@@ -658,7 +644,7 @@ config:
   - model_name: route:review-full-easy
     litellm_params:
       <<: *leg-smart
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:review-full
     litellm_params:
       <<: *leg-fast
@@ -672,12 +658,12 @@ config:
     litellm_params:
       <<: *leg-smart
       reasoning_effort: high
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:deploy
     litellm_params:
       <<: *leg-smart
       reasoning_effort: xhigh
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:deploy-hard
     litellm_params:
       <<: *leg-fast
@@ -687,12 +673,12 @@ config:
     litellm_params:
       <<: *leg-smart
       reasoning_effort: high
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:debug
     litellm_params:
       <<: *leg-smart
       reasoning_effort: xhigh
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:debug-hard
     litellm_params:
       <<: *leg-fast
@@ -738,21 +724,21 @@ config:
       reasoning_effort: high
       extra_body:
         priority: 2
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:coord-urgent
     litellm_params:
       <<: *leg-smart
       reasoning_effort: high
       extra_body:
         priority: 2
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:coord-low
     litellm_params:
       <<: *leg-smart
       reasoning_effort: high
       extra_body:
         priority: 0
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:dev-interactive
     litellm_params:
       <<: *leg-fast
@@ -783,28 +769,28 @@ config:
       reasoning_effort: xhigh
       extra_body:
         priority: 2
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:test-urgent
     litellm_params:
       <<: *leg-smart
       reasoning_effort: xhigh
       extra_body:
         priority: 2
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:test-high
     litellm_params:
       <<: *leg-smart
       reasoning_effort: xhigh
       extra_body:
         priority: 2
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:test-low
     litellm_params:
       <<: *leg-smart
       reasoning_effort: xhigh
       extra_body:
         priority: 0
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:review-full-interactive
     litellm_params:
       <<: *leg-fast
@@ -835,56 +821,56 @@ config:
       reasoning_effort: xhigh
       extra_body:
         priority: 2
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:deploy-urgent
     litellm_params:
       <<: *leg-smart
       reasoning_effort: xhigh
       extra_body:
         priority: 2
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:deploy-high
     litellm_params:
       <<: *leg-smart
       reasoning_effort: xhigh
       extra_body:
         priority: 2
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:deploy-low
     litellm_params:
       <<: *leg-smart
       reasoning_effort: xhigh
       extra_body:
         priority: 0
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:debug-interactive
     litellm_params:
       <<: *leg-smart
       reasoning_effort: xhigh
       extra_body:
         priority: 2
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:debug-urgent
     litellm_params:
       <<: *leg-smart
       reasoning_effort: xhigh
       extra_body:
         priority: 2
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:debug-high
     litellm_params:
       <<: *leg-smart
       reasoning_effort: xhigh
       extra_body:
         priority: 2
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:debug-low
     litellm_params:
       <<: *leg-smart
       reasoning_effort: xhigh
       extra_body:
         priority: 0
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   # cf-205 C09 (owner rulings D-P34/D-P35, 2026-12-13): the grammar's 26
   # additions. The route surface is now EXACTLY 10 bases {coord, explore,
   # research, plan, test, code, dev, review, deploy, debug} (the owner's order)
@@ -922,7 +908,7 @@ config:
       reasoning_effort: high
       extra_body:
         priority: 2
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:explore-low
     litellm_params:
       <<: *leg-fast
@@ -960,7 +946,7 @@ config:
     litellm_params:
       <<: *leg-smart
       reasoning_effort: high
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:research-low
     litellm_params:
       <<: *leg-fast
@@ -998,7 +984,7 @@ config:
     litellm_params:
       <<: *leg-smart
       reasoning_effort: high
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:plan
     litellm_params:
       <<: *leg-fast
@@ -1043,7 +1029,7 @@ config:
     litellm_params:
       <<: *leg-smart
       reasoning_effort: high
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:code-low
     litellm_params:
       <<: *leg-fast
@@ -1077,7 +1063,7 @@ config:
     litellm_params:
       <<: *leg-smart
       reasoning_effort: high
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   # cf-259 C03 (owner ruling Q12, DECISIONS D18, dated 2026-12-14): the grammar's
   # 11th base `review-chunk` — per-chunk review as its own addressable family, so a
   # card's `Effort: review-chunk` cell resolves without borrowing route:review-full's
@@ -1091,31 +1077,31 @@ config:
   - model_name: route:review-chunk
     litellm_params:
       <<: *leg-smart
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:review-chunk-low
     litellm_params:
       <<: *leg-smart
       extra_body:
         priority: 0
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:review-chunk-high
     litellm_params:
       <<: *leg-smart
       extra_body:
         priority: 2
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:review-chunk-urgent
     litellm_params:
       <<: *leg-smart
       extra_body:
         priority: 2
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:review-chunk-interactive
     litellm_params:
       <<: *leg-smart
       extra_body:
         priority: 2
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   - model_name: route:review-chunk-hard
     litellm_params:
       <<: *leg-fast
@@ -1124,7 +1110,7 @@ config:
   - model_name: route:review-chunk-easy
     litellm_params:
       <<: *leg-smart
-    model_info: *mi-smart-524k
+    model_info: *mi-fast-1m
   # AD-388 C04 (owner ruling 2026-12-19): the ONE embedding row — documented
   # OpenAI-Compatible-Embeddings shape (openai/ prefix + api_base at the gpu
   # llama-swap front), its own routing group: no model_info marker (not needed
@@ -1232,6 +1218,21 @@ app-template:
   monitoring:
     annotations: true
 
+  # AD-437 C10 (dated 2026-12-22, RESEARCH.md R1 F8/S20): the checksum/config
+  # annotation below is tpl'd against THIS subtree (the same subchart-visibility
+  # law the D-8 pair above carries), so the ConfigMap's chart-file inputs are
+  # aliased here — YAML aliases of the anchored root maps, not copies: helm
+  # parses each anchor once, and any chart-file edit to config, mcpServers or
+  # the chart-default database gate moves the hash. Runtime-injected root
+  # overrides (the gpu seat's database.enabled: true) land on the ROOT map
+  # only and stay invisible to the subchart — those mode flips also flip
+  # Secret litellm's DATABASE_URL row, the leg the reloader annotation above
+  # demonstrably rolls on (observed 2026-12-11).
+  configChecksumSource:
+    config: *litellmConfig
+    mcpServers: *litellmMcpServers
+    database: *litellmDatabase
+
   global:
     # Default naming identity is `litellm` (owner ruling, cf-179 review): a
     # release named litellm renders Service litellm. At the gpu umbrella seat
@@ -1245,14 +1246,34 @@ app-template:
 
   defaultPodOptions:
     annotations:
-      # D2 swap path: Git -> ConfigMap -> kubelet sync -> reloader restarts
-      # the pod so it re-reads config.yaml. Pod-template placement per the
-      # C01 contract (stakater reloader reads the template annotation).
+      # D2-era claim: Git -> ConfigMap -> kubelet sync -> reloader restarts
+      # the pod so it re-reads config.yaml. [AD-437 C10 follow-up, dated
+      # 2026-12-22: falsified for the ConfigMap leg by the boot-roster probe
+      # — the CM is VOLUME-mounted (kubelet syncs the file in place; a
+      # volume-only change starts no pod: the card-era CM applied
+      # 2026-12-22T00:59:13Z left the 2026-12-21 boot serving, route:* 400),
+      # and this reloader last fired 2026-12-11, on the SECRET leg. Shipped
+      # config-roll mechanism: the checksum/config annotation below — a
+      # chart-file config byte is a pod-template change. The reloader stays
+      # for the env-consumed Secret litellm leg (DATABASE_URL flips with the
+      # database gate). Pod-template placement per the C01 contract.]
       reloader.stakater.com/auto: "true"
       # Gate-OFF keeps the keys with inert (empty) values — an empty value
       # is what disables the scrape (radiance scrape-gate semantics).
       k8s.grafana.com/scrape: '{{ .Values.monitoring.annotations | ternary "true" "" }}'
       k8s.grafana.com/metrics.portNumber: '{{ .Values.monitoring.annotations | ternary "4000" "" }}'
+      # AD-437 C10 (dated 2026-12-22, RESEARCH.md R1 B-STALE-BOOT row): with
+      # store_model_in_db true, config rows are ingested at BOOT only — a
+      # ConfigMap-only apply left the proxy serving its old registry (live
+      # proof: pod booted 2026-12-21T01:03:38Z, the card-era ConfigMap
+      # synced 2026-12-22T00:59:13Z, no roll, route:* answered 400 since).
+      # The checksum turns every config byte into a pod-template change, so
+      # ArgoCD applies it and RollingUpdate (maxSurge 1, maxUnavailable 0)
+      # re-boots the proxy onto the current config. The library's own
+      # checksum/configMaps cannot cover this ConfigMap: it hashes
+      # values-declared configMaps only, under a release-prefixed name that
+      # collides with the static litellm-config mount contract.
+      checksum/config: '{{ list .Values.configChecksumSource.config .Values.configChecksumSource.mcpServers .Values.configChecksumSource.database | toYaml | sha256sum }}'
 
   controllers:
     litellm:

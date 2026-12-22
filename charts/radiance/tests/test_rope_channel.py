@@ -413,7 +413,12 @@ def _expected_catalog_ctx(row_key: str) -> int:
 
 def test_c01_radiance_catalog_rows_carry_the_ruled_per_row_ctx():
     rows = R.catalog_rows()
-    fam = {k: v for k, v in rows.items() if "radiance" in k}
+    # [AD-437 C13 re-pin: the slashed compound owner-floor row
+    # (radiance-long-context/…, C11 verbatim ingest per DECISIONS REWORK) is a
+    # pick-surface entry with no trio lane and no limit block — the per-row ctx
+    # law grades trio rows by shape, so the compound form is excluded, not
+    # excused by a growing list.]
+    fam = {k: v for k, v in rows.items() if "radiance" in k and "/" not in k}
     assert fam, "no radiance rows in the catalog — the reader is broken"
     drift = {k: (v.get("limit") or {}).get("context")
              for k, v in fam.items()

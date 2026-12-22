@@ -541,72 +541,61 @@ def check_chain_grammar_census(cfg) -> list[str]:
     if "__shape__" in chain:
         return [f"context_window_fallbacks shape: {chain['__shape__']}"]
     sep = A.route_sep(cfg) or ":"
-    # [AD-437 rung-fix, dated (DECISIONS 2026-12-21 planner consult, rung-6): the
-    # rung-VALUE doctrine governs route rows — the tier swap moved the long-context
-    # pack to the 1048576 Fast leg and the q435 pack to the 524288 Smart leg, so
-    # the BELOW-top (Smart) rows step up to the terminal and owe an entry, and the
-    # top-rung (Fast) rows are terminal and entry-free. Both sides DERIVED from the
-    # render — never recalled. The lane law is unchanged (below-top lane sources).]
+    # [AD-437 REWORK rung-revert, dated (DECISIONS REWORK replan: all 77 route rows
+    # stay 1048576, the D15 chain collapses to the 3 lane sources): the rung-VALUE
+    # doctrine now makes EVERY route row terminal-rung and entry-free — a route:
+    # chain entry is the refused class (the 36 Smart step-ups were deleted, not
+    # retained-empty, chunks/C09.md AC2 rework). Sources are the below-top LANE
+    # rows only, derived from the render, never recalled.]
     route_rows = {str(e.get("model_name")): (e.get("model_info") or {}).get("max_input_tokens")
                   for e in A.model_list(cfg) if str(e.get("model_name")).startswith(f"route{sep}")}
     if not route_rows:
         return errs + ["no route rows in the render — the census has no surface"]
     top_rung = max(v for v in route_rows.values() if v is not None)
-    smart_routes = {n for n, v in route_rows.items() if v is not None and v < top_rung}
     route_entries = {k for k in chain if k.startswith(f"route{sep}")}
-    extra = sorted(route_entries - smart_routes)
-    if extra:
-        errs.append(f"route chain entries off the Smart-leg render: {extra} — the rung-VALUE law gives "
-                    f"entries to the below-top ({top_rung}) rows only; a top-rung (Fast) row carrying an "
-                    "entry is the AC4 error class, not drift to fix silently")
-    missing = sorted(smart_routes - route_entries)
-    if missing:
-        errs.append(f"Smart-leg route rows with no chain entry: {missing} — every below-top row steps "
-                    "up to the terminal (rung-VALUE doctrine)")
+    if route_entries:
+        errs.append(f"route chain entries {sorted(route_entries)[:4]}… ({len(route_entries)}) — the "
+                    f"rung-revert ruling puts all 77 route rows on the top rung ({top_rung}); the "
+                    "1048576 rung is terminal and entry-free, no route row is a chain source")
+    below = sorted(n for n, v in route_rows.items() if v is not None and v < top_rung)
+    if below:
+        errs.append(f"route rows below the top rung: {below[:6]}… — the C09 revert left the route "
+                    "surface uniform at 1048576; a straggler is a half-landed revert")
     stale = sorted(k for k in chain if k.split(":", 1)[-1] in set(A.ROUTE_RETIRED_CF205_V3))
     if stale:
         errs.append(f"chain sources naming C09-retired rows: {stale} — the 16 rows leave the map too "
-                    "(chunks/C09.md AC2; designed-red naming C09 until the deletions land)")
-    # Expected total: the derived Smart-leg count + every LANE row below the top
-    # rung (lane rungs read from the render — the lane census is C08's job).
+                    "(chunks/C09.md AC2)")
+    # Expected total: every LANE row below the top rung (lane rungs read from the
+    # render — the lane census is C08's job).
     lane_sources = sorted(str(e.get("model_name")) for e in A.model_list(cfg)
                           if A.is_lane_name(e.get("model_name", ""))
                           and A.rung_of_group(cfg, str(e.get("model_name"))) in LADDER[:2])
-    want_total = len(smart_routes) + len(lane_sources)
+    want_total = len(lane_sources)
     if len(chain) != want_total:
         errs.append(f"chain carries {len(chain)} entries, want {want_total} "
-                    f"(= {len(smart_routes)} Smart-leg route rows + {len(lane_sources)} lane sources "
-                    f"{lane_sources}) — count derived from the rendered Smart-leg set and the lane "
-                    "rungs, never recalled")
+                    f"(= the lane sources {lane_sources}; the rung-VALUE law makes every route row "
+                    "entry-free) — count derived from the render, never recalled")
     return errs
 
 
 def test_c09_chain_grammar_census():
-    """DESIGNED-RED until C09 lands the grammar rows + their 21 chain entries
-    (chunks/C09.md AC2): the source set == the grammar's long-context cells ∪
-    the below-terminal lane rows, zero q435 entries, zero retired sources, and
-    the entry count DERIVED (36 -> 48 across C09). Falsifiers, per the chunk's
-    Tests line: a stale `route:large-context` source and a dropped new-row
-    entry must both redden the same checker."""
+    """Rung-revert census (rework chunks/C09.md AC2, DECISIONS-61): every route
+    row is on the 1048576 top rung and entry-free; the chain carries exactly the
+    3 lane 524288→terminal entries. Falsifiers: a stale `route:large-context`
+    source and a dropped lane entry must both redden the same checker, and a
+    chain entry planted on a top-rung route row is refused."""
     cfg = _cfg()
     errs = check_chain_grammar_census(cfg)
-    # Teeth on the SIMULATED end state (a copy rebuilt to the grammar shape):
-    # prove satisfiability, then break it two ways.
+    # Teeth on the SIMULATED end state (a copy rebuilt to the post-revert shape):
+    # prove satisfiability, then break it. The simulation IS today's shipped
+    # map (the 3 lane sources); built from the render, never recalled.
     sim = copy.deepcopy(cfg)
     rs = sim.setdefault("router_settings", {})
-    sep = A.route_sep(sim) or ":"
-    # [AD-437 rung-fix: the simulated end state IS the rung-VALUE correlation —
-    # Smart-leg route rows (below-top rung) + below-top lane rows, both derived
-    # from the render, never from the retired Fast-entry shape.]
-    route_rows = {str(e.get("model_name")): (e.get("model_info") or {}).get("max_input_tokens")
-                  for e in A.model_list(sim) if str(e.get("model_name")).startswith(f"route{sep}")}
-    top_rung = max(v for v in route_rows.values() if v is not None)
-    want_sources = {n for n, v in route_rows.items() if v is not None and v < top_rung}
-    want_sources |= {str(e.get("model_name")) for e in A.model_list(sim)
-                     if A.is_lane_name(e.get("model_name", ""))
-                     and A.rung_of_group(sim, str(e.get("model_name"))) in LADDER[:2]}
+    want_sources = sorted(str(e.get("model_name")) for e in A.model_list(sim)
+                          if A.is_lane_name(e.get("model_name", ""))
+                          and A.rung_of_group(sim, str(e.get("model_name"))) in LADDER[:2])
     rs["context_window_fallbacks"] = [
-        {src: ["route-placeholder-target"]} for src in sorted(want_sources)]
+        {src: ["route-placeholder-target"]} for src in want_sources]
     # the target side is the C08 arm's law; here only the SOURCE census grades,
     # so neutral placeholder targets cannot perturb it — but the C08 banned leg
     # would refuse them, which is the point of the placeholder.
@@ -621,22 +610,22 @@ def test_c09_chain_grammar_census():
         f"teeth: a stale route:large-context chain source escaped: {caught}"
     dropped = copy.deepcopy(sim)
     ch = A.normalize_fallbacks(dropped["router_settings"])
-    victim = f"route{sep}coord"
-    assert victim in ch, "teeth harness: the Smart coord base is not in the simulated census"
+    victim = "lane:flash-tp1-524k"
+    assert victim in ch, "teeth harness: the 524288 lane source is not in the simulated census"
     dropped["router_settings"]["context_window_fallbacks"] = [
         {k: v} for k, v in ch.items() if k != victim]
     caught2 = check_chain_grammar_census(dropped)
     assert any(victim in e for e in caught2), \
-        f"teeth: dropping the Smart coord base's chain entry escaped: {caught2}"
+        f"teeth: dropping the {victim} chain entry escaped: {caught2}"
     terminal = copy.deepcopy(sim)
     ch2 = A.normalize_fallbacks(terminal["router_settings"])
     terminal["router_settings"]["context_window_fallbacks"] = [{k: v} for k, v in ch2.items()] + \
         [{"route:plan": ["lane:swift-tp1-1m"]}]
     caught3 = check_chain_grammar_census(terminal)
     assert any("route:plan" in e for e in caught3), \
-        f"teeth: a chain entry planted on a Fast (top-rung) grammar row escaped: {caught3}"
-    assert not errs, (f"C09 chain-grammar census failure — designed-red until the C09 chain entries "
-                      f"land (chunks/C09.md AC2, D-P34): {errs}")
+        f"teeth: a chain entry planted on a top-rung (post-revert) route row escaped: {caught3}"
+    assert not errs, (f"C09 chain-grammar census failure — the rung-revert shape must hold "
+                      f"(rework chunks/C09.md AC2, DECISIONS-61): {errs}")
 
 
 # --- cf-259 C03: the review-chunk chain consequence (D19 / rung-VALUE law) -----
@@ -654,15 +643,12 @@ def check_cf259_chain_isolation(cfg) -> list[str]:
     if "__shape__" in chain:
         return [f"context_window_fallbacks shape: {chain['__shape__']}"]
     sep = A.route_sep(cfg) or ":"
-    # [AD-437 rung-fix, dated (DECISIONS 2026-12-21 planner consult, rung-6): the
-    # terminal DERIVES from the render (the chain's single distinct target —
-    # lane:swift-tp1-1m). The rung-VALUE doctrine governs: the tier swap moved the
-    # long-context pack to the 1048576 Fast leg and the q435 pack to the 524288
-    # Smart leg, so the BELOW-top (Smart) route rows step up and owe an entry and
-    # the top-rung (Fast) rows are entry-free — the review-chunk -hard cell (a
-    # -hard variant rides the long-context pack) is now Fast/entry-free, and the
-    # q435 base cells are the Smart step-ups. The census below carries that
-    # correlation, derived from the render.]
+    # [AD-437 REWORK rung-revert, dated (DECISIONS-61): the terminal DERIVES from
+    # the render (the chain's single distinct target — lane:swift-tp1-1m). The
+    # rung-VALUE doctrine after the revert: every route row sits on the 1048576
+    # top rung and is entry-free — route:* chain sources are refused outright;
+    # only the 524288-rung LANE rows owe entries. The pre-revert Smart-step-up
+    # census rode the rejected conversion and is retired with it.]
     targets = {t for ts in chain.values() for t in ts}
     terminal_lane = next(iter(sorted(targets))) if targets else None
     if terminal_lane and not any(terminal_lane == str(e.get("model_name")) for e in A.model_list(cfg)):
@@ -673,36 +659,28 @@ def check_cf259_chain_isolation(cfg) -> list[str]:
             if "openrouter" in str(t).lower() or "hosted" in str(t).lower():
                 errs.append(f"chain target {t} of {src} names a hosted model — a hosted terminal "
                             "silently spends money on local overflow")
-    # The source census stays derived: the Smart-leg (below-top) route rows ∪ the
-    # below-top lane rows, nothing else (rung-VALUE: Fast rows are entry-free).
+    # The source census stays derived: the below-top LANE rows only, nothing else
+    # (rung-VALUE after the revert: every route row is entry-free).
     route_rows = {str(e.get("model_name")): (e.get("model_info") or {}).get("max_input_tokens")
                   for e in A.model_list(cfg) if str(e.get("model_name")).startswith(f"route{sep}")}
-    if route_rows:
-        top_rung = max(v for v in route_rows.values() if v is not None)
-        smart_routes = {n for n, v in route_rows.items() if v is not None and v < top_rung}
-        want_sources = set(smart_routes)
-        dropped_smart = sorted(smart_routes - set(chain))
-        if dropped_smart:
-            errs.append(f"Smart-leg route rows with no chain entry: {dropped_smart} — every below-top "
-                        "row steps up to the terminal (rung-VALUE doctrine); a dropped cell reddens here")
-    else:
-        want_sources = set()
-    want_sources |= {str(e.get("model_name")) for e in A.model_list(cfg)
-                     if A.is_lane_name(e.get("model_name", ""))
-                     and (A.rung_of_group(cfg, str(e.get("model_name"))) or 0) < max(
-                         (v for v in route_rows.values() if v is not None), default=0)}
+    top_rung = max((v for v in route_rows.values() if v is not None), default=0)
+    want_sources = {str(e.get("model_name")) for e in A.model_list(cfg)
+                    if A.is_lane_name(e.get("model_name", ""))
+                    and (A.rung_of_group(cfg, str(e.get("model_name"))) or 0) < top_rung}
     bogus = sorted(set(chain) - want_sources)
     if bogus:
-        errs.append(f"chain sources outside the derived census: {bogus} — designed-red naming the era "
-                    "that owes the rows, never drift")
+        errs.append(f"chain sources outside the derived census: {bogus} — after the rung revert the map "
+                    "carries only the below-top lane rows; a route:* source is the refused class")
     return errs
 
 
 def test_cf259_d7_review_chunk_chain_isolation():
-    """d7 [AC8]: chain isolation for the 11th base — exactly one new 524288-rung
-    source, no 1048576-rung source, zero hosted targets, and the -hard cell's
-    rung matches its chain presence. Controls: the bogus-source plant (pre-dev
-    era) and the dropped/-hard-entry plant (post-dev era) each redden."""
+    """d7 [AC8] after the rung revert (rework chunks/C09.md, DECISIONS-61): the
+    chain carries exactly the 3 lane entries, no 1048576-rung source of ANY
+    class, zero hosted targets; the review-chunk rows are top-rung and
+    entry-free like every other route row. Controls: a planted review-chunk
+    chain source and a planted terminal-rung lane source each redden the same
+    checker, and a hosted target reddens."""
     cfg = _cfg()
     errs: list[str] = []
     if "review-chunk" not in A.ROUTE_ROLES_CF205_V3:
@@ -711,27 +689,16 @@ def test_cf259_d7_review_chunk_chain_isolation():
                     "designed red)")
     errs += check_cf259_chain_isolation(cfg)
     sep = A.route_sep(cfg) or ":"
-    has_rc = "review-chunk" in A.ROUTE_ROLES_CF205_V3
     sim = copy.deepcopy(cfg)
     chain = A.normalize_fallbacks(sim["router_settings"])
-    if not has_rc:
-        # Pre-dev teeth: a planted review-chunk-hard entry is BOGUS until the
-        # tuple carries the base.
-        planted = copy.deepcopy(sim)
-        planted["router_settings"]["context_window_fallbacks"] = \
-            [{k: v} for k, v in chain.items()] + \
-            [{f"route{sep}review-chunk-hard": ["lane:swift-tp1-1m"]}]
-        assert any("review-chunk-hard" in e for e in check_cf259_chain_isolation(planted)), \
-            "teeth: a bogus review-chunk-hard chain source escaped the derived-census leg"
-    else:
-        # Post-dev teeth: a Smart review-chunk cell's entry is owed — dropping the
-        # base (q435 pack, below-top rung) must redden the rung-match leg. The
-        # -hard cell is Fast/entry-free post-tier-swap, so it is NOT the victim.
-        dropped = copy.deepcopy(sim)
-        dropped["router_settings"]["context_window_fallbacks"] = \
-            [{k: v} for k, v in chain.items() if k != f"route{sep}review-chunk"]
-        assert any("review-chunk" in e for e in check_cf259_chain_isolation(dropped)), \
-            "teeth: dropping the Smart review-chunk base's chain entry escaped the rung-match leg"
+    # Post-revert teeth (both eras): any review-chunk route source is the refused
+    # class now — a plant must redden regardless of the base's presence.
+    planted = copy.deepcopy(sim)
+    planted["router_settings"]["context_window_fallbacks"] = \
+        [{k: v} for k, v in chain.items()] + \
+        [{f"route{sep}review-chunk": ["lane:swift-tp1-1m"]}]
+    assert any("review-chunk" in e for e in check_cf259_chain_isolation(planted)), \
+        "teeth: a planted route:review-chunk chain source escaped the derived-census leg"
     # Always-on teeth: a terminal-rung source and a hosted target must redden.
     terminal_src = next((str(e.get("model_name")) for e in A.model_list(sim)
                          if A.is_lane_name(str(e.get("model_name", "")))

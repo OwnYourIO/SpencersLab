@@ -149,16 +149,22 @@ app-template:
       # carrier holds BOTH script FORMs (fetch + serve, D43): the pod template
       # then rolls on a single checksum/configMaps value, not two.
       data:
+        # The four substitutions in the FORM below carry double quotes as a
+        # parse guarantee: a lane may author a marked <PLACEHOLDER> pack fact,
+        # and its angle brackets, spaces and apostrophes are shell
+        # metacharacters — unquoted, they crash-loop the init container at
+        # PARSE, before the `_z` guard (which only speaks for EMPTY scalars)
+        # can run (AD-437 C08). Never strip the quotes.
         fetch.sh: |
           #!/bin/sh
           # radiance pack staging — chart-owned FORM (D35). The assignments
           # below are the ONLY lane-specific bytes in this file; the sequence
           # around them is law for every release of this shell.
           set -e
-          PACK={{ .Values.modelPath }}
-          LFS_SHA={{ .Values.radianceFetch.lfsSha }}
-          URL={{ .Values.radianceFetch.url }}
-          MARKER={{ .Values.radianceFetch.marker }}
+          PACK="{{ .Values.modelPath }}"
+          LFS_SHA="{{ .Values.radianceFetch.lfsSha }}"
+          URL="{{ .Values.radianceFetch.url }}"
+          MARKER="{{ .Values.radianceFetch.marker }}"
           if [ -z "$PACK" ] || [ -z "$LFS_SHA" ] || [ -z "$URL" ] || [ -z "$MARKER" ]; then
             echo "radiance staging: missing pack scalars — the release block must author modelPath plus radianceFetch lfsSha/url/marker"
             exit 1

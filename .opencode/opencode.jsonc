@@ -267,8 +267,12 @@
         // "<Role>" / "<Role> [Tier]" (bracketed urgency) / "<Role> Hard" /
         // "<Role> Easy" (difficulty plain): the D-P29 picker law survives the
         // bracketing, so a name carries no lane/model/effort/LiteLLM word. The
-        // lane is told by limit.context (524288 long-context / 1048576 q435),
-        // effort defaults by litellm_params/variants, rungs by extra_body.priority.
+        // lane is told by limit.context — [AD-437 C09 rework, dated
+        // 2026-12-22: the pre-revert split (524288 long-context / 1048576
+        // q435) is VOID — every route pick rides 1048576 ("Those should all
+        // remain 1m"); the 524288 figure belongs to the trio/lane rows
+        // only], effort defaults by litellm_params/variants, rungs by
+        // extra_body.priority.
         // Each twin mirrors its rendered alias byte-for-byte: modelID == key,
         // limit.context == the alias's rendered max_input_tokens (the rung law,
         // D5/D15), variants == the lane's client-side word set + off (the axes
@@ -298,7 +302,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:coord-low": {
           "modelID": "route:coord-low",
@@ -309,7 +313,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:coord-high": {
           "modelID": "route:coord-high",
@@ -320,7 +324,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:coord-urgent": {
           "modelID": "route:coord-urgent",
@@ -331,7 +335,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:coord-interactive": {
           "modelID": "route:coord-interactive",
@@ -342,7 +346,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:coord-hard": {
           "modelID": "route:coord-hard",
@@ -364,7 +368,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:explore": {
           "modelID": "route:explore",
@@ -441,7 +445,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:research": {
           "modelID": "route:research",
@@ -518,7 +522,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:plan": {
           "modelID": "route:plan",
@@ -595,7 +599,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:test": {
           "modelID": "route:test",
@@ -606,7 +610,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:test-low": {
           "modelID": "route:test-low",
@@ -617,7 +621,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:test-high": {
           "modelID": "route:test-high",
@@ -628,7 +632,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:test-urgent": {
           "modelID": "route:test-urgent",
@@ -639,7 +643,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:test-interactive": {
           "modelID": "route:test-interactive",
@@ -650,7 +654,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:test-hard": {
           "modelID": "route:test-hard",
@@ -672,7 +676,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:code": {
           "modelID": "route:code",
@@ -749,7 +753,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:dev": {
           "modelID": "route:dev",
@@ -826,7 +830,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:review-full": {
           "modelID": "route:review-full",
@@ -903,7 +907,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:deploy": {
           "modelID": "route:deploy",
@@ -914,7 +918,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:deploy-low": {
           "modelID": "route:deploy-low",
@@ -925,7 +929,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:deploy-high": {
           "modelID": "route:deploy-high",
@@ -936,7 +940,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:deploy-urgent": {
           "modelID": "route:deploy-urgent",
@@ -947,7 +951,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:deploy-interactive": {
           "modelID": "route:deploy-interactive",
@@ -958,7 +962,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:deploy-hard": {
           "modelID": "route:deploy-hard",
@@ -980,7 +984,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:debug": {
           "modelID": "route:debug",
@@ -991,7 +995,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:debug-low": {
           "modelID": "route:debug-low",
@@ -1002,7 +1006,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:debug-high": {
           "modelID": "route:debug-high",
@@ -1013,7 +1017,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:debug-urgent": {
           "modelID": "route:debug-urgent",
@@ -1024,7 +1028,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:debug-interactive": {
           "modelID": "route:debug-interactive",
@@ -1035,7 +1039,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:debug-hard": {
           "modelID": "route:debug-hard",
@@ -1057,7 +1061,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         // cf-259 C03 (owner ruling Q12 / DECISIONS D18, dated 2026-12-14): the
         // grammar's 11th base `review-chunk`. A new alias costs two committed
@@ -1074,7 +1078,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:review-chunk-low": {
           "modelID": "route:review-chunk-low",
@@ -1085,7 +1089,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:review-chunk-high": {
           "modelID": "route:review-chunk-high",
@@ -1096,7 +1100,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:review-chunk-urgent": {
           "modelID": "route:review-chunk-urgent",
@@ -1107,7 +1111,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:review-chunk-interactive": {
           "modelID": "route:review-chunk-interactive",
@@ -1118,7 +1122,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         "route:review-chunk-hard": {
           "modelID": "route:review-chunk-hard",
@@ -1140,7 +1144,7 @@
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
             { "id": "off", "body": { "reasoning_effort": "off" } }
           ],
-          "limit": { "context": 524288 }
+          "limit": { "context": 1048576 }
         },
         // [AD-437 C07 (owner card 2026-12-21, Q3 CASCADE ruling): the catalog
         // mirrors the litellm alias surface — the 8 dropped lanes' trios left
@@ -1310,6 +1314,43 @@
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 1048576 },
           "body": { "priority": 0 }
+        },
+        "lane:flash-tp1-524k": {
+          "modelID": "lane:flash-tp1-524k",
+          "name": "lane:flash-tp1-524k",
+          "limit": {
+            "context": 524288,
+            "output": 524288
+          }
+        },
+        "lane:swift-tp2-1m": {
+          "modelID": "lane:swift-tp2-1m",
+          "name": "lane:swift-tp2-1m",
+          "limit": {
+            "context": 1048576,
+            "output": 1048576
+          }
+        },
+        "qwen3-embedding-0.6b": {
+          "modelID": "qwen3-embedding-0.6b",
+          "name": "Qwen3 Embedding 0.6B",
+          "capabilities": {
+            "tools": false,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 8000,
+            "output": 1024
+          }
+        },
+        "radiance-long-context/qwen3.8-flash-next-radiance-long-context": {
+          "modelID": "radiance-long-context/qwen3.8-flash-next-radiance-long-context",
+          "name": "radiance-long-context/qwen3.8-flash-next-radiance-long-context"
         }
       }
     },

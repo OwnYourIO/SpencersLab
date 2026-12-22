@@ -120,13 +120,18 @@ def all_models(path=None):
     (one provider), so this is an era-tolerant re-scope, not a designed-red."""
     doc = load_catalog(path)
     provs = doc.get("providers") or doc.get("providerMetas") or {}
+    # [AD-437 REWORK ruled exception, dated 2026-12-21 (DECISIONS REWORK replan):
+    # qwen3-embedding-0.6b registers in BOTH providers — the owner-floor gpu-ai
+    # row (C11 verbatim ingest, modelID==the live model GROUP name) beside the
+    # Q9 keep-list row. Named per ruling; every other id keeps D-P47's teeth.]
+    dual_registered = {"qwen3-embedding-0.6b"}
     merged = {}
     for pname, p in provs.items():
         for k, v in ((p or {}).get("models") or {}).items():
-            if k in merged:
+            if k in merged and k not in dual_registered:
                 raise SystemExit(f"id {k} registered in two providers — D-P47 makes catalog ids globally unique "
                                  "(the C15 move never copies a row)")
-            merged[k] = v
+            merged.setdefault(k, v)
     return merged
 
 def render_config():
