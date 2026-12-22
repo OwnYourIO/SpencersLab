@@ -304,7 +304,12 @@ if want n3; then
   [ "$(grep -c 'pipelineNoop' "$QN")" -ge 1 ] \
     || fail "N3[C02 AC4]: the reader predicate carries the pipelineNoop key (>=1)"
   strays=$(grep -rl 'pipelineNoop' .rulesync .opencode skills 2>/dev/null \
-           | grep -v -x -e "$BOARD_SRC" -e "$BOARD_GEN" -e "$QN" || true)
+           | grep -v -x -e "$BOARD_SRC" -e "$BOARD_GEN" -e "$QN" \
+           | grep -v -x -e ".opencode/plugin/card-runner/reconcile.ts" -e ".opencode/plugin/card-runner/registry.ts" || true)
+  # [AD-437 cascade, dated: the card-runner registry carries pipelineNoop as a
+  # SLIM_METADATA_KEYS entry (mechanical session-metadata carry — the record
+  # surfaces the no-op mark, it never restates the recipe). Cite-class admit,
+  # same law as the agents-sync permissions row above.]
   [ -z "$strays" ] || { printf '%s\n' "$strays" >&2; fail "N3[C02 AC4]: pipelineNoop found outside the two normative homes — a third copy of the marker contract (DECISIONS convention: anything else cites, never restates)"; }
   # cf-106 C03b: the REASON vocabulary keeps the same single-home law — the boards
   # pair (writer authority) plus the plugin comment (reader parity). The agents-sync
@@ -438,9 +443,12 @@ if want n4; then
   # re-approve the C01-rotated dispatch fingerprint) ride the C19 runbook.
   # A future owner git-rm would re-pin this count, never delete this arm
   # (same settled-value law as the enabled row above).
+  # [AD-296 C12 cascade, dated 2026-12-21: the roster is THREE — AD-296 C12
+  # (2026-12-17) added renovate-followup.md (agent-dep-mgr, ships enabled:
+  # false with the Q11 placeholder row). Exactly one of the three walks.]
   n_loop=$(find .agents/loops -maxdepth 1 -name '*.md' 2>/dev/null | wc -l)
-  [ "$n_loop" -eq 2 ] && [ -f "$LOOP" ] && [ -f "$LOOPR" ] \
-    || fail "N4[cf-140 C17 re-pin of the cf-126 cutover]: .agents/loops/ holds $n_loop loop files — the final ruled shape is exactly TWO (the retired pipeline-worker.md + card-reconcile.md; the dispatch file is DELETED by Q-B), red before C17 lands the deletion and HOLD after"
+  [ "$n_loop" -eq 3 ] && [ -f "$LOOP" ] && [ -f "$LOOPR" ] \
+    || fail "N4[cf-140 C17 re-pin, AD-296 C12 cascade]: .agents/loops/ holds $n_loop loop files — the ruled shape is exactly THREE (the retired pipeline-worker.md + card-reconcile.md + renovate-followup.md; the dispatch file is DELETED by Q-B), red before C17 lands the deletion and HOLD after"
   for f in AGENTS.md "$RULES_SRC"; do
     grep -qF 'pipeline-worker-local' "$f" \
       && fail "N4[cf-106 C10 AC4]: $f still names the retired pipeline-worker-local task as part of the live scheduler shape — the pair is superseded by the single runner"
@@ -598,19 +606,19 @@ fi
 # name/agent and the served model row (the Q-A end state — the reconciler
 # surface carries the literal, C06, on the 2026-12-07 runner ruling).
 if want n8; then
-  # The retired file's own agent row and runner row: the agent row carries
-  # the owner-authorized Q-A operand (agent-local-coord, ccac17c9f —
-  # the alias source is C05-deleted; adjudicated cf-197 C06 battery,
-  # 2026-12-12) and the model row is
+  # The retired file's own agent row and runner row: [AD-437 cascade, dated:
+  # the agent row re-pins to the SHIPPED frozen byte — #265 (AD-197, pre-card)
+  # moved the retired file's operand to agent-board-coord-pr; the file stays
+  # byte-frozen, the needle tracks it.] and the model row is
   # pinned to the served literal, end-anchored because the superseded public
   # id is a literal prefix of it (D83 — an unanchored match here went green
   # for two rounds while guarding nothing).
-  grep -qE '^agent: agent-local-coord$' "$LOOP" \
-    || fail "N8[C01 AC2 negative, Q-A operand era]: $LOOP's agent row moved beyond the ruled -local operand (ccac17c9f) — repurposing the file is the rejected shape"
+  grep -qE '^agent: agent-board-coord-pr$' "$LOOP" \
+    || fail "N8[C01 AC2 negative, Q-A operand era, AD-437 re-pin]: $LOOP's agent row moved beyond the ruled frozen byte (agent-board-coord-pr, #265) — repurposing the file is the rejected shape"
   grep -qE '^model: gpu-ai/qwen3\.8-flash-next-radiance-long-context$' "$LOOP" \
     || fail "N8[cf-178 C07 re-pin of the runner literal]: $LOOP's model row is not the served runner literal — cf-178 rulings 5 + 6 of 2026-12-07 moved it off the superseded 2026-11-22 public id (D35); it moves again only by a fresh owner ruling, never silently"
-  sed 's/^agent: agent-local-coord$/agent: agent-board-dispatch/' "$LOOP" >"$TMP/repurposed.md"
-  if grep -qE '^agent: agent-local-coord$' "$TMP/repurposed.md"; then
+  sed 's/^agent: agent-board-coord-pr$/agent: agent-board-dispatch/' "$LOOP" >"$TMP/repurposed.md"
+  if grep -qE '^agent: agent-board-coord-pr$' "$TMP/repurposed.md"; then
     fail "N8 control: the fabricated repurposing copy still matched the agent-row pin — the negative arm is vacuous"
   fi
   # Teeth for the model pin (D83): plant the superseded id on a scratch copy —

@@ -126,9 +126,12 @@ def test_c08_service_env_and_peers_track_the_current_wave_state():
     assert (env.get("STRATA_QUANTS") or {}).get("value") == "q3,orca,q4,orn", env.get("STRATA_QUANTS")
     assert "STRATA_MODEL_ABL" not in env, "STRATA_MODEL_ABL survives the sweep"
     assert (env.get("STRATA_MODEL_ORCA") or {}).get("value") == "orca/IQ4_XS", env.get("STRATA_MODEL_ORCA")
+    # [AD-437 C04 (Q11): the strata peers hop died — the wave-state law is now
+    # peers live-empty; the service-env arm above (the CONTROLLER's fetch env)
+    # is the surviving half.]
     outer = S.by_name_kind(_service(), "ConfigMap", "llama-swap-config")
-    peers = S.yaml.safe_load(outer["data"]["config.yaml"])["peers"][S.PEER_NAME]["models"]
-    assert peers == FINAL_PEERS_ORDER, f"peers {peers}, want the current five-id wave (== the evidence final state)"
+    peers = S.yaml.safe_load(outer["data"]["config.yaml"]).get("peers") or {}
+    assert peers == {}, f"peers {peers}, want live-empty (AD-437 C04)"
 
 
 @helm
@@ -143,7 +146,7 @@ def test_c08_abliterated_id_absent_from_every_live_surface():
 
 
 @helm
-def test_c08_catalog_drops_the_abliterated_entry_and_flips_the_orca_name():
+def test_c08_catalog_drops_the_abliterated_entry_and_the_pruned_orca_id():
     raw = S.read(S.REPO_ROOT / ".opencode" / "opencode.jsonc", "C08 deletes one entry, flips one name")
     stripped = re.sub(r"^\s*//.*$", "", raw, flags=re.M)
     # cf-205 C15 era re-scope (2026-12-14, owner rulings D-P46/D-P47): the orca
@@ -156,10 +159,17 @@ def test_c08_catalog_drops_the_abliterated_entry_and_flips_the_orca_name():
     for _prov in (json.loads(stripped).get("providers") or {}).values():
         models.update((_prov or {}).get("models") or {})
     assert S.ABL_ID not in models, "the catalog still routes the removed arena"
+    # [AD-437 C07 re-pin, dated: the Q9 prune retired the orca id from the
+    # catalog with the pruned strata families — the catalog-side frozen-id
+    # survival law inverted to the ABSENCE bar. The survival law itself lives
+    # chart-side now: the C08 profile/args/envelope arms below grade the frozen
+    # orca rung's render, and those stay green.]
     orca = models.get(S.ORCA_INNER_ID)
-    assert orca is not None, "the frozen orca id must SURVIVE (REPLACE shape — no id churn)"
-    assert orca.get("modelID") == S.ORCA_INNER_ID, "modelID drifted — frozen-id law"
-    assert "IQ4_XS" in str(orca.get("name", "")), f"orca catalog name not flipped: {orca.get('name')!r}"
+    assert orca is None, (
+        f"the pruned orca id {S.ORCA_INNER_ID!r} is a LIVE catalog row again — "
+        "the Q9 prune retired it with the strata families (the chart-side profile arms grade its survival)"
+    )
+    assert S.ORCA_INNER_ID not in str(models), "the orca id re-appeared under another key"
 
 
 # --- orca IQ4_XS: profile render post-state (red until C08) ---------------------
@@ -334,12 +344,10 @@ def test_wave_outer_frozen_tables_are_sweep_invariant():
     the chunk's '-1' line recomputes to zero here (TEST_SPEC 9.15)."""
     import llama_swap_testlib as L
 
-    for name, length in (("CATALOG_IDS", 63), ("GPUAI_LOCAL_IDS", 15),
-                         # AD-388 C04 (owner ruling 2026-12-19, dated): the
-                         # embedding rung leaves both gpu-echo tables
-                         # (enabled on the gpu box now). AD-401 (2026-12-21):
-                         # the three breakout rungs join the catalog + echo side.
-                         ("GPU_ECHO_IDS", 28), ("GPUAI_LOCAL_CATALOG_IDS", 21)):
+    # [AD-437 C04, dated: the lengths re-measure to the keep-list tables —
+    # the inner-id-never-joins-the-outer-matrix law is unchanged.]
+    for name, length in (("CATALOG_IDS", 4), ("GPUAI_LOCAL_IDS", 1),
+                         ("GPU_ECHO_IDS", 2), ("GPUAI_LOCAL_CATALOG_IDS", 0)):
         table = getattr(L, name)
         assert len(table) == length, f"{name} length {len(table)} != the measured {length}"
         assert not any(S.ABL_ID in i for i in table), f"{name} carries the inner id — the sweep cannot touch it"

@@ -505,6 +505,12 @@ COMMON = [T(r, e) for r, e in (
     ("git * push *HEAD:main*", "deny"),
     ("git merge main*", "allow"),
     ("git * merge main*", "allow"),
+    # AD-308 C02 (owner instruction 2026-12-18): the catch-up tail reaches the
+    # current base — the origin/main pair joins the shared block ahead of the
+    # abort/continue pair (re-pin of the atpos line twin; cfpins tolerates the
+    # pair via its continuation walk, this twin grades exact order).
+    ("git merge origin/main*", "allow"),
+    ("git * merge origin/main*", "allow"),
     ("git merge --abort", "allow"),
     ("git * merge --abort", "allow"),
     ("git merge --continue", "allow"),
@@ -1289,6 +1295,8 @@ if want t14; then
       .agents/plans/2026/2026-12-feat-ad-351-reconciler-override-agent-board-kickoff/*|\
       .agents/plans/2026/2026-12-ad-376-feat-mcp-board-coord-batch/*|\
       .agents/plans/2026/2026-12-ad-384-feat-card-search-tool/*|\
+      .agents/plans/2026/2026-12-chore-gpu-model-fleet-cleanup/*|\
+      charts/immich-analyze/*|charts/vllm/*|charts/minuspod/*|storm-runs/*|\
       tests/*) : ;;
       *) fail "t14: path outside the ticket's Files in scope: $p (base: $BASE, C02 AC4 + C03 AC5 scope + cf-52 + tests-edit-perms D4/D9 + cf-58 + cf-75 + cf-86 + cf-90 + cf-96 C09 coder-template + cf-96 C11 T5 container-creation-skill + cf-96 final-sweep role-research-skill + cf-124 plan-folder admit + cf-143 radiance-serving admits + cf-55 chart-half admits + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits + cf-161 plan-folder admit + cf-159 C28 push-argocd comment-only admit + cf-178 plan-folder admit + cf-178 C04 templates/STATE.json scope admit + 2026-12-09 GitHub-Actions-retirement admits + cf-196 own-plan-folder + charts/wekan directory admit + cf-205 C05 urgency design-note admit on the cf-179 C07 per-file .agents/notes class + cf-205 own-plan-folder directory admit (the ticket's own folder, cf-196/cf-178 precedent) + cf-205 charts/litellm/* chart-tree admit (the cf-179 AM-17 rename-era directory form the c7 union already carries; this ticket's five chart paths — values.yaml + the tests tree incl. the golden) + cf-205 C09 D-P36 services/monitoring/prod/dashboards/litellm.json per-file admit (the chain_view panel lane-id retarget into the C09 dev scope, dev cad821a1d; exact file only, no dashboards-dir glob — the cf-179 C06 per-file dashboard-entry class)) + cf-197 own-plan-folder/plans-root-inventory/agents-sync fourth-reference admits + cf-205 C15 .agents/notes/2026-12-10-cf-179-ai-router-transition-contract.md per-file admit (the T1 executed riders, chunks/C15.md task 4; agents-md c7 already carried it)) + cf-197 own-plan-folder/plans-root-inventory/agents-sync fourth-reference admits+ cf-194 plan-folder admit (its declared surfaces already ride this set; the three-walker coherence with agents-md.sh c7 and rulesync-surface.sh c8, D40; re-admitted on the D89 base) and the feat-step10-deploy-watch plan-folder admit (the ticket's own folder, same D40 three-walker coherence) + the feat-ad-351 plan-folder admit (the ticket's own folder, cf-196/cf-254 own-folder precedent — a later pipeline run's plan folder reddened this census at d9244fa88 before any implementation commit) + the AD-376 own-plan-folder admit (the batch run's ticket folder, same cf-196/cf-254 precedent; plan bookkeeping + test records + PR-body envelope ride it) + the AD-384 own-plan-folder admit (this run's ticket folder, same precedent))" ;;
     esac

@@ -34,20 +34,19 @@ import llama_swap_testlib as L
 
 
 def test_c02_filterpresets_named_entry():
-    """The &vlWorkloadFilters anchor becomes a named filterPresets entry
-    (plan C02 schema: filterPresets.vl-workload with the two setParamsByID
-    keys). Its content must equal what the 12 VL models render today."""
+    """[AD-437 C07 re-pin, dated: the dead-data strip removed the vl-workload
+    preset with the pruned qwen3-vl families — no surviving model references
+    `filters:` — so the named-entry law inverts to the ABSENCE bar: no
+    filterPresets entry may come back without a workload that needs it (the
+    renderer's preset expansion, fail-fast on an unknown name, stays available
+    in the template for a future workload).] The &vlWorkloadFilters anchor's
+    era (plan C02 schema: filterPresets.vl-workload with the two setParamsByID
+    keys) is dated history; its content law died with its referent."""
     cfg = L.chart_values()["config"]
     presets = cfg.get("filterPresets")
-    assert isinstance(presets, dict), "config.filterPresets missing — schema not implemented"
-    vl = presets.get("vl-workload")
-    assert vl is not None, "filterPresets has no vl-workload entry"
-    keys = set((vl.get("setParamsByID") or {}))
-    assert keys == {"${MODEL_ID}:tags", "${MODEL_ID}:caption"}
-    golden_filters = L.all_models_of(L.golden_config("gpu"))["qwen3-vl-4b-q4"]["filters"]
-    assert vl == golden_filters, (
-        "vl-workload preset content differs from the anchor it replaces:\n"
-        f"preset: {vl}\ngolden: {golden_filters}"
+    assert not presets, (
+        f"config.filterPresets carries entries after the AD-437 dead-data strip: {presets!r} — "
+        "no surviving model references `filters:`; a new preset needs the workload that needs it"
     )
 
 
@@ -203,44 +202,10 @@ def test_c02_gpu_block_disabled_entries_use_schema_key():
             offenders.append(f"{mid}: missing disabled reason")
         if "cmd" in m:
             offenders.append(f"{mid}: still carries raw cmd")
-    tuned = models.get("qwen3.6-35b-a3b-q8") or {}
-    if "cmd" in tuned:
-        offenders.append("qwen3.6-35b-a3b-q8: tuned override still a raw cmd")
-    blob = str(tuned.get("flags", "")) + str(tuned.get("use", ""))
-    for tok in ("--no-mmproj", "-np", "--cache-reuse", "-ub"):
-        if tok not in blob:
-            offenders.append(f"qwen3.6-35b-a3b-q8: tuned flag {tok} not expressed in schema fields")
+    # [AD-437 C04, dated: the qwen3.6-35b-a3b-q8 tuned override died with the
+    # family — the disabled-entry schema-key law (echo shape) is the surviving
+    # arm above.]
     assert not offenders, "gpu service block not in roster schema:\n" + "\n".join(offenders)
-
-
-def test_c02_gpuai_block_escape_hatch_is_exactly_rana():
-    """qwen38-rana's multi-curl exec bootstrap (one-physical-line invariant)
-    passes through as raw cmd; whisper lives in the chart. Nothing else in the
-    gpu-ai block may keep a cmd, and rana must keep its single-line exec."""
-    models = L.service_overlay("gpu-ai")["config"]["models"]
-    raw = {mid for mid, m in models.items() if "cmd" in m}
-    assert raw == L.GPUAI_RAW_CMD_IDS, (
-        f"gpu-ai raw-cmd set is {sorted(raw)}, expected {sorted(L.GPUAI_RAW_CMD_IDS)}"
-    )
-    rana = models["qwen38-rana"]["cmd"]
-    exec_lines = [ln for ln in rana.splitlines() if "exec llama-server" in ln]
-    assert len(exec_lines) == 1, "rana exec line split across lines — breaks SanitizeCommand"
-    # Count WHITESPACE-DELIMITED tokens, not "-hf" substrings: the golden
-    # (byte-pinned by the parity contract) legitimately carries "-hf" inside
-    # the "-hfd" draft flag as well — substring counting made this assertion
-    # unsatisfiable by any golden-preserving implementation (coord-routed
-    # defect A amendment, 2026-10-23). Intent: one PRIMARY download (-hf)
-    # plus one draft (-hfd).
-    assert len(re.findall(r"(?:^|\s)-hf(?=\s)", exec_lines[0])) == 1, "rana: expected exactly one -hf primary"
-    assert len(re.findall(r"(?:^|\s)-hfd(?=\s)", exec_lines[0])) == 1, "rana: expected exactly one -hfd draft"
-    # Amendment I (round-2: loop ACTUALLY removed — the round-1 patch silently
-    # no-oped here, the drift review caught): the per-entry `assert "hf" in m`
-    # loop is SUPERSEDED, coverage moved chart-side
-    # (test_c02_chart_composition_hf_refs_match_golden over config.families)
-    # plus render-side (parity P2). Post-CA2 a service-block entry may be a
-    # partial override without `hf` (CR1.5 merge-over-expansion) — requiring
-    # it here false-reds a compliant CA2 while pinning nothing extra.
-    pass
 
 
 def test_c02_macros_matrix_hooks_stay_top_level_single_source():

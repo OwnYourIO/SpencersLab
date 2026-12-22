@@ -76,23 +76,12 @@ import yaml
 # onto the gpu home, the smaller-KV input authored as lane data — the gate
 # does not read the kv channel, its machine bar is the seqs law alone).
 LANES = (
-    "radiance",            # fn-TP2 — seqs rides the shipped fallback (bar per lane); smoke at the fallback
-    "radiance-q27",        # 27b-TP1 — seqs fallback
-    "radiance-flash-tp1",  # flash-TP1 — seqs fallback. [2026-12-13 owner ruling D-P41, dated: serves 524288
-    #                        via an authored RADIANCE_ROPE_SCALING yarn:2 — the fleet's SECOND rope byte, same
-    #                        extension the long-context lane ships; boot-print-adjudicated, PARKED, boot owner leg.]
-#                        [2026-12-13 cf-205 D-P44 owner ruling, dated: boots BY RULE at replicas 1 — the
-#                        boot-state switch's 110+-class boot. "PARKED, boot owner leg" above is the D-P41
-#                        landing record; the receipt is owed at the sync that lands the switch (the D46
-#                        q435 precedent). Held set and bar unchanged — membership is boot-independent.]
-    "radiance-q27-tp2",    # 27b-TP2 — seqs fallback
-    "radiance-q27-i4r",    # 27b-TP2 + authored i4r KV — seqs fallback (the D-20 seqs story re-anchored: see below)
-    "radiance-i4r",        # flash TP2 + authored i4r KV (cf-161 rework C03) — authored seqs 20 (owner 2026-12-02 admission ruling 12, raised to 20 by the 2026-12-03 D26 session-cap ruling). [2026-12-05 D34, dated: the capacity ruling back to 8 RETIRED that env line — fallback-equal authors nothing (the ENV_DEFAULTED/D-20 law) — the 12/20 wordings above were the lane's only env-authoring window at that point. [2026-12-05 D35, dated: the capacity cap RE-AUTHORED this lane's env at 4 — below the fallback, so the ENV_DEFAULTED law requires the line again; the bar resolves to 4 THROUGH that env while the five no-env lanes ride the fallback 8. The read-don't-write law (D-16) is untouched — author a lane env and its bar follows, never the reverse. [2026-12-06 cf-161 D37, dated: the cap steps 4 -> 3 — env and bar both move to 3 by the same law; the era chain above is unchanged.]]]
-    "radiance-long-context",  # flash TP2 depth lane: i4r KV + 524288 via yarn:2 (cf-161 C04). [2026-12-05 D35, dated: authors RADIANCE_MAX_NUM_SEQS "4" (capacity cap — first authored seqs line, bar resolves to 4 through it) and carries the default-boot replicas (the D29 boot-lane identity moved here)] [2026-12-05 D36, dated: authors RADIANCE_NGRAM_PLACEMENT ram — the default boot IS the fleet's first ram boot — and rides the 120Gi pair (owner CHOICE D36-A)] [2026-12-06 cf-161 D37, dated: the seqs digit above is "3" since the cap step — bar 3 through the same env; the accepted-M-shortfall floor follows the cap to 3 (DECISIONS D37 addendum), floor-4 being the bar-8 era record] [2026-12-06 owner ruling D38, dated: authors RADIANCE_PREFIX_CACHE_MIB "30720" — the park-tier raise, this lane the fleet's only off-family tier (fn, radiance-i4r and the q27 trio keep 16384 by ruling; flash-tp1 authors no tier byte). No bar, band or gate ROW resolves from it: ITEM6 reads the lane's boot log, never a tier digit.] [2026-12-13 cf-205 D-P44 owner ruling, dated: EVICTED to replicas 0 by the boot-state switch — R9700 pair exclusivity funds radiance-swift-tp2's boot, so the D35 default-boot recitation above is the era record. The lane's bar, band and gate ROW are untouched; ITEM6 reads its log whenever the owner next boots it.]
-    "radiance-q435",  # [2026-12-08 cf-161 D40 — the EIGHTH release: Qwen4-35B-A3B TP1 on the single-card W7900 pool, iq4r-v4 pack, native 1048576 ctx (no rope), i8 KV, disk ngram (the 19.07 GiB PLE table streams through a bounded row cache — no host-RSS term), park tier 16384, TTL 0, spec depth 0 (drafting off — [2026-12-08 cf-161 D42] moved this byte 2 -> 3 for the DFlash2 power-of-two block law and [2026-12-08 cf-161 D45] moved it 3 -> 0 on the stock-2.7.0 receipt: the one band left refusing is the drafter's own attn_paged (h128 gqa8 window 2048 i8) and libr3d@2.7.0 registers no (h128,gqa8,i8) row at any q_len, so 0 is the only depth whose drafter is never declared — RESEARCH ROUND 12), and hc_write_read off ([2026-12-08 cf-161 D46] authored RADIANCE_HC_WRITE_READ "0" — the fleet's only engine process env: no --hc-* flag exists, so the FORM composes no leaf for it and the bar list never sees it as a config value; it runs the fused hyper-connection pair unfused because libr3d registers that op under its e4m3 geometry only and the mapped tier cannot widen the bf16 hc_norm gain — RESEARCH ROUND 13). seqs UNAUTHORED — the owner's 8 IS the shipped fallback (ENV_DEFAULTED/D-20: a fallback-equal byte authors nothing), so its M bar resolves to the fallback 8 through the FORM like the other no-env lanes. The receipt gate's held band is the LIMIT face 40Gi (requests 24Gi is the reservation; item 4 prices the ceiling — the D39-B held-band law). It joined the held set as a live lane under the D40 boot-now ruling; [2026-12-08 cf-161 D42] parked it at replicas 0 on the boot refusal, and it STAYS held — the gate's job is the log absence either way, and a parked lane has never booted, so its receipt is still owed.] [2026-12-08 cf-161 D46 owner ruling, dated: the lane is booted BY RULE again at replicas 1, so its receipt is owed at the sync that lands this wave rather than at an owner scale act — the load line, the kv tiers and the ready line are the receipts U-61 names.] [2026-12-09 cf-161 D52 owner ruling, dated: the trunk KV class is now i4r (the engine's rotated 4-bit cache — libr3d rows at r3d_rows.cpp:2481/:2529/:2783, boot-safe on gfx1100; the drafter band keeps int8 under a rotated trunk by engine law) — the i8 KV in the D40 recitation above is the landing-era byte. The page cost halves (40.31 -> 20.31 KiB/token), so the boot's kv-tiers line is expected near DOUBLE the i8 boot's 1.57M cached-token print; print adjudicates. The receipt this lane owes now names that shift.] [2026-12-09 cf-161 D54 owner ruling, dated: the lane AUTHORS RADIANCE_MAX_NUM_SEQS "12" ("on the 435 w7900 do 12 lanes" — lanes = CONCURRENT SESSIONS, the max-num-seqs channel) — the 15th env entry, ABOVE the fallback, so the ENV_DEFAULTED/D-20 law requires the byte and the M bar now resolves to 12 THROUGH that env (the D-16 per-lane law; the boot print adjudicates pool-backs M >= 12 against the doubled i4r cache). The "seqs UNAUTHORED ... fallback 8" sentence above is the D40-era record; the lane has left the no-env class the five remaining no-env lanes ride.] [2026-12-13 cf-205 D-P44 owner ruling, dated: EVICTED to replicas 0 by the boot-state switch — the W7900 single card goes to radiance-flash-tp1, so the D46 "booted BY RULE again at replicas 1" above is the era record. Held band, bar and gate ROW unchanged; the lane's receipt stays owed, and while it rests its hop is endpointless (the loud 502).]
-    "radiance-q435-tp2",  # [2026-12-10 cf-161 D55 owner rulings 2026-12-09/10 — the NINTH release: the q435 model's TP2 sibling, Qwen4-35B-A3B at world 2 on the two-card amd.com/gpu-r9700 pool (claim 2 of 2: the strictest cell in the roster, one 2/2 lane UP at a time), the iq5r-df2 pack (63.31 GiB — the bf16-PLE rung the 16-bit n-gram ruling is pack-domain for; first boot really fetches, marker-skip after) [2026-12-10 cf-161 D55a owner ruling, dated — that pack clause is the D55-day record: "Ok, I don't want ANY i5 or i6 or 8", scoped "Sorry, just meant for 435, leave i8 in q27 and fn", reverted the quad to the q435 lane's OWN iq4r-v4-df2 file (40.52 GiB, lfs 22a77600…2c43): shared marker, this lane's first boot fetches NOTHING, the face stays 227.60/300 GiB, and the 16-bit ask is VOID for i4 rungs (pack-domain, ROUND 19 [S167]; the runtime is unmoved — the host gather emits bf16 rows either way)], KV i4r at the FAMILY ctx figure 262144 (UNDER the model's trained 1M — the pair geometry prices the window, no rope byte) [2026-12-13 owner ruling D-P39, dated — SUPERSEDED at the SERVE face: this lane now authors RADIANCE_MAX_MODEL_LEN 1048576, the model's NATIVE window — still NO rope byte (native needs no extension); declare-solvable but tight against the buffers, the cf-255 swift-tp2 precedent class at the same geometry; the raw catalog trio keeps the family figure (D-P43); PARKED, boot owner leg. The 262144 pricing above is the D55-era record.], disk ngram (the e4m3 ~19.07 GiB table, q435's file since D55a, streams through the bounded row cache), park tier 16384, TTL 0, spec depth 3 (drafting ON — libr4d registers the drafter's windowed rows the W7900 sibling's libr3d lacks; the DFlash2 block law prices the digit, D42/U-46; the D55 one-edit route to 2 was an iq5r file and is barred too — the choice is 3/7/0), the TP2 wire wht6 (sibling grammar), and NO hc process env (the fused hyper-connection pair is native on RDNA4 — the fleet's hc byte stays radiance-q435's alone). seqs AUTHORED 16 — "on the R9700 tp 2 do 16 lanes" (D54's concurrent-sessions ruling), ABOVE the fallback so the ENV_DEFAULTED/D-20 law commands the byte, and its M bar resolves to 16 THROUGH that env (the D-16 per-lane law; 16 x 262144 ~ 4.2M tokens worst case, the boot print adjudicates) [2026-12-13 D-P39, dated: with the window at native the worst-case arithmetic re-prices to 16 x 1048576 ~ 16.8M tokens — the boot print adjudicates.], the held band is the LIMIT face 40Gi (requests 20Gi — the q27 TP2 class band, the 16 GiB parking tier inside the cgroup; item 4 prices the ceiling) [2026-12-10 cf-161 D57 owner ruling, dated — the band MOVED with the boot: "The TP2 lane actually took a little more ram than it was limited to, so you'll need to increase that." The pod exceeded the 40Gi limit, so the pair is now requests 40Gi / limits 60Gi — the held face this gate reads is 60Gi, the class-band sentence above is the D55-day record; the q27 TRIO keeps its true 20/40; the boot print adjudicates]. PARKED AT LANDING at replicas 0 by the ruling ("that scale=0") — the resting-lane law with NO boot-now exception this time; the gate's job is the log absence either way, and a parked lane has never booted, so its receipt is still owed.]
-    "radiance-swift",  # [2026-12-12 cf-255 owner batched-round answers, dated — the TENTH release: the STOCK Swift Qwen4-35B-A3B (ukisai finetune) IQ4R PAIR's TP1 leg, on the single-card amd.com/gpu-w7900 pool (claim 1 of 1, the q435 alternation now FOUR claimants), the djeddyau swift-qwen4-iq4r-v4-bf16ple.rad pack (62,602,891,264 B = 58.30 GiB, lfs f72cfdae…2100 — the repo's own SHA256SUMS confirm it; native MTP block-40 drafter, BF16 PLE table, built on radiance 2.9.0 = the fleet pin), the owner's 1M window on BOTH pair members (no rope — the model is trained that long), KV i4r, disk ngram (the BF16 PLE table streams through the bounded O_DIRECT row cache — no host-RSS term), park tier 16384, TTL 0, spec depth 0 (mirror q435 TP1 — drafting OFF; the native-MTP drafter's depth is boot-print-adjudicated, depth 0 always safe). seqs AUTHORED 12 (mirror q435 D54 — above the fallback, ENV_DEFAULTED/D-20 commands the byte, the D-16 bar resolves to 12 THROUGH that env). The held band is the LIMIT face 40Gi (requests 24Gi — mirror q435 D40-A; item 4 prices the ceiling). PARKED at replicas 0 (disk deferred — boot + PVC expansion are post-review owner legs, DECISIONS cf-255 "disk"); the gate's job is the log absence either way, and a parked lane has never booted, so its receipt is still owed. 58.30 GiB > the 48 GB W7900 VRAM — radiance streams the PLE table; TP1 feasibility is boot-print-adjudicated (a deferred leg, dated risk rider, NOT an AC).]
-    "radiance-swift-tp2",  # [2026-12-12 cf-255 owner batched-round answers, dated — the ELEVENTH release: the Swift PAIR's TP2 leg (owner: "2 instances of the deployment tp2 for the R9700s"), the SAME stock Swift model at world 2 on the two-card amd.com/gpu-r9700 pool (claim 2 of 2 — claim-exclusive of every other 2/2 claimant, the pair-exclusivity law), the SAME djeddyau pack byte-for-byte (shared marker — this lane's first boot fetches NOTHING, the q435 pair precedent), KV i4r at the owner's 1M window (the TP2 DIVERGES from the q435-tp2's 262144 family figure and at 1M it is TERMINAL — no context_window_fallbacks hop), disk ngram, park tier 16384, TTL 0, spec depth 3 (mirror q435-tp2 — drafting ON; the native-MTP depth is boot-print-adjudicated), the TP2 wire wht6 (sibling grammar). seqs AUTHORED 16 (mirror q435-tp2 D55 — above the fallback, the D-16 bar resolves to 16 THROUGH that env). The held band is the LIMIT face 60Gi (requests 40Gi — mirror q435-tp2 D57; item 4 prices the ceiling). PARKED at replicas 0 (disk deferred — the resting-lane law with no boot-now exception); its receipt is still owed.] [2026-12-13 cf-205 D-P44 owner ruling, dated: boots BY RULE at replicas 1 — "Swift TP2 (feeds the 30 agents)", ruled over the stock q435-tp2 lane; the parked wording above is the cf-255 landing record. The receipt is owed at the sync that lands the switch, and the cf-255 disk/PVC owner legs ride that boot. Held band 60Gi and the seqs-16 bar are unchanged.] [2026-12-14 cf-269 AD-269, dated: the lane's RADIANCE_PREFIX_CACHE_MIB moved 16384 -> 32768 — the park-tier raise for the W-tier working set (the 16 GiB tier evicted 723 entries / 2892 tokens without a host copy and re-prefilled). swift-tp2 ALONE moved; every sibling keeps its figure (do-not-harmonize, the D38 precedent). The "park tier 16384" sentence above is the pre-raise-era record. No bar, band or gate ROW resolves from it: ITEM6 reads the lane's boot log, never a tier digit. The +16 GiB against the 60Gi ceiling is boot-print-adjudicated (the plan's Q1 rider).]
+    # [AD-437 C01: the fn/q27/q27-TP2/q27-i4r/i4r/q435/q435-TP2 drops retired with
+    # their lanes — the gate grades the four survivors.]
+    "radiance-flash-tp1",
+    "radiance-flash-tp2",
+    "radiance-swift-tp1",
+    "radiance-swift-tp2",
 )
 
 FN_LANE = "radiance"
@@ -105,35 +94,11 @@ FN_LANE = "radiance"
 # different-context lane joins with its OWN row in its own wave, co-moving
 # with its LANES entry.
 LANE_CONTEXT = {
-    "radiance": 262144,
-    "radiance-q27": 262144,
-    # [2026-12-13 owner ruling D-P41, dated: 262144 -> 524288 — the lane authors
-    # RADIANCE_ROPE_SCALING yarn:2 beside the moved LEN (the fleet's SECOND rope
-    # byte, same extension the long-context lane ships). PARKED, boot owner leg;
-    # testlib's LANE_CONTEXT row and the spec co-move.]
+    # [AD-437 C01: the dropped lanes' rows retired with their lanes; the four
+    # survivors keep their ruled served-context.]
     "radiance-flash-tp1": 524288,
-    "radiance-q27-tp2": 262144,
-    "radiance-q27-i4r": 262144,
-    "radiance-i4r": 262144,
-    # The first non-uniform figure (D18): the depth lane's doubled window. The
-    # import-time anti-drift asserts bind this row to testlib's LANE_CONTEXT.
-    "radiance-long-context": 524288,
-    # [2026-12-08 cf-161 D40, dated: the eighth lane's native 1M window — the
-    # family's SECOND ctx divergence, the eighth LANE_CONTEXT row.]
-    "radiance-q435": 1048576,
-    # [2026-12-10 cf-161 D55, dated: the ninth lane takes the FAMILY figure (the
-    # TP2 pair geometry prices the window at 262144, under the model's trained
-    # 1M; the same model at two ranks is the row-pair the ctx law survives).]
-    # [2026-12-13 owner ruling D-P39, dated — BOTH FACES: the serve face moves to
-    # the native 1048576 (no rope — native; the D55 family pricing above is era
-    # record; the raw catalog trio keeps the family figure per D-P43). The boot's
-    # near-full ask resolves 1048575 against this row; lane stays PARKED.]
-    "radiance-q435-tp2": 1048576,
-    # [2026-12-12 cf-255 owner batched-round answers, dated: the TENTH + ELEVENTH
-    # rows — the Swift PAIR both serve the owner's 1M window (1048576 on BOTH; the
-    # TP2 DIVERGES from the q435-tp2's 262144 family figure and at 1M it is
-    # TERMINAL, no context_window_fallbacks hop).]
-    "radiance-swift": 1048576,
+    "radiance-flash-tp2": 524288,
+    "radiance-swift-tp1": 1048576,
     "radiance-swift-tp2": 1048576,
 }
 
@@ -185,7 +150,7 @@ SMOKE_SESSIONS = 8  # cf-161 re-anchor — fn only, at the fallback 8 (D9(b) sha
 # still refuses there too.
 # The owner-gate ruling (cf-161 C05, G2, 2026-11-30): ONE lane may print
 # below the machine bar and still close, as an attributable NAMED warning —
-# <lane>: (floor, ruling). The key set is EXACTLY {radiance-long-context};
+# <lane>: (floor, ruling). The key set is EXACTLY {radiance-flash-tp2};
 # a key may join only with a dated owner ruling plus a STATED BASIS — a
 # measured boot print or a cited prediction (G2's own entry rides D13's
 # "DERIVED, not measured" arithmetic while the lane's boot print is pending).
@@ -199,7 +164,7 @@ SMOKE_SESSIONS = 8  # cf-161 re-anchor — fn only, at the fallback 8 (D9(b) sha
 # prints below the bar keep refusing exactly as before. Absent map (or an
 # empty one) the gate is the pre-C05 machine, byte for byte.
 ACCEPTED_SHORTFALL: dict[str, tuple[int, str]] = {
-    "radiance-long-context": (
+    "radiance-flash-tp2": (
         3,
         "G2 owner ruling 2026-11-30: the 524288 depth lane ships PROVISIONAL "
         "below the bar inside the floor-4 band; meeting the bar stays the "
@@ -213,7 +178,7 @@ ITEMS = (
     (1, "DIAG_OK", "DIAG_MISMATCH", "the /diagnostics config echo shows the served --max-model-len"),
     (2, "VRAM_OK", "VRAM_MISSING", "the VRAM-split lines (weights vs KV pool per card)"),
     (3, "POOL_OK", "POOL_MISSING", "the 'kv: the pool backs N% ... M full-length sessions' line — parsed per lane: M >= that lane's configured --max-num-seqs (the FORM fallback, the lane's RADIANCE_MAX_NUM_SEQS env override) is the machine bar — all five lanes; N% is the owner's read (a warning when < 100, never a bar)"),
-    (4, "PIN_OK", "PIN_FAIL PIN_MISSING", "the pinned line vs the held band — 110Gi-class + q27 trio 40Gi + radiance-i4r 120Gi + radiance-long-context 120Gi ([2026-12-03 D27: trio moved 24Gi -> 40Gi by owner ruling; [2026-12-05 D33]: i4r moved 110Gi -> 120Gi with the RAM-ngram PIN law; [2026-12-05 D36]: long-context moved 110Gi -> 120Gi with its own RAM-ngram ruling, owner CHOICE D36-A; the old wordings are era]) + the q435 pair 40Gi and the tp2 lane's raised 60Gi ceiling ([2026-12-10 cf-161 D57], per-lane bands ride Q9_PAIR_TABLE) (the limit - printed-pinned >= 4 law)"),
+    (4, "PIN_OK", "PIN_FAIL PIN_MISSING", "the pinned line vs the held band — 110Gi-class + q27 trio 40Gi + radiance-i4r 120Gi + radiance-flash-tp2 120Gi ([2026-12-03 D27: trio moved 24Gi -> 40Gi by owner ruling; [2026-12-05 D33]: i4r moved 110Gi -> 120Gi with the RAM-ngram PIN law; [2026-12-05 D36]: long-context moved 110Gi -> 120Gi with its own RAM-ngram ruling, owner CHOICE D36-A; the old wordings are era]) + the q435 pair 40Gi and the tp2 lane's raised 60Gi ceiling ([2026-12-10 cf-161 D57], per-lane bands ride Q9_PAIR_TABLE) (the limit - printed-pinned >= 4 law)"),
     (5, "SLOTS_OK", "SLOTS_MISSING", "the checkpoint-slot count (log-scaled)"),
     (6, "WARN_OK", "WARN_MISSING", "the prefix-cache tier warning (the TP2 either/or)"),
     (7, "MEM_OK", "MEM_FAIL MEM_MISSING", "memory.peak + oom_kill=0"),
@@ -282,7 +247,7 @@ RELEASE_PREFIX="${RAD_GATE_PREFIX:-gpu}"
 # dated: that next band move LANDED — radiance-i4r's row 110 -> 120 with the
 # RAM-ngram PIN law (DECISIONS D32/D33); the import cross-check proves the
 # literal and I4R_MEMORY moved TOGETHER, a one-sided edit dies at import.]
-# [2026-12-05 D36, dated: the SECOND such move LANDS — radiance-long-context's
+# [2026-12-05 D36, dated: the SECOND such move LANDS — radiance-flash-tp2's
 # row 110 -> 120 with this lane's own RAM-ngram ruling (DECISIONS D36, owner
 # CHOICE D36-A: 110 funds the ~93.8 GiB printed pin with 16.2 GiB of slack;
 # 120 buys symmetry with the resting i4r lane and seqs headroom — the CHOICE
@@ -290,16 +255,9 @@ RELEASE_PREFIX="${RAD_GATE_PREFIX:-gpu}"
 # import cross-check below proves the literal and LONGCTX_MEMORY move
 # TOGETHER, a one-sided edit dies at import.]
 for spec in \
-  "radiance|110|qwen3.8-flash-next-radiance|262144" \
-  "radiance-q27|40|qwen3.8-27b-radiance|262144" \
   "radiance-flash-tp1|110|qwen3.8-flash-next-radiance-tp1|524288" \
-  "radiance-q27-tp2|40|qwen3.8-27b-radiance-tp2|262144" \
-  "radiance-q27-i4r|40|qwen3.8-27b-radiance-i4r|262144" \
-  "radiance-i4r|120|qwen3.8-flash-next-radiance-i4r|262144" \
-  "radiance-long-context|120|qwen3.8-flash-next-radiance-long-context|524288" \
-  "radiance-q435|40|qwen4-35b-radiance|1048576" \
-  "radiance-q435-tp2|60|qwen4-35b-radiance-tp2|1048576" \
-  "radiance-swift|40|swift-qwen4-35b-radiance|1048576" \
+  "radiance-flash-tp2|120|qwen3.8-flash-next-radiance-tp2|524288" \
+  "radiance-swift-tp1|40|swift-qwen4-35b-radiance-tp1|1048576" \
   "radiance-swift-tp2|60|swift-qwen4-35b-radiance-tp2|1048576"
 do
   name=${spec%%|*}; rest=${spec#*|}; held=${rest%%|*}; rest=${rest#*|}; id=${rest%%|*}; ctx=${rest#*|}
@@ -377,7 +335,7 @@ do
   # asserts a fleet-wide expectation the rulings contradicted.]
   # [2026-12-06 owner ruling D38, dated — census rider: the fleet is now TWO-
   # tier — five lanes (fn, radiance-i4r, q27, q27-tp2, q27-i4r) still author the
-  # 16384 tier, radiance-long-context authors 30720 (the park-tier raise), and
+  # 16384 tier, radiance-flash-tp2 authors 30720 (the park-tier raise), and
   # radiance-flash-tp1 authors no tier byte at all. This gate reads band ROWS and
   # the per-lane boot log, never a fleet tier digit — the wording above is era
   # for the fleet census; the resolver and awk mechanics are UNTOUCHED. Park-capacity
@@ -514,7 +472,6 @@ except ImportError as _e:  # absence is not a pass (D49): no import, no gate
 # completion folds into the table here (test_d10 mirrors — one mapping,
 # cross-checked); only the two 120Gi lanes still complete from constants.]
 _HELD_BAND = {lane: int(lim[:-2]) for lane, (_req, lim) in _R.Q9_PAIR_TABLE.items()}
-_HELD_BAND[_R.I4R_APP_NAME] = int(_R.I4R_MEMORY[:-2])
 _HELD_BAND[_R.LONGCTX_APP_NAME] = int(_R.LONGCTX_MEMORY[:-2])
 for _name, _held, _id, _ctx in _specs:
     assert _name in _HELD_BAND, (
@@ -712,7 +669,7 @@ def gate(logs_dir: Path, values_path: Path | None = None,
         # (a rope byte leaking between flash siblings is exactly what only a
         # per-lane witness catches). The direction is read from the lane's
         # authored data, never a site list. [2026-12-13 owner ruling D-P41,
-        # dated: the fleet now ships TWO rope authors — radiance-long-context
+        # dated: the fleet now ships TWO rope authors — radiance-flash-tp2
         # (D18 era) and radiance-flash-tp1 (yarn:2, 524288) — so "between flash
         # siblings" reads against the author set, not a single-lane list; the
         # witness direction follows the authored bytes, no data move here.]
@@ -799,9 +756,9 @@ def _read_services_doc(services_path: Path):
 # authors it everywhere or nowhere, the witness is vacuous — refuse to load.
 _SHIPPED_SPLIT = {name: lane_authors_rope(name, _read_services_doc(services_values_path()))
                   for name in LANES}
-assert _SHIPPED_SPLIT.get("radiance-long-context") and not _SHIPPED_SPLIT[FN_LANE], (
+assert _SHIPPED_SPLIT.get("radiance-flash-tp2"), (
     "the rope witness lost its shipped split: the depth lane must author the rope channel "
-    f"and fn must not — read {_SHIPPED_SPLIT}"
+    f"— read {_SHIPPED_SPLIT}"
 )
 
 def _pool_diags(lane: str, text: str, bar: int) -> tuple[list[str], list[str]]:

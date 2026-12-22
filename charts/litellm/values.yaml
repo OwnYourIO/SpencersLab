@@ -108,7 +108,9 @@ mcpServers:
 # D15 (owner ruling 2026-12-09): full context-window auto-routing. The loud-502
 # resting-lane law is REVOKED for this router path; behind the chain a scale-to-
 # zero lane is cooled out of rotation (reactively since D41) and a big prompt
-# steps up the rung ladder 262144 -> 524288 -> 1048576 instead of failing loud.
+# steps up the rung ladder 524288 -> 1048576 instead of failing loud (the
+# 262144 rung collapsed with the AD-437 drops — no source lane survives it;
+# the chain-law comment below carries the re-derivation).
 # The llama-swap path keeps the loud behavior verbatim until its retirement
 # (dated, scoped to this host).
 # Safety net: if every deployment is unhealthy LiteLLM bypasses the health
@@ -245,8 +247,8 @@ config:
     stream_timeout: 7200
     # Chain budget (D15): a context-window overflow fails the pre-call check
     # before any generation, so a hop costs one connection attempt, not a full
-    # timeout. max_fallbacks=3 walks the two-hop 262144->524288->1048576 ladder
-    # with one spare; num_retries=2 + retry_after=2 absorb one cold-lane revive.
+    # timeout. max_fallbacks=3 walks the rung ladder with spare hops;
+    # num_retries=2 + retry_after=2 absorb one cold-lane revive.
     # The walk stays far inside the 2 h client budget even when a hop pays
     # arena-pin time reviving a resting lane (the strata-row analogue).
     num_retries: 2
@@ -267,7 +269,7 @@ config:
     # model|tp|ctx VOCABULARY, not literal names). LAW now:
     # lane:<model>[-i4r]-<tp>-<window>. The map below carries the three-slot
     # finals (5 sources on the 262144 rung hop to lane:flash-tp2-524k, 42
-    # sources on the 524288 rung hop to lane:35b-tp1-1m); the PIPE BOOT PROBE
+    # sources on the 524288 rung hop to the then-1M terminal); the PIPE BOOT PROBE
     # this note said LOUD is MOOTED BY SUPERSESSION — the names are colon-only,
     # the form the booted router already serves (the route:* precedent) — and
     # the hyphen-qualifier fallback never runs.]
@@ -277,149 +279,72 @@ config:
     # falls to the terminal like every 524288-rung provider — its row now names
     # lane:flash-tp1-524k) and the q435 TP2 lane LEFT the map entirely (its
     # lane now rides the native 1M — the top rung errors, it does not hop,
-    # D-P39; its row now names lane:35b-tp2-1m). The map carries 47 entries
-    # (was 48); the 1048576 rung stays entry-free and lane:35b-tp1-1m stays the
+    # D-P39; its row now names the q435 TP2 1M slot). The map carries 47 entries
+    # (was 48); the 1048576 rung stays entry-free and the q435 TP1 row stays the
     # terminal (D-P43 ruled: the terminal STAYS — the only bootable 1M lane;
     # the parked swift legs and q435 TP2 take no chain role this round).]
     # [AD-401 C05 (owner directive, dated 2026-12-21): the two AD-401
     # breakout lanes move to the 524288 rung — their rows rename to the 524k
-    # slots (lane:nemo-tp2-524k, lane:swift-flash-tp2-524k, the latter
+    # slots (the nemo and swift-flash 524k slots, the latter
     # carrying the flash-swift -> swift-flash rename) and the rung-VALUE law
-    # sends them to the lane:35b-tp1-1m terminal like every other 524288-rung
+    # sends them to the then-terminal like every other 524288-rung
     # source; their old 262k entries go away. The census re-derives to FIVE
     # 262144-rung lane rows + 45 sources on the 524288 rung (the four 524288
     # lane rows + the 41 route rows) = 50 entries; the terminal is unchanged
     # (D-P43).]
+    # [AD-437 C05 (owner card + rulings Q3/Q4, dated 2026-12-21): the fleet
+    # prune re-derives the ladder. The 8 drops kill every 262144-rung source
+    # lane — that rung COLLAPSES (no surviving source row carries it; recorded
+    # here, never papered over with a replacement). The terminal moves off the
+    # dead q435 TP1 terminal (drop) to lane:swift-tp1-1m (Q4 CONFIRMED —
+    # the only surviving 1048576 lane, up at replicas 1; the D-P43
+    # "terminal stays" ruling was q435-specific). Surviving census: THREE
+    # 524288-rung lane sources (lane:flash-tp2-524k, lane:flash-tp1-524k,
+    # lane:swift-flash-tp2-524k) + the 36 Smart-tier route rows (*leg-smart,
+    # 524288 rung) each stepping up to the terminal = 39 entries; the 41
+    # Fast-tier route rows render at the 1048576 terminal rung post-tier-swap
+    # and stay entry-free — the rung-VALUE law governs route rows (planner
+    # consult adjudication, DECISIONS dated 2026-12-21).]
     context_window_fallbacks:
-    - lane:flash-tp2-262k:
-      - lane:flash-tp2-524k
-    - lane:nemo-tp2-524k:
-      - lane:35b-tp1-1m
-    - lane:swift-flash-tp2-524k:
-      - lane:35b-tp1-1m
-    - lane:flash-i4r-tp2-262k:
-      - lane:flash-tp2-524k
-    - lane:27b-tp1-262k:
-      - lane:flash-tp2-524k
-    - lane:27b-tp2-262k:
-      - lane:flash-tp2-524k
-    - lane:27b-i4r-tp2-262k:
-      - lane:flash-tp2-524k
-    - lane:flash-tp2-524k:
-      - lane:35b-tp1-1m
-    - lane:flash-tp1-524k:
-      - lane:35b-tp1-1m
-    - route:research:
-      - lane:35b-tp1-1m
-    - route:explore:
-      - lane:35b-tp1-1m
-    - route:code:
-      - lane:35b-tp1-1m
-    - route:coord-hard:
-      - lane:35b-tp1-1m
-    - route:dev:
-      - lane:35b-tp1-1m
-    - route:dev-hard:
-      - lane:35b-tp1-1m
-    - route:test-hard:
-      - lane:35b-tp1-1m
-    - route:review-full:
-      - lane:35b-tp1-1m
-    - route:review-full-hard:
-      - lane:35b-tp1-1m
-    - route:deploy-hard:
-      - lane:35b-tp1-1m
-    - route:debug-hard:
-      - lane:35b-tp1-1m
-    # cf-205 C07 (owner ruling D-P32): the eight composed dev/review role×tier
-    # rows render on the 524288 rung, so D15 owes each the same hop; the sixteen
-    # q435 rows are terminal on 1048576 and take none.
-    - route:dev-interactive:
-      - lane:35b-tp1-1m
-    - route:dev-urgent:
-      - lane:35b-tp1-1m
-    - route:dev-high:
-      - lane:35b-tp1-1m
-    - route:dev-low:
-      - lane:35b-tp1-1m
-    - route:review-full-interactive:
-      - lane:35b-tp1-1m
-    - route:review-full-urgent:
-      - lane:35b-tp1-1m
-    - route:review-full-high:
-      - lane:35b-tp1-1m
-    - route:review-full-low:
-      - lane:35b-tp1-1m
-    # cf-205 C09 (owner rulings D-P34/D-P35, 2026-12-13): the grammar's 21 new
-    # 524288-rung rows owe the same hop to the terminal — the plan base, the
-    # sixteen new-role tier cells (explore/research/plan/code x four tiers) and
-    # the four new hard rows. Every q435-rung grammar row stays entry-free (the
-    # 1048576 rung errors, it does not hop); the map now carries 7 lane rows on
-    # the 262144 rung + 40 route rows and the 524k-hop lane row on the 524288
-    # rung = 48 sources. Sources stay DERIVED from the V3 lane law, never
-    # recalled.
-    # [2026-12-13 cf-205 C12, dated D-P39/D-P41: the census above is the C09-era
-    # record — the two serve-side reconfigs re-derived it by the rung VALUE law
-    # to FIVE 262144-rung lane rows + 42 sources on the 524288 rung (the two
-    # 524288 lane rows + the 40 route rows) = 47 entries. 2026-12-13 cf-205
-    # C13, dated D-P38..D-P43: the three-slot rename re-spells every source
-    # key and both target literals; the rung-VALUE census is rename-invariant
-    # at 47, and the route retargets (D-P40/D-P42) move NO chain entry — every
-    # retargeted row keeps its family rung (D-P43), so the 40 rows on the
-    # flash-TP1 524k leg stay 524288 sources of the same hop.
-    # 2026-12-14 cf-259 C03, dated Q12/D18+D19: the 11th grammar base moves the
-    # derived figure to 48 — one -hard cell lands on the 524288 rung, the six
-    # q435-pack cells stay terminal and entry-free.]
-    - route:explore-low:
-      - lane:35b-tp1-1m
-    - route:explore-high:
-      - lane:35b-tp1-1m
-    - route:explore-urgent:
-      - lane:35b-tp1-1m
-    - route:explore-interactive:
-      - lane:35b-tp1-1m
-    - route:explore-hard:
-      - lane:35b-tp1-1m
-    - route:research-low:
-      - lane:35b-tp1-1m
-    - route:research-high:
-      - lane:35b-tp1-1m
-    - route:research-urgent:
-      - lane:35b-tp1-1m
-    - route:research-interactive:
-      - lane:35b-tp1-1m
-    - route:research-hard:
-      - lane:35b-tp1-1m
-    - route:plan:
-      - lane:35b-tp1-1m
-    - route:plan-low:
-      - lane:35b-tp1-1m
-    - route:plan-high:
-      - lane:35b-tp1-1m
-    - route:plan-urgent:
-      - lane:35b-tp1-1m
-    - route:plan-interactive:
-      - lane:35b-tp1-1m
-    - route:plan-hard:
-      - lane:35b-tp1-1m
-    - route:code-low:
-      - lane:35b-tp1-1m
-    - route:code-high:
-      - lane:35b-tp1-1m
-    - route:code-urgent:
-      - lane:35b-tp1-1m
-    - route:code-interactive:
-      - lane:35b-tp1-1m
-    - route:code-hard:
-      - lane:35b-tp1-1m
-    # cf-259 C03 (owner ruling Q12 / DECISIONS D18+D19, dated 2026-12-14): the
-    # 11th base adds ONE source here, not seven. review-chunk rides the q435
-    # pack, so six of its cells sit on the terminal 1048576 rung and stay
-    # entry-free (that rung errors, it does not hop — D-P43); only -hard drops
-    # to the flash-TP1 524288 rung and so owes the same hop every other
-    # below-terminal row carries. The census stays DERIVED from the rung VALUE.
-    - route:review-chunk-hard:
-      - lane:35b-tp1-1m
+      lane:swift-flash-tp2-524k: lane:swift-tp1-1m
+      lane:flash-tp2-524k: lane:swift-tp1-1m
+      lane:flash-tp1-524k: lane:swift-tp1-1m
+      route:code-easy: lane:swift-tp1-1m
+      route:coord: lane:swift-tp1-1m
+      route:coord-easy: lane:swift-tp1-1m
+      route:coord-high: lane:swift-tp1-1m
+      route:coord-interactive: lane:swift-tp1-1m
+      route:coord-low: lane:swift-tp1-1m
+      route:coord-urgent: lane:swift-tp1-1m
+      route:debug: lane:swift-tp1-1m
+      route:debug-easy: lane:swift-tp1-1m
+      route:debug-high: lane:swift-tp1-1m
+      route:debug-interactive: lane:swift-tp1-1m
+      route:debug-low: lane:swift-tp1-1m
+      route:debug-urgent: lane:swift-tp1-1m
+      route:deploy: lane:swift-tp1-1m
+      route:deploy-easy: lane:swift-tp1-1m
+      route:deploy-high: lane:swift-tp1-1m
+      route:deploy-interactive: lane:swift-tp1-1m
+      route:deploy-low: lane:swift-tp1-1m
+      route:deploy-urgent: lane:swift-tp1-1m
+      route:dev-easy: lane:swift-tp1-1m
+      route:explore-easy: lane:swift-tp1-1m
+      route:plan-easy: lane:swift-tp1-1m
+      route:research-easy: lane:swift-tp1-1m
+      route:review-chunk: lane:swift-tp1-1m
+      route:review-chunk-easy: lane:swift-tp1-1m
+      route:review-chunk-high: lane:swift-tp1-1m
+      route:review-chunk-interactive: lane:swift-tp1-1m
+      route:review-chunk-low: lane:swift-tp1-1m
+      route:review-chunk-urgent: lane:swift-tp1-1m
+      route:review-full-easy: lane:swift-tp1-1m
+      route:test: lane:swift-tp1-1m
+      route:test-easy: lane:swift-tp1-1m
+      route:test-high: lane:swift-tp1-1m
+      route:test-interactive: lane:swift-tp1-1m
+      route:test-low: lane:swift-tp1-1m
+      route:test-urgent: lane:swift-tp1-1m
     # Health-check routing (S19) is REQUIRED so a lane that just failed a real
     # request stays out of the chain instead of stalling every hop on it. Since
     # D41 the probe feed is gone and this flag acts on the request-time
@@ -434,27 +359,16 @@ config:
     enable_health_check_routing: true
     cooldown_time: 15
     model_group_alias:
-      qwen3.8-flash-next-radiance: lane:flash-tp2-262k
+      # [AD-437 C05 (owner ruling Q3 CASCADE, dated 2026-12-21): the 8 drops'
+      # alias keys leave with their lane rows; the two renamed lanes' keys
+      # cascade to the Q3 targets under the repo's -tpN served-id law (the
+      # long-context lane's key -> qwen3.8-flash-next-radiance-tp2, the bare
+      # swift key -> swift-qwen4-35b-radiance-tp1). The four keys below are
+      # the whole raw-served-id surface the front answers — clients keep
+      # addressing the raw ids either way (the C13 law).]
       qwen3.8-flash-next-radiance-tp1: lane:flash-tp1-524k
-      qwen3.8-flash-next-radiance-i4r: lane:flash-i4r-tp2-262k
-      qwen3.8-27b-radiance: lane:27b-tp1-262k
-      qwen3.8-27b-radiance-tp2: lane:27b-tp2-262k
-      qwen3.8-27b-radiance-i4r: lane:27b-i4r-tp2-262k
-      qwen3.8-flash-next-radiance-long-context: lane:flash-tp2-524k
-      qwen4-35b-radiance: lane:35b-tp1-1m
-      qwen4-35b-radiance-tp2: lane:35b-tp2-1m
-      # 2026-12-13 cf-205 C12 sync (provenance): the two Swift aliases below
-      # joined the map on main's cf-255 dash spelling — owner law D-P39 put
-      # them under the lane:<name> grammar and D-P38 (cf-205 C13) re-spelled
-      # their VALUES into the three-slot finals; this block stays the single
-      # source of the raw-served-id keys, which stay client-addressable either
-      # way. [2026-12-13 C13 dated: ALL eleven VALUES are the three-slot
-      # finals, the eleven raw-id KEYS byte-unchanged — clients keep
-      # addressing them (C08 AC1).]
-      # 2026-12-13 cf-255 C02 (dated rider): the Swift PAIR's two public ids —
-      # the D37 alias grammar beside the q435 pair: one alias per served id,
-      # so each id resolves to exactly one lane on this front.
-      swift-qwen4-35b-radiance: lane:swift-tp1-1m
+      qwen3.8-flash-next-radiance-tp2: lane:flash-tp2-524k
+      swift-qwen4-35b-radiance-tp1: lane:swift-tp1-1m
       swift-qwen4-35b-radiance-tp2: lane:swift-tp2-1m
   model_list:
   # cf-205 C08 (owner rulings D-P34/D-P35, 2026-12-13) renamed the nine lane
@@ -483,16 +397,12 @@ config:
   # with zero route consumers — per owner ruling, NOT omission (D-P42). No
   # fallback or hedge row was added and no replica flipped: boot state is the
   # owner's D-P44 switch set (chunk C14).
-  - model_name: lane:flash-tp2-262k
-    litellm_params:
-      model: hosted_vllm/qwen3.8-flash-next-radiance
-      api_base: http://gpu-radiance.default.svc.cluster.local:8000/v1
-      api_key: none
-      timeout: 7200
-      stream_timeout: 7200
-    model_info:
-      max_input_tokens: 262144
-      supports_reasoning: true
+  # [AD-437 C05 (dated 2026-12-21): the 8 drops' lane rows are GONE (fn base,
+  # the q27 family, i4r, the q435 pair, nemochonk); the Fast/Smart leg
+  # definition sites moved to lane:swift-tp1-1m / lane:swift-flash-tp2-524k
+  # (the AD-382 note below, annotated); the Fast leg rides lane:swift-tp1-1m,
+  # which is UP at replicas 1 (C01 rescale) — the parked-leg posture no longer
+  # describes every route backend.]
   # [2026-12-13 cf-205 C12 owner ruling D-P41, dated: this row's rung moves to
   # the 524288 seat — the lane's serving face authors yarn:2 beside its doubled
   # RADIANCE_MAX_MODEL_LEN (the fleet's second rope byte), so the rung VALUE law
@@ -500,166 +410,69 @@ config:
   # commit. 2026-12-13 C13 (D-P38/D-P41, dated): the name follows the reconfig —
   # lane:flash-tp1-524k, the 262k-TP1 shape retired by redefinition. Parked;
   # boot is an owner leg.]
-  # AD-382 (2026-12-19): authoring-time tier sharing — this row and
-  # lane:swift-tp2-1m are the DEFINITION SITES of the two serving legs the
-  # route grammar rides (Fast = flash-TP1 524k, Smart = Swift-TP2 1M; Heavy
-  # has no serving leg today — the parked legs carry zero route consumers).
-  # Route rows `<<:`-merge the leg core and alias its model_info, so a
-  # backend retarget edits ONE anchor; role-specific params (reasoning_effort,
-  # extra_body.priority) stay per row (request body overrides row values,
-  # S32). Helm's values parse resolves the anchors at load and toYaml emits
-  # concrete rows — the rendered config.yaml is unchanged (parsed-YAML
-  # golden parity, TEST_SPEC S1).
+  # AD-382 (2026-12-19): authoring-time tier sharing — Route rows `<<:`-merge
+  # the leg core and alias its model_info, so a backend retarget edits ONE
+  # anchor; role-specific params (reasoning_effort, extra_body.priority) stay
+  # per row (request body overrides row values, S32). Helm's values parse
+  # resolves the anchors at load and toYaml emits concrete rows — the rendered
+  # config.yaml is unchanged (parsed-YAML golden parity, TEST_SPEC S1).
+  # [AD-437 C05 (dated 2026-12-21): the DEFINITION SITES moved — this row and
+  # lane:swift-tp2-1m stay PARKED (replicas 0, survivors of the rescale) but
+  # carry no anchors; the tier-neutral &leg-fast / &leg-smart anchors (and
+  # their model_info twins) now ride lane:swift-tp1-1m (Fast) and
+  # lane:swift-flash-tp2-524k (Smart), the legs the tiers ride post-card.]
   - model_name: lane:flash-tp1-524k
-    litellm_params: &leg-flash-tp1
+    litellm_params:
       model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
       api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
       api_key: none
       timeout: 7200
       stream_timeout: 7200
-    model_info: &mi-flash-524k
+    model_info:
       max_input_tokens: 524288
       supports_reasoning: true
-  - model_name: lane:flash-i4r-tp2-262k
-    litellm_params:
-      model: hosted_vllm/qwen3.8-flash-next-radiance-i4r
-      api_base: http://gpu-radiance-i4r.default.svc.cluster.local:8000/v1
-      api_key: none
-      timeout: 7200
-      stream_timeout: 7200
-    model_info:
-      max_input_tokens: 262144
-      supports_reasoning: true
-  - model_name: lane:27b-tp1-262k
-    litellm_params:
-      model: hosted_vllm/qwen3.8-27b-radiance
-      api_base: http://gpu-radiance-q27.default.svc.cluster.local:8000/v1
-      api_key: none
-      timeout: 7200
-      stream_timeout: 7200
-    model_info:
-      max_input_tokens: 262144
-      supports_reasoning: true
-  - model_name: lane:27b-tp2-262k
-    litellm_params:
-      model: hosted_vllm/qwen3.8-27b-radiance-tp2
-      api_base: http://gpu-radiance-q27-tp2.default.svc.cluster.local:8000/v1
-      api_key: none
-      timeout: 7200
-      stream_timeout: 7200
-    model_info:
-      max_input_tokens: 262144
-      supports_reasoning: true
-  - model_name: lane:27b-i4r-tp2-262k
-    litellm_params:
-      model: hosted_vllm/qwen3.8-27b-radiance-i4r
-      api_base: http://gpu-radiance-q27-i4r.default.svc.cluster.local:8000/v1
-      api_key: none
-      timeout: 7200
-      stream_timeout: 7200
-    model_info:
-      max_input_tokens: 262144
-      supports_reasoning: true
+  # [AD-437 C05 (Q3 cascade, dated 2026-12-21): the renamed radiance-long-context
+  # lane — api_base follows the release rename (gpu-radiance-flash-tp2) and the
+  # served id cascades to qwen3.8-flash-next-radiance-tp2.]
   - model_name: lane:flash-tp2-524k
     litellm_params:
-      model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
-      api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+      model: hosted_vllm/qwen3.8-flash-next-radiance-tp2
+      api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
       api_key: none
       timeout: 7200
       stream_timeout: 7200
     model_info:
       max_input_tokens: 524288
       supports_reasoning: true
-  - model_name: lane:35b-tp1-1m
-    litellm_params:
-      model: hosted_vllm/qwen4-35b-radiance
-      api_base: http://gpu-radiance-q435.default.svc.cluster.local:8000/v1
-      api_key: none
-      timeout: 7200
-      stream_timeout: 7200
-    model_info:
-      max_input_tokens: 1048576
-      supports_reasoning: true
-  # The TP2 sibling (cf-161 D55 lane, #213) rides the FAMILY rung 262144, NOT
-  # the q435 TP1's 1048576: the TP2 geometry prices the window under the
-  # trained 1M — the rung is the live catalog trio's limit.context (AC3's
-  # source), not the name's prefix. Host derives from the gpu charts: key
-  # radiance-q435-tp2 through the appName law; chain target per D15/D23
-  # (every 262k group falls to the budget-neutral 524k hop, cf-205 C08).
-  # [2026-12-13 cf-205 C12 owner ruling D-P39, dated — SUPERSESSION at the rung
-  # cell, annotate never rewrite: the BOTH-FACES ruling moves this row to the
-  # q435 TP1's 1048576 — the serving lane authors the native window and this
-  # row follows it atomically. At the top rung the row is TERMINAL: its
-  # context_window_fallbacks SOURCE ENTRY is dropped in the same commit (the
-  # ladder's own law, quoted above — it is no longer a 262k group). The raw
-  # catalog trio keeps the family rung (D-P43), so AC3's source sentence above
-  # now resolves through the serve-run ruling overlay, not the catalog figure.
-  # Parked; boot is an owner leg.]
-  - model_name: lane:35b-tp2-1m
-    litellm_params:
-      model: hosted_vllm/qwen4-35b-radiance-tp2
-      api_base: http://gpu-radiance-q435-tp2.default.svc.cluster.local:8000/v1
-      api_key: none
-      timeout: 7200
-      stream_timeout: 7200
-    model_info:
-      max_input_tokens: 1048576
-      supports_reasoning: true
-  # 2026-12-13 cf-255 C02 (dated rider): the STOCK Swift Qwen4-35B-A3B IQ4R
-  # PAIR's two lane rows, routing C01's radiance-swift (TP1, W7900) and
-  # radiance-swift-tp2 (TP2, R9700). The owner's 1M-on-both ruling puts BOTH
-  # seats at the 1048576 TERMINAL rung, so NEITHER takes a
-  # context_window_fallbacks entry — the absence diverges from the q435 TP2
-  # sibling above (a 262k group before its C12 reconfig) by ruling, not by
-  # omission. 2026-12-13 cf-205 C13 (D-P39, dated): the pair joins the
-  # three-slot grammar as lane:swift-tp1-1m / lane:swift-tp2-1m, and the 30
-  # retargeted q435-family grammar rows (D-P40) ride the TP2 leg — still
-  # parked (replicas 0; the disk answer is a deferred owner leg): a resting
-  # lane's row answers its connection failure, the expected idle shape — never
-  # hidden.
+  # [AD-437 C05 (owner card + Q4, dated 2026-12-21): the q435 pair (q435,
+  # q435-tp2) is DROPPED — the q435 TP1 lane dies as the chain TERMINAL and the
+  # terminal re-derives to lane:swift-tp1-1m below (the chain-law comment
+  # carries the re-derivation). The renamed radiance-swift lane keeps its
+  # three-slot name (the served id cascades per Q3) and the api_base follows
+  # the release rename to gpu-radiance-swift-tp1.]
   - model_name: lane:swift-tp1-1m
-    litellm_params:
-      model: hosted_vllm/swift-qwen4-35b-radiance
-      api_base: http://gpu-radiance-swift.default.svc.cluster.local:8000/v1
+    litellm_params: &leg-fast
+      model: hosted_vllm/swift-qwen4-35b-radiance-tp1
+      api_base: http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1
       api_key: none
       timeout: 7200
       stream_timeout: 7200
-    model_info:
+    model_info: &mi-fast-1m
       max_input_tokens: 1048576
       supports_reasoning: true
-  # AD-382: the Smart leg's definition site — anchor note at the Fast-leg
-  # row above; every Swift-TP2 route row merges *leg-swift-tp2.
+  # AD-382: parked Swift-TP2 lane row (replicas 0 — rescaled down by the AD-437
+  # card). [AD-437 C05 (dated 2026-12-21): the Smart leg's definition site
+  # moved to lane:swift-flash-tp2-524k below (&leg-smart); this row keeps no
+  # anchors — every Smart-tier route row now merges *leg-smart.]
   - model_name: lane:swift-tp2-1m
-    litellm_params: &leg-swift-tp2
+    litellm_params:
       model: hosted_vllm/swift-qwen4-35b-radiance-tp2
       api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
       api_key: none
       timeout: 7200
       stream_timeout: 7200
-    model_info: &mi-swift-1m
-      max_input_tokens: 1048576
-      supports_reasoning: true
-  # AD-401 C02 (2026-12-21): the NemoChonk Nano lane row — the
-  # radiance-nemochonk-tp2 lane's served id on the D-P38 three-slot grammar
-  # (lane:<model>-<tp>-<window>). INERT until the lane boots: the parked-leg
-  # posture of the D-P40/D-P42 block above applies — a resting lane's row
-  # answers its connection failure, the expected idle shape, never hidden.
-  # No alias key: the parked swift legs take no chain role at their TERMINAL
-  # 1048576 rung (cf-255 C12 note). [AD-401 C05 (owner directive, dated
-  # 2026-12-21): the row renames to the 524k slot — the lane serves 524288
-  # (YaRN x2 over the 262144 trained ceiling, boot-print-adjudicated) — so
-  # the D15 rung-value law gives it the lane:35b-tp1-1m terminal hop in
-  # context_window_fallbacks above. Enablement-ready at replicas 0: the flip
-  # rides the PR #484 (radiance 2.11.0) merge, an owner leg.]
-  - model_name: lane:nemo-tp2-524k
-    litellm_params:
-      model: hosted_vllm/nemochonk-nano-radiance-tp2
-      api_base: http://gpu-radiance-nemochonk-tp2.default.svc.cluster.local:8000/v1
-      api_key: none
-      timeout: 7200
-      stream_timeout: 7200
     model_info:
-      max_input_tokens: 524288
+      max_input_tokens: 1048576
       supports_reasoning: true
   # AD-401 C04 (2026-12-21): the flash-swift lane row — the
   # radiance-swift-flash-tp2 lane's served id on the D-P38 three-slot grammar
@@ -672,20 +485,51 @@ config:
   # 2026-12-21): the lane renamed flash-swift -> swift-flash and the row
   # renames to the 524k slot — the lane serves 524288 (YaRN x2 over the
   # 262144 trained ceiling, boot-print-adjudicated) — so the D15 rung-value
-  # law gives it the lane:35b-tp1-1m terminal hop above. Enablement-ready at
+  # law gives it the terminal hop above. Enablement-ready at
   # replicas 0; enablement rides the owner legs: the pack-builder leg (no
   # public .rad pack — R4) + the disk ruling Q8 (IQ4_M binds harder, Q6
   # override); the GGUF-direct fallback is the llama-swap swift-flash
-  # family.]
+  # family.] [AD-437 C05 (dated 2026-12-21): the nemochonk sibling row is
+  # DROPPED with its release; this row becomes the SMART leg's definition
+  # site (&leg-smart / &mi-smart-524k) and its chain hop retargets to the new
+  # terminal lane:swift-tp1-1m.]
   - model_name: lane:swift-flash-tp2-524k
-    litellm_params:
+    litellm_params: &leg-smart
       model: hosted_vllm/swift-flash-radiance-tp2
       api_base: http://gpu-radiance-swift-flash-tp2.default.svc.cluster.local:8000/v1
       api_key: none
       timeout: 7200
       stream_timeout: 7200
-    model_info:
+    model_info: &mi-smart-524k
       max_input_tokens: 524288
+      supports_reasoning: true
+  # [AD-437 C06 (owner card 2026-12-21, Q1/Q2 rulings): the two parked glimmer
+  # lane rows — the D-P38 grammar lane:<model>-<tp>-<window> with the Q1-FILLED
+  # 1048576 window scalar on the -1m rung. INERT until the lanes boot: the
+  # staging gate is the Q2 owner leg (PVC space freed outside this ticket), so
+  # both rows answer their connection failure — the parked-leg posture,
+  # D-P40/D-P42. No alias key, no chain membership (top rung, terminal class),
+  # no route-row membership; the pair-comparison purpose rides the Experiment
+  # row below (muse-glimmer-30b-i8, C05).]
+  - model_name: lane:glimmer-q4-tp2-1m
+    litellm_params:
+      model: hosted_vllm/muse-glimmer-30b-i4r
+      api_base: http://gpu-glimmer-q4-tp2.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: lane:glimmer-q8-tp2-1m
+    litellm_params:
+      model: hosted_vllm/muse-glimmer-30b-i8
+      api_base: http://gpu-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info:
+      max_input_tokens: 1048576
       supports_reasoning: true
   # cf-205 C13 (owner rulings D-P40 + D-P42, dated 2026-12-13) — the route
   # BACKEND retarget applies to this and every grammar block below, and to
@@ -705,20 +549,28 @@ config:
   # -hard cells), 30 on the Swift-TP2 leg (the four q435-family roles' 20
   # base/tier cells + all ten -easy cells) — the lib's route_lane_v3 law,
   # graded by test_c13_route_backend_census.
+  # [AD-437 C05 (owner card, dated 2026-12-21): the tier retarget moves BOTH
+  # legs — Fast tier -> lane:swift-tp1-1m (&leg-fast, UP at replicas 1, the
+  # card's "quick meant fast" correction), Smart tier ->
+  # lane:swift-flash-tp2-524k (&leg-smart, parked). The row-to-leg split is
+  # unchanged (each family keeps its leg); the RENDERED census is Fast 41 +
+  # Smart 36 = 77 route rows (the pre-card "40/30" figure counted 70 — the
+  # rendered surface is the truth, EXPLORE gotcha 5). The route rows'
+  # backends now answer through the anchors' new definition sites.]
   - model_name: route:research
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: medium
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:explore
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: medium
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:code
     litellm_params:
-      <<: *leg-flash-tp1
-    model_info: *mi-flash-524k
+      <<: *leg-fast
+    model_info: *mi-fast-1m
   # cf-205 role x difficulty matrix: one alias per grammar form
   # <role>[-easy|-hard] over coord/dev/test/review/deploy/debug, so the row with
   # no difficulty suffix is the role's default and agent definitions stay
@@ -752,100 +604,100 @@ config:
   # owner's own leg).]
   - model_name: route:coord-easy
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: high
       extra_body:
         priority: 2
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:coord
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: high
       extra_body:
         priority: 2
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:coord-hard
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       # Owner ruling D-P10 (2026-12-11) fixes this cell at the lane's top rung:
       # the card byte `flash medium` is a ruled typo, not the value to copy.
       # medium stays a valid flash word, just never a hard-tier one.
       reasoning_effort: xhigh
       extra_body:
         priority: 3
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:dev-easy
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: high
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:dev
     litellm_params:
-      <<: *leg-flash-tp1
-    model_info: *mi-flash-524k
+      <<: *leg-fast
+    model_info: *mi-fast-1m
   - model_name: route:dev-hard
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: xhigh
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:test-easy
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: high
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:test
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: xhigh
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:test-hard
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: xhigh
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:review-full-easy
     litellm_params:
-      <<: *leg-swift-tp2
-    model_info: *mi-swift-1m
+      <<: *leg-smart
+    model_info: *mi-smart-524k
   - model_name: route:review-full
     litellm_params:
-      <<: *leg-flash-tp1
-    model_info: *mi-flash-524k
+      <<: *leg-fast
+    model_info: *mi-fast-1m
   - model_name: route:review-full-hard
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: xhigh
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:deploy-easy
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: high
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:deploy
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: xhigh
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:deploy-hard
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: xhigh
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:debug-easy
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: high
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:debug
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: xhigh
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:debug-hard
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: xhigh
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   # cf-205 C03 (owner rulings D-P12/D-P13, 2026-12-11) carried the five urgency
   # tiers as STANDALONE aliases per serving lane — ten names on the lanes' two
   # owned rungs (Option A: tiers 1/2/3 the lane's top rung, tiers 4/5 a stamped
@@ -882,157 +734,157 @@ config:
   # 1048576); both legs are parked until the owner boots.]
   - model_name: route:coord-interactive
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: high
       extra_body:
         priority: 2
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:coord-urgent
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: high
       extra_body:
         priority: 2
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:coord-low
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: high
       extra_body:
         priority: 0
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:dev-interactive
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       extra_body:
         priority: 3
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:dev-urgent
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       extra_body:
         priority: 3
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:dev-high
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       extra_body:
         priority: 3
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:dev-low
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       extra_body:
         priority: 0
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:test-interactive
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: xhigh
       extra_body:
         priority: 2
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:test-urgent
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: xhigh
       extra_body:
         priority: 2
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:test-high
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: xhigh
       extra_body:
         priority: 2
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:test-low
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: xhigh
       extra_body:
         priority: 0
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:review-full-interactive
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       extra_body:
         priority: 3
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:review-full-urgent
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       extra_body:
         priority: 3
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:review-full-high
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       extra_body:
         priority: 3
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:review-full-low
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       extra_body:
         priority: 0
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:deploy-interactive
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: xhigh
       extra_body:
         priority: 2
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:deploy-urgent
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: xhigh
       extra_body:
         priority: 2
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:deploy-high
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: xhigh
       extra_body:
         priority: 2
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:deploy-low
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: xhigh
       extra_body:
         priority: 0
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:debug-interactive
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: xhigh
       extra_body:
         priority: 2
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:debug-urgent
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: xhigh
       extra_body:
         priority: 2
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:debug-high
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: xhigh
       extra_body:
         priority: 2
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:debug-low
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: xhigh
       extra_body:
         priority: 0
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   # cf-205 C09 (owner rulings D-P34/D-P35, 2026-12-13): the grammar's 26
   # additions. The route surface is now EXACTLY 10 bases {coord, explore,
   # research, plan, test, code, dev, review, deploy, debug} (the owner's order)
@@ -1066,166 +918,166 @@ config:
   # these parked legs until the owner boots.]
   - model_name: route:coord-high
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: high
       extra_body:
         priority: 2
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:explore-low
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: medium
       extra_body:
         priority: 0
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:explore-high
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: medium
       extra_body:
         priority: 3
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:explore-urgent
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: medium
       extra_body:
         priority: 3
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:explore-interactive
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: medium
       extra_body:
         priority: 3
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:explore-hard
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: xhigh
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:explore-easy
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: high
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:research-low
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: medium
       extra_body:
         priority: 0
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:research-high
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: medium
       extra_body:
         priority: 3
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:research-urgent
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: medium
       extra_body:
         priority: 3
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:research-interactive
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: medium
       extra_body:
         priority: 3
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:research-hard
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: xhigh
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:research-easy
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: high
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:plan
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       # 2026-12-11 cf-205 D-P17: the flash lane's vocabulary is {low, medium, xhigh} — `high` answers 400 unsupported_value at radiance v2.9.0; the reasoning_effort_levels clamp pin stays deferred per D23/M1 until the C07-12 boot receipt lands
       # 2026-12-13 cf-205 D-P34: route:plan supersedes the retired route:planning with these bytes carried forward, key aside
       reasoning_effort: xhigh
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:plan-low
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: xhigh
       extra_body:
         priority: 0
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:plan-high
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: xhigh
       extra_body:
         priority: 3
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:plan-urgent
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: xhigh
       extra_body:
         priority: 3
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:plan-interactive
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: xhigh
       extra_body:
         priority: 3
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:plan-hard
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: xhigh
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:plan-easy
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: high
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:code-low
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       extra_body:
         priority: 0
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:code-high
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       extra_body:
         priority: 3
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:code-urgent
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       extra_body:
         priority: 3
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:code-interactive
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       extra_body:
         priority: 3
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:code-hard
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: xhigh
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:code-easy
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       reasoning_effort: high
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   # cf-259 C03 (owner ruling Q12, DECISIONS D18, dated 2026-12-14): the grammar's
   # 11th base `review-chunk` — per-chunk review as its own addressable family, so a
   # card's `Effort: review-chunk` cell resolves without borrowing route:review-full's
@@ -1238,41 +1090,41 @@ config:
   # single context_window_fallbacks source entry (the rung-VALUE law, D-P43).
   - model_name: route:review-chunk
     litellm_params:
-      <<: *leg-swift-tp2
-    model_info: *mi-swift-1m
+      <<: *leg-smart
+    model_info: *mi-smart-524k
   - model_name: route:review-chunk-low
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       extra_body:
         priority: 0
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:review-chunk-high
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       extra_body:
         priority: 2
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:review-chunk-urgent
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       extra_body:
         priority: 2
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:review-chunk-interactive
     litellm_params:
-      <<: *leg-swift-tp2
+      <<: *leg-smart
       extra_body:
         priority: 2
-    model_info: *mi-swift-1m
+    model_info: *mi-smart-524k
   - model_name: route:review-chunk-hard
     litellm_params:
-      <<: *leg-flash-tp1
+      <<: *leg-fast
       reasoning_effort: xhigh
-    model_info: *mi-flash-524k
+    model_info: *mi-fast-1m
   - model_name: route:review-chunk-easy
     litellm_params:
-      <<: *leg-swift-tp2
-    model_info: *mi-swift-1m
+      <<: *leg-smart
+    model_info: *mi-smart-524k
   # AD-388 C04 (owner ruling 2026-12-19): the ONE embedding row — documented
   # OpenAI-Compatible-Embeddings shape (openai/ prefix + api_base at the gpu
   # llama-swap front), its own routing group: no model_info marker (not needed
@@ -1321,6 +1173,47 @@ config:
       model: hosted_vllm/swift-spellbreaker-q6k
       api_base: http://gpu-ai-llama-swap.default.svc.cluster.local:8080/v1
       api_key: none
+  # AD-437 C05 (owner card + Q10, dated 2026-12-21): the Vision row — the
+  # card's "Vision and Voice model pointing to Fast and Whisper": Voice IS
+  # the whisper row above (verify-and-keep, Q10), Vision is this new one,
+  # riding the Fast backend (lane:swift-tp1-1m's leg, the Q10 ruling). Bare
+  # model_name per the AD-388/AD-401 non-lane precedent — the id is
+  # dev-adjudicated here; C07 names it for the immich-analyze repoint.
+  # [AD-437 C07 rung fill (test-session classification, dated 2026-12-21):
+  # the row states its engine's catalog rung — swift-qwen4-35b-radiance-tp1
+  # serves 1048576 — in the sibling model_info shape; the D15 chain still
+  # never routes it (no chain membership), no alias key (the bare name is
+  # already client-addressable).]
+  - model_name: vision
+    litellm_params:
+      model: hosted_vllm/swift-qwen4-35b-radiance-tp1
+      api_base: http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1
+      api_key: none
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  # AD-437 C05 (owner card + Q1/Q7, dated 2026-12-21): the Experiment row —
+  # the glimmer-q8-tp2 comparison leg (the owner's 8-bit-KV pair vs q4; the
+  # pair's purpose is the KV-dtype comparison, purpose-only wording per Q7 —
+  # no speed claim is authored anywhere). Served id per DECISIONS
+  # (muse-glimmer-30b-i8, the dtype-rides-the-served-id precedent); window
+  # 1048576 is Q1-FILLED, never a placeholder. api_base is the C06-authored
+  # glimmer-q8-tp2 Service host — that release does not exist yet, so the row
+  # answers its connection failure until C06 lands it (the parked-leg
+  # posture, D-P40/D-P42). No alias key (bare id), no chain membership.
+  # [AD-437 C06 (dated 2026-12-21): the glimmer-q8-tp2 release LANDED — this
+  # row's api_base host now renders (replicas 0, the Q2 staging gate pending),
+  # and the row's shape matches the lane:glimmer-q8-tp2-1m leg byte-for-byte
+  # (same served id, same host); the bare-id Experiment row keeps its own
+  # identity per C05, no restructuring.]
+  - model_name: muse-glimmer-30b-i8
+    litellm_params:
+      model: hosted_vllm/muse-glimmer-30b-i8
+      api_base: http://gpu-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
+      api_key: none
+    model_info:
+      max_input_tokens: 1048576
+      supports_reasoning: true
   # D42a (owner ruling 2026-12-11): the llama-swap passthrough block is removed —
   # this router serves radiance lanes only. The 31 dropped entries were the
   # whisper-large-v3 row, the llama.cpp text ids, and every qwen3-vl *caption /
@@ -1347,7 +1240,7 @@ app-template:
     # ai-router host to that Service — the public host keeps the ai-router
     # name, the workload objects follow the chart.
     nameOverride: litellm
-    # The proxy never calls the K8s API (radiance/vllm tokenless precedent).
+    # The proxy never calls the K8s API (radiance tokenless precedent).
     createDefaultServiceAccount: false
 
   defaultPodOptions:
@@ -1357,7 +1250,7 @@ app-template:
       # C01 contract (stakater reloader reads the template annotation).
       reloader.stakater.com/auto: "true"
       # Gate-OFF keeps the keys with inert (empty) values — an empty value
-      # is what disables the scrape (charts/vllm/radiance semantics).
+      # is what disables the scrape (radiance scrape-gate semantics).
       k8s.grafana.com/scrape: '{{ .Values.monitoring.annotations | ternary "true" "" }}'
       k8s.grafana.com/metrics.portNumber: '{{ .Values.monitoring.annotations | ternary "4000" "" }}'
 

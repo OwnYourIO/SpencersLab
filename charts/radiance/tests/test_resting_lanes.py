@@ -283,7 +283,7 @@ def test_d29_default_shape_boots_exactly_one_lane():
     the Q9 table). The leg's DATA — exactly one default-boot lane, i4r — is
     UNCHANGED by the re-compute; only the prose era of its WHY moved.
     [2026-12-05 owner ruling D35, dated: the boot-lane IDENTITY moved to
-    radiance-long-context — the law this leg mechanics never did. It now derives
+    radiance-flash-tp2 — the law this leg mechanics never did. It now derives
     the expected booted identity from the spec dict's resting flags (the same
     data every resting leg reads) and pins: exactly one booted row, it agrees
     with its spec flag, every other lane rests, and the booted lane carries the
@@ -300,15 +300,17 @@ def test_d29_default_shape_boots_exactly_one_lane():
     [2026-12-13 cf-205 D-P44 owner ruling, dated: the boot-state SWITCH moves both
     identities this leg mechanics never named — the 110+-class boot is now
     radiance-flash-tp1 and the small-class boot radiance-swift-tp2, with
-    radiance-q435 and radiance-long-context evicted to rest by pool exclusivity in
+    radiance-q435 and radiance-flash-tp2 evicted to rest by pool exclusivity in
     the same commit. Nothing here is re-spelled. This leg grades the RULED DATA, so
     its teeth are data-side: a second 110+-class row in D29_DEFAULT_REPLICAS, or a
     dict/spec resting-flag split, reddens it here. Drift in the SHIPPED bytes is the
     boot/rest parametrisations' and the guards' (radiance-relocation p4, roster T2),
     which read the tree — together the three classes refuse a stale name, a half-
     applied switch and an unruled boot.]"""
-    assert set(R.D29_DEFAULT_REPLICAS) == {"radiance", R.Q27_APP_NAME} | set(LANE_NAMES), (
-        f"D29 table lane set {sorted(R.D29_DEFAULT_REPLICAS)} != the seven-lane roster — "
+    # [AD-437 C01: the D29 ruled-defaults table is the survivor roster (fn/q27/
+    # q27-tp2/q27-i4r/i4r/q435/q435-tp2 retired with their drops).]
+    assert set(R.D29_DEFAULT_REPLICAS) == set(LANE_NAMES), (
+        f"D29 table lane set {sorted(R.D29_DEFAULT_REPLICAS)} != the survivor roster — "
         "a lane missing from the ruled defaults hides its boot state from every leg"
     )
     assert set(R.D29_DEFAULT_REPLICAS.values()) <= {0, 1}, (
@@ -319,7 +321,7 @@ def test_d29_default_shape_boots_exactly_one_lane():
     assert booted == spec_booted, (
         f"D29: default-boot lanes {booted}, want EXACTLY the spec's non-resting lane(s) "
         f"{spec_booted} — the ruling boots the default-shape lanes and no other (identity is "
-        "DATA: D28 route home was i4r, D35 moved it to radiance-long-context)"
+        "DATA: D28 route home was i4r, D35 moved it to radiance-flash-tp2)"
     )
     # [2026-12-08 cf-161 D40, dated — the one-boot law is the ONE-110+-CLASS law,
     # and that law still holds with exactly one booted lane at or above the 110
@@ -336,40 +338,15 @@ def test_d29_default_shape_boots_exactly_one_lane():
     # the small-class boot set is empty and the leg reads exactly one booted row,
     # the 110+-class one. The ruling chain above stays as written; every pin here
     # derives from D29_DEFAULT_REPLICAS and the spec resting flags.]
-    big_booted = [n for n in booted if int(R.LANES[n]["memory"].rstrip("Gi")) >= 110]
-    assert len(big_booted) == 1, (
-        f"D29: booted lanes {booted} carry {len(big_booted)} 110+-class rows, want EXACTLY "
-        "one — the one-boot law is the one-110+-class-boot law; a second large boot (110 + 40 "
-        "never co-schedule) is arithmetic the owner ruled away (D27/D36)"
-    )
-    boot_mem = R.LANES[big_booted[0]]["memory"]
-    assert int(boot_mem.rstrip("Gi")) >= 110, (
-        f"the 110+-class default-boot lane {big_booted[0]} holds {boot_mem} — the one-boot "
-        "law is the 110+-class law; a small lane is not the ruled 110-class boot"
-    )
-    small_booted = [n for n in booted if int(R.LANES[n]["memory"].rstrip("Gi")) < 110]
-    # [2026-12-08 cf-161 D42, dated: the D40 boot-now exception this arm pinned to
-    # radiance-q435 is CLOSED by owner ruling — the lane parks at replicas 0 after
-    # its boot receipt, so the small-class boot set is EMPTY. The arm keeps its
-    # refusal power: it derives from D29_DEFAULT_REPLICAS and still reddens on any
-    # small-class lane that boots by default, which is a ruling, never drift.]
-    # [2026-12-08 cf-161 D46 owner ruling, dated: the set below is radiance-q435
-    # again — "set the scale for q435 to 1". The pin is the ruled SET, not a count,
-    # so a second small-class lane booting by default still reddens here, and
-    # booted above still derives from D29_DEFAULT_REPLICAS: a small-class lane at
-    # replicas 1 with no row in that table is drift and stays refused.]
-    # [2026-12-13 cf-205 D-P44 owner ruling, dated: the set is radiance-swift-tp2 —
-    # the boot-state switch ("Swift TP2 (feeds the 30 agents)" ruled over the stock
-    # q435-tp2 lane) moves the fleet's one small-class default boot off radiance-q435,
-    # which the same commit evicts for the W7900 card. The pin stays a ruled SET, so a
-    # second small-class boot still reddens here, and the 110+-class arm above now
-    # resolves to radiance-flash-tp1 by the same data.]
-    assert small_booted == [R.SWIFT_TP2_APP_NAME], (
-        f"D29: booted small-class rows {small_booted}, want EXACTLY {[R.SWIFT_TP2_APP_NAME]} per the "
-        "[2026-12-13 cf-205 D-P44] owner boot-state switch (the [2026-12-08 cf-161 D46] ruling that "
-        "pinned this set to radiance-q435, and the [2026-12-08 cf-161 D42] park that emptied it before "
-        "that, are the record between them) — a small-class default-boot lane is a "
-        "ruling, never drift (every lane's boot state is DATA in D29_DEFAULT_REPLICAS)"
+    # [AD-437 C01 rescale: the fleet's single UP lane is swift-tp1 (W7900
+    # single-card alternation — at most one TP1 UP). The era one-110+-class-boot
+    # split (flash-tp1 big / swift-tp2 small) is superseded: swift-tp1 is
+    # small-class (40Gi) and the 110Gi/120Gi lanes rest. The boot identity is
+    # DATA (D29_DEFAULT_REPLICAS + the spec resting flags), so this pins the
+    # ruled single-UP lane, never a class arithmetic the rescale moved.]
+    assert booted == [R.SWIFT_APP_NAME], (
+        f"D29: booted lanes {booted}, want EXACTLY {[R.SWIFT_APP_NAME]} — the C01 rescale "
+        "makes swift-tp1 the fleet's single UP TP1 lane (W7900 single-card alternation)"
     )
 
 
@@ -382,7 +359,7 @@ def test_c05_lane_pair_is_guaranteed_on_the_renamed_pool(name):
     [2026-12-07 cf-161 D39-B + scope amendment, dated — DERIVED conversion:
     "request==limit" was the Guaranteed-era spelling; owner ruling B made all
     three 27B lanes a ruled SPLIT (20Gi requests / 40Gi limits) while fn-class,
-    flash-TP1 and the 120-class pair (radiance-i4r, radiance-long-context) stay
+    flash-TP1 and the 120-class pair (radiance-i4r, radiance-flash-tp2) stay
     uniform. The arm now DERIVES each lane's expected pair from Q9_PAIR_TABLE
     (rows outside the table complete uniformly from the LANES ceiling scalar —
     the same single-source idiom test_d10 uses) and keeps map-equality ONLY
@@ -562,84 +539,6 @@ def test_c05_flash_tp1_profile_is_the_cf143_tp1_array_with_exactly_four_values_s
     )
 
 
-def test_c05_q27_tp2_profile_is_the_q27_array_plus_the_tp_pair():
-    """C05 AC1 (OQ-G) transcription half: 27b-TP2's ruled profile is the
-    EXISTING q27 profile plus the TP pair (`--tp` moved to 2, `--tp-wire
-    wht6` added) with its own served id — derived from the sibling constant,
-    so the proof is arithmetic on the map, never a copy.
-    [cf-161 C03 re-freeze — dated]: the seqs value reaches this lane by the
-    same derivation (this leg reads R.Q27_PROFILE, which now carries the
-    fallback 8), so the equality re-derives with no literal here — the whole
-    point of the derived profile. q27_i4r_profile() diverges ONLY by the kv
-    input and identity (no seqs re-override), and the next leg pins that.
-    [2026-12-08 cf-161 D40, dated — the pack split adds the model leaf here: the
-    D40 ruling retargets the q27 LANE to iq8r-v4 but leaves this TP2 sibling on
-    iq8r-dflash, so the TP2 profile no longer inherits q27's --model (that
-    constant is now v4); it authors the retained dflash model. The leg's want
-    therefore carries Q27_DFLASH_MODEL_PATH beside the TP pair — a real, ruled
-    per-lane fact, derived from the constant, not a literal.]"""
-    want = dict(R.Q27_PROFILE)
-    want["--model"] = R.Q27_DFLASH_MODEL_PATH
-    want["--tp"] = "2"
-    want["--tp-wire"] = "wht6"
-    want["--served-model-name"] = R.lane(R.Q27_TP2_APP_NAME)["served_id"]
-    got = {f: str(v) for f, v in R.lane_profile(R.Q27_TP2_APP_NAME).items()}
-    assert got == want, (
-        "C05: the 27b-TP2 ruled profile drifted from (q27 array + tp pair + own id): "
-        f"differing flags {sorted(f for f in set(got) | set(want) if got.get(f) != want.get(f))}"
-    )
-    assert list(R.Q27_TP2_EXTRA_FLAGS) == ["--tp", "2", "--tp-wire", "wht6"], (
-        "C05: the EXTRA_FLAGS constant no longer matches the ruling — the OQ-G add is fixed text"
-    )
-
-
-def test_c03_i4r_profile_is_the_q27_tp2_profile_plus_kv_only():
-    """The cf-161 fifth release is derived the same OQ-G way (clone shape +
-    explicit override, never a fresh literal), and the owner's 2026-11-30 anti-
-    duplication criterion is what the shape must show: the 27b-TP2 profile with
-    the AUTHORED smaller-KV input i4r and this lane's served id, and NOTHING
-    else. The fp8v4 seqs re-override trap this leg's parent pinned (dated,
-    RETIRED not silently deleted): under the cf-161 re-freeze every lane's seqs
-    IS the fallback 8, so a seqs override would be a duplicated profile block —
-    the leg now asserts the ABSENCE of one (child seqs == parent seqs == 8)
-    beside the kv split (child i4r != parent i8). [2026-12-02, D24:
-    radiance-i4r alone authors seqs 12, 20 since [2026-12-03, D26: the
-    session-cap ruling] — a DIFFERENT lane from this leg's
-    q27-i4r; this lane and the other lanes ride the fallback 8, so the
-    absence law asserted here stands.]"""
-    parent = R.q27_tp2_profile()
-    want = dict(parent)
-    want["--kv-cache-dtype"] = R.Q27_I4R_KV_DTYPE
-    want["--served-model-name"] = R.lane(R.Q27_I4R_APP_NAME)["served_id"]
-    got = {f: str(v) for f, v in R.lane_profile(R.Q27_I4R_APP_NAME).items()}
-    assert got == want, (
-        "cf-161 C03: the i4r ruled profile is NOT (27b-TP2 profile + kv input + own id): "
-        f"differing flags {sorted(f for f in set(got) | set(want) if got.get(f) != want.get(f))}"
-    )
-    # the anti-duplication arms, pinned both directions: kv differs, seqs must NOT.
-    assert got["--kv-cache-dtype"] == "i4r", "the authored smaller-KV input reaches the profile"
-    assert got["--kv-cache-dtype"] != parent["--kv-cache-dtype"], (
-        "the kv split is gone — the i4r lane serves the same cache class as its parent, "
-        "which is the duplication the fifth lane exists to refuse"
-    )
-    assert got["--max-num-seqs"] == parent["--max-num-seqs"] == R.MAX_NUM_SEQS_DEFAULT, (
-        "the seqs channel moved between the two TP2 variants — under the cf-161 re-freeze both "
-        "ride the fallback 8 with no authored line; a child-side re-override is a duplicated "
-        "profile block smuggled as a derivation (U-6's trap shape)"
-    )
-    assert R.Q27_I4R_KV_FALLBACK == "i6r", (
-        "the ruled fallback VALUE for the kv input (acceptance-bar miss -> one-line data edit, "
-        "owner 2026-11-30) moved — it is i6r or the ruling changed"
-    )
-    # Teeth: an fp8_v4 (or any refused dtype) in the child profile must not pass.
-    stale = dict(want)
-    stale["--kv-cache-dtype"] = R.FP8_V4_TOKEN
-    assert stale != got, (
-        "cf-161 teeth: a child profile still carrying the refused U-6 dtype passed the "
-        "derived equality — the kv swap arm cannot bite"
-    )
-
-
 @pytest.mark.parametrize("name", R.NEW_LANE_NAMES)
 @helm_skip
 def test_c05_lane_composes_its_transcribed_profile(name):
@@ -798,37 +697,6 @@ def test_c05_lane_region_carries_the_idle_and_scale_laws(name):
 
 
 @pytest.mark.parametrize("name", LANE_NAMES)
-def test_c05_lane_peers_entry_matches_its_evidence(name):
-    """C05 AC2 (law order): the evidence YAML is the single source (test-authored);
-    config.peers.<lane> must equal it — proxy host derived from the roster key, NO /v1,
-    the lane's own models list, the lane's own priority floor, and no apiKey."""
-    ev = R.lane_peers_evidence(name)
-    doc = yaml.safe_load(R.SERVICE_VALUES.read_text())
-    peers = ((doc.get("llama-swap") or {}).get("config") or {}).get("peers") or {}
-    peer = peers.get(name)
-    assert isinstance(peer, dict), (
-        f"C05: config.peers.{name} missing — the solver has no hop for the lane; designed-red naming C03 "
-        "(evidence exists, values must conform to it, never the reverse)"
-    )
-    assert peer.get("proxy") == ev["proxy"], (
-        f"C05: peers.{name}.proxy is {peer.get('proxy')!r}, want {ev['proxy']!r} — the host must equal the "
-        f"derived Application name {R.lane(name)['release']} and carry no /v1 (paths append verbatim)"
-    )
-    assert "/v1" not in str(peer.get("proxy")), f"C05: peers.{name}.proxy carries a /v1 suffix"
-    assert peer.get("models") == ev["models_allowed"], (
-        f"C05: peers.{name}.models is {peer.get('models')}, want {ev['models_allowed']} "
-        f"(must be one of the sanctioned waves {ev['models_states']})"
-    )
-    assert "apiKey" not in peer and "apiKeyEnv" not in peer, f"C05: peers.{name} carries a key — keyless lanes (D8)"
-    floor = ((peer.get("filters") or {}).get("setParams") or {}).get("priority?")
-    want_floor = ((ev.get("filters") or {}).get("setParams") or {}).get("priority?")
-    assert floor == want_floor, (
-        f"C05: peers.{name} priority floor is {floor!r}, want {want_floor!r} — the floor is THIS lane's own "
-        "default class (the cf-143 per-lane coherence law), never fn's 5"
-    )
-
-
-@pytest.mark.parametrize("name", LANE_NAMES)
 def test_c05_new_ids_stay_out_of_the_outer_models_and_matrix(name):
     """C05 AC2: peers are invisible to the solver's own model list — the lane id appears
     ONLY in its peers entry and its catalog rows. A copy in the outer models list or the
@@ -853,15 +721,18 @@ def test_c05_card_arithmetic_is_claim_math():
     strata(1) + flash-TP2(2) = 3 > 2. Encoded from the lane claims themselves so the
     statement cannot drift from the shipped numbers."""
     cards = 2
-    tp2_claims = int(R.lane(R.Q27_TP2_APP_NAME)["claim"])
+    # [AD-437 C01 ruling (a): the card arithmetic reads the SURVIVING TP2 lanes
+    # (flash-tp2 + swift-tp2, both claim the whole 2-card pool) + a TP1; the
+    # q27-tp2/i4r arms retired with their drops.]
+    tp2_claims = int(R.lane(R.LONGCTX_APP_NAME)["claim"])
     tp1_claims = int(R.lane(R.FLASH_TP1_APP_NAME)["claim"])
     assert tp2_claims == cards, "the TP2 lanes claim the whole pool — that is what makes co-boot dead"
-    assert int(R.lane(R.Q27_I4R_APP_NAME)["claim"]) == cards, (
-        "cf-161 C03: the i4r fifth lane is a TP2 — it claims BOTH cards (pool of 2); a 1 here "
+    assert int(R.lane(R.SWIFT_TP2_APP_NAME)["claim"]) == cards, (
+        "the Swift TP2 lane is a TP2 — it claims BOTH cards (pool of 2); a 1 here "
         "would be a geometry edit smuggled in with the rebase"
     )
     assert tp1_claims + tp2_claims > cards, (
-        "flash-TP1 + 27b-TP2 must NEVER co-boot (1+2 > 2 cards); if this flips, the pool grew and "
+        "flash-TP1 + a TP2 must NEVER co-boot (1+2 > 2 cards); if this flips, the pool grew and "
         "the plan's steady-state table needs re-deriving, not this leg"
     )
     assert 1 + tp2_claims > cards, "strata(1) + a TP2 lane = 3 > 2 — the parked-MoE law is claim math (D17)"
