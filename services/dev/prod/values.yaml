@@ -705,11 +705,11 @@ hivetools:
         # caveat (cf-205 C13): 429/502-class until the owner boots the
         # lanes; tolerated (AD-388 Q5).
         - name: FAST_LLM
-          value: "openai:qwen3.8-flash-next-radiance-tp1"
+          value: "openai:qwen3.8-flash-next-tp1"
         - name: SMART_LLM
-          value: "openai:swift-qwen4-35b-radiance-tp2"
+          value: "openai:swift-qwen4-35b-tp2"
         - name: STRATEGIC_LLM
-          value: "openai:swift-qwen4-35b-radiance-tp2"
+          value: "openai:swift-qwen4-35b-tp2"
         # AD-388 C04 (owner ruling 2026-12-19): retrieval embeddings ride the
         # LiteLLM embedding row (bare served-id model_name — colon-free so the
         # provider:model parse stays clean); the bake is dropped, HF_HOME stays

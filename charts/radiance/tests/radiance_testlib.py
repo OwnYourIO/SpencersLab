@@ -378,9 +378,16 @@ IMAGE_REPO = "docker.io/stilldeadcode/radiance"
 # mirror; the 2.7.0 pair f5f8d668/bb04d773 retires to the ban needles below; the
 # coupling bytes (Chart.yaml appVersion, services/monitoring dashboard url) rode
 # the G6 one-commit law in the bump commit.]
-IMAGE_TAG = "2.9.0"
-AMD64_IMAGE_MANIFEST = "sha256:e89e74c1905f7ec25c75a37af7921d4cc0859ee003ac391edb5cb974c5e6df13"
-INDEX_DIGEST = "sha256:cd312e7a25a0b4f2d1e7a56c3a456d9eab5ba96baf088077af081227213c58ca"
+# [AD-437 ROUND-3 C16 era re-pin, dated 2026-12-22 (DECISIONS :55, RQ6): the
+# FLEET pin moved 2.9.0 -> 2.11.0 (renovate #484) -> 2.12.0 by OWNER DIRECTIVE
+# — the never-hand-bump default governs agent-initiated moves only. 2.12.0 is
+# SINGLE-PLATFORM amd64 (RESEARCH R2 [R10]): the tag resolves straight to the
+# image manifest, so the index-digest half of the pair record ENDS at the D58
+# (2.9.0) era and INDEX_DIGEST reads None — the ledger arm must not demand a
+# second digest that does not exist at this tag.]
+IMAGE_TAG = "2.12.0"
+AMD64_IMAGE_MANIFEST = "sha256:492916619739d14bfa5fb972c5e6a87f0d8e0637e65044f7b3daf2873d4460e8"
+INDEX_DIGEST = None  # [AD-437 era: single-platform tag — no index identity, R2 [R10]]
 # The retired 1.17.0, 2.4.1, 2.6.0 and 2.7.0 digests: ban needles — the digest
 # ledger must name the 2.9.0 pair above, never these (C02 AC3; [2026-12-07 cf-161 D39-A,
 # dated: the 2.4.1 pair joined the needles as its tag closed — short-prefix
@@ -391,7 +398,11 @@ INDEX_DIGEST = "sha256:cd312e7a25a0b4f2d1e7a56c3a456d9eab5ba96baf088077af0812272
 # [2026-12-10 cf-161 D58, dated: the 2.7.0 pair f5f8d668/bb04d773 joined the
 # needles as its tag closed; the chart's D58 rider names it bare-hex, so it stays
 # outside the needle match by design — the same pattern]).
-REFUSED_IMAGE_DIGESTS = ("sha256:6fb0e99b", "sha256:c2acbaa3", "sha256:31011253", "sha256:35eeee19", "sha256:faa9d6fd", "sha256:b613c282", "sha256:f5f8d668", "sha256:bb04d773")
+# [AD-437 C16, dated: the ban set grows with the pin move (the arm's own law) —
+# the D58 pair (2.9.0) retired to truncated-history mentions in the ledger
+# comment; a FULL-64-hex reappearance of either is the stale-pin class.]
+REFUSED_IMAGE_DIGESTS = ("sha256:6fb0e99b", "sha256:c2acbaa3", "sha256:31011253", "sha256:35eeee19", "sha256:faa9d6fd", "sha256:b613c282", "sha256:f5f8d668", "sha256:bb04d773",
+                         "sha256:e89e74c1", "sha256:cd312e7a")
 
 # The peer URL the NOTES print + C04's evidence consume (appset name
 # derivation: serviceName + appName (gpu + radiance since cf-160 C02), no
@@ -934,7 +945,7 @@ def amd_gpu_ledger_names() -> dict:
 # table. Do not "simplify" a row without re-running that proof.
 FLASH_TP1_APP_NAME = "radiance-flash-tp1"
 FLASH_TP1_RELEASE = CLUSTER + "-" + FLASH_TP1_APP_NAME   # gpu home since cf-160 C02
-FLASH_TP1_SERVED_ID = "qwen3.8-flash-next-radiance-tp1"
+FLASH_TP1_SERVED_ID = "qwen3.8-flash-next-tp1"
 FLASH_TP1_MEMORY = "110Gi"          # the fn pair held: same working set, same cgroup price
 FLASH_TP1_CLAIM_COUNT = "1"         # one card, quoted string (the shipped claim shape)
 FLASH_TP1_PEER_FLOOR = 3            # == this lane's own default class, never fn's 5
@@ -1164,7 +1175,7 @@ I4R_PACK = (MODEL_PATH, PACK_REPO, PACK_BYTES, PACK_LFS_SHA)   # fn's tuple, byt
 
 LONGCTX_APP_NAME = "radiance-flash-tp2"
 LONGCTX_RELEASE = CLUSTER + "-" + LONGCTX_APP_NAME
-LONGCTX_SERVED_ID = "qwen3.8-flash-next-radiance-tp2"
+LONGCTX_SERVED_ID = "qwen3.8-flash-next-tp2"
 LONGCTX_MEMORY = "120Gi"               # [2026-12-05 owner ruling D36 — CHOICE D36-A,
 #                        # dated: the pair moves 110Gi -> 120Gi (request==limit kept
 #                        # EQUAL, Guaranteed) with THIS lane's RAM-ngram ruling. The move
@@ -1628,7 +1639,7 @@ def q435_tp2_profile() -> dict:
 # second pack entry here (DECISIONS cf-255 "pack").]
 SWIFT_APP_NAME = "radiance-swift-tp1"
 SWIFT_RELEASE = CLUSTER + "-" + SWIFT_APP_NAME
-SWIFT_SERVED_ID = "swift-qwen4-35b-radiance-tp1"      # honest-id law (D7): the Swift
+SWIFT_SERVED_ID = "swift-qwen4-35b-tp1"      # honest-id law (D7): the Swift
 #                        # finetune is a distinct model from the original-Qwen q435
 #                        # lane, so its served id is its own — the one-hop-per-id
 #                        # law forces the -tp2 sibling's id too (below).
@@ -1730,8 +1741,8 @@ def swift_profile() -> dict:
 # 1M it is TERMINAL: no context_window_fallbacks hop, the litellm chunk's law).
 SWIFT_TP2_APP_NAME = "radiance-swift-tp2"
 SWIFT_TP2_RELEASE = CLUSTER + "-" + SWIFT_TP2_APP_NAME
-SWIFT_TP2_SERVED_ID = "swift-qwen4-35b-radiance-tp2"   # honest-id law: distinct from
-#                        # swift-qwen4-35b-radiance-tp1 — one id advertised by two peers gets
+SWIFT_TP2_SERVED_ID = "swift-qwen4-35b-tp2"   # honest-id law: distinct from
+#                        # swift-qwen4-35b-tp1 — one id advertised by two peers gets
 #                        # no route at all (internal/router/peer.go, cf-178 D35 era)
 SWIFT_TP2_PACK = SWIFT_PACK                 # (modelPath, repo, 62,602,891,264 B, lfs
 #                        # f72cfdae…2100) — read from these bytes; the values quad must

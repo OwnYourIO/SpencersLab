@@ -82,12 +82,14 @@ GONE = [
     "qwen3.8-27b-radiance-i4r", "qwen3.8-flash-next-radiance-i4r",
     "qwen3.8-flash-next-radiance-long-context", "qwen4-35b-radiance",
     "qwen4-35b-radiance-tp2", "swift-qwen4-35b-radiance",
+    # Pre-C20 cascade targets: the radiance word left the served ids (C20).
+    "qwen3.8-flash-next-radiance-tp2", "swift-qwen4-35b-radiance-tp1",
 ]
 bad = [k for k in GONE if k in models]
 if bad:
     raise SystemExit(f"dead served ids still keyed in gpu-ai: {bad}")
 NEED = []
-for base in ("qwen3.8-flash-next-radiance-tp2", "swift-qwen4-35b-radiance-tp1"):
+for base in ("qwen3.8-flash-next-tp2", "swift-qwen4-35b-tp1"):
     NEED += [base, f"{base}-urgent", f"{base}-low"]
 missing = [k for k in NEED if k not in models]
 if missing:
@@ -158,13 +160,13 @@ def find_env(node, key):
 
 model = list(find_env(doc, "OPENAI_MODEL"))
 whisper = list(find_env(doc, "WHISPER_API_MODEL"))
-if model != ["qwen3.8-flash-next-radiance-tp2"]:
-    raise SystemExit(f"OPENAI_MODEL {model} != ['qwen3.8-flash-next-radiance-tp2']")
+if model != ["qwen3.8-flash-next-tp2"]:
+    raise SystemExit(f"OPENAI_MODEL {model} != ['qwen3.8-flash-next-tp2']")
 if whisper != ["whisper-large-v3"]:
     raise SystemExit(f"WHISPER_API_MODEL {whisper} != ['whisper-large-v3'] (keep-list, unchanged)")
 print("ac4-ok")
 PY
-ok "AC4: minuspod OPENAI_MODEL = qwen3.8-flash-next-radiance-tp2; whisper seed unchanged"
+ok "AC4: minuspod OPENAI_MODEL = qwen3.8-flash-next-tp2; whisper seed unchanged"
 
 # AC5: rulesync sources and generated twins are in sync — the docs leg
 # edits .rulesync/ sources and regenerates; never a hand-edited twin.

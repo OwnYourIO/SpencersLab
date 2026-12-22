@@ -42,13 +42,21 @@ SURVIVING = [
 ]
 # Q3 cascade targets (DECISIONS 2026-12-21 human Q3, the -tpN served-id law).
 SERVED_TARGETS = {
-    "radiance-swift-tp1": "swift-qwen4-35b-radiance-tp1",
-    "radiance-flash-tp2": "qwen3.8-flash-next-radiance-tp2",
+    "radiance-swift-tp1": "swift-qwen4-35b-tp1",
+    "radiance-flash-tp2": "qwen3.8-flash-next-tp2",
 }
 OLD_SERVED = {
     "radiance-swift-tp1": "swift-qwen4-35b-radiance",
     "radiance-flash-tp2": "qwen3.8-flash-next-radiance-long-context",
 }
+# AD-437 C20 (dated): the five radiance-bearing served ids retired by the
+# served-id radiance drop; live bytes must carry none of them (HIST comment
+# lines are dated history and stay byte-frozen).
+OLD_RADIANCE_BEARING_IDS = (
+    "qwen3.8-flash-next-radiance-tp1", "qwen3.8-flash-next-radiance-tp2",
+    "swift-qwen4-35b-radiance-tp1", "swift-qwen4-35b-radiance-tp2",
+    "swift-flash-radiance-tp2",
+)
 REPLICAS = {
     "radiance-swift-tp1": 1,
     "radiance-flash-tp1": 0,
@@ -126,6 +134,11 @@ def test_ac3_old_served_ids_appear_nowhere_in_gpu_values():
         "old served id swift-qwen4-35b-radiance still present (bare, not a -tpN target)"
     assert "qwen3.8-flash-next-radiance-long-context" not in raw(), \
         "old served id qwen3.8-flash-next-radiance-long-context still present"
+    # AD-437 C20: the five radiance-bearing ids are gone from live bytes;
+    # HIST comment lines keep their dated spellings.
+    live = "\n".join(ln for ln in raw().splitlines() if not ln.lstrip().startswith("#"))
+    for old in OLD_RADIANCE_BEARING_IDS:
+        assert old not in live, f"old served id {old} still present in live gpu values"
 
 
 @pytest.mark.parametrize("lane,expected", sorted(REPLICAS.items()))
@@ -176,6 +189,8 @@ def test_c01_testlib_follows_the_cascade():
                 "testlib still pins the old bare swift served id"
         else:
             assert old not in text, f"testlib still pins old served id {old}"
+    for old in OLD_RADIANCE_BEARING_IDS:
+        assert old not in text, f"testlib still pins old served id {old}"
     assert not re.search(r"(?<![-\w])radiance-swift(?![-\w])", text), \
         "testlib still carries the old lane key radiance-swift"
     assert not re.search(r"(?<![-\w])radiance-long-context(?![-\w])", text), \

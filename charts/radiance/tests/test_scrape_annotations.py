@@ -220,10 +220,12 @@ LEDGER_STABLE_LINES = [
     "            #   amd64 IMAGE MANIFEST:",
     "            #   tag INDEX (manifest-list wrapper — what `radiance:",
 ]
+# [AD-437 C16, dated 2026-12-22: 2.12.0 is SINGLE-PLATFORM (RESEARCH R2 [R10])
+# — the trio moved to tag + manifest; there is NO full-form index line at this
+# tag and the guard refuses one (the pair shape died with the D58 era).]
 LEDGER_VALUE_LINES = (
     f'            tag: "{R.IMAGE_TAG}"',
     f"            #     {R.AMD64_IMAGE_MANIFEST}",
-    f"            #     {R.INDEX_DIGEST}",
 )
 
 
@@ -250,6 +252,17 @@ def test_t5_digest_ledger_region_byte_stable():
         "cf-145 C01 AC4 (preserve) / cf-161 C02: the digest-ledger/renovate region lost a "
         f"guarded byte-line: {missing} — locate with: git diff -- charts/radiance/values.yaml"
     )
+    if R.INDEX_DIGEST is not None:
+        assert f"            #     {R.INDEX_DIGEST}" in joined, "index digest line lost"
+    else:
+        # Digest lines ALONE on a comment (the ledger shape); prose-embedded
+        # digests (the curl applet premise pin) are a different class.
+        stray = [ln for ln in joined.splitlines()
+                 if re.match(r"^\s*#\s+sha256:[0-9a-f]{64}\s*$", ln)
+                 and R.AMD64_IMAGE_MANIFEST not in ln]
+        assert not stray, (
+            f"a second full-64-hex digest line rides the ledger at a SINGLE-PLATFORM tag: "
+            f"{[x.strip() for x in stray][:2]} — the pair form ended with the D58 era ([R10])")
     absent = [ln for ln in LEDGER_VALUE_LINES if ln not in joined]
     assert not absent, (
         "cf-161 C02: the pin trio is not fully retargeted in the ledger region — missing "

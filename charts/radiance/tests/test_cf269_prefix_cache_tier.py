@@ -31,10 +31,15 @@ ENV_TIER = R.ENV_PREFIX + "PREFIX_CACHE_MIB"
 # [AD-437 C01: the tier inventory trims to the survivors that author a tier byte
 # (values.yaml HEAD): flash-tp2 30720 (D36 depth lane), swift-tp1 16384, swift-tp2
 # 32768 (cf-269 raise). flash-tp1 + swift-flash-tp2 author no tier env.]
+# [AD-437 C16, dated 2026-12-22: C15 landed the glimmer pair with the R2
+# measured env set — RADIANCE_PREFIX_CACHE_MIB 4096 on BOTH lanes (RESEARCH R2
+# Step 1 [R11][R12]: the pack cards' own prefix-cache figure).]
 TIER_INVENTORY = {
     "radiance-flash-tp2": "30720",
     "radiance-swift-tp1": "16384",
     "radiance-swift-tp2": "32768",
+    "glimmer-q4-tp2": "4096",
+    "glimmer-q8-tp2": "4096",
 }
 
 

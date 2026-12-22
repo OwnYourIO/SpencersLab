@@ -1172,23 +1172,23 @@
         // peers hop fails with a 502 peer proxy error — the Service has no
         // endpoints and llama-swap neither health-checks nor hides peers —
         // loud, never silent. This row exists for the owner's opt-in only.
-        "qwen3.8-flash-next-radiance-tp1": {
-          "modelID": "qwen3.8-flash-next-radiance-tp1",
-          "name": "Qwen 3.8 Flash Next (Radiance TP1 lane, R9700) - default priority",
+        "qwen3.8-flash-next-tp1": {
+          "modelID": "qwen3.8-flash-next-tp1",
+          "name": "Qwen 3.8 Flash Next (TP1 lane, R9700) - default priority",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 262144 },
           "body": { "priority": 3 }
         },
-        "qwen3.8-flash-next-radiance-tp1-urgent": {
-          "modelID": "qwen3.8-flash-next-radiance-tp1",
-          "name": "Qwen 3.8 Flash Next (Radiance TP1 lane, R9700) - urgent",
+        "qwen3.8-flash-next-tp1-urgent": {
+          "modelID": "qwen3.8-flash-next-tp1",
+          "name": "Qwen 3.8 Flash Next (TP1 lane, R9700) - urgent",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 262144 },
           "body": { "priority": 7 }
         },
-        "qwen3.8-flash-next-radiance-tp1-low": {
-          "modelID": "qwen3.8-flash-next-radiance-tp1",
-          "name": "Qwen 3.8 Flash Next (Radiance TP1 lane, R9700) - low priority",
+        "qwen3.8-flash-next-tp1-low": {
+          "modelID": "qwen3.8-flash-next-tp1",
+          "name": "Qwen 3.8 Flash Next (TP1 lane, R9700) - low priority",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 262144 },
           "body": { "priority": 2 }
@@ -1214,23 +1214,23 @@
         // owner's opt-in only. Acceptance before the id routes anything: the
         // NAMED accepted-M-shortfall (floor 4, ruling 2026-11-30) adjudicated
         // by the receipt gate — never a silent pass, never a bar move.
-        "qwen3.8-flash-next-radiance-tp2": {
-          "modelID": "qwen3.8-flash-next-radiance-tp2",
-          "name": "Qwen 3.8 Flash Next (Radiance TP2 depth lane, R9700) - default priority",
+        "qwen3.8-flash-next-tp2": {
+          "modelID": "qwen3.8-flash-next-tp2",
+          "name": "Qwen 3.8 Flash Next (TP2 depth lane, R9700) - default priority",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 524288 },
           "body": { "priority": 0 }
         },
-        "qwen3.8-flash-next-radiance-tp2-urgent": {
-          "modelID": "qwen3.8-flash-next-radiance-tp2",
-          "name": "Qwen 3.8 Flash Next (Radiance TP2 depth lane, R9700) - urgent",
+        "qwen3.8-flash-next-tp2-urgent": {
+          "modelID": "qwen3.8-flash-next-tp2",
+          "name": "Qwen 3.8 Flash Next (TP2 depth lane, R9700) - urgent",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 524288 },
           "body": { "priority": 3 }
         },
-        "qwen3.8-flash-next-radiance-tp2-low": {
-          "modelID": "qwen3.8-flash-next-radiance-tp2",
-          "name": "Qwen 3.8 Flash Next (Radiance TP2 depth lane, R9700) - low priority",
+        "qwen3.8-flash-next-tp2-low": {
+          "modelID": "qwen3.8-flash-next-tp2",
+          "name": "Qwen 3.8 Flash Next (TP2 depth lane, R9700) - low priority",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 524288 },
           "body": { "priority": 0 }
@@ -1267,23 +1267,23 @@
         // 2.9.0-built IQ4R (58.30 GiB BF16-PLE, native MTP block-40 head);
         // the lane subtrees and the peers hops carry the pack truth, never
         // these rows.
-        "swift-qwen4-35b-radiance-tp1": {
-          "modelID": "swift-qwen4-35b-radiance-tp1",
-          "name": "Swift Qwen4 35B A3B (Radiance TP1 lane, W7900) - default priority",
+        "swift-qwen4-35b-tp1": {
+          "modelID": "swift-qwen4-35b-tp1",
+          "name": "Swift Qwen4 35B A3B (TP1 lane, W7900) - default priority",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 1048576 },
           "body": { "priority": 0 }
         },
-        "swift-qwen4-35b-radiance-tp1-urgent": {
-          "modelID": "swift-qwen4-35b-radiance-tp1",
-          "name": "Swift Qwen4 35B A3B (Radiance TP1 lane, W7900) - urgent",
+        "swift-qwen4-35b-tp1-urgent": {
+          "modelID": "swift-qwen4-35b-tp1",
+          "name": "Swift Qwen4 35B A3B (TP1 lane, W7900) - urgent",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 1048576 },
           "body": { "priority": 1 }
         },
-        "swift-qwen4-35b-radiance-tp1-low": {
-          "modelID": "swift-qwen4-35b-radiance-tp1",
-          "name": "Swift Qwen4 35B A3B (Radiance TP1 lane, W7900) - low priority",
+        "swift-qwen4-35b-tp1-low": {
+          "modelID": "swift-qwen4-35b-tp1",
+          "name": "Swift Qwen4 35B A3B (TP1 lane, W7900) - low priority",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 1048576 },
           "body": { "priority": 0 }
@@ -1294,26 +1294,42 @@
         // other 2/2 claimant on the two-card R9700 pool (the pair-exclusivity
         // law lives in the lane subtree, never here), and it is TERMINAL at
         // the 1048576 row ceiling — no context-window-fallbacks hop.
-        "swift-qwen4-35b-radiance-tp2": {
-          "modelID": "swift-qwen4-35b-radiance-tp2",
-          "name": "Swift Qwen4 35B A3B (Radiance TP2 lane, R9700) - default priority",
+        "swift-qwen4-35b-tp2": {
+          "modelID": "swift-qwen4-35b-tp2",
+          "name": "Swift Qwen4 35B A3B (TP2 lane, R9700) - default priority",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 1048576 },
           "body": { "priority": 0 }
         },
-        "swift-qwen4-35b-radiance-tp2-urgent": {
-          "modelID": "swift-qwen4-35b-radiance-tp2",
-          "name": "Swift Qwen4 35B A3B (Radiance TP2 lane, R9700) - urgent",
+        "swift-qwen4-35b-tp2-urgent": {
+          "modelID": "swift-qwen4-35b-tp2",
+          "name": "Swift Qwen4 35B A3B (TP2 lane, R9700) - urgent",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 1048576 },
           "body": { "priority": 1 }
         },
-        "swift-qwen4-35b-radiance-tp2-low": {
-          "modelID": "swift-qwen4-35b-radiance-tp2",
-          "name": "Swift Qwen4 35B A3B (Radiance TP2 lane, R9700) - low priority",
+        "swift-qwen4-35b-tp2-low": {
+          "modelID": "swift-qwen4-35b-tp2",
+          "name": "Swift Qwen4 35B A3B (TP2 lane, R9700) - low priority",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 1048576 },
           "body": { "priority": 0 }
+        },
+        // [AD-437 C20 (owner batched answer DECISIONS :62 OQ2, dated 2026-12-22):
+        // the two semantic TIER groups as picks — Fast/Smart are routable
+        // model_list groups (litellm ROUND 5), so a pick addresses the tier, not
+        // a backend lane; limit.context mirrors the rung both tier rows render
+        // (max_input_tokens 1048576). The c11 census era moves 93→95; C22
+        // re-pins.]
+        "Fast": {
+          "modelID": "Fast",
+          "name": "Fast (semantic tier)",
+          "limit": { "context": 1048576 }
+        },
+        "Smart": {
+          "modelID": "Smart",
+          "name": "Smart (semantic tier)",
+          "limit": { "context": 1048576 }
         },
         "lane:flash-tp1-524k": {
           "modelID": "lane:flash-tp1-524k",
@@ -1348,6 +1364,18 @@
             "output": 1024
           }
         },
+        // [AD-437 C21 (owner batched answer (3), DECISIONS :62, dated
+        // 2026-12-22): this RECORD row re-pins WHOLE to the lane's final
+        // round-5 identity — both elements at once (release
+        // radiance-long-context -> flash-tp2, served id -> qwen3.8-flash-next-
+        // tp2). The C11 law stands unchanged: ingested verbatim per the owner
+        // floor, it resolves nothing and RECORDS only.]
+        // [AD-437 RQ9 (owner ruling 2026-12-22, DECISIONS :69, dated):
+        // SUPERSEDES the C21 rider above — release identities keep radiance,
+        // so this record row reverts WHOLE to the pre-C21 spelling
+        // radiance-long-context/qwen3.8-flash-next-radiance-long-context.
+        // The C20 served-id law is unaffected: the trio alias KEYS and rows
+        // keep their radiance-free spellings; only this record ROW returns.]
         "radiance-long-context/qwen3.8-flash-next-radiance-long-context": {
           "modelID": "radiance-long-context/qwen3.8-flash-next-radiance-long-context",
           "name": "radiance-long-context/qwen3.8-flash-next-radiance-long-context"

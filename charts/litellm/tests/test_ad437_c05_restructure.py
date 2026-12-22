@@ -32,10 +32,12 @@ DROPPED_LANES = [
 ]
 # Q3 cascade: old served id -> new (the bare swift id is a prefix of kept
 # -tpN ids, so absence needs the boundary lookahead, not a substring).
-OLD_ALIAS_KEYS = ["qwen3.8-flash-next-radiance-long-context", "swift-qwen4-35b-radiance"]
+OLD_ALIAS_KEYS = ["qwen3.8-flash-next-radiance-long-context", "swift-qwen4-35b-radiance",
+                  "qwen3.8-flash-next-radiance-tp1", "qwen3.8-flash-next-radiance-tp2",
+                  "swift-qwen4-35b-radiance-tp1", "swift-qwen4-35b-radiance-tp2", "swift-flash-radiance-tp2"]
 NEW_ALIAS = {
-    "qwen3.8-flash-next-radiance-tp2": "lane:flash-tp2-524k",
-    "swift-qwen4-35b-radiance-tp1": "lane:swift-tp1-1m",
+    "qwen3.8-flash-next-tp2": "lane:flash-tp2-524k",
+    "swift-qwen4-35b-tp1": "lane:swift-tp1-1m",
 }
 TERMINAL = "lane:swift-tp1-1m"
 SWIFT_TP1_HOST = "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1"
@@ -123,11 +125,11 @@ def test_ac2_renamed_lane_rows_point_at_the_new_hosts():
     swift = rows_by_name()[TERMINAL]
     assert params(swift)["api_base"] == SWIFT_TP1_HOST, \
         f"swift-tp1-1m api_base {params(swift).get('api_base')} != {SWIFT_TP1_HOST}"
-    assert params(swift)["model"] == "hosted_vllm/swift-qwen4-35b-radiance-tp1"
+    assert params(swift)["model"] == "hosted_vllm/swift-qwen4-35b-tp1"
     flash = rows_by_name()["lane:flash-tp2-524k"]
     assert params(flash)["api_base"] == FLASH_TP2_HOST, \
         f"flash-tp2-524k api_base {params(flash).get('api_base')} != {FLASH_TP2_HOST}"
-    assert params(flash)["model"] == "hosted_vllm/qwen3.8-flash-next-radiance-tp2"
+    assert params(flash)["model"] == "hosted_vllm/qwen3.8-flash-next-tp2"
 
 
 def test_ac4_census_and_anchor_resolution():
@@ -135,7 +137,9 @@ def test_ac4_census_and_anchor_resolution():
     with a resolved model_info rung (a dangling merge key fails the parse
     itself; this arm grades the count and the per-row rung)."""
     names = model_names()
-    routes = [n for n in names if str(n).startswith("route")]
+    # [AD-437 C16, dated: F4 renamed the grammar rows to the impl class
+    # (DECISIONS :52) — the census counts the route NAME wherever it lives.]
+    routes = [n for n in names if re.match(r"^(?:impl:)?route", str(n))]
     assert len(routes) == ROUTE_COUNT, f"route rows {len(routes)} != {ROUTE_COUNT}"
     missing = [n for n in routes
                if not (rows_by_name()[n].get("model_info") or {}).get("max_input_tokens")]
@@ -165,8 +169,11 @@ def test_ac5_vision_row_rides_the_fast_leg():
     non-lane/non-route row whose api_base is the swift-tp1 (Fast) leg host.
     The row id is dev-adjudicated (C07 names it), so the pin is the backend
     leg + the row class, never a guessed id."""
+    # [AD-437 C16, dated: the non-Vision exclusion names both route classes
+    # (pre-F4 route:x groups, F4 impl:route:x) beside the lane rows.]
     vision = [n for n, r in rows_by_name().items()
-              if not str(n).startswith(("route", "lane:"))
+              if not str(n).startswith(("route", "impl:route", "lane:"))
+              and n not in ("Fast", "Smart")  # AD-437 C19: the Fast tier group rides the same leg
               and params(r).get("api_base") == SWIFT_TP1_HOST]
     assert len(vision) == 1, f"expected exactly one Vision row on the Fast leg, got {vision}"
 
@@ -176,8 +183,13 @@ def test_ac2_old_served_ids_absent_from_litellm_surfaces():
     regenerated golden (the golden is a litellm surface, not an owner-gated
     frozen pin — it must not carry the stale ids after C05)."""
     for path in (VALUES, GOLDEN):
-        text = path.read_text()
-        assert not re.search(r"swift-qwen4-35b-radiance(?![-\w])", text), \
-            f"{path.name}: old served id swift-qwen4-35b-radiance survives"
-        assert "qwen3.8-flash-next-radiance-long-context" not in text, \
-            f"{path.name}: old served id qwen3.8-flash-next-radiance-long-context survives"
+        # HIST comment lines are dated history and stay byte-frozen — the
+        # sweep grades live (non-comment) bytes only.
+        text = "\n".join(ln for ln in path.read_text().splitlines()
+                         if not ln.lstrip().startswith("#"))
+        for old in ("swift-qwen4-35b-radiance", "qwen3.8-flash-next-radiance-long-context",
+                    "qwen3.8-flash-next-radiance-tp1", "qwen3.8-flash-next-radiance-tp2",
+                    "swift-qwen4-35b-radiance-tp1", "swift-qwen4-35b-radiance-tp2",
+                    "swift-flash-radiance-tp2"):
+            assert not re.search(rf"{re.escape(old)}(?![-\w])", text), \
+                f"{path.name}: old served id {old} survives"

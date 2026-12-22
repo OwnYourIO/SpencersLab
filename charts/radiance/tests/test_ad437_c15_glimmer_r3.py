@@ -1,0 +1,230 @@
+# AD-437 ROUND 3 C15 contract — glimmer 1.5 deploy, fleet 2.12.0, pair ramp
+# (agent-test, 2026-12-22).
+#
+# R2 is law for this chunk's values (RESEARCH.md "RESEARCH rework R2"): the
+# RDNA3 wall closed via the manually-merged #1442/#1443 shipped in v2.12.0
+# (2026-12-21T20:14Z, single-platform amd64 sha256:49291661…460e8,
+# 517,790,285 B); the pack oids are triple-confirmed [R11][R12]; the deploy
+# shape is Step 1/2 (real shas, the measured env set with the DFlash2 drafter
+# at 15, q8-first on the PAIR-EXCLUSIVE r9700 pool). Owner answers: RQ5 space
+# exists / full ramp no sync-hold (:54), RQ6 FLEET PIN BUMP 2.11.0→2.12.0 —
+# owner-ordered, dated, outranks the never-hand-bump default (:55), RQ7 drafter
+# 15 both lanes (:56).
+#
+# DESIGNED-RED until C15 dev lands: every arm below fails against today's
+# shipped shape (pin 2.11.0, placeholder lfsShas, SPEC "0", replicas 0/0, no
+# env adds). The deliberate-ABSENCE guard (R2 Step 1 "do not chart-widen") and
+# the claim/window/served-id preservation arms are GREEN today and must stay
+# green — a landing that widens the chart or moves the band reddens here.
+#
+# The cross-edit guard names C15 commits by their own subject tag and refuses
+# charts/litellm/** + .opencode/** touches — C14 owns those files this round
+# (DECISIONS fold: "no file overlap — verified"), and the branch carries both
+# chunks' commits, so the check is per-commit attribution, not a branch diff.
+
+from __future__ import annotations
+
+import re
+import subprocess
+
+import radiance_testlib as R
+import test_ad437_c08_fetch_quoting as c08  # same-directory: /tmp chart-copy render + sh -n/bash -n helpers
+
+REPO_ROOT = R.REPO_ROOT
+GPU_VALUES = REPO_ROOT / "services" / "gpu" / "prod" / "values.yaml"
+FLEET_VALUES = REPO_ROOT / "charts" / "radiance" / "values.yaml"
+
+# RESEARCH R2 [R11]/[R12] — re-grounded against the HF tree API this round,
+# byte-identical to C06's comment-recorded oids; verbatim per the chunk.
+OIDS = {
+    "glimmer-q8-tp2": "1dcb04ba0680497be7d375e76ef7cd98fe1340496ced504318a0522866307c48",
+    "glimmer-q4-tp2": "ab4b0d5df3a23d80851ef94325d73519c2d259b972a2940c7cf20bf5e6fb5a09",
+}
+ENV_ADDS = {
+    "RADIANCE_MAX_NUM_BATCHED_TOKENS": "2048",
+    "RADIANCE_PREFIX_CACHE_MIB": "4096",
+    "RADIANCE_GPU_HEADROOM_MIB": "256",
+}
+KEEP = {  # R2 Step 4/5: required-five + identity bytes must not move
+    "glimmer-q8-tp2": {"RADIANCE_MODEL_PATH": "/models/radiance/Muse-Glimmer-1.5-30B-IQ8R.rad",
+                       "RADIANCE_KV_CACHE_DTYPE": "i8",
+                       "RADIANCE_SERVED_ID": "muse-glimmer-30b-i8",
+                       "RADIANCE_TP": "2", "RADIANCE_MAX_MODEL_LEN": "1048576"},
+    "glimmer-q4-tp2": {"RADIANCE_MODEL_PATH": "/models/radiance/Muse-Glimmer-1.5-30B-IQ4R.rad",
+                       "RADIANCE_KV_CACHE_DTYPE": "i4r",
+                       "RADIANCE_SERVED_ID": "muse-glimmer-30b-i4r",
+                       "RADIANCE_TP": "2", "RADIANCE_MAX_MODEL_LEN": "1048576"},
+}
+# R2 Step 1 "deliberate absences" are graded in the authored-keys arm below
+# (parsed authorship, never the subtree text — the comments DOCUMENT the holes).
+
+
+def block(lane: str) -> dict:
+    b = R.lane_block(lane)
+    assert isinstance(b, dict), f"harness: no {lane}: block"
+    return b
+
+
+def env_of(lane: str) -> dict[str, str]:
+    rad = ((block(lane).get("app-template") or {}).get("controllers") or {}).get("radiance") or {}
+    ctr = (rad.get("containers") or {}).get("radiance") or {}
+    return {e.get("name"): str(e.get("value")) for e in ctr.get("env") or [] if e.get("name")}
+
+
+def fetch_of(lane: str) -> dict:
+    return ((block(lane).get("app-template") or {}).get("radianceFetch") or {})
+
+
+def subtree_text(lane: str) -> str:
+    return R.lane_block_text(lane)
+
+
+# --- RQ6: the fleet pin, with its dated owner rider and the re-anchored ledger --
+
+def test_c15_fleet_pin_is_2120_with_the_owner_rider():
+    text = FLEET_VALUES.read_text()
+    assert re.search(r'tag:\s*"2\.12\.0"', text), (
+        "fleet pin is not 2.12.0 — the bump is an OWNER-ORDERED, dated exception to the never-hand-bump "
+        "floor (DECISIONS :55); the renovate-lane expectation is superseded by that ruling")
+    assert not re.search(r'tag:\s*"2\.11\.0"', text), "the superseded 2.11.0 pin survives beside 2.12.0"
+    m = re.search(r"(?s).{600}tag:\s*\"2\.12\.0\".{2600}", text)
+    window = m.group(0) if m else text
+    assert re.search(r"2026-12-22", window) and re.search(r"[Oo]wner|DECISIONS", window), (
+        "no dated owner-directive rider beside the pin (DECISIONS :55) — the exception must be legible "
+        "at the byte, not only in the commit message")
+
+
+def test_c15_digest_ledger_re_anchored_to_2120():
+    # R2 [R10]/R17: the D2 ledger carried the stale 2.9.0 pair two bumps deep; the
+    # landing re-anchors it to the 2.12.0 pair (manifest 49291661…460e8,
+    # 517,790,285 B, single-platform amd64).
+    text = FLEET_VALUES.read_text()
+    assert re.search(r"49291661[0-9a-f]*460e8", text), "the 2.12.0 manifest digest is not in the ledger"
+    assert re.search(r"517,?790,?285", text), "the 2.12.0 layer size is not in the ledger"
+    assert re.search(r"2\.12\.0@sha256:49291661", text), "the ledger pair is not spelled per the tag@digest form"
+
+
+# --- R2 Step 1/2: the subtree fields --------------------------------------------
+
+def test_c15_glimmer_lfs_shas_are_the_card_oids():
+    for lane, oid in OIDS.items():
+        got = str(fetch_of(lane).get("lfsSha"))
+        assert got == oid, (
+            f"{lane}: lfsSha {got[:60]!r} — the grounding fill leg is RESEARCH R2 [R11]/[R12] "
+            "(triple-confirmed); the marked hole retires with the space word (:54), and no other value "
+            "is ever acceptable (never a guessed digest)")
+        assert re.fullmatch(r"[0-9a-f]{64}", got), f"{lane}: not a 64-hex oid"
+
+
+def test_c15_env_set_matches_the_measured_r2_recipe():
+    for lane in OIDS:
+        env = env_of(lane)
+        assert env.get("RADIANCE_NUM_SPECULATIVE_TOKENS") == "15", (
+            f"{lane}: SPEC {env.get('RADIANCE_NUM_SPECULATIVE_TOKENS')!r} — RQ7 (:56): the DFlash2 drafter "
+            "runs at 15 on BOTH lanes (every published measurement used 15; C06's 0 switched it off)")
+        for key, want in ENV_ADDS.items():
+            assert env.get(key) == want, f"{lane}: {key} {env.get(key)!r}, want {want!r} (R2 Step 1)"
+
+
+def test_c15_identity_bytes_unchanged():
+    for lane, keep in KEEP.items():
+        env = env_of(lane)
+        for key, want in keep.items():
+            assert env.get(key) == want, f"{lane}: {key} moved — C15 fills shas/env, it does not re-claim the lane"
+        assert env.get("RADIANCE_ROPE_SCALING") is None, (
+            f"{lane}: a rope byte appeared — 1048576 is the TRAINED window (FORM law, R2 §5)")
+
+
+def test_c15_deliberate_absences_not_chart_widened():
+    # R2 Step 1: measured defaults are ABSENT BYTES, not prose — the guard reads
+    # the PARSED authorship (env names / fetch keys / block keys), never the
+    # subtree text: both headers DOCUMENT these absences, and a text scan would
+    # redden on the documentation itself (the cf-161 D40 authored-absence lesson).
+    for lane in OIDS:
+        authored = set(env_of(lane)) | set(fetch_of(lane)) | set(block(lane).get("app-template") or {})
+        widened = sorted(k for k in authored
+                         if k in ("RADIANCE_TP_WIRE", "RADIANCE_P2P", "RADIANCE_MAX_NUM_SEQS",
+                                  "tpWire", "p2p", "maxNumSeqs") or k.startswith("RADIANCE_SAMPLER"))
+        assert not widened, f"{lane}: chart-widened keys {widened} — the measured shape runs on defaults (R2 Step 1)"
+        assert "RADIANCE_ROPE_SCALING" not in env_of(lane), \
+            f"{lane}: a rope env appeared — the trained-window law lives in the env arm above"
+
+
+def test_c15_no_per_lane_image_override():
+    for lane in OIDS:
+        rad = ((block(lane).get("app-template") or {}).get("controllers") or {}).get("radiance") or {}
+        ctr = (rad.get("containers") or {}).get("radiance") or {}
+        assert "image" not in ctr, (
+            f"{lane}: a per-lane image override appeared — RQ6 ruled the FLEET pin (no E2 override; "
+            "the swift-tp2 2.10.0 precedent is NOT to be copied here)")
+
+
+# --- RQ5/ramp: pair-exclusive landing, q8 first, q4 gated on receipts ----------
+
+def test_c15_ramp_pair_exclusive_in_tree():
+    q8 = ((block("glimmer-q8-tp2").get("app-template") or {}).get("controllers") or {}).get("radiance") or {}
+    q4 = ((block("glimmer-q4-tp2").get("app-template") or {}).get("controllers") or {}).get("radiance") or {}
+    assert q8.get("replicas") == 1, "q8 not at replicas 1 — space word RECEIVED (:54), full ramp, no sync-hold"
+    assert q4.get("replicas") == 0, (
+        "q4 at replicas 1 in-tree — the r9700 pool is PAIR-EXCLUSIVE (R2 [R18]): both-at-1 = second pod "
+        "Pending; the q4 flip is a receipts-gated follow edit, not this tree")
+    t4 = subtree_text("glimmer-q4-tp2").lower()
+    assert re.search(r"2026-12-22", t4) and re.search(r"ramp|receipt", t4), (
+        "the q4 subtree carries no dated ramp-order comment (q8 receipts -> q8 down -> q4 up, R2 Step 2)")
+
+
+def test_c15_staging_wording_transitioned_not_erased():
+    for lane in OIDS:
+        text = subtree_text(lane).lower()
+        assert "staging" in text and "owner" in text, (
+            f"{lane}: the staging tokens vanished — test_ad437_c06_glimmer.py's AC6 arm (wording class) "
+            "must stay green on the TRANSITIONED comment, not on luck (chunk Comments task)")
+        assert re.search(r"space word|space exists", text) and "2026-12-22" in text, (
+            f"{lane}: no dated space-word transition in the comment (:54 — the gate wording retires to history, "
+            "keeping the phrasing class)")
+
+
+def test_c15_placeholder_census_and_neighbours():
+    text = GPU_VALUES.read_text()
+    assert text.count("<PLACEHOLDER") == 6, (
+        f"<PLACEHOLDER count {text.count('<PLACEHOLDER')}, want 6 — the glimmer lfsSha holes filled "
+        "with C15 (12→10) and the swift-flash pack-builder trio filled with C21b (10→6); the "
+        "remaining marked holes are the warpgate I-5/I-8 rows")
+    for lane in OIDS:
+        assert "<PLACEHOLDER" not in fetch_of(lane).get("lfsSha", ""), f"{lane} lfsSha still a marked hole"
+    sf = str(fetch_of("radiance-swift-flash-tp2").get("lfsSha"))
+    assert sf == "c02a01e98a6f1f498f0600f4a64e062f022d3a7555bff16be13ae55da00998f5", \
+        "swift-flash's lfsSha is not the C21b grounded wimmmm sha"
+
+
+# --- AC4: the rendered fetch.sh of both glimmer lanes carries the real shas ----
+
+def test_c15_rendered_fetch_scripts_carry_real_shas_and_parse():
+    for lane, oid in OIDS.items():
+        script = c08._fetch_script(lane)
+        assert f'LFS_SHA="{oid}"' in script, f"{lane}: rendered fetch.sh lacks the filled oid assignment"
+        assert "<PLACEHOLDER" not in script, f"{lane}: rendered script still carries a marked hole"
+        for shell in ("bash", "sh"):
+            rc, err = c08._n(script, shell)
+            assert rc == 0, f"{lane}: rendered fetch.sh fails {shell} -n after the fill: {err}"
+
+
+# --- cross-edit guard: C15 commits stay out of C14's + opencode's files -------
+
+def test_c15_commits_touch_no_litellm_or_opencode():
+    log = subprocess.run(["git", "log", "--format=%H %s", "-n", "40", "HEAD"],
+                         capture_output=True, text=True, check=True).stdout.splitlines()
+    c15 = [ln.split()[0] for ln in log if re.search(r"\bC15\b", ln)]
+    assert c15, (
+        "designed-red naming C15: no commit on this branch carries the C15 id — the cross-edit guard "
+        "cannot grade an unlanded chunk")
+    forbidden = re.compile(r"^(charts/litellm/|\.opencode/)")
+    allowed = re.compile(r"^charts/litellm/tests/")
+    for sha in c15:
+        files = subprocess.run(["git", "show", "--name-only", "--format=", sha],
+                               capture_output=True, text=True, check=True).stdout.split()
+        hits = sorted(f for f in files if forbidden.match(f) and not allowed.match(f))
+        assert not hits, (
+            f"{sha[:9]} (a C15 commit) touched C14/opencode files: {hits} — the round-3 fold verified "
+            "NO file overlap (DECISIONS :86); the split must hold in the bytes. Test-session commits "
+            "under charts/litellm/tests/ are exempt — the F5 sole-writer law, not a dev cross-edit.")

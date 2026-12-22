@@ -41,10 +41,10 @@ TERMINAL = "lane:swift-tp1-1m"
 # renders 524288 — its own served window, not a route rung).
 SMART_LANE_ROWS = ["lane:flash-tp1-524k", "lane:flash-tp2-524k", "lane:swift-flash-tp2-524k"]
 TRIO_CTX = {
-    "qwen3.8-flash-next-radiance-tp1": 262144,
-    "qwen3.8-flash-next-radiance-tp2": SMART_RUNG,
-    "swift-qwen4-35b-radiance-tp1": FAST_RUNG,
-    "swift-qwen4-35b-radiance-tp2": FAST_RUNG,
+    "qwen3.8-flash-next-tp1": 262144,
+    "qwen3.8-flash-next-tp2": SMART_RUNG,
+    "swift-qwen4-35b-tp1": FAST_RUNG,
+    "swift-qwen4-35b-tp2": FAST_RUNG,
 }
 
 _vals = None
@@ -71,8 +71,11 @@ def catalog_providers() -> dict:
 # --- AC1: every route row renders the 1M rung ---------------------------------
 
 def test_c09_all_77_route_rows_render_1m():
+    # [AD-437 C16, dated: F4 renamed the grammar rows to the impl class
+    # (DECISIONS :52) — the rung law rides the route name wherever it lives,
+    # so the census accepts both name classes (pre-F4 route:x, F4 impl:route:x).]
     rows = {str(e.get("model_name")): e for e in A.model_list(vals())
-            if str(e.get("model_name", "")).startswith("route:")}
+            if re.match(r"^(?:impl:)?route:", str(e.get("model_name", "")))}
     assert len(rows) == 77, f"route-row census moved: {len(rows)} groups, want 77 (the grammar is 77 rows)"
     off = {name: (e.get("model_info") or {}).get("max_input_tokens")
            for name, e in rows.items()
@@ -156,7 +159,8 @@ _ok, _reason = A.deps_ready()
 @pytest.mark.skipif(not _ok, reason=_reason)
 def test_c09_rendered_rung_census_agrees():
     cfg = A.rendered_config()
-    rows = [e for e in A.model_list(cfg) if str(e.get("model_name", "")).startswith("route:")]
+    rows = [e for e in A.model_list(cfg)
+            if re.match(r"^(?:impl:)?route:", str(e.get("model_name", "")))]
     assert len(rows) == 77, f"render carries {len(rows)} route rows, want 77"
     off = [str(e.get("model_name")) for e in rows
            if (e.get("model_info") or {}).get("max_input_tokens") != FAST_RUNG]

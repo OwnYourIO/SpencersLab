@@ -214,11 +214,25 @@ def parity(models, cfg):
     return sorted(cat_routes - cfg_routes), sorted(cfg_routes - cat_routes), (cat_routes, cfg_routes)
 
 
+def alias_targets(cfg):
+    """model_group_alias key -> target group name (string or {model:...} form)."""
+    out = {}
+    for a, v in ((cfg.get("router_settings") or {}).get("model_group_alias") or {}).items():
+        out[str(a)] = str(v.get("model") if isinstance(v, dict) else v)
+    return out
+
+
 def rung_mismatches(models, cfg):
     """The c2 rule: every route row's limit.context equals the rendered
     max_input_tokens of its alias. Shared by the arm AND its falsifiers so a
     tooth can never drift from the rule it grades (the cf-178 R1 locality
-    precedent — a control that re-implements its arm can go blind)."""
+    precedent — a control that re-implements its arm can go blind).
+    [AD-437 ROUND-3 C16 + RQ8, dated 2026-12-22: the rung is read OFF THE
+    GROUP directly — RQ8 (DECISIONS :59) dropped the F4 alias layer, so the
+    alias walk retired; what STAYS is the C16 law that an unresolvable route
+    pick is a GRADED red, never a silent skip (the F1 hole). The alias target
+    remains the second reading branch so the predicate is era-tolerant, the
+    door order just flipped.]"""
     runks = {}
     for e in cfg.get("model_list") or []:
         name = str(e.get("model_name"))
@@ -226,15 +240,17 @@ def rung_mismatches(models, cfg):
         if name in runks and runks[name] != rung:
             return [f"CONFIG-RUNG: group {name} declares conflicting rungs {runks[name]} != {rung}"]
         runks[name] = rung
+    targets = alias_targets(cfg)
     bad = []
     for k, row in models.items():
         if not str(row.get("modelID", "")).startswith("route"):
             continue
         got = (row.get("limit") or {}).get("context")
-        want = runks.get(k)
+        want = runks.get(k) or runks.get(targets.get(k, ""))
         if want is None:
-            if k not in surface(cfg):
-                bad.append(f"{k}: no config surface (see c1){window_suffix([k])}")
+            bad.append(f"{k}: no rendered group carries the rung "
+                       f"(name nor alias target {targets.get(k, k)!r} resolves to a model_list row)"
+                       f"{window_suffix([k])}")
         elif got != want:
             bad.append(f"{k}: limit.context {got} != rendered max_input_tokens {want}")
     return bad
@@ -325,7 +341,9 @@ sys.path.insert(0, sys.argv[3].rsplit("/", 1)[0])
 import lib
 doc = lib.load_catalog(sys.argv[1])
 models = (doc.get("providers") or doc.get("providerMetas") or {})["gpu-ai"]["models"]
-target = next((k for k in models if str(models[k].get("modelID", "")).startswith("route") and "planning" in k), None)
+# [AD-437 C16: the victim rides a name class present in every era (planning
+# retired with the C10 grammar; coord is a base row since D-P13).]
+target = next((k for k in models if str(models[k].get("modelID", "")).startswith("route") and k.endswith(":coord")), None)
 if target is None:
     raise SystemExit(1)  # nothing to plant until C04 lands
 models[target].setdefault("limit", {})["context"] = 262144
@@ -345,12 +363,12 @@ print("CAUGHT" if lib.rung_mismatches(models, cfg) else "ESCAPED")
 PY
 )
     case "$verdict" in
-      ESCAPED) fail "c2 teeth: a planted 262144 on the planning row escaped the rung cross-check — vacuous" ;;
+      ESCAPED) fail "c2 teeth: a planted 262144 on the coord row escaped the rung cross-check — vacuous" ;;
       CAUGHT)  ok "c2 teeth: the planted wrong limit.context reddens the cross-check" ;;
       *)       skip "c2 teeth: arbiter not landed (C01/C02 pending) — the main arm above is already red" ;;
     esac
   else
-    skip "c2 teeth: no planning route row to plant yet — the main c1/c2 arms are already red (C04 pending)"
+    skip "c2 teeth: no coord route twin to plant yet — the main c1/c2 arms are already red (C04 pending)"
   fi
   # cf-205 falsifier (chunks/C02.md Tests "Catalog shape ... add the falsifier
   # if the harness lacks one for q435-rung rows"): the tooth above sits on a
@@ -368,8 +386,12 @@ if cfg is None:
     raise SystemExit(1)
 rungs = {str(e.get("model_name")): (e.get("model_info") or {}).get("max_input_tokens")
          for e in cfg.get("model_list") or []}
+# [AD-437 C16, dated: the rung read resolves through the alias front post-F4.]
+targets = lib.alias_targets(cfg)
+def eff_rung(k):
+    return rungs.get(targets.get(k, k))
 target = next((k for k, v in models.items()
-               if str(v.get("modelID", "")).startswith("route") and rungs.get(k) == 1048576), None)
+               if str(v.get("modelID", "")).startswith("route") and eff_rung(k) == 1048576), None)
 if target is None:
     raise SystemExit(1)  # no q435-rung route alias in the render yet
 models[target].setdefault("limit", {})["context"] = 524288
@@ -426,10 +448,10 @@ for k, p in body_rows.items():
 # (flash-TP1 7/3/2, the ex-long-context TP2 3/0/0, the Swift PAIR 1/0/0 both,
 # the mirror precedent). The census moves 33 rows / 11 trios -> 12 / 4.]
 SNAPSHOT = {
-    "qwen3.8-flash-next-radiance-tp1":            {"base": 3, "urgent": 7, "low": 2},
-    "qwen3.8-flash-next-radiance-tp2":            {"base": 0, "urgent": 3, "low": 0},
-    "swift-qwen4-35b-radiance-tp1":               {"base": 0, "urgent": 1, "low": 0},
-    "swift-qwen4-35b-radiance-tp2":               {"base": 0, "urgent": 1, "low": 0},
+    "qwen3.8-flash-next-tp1":            {"base": 3, "urgent": 7, "low": 2},
+    "qwen3.8-flash-next-tp2":            {"base": 0, "urgent": 3, "low": 0},
+    "swift-qwen4-35b-tp1":               {"base": 0, "urgent": 1, "low": 0},
+    "swift-qwen4-35b-tp2":               {"base": 0, "urgent": 1, "low": 0},
 }
 errs = []
 if len(body_rows) != 12 or len(trios) != 4:

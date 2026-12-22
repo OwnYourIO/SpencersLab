@@ -60,10 +60,10 @@ _ROUTE_SHAPE_RE = re.compile(r"^route[:-][a-z0-9-]+$")
 # union actually carries: the four surviving trios' base ids, each at its own
 # ruled ctx (the CTX constant's era is gone).]
 CTX_BY_ID = {
-    "qwen3.8-flash-next-radiance-tp1": 262144,
-    "qwen3.8-flash-next-radiance-tp2": 524288,
-    "swift-qwen4-35b-radiance-tp1": 1048576,
-    "swift-qwen4-35b-radiance-tp2": 1048576,
+    "qwen3.8-flash-next-tp1": 262144,
+    "qwen3.8-flash-next-tp2": 524288,
+    "swift-qwen4-35b-tp1": 1048576,
+    "swift-qwen4-35b-tp2": 1048576,
 }
 CF86_NEW_CATALOG_IDS = list(CTX_BY_ID)
 
@@ -492,12 +492,12 @@ def test_c15_second_provider_shape(catalog):
     # REWORK). gpu-ai: 77 route + 12 trio + 4 floor = 93; union: 96 — the one
     # ruled cross-provider duplicate (qwen3-embedding-0.6b, fixture exception) is
     # counted once; every other id keeps D-P47's move-not-copy teeth.]
-    assert len(gpu_ai["models"]) == 93, f"gpu-ai rows {len(gpu_models)}, want 93 (77 route + 12 trio + 4 owner floor)"
+    assert len(gpu_ai["models"]) == 95, f"gpu-ai rows {len(gpu_models)}, want 95 (77 route + 12 trio + 4 owner floor + 2 tier picks Fast/Smart, AD-437 C20)"
     assert len(llama_models) == 4, f"gpu-llama rows {len(llama_models)}, want 4 (the Q9 keep-list)"
     assert sorted(llama_models) == ["qwen3-embedding-0.6b", "swift-flash-iq4m",
                                     "swift-spellbreaker-q6k", "whisper-large-v3"], (
         f"gpu-llama map {sorted(llama_models)} left the Q9 keep-list")
-    assert len(catalog) == 96, f"whole-file rows {len(catalog)}, want 96 (93 + 4 − the ruled embedding duplicate)"
+    assert len(catalog) == 98, f"whole-file rows {len(catalog)}, want 98 (95 + 4 − the ruled embedding duplicate)"
     route_rows = sorted(k for k, v in gpu_models.items() if str(v.get("modelID", "")).startswith("route"))
     assert len(route_rows) == 77, f"gpu-ai route picks {len(route_rows)}, want 77 (the alias front stays gpu-ai's)"
     assert not any(str(v.get("modelID", "")).startswith("route") for v in llama_models.values()), (

@@ -352,11 +352,70 @@ config: &litellmConfig
       # P3 (/key/info) and P5 (psql LiteLLM_ProxyModelTable) from RESEARCH.md
       # R1, exact commands there and in the C10 RESULT. Split completion
       # ruled (STATE rework rq1_ruling).]
-      qwen3.8-flash-next-radiance-tp1: lane:flash-tp1-524k
-      qwen3.8-flash-next-radiance-tp2: lane:flash-tp2-524k
-      swift-qwen4-35b-radiance-tp1: lane:swift-tp1-1m
-      swift-qwen4-35b-radiance-tp2: lane:swift-tp2-1m
+      # [AD-437 C14 (owner rulings DECISIONS :49/:52, dated 2026-12-22): the
+      # alias no-op above is FORMALLY SUPERSEDED — the owner overruled it
+      # post-#532 and RQ2 fixed the F4 form; the route:x keys land below. The
+      # B-STALE-BOOT record and the owner legs stand unchanged: the keys are
+      # the owner's mapping rule, not the 400 fix.
+      # AD-437 RQ8 (owner ruling DECISIONS :59, dated 2026-12-22): that
+      # mapping form is SUPERSEDED the same day — plain route:x groups are
+      # the ruled shape (the stale-boot fix made plain groups work all along,
+      # and v1.114.2's UI lists groups, not alias entries); this map is the
+      # 4 trio keys only.]
+      qwen3.8-flash-next-tp1: lane:flash-tp1-524k
+      qwen3.8-flash-next-tp2: lane:flash-tp2-524k
+      swift-qwen4-35b-tp1: lane:swift-tp1-1m
+      swift-qwen4-35b-tp2: lane:swift-tp2-1m
   model_list:
+  # [AD-437 ROUND 5 (owner ruling DECISIONS :60 + the batched answer (1), dated
+  # 2026-12-22): SEMANTIC TIER MODELS — Fast and Smart are the ONLY
+  # backend-bytes definition sites of this list. The &leg-fast /
+  # &leg-smart-live / &mi-fast-1m anchor definitions moved off the lane rows
+  # onto these two rows, names unchanged, so the 77 route rows' `<<:` merges
+  # and every `*mi-fast-1m` ref stay byte-identical; the anchors never reach
+  # the render (Helm's values parse resolves them at load — AD-382, ROUND-5
+  # scout §B3). A backend swap edits the TIER ROW once and flows to every
+  # route and to the vision row (folded onto *leg-fast), zero runtime hop:
+  # the alias-front and model_list-chaining shapes are ruled out by the
+  # ROUND-5 scout §B1/B2/B5 — cited there, not re-derived here (an alias
+  # carries no params, so the per-row ladder would die at the alias layer).
+  # The per-row reasoning_effort / extra_body.priority / model_info stamps
+  # SURVIVE each merge as siblings (AD-382 law). The tier rows are real
+  # groups: client-addressable directly and listed by v1.114.2 (the RQ8
+  # premise). Lane rows below keep their own literal params as physical
+  # deployments — the chain/fallback roles and the trio alias targets ride the
+  # lane names unchanged, and the 4 model_group_alias keys keep pointing at
+  # lanes (answer (5)). RQ8 restated for the new rows: route names are
+  # model_list groups, never alias keys; the alias map stays trio-only.
+  # HEAVY DEFERRED (owner word in the same ruling — "ignore for now", dated
+  # 2026-12-22): when Heavy lands it is a third tier row, not a rename.
+  # The RUNG/BACKEND SEAM, ordered not hidden (RQ3 with the C09 rung ruling;
+  # the sentence moved here from the route-surface block with the swap it now
+  # sits beside): all 77 route groups render 1048576 on *mi-fast-1m — the
+  # rung the Fast row defines and the Smart row carries — while the 36 Smart
+  # backends sit on a lane whose engine SERVES 524288 (YaRN×2): an overlong
+  # Smart request passes the router's 1048576 pre-call check and dies at the
+  # backend, no hop — the fallback map keeps its 3 lane entries and the top
+  # rung stays entry-free (the D15 law). Boot-print-adjudicated: the owner
+  # probes on the AD-437 card are the receipts, reported never guessed.]
+  - model_name: Fast
+    litellm_params: &leg-fast
+      model: hosted_vllm/swift-qwen4-35b-tp1
+      api_base: http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info: &mi-fast-1m
+      max_input_tokens: 1048576
+      supports_reasoning: true
+  - model_name: Smart
+    litellm_params: &leg-smart-live
+      model: hosted_vllm/qwen3.8-flash-next-tp2
+      api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+      api_key: none
+      timeout: 7200
+      stream_timeout: 7200
+    model_info: *mi-fast-1m
   # cf-205 C08 (owner rulings D-P34/D-P35, 2026-12-13) renamed the nine lane
   # deployments onto a qualified table, hop siblings KEPT — every row still
   # serves its ruled engine id on its ruled gpu-radiance* host, only the
@@ -409,7 +468,7 @@ config: &litellmConfig
   # lane:swift-flash-tp2-524k (Smart), the legs the tiers ride post-card.]
   - model_name: lane:flash-tp1-524k
     litellm_params:
-      model: hosted_vllm/qwen3.8-flash-next-radiance-tp1
+      model: hosted_vllm/qwen3.8-flash-next-tp1
       api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
       api_key: none
       timeout: 7200
@@ -419,10 +478,27 @@ config: &litellmConfig
       supports_reasoning: true
   # [AD-437 C05 (Q3 cascade, dated 2026-12-21): the renamed radiance-long-context
   # lane — api_base follows the release rename (gpu-radiance-flash-tp2) and the
-  # served id cascades to qwen3.8-flash-next-radiance-tp2.]
+  # served id cascades to qwen3.8-flash-next-radiance-tp2. AD-437 C14 (owner
+  # ruling RQ3, dated 2026-12-22): this row now carries the &leg-smart-live
+  # anchor — the AD-382 one-anchor-retarget idiom — so the 36 Smart impl groups
+  # ride this lane's params, the owner-designated working lane. AD-437 RQ8
+  # (DECISIONS :59, dated 2026-12-22): those merge rows are the plain
+  # route:x groups again — the params and the retarget stand.]
+  # [AD-437 RQ9 (owner ruling 2026-12-22, DECISIONS :69): the seven live
+  # api_bases above/below return to gpu-radiance-* — release identities keep
+  # radiance, superseding the C21 gpu-* re-spell; &leg-smart-live stays on
+  # the Smart tier row (the radiance-flash-tp2 lane). The glimmer rows
+  # re-spell to gpu-glimmer-*-tp2-radiance: with the C21b pins deleted the
+  # unpinned fullname law renders those hosts, and hosts follow release
+  # identity (Q8-vs-RQ9 settled by RQ9).]
+  # [AD-437 C19 (tier shape, dated 2026-12-22): the &leg-smart-live DEFINITION
+  # moved onto the Smart tier row at the head of this list — same bytes, same
+  # name, every route ref resolves unchanged; this row keeps its own literal
+  # params and its 524288 model_info — the lane's served window, the seam's
+  # live side.]
   - model_name: lane:flash-tp2-524k
     litellm_params:
-      model: hosted_vllm/qwen3.8-flash-next-radiance-tp2
+      model: hosted_vllm/qwen3.8-flash-next-tp2
       api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
       api_key: none
       timeout: 7200
@@ -436,23 +512,31 @@ config: &litellmConfig
   # carries the re-derivation). The renamed radiance-swift lane keeps its
   # three-slot name (the served id cascades per Q3) and the api_base follows
   # the release rename to gpu-radiance-swift-tp1.]
+  # [AD-437 C19 (tier shape, dated 2026-12-22): this row's &leg-fast /
+  # &mi-fast-1m definitions moved onto the Fast tier row at the head of this
+  # list — names unchanged, refs byte-identical; the params stay literal, the
+  # model_info back-refs *mi-fast-1m, and the lane keeps its chain-terminal and
+  # trio-alias-target roles under the lane name.]
   - model_name: lane:swift-tp1-1m
-    litellm_params: &leg-fast
-      model: hosted_vllm/swift-qwen4-35b-radiance-tp1
+    litellm_params:
+      model: hosted_vllm/swift-qwen4-35b-tp1
       api_base: http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1
       api_key: none
       timeout: 7200
       stream_timeout: 7200
-    model_info: &mi-fast-1m
-      max_input_tokens: 1048576
-      supports_reasoning: true
+    model_info: *mi-fast-1m
   # AD-382: parked Swift-TP2 lane row (replicas 0 — rescaled down by the AD-437
   # card). [AD-437 C05 (dated 2026-12-21): the Smart leg's definition site
   # moved to lane:swift-flash-tp2-524k below (&leg-smart); this row keeps no
-  # anchors — every Smart-tier route row now merges *leg-smart.]
+  # anchors — every Smart-tier route row now merges *leg-smart. AD-437 C14
+  # (owner ruling RQ3, dated 2026-12-22): superseded — the Smart route rows are
+  # the impl:route: groups now and they merge *leg-smart-live on the
+  # lane:flash-tp2-524k params; no row merges *leg-smart. AD-437 RQ8
+  # (DECISIONS :59, dated 2026-12-22): the class name reverted to plain
+  # route:x the same day; the *leg-smart-live merge stands.]
   - model_name: lane:swift-tp2-1m
     litellm_params:
-      model: hosted_vllm/swift-qwen4-35b-radiance-tp2
+      model: hosted_vllm/swift-qwen4-35b-tp2
       api_base: http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1
       api_key: none
       timeout: 7200
@@ -479,9 +563,13 @@ config: &litellmConfig
   # DROPPED with its release; this row becomes the SMART leg's definition
   # site (&leg-smart / &mi-smart-524k) and its chain hop retargets to the new
   # terminal lane:swift-tp1-1m.]
+  # [AD-437 C14 (owner ruling RQ3, dated 2026-12-22): &leg-smart stays as this
+  # parked lane's own params — post-RQ3 no route-class row merges it; the 36
+  # Smart route groups ride &leg-smart-live on the lane:flash-tp2-524k row.
+  # (class named plain route:x by RQ8, DECISIONS :59, dated 2026-12-22.)]
   - model_name: lane:swift-flash-tp2-524k
     litellm_params: &leg-smart
-      model: hosted_vllm/swift-flash-radiance-tp2
+      model: hosted_vllm/swift-flash-tp2
       api_base: http://gpu-radiance-swift-flash-tp2.default.svc.cluster.local:8000/v1
       api_key: none
       timeout: 7200
@@ -500,7 +588,7 @@ config: &litellmConfig
   - model_name: lane:glimmer-q4-tp2-1m
     litellm_params:
       model: hosted_vllm/muse-glimmer-30b-i4r
-      api_base: http://gpu-glimmer-q4-tp2.default.svc.cluster.local:8000/v1
+      api_base: http://gpu-glimmer-q4-tp2-radiance.default.svc.cluster.local:8000/v1
       api_key: none
       timeout: 7200
       stream_timeout: 7200
@@ -510,7 +598,7 @@ config: &litellmConfig
   - model_name: lane:glimmer-q8-tp2-1m
     litellm_params:
       model: hosted_vllm/muse-glimmer-30b-i8
-      api_base: http://gpu-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
+      api_base: http://gpu-glimmer-q8-tp2-radiance.default.svc.cluster.local:8000/v1
       api_key: none
       timeout: 7200
       stream_timeout: 7200
@@ -543,6 +631,32 @@ config: &litellmConfig
   # Smart 36 = 77 route rows (the pre-card "40/30" figure counted 70 — the
   # rendered surface is the truth, EXPLORE gotcha 5). The route rows'
   # backends now answer through the anchors' new definition sites.]
+  # [AD-437 C14 (owner rulings RQ2/RQ3, dated 2026-12-22): this block's 77 rows
+  # renamed to the impl:route: class behind the alias front, and the Smart leg
+  # moved to lane:flash-tp2-524k (&leg-smart-live) — the 41/36 split and every
+  # per-row effort/priority/rung byte unchanged. AD-437 RQ8 (owner ruling
+  # DECISIONS :59, same date): the rename is dropped — the rows keep the plain
+  # route:x group names; the retarget and the bytes stand.]
+  # [AD-437 C14+RQ8 (owner rulings DECISIONS :52/:53/:59, dated 2026-12-22):
+  # the route surface as RQ8 rules it — plain route:x model_list groups. The
+  # F4 alias front (impl:route: renames + 77 route:x alias keys) was the same
+  # date's early reading of the owner's mapping instruction and is superseded:
+  # the route:* 400 was stale-boot (C10's checksum annotation), never the
+  # naming, and v1.114.2's /model/info lists groups, not alias entries — plain
+  # groups are what shows. Uniqueness is then trivial: route names are groups
+  # only, no alias key carries one (the exposed_surface / test_uniqueness law,
+  # cf-178 D13). The route-name → backend-family table is EXPLORE ROUND-3 §2a,
+  # cited not re-pasted: the 41 Fast rows merge *leg-fast (lane:swift-tp1-1m,
+  # UP), the 36 Smart rows merge *leg-smart-live — the RQ3 retarget onto the
+  # owner-designated WORKING lane lane:flash-tp2-524k, superseding the card's
+  # parked swift-flash Smart leg (DECISIONS :53); each row carries its own
+  # reasoning_effort / extra_body.priority / *mi-fast-1m bytes.]
+  # [AD-437 C19 (owner ruling DECISIONS :60 + answer (1), dated 2026-12-22):
+  # both merge anchors are now DEFINED on the Fast/Smart tier rows at the head
+  # of this list — names and merge bytes unchanged; the tiers carry this
+  # surface's ruled legs (Fast = the UP lane:swift-tp1-1m bytes, Smart = the
+  # RQ3-retargeted lane:flash-tp2-524k bytes). The RUNG/BACKEND SEAM sentence
+  # moved to the tier header beside the swap-once-at-tier ruling it serves.]
   - model_name: route:research
     litellm_params:
       <<: *leg-fast
@@ -590,14 +704,14 @@ config: &litellmConfig
   # owner's own leg).]
   - model_name: route:coord-easy
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: high
       extra_body:
         priority: 2
     model_info: *mi-fast-1m
   - model_name: route:coord
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: high
       extra_body:
         priority: 2
@@ -614,7 +728,7 @@ config: &litellmConfig
     model_info: *mi-fast-1m
   - model_name: route:dev-easy
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: high
     model_info: *mi-fast-1m
   - model_name: route:dev
@@ -628,12 +742,12 @@ config: &litellmConfig
     model_info: *mi-fast-1m
   - model_name: route:test-easy
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: high
     model_info: *mi-fast-1m
   - model_name: route:test
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: xhigh
     model_info: *mi-fast-1m
   - model_name: route:test-hard
@@ -643,7 +757,7 @@ config: &litellmConfig
     model_info: *mi-fast-1m
   - model_name: route:review-full-easy
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
     model_info: *mi-fast-1m
   - model_name: route:review-full
     litellm_params:
@@ -656,12 +770,12 @@ config: &litellmConfig
     model_info: *mi-fast-1m
   - model_name: route:deploy-easy
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: high
     model_info: *mi-fast-1m
   - model_name: route:deploy
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: xhigh
     model_info: *mi-fast-1m
   - model_name: route:deploy-hard
@@ -671,12 +785,12 @@ config: &litellmConfig
     model_info: *mi-fast-1m
   - model_name: route:debug-easy
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: high
     model_info: *mi-fast-1m
   - model_name: route:debug
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: xhigh
     model_info: *mi-fast-1m
   - model_name: route:debug-hard
@@ -720,21 +834,21 @@ config: &litellmConfig
   # 1048576); both legs are parked until the owner boots.]
   - model_name: route:coord-interactive
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: high
       extra_body:
         priority: 2
     model_info: *mi-fast-1m
   - model_name: route:coord-urgent
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: high
       extra_body:
         priority: 2
     model_info: *mi-fast-1m
   - model_name: route:coord-low
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: high
       extra_body:
         priority: 0
@@ -765,28 +879,28 @@ config: &litellmConfig
     model_info: *mi-fast-1m
   - model_name: route:test-interactive
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: xhigh
       extra_body:
         priority: 2
     model_info: *mi-fast-1m
   - model_name: route:test-urgent
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: xhigh
       extra_body:
         priority: 2
     model_info: *mi-fast-1m
   - model_name: route:test-high
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: xhigh
       extra_body:
         priority: 2
     model_info: *mi-fast-1m
   - model_name: route:test-low
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: xhigh
       extra_body:
         priority: 0
@@ -817,56 +931,56 @@ config: &litellmConfig
     model_info: *mi-fast-1m
   - model_name: route:deploy-interactive
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: xhigh
       extra_body:
         priority: 2
     model_info: *mi-fast-1m
   - model_name: route:deploy-urgent
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: xhigh
       extra_body:
         priority: 2
     model_info: *mi-fast-1m
   - model_name: route:deploy-high
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: xhigh
       extra_body:
         priority: 2
     model_info: *mi-fast-1m
   - model_name: route:deploy-low
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: xhigh
       extra_body:
         priority: 0
     model_info: *mi-fast-1m
   - model_name: route:debug-interactive
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: xhigh
       extra_body:
         priority: 2
     model_info: *mi-fast-1m
   - model_name: route:debug-urgent
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: xhigh
       extra_body:
         priority: 2
     model_info: *mi-fast-1m
   - model_name: route:debug-high
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: xhigh
       extra_body:
         priority: 2
     model_info: *mi-fast-1m
   - model_name: route:debug-low
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: xhigh
       extra_body:
         priority: 0
@@ -904,7 +1018,7 @@ config: &litellmConfig
   # these parked legs until the owner boots.]
   - model_name: route:coord-high
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: high
       extra_body:
         priority: 2
@@ -944,7 +1058,7 @@ config: &litellmConfig
     model_info: *mi-fast-1m
   - model_name: route:explore-easy
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: high
     model_info: *mi-fast-1m
   - model_name: route:research-low
@@ -982,7 +1096,7 @@ config: &litellmConfig
     model_info: *mi-fast-1m
   - model_name: route:research-easy
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: high
     model_info: *mi-fast-1m
   - model_name: route:plan
@@ -1027,7 +1141,7 @@ config: &litellmConfig
     model_info: *mi-fast-1m
   - model_name: route:plan-easy
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: high
     model_info: *mi-fast-1m
   - model_name: route:code-low
@@ -1061,7 +1175,7 @@ config: &litellmConfig
     model_info: *mi-fast-1m
   - model_name: route:code-easy
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       reasoning_effort: high
     model_info: *mi-fast-1m
   # cf-259 C03 (owner ruling Q12, DECISIONS D18, dated 2026-12-14): the grammar's
@@ -1076,29 +1190,29 @@ config: &litellmConfig
   # single context_window_fallbacks source entry (the rung-VALUE law, D-P43).
   - model_name: route:review-chunk
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
     model_info: *mi-fast-1m
   - model_name: route:review-chunk-low
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       extra_body:
         priority: 0
     model_info: *mi-fast-1m
   - model_name: route:review-chunk-high
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       extra_body:
         priority: 2
     model_info: *mi-fast-1m
   - model_name: route:review-chunk-urgent
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       extra_body:
         priority: 2
     model_info: *mi-fast-1m
   - model_name: route:review-chunk-interactive
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
       extra_body:
         priority: 2
     model_info: *mi-fast-1m
@@ -1109,7 +1223,7 @@ config: &litellmConfig
     model_info: *mi-fast-1m
   - model_name: route:review-chunk-easy
     litellm_params:
-      <<: *leg-smart
+      <<: *leg-smart-live
     model_info: *mi-fast-1m
   # AD-388 C04 (owner ruling 2026-12-19): the ONE embedding row — documented
   # OpenAI-Compatible-Embeddings shape (openai/ prefix + api_base at the gpu
@@ -1170,14 +1284,14 @@ config: &litellmConfig
   # serves 1048576 — in the sibling model_info shape; the D15 chain still
   # never routes it (no chain membership), no alias key (the bare name is
   # already client-addressable).]
+  # [AD-437 C19 (tier shape, dated 2026-12-22): the literal Fast-bytes copy
+  # folds onto *leg-fast + *mi-fast-1m — the row now swaps with the Fast tier
+  # automatically, and the fold carries the leg's timeout/stream_timeout
+  # siblings; the row's resolved params are the Fast tier's, identical.]
   - model_name: vision
     litellm_params:
-      model: hosted_vllm/swift-qwen4-35b-radiance-tp1
-      api_base: http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1
-      api_key: none
-    model_info:
-      max_input_tokens: 1048576
-      supports_reasoning: true
+      <<: *leg-fast
+    model_info: *mi-fast-1m
   # AD-437 C05 (owner card + Q1/Q7, dated 2026-12-21): the Experiment row —
   # the glimmer-q8-tp2 comparison leg (the owner's 8-bit-KV pair vs q4; the
   # pair's purpose is the KV-dtype comparison, purpose-only wording per Q7 —
@@ -1195,7 +1309,7 @@ config: &litellmConfig
   - model_name: muse-glimmer-30b-i8
     litellm_params:
       model: hosted_vllm/muse-glimmer-30b-i8
-      api_base: http://gpu-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
+      api_base: http://gpu-glimmer-q8-tp2-radiance.default.svc.cluster.local:8000/v1
       api_key: none
     model_info:
       max_input_tokens: 1048576

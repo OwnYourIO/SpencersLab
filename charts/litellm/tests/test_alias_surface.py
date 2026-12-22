@@ -98,8 +98,9 @@ def check_retired_absent(cfg) -> list[str]:
         errs.append(f"retired route rows still on the alias surface (designed-red until the "
                     f"rename lands): {present}")
     chain = A.normalize_fallbacks(cfg.get("router_settings") or {})
-    stale_src = sorted(k for k in chain
-                       if str(k).split(":", 1)[-1] in retired)
+    # [AD-437 C16, dated: name-class-proof — a chain source spelling a retired
+    # grammar suffix under EITHER era class (route:x, impl:route:x) is stale.]
+    stale_src = sorted(k for k in chain if route_suffix_of(k) in retired)
     if stale_src:
         errs.append(f"chain sources still naming retired rows: {stale_src} (chunks/C09.md AC2 — "
                     "the retired rows leave the fallback map too)")
@@ -404,7 +405,9 @@ def check_radiance_only(cfg) -> list[str]:
         errs.append("a llama-swap api_base row survived D42a — no router row may address gpu-llama-swap")
     names = [str(e.get("model_name")) for e in ml]
     lanes = sorted(n for n in names if A.is_lane_name(n))
-    routes = sorted(n for n in names if n.startswith("route"))
+    # [AD-437 C16, dated: F4 renamed the grammar rows to the impl class
+    # (DECISIONS :52) — the census route-class covers both eras.]
+    routes = sorted(n for n in names if re.match(r"^(?:impl:)?route", n))
     # AD-388 C04 (dated, above) + AD-401 (dated, above) + AD-403 C02 (dated,
     # above): the three sanctioned rows join the census by identity — census
     # 88 -> 89 -> 92 (AD-401: two breakout lane rows + the bare row) -> 93,
@@ -412,9 +415,10 @@ def check_radiance_only(cfg) -> list[str]:
     other = sorted(n for n in names if n not in lanes and n not in routes
                    and n not in (A.C04_EMBED_MODEL_NAME, A.AD403_WHISPER_MODEL_NAME,
                                  A.C05_VISION_MODEL_NAME, A.C05_EXPERIMENT_MODEL_NAME)
-                   and not any(A.is_ad401_bare_row(e) for e in ml if str(e.get("model_name")) == n))
+                   and not any(A.is_ad401_bare_row(e) for e in ml if str(e.get("model_name")) == n)
+                   and n not in A.TIER_MODEL_NAMES)
     want_routes = len(A.ROUTE_SUFFIXES)
-    want_rows = LANE_ROW_COUNT + want_routes + 5  # +5 = AD-388 embedding + AD-401 bare + AD-403 whisper + the two AD-437 C05 rows (vision + Experiment, dated)
+    want_rows = LANE_ROW_COUNT + want_routes + 5 + len(A.TIER_MODEL_NAMES)  # +5 = AD-388 embedding + AD-401 bare + AD-403 whisper + the two AD-437 C05 rows (vision + Experiment, dated); +2 = the AD-437 C19 Fast/Smart tier groups
     want_rows_note = ("" if not _retired_note(sorted(set(A.route_alias_entries(cfg))
                                                        - set(A.ROUTE_SUFFIXES)))[0]
                       else " — plus C09-retired rows still present (see the alias-surface arm)")
@@ -423,7 +427,7 @@ def check_radiance_only(cfg) -> list[str]:
                     f"census ({LANE_ROW_COUNT} lane rows + {want_routes} route:* + 1 C04 embedding row "
                     "+ 1 AD-401 bare row + 1 AD-403 whisper row + the 2 AD-437 C05 rows "
                     "(vision + Experiment), "
-                    "D42a census law as amended by AD-388/AD-401/AD-403/AD-437-C05)"
+                    "D42a census law as amended by AD-388/AD-401/AD-403/AD-437-C05/C19)"
                     + _owed_by(sorted(set(A.ROUTE_SUFFIXES) - set(A.route_alias_entries(cfg))))
                     + want_rows_note)
     if len(lanes) != LANE_ROW_COUNT or len(set(lanes)) != LANE_ROW_COUNT:
@@ -502,10 +506,15 @@ def test_ac1_alias_groups_present():
     aliases = A.route_alias_entries(planted)
     victim = next((s for s in A.ROUTE_SUFFIXES if s in aliases), None)
     assert victim, "teeth impossible — no authorized alias on the surface; the main arm is already red"
+    # [AD-437 C16, dated: the victim row is named per era — the entry the
+    # alias resolves to (impl:route:x post-F4, route:x pre-F4). Removing the
+    # GROUP strands the alias target and drops the suffix out of the resolved
+    # surface, which the checker reports as a missing alias.]
+    victim_name = str(aliases[victim].get("model_name"))
     planted["model_list"] = [e for e in planted["model_list"]
-                             if str(e.get("model_name", "")) != f"route{A.route_sep(cfg)}{victim}"]
+                             if str(e.get("model_name", "")) != victim_name]
     assert any(victim in e for e in check_alias_groups(planted)), \
-        f"teeth: removing route:{victim} did not redden the alias checker — vacuous"
+        f"teeth: removing {victim_name} did not redden the alias checker — vacuous"
 
 
 def _gpu_lane_hosts() -> set[str]:
@@ -519,7 +528,7 @@ def _gpu_lane_hosts() -> set[str]:
 
 def test_ac1_lane_deployments_and_hosts():
     lane_hosts = _gpu_lane_hosts()
-    assert "http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1" in lane_hosts, "lane-host derivation broke (charts: keys moved shape)"
+    assert "http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1" in lane_hosts, "lane-host derivation broke (charts: keys moved shape)"
     cfg = _cfg()
     errs = check_lane_groups(cfg, lane_hosts, A.lane_context_rungs())
     assert not errs, f"AC1 lane-surface failure (C02; hosts/ids read from the repo, EXPLORE §2 drift law): {errs}"
@@ -544,17 +553,17 @@ SWIFT_PAIR_ROWS = {
     # [AD-437 C05, dated: the cascade targets — the TP1 leg's wire id + host
     # moved with the served-id cascade (read from the shipped render).]
     "lane:swift-tp1-1m": {
-        "model": "hosted_vllm/swift-qwen4-35b-radiance-tp1",
+        "model": "hosted_vllm/swift-qwen4-35b-tp1",
         "api_base": "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1",
     },
     "lane:swift-tp2-1m": {
-        "model": "hosted_vllm/swift-qwen4-35b-radiance-tp2",
+        "model": "hosted_vllm/swift-qwen4-35b-tp2",
         "api_base": "http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1",
     },
 }
 SWIFT_PAIR_ALIASES = {
-    "swift-qwen4-35b-radiance-tp1": "lane:swift-tp1-1m",
-    "swift-qwen4-35b-radiance-tp2": "lane:swift-tp2-1m",
+    "swift-qwen4-35b-tp1": "lane:swift-tp1-1m",
+    "swift-qwen4-35b-tp2": "lane:swift-tp2-1m",
 }
 SWIFT_TERMINAL_RUNG = 1048576
 
@@ -684,7 +693,7 @@ def test_ac5_reasoning_effort_placement():
     e.setdefault("model_info", {})["default_reasoning_effort"] = "high"
     assert any("default_reasoning_effort" in x for x in check_reasoning_placement(planted)), "teeth vacuous"
     planted2 = copy.deepcopy(cfg)
-    e2 = [x for x in planted2["model_list"] if str(x.get("model_name")).startswith("route")]
+    e2 = [x for x in planted2["model_list"] if route_suffix_of(x.get("model_name"))]
     assert e2, "teeth impossible — no route alias rendered; main arm above is already red"
     e2[0].setdefault("model_info", {})["reasoning_effort"] = "high"
     assert any("outside litellm_params" in x for x in check_reasoning_placement(planted2)), "teeth vacuous"
@@ -810,11 +819,11 @@ def test_ac7_class_priority_rungs():
     sep = A.route_sep(cfg) or ":"
     pack_prios: list[int] = []
     pack_low_prios: list[int] = []
-    for e in A.model_list(cfg):
-        name = str(e.get("model_name"))
-        if not name.startswith(f"route{sep}"):
+    # [AD-437 C16, dated: the ladder census walks the alias-resolved surface
+    # (route_alias_entries), era-tolerant across the F4 rename.]
+    for suffix, e in sorted(A.route_alias_entries(cfg).items()):
+        if suffix not in set(A.ROUTE_SUFFIXES):
             continue
-        suffix = name.split(sep, 1)[-1]
         if A.ROUTE_LEGS_CF205_C13[A.route_lane_v3(suffix)][0] != "long-context":
             continue
         if suffix.startswith("research"):
@@ -888,6 +897,13 @@ def test_compat_aliases_and_wildcards():
 # carry (the pair D-P40/D-P42 leave untouched); TOP_ROUTE_RUNG is the chain's terminal
 # rung, derived as the highest leg rung so no arm recalls 1048576.
 ROUTE_LEGS = A.ROUTE_LEGS_CF205_C13
+
+
+def route_suffix_of(name) -> str | None:
+    """[AD-437 C16, dated: the grammar name class over both eras — route:x
+    groups pre-F4, impl:route:x groups post-F4 (DECISIONS :52).]"""
+    m = re.match(r"^(?:impl:)?route[:_-]([a-z0-9-]+)$", str(name))
+    return m.group(1) if m else None
 PACK_OF_LEG = {leg: parts[0] for leg, parts in ROUTE_LEGS.items()}
 TOP_ROUTE_RUNG = max(parts[3] for parts in ROUTE_LEGS.values())
 
@@ -1284,7 +1300,7 @@ def check_stamp_scope(cfg) -> list[str]:
         eb = params.get("extra_body")
         if not (isinstance(eb, dict) and "priority" in eb):
             continue
-        m = re.match(r"^route[:-]([a-z0-9-]+)$", str(e.get("model_name")))
+        m = re.match(r"^(?:impl:)?route[:-]([a-z0-9-]+)$", str(e.get("model_name")))
         suffix = m.group(1) if m else str(e.get("model_name"))
         if m and suffix in set(A.ROUTE_RETIRED_CF205_V3):
             continue
@@ -1395,7 +1411,10 @@ def test_c03_no_composed_alias_names():
 def _pack_of_alias_key(cfg, key: str):
     """The PACK family a rendered alias row belongs to (its effort word set), read off
     its api_base host; None when the row is absent or rides an unprobed pack."""
-    entry = next((e for e in A.model_list(cfg) if str(e.get("model_name")) == key), None)
+    # [AD-437 C16, dated: the pack lookup follows the row wherever the name
+    # lives — route:x groups pre-F4, the impl:route:x alias target post-F4.]
+    entry = next((e for e in A.model_list(cfg)
+                  if str(e.get("model_name")) in (key, f"impl:{key}")), None)
     if entry is None:
         return None
     return A.effort_lane((entry.get("litellm_params") or {}).get("api_base"))
@@ -2026,7 +2045,7 @@ def check_role_tier_fallbacks(cfg) -> list[str]:
         return [f"context_window_fallbacks shape broken (C07 leg): {chain['__shape__']}"]
     sep = A.route_sep(cfg) or ":"
     errs = []
-    route_sources = sorted(k for k in chain if k.startswith(f"route{sep}"))
+    route_sources = sorted(k for k in chain if route_suffix_of(k))
     if route_sources:
         errs.append(f"route chain sources {route_sources[:4]}… ({len(route_sources)}) — after the "
                     "rung revert every route row sits on the terminal 1048576 rung and takes NO "
@@ -2135,9 +2154,18 @@ def check_lane_rename(cfg) -> list[str]:
         if not str((e.get("litellm_params") or {}).get("api_base", "")).startswith(f"http://{want_host}."):
             errs.append(f"{name}: api_base left hop {want_host} ({(e.get('litellm_params') or {}).get('api_base')!r})")
     alias = A.alias_map(cfg)
-    if set(alias) != trio_ids:
-        errs.append(f"model_group_alias keys moved ({sorted(set(alias) ^ trio_ids)}) — the keys are the raw "
-                    "served ids and stay byte-unchanged (C08 AC1: clients keep addressing them)")
+    # [AD-437 C16, dated: F4 (DECISIONS :52) adds the 77 grammar keys to the
+    # alias surface — the trio keys stay byte-unchanged BESIDE them. The check
+    # separates the two classes and pins both halves.]
+    route_keys = {k for k in alias if route_suffix_of(k)}
+    # [AD-437 RQ8 (DECISIONS :59, 2026-12-22): the F4 grammar-alias keys are
+    # DROPPED — the surface returns to the trio-only law (raw served ids
+    # renamed to the lane groups); a grammar key back on the map is again the
+    # §2b double-carry class the uniqueness law bars.]
+    if (set(alias) - route_keys) != trio_ids or route_keys:
+        errs.append(f"model_group_alias keys moved ({sorted(set(alias))}, want exactly the "
+                    f"{len(trio_ids)} raw served ids per RQ8 — grammar names ride model_list groups, "
+                    "not the alias map (DECISIONS :59; the trio keys stay byte-unchanged, C08 AC1)")
     want_alias = {engine: new for (new, engine, _host) in A.LANE_RENAME.values()}
     for key, val in sorted(alias.items()):
         target = val.get("model") if isinstance(val, dict) else val
@@ -2189,17 +2217,17 @@ def test_c08_lane_rename_snapshot():
     retired_pipe = "lane:1m"
     stale = copy.deepcopy(good)
     for e in A.model_list(stale):
-        if str(e.get("model_name")) == A.lane_name("swift-qwen4-35b-radiance-tp1"):
+        if str(e.get("model_name")) == A.lane_name("swift-qwen4-35b-tp1"):
             e["model_name"] = retired_pipe
             break
-    stale["router_settings"]["model_group_alias"]["swift-qwen4-35b-radiance-tp1"] = retired_pipe
+    stale["router_settings"]["model_group_alias"]["swift-qwen4-35b-tp1"] = retired_pipe
     caught = check_lane_rename(stale)
     assert any(retired_pipe in e for e in caught), \
         f"teeth: the unrenamed {retired_pipe!r} reference escaped the rename checker: {caught}"
     # Teeth: the pre-C08 dash spelling must redden too (two eras retired, both banned).
     stale_dash = copy.deepcopy(good)
     for e in A.model_list(stale_dash):
-        if str(e.get("model_name")) == A.lane_name("swift-qwen4-35b-radiance-tp1"):
+        if str(e.get("model_name")) == A.lane_name("swift-qwen4-35b-tp1"):
             e["model_name"] = "lane-q435"
             break
     assert any("lane-q435" in e for e in check_lane_rename(stale_dash)), \
@@ -2207,7 +2235,7 @@ def test_c08_lane_rename_snapshot():
     # Teeth: a rename that MOVES a hop (engine swapped between two lane rows) must redden.
     swapped = copy.deepcopy(good)
     rows = [e for e in A.model_list(swapped) if str(e.get("model_name")) in
-            {A.lane_name("qwen3.8-flash-next-radiance-tp1"), A.lane_name("qwen3.8-flash-next-radiance-tp2")}]
+            {A.lane_name("qwen3.8-flash-next-tp1"), A.lane_name("qwen3.8-flash-next-tp2")}]
     assert len(rows) == 2, "teeth harness: the two victim lane rows vanished"
     me = rows[0]["litellm_params"]["model"]
     rows[0]["litellm_params"]["model"] = rows[1]["litellm_params"]["model"]
@@ -2363,26 +2391,28 @@ DOCTRINE_ROPE_COUNT = re.compile(r"\b(two|2)\b[^.]*\brope\b|\brope\b[^.]*\b(two|
 def check_route_backend_census(cfg) -> list[str]:
     errs: list[str] = []
     aliases = A.route_alias_entries(cfg)
-    sep = A.route_sep(cfg) or ":"
+    # [AD-437 C16, dated: F4 renamed the grammar rows to the impl class — the
+    # census keys its cells on the GRAMMAR SUFFIX (era-proof), reporting the
+    # rendered row name in the errors; the leg law itself is DECISIONS :53's
+    # retargeted ROUTE_LEGS_CF205_C13 table (lib).]
     want: dict[str, set[str]] = {leg: set() for leg in ROUTE_LEGS}
     for suffix in A.ROUTE_SUFFIXES:
-        want[A.route_lane_v3(suffix)].add(f"route{sep}{suffix}")
+        want[A.route_lane_v3(suffix)].add(suffix)
     got: dict[str, set[str]] = {leg: set() for leg in ROUTE_LEGS}
     vacated: dict[str, set[str]] = {}
-    leg_engines = {A.leg_parts(leg)[1] for leg in ROUTE_LEGS}
     for suffix, entry in sorted(aliases.items()):
         if suffix not in set(A.ROUTE_SUFFIXES):
             continue  # a retired or foreign key is the C09 ledger arm's red, not a census cell
         engine, host = A.engine_id(entry), A.lane_host((entry.get("litellm_params") or {}).get("api_base"))
         leg = A.route_leg_of_host(host)
-        name = f"route{sep}{suffix}"
+        name = str(entry.get("model_name"))
         if leg is None:
             vacated.setdefault(f"{engine}@{host}", set()).add(name)
             continue
         if A.leg_parts(leg)[1] != engine:
             errs.append(f"{name}: rides host {host} (leg {leg}) with engine {engine!r} — the retarget "
                         f"moves BOTH faces together, {leg} pins {A.leg_parts(leg)[1]!r}")
-        got[leg].add(name)
+        got[leg].add(suffix)
     for leg in sorted(ROUTE_LEGS):
         if got[leg] != want[leg]:
             errs.append(f"leg {leg}: {len(got[leg])} rows, law says {len(want[leg])} "
@@ -2414,7 +2444,8 @@ def test_c13_route_backend_census():
     stay = next(s for s in A.ROUTE_SUFFIXES if A.route_lane_v3(s) == "swift-tp2")
     _pack, _engine, host, _rung = A.leg_parts("swift-tp2")
     for e in A.model_list(left):
-        if str(e.get("model_name")) == f"route:{stay}":
+        # [AD-437 C16: the victim row carries the era's name class.]
+        if str(e.get("model_name")) in (f"route:{stay}", f"impl:route:{stay}"):
             e["litellm_params"]["api_base"] = "http://gpu-radiance-q435.default.svc.cluster.local:8000/v1"
             e["litellm_params"]["model"] = "hosted_vllm/qwen4-35b-radiance"
             break
@@ -2425,7 +2456,8 @@ def test_c13_route_backend_census():
     crossed = copy.deepcopy(cfg)
     go = next(s for s in A.ROUTE_SUFFIXES if A.route_lane_v3(s) == "flash-tp1")
     for e in A.model_list(crossed):
-        if str(e.get("model_name")) == f"route:{go}":
+        # [AD-437 C16: the victim row carries the era's name class.]
+        if route_suffix_of(e.get("model_name")) == go:
             e["litellm_params"]["api_base"] = f"http://{host}.default.svc.cluster.local:8000/v1"
             e["litellm_params"]["model"] = f"hosted_vllm/{_engine}"
             break
@@ -2436,7 +2468,7 @@ def test_c13_route_backend_census():
     half = copy.deepcopy(cfg)
     _p2, eng2, host2, _r2 = A.leg_parts("flash-tp1")
     for e in A.model_list(half):
-        if str(e.get("model_name")) == "route:coord":
+        if route_suffix_of(e.get("model_name")) == "coord":
             e["litellm_params"]["api_base"] = f"http://{host2}.default.svc.cluster.local:8000/v1"
             break
     caught3 = check_route_backend_census(half)
@@ -2537,7 +2569,7 @@ def test_c13_doctrine_lane_law():
     stale_pipe = fabric.replace(f"| `{terminal}` |", "| `lane:27b\\|tp2` |", 1)
     assert any("pipe-era" in e for e in check_doctrine_lane_law(stale_pipe, cfg)), \
         "teeth: a pipe-era lane spelling escaped the retired-spelling leg"
-    victim_engine = "qwen3.8-flash-next-radiance-tp2"
+    victim_engine = "qwen3.8-flash-next-tp2"
     victim_row = row(victim_engine, "the lane its name spells")
     wrong_rung = fabric.replace(victim_row, victim_row.replace(f"| {lane_rungs[victim_engine]} |",
                                                          "| 262144 |"), 1)
@@ -2572,9 +2604,11 @@ def check_review_chunk_grammar(cfg, roles) -> list[str]:
     derived = {f"{role}{variant}" for role in roles for variant in A.ROUTE_VARIANTS_CF205_V3}
     rendered: set[str] = set()
     for e in A.model_list(cfg):
-        n = str(e.get("model_name", ""))
-        if n.startswith("route") and sep in n:
-            rendered.add(n.split(sep, 1)[1])
+        # [AD-437 C16, dated: both name classes render the grammar (impl rows
+        # post-F4); the alias keys name the same suffixes either way.]
+        suf = route_suffix_of(e.get("model_name"))
+        if suf:
+            rendered.add(suf)
     missing = sorted(derived - rendered)
     extra = sorted(rendered - derived)
     if missing:
@@ -2607,17 +2641,21 @@ def test_cf259_d1_review_chunk_grammar_census():
     sep = A.route_sep(cfg) or ":"
     roles_with = tuple(roles) if "review-chunk" in roles else tuple(roles) + ("review-chunk",)
     fabric = copy.deepcopy(cfg)
-    keep = [e for e in fabric["model_list"] if not str(e.get("model_name", "")).startswith("route")]
+    # [AD-437 C16, dated: additive fabric — the F4 render already carries the
+    # grammar as impl groups; the fabric only tops up cells an older base
+    # lacked, so stripping the grammar class (the pre-F4 rebuild step) would
+    # fabricate an empty surface instead of the post-dev state.]
     derived = {f"{role}{v}" for role in roles_with for v in A.ROUTE_VARIANTS_CF205_V3}
-    have = {str(e.get("model_name", "")).split(sep, 1)[-1] for e in keep if str(e.get("model_name", "")).startswith("route")}
+    have = {route_suffix_of(e.get("model_name")) for e in fabric["model_list"]
+            if route_suffix_of(e.get("model_name"))}
+    have |= {route_suffix_of(k) for k in A.alias_map(fabric) if route_suffix_of(k)}
     for cell in sorted(derived - have):
-        keep.append({"model_name": f"route{sep}{cell}"})
-    fabric["model_list"] = keep
+        fabric["model_list"].append({"model_name": f"route{sep}{cell}"})
     assert not check_review_chunk_grammar(fabric, roles_with), \
         "the post-dev shape cannot satisfy the census — the checker is broken"
     dropped = copy.deepcopy(fabric)
     dropped["model_list"] = [e for e in dropped["model_list"]
-                             if str(e.get("model_name", "")).split(sep, 1)[-1] != "review-chunk"]
+                             if route_suffix_of(e.get("model_name")) != "review-chunk"]
     assert any("review-chunk" in e for e in check_review_chunk_grammar(dropped, roles_with)), \
         "teeth: the tuple carries review-chunk but the render lacks it — and no error fired"
     foreign = copy.deepcopy(fabric)

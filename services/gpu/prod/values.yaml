@@ -176,6 +176,10 @@ charts:
   # the foot of this file. The base ApplicationSet derives the Application
   # name gpu-radiance-flash-tp1 from this key; the peers hop below routes to
   # that name, so a key drift silently breaks that route.
+  # [AD-437 RQ9 (owner ruling 2026-12-22, DECISIONS :69): release identities
+  # KEEP radiance — the C21 rename above is reverted; this key stays
+  # radiance-flash-tp1 and the Service renders gpu-radiance-flash-tp1, the
+  # spelling the litellm api_base bytes carry.]
   # [2026-12-13 cf-205 D-P44 owner ruling, dated: the flash-TP1 half moved —
   # the boot-state switch ruled this lane replicas 1 (its subtree carried
   # the rider).]
@@ -183,6 +187,16 @@ charts:
   # DROPPED with the fleet prune, and the rescale returns this lane to
   # replicas 0 — the single UP TP1 lane post-card is radiance-swift-tp1
   # (W7900 single-card alternation).]
+  # [AD-437 C21 (owner batched answer 2026-12-22, DECISIONS :62, dated): the
+  # release-identity rename drops the radiance word from every roster key and
+  # Service host — this lane's key moves radiance-flash-tp1 -> flash-tp1; the
+  # pre-rename spellings above and below stand as the dated record.]
+  # [AD-437 RQ9 (owner ruling 2026-12-22, DECISIONS :69, dated): SUPERSEDES
+  # the C21 rider above — release identities keep radiance, so this key and
+  # every sibling return to their pre-C21 radiance-* spellings and the five
+  # fullnameOverride pins are deleted; the release contains the chart word,
+  # so app-template's fullname law renders the bare gpu-radiance-* host
+  # without a pin.]
   radiance-flash-tp1:
     namespace: default
     ServerSideApply: "false"
@@ -264,6 +278,11 @@ charts:
   # flash-swift -> swift-flash — key radiance-swift-flash-tp2, host
   # gpu-radiance-swift-flash-tp2 — and re-shaped enablement-ready at
   # replicas 0; the pack facts stay PLACEHOLDER (owner/pack-builder leg).]
+  # [AD-437 C21b (owner ruling 2026-12-22, DECISIONS :67): the "NO public
+  # .rad pack" premise above is a corrected erratum — R3 grounded public
+  # packs since 2026-10-08; the fetch scalars now carry the wimmmm IQR-V4
+  # triple and the lane STAYS parked at replicas 0 (enablement = a replicas
+  # flip + a fresh Q8 disk word).]
   radiance-swift-flash-tp2:
     namespace: default
     ServerSideApply: "false"
@@ -2475,6 +2494,10 @@ hivetools:
 # W7900 — the park and every claim-row above are unmoved by this ruling.]
 radiance-flash-tp1:
   app-template:
+    # No fullnameOverride: the release name contains the chart word, so
+    # app-template's fullname law renders the bare gpu-radiance-flash-tp1
+    # host (AD-437 RQ9, 2026-12-22 — the C21 pin that forced gpu-flash-tp1
+    # is deleted with the rename it served).
     # THE SINGLE-CARD TWIN (OQ-F): the cf-143 TP1-era recipe as a SECOND
     # release — the transcription is a named commit, not a re-derivation:
     # git e7536b2c9^ charts/radiance/values.yaml, the serve array transcribed
@@ -2592,7 +2615,7 @@ radiance-flash-tp1:
               - name: RADIANCE_KV_CACHE_DTYPE
                 value: "i8"
               - name: RADIANCE_SERVED_ID
-                value: qwen3.8-flash-next-radiance-tp1
+                value: qwen3.8-flash-next-tp1
               - name: RADIANCE_TP
                 value: "1"
               # [2026-11-23 C02, PROVISIONAL — ruling D5]: 200000 -> 262144.
@@ -2951,7 +2974,7 @@ radiance-flash-tp2:
               - name: RADIANCE_KV_CACHE_DTYPE
                 value: "i4r"
               - name: RADIANCE_SERVED_ID
-                value: qwen3.8-flash-next-radiance-tp2
+                value: qwen3.8-flash-next-tp2
               # RADIANCE_TP "2" EQUALS this pod's claim pin (both cards — the
               # cross-channel law the suite charges per lane), and
               # RADIANCE_TP_WIRE wht6 is fn's wire unchanged: the TP pair is
@@ -3327,7 +3350,7 @@ radiance-swift-tp1:
               # route by it, and on 2.x it IS the config's models: entry key).
               # The one-hop-per-served-id law forces the -tp2 sibling's id too.
               - name: RADIANCE_SERVED_ID
-                value: swift-qwen4-35b-radiance-tp1
+                value: swift-qwen4-35b-tp1
               # RADIANCE_TP "1" EQUALS this pod's claim pin (the cross-channel
               # law the suite charges per lane): one W7900, claimed 1 of 1 in
               # both resource maps below.
@@ -3569,7 +3592,7 @@ radiance-swift-tp2:
               # swift-qwen4-35b-radiance-tp1: one id advertised by two peers gets
               # no route at all.
               - name: RADIANCE_SERVED_ID
-                value: swift-qwen4-35b-radiance-tp2
+                value: swift-qwen4-35b-tp2
               # RADIANCE_TP "2" EQUALS this pod's claim pin (the cross-channel
               # law the suite charges per lane): two R9700s, claimed 2 of 2 in
               # both resource maps below.
@@ -3697,20 +3720,36 @@ radiance-swift-tp2:
 # window doubles to 524288 (YaRN x2 over the 262144 trained ceiling,
 # boot-print-adjudicated); the disk-arithmetic gate binds HARDER at the
 # Q6-ruled IQ4_M rung (285.90/300 GiB face, Q8 pending).]
+# [AD-437 C21b (owner ruling 2026-12-22, DECISIONS :67 + RESEARCH R3): the
+# "NO public .rad pack exists" premise above is an ERRATUM — public packs for
+# this model have existed since 2026-10-08, refuting R4's 2026-12-21 read
+# (R3 TL;DR, [W4][W6]). The owner ruled FILL + STAY PARKED on the wimmmm
+# IQR-V4 pack: the fetch scalars and the D43 trio below carry the R3-grounded
+# bytes; the C04/C05 prose above stands as the dated authoring record.
+# Enablement stays an owner act — a replicas flip + a fresh Q8 disk word,
+# glimmer-q8 holding the r9700 pair meanwhile.]
 radiance-swift-flash-tp2:
   app-template:
-    # THE PACK — DOES NOT EXIST YET: no public .rad pack for this model
-    # (R4; owner/pack-builder leg). modelPath, the RADIANCE_MODEL_PATH env
-    # and the fetch scalars all stay marked placeholders; the D43
-    # served-path law moves the three together when the pack-builder leg
-    # ships one.
-    modelPath: "/models/radiance/<PLACEHOLDER: pack file name — owner/pack-builder leg>"
+    # THE PACK — wimmmm/swift1.5-qwen3.8-flash-next-radiance, file
+    # swift1.5-qwen3.8-flash-next-iqr-v4.rad, 123,683,876,864 B =
+    # 115.19 GiB, lfs oid (=sha256)
+    # c02a01e98a6f1f498f0600f4a64e062f022d3a7555bff16be13ae55da00998f5
+    # (RESEARCH R3 [W6]: HF tree-API read 2026-12-22, ungated, the resolve
+    # URL 302-live). R3's rank-1 candidate: the IQR-V4 family is the engine
+    # guide's blessed class [R3 W9] and the fleet's own recipe lineage for
+    # this base model, vision + MTP bundled. C05 shipped this lane
+    # placeholder-shaped on R4's "no public .rad" read; R3 refuted it and the
+    # owner ruled FILL, STAY PARKED (2026-12-22, DECISIONS :67). The D43
+    # served-path law moved the trio together: modelPath, the
+    # RADIANCE_MODEL_PATH env and the config's model entry.
+    modelPath: /models/radiance/swift1.5-qwen3.8-flash-next-iqr-v4.rad
     # The four DATA answers the chart's generic staging FORM substitutes —
-    # all placeholders: no public pack exists (AC3: placeholders only, no
-    # guessed sha/url). The marker keeps the fleet idiom.
+    # grounded bytes, never a guessed sha/url (the cf-161 practice the
+    # placeholders existed to hold until grounding). The marker keeps the
+    # fleet idiom.
     radianceFetch:
-      lfsSha: "<PLACEHOLDER: no public .rad pack exists — owner/pack-builder leg>"
-      url: "<PLACEHOLDER: no public .rad pack exists — owner/pack-builder leg>"
+      lfsSha: c02a01e98a6f1f498f0600f4a64e062f022d3a7555bff16be13ae55da00998f5
+      url: https://huggingface.co/wimmmm/swift1.5-qwen3.8-flash-next-radiance/resolve/main/swift1.5-qwen3.8-flash-next-iqr-v4.rad
       marker: /models/radiance/.staged-$LFS_SHA
     controllers:
       radiance:
@@ -3719,6 +3758,12 @@ radiance-swift-flash-tp2:
         # every sync re-applies this 0 over a hand-scale. The hop stays
         # commented (C05 gave the live-hop treatment to the nemochonk lane
         # only — see the peers block's AD-401 C05 note).
+        # [AD-437 C21b rider (owner ruling 2026-12-22, DECISIONS :67): the
+        # fill landed, the parking did not move — parked now means
+        # enablement-ready with REAL bytes. Enabling this lane = a replicas
+        # flip + a fresh Q8 disk word (~115 GiB onto the shared 300Gi pack
+        # PVC; glimmer-q8 holds the r9700 pair today), and R3's boot-wave
+        # env set rides that leg, not this fill.]
         replicas: 0
         containers:
           radiance:
@@ -3729,8 +3774,9 @@ radiance-swift-flash-tp2:
             # nothing else. Every other env a sibling lane authors
             # (placement/host-pool, KV-resident/prefix-cache, sampler set,
             # batch cap, speculative tokens, checkpoint interval, ngram
-            # placement) is a PACK fact
-            # with no pack yet — ABSENCES stay contract until the boot wave
+            # placement) was authored as a no-pack set — the C21b fill moved
+            # the scalars only (owner: FILL, STAY PARKED, DECISIONS :67);
+            # ABSENCES stay contract until the enablement boot wave
             # (the nemochonk sibling's absence posture, extended: this
             # model's config.json DOES carry an MTP head and a PLE/ngram
             # table, so the boot wave has real decisions to make, not just
@@ -3738,9 +3784,9 @@ radiance-swift-flash-tp2:
             env:
               # The served path, the modelPath above and the config's model
               # entry are one fact read three times (the D43 served-path
-              # law) — placeholder-shaped until the pack-builder leg ships.
+              # law) — the C21b fill moved the trio onto the pack file.
               - name: RADIANCE_MODEL_PATH
-                value: "/models/radiance/<PLACEHOLDER: pack file name — owner/pack-builder leg>"
+                value: /models/radiance/swift1.5-qwen3.8-flash-next-iqr-v4.rad
               # i8 is the fn family's current-KV value on this box (fp8 is
               # refused for this family on 2.x — the radiance-flash-tp1
               # sibling's record); the model's own config carries no KV
@@ -3753,7 +3799,7 @@ radiance-swift-flash-tp2:
               # hop route by it. [AD-401 C05: renamed with the lane —
               # flash-swift -> swift-flash.]
               - name: RADIANCE_SERVED_ID
-                value: swift-flash-radiance-tp2
+                value: swift-flash-tp2
               # RADIANCE_TP "2" EQUALS this pod's claim pin (the
               # cross-channel law): two R9700s, claimed 2 of 2 in both
               # resource maps below.
@@ -3803,27 +3849,42 @@ radiance-swift-flash-tp2:
 # comparison: this lane authors kv-cache-dtype i4r, its sibling i8 (Q7
 # purpose-only — the comparison is the test, no speed claim is authored
 # anywhere; the sourced fact is memory pricing, i4r 3.48 vs i8 13.91
-# KiB/token). CLAIM LAW: the r9700 pool ONLY — the RDNA3 wall (RESEARCH §5:
-# glimmer 1.5's attention layout has no RDNA3 kernel on Radiance <= 2.11.0 at
-# ANY KV dtype until PRs #1442/#1443 merge) makes any other pool claim a
-# boot-time failure class. Serves the 1048576-token trained context (Q1:
-# 1.5-native window, FILLED — the trained window IS 1M, so no rope-scaling
-# knob rides this lane). PARKED at replicas 0; the pair-comparison purpose
-# rides the litellm Experiment row (muse-glimmer-30b-i8).]
+# KiB/token). CLAIM LAW: the r9700 pool ONLY, and it STAYS past the wall's
+# close (RESEARCH R2, 2026-12-22): run-1's RDNA3 wall (no kernel on Radiance
+# <= 2.11.0 at ANY KV dtype until PRs #1442/#1443 merge, RESEARCH §5)
+# resolved — both PRs closed 2026-12-20 as manually merged and shipped in
+# v2.12.0 (2026-12-21) — but the merged rows cover RDNA3 only in bf16/int8
+# KV forms, and i4r on gfx11 at this layout's gqa16 geometry has no
+# evidenced row, so any other pool claim stays a boot-time failure class.
+# Serves the 1048576-token trained context (Q1: 1.5-native window, FILLED —
+# the trained window IS 1M, so no rope-scaling knob rides this lane). SECOND
+# in the pair ramp (RQ5 full ramp 2026-12-22; pool PAIR-EXCLUSIVE, RESEARCH
+# R2 [R18]): holds replicas 0 in-tree until the q8 boot receipts — the dated
+# ramp-order comment is in-block; the pair-comparison purpose rides the
+# litellm Experiment row (muse-glimmer-30b-i8).]
 glimmer-q4-tp2:
   app-template:
+    # AD-437 RQ9 (owner ruling 2026-12-22, DECISIONS :69): the C21b
+    # fullnameOverride pin is deleted — release identities keep radiance,
+    # so the unpinned fullname law renders this Service as
+    # gpu-glimmer-q4-tp2-radiance and the litellm glimmer rows re-spell to
+    # that host (hosts follow release identity, Q8-vs-RQ9 settled by RQ9).
     # THE PACK — Danielkgr/Muse-Glimmer-1.5-30B-IQ4R-Radiance
     # Muse-Glimmer-1.5-30B-IQ4R.rad, 24,096,296,960 B = 22.44 GiB (RESEARCH
-    # §2's 2026-12-21 read, re-grounded against the HF tree API the same day:
-    # lfs oid ab4b0d5df3a23d80851ef94325d73519c2d259b972a2940c7cf20bf5e6fb5a09).
-    # STAGING GATE (AD-437 Q2, owner leg): the pack files are PVC-resident and
-    # never committed; staging this lane is BLOCKED until the owner says the
-    # PVC space exists — the owner frees it OUTSIDE this ticket ("I'll make
-    # room elsewhere"), so the 300Gi pack PVC's ~291 GiB face is not this
-    # ticket's arithmetic to close. The lane ships parked (replicas 0) with
-    # its pack facts authored; the lfsSha stays the marked PLACEHOLDER hole
-    # until the grounding fill leg lands (cf-161 practice — never a guessed
-    # digest; the grounded oid is the comment above).
+    # §2's 2026-12-21 read, re-grounded against the HF tree API the same day
+    # and re-verified in RESEARCH R2 [R12] — oid + size + the pack's own
+    # results.json hash, triple-confirmed: lfs oid
+    # ab4b0d5df3a23d80851ef94325d73519c2d259b972a2940c7cf20bf5e6fb5a09).
+    # STAGING GATE (AD-437 Q2, owner leg — SPACE WORD RECEIVED 2026-12-22):
+    # the pack files are PVC-resident and never committed. Run-1 (Q2,
+    # 2026-12-21) authored this lane parked with the lfsSha as the marked
+    # PLACEHOLDER hole, staging BLOCKED until the owner said the PVC space
+    # exists — the owner frees it OUTSIDE this ticket ("I'll make room
+    # elsewhere"), so the 300Gi pack PVC's ~291 GiB face was not this
+    # ticket's arithmetic to close. The word arrived with RQ5 (DECISIONS :54
+    # — space exists, full ramp, no sync-hold), so the hole fills with the
+    # grounded oid below verbatim (cf-161 practice held end to end: never a
+    # guessed digest — the grounding is RESEARCH R2 [R12]).
     modelPath: /models/radiance/Muse-Glimmer-1.5-30B-IQ4R.rad
     # The four DATA answers the chart's generic staging FORM substitutes.
     # PACK is deliberately not one of them: PACK is the modelPath above, which
@@ -3831,25 +3892,32 @@ glimmer-q4-tp2:
     # (the D43 served-path law: modelPath, the RADIANCE_MODEL_PATH env below
     # and the config's model entry move together or not at all).
     radianceFetch:
-      lfsSha: "<PLACEHOLDER: HF tree-API grounding fill leg — RESEARCH.md's sizes are the 2026-12-21 read>"
+      lfsSha: ab4b0d5df3a23d80851ef94325d73519c2d259b972a2940c7cf20bf5e6fb5a09
       url: https://huggingface.co/Danielkgr/Muse-Glimmer-1.5-30B-IQ4R-Radiance/resolve/main/Muse-Glimmer-1.5-30B-IQ4R.rad
       marker: /models/radiance/.staged-$LFS_SHA
     controllers:
       radiance:
-        # PARKED (AD-437 Q2 owner leg): replicas 0 — the staging gate above
-        # blocks this lane until the owner says the PVC space exists; every
+        # PAIR RAMP — q4 SECOND (RQ5/RQ6 rulings 2026-12-22, RESEARCH R2
+        # [R18]): the r9700 pool is 2-unit and PAIR-EXCLUSIVE, so this lane
+        # holds replicas 0 in-tree while its q8 sibling boots first; the
+        # flip to 1 is a receipts-gated follow edit (q8 fetch-complete +
+        # boot receipts -> q8 down -> q4 up), never a both-at-1 sync — the
+        # second pod would only sit Pending. Until that edit lands, every
         # sync re-applies this 0 over a hand-scale. The pair-comparison
         # purpose (Q7) needs no boot to be authored: the litellm lane row +
         # the Experiment row carry the wiring.
         replicas: 0
         containers:
           radiance:
-            # The lane's serving SPECIFICS — MINIMAL HONEST SET: the FORM's
-            # required env entries plus the MTP-off byte. ABSENCES stay
-            # contract: this dense model has no routed-expert tensor wire to
-            # author (the MoE lanes' RADIANCE_TP_WIRE is a pack fact this lane
-            # does not carry), and the comparison's control surface is the KV
-            # dtype alone.
+            # The lane's serving SPECIFICS — the R2 MEASURED SET (RESEARCH
+            # R2 Step 1/2): the FORM's required env entries plus the drafter
+            # byte and the three measured-shape adds. ABSENCES stay contract
+            # (R2 Step 1, do-not-chart-widen): this dense model has no
+            # routed-expert tensor wire to author (the MoE lanes'
+            # RADIANCE_TP_WIRE is a pack fact this lane does not carry), and
+            # tp-wire / p2p / max-num-seqs / sampler defaults ARE the
+            # measured shape — the comparison's control surface stays the KV
+            # dtype alone, both lanes authoring the identical set.
             env:
               # The served path, the modelPath above and the config's model
               # entry are one fact read three times (the D43 served-path law).
@@ -3875,11 +3943,26 @@ glimmer-q4-tp2:
               # (the fleet's doubled-window idiom does not apply here).
               - name: RADIANCE_MAX_MODEL_LEN
                 value: "1048576"
-              # MTP DRAFTING OFF — the pair compares KV dtype, not drafter
-              # state (Q7 purpose-only): both lanes author 0 so the only
-              # differing byte between them is the KV dtype.
+              # DRAFTER ON AT 15 (AD-437 RQ7, DECISIONS :56 — replaces the
+              # run-1 0, which switched the shipped drafter off against every
+              # published measurement): both packs bundle the DFlash2
+              # assistant and every measured run used depth 15 (RESEARCH R2
+              # [R7][R11][R12]); authoring the byte is the fleet idiom over
+              # trusting the engine's auto default. Pair symmetry holds —
+              # the lanes differ only in pack + KV dtype. The drafter-active
+              # boot line at 15 is the receipt (boot-print law).
               - name: RADIANCE_NUM_SPECULATIVE_TOKENS
-                value: "0"
+                value: "15"
+              # MEASURED-SHAPE ADDS (RESEARCH R2 Step 1, the pack cards' own
+              # tested configs [R11][R12]): the batching window, the
+              # prefix-cache budget and the GPU headroom the measurement
+              # program ran with; the boot print adjudicates.
+              - name: RADIANCE_MAX_NUM_BATCHED_TOKENS
+                value: "2048"
+              - name: RADIANCE_PREFIX_CACHE_MIB
+                value: "4096"
+              - name: RADIANCE_GPU_HEADROOM_MIB
+                value: "256"
             resources:
               # cpu 8 and the r9700 claim stay EQUAL at "2" in both maps
               # (kubelet rejects requests != limits for an extended resource,
@@ -3907,25 +3990,39 @@ glimmer-q4-tp2:
 # pack (the closer-fidelity sibling — 97.67% vs IQ4R's 91.36% BF16 token
 # agreement, RESEARCH §2). The pair IS the KV-dtype comparison: this lane
 # authors kv-cache-dtype i8, its sibling i4r (Q7 purpose-only — no speed claim
-# is authored anywhere). CLAIM LAW: the r9700 pool ONLY — the RDNA3 wall
-# (RESEARCH §5) makes any other pool claim a boot-time failure class until
-# Radiance PRs #1442/#1443 merge. Serves the 1048576-token trained context
-# (Q1 1.5-native, FILLED — no rope-scaling knob). PARKED at replicas 0; the
-# litellm Experiment row (muse-glimmer-30b-i8, C05) points at this lane's host.]
+# is authored anywhere). CLAIM LAW: the r9700 pool ONLY, and it STAYS past
+# the wall's close (RESEARCH R2 §4, 2026-12-22): run-1's RDNA3 wall (no
+# kernel on Radiance <= 2.11.0, RESEARCH §5) resolved — PRs #1442/#1443
+# closed 2026-12-20 as manually merged and shipped in v2.12.0 (2026-12-21) —
+# but the merged rows cover RDNA3 only in bf16/int8 KV forms and remain
+# unproven end-to-end there, so any other pool claim stays a boot-time
+# failure class. Serves the 1048576-token trained context (Q1 1.5-native,
+# FILLED — no rope-scaling knob). FIRST in the pair ramp (RQ5 full ramp,
+# 2026-12-22): replicas 1 on merge — the pack's measured boot floor is
+# 2.10.0 [R11] and the fleet rides 2.12.0 [RQ6]. The litellm Experiment row
+# (muse-glimmer-30b-i8, C05) points at this lane's host.]
 glimmer-q8-tp2:
   app-template:
+    # AD-437 RQ9 (owner ruling 2026-12-22, DECISIONS :69): the C21b
+    # fullnameOverride pin is deleted — twin of the q4 rider above; the
+    # unpinned fullname law renders gpu-glimmer-q8-tp2-radiance and every
+    # litellm glimmer row (lane + Experiment) re-spells to that host.
     # THE PACK — Danielkgr/Muse-Glimmer-1.5-30B-IQ8R-Radiance
     # Muse-Glimmer-1.5-30B-IQ8R.rad, 36,547,170,304 B = 34.04 GiB (RESEARCH
-    # §2's 2026-12-21 read, re-grounded against the HF tree API the same day:
-    # lfs oid 1dcb04ba0680497be7d375e76ef7cd98fe1340496ced504318a0522866307c48).
-    # STAGING GATE (AD-437 Q2, owner leg): the pack files are PVC-resident and
-    # never committed; staging this lane is BLOCKED until the owner says the
-    # PVC space exists — the owner frees it OUTSIDE this ticket ("I'll make
-    # room elsewhere"), so the 300Gi pack PVC's ~291 GiB face is not this
-    # ticket's arithmetic to close. The lane ships parked (replicas 0) with
-    # its pack facts authored; the lfsSha stays the marked PLACEHOLDER hole
-    # until the grounding fill leg lands (cf-161 practice — never a guessed
-    # digest; the grounded oid is the comment above).
+    # §2's 2026-12-21 read, re-grounded against the HF tree API the same day
+    # and re-verified in RESEARCH R2 [R11] — oid + size + the pack's own
+    # results.json hash, triple-confirmed: lfs oid
+    # 1dcb04ba0680497be7d375e76ef7cd98fe1340496ced504318a0522866307c48).
+    # STAGING GATE (AD-437 Q2, owner leg — SPACE WORD RECEIVED 2026-12-22):
+    # the pack files are PVC-resident and never committed. Run-1 (Q2,
+    # 2026-12-21) authored this lane parked with the lfsSha as the marked
+    # PLACEHOLDER hole, staging BLOCKED until the owner said the PVC space
+    # exists — the owner frees it OUTSIDE this ticket ("I'll make room
+    # elsewhere"), so the 300Gi pack PVC's ~291 GiB face was not this
+    # ticket's arithmetic to close. The word arrived with RQ5 (DECISIONS :54
+    # — space exists, full ramp, no sync-hold), so the hole fills with the
+    # grounded oid below verbatim (cf-161 practice held end to end: never a
+    # guessed digest — the grounding is RESEARCH R2 [R11]).
     modelPath: /models/radiance/Muse-Glimmer-1.5-30B-IQ8R.rad
     # The four DATA answers the chart's generic staging FORM substitutes.
     # PACK is deliberately not one of them: PACK is the modelPath above, which
@@ -3933,26 +4030,33 @@ glimmer-q8-tp2:
     # (the D43 served-path law: modelPath, the RADIANCE_MODEL_PATH env below
     # and the config's model entry move together or not at all).
     radianceFetch:
-      lfsSha: "<PLACEHOLDER: HF tree-API grounding fill leg — RESEARCH.md's sizes are the 2026-12-21 read>"
+      lfsSha: 1dcb04ba0680497be7d375e76ef7cd98fe1340496ced504318a0522866307c48
       url: https://huggingface.co/Danielkgr/Muse-Glimmer-1.5-30B-IQ8R-Radiance/resolve/main/Muse-Glimmer-1.5-30B-IQ8R.rad
       marker: /models/radiance/.staged-$LFS_SHA
     controllers:
       radiance:
-        # PARKED (AD-437 Q2 owner leg): replicas 0 — the staging gate above
-        # blocks this lane until the owner says the PVC space exists; every
-        # sync re-applies this 0 over a hand-scale. The litellm Experiment row
-        # (C05) already points at this lane's host and answers its connection
-        # failure until the staging gate opens (the parked-leg posture,
-        # D-P40/D-P42).
-        replicas: 0
+        # BOOTS FIRST in the pair ramp (RQ5 space word RECEIVED 2026-12-22,
+        # DECISIONS :54 — full ramp, no sync-hold): replicas 1 on merge. The
+        # staging gate above closed with the word; the fetch init stages the
+        # 34.04 GiB pack on first boot, and the boot receipts (fetch-complete
+        # log, I kv: pool line, drafter-at-15 line, /v1/models, 1-token
+        # probe) gate the q4 ramp leg — the r9700 pool is PAIR-EXCLUSIVE
+        # (RESEARCH R2 [R18]), both-at-1 would only leave the second pod
+        # Pending. The litellm Experiment row (C05) answers its connection
+        # failure until this lane serves (the parked-leg posture,
+        # D-P40/D-P42, ends at the boot).
+        replicas: 1
         containers:
           radiance:
-            # The lane's serving SPECIFICS — MINIMAL HONEST SET: the FORM's
-            # required env entries plus the MTP-off byte. ABSENCES stay
-            # contract: this dense model has no routed-expert tensor wire to
-            # author (the MoE lanes' RADIANCE_TP_WIRE is a pack fact this lane
-            # does not carry), and the comparison's control surface is the KV
-            # dtype alone.
+            # The lane's serving SPECIFICS — the R2 MEASURED SET (RESEARCH
+            # R2 Step 1/2): the FORM's required env entries plus the drafter
+            # byte and the three measured-shape adds. ABSENCES stay contract
+            # (R2 Step 1, do-not-chart-widen): this dense model has no
+            # routed-expert tensor wire to author (the MoE lanes'
+            # RADIANCE_TP_WIRE is a pack fact this lane does not carry), and
+            # tp-wire / p2p / max-num-seqs / sampler defaults ARE the
+            # measured shape — the comparison's control surface stays the KV
+            # dtype alone, both lanes authoring the identical set.
             env:
               # The served path, the modelPath above and the config's model
               # entry are one fact read three times (the D43 served-path law).
@@ -3977,11 +4081,26 @@ glimmer-q8-tp2:
               # (the fleet's doubled-window idiom does not apply here).
               - name: RADIANCE_MAX_MODEL_LEN
                 value: "1048576"
-              # MTP DRAFTING OFF — the pair compares KV dtype, not drafter
-              # state (Q7 purpose-only): both lanes author 0 so the only
-              # differing byte between them is the KV dtype.
+              # DRAFTER ON AT 15 (AD-437 RQ7, DECISIONS :56 — replaces the
+              # run-1 0, which switched the shipped drafter off against every
+              # published measurement): both packs bundle the DFlash2
+              # assistant and every measured run used depth 15 (RESEARCH R2
+              # [R7][R11][R12]); authoring the byte is the fleet idiom over
+              # trusting the engine's auto default. Pair symmetry holds —
+              # the lanes differ only in pack + KV dtype. The drafter-active
+              # boot line at 15 is the receipt (boot-print law).
               - name: RADIANCE_NUM_SPECULATIVE_TOKENS
-                value: "0"
+                value: "15"
+              # MEASURED-SHAPE ADDS (RESEARCH R2 Step 1, the pack cards' own
+              # tested configs [R11][R12]): the batching window, the
+              # prefix-cache budget and the GPU headroom the measurement
+              # program ran with; the boot print adjudicates.
+              - name: RADIANCE_MAX_NUM_BATCHED_TOKENS
+                value: "2048"
+              - name: RADIANCE_PREFIX_CACHE_MIB
+                value: "4096"
+              - name: RADIANCE_GPU_HEADROOM_MIB
+                value: "256"
             resources:
               # cpu 8 and the r9700 claim stay EQUAL at "2" in both maps
               # (kubelet rejects requests != limits for an extended resource,

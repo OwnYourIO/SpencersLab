@@ -53,7 +53,7 @@ app-template:
             # (alias → lane:flash-tp2-524k); the plan-era target
             # qwen3.8-27b-radiance died with the card's q27 drop.]
             LLM_PROVIDER: openai-compatible
-            OPENAI_MODEL: qwen3.8-flash-next-radiance-tp2
+            OPENAI_MODEL: qwen3.8-flash-next-tp2
             WHISPER_BACKEND: openai-api
             WHISPER_API_MODEL: whisper-large-v3
             WHISPER_DEVICE: cpu

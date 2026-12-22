@@ -23,6 +23,7 @@
 from __future__ import annotations
 
 import copy
+import re
 
 import pytest
 
@@ -363,7 +364,7 @@ def test_router_settings_rest():
 # must not fall back" arm is the generic backstop; this is the pair-specific pin).]
 # Resolved ENGINE-KEYED through the LANE_RENAME SNAPSHOT: cf-205 C13 (D-P38/D-P39)
 # renames the pair into the three-slot grammar, its wire ids never move.
-SWIFT_TERMINAL_ENGINES = ("swift-qwen4-35b-radiance-tp1", "swift-qwen4-35b-radiance-tp2")
+SWIFT_TERMINAL_ENGINES = ("swift-qwen4-35b-tp1", "swift-qwen4-35b-tp2")
 SWIFT_TERMINAL_LANES = tuple(A.lane_name(eng) for eng in SWIFT_TERMINAL_ENGINES)
 
 
@@ -547,12 +548,16 @@ def check_chain_grammar_census(cfg) -> list[str]:
     # chain entry is the refused class (the 36 Smart step-ups were deleted, not
     # retained-empty, chunks/C09.md AC2 rework). Sources are the below-top LANE
     # rows only, derived from the render, never recalled.]
+    # [AD-437 C16, dated: F4 moved the grammar rows to the impl class — the
+    # route-name surface is both classes, and a chain source of EITHER class is
+    # the refused shape (route rows are top-rung, entry-free).]
     route_rows = {str(e.get("model_name")): (e.get("model_info") or {}).get("max_input_tokens")
-                  for e in A.model_list(cfg) if str(e.get("model_name")).startswith(f"route{sep}")}
+                  for e in A.model_list(cfg)
+                  if re.match(rf"^(?:impl:)?route{re.escape(sep)}", str(e.get("model_name", "")))}
     if not route_rows:
         return errs + ["no route rows in the render — the census has no surface"]
     top_rung = max(v for v in route_rows.values() if v is not None)
-    route_entries = {k for k in chain if k.startswith(f"route{sep}")}
+    route_entries = {k for k in chain if re.match(rf"^(?:impl:)?route{re.escape(sep)}", k)}
     if route_entries:
         errs.append(f"route chain entries {sorted(route_entries)[:4]}… ({len(route_entries)}) — the "
                     f"rung-revert ruling puts all 77 route rows on the top rung ({top_rung}); the "
@@ -661,8 +666,10 @@ def check_cf259_chain_isolation(cfg) -> list[str]:
                             "silently spends money on local overflow")
     # The source census stays derived: the below-top LANE rows only, nothing else
     # (rung-VALUE after the revert: every route row is entry-free).
+    # [AD-437 C16, dated: same two-class surface (see check_chain_grammar_census).]
     route_rows = {str(e.get("model_name")): (e.get("model_info") or {}).get("max_input_tokens")
-                  for e in A.model_list(cfg) if str(e.get("model_name")).startswith(f"route{sep}")}
+                  for e in A.model_list(cfg)
+                  if re.match(rf"^(?:impl:)?route{re.escape(sep)}", str(e.get("model_name", "")))}
     top_rung = max((v for v in route_rows.values() if v is not None), default=0)
     want_sources = {str(e.get("model_name")) for e in A.model_list(cfg)
                     if A.is_lane_name(e.get("model_name", ""))

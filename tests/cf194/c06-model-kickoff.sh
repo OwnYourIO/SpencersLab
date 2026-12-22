@@ -81,11 +81,24 @@ rows = re.findall(r"^\|\s*`(route:[a-z0-9-]+)`\s*\|(.*)$", now["routes"], re.M)
 live = [k for k, _ in rows if "retired" not in k]
 assert len(rows) == 77, f"the alias table carries {len(rows)} route rows, want the 77-row grammar census"
 cfg = yaml.safe_load(open("charts/litellm/values.yaml", encoding="utf8"))["config"]
-served = {e["model_name"]: str(e["litellm_params"]["model"]).rsplit("/", 1)[-1]
-          for e in cfg["model_list"] if str(e.get("model_name", "")).startswith("route:")}
+# [AD-437 ROUND-3 repair, dated 2026-12-22 (C16 review-full major-1): F4
+# (DECISIONS :52) moved the grammar rows to the impl class with the route
+# names riding model_group_alias — the served set resolves route -> alias
+# target -> group, with the pre-F4 direct-group spelling as the second branch
+# (the same reader re-pin as tests/pipeline-models/rework-model-map.sh R2;
+# ids stay READ from the chart, never recalled).]
+_groups = {str(e.get("model_name")): str((e.get("litellm_params") or {}).get("model", "")).rsplit("/", 1)[-1]
+           for e in cfg["model_list"]
+           if re.match(r"^(?:impl:)?route:", str(e.get("model_name", "")))}
+_alias = {str(k): (v.get("model") if isinstance(v, dict) else v)
+          for k, v in ((cfg.get("router_settings") or {}).get("model_group_alias") or {}).items()}
+served = {k: _groups.get(v) for k, v in _alias.items() if k.startswith("route:")}
+served.update((k, v) for k, v in _groups.items() if k.startswith("route:"))
 cells = dict(rows)
 for key in ("route:plan", "route:code"):
-    assert f"gpu-ai/{served.get(key)}" in cells.get(key, ""), (
+    sid = served.get(key)
+    assert sid, f"harness: the chart pins no engine for {key} — the alias-front read broke"
+    assert f"gpu-ai/{sid}" in cells.get(key, ""), (
         f"the M1 backend-read pin {key} lost the raw gpu-ai/<served-id> literal (id read from the chart)")
 raw_carriers = [k for k, body in rows if re.search(r"gpu-ai/(?!route:)[A-Za-z0-9._-]+", body)]
 assert sorted(raw_carriers) == ["route:code", "route:plan"], (

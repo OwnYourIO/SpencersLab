@@ -33,8 +33,8 @@ RELEASE_NAME = "dev-gpt-researcher"
 # Distinct from every other rendered UUID so a test can tie the rendered
 # remoteRef.key back to the --set that resolved it.
 KEY_UUID = "test-uuid-llm-key"
-FAST_LLM = "openai:qwen3.8-flash-next-radiance-tp1"
-SMART_LLM = "openai:swift-qwen4-35b-radiance-tp2"
+FAST_LLM = "openai:Fast"  # AD-437 C20 OQ1: tier groups, not parked lane ids
+SMART_LLM = "openai:Smart"
 # Owner-direct 2026-12-20 (DECISIONS): ghcr calendar tags are absent — the
 # forge registry is the fleet's own output — so the pins are the registry-
 # proven yy.mm.N form on git.spencerslab.com/curatedforest. Owner-directed

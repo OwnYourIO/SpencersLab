@@ -389,8 +389,8 @@ if want m1; then
     # phrases, new route)
     grep -qF 'assume Qwen Flash Next' "$f" \
       || fail "M1[AC1]: $f lacks the combination rule's pinned phrasing 'assume Qwen Flash Next' (cf-83 keeps the phrase — red only if dev deleted it)"
-    grep -qF 'gpu-ai/qwen3.8-flash-next-radiance' "$f" \
-      || fail "M1[AC1 re-pinned cf-radiance C02]: $f never routes Flash+Local to gpu-ai/qwen3.8-flash-next-radiance (the Flash+Local default moves to the radiance lane — DECISIONS D4/D16)"
+    grep -qF 'gpu-ai/qwen3.8-flash-next-tp2' "$f" \
+      || fail "M1[AC1 re-pinned AD-437 C20]: $f never routes Flash+Local to gpu-ai/qwen3.8-flash-next-tp2 (the Flash+Local default moves to the radiance lane — DECISIONS D4/D16)"
     grep -qF 'There is no plain-flash local route' "$f" \
       || fail "M1[AC1]: $f lacks the pinned 'There is no plain-flash local route.' clause (cf-83 keeps this phrase too)"
     # AC1 absence guard pins the ROUTE FORM, not the bare id: strata-q4 and q3
@@ -457,8 +457,18 @@ if missing:
 # "for everything" ruling — both rows resolve to ONE and the SAME flash-pack backend,
 # which is the same lane the chart pins them on.]
 cfg = yaml.safe_load(open("charts/litellm/values.yaml", encoding="utf8"))["config"]
-served = {e["model_name"]: str(e["litellm_params"]["model"]).rsplit("/", 1)[-1]
-          for e in cfg["model_list"] if str(e.get("model_name", "")).startswith("route:")}
+# [AD-437 ROUND-3 C16 re-pin, dated: F4 moved the grammar rows to the impl
+# class with the route names riding model_group_alias (DECISIONS :52) — the
+# engine read resolves route -> alias target -> group. The two pinned cells'
+# law is unchanged: the id is still READ from the chart, never recalled.]
+_groups = {str(e.get("model_name")): str((e.get("litellm_params") or {}).get("model", "")).rsplit("/", 1)[-1]
+           for e in cfg["model_list"]
+           if re.match(r"^(?:impl:)?route:", str(e.get("model_name", "")))}
+_alias = {str(k): (v.get("model") if isinstance(v, dict) else v)
+          for k, v in ((cfg.get("router_settings") or {}).get("model_group_alias") or {}).items()}
+served = {k: _groups.get(v) for k, v in _alias.items() if k.startswith("route:")}
+# pre-F4 shape: route names were the groups themselves
+served.update((k, v) for k, v in _groups.items() if k.startswith("route:"))
 want = {k: served.get(k) for k in (plan_key, "route:code")}
 if None in want.values():
     print("chart pins no engine for " + ", ".join(k for k, v in want.items() if v is None)); sys.exit(1)
@@ -709,10 +719,10 @@ let errs = [];
 // (the C15 provider's four ids, owner card Q9). The vllm absence bar and the
 // global-uniqueness law stand unchanged.]
 const TRIO_CTX = {
-  'qwen3.8-flash-next-radiance-tp1': 262144,
-  'qwen3.8-flash-next-radiance-tp2': 524288,
-  'swift-qwen4-35b-radiance-tp1': 1048576,
-  'swift-qwen4-35b-radiance-tp2': 1048576,
+  'qwen3.8-flash-next-tp1': 262144,
+  'qwen3.8-flash-next-tp2': 524288,
+  'swift-qwen4-35b-tp1': 1048576,
+  'swift-qwen4-35b-tp2': 1048576,
 };
 for (const [k, ctx] of Object.entries(TRIO_CTX)) {
   const e = cur[k];
@@ -796,7 +806,7 @@ if want m4; then
   # ids the shipped prose routes to: the combo lane's served id, the
   # Dense+Local raw-trio id, and the strata alternate (defined in the chart's
   # inner config, no provider map answers it as a pick).]
-  for id in qwen3.8-flash-next-radiance-tp2 qwen3.8-27b-radiance \
+  for id in qwen3.8-flash-next-tp2 qwen3.8-27b-radiance \
             qwen3.8-flash-next-strata-q4; do
     if grep -qF "$id" charts/llama-swap/values.yaml || grep -qF "$id" services/gpu-ai/prod/values.yaml \
        || grep -qF "$id" services/gpu/prod/values.yaml; then
@@ -1198,10 +1208,10 @@ const capEq = (a, b) => Array.isArray(a) && a.length === b.length && a.every((x,
 // the ex-long-context TP2 + the Swift pair's TP1/TP2), ctx per the shipped
 // per-row figures: 262144 / 524288 / 1048576 / 1048576.]
 const CTX_BY_ROW = {
-  'qwen3.8-flash-next-radiance-tp1': 262144,   // flash-TP1 trio
-  'qwen3.8-flash-next-radiance-tp2': 524288,   // flash-TP2 depth trio
-  'swift-qwen4-35b-radiance-tp1': 1048576,     // Swift TP1 trio
-  'swift-qwen4-35b-radiance-tp2': 1048576,     // Swift TP2 trio
+  'qwen3.8-flash-next-tp1': 262144,   // flash-TP1 trio
+  'qwen3.8-flash-next-tp2': 524288,   // flash-TP2 depth trio
+  'swift-qwen4-35b-tp1': 1048576,     // Swift TP1 trio
+  'swift-qwen4-35b-tp2': 1048576,     // Swift TP2 trio
 };
 function ctxFor(k) { return CTX_BY_ROW[k.replace(/-(urgent|low)$/, '')]; }
 const errs = [];
@@ -1212,10 +1222,10 @@ const errs = [];
 // pair 1/0/0 both (the dated mirror precedent). Higher-wins polarity and the
 // shared-modelID law (only body.priority differs across a trio's rows) are
 // unchanged per trio.]
-for (const [base, rungs] of [['qwen3.8-flash-next-radiance-tp1', [7, 3, 2]],
-                             ['qwen3.8-flash-next-radiance-tp2', [3, 0, 0]],
-                             ['swift-qwen4-35b-radiance-tp1', [1, 0, 0]],
-                             ['swift-qwen4-35b-radiance-tp2', [1, 0, 0]]]) {
+for (const [base, rungs] of [['qwen3.8-flash-next-tp1', [7, 3, 2]],
+                             ['qwen3.8-flash-next-tp2', [3, 0, 0]],
+                             ['swift-qwen4-35b-tp1', [1, 0, 0]],
+                             ['swift-qwen4-35b-tp2', [1, 0, 0]]]) {
   for (const [k, prio] of [[base, rungs[1]], [base + '-urgent', rungs[0]], [base + '-low', rungs[2]]]) {
     const e = models[k];
     if (!e) { errs.push(`${k}: catalog row missing — the trio is SHIPPED (AD-437 C07); its disappearance is a regression, not a pending chunk`); continue; }
@@ -1229,8 +1239,8 @@ for (const [base, rungs] of [['qwen3.8-flash-next-radiance-tp1', [7, 3, 2]],
     if (!e.body || e.body.priority !== prio)
       errs.push(`${k}: body.priority is ${JSON.stringify((e.body || {}).priority)}, want ${prio} (Q2 HIGHER-WINS, per trio: ${base} ${rungs[0]}/${rungs[1]}/${rungs[2]} urgent/default/low)`);
     if (!e.name) errs.push(`${k}: no descriptive name`);
-    else if (!/radiance/i.test(e.name))
-      errs.push(`${k}: name "${e.name}" does not carry the Radiance disambiguation (the name must name the lane)`);
+    else if (!/\((TP1|TP2|depth)/.test(e.name))
+      errs.push(`${k}: name "${e.name}" does not carry the lane/topology disambiguation (the name must name the lane)`);
     const caps = e.capabilities || {};
     if (!capEq(caps.input, ['text', 'image']))
       errs.push(`${k}: capabilities.input is ${JSON.stringify(caps.input)}, want ["text","image"] (Q8 — vision tower verified in-pack RQ0)`);
@@ -1467,13 +1477,23 @@ const AD437_TRIO_REMOVED = [
     "swift-qwen4-35b-radiance", "swift-qwen4-35b-radiance-urgent", "swift-qwen4-35b-radiance-low",
     "qwen3.8-27b-vllm", "qwen3.8-27b-vllm-urgent", "qwen3.8-27b-vllm-low"];
 const AD437_TRIO_ADDED = [
-    "qwen3.8-flash-next-radiance-tp2", "qwen3.8-flash-next-radiance-tp2-urgent", "qwen3.8-flash-next-radiance-tp2-low",
-    "swift-qwen4-35b-radiance-tp1", "swift-qwen4-35b-radiance-tp1-urgent", "swift-qwen4-35b-radiance-tp1-low"];
+    "qwen3.8-flash-next-tp2", "qwen3.8-flash-next-tp2-urgent", "qwen3.8-flash-next-tp2-low",
+    "swift-qwen4-35b-tp1", "swift-qwen4-35b-tp1-urgent", "swift-qwen4-35b-tp1-low"];
 if (AD437_TRIO_REMOVED.some(k => !CF259_BASE_KEYS.includes(k)))
   errs.push('AD-437 era ledger: a named removal is not on the cf-259 base — the era derivation broke');
 if (AD437_TRIO_ADDED.some(k => CF259_BASE_KEYS.includes(k)))
   errs.push('AD-437 era ledger: a named addition was already on the cf-259 base — the era derivation broke');
 const AD437_BASE_KEYS = CF259_BASE_KEYS.filter(k => !AD437_TRIO_REMOVED.includes(k)).concat(AD437_TRIO_ADDED);
+// AD-437 C20 (dated): the two surviving base-era trios re-key radiance-free
+// (flash-TP1 and Swift-TP2 were on the cf-259 base under their old ids).
+const AD437_REKEY = [
+  ["qwen3.8-flash-next-radiance-tp1", "qwen3.8-flash-next-tp1"],
+  ["swift-qwen4-35b-radiance-tp2", "swift-qwen4-35b-tp2"]];
+for (const [old, next] of AD437_REKEY)
+  for (const suf of ["", "-urgent", "-low"]) {
+    const i = AD437_BASE_KEYS.indexOf(old + suf);
+    if (i >= 0) AD437_BASE_KEYS[i] = next + suf;
+  }
 if (AD437_BASE_KEYS.filter(k => k.startsWith('route:')).length !== 77)
   errs.push(`AD-437 era ledger: the route era counts ${AD437_BASE_KEYS.filter(k => k.startsWith('route:')).length}, want 77 picks (the card touches no route row)`);
 if (AD437_BASE_KEYS.filter(k => !k.startsWith('route:')).length !== 12)
@@ -1491,7 +1511,7 @@ const AD437_OWNER_FLOOR = [
     "lane:flash-tp1-524k", "lane:swift-tp2-1m", "qwen3-embedding-0.6b",
     "radiance-long-context/qwen3.8-flash-next-radiance-long-context"];
 const AD437_DUAL_REGISTERED = new Set(["qwen3-embedding-0.6b"]);
-const AD437_WHOLE_FILE_TOTAL = 97;
+const AD437_WHOLE_FILE_TOTAL = 99;  // AD-437 C20: +2 tier picks (Fast/Smart)
 const c15Union = new Set();
 const dupeIds = [];
 for (const pname of Object.keys(provs)) {
@@ -1505,11 +1525,11 @@ if (strayDupes.length) errs.push(`catalog ids not globally unique: ${strayDupes}
 if (dupeIds.filter(k => AD437_DUAL_REGISTERED.has(k)).length > 1)
   errs.push('the ruled embedding duplicate registered more than once over — the exception admits exactly the gpu-ai/gpu-llama pair');
 if (c15Union.size !== AD437_WHOLE_FILE_TOTAL - 1)
-  errs.push(`whole-file catalog rows ${c15Union.size}, want ${AD437_WHOLE_FILE_TOTAL - 1} (97 raw − the one ruled duplicate; gpu-ai 93 + gpu-llama 4, AD-437 REWORK era; nothing leaves the file)`);
+  errs.push(`whole-file catalog rows ${c15Union.size}, want ${AD437_WHOLE_FILE_TOTAL - 1} (99 raw − the one ruled duplicate; gpu-ai 95 + gpu-llama 4, AD-437 C20 tier picks; nothing leaves the file)`);
 const liveKeys = Object.keys(models).sort();
 const added = liveKeys.filter(k => !AD437_BASE_KEYS.includes(k));
 const removed = AD437_BASE_KEYS.filter(k => !liveKeys.includes(k));
-const wantAdded = AD437_OWNER_FLOOR.slice().sort();
+const wantAdded = AD437_OWNER_FLOOR.concat(["Fast", "Smart"]).sort();  // AD-437 C20 tier picks
 const wantRemoved = [].sort();
 const deltaOk = (add, rem) =>
   JSON.stringify(add) === JSON.stringify(wantAdded) && JSON.stringify(rem) === JSON.stringify(wantRemoved);
@@ -1534,7 +1554,7 @@ if (CF205_C10_BASE_KEYS.filter(k => k.startsWith('route:')).length !== 70)
 // drift. Set-compared order-free.]
 const sortedJson = (xs) => JSON.stringify(xs.slice().sort());
 if (JSON.stringify(added) !== JSON.stringify(wantAdded))
-  errs.push(`live gpu-ai catalog rows added vs the AD-437 re-frozen base are ${JSON.stringify(added)}, want EXACTLY the four owner floor rows ${JSON.stringify(wantAdded)} (the base carries the owner's 77 route picks and the 12 surviving trio rows; the C11 floor ingest is the era's only admitted addition)`);
+  errs.push(`live gpu-ai catalog rows added vs the AD-437 re-frozen base are ${JSON.stringify(added)}, want EXACTLY the four owner floor rows + the Fast/Smart tier picks ${JSON.stringify(wantAdded)} (the base carries the owner's 77 route picks and the 12 surviving trio rows; the C11 floor ingest and the C20 tier picks are the admitted additions)`);
 if (JSON.stringify(removed) !== JSON.stringify(wantRemoved))
   errs.push(`live gpu-ai catalog rows removed vs the AD-437 re-frozen base are ${JSON.stringify(removed)}, want NONE (the named departures landed with the card; a row gone OUTSIDE them is drift)`);
 // Teeth (M9-A2's philosophy carried onto the freeze): the planted seventh row
@@ -1652,9 +1672,9 @@ def model_ids(cfg):
 chart = yaml.safe_load(open("charts/llama-swap/values.yaml"))
 svc = yaml.safe_load(open("services/gpu-ai/prod/values.yaml"))
 ids = model_ids(chart.get("config") or {}) | model_ids((svc.get("llama-swap") or {}).get("config") or {})
-for wire in ("qwen3.8-flash-next-radiance-tp1", "qwen3.8-flash-next-radiance-tp2",
-             "swift-qwen4-35b-radiance-tp1", "swift-qwen4-35b-radiance-tp2",
-             "swift-flash-radiance-tp2"):
+for wire in ("qwen3.8-flash-next-tp1", "qwen3.8-flash-next-tp2",
+             "swift-qwen4-35b-tp1", "swift-qwen4-35b-tp2",
+             "swift-flash-tp2"):
     assert wire not in ids, f"{wire} is a local model id in the chart or gpu-ai overlay config"
 PY
   for f in "$PM_SRC" "$PM_GEN"; do
@@ -2293,10 +2313,10 @@ const models = (((o.providerMetas || o.providers || {})['gpu-ai'] || {}).models)
 // out law (Q11) retired the peer seam, so the floor column grades the
 // catalog's own default class.]
 const LANES = [
-  { base: 'qwen3.8-flash-next-radiance-tp1',  urgent: 7, def: 3, low: 2, floor: 3 },
-  { base: 'qwen3.8-flash-next-radiance-tp2',  urgent: 3, def: 0, low: 0, floor: 0 },
-  { base: 'swift-qwen4-35b-radiance-tp1',     urgent: 1, def: 0, low: 0, floor: 0 },
-  { base: 'swift-qwen4-35b-radiance-tp2',     urgent: 1, def: 0, low: 0, floor: 0 },
+  { base: 'qwen3.8-flash-next-tp1',  urgent: 7, def: 3, low: 2, floor: 3 },
+  { base: 'qwen3.8-flash-next-tp2',  urgent: 3, def: 0, low: 0, floor: 0 },
+  { base: 'swift-qwen4-35b-tp1',     urgent: 1, def: 0, low: 0, floor: 0 },
+  { base: 'swift-qwen4-35b-tp2',     urgent: 1, def: 0, low: 0, floor: 0 },
 ];
 // D47 ctx law, value half: the trained-window figure every radiance row must
 // carry. Stated for ALL four lanes (the family-wide law); the six NEW rows are
@@ -2330,15 +2350,15 @@ const CTX_FIGURE = 262144;
 // PAIR keeps the owner's 1M-on-both ruling; flash-TP1 resolves through
 // CTX_FIGURE (the raw trio stays 262144 per D-P43 while its serve face runs
 // 524288 — M8-B pins the served scalar).]
-const CTX_BY_ROW = { 'qwen3.8-flash-next-radiance-tp2': 524288,
-                     'qwen3.8-flash-next-radiance-tp2-urgent': 524288,
-                     'qwen3.8-flash-next-radiance-tp2-low': 524288,
-                     'swift-qwen4-35b-radiance-tp1': 1048576,
-                     'swift-qwen4-35b-radiance-tp1-urgent': 1048576,
-                     'swift-qwen4-35b-radiance-tp1-low': 1048576,
-                     'swift-qwen4-35b-radiance-tp2': 1048576,
-                     'swift-qwen4-35b-radiance-tp2-urgent': 1048576,
-                     'swift-qwen4-35b-radiance-tp2-low': 1048576 };
+const CTX_BY_ROW = { 'qwen3.8-flash-next-tp2': 524288,
+                     'qwen3.8-flash-next-tp2-urgent': 524288,
+                     'qwen3.8-flash-next-tp2-low': 524288,
+                     'swift-qwen4-35b-tp1': 1048576,
+                     'swift-qwen4-35b-tp1-urgent': 1048576,
+                     'swift-qwen4-35b-tp1-low': 1048576,
+                     'swift-qwen4-35b-tp2': 1048576,
+                     'swift-qwen4-35b-tp2-urgent': 1048576,
+                     'swift-qwen4-35b-tp2-low': 1048576 };
 function ctxFor(key) { return CTX_BY_ROW[key] || CTX_FIGURE; }
 // [2026-11-23 bug-radiance-27b-context-window D4/D9 — dated per-lane
 // annotation, value UNCHANGED]: pre-C02 the single served figure was 200000 on
@@ -2391,7 +2411,7 @@ const errs = [];
 // compound row (`radiance-long-context/…`, C11 verbatim per DECISIONS REWORK)
 // is a pick-surface entry, not a family trio row — the slashed form is excluded
 // by shape, the same law the radiance-suite readers carry.]]
-const famRows = Object.keys(models).filter(k => k.includes('radiance') && !k.includes('/')).length;
+const famRows = Object.keys(models).filter(k => LANES.some(l => k === l.base || k === l.base + '-urgent' || k === l.base + '-low')).length;
 if (famRows !== 12)
   errs.push(`radiance-family catalog rows: ${famRows}, want 12 — four trios: flash-TP1 + the ex-long-context TP2 + the Swift PAIR (AD-437 re-anchor)`);
 const rows = {};
@@ -2440,9 +2460,9 @@ for (const lane of LANES) {
 // (test_catalog_family) checks the SAME set against the live low column in
 // both directions.]
 const ACCEPTED_LOW_TIES = [
-  ['qwen3.8-flash-next-radiance-tp2', 'swift-qwen4-35b-radiance-tp1'],
-  ['qwen3.8-flash-next-radiance-tp2', 'swift-qwen4-35b-radiance-tp2'],
-  ['swift-qwen4-35b-radiance-tp1', 'swift-qwen4-35b-radiance-tp2'],
+  ['qwen3.8-flash-next-tp2', 'swift-qwen4-35b-tp1'],
+  ['qwen3.8-flash-next-tp2', 'swift-qwen4-35b-tp2'],
+  ['swift-qwen4-35b-tp1', 'swift-qwen4-35b-tp2'],
 ];
 function lowTieErrors(lanes) {
   // PAIRWISE (D19): every colliding PAIR must be named, not just a collision
@@ -2487,9 +2507,9 @@ function lowTieErrors(lanes) {
 // [AD-437 M9 re-freeze, dated: the amendment's surviving named lanes — the
 // depth lane (the ex-long-context TP2) and the Swift PAIR; the strict law
 // stands for flash-TP1 and a fourth collapsing lane still reddens below.]
-const NAMED_NO_CHEAP_QUEUE = ['qwen3.8-flash-next-radiance-tp2',
-                              'swift-qwen4-35b-radiance-tp1',
-                              'swift-qwen4-35b-radiance-tp2'];
+const NAMED_NO_CHEAP_QUEUE = ['qwen3.8-flash-next-tp2',
+                              'swift-qwen4-35b-tp1',
+                              'swift-qwen4-35b-tp2'];
 // The NAMED MIRROR RUNG (cf-161 D55 owner ruling, dated): the qwen4 TP pair is
 // ONE family at two ranks and the owner ruled its catalog trio a MIRROR — the
 // tp2 urgent 2 repeats the TP1's 2 instead of taking ladder rung 1 ("It mirrors
@@ -2512,7 +2532,7 @@ const NAMED_NO_CHEAP_QUEUE = ['qwen3.8-flash-next-radiance-tp2',
 // [AD-437 M9 re-freeze, dated: the surviving named mirror rung — the Swift PAIR
 // shares urgent rung 1 by the dated mirror precedent; the qwen4 pair left with
 // the card's drops.]
-const NAMED_MIRROR_RUNGS = [['swift-qwen4-35b-radiance-tp1', 'swift-qwen4-35b-radiance-tp2']];
+const NAMED_MIRROR_RUNGS = [['swift-qwen4-35b-tp1', 'swift-qwen4-35b-tp2']];
 function namedMirrorPair(a, b) {
   return NAMED_MIRROR_RUNGS.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 }
@@ -2570,7 +2590,7 @@ errs.push(...lowTieErrors(LANES));  // LIVE read (cf-161 C04 fix round: the pair
 // redden — the named exception must not generalize by accident. [AD-437: the
 // victim moved with the roster — flash-TP1 is the only strict trio left.]
 {
-  const planted = LANES.map(l => l.base === 'qwen3.8-flash-next-radiance-tp1' ? { ...l, low: l.def } : { ...l });
+  const planted = LANES.map(l => l.base === 'qwen3.8-flash-next-tp1' ? { ...l, low: l.def } : { ...l });
   if (!withinLaneErrors(planted).length) { console.log('M9-A2 is vacuous: a planted non-strict trio (flash-TP1 default == low) went unreported'); process.exit(1); }
 }
 // Teeth: the tie law must be able to fail, in BOTH directions. Half one: the
@@ -2579,7 +2599,7 @@ errs.push(...lowTieErrors(LANES));  // LIVE read (cf-161 C04 fix round: the pair
 // collision outside the named closure (flash-tp1 low := 0, joining the zero
 // trio) must be reported.
 {
-  const planted = LANES.map(l => ({ ...l, low: l.base === 'qwen3.8-flash-next-radiance-tp1' ? 0 : l.low }));
+  const planted = LANES.map(l => ({ ...l, low: l.base === 'qwen3.8-flash-next-tp1' ? 0 : l.low }));
   if (!lowTieErrors(planted).length) { console.log('M9-A2 is vacuous: the planted low collision (flash-TP1 low 0 joining the zero trio) went unreported'); process.exit(1); }
 }
 // The ctx law, live read + self-proving teeth (same philosophy as the tie
@@ -2590,7 +2610,7 @@ errs.push(...lowTieErrors(LANES));  // LIVE read (cf-161 C04 fix round: the pair
 {
   const rawSrc = fs.readFileSync(process.argv[2], 'utf8');
   errs.push(...ctxProseErrors(rawSrc, models));
-  const victim = 'qwen3.8-flash-next-radiance-tp1';
+  const victim = 'qwen3.8-flash-next-tp1';
   if (!models[victim]) {
     errs.push(`ctx teeth cannot run: ${victim} row is absent — the D47 ctx law is unexercised until the row lands`);
   } else if (!ctxValueErr(victim, { ...models[victim], limit: { ...models[victim].limit, context: 200000 } })) {
@@ -2600,7 +2620,7 @@ errs.push(...lowTieErrors(LANES));  // LIVE read (cf-161 C04 fix round: the pair
   // the divergence cuts BOTH ways — a divergent row silently collapsing back
   // to the family figure is the drift this map exists to catch, so the tooth
   // plants the collapse on BOTH divergence lanes.
-  for (const depth of ['qwen3.8-flash-next-radiance-tp2', 'swift-qwen4-35b-radiance-tp1']) {
+  for (const depth of ['qwen3.8-flash-next-tp2', 'swift-qwen4-35b-tp1']) {
     if (!models[depth]) {
       errs.push(`ctx teeth cannot run: ${depth} row is absent — the ruled ctx divergence is unexercised until the row lands`);
     } else if (!ctxValueErr(depth, { ...models[depth], limit: { ...models[depth].limit, context: CTX_FIGURE } })) {
@@ -2816,10 +2836,15 @@ AD437_REMOVED = {"qwen3.8-flash-next-radiance", "qwen3.8-flash-next-radiance-urg
                  "qwen4-35b-radiance-tp2", "qwen4-35b-radiance-tp2-urgent", "qwen4-35b-radiance-tp2-low",
                  "swift-qwen4-35b-radiance", "swift-qwen4-35b-radiance-urgent", "swift-qwen4-35b-radiance-low",
                  "qwen3.8-27b-vllm", "qwen3.8-27b-vllm-urgent", "qwen3.8-27b-vllm-low"}
-AD437_ADDED = {"qwen3.8-flash-next-radiance-tp2", "qwen3.8-flash-next-radiance-tp2-urgent", "qwen3.8-flash-next-radiance-tp2-low",
-               "swift-qwen4-35b-radiance-tp1", "swift-qwen4-35b-radiance-tp1-urgent", "swift-qwen4-35b-radiance-tp1-low"}
+AD437_ADDED = {"qwen3.8-flash-next-tp2", "qwen3.8-flash-next-tp2-urgent", "qwen3.8-flash-next-tp2-low",
+               "swift-qwen4-35b-tp1", "swift-qwen4-35b-tp1-urgent", "swift-qwen4-35b-tp1-low"}
 assert AD437_REMOVED <= base, "AD-437 era ledger: a named removal is already absent from the history base — the M8-A2 and M9-B era lists disagree"
 base = (base - AD437_REMOVED) | AD437_ADDED
+# AD-437 C20 (dated): the two base-era trios re-key radiance-free.
+for _old, _new in (("qwen3.8-flash-next-radiance-tp1", "qwen3.8-flash-next-tp1"),
+                   ("swift-qwen4-35b-radiance-tp2", "swift-qwen4-35b-tp2")):
+    for _suf in ("", "-urgent", "-low"):
+        base = base - {_old + _suf} | {_new + _suf}
 assert len([k for k in base if not k.startswith("route:")]) == 12, \
     "AD-437 era ledger: the gpu-ai raw base must be the four surviving trios (12 rows)"
 # [AD-437 REWORK step, dated 2026-12-22 (C13, mirrors the M8-A2 re-freeze): the
@@ -2829,7 +2854,7 @@ assert len([k for k in base if not k.startswith("route:")]) == 12, \
 # still refuses the exact equality.]
 AD437R_OWNER_FLOOR = {"lane:flash-tp1-524k", "lane:swift-tp2-1m", "qwen3-embedding-0.6b",
                       "radiance-long-context/qwen3.8-flash-next-radiance-long-context"}
-want_added = AD437R_OWNER_FLOOR
+want_added = AD437R_OWNER_FLOOR | {"Fast", "Smart"}  # AD-437 C20 tier picks
 want_removed = set()
 added = set(live) - base
 removed = base - set(live)
@@ -2880,17 +2905,17 @@ outers = [(yaml.safe_load(open(f"services/{c}/prod/values.yaml")).get("llama-swa
 ids = model_ids(chart.get("config") or {})
 for o in outers:
     ids |= model_ids(o)
-for wire in ("qwen3.8-flash-next-radiance-tp1", "qwen3.8-flash-next-radiance-tp2",
-             "swift-qwen4-35b-radiance-tp1", "swift-qwen4-35b-radiance-tp2",
-             "swift-flash-radiance-tp2"):
+for wire in ("qwen3.8-flash-next-tp1", "qwen3.8-flash-next-tp2",
+             "swift-qwen4-35b-tp1", "swift-qwen4-35b-tp2",
+             "swift-flash-tp2"):
     assert wire not in ids, f"{wire} is a LOCAL llama-swap model id — it would shadow its own unqualified peer"
     assert not any(wire in str(o.get("matrix", "")) for o in outers), f"{wire} appears in an outer matrix — peers stay out of the arena"
 PY
   # M9-E: the serving-fact guard extended to the surviving ids (the C05 half
   # of the M4 no-op guard — every id the tables name must be served
   # somewhere). [AD-437 re-pin: the wire list is the shipped roster.]
-  for id in qwen3.8-flash-next-radiance-tp1 qwen3.8-flash-next-radiance-tp2 \
-            swift-qwen4-35b-radiance-tp1 swift-qwen4-35b-radiance-tp2; do
+  for id in qwen3.8-flash-next-tp1 qwen3.8-flash-next-tp2 \
+            swift-qwen4-35b-tp1 swift-qwen4-35b-tp2; do
     grep -qF "$id" services/gpu/prod/values.yaml \
       || fail "M9[C05 AC2 + cf-160 C02 re-pinned AD-437]: '$id' is absent from the gpu serving authority (lane blocks) — the tables must never name an unserved id"
   done
@@ -2904,9 +2929,9 @@ PY
   # needle moves to the shipped resting-lane sentences: the flash-TP1 row's
   # never-a-default + loud-502 pairing, and the dense-local row's 502 law.]
   for f in "$PM_SRC" "$PM_GEN"; do
-    python3 "$TMP/win.py" --ci "$f" 900 'qwen3.8-flash-next-radiance-tp1' 'never a default' \
+    python3 "$TMP/win.py" --ci "$f" 900 'qwen3.8-flash-next-tp1' 'never a default' \
       || fail "M9[C05 re-pinned AD-437]: $f names the flash-TP1 lane without its never-a-default sentence (the resting opt-in lane law)"
-    python3 "$TMP/win.py" --ci "$f" 900 'qwen3.8-flash-next-radiance-tp1' '502' \
+    python3 "$TMP/win.py" --ci "$f" 900 'qwen3.8-flash-next-tp1' '502' \
       || fail "M9[C05 re-pinned AD-437]: $f names the flash-TP1 lane without the 502-while-idle law (the resting lane refuses loudly)"
     python3 "$TMP/win.py" --ci "$f" 900 'qwen3.8-27b-radiance' '502' \
       || fail "M9[C05 re-pinned AD-437]: $f's dense-local row lost the 502-while-idle law (the resting lane refuses loudly — the D20 accepted consequence)"
@@ -2938,9 +2963,12 @@ PY
 
 # The chart's derived route suffix set — the same derivation the litellm census
 # uses, read off the render's source so the doctrine names only real rows.
+# [AD-437 ROUND-3 C16, dated: post-F4 the grammar rows live in the impl class
+# (DECISIONS :52) — the suffix derivation accepts both name classes; the
+# emitted keys are bare suffixes either way.]
 chart_route_suffixes() {
-  grep -oE 'model_name: route[:\-][a-z0-9-]+' charts/litellm/values.yaml \
-    | sed -E 's/model_name: route[:\-]//' | sort -u
+  grep -oE 'model_name: (impl:)?route[:\-][a-z0-9-]+' charts/litellm/values.yaml \
+    | sed -E 's/model_name: (impl:)?route[:\-]//' | sort -u
 }
 
 if want m10; then

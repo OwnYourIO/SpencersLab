@@ -502,26 +502,53 @@ app-template:
           image:
             repository: docker.io/stilldeadcode/radiance
             # renovate: datasource=docker depName=docker.io/stilldeadcode/radiance
-            tag: "2.11.0"
+            tag: "2.12.0"
             pullPolicy: IfNotPresent
             # DIGEST LEDGER (D2 — tag pin + digests-in-comment, NO digest
             # field: the repo has no image.digest precedent). Which is which
-            # (RESEARCH RQ0/S4; the cf-161 Q1 re-anchor re-verified the pair
-            # below against the Docker Hub API on 2026-11-30 — the 1.17.0 pair
-            # this ledger carried is CLOSED provenance, retired with the pin
-            # and kept out of these bytes on purpose, because a stale digest
-            # beside a live tag is the exact ambiguity a labeled ledger exists
-            # to kill):
+            # (RESEARCH RQ0/S4; the AD-437 RQ6 re-anchor re-read the pair
+            # below off the Docker Hub tags API + registry manifest on
+            # 2026-12-21 — the 2.9.0 pair this ledger carried went STALE two
+            # eras deep under the riderless renovate bumps 2.10.1/2.11.0
+            # (RESEARCH R2 [R17]); CLOSED provenance retires from these bytes
+            # on purpose, because a stale digest beside a live tag is the
+            # exact ambiguity a labeled ledger exists to kill):
             #   amd64 IMAGE MANIFEST:
-            #     sha256:e89e74c1905f7ec25c75a37af7921d4cc0859ee003ac391edb5cb974c5e6df13
-            #   tag INDEX (manifest-list wrapper — what `radiance:2.9.0`
-            #   itself resolves to; a digest pin rides the manifest form as
-            #   2.9.0@sha256:e89e74c...):
-            #     sha256:cd312e7a25a0b4f2d1e7a56c3a456d9eab5ba96baf088077af081227213c58ca
+            #     sha256:492916619739d14bfa5fb972c5e6a87f0d8e0637e65044f7b3daf2873d4460e8
+            #   tag INDEX (manifest-list wrapper — what `radiance:` pins
+            #   through the 2.9.0 era resolved to — the repo's own
+            #   wrapper-pair record ENDS at the D58 pair (index cd312e7a
+            #   beside manifest e89e74c1); 2.10.0 is already single-platform
+            #   per the swift-tp2 hold note's registry read of 2026-12-19
+            #   (services/gpu/prod/values.yaml), and the riderless renovate
+            #   eras 2.10.1/2.11.0 left NO digest record at all [R17]).
+            #   2.12.0 is SINGLE-PLATFORM amd64 (RESEARCH R2 [R10]): the tag
+            #   resolves STRAIGHT to the image manifest above — layer
+            #   517,790,285 B, no wrapper — so the digest pin spells
+            #   2.12.0@sha256:49291661…460e8 and there is no separate index
+            #   digest to ledger at this tag.
             # Tag-rebuild caution (the unified-vulkan-262 precedent: a tag
             # CAN be rebuilt in place upstream, silently changing bytes under
             # a held pin) — this ledger is the forensic anchor for exactly
             # that case; a digest retarget is a DECISIONS line, not a drive-by.
+            # [2026-12-22 AD-437 RQ6, dated OWNER DIRECTIVE (DECISIONS :55):
+            # moved this pin 2.11.0 -> 2.12.0 fleet-wide. The bump is
+            # owner-ordered — that outranks the never-hand-bump default,
+            # which governs agent-initiated bumps only — and supersedes both
+            # the E0/E2 posture split and the renovate lane's own 2.12.0 PR
+            # expectation (tonight's renovate pass may land a NO-OP or
+            # expected-red radiance PR: REPORT class, no repo reaction).
+            # Same single composing site (the D39-A law): one byte moves
+            # EVERY radiance lane's template, so the next sync rolls each
+            # release onto 2.12.0 — the UP swift-tp1 lane included; the
+            # owner accepted that fleet-wide roll in the ruling, each lane's
+            # boot print adjudicates. WHY 2.12.0: the RDNA3 lattice PRs
+            # #1442/#1443 (closed 2026-12-20 as manually merged, an API
+            # blind spot — RESEARCH R2 [R1][R2]) and the rotated-KV TP2
+            # engine fix the i4r TP2 lane needs all shipped in it (released
+            # 2026-12-21T20:14Z [R9]); the pair's first boot is the receipt.
+            # Ledger re-anchored per [R10]; the testlib mirror + the
+            # renovate-ledger needles re-pin in the C16 era round (F5 law).]
             # [2026-12-07 cf-161 D39-A, dated: owner ruling moved this pin
             # 2.4.1 -> 2.6.0 fleet-wide. This line is the image's ONLY
             # composing site — the lane subtrees carry no per-release image

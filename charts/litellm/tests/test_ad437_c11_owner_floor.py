@@ -74,8 +74,8 @@ def test_c11_the_four_owner_floor_rows_are_ingested_verbatim():
 
 def test_c11_gpu_ai_map_totals_route_trio_floor():
     models = (providers().get("gpu-ai") or {}).get("models") or {}
-    assert len(models) == 93, (
-        f"gpu-ai map is {len(models)} rows, want 93 = 77 route + 12 trio + 4 owner floor (chunk AC2)"
+    assert len(models) == 95, (
+        f"gpu-ai map is {len(models)} rows, want 95 = 77 route + 12 trio + 4 owner floor + 2 tier picks (Fast/Smart, AD-437 C20)"
     )
     route = sum(1 for k in models if k.startswith("route:"))
     floor = sum(1 for k in models if k in FLOOR_ROWS)

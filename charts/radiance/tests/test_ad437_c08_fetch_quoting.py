@@ -8,10 +8,10 @@
 # FORM quoting the four assignments; the VALUES stay marked placeholders (the
 # never-a-guessed-digest law binds; staging is owner-gated).
 #
-# C08 LANDED (bbd16bf27, approved): all six arms are green — the three
-# placeholder lanes render parse-clean with their values still marked, the four
-# assignments are the YAML bytes double-quoted, and the FORM is cross-lane
-# identical outside them. The value-stability law grades by resolving each
+# C08 LANDED (bbd16bf27, approved) and C15 LANDED (2980f8f98): every arm is
+# green — the placeholder lanes render parse-clean with their values still
+# marked, the four assignments are the YAML bytes double-quoted, and the FORM
+# is cross-lane identical outside them. The value-stability law grades by resolving each
 # expectation from the SERVICE values at test time — a quoted assignment must
 # carry the YAML bytes exactly, so a future owner fill moves the value without
 # moving this file; re-basing a leg to a looser check stays a test-session act.
@@ -50,9 +50,18 @@ VARS = {
 # (glimmer-q4-tp2 shares q8's exact bytes — the unreported third victim);
 # radiance-flash-tp2 is the owner's named working control ("use flash-tp2 for
 # work going forward", DECISIONS REWORK).
-PLACEHOLDER_LANES = ["radiance-swift-flash-tp2", "glimmer-q4-tp2", "glimmer-q8-tp2"]
+# [AD-437 C16, dated 2026-12-22: C15 filled the glimmer pair with the
+# R2-grounded card oids (DECISIONS :54/:55, RESEARCH R2 [R11][R12]) — the
+# remaining placeholder holder is the swift-flash pack-builder leg alone.
+# [AD-437 C21b, dated 2026-12-22: the owner ruled FILL + STAY PARKED on the
+# wimmmm IQR-V4 pack — swift-flash now carries the grounded sha and stays at
+# replicas 0. The glimmer lanes stay in the graded render set (LANES): their
+# scripts must ALSO parse — quoting the fill away from the FORM is still the
+# law.]
+FILLED_LANES = ["radiance-swift-flash-tp2"]
+SWIFT_FLASH_LFS_SHA = "c02a01e98a6f1f498f0600f4a64e062f022d3a7555bff16be13ae55da00998f5"
 CONTROL_LANE = "radiance-flash-tp2"
-LANES = [CONTROL_LANE, *PLACEHOLDER_LANES]
+LANES = [CONTROL_LANE, *FILLED_LANES]
 
 # The guard + shell census the quoting must not perturb (chunk AC4: the `_z`
 # guard block is byte-unchanged; scout: every fetch.sh renders 43 lines).
@@ -167,15 +176,18 @@ def test_c08_four_assignments_quoted_with_yaml_exact_bytes():
             )
 
 
-def test_c08_placeholder_lanes_still_carry_their_placeholder_text():
-    # Remediation is content-neutral: the marked holes stay marked (never a
-    # guessed digest) while becoming inert data inside the quoted assignment.
-    for lane in PLACEHOLDER_LANES:
+def test_c08_swift_flash_fill_carries_the_grounded_sha_and_stays_parked():
+    # C21b fill: the grounded wimmmm sha renders quoted in fetch.sh (never a
+    # marked hole), and the lane stays parked at replicas 0.
+    for lane in FILLED_LANES:
         script = _fetch_script(lane)
-        assert "<PLACEHOLDER:" in script, (
-            f"{lane}: the rendered fetch.sh lost its placeholder marking — the values are the "
-            "owner's staging legs (pack-builder / Q2 space); a filled-in value here is a fabricated fact"
-        )
+        assert f'LFS_SHA="{SWIFT_FLASH_LFS_SHA}"' in script, (
+            f"{lane}: rendered fetch.sh lacks the C21b grounded sha assignment")
+        assert "<PLACEHOLDER" not in script, (
+            f"{lane}: rendered fetch.sh still carries a marked hole after the C21b fill")
+        doc = yaml.safe_load((REPO_ROOT / "services" / "gpu" / "prod" / "values.yaml").read_text())
+        replicas = doc[lane]["app-template"]["controllers"]["radiance"]["replicas"]
+        assert replicas == 0, f"{lane}: C21b fill must stay parked at replicas 0, got {replicas}"
 
 
 # --- AC4: the FORM's law-bytes are untouched ----------------------------------

@@ -70,13 +70,13 @@ DOMAIN="spencerslab.com"
 # the owner ruling, so its removal/move reddens PRE-DRIFT — re-frozen by the
 # test session at e80d95cd7, AM-21; the 14-pair pre-D37 era pinned
 # 74ed1e37d813d1f5266ada883de5b4ffaaa8cea0c5b7bf059054625827587bc2).
-PRE_HOSTPAIRS_SHA=204e5e77b5cb141b3c9d4b9e56bea355a11a4dac73dad1f869de5a7296fbc8df
+PRE_HOSTPAIRS_SHA=a59b7828e721e305a3a4e6d78d3c2d1ffa4762545a1523a1ff79b1b496ef380b  # AD-437 C22 re-freeze (2026-12-22): 22-pair census — the pre-AD-437 hash predates the warpgate/cluster seats; this pins the shipped set
 # cf-255 re-freeze 2026-12-12: 25 -> 27 keys (the Swift PAIR's radiance-swift +
 # radiance-swift-tp2 roster keys join the base — the count the owner named). The
 # pre-cf-255 25-key value dd882bc24693689e43a815c849d4971eef7d6da7ab67ba5071b939ad1e47f185
 # is kept above as the era record; the constant now pins the post-cf-255 set.
-PRE_CHARTKEYS_SHA=bfc30e2dbbd28b247d354908534cf734d57b375f05d311e36f5ea324f5b09443
-PRE_GPUAI_SHA=5024095adacd1cc8b7b309fa121a82059e7b694ca47158458dfc30d53eaca847
+PRE_CHARTKEYS_SHA=d5d24653dd154c881c75d2caa011766a50f4c52bbe806ea0ebb8ff23ab9b8eb1  # AD-437 C22 re-freeze (2026-12-22): the C01 prune drops 9 radiance seats; glimmer pair + swift-flash join (32 keys)
+PRE_GPUAI_SHA=0516cfa7f49659f5846a80196d993e272d34113dcb9dd4b2d42a47e1c51d7977  # AD-437 C22 re-freeze (2026-12-22): C04 all-peers-out emptied the gpu-ai peers map
 PRE_GPU_LLAMA_BLOCK_SHA=f62a04ad99434dbbbf9c7b7303ee6a7a8c6b434b0018a34b41f724a5d2b9e62e
 PRE_PL_LLAMA_BLOCK_SHA=82573a51e758d7f1744deadaddab81e54dcb87f76511b3792f6c0de224decae0
 
@@ -350,11 +350,13 @@ else:
         errs.append(f"charts.litellm.ServerSideApply is {e.get('ServerSideApply')!r}, want \"false\" (llama-swap-family shape)")
     if any(k in e for k in ("chart", "version", "repository")):
         errs.append("the new entry carries chart/version/repository overrides — key == chart name, versionless git-path lane (D14)")
-    for fam in ("llama-swap", "radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2",
-                "radiance-q27-i4r", "radiance-i4r", "radiance-long-context", "radiance-q435",
-                "radiance-q435-tp2", "radiance-swift", "radiance-swift-tp2"):
+    # AD-437 C01 prune (dated): the 9 dropped radiance seats left the base;
+    # the surviving seats are the 5 radiance lanes + the glimmer pair.
+    for fam in ("llama-swap", "radiance-flash-tp1", "radiance-flash-tp2",
+                "radiance-swift-tp1", "radiance-swift-tp2", "radiance-swift-flash-tp2",
+                "glimmer-q4-tp2", "glimmer-q8-tp2"):
         if fam not in charts:
-            errs.append(f"pre-existing charts entry {fam} vanished (llama-swap + the 11 radiance seats are untouched; cf-255 era: the Swift PAIR's two seats ride the base)")
+            errs.append(f"pre-existing charts entry {fam} vanished (AD-437 C22 re-freeze: the surviving radiance seats + glimmer pair)")
 print(";".join(errs) if errs else "charts-ok")
 sys.exit(1 if errs else 0)
 PY
@@ -381,9 +383,11 @@ else:
         errs.append(f"element ServerSideApply {e.get('ServerSideApply')!r}")
     if e.get("serviceName") != "gpu":
         errs.append(f"element serviceName {e.get('serviceName')!r}, want gpu")
-KEEP = {f: ("default", "false") for f in ("llama-swap", "radiance", "radiance-q27", "radiance-flash-tp1",
-      "radiance-q27-tp2", "radiance-q27-i4r", "radiance-i4r", "radiance-long-context", "radiance-q435",
-      "radiance-q435-tp2", "radiance-swift", "radiance-swift-tp2")}
+# AD-437 C01 prune (dated): the 9 dropped radiance seats left the appset;
+# the surviving seats are the 5 radiance lanes + the glimmer pair.
+KEEP = {f: ("default", "false") for f in ("llama-swap", "radiance-flash-tp1", "radiance-flash-tp2",
+      "radiance-swift-tp1", "radiance-swift-tp2", "radiance-swift-flash-tp2",
+      "glimmer-q4-tp2", "glimmer-q8-tp2")}
 for fam, wantv in KEEP.items():
     got = by.get(fam)
     if got is None:

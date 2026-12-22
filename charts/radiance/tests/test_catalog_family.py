@@ -70,7 +70,11 @@ def _family(catalog: dict) -> dict:
     # verbatim ingest) is a pick-surface row, NOT a family trio row — the
     # slashed retired-llama-swap group form reads nothing on the trio law. The
     # family census excludes it by shape, never by a growing id list.]
-    return {k: v for k, v in catalog.items() if "radiance" in k and "/" not in k}
+    # AD-437 C20 (dated): trio keys are radiance-free served ids now, so the
+    # family is keyed by the trio served ids (base + routed), not the word.
+    trio_ids = set(BASE_IDS.values()) | set(NEW_TRIOS)
+    return {k: v for k, v in catalog.items()
+            if k.split("-urgent")[0].split("-low")[0] in trio_ids and "/" not in k}
 
 
 def _routed(catalog: dict) -> bool:

@@ -418,7 +418,12 @@ def test_c01_radiance_catalog_rows_carry_the_ruled_per_row_ctx():
     # pick-surface entry with no trio lane and no limit block — the per-row ctx
     # law grades trio rows by shape, so the compound form is excluded, not
     # excused by a growing list.]
-    fam = {k: v for k, v in rows.items() if "radiance" in k and "/" not in k}
+    # AD-437 C20 (dated): trio keys are radiance-free served ids now, so the
+    # family is keyed by the surviving trio served ids, not the word.
+    trio_ids = {R.FLASH_TP1_SERVED_ID, R.LONGCTX_SERVED_ID,
+                R.SWIFT_SERVED_ID, R.SWIFT_TP2_SERVED_ID}
+    fam = {k: v for k, v in rows.items()
+           if k.split("-urgent")[0].split("-low")[0] in trio_ids and "/" not in k}
     assert fam, "no radiance rows in the catalog — the reader is broken"
     drift = {k: (v.get("limit") or {}).get("context")
              for k, v in fam.items()
@@ -434,9 +439,13 @@ def test_c01_planted_per_row_ctx_change_reddens():
     row's ctx against its authority must produce a drift entry (a check that
     cannot refuse a change is an inventory print)."""
     rows = dict(R.catalog_rows())
-    victim = next(k for k in sorted(rows) if k.startswith(R.SERVED_ID))
+    trio_ids = {R.FLASH_TP1_SERVED_ID, R.LONGCTX_SERVED_ID,
+                R.SWIFT_SERVED_ID, R.SWIFT_TP2_SERVED_ID}
+    victim = next(k for k in sorted(rows)
+                  if k.split("-urgent")[0].split("-low")[0] in trio_ids)
     rows[victim] = {**rows[victim], "limit": {**(rows[victim].get("limit") or {}),
                                               "context": _expected_catalog_ctx(victim) + 1}}
     drift = {k for k, v in rows.items()
-             if "radiance" in k and (v.get("limit") or {}).get("context") != _expected_catalog_ctx(k)}
+             if k.split("-urgent")[0].split("-low")[0] in trio_ids
+             and (v.get("limit") or {}).get("context") != _expected_catalog_ctx(k)}
     assert victim in drift, "a planted +1 ctx on a shipped radiance row passed the per-row check"

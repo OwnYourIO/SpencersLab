@@ -78,8 +78,17 @@ assert carriers == sorted(["route:plan", "route:code"]), (
 # The two cells must carry the id the CHART pins (M1 backend-read discipline:
 # read, never recall — a lane retarget moves no needle).
 cfg = yaml.safe_load(open(sys.argv[2], encoding="utf8"))["config"]
-served = {e["model_name"]: str(e["litellm_params"]["model"]).rsplit("/", 1)[-1]
-          for e in cfg["model_list"] if str(e.get("model_name", "")).startswith("route:")}
+# [AD-437 ROUND-3 C16 re-pin, dated: F4 (DECISIONS :52) put the grammar names
+# on model_group_alias with impl-class groups beneath — the served set is the
+# alias-key ∪ route-group union, resolved to target groups. Same law as the M1
+# backend read: ids are READ from the chart, never recalled.]
+_groups = {str(e.get("model_name")): str((e.get("litellm_params") or {}).get("model", "")).rsplit("/", 1)[-1]
+           for e in cfg["model_list"]
+           if re.match(r"^(?:impl:)?route:", str(e.get("model_name", "")))}
+_alias = {str(k): (v.get("model") if isinstance(v, dict) else v)
+          for k, v in ((cfg.get("router_settings") or {}).get("model_group_alias") or {}).items()}
+served = {k: _groups.get(v) for k, v in _alias.items() if k.startswith("route:")}
+served.update((k, v) for k, v in _groups.items() if k.startswith("route:"))
 want = {k: served.get(k) for k in carriers}
 assert None not in want.values(), f"chart pins no engine for {list(k for k, v in want.items() if v is None)}"
 for k, sid in want.items():

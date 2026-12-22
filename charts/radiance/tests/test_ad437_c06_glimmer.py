@@ -3,10 +3,11 @@
 # Grades the two parked glimmer releases (Q1: Muse Glimmer 1.5 community
 # packs, window 1048576 FILLED on both lanes) in the gpu roster + lane
 # subtrees, their litellm lane rows, and the radiance testlib constants.
-# DESIGNED-RED until C06 dev lands. The ONLY sanctioned placeholder that
-# survives is the two radianceFetch lfsShas (HF tree-API grounding, cf-161
-# practice) — a guessed digest is the fail class, the marked hole is the
-# pass shape (AC3).
+# [AD-437 C16 re-status, dated 2026-12-22: C15 LANDED (2980f8f98, DECISIONS
+# :54-:56) — the park-shape/MTP/placeholder arms flipped per the R2 recipe:
+# q8 replicas 1 / q4 0 pair-ramp, drafter 15 both lanes, lfsShas filled with
+# the re-grounded card oids [R11][R12]. No placeholder survives on the glimmer
+# pair; the swift-flash marked holes belong to the pack-builder leg.]
 #
 # RDNA3 wall (RESEARCH §5, DECISIONS): both lanes claim amd.com/gpu-r9700
 # ONLY — a W7900 claim is a boot-time failure class until Radiance PRs
@@ -75,7 +76,12 @@ def test_ac2_roster_and_park_shape(lane):
     assert entry.get("namespace") == "default", f"{lane} roster left the default namespace"
     assert entry.get("ServerSideApply") == "false", f"{lane} roster lost SSA-false"
     ctrl = doc()[lane]["app-template"]["controllers"]["radiance"]
-    assert ctrl["replicas"] == 0, f"{lane} must ship PARKED (replicas 0)"
+    # [AD-437 C15/C16, dated: the r9700 pool is PAIR-EXCLUSIVE and Q2 space
+    # landed (DECISIONS :54/:55) — q8 ramps to replicas 1, q4 stays parked at
+    # 0 until q8 receipts. The parked-pair arm becomes per-lane.]
+    want_replicas = 1 if lane == "glimmer-q8-tp2" else 0
+    assert ctrl["replicas"] == want_replicas, (
+        f"{lane} replicas {ctrl['replicas']}, want {want_replicas} (AD-437 pair-exclusive ramp)")
 
 
 @pytest.mark.parametrize("lane", sorted(LANES))
@@ -101,8 +107,11 @@ def test_ac4_kv_dtype_and_served_id(lane):
     assert env["RADIANCE_KV_CACHE_DTYPE"] == want["kv"], f"{lane} KV dtype drift"
     assert env["RADIANCE_SERVED_ID"] == want["served"], f"{lane} served id drift"
     assert env["RADIANCE_TP"] == "2", f"{lane} must be TP2"
-    assert env["RADIANCE_NUM_SPECULATIVE_TOKENS"] == "0", \
-        f"{lane} MTP must stay OFF for the dtype comparison (Q7 purpose-only)"
+    # [AD-437 C15/C16, dated: Q7 drafter OFF superseded by RQ7 (DECISIONS :56) —
+    # the DFlash2 drafter runs at 15 on both lanes (every published measurement
+    # used 15; C06's authored 0 diverged from the tested shape).]
+    assert env["RADIANCE_NUM_SPECULATIVE_TOKENS"] == "15", \
+        f"{lane} drafter {env['RADIANCE_NUM_SPECULATIVE_TOKENS']!r}, want 15 (RQ7, RESEARCH R2 [R11][R12])"
     fetch = doc()[lane]["app-template"]["radianceFetch"]
     assert want["pack"] in fetch.get("url", "") + fetch.get("marker", ""), \
         f"{lane} radianceFetch does not ride the {want['pack']} pack"
@@ -119,10 +128,16 @@ def test_ac3_window_filled_everywhere_placeholder_only_lfs(lane):
     assert "PLACEHOLDER" not in yaml.safe_dump(
         {k: v for k, v in env.items()}, default_flow_style=True), \
         f"{lane} carries a placeholder outside the lfsSha leg"
+    # [AD-437 C15/C16, dated: R2 re-grounded both oids against the HF tree API
+    # ([R11][R12], triple-confirmed with results.json model_sha256) and C15
+    # filled them — the marked hole retires to the REAL 64-hex, never a guess.]
     lfs = doc()[lane]["app-template"]["radianceFetch"].get("lfsSha", "")
-    assert "PLACEHOLDER" in lfs, \
-        f"{lane} lfsSha must stay the marked <PLACEHOLDER> hole until the HF " \
-        "tree-API grounding lands (cf-161 practice) — never a guessed digest"
+    EXPECT_OID = {
+        "glimmer-q8-tp2": "1dcb04ba0680497be7d375e76ef7cd98fe1340496ced504318a0522866307c48",
+        "glimmer-q4-tp2": "ab4b0d5df3a23d80851ef94325d73519c2d259b972a2940c7cf20bf5e6fb5a09",
+    }
+    assert re.fullmatch(r"[0-9a-f]{64}", lfs) and lfs == EXPECT_OID[lane], (
+        f"{lane} lfsSha {lfs!r}, want the R2-grounded card oid {EXPECT_OID[lane]}")
 
 
 @pytest.mark.parametrize("lane", sorted(LANES))
@@ -170,9 +185,15 @@ def test_ac1_glimmer_hits_are_the_new_surfaces_only():
         # [AD-437 C07: the M8-B per-lane served-scalar table names the glimmer
         # lanes — sanctioned, not strays]
         r"|tests/pipeline-models/surface\.sh"
+        # [AD-437 C22, dated: the trio c2 re-freeze names the glimmer pair's
+        # roster keys — sanctioned, not strays]
+        r"|tests/services/ai-router-trio\.sh"
         # [AD-437 C07: the cf178-hop honest-id re-anchor names the glimmer
         # breakout engines — sanctioned, not strays]
         r"|tests/cf178-hop/surface\.sh"
+        # [AD-437 C16, dated: the tier inventory map carries the glimmer pair's
+        # R2 prefix-cache bytes — sanctioned, not strays]
+        r"|charts/radiance/tests/test_cf269_prefix_cache_tier\.py"
         r"|storm-runs/"
         r")")
     files = subprocess.run(

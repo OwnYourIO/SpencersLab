@@ -105,9 +105,14 @@ def test_image_spec_shape():
 
 
 def test_both_digests_ledgered_and_labeled():
-    """AC5: BOTH radiance digests present, each labeled with WHICH identity
-    it is (amd64 image-manifest vs index) — the RQ0 pin-shape nuance; an
-    unlabeled digest pair is the ambiguity the guide's own pin hides."""
+    """AC5: the radiance digests, each labeled with WHICH identity it is
+    (amd64 image-manifest vs index) — the RQ0 pin-shape nuance; an unlabeled
+    digest pair is the ambiguity the guide's own pin hides.
+    [AD-437 C16 era re-pin, dated 2026-12-22: 2.12.0 is SINGLE-PLATFORM
+    (RESEARCH R2 [R10]) — the tag INDEX half of the pair record ended with the
+    D58 (2.9.0) era. The live tag demands its manifest digest ONLY plus a
+    stated identity label; a fabricated full-64-hex index digest at this tag
+    is exactly the pin-shape error RQ0 guards.]"""
     text = _values_text()
     digests = set(re.findall(r"sha256:[0-9a-f]{64}", text))
     assert R.AMD64_IMAGE_MANIFEST in digests, (
@@ -115,10 +120,15 @@ def test_both_digests_ledgered_and_labeled():
         "ledgered in full 64-hex form (RESEARCH S4: the pin shape matters; valid for "
         f"{R.IMAGE_TAG}@<digest>) — designed-red naming C02's pin trio"
     )
-    assert R.INDEX_DIGEST in digests, (
-        f"C02 AC5 / cf-161: the tag's index digest {R.INDEX_DIGEST[:16]}… is not ledgered — both "
-        "spellings ride the comment, each named (RQ0: 'pin shape matters')"
-    )
+    if R.INDEX_DIGEST is not None:
+        assert R.INDEX_DIGEST in digests, (
+            f"C02 AC5 / cf-161: the tag's index digest {R.INDEX_DIGEST[:16]}… is not ledgered — both "
+            "spellings ride the comment, each named (RQ0: 'pin shape matters')"
+        )
+    else:
+        assert not re.search(r"(?i)index[^\n]{0,60}sha256:[0-9a-f]{64}", text), (
+            "an index digest is ledgered in FULL 64-hex at a SINGLE-PLATFORM tag — the pair form "
+            "ended at the D58 era and [R10] reads no index identity for 2.12.0")
     retired = [d for d in digests if any(d.startswith(p) for p in R.REFUSED_IMAGE_DIGESTS)]
     assert not retired, (
         f"cf-161 C02 AC3: the retired digests {retired} still ride the ledger — a stale "
@@ -126,8 +136,10 @@ def test_both_digests_ledgered_and_labeled():
         "ledger exists to kill (the ban set grows with every pin move: 1.17.0, then [2026-12-07 D39-A] 2.4.1, then [2026-12-08 D44] 2.6.0, then [2026-12-10 D58] 2.7.0)"
     )
     flat = " ".join(text.split())
-    assert re.search(r"(?i)(amd64|image[- ]?manifest)", flat) and re.search(r"(?i)index", flat), (
-        "C02 AC5: the digest ledger never says which is which (amd64 image manifest vs index)"
+    assert re.search(r"(?i)(amd64|image[- ]?manifest)", flat) \
+        and (re.search(r"(?i)index", flat) or re.search(r"(?i)single[- ]?platform", flat)), (
+        "C02 AC5: the digest ledger never says which identity the digest carries "
+        "(amd64 image manifest vs index — or the stated single-platform fact post-AD-437)"
     )
     assert re.search(r"(?i)rebuild", flat), (
         "C02/D2: the tag-rebuild caution is unrecorded (the unified-vulkan-262 in-place "
