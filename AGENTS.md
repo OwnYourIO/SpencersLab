@@ -105,7 +105,9 @@ container images (`containers/`). **ArgoCD applies everything — never
   left with the pruned families), moved out of `gpu-ai`
   keyless (D-P47), so that host keeps a live referent and a pick there is
   `gpu-llama/<id>`. Both catalogs churn with this repo's llama-swap and
-  litellm work), permissions, skills paths and the default agent.
+  litellm work), permissions, skills paths and the default agent. The
+  Fast/Smart tiers are `gpu-ai/Fast` / `gpu-ai/Smart` (see pipeline-models);
+  the 77 `route:*` picks remain the role surface.
   Merged over the machine-global config (project entries win; non-conflicting
   global settings are preserved), so this repo sees the regular fleet too.
 - `~/.config/opencode/opencode.json` — machine-local global OpenCode config,

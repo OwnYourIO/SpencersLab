@@ -194,8 +194,8 @@ LANE_RENAME: dict[str, tuple[str, str, str]] = {
     "lane:swift-tp1-1m":         ("lane:swift-tp1-1m",         "swift-qwen4-35b-tp1",    "gpu-radiance-swift-tp1"),
     "lane:swift-tp2-1m":         ("lane:swift-tp2-1m",         "swift-qwen4-35b-tp2",    "gpu-radiance-swift-tp2"),
     "lane:swift-flash-tp2-524k": ("lane:swift-flash-tp2-524k", "swift-flash-tp2",        "gpu-radiance-swift-flash-tp2"),
-    "lane:glimmer-q4-tp2-1m":    ("lane:glimmer-q4-tp2-1m",    "muse-glimmer-30b-i4r",            "gpu-glimmer-q4-tp2-radiance"),
-    "lane:glimmer-q8-tp2-1m":    ("lane:glimmer-q8-tp2-1m",    "muse-glimmer-30b-i8",             "gpu-glimmer-q8-tp2-radiance"),
+    "lane:glimmer-q4-tp2-1m":    ("lane:glimmer-q4-tp2-1m",    "muse-glimmer-30b-i4r",            "gpu-radiance-glimmer-q4-tp2"),
+    "lane:glimmer-q8-tp2-1m":    ("lane:glimmer-q8-tp2-1m",    "muse-glimmer-30b-i8",             "gpu-radiance-glimmer-q8-tp2"),
 }
 LANE_NAMES = {old: new for old, (new, _engine, _host) in LANE_RENAME.items()}
 # [AD-437 C07: the shipped lane engines that carry NO catalog trio row by
@@ -261,8 +261,8 @@ ROUTE_LEGS_CF205_C13: dict[str, tuple[str, str, str, int]] = {
     # in the chart's values comment). Fast leg unchanged.]
     "flash-tp1": ("long-context", "swift-qwen4-35b-tp1",
                   "gpu-radiance-swift-tp1", 1048576),
-    "swift-tp2": ("q435", "qwen3.8-flash-next-tp2",
-                  "gpu-radiance-flash-tp2", 524288),
+    "glimmer-q8": ("q435", "muse-glimmer-30b-i8",
+                  "gpu-radiance-glimmer-q8-tp2", 1048576),
 }
 LEG_BY_HOST = {host: leg for leg, (_pack, _engine, host, _rung) in ROUTE_LEGS_CF205_C13.items()}
 LEG_BY_PACK = {pack: leg for leg, (pack, _engine, _host, _rung) in ROUTE_LEGS_CF205_C13.items()}
@@ -668,7 +668,9 @@ def lane_entries(cfg: dict) -> dict[str, dict]:
     out = {}
     for e in model_list(cfg):
         p = (e.get("litellm_params") or {})
-        if LANE_HOST_RE.match(str(p.get("api_base", ""))):
+        # The bare-id Experiment row now shares the glimmer-q8 host; it is not
+        # a lane deployment and carries no timeout bytes — lane rows only.
+        if is_lane_name(str(e.get("model_name", ""))) and LANE_HOST_RE.match(str(p.get("api_base", ""))):
             out[str(e.get("model_name"))] = e
     return out
 
@@ -896,6 +898,11 @@ LANE_RUNG_RULINGS: dict[str, int] = {
     # swift-flash carries no catalog trio row at all, so the overlay IS its rung
     # source (the AD-401 breakout pattern, C05's 524288 move).]
     "swift-flash-tp2": 524288,
+    # ROUND 6 follow-up (dated 2026-12-22): Smart rides the glimmer-q8 lane,
+    # which serves 1048576 — the declared rung is real, no catalog trio row
+    # exists for the glimmer engines, so the overlay is their rung source.
+    "muse-glimmer-30b-i4r": 1048576,
+    "muse-glimmer-30b-i8": 1048576,
 }
 
 

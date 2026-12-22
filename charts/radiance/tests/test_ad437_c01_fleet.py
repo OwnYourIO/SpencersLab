@@ -39,6 +39,8 @@ SURVIVING = [
     "radiance-swift-tp1",
     "radiance-swift-tp2",
     "radiance-swift-flash-tp2",
+    "radiance-glimmer-q4-tp2",
+    "radiance-glimmer-q8-tp2",
 ]
 # Q3 cascade targets (DECISIONS 2026-12-21 human Q3, the -tpN served-id law).
 SERVED_TARGETS = {

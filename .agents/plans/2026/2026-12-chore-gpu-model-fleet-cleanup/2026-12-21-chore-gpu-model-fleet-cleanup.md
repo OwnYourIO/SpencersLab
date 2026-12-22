@@ -210,3 +210,39 @@ Strict serial chain C19 → C20 → C21 → C22 (waves 11–14). The three dev c
 - **OQ1 (C20).** Consumer tier adoption: charts/gpt-researcher retargeted to `openai:Fast`/`openai:Smart` (best guess — its current envs name the PARKED flash-tp1/swift-tp2 lanes, i.e. dead backends; the tiers route to the working pair), while `services/dev/prod/values.yaml:708-712` and minuspod stay RENAMED-IN-PLACE (behavior-neutral). — impact: if the round wants full adoption everywhere, one small follow edits the dev block + minuspod→`Smart`; if it wants zero behavior change, C20's gpt-researcher leg reverts to renamed ids (both spellings resolve — nothing blocks).
 - **OQ2 (C19/C22).** Tier pickability: `Fast`/`Smart` are NOT added to the OpenChamber gpu-ai catalog (the c11 93-total era law stays; UI listing comes free with groups per scout §B4). — best guess: keep them out until the owner asks for catalog picks. — impact: if wanted, +2 rows ride a follow with the M8 era re-pin.
 - **OQ3 (C21).** Display-prose wording for the 12 trio rows (ruling (4) says reword, not how): best guess `"<id> (TP1 lane, R9700)"` — engine word dropped, topology words kept. — impact: cosmetic, catalog prose only.
+
+---
+
+## ROUND 7 waves (2026-12-22, owner answers on the same branch/PR)
+
+Two owner answers (DECISIONS :72, corrected 2026-12-22 at commit 604224be1): (1) **GLOBAL easy/hard flip** — the easy/hard assignment is uniformly backwards across all 11 roles: every `-hard` row → `*leg-smart-live`, every `-easy` row → `*leg-fast` (all 22, census stays 41/36; base + urgency rows untouched; no agent `model:` row, no loop-literal edit). (2) **DB-migration chunk RULED** — migrate `model_list` → `/model/new` (all 91 groups incl. Fast/Smart tier rows), verify, drop `model_list` rows, roll — unlocking live PATCH redirects of Fast/Smart; gated only on the throwaway-group probe of `/model/new` upsert semantics (R4's weakest claim); master-key custody stays owner-legged (no agent holds it; no MCP wrapper this round); post-migration operating model = scripted PATCH sets over the tier's route rows + tier group, payload generator's render snapshot is the re-seed source of truth. Config-edit-only stays until the migration chunk lands. Grounding: RESEARCH.md R4 §A/B/C (i4r is a compile-time opt-in gate, not a config gate — q4 already i8 on this branch, no chunk; tier redirects are config-owned rows refusing PATCH; coord mapping is launch-side) + EXPLORE ROUND-5 §B (tier mechanics) + chunks/C14.md + C19.md (anchor mechanics). Rounds 1–6 stay done history.
+
+**Grounding correction (plan, recorded in DECISIONS):** DECISIONS :72's first census math (41/36 → 40/37) assumed `route:coord` + variants on `*leg-fast`. At HEAD 4201f62d2 the base AND five variants (easy/interactive/urgent/low/high) already merge `*leg-smart-live` (round-3's Smart set carried them; the round-6 Smart→glimmer-q8 retarget re-anchored the same name) — only coord-hard is on `*leg-fast`. The corrected owner answer (604224be1) supersedes both readings: the assignment is uniformly backwards across all 11 roles, so C23 flips **all 22** easy/hard rows — census **stays 41/36** (equal-count swap), base + urgency rows untouched.
+
+## Round-7 chunks
+| id  | title | size | wave | depends_on | why the dependency |
+|-----|-------|------|------|------------|--------------------|
+| C23 | global easy/hard flip — every `-hard` row → Smart, every `-easy` row → Fast (all 22 rows; census stays 41/36, equal-count swap) + pipeline-models coord prose | S | 15 | [] | — (opens the chain on charts/litellm/values.yaml) |
+| C24 | model_list → DB migration via /model/new (owner-run) — all 91 groups, probe-gated, removal commit, checksum roll, live-PATCH proof | M | 16 | [C23] | same file: the removal commit must carry the final C23 anchor shape and the census the payload generator reads |
+
+## Round-7 wave order
+Strict serial chain C23 → C24 (waves 15–16). C24 is gated, not just ordered: the throwaway-group `/model/new` probe outcome + the `proxy_config_reload_interval_seconds` confirmation are execution prerequisites (the DB roster read is a best-effort verify artifact, NOT a gate — config-owned assumption accepted) — if the probe record is absent at launch, C24 returns NEEDS_INFO naming the probe (it does not write).
+
+## Round-7 commands
+- `export PATH=$HOME/.local/bin:$PATH`
+- C23: `helm lint charts/litellm` + `helm template charts/litellm` + anchor-resolved render diff vs HEAD (only the 22 easy/hard rows' backend bytes swap; effort/priority/rung bytes identical on all 77); greps: route rows merging `*leg-fast` = 41, `*leg-smart-live` = 36, all 11 `-hard` on Smart / all 11 `-easy` on Fast; `rulesync generate --check`
+- C24: generator output audit (exactly 91 unique payloads, params byte-equal to the render); removal-commit render (NO `model_list` key; alias map 4 keys + fallback 3 entries unchanged); `helm lint`/`helm template` pass
+- tests (test session, per-directory): `pytest charts/litellm/tests -q` (SNAPSHOT :53/:74-76 — all 11 easy/hard entries flip leg (equal-count swap); `test_c14_rendered_census_plain_shape` :228 stays 41/36 — verify, do not re-count; `test_c13_route_backend_census` :2432; `test_config_golden` model_list-absent era); `bash tests/pipeline-models/surface.sh` (M1 backend-read + coord-cell needles)
+- owner legs (never agent): the `/model/new` probe + migration calls + roll + PATCH proof + `route:coord` call; verify window = max(reload interval, 60s)
+
+## Round-7 risks / assumptions
+- The corrected owner answer (604224be1) supersedes both readings — the easy/hard assignment is uniformly backwards across all 11 roles; C23 flips all 22 rows (equal-count swap, census stays 41/36). The stale 40/37 and 46/31 readings are both void.
+- C24's supersede-vs-duplicate branch is unproven (R4's weakest claim, no live probe run) — the duplicate branch's one-boot both-present window is accepted by design (DB ∪ config keep-set evicts nothing); the removal commit is atomic per branch and the rollback is a restore of the `model_list` commit.
+- A tier redirect after migration is a scripted PATCH set over the tier's route rows + tier group — there is no "edit anchor" API (R4 §B5); config-edit-only stays the single-edit path until the migration lands.
+- The `proxy_config_reload_interval_seconds` default-30s assumption is unconfirmed (not set in any values file); C24's verify window records the confirmed number.
+- i4r on glimmer stays closed (R4 §A: compile-time opt-in in museglimmer.cpp:343; only glm5next/qwen4exp_fp8/qwen35_fp8 opt in; h256-only rotated kernels vs glimmer's h128) — the q4 lane is i8 KV (already on branch); any future i4r test assertion re-pins, no chunk in this round.
+
+## Round-7 open questions — CLOSED (batched round answered 2026-12-22; owner lines DECISIONS :72 corrected, commit 604224be1)
+- **OQ1** global flip — **GLOBAL easy/hard flip FIXED**: every `-hard` row → `*leg-smart-live`, every `-easy` row → `*leg-fast` (all 22, all 11 roles; census **stays 41/36**, equal-count swap; base + urgency rows untouched). Base-only and the 46/31 move-back readings are both void.
+- **OQ2** pre-migration DB content — **config-owned assumption accepted; roster read is NOT a gate** (best-effort verify artifact only).
+- **OQ3** post-migration operating model — **scripted-PATCH accepted**; all 91 groups migrate (incl. tier rows); payload generator's render snapshot is the re-seed source of truth.

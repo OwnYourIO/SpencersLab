@@ -38,8 +38,8 @@ TIER_INVENTORY = {
     "radiance-flash-tp2": "30720",
     "radiance-swift-tp1": "16384",
     "radiance-swift-tp2": "32768",
-    "glimmer-q4-tp2": "4096",
-    "glimmer-q8-tp2": "4096",
+    "radiance-glimmer-q4-tp2": "4096",
+    "radiance-glimmer-q8-tp2": "4096",
 }
 
 

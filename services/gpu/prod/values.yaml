@@ -295,11 +295,14 @@ charts:
   # proxy/ingress entry, no secrets, no custom-values leg — the trio law's
   # documented skip). Key drift here silently strands the litellm lane row's
   # api_base (gpu-glimmer-<key>), same law as every sibling above.
-  glimmer-q4-tp2:
+  # [AD-437 RQ6 (owner ruling 2026-12-22, DECISIONS :70): the keys re-spell
+  # to radiance-glimmer-q4-tp2 / radiance-glimmer-q8-tp2 — the standard
+  # fullname law then renders gpu-radiance-glimmer-* natively, no pin.]
+  radiance-glimmer-q4-tp2:
     namespace: default
     ServerSideApply: "false"
     chart: radiance
-  glimmer-q8-tp2:
+  radiance-glimmer-q8-tp2:
     namespace: default
     ServerSideApply: "false"
     chart: radiance
@@ -3862,13 +3865,16 @@ radiance-swift-flash-tp2:
 # R2 [R18]): holds replicas 0 in-tree until the q8 boot receipts — the dated
 # ramp-order comment is in-block; the pair-comparison purpose rides the
 # litellm Experiment row (muse-glimmer-30b-i8).]
-glimmer-q4-tp2:
+radiance-glimmer-q4-tp2:
   app-template:
     # AD-437 RQ9 (owner ruling 2026-12-22, DECISIONS :69): the C21b
     # fullnameOverride pin is deleted — release identities keep radiance,
     # so the unpinned fullname law renders this Service as
     # gpu-glimmer-q4-tp2-radiance and the litellm glimmer rows re-spell to
     # that host (hosts follow release identity, Q8-vs-RQ9 settled by RQ9).
+    # [AD-437 RQ6 (owner ruling 2026-12-22, DECISIONS :70): the key re-spells
+    # to radiance-glimmer-q4-tp2; the same fullname law now renders
+    # gpu-radiance-glimmer-q4-tp2 natively and the litellm rows follow.]
     # THE PACK — Danielkgr/Muse-Glimmer-1.5-30B-IQ4R-Radiance
     # Muse-Glimmer-1.5-30B-IQ4R.rad, 24,096,296,960 B = 22.44 GiB (RESEARCH
     # §2's 2026-12-21 read, re-grounded against the HF tree API the same day
@@ -3923,10 +3929,15 @@ glimmer-q4-tp2:
               # entry are one fact read three times (the D43 served-path law).
               - name: RADIANCE_MODEL_PATH
                 value: /models/radiance/Muse-Glimmer-1.5-30B-IQ4R.rad
-              # THE KV CLASS — i4r, the q4 member of the pair (the card's
-              # q4/q8 distinction IS this byte, not the weight quant).
+              # THE KV CLASS — i8 (ROUND 6 follow-up, live-boot refusal,
+              # dated 2026-12-22): radiance: --kv-cache-dtype i4r: this
+              # model's attention has no rotated int4 cache; i8 is the
+              # 8-bit cache every paged attention serves. The q4 pack's
+              # IQ4R weight quant and served id stay — only the KV dtype
+              # changes, so the q8 lane now serves with i8 too (both
+              # lanes i8 KV; the quant difference remains in the packs).
               - name: RADIANCE_KV_CACHE_DTYPE
-                value: "i4r"
+                value: "i8"
               # The served id is this lane's own (honest-id law; the
               # dtype-rides-the-served-id precedent — qwen3.8-27b-radiance-i4r)
               # per DECISIONS; the litellm lane row + the Experiment row route
@@ -4001,12 +4012,15 @@ glimmer-q4-tp2:
 # 2026-12-22): replicas 1 on merge — the pack's measured boot floor is
 # 2.10.0 [R11] and the fleet rides 2.12.0 [RQ6]. The litellm Experiment row
 # (muse-glimmer-30b-i8, C05) points at this lane's host.]
-glimmer-q8-tp2:
+radiance-glimmer-q8-tp2:
   app-template:
     # AD-437 RQ9 (owner ruling 2026-12-22, DECISIONS :69): the C21b
     # fullnameOverride pin is deleted — twin of the q4 rider above; the
     # unpinned fullname law renders gpu-glimmer-q8-tp2-radiance and every
     # litellm glimmer row (lane + Experiment) re-spells to that host.
+    # [AD-437 RQ6 (owner ruling 2026-12-22, DECISIONS :70): the key re-spells
+    # to radiance-glimmer-q8-tp2; the same fullname law now renders
+    # gpu-radiance-glimmer-q8-tp2 natively and the litellm rows follow.]
     # THE PACK — Danielkgr/Muse-Glimmer-1.5-30B-IQ8R-Radiance
     # Muse-Glimmer-1.5-30B-IQ8R.rad, 36,547,170,304 B = 34.04 GiB (RESEARCH
     # §2's 2026-12-21 read, re-grounded against the HF tree API the same day

@@ -100,9 +100,9 @@ model_list:
     supports_reasoning: true
   model_name: Fast
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     stream_timeout: 7200
     timeout: 7200
   model_info:
@@ -160,7 +160,7 @@ model_list:
     supports_reasoning: true
   model_name: lane:swift-flash-tp2-524k
 - litellm_params:
-    api_base: http://gpu-glimmer-q4-tp2-radiance.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q4-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     model: hosted_vllm/muse-glimmer-30b-i4r
     stream_timeout: 7200
@@ -170,7 +170,7 @@ model_list:
     supports_reasoning: true
   model_name: lane:glimmer-q4-tp2-1m
 - litellm_params:
-    api_base: http://gpu-glimmer-q8-tp2-radiance.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     model: hosted_vllm/muse-glimmer-30b-i8
     stream_timeout: 7200
@@ -212,11 +212,11 @@ model_list:
     supports_reasoning: true
   model_name: route:code
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -225,11 +225,11 @@ model_list:
     supports_reasoning: true
   model_name: route:coord-easy
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -251,9 +251,9 @@ model_list:
     supports_reasoning: true
   model_name: route:coord-hard
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -283,9 +283,9 @@ model_list:
     supports_reasoning: true
   model_name: route:dev-hard
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -294,9 +294,9 @@ model_list:
     supports_reasoning: true
   model_name: route:test-easy
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -316,9 +316,9 @@ model_list:
     supports_reasoning: true
   model_name: route:test-hard
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     stream_timeout: 7200
     timeout: 7200
   model_info:
@@ -347,9 +347,9 @@ model_list:
     supports_reasoning: true
   model_name: route:review-full-hard
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -358,9 +358,9 @@ model_list:
     supports_reasoning: true
   model_name: route:deploy-easy
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -380,9 +380,9 @@ model_list:
     supports_reasoning: true
   model_name: route:deploy-hard
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -391,9 +391,9 @@ model_list:
     supports_reasoning: true
   model_name: route:debug-easy
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -413,11 +413,11 @@ model_list:
     supports_reasoning: true
   model_name: route:debug-hard
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -426,11 +426,11 @@ model_list:
     supports_reasoning: true
   model_name: route:coord-interactive
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -439,11 +439,11 @@ model_list:
     supports_reasoning: true
   model_name: route:coord-urgent
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 0
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -500,11 +500,11 @@ model_list:
     supports_reasoning: true
   model_name: route:dev-low
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -513,11 +513,11 @@ model_list:
     supports_reasoning: true
   model_name: route:test-interactive
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -526,11 +526,11 @@ model_list:
     supports_reasoning: true
   model_name: route:test-urgent
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -539,11 +539,11 @@ model_list:
     supports_reasoning: true
   model_name: route:test-high
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 0
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -600,11 +600,11 @@ model_list:
     supports_reasoning: true
   model_name: route:review-full-low
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -613,11 +613,11 @@ model_list:
     supports_reasoning: true
   model_name: route:deploy-interactive
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -626,11 +626,11 @@ model_list:
     supports_reasoning: true
   model_name: route:deploy-urgent
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -639,11 +639,11 @@ model_list:
     supports_reasoning: true
   model_name: route:deploy-high
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 0
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -652,11 +652,11 @@ model_list:
     supports_reasoning: true
   model_name: route:deploy-low
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -665,11 +665,11 @@ model_list:
     supports_reasoning: true
   model_name: route:debug-interactive
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -678,11 +678,11 @@ model_list:
     supports_reasoning: true
   model_name: route:debug-urgent
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -691,11 +691,11 @@ model_list:
     supports_reasoning: true
   model_name: route:debug-high
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 0
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: xhigh
     stream_timeout: 7200
     timeout: 7200
@@ -704,11 +704,11 @@ model_list:
     supports_reasoning: true
   model_name: route:debug-low
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -780,9 +780,9 @@ model_list:
     supports_reasoning: true
   model_name: route:explore-hard
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -854,9 +854,9 @@ model_list:
     supports_reasoning: true
   model_name: route:research-hard
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -939,9 +939,9 @@ model_list:
     supports_reasoning: true
   model_name: route:plan-hard
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -1009,9 +1009,9 @@ model_list:
     supports_reasoning: true
   model_name: route:code-hard
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     reasoning_effort: high
     stream_timeout: 7200
     timeout: 7200
@@ -1020,9 +1020,9 @@ model_list:
     supports_reasoning: true
   model_name: route:code-easy
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     stream_timeout: 7200
     timeout: 7200
   model_info:
@@ -1030,11 +1030,11 @@ model_list:
     supports_reasoning: true
   model_name: route:review-chunk
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 0
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     stream_timeout: 7200
     timeout: 7200
   model_info:
@@ -1042,11 +1042,11 @@ model_list:
     supports_reasoning: true
   model_name: route:review-chunk-low
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     stream_timeout: 7200
     timeout: 7200
   model_info:
@@ -1054,11 +1054,11 @@ model_list:
     supports_reasoning: true
   model_name: route:review-chunk-high
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     stream_timeout: 7200
     timeout: 7200
   model_info:
@@ -1066,11 +1066,11 @@ model_list:
     supports_reasoning: true
   model_name: route:review-chunk-urgent
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     extra_body:
       priority: 2
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     stream_timeout: 7200
     timeout: 7200
   model_info:
@@ -1089,9 +1089,9 @@ model_list:
     supports_reasoning: true
   model_name: route:review-chunk-hard
 - litellm_params:
-    api_base: http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
-    model: hosted_vllm/qwen3.8-flash-next-tp2
+    model: hosted_vllm/muse-glimmer-30b-i8
     stream_timeout: 7200
     timeout: 7200
   model_info:
@@ -1124,7 +1124,7 @@ model_list:
     supports_reasoning: true
   model_name: vision
 - litellm_params:
-    api_base: http://gpu-glimmer-q8-tp2-radiance.default.svc.cluster.local:8000/v1
+    api_base: http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     model: hosted_vllm/muse-glimmer-30b-i8
   model_info:

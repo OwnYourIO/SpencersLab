@@ -158,7 +158,7 @@ def test_ac5_ac7_experiment_row_glimmer_q8_window_filled():
     """AC5/AC7: the Experiment row rides the glimmer-q8-tp2 leg with the
     Q1-filled window 1048576 — never a placeholder scalar."""
     exp = [n for n, r in rows_by_name().items()
-           if "glimmer-q8-tp2" in str(params(r).get("api_base", ""))]
+           if "radiance-glimmer-q8-tp2" in str(params(r).get("api_base", ""))]
     assert exp, "no Experiment row points at the glimmer-q8-tp2 leg"
     rung = (rows_by_name()[exp[0]].get("model_info") or {}).get("max_input_tokens")
     assert rung == 1048576, f"Experiment row window {rung} != 1048576 (Q1-filled)"

@@ -1,8 +1,25 @@
 {
   "feature": "2026/2026-12-chore-gpu-model-fleet-cleanup",
-  "plan_status": "complete",
-  "final_review_round5": { "verdict": "APPROVED", "session": "ses_d612558b7ffeVBERJadEznqyYI", "gate": "2 rounds (gate-1 CHANGES_REQUESTED: consumers AC1 + roster T5 tooth; closed by f635db3db)", "head": "f635db3db", "base": "308e86bf3" },
-  "round5": { "approved_at": "2026-12-22", "answers": "OQ1 tiers, OQ2 +2 catalog picks (93→95), OQ3 id+topology", "chain": "C19→C20→C21 serial (shared litellm file), C22 freeze" },
+  "plan_status": "approved",
+  "final_review_round6": {
+    "verdict": "APPROVED",
+    "session": "ses_d60f627b5ffeIPEeDl6F9nsj3I",
+    "gate": "2 rounds (gate-1 CHANGES_REQUESTED: 3 stale doc sites re Smart backend; closed by f69e89082 docs fix)",
+    "head": "f69e89082",
+    "base": "fdcc390dd"
+  },
+  "final_review_round5": {
+    "verdict": "APPROVED",
+    "session": "ses_d612558b7ffeVBERJadEznqyYI",
+    "gate": "2 rounds (gate-1 CHANGES_REQUESTED: consumers AC1 + roster T5 tooth; closed by f635db3db)",
+    "head": "f635db3db",
+    "base": "308e86bf3"
+  },
+  "round5": {
+    "approved_at": "2026-12-22",
+    "answers": "OQ1 tiers, OQ2 +2 catalog picks (93\u219295), OQ3 id+topology",
+    "chain": "C19\u2192C20\u2192C21 serial (shared litellm file), C22 freeze"
+  },
   "final_review_round3": {
     "verdict": "APPROVED",
     "session": "ses_d62e9c9a8ffepbaFIBkljPy7Iz",
@@ -86,9 +103,30 @@
         "OQ3 trio prose wording"
       ],
       "plan_replanned_at": "2026-12-22T08:00:12-07:00"
+    },
+    "round7": {
+      "opened": "2026-12-22, owner answers DECISIONS :72 (coord base-only Smart; DB-migration ruled)",
+      "rulings": [
+        "(1) Coord -> Smart base-only; six variants *leg-fast; census corrected 41/36 -> 46/31 (grounding: base+5 variants already on *leg-smart-live at HEAD)",
+        "(2) DB-migration chunk ruled: all 91 groups via /model/new, verify, drop model_list, roll; probe-gated; master-key owner-legged; no MCP wrapper"
+      ],
+      "grounding": "RESEARCH R4 \u00a7A/B/C + EXPLORE ROUND-5 \u00a7B + chunks/C14.md + C19.md",
+      "chunks": {
+        "C23": "global easy/hard flip (final shape, census 41/36)",
+        "C24": "model_list -> DB migration (probe-gated, owner-run)"
+      },
+      "open_questions": [],
+      "plan_replanned_at": "2026-12-22T12:46:26-07:00",
+      "answers": {
+        "OQ1": "GLOBAL flip \u2014 all 22 easy/hard rows swap (census stays 41/36)",
+        "OQ2": "config-owned assumption accepted; roster read NOT a gate",
+        "OQ3": "scripted-PATCH operating model accepted; all 91 groups incl. tiers"
+      },
+      "plan_status": "approved",
+      "folded_at": "2026-12-22T13:10:08-07:00"
     }
   },
-  "updated_at": "2026-12-22T08:00:12-07:00",
+  "updated_at": "2026-12-22T13:10:08-07:00",
   "final_review": {
     "verdict": "APPROVED",
     "rounds": 2,
@@ -97,7 +135,7 @@
   },
   "coord_session": "ses_d664213fcffezeKvPPAnuk3Llr",
   "test_session": "ses_d662fe569ffe5IU4YSmU8qQwTg",
-  "current_wave": 11,
+  "current_wave": 15,
   "closeout": {
     "card": "Review (moved 2026-12-21, summary comment gfzDdDErxJAb6bnnR)",
     "release": "done (registration retired)",
@@ -842,16 +880,26 @@
       "last_verdict": "APPROVED",
       "dev_session": "ses_d61b580d8ffeq48cahqV8HL65C",
       "review_session": "ses_d61a74e36ffe3lE6uOW0cia7b2",
-      "commits": ["889f0be55fab2e16c643808cd54aeff8f351ead0"],
+      "commits": [
+        "889f0be55fab2e16c643808cd54aeff8f351ead0"
+      ],
       "handoffs": [
         {
           "status": "DONE",
           "chunk": "C19",
-          "files_changed": ["charts/litellm/values.yaml"],
-          "commands_run": ["render proof: +2 groups (Fast/Smart) exactly, 77 route refs byte-identical (41F/36S), alias 4/fallback 3 byte-equal, vision gains timeout/stream_timeout only", "AC2 greps: 78 merges = 77 route + vision fold (DECISIONS :98), anchor defs 1/1/1 on tier rows", "helm lint/template pass", "pytest 7F = 4 era + 3 C22 arms (parent-run classification)", "aislop clean"],
+          "files_changed": [
+            "charts/litellm/values.yaml"
+          ],
+          "commands_run": [
+            "render proof: +2 groups (Fast/Smart) exactly, 77 route refs byte-identical (41F/36S), alias 4/fallback 3 byte-equal, vision gains timeout/stream_timeout only",
+            "AC2 greps: 78 merges = 77 route + vision fold (DECISIONS :98), anchor defs 1/1/1 on tier rows",
+            "helm lint/template pass",
+            "pytest 7F = 4 era + 3 C22 arms (parent-run classification)",
+            "aislop clean"
+          ],
           "deviations": "none (review confirmed honest 78-vs-77 arithmetic)",
           "friction": "none new; review worktrees removed cleanly",
-          "open_questions": "C22 legs: golden re-capture; d42a 89→91 census + LANE_ROW_COUNT/want_rows; ac5 vision-leg tier-class exclusion"
+          "open_questions": "C22 legs: golden re-capture; d42a 89\u219291 census + LANE_ROW_COUNT/want_rows; ac5 vision-leg tier-class exclusion"
         }
       ],
       "shape": "tier-as-group Fast/Smart, anchors relocate onto tier rows (names kept), vision folds onto *leg-fast + gains rung; zero id moves; Heavy deferred with dated note"
@@ -867,16 +915,31 @@
       "last_verdict": "APPROVED",
       "dev_session": "ses_d61a74e33ffeJaQHPtTgEpUfo6",
       "review_session": "ses_d618cac48ffeNKk3CvNpgP8hvv",
-      "commits": ["153f9a55a"],
+      "commits": [
+        "153f9a55a"
+      ],
       "handoffs": [
         {
           "status": "DONE",
           "chunk": "C20",
-          "files_changed": ["services/gpu/prod/values.yaml", "charts/litellm/values.yaml", ".opencode/opencode.jsonc", "charts/minuspod/values.yaml", "services/dev/prod/values.yaml", "charts/gpt-researcher/values.yaml"],
-          "commands_run": ["5 env VALUES + 7 model strings + 4 trio keys re-spelled (targets byte-unchanged)", "catalog 93→95 (+Fast/+Smart picks, OQ3 prose), floor row untouched", "renders zero hosted_vllm/*radiance", "HIST zero-deleted machine-proved", "aislop 100/0"],
+          "files_changed": [
+            "services/gpu/prod/values.yaml",
+            "charts/litellm/values.yaml",
+            ".opencode/opencode.jsonc",
+            "charts/minuspod/values.yaml",
+            "services/dev/prod/values.yaml",
+            "charts/gpt-researcher/values.yaml"
+          ],
+          "commands_run": [
+            "5 env VALUES + 7 model strings + 4 trio keys re-spelled (targets byte-unchanged)",
+            "catalog 93\u219295 (+Fast/+Smart picks, OQ3 prose), floor row untouched",
+            "renders zero hosted_vllm/*radiance",
+            "HIST zero-deleted machine-proved",
+            "aislop 100/0"
+          ],
           "deviations": "C22:8 tier-catalog wording stale vs OQ2 (reconciled, DECISIONS)",
           "friction": "scout line drift re-located by content",
-          "open_questions": "C22 carries: 13+25 litellm/radiance needles, llama-swap catalog_contract + c15 93→95 arm, surface.sh c3 trio side, gpt-researcher tier-roster needle"
+          "open_questions": "C22 carries: 13+25 litellm/radiance needles, llama-swap catalog_contract + c15 93\u219295 arm, surface.sh c3 trio side, gpt-researcher tier-roster needle"
         }
       ],
       "shape": "5 env VALUES + litellm model strings + 4 trio alias KEYS (targets stay lanes, answer 5) + 12 catalog trio rows + prose (answer 4) + 3 consumer sites; owner-floor row EXCLUDED (C21); gpt-researcher tier-retarget = OQ1"
@@ -892,13 +955,29 @@
       "last_verdict": "APPROVED (release-name cascade as-committed; RQ9 later supersedes it by owner ruling)",
       "dev_session": "ses_d618cac44ffeGUmya00N7GI0XP",
       "review_session": "ses_d615abc40ffe7kPTdQd42SddUx",
-      "commits": ["252673da1", "947b2f5e6"],
+      "commits": [
+        "252673da1",
+        "947b2f5e6"
+      ],
       "handoffs": [
         {
           "status": "DONE",
           "chunk": "C21",
-          "files_changed": ["services/gpu/prod/values.yaml", "charts/litellm/values.yaml", ".opencode/opencode.jsonc", ".rulesync/skills/pipeline-models/SKILL.md (+twin)", ".agents/notes/radiance-multi-instance-roster.md"],
-          "commands_run": ["5 pins render-proven (no-pin counterfactuals gpu-*-radiance)", "render census gpu-radiance-=0, hosts==appset derivation", "floor row re-pinned whole, jsonc 95+4=99", "SKILL 9 live cells, frozen literal 10/10 byte-exact", "pytest litellm 22F (3 new + 2 self-healed), radiance 149F+3E roster-keyed C22 class", "aislop 0/0"],
+          "files_changed": [
+            "services/gpu/prod/values.yaml",
+            "charts/litellm/values.yaml",
+            ".opencode/opencode.jsonc",
+            ".rulesync/skills/pipeline-models/SKILL.md (+twin)",
+            ".agents/notes/radiance-multi-instance-roster.md"
+          ],
+          "commands_run": [
+            "5 pins render-proven (no-pin counterfactuals gpu-*-radiance)",
+            "render census gpu-radiance-=0, hosts==appset derivation",
+            "floor row re-pinned whole, jsonc 95+4=99",
+            "SKILL 9 live cells, frozen literal 10/10 byte-exact",
+            "pytest litellm 22F (3 new + 2 self-healed), radiance 149F+3E roster-keyed C22 class",
+            "aislop 0/0"
+          ],
           "deviations": "pins required by app-template fullname law (deviation 1, machine-proved)",
           "friction": "C21b concurrent in same worktree; path-scoped adds",
           "open_questions": "RQ9 reverses the release-identity half (dev leg running); glimmer pins fold in C21b; frozen report restated triply stale"
@@ -918,29 +997,79 @@
       "review_rounds": 2,
       "last_verdict": "converged; round-5 gate-2 re-book pending",
       "dev_session": "ses_d662fe569ffe5IU4YSmU8qQwTg",
-      "commits": ["53a339a57", "fc80b35ca0ab28b25c00036ce1737b3eab8a6ca3", "11d0a212b798c5ab3a03327474a42a3617ac99a3", "f635db3db65228818846c664f6b2cc1fc490e84d"],
+      "commits": [
+        "53a339a57",
+        "fc80b35ca0ab28b25c00036ce1737b3eab8a6ca3",
+        "11d0a212b798c5ab3a03327474a42a3617ac99a3",
+        "f635db3db65228818846c664f6b2cc1fc490e84d"
+      ],
       "handoffs": [
         {
           "status": "DONE",
           "chunk": "C22",
-          "files_changed": ["23 test files: charts/litellm/tests (testlib, golden, ad401, c05, c09, c11, c14, alias_surface, config_golden, fallback_chain), charts/radiance/tests (testlib, c01, c06, c08, c15, catalog_family, rope_channel), charts/llama-swap/tests/test_catalog_contract.py, charts/gpt-researcher/tests/test_render.py, tests/{cf178-hop, litellm-catalog, notes/radiance-roster, pipeline-models}/surface.sh, tests/services/ai-router-trio.sh, test_results.json"],
-          "commands_run": ["litellm 3F/107P declared-only (nemochonk dropped)", "radiance 7F/287P era-only", "llama-swap 2F/406P", "gpt-researcher pass 13 (was skipped)", "cf178-hop + litellm-catalog + pipeline-models + rework-map + cf178-model-routes + ai-router-trio PASS", "golden re-captured via CAPTURE recipe", "aislop 0/0", "commit 53a339a57"],
-          "deviations": "radiance lands at 7F (c15 census 10→6 + c08 swift-flash arm re-pinned to wimmmm sha); second glimmer session (duplicate launch) stopped by owner at coord's request — its uncommitted radiance-roster t5 partial discarded; first glimmer run is the booked C22",
-          "friction": "duplicate-session race (worktree reset mid-run, recovered via stash pop intact); session-record model read 401 — not guessed (launch names openrouter/meta/muse-glimmer-1.5)",
+          "files_changed": [
+            "23 test files: charts/litellm/tests (testlib, golden, ad401, c05, c09, c11, c14, alias_surface, config_golden, fallback_chain), charts/radiance/tests (testlib, c01, c06, c08, c15, catalog_family, rope_channel), charts/llama-swap/tests/test_catalog_contract.py, charts/gpt-researcher/tests/test_render.py, tests/{cf178-hop, litellm-catalog, notes/radiance-roster, pipeline-models}/surface.sh, tests/services/ai-router-trio.sh, test_results.json"
+          ],
+          "commands_run": [
+            "litellm 3F/107P declared-only (nemochonk dropped)",
+            "radiance 7F/287P era-only",
+            "llama-swap 2F/406P",
+            "gpt-researcher pass 13 (was skipped)",
+            "cf178-hop + litellm-catalog + pipeline-models + rework-map + cf178-model-routes + ai-router-trio PASS",
+            "golden re-captured via CAPTURE recipe",
+            "aislop 0/0",
+            "commit 53a339a57"
+          ],
+          "deviations": "radiance lands at 7F (c15 census 10\u21926 + c08 swift-flash arm re-pinned to wimmmm sha); second glimmer session (duplicate launch) stopped by owner at coord's request \u2014 its uncommitted radiance-roster t5 partial discarded; first glimmer run is the booked C22",
+          "friction": "duplicate-session race (worktree reset mid-run, recovered via stash pop intact); session-record model read 401 \u2014 not guessed (launch names openrouter/meta/muse-glimmer-1.5)",
           "open_questions": "none (residual reds are declared era/baseline; t5 note reported)"
         },
         {
           "status": "DONE",
           "chunk": "round-5 repair (gate-1 blockers)",
-          "files_changed": ["tests/services/ad-437-consumers.sh", "tests/notes/radiance-roster.sh"],
-          "commands_run": ["ad-437-consumers.sh pass 5 ok (AC1 radiance-free ids + minuspod seed)", "radiance-roster.sh pass T1-T5 (tooth re-pointed to surviving lane; live claim-math re-pinned TP1x2/TP2x3)", "pytest radiance 7F/287P, litellm 3F/107P unchanged", "commit f635db3db"],
+          "files_changed": [
+            "tests/services/ad-437-consumers.sh",
+            "tests/notes/radiance-roster.sh"
+          ],
+          "commands_run": [
+            "ad-437-consumers.sh pass 5 ok (AC1 radiance-free ids + minuspod seed)",
+            "radiance-roster.sh pass T1-T5 (tooth re-pointed to surviving lane; live claim-math re-pinned TP1x2/TP2x3)",
+            "pytest radiance 7F/287P, litellm 3F/107P unchanged",
+            "commit f635db3db"
+          ],
           "deviations": "none",
-          "friction": "session-record API 401 — model not read, not guessed",
-          "open_questions": "none — gate-2 re-book running"
+          "friction": "session-record API 401 \u2014 model not read, not guessed",
+          "open_questions": "none \u2014 gate-2 re-book running"
         }
       ],
       "owner": "test session (sole writer of charts/**/tests/** + tests/**)",
       "scope": "round-5 era freeze per scout \u00a7C classes: golden x2, radiance_testlib live consts + receipt bars, c01/c05/c09/c11/c14 + bare-old-id sweeps w/ HIST-comment exemption, cf178-hop H1 (retirement-record legs FROZEN), M-arms incl :392 substring re-pin, tier/+2-group arms, gpt-researcher render; HIST plants byte-frozen must pass unchanged"
+    },
+    "C23": {
+      "status": "pending",
+      "wave": 15,
+      "depends_on": [],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": [],
+      "scope": "GLOBAL easy/hard flip (DECISIONS :72 corrected 604224be1): all 11 -hard rows -> *leg-smart-live, all 11 -easy rows -> *leg-fast (22 rows, census stays 41/36, equal-count swap); base + urgency untouched; SKILL.md coord prose (Agent-types :150, Model: coord :281) updated Smart for base + hard rows; base-only/46-31 readings void"
+    },
+    "C24": {
+      "status": "pending",
+      "wave": 16,
+      "depends_on": [
+        "C23"
+      ],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": [],
+      "scope": "model_list -> DB via /model/new, ALL 91 groups keyed by model_name (tiers as ordinary rows); probe-gated supersede/duplicate branches; removal commit + checksum roll; owner-run calls only (master-key custody, no MCP wrapper); roster read is best-effort verify artifact, NOT a gate (config-owned assumption accepted, DECISIONS :72 corrected)",
+      "gates": [
+        "throwaway-group /model/new probe outcome recorded",
+        "proxy_config_reload_interval_seconds confirmed (default 30s assumed, not set in values)"
+      ]
     }
   },
   "blocked": [],

@@ -40,7 +40,7 @@ TRIO_ALIAS_KEYS = {
     "swift-qwen4-35b-tp2": "lane:swift-tp2-1m",
 }
 FAST_LANE = "lane:swift-tp1-1m"
-SMART_LANE = "lane:flash-tp2-524k"  # RQ3: the owner-designated WORKING lane
+SMART_LANE = "lane:glimmer-q8-tp2-1m"  # ROUND 6 follow-up: Smart rides the glimmer-q8 lane
 RUNG = 1048576  # C09 ruling stands — every impl group keeps *mi-fast-1m
 
 # suffix -> (leg, effort, priority); effort/priority None = the byte is ABSENT

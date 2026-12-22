@@ -1852,12 +1852,12 @@ GLIMMER_CLAIM_COUNT = "2"
 GLIMMER_REPLICAS = 0
 GLIMMER_WINDOW = 1048576
 GLIMMER_LANES = {
-    "glimmer-q4-tp2": {
+    "radiance-glimmer-q4-tp2": {
         "served_id": "muse-glimmer-30b-i4r",
         "kv_dtype": "i4r",
         "pack_repo": "Danielkgr/Muse-Glimmer-1.5-30B-IQ4R-Radiance",
     },
-    "glimmer-q8-tp2": {
+    "radiance-glimmer-q8-tp2": {
         "served_id": "muse-glimmer-30b-i8",
         "kv_dtype": "i8",
         "pack_repo": "Danielkgr/Muse-Glimmer-1.5-30B-IQ8R-Radiance",

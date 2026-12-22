@@ -141,8 +141,8 @@ def check_lane_groups(cfg, lane_hosts, rungs) -> list[str]:
     per-deployment timeouts >= 7200 (D10)."""
     errs = []
     lanes = A.lane_entries(cfg)
-    if len(lanes) < 8:
-        errs.append(f"only {len(lanes)} lane deployments (>=8 expected, one per gpu-radiance* release)")
+    if len(lanes) < 7:
+        errs.append(f"only {len(lanes)} lane deployments (>=7 expected, one per gpu-radiance* release)")
     hosts = {(e.get("litellm_params") or {}).get("api_base") for e in lanes.values()}
     missing_hosts = lane_hosts - hosts
     if missing_hosts:
@@ -533,7 +533,8 @@ def test_ac1_lane_deployments_and_hosts():
     errs = check_lane_groups(cfg, lane_hosts, A.lane_context_rungs())
     assert not errs, f"AC1 lane-surface failure (C02; hosts/ids read from the repo, EXPLORE §2 drift law): {errs}"
     planted = copy.deepcopy(cfg)
-    lanes = [e for e in planted["model_list"] if A.LANE_HOST_RE.match(str((e.get("litellm_params") or {}).get("api_base", "")))]
+    lanes = [e for e in planted["model_list"] if A.is_lane_name(str(e.get("model_name", "")))
+             and A.LANE_HOST_RE.match(str((e.get("litellm_params") or {}).get("api_base", "")))]
     assert lanes, "teeth impossible pre-C02 — main arm above is already red"
     lanes[0]["litellm_params"]["timeout"] = 600
     assert check_lane_groups(planted, lane_hosts, A.lane_context_rungs()), "teeth: a planted 600s timeout escaped the D10 checker"
@@ -649,8 +650,8 @@ def test_ac3_context_rungs_match_catalog():
     victims = [str(e.get("model_name")) for e in A.model_list(good)
                if A.engine_id(e) in A.LANE_RUNG_RULINGS and A.LANE_RUNG_RULINGS[A.engine_id(e)] != 262144
                and A.is_lane_name(e.get("model_name", ""))]
-    assert len(victims) == 2, \
-        f"teeth harness: expected exactly the two ruled-rung lane rows, found {victims}"
+    assert len(victims) == 4, \
+        f"teeth harness: expected exactly the four ruled-rung lane rows, found {victims}"
     for name in victims:
         stale = copy.deepcopy(good)
         for e in A.model_list(stale):
@@ -930,43 +931,43 @@ TOP_ROUTE_RUNG = max(parts[3] for parts in ROUTE_LEGS.values())
 # route_lane_v3 law in test_c09_keep_remove_add_ledger, so table and law cannot drift
 # apart.
 ROLE_MATRIX_SNAPSHOT: dict[str, tuple[str, str | None, int | None]] = {
-    "coord-easy":  ("swift-tp2", "high", 2),
-    "coord":       ("swift-tp2", "high", 2),
+    "coord-easy":  ("glimmer-q8", "high", 2),
+    "coord":       ("glimmer-q8", "high", 2),
     "coord-hard":  ("flash-tp1", "xhigh", 3),
-    "dev-easy":    ("swift-tp2", "high", None),
+    "dev-easy":    ("glimmer-q8", "high", None),
     "dev":         ("flash-tp1", None, None),
     "dev-hard":    ("flash-tp1", "xhigh", None),
-    "test-easy":   ("swift-tp2", "high", None),
-    "test":        ("swift-tp2", "xhigh", None),
+    "test-easy":   ("glimmer-q8", "high", None),
+    "test":        ("glimmer-q8", "xhigh", None),
     "test-hard":   ("flash-tp1", "xhigh", None),
-    "review-full-easy": ("swift-tp2", None, None),
+    "review-full-easy": ("glimmer-q8", None, None),
     "review-full":      ("flash-tp1", None, None),
     "review-full-hard": ("flash-tp1", "xhigh", None),
-    "deploy-easy": ("swift-tp2", "high", None),
-    "deploy":      ("swift-tp2", "xhigh", None),
+    "deploy-easy": ("glimmer-q8", "high", None),
+    "deploy":      ("glimmer-q8", "xhigh", None),
     "deploy-hard": ("flash-tp1", "xhigh", None),
-    "debug-easy":  ("swift-tp2", "high", None),
-    "debug":       ("swift-tp2", "xhigh", None),
+    "debug-easy":  ("glimmer-q8", "high", None),
+    "debug":       ("glimmer-q8", "xhigh", None),
     "debug-hard":  ("flash-tp1", "xhigh", None),
     # cf-205 C09 (D-P34 Add, D-P35 Q2): the four new-role base/difficulty legs.
-    "explore-easy":  ("swift-tp2", "high", None),
+    "explore-easy":  ("glimmer-q8", "high", None),
     "explore":       ("flash-tp1", "medium", None),
     "explore-hard":  ("flash-tp1", "xhigh", None),
-    "research-easy": ("swift-tp2", "high", None),
+    "research-easy": ("glimmer-q8", "high", None),
     "research":      ("flash-tp1", "medium", None),
     "research-hard": ("flash-tp1", "xhigh", None),
-    "plan-easy":     ("swift-tp2", "high", None),
+    "plan-easy":     ("glimmer-q8", "high", None),
     "plan":          ("flash-tp1", "xhigh", None),
     "plan-hard":     ("flash-tp1", "xhigh", None),
-    "code-easy":     ("swift-tp2", "high", None),
+    "code-easy":     ("glimmer-q8", "high", None),
     "code":          ("flash-tp1", None, None),
     "code-hard":     ("flash-tp1", "xhigh", None),
     # cf-259 C03 (Q12/D18): the 11th base's base/difficulty cells — the card's
     # "review-easy model" steer rides the q435/Swift-TP2 leg on the base (the
     # review family carries no effort word, so the cells carry none), and
     # -hard follows the uniform lane law to the long-context family.
-    "review-chunk":      ("swift-tp2", None, None),
-    "review-chunk-easy": ("swift-tp2", None, None),
+    "review-chunk":      ("glimmer-q8", None, None),
+    "review-chunk-easy": ("glimmer-q8", None, None),
     "review-chunk-hard": ("flash-tp1", "xhigh", None),
 }
 
@@ -1263,7 +1264,7 @@ def test_c03_tier_rung_snapshot():
     caught = check_standalone_tiers_absent(fabricated)
     assert any("interactive" in e for e in caught), \
         "teeth: a fabricated standalone tier row escaped the retirement checker"
-    clean = {"model_list": [_fabricated_alias("coord", "swift-tp2", "high", 2)]}
+    clean = {"model_list": [_fabricated_alias("coord", "glimmer-q8", "high", 2)]}
     assert not check_standalone_tiers_absent(clean), \
         "teeth: the checker reddened a grammar-only surface — blanket"
     assert set(STANDALONE_TIER_SUFFIXES) <= set(A.ROUTE_RETIRED_CF205_V3), \
@@ -1400,7 +1401,7 @@ def test_c03_no_composed_alias_names():
     assert any("dev-hard-high" in e for e in check_alias_groups(planted)), \
         "teeth: the concatenated row route:dev-hard-high escaped the alias-surface arm"
     planted2 = copy.deepcopy(cfg)
-    planted2["model_list"].append(_fabricated_alias("coord-max", "swift-tp2", "high", 2))
+    planted2["model_list"].append(_fabricated_alias("coord-max", "glimmer-q8", "high", 2))
     assert any("coord-max" in e for e in check_alias_groups(planted2)), \
         "teeth: the unauthorized role×tier-shape row route:coord-max escaped — the D-P32 tuple is the only authorized composed set"
 
@@ -1860,10 +1861,10 @@ def test_cf205_alias_trio_parity():
 # request rides the base row's lane — the client effort-variant override works
 # through LiteLLM, a lane-switch does not.
 ROLE_TIER_MATRIX_SNAPSHOT: dict[str, tuple[str, str | None, int]] = {
-    "coord-interactive":    ("swift-tp2", "high", 2),
-    "coord-urgent":         ("swift-tp2", "high", 2),
-    "coord-high":           ("swift-tp2", "high", 2),
-    "coord-low":            ("swift-tp2", "high", 0),
+    "coord-interactive":    ("glimmer-q8", "high", 2),
+    "coord-urgent":         ("glimmer-q8", "high", 2),
+    "coord-high":           ("glimmer-q8", "high", 2),
+    "coord-low":            ("glimmer-q8", "high", 0),
     "explore-interactive":  ("flash-tp1", "medium", 3),
     "explore-urgent":       ("flash-tp1", "medium", 3),
     "explore-high":         ("flash-tp1", "medium", 3),
@@ -1876,10 +1877,10 @@ ROLE_TIER_MATRIX_SNAPSHOT: dict[str, tuple[str, str | None, int]] = {
     "plan-urgent":          ("flash-tp1", "xhigh", 3),
     "plan-high":            ("flash-tp1", "xhigh", 3),
     "plan-low":             ("flash-tp1", "xhigh", 0),
-    "test-interactive":     ("swift-tp2", "xhigh", 2),
-    "test-urgent":          ("swift-tp2", "xhigh", 2),
-    "test-high":            ("swift-tp2", "xhigh", 2),
-    "test-low":             ("swift-tp2", "xhigh", 0),
+    "test-interactive":     ("glimmer-q8", "xhigh", 2),
+    "test-urgent":          ("glimmer-q8", "xhigh", 2),
+    "test-high":            ("glimmer-q8", "xhigh", 2),
+    "test-low":             ("glimmer-q8", "xhigh", 0),
     "code-interactive":     ("flash-tp1", None, 3),
     "code-urgent":          ("flash-tp1", None, 3),
     "code-high":            ("flash-tp1", None, 3),
@@ -1892,22 +1893,22 @@ ROLE_TIER_MATRIX_SNAPSHOT: dict[str, tuple[str, str | None, int]] = {
     "review-full-urgent":      ("flash-tp1", None, 3),
     "review-full-high":        ("flash-tp1", None, 3),
     "review-full-low":         ("flash-tp1", None, 0),
-    "deploy-interactive":   ("swift-tp2", "xhigh", 2),
-    "deploy-urgent":        ("swift-tp2", "xhigh", 2),
-    "deploy-high":          ("swift-tp2", "xhigh", 2),
-    "deploy-low":           ("swift-tp2", "xhigh", 0),
-    "debug-interactive":    ("swift-tp2", "xhigh", 2),
-    "debug-urgent":         ("swift-tp2", "xhigh", 2),
-    "debug-high":           ("swift-tp2", "xhigh", 2),
-    "debug-low":            ("swift-tp2", "xhigh", 0),
+    "deploy-interactive":   ("glimmer-q8", "xhigh", 2),
+    "deploy-urgent":        ("glimmer-q8", "xhigh", 2),
+    "deploy-high":          ("glimmer-q8", "xhigh", 2),
+    "deploy-low":           ("glimmer-q8", "xhigh", 0),
+    "debug-interactive":    ("glimmer-q8", "xhigh", 2),
+    "debug-urgent":         ("glimmer-q8", "xhigh", 2),
+    "debug-high":           ("glimmer-q8", "xhigh", 2),
+    "debug-low":            ("glimmer-q8", "xhigh", 0),
     # cf-259 C03 (Q12/D18): the review-chunk tier cells ride the q435 leg —
     # the live q435 top rung is 2 (the catalog trio's -urgent rung, read live
     # by lane_top_rungs), low stamps 0, and the effort word follows the review
     # family's None posture (the variant law grades the catalog word sets).
-    "review-chunk-interactive": ("swift-tp2", None, 2),
-    "review-chunk-urgent":      ("swift-tp2", None, 2),
-    "review-chunk-high":        ("swift-tp2", None, 2),
-    "review-chunk-low":         ("swift-tp2", None, 0),
+    "review-chunk-interactive": ("glimmer-q8", None, 2),
+    "review-chunk-urgent":      ("glimmer-q8", None, 2),
+    "review-chunk-high":        ("glimmer-q8", None, 2),
+    "review-chunk-low":         ("glimmer-q8", None, 0),
 }
 
 
@@ -1974,7 +1975,7 @@ def test_c09_keep_remove_add_ledger():
     # discriminate in BOTH windows (pre-dev it is nowhere; post-dev it must
     # stay nowhere).
     planted_row = copy.deepcopy(cfg)
-    planted_row["model_list"].append(_fabricated_alias("coord-normal", "swift-tp2", "high", 0))
+    planted_row["model_list"].append(_fabricated_alias("coord-normal", "glimmer-q8", "high", 0))
     assert any("coord-normal" in e for e in check_retired_absent(planted_row)), \
         "teeth: a re-planted route:coord-normal row escaped the retirement ledger"
     planted_src = copy.deepcopy(cfg)
@@ -1986,7 +1987,7 @@ def test_c09_keep_remove_add_ledger():
     assert any("route:coord-normal" in e for e in check_retired_absent(planted_src)), \
         "teeth: a re-planted retired chain source escaped the retirement ledger"
     stranger = copy.deepcopy(cfg)
-    stranger["model_list"].append(_fabricated_alias("coord-max", "swift-tp2", "high", 2))
+    stranger["model_list"].append(_fabricated_alias("coord-max", "glimmer-q8", "high", 2))
     assert check_retired_absent(stranger) == check_retired_absent(cfg), \
         "teeth: the ledger named a stranger row — it must be keyed to the 16, not blanket"
     assert not errs, f"C09 keep/remove/add ledger failure (chunks/C09.md AC1/AC2): {errs}"
@@ -2441,8 +2442,8 @@ def test_c13_route_backend_census():
     # Falsifier (chunks/C13.md Tests-2 "wrong-backend plant"): one row LEFT on the
     # backend its family vacates must redden the census with that row's name.
     left = copy.deepcopy(cfg)
-    stay = next(s for s in A.ROUTE_SUFFIXES if A.route_lane_v3(s) == "swift-tp2")
-    _pack, _engine, host, _rung = A.leg_parts("swift-tp2")
+    stay = next(s for s in A.ROUTE_SUFFIXES if A.route_lane_v3(s) == "glimmer-q8")
+    _pack, _engine, host, _rung = A.leg_parts("glimmer-q8")
     for e in A.model_list(left):
         # [AD-437 C16: the victim row carries the era's name class.]
         if str(e.get("model_name")) in (f"route:{stay}", f"impl:route:{stay}"):

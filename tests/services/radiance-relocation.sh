@@ -428,7 +428,7 @@ p8_check() {  # $1 gpu values, $2 gpu-ai values -> 0 when the relocation shape h
   # [2026-12-12 cf-255, dated: the tenth + eleventh join — radiance-swift +
   # radiance-swift-tp2 sort right after radiance-q435-tp2 ('s' > 'q'), as the
   # generator emits them. ELEVEN appNames, the count the owner named.]
-  want=$'radiance-flash-tp1\nradiance-flash-tp2\nradiance-swift-flash-tp2\nradiance-swift-tp1\nradiance-swift-tp2'
+  want=$'radiance-flash-tp1\nradiance-flash-tp2\nradiance-glimmer-q4-tp2\nradiance-glimmer-q8-tp2\nradiance-swift-flash-tp2\nradiance-swift-tp1\nradiance-swift-tp2'
   if [ "$names" != "$want" ]; then
     printf 'GPU-APPNAME-WAVE: the gpu generator lists radiance appNames [%s] — want exactly the eleven relocated releases (the four cf-160 hops + the cf-161 fifth + the rework C03 sixth + the C04 seventh + the D40 eighth + the D55 ninth + the cf-255 tenth + eleventh; appName+serviceName derive the Application names the peers hops route to)\n' "$(printf '%s' "$names" | tr '\n' ' ')" >&2
     return 1
@@ -436,7 +436,8 @@ p8_check() {  # $1 gpu values, $2 gpu-ai values -> 0 when the relocation shape h
   # release-name expectation, per element: the chart-dir siblings carry
   # `chart: radiance`; the fn entry is keyless (chart==appName); a missing
   # override points the git-path branch at a non-existent charts/<key> dir.
-  for key in radiance-flash-tp1 radiance-flash-tp2 radiance-swift-flash-tp2 \
+  for key in radiance-flash-tp1 radiance-flash-tp2 radiance-glimmer-q4-tp2 \
+             radiance-glimmer-q8-tp2 radiance-swift-flash-tp2 \
              radiance-swift-tp1 radiance-swift-tp2; do
     if ! grep -A2 "^\s*- appName: $key\$" <<<"$out" | grep -q "^\s*chart: radiance$"; then
       printf 'GPU-CHART-OVERRIDE: - appName: %s without a chart: radiance line — the appset git-path branch would resolve charts/%s (no such dir; the release cannot source)\n' "$key" "$key" >&2

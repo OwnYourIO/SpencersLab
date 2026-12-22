@@ -1614,8 +1614,8 @@ LANE_SERVED = {
     "radiance-swift-tp1": "1048576",
     "radiance-swift-tp2": "1048576",
     "radiance-swift-flash-tp2": "524288",
-    "glimmer-q4-tp2": "1048576",
-    "glimmer-q8-tp2": "1048576",
+    "radiance-glimmer-q4-tp2": "1048576",
+    "radiance-glimmer-q8-tp2": "1048576",
 }
 for lane, want in LANE_SERVED.items():
     block = ((svc.get(lane) or {}).get("app-template") or {})

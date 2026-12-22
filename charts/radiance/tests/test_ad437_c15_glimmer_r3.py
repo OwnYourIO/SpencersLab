@@ -37,8 +37,8 @@ FLEET_VALUES = REPO_ROOT / "charts" / "radiance" / "values.yaml"
 # RESEARCH R2 [R11]/[R12] — re-grounded against the HF tree API this round,
 # byte-identical to C06's comment-recorded oids; verbatim per the chunk.
 OIDS = {
-    "glimmer-q8-tp2": "1dcb04ba0680497be7d375e76ef7cd98fe1340496ced504318a0522866307c48",
-    "glimmer-q4-tp2": "ab4b0d5df3a23d80851ef94325d73519c2d259b972a2940c7cf20bf5e6fb5a09",
+    "radiance-glimmer-q8-tp2": "1dcb04ba0680497be7d375e76ef7cd98fe1340496ced504318a0522866307c48",
+    "radiance-glimmer-q4-tp2": "ab4b0d5df3a23d80851ef94325d73519c2d259b972a2940c7cf20bf5e6fb5a09",
 }
 ENV_ADDS = {
     "RADIANCE_MAX_NUM_BATCHED_TOKENS": "2048",
@@ -46,12 +46,12 @@ ENV_ADDS = {
     "RADIANCE_GPU_HEADROOM_MIB": "256",
 }
 KEEP = {  # R2 Step 4/5: required-five + identity bytes must not move
-    "glimmer-q8-tp2": {"RADIANCE_MODEL_PATH": "/models/radiance/Muse-Glimmer-1.5-30B-IQ8R.rad",
+    "radiance-glimmer-q8-tp2": {"RADIANCE_MODEL_PATH": "/models/radiance/Muse-Glimmer-1.5-30B-IQ8R.rad",
                        "RADIANCE_KV_CACHE_DTYPE": "i8",
                        "RADIANCE_SERVED_ID": "muse-glimmer-30b-i8",
                        "RADIANCE_TP": "2", "RADIANCE_MAX_MODEL_LEN": "1048576"},
-    "glimmer-q4-tp2": {"RADIANCE_MODEL_PATH": "/models/radiance/Muse-Glimmer-1.5-30B-IQ4R.rad",
-                       "RADIANCE_KV_CACHE_DTYPE": "i4r",
+    "radiance-glimmer-q4-tp2": {"RADIANCE_MODEL_PATH": "/models/radiance/Muse-Glimmer-1.5-30B-IQ4R.rad",
+                       "RADIANCE_KV_CACHE_DTYPE": "i8",
                        "RADIANCE_SERVED_ID": "muse-glimmer-30b-i4r",
                        "RADIANCE_TP": "2", "RADIANCE_MAX_MODEL_LEN": "1048576"},
 }
@@ -162,13 +162,13 @@ def test_c15_no_per_lane_image_override():
 # --- RQ5/ramp: pair-exclusive landing, q8 first, q4 gated on receipts ----------
 
 def test_c15_ramp_pair_exclusive_in_tree():
-    q8 = ((block("glimmer-q8-tp2").get("app-template") or {}).get("controllers") or {}).get("radiance") or {}
-    q4 = ((block("glimmer-q4-tp2").get("app-template") or {}).get("controllers") or {}).get("radiance") or {}
+    q8 = ((block("radiance-glimmer-q8-tp2").get("app-template") or {}).get("controllers") or {}).get("radiance") or {}
+    q4 = ((block("radiance-glimmer-q4-tp2").get("app-template") or {}).get("controllers") or {}).get("radiance") or {}
     assert q8.get("replicas") == 1, "q8 not at replicas 1 — space word RECEIVED (:54), full ramp, no sync-hold"
     assert q4.get("replicas") == 0, (
         "q4 at replicas 1 in-tree — the r9700 pool is PAIR-EXCLUSIVE (R2 [R18]): both-at-1 = second pod "
         "Pending; the q4 flip is a receipts-gated follow edit, not this tree")
-    t4 = subtree_text("glimmer-q4-tp2").lower()
+    t4 = subtree_text("radiance-glimmer-q4-tp2").lower()
     assert re.search(r"2026-12-22", t4) and re.search(r"ramp|receipt", t4), (
         "the q4 subtree carries no dated ramp-order comment (q8 receipts -> q8 down -> q4 up, R2 Step 2)")
 

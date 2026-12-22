@@ -31,13 +31,13 @@ TESTLIB = REPO_ROOT / "charts" / "radiance" / "tests" / "radiance_testlib.py"
 WINDOW = "1048576"  # Q1 ruling — the 1.5-native window; FILLED, never a guess
 
 LANES = {
-    "glimmer-q4-tp2": {
+    "radiance-glimmer-q4-tp2": {
         "served": "muse-glimmer-30b-i4r",
-        "kv": "i4r",
+        "kv": "i8",
         "pack": "Muse-Glimmer-1.5-30B-IQ4R",
         "litellm_row": "lane:glimmer-q4-tp2-1m",
     },
-    "glimmer-q8-tp2": {
+    "radiance-glimmer-q8-tp2": {
         "served": "muse-glimmer-30b-i8",
         "kv": "i8",
         "pack": "Muse-Glimmer-1.5-30B-IQ8R",
@@ -79,7 +79,7 @@ def test_ac2_roster_and_park_shape(lane):
     # [AD-437 C15/C16, dated: the r9700 pool is PAIR-EXCLUSIVE and Q2 space
     # landed (DECISIONS :54/:55) — q8 ramps to replicas 1, q4 stays parked at
     # 0 until q8 receipts. The parked-pair arm becomes per-lane.]
-    want_replicas = 1 if lane == "glimmer-q8-tp2" else 0
+    want_replicas = 1 if lane == "radiance-glimmer-q8-tp2" else 0
     assert ctrl["replicas"] == want_replicas, (
         f"{lane} replicas {ctrl['replicas']}, want {want_replicas} (AD-437 pair-exclusive ramp)")
 
@@ -98,10 +98,9 @@ def test_ac2_gpu_claim_r9700_only(lane):
 
 @pytest.mark.parametrize("lane", sorted(LANES))
 def test_ac4_kv_dtype_and_served_id(lane):
-    """AC4: the q4/q8 distinction IS the KV dtype — i4r + IQ4R pack for the
-    q4 lane, i8 + IQ8R for the q8; served ids per DECISIONS (dtype-rides-
-    the-served-id precedent); MTP drafting OFF on both (the pair compares
-    KV dtype, not drafter state)."""
+    """AC4: both lanes serve i8 KV (ROUND 6 follow-up: i4r refused at boot
+    on q4); the q4/q8 distinction is the pack quant — IQ4R vs IQ8R; served
+    ids per DECISIONS (dtype-rides-the-served-id precedent)."""
     want = LANES[lane]
     env = lane_env(lane)
     assert env["RADIANCE_KV_CACHE_DTYPE"] == want["kv"], f"{lane} KV dtype drift"
@@ -133,8 +132,8 @@ def test_ac3_window_filled_everywhere_placeholder_only_lfs(lane):
     # filled them — the marked hole retires to the REAL 64-hex, never a guess.]
     lfs = doc()[lane]["app-template"]["radianceFetch"].get("lfsSha", "")
     EXPECT_OID = {
-        "glimmer-q8-tp2": "1dcb04ba0680497be7d375e76ef7cd98fe1340496ced504318a0522866307c48",
-        "glimmer-q4-tp2": "ab4b0d5df3a23d80851ef94325d73519c2d259b972a2940c7cf20bf5e6fb5a09",
+        "radiance-glimmer-q8-tp2": "1dcb04ba0680497be7d375e76ef7cd98fe1340496ced504318a0522866307c48",
+        "radiance-glimmer-q4-tp2": "ab4b0d5df3a23d80851ef94325d73519c2d259b972a2940c7cf20bf5e6fb5a09",
     }
     assert re.fullmatch(r"[0-9a-f]{64}", lfs) and lfs == EXPECT_OID[lane], (
         f"{lane} lfsSha {lfs!r}, want the R2-grounded card oid {EXPECT_OID[lane]}")
