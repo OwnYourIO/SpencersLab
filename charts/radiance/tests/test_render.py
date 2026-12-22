@@ -293,11 +293,11 @@ def test_ac2_no_rocr_hip_env():
 # The image + digest + applet premise stay chart-side (mechanism), read from
 # whichever render (identical bytes there).
 
+# [AD-437 C01 ruling (a): the staging-init shape legs retarget to two surviving
+# real-pack lanes (the flash pair, fn pack) — fn/q27 retired with their drops.]
 _STAGING_LANES = {
-    # lane id -> (render fn, pack lfs sha, HF repo) for the two LIVE releases;
-    # the resting lanes ride C05's own suite (test_resting_lanes).
-    "fn": (lambda: R.render(release=R.FN_RELEASE, service=True), R.PACK_LFS_SHA, R.PACK_REPO),
-    "q27": (R.render_q27, R.Q27_PACK_LFS_SHA, R.Q27_PACK_REPO),
+    "flash-tp1": (lambda: R.render_lane(R.FLASH_TP1_APP_NAME), R.PACK_LFS_SHA, R.PACK_REPO),
+    "flash-tp2": (lambda: R.render_lane(R.LONGCTX_APP_NAME), R.PACK_LFS_SHA, R.PACK_REPO),
 }
 
 

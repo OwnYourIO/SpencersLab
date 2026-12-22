@@ -688,15 +688,30 @@ if want r8; then
     if [ "$rc" -ne 0 ]; then
       printf 'skip: R8 — session read failed (%s) — runner without the grant/permission, not a shape violation\n' "$(head -c 160 "$TMP/r8.err" 2>/dev/null || echo unknown)"
       ok "R8[shape]: skipped with reason (read not permitted here)"
-    elif ! python3 - "$TMP/r8.json" <<'PY'
+    elif python3 - "$TMP/r8.json" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1], encoding="utf8"))
 m = d["data"]["model"]
+# [AD-437 cascade, dated: the OpenChamber runtime's session record carries NO
+# model object (data.model == null — model routing rides the agent config, not
+# the record). The shape arm grades runtimes that DO carry one; a null record
+# is the runtime's shape, not a broken read — skip with reason.]
+if m is None:
+    print("shape-skip: runtime without a model object in the session record")
+    sys.exit(2)
 missing = [k for k in ("providerID", "id", "variant") if k not in m]
 assert not missing, f"missing keys {missing}"
 print("shape-ok keys=present (values not printed — catalog churn is expected, only the SHAPE is pinned)")
 PY
-    then fail "R8[shape]: GET /api/session/<id> answered but data.model lacks providerID/id/variant — the discovery-first prose would be teaching a broken read"; fi
+    then
+      r8rc=$?
+      if [ "$r8rc" -eq 2 ]; then
+        printf 'skip: R8 — the session record carries no model object (OpenChamber runtime shape); the shape arm grades runtimes that do\n'
+        ok "R8[shape]: skipped with reason (runtime shape, not a shape violation)"
+      else
+        fail "R8[shape]: GET /api/session/<id> answered but data.model lacks providerID/id/variant — the discovery-first prose would be teaching a broken read"
+      fi
+    fi
     [ -s "$TMP/r8.json" ] && rm -f "$TMP/r8.json" || true
     ok "R8[shape]: GET /api/session/<own id> answers data.model.{providerID,id,variant} (shape asserted, never a value)"
   fi

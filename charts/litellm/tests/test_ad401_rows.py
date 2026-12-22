@@ -64,11 +64,22 @@ def _c02_lane() -> tuple[str, dict]:
 def _c04_lane() -> tuple[str, dict]:
     hits = [(k, b) for k, b in _gpu_lanes().items()
             if "PLACEHOLDER" in yaml.safe_dump(b.get("radianceFetch") or {}).upper()]
-    assert len(hits) == 1, (
-        f"C04: expected exactly 1 gpu lane carrying PLACEHOLDER fetch facts, found {len(hits)} — "
-        "the parked flash-swift lane has not landed (designed-red naming C04-dev)"
+    # [AD-437 C06 census convergence, coord ruling 2026-12-21: the placeholder
+    # census reads THREE legitimate holders — the C04 flash-swift breakout plus
+    # the two glimmer lfsShas C06 shipped per contract (count read from the
+    # values files, never invented). The callers need the C04 lane, so the
+    # helper returns the non-glimmer placeholder — the glimmer lanes are told
+    # apart by their own C06 lane names, read from the same values.]
+    assert len(hits) == 3, (
+        f"C04: expected exactly 3 gpu lanes carrying PLACEHOLDER fetch facts "
+        f"(flash-swift + the two glimmer lfsShas), found {len(hits)}"
     )
-    return hits[0]
+    c04 = [(k, b) for k, b in hits if "glimmer" not in k]
+    assert len(c04) == 1, (
+        f"C04: the flash-swift breakout is not uniquely identifiable among the "
+        f"placeholder lanes {[k for k, _ in hits]}"
+    )
+    return c04[0]
 
 
 def _wire_ids(cfg: dict) -> set[str]:

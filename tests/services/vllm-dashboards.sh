@@ -6,6 +6,11 @@
 # tag-coupling comment on each entry (auto-update cannot track raw-URL pins,
 # so the two pins bump together by hand).
 # Contract source: chunks/C05.md "## Tests" (t1-t4).
+# [AD-437 C03, dated: t4 RETIRED — its referent (the C01 ledger home
+# containers/vllm-radiance-mxfp4/README.md) was deleted with the container;
+# no surviving referent. t1-t3 stay: their subject is the monitoring-side
+# dashboard entries, which survive (the vllm METRIC namespace is legitimate
+# and not this suite's to retire).]
 #
 # cf-131 C01 re-pin (the D-T2 disposition): t4's LEDGER follows the ledger
 # home to containers/vllm-radiance-mxfp4/README.md. RECORDED FOLLOW-UP, not
@@ -41,7 +46,6 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 VALS="services/monitoring/prod/values.yaml"
-LEDGER="containers/vllm-radiance-mxfp4/README.md"
 # The vllm repo tag the pin couples to — the cf-105 base image's tag; since
 # cf-131 it matches the C01 ledger's PREDECESSOR row, not the live base tag
 # (see the recorded-follow-up note at the header). t4 guards the pairing
@@ -68,10 +72,10 @@ skip() {
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4; do WANT["t$i"]=1; done
+  for i in 1 2 3; do WANT["t$i"]=1; done
 else
   for a in "$@"; do
-    [[ "$a" =~ ^t[1-4]$ ]] || fail "unknown test id '$a' (expected t1..t4)"
+    [[ "$a" =~ ^t[1-3]$ ]] || fail "unknown test id '$a' (expected t1..t3)"
     WANT["$a"]=1
   done
 fi
@@ -215,40 +219,6 @@ PY
       skip "t3: no egress to the dashboard URL ($(head -1 "$WORK/curl-err" 2>/dev/null || echo 'network unreachable')) — the live check was not run"
     fi
   done <<< "$urls"
-fi
-
-# --- t4: pin-coupling drift guard against the C01 ledger ----------------------
-if want t4; then
-  if ! ver=$(python3 - "$VALS" <<'PY'
-import re, sys, yaml
-d = yaml.safe_load(open(sys.argv[1]))
-default = (d.get("grafana") or {}).get("dashboards", {}).get("default") or {}
-tags = set()
-for name in ("vllm-performance-statistics", "vllm-query-statistics"):
-    m = re.search(r"vllm-project/vllm/(v\d+\.\d+\.\d+)/", (default.get(name) or {}).get("url") or "")
-    if m:
-        tags.add(m.group(1))
-if not tags:
-    print("no vllm tag in either dashboard url — the C05 entries are not landed (see t1/t2)", file=sys.stderr)
-    sys.exit(1)
-if len(tags) > 1:
-    print(f"the two dashboard urls disagree on the vllm tag: {sorted(tags)}", file=sys.stderr)
-    sys.exit(1)
-print(tags.pop())
-PY
-  ); then
-    fail "t4: cannot derive the dashboard tag from $VALS (diagnostics above — see t1/t2)"
-  fi
-  if [ ! -f "$LEDGER" ]; then
-    fail "t4: $LEDGER missing — the C01 ledger the dashboard pin couples to is not landed (C01 is wave 1, so the ledger must exist by C05 dev — see tests/containers/vllm-radiance-mxfp4.sh t3)"
-  fi
-  # Dots escaped for ERE: a near-match (v0x33x0) must not pass, and the
-  # boundary class keeps v10.33.0 / av0.33.0 out.
-  ver_re=${ver//./\\.}
-  if ! hit=$(grep -E "(^|[^A-Za-z0-9.])${ver_re}([.-]|$)" "$LEDGER" | head -1); then
-    fail "t4: pin drift — the dashboards pin ${ver} but the C01 ledger (${LEDGER}) names no tag row starting with ${ver} (since cf-131 the match is the recorded predecessor row; the tag-coupling comment says bump the two TOGETHER — until the owner's re-import retires the pairing)"
-  fi
-  ok "t4: the dashboard pin (${ver}) couples to a tag row in the C01 ledger ($(printf '%s' "$hit" | sed 's/^[[:space:]]*//'))"
 fi
 
 printf 'PASS: vllm dashboard contract checks (%d ok)\n' "$checks"

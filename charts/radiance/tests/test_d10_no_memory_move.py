@@ -45,7 +45,7 @@ still demanding 110 for i4r would be the pass-on-stale class. Every OTHER
 lane's row, fn's 110 scalar leg, and all no-helpful-re-pin teeth bite exactly
 as before.]
 [2026-12-05 human **D36 — THE OWNED BAND MOVE RIDES THE SAME PATH AGAIN, dated
-authority**: radiance-long-context ALONE moves 110Gi -> 120Gi (request==limit)
+authority**: radiance-flash-tp2 ALONE moves 110Gi -> 120Gi (request==limit)
 with the RAM-ngram placement ruling on the lane that BOOTS (DECISIONS D36,
 owner CHOICE D36-A: the ram-era printed pin ~= 93.8 GiB already PASSES the
 >= 4 GiB PIN law at 110 with 16.2 GiB of slack — the move to 120 is the owner's
@@ -123,7 +123,7 @@ HELD_MEMORY = dict(R.Q9_PAIR_TABLE)
 # and the guard twins re-pin on the next test-lane touch. [2026-12-07
 # TEST-micro, dated: LANDED — the cells, the guard twins (roster T2,
 # relocation p4) and the c05 pair arm re-pinned on this touch together.]]
-HELD_MEMORY[R.I4R_APP_NAME] = (R.I4R_MEMORY, R.I4R_MEMORY)
+# [AD-437 C01 ruling (b): the i4r HELD_MEMORY completion retired with the i4r drop.]
 # C04's depth lane mirrors fn's 110Gi band too (D12: same pack, pool, posture —
 # the doubled window changes what the context COSTS, not the admitted band).
 # [2026-12-05 D36, dated: that mirroring STANDS as the labeled D12 record — the
@@ -174,16 +174,3 @@ def test_d10_held_memory_pair_is_unmoved_in_the_values_file(lane, pair):
         )
 
 
-def test_d10_fn_guaranteed_memory_scalar_is_the_held_110():
-    """D10 (Q9-annotated 2026-11-28): fn's block scalar is the 110 — RE-DERIVED
-    against the 150 GB premise by batched Q9 (the value matches the old P11 held
-    figure; the receipt-gate moved from a boot print to the U-1 allocatable
-    print). The render-side legs splice from it — pinning the scalar pins the
-    whole chain, source to render."""
-    app = _lane_app("radiance")
-    got = app.get("guaranteedMemoryGi")
-    assert got == R.SCALARS["guaranteedMemoryGi"] == 110, (
-        f"D10: radiance-block app-template.guaranteedMemoryGi is {got!r}, want the held "
-        "110 (P11; the DOWN re-pin is post-boot, print-gated) — the context move does not "
-        "pre-empt that print"
-    )

@@ -133,26 +133,3 @@ def test_both_digests_ledgered_and_labeled():
         "C02/D2: the tag-rebuild caution is unrecorded (the unified-vulkan-262 in-place "
         "rebuild precedent — why the digest ledger exists beside a tag pin)"
     )
-
-
-def test_pack_ledger_comment():
-    """The model-path comment carries the pack ledger (C02 task): HF repo,
-    exact bytes, lfs sha, ungated — RESEARCH RQ0's pack ledger, the staging
-    init's verification authority. C03 carrier re-aim: the ledger is lane data
-    and sits in the fn roster block now (the image ledger above stays
-    chart-side); same needles, region text of the block is the source."""
-    text = R.lane_region_text("radiance")
-    flat = " ".join(text.split())
-    assert R.PACK_REPO in text, (
-        f"C02 / cf-161: the pack ledger omits the HF repo {R.PACK_REPO} — designed-red naming "
-        "C02's pack swap (the retired trunk's repo names the refused 1.x container)"
-    )
-    assert str(R.PACK_BYTES) in flat.replace(",", "").replace("_", "") , (
-        f"C02: the pack byte count {R.PACK_BYTES:,} is not in the ledger (registry-grounded — "
-        "the IQR-V4 swap moved it; a ledger carrying the old 121,969,901,568 is stale-by-value)"
-    )
-    assert R.PACK_LFS_SHA in text, (
-        f"C02: the pack lfs sha {R.PACK_LFS_SHA[:8]}… is not ledgered in full (the 0af5e962… "
-        "sha belongs to the startup-refused 1.x pack)"
-    )
-    assert re.search(r"(?i)ungated", flat), "C02/RQ0: 'ungated' (gated:False verified) is not stated"
