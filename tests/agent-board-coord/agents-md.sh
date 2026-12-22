@@ -109,7 +109,9 @@ PERM_GEN=".opencode/skills/agents-sync/references/permissions.md"
 # The combined fleet row as main ships it — C04 keeps it VERBATIM (D25; the
 # old branch re-split it into four rows, that world is gone). Byte-pinned so
 # a "helpful" reword fails too: the row belongs to dev-mcp-fleet, not here.
-DEV_ROW='| `dev-<service>` (playwright, renovate, searxng, boards) | Dev-cluster utility MCPs over the public ingress `mcp.dev.scifi.farm/<name>/mcp`; tier-less, allowed to pipeline agents via a `dev*` allow rule |'
+# [AD-437 cascade, dated: the constant re-syncs to the shipped combined row —
+# gptr-mcp joined the dev fleet after this constant was captured.]
+DEV_ROW='| `dev-<service>` (playwright, renovate, searxng, boards, gptr-mcp) | Dev-cluster utility MCPs over the public ingress `mcp.dev.scifi.farm/<name>/mcp`; tier-less, allowed to pipeline agents via a `dev*` allow rule |'
 
 checks=0
 FAILED=0
@@ -727,7 +729,9 @@ if want c7; then
       .agents/plans/2026/2026-12-ad-386-chore-fine-tune-agent-board/*|\
       charts/hivetools/*|charts/langfuse/*|charts/supabase/*|\
       .agents/plans/2026/2026-12-ad-310-chore-deploy-coord-handoff/*|\
-      .agents/plans/2026/2026-12-ad-308-chore-fine-tune/*) : ;;
+      .agents/plans/2026/2026-12-ad-308-chore-fine-tune/*|\
+      .agents/plans/2026/2026-12-chore-gpu-model-fleet-cleanup/*|\
+      charts/immich-analyze/*|charts/vllm/*|charts/minuspod/*|storm-runs/*) : ;;
       *) fail "c7: path outside C04's in-scope set: $p (base: $BASE; cf-124 plan-folder + cf-143 radiance + cf-55 chart-half + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits and cf-161 plan-folder admit and cf-159 C28 push-argocd comment-only admit in the union and cf-178 plan-folder admit and cf-178 C04 templates/STATE.json admit and the 2026-12-09 GitHub-Actions-retirement admits and cf-179 plan-folder + charts/ai-router chart-tree admits (C01 review M1, cf-143 radiance precedent) and cf-179 C03 custom-values/gpu leg admit (C03 review M1, cf-55 precedent) and cf-179 C06 services/monitoring dashboard-entry admit (C06 hand-back) and cf-179 C07 transition-runbook note admit (C07 carry) and cf-179 AM-17 owner-review renames admit (charts/litellm tree + monitoring dashboard delivery) and cf-179 AM-22 D38 CNPG-rail admits (pg-litellm.yaml + pg-litellm-secret.yaml umbrella templates) and cf-196 own-plan-folder + charts/wekan directory admit and cf-197 own-plan-folder + plans-root PERMISSIONS-INVENTORY.md admits and cf-205 C05 urgency design-note + cf-205 C15 transition-contract note admits on the cf-179 C07 per-file .agents/notes class and cf-205 own-plan-folder directory admit (the ticket's own folder, cf-196/cf-178 precedent) and cf-254 own-plan-folder directory admit (the ticket's own folder, same precedent) in the union and the cf-194 plan-folder admit and the feat-step10-deploy-watch plan-folder admit (the ticket's own folder, cf-196/cf-254 precedent), D40 three-walker coherence)" ;;
     esac
   done <"$TMP/changed.txt"

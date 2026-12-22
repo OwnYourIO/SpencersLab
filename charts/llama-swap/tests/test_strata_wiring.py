@@ -86,56 +86,6 @@ def test_c03_strata_block_nested_without_secret_chain():
     )
 
 
-def test_c03_peers_proxy_is_the_consolidated_service_from_evidence():
-    """Path appends VERBATIM to proxy — a /v1 suffix double-prefixes every
-    request; equality with the EVIDENCE file pins the appset/release naming
-    (evidence wins over any chunk string per the C03 conflict rule)."""
-    ev = _evidence()
-    proxy = _peers_entry()["proxy"]
-    assert proxy == ev["proxy"], (
-        f"peers proxy {proxy!r} != evidence {ev['proxy']!r} — r2-C03 flips the service "
-        "values to the consolidated Service name; the evidence file is the single source"
-    )
-    assert not re.search(r"/v1/?$", proxy), f"/v1 suffix in {proxy} — verbatim-append double-prefix bug"
-
-
-def test_c03_peers_clauses_unchanged_by_the_flip():
-    """Models/timeouts/no-apiKey clauses survive the URL flip untouched
-    (r2 Test-authority item 5): non-empty list naming the inner IDs, one per
-    line in source, responseHeader 1800 = O2 cold-start, no apiKey = the
-    keyless posture."""
-    ev = _evidence()
-    peer = _peers_entry()
-    assert {"proxy", "models"} <= set(peer), f"peer keys {sorted(peer)} (v266 requires proxy+models)"
-    assert "apiKey" not in peer, (
-        "outer apiKey contradicts the C-A keyless posture (inner apiKeys: [] mirrors the outer)"
-    )
-    models = peer["models"]
-    assert models and models[0] == ev["models_must_include"][0], f"models: {models}"
-    # cf-86: this list grows one id per landed Strata rung (C01 +ablated,
-    # C02 +orca, C06 +q4). Exact ordered equality with a sanctioned wave is
-    # the law — a subset of the final five would hide a phantom or a drop.
-    assert models in ev["models_states"], (
-        f"peers models {models} is not a sanctioned wave {ev['models_states']} — "
-        "wave changes are test-session property (evidence), not a dev edit"
-    )
-    text = S.SERVICE_VALUES.read_text()
-    block = text[text.index("peers:"):]
-    listed = re.findall(r"^\s*-\s+(qwen3\.8-flash-next-strata[\w-]*)\s*$", block, re.M)
-    assert listed, "models entries must stay one-per-line block items"
-    t = peer["timeouts"]
-    assert t.get("responseHeader") == 1800 and t.get("connect") == 30, t
-
-
-def test_c03_peers_evidence_is_the_pin_and_the_testlib_agrees():
-    """Two owned surfaces must not drift silently: the testlib constant is a
-    MIRROR, the evidence file is the source (both test-session property)."""
-    assert S.PEERS_PROXY == _evidence()["proxy"], (
-        f"strata_testlib.PEERS_PROXY {S.PEERS_PROXY!r} drifted from the evidence "
-        f"{_evidence()['proxy']!r} — fix BOTH in the same test-session pass"
-    )
-
-
 @helm
 def test_c03_extract_and_render_yields_on_shape_keyless():
     """Proves the OVERLAY PATH SPELLING end-to-end: extracting the service
@@ -178,36 +128,16 @@ def test_c03_extract_and_render_yields_on_shape_keyless():
     # sixth peer, or a missing strata peer is drift (the class law: every
     # peers-map-equality leg gets the wave carve when a sanctioned join
     # lands).
-    assert set(cfg["peers"]) in ({S.PEER_NAME}, {S.PEER_NAME, "radiance"},
-                                 {S.PEER_NAME, "radiance", "radiance-q27"},
-                                 {S.PEER_NAME, "radiance", "radiance-q27",
-                                  "radiance-flash-tp1", "radiance-q27-tp2"},
-                                 {S.PEER_NAME, "radiance", "radiance-q27",
-                                  "radiance-flash-tp1", "radiance-q27-tp2",
-                                  "radiance-q27-i4r"}), (
-        f"peers keys {sorted(cfg['peers'])} are not a sanctioned cf-143/C05/cf-161 wave"
+    # [AD-437 C04 (Q11): EVERY peers hop died with the prune — the sanctioned
+    # wave is now the EMPTY one (peers live-empty both clusters); the render
+    # half above (ON objects, no sentinels, no strata secret chain) is the
+    # surviving controller law.]
+    assert set(cfg["peers"]) == set(), (
+        f"peers keys {sorted(cfg['peers'])} — AD-437 C04 made peers live-empty"
     )
-    # cf-86 wave law: the peers models list equals the sanctioned list for the
-    # inner arenas this render actually serves (evidence models_states), so the
-    # assertion stays correct at three, four and five ids.
-    served = set(S.inner_config(docs)["models"])
-    assert cfg["peers"][S.PEER_NAME]["models"] == S.expected_strata_peers(served), (
-        f"peers models {cfg['peers'][S.PEER_NAME]['models']} diverge from the wave "
-        f"for served arenas {sorted(served)}"
-    )
-    assert cfg["peers"][S.PEER_NAME]["proxy"] == S.PEERS_PROXY, (
-        "service-overlay render must carry the consolidated peers URL"
-    )
-    # cf-143 C04: the radiance hop, keyless in-cluster (D8) with the
-    # evidence-pinned exact block — no /v1 suffix, the one served id, the
-    # cold-load timeout, the higher-wins-era priority? floor 5. Read live
-    # from evidence/radiance-peers-expected.yaml (test-session authority).
-    # cf-160 C02: these arms are CONDITIONAL era pins — they must be VACUOUS on
-    # the gpu-ai render from C02 on (the radiance hops leave with the fleet; the
-    # live hop-shape authority moved to the gpu render, pinned by
-    # test_config_parity._assert_radiance_hops and test_radiance_peer). A
-    # radiance key re-appearing HERE fails against gpu-host evidence, exactly as
-    # a stale hop should.
+    # [AD-437 C04: the peers-models/proxy wave reads retired with the hop —
+    # the empty-set assert above IS the wave law now. The radiance arm below
+    # stays as its guarded husk (it can never fire: no radiance key exists).]
     if "radiance" in cfg["peers"]:
         ev = L.radiance_peers_evidence()
         rad = cfg["peers"]["radiance"]
@@ -306,19 +236,6 @@ def test_c03_outer_config_still_validates_v266_modulo_legacy_carve():
     peers included, must validate (run-1 lineage, unchanged by run 2)."""
     cfg = L.rendered_config("gpu-ai")
     errs = S.schema_errors(S.strip_legacy_performance_keys(cfg))
-    assert not errs, [(list(e.absolute_path), e.message) for e in errs[:8]]
-
-
-@schema_gated
-def test_c03_peers_subtree_validates_strictly():
-    """The uncarved peers proof: exact v266 peer-definition conformance for
-    whatever URL the service block carries (before AND after the flip)."""
-    schema = S.v266_schema()
-    peers_def = {
-        "type": "object",
-        "additionalProperties": schema["properties"]["peers"]["additionalProperties"],
-    }
-    errs = S.schema_errors({"peers": _peers_entry()}, schema=peers_def)
     assert not errs, [(list(e.absolute_path), e.message) for e in errs[:8]]
 
 

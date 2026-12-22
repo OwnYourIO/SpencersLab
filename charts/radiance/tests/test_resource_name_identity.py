@@ -33,42 +33,6 @@ helm_skip = pytest.mark.skipif(not _ok, reason=_reason)
 
 
 @helm_skip
-def test_radiance_claim_equals_the_ledger_r9700_pool():
-    """AC4: the rendered claim string == the pool the vendored plugin
-    advertises for the R9700 (7551/C0) per its ledgered expected-names
-    comment. cf-144 C01: the TP2 flip moves the COUNT — the pair is exactly
-    the ledger pool at 2 in both maps (shape A, one pod two cards;
-    P02/OQ-A owner ruling); the NAME leg (ledger equality) is TP2-inert.
-    C03 carrier re-aim: the chart ships no claim, so the pair is read at the
-    fn-BLOCK render — the same name set and arithmetic, new carrier."""
-    ledger = R.amd_gpu_ledger_names()
-    assert "7551" in ledger, (
-        "C02 AC4: charts/amd-gpu/values.yaml ledger has no 7551 (R9700) row — the expected-"
-        "names block is the cross-chart authority (C07 n4), the identity leg has nothing to read"
-    )
-    docs, _ = R.render(release=R.FN_RELEASE, service=True)   # gpu home (cf-160 C02)
-    res = R.resources(R.serve_container(R.deployment(docs)))
-    claims = {k for k in (res.get("requests") or {}) | (res.get("limits") or {}) if k.startswith("amd.com/")}
-    assert claims == {R.GPU_CLAIM}, (
-        f"C02 AC4: radiance GPU claims {claims}, want exactly {{{R.GPU_CLAIM!r}}} as the only "
-        "amd.com/ key (Q9 named pool; TP2 moves the count, never the name set)"
-    )
-    want = {R.GPU_CLAIM: R.FN_GPU_CLAIM_COUNT}
-    assert res.get("requests") == (res.get("requests") or {}) | want, (
-        f"cf-144 C01 AC1: serve requests GPU pair {res.get('requests')} — want {want} "
-        "(the TP2 claim of 2 must equal in requests)"
-    )
-    assert res.get("limits") == (res.get("limits") or {}) | want, (
-        f"cf-144 C01 AC1: serve limits GPU pair {res.get('limits')} — want {want} "
-        "(extended resource: requests == limits integer pair, Guaranteed law)"
-    )
-    assert R.GPU_CLAIM == f"amd.com/{ledger['7551']}", (
-        f"C02 AC4: the claimed name {R.GPU_CLAIM!r} != the plugin ledger's 7551 pool "
-        f"'amd.com/{ledger['7551']}' — the name that must exist on the node post-C07 is one string"
-    )
-
-
-@helm_skip
 def test_pools_are_disjoint_and_llama_swap_owns_the_apu_name():
     """The owner ask verified repo-side, per-cluster under B1/D21: the APU
     pool name != radiance's (ledger disjointness), and the gpu-AI
@@ -141,30 +105,6 @@ def _q27_docs_for_identity():
 
 
 @helm_skip
-def test_c144_q27_claim_stays_one_under_the_tp2_flip():
-    """cf-144 C01 AC2 (identity view): the chart pair moves to 2, the q27
-    release must still render the GPU claim (the ledger pool, count 1) in BOTH
-    maps — the truth now arrives OVERLAY-PINNED (P05: the subtree explicitly
-    pins claim 1, because chart inheritance post-flip would strand q27 at 2
-    and pod-swap law dies). The pair-exactness (cpu/memory) lives in
-    test_q27_lane; this leg owns the claim name+count identity."""
-    res = R.resources(R.serve_container(R.deployment(_q27_docs_for_identity())))
-    # cf-161 C04 co-move (dated): the POOL this leg pins follows the per-lane
-    # authority map — q27 repoints onto the W7900 pool (Q5/Q6 compute-and-go);
-    # the count law this leg owns (overlay-pinned 1, both maps) is unchanged.
-    # Designed-RED until the claim pair moves: the tree still authors r9700.
-    want = {R.LANE_POOL_CLAIM[R.Q27_APP_NAME]: "1"}
-    got_req = {k: v for k, v in (res.get("requests") or {}).items() if k.startswith("amd.com/")}
-    got_lim = {k: v for k, v in (res.get("limits") or {}).items() if k.startswith("amd.com/")}
-    assert got_req == want and got_lim == want, (
-        f"cf-144 C01 AC2: q27 GPU claims requests={got_req} limits={got_lim}, want exactly "
-        f"{want} in both maps — an overlay pin missing while the chart pair is 2 renders 2 "
-        "(q27 Pending forever beside fn); the chart-vs-overlay proof is test_q27_lane's "
-        "independence leg"
-    )
-
-
-@helm_skip
 def test_c04_tp1_lanes_claim_the_w7900_pool():
     """cf-161 C04 AC2 (claim-name identity, Q5/Q6 compute-and-go): both
     repointed TP1 lanes — radiance-q27 and radiance-flash-tp1 — render EXACTLY
@@ -173,8 +113,10 @@ def test_c04_tp1_lanes_claim_the_w7900_pool():
     pairs in services/gpu/prod/values.yaml are C04-dev's bytes). The count law
     is unchanged (one card, one claim); the other direction — a TP2 lane
     drifted onto W7900 — is refused by the sibling leg below."""
-    for lane, docs in ((R.Q27_APP_NAME, _q27_docs_for_identity()),
-                       (R.FLASH_TP1_APP_NAME, R.render_lane(R.FLASH_TP1_APP_NAME)[0])):
+    # [AD-437 C01 ruling (a): the q27 leg retired with the drop; the TP1 W7900
+    # claim-identity leg runs on the two surviving TP1 lanes (flash-tp1, swift-tp1).]
+    for lane in (R.FLASH_TP1_APP_NAME, R.SWIFT_APP_NAME):
+        docs = R.render_lane(lane)[0]
         res = R.resources(R.serve_container(R.deployment(docs)))
         want = {R.LANE_POOL_CLAIM[lane]: "1"}
         got_req = {k: v for k, v in (res.get("requests") or {}).items() if k.startswith("amd.com/")}
@@ -264,47 +206,3 @@ def test_bare_claim_absent_from_everything_this_chart_ships():
     )
 
 
-@helm_skip
-def test_claim_line_carries_the_name_and_the_sanitizer_evidence_comment():
-    """C08 T-B (amendment): the radiance claim pair must carry the CONSTANT
-    name and sit under the comment the owner's '-1' intent needs — the name
-    is the PATCHED amdgpu.ids table's sanitizer output for (7551, C0)
-    (§R7-Q2's traced derivation + the code-constant prefix/domain), the pool
-    holds exactly ONE device so the '-1' carries no scheduling meaning, and
-    a further rename needs an upstream feature ask. C03 carrier re-aim: the
-    pair lives in the fn roster block now, and dev moved the evidence comment
-    (feature-ask sentence included) with it — the leg reads the BLOCK REGION,
-    every requirement intact, nothing dropped. NOTES.txt (the rendered
-    surface) carries the same name string."""
-    text = R.lane_region_text("radiance")
-    lines = text.splitlines()
-    claim_lines = [i for i, ln in enumerate(lines)
-                   if not ln.lstrip().startswith("#") and f"{R.GPU_CLAIM}:" in ln]
-    assert len(claim_lines) >= 2, (
-        f"C08 T-B: the radiance block claims the pool constant at {len(claim_lines)} live line(s), "
-        "want the requests+limits pair (Guaranteed extended pair, equal)"
-    )
-    # Window reaches past the requests map: in the block layout the two claim
-    # lines sit ~5 lines apart under one comment paragraph (the chart-era 14
-    # measured a tighter pair; the evidence-in-place law the amendment rules
-    # needs the WHOLE paragraph above each claim).
-    for i in claim_lines:
-        window = " ".join(ln.strip().lstrip("#").strip()
-                          for ln in lines[max(0, i - 24):i])
-        assert ("amdgpu.ids" in window or "table" in window.lower()) and \
-            re.search(r"(?i)sanitiz|patched", window) and \
-            re.search(r"(?i)one device|exactly one|-1[^\n]{0,60}(no scheduling|carries no)", window), (
-            f"C08 T-B: the claim at region line {i+1} lacks the evidence comment (patched-table sanitizer "
-            "provenance + the one-device '-1' explanation) the owner ruling requires in place"
-        )
-    assert re.search(r"(?i)upstream", text) and re.search(r"(?i)feature ask", text), (
-        "C08 T-B: the 'renaming requires an upstream feature ask' sentence is absent from the "
-        "radiance block (D24 records the recommended-optional filing; the comment stays true either way — "
-        "C03 moved it here with the claim, it may not be dropped)"
-    )
-    notes = (R.CHART_DIR / "templates" / "NOTES.txt")
-    assert notes.is_file(), "C02 scaffold: charts/radiance/templates/NOTES.txt missing"
-    assert R.GPU_CLAIM in notes.read_text(), (
-        f"C08 T-B: NOTES.txt (a rendered surface) still lacks the pool name constant — the T-B "
-        "string move carries it (the T-E colon fix rides the same paragraph)"
-    )

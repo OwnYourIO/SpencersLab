@@ -47,11 +47,13 @@ app-template:
             # while the stored setting is unset; afterwards change it in
             # Settings > AI models. The seed MUST be a litellm-served id
             # (review-full 2026-12-20): the front serves its
-            # model_group_alias keys, not the old llama-swap-era qwen3.6-*
-            # ids — qwen3.8-27b-radiance is the 27B-class served successor
-            # (alias → lane:27b-tp1-262k).
+            # model_group_alias keys, not the old llama-swap-era ids —
+            # [AD-437 C07 (owner card 2026-12-21, Q3/Q5): the seed cascades
+            # to the post-cascade served id qwen3.8-flash-next-radiance-tp2
+            # (alias → lane:flash-tp2-524k); the plan-era target
+            # qwen3.8-27b-radiance died with the card's q27 drop.]
             LLM_PROVIDER: openai-compatible
-            OPENAI_MODEL: qwen3.8-27b-radiance
+            OPENAI_MODEL: qwen3.8-flash-next-radiance-tp2
             WHISPER_BACKEND: openai-api
             WHISPER_API_MODEL: whisper-large-v3
             WHISPER_DEVICE: cpu

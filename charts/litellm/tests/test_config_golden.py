@@ -123,9 +123,9 @@ def test_comparator_self_proof():
 # re-capture lands the Swift rows; the equality arm above is the generic backstop.
 # Resolved ENGINE-KEYED through the lib SNAPSHOT (cf-205 C13): the pair's names moved
 # into the three-slot grammar, its wire ids never move.]
-SWIFT_GOLDEN_ROWS = {A.lane_name("swift-qwen4-35b-radiance"): "swift-qwen4-35b-radiance",
+SWIFT_GOLDEN_ROWS = {A.lane_name("swift-qwen4-35b-radiance-tp1"): "swift-qwen4-35b-radiance-tp1",
                      A.lane_name("swift-qwen4-35b-radiance-tp2"): "swift-qwen4-35b-radiance-tp2"}
-SWIFT_GOLDEN_ALIASES = {"swift-qwen4-35b-radiance": A.lane_name("swift-qwen4-35b-radiance"),
+SWIFT_GOLDEN_ALIASES = {"swift-qwen4-35b-radiance-tp1": A.lane_name("swift-qwen4-35b-radiance-tp1"),
                         "swift-qwen4-35b-radiance-tp2": A.lane_name("swift-qwen4-35b-radiance-tp2")}
 
 

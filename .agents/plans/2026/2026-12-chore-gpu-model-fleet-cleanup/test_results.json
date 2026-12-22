@@ -1,0 +1,36 @@
+{
+  "session": "agent-test (AD-437)",
+  "written_at": "2026-12-21",
+  "test_files": [
+    "charts/radiance/tests/test_ad437_c01_fleet.py",
+    "charts/radiance/tests/test_ad437_c06_glimmer.py",
+    "charts/llama-swap/tests/test_ad437_c04_catalog.py",
+    "charts/litellm/tests/test_ad437_c05_restructure.py",
+    "tests/services/ad-437-vllm-removal.sh",
+    "tests/services/ad-437-consumers.sh"
+  ],
+  "baseline_runs": {
+    "charts/radiance/tests (pre-existing, ex ad-437)": "19 failed / 482 passed — PRE-EXISTING baseline drift at main 2f82d01c4 (WORKFLOW path .github/ vs .github_old/, engine tag 2.9.0 pin, resting-lane/scrape arms); NOT caused by this ticket, dev/review triage",
+    "charts/litellm/tests (pre-existing, ex ad-437)": "80 passed — green baseline",
+    "charts/llama-swap/tests (pre-existing, ex ad-437)": "7 failed / 537 passed / 9 skipped — baseline drift; 2 of the 7 are in test_vllm_disable_contract.py (.github/ path drift) and die with the file C03 removes; 5 others (catalog c15 provider shape, strata pins/off-parity/tuning-runbook) are pre-existing",
+    "tests/services/ai-router-trio.sh": "FAIL c1 PRE-DRIFT host/service-pairs hash != recorded fingerprint — pre-existing at main (fingerprint predates a merged pair add); not caused by this ticket",
+    "helm dependency update": "litellm/llama-swap/radiance app-template 5.0.1 vendored (gitignored charts/**/charts), renders runnable"
+  },
+  "ad437_runs": {
+    "pytest ad-437 files": "37 failed / 7 passed at test-write time — ALL failures are the designed-red new-contract arms (implementation absent); the 7 passes are preservation arms (frozen-surface canary, commented-hop + strata survival, whisper row, glimmer grep)",
+    "bash ad-437-vllm-removal.sh": "FAIL AC1 (charts/vllm exists) — expected-red",
+    "bash ad-437-consumers.sh": "FAIL AC1 (dead served ids keyed) — expected-red"
+  },
+  "frozen_surfaces": {
+    "law": "owner-gated pinned surfaces are REPORT-expected-red, never edited (DECISIONS Q3 rider)",
+    "surfaces": [
+      ".agents/loops/card-reconcile.md",
+      ".agents/loops/pipeline-worker.md",
+      "tests/card-reconcile/surface.sh",
+      "tests/provider-loops/surface.sh",
+      "tests/pipeline-models/surface.sh (RUNNER pins 1266-1267,2116,2292)"
+    ],
+    "stale_old_literal_hits_reported": "see C01.md Test notes — the plan's frozen map plus the non-pinned cascade surfaces (noop-marker, cf140-drift, legacy-agent-routes, cf178-hop, cf178-model-routes, cf179-router-doctrine, agent-board-coord/agents-md) raised as an open question",
+    "swift_trio_pins": "tests/pipeline-models/surface.sh CF255_SWIFT_SIX + ladder/ctx/mirror legs — non-owner-gated, left for C07 dev (frozen-adjacent file; a partial test-session edit would desync the legs)"
+  }
+}

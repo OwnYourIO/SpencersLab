@@ -118,6 +118,25 @@ The TP2 sibling is TERMINAL at 1M — no context-window-fallbacks hop — and
 claim-exclusive of every other 2/2 claimant. This table has no spec/env cell,
 so those truths live in each row's last column.]
 
+[AD-437 C01 (owner card 2026-12-21), dated — THE FLEET PRUNE. Eight releases
+are DROPPED (roster entry + lane subtree + claims): `radiance`,
+`radiance-q27`, `radiance-q27-tp2`, `radiance-q27-i4r`, `radiance-i4r`,
+`radiance-q435`, `radiance-q435-tp2`, `radiance-nemochonk-tp2`. Two are
+RENAMED under the modelname-tp law with the Q3 served-id cascade:
+`radiance-long-context` -> `radiance-flash-tp2` (served id
+`qwen3.8-flash-next-radiance-tp2`, window 524288 + yarn:2, replicas 0) and
+`radiance-swift` -> `radiance-swift-tp1` (served id
+`swift-qwen4-35b-radiance-tp1`, native window 1048576, replicas 1 — the
+fleet's single UP TP1, W7900 single-card alternation, MTP depth 3 authored,
+boot-print adjudicated). The rescale rests `radiance-flash-tp1` (1 -> 0)
+and `radiance-swift-tp2` (1 -> 0); `radiance-swift-flash-tp2` stays parked
+at 0 (pack PLACEHOLDER, AD-401 C05). The SURVIVING roster is FIVE lanes:
+`radiance-flash-tp1`, `radiance-flash-tp2`, `radiance-swift-tp1`,
+`radiance-swift-tp2`, `radiance-swift-flash-tp2`. Every row, bracket and
+steady-state cell above that names a dropped or pre-rename key is the era
+record of this prune's before-state; open-webui now rides the litellm
+front (gpu-litellm:4000), and the peers hops retire with the C04 prune.]
+
 [radiance, radiance-q27, radiance-flash-tp1, radiance-q27-tp2] — four releases off
 the one `charts/radiance` chart, per the roster `chart:` override — relocated as-is
 with the fleet (cf-160 batched Q8: parked lanes move parked, fn moves live);

@@ -2856,15 +2856,18 @@ leg_x4() {
   # GitHub Actions retirement the sibling fleet lives in the .github_old
   # archive (git mv, contents byte-identical): the same existence check now
   # guards the same five files at their preserved path.
+  # [AD-437 C03, dated: vllm-render-tests.yaml left this fence — C03 deleted
+  # the archived workflow with the charts/vllm + container pair it path-filtered
+  # on; no surviving referent. The four survivors keep the fence.]
   local missing=() f
-  for f in aislop.yaml gpt-researcher-render-tests.yaml llama-swap-tools-tests.yaml rulesync.yaml vllm-render-tests.yaml; do
+  for f in aislop.yaml gpt-researcher-render-tests.yaml llama-swap-tools-tests.yaml rulesync.yaml; do
     [ -f ".github_old/workflows/$f" ] || missing+=("$f")
   done
   if [ "${#missing[@]}" -gt 0 ]; then
     printf 'FAIL: x4: .github_old/workflows/%s is gone — C02 narrows docker-build.yaml only; every other cutover sibling stays (C02 AC1 scope fence, re-pathed by the 2026-12-09 archive)\n' "${missing[0]}" >&2
     return 1
   fi
-  ok "x4: the five cutover sibling .github_old/workflows files are untouched (scope fence on the archive) [C02 AC1]"
+  ok "x4: the four cutover sibling .github_old/workflows files are untouched (scope fence on the archive) [C02 AC1]"
 }
 
 leg_x5() {
