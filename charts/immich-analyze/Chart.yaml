@@ -2,7 +2,7 @@ apiVersion: v2
 name: immich-analyze
 description: AI-powered image description generator for Immich
 type: application
-version: 2026.12.5
+version: 2026.12.6
 appVersion: 0.4.3
 dependencies:
 - name: app-template
