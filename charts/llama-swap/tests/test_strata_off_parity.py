@@ -79,30 +79,32 @@ def test_c01_off_render_changed_only_by_sanctioned_catalog_growth():
 
     cur_cfg = S.yaml.safe_load(cur_cm["data"]["config.yaml"])
     base_cfg = S.yaml.safe_load(base_cm["data"]["config.yaml"])
-    # [AD-437 C07 re-pin, dated: the dead-data strip is a sanctioned OFF-render
-    # movement — the unreferenced macros (moe/moe-vl-q4/moe-vl-q8/flash-and-q8/
-    # ctx-256k/big-ub/ctx-1m) left with the pruned families (server-cmd +
-    # threads stay: the helper template composes ${server-cmd} on every rung),
-    # so `macros` joins the allowed-movement set beside models/matrix until the
-    # byte fixture re-baselines; the strip leaves no other off-scope key.
     strays = sorted(
-        k for k in (set(cur_cfg) | set(base_cfg)) - {"models", "matrix", "macros"} if cur_cfg.get(k) != base_cfg.get(k)
+        k for k in (set(cur_cfg) | set(base_cfg)) - {"models", "matrix"} if cur_cfg.get(k) != base_cfg.get(k)
     )
     assert not strays, (
-        f"OFF config changed outside the models map, matrix and the sanctioned C07 macros strip: {strays} — "
-        "peers/hooks/scalars are off-scope in the default-OFF state"
+        f"OFF config changed outside the models map and matrix: {strays} — "
+        "macros/peers/hooks/scalars are off-scope in the default-OFF state"
     )
-    # [AD-437 C04, dated: the sanctioned OFF-render movement is now the PRUNE —
-    # the OFF render IS the keep-list, every entry a fail-fast echo. The cf-86
-    # growth law (matrix growth + no-losses + gained-as-approved-echo) retired
-    # with the era it pinned; the matrix rides the re-baselined byte fixture.]
-    assert set(cur_cfg["models"]) == set(L.CATALOG_IDS), (
-        f"OFF render models {sorted(cur_cfg['models'])} != the keep-list catalog"
+    # The chart-level matrix vars join every render, OFF included; the confined
+    # growth law pins which letters may appear and forbids any combo change.
+    diffs = L.cf86_matrix_growth_violations(base_cfg, cur_cfg)
+    assert not diffs, "OFF render matrix growth outside the sanctioned cf-86 shape:\n" + "\n".join(diffs)
+    gained = sorted(set(cur_cfg["models"]) - set(base_cfg["models"]))
+    lost = sorted(set(base_cfg["models"]) - set(cur_cfg["models"]))
+    assert not lost, f"OFF render lost model entries: {lost}"
+    assert set(gained) <= set(L.CF86_NEW_IDS), (
+        f"OFF render gained ids outside the cf-86 approved table: {sorted(set(gained) - set(L.CF86_NEW_IDS))}"
     )
-    for mid, entry in cur_cfg["models"].items():
+    for mid in gained:
+        entry = cur_cfg["models"][mid]
         cmd = str(entry.get("cmd") or "")
         assert L.is_echo_cmd(cmd), f"OFF render makes {mid} runnable: {cmd!r}"
         assert mid in cmd and "${" not in cmd, f"OFF render/{mid} echo wrong shape: {cmd!r}"
+    for mid in sorted(set(base_cfg["models"]) & set(cur_cfg["models"])):
+        assert cur_cfg["models"][mid] == base_cfg["models"][mid], (
+            f"OFF render/{mid} entry changed — existing catalog entries are frozen in the OFF state"
+        )
 
 
 def _docs_of(stdout: str) -> list:

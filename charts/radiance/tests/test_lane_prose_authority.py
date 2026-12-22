@@ -240,6 +240,37 @@ def test_planted_stale_context_figure_reddens_naming_the_lane():
         f"planted stale context figure passed: {diags}"
 
 
+def test_planted_stale_rung_triple_reddens_naming_the_lane_and_the_row():
+    base = R.SERVICE_VALUES.read_text()
+    lane = "radiance"
+    real = R.lane_catalog_trio(lane)
+    assert real is not None, "fn's catalog trio unreadable — the rung teeth cannot plant"
+    stale = (real[0] + 1, real[1] + 1, real[2] + 1)
+    text = _plant_sentence(lane, f"the rungs for this family are {stale[0]} / {stale[1]} / {stale[2]}", base)
+    assert stale in R.lane_prose_claims(lane, text)["own"]["rungs"], \
+        "the planted triple never registered as a rung claim — vacuous reader"
+    diags = _check_lane(lane, text)
+    assert any(lane in d and str(stale) in d and str(real) in d for d in diags), \
+        f"planted stale rung triple passed, or did not name the disagreeing row: {diags}"
+
+
+def test_rung_claim_on_an_unrouted_lane_reddens_naming_the_missing_trio():
+    """Either direction of the C02 AC5 law, through the REAL checker: today
+    C03's lane is the unrouted one (constant exists, no values block yet, no
+    rows yet — the synthetic temp text is exactly the shape C03-dev's first
+    commit lands). After C04 the same plant reads as a TRIPLE MISMATCH (9/9/9
+    is no lane's ruling), so this tooth holds across both eras. If C03's real
+    header states rungs before the rows land, the live guard catches it with
+    the same diagnostic — no edit needed here."""
+    text = (f"# the rungs for this lane are 9 / 9 / 9 — see the ladder\n"
+            f"{R.I4R_APP_NAME}:\n")
+    claims = R.lane_prose_claims(R.I4R_APP_NAME, text)
+    assert claims["own"]["rungs"], "the planted triple never registered — vacuous reader"
+    diags = _check_rungs(R.I4R_APP_NAME, claims["own"]["rungs"])
+    assert diags and R.I4R_APP_NAME in diags[0], \
+        f"an unrouted lane's rung claim passed: {diags}"
+
+
 def test_lane_with_zero_claims_reddens():
     """(a)'s teeth: a header that extracts nothing is a refusal — guards
     against a reader that never contradicts because it never claims."""
@@ -257,9 +288,7 @@ def test_non_vacuity_synthetic_lane_claiming_an_unlisted_pool_reddens():
     no lane uses — the guard must go RED, proving extraction feeds
     adjudication (a reader that extracts nothing never contradicts)."""
     base = R.SERVICE_VALUES.read_text()
-    # [AD-437 C01 ruling (a): the synthetic-unlisted-pool tooth retargets to a
-    # surviving lane with a values block — q27-tp2 retired with its drop.]
-    lane = R.FLASH_TP1_APP_NAME
+    lane = "radiance-q27-tp2"
     text = _plant_sentence(lane, f"what binds this lane today is the {_UNUSED_POOL_TOKEN} claim", base)
     diags = _check_lane(lane, text)
     assert any(lane in d and _UNUSED_POOL_TOKEN in d for d in diags), \
@@ -317,6 +346,6 @@ def test_c04_lane_block_windows_partition_the_file():
     # env line lands.]
     assert sorted(authors) == sorted([R.LONGCTX_APP_NAME, R.FLASH_TP1_APP_NAME]), (
         f"the rotary env token is authored on {authors}, want exactly the two ruled authors "
-        "(radiance-flash-tp2 since D18, radiance-flash-tp1 by D-P41) — the block reader "
+        "(radiance-long-context since D18, radiance-flash-tp1 by D-P41) — the block reader "
         "cannot fake it with neighbour bleed"
     )

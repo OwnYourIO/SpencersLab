@@ -71,18 +71,30 @@ import radiance_testlib as R
 # law stand.]
 # [2026-12-05 cf-161 D36, dated — ERA FIXTURE, NOT AN AUTHORITY: these held
 # bytes synthesize boot logs for the gate legs and carry their ERA, not the
-# ruled band (radiance-i4r 110 = pre-D33, radiance-flash-tp2 110 = pre-D36
+# ruled band (radiance-i4r 110 = pre-D33, radiance-long-context 110 = pre-D36
 # — both lanes ride ruled 120Gi bands in radiance_testlib now). The real
 # command block is import-pinned against the testlib pair table by
 # receipt_gate's cross-check; this fixture map deliberately stays OUTSIDE it —
 # the D33 proof: the i4r entry rode 110 through the band move with the suite
 # green, so moving bytes here would decide nothing that the cross-check does
 # not already pin.]
-# [AD-437 C01: the held-GiB fixture map trims to the four survivors; the values
-# are READ from the shipped values.yaml HEAD limit faces (110/120/40/60), never
-# a guessed constant — ruling (a).]
-HELD_GIB = {"radiance-flash-tp1": "110", "radiance-flash-tp2": "120",
-            "radiance-swift-tp1": "40", "radiance-swift-tp2": "60"}
+HELD_GIB = {"radiance": "110", "radiance-q27": "24", "radiance-flash-tp1": "110",
+            "radiance-q27-tp2": "24", "radiance-q27-i4r": "24",
+            "radiance-i4r": "110", "radiance-long-context": "110",
+            # [2026-12-08 cf-161 D40, dated: the eighth lane's fixture held byte
+            # is its OWN limit face 40Gi (the boot-now lane that boots at 1). This
+            # is the era fixture map, NOT the cross-checked authority — the real
+            # block is import-pinned against Q9_PAIR_TABLE by receipt_gate's
+            # cross-check; the byte here only synthesizes the gate-leg boot log.]
+            "radiance-q435": "40",
+            # [2026-12-10 cf-161 D55, dated: the ninth lane's limit face 40Gi
+            # (its 20Gi/40Gi class pair); same era-fixture role, same law.]
+            "radiance-q435-tp2": "40",
+            # [2026-12-12 cf-255, dated: the TENTH + ELEVENTH lanes' limit faces —
+            # swift TP1 40Gi (mirror q435 D40-A), swift TP2 60Gi (mirror q435-tp2 D57);
+            # same era-fixture role, same law.]
+            "radiance-swift": "40",
+            "radiance-swift-tp2": "60"}
 
 # The fractional print shapes (i4r's 8.0 AT the bar, long-context's 6.5 in the
 # ruled G2 band floor-4<=M<8) ride the C05 legs as EXPLICIT plants — the
@@ -121,11 +133,20 @@ HELD_GIB = {"radiance-flash-tp1": "110", "radiance-flash-tp2": "120",
 # the re-forged entries keep their "print AT the lane's own bar, integer
 # class" meaning at 3; the era chain is 12 -> 20 -> 8 -> 4 -> 3 and the five
 # no-env lanes keep the class default 8.]
-# [AD-437 C01: the default-M fixture map trims to the survivors; each value is
-# the lane's shipped RADIANCE_MAX_NUM_SEQS env from values.yaml HEAD (flash-tp2 3,
-# swift-tp1 12, swift-tp2 16). flash-tp1 authors no seqs env -> the .get("8") fallback.]
-_DEFAULT_M: dict[str, str] = {"radiance-flash-tp2": "3",
-                              "radiance-swift-tp1": "12",
+_DEFAULT_M: dict[str, str] = {"radiance-i4r": "3", "radiance-long-context": "3",
+                              "radiance-q435": "12",  # [2026-12-09 cf-161 D54 owner ruling,
+                              # dated: q435 authors seqs 12 ("on the 435 w7900 do 12 lanes" —
+                              # lanes = concurrent sessions); the synthetic print keeps its
+                              # "print AT the lane's own bar, integer class" meaning at 12.
+                              # The class default 8 now carries the five no-env lanes.]
+                              "radiance-q435-tp2": "16",  # [2026-12-10 cf-161 D55 owner ruling,
+                              # dated: the q435 TP2 sibling at ITS OWN bar 16 (D-16), the fourth
+                              # entry in the map; the five no-env lanes keep the class default 8.]
+                              # [2026-12-12 cf-255 owner batched-round answers, dated: the Swift
+                              # PAIR at their OWN bars (D-16) — swift TP1 mirrors q435 D54 at 12,
+                              # swift TP2 mirrors q435-tp2 D55 at 16; the fleet's no-env class
+                              # keeps the default 8.]
+                              "radiance-swift": "12",
                               "radiance-swift-tp2": "16"}
 ROPE_MARKER = "rope: YaRN factor 2 over 262144 trained positions -- the rotary reaches 524288"
 
@@ -137,7 +158,7 @@ ROPE_MARKER = "rope: YaRN factor 2 over 262144 trained positions -- the rotary r
 # per-lane authorities, never a fleet figure. The import-time check below
 # makes this map self-retiring: the moment a lane joins LANE_CONTEXT, the
 # fixture follows the map and the two must agree.
-# [cf-161 C04 — dated retirement]: radiance-flash-tp2 joined LANE_CONTEXT
+# [cf-161 C04 — dated retirement]: radiance-long-context joined LANE_CONTEXT
 # at its ruled 524288 and radiance-i4r landed at 262144 at C03 — the map
 # emptied, the co-move check and the fallback stay as the generic mechanism
 # for the next pre-landed fixture lane.
@@ -224,12 +245,24 @@ def _lane_print(lane: str, *, pool_m: str | None = "auto", pool_pct: str = "41",
 
 
 def _served_id(lane: str) -> str:
-    # [AD-437 C01: the dropped-lane rows retire with their lanes; the survivors'
-    # served ids come from the testlib constants (the shipped RADIANCE_SERVED_ID).]
     return {
-        "radiance-flash-tp1": R.FLASH_TP1_SERVED_ID,
-        "radiance-flash-tp2": R.LONGCTX_SERVED_ID,
-        "radiance-swift-tp1": R.SWIFT_SERVED_ID,
+        "radiance": "qwen3.8-flash-next-radiance",
+        "radiance-q27": "qwen3.8-27b-radiance",
+        "radiance-flash-tp1": "qwen3.8-flash-next-radiance-tp1",
+        "radiance-q27-tp2": "qwen3.8-27b-radiance-tp2",
+        "radiance-q27-i4r": "qwen3.8-27b-radiance-i4r",
+        "radiance-i4r": R.I4R_SERVED_ID,
+        "radiance-long-context": R.LONGCTX_SERVED_ID,
+        # [2026-12-08 cf-161 D40, dated: the eighth entry, from the testlib
+        # constant — ITEM8's print is the lane's own served id and the gate
+        # compares it against the block's per-lane id, so the fixture follows
+        # the ruling with no literal of its own.]
+        "radiance-q435": R.Q435_SERVED_ID,
+        # [2026-12-10 cf-161 D55, dated: the ninth entry, same idiom.]
+        "radiance-q435-tp2": R.Q435_TP2_SERVED_ID,
+        # [2026-12-12 cf-255, dated: the TENTH + ELEVENTH entries, same idiom — the
+        # Swift PAIR's served ids from the testlib constants.]
+        "radiance-swift": R.SWIFT_SERVED_ID,
         "radiance-swift-tp2": R.SWIFT_TP2_SERVED_ID,
     }[lane]
 
@@ -248,7 +281,7 @@ def _complete_prints() -> dict[str, str]:
 def test_receipt_gate_passes_on_a_complete_synthetic_print(tmp_path):
     """The positive control + the M>=bar/N%<100 plant: every item present on
     every lane (M at each lane's own bar at 41% — FIVE lanes print the fallback
-    8 and the two capped lanes (radiance-i4r, radiance-flash-tp2) print
+    8 and the two capped lanes (radiance-i4r, radiance-long-context) print
     THEIR OWN bar 4 since [2026-12-05 D35: the capacity cap authored seqs 4 on
     both]; [2026-12-06 cf-161 D37, dated: both capped bars are 3 now and the
     fixture rides the constants]; era record — the fallback 8 everywhere was
@@ -298,15 +331,15 @@ def test_receipt_gate_refuses_a_non_fn_lane_with_an_underfunded_pool(tmp_path):
     per-lane: the refusal NAMES the lane, the parsed M, and the required
     bar."""
     prints = _complete_prints()
-    # [AD-437 C01 ruling (a): retargeted to the swift-tp1 survivor — its bar is
-    # the shipped seqs env 12 (values.yaml HEAD), so M=4 refuses naming M >= 12.]
-    prints["radiance-swift-tp1"] = _lane_print("radiance-swift-tp1", pool_m="4", pool_pct="75")
+    prints["radiance-q27"] = _lane_print("radiance-q27", pool_m="4", pool_pct="75")
     _write_logs(tmp_path, prints)
     diags, _ = G.gate(tmp_path)
-    assert diags, "an under-funded lane must REFUSE (presence is not a pass)"
-    assert any("radiance-swift-tp1" in d and "M=4" in d and "M >= 12" in d for d in diags), f"the lane, the parsed M and the bar must all be NAMED: {diags}"
-    # the other lanes' items are complete and their M holds at their own bar
-    assert not any(d.startswith("radiance-flash-tp1") or d.startswith("radiance-flash-tp2") or d.startswith("radiance-swift-tp2") for d in diags), f"the funded lanes must not be named: {diags}"
+    assert diags, "an under-funded NON-FN lane must REFUSE (presence is not a pass)"
+    assert any("radiance-q27" in d and "M=4" in d and "M >= 8" in d for d in diags), f"the lane, the parsed M and the bar must all be NAMED: {diags}"
+    # the other lanes' items are complete and their M holds at their own bar — only the
+    # under-funded lane is refused (the fifth lane is a funded synthetic here;
+    # its real first print adjudicates, exercised by its own leg)
+    assert not any(d.startswith("radiance:") or d.startswith("radiance-flash-tp1") or d.startswith("radiance-q27-tp2") or d.startswith("radiance-q27-i4r") for d in diags), f"the funded lanes must not be named: {diags}"
 
 
 def test_receipt_gate_refuses_a_non_fn_lane_whose_pool_line_lacks_an_m_figure(tmp_path):
@@ -320,34 +353,97 @@ def test_receipt_gate_refuses_a_non_fn_lane_whose_pool_line_lacks_an_m_figure(tm
     assert any("radiance-flash-tp1" in d and "cannot be evaluated" in d for d in diags), diags
 
 
+def test_gate_refuses_the_i4r_lane_below_8_naming_its_own_bar(tmp_path):
+    """The fifth lane's M bar after the cf-161 rebase, re-forged from the
+    D-20 deficit leg (dated — the U-6 'accepted deficit' is NOT carried over):
+    the i4r lane's configured --max-num-seqs is 8 (the chart fallback; it
+    authors no seqs env), and its first boot print adjudicates its funding.
+    [2026-12-05 D34, dated naming note: this leg's lane is RADIANCE-Q27-I4R
+    (the fifth), which has NEVER authored a seqs env — true in every era. Do
+    not conflate it with radiance-i4r, which since D34 rides the SAME fallback
+    law with its seqs env retired; the leg below reads each lane's own bar
+    through the D-16 resolver either way.]
+    This leg asserts exactly two things: (a) the machine bar for this lane is
+    the fallback 8 and is NEVER lowered to make a short print pass (D49 — the
+    ruled response to a miss is the kv fallback VALUE i6r as lane data, not a
+    gate edit), and (b) a print showing fewer than 8 REFUSES, naming the
+    lane's own 8 bar. It asserts NOTHING about what number the print will
+    show. No derived funding figure may appear as a pass condition anywhere;
+    the below-bar value planted here ("3") is an arbitrary sub-bar stand-in to
+    fire the refusal, never a predicted outcome."""
+    chart_text, err = G._read_chart_text(G.chart_values_path())
+    assert err is None, err
+    services = G._read_services_doc(G.services_values_path())
+    bar, bar_err = G.lane_max_num_seqs(R.Q27_I4R_APP_NAME, chart_text, services)
+    assert bar == 8, f"cf-161: the i4r lane's bar is the fallback 8, never lowered: {bar} ({bar_err})"
+    prints = _complete_prints()
+    prints[R.Q27_I4R_APP_NAME] = _lane_print(R.Q27_I4R_APP_NAME, pool_m="3", pool_pct="60")
+    _write_logs(tmp_path, prints)
+    diags, _ = G.gate(tmp_path)
+    assert any(R.Q27_I4R_APP_NAME in d and "M >= 8" in d for d in diags), (
+        f"a sub-bar print on the fifth lane must REFUSE naming its own 8 bar: {diags}")
+    verdicts = " ".join(diags)
+    assert "6.77" not in verdicts and "84.7" not in verdicts, (
+        f"D-20/receipt LAW: a derived figure leaked into a gate verdict as if it were a pass value: {verdicts}")
+    assert R.Q27_I4R_KV_FALLBACK not in verdicts, (
+        "the kv fallback VALUE is lane data for a ruled edit after a miss — naming it in a gate "
+        f"verdict would turn the M bar into a kv recommendation channel: {verdicts}")
+
+
 def test_receipt_gate_refuses_a_planted_partial_print_and_names_the_items(tmp_path):
     """The D49 core: a partial print REFUSES and the diagnostic NAMES the
     missing item — flash-TP1's pool-backs line removed, fn's pool backs
     M=7 (< 8, D9(a)). Both are named, and the refusal does not silently
     pass on the absence."""
     prints = _complete_prints()
-    # [AD-437 C01 ruling (b): the fn M=7 plant + D9(a) arm retired with the fn
-    # lane; the partial-print mechanics keep their missing-item tooth on the
-    # flash-tp1 survivor.]
     flash = [ln for ln in prints["radiance-flash-tp1"].splitlines() if not ln.startswith("ITEM3:")]
     prints["radiance-flash-tp1"] = "\n".join(flash) + "\n"
+    prints["radiance"] = _lane_print("radiance", pool_m="7")
     _write_logs(tmp_path, prints)
     diags, _ = G.gate(tmp_path)
     assert diags, "a partial print must refuse"
     assert any("radiance-flash-tp1: item 3" in d for d in diags), f"the missing item must be NAMED: {diags}"
-    # the other lanes' items are complete and must not be named
-    assert not any(d.startswith("radiance-flash-tp2") or d.startswith("radiance-swift-tp1") or d.startswith("radiance-swift-tp2") for d in diags)
+    assert any("D9(a)" in d and "M=7" in d for d in diags), f"the fn M bar miss must be NAMED: {diags}"
+    assert any("C03 trigger, not a close" in d for d in diags), f"M < 8 is a C03 trigger, not a close: {diags}"
+    # the other three lanes' items are complete and must not be named
+    assert not any(d.startswith("radiance-q27") or d.startswith("radiance-q27-tp2") for d in diags)
 
 
 def test_receipt_gate_names_a_missing_log_file(tmp_path):
     """A lane the block never ran (missing file) is NAMED — absence of the
     whole log is a refusal, never a pass."""
     prints = _complete_prints()
-    # [AD-437 C01 ruling (a): the missing-log victim retargets to a survivor.]
-    _write_logs(tmp_path, {k: v for k, v in prints.items() if k != "radiance-swift-tp2"})
+    _write_logs(tmp_path, {k: v for k, v in prints.items() if k != "radiance-q27"})
     diags, _ = G.gate(tmp_path)
     assert diags
-    assert any("radiance-swift-tp2" in d and "no log file" in d for d in diags), diags
+    assert any("radiance-q27" in d and "no log file" in d for d in diags), diags
+
+
+def test_receipt_gate_names_a_seven_of_eight_admitted_smoke(tmp_path):
+    """The fn loud check at the cf-161 re-anchored count (D9(b)'s eight,
+    restored after D-16's five): seven of eight near-full sessions admitted —
+    the silent failure mode (Radiance warns, does not refuse) is named, not
+    waved through. Four-of-eight would wave through under the D-16 fixture
+    shape; the count itself is part of what this leg pins."""
+    prints = _complete_prints()
+    prints["radiance"] = _lane_print("radiance", smoke=7)
+    _write_logs(tmp_path, prints)
+    diags, _ = G.gate(tmp_path)
+    assert diags
+    assert any("D9(b)/cf-161" in d and "7/8" in d and "missing: ['8']" in d for d in diags), diags
+
+
+def test_receipt_gate_names_a_non_2xx_admission(tmp_path):
+    """The same bar's other end: eight entries but one 503 — 'admitted' means
+    2xx; a funded-but-refused session is the refutation the bar prices."""
+    prints = _complete_prints()
+    lines = prints["radiance"].splitlines()
+    lines = ["SMOKE: ADMITTED 8 503" if ln == "SMOKE: ADMITTED 8 200" else ln for ln in lines]
+    assert any(ln == "SMOKE: ADMITTED 8 503" for ln in lines), "the planted 503 did not land on an fn smoke line"
+    prints["radiance"] = "\n".join(lines) + "\n"
+    _write_logs(tmp_path, prints)
+    diags, _ = G.gate(tmp_path)
+    assert any("D9(b)/cf-161" in d and "503" in d for d in diags), diags
 
 
 def test_receipt_gate_names_a_block_detected_fail_marker(tmp_path):
@@ -355,13 +451,12 @@ def test_receipt_gate_names_a_block_detected_fail_marker(tmp_path):
     failure (MEM_FAIL) — the gate refuses with the block's reason embedded,
     distinct from the 'no line at all' refusal."""
     prints = _complete_prints()
-    # [AD-437 C01 ruling (a): the MEM_FAIL plant retargets to a survivor.]
-    lines = [ln for ln in prints["radiance-swift-tp1"].splitlines() if not ln.startswith("ITEM7:")]
+    lines = [ln for ln in prints["radiance-q27"].splitlines() if not ln.startswith("ITEM7:")]
     lines.append("ITEM7: MEM_FAIL peak=<none> oom=oom_kill=2")
-    prints["radiance-swift-tp1"] = "\n".join(lines) + "\n"
+    prints["radiance-q27"] = "\n".join(lines) + "\n"
     _write_logs(tmp_path, prints)
     diags, _ = G.gate(tmp_path)
-    assert any("radiance-swift-tp1: item 7" in d and "MEM_FAIL" in d for d in diags), diags
+    assert any("radiance-q27: item 7" in d and "MEM_FAIL" in d for d in diags), diags
 
 
 def test_receipt_gate_refuses_when_the_pool_line_lacks_an_m_figure(tmp_path):
@@ -370,12 +465,10 @@ def test_receipt_gate_refuses_when_the_pool_line_lacks_an_m_figure(tmp_path):
     be evaluated, so it cannot pass (a gate that cannot evaluate is a gate
     that can pass on absence — the D49 class)."""
     prints = _complete_prints()
-    # [AD-437 C01 ruling (a): retargeted to swift-tp1 — the generic no-M-figure
-    # branch names the lane + "cannot be evaluated" (the D9(a) fn arm retired).]
-    prints["radiance-swift-tp1"] = _lane_print("radiance-swift-tp1", pool_m="")
+    prints["radiance"] = _lane_print("radiance", pool_m="")
     _write_logs(tmp_path, prints)
     diags, _ = G.gate(tmp_path)
-    assert any("radiance-swift-tp1" in d and "cannot be evaluated" in d for d in diags), diags
+    assert any("D9(a)" in d and "cannot be evaluated" in d for d in diags), diags
 
 
 def test_receipt_gate_refuses_when_the_configured_seqs_cannot_be_read(tmp_path):
@@ -476,18 +569,32 @@ def test_gate_resolves_every_bar_to_the_chart_fallback_on_the_current_tree():
     assert err is None, err
     services = G._read_services_doc(G.services_values_path())
     want_bar = {lane: 8 for lane in G.LANES}
-    # [AD-437 C01: the survivors' authored seqs envs from values.yaml HEAD —
-    # flash-tp2 3, swift-tp1 12, swift-tp2 16; flash-tp1 authors none (the
-    # fallback 8 above). Derived from the testlib constants, honest across moves.]
+    # [2026-12-05 D35, dated: TWO lanes author seqs envs now (i4r re-authored,
+    # long-context first-authored — both at 4); want derives from the constants,
+    # honest across future moves; the D34 all-fallback era is record]
+    want_bar[R.I4R_APP_NAME] = int(R.I4R_MAX_NUM_SEQS)
     want_bar[R.LONGCTX_APP_NAME] = int(R.LONGCTX_MAX_NUM_SEQS)
+    want_bar[R.Q435_APP_NAME] = int(R.Q435_MAX_NUM_SEQS)  # [2026-12-09 cf-161 D54 owner ruling,
+    # dated: the THIRD authoring lane — q435 at 12, ABOVE the fallback (the two D35-capped lanes
+    # sit below it). Fleet split: FIVE compose 8, THREE author (3, 3, 12). Derived from the
+    # constant so the leg stays honest, exactly as the riders above law.]
+    want_bar[R.Q435_TP2_APP_NAME] = int(R.Q435_TP2_MAX_NUM_SEQS)  # [2026-12-10 cf-161 D55 owner
+    # ruling, dated: the FOURTH authoring lane — the q435 TP2 sibling at 16 ("on the R9700 tp 2
+    # do 16 lanes"), ABOVE the fallback like its TP1 mirror. Fleet split: FIVE compose 8, FOUR
+    # author (3, 3, 12, 16). Derived from the constant, same law.]
+    # [2026-12-12 cf-255 owner batched-round answers, dated: the Swift PAIR join as the
+    # FIFTH + SIXTH authoring lanes — swift TP1 at 12 (mirror q435 D54), swift TP2 at 16
+    # (mirror q435-tp2 D55), both ABOVE the fallback. Fleet split: FIVE compose 8, SIX author
+    # (3, 3, 12, 16, 12, 16). Derived from the constants, same law.]
     want_bar[R.SWIFT_APP_NAME] = int(R.SWIFT_MAX_NUM_SEQS)
     want_bar[R.SWIFT_TP2_APP_NAME] = int(R.SWIFT_TP2_MAX_NUM_SEQS)
     got_bar = {lane: G.lane_max_num_seqs(lane, chart_text, services)[0] for lane in G.LANES}
     assert got_bar == want_bar, (
-        f"per-lane bars {got_bar}, want the fallback 8 except the authored-env lanes "
-        f"({R.LONGCTX_APP_NAME} at {R.LONGCTX_MAX_NUM_SEQS}, {R.SWIFT_APP_NAME} at "
-        f"{R.SWIFT_MAX_NUM_SEQS}, {R.SWIFT_TP2_APP_NAME} at {R.SWIFT_TP2_MAX_NUM_SEQS}) — "
-        "bars resolve from the shipped values (D-16)"
+        f"per-lane bars {got_bar}, want the fallback 8 except the D35-capped lanes "
+        f"({R.I4R_APP_NAME} at {R.I4R_MAX_NUM_SEQS}, {R.LONGCTX_APP_NAME} at "
+        f"{R.LONGCTX_MAX_NUM_SEQS}), the D54-authored lane ({R.Q435_APP_NAME} at "
+        f"{R.Q435_MAX_NUM_SEQS}) and the D55-authored lane ({R.Q435_TP2_APP_NAME} at "
+        f"{R.Q435_TP2_MAX_NUM_SEQS}) — bars resolve from the shipped values (D-16)"
     )
 
 
@@ -505,10 +612,9 @@ def test_receipt_gate_lanes_are_exactly_the_nine_ruled_lanes():
     (the test inventory's citation stability); the count leg below is the live
     truth.]"""
     assert set(G.LANES) == set(R.COMPOSITION_LANES), (
-        "the gate's lane set and the testlib roster diverged: "
-        f"{set(G.LANES) ^ set(R.COMPOSITION_LANES)}")
-    # [AD-437 C01 ruling (b): the held set is the four survivors — fn/q27/
-    # q27-TP2/q27-i4r/i4r/q435/q435-TP2 retired with their drops.]
+        "the gate's lane set and the testlib roster diverged — the fifth lane is the cf-161 "
+        f"i4r rebase on both sides: {set(G.LANES) ^ set(R.COMPOSITION_LANES)}")
+    assert R.Q27_I4R_APP_NAME in G.LANES, "the rebased fifth lane must ride the gate (U-6's slot is retired)"
     # [2026-12-08 cf-161 D40, dated: 7 -> 8 — the q435 lane joins the held set
     # because it is a live lane that BOOTS now (the owner boot-now ruling), and
     # the receipt gate enumerates every live lane's boot receipt.]
@@ -519,12 +625,13 @@ def test_receipt_gate_lanes_are_exactly_the_nine_ruled_lanes():
     # [2026-12-12 cf-255, dated: 9 -> 11 — the Swift PAIR (TP1 + TP2) join the held
     # set as PARKED-at-landing lanes (disk deferred — boot + PVC expansion are
     # post-review owner legs); each owes its receipt at the first owner scale act.]
-    assert len(G.LANES) == len(set(G.LANES)) == 4
+    assert len(G.LANES) == len(set(G.LANES)) == 11
     # cf-161 rework: the lanes join by name, not by count drift.
-    assert R.FLASH_TP1_APP_NAME in G.LANES
-    assert R.LONGCTX_APP_NAME in G.LANES
-    assert R.SWIFT_APP_NAME in G.LANES, "the Swift TP1 lane must ride the gate"
-    assert R.SWIFT_TP2_APP_NAME in G.LANES, "the Swift TP2 lane must ride the gate"
+    assert "radiance-i4r" in G.LANES and "radiance-long-context" in G.LANES
+    assert R.Q435_APP_NAME in G.LANES, "the eighth (D40) lane must ride the gate"
+    assert R.Q435_TP2_APP_NAME in G.LANES, "the ninth (D55) lane must ride the gate"
+    assert R.SWIFT_APP_NAME in G.LANES, "the tenth (cf-255) Swift TP1 lane must ride the gate"
+    assert R.SWIFT_TP2_APP_NAME in G.LANES, "the eleventh (cf-255) Swift TP2 lane must ride the gate"
 
 
 def test_command_block_enumerates_all_nine_lanes_and_the_receipt_dir():
@@ -658,9 +765,7 @@ def test_c01_planted_near_full_figure_off_the_map_refuses(tmp_path):
     hiding the exact drift (one lane's window moved, the receipt block still
     asks the fleet figure). Designed-red until C01 makes item 9 per-lane."""
     prints = _complete_prints()
-    # [AD-437 C01 ruling (a): the off-map near-full victim retargets to the
-    # flash-tp2 survivor (ctx 524288 -> plant 524289, off the lane authority).]
-    victim = R.LONGCTX_APP_NAME
+    victim = "radiance-q27"
     prints[victim] = _lane_print(victim, near_full=str(_lane_ctx(victim) + 1))
     diags, _ = _run_gate(tmp_path, prints)
     assert any(victim in d for d in diags), (
@@ -683,23 +788,18 @@ def test_c05_fractional_m_parses_exactly_and_fn_verdict_stays_honest(tmp_path):
     m2 = G._M_RE.search("... 4.2 full-length sessions")
     assert m2 and float(m2.group(1)) == 4.2, f"4.2 parsed as {m2.group(1) if m2 else None!r}"
     prints = _complete_prints()
-    # [AD-437 C01 ruling (a): the sub-bar fractional plant retargets to swift-tp1
-    # (bar 12 from its shipped seqs env); the verdict must still quote the log's
-    # own 4.7, never a truncated read.]
-    prints["radiance-swift-tp1"] = _lane_print("radiance-swift-tp1", pool_m="4.7")
+    prints[G.FN_LANE] = _lane_print(G.FN_LANE, pool_m="4.7")
     diags, _ = _run_gate(tmp_path, prints)
-    sub_bar = [d for d in diags if d.startswith("radiance-swift-tp1")]
-    assert sub_bar, f"the 4.7 print must refuse (4.7 < 12): {diags}"
-    assert any("4.7" in d for d in sub_bar), (
-        f"C05 AC1: the refusal must quote the log's own 4.7, not a truncated read: {sub_bar}"
+    fn_refusals = [d for d in diags if d.startswith(G.FN_LANE)]
+    assert fn_refusals, f"the 4.7 fn print must still refuse (4.7 < 8): {diags}"
+    assert any("4.7" in d for d in fn_refusals), (
+        f"C05 AC1: the refusal must quote the log's own 4.7, not a truncated read: {fn_refusals}"
     )
     passing = _complete_prints()
-    # [flash-tp1 authors no seqs env -> its bar is the chart fallback 8; an 8.0
-    # print meets it and passes.]
-    passing["radiance-flash-tp1"] = _lane_print("radiance-flash-tp1", pool_m="8.0")
+    passing["radiance-q27"] = _lane_print("radiance-q27", pool_m="8.0")
     diags2, _ = _run_gate(tmp_path, passing)
-    assert not any(d.startswith("radiance-flash-tp1") for d in diags2), \
-        f"an 8.0 print meets the fallback bar 8 and must pass: {diags2}"
+    assert not any(d.startswith("radiance-q27") for d in diags2), \
+        f"an 8.0 print meets the bar 8 and must pass: {diags2}"
 
 
 def test_c05_band_cannot_weaken_the_non_band_lanes(tmp_path):
@@ -717,22 +817,24 @@ def test_c05_band_cannot_weaken_the_non_band_lanes(tmp_path):
     exactly like fn's. The i4r arms green at
     C03+C05; the five originals' arms are green today (the band must not
     change their behavior at all)."""
-    # [AD-437 C01 ruling (a)/(b): the loop runs the survivors outside the band
-    # (flash-tp1 fallback 8, swift-tp1 12, swift-tp2 16); the fixed 6.5 plant sits
-    # below every one of those bars, so the sub-bar refusal class is exercised at
-    # each. The i4r bar arm + i4r_pass leg retired with the i4r drop.]
     for lane in [l for l in G.LANES if l not in getattr(G, "ACCEPTED_SHORTFALL", {})]:
+        bar = int(R.I4R_MAX_NUM_SEQS) if lane == R.I4R_APP_NAME else int(R.MAX_NUM_SEQS_DEFAULT)
         prints = _complete_prints()
-        prints[lane] = _lane_print(lane, pool_m="6.5")
+        prints[lane] = _lane_print(lane, pool_m=f"{bar - 1.5:.1f}")
         diags, warnings = _run_gate(tmp_path, prints)
         assert any(d.startswith(lane) for d in diags), \
-            f"C05 AC2: {lane} at 6.5 below its own bar must REFUSE (band consulted implicitly?): {diags}"
+            f"C05 AC2: {lane} at {bar - 1.5:.1f} below its own bar {bar} ({R.MAX_NUM_SEQS_DEFAULT} for the fallback lanes; {R.I4R_MAX_NUM_SEQS} for radiance-i4r — D35 capacity cap, 3 since the D37 cap step; era 12/20/8 in the docstring) must REFUSE (band consulted implicitly?): {diags}"  # era list lives in the docstring: 12 D24 / 20 D26 / 8 D34 / 4 D35 / 3 D37
         assert not any(lane in w and "shortfall" in w.lower() for w in warnings), \
             f"C05 AC2: an unruled lane got a shortfall warning: {warnings}"
+    i4r_pass = _complete_prints()
+    i4r_pass[R.I4R_APP_NAME] = _lane_print(R.I4R_APP_NAME)  # default rides the lane's bar (3 since [2026-12-06 D37]; era 12/20/8/4), AT it
+    diags, _ = _run_gate(tmp_path, i4r_pass)
+    assert not any(d.startswith(R.I4R_APP_NAME) for d in diags), \
+        f"C05 AC2: radiance-i4r's default print ({R.I4R_MAX_NUM_SEQS} — the lane's own bar, re-authored below the fallback since [2026-12-05 D35] and capped to 3 by [2026-12-06 D37]; era: 12 D24, 20 D26, 8 D34, 4 D35) must pass like any lane's (fractional coverage: AC1's q27 arm): {diags}"
 
 
 def test_c05_band_directions_all_four(tmp_path):
-    """C05 AC3, the ruled lane (radiance-flash-tp2, floor 4): with the bar
+    """C05 AC3, the ruled lane (radiance-long-context, floor 4): with the bar
     at 8 — 6.5 → NAMED warning (lane + ruling date + raw line), NO refusal;
     3 → refusal naming floor and bar; 8.0 → no shortfall warning at all; and
     the map-consultation-is-never-implicit arm runs on the plain lane above.
@@ -799,7 +901,7 @@ def test_c05_rope_witness_is_positive_both_ways(tmp_path):
     exactly what only a per-lane witness can catch); a missing ITEM10
     refuses. Designed-red until C05 lands the witness.
     [2026-12-13 owner ruling D-P41, dated — the expected set: the fleet now
-    ships TWO rope authors, radiance-flash-tp2 and radiance-flash-tp1
+    ships TWO rope authors, radiance-long-context and radiance-flash-tp1
     (yarn:2 by ruling — the "other six" above was the seven-lane era). The
     third leg below drives the NEW authoring sibling from the NO_ROPE side:
     once the C12 bytes land, a flash-TP1 print claiming NO_ROPE must refuse
@@ -813,12 +915,9 @@ def test_c05_rope_witness_is_positive_both_ways(tmp_path):
     assert any(d.startswith(lc) and "ROPE" in d.upper() for d in diags), \
         f"C05 AC4: the depth lane without its rope line must refuse: {diags}"
     prints = _complete_prints()
-    # [AD-437 C01 ruling (a): the rope-leak direction retargets to swift-tp1 — a
-    # survivor that authors NO rope (native window), so a rope line on it is the
-    # byte-leak class the witness catches.]
-    prints["radiance-swift-tp1"] = _lane_print("radiance-swift-tp1", rope=True)
+    prints[G.FN_LANE] = _lane_print(G.FN_LANE, rope=True)
     diags, _ = _run_gate(tmp_path, prints)
-    assert any(d.startswith("radiance-swift-tp1") and "ROPE" in d.upper() for d in diags), \
+    assert any(d.startswith(G.FN_LANE) and "ROPE" in d.upper() for d in diags), \
         f"C05 AC4: a rope line on a native-window lane must refuse (byte leak class): {diags}"
     # [2026-12-13 D-P41, dated: the second rope author's direction — designed-red naming
     # C12 until radiance-flash-tp1 authors yarn:2 (its NO_ROPE plant is the shape the
@@ -830,10 +929,9 @@ def test_c05_rope_witness_is_positive_both_ways(tmp_path):
         (f"D-P41: the flash-TP1 lane prints NO_ROPE — designed-red naming C12 while the "
          f"lane still authors no rope byte; a refusal required once it does: {diags}")
     prints = _complete_prints()
-    # [AD-437 C01 ruling (a): the ITEM10-absence arm retargets to a survivor.]
-    prints["radiance-swift-tp2"] = _lane_print("radiance-swift-tp2", with_items_10_11=False)
+    prints["radiance-q27"] = _lane_print("radiance-q27", with_items_10_11=False)
     diags, _ = _run_gate(tmp_path, prints)
-    assert any(d.startswith("radiance-swift-tp2") for d in diags), \
+    assert any(d.startswith("radiance-q27") for d in diags), \
         f"C05 AC4: a print missing ITEM10 must refuse (absence is not a pass): {diags}"
 
 
@@ -843,8 +941,7 @@ def test_c05_pin_witness_reports_and_missing_item_refuses(tmp_path):
     witness reports and never decides); a missing ITEM11 is a refusal.
     Designed-red until C05."""
     prints = _complete_prints()
-    # [AD-437 C01 ruling (a): the pin-witness victim retargets to a survivor.]
-    victim = "radiance-flash-tp1"
+    victim = "radiance"
     prints[victim] = _lane_print(victim, pin_warn=True)
     diags, warnings = _run_gate(tmp_path, prints)
     assert not any(d.startswith(victim) for d in diags), \
@@ -879,8 +976,7 @@ def test_c05_no_predicted_or_derived_figure_reaches_any_output(tmp_path):
     # runs the same window-closed non-vacuity arms as in D35.]
     window_open = band_present and int(R.LONGCTX_MAX_NUM_SEQS) > band[R.LONGCTX_APP_NAME][0]
     prints = _complete_prints()
-    # [AD-437 C01 ruling (a): the refusal producer retargets to swift-tp1 (4.7 < 12).]
-    prints["radiance-swift-tp1"] = _lane_print("radiance-swift-tp1", pool_m="4.7")
+    prints[G.FN_LANE] = _lane_print(G.FN_LANE, pool_m="4.7")
     if band_present:
         # C05 fix round MAJOR-1 (2026-12-01, review-proven): plant 6.5 so the
         # band warning — the ONLY verdict string embedding the ruling prose —
@@ -899,8 +995,8 @@ def test_c05_no_predicted_or_derived_figure_reaches_any_output(tmp_path):
         # [D35 window-closed form of the same non-vacuity law]: the sweep must
         # still see BOTH verdict classes it can reach — a refusal (fn 4.7 < 8)
         # and a warning naming the band lane (the pin warning).
-        assert any(d.startswith("radiance-swift-tp1") for d in diags), \
-            "C05 AC6: no refusal produced — the hygiene sweep is vacuous"
+        assert any(d.startswith(G.FN_LANE) for d in diags), \
+            "C05 AC6 (D35): no refusal produced — the hygiene sweep is vacuous"
         assert any(w.startswith(R.LONGCTX_APP_NAME) for w in warnings), \
             "C05 AC6 (D35): no warning naming the band lane produced — the hygiene " \
             "sweep is vacuous (the in-band class is unreachable per D35; the pin " \
@@ -932,13 +1028,12 @@ def test_c05_block_surface_nine_lanes_both_ctx_and_both_items():
     1M (D-P39): family figure FIVE, 524288 TWICE, 1048576 FOUR. Block and table
     are both test-surface, so this leg is green at the re-pin, not dev-gated.]"""
     block = G.RECEIPT_COMMAND_BLOCK
-    # [AD-437 C01: the block enumerates exactly the four survivors.]
-    for lane in G.LANES:
+    for lane in (*G.LANES, R.I4R_APP_NAME, R.LONGCTX_APP_NAME):
         assert f'"{lane}|' in block, f"C05 AC7: the block does not enumerate {lane}"
     # [2026-12-05 cf-161 D36, dated — the ctx census DERIVED, the held-band
     # digit needles retired]: this leg used to SELECT the spec lines through
     # "|110|"/"|24|" literals — the 24Gi needle died at D27 and the last
-    # "|110|" spec line died at D36 (radiance-i4r and radiance-flash-tp2
+    # "|110|" spec line died at D36 (radiance-i4r and radiance-long-context
     # both ride ruled 120 pairs now), so the era filter starved the census it
     # claimed to read. The law is what the docstring always spelled: parse
     # EVERY name|held|id|ctx line, then count ctx figures across every lane.
@@ -954,24 +1049,20 @@ def test_c05_block_surface_nine_lanes_both_ctx_and_both_items():
     # 1048576 seat reads THREE (q435 TP1 + swift + swift-tp2); the family figure
     # stays seven and 524288 stays exactly once.]
     spec_lines = [ln for ln in block.splitlines() if _rx.match(r'\s*"[a-z0-9-]+\|\d+\|', ln)]
-    # [AD-437 C01: the census is the live truth — the block spells the four
-    # survivors only.]
-    assert len(spec_lines) == 4, (
+    assert len(spec_lines) == 11, (
         f"C05 AC7: the block spells {len(spec_lines)} name|held|id|ctx spec lines, want "
-        "EXACTLY 4 — the census walker reads every survivor lane")
+        "EXACTLY 11 — the census walker reads every lane, never a band-digit subset")
     ctxs = [_rx.match(r"\s*(\d+)", ln.split("|")[3]).group(1) for ln in spec_lines]
     # [2026-12-13 cf-205 C12 (D-P39/D-P41), dated: FIVE family, 524288 TWICE
     # (long-context D18 + flash-TP1 yarn:2), 1048576 FOUR (q435 TP1, q435-TP2
     # by D-P39, the Swift PAIR by cf-255) — every divergence spelled, the
     # seven/one/three cf-255-era count is record.]
-    # [AD-437 C01: flash-tp1 + flash-tp2 at 524288 (yarn:2 / depth lane), the
-    # Swift PAIR at 1048576 (the owner's 1M-on-both). No 262144 family-figure
-    # seat survives — the fn/q27/q435 lanes that carried it are dropped.]
-    assert ctxs.count(str(R.LONGCTX_CTX)) == 2 \
-        and ctxs.count(str(R.SWIFT_CTX)) == 2, \
-        f"C05 AC7: ctx census {sorted(ctxs)}, want 524288 TWICE (flash-tp1 yarn:2 + " \
-        f"flash-tp2 depth) and 1048576 TWICE (the Swift PAIR) — every ctx divergence " \
-        f"spelled, never a fleet collapse"
+    assert ctxs.count(str(R.FULL_PROFILE["--max-model-len"])) == 5 \
+        and ctxs.count(str(R.LONGCTX_CTX)) == 2 \
+        and ctxs.count(str(R.Q435_CTX)) == 4, \
+        f"C05 AC7: ctx census {sorted(ctxs)}, want the family figure five times, the 524288 " \
+        f"TWICE and the 1048576 FOUR times (q435 TP1 + q435-TP2 by D-P39 + the Swift PAIR) — " \
+        f"every ctx divergence spelled, never a fleet collapse"
     assert "ITEM10" in block and "ITEM11" in block, "C05 AC7: the witness item lines are absent"
     assert "NO_ROPE" in block, "C05 AC7: the block must EMIT the explicit NO_ROPE marker when absent"
     assert 'if [ "$name" = "radiance" ]' in block, "C05 AC7/D9(b): the smoke stays fn-only"

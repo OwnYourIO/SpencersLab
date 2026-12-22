@@ -32,6 +32,16 @@ charts:
     #repository: https://ownyourio.github.io/SpencersLab/
     namespace: default
     ServerSideApply: "true"
+  # cf-143 C01 (owner Q3 ruling, DECISIONS D6): the vllm lane — charts/vllm,
+  # the magiccodingman/vllm-radiance FORK engine, NOT the cf-143 radiance
+  # engine — is disabled here, commented out rather than deleted so the
+  # re-enable stays a locate-and-uncomment. gpu-ai-vllm already sits at
+  # replicas 0 out-of-band; commenting the entry is what makes that disable
+  # declarative (an ArgoCD selfHeal sync could otherwise resurrect it).
+  # vllm:
+  #   namespace: default
+  #   ServerSideApply: "false"
+
   # cf-143 C07 (DECISIONS D18/D21), first-party since C08 (D23): the
   # device-plugin chart is the internal charts/amd-gpu — a repo-owned
   # app-template 5.0.1 chart running the plugin at
@@ -67,6 +77,15 @@ charts:
 
 ingress:
   subdomains:
+    # cf-105 (D7/Q4 ruling): deliberately NO vllm host — the trio rule's
+    # proxy leg is skipped, cluster-internal only: while the lane served, the
+    # engine was reached only through the llama-swap peers.vllm hop (C03) on
+    # the existing llama host below. A host of its own would publish the
+    # surface the peers hop exists to keep private.
+    # cf-143 C01 (owner Q3): the lane is dormant-commented now (charts.vllm
+    # and peers.vllm are comments), so this skip has no client at all — but it
+    # is not a disable artifact: a re-enable uncomments the hop and still adds
+    # no host, same D7/Q4 ruling.
     # cf-77: deliberately NO strata host — the trio rule's proxy leg is
     # skipped by the operator's Q4 ruling (DECISIONS 2026-10-27): the engine
     # pod is cluster-internal, reached only through the llama-swap peers
@@ -80,7 +99,7 @@ ingress:
     # into the gpu ingress block with cf-160 C03.]
     # cf-143 C04: deliberately NO radiance host either — the same D7/Q4
     # internal-only ruling skips this trio leg (DECISIONS; charts/radiance is
-    # the stilldeadcode ENGINE): the engine pod is
+    # the stilldeadcode ENGINE, not the vllm-radiance fork): the engine pod is
     # reached only through the llama-swap peers.radiance route below — the
     # existing llama/ai-llama-swap hosts already carry the chain, and a host
     # of its own would publish the surface the peers hop exists to keep
@@ -126,12 +145,12 @@ ingress:
     #  service: traefik
     #  port: 80
 
-# gpu-ai model roster: AD-437 C04 (owner card 2026-12-21) pruned the catalog
-# to the keep-list — whisper + qwen3-embedding stay enabled here; the swift
-# pair echoes disabled from the chart catalog. These values MERGE with the
-# chart defaults (chart roster + matrix stay intact).
+# gpu-ai model roster: the Qwen3.8-27B family. These values MERGE with the
+# chart defaults (chart roster + matrix stay intact), so /v1/models here is
+# the union of old + new by design (clean split = chart-fork follow-up).
 #
-# HF_TOKEN note: the strata init-container fetch consumes the hf-token
+# HF_TOKEN note: several of these repos are gated (orcarouter) or require
+# login (aboliterant), so the main container gets HF_TOKEN from the hf-token
 # ExternalSecret below — llama.cpp picks the token up from the env
 # (common/arg.cpp --hf-token defaults to $HF_TOKEN). The app-template schema
 # forbids optional secretKeyRefs, but on gpu-ai the secret is guaranteed
@@ -403,21 +422,197 @@ llama-swap:
       # q38-sampling's 0.7): per Qwen3.6 card guidance from the STORM run.
       q36-sampling: |
         --temp 0.6 --top-p 0.95 --top-k 20 --min-p 0.0 --presence-penalty 0.0 --repeat-penalty 1.0
-    # AD-437 C04 (owner card 2026-12-21): the catalog is pruned to the
-    # keep-list — whisper + qwen3-embedding stay enabled here; the swift
-    # pair echoes disabled from the chart catalog. The strata controller's
-    # inner ids live OUTSIDE this dict (Q11 hopper-only) and are untouched.
+    # gpu-ai runs the ENTIRE catalog live (frozen ENABLEMENT table: 60 enabled,
+    # zero echoes). Overrides at family level; per-rung data and tuned variants
+    # stay chart-side / in the models layer below. flash-next q5/q6 are ENABLED
+    # here per the operator's accepted OOM-churn decision 2026-10-22 (never
+    # preloaded, no matrix var - run-alone).
     families:
+      home-3b-v3:
+        enabled: true
+      ornith-1.5-122b:
+        enabled: true
+      ornith-1.5-35b-a3b:
+        enabled: true
       qwen3-embedding:
+        enabled: true
+      qwen3-vl-2b:
+        enabled: true
+      qwen3-vl-30b-a3b:
+        enabled: true
+      qwen3-vl-30b-a3b-thinking:
+        enabled: true
+      qwen3-vl-4b:
+        enabled: true
+      qwen3-vl-4b-thinking:
+        enabled: true
+      qwen3-vl-8b:
+        enabled: true
+      qwen3.6-27b:
+        enabled: true
+      qwen3.6-35b-a3b:
+        enabled: true
+      qwen3.8-27b:
+        enabled: true
+      qwen3.8-flash-next:
+        enabled: true
+      qwen3.8-flash-next-heretic:
+        enabled: true
+      qwen3.8-flash-next-orca:
+        enabled: true
+      qwen36:
+        enabled: true
+      qwen38:
         enabled: true
       whisper:
         enabled: true
 
-    # AD-437 C04: the per-ID override layer prunes to the keep-list — the
-    # qwen3-embedding tuned CPU seat below stays (AD-401 C01 R3 ruling);
-    # every pruned family's override died with it, the raw-cmd escape hatch
-    # qwen38-rana included.
+    # The full ladder data now lives in the chart catalog
+    # (charts/llama-swap values config.families, CA2); this models map is
+    # only the per-ID override/escape-hatch layer merged OVER the expansion
+    # (CR1.5). qwen38-rana stays the sole raw-cmd entry (schema test
+    # test_c02_gpuai_block_escape_hatch_is_exactly_rana).
+    # None of these entries are catalog duplicates: deleting any one changes
+    # the rendered config (sha-verified per entry, 2026-10-24) - they carry
+    # the gpu-ai-only MTP drafts, cache-persistence tuning, and ttls.
     models:
+      # Chart-standard plain Qwen3.8-27B (unsloth), gpu-ai override with MTP.
+      # The unsloth GGUFs carry no embedded MTP layers (verified: tensor scan
+      # of the header), so the draft comes as a separate ggml-org MTP file via
+      # -hfd; cached on the models PVC like the main weights.
+      qwen3.8-27b-q4:
+        hf: unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_XL
+        draft: ggml-org/Qwen3.8-27B-GGUF:mtp-Qwen3.8-27B-Q8_0.gguf
+        spec: {type: draft-mtp, draft_n_max: 2}
+        use: [q38-common]
+        flags: |
+          -c 262144
+        name: "Qwen 3.8 27B (UD-Q4_K_XL, MTP)"
+        description: "Plain Qwen 3.8 27B, UD-Q4_K_XL; ggml-org Q8_0 MTP draft, 256k ctx"
+        ttl: 300
+
+      qwen3.8-27b-q6:
+        hf: unsloth/Qwen3.8-27B-GGUF:UD-Q6_K_XL
+        draft: ggml-org/Qwen3.8-27B-GGUF:mtp-Qwen3.8-27B-Q8_0.gguf
+        spec: {type: draft-mtp, draft_n_max: 2}
+        use: [q38-common]
+        flags: |
+          -c 262144
+        name: "Qwen 3.8 27B (UD-Q6_K_XL, MTP)"
+        description: "Plain Qwen 3.8 27B, UD-Q6_K_XL; ggml-org Q8_0 MTP draft, 256k ctx"
+        ttl: 300
+
+      # Q8 split (2026-10-15): the base ID is the text-only CACHING daily
+      # driver; the -visual sibling keeps the mmproj. llama.cpp hard-disables
+      # cache_reuse in multimodal mode, so the two can't be combined.
+      # --cache-reuse 256 = tolerate up to 256 tokens of prompt drift when
+      # reusing the cached KV (K-shift), covering opencode's mutating
+      # conversations (system reminders, tool schemas). The q38-common macro
+      # carries --cache-reuse 1; the later flag wins.
+      #
+      # 2026-10-16 cache persistence + trio coexistence (operator request:
+      # hour-long idle gaps between turns, concurrent subagents, and an
+      # always-ready MoE + embedding sidecar):
+      # - ttl key removed entirely: inherits globalTTL 0 = never auto-unload
+      #   (was 300s — the cache-buster that killed all KV during idle gaps).
+      #   The model stays resident until a matrix swap evicts it.
+      # - Slots (-np) = the "live" cache tier: each concurrent session gets
+      #   its own slot so sessions never evict each other (-np 1 shared one
+      #   slot: the 0.34–0.52 LCP churn from the 2026-10-15 debug). Under
+      #   kv_unified the pool = np × ctx. Sized against the measured 125 GiB
+      #   node budget with the full trio resident (dense + MoE + embedding;
+      #   matrix "main" set below): q38 np=1 → 256k pool ≈ 8.7 GiB KV
+      #   (operator decision 2026-10-17: keep full decode speed for the
+      #   active session; a second concurrent dense session rides the warm
+      #   tier below instead of halving throughput); q35 np=2 → 512k pool
+      #   ≈ 5.9 GiB KV (10.9 KB/token — its 32 GiB of experts live in RAM,
+      #   not KV).
+      # - --cache-ram (MiB) = the "warm" tier (llama.cpp PR #16391): idle
+      #   sessions beyond -np are saved to host RAM on slot reassignment
+      #   (cache_idle_slots, default on) and restored on prefix match instead
+      #   of re-prefill. PER-PROCESS budget — NOT shared between models;
+      #   within a process it LRU-evicts the oldest entry when full. Default
+      #   is 8192 MiB — the cap where the observed 1.6–7 GiB entries evicted
+      #   each other. Final split at full trio (weights+KV ≈ 81 GiB + 24+10 GiB
+      #   cache + ~6 GiB system of 125 → ~6 GiB headroom with q38 np=1):
+      #   q38 24 GiB + q35 10 GiB (operator decisions 2026-10-16/17). Soft
+      #   caps: raise later if monitoring shows headroom.
+      qwen3.8-27b-q8:
+        hf: unsloth/Qwen3.8-27B-GGUF:Q8_0
+        draft: ggml-org/Qwen3.8-27B-GGUF:mtp-Qwen3.8-27B-Q8_0.gguf
+        spec: {type: draft-mtp, draft_n_max: 2}
+        use: [q38-common]
+        flags: |
+          -c 262144
+          --no-mmproj
+          --cache-reuse 256
+          -np 1
+          --cache-ram 24576
+        name: "Qwen 3.8 27B (Q8_0, MTP)"
+        description: "Plain Qwen 3.8 27B, Q8_0; MTP draft, text-only (--no-mmproj), cache_reuse 256, 1 slot (256k pool), 24GiB RAM prompt cache, no idle unload, 256k ctx"
+
+      # Same split for the MoE Q8: base = text-only + cache_reuse (full cmd
+      # override), -visual = chart-default cmd (vision auto-loads).
+      # 2026-10-16: same cache-persistence treatment as q38q8 above (ttl key
+      # removed — inherits globalTTL 0 = no idle unload). np=2, --cache-ram
+      # 10240 — budget derivation in the q38q8 comment; full trio (dense +
+      # this MoE + embedding) preallocates ~90 GiB of the 125 GiB node.
+      qwen3.6-35b-a3b-q8:
+        hf: unsloth/Qwen3.6-35B-A3B-GGUF:Q8_0
+        use: [threads, ctx-256k, moe, flash-and-q8]
+        flags: |
+          --no-mmproj
+          --cache-reuse 256
+          -np 2
+          --cache-ram 10240
+        name: "Qwen 3.6 35B A3B (Q8_0)"
+        description: "Qwen 3.6 35B A3B (MoE), Q8_0; text-only (--no-mmproj), cache_reuse 256, experts on CPU, 2 slots (512k pool), 10GiB RAM prompt cache, no idle unload, 256k ctx"
+
+      # Same story for the ggml-org BF16 reference build: no embedded MTP
+      # tensors (verified in the header), so it takes the Q8_0 draft too.
+      # ttl 180 like qwen38-orca-f16 — reference quality, evicts fast.
+      qwen3.8-27b-bf16:
+        hf: ggml-org/Qwen3.8-27B-GGUF:BF16
+        draft: ggml-org/Qwen3.8-27B-GGUF:mtp-Qwen3.8-27B-Q8_0.gguf
+        spec: {type: draft-mtp, draft_n_max: 2}
+        use: [q38-common]
+        flags: |
+          -c 262144
+        name: "Qwen 3.8 27B (BF16, MTP)"
+        description: "Reference BF16 build; ggml-org Q8_0 MTP draft, 256k ctx"
+        ttl: 180
+
+      qwen38-rana:                  # public mirror + borrowed official MTP draft
+        cmd: |
+          /bin/sh -c "
+            dl() {
+              curl -fL --retry 3 --retry-all-errors -o \"$2.part\" \"$1\" && mv \"$2.part\" \"$2\"
+            } &&
+            mkdir -p /models/rana &&
+            test -f /models/rana/mmproj-Qwen3.8-27B-RANA-abliterated-F16.gguf ||
+            dl https://huggingface.co/mradermacher/Qwen3.8-27B-RANA-abliterated-GGUF/resolve/main/Qwen3.8-27B-RANA-abliterated.mmproj-f16.gguf /models/rana/mmproj-Qwen3.8-27B-RANA-abliterated-F16.gguf &&
+            exec llama-server --port ${PORT} --host 0.0.0.0 --jinja -hf mradermacher/Qwen3.8-27B-RANA-abliterated-GGUF:Q6_K -hfd ggml-org/Qwen3.8-27B-GGUF:mtp-Qwen3.8-27B-Q8_0.gguf --mmproj /models/rana/mmproj-Qwen3.8-27B-RANA-abliterated-F16.gguf -c 262144 --spec-type draft-mtp --spec-draft-n-max 2 --spec-draft-p-min 0.75 -ngl 999 --flash-attn on --load-mode none -np 1 -b 2048 -ub 2048 --cache-type-k q8_0 --cache-type-v q8_0 --cache-reuse 1 --no-context-shift --temp 0.7 --top-p 0.95 --top-k 20 --min-p 0.0 --presence-penalty 0.0 --repeat-penalty 1.0 --reasoning on --reasoning-preserve --reasoning-effort medium
+          "
+        # NOTE: the exec line above must stay ONE physical line. llama-swap's
+        # SanitizeCommand strips trailing backslashes before shlex-splitting,
+        # so inside this quoted script a backslash continuation silently breaks
+        # (dash then runs each flag as its own command: "/bin/sh: 15: --port:
+        # not found"). Same rule as the whisper bootstrap in the chart values.
+        # The q38-* macros are inlined for the same reason (they expand to
+        # multiple lines). Keep both inlined if editing.
+        #
+        # Source notes: abliterant/Qwen3.8-27B-RANA-abliterated-GGUF went
+        # PRIVATE (no request-access flow for private repos), so the main
+        # weights + mmproj come from the public mradermacher mirror (note its
+        # dot-separated file naming). The MTP draft is the official base-model
+        # module borrowed from ggml-org — EXPERIMENTAL: it was trained on
+        # stock Qwen3.8-27B, not the RANA abliteration, so draft acceptance
+        # may be poor; drop --spec-type/--hfd if it hurts more than it helps.
+        name: "Qwen3.8 27B RANA abliterated (Q6_K, MTP)"
+        description: "mradermacher mirror; borrowed ggml-org official MTP draft (experimental), 256k ctx"
+        ttl: 300
+        capabilities: { in: [text, image], out: [text] }
+
       # AD-401 C01 (R3 CPU-seat ruling, batched Q3): this rung is the gpu-ai
       # CPU/APU seat — -ngl 0 keeps it off the iGPU and the explicit -t 8 pin
       # replaces the ${threads} (-t 10) macro for this rung. The chart-default
@@ -433,6 +628,27 @@ llama-swap:
           --cache-ram 0
           -ngl 0
           -t 8
+
+      # PHASE 2 — enable after sidecar provisioning (prepare → convert-cyber
+      # → verify). Deliberately NO bootstrap here: a missing LoRA must fail
+      # loudly, provisioning is operator-run via the tools container.
+      # qwen38-cyber:
+      #   cmd: |
+      #     ${server-cmd}
+      #     -hf orcarouter/Qwen3.8-27B-Uncensored-GGUF:Q6_K
+      #     --lora /models/qwen38-cyber-lora-f16.gguf
+      #     -c 131072
+      #     --spec-type draft-mtp --spec-draft-n-max 2
+      #     ${q38-common}
+      #     ${q38-sampling}
+      #     ${q38-think}
+      #   name: "Qwen3.8 27B Uncensored + cyber LoRA (Q6_K, MTP)"
+      #   description: "Orca Q6_K base + cyber PEFT LoRA (converted via tools sidecar)"
+      #   proxy: http://localhost:${PORT}
+      #   ttl: 300
+      #   capabilities: { in: [text, image], out: [text] }
+
+    # instead (matrix still permits trio coexistence at steady state).
     # Startup preload (2026-10-16): have the daily driver ready after
     # (re)starts instead of paying 1–3 min of load on first request.
     # Weights are PVC-cached; loads overlap.
@@ -461,20 +677,149 @@ llama-swap:
     hooks:
       on_startup:
         preload: []
-    # AD-437 C04 (Q11 HOPPER ONLY): the in-cluster strata peers hop dies
-    # with the card's all-peers-out law — the strata controller, data
-    # block, service/persistence entries and the chart's strata inner
-    # config all STAY (Q11); gpu's cross-cluster strata hop died with it.
-    peers: {}
+    # cf-77: routes the internal strata pod's models through this surface —
+    # since the run-2 consolidation the pod is a controller of THIS release,
+    # so the proxy is the in-app cluster-internal Service name (app-template
+    # fullname + controller key; pinned verbatim by the suite's peers
+    # evidence file). Peers is NOT a blanket URL
+    # proxy: `models` must list the inner IDs explicitly — one per line, so
+    # the C05 strix append lands as a clean one-liner. The proxy carries NO
+    # /v1 suffix: the request path is appended verbatim, a suffix would
+    # double-prefix every route (RESEARCH §3). No apiKey — the inner runs
+    # apiKeys: [] (the keyless C-A ruling; the peers entry points at a URL,
+    # not a secret). responseHeader 1800 is the cold-start knob (O2): the
+    # first Strata request pins the ~47 GiB arena, which takes minutes.
+    # This matches the inner healthCheckTimeout. Peer models stay OUT of
+    # the outer matrix/models below — they are invisible to the solver, so
+    # the RAM law remains operator discipline (C04 runbook).
+    peers:
+      strata:
+        proxy: http://gpu-ai-llama-swap-strata.default.svc.cluster.local:8080
+        # cf-86 wave (evidence/strata-peers-expected.yaml models_states): one
+        # route per landed inner arena — C02 orca, C06 q4, C09 ornith-strata.
+        models:
+          - qwen3.8-flash-next-strata
+          - qwen3.8-flash-next-strata-strix
+          - qwen3.8-flash-next-strata-orca
+          - qwen3.8-flash-next-strata-q4
+          - ornith-1.5-122b-strata-q4
+        timeouts:
+          responseHeader: 1800
+          connect: 30
+      # [2026-11-28 cf-160 C02] The four radiance hops that stood here
+      # relocated WITH THE FLEET to the gpu router — hosts, ids, floors and
+      # timeouts ride services/gpu/prod/values.yaml (the gpu file's hops now
+      # name the gpu-radiance* services; a hop left HERE would route
+      # relocated ids to a dead host — the C02 AC4 parity grep). The strata
+      # hop above stays: gpu's router reaches the strata ids through ONE
+      # cross-cluster hop to this cluster's ai-llama-swap host (batched Q3).
+      # cf-143 C01 (owner Q3 ruling, DECISIONS D6): the peers.vllm hop is
+      # disabled commented-out beside its charts.vllm entry — this is the
+      # vllm-radiance FORK lane (charts/vllm), not the cf-143 radiance engine.
+      # A re-enable uncomments this block together with the charts.vllm entry
+      # and the three qwen3.8-27b-vllm rows in .opencode/opencode.jsonc.
+      # cf-105 C03: the vLLM engine (charts/vllm, C02) is reached
+      # through this surface only (D7 — no ingress of its own, HR4).
+      # proxy carries NO /v1 suffix: the request path is appended
+      # verbatim, a suffix would double-prefix every route (EXPLORE
+      # §8.9 — the strata peer's own law). models lists the served
+      # name explicitly (peers is not a blanket URL proxy, R3 Q3) and
+      # is deliberately new, so it cannot shadow a local rung (local
+      # IDs beat unqualified peer IDs — D10, R3 Q5.2). responseHeader
+      # 1800 = the deep-prefill first-byte knob (Strata precedent,
+      # R3 Q5.1 — 100k+ prefills took 131 s even under llama.cpp).
+      # setParams "priority?" = the set-if-undefined floor 5 (the
+      # default class): a client-sent priority wins, so the C04 class
+      # rows' values pass through untouched (R4 Q2 — the `?` is part
+      # of the key string). No apiKey: keyless in-cluster (R3 Q5.3,
+      # the strata C-A ruling). The peer model stays OUT of the
+      # matrix below: invisible to the solver, so R9700 coexistence
+      # with Strata remains operator discipline (D5, HR6).
+      # vllm:
+      #   proxy: http://gpu-ai-vllm.default.svc.cluster.local:8000
+      #   models:
+      #     - qwen3.8-27b-vllm
+      #   timeouts:
+      #     responseHeader: 1800
+      #     connect: 30
+      #   filters:
+      #     setParams:
+      #       "priority?": 5
     matrix:
-      # vars moved chart-side with the catalog (CA2); AD-437 C04 pruned them
-      # chart-side to wsp + emb06, so the sets below resolve on the
-      # keep-list only.
+      # vars moved chart-side with the catalog (CA2): one var per catalog
+      # rung, names kept identical so the set expressions below resolve
+      # unchanged. flash-next q5/q6 carry NO var on purpose (run-alone
+      # semantics; the chart var section records the same ruling).
       sets:
-        # AD-437 C04: rebuilt for the keep-list — whisper + the tuned
-        # embedding CPU seat are the only co-residency left on this box.
-        main: "(wsp) & emb06"
-        solo: "(wsp)"
+        # Trio coexistence (2026-10-16): ONE dense + ONE MoE + embedding +
+        # homecpu may all be resident at once; within the dense / MoE groups
+        # models remain alternatives (switching dense evicts only the old
+        # dense — the MoE, embedding, and their caches stay). Memory-sized on
+        # the 125 GiB node: dense ~38 + MoE ~41 + embed ~1 GiB preallocated
+        # + 34 GiB warm-cache caps + ~6 GiB system ≈ 119 GiB (~6 GiB buffer).
+        # 2026-10-20: q38bf16 moved to solo — BF16 dense (~57 GiB incl. MTP
+        # draft + 8.7 GiB KV pool) blows the ~38 GiB dense assumption and
+        # overflows the node alongside any MoE (the ~80B-A3B coder-family
+        # entries, ruled out of the roster 2026-10-24, overflowed it the same
+        # way and were the reason the trio assumption got pinned).
+        # 2026-10-23 (C04): the Ornith 1.5 35B A3B ladder (qwen35moe, same
+        # expert-offload class as the q35* entries - header-verified) joins
+        # the MoE alternation; it stays ONE MoE resident, IQ2..Q8 rungs.
+        # 2026-10-30 (cf-86 C04): q38her (0bserverx heretic Q4_K_M-MTP,
+        # ~17 GB) joins the dense alternation - another member of the ~38 GiB
+        # dense weight class the trio math above budgets, never two dense
+        # residents in one combo.
+        # 2026-12-21 (AD-401 C01, coord ruling): the emb06 conjunct leaves the
+        # gpu-ai main — the tuned CPU seat (the per-ID qwen3-embedding-0.6b
+        # override above) stays addressable but is no longer REQUIRED resident
+        # in every trio combo. The chart-default main KEEPS its & emb06: the
+        # gpu box stays an enabled serving seat (batched round Q1/Q2).
+        main: "(q38q4 | q38q6 | q38q8 | q38q8v | q27bq6 | q27bq8 | q38orca | q38ara | q38rana | q38hum | q38her | homegpu) & (q35q8 | q35q8v | q35q6 | q36her | q36hui | orniq2 | ornq3 | ornq4 | ornq5 | ornq6 | ornq8) & homecpu"
+        # Heavy / special models run alone (+ homecpu): requesting one evicts
+        # the trio; requesting a trio member afterwards reloads it (weights
+        # stay PVC-cached). F16 + 1M variants carry 34+ GiB KV of their own;
+        # VL/whisper serve batch jobs; q38bf16 overflows the RAM budget if
+        # co-resident with the dense trio (see main-set note 2026-10-20).
+        # 2026-10-23 (C04): flash-next q3/q4 + orca-q6 + the 122B UD ladder
+        # join here (55.7-156.1 GiB weight classes); ornqbf (Ornith 35B BF16,
+        # 66.2 GiB) is solo - dense-weight resident too big for the trio.
+        # 2026-10-30 (cf-86 C03): fnher (heretic-2 Q4_K_M, 130.8 GiB trunk)
+        # joins the same alternation - another mmap/fit-off flash-next-class
+        # rung, so it must stay an ALTERNATIVE: two of them resident at once
+        # blow the node budget (the suite pins that law on the --fit off leg).
+        # flash-next q5/q6 are deliberately in NO set at all (see vars note).
+        solo: "(q35bf16 | q35b1m | q38f16 | q38bf16 | q38q81m | fnq3 | fnq4 | fnher | fnorca | o122q3 | o122q4 | o122q5 | o122q6 | ornqbf | vl2bq8 | vl2bq4 | vl2bbf | vl4bq4 | vl4bq8 | vl4bbf | vl8bq4 | vl8bq8 | vl8bbf | vl30bq4 | vl30bq8 | vl30bbf | v4tq8 | v4tq4 | v4tbf | v30tq8 | v30tq4 | v30tbf | wsp) & homecpu"
+
+# cf-105 C02: charts/vllm — the vLLM engine (qwen3.8-27b dense) on the
+# R9700. Cluster-internal by the Q4 ruling — no host of its own (see the
+# subdomains skip note above); C03 wires the llama-swap peers.vllm hop on
+# the llama host as the sole client route.
+# cf-143 C01 (owner Q3 ruling, DECISIONS D6): the vllm lane — charts/vllm, the
+# magiccodingman/vllm-radiance FORK engine, NOT the cf-143 radiance engine — is
+# disabled: this block's two overrides are commented out below and the
+# ApplicationSet entry + peers.vllm hop above go with them.
+vllm:
+  # cf-143 disable shape: the KEY stays live as an explicit empty flow map,
+  # never deleted — .github/workflows/vllm-render-tests.yaml extracts this
+  # subtree for its service-level `helm template -f` leg, and a missing key
+  # there is EXPLORE gotcha 14 (the job raises). Re-enable = uncomment the
+  # block below and flip the charts.vllm + peers.vllm comment-outs back; the
+  # chart is byte-untouched, so its defaults render while the lane sleeps.
+  {}
+  # app-template:
+  #   # The RAW RELEASE dir of the served Quark MXFP4 checkpoint — identical
+  #   # to the chart's modelPath (the round-2 Q8 ruling drops the rewrite
+  #   # tree; the chart's modelPath comment carries the full record, and the
+  #   # source pin 93245f7c00f1a8964b66a97c6e02e2fd09080be4 lives in the C03
+  #   # staging marker + the chart comment + the runbook, NOT in the path). A
+  #   # retarget is the dual edit of the chart's modelPath/serveArgs with this
+  #   # re-pin kept in sync — the chart's anchored serveArgs splices the
+  #   # CHART-level modelPath (anchors resolve per-document), so this key
+  #   # alone does not change the rendered args; the suite's
+  #   # args[0] == service modelPath assert guards the divergence.
+  #   modelPath: /models/Qwen3.8-27B-Quark-AWQ-MXFP4
+  #   # R9700 (D2) — the C06 rocminfo gate retargets this key, never a template.
+  #   rocrVisibleDevices: "0"
 
 # [2026-11-28 cf-160 C02] The four radiance lane subtrees that stood here
 # (cf-143 C04/C15, cf-144, cf-radiance C05: pack ledgers, compose-FORM env,
@@ -482,7 +827,7 @@ llama-swap:
 # homes) relocated WITH THE FLEET to services/gpu/prod/values.yaml, beside
 # the peers hops and the charts: entries. gpu-ai keeps the APU-side strata
 # lane in the llama-swap overlay above (its R9700 claim retires with C04,
-# owner batched Q10).
+# owner batched Q10) and the dormant vllm lane above (gpu-ai's own history).
 
 # Owner directive 2026-11-25: gpu-ai scrapes at 15s (upstream k8s-monitoring
 # 4.5.5 global default is 60s). The double key is the merge path, not a typo:

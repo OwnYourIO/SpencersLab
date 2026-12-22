@@ -61,10 +61,7 @@ EVIDENCE = Path(__file__).resolve().parent / "evidence"
 
 # The two lanes that exist today (the budget governed them; the invariance
 # legs below inherit that duty) and the four the D43 composition proof spans.
-# [AD-437 C01 ruling 1: the generic-shell carrier moves to radiance-flash-tp2
-# (the renamed long-context lane — the closest generic survivor to fn's base
-# role); served id qwen3.8-flash-next-radiance-tp2.]
-MOVING_LANES = {R.LONGCTX_APP_NAME: R.LONGCTX_RELEASE}
+MOVING_LANES = {"radiance": R.FN_RELEASE, R.Q27_APP_NAME: R.Q27_RELEASE}  # gpu releases since cf-160 C02
 
 
 def _fixture(key: str) -> dict:
@@ -193,7 +190,7 @@ def test_c03_form_flags_reach_every_lane_from_the_carrier(flag):
     the DATA keys above are the lanes'. Runs across all five lanes per key: the
     FORM is one script and a per-lane drift here is the fork class."""
     leaf = R.YAML_KEY_BY_FLAG[flag]
-    docs = R.lane_docs(R.LONGCTX_APP_NAME)
+    docs = R.lane_docs("radiance")
     hit = R.serve_script_from_render(docs)
     assert hit is not None, (
         "C02/D43: no chart-owned serve FORM in the render — the FORM teeth have nothing "
@@ -281,7 +278,7 @@ def test_c03_seqs_channel_composes_from_the_carrier_alone(name):
     config only from the one carrier byte, never a second source. The seqs
     channel kept its fallback class through cf-161; the DATA is per-lane, the
     key byte is one place."""
-    docs = R.lane_docs(R.LONGCTX_APP_NAME)
+    docs = R.lane_docs("radiance")
     hit = R.serve_script_from_render(docs)
     assert hit is not None, "C02/D-16: no serve FORM to rename — designed-red naming C02"
     renamed = hit[2].replace("max-num-seqs:", "max-num-seqs-x:")
@@ -360,7 +357,7 @@ def test_c03_dtype_channel_composes_from_the_carrier_alone(name):
     """D-16 rename-token teeth (single FORM source, dtype; YAML key-line
     shape): renaming the `kv-cache-dtype:` key inside the carrier removes the
     key from every lane's rendered config — one byte, no second source."""
-    docs = R.lane_docs(R.LONGCTX_APP_NAME)
+    docs = R.lane_docs("radiance")
     hit = R.serve_script_from_render(docs)
     assert hit is not None, "C02/D-16: no serve FORM to rename — designed-red naming C02"
     renamed = hit[2].replace("kv-cache-dtype:", "kv-cache-dtype-x:")
@@ -458,7 +455,7 @@ def test_c03_wrapper_fails_loud_on_missing_required_env(drop):
     vector (a boot without --model is not a boot), never fall back to a baked
     default (that would re-smuggle lane data into the FORM). Run against the
     FULL env minus one key, and against the empty env."""
-    docs = R.lane_docs(R.LONGCTX_APP_NAME)
+    docs = R.lane_docs("radiance")
     hit = R.serve_script_from_render(docs)
     assert hit is not None, "C03/D43: no serve wrapper to probe — designed-red naming dev round 3"
     full = R.expected_env(R.FULL_PROFILE)
@@ -529,6 +526,43 @@ def test_c03_rendered_env_is_the_single_sizing_authority(name):
     )
 
 
+@helm_skip
+def test_c03_engine_process_env_is_env_only():
+    """D58 retirement receipt (owner ruling 2026-12-10, dated; the D46 entry this
+    leg proved is retired): NO lane authors RADIANCE_HC_WRITE_READ any more, and
+    the name still never reaches the composed radiance.yaml. At 2.7.0 the q435
+    lane authored "0" because the fused hyper-connection pair resolved host-only
+    and parked the lane at LOAD (RESEARCH ROUND 13); the 2.9.0 boot receipt is the
+    band resolving ON DEVICE with no mapped-tier line, so the engine default runs
+    and q435's rendered env is FOURTEEN. The channel law stays load-bearing and
+    this leg keeps both teeth: the name must not appear in the render (a restored
+    "0" without its LANE_ENV_PASSTHROUGH ruling is the unmapped-env red the
+    env-authority leg charges beside this one), and the shipped FORM — which has
+    no --hc-* arm — must compose no hc leaf, so a leaf here can only mean the
+    chart invented a channel the engine does not read."""
+    hc = R.ENV_HC_WRITE_READ
+    rendered = R.lane_rendered_config(R.Q435_APP_NAME)
+    assert rendered["comp"]["env"].get(hc) is None, (
+        f"D58: the q435 render still carries {hc} {rendered['comp']['env'].get(hc)!r} — the "
+        "2.9.0 boot receipt retires the D46 workaround (the hc band resolves ON DEVICE); a "
+        "restored byte is a fresh ruling that must join LANE_ENV_PASSTHROUGH first"
+    )
+    leaves, _ = R.config_walk(rendered["cfg"])
+    hc_keys = sorted(k for k in leaves if "hc" in k.lower())
+    assert not hc_keys and hc.lower() not in rendered["raw"].lower(), (
+        f"D46/D58: the composed config carries hyper-connection keys {hc_keys} — this name is "
+        "process env only (the FORM ships no --hc-* arm), so a leaf here is a channel the "
+        "engine never reads"
+    )
+    for name in sorted(R.COMPOSITION_LANES):
+        assert hc not in R.lane_composition(name)["env"], (
+            f"D58: {name} renders {hc} — no lane authors an engine process env since the q435 "
+            "retirement; an unmapped RADIANCE_* name is the second-channel red the "
+            "env-authority leg charges"
+        )
+    assert set(R.LANE_ENV_PASSTHROUGH) <= set(R.COMPOSITION_LANES), (
+        "D46: LANE_ENV_PASSTHROUGH names a lane the composition roster does not carry"
+    )
 
 
 @pytest.mark.parametrize("name", sorted(R.COMPOSITION_LANES))
@@ -564,7 +598,7 @@ def test_c03_carrier_restates_no_lane_data():
     paths, served ids). Flag NAMES may live in the FORM; per-lane VALUES may
     not — a restated vector does not move when env moves, which is the exact
     staleness class D43 exists to kill."""
-    docs = R.lane_docs(R.LONGCTX_APP_NAME)
+    docs = R.lane_docs("radiance")
     hit = R.serve_script_from_render(docs)
     assert hit is not None, "C03/D43: no serve wrapper to scan — designed-red naming dev round 3"
     script = hit[2]
@@ -625,6 +659,137 @@ def test_c03_render_carries_no_literal_argv(key):
         f"C03/D43 [{key}]: the serve command names no path under a volumeMount "
         f"({mount_paths}) — the wrapper must run from its mount, not a baked copy"
     )
+
+
+# --- AC1 inheritance: the invariance proof against the immutable fixtures ---------
+
+
+@pytest.mark.parametrize("key,release", sorted(MOVING_LANES.items()))
+@helm_skip
+def test_c03_render_holds_the_pinned_invariants(key, release):
+    """D43 replaces the four-path diff BUDGET with the same duty in a narrower,
+    argv-free shape: every property the budget kept byte-equal OUTSIDE its four
+    paths — image@digest, probes, securityContext, the claim pair, memory, cpu,
+    replicas, restartPolicy, grace — must equal the fixture EXACTLY (pool name
+    folded). The D43 wave may move only env, command, args, volumes/mounts and
+    the checksum annotation; anything else moving here is drift, and the
+    planted-drift leg below proves this leg bites."""
+    fix = _fixture(key)
+    got = json.loads(_fold(json.dumps(_rendered_deployment(key), sort_keys=True)))
+    want = fix["deployment"]
+    wspec = want["spec"]["template"]["spec"]
+    gspec = got["spec"]["template"]["spec"]
+    wctr = next(c for c in wspec["containers"] if c.get("name") == R.SERVE_NAME)
+    gctr = next(c for c in gspec["containers"] if c.get("name") == R.SERVE_NAME)
+    # [cf-161 re-anchor, dated]: `image` left this list on purpose — the D43-era
+    # "wave owns env/command/args/mounts and NOTHING else" law predates a pin-
+    # trio ticket: C02 MOVES the image (2.4.1 + digests, R7) and that move is
+    # owned by the pin-ledger legs (test_renovate_ledger, test_contract) which
+    # pin the EXACT new digests, not by these pre-move fixtures. Everything
+    # else the budget governed still holds byte-equal.
+    for field in ("imagePullPolicy", "securityContext",
+                  "livenessProbe", "readinessProbe", "startupProbe"):
+        assert wctr.get(field) == gctr.get(field), (
+            f"C03 invariance [{release}]: serve container {field} moved off the fixture — "
+            f"want {wctr.get(field)!r}, got {gctr.get(field)!r}; the wave owns env/command/"
+            "args/mounts and the pin trio, NOTHING else"
+        )
+    # [2026-12-03 D27, dated — RULED-MOVE conversion, coverage preserved]: the
+    # owner band ruling (DECISIONS D27) makes the Guaranteed memory a RULED lane
+    # input — the fixture keeps its 24Gi-era byte (the pre-move fixture is never
+    # edited or re-pointed, capture law), so fixture-equality retires for the
+    # memory KEY alone. What replaces it is NOT absence: the render's memory must
+    # equal the lane's RULED band from the single-source Q9_PAIR_TABLE, and every
+    # OTHER resources-map byte (the claim pair, cpu) stays byte-equal to the
+    # fixture exactly as before. fn's ruled band equals its fixture byte, so for
+    # fn this is the identical law; for q27 it is the dated move, pinned here and
+    # at its authored-scalar home (test_d10) — never silently free.]
+    # [2026-12-07 cf-161 D39-B, dated: the q27 row is now a SPLIT pair — each
+    # rendered side is checked against its OWN table column, the uniform rows
+    # (fn here) pass through unchanged.]
+    ruled_pair = R.Q9_PAIR_TABLE[key]
+    for m in ("requests", "limits"):
+        want_mem = ruled_pair[0] if m == "requests" else ruled_pair[1]
+        wres = dict((wctr.get("resources", {}) or {}).get(m) or {})
+        gres = dict((gctr.get("resources", {}) or {}).get(m) or {})
+        assert gres.get("memory") == want_mem, (
+            f"C03 invariance [{release}]: render memory {gres.get('memory')!r}, want the ruled "
+            f"band {want_mem!r} (Q9_PAIR_TABLE; [2026-12-03 D27] moved q27 24Gi -> 40Gi by owner "
+            "ruling; [2026-12-07 D39-B] split the pair to 20Gi requests / 40Gi limits — the "
+            "fixture byte is era, the table is law)"
+        )
+        wres.pop("memory", None)
+        gres.pop("memory", None)
+        assert wres == gres, (
+            f"C03 invariance [{release}]: resources.{m} moved off the fixture — the claim pair and "
+            f"cpu are transcribed facts (fixture {wres!r}, render {gres!r})"
+        )
+    # [2026-12-03 D29, dated — RULED-MOVE conversion, coverage preserved]:
+    # the owner replicas ruling (DECISIONS D29: fn default 1 -> 0, i4r 0 -> 1,
+    # the D28 route flip's default-shape half) makes the authored default a
+    # RULED lane input — the fixture keeps its pre-move byte (capture law; the
+    # fn fixture is the 1-era), so fixture-equality retires for the replicas
+    # KEY alone, exactly as the D27 memory conversion above. What replaces it
+    # is NOT absence: the render's spec.replicas must equal the lane's ruled
+    # default from the single-source D29_DEFAULT_REPLICAS. q27's ruled value
+    # equals its fixture byte, so for q27 this is the identical law; for fn it
+    # is the dated move, pinned here and at its authored-scalar homes
+    # (test_resting_lanes' boot/rest legs ride the same table) — a planted
+    # replicas value that matches neither era still reddens, and the drift-
+    # plant leg below proves the other arms bite.]
+    ruled_replicas = R.D29_DEFAULT_REPLICAS[key]
+    assert got["spec"].get("replicas") == ruled_replicas, (
+        f"C03 invariance [{release}]: spec.replicas is {got['spec'].get('replicas')!r}, want the "
+        f"ruled default {ruled_replicas!r} (D29_DEFAULT_REPLICAS — [2026-12-03 D29]: fn rests, "
+        "i4r boots; rest states stay owned facts (D54(1)), the ruling just moved WHICH one"
+    )
+    assert wspec.get("terminationGracePeriodSeconds") == gspec.get("terminationGracePeriodSeconds"), (
+        f"C03 invariance [{release}]: terminationGracePeriodSeconds moved — the 180 s drain "
+        "envelope is not a wave variable"
+    )
+    assert wspec.get("restartPolicy") == gspec.get("restartPolicy"), (
+        f"C03 invariance [{release}]: restartPolicy moved off {gspec.get('restartPolicy')!r} — "
+        "Recreate is the pod-swap law"
+    )
+    for winit, ginit in zip(wspec.get("initContainers") or [], gspec.get("initContainers") or []):
+        for field in ("image", "securityContext"):
+            assert winit.get(field) == ginit.get(field), (
+                f"C03 invariance [{release}]: init container {field} moved — the fetch FORM's "
+                "carrier may change its command/volumeMounts, its identity may not"
+            )
+
+
+@pytest.mark.parametrize("key,release", sorted(MOVING_LANES.items()))
+@helm_skip
+def test_c03_invariance_catches_planted_drift(key, release):
+    """Teeth of the invariance leg (the vacuity class this ticket has caught
+    three times — the philosophy D43 inherits intact): plant an image swap,
+    both halves of the claim pair, and a probe deletion into a deepcopy of the
+    live render; each must redden its own arm of the comparison. Green always;
+    this is the proof the gate is live, not itself the gate."""
+    fix = _fixture(key)["deployment"]
+    planted = copy.deepcopy(_rendered_deployment(key))  # deepcopy: lru_cached renders are SHARED
+    spec = planted["spec"]["template"]["spec"]
+    ctr = next(c for c in spec["containers"] if c.get("name") == R.SERVE_NAME)
+    # [cf-161]: the planted-image arm retired with the image's removal from the
+    # invariance list (C02 legitimately moves the pin — see the re-anchor note
+    # there); the claim and probe arms still prove the comparison bites.
+    for m in ("requests", "limits"):
+        claims = ctr.setdefault("resources", {}).setdefault(m, {})
+        # cf-161 C04: plant on the lane's OWN pool key (per-lane authority) —
+        # the teeth bite the planted drift exactly as they bit the r9700-only key.
+        assert R.LANE_POOL_CLAIM[key] in claims, f"{release}: no live claim in {m} to plant on"
+        claims[R.LANE_POOL_CLAIM[key]] = "7"
+    if "livenessProbe" in ctr:
+        del ctr["livenessProbe"]
+    gspec = planted["spec"]["template"]["spec"]
+    wspec = fix["spec"]["template"]["spec"]
+    gctr = next(c for c in gspec["containers"] if c.get("name") == R.SERVE_NAME)
+    wctr = next(c for c in wspec["containers"] if c.get("name") == R.SERVE_NAME)
+    for m in ("requests", "limits"):
+        assert wctr["resources"][m] != gctr["resources"][m], f"teeth: planted claim in {m} NOT flagged"
+    if "livenessProbe" in wctr:
+        assert wctr.get("livenessProbe") != gctr.get("livenessProbe"), "teeth: deleted probe NOT flagged"
 
 
 # --- AC1/AC2 mechanism: the chart owns the script FORMs ----------------------------
@@ -765,7 +930,93 @@ def test_c03_source_dir_trap_stays_dead():
         )
 
 
+# --- the block side: scalars as DATA, never a script fork -------------------------
 
+
+def _assert_block_shape(key: str, lane_literals: tuple, sib_literals: tuple):
+    """Shared shape of the two scalar-block legs: no whole-command replacement,
+    this lane's scalars authored as data inside the block, the sibling's pack
+    identity nowhere in the block, and (D43) no serve-args array on the serve
+    container either — the serve specifics ride env. Each lane runs against ITS
+    OWN constants — the sets are never cross-validated (D35's drift law)."""
+    block = R.lane_block(key) if key != "radiance" else R.service_block()
+    assert isinstance(block, dict), f"C03: no {key}: block to inspect — designed-red naming C03"
+    controllers = (block.get("app-template") or {}).get("controllers") or {}
+    fetch = ((controllers.get("radiance") or {}).get("initContainers") or {}).get(R.INIT_NAME) or {}
+    assert "command" not in fetch, (
+        f"C03: the {key} block still replaces the whole fetch script (initContainers.{R.INIT_NAME}.command) "
+        "— designed-red naming C03 round 2: D35 rules the CHART owns the script FORM (configMap carrier); "
+        "the lane passes its pack scalars as data only"
+    )
+    serve = ((controllers.get("radiance") or {}).get("containers") or {}).get(R.SERVE_NAME) or {}
+    assert "args" not in serve, (
+        f"C03/D43: the {key} block still authors a serve args array — the argv moved into the "
+        "chart-owned compose wrapper; the block's channel for profile values is env "
+        "(designed-red naming dev round 3)"
+    )
+    blob = str(block)
+    sha, pack_path, url = lane_literals
+    assert sha in blob, f"C03: the {key} block no longer authors its LFS sha ({sha[:12]}…) — the scalars replace the script, not the facts"
+    assert pack_path in blob, f"C03: the {key} block no longer authors its pack path ({pack_path})"
+    assert url in blob, f"C03: the {key} block no longer authors its pack URL ({url})"
+    assert re.search(r"\.staged-(\$LFS_SHA|" + re.escape(sha) + ")", blob), (
+        f"C03: the {key} block authors no .staged-<lfs-sha> marker (interpolated or expanded) — "
+        "the vllm/fn marker law carries onto the scalar shape"
+    )
+    for lit in sib_literals:
+        assert lit not in blob, (
+            f"C03 drift guard: the {key} block carries the SIBLING lane's pack identity ({lit}) — "
+            "scalar sets are per-lane facts; a copy-paste here is how a lane re-points at the other's pack"
+        )
+
+
+@pytest.mark.skipif(not _ok, reason="render env")
+def test_c03_q27_drops_the_whole_script_for_scalars():
+    """C03 (task 3, made SATISFIABLE by D35): the q27 block stops replacing the
+    init container's whole `command` and carries its four pack scalars as DATA,
+    so the chart's generic FORM composes the script. The maintenance law this
+    leg always named — a per-lane fork of the fetch script is the one thing the
+    D27 BusyBox-grammar legs cannot protect (gotcha 11) — is now enforced by
+    shape: the FORM ships once, chart-side (see the two chart-FORM legs). The
+    composed-script arms live in the q27 lane suite (grammar + substituted
+    scalars read the rendered configMap)."""
+    _assert_block_shape(R.Q27_APP_NAME, R.lane_pack_literals(R.Q27_APP_NAME),
+                        R.lane_pack_literals("radiance"))
+
+
+@pytest.mark.skipif(not _ok, reason="render env")
+def test_c03_fn_block_drops_the_whole_script_for_scalars():
+    """C03/D35 twin leg: the fn block follows the same law — D35's carrier rules
+    BOTH live lanes, and asserting only q27 would let the fn lane keep the
+    interim script fork (the class the whole chunk closes)."""
+    _assert_block_shape("radiance", R.lane_pack_literals("radiance"),
+                        R.lane_pack_literals(R.Q27_APP_NAME))
+
+
+@pytest.mark.parametrize("key", sorted(MOVING_LANES))
+@helm_skip
+def test_c03_pack_identity_is_lane_local(key):
+    """C03/D35 cross-lane drift guard, asserted INDEPENDENTLY per live lane:
+    the release render carries THIS lane's pack identity (sha, pack path, URL)
+    and NONE of the sibling's — wherever dev places the scalars (substituted
+    into the configMap FORM, or the interim block script). A chart-side script
+    edit that re-points one lane at the other's pack reddens this leg, because
+    the render, not the authoring file, is what the pod runs."""
+    own = R.lane_pack_literals(key)
+    sib = R.lane_pack_literals(R.Q27_APP_NAME if key != R.Q27_APP_NAME else "radiance")
+    _docs, raw = (R.render_q27() if key == R.Q27_APP_NAME
+                  else R.render(release=MOVING_LANES[key], service=True))
+    for lit, what in zip(own, ("lfs sha", "pack path", "pack URL")):
+        assert lit in raw, (
+            f"C03 drift guard [{key}]: the {key} render no longer carries its own {what} ({lit}) — "
+            "the composed init would verify nothing (or the wrong pack)"
+        )
+    for lit in sib:
+        assert lit not in raw, (
+            f"C03 drift guard [{key}]: the {key} render carries the SIBLING lane's pack identity ({lit}) — "
+            "one lane is pointing at the other's pack (exactly the re-pointing D35's independent "
+            "scalar sets guard)"
+        )
 
 
 # --- AC2: the chart is mechanism only ------------------------------------------

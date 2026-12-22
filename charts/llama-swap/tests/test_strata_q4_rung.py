@@ -298,6 +298,24 @@ def test_2026_11_10_malloc_mmap_threshold_on_every_arena_env():
 
 
 @helm
+def test_c06_peers_wave_is_the_final_id_set():
+    docs, _raw = S.render_service_overlay()
+    served = set(S.inner_config(docs)["models"])
+    outer = S.by_name_kind(docs, "ConfigMap", "llama-swap-config")
+    peers = yaml.safe_load(outer["data"]["config.yaml"])["peers"][S.PEER_NAME]["models"]
+    assert peers == S.expected_strata_peers(served), f"peers {peers} diverge from the wave for {sorted(served)}"
+    if S.Q4_ID in served:
+        assert peers == [S.PRIMARY_ID, S.STRIX_ID, S.ORCA_INNER_ID, S.Q4_ID, S.ORNITH_ID], (
+            f"the final peers list must be the served Strata ids in card order: {peers} "
+            "(four after C08's sweep; C09's ornith arena grows the fifth — the evidence wave "
+            "chain records both states)"
+        )
+
+
+# --- cf-141 C02: the L2 arm ships on the q4 arena (RED until C02 lands) -------
+
+
+@helm
 def test_cf141_q4_profile_env_carries_mmq_kq():
     """C02 AC1: the rendered strata-q4.json `env` is the EXACT dict
     {"STRATA_MMQ_KQ": "1"} — the JSON STRING "1" is the engine contract

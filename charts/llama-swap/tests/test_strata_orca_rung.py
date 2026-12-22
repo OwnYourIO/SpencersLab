@@ -343,6 +343,32 @@ def test_c02_pack_step_is_marker_gated_and_never_destructive():
 
 
 @helm
+def test_c02_peers_carries_the_orca_arena_once():
+    """AC5: the outer peers list is the evidence's four-id wave once C02 lands
+    (no dups, no phantom). The wave law itself lives in the evidence file +
+    strata_testlib; this is the chunk-facing pin."""
+    docs = _service_docs()
+    served = set(S.inner_config(docs)["models"])
+    if S.ORCA_INNER_ID not in served:
+        pytest.fail(
+            f"peers AC5 unresolvable: the inner config serves no {S.ORCA_INNER_ID} — C02 not landed"
+        )
+    outer = S.by_name_kind(docs, "ConfigMap", "llama-swap-config")
+    cfg = yaml.safe_load(outer["data"]["config.yaml"])
+    peers = cfg["peers"][S.PEER_NAME]["models"]
+    assert peers == S.expected_strata_peers(served), f"peers {peers} diverge from the wave for {sorted(served)}"
+    assert S.ORCA_INNER_ID in peers, f"orca arena has no peers route: {peers}"
+    assert len(set(peers)) == len(peers), f"duplicate peers models: {peers}"
+
+
+# --- AC6 addendum (C01 review deferral): laws of the code path C02 reuses -----
+# C01 review round 2 deferred these because nothing pinned them: the pack step's
+# downloader mechanism, its byte pins, and the completeness-marker ordering. C02
+# stages its 85.20 GB gated pack through the same init and the same downloader,
+# so a regression on this path is C02 acceptance, not C01 archaeology.
+
+
+@helm
 def test_c02_downloader_reuses_the_venv_urllib_path_not_a_shell_client():
     """Staging is driven by the checkout venv interpreter over stdlib urllib —
     the image provably carries no curl, and setup's own downloader is the same

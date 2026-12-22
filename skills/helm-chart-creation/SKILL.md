@@ -286,7 +286,7 @@ Helm override gotchas hit while testing renders:
   chart.** The single `app-template` dep bundles the common chart internally
   (it renders no k8s objects of its own); the workload renders from the
   chart's `app-template:` values with no parent-side loader and no second
-  dep (the documented form, `charts/radiance/Chart.yaml:14-16`). The 1/75 outlier
+  dep (the documented form, `charts/vllm/Chart.yaml:6-9`). The 1/75 outlier
   shape a fresh agent can rediscover — parent-side loader + top-level
   app-template keys (cf-133's C04 built exactly this; the precedence rule
   under "Related skills" records the outcome):
@@ -299,16 +299,16 @@ Helm override gotchas hit while testing renders:
     `app-template:`. Permitted at the root: `domain:` (+ `bitwardenIds:`
     when there are secrets), `app-template:`, and the chart's OWN auxiliary
     root values consumed by parent-side templates (15 siblings carry them —
-    `modelsPvcSize` at
-    `charts/llama-swap/values.yaml:11`, the `runner:` block at
-    `charts/forgejo-runner/values.yaml:117` — the sanctioned home for
+    `cachePvcSize` at `charts/vllm/values.yaml:8`, `modelsPvcSize` at
+    `charts/llama-swap/values.yaml:10`, the `runner:` block at
+    `charts/forgejo-runner/values.yaml:107` — the sanctioned home for
     parent-context values). (11 siblings carry a root `global.nameOverride`
     passthrough, e.g. `charts/snapcast/values.yaml:1-2`; the new-chart norm
-    is `app-template.global` — mosquitto/qdrant/radiance set it there.)
+    is `app-template.global` — vllm/mosquitto/qdrant/radiance set it there.)
   - Never a `catalogVersion` field in Chart.yaml — zero in the repo.
   - Dep stanza spelling: `name: app-template`, `version: 5.0.1`,
     `repository: https://bjw-s-labs.github.io/helm-charts/`
-    (`charts/radiance/Chart.yaml:14-16`) — the three-line name/version/repository
+    (`charts/vllm/Chart.yaml:10-12`) — the three-line name/version/repository
     spelling is identical across all 56, extra fields allowed
     (`charts/home-assistant/Chart.yaml:13` carries a `condition:` line).
     Template: `references/chart-templates.md` Chart.yaml pattern.
@@ -406,7 +406,7 @@ Starting values — tune from observed usage:
 Charts that expose a metrics port are scraped by k8s-monitoring v4's
 `annotationAutodiscovery` through exactly **two** `k8s.grafana.com/*` pod
 annotations — `scrape` + `metrics.portNumber` — gated by one
-`monitoring.annotations` flag. The idiom (radiance on port 8000;
+`monitoring.annotations` flag. The idiom (vllm/radiance on port 8000;
 `charts/audio-ad-detection` post-C06 on 8080, its health/metrics port):
 
 ```yaml
@@ -423,24 +423,23 @@ app-template:
   pair — pod annotations, not controller metadata: k8s-monitoring v4
   autodiscovery runs the pod + service roles only, so a
   `controllers.<name>.annotations` copy of the pair is scraping-inert (all
-  D-8 charts are pod-only —
+  three D-8 charts are pod-only —
   `charts/audio-ad-detection/values.yaml:35-37`,
-  `charts/radiance/values.yaml:416-417`).
+  `charts/vllm/values.yaml:263-264`, `charts/radiance/values.yaml:274-275`).
 - **Gate placement**: `monitoring.annotations` must be nested in the SAME
   `app-template:` subtree as the map it gates — app-template tpl's the
   whole annotations map as a whole against the subchart values, so a
   top-level gate is unreachable from the render (the law stated at
-  `charts/radiance/values.yaml:388-394`; the same reachability rule as the
+  `charts/radiance/values.yaml:243-250`; the same reachability rule as the
   top-level-values gotcha in "Known gotchas").
 - **Gate-off behavior**: the ternary keeps the keys with inert (empty)
   values instead of dropping them — an empty value is what disables the
-  scrape (`charts/radiance/values.yaml:404-408`).
+  scrape (`charts/vllm/values.yaml:257-262`).
 - **Exactly two keys — no `metrics.scrapeInterval`**: 60 s is the
   k8s-monitoring v4 `annotationAutodiscovery` feature default (cf-143 Q5
-  ruling; `charts/radiance/values.yaml:409-413` carries no interval key —
-  autodiscovery fills the default). Autodiscovery fills the job
+  ruling; `charts/vllm/values.yaml:103-105`). Autodiscovery fills the job
   name from the `app.kubernetes.io/name` label and the path from `/metrics`
-  (`charts/radiance/values.yaml:409-413`) — which is why
+  (`charts/radiance/values.yaml:269-270`) — which is why
   `app-template.global.nameOverride` belongs in the same block
   (`charts/audio-ad-detection/values.yaml:19-24`).
 - **Test shape**: `helm template <name> charts/<name> --set

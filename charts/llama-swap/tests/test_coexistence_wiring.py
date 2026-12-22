@@ -496,6 +496,22 @@ def test_strata_enable_set_unchanged_seven_flags():
 # --- half 2: radiance lands beside it ------------------------------------------
 
 
+def test_radiance_charts_entry_internal_shape():
+    """C04 AC4 trio leg 1: charts.radiance = {namespace: default,
+    ServerSideApply: "false"} (gotcha 6: SSA "false" for the llama-swap
+    family), no version/repository keys (internal chart)."""
+    entry = (_gpu_svc().get("charts") or {}).get("radiance")
+    assert entry is not None, (
+        "cf-160 C02: charts.radiance entry missing from services/gpu/prod/values.yaml — the "
+        "relocated trio leg is not wired (era: it sat in services/gpu-ai; C02 strips it there in "
+        "the same commit — the parity grep pins the gpu-ai side)"
+    )
+    assert entry == {"namespace": "default", "ServerSideApply": "false"}, (
+        f"cf-143 C04: charts.radiance is {entry}, want exactly "
+        '{namespace: default, ServerSideApply: "false"} (internal-chart shape, gotcha 6)'
+    )
+
+
 def test_application_name_derivation_is_gpu_ai_radiance():
     """C04 AC4 (name evidence): the base appset template derives the
     Application name as {{serviceName}}-{{appName}} — gpu-radiance on the gpu
@@ -510,6 +526,71 @@ def test_application_name_derivation_is_gpu_ai_radiance():
     assert re.search(r"- repoURL: '.*hasKey \. \"repository\".*services\.repo.*'", text), (
         "cf-143 C04: the appset repoURL branch (repository ? external : git repo) changed "
         "shape — internal entries (charts.radiance) resolve to services.repo + path"
+    )
+
+
+def test_service_radiance_block_scalars_only_and_dual_edit():
+    """C04 task 2 + AC5, C03 carrier re-aim: top-level radiance: block —
+    the deep-merge REPLACE law (gotcha 3) in its POST-C03 form. The block is
+    no longer scalars-only (the lane's mechanism now lives here: args + the
+    staging command), so the law moved from "no lists" to "no list path the
+    chart shell also defines" — a block list colliding with a chart mechanism
+    list would silently REPLACE it. The modelPath anchor moved into the block
+    with the lane, so the dual-edit equality is block-internal: the anchor and
+    the serve --model are equal bytes. NO rocrVisibleDevices key (no env on
+    the named-pool path) — unchanged."""
+    block = _gpu_svc().get("radiance")
+    assert isinstance(block, dict), (
+        "cf-160 C02: no top-level radiance: values block in services/gpu/prod/values.yaml — "
+        "the relocated lane subtree has not landed (service half of the chart-into-appset wiring)"
+    )
+
+    def walk(node, path=""):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                yield from walk(v, f"{path}.{k}")
+        elif isinstance(node, list):
+            yield path, "list"
+
+    sub = block.get("app-template") or {}
+    list_paths = sorted(p for p, kind in walk(sub) if kind == "list")
+    chart_values = L.REPO_ROOT / "charts" / "radiance" / "values.yaml"
+    assert chart_values.is_file(), (
+        "cf-143 C04: charts/radiance/values.yaml missing — C02 must land first (wave 2 dep); "
+        "the merge-collision check has no chart side to compare against"
+    )
+    chart_at = yaml.safe_load(chart_values.read_text()).get("app-template") or {}
+    chart_list_paths = {p for p, kind in walk(chart_at) if kind == "list"}
+    collisions = sorted(set(list_paths) & chart_list_paths)
+    assert not collisions, (
+        f"cf-143 C04/C03: block list paths {collisions} also exist chart-side — helm deep-merge "
+        "REPLACES lists wholesale, so a collision silently drops the chart's mechanism list "
+        "(the block may carry lists only at paths the mechanism-only shell does not define)"
+    )
+    assert "rocrVisibleDevices" not in sub, (
+        "cf-143 C04: radiance service block re-pins rocrVisibleDevices — the named-pool "
+        "path sets no ROCr/HIP env (C02 absence law)"
+    )
+    ctrl = (sub.get("controllers") or {}).get("radiance") or {}
+    serve_ctr = (ctrl.get("containers") or {}).get("radiance") or {}
+    # D43 (2026-11-22) re-aim of the AC5 dual-edit arm, era law intact: the
+    # block's --model literal retired with the rendered argv — the serve path
+    # now reaches the engine as the RADIANCE_MODEL_PATH env, and the
+    # composed-vector side of the anchor lives in the radiance suite
+    # (sandbox harness). Here the block-internal equality is anchor == env,
+    # plus the D43 bar that the block authors NO serve args array at all.
+    assert "args" not in serve_ctr, (
+        "C04 AC5/D43: the radiance block still authors a serve args array — the argv moved "
+        "into the chart-owned compose wrapper; the block's channel for the served pack is env "
+        "(designed-red naming dev round 3)"
+    )
+    benv = {e.get("name"): e.get("value") for e in serve_ctr.get("env") or []}
+    model = benv.get("RADIANCE_MODEL_PATH")
+    assert model is not None and sub.get("modelPath") == model, (
+        f"cf-143 C04 AC5 / D43: block modelPath {sub.get('modelPath')!r} != block env "
+        f"RADIANCE_MODEL_PATH {model!r} — the anchor and the serve path are a DUAL edit; env "
+        "is the serve path's block-side home since D43 (designed-red naming dev round 3 while "
+        "the lane env has not landed)"
     )
 
 
@@ -602,6 +683,39 @@ def test_c15_no_radiance_q27_ingress_host_and_q27_skip_comment():
         "cf-143 C15: no radiance-q27 internal-only skip comment in the subdomains block — "
         "dev D4 lands the mirror sentence ('deliberately NO radiance-q27 host either'); "
         "designed-red naming C15 until it does"
+    )
+
+
+@helm_mark
+def test_radiance_id_stays_out_of_the_outer_matrix_and_models():
+    """Peer law (RESEARCH 'Catalog/matrix anchors'): peer models stay OUT of
+    the outer matrix; the outer config gains no radiance rung. cf-160 C02
+    re-aims the render at gpu — the shadow law lives where the radiance hops
+    now live."""
+    cfg = L.rendered_config("gpu")
+    models = set(L.all_models_of(cfg))
+    served_id = "qwen3.8-flash-next-radiance"
+    assert served_id not in models, (
+        f"cf-143 C04 / cf-160: {served_id} rendered as an OUTER llama-swap model — the peer join "
+        "must not register it in the outer models map (local ids would shadow the peer)"
+    )
+    matrix = cfg.get("matrix") or {}
+    vars_blob = yaml.safe_dump(matrix.get("vars") or {}) + yaml.safe_dump(matrix.get("sets") or {})
+    assert served_id not in vars_blob, (
+        "cf-143 C04: the radiance id joined a matrix var/set — peers are not matrix members"
+    )
+    # Neither disables the other: the strata peer is live in the SAME render
+    # the radiance hops serve beside. cf-160 C02 moved the coexistence to gpu
+    # (radiance hops + the one cross-cluster strata hop); on gpu-ai, strata
+    # stands alone (C04) and the strip legs own that side.
+    peers = cfg.get("peers") or {}
+    assert "strata" in peers, (
+        "cf-160 C02: peers.strata gone from the gpu render — the cross-cluster hop is part of the "
+        "relocation wave; nothing in this ticket disables strata"
+    )
+    assert peers.get("strata", {}).get("proxy") == "https://ai-llama-swap.spencerslab.com", (
+        "cf-160 C02 AC6: the gpu strata hop is not the cross-cluster target — coexistence law needs "
+        "the hop present AND pointed at gpu-ai's surviving router host"
     )
 
 

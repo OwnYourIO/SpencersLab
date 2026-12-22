@@ -673,8 +673,9 @@ The same handshake runs against strata on
 this node: 110 + 64 + 6.3 = 180.3 > 125.08, and the owner's manual strata
 scale-down is the protocol (the cutover is a real either/or at 110).
 
-The name, said once because two projects share the vocabulary: THIS chart is
-the StillDeadcode/radiance ENGINE; Strata (Niko1221) is an unrelated engine.
+The name, said once because three projects share the vocabulary: THIS chart is
+the StillDeadcode/radiance ENGINE; charts/vllm's vllm-radiance image is the
+magiccodingman vLLM FORK; Strata (Niko1221) is an unrelated engine.
 
 Every lane is CLUSTER-INTERNAL (Q1=A): no ingress, no public host, no secret
 surface (cf-143 D8 keyless). The one client route is the llama-swap peers hop on the
