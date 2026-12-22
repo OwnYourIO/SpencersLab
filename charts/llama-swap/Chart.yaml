@@ -1,6 +1,6 @@
 apiVersion: v2
 name: llama-swap
-version: 2026.12.43
+version: 2026.12.44
 appVersion: unified-vulkan-266
 dependencies:
 - name: app-template
