@@ -4,7 +4,7 @@
 # engine: no ingress, no secrets.
 apiVersion: v2
 name: radiance
-version: 2026.12.47
+version: 2026.12.48
 appVersion: "2.9.0"
 dependencies:
 # The repo app-template idiom: the single dep bundles the common chart
