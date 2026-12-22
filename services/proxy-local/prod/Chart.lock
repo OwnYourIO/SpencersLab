@@ -1,7 +1,7 @@
 dependencies:
 - name: external-dns
   repository: https://kubernetes-sigs.github.io/external-dns/
-  version: 1.23.0
+  version: 1.24.0
 - name: app-template
   repository: https://bjw-s-labs.github.io/helm-charts/
   version: 5.0.1
@@ -17,5 +17,5 @@ dependencies:
 - name: app-template
   repository: https://bjw-s-labs.github.io/helm-charts/
   version: 5.0.1
-digest: sha256:f650aabadecfb2d3cc61587ba2857b9d6a12905a2bca05ffc450230db1287e97
-generated: "2026-10-24T21:05:48.208636421Z"
+digest: sha256:1b8236aaea6b9be95eebfa0aa2a2944a719fdf5f1466002764031024ec596101
+generated: "2026-12-21T20:57:43.705966151-07:00"
