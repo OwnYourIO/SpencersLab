@@ -1,9 +1,10 @@
 # Radiance (cf-143 C02; genericised into the per-instance shell by C03): the
 # chart every radiance lane on the gpu-ai R9700s releases from.
 # "Radiance" here is the StillDeadcode ENGINE (docker.io/stilldeadcode/radiance
-# — the C++/HIP one, RESEARCH RQ0). The Strata (Niko1221/Strata) name is an
-# unrelated engine — it must not be read into this chart. Naming law:
-# DECISIONS Conventions.
+# — the C++/HIP one, RESEARCH RQ0). Two name-collisions must not be read into
+# this chart: charts/vllm's image vllm-radiance-mxfp4 is the magiccodingman
+# vLLM FORK (a different artifact and a different API surface), and Strata
+# (Niko1221/Strata) is an unrelated engine. Naming law: DECISIONS Conventions.
 #
 # Cluster-internal (Q1=A, structure ruled): the sole client route is the
 # llama-swap peers.radiance hop (C04 wires it) — no ingress, no public host,
@@ -40,14 +41,14 @@ app-template:
 
   # --- priority / preemption (Q2 ruling, RESEARCH RQ2): radiance honors the
   # OpenAI body `priority` field with HIGHER-WINS ranking (urgent 9 / default
-  # 5 / low 1) and preempts by recompute — the OPPOSITE polarity of a
-  # lower-wins 1/5/9 table, so porting those numbers would run the
+  # 5 / low 1) and preempts by recompute — the OPPOSITE polarity of the
+  # retired vLLM lane's 1/5/9 table, so porting the old numbers would run the
   # board backwards. Engine defaults NOT shipped as flags (the profile pins
   # only what deviates): --preempt-wait-ms 5000, and --max-queued-requests
   # overflow answers 429 + Retry-After (peers surface it verbatim). The 9/5/1
   # catalog rows land in C05 and the llama-swap peer floor
   # filters.setParams "priority?": 5 in C04 (radiance's DEFAULT class — never
-  # read it as a lower-wins number).
+  # read it as a vLLM-era number).
   #
   # --- plugin facts (Q9 Option-1 as SHIPPED by C07, renamed per the D24
   # lane ruling; RESEARCH §R6-Q1/§R7-Q2): first-party charts/amd-gpu runs
@@ -71,7 +72,7 @@ app-template:
   # The scheduler determinism below is pool-neutral: a
   # pod requesting the R9700 pool can ONLY ever receive the R9700
   # (scheduler determinism replaces the
-  # nodeId-ascending APU-first accident that crash-looped the 2026-11-07 lane
+  # nodeId-ascending APU-first accident that crash-looped charts/vllm
   # 2026-11-07; the round-2 mis-allocation runtime-retry gate is SUPERSEDED
   # by that determinism — the startup-report PCI/gfx1201 assert survives only
   # as belt-and-braces in the C06 step-7 receipt e). amd.com/gpu is GONE
@@ -86,8 +87,8 @@ app-template:
   # it claims the named pool). The plugin Allocate() injects /dev/kfd + the
   # allocated card/render nodes into the container and sets NO environment:
   # host enumeration is irrelevant inside the pod, so this chart ships NO
-  # ROCR/HIP env (the 307/310 idiom is obsolete here — it used hostPath
-  # devices, which Q7 rules out below). "No occupancy check in
+  # ROCR/HIP env (the charts/vllm 307/310 idiom is obsolete here — that lane
+  # uses hostPath devices, which Q7 rules out below). "No occupancy check in
   # Allocate()" stays TRUE upstream (open PRs #243/#247 — watch, don't wait)
   # and the pre-TP2 "each pool holds one device" reading is RETIRED with the
   # second card (RESEARCH C1, 2026-11-22): the R9700 pool holds TWO devices,
@@ -383,24 +384,24 @@ app-template:
           exec radiance --config "$cfg"
 
   # cf-145 D-8 (owner batched ruling: annotation autodiscovery over a raw
-  # ServiceMonitor) — the D8 idiom: the gate for the
+  # ServiceMonitor) — the charts/vllm D8 idiom: the gate for the
   # k8s.grafana.com/* scrape pair in defaultPodOptions below. 60 s is the
   # k8s-monitoring v4 annotationAutodiscovery feature default, so NO
   # metrics.scrapeInterval annotation (cf-143 Q5 ruling carried — exactly two
   # keys). The gate lives INSIDE this app-template subtree because the map is
   # tpl'd against the subchart values: at chart top level the subchart cannot
-  # read it (the working layout).
+  # read it (vllm's working layout).
   monitoring:
     annotations: true
 
   global:
     nameOverride: &chartName radiance
     # The engine pod never calls the K8S API, so no ServiceAccount object is
-    # created (the home-assistant tokenless precedent).
+    # created (the vllm/home-assistant tokenless precedent).
     createDefaultServiceAccount: false
 
   defaultPodOptions:
-    # cf-145 D-8 (D8 shape verbatim): exactly two
+    # cf-145 D-8 (charts/vllm D8 shape verbatim): exactly two
     # k8s.grafana.com/* annotations — the scrape gate + portNumber 8000 (the
     # engine's --port, containerPort and service port already agree). app-template
     # 5.0.1 tpl's the whole map against the subchart values, so gate-OFF keeps
@@ -429,7 +430,7 @@ app-template:
       # the lab's strata pod pinning ~100+ GiB on the same default proves
       # the card-path itself is not ulimit-charged). 65532 = the distroless
       # nonroot convention, non-colliding: no consumer of the shared claim
-      # runs it (llama-swap/strata are root), and host human uids sit
+      # runs it (llama-swap/vllm/strata are root), and host human uids sit
       # in the 1000-range. Same uid/gid/fsGroup everywhere on this pod: the
       # fetch-init's staged tree reads group- AND owner-consistent in the
       # serve container (Q7 verbatim, non-privileged from day one — the
@@ -466,8 +467,8 @@ app-template:
       # readability (Q7).
       fsGroupChangePolicy: OnRootMismatch
       # kfd device access, non-privileged: this node's /dev/kfd and
-      # /dev/dri/renderD* are group 486 mode 660 (RESEARCH RQ3
-      # live-verified). The
+      # /dev/dri/renderD* are group 486 mode 660 (the charts/vllm GID-486
+      # comment is the precedent source; RESEARCH RQ3 live-verified). The
       # named-pool plugin injects the device nodes; 486 is what lets a
       # non-root process OPEN them (render/video join: the C06 host receipt,
       # one-edit service-block override if the render nodes need more than
@@ -589,7 +590,7 @@ app-template:
           # ConfigMap volumes serve 0644 root-owned bytes to this pod's
           # 65532 — readable, never executable. Engine law the wrapper
           # upholds for every lane: no `serve` verb (the engine takes args
-          # directly; the Strata idiom double-verbs it) and no api key
+          # directly; the vllm/Strata idiom double-verbs it) and no api key
           # (cf-143 D8 keyless).
 
           command:
@@ -644,8 +645,8 @@ app-template:
           securityContext:
             # The repo drop-ALL standard plus the engine's one carry:
             # IPC_LOCK for locked-buffer / io_uring registration (Q7).
-            # allowPrivilegeEscalation false and NO privileged — a
-            # privileged+hostPath posture must not be copied, the
+            # allowPrivilegeEscalation false and NO privileged — the
+            # charts/vllm privileged+hostPath block must not be copied, the
             # named pool's Allocate() injects the device nodes instead.
             # readOnlyRootFilesystem stays unset: the engine writes scratch +
             # the disk ngram tier, and this chunk ships no PVC to point it
@@ -740,7 +741,7 @@ app-template:
       # proxy leg is skipped by the internal-only ruling — the engine stays
       # reachable only through the llama-swap peers hop (a host here would
       # publish it). The skip-comment home is the services file's
-      # ingress.subdomains section, where C04 mirrors the strata
+      # ingress.subdomains section, where C04 mirrors the vllm/strata
       # precedent text with the radiance entry.
 
   persistence:
@@ -748,10 +749,11 @@ app-template:
     # (advancedMounts keyed <controller>.<container>): the serve container
     # reads /models read-only, the radiance-fetch init writes it. What the
     # claim carries: /models/radiance/*.rad + .staged-* markers (this
-    # chart), the GGUF trees the llama.cpp rungs serve, the Qwen3.8-27B
-    # trees — DO NOT DELETE anything under /models you did not
-    # stage (the class-10 GGUF ground). RWO same-node multi-attach is the
-    # lab's single-node pattern (strata/llama-swap already ride this claim).
+    # chart), the GGUF trees the llama.cpp rungs serve, the vllm-era
+    # Qwen3.8-27B trees — DO NOT DELETE anything under /models you did not
+    # stage (the class-10 GGUF ground; the vllm 542-552 warning mirrors
+    # here). RWO same-node multi-attach is the lab's single-node pattern
+    # (vllm/strata/llama-swap all already ride this claim).
     models:
       existingClaim: llama-swap
       advancedMounts:
@@ -791,5 +793,5 @@ app-template:
         - path: /dev/shm
     # NO kfd/dri hostPath entries (Q7): the named-pool plugin's Allocate()
     # injects /dev/kfd + the R9700 render node into the container — the
-    # strata hostPath class is exactly what this chart replaces (and
+    # strata/vllm hostPath class is exactly what this chart replaces (and
     # the absence is test-pinned, load-bearing, not stylistic).

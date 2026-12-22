@@ -17,9 +17,7 @@
 #      modelsPvcSize values leg)                 ↔ C02 task 2 / Q11
 #   p6 no new OVERRIDE placeholder without a
 #      custom-values/gpu twin; no hf-token ADD   ↔ AC7 / D8
-#   p7 strata hop pair → RE-PINNED post-C04: peers live-empty both sides
-#      (Q11 all-peers-out) + the chart's strata controller/data surface intact
-#      (Q11 hopper-only)  ↔ Q11 (the pre-C04 AC6/AC8 hop-pair law retired)
+#   p7 gpu strata hop + gpu-ai strata hop        ↔ AC6 / AC8
 #   p8 render leg: charts/base over services/gpu renders exactly the nine
 #      gpu-radiance* Applications, zero OVERRIDE_ sentinels leak   ↔ AC4 / AC7
 #
@@ -38,8 +36,6 @@ GPU_VALS="services/gpu/prod/values.yaml"
 AI_VALS="services/gpu-ai/prod/values.yaml"
 CUSTOM_GPU="custom-values/gpu/prod-values.yaml"
 BASE_CHART="charts/base"
-# [AD-437 p7 re-pin: the strata controller/data surface reads from the chart.]
-CHART_VALS="charts/llama-swap/values.yaml"
 
 checks=0
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
@@ -70,14 +66,25 @@ doc = yaml.safe_load(open(sys.argv[1])) or {}
 charts = doc.get("charts") or {}
 errs = []
 want = {
-    # [AD-437 C01: the gpu charts: roster is the post-relocation five — the eight
-    # drops are gone, the two renames carry the Q3 cascade (radiance-flash-tp2,
-    # radiance-swift-tp1). No keyless fn entry survives (radiance dropped).]
+    "radiance": None,                      # keyless: the chart dir matches the appName
+    "radiance-q27": "radiance",
     "radiance-flash-tp1": "radiance",
-    "radiance-flash-tp2": "radiance",
-    "radiance-swift-tp1": "radiance",
+    "radiance-q27-tp2": "radiance",
+    "radiance-q27-i4r": "radiance",
+    "radiance-i4r": "radiance",
+    "radiance-long-context": "radiance",
+    # [2026-12-08 cf-161 D40, dated: the eighth release rides the same chart dir;
+    # its entry is the p8 appset wave's peer, so a missing key here is a hop that
+    # routes to a release which does not exist.]
+    "radiance-q435": "radiance",
+    # [2026-12-10 cf-161 D55, dated: the ninth release — the q435 TP2 sibling —
+    # rides the same chart dir, same appset-name law as its sibling's row above.]
+    "radiance-q435-tp2": "radiance",
+    # [2026-12-12 cf-255, dated: the TENTH + ELEVENTH releases — the STOCK Swift
+    # Qwen4-35B-A3B IQ4R PAIR (radiance-swift TP1 W7900 + radiance-swift-tp2 TP2
+    # R9700) — ride the same chart dir, same appset-name law as their q435 siblings.]
+    "radiance-swift": "radiance",
     "radiance-swift-tp2": "radiance",
-    "radiance-swift-flash-tp2": "radiance",
 }
 for key, chart in want.items():
     entry = charts.get(key)
@@ -97,7 +104,7 @@ for key, chart in want.items():
 if errs:
     print("; ".join(errs), file=sys.stderr); sys.exit(1)
 PY
-  ok "p1: gpu charts: roster carries the post-AD-437-C01 five chart:radiance overrides (fn dropped, two renamed), internal shape, SSA false (C02 AC4)"
+  ok "p1: gpu charts: roster carries radiance (keyless) + the ten chart:radiance overrides, internal shape, SSA false (C02 AC4 / rework C03 / C04 / D40 / D55 / cf-255)"
 fi
 
 # --- p2: the gpu-ai strip, parsed-absent (AC4) ----------------------------------
@@ -203,22 +210,138 @@ doc = yaml.safe_load(open(os.environ["GPU_VALS_ARG"])) or {}
 # cells below re-pin to the split with the python twin table, the roster T2
 # dict and the c05 pair arm; one band law now reads across three rows here.]]
 TABLE = {
-    # [AD-437 C01 post-relocation roster: the eight drops (radiance fn, q27,
-    # q27-tp2, q27-i4r, i4r, q435, q435-tp2, nemochonk-tp2) are gone from the
-    # gpu values; the two renames carry the Q3 cascade (radiance-long-context
-    # -> radiance-flash-tp2, radiance-swift -> radiance-swift-tp1). swift-flash-
-    # tp2 rides the roster but its pack is the owner/pack-builder PLACEHOLDER, so
-    # it carries no geometry row here until the pack lands.]
-    "radiance-flash-tp1": {"tp": "1", "claim": "1", "replicas": 0, "mem": ("110Gi", "110Gi"),
+    "radiance":         {"tp": "2", "claim": "2", "replicas": 0, "mem": ("110Gi", "110Gi"),
+                         "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9"},
+    "radiance-q27":     {"tp": "1", "claim": "1", "replicas": 0, "mem": ("20Gi", "40Gi"),
+                         # [2026-12-08 cf-161 D40, dated: the owner pack swap
+                         # retargets THIS lane to the iq8r-v4 rung (29,618,270,208 B,
+                         # lfs 474cb9fc…) to restore the drafter. The two TP2
+                         # siblings keep the dflash rung by the same ruling, so
+                         # their rows below are untouched — one lane's pack.]
+                         # [2026-12-08 cf-161 D43, dated: the same lane drops to
+                         # that ladder's i4r rung at its large depth (18,700,496,896 B,
+                         # lfs d57d1428…); the sibling rows below stay on dflash by
+                         # the same non-move ruling.]
+                         "pack": "qwen3.8-27b-iq4r-l-v4.rad", "lfs": "d57d1428"},
+    # [2026-12-13 owner ruling D-P41, dated — the ctx cell JOINS this row and the
+    # default flips for it: radiance-flash-tp1 moves RADIANCE_MAX_MODEL_LEN
+    # 262144 -> 524288 AND authors RADIANCE_ROPE_SCALING yarn:2 beside it (the
+    # fleet's SECOND rope byte; the flash-next pack trains at 262144, YaRN x2 makes
+    # 524288 legal — the long-context lane's own shape at TP1). The lane stays
+    # PARKED (replicas cell unmoved); the TP1+rope boot is an owner leg. The p4 ctx
+    # arm grades the byte; the rope byte's rendering is the radiance chart suite's
+    # (rope-channel/receipt) law. Designed-red naming C12 until the env lands.]
+    # [2026-12-13 cf-205 D-P44 owner ruling, dated: the REPLICAS cell moves with the
+    # boot-state switch — 0 -> 1. This lane is now the fleet's one 110+-class default
+    # boot (the identity moves off radiance-long-context, D29's exactly-one law
+    # unchanged); the same commit evicts radiance-q435 for the W7900 card. The bind-
+    # the-byte law is the same one the D35 riders below bind: an unruled flip reddens.]
+    "radiance-flash-tp1": {"tp": "1", "claim": "1", "replicas": 1, "mem": ("110Gi", "110Gi"),
                          "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9",
                          "ctx": "524288"},
-    "radiance-flash-tp2": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("120Gi", "120Gi"),
-                           "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9",
-                           "ctx": "524288"},
-    "radiance-swift-tp1": {"tp": "1", "claim": "1", "replicas": 1, "mem": ("24Gi", "40Gi"),
-                           "pack": "swift-qwen4-iq4r-v4-bf16ple.rad", "lfs": "f72cfdae",
-                           "ctx": "1048576"},
-    "radiance-swift-tp2": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("40Gi", "60Gi"),
+    "radiance-q27-tp2": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("20Gi", "40Gi"),
+                         # [2026-12-07 cf-161 TEST-micro, dated: 40Gi/40Gi ->
+                         # the ruled split, DECISIONS D39 scope amendment]
+                         "pack": "qwen3.8-27b-iq8r-dflash.rad", "lfs": "9388f4c0"},
+    # cf-161 first round's rebased fifth (geometry identical to its q27-TP2
+    # sibling) joins the pair read at rework C03, closing the loop that
+    # predates it; the rework sixth mirrors fn (D12).
+    "radiance-q27-i4r": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("20Gi", "40Gi"),
+                         # [2026-12-07 cf-161 TEST-micro, dated: the same
+                         # split by the same ruling — trio-symmetric, row
+                         # above]
+                         "pack": "qwen3.8-27b-iq8r-dflash.rad", "lfs": "9388f4c0"},
+    # [2026-12-05 owner ruling D35, dated]: replicas cells move with the boot-
+    # lane flip — i4r 1 -> 0 (RESTS), long-context 0 -> 1 (default boot); the
+    # exactly-ONE-110+-class law is unchanged, only the identity (D29 era).
+    "radiance-i4r": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("120Gi", "120Gi"),
+                     "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9"},
+    # C04's depth lane: fn's pack at the DOUBLED window — the first per-lane
+    # RADIANCE_MAX_MODEL_LEN divergence in the fleet (524288 via yarn:2).
+    # [2026-12-05 D36: mem cell 110Gi -> 120Gi, owner RAM-ngram ruling on the
+    # boot lane (DECISIONS D36, CHOICE D36-A) — see the TABLE-head rider.]
+    # [2026-12-13 cf-205 D-P44 owner ruling, dated: the REPLICAS cell moves with the
+    # boot-state switch — 1 -> 0. R9700 pair exclusivity: this lane steps down so
+    # radiance-swift-tp2 can claim BOTH cards; the D35 default-boot identity above is
+    # the era record and the lane's shape (120Gi pair, yarn:2, seqs 3) is untouched.]
+    "radiance-long-context": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("120Gi", "120Gi"),
+                              "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9",
+                              "ctx": "524288"},
+    # [2026-12-08 cf-161 D40, dated: the eighth row. TP1 on the W7900 pool at
+    # claim 1, the ruled iq4r-v4-df2 pack (43,512,446,976 B), the SECOND per-lane
+    # ctx divergence (native 1048576, no rope), and replicas 1 — the fleet's one
+    # dated BOOT-NOW exception (DECISIONS D40). The replicas law below stays
+    # exact: this row binds the ruling to the byte, so an unruled flip in either
+    # direction reddens here.]
+    # [2026-12-08 cf-161 D42, dated: the cell below re-pins 1 -> 0 — the park, by
+    # owner ruling on the boot receipt (no gfx1100 kernel for this model's trunk op
+    # forms; RESEARCH ROUND 9). Same law, other direction: this row now binds the
+    # resting ruling, so a scale-up that skips the ruling reddens here too.]
+    # [2026-12-08 cf-161 D46 owner ruling, dated: the cell re-pins 0 -> 1 — "set the
+    # scale for q435 to 1". The boot is safe because the lane also authors the
+    # engine process env that clears the LOAD-phase hyper-connection pin (RESEARCH
+    # ROUND 13), and the byte makes the already-hand-scaled live release permanent
+    # (no automated syncPolicy fights it, so the lane boots BY SYNC). The law is
+    # the same one the D40 and D42 riders bind: an unruled flip either way reddens
+    # here.]
+    # [2026-12-13 cf-205 D-P44 owner ruling, dated: the REPLICAS cell moves with the
+    # boot-state switch — 1 -> 0. The W7900 single card goes to radiance-flash-tp1 (one
+    # 1/1 claimant UP per pool), so this lane's third ruling in the D40/D42/D46 chain is
+    # an eviction, not a refusal: nothing about the lane's shape changed and its hop goes
+    # endpointless (the loud 502) while it rests.]
+    "radiance-q435": {"tp": "1", "claim": "1", "replicas": 0, "mem": ("24Gi", "40Gi"),
+                      "pack": "qwen4-35b-a3b-iq4r-v4-df2.rad", "lfs": "22a77600",
+                      "ctx": "1048576"},
+    # [2026-12-10 cf-161 D55 owner rulings, dated: the NINTH row — the q435 TP2
+    # sibling. TP2 on the R9700 pair at claim 2 (the tp/q27-tp2 cell shape), the
+    # ruled iq5r-df2 bf16-PLE pack (67,977,080,832 B, lfs 2185b1f3… — a pack no
+    # sibling shares), the FAMILY ctx figure (no ctx cell: 262144 is the row-less
+    # default here — the pair geometry prices the window, this lane is NOT a ctx
+    # divergence), and replicas 0 — PARKED AT LANDING by the ruling ("that
+    # scale=0"), the same bind-the-byte law: an unruled flip either way reddens
+    # here. Memory: the q27 TP2 class pair 20Gi/40Gi (the 16 GiB parking tier is
+    # no addend of the 120-class; the disk-placed table streams).]
+    # [2026-12-10 cf-161 D55a owner ruling, dated — the pack cells MOVED with the
+    # lane's quad the same day the lane landed: "Ok, I don't want ANY i5 or i6 or 8"
+    # (scoped "Sorry, just meant for 435, leave i8 in q27 and fn") reverted the tp2
+    # file to the q435 lane's OWN ledger — this row now reads the SAME pack path and
+    # lfs prefix as radiance-q435 (the q27 pair above is the pack-share precedent:
+    # one ledger, two claimants, shared marker, ZERO fetch ever — the "pack no
+    # sibling shares" sentence above is the D55-day record). The lfsSha ledger
+    # machinery the D55 teeth round armed keeps its bite on the new prefix.]
+    # [2026-12-10 cf-161 D57 owner ruling, dated — the memory pair MOVED with the
+    # boot: "The TP2 lane actually took a little more ram than it was limited to, so
+    # you'll need to increase that." The pod exceeded the 40Gi limit; the cell rises
+    # to 40Gi/60Gi (the Q9_PAIR_TABLE twin re-pinned the same round; the tp/claim/
+    # replicas/pack cells are untouched by the ruling).]
+    # [2026-12-13 owner ruling D-P39, dated — the row GETS A CTX CELL: the "no ctx
+    # cell: 262144 is the row-less default" D55 shape above is era record — this lane
+    # now serves the model's NATIVE 1M ("BOTH FACES": the litellm lane row and this
+    # env move together), no rope byte (native), PARKED, boot owner leg, declare-
+    # solvable but tight against the buffers (the cf-255 swift-tp2 precedent class).
+    # The raw catalog trio keeps the family figure (D-P43) — that surface is not
+    # this table. Designed-red naming C12 until the env lands.]
+    "radiance-q435-tp2": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("40Gi", "60Gi"),
+                          "pack": "qwen4-35b-a3b-iq4r-v4-df2.rad", "lfs": "22a77600",
+                          "ctx": "1048576"},
+    # [2026-12-12 cf-255 owner batched-round answers, dated: the TENTH + ELEVENTH
+    # rows — the STOCK Swift Qwen4-35B-A3B IQ4R PAIR. BOTH ride the djeddyau
+    # swift-qwen4-iq4r-v4-bf16ple.rad pack (62,602,891,264 B = 58.30 GiB, lfs
+    # f72cfdae… — the repo's own SHA256SUMS confirm it; shared marker, the pair
+    # stages it once), the owner's 1M window on BOTH (ctx cell 1048576 — the TP2
+    # DIVERGES from the q435-tp2's family figure), and replicas 0 — PARKED (disk
+    # deferred; boot + PVC expansion are post-review owner legs). TP1 mirrors q435
+    # D40-A (24Gi/40Gi), TP2 mirrors q435-tp2 D57 (40Gi/60Gi). The bind-the-byte
+    # law: an unruled flip of any cell reddens here.]
+    "radiance-swift": {"tp": "1", "claim": "1", "replicas": 0, "mem": ("24Gi", "40Gi"),
+                       "pack": "swift-qwen4-iq4r-v4-bf16ple.rad", "lfs": "f72cfdae",
+                       "ctx": "1048576"},
+    # [2026-12-13 cf-205 D-P44 owner ruling, dated: the REPLICAS cell moves with the
+    # boot-state switch — 0 -> 1. "Swift TP2 (feeds the 30 agents)" is ruled over the
+    # stock q435-tp2 lane, so this becomes the fleet's one small-class default boot and
+    # radiance-long-context is evicted for the R9700 pair in the same commit; the cf-255
+    # disk/PVC owner legs ride the boot.]
+    "radiance-swift-tp2": {"tp": "2", "claim": "2", "replicas": 1, "mem": ("40Gi", "60Gi"),
                            "pack": "swift-qwen4-iq4r-v4-bf16ple.rad", "lfs": "f72cfdae",
                            "ctx": "1048576"},
 }
@@ -231,8 +354,10 @@ POOL = "amd.com/gpu-r9700"
 # eighth lane rides it too (twin of radiance_testlib.LANE_POOL_CLAIM).]
 # [2026-12-12 cf-255, dated: the Swift TP1 sibling joins — FOUR claimants on the
 # W7900 pool now (twin of radiance_testlib.TP1_LANE_NAMES).]
-POOL_BY_LANE = {"radiance-flash-tp1": "amd.com/gpu-w7900",
-                "radiance-swift-tp1": "amd.com/gpu-w7900"}
+POOL_BY_LANE = {"radiance-q27": "amd.com/gpu-w7900",
+                "radiance-flash-tp1": "amd.com/gpu-w7900",
+                "radiance-q435": "amd.com/gpu-w7900",
+                "radiance-swift": "amd.com/gpu-w7900"}
 errs = []
 for lane, want in TABLE.items():
     block = doc.get(lane)
@@ -283,17 +408,43 @@ for lane, want in TABLE.items():
         errs.append(f"{lane}: radianceFetch.lfsSha {fetch.get('lfsSha')!r} does not carry the ledger "
                     f"prefix {want['lfs']!r} — the fetch gate verifies the pack against THIS byte, so a "
                     "drifted one re-fetches forever or blesses the wrong file (the D55 planted-sha tooth)")
-# [AD-437 C01 Q2: the Q9 premise-term scan retired with the fn lane — its terms
-# (139.7/112.5) were dropped-lane resources-comment arithmetic.]
+# The premise arithmetic rides each lane subtree's resources comment (C02:
+# "carried verbatim in each lane subtree's resources comment"). Text scan is
+# the honest layer — YAML parses no comments.
+text = open(os.environ["GPU_VALS_ARG"]).read()
+for term in ("139.7", "137.5", "112.5"):
+    if term not in text:
+        errs.append(f"the Q9 premise term {term} GiB is absent from services/gpu — the pair table must carry "
+                    "its arithmetic at the site (receipt-gated wording stays in comments; U-1 gates sync)")
 if errs:
     print("; ".join(errs), file=sys.stderr); sys.exit(1)
 PY
 }
 if want p4; then
   pair_check "$GPU_VALS" || fail "p4: Q9 pair-table conformance failed on the gpu lane subtrees (diagnostics above) — AC5"
-  # [AD-437 C01 Q2: the fn-anchored falsifier teeth retired with the fn lane — the
-  # pair-skew plant anchored on fn memory:110Gi and the ctx plant on the 262144
-  # family figure, both eliminated by the drop; not re-anchored per the ruling.]
+  # Falsifier (a) — pair-table skew (T4 law): fn limits 110Gi -> 128Gi in a TEMP
+  # copy must redden the checker by name.
+  vprobe=$(mktemp)
+  sed '0,/memory: "110Gi"/s//memory: "128Gi"/' "$GPU_VALS" > "$vprobe"
+  grep -q 'memory: "128Gi"' "$vprobe" || { rm -f "$vprobe"; fail "p4 teeth: the skew plant found no fn memory line — the checker's fixture read is blind (lane subtrees not landed? this is the designed-red shape)"; }
+  rc=0; diag=$(pair_check "$vprobe" 2>&1) || rc=$?
+  rm -f "$vprobe"
+  [ "$rc" -ne 0 ] || fail "p4 teeth: a fn memory skew to 128Gi passed the AC5 checker — the pair table is an always-pass"
+  printf '%s' "$diag" | grep -qE 'radiance: memory pair .* != the Q9 table' \
+    || fail "p4 teeth: the pair skew reddened for the WRONG reason: $diag"
+  # [2026-12-13 cf-205 C12, dated — STALE-CTX plant (chunks/C12.md Tests-5): every
+  # RADIANCE_MAX_MODEL_LEN byte in the temp copy moves to an unrulled 331776; the
+  # diagnostic must carry the PLANTED figure by name. Anchoring on 331776 keeps the
+  # tooth non-vacuous in every window: a designed-red on the two reconfig lanes (the
+  # pre-dev tree) cannot manufacture the planted digit — only reading the plant can.]
+  cprobe=$(mktemp)
+  sed '/name: RADIANCE_MAX_MODEL_LEN/{n;s/"262144"/"331776"/}' "$GPU_VALS" > "$cprobe"
+  grep -q '"331776"' "$cprobe" || { rm -f "$cprobe"; fail "p4 teeth: the ctx plant found no family-figure MAX_MODEL_LEN byte to move — the env shape moved and the tooth silently vanished"; }
+  rc=0; cdiag=$(pair_check "$cprobe" 2>&1) || rc=$?
+  rm -f "$cprobe"
+  [ "$rc" -ne 0 ] || fail "p4 teeth: a fleet-wide ctx skew to 331776 passed the AC5 checker — the per-lane ctx arm is an always-pass"
+  printf '%s' "$cdiag" | grep -q '331776' \
+    || fail "p4 teeth: the ctx plant reddened WITHOUT naming the planted figure — the ctx arm did not read the plant: $cdiag"
   # [2026-12-03 D27/D29, dated]: the DISPLAYED pair truth re-derives with the
   # rulings — the q27 trio rides the 40Gi band (D27) and the replicas law is
   # D29's (fn rests 0, i4r boots 1, five park). Comparison logic byte-identical;
@@ -307,7 +458,7 @@ if want p4; then
   # [2026-12-13 cf-205 D-P44 owner ruling, dated: still TWO booted rows, NEW identities —
   # flash-tp1 (the 110+-class boot) and swift-tp2 (the ruled small-class boot); the D46
   # pair above is the era record between it and today. Display only, same as then.]
-  ok "p4: the relocated lanes carry EXACTLY the Q9 pair table (the post-AD-437-C01 four: flash-tp1 110/110, flash-tp2 120/120, swift-tp1 24/40, swift-tp2 40/60) with TP/claims/replicas/MAX_MODEL_LEN/packs byte-moved (C02 AC5)"
+  ok "p4: the relocated lanes carry EXACTLY the Q9 pair table (fn 110/110, q27 20/40 per [2026-12-07 D39-B], flash-TP1 110/110, q27-TP2 20/40 AND q27-i4r 20/40 per the [2026-12-07 D39-B scope amendment] TEST-micro re-pin, i4r + long-context 120/120, q435 24/40 per [2026-12-08 D40 owner option A], q435-tp2 20/40 per [2026-12-10 D55 — the q27 TP2 class band at the ninth lane]; replicas per [2026-12-13 cf-205 D-P44]: flash-tp1 1 (the one 110+-class boot, the identity moved off long-context) and swift-tp2 1 (\"Swift TP2 (feeds the 30 agents)\", ruled over stock q435-tp2 — the small-class boot the D46 era named q435), long-context and q435 evicted to 0 by pool exclusivity in the same commit (the [2026-12-05 D35] + [2026-12-08 D46] chain above is that era record), the rest 0 including the D55 ninth (PARKED AT LANDING, ruling with no exception) — D29's i4r-boot era is record) with TP/claims/replicas/MAX_MODEL_LEN/packs byte-moved, the premise arithmetic at the site, and the planted pair skew reddened by name (C02 AC5)"
 fi
 
 # --- p5: Q11 stay-300Gi — the relocation introduces no 500Gi on the GPU side ----
@@ -355,46 +506,42 @@ PY
   ok "p6: no new OVERRIDE_VIA_CUSTOM_VALUES without a custom-values/gpu twin; no hf-token ADD anywhere on the relocation (C02 AC7, keyless D8)"
 fi
 
-# --- p7: the strata hop pair — RE-PINNED post-C04 (AC6/AC8 era law retired) --------
-# [AD-437 p7 re-pin, dated: C04's Q11 all-peers-out law emptied BOTH clusters'
-# peers maps and killed the strata hops (the cross-cluster gpu hop + the gpu-ai
-# in-cluster hop — the pair this arm pinned pre-C04 is gone by ruling, and the
-# strata ids no longer reach clients through any router hop). The leg's subject
-# did NOT fully die: Q11 is HOPPER-ONLY — the strata controller/data surface
-# stays intact in the chart (strata/config/models carries the five ids). The
-# re-pin grades the shipped shape: peers live-empty on both sides + the chart's
-# strata model surface intact.]
+# --- p7: the two strata hops (AC6 / AC8) ----------------------------------------
 if want p7; then
-  python3 - "$GPU_VALS" "$AI_VALS" "$CHART_VALS" <<'PY' || fail "p7: the strata hop pair is not the post-C04 ruled shape (Q11 all-peers-out + controller/data intact)"
+  python3 - "$GPU_VALS" "$AI_VALS" <<'PY' || fail "p7: the strata hop pair is not the ruled shape (C02 AC6/AC8)"
 import sys, yaml
 gpu = yaml.safe_load(open(sys.argv[1])) or {}
 ai = yaml.safe_load(open(sys.argv[2])) or {}
-chart = yaml.safe_load(open(sys.argv[3])) or {}
 STRATA_IDS = ["qwen3.8-flash-next-strata", "qwen3.8-flash-next-strata-strix",
               "qwen3.8-flash-next-strata-orca", "qwen3.8-flash-next-strata-q4",
               "ornith-1.5-122b-strata-q4"]
 errs = []
-# 1. peers live-empty on both sides (Q11: every hop died — a revived strata hop
-#    is an owner act, and this leg reddens until the ruling).
-for name, doc in (("gpu", gpu), ("gpu-ai", ai)):
-    peers = ((doc.get("llama-swap") or {}).get("config") or {}).get("peers") or {}
-    if peers.get("strata") is not None:
-        errs.append(f"services/{name} config.peers.strata is rendered — the Q11 all-peers-out law retired every hop; "
-                    "the strata ids no longer reach clients through any router hop")
-    if any("strata" in str(m) for h in peers.values() for m in (h.get("models") or [])):
-        errs.append(f"services/{name} has a hop advertising a strata id — Q11 hopper-only: the strata HOPS are dead")
-# 2. the strata controller/data surface stays INTACT (Q11: controller/data stay).
-models = ((chart.get("strata") or {}).get("config") or {}).get("models") or {}
-if sorted(models) != sorted(STRATA_IDS):
-    errs.append(f"chart strata/config/models {sorted(models)} != the five strata ids verbatim — "
-                "Q11 keeps the strata controller/data surface intact (hopper-only)")
-controllers = ((chart.get("app-template") or {}).get("controllers") or {})
-if "strata" not in controllers:
-    errs.append("chart app-template.controllers.strata is gone — Q11 keeps the strata controller intact")
+g = ((gpu.get("llama-swap") or {}).get("config") or {}).get("peers", {}).get("strata")
+if not isinstance(g, dict):
+    errs.append("services/gpu config.peers.strata ABSENT — the public gpu router must serve the strata ids "
+                "cross-cluster or the gpu-ai/qwen3.8-flash-next-strata-* literals silently 404 (no-precedent hop)")
+else:
+    if g.get("proxy") != "https://ai-llama-swap.spencerslab.com":
+        errs.append(f"gpu strata hop proxy {g.get('proxy')!r} — DECISIONS fix it at gpu-ai's ai-llama-swap host "
+                    "(NOT the retiring llama public host, NOT llama-moe which never existed on gpu-ai)")
+    if sorted(g.get("models") or []) != sorted(STRATA_IDS):
+        errs.append(f"gpu strata hop models {g.get('models')!r} != the five strata ids verbatim")
+    if "/v1" in (g.get("proxy") or ""):
+        errs.append("gpu strata hop proxy carries /v1 — paths append verbatim")
+    if g.get("apiKey"):
+        errs.append("gpu strata hop carries an apiKey — keyless both sides")
+    if (g.get("timeouts") or {}).get("responseHeader") != 1800:
+        errs.append(f"gpu strata hop timeouts {g.get('timeouts')!r} — want responseHeader 1800 (cold arena) / connect 30")
+a = ((ai.get("llama-swap") or {}).get("config") or {}).get("peers", {}).get("strata")
+if not isinstance(a, dict):
+    errs.append("services/gpu-ai config.peers.strata GONE — gpu-ai's router still serves its own strata ids locally (AC8); "
+                "gpu's cross-cluster hop TARGETS that router")
+elif sorted(a.get("models") or []) != sorted(STRATA_IDS):
+    errs.append(f"gpu-ai strata hop models drifted ({a.get('models')!r}) — byte-unchanged is the AC8 rule")
 if errs:
     print("; ".join(errs), file=sys.stderr); sys.exit(1)
 PY
-  ok "p7: peers live-empty on both clusters (Q11 all-peers-out — the strata hops are dead by ruling) and the strata controller/data surface stays intact in the chart (five ids verbatim + the strata controller) (AD-437 re-pin of the pre-C04 AC6/AC8 hop-pair law)"
+  ok "p7: gpu carries the cross-cluster strata hop (five ids verbatim, 1800/30, keyless) and gpu-ai keeps its in-cluster hop byte-unchanged (C02 AC6/AC8 — the stale-host plant is p3's arm)"
 fi
 
 # --- p8: the appset GENERATOR read (AC4) + render shape hygiene (AC7) -----------
@@ -428,7 +575,7 @@ p8_check() {  # $1 gpu values, $2 gpu-ai values -> 0 when the relocation shape h
   # [2026-12-12 cf-255, dated: the tenth + eleventh join — radiance-swift +
   # radiance-swift-tp2 sort right after radiance-q435-tp2 ('s' > 'q'), as the
   # generator emits them. ELEVEN appNames, the count the owner named.]
-  want=$'radiance-flash-tp1\nradiance-flash-tp2\nradiance-swift-flash-tp2\nradiance-swift-tp1\nradiance-swift-tp2'
+  want=$'radiance\nradiance-flash-tp1\nradiance-i4r\nradiance-long-context\nradiance-q27\nradiance-q27-i4r\nradiance-q27-tp2\nradiance-q435\nradiance-q435-tp2\nradiance-swift\nradiance-swift-tp2'
   if [ "$names" != "$want" ]; then
     printf 'GPU-APPNAME-WAVE: the gpu generator lists radiance appNames [%s] — want exactly the eleven relocated releases (the four cf-160 hops + the cf-161 fifth + the rework C03 sixth + the C04 seventh + the D40 eighth + the D55 ninth + the cf-255 tenth + eleventh; appName+serviceName derive the Application names the peers hops route to)\n' "$(printf '%s' "$names" | tr '\n' ' ')" >&2
     return 1
@@ -436,8 +583,8 @@ p8_check() {  # $1 gpu values, $2 gpu-ai values -> 0 when the relocation shape h
   # release-name expectation, per element: the chart-dir siblings carry
   # `chart: radiance`; the fn entry is keyless (chart==appName); a missing
   # override points the git-path branch at a non-existent charts/<key> dir.
-  for key in radiance-flash-tp1 radiance-flash-tp2 radiance-swift-flash-tp2 \
-             radiance-swift-tp1 radiance-swift-tp2; do
+  for key in radiance-q27 radiance-flash-tp1 radiance-q27-tp2 radiance-q27-i4r radiance-i4r \
+             radiance-long-context radiance-q435 radiance-q435-tp2 radiance-swift radiance-swift-tp2; do
     if ! grep -A2 "^\s*- appName: $key\$" <<<"$out" | grep -q "^\s*chart: radiance$"; then
       printf 'GPU-CHART-OVERRIDE: - appName: %s without a chart: radiance line — the appset git-path branch would resolve charts/%s (no such dir; the release cannot source)\n' "$key" "$key" >&2
       return 1
@@ -497,7 +644,7 @@ if want p8; then
     printf '%s' "$diag" | grep -q 'GPUAI-STRIP' \
       || { rm -rf "$tdir"; fail "p8 teeth: the pre-move gpu-ai side reddened for the wrong reason: $diag"; }
     rm -rf "$tdir"
-    ok "p8: the gpu appset generator carries exactly the five post-AD-437-C01 radiance appNames (all chart: radiance; fn dropped, two renamed) and gpu-ai carries none; sentinel shape clean; both pre-move copies reddened by name (C02 AC4/AC7)"
+    ok "p8: the gpu appset generator carries exactly the eleven radiance appNames (ten chart: radiance siblings, fn keyless — cf-161 fifth + rework C03 sixth + C04 seventh + D40 eighth + D55 ninth + cf-255 tenth + eleventh included) and gpu-ai carries none; sentinel shape clean; both pre-move copies reddened by name (C02 AC4/AC7)"
   fi
 fi
 

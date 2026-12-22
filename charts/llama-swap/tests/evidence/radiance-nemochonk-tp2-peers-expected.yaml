@@ -1,0 +1,41 @@
+# Pinned expectation for the radiance-nemochonk-tp2 peer on the gpu outer
+# llama-swap render (AD-401 C05, owner directive 2026-12-21, DECISIONS.md
+# Addendum). The hop is authored LIVE by the dev's values — the owner choice
+# for this lane OVERRIDES the cf-143 D13 commented-posture that the sibling
+# breakout hops keep — so the D13 evidence-file leg is owed here: this file is
+# the SINGLE source for the hop shape, consumers read it live (the peers<->
+# evidence parity arms, the blast-radius carve's evidenced-lane loop, the
+# catalog phantom authority), and a test-session re-author re-aligns them.
+#
+# Shape = the cf-255 lane idiom: proxy is the gpu-radiance-nemochonk-tp2
+# release's cluster DNS on 8000, NO /v1 suffix (request paths append
+# verbatim); the models list carries exactly the lane's one served id
+# (nemochonk-nano-radiance-tp2, the R1 .rad lane's served id); timeouts and
+# the filters floor copy the resting-lane siblings (1800/30; "priority?": 0 —
+# the enablement-ready lane's own default class floor). Keyless per cf-143 D8.
+#
+# The lane RESTS at replicas 0 (enablement-ready wiring: real pack facts,
+# 524k window, LIVE hop — the flip rides the PR #484 / radiance 2.11.0 merge,
+# owner leg), so while it rests the hop answers the loud 502 peer-proxy error
+# (no endpoints; llama-swap neither health-checks nor hides peers) — the same
+# steady-state shape every resting lane answers.
+#
+# models_states is APPEND-ONLY history; the seeded state is the one-id list
+# the honest-id law rules (peer models exactly [nemochonk-nano-radiance-tp2]).
+# A second arena would be the next appended state — waves route through the
+# test session.
+radiance-nemochonk-tp2:
+  proxy: http://gpu-radiance-nemochonk-tp2.default.svc.cluster.local:8000
+  timeouts:
+    responseHeader: 1800
+    connect: 30
+  filters:
+    setParams:
+      "priority?": 0
+  models_must_include:
+    - nemochonk-nano-radiance-tp2
+  models_allowed:
+    - nemochonk-nano-radiance-tp2
+  models_states:
+    # AD-401 C05 seeded state (the one-id first state):
+    - [nemochonk-nano-radiance-tp2]

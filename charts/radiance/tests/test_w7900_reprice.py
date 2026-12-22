@@ -87,6 +87,59 @@ def test_c04_repointed_lanes_still_author_their_kv_input_as_given():
         )
 
 
+def test_c04_q27_lane_restates_the_w7900_host_premise():
+    """C04 Tasks (memory re-pricing / cf-160 Q9 host-premise restatement) for
+    radiance-q27. Designed-RED at authoring: the lane region still speaks its
+    memory shape on the R9700 premise and never names the W7900 or the 48 GB
+    card — the restated premise (and with it, the computed re-price or a dated
+    keep-with-rationale) is C04-dev's byte. The lane's Guaranteed memory pair
+    must survive the restatement (re-prices may reshape figures, never drop
+    the request==limit pair).
+    [2026-12-07 cf-161 D39-B, dated: owner ruling B ("Do 20GB") REPLACED the
+    uniform reading for q27 — requests 20Gi / limits 40Gi, the fleet's first
+    ruled SPLIT (Burstable by ruling; the trio-scope amendment moves -tp2/-i4r
+    the same way in a follow-on DEV micro-lane — their uniform cells re-pin on
+    the next test-lane touch). This leg stays symmetry-aware and DERIVED: each
+    side is pinned to its OWN Q9_PAIR_TABLE column, so a re-price may still
+    reshape figures only through the table — and the q27 trio siblings hold
+    uniform pairs until the amendment lands, each through its own row.]"""
+    text = R.lane_region_text(R.Q27_APP_NAME)
+    assert _PREMISE_POOL.search(text) and _PREMISE_CARD.search(text), (
+        "cf-161 C04 AC4: radiance-q27's lane region carries no W7900 / 48 GB host premise — "
+        "the memory numbers still ride the 32 GB R9700 framing silently. C04-dev re-states the "
+        "cf-160 Q9 host-premise lines for the W7900 (computed per Q6; the first boot prints "
+        "the receipt). This leg reads only that the NEW premise is NAMED beside the lane; "
+        "which figure the re-derive lands on is dev's computed call, not pinned here."
+    )
+    block = R.lane_block(R.Q27_APP_NAME)
+    res_maps = []
+
+    def _find(node):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k in ("requests", "limits") and isinstance(v, dict):
+                    res_maps.append((k, v))
+                else:
+                    _find(v)
+        elif isinstance(node, list):
+            for item in node:
+                _find(item)
+
+    _find(block)
+    # [2026-12-07 D39-B, dated: the uniformity law `len(set(pairs)) == 1` named
+    # the PRE-split pair; the table now spells q27 (20Gi, 40Gi) — per side.]
+    ruled_req, ruled_lim = R.Q9_PAIR_TABLE[R.Q27_APP_NAME]
+    req_mem = {v.get("memory") for k, v in res_maps if k == "requests" and v.get("memory")}
+    lim_mem = {v.get("memory") for k, v in res_maps if k == "limits" and v.get("memory")}
+    assert req_mem == {ruled_req} and lim_mem == {ruled_lim}, (
+        f"C04 AC4: radiance-q27's authored memory sides {sorted(req_mem | lim_mem)} do not "
+        f"resolve to the ruled pair {ruled_req!r}/{ruled_lim!r} (Q9_PAIR_TABLE, the single source "
+        "the roster T2 binds) — [2026-12-07 D39-B] the pair is a ruled SPLIT, requests 20Gi beside "
+        "the 40Gi cgroup ceiling; a figure moved off its own column is drift, re-prices reshape "
+        "the TABLE (with its ruling), never a silent byte"
+    )
+
+
 @helm_skip
 def test_c04_flash_tp1_memory_shape_is_repriced_not_silent():
     """C04 Tasks (memory re-pricing) for radiance-flash-tp1, the lane that

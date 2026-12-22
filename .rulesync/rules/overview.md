@@ -83,20 +83,15 @@ container images (`containers/`). **ArgoCD applies everything — never
   credential, server-side auth only),
   the two local-inference providers (cf-205 C15, 2026-12-14: transition card T1
   executed, the endpoint split is per-provider now). `gpu-ai` addresses the
-  LiteLLM alias front `ai-router.spencerslab.com` and carries the 77 `route:*`
-  picks plus the 12 served-id trio rows (the 4 surviving trios — the AD-437
-  drop/cascade census of 2026-12-21; the pre-card 70+33 figures are dated
-  history); the key's CLASS is ruled (D-P48):
+  LiteLLM alias front `ai-router.spencerslab.com` and carries the 70 `route:*`
+  picks plus the 33 served-id trio rows; the key's CLASS is ruled (D-P48):
   per-caller service-account virtual keys, never the master key as a workload
   credential — the mint is an owed owner leg. `gpu-llama` addresses
   `llama.spencerslab.com` — the **gpu**
   cluster's llama-swap, which served that host since cf-160, 2026-11-28 (the
   radiance fleet relocated with the GPU VM, batched Q7 made it the SOLE public
   llama host and retired `llama-moe` fleet-side per owner ruling) — and carries
-  the 4 keep-list ids (whisper-large-v3, swift-spellbreaker-q6k,
-  swift-flash-iq4m, qwen3-embedding-0.6b) mirroring the AD-437 C04-pruned
-  llama-swap catalog (Q9, 2026-12-21 — the pre-card 83 llama-swap-only picks
-  left with the pruned families), moved out of `gpu-ai`
+  the 83 llama-swap-only GGUF/vision/whisper picks moved out of `gpu-ai`
   keyless (D-P47), so that host keeps a live referent and a pick there is
   `gpu-llama/<id>`. Both catalogs churn with this repo's llama-swap and
   litellm work), permissions, skills paths and the default agent.

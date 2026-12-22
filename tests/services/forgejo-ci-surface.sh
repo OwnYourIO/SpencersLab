@@ -132,10 +132,7 @@ FJ_SET = {'main-sync.yaml', 'renovate.yaml', 'build-containers.yaml', 'build-cha
 # render/tool test lanes whose trigger died with the Actions budget, and the
 # workflow_dispatch-only manual-fallback builder cf-6 kept. NOT the deleted
 # chart twin (the chart half moved at cf-55 and stays deleted in the archive).
-# [AD-437 C03, dated: vllm-render-tests.yaml LEFT the set — C03 deleted the
-# archived workflow with the charts/vllm + container pair it path-filtered on;
-# no surviving referent. The archive fence keeps the seven survivors.]
-GH_OLD_SET = {'aislop.yaml', 'rulesync.yaml',
+GH_OLD_SET = {'aislop.yaml', 'rulesync.yaml', 'vllm-render-tests.yaml',
               'gpt-researcher-render-tests.yaml', 'llama-swap-tools-tests.yaml',
               'amd-gpu-render-tests.yaml', 'radiance-render-tests.yaml',
               'docker-build.yaml'}
@@ -163,12 +160,12 @@ if os.path.exists('.github'):
     sys.exit(1)
 gh = names(GH_OLD)
 if gh != GH_OLD_SET:
-    print(f'FAIL: t2: {GH_OLD} holds {sorted(gh)}, expected the archived seven-workflow GitHub fleet (former gates + render/tool lanes + docker-build.yaml, the manual-fallback builder cf-6 kept) and NOT the chart twin — a stray here means an archived file was deleted, or the archive was widened (the archive is history: it takes edits in the same commit set as a re-fence, never silently)', file=sys.stderr)
+    print(f'FAIL: t2: {GH_OLD} holds {sorted(gh)}, expected the archived eight-workflow GitHub fleet (former gates + render/tool lanes + docker-build.yaml, the manual-fallback builder cf-6 kept) and NOT the chart twin — a stray here means an archived file was deleted, or the archive was widened (the archive is history: it takes edits in the same commit set as a re-fence, never silently)', file=sys.stderr)
     sys.exit(1)
 if ('release' + '.' + 'yaml') in gh:
     print('FAIL: t2: the GitHub release twin survived the cutover (it was deleted at cf-55; the archive must not hold it)', file=sys.stderr)
     sys.exit(1)
-print('ok: t2: .github is gone (the budget-stop mechanism) and the archive holds exactly the seven preserved workflows, with the release twin still deleted')
+print('ok: t2: .github is gone (the budget-stop mechanism) and the archive holds exactly the eight preserved workflows, with the release twin still deleted')
 PY
 then
   fail "t1/t2: see the detail above"

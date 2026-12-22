@@ -25,15 +25,19 @@ helm_skip = pytest.mark.skipif(not _ok, reason=_reason)
 ENV_TIER = R.ENV_PREFIX + "PREFIX_CACHE_MIB"
 
 # The ruled tier inventory (AC1), EXPLORE §1's lane map: radiance-swift-tp2
-# carries the raised 32768 (AD-269), radiance-flash-tp2 stands alone at
+# carries the raised 32768 (AD-269), radiance-long-context stands alone at
 # 30720 (D38), the other eight keep the family figure 16384. radiance-flash-tp1
 # authors no tier byte (its streaming gate), so it is absent from the ten.
-# [AD-437 C01: the tier inventory trims to the survivors that author a tier byte
-# (values.yaml HEAD): flash-tp2 30720 (D36 depth lane), swift-tp1 16384, swift-tp2
-# 32768 (cf-269 raise). flash-tp1 + swift-flash-tp2 author no tier env.]
 TIER_INVENTORY = {
-    "radiance-flash-tp2": "30720",
-    "radiance-swift-tp1": "16384",
+    "radiance": "16384",
+    "radiance-q27": "16384",
+    "radiance-q27-tp2": "16384",
+    "radiance-q27-i4r": "16384",
+    "radiance-i4r": "16384",
+    "radiance-long-context": "30720",
+    "radiance-q435": "16384",
+    "radiance-q435-tp2": "16384",
+    "radiance-swift": "16384",
     "radiance-swift-tp2": "32768",
 }
 
@@ -96,22 +100,18 @@ def test_cf269_swift_tp2_profile_carries_the_raised_tier():
 
 def test_cf269_flash_pair_law_swift_row_repin():
     """AC3's data side: the swift FLASH_PAIR_LAW row carries "prefix-cache-mib"
-    in value_leaves and authored 5 — the row grammar 3 moved + 1 added + 1
-    folded identity post-AD-437-C01 (the swift-tp1 MTP rescale 0 -> 3 brought its
-    num-speculative-tokens level to swift-tp2's, so that leaf stopped diffing the
-    pair and left value_leaves; the D38 precedent shape (fn<->long-context went
-    6->7 the same way) holds, the count law authored = len(moved)+len(added)+1
-    reads 3 + 1 + 1). The generic fold walk reads the row as data; this leg pins
-    the re-pinned literals the ruling names."""
+    in value_leaves and authored 6 — the row grammar 4 moved + 1 added + 1
+    folded identity, the D38 precedent shape (fn<->long-context went 6->7 the
+    same way). The generic fold walk reads the row as data; this leg pins the
+    re-pinned literals the ruling names."""
     row = R.FLASH_PAIR_LAW[(R.SWIFT_APP_NAME, R.SWIFT_TP2_APP_NAME)]
     assert "prefix-cache-mib" in row["value_leaves"], (
         "cf-269 AC3: the swift row's value_leaves lack prefix-cache-mib — a "
         "TP2-only tier raise is a MOVED leaf of the pair"
     )
-    assert row["authored"] == 5, (
+    assert row["authored"] == 6, (
         f"cf-269 AC3: the swift row states authored {row['authored']}, want the "
-        "ruled 5 (3 moved + 1 added + 1 folded identity — post-AD-437-C01, the "
-        "swift-tp1 MTP rescale dropped num-speculative-tokens from the pair diff)"
+        "ruled 6 (4 moved + 1 added + 1 folded identity)"
     )
 
 

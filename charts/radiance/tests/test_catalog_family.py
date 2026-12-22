@@ -7,7 +7,7 @@ commit of the run is green:
   unrouted (today → C03):   15 rows, neither new trio present;
   routed   (C04 onward):    21 rows, BOTH trios present with the ruled rungs
                             and per-trio ctx (the D18 swap: radiance-i4r
-                            4/0/0 at 262144, radiance-flash-tp2 3/0/0 at
+                            4/0/0 at 262144, radiance-long-context 3/0/0 at
                             524288 — i4r is the concurrency lane, so it ranks
                             above the depth specialist).
 
@@ -33,30 +33,56 @@ import re
 
 import radiance_testlib as R
 
-# [AD-437 C07 re-anchor, dated: the card's drop/cascade retired every roster
-# member except flash-TP1 — the BASE_IDS side of the state machine is the ONE
-# surviving landed trio; the routed side is NEW_TRIOS below.]
 BASE_IDS = {
+    "radiance": R.SERVED_ID,
+    R.Q27_APP_NAME: R.Q27_SERVED_ID,
     R.FLASH_TP1_APP_NAME: R.FLASH_TP1_SERVED_ID,
+    R.Q27_TP2_APP_NAME: R.Q27_TP2_SERVED_ID,
+    R.Q27_I4R_APP_NAME: R.Q27_I4R_SERVED_ID,
 }
 
-# D27 byte pin: the landed trio's (urgent, default, low) rungs and ctx —
-# [AD-437 C07 re-anchor: the roster pruned to the ONE surviving landed trio
-# (flash-TP1 7/3/2 @ 262144); the other four landed trios retired with the
-# card's drops. Any move here is a live-lane re-rank, which no chunk may perform.]
+# D27 byte pin: the five landed trios' (urgent, default, low) rungs and ctx —
+# the M8 ladder 9/8/7/6/5 with the documented low ties. Any move here is a
+# live-lane re-rank, which no chunk of this run may perform.
 LANDED_TRIO_RUNGS = {
+    R.SERVED_ID: (9, 5, 1),
+    R.Q27_SERVED_ID: (8, 4, 0),
     R.FLASH_TP1_SERVED_ID: (7, 3, 2),
+    R.Q27_TP2_SERVED_ID: (6, 2, 1),
+    R.Q27_I4R_SERVED_ID: (5, 1, 0),
 }
 LANDED_TRIO_CTX = 262144  # the owner's figure for every landed row (b3d7fada8)
 
-# [AD-437 C07 re-anchor, dated: the routed side is the THREE surviving trios —
-# flash-TP2 (the ex-long-context depth lane, 3/0/0 @ 524288) and the Swift pair
-# (1/0/0 @ 1048576 both, the mirror precedent). The retired trios (i4r, q435,
-# q435-tp2) left the catalog with the card's drops; the row count IS the delta's
-# teeth as ever — 1 landed + 3 routed trios = 12 family rows.]
 NEW_TRIOS = {
+    R.I4R_SERVED_ID: ((R.I4R_CATALOG_PRIOS["urgent"], R.I4R_CATALOG_PRIOS["default"],
+                       R.I4R_CATALOG_PRIOS["low"]), R.I4R_CTX),
     R.LONGCTX_SERVED_ID: ((R.LONGCTX_CATALOG_PRIOS["urgent"], R.LONGCTX_CATALOG_PRIOS["default"],
                            R.LONGCTX_CATALOG_PRIOS["low"]), R.LONGCTX_CTX),
+    # [2026-12-08 cf-161 D40, dated: the eighth trio — the q435 lane, rungs
+    # 2/0/0 (the THIRD named no-cheap-queue lane, ladder option O1) at the
+    # native 1M ctx (1048576, the family's SECOND ctx divergence). The routed
+    # row count moves 21 -> 24.]
+    R.Q435_SERVED_ID: ((R.Q435_CATALOG_PRIOS["urgent"], R.Q435_CATALOG_PRIOS["default"],
+                        R.Q435_CATALOG_PRIOS["low"]), R.Q435_CTX),
+    # [2026-12-10 cf-161 D55, dated: the ninth trio — the q435 TP2 lane, rungs
+    # 2/0/0 mirroring its TP1 sibling by ruling (the FOURTH named no-cheap-queue
+    # lane; re-ranking the qwen4 pair is the owner's lever) at the FAMILY ctx
+    # figure 262144 (the pair geometry prices the window, not the model). The
+    # routed row count moves 24 -> 27.]
+    # [2026-12-13 owner rulings D-P39/D-P43, dated: the ctx cell reads the CATALOG
+    # family figure constant — the SERVE face moved to the native 1M (D-P39) while
+    # D-P43 rules the raw trio UNMOVED; a catalog move would be its own dated era.]
+    R.Q435_TP2_SERVED_ID: ((R.Q435_TP2_CATALOG_PRIOS["urgent"], R.Q435_TP2_CATALOG_PRIOS["default"],
+                            R.Q435_TP2_CATALOG_PRIOS["low"]), R.Q435_TP2_CATALOG_CTX),
+    # [2026-12-12 cf-255 owner batched-round answers, dated: the TENTH + ELEVENTH
+    # trios — the STOCK Swift Qwen4-35B-A3B IQ4R PAIR, rungs 1/0/0 on BOTH ids (the
+    # Swift PAIR shares urgent rung 1 by the mirror precedent — one model family, like
+    # q435/q435-tp2 sharing rung 2; the urgent ladder 9/8/7/6/5/4/3/2 is exhausted, so
+    # rung 1 is the strict next rung; default 0 == low 0 by the dated NAMED no-cheap-
+    # queue amendment, the FIFTH named lane). ctx 1048576 on BOTH (the owner's 1M-on-
+    # both ruling — the TP2 DIVERGES from the q435-tp2's 262144 family figure and at 1M
+    # it is TERMINAL, no context_window_fallbacks hop). The routed row count moves
+    # 27 -> 33.]
     R.SWIFT_SERVED_ID: ((R.SWIFT_CATALOG_PRIOS["urgent"], R.SWIFT_CATALOG_PRIOS["default"],
                          R.SWIFT_CATALOG_PRIOS["low"]), R.SWIFT_CTX),
     R.SWIFT_TP2_SERVED_ID: ((R.SWIFT_TP2_CATALOG_PRIOS["urgent"], R.SWIFT_TP2_CATALOG_PRIOS["default"],
@@ -96,11 +122,9 @@ def test_radiance_family_row_count_tracks_the_routed_state():
     fam = _family(rows)
     present = {served: all(k in rows for k in (served, served + "-urgent", served + "-low"))
                for served in NEW_TRIOS}
-    # [AD-437 C07 re-anchor: the all-or-none law over the SURVIVING routed
-    # trios — the cf-161 i4r/long-context pair guard retired with the drops.]
-    assert len({ok for ok in present.values()}) == 1, (
-        f"half the routed family landed: {present} — a wave lands all-or-none; "
-        "the frozen delta bars half-moves"
+    assert present[R.I4R_SERVED_ID] == present[R.LONGCTX_SERVED_ID], (
+        f"half the flash family landed: {present} — C04 lands BOTH trios and the peer flip "
+        "in one commit; the frozen delta bars half-moves"
     )
     # The count derives from the trios present: five landed + one trio per routed
     # NEW_TRIOS entry (3 rows each). 15 unrouted, 21 from C04, 24 from D40.
