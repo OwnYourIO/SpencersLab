@@ -1,6 +1,6 @@
 apiVersion: v2
 name: ilias
-version: 2026.12.3
+version: 2026.12.4
 appVersion: '11.3'
 dependencies:
 - name: app-template
