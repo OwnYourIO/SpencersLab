@@ -97,6 +97,11 @@ model_list:
     timeout: 7200
   model_info:
     max_input_tokens: 1048576
+    reasoning_effort_levels:
+    - none
+    - low
+    - high
+    - xhigh
     supports_reasoning: true
   model_name: Small
 - litellm_params:
@@ -109,6 +114,12 @@ model_list:
   model_info:
     id: medium-glimmer-q4-tp2
     max_input_tokens: 1048576
+    reasoning_effort_levels:
+    - none
+    - low
+    - medium
+    - high
+    - xhigh
     supports_reasoning: true
   model_name: Medium
 - litellm_params:
@@ -121,6 +132,11 @@ model_list:
   model_info:
     id: medium-swift-flash-tp2
     max_input_tokens: 524288
+    reasoning_effort_levels:
+    - none
+    - low
+    - medium
+    - xhigh
     supports_reasoning: true
   model_name: Medium
 - litellm_params:
@@ -133,15 +149,25 @@ model_list:
   model_info:
     id: medium-flash-tp2
     max_input_tokens: 524288
+    reasoning_effort_levels:
+    - none
+    - low
+    - medium
+    - xhigh
     supports_reasoning: true
   model_name: Medium
 - litellm_params:
     api_key: os.environ/OPENROUTER_API_KEY
     model: openrouter/qwen/qwen3.8-2.4t-a95b
   model_info:
-    id: heavy-qwen3.8-2.4t-a95b
+    id: large-qwen3.8-2.4t-a95b
+    reasoning_effort_levels:
+    - none
+    - low
+    - medium
+    - xhigh
     supports_reasoning: true
-  model_name: Heavy
+  model_name: Large
 - litellm_params:
     api_base: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1
     api_key: none
@@ -150,6 +176,11 @@ model_list:
     timeout: 7200
   model_info:
     max_input_tokens: 524288
+    reasoning_effort_levels:
+    - none
+    - low
+    - medium
+    - xhigh
     supports_reasoning: true
   model_name: lane:flash-tp1-524k
 - litellm_params:
@@ -160,6 +191,11 @@ model_list:
     timeout: 7200
   model_info:
     max_input_tokens: 524288
+    reasoning_effort_levels:
+    - none
+    - low
+    - medium
+    - xhigh
     supports_reasoning: true
   model_name: lane:flash-tp2-524k
 - litellm_params:
@@ -170,6 +206,11 @@ model_list:
     timeout: 7200
   model_info:
     max_input_tokens: 1048576
+    reasoning_effort_levels:
+    - none
+    - low
+    - high
+    - xhigh
     supports_reasoning: true
   model_name: lane:swift-tp1-1m
 - litellm_params:
@@ -180,6 +221,11 @@ model_list:
     timeout: 7200
   model_info:
     max_input_tokens: 1048576
+    reasoning_effort_levels:
+    - none
+    - low
+    - high
+    - xhigh
     supports_reasoning: true
   model_name: lane:swift-tp2-1m
 - litellm_params:
@@ -190,6 +236,11 @@ model_list:
     timeout: 7200
   model_info:
     max_input_tokens: 524288
+    reasoning_effort_levels:
+    - none
+    - low
+    - medium
+    - xhigh
     supports_reasoning: true
   model_name: lane:swift-flash-tp2-524k
 - litellm_params:
@@ -200,6 +251,12 @@ model_list:
     timeout: 7200
   model_info:
     max_input_tokens: 1048576
+    reasoning_effort_levels:
+    - none
+    - low
+    - medium
+    - high
+    - xhigh
     supports_reasoning: true
   model_name: lane:glimmer-q4-tp2-1m
 - litellm_params:
@@ -210,6 +267,12 @@ model_list:
     timeout: 7200
   model_info:
     max_input_tokens: 1048576
+    reasoning_effort_levels:
+    - none
+    - low
+    - medium
+    - high
+    - xhigh
     supports_reasoning: true
   model_name: lane:glimmer-q8-tp2-1m
 - litellm_params:
@@ -235,6 +298,11 @@ model_list:
     timeout: 7200
   model_info:
     max_input_tokens: 1048576
+    reasoning_effort_levels:
+    - none
+    - low
+    - high
+    - xhigh
     supports_reasoning: true
   model_name: vision
 - litellm_params:
@@ -245,6 +313,12 @@ model_list:
   model_info:
     id: experiment-glimmer-q8-tp2
     max_input_tokens: 1048576
+    reasoning_effort_levels:
+    - none
+    - low
+    - medium
+    - high
+    - xhigh
     supports_reasoning: true
   model_name: Experiment
 - litellm_params:
@@ -253,6 +327,11 @@ model_list:
     order: 2
   model_info:
     id: experiment-qwen3.8-27b
+    reasoning_effort_levels:
+    - none
+    - low
+    - medium
+    - xhigh
     supports_reasoning: true
   model_name: Experiment
 router_settings:

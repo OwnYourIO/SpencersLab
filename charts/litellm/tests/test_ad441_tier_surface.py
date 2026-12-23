@@ -1,10 +1,14 @@
 # AD-441 C01 tier-surface contract (agent-test, 2026-12-22).
 #
 # The 91-row surface (77 route:* + 14 non-route) becomes the 18-row tier
-# surface: Small ×1, Medium ×3, Heavy ×1, Experiment ×2, 7 lane: rows,
+# surface: Small ×1, Medium ×3, Large ×1, Experiment ×2, 7 lane: rows,
 # vision, and the 3 bare rows. Every surviving row is literal — zero
 # anchors in the model_list (Q-V3) — and the two cloud members omit
-# max_input_tokens (Q-V2) and carry no reasoning_effort byte.
+# max_input_tokens (Q-V2) and carry no reasoning_effort byte in
+# litellm_params. The AD-441 follow-up lifts the D23 deferral for local
+# members: every reasoning row declares model_info.
+# reasoning_effort_levels (the two cloud members carry a flagged
+# UNPROVEN inference), while no row carries a params default.
 #
 # Reads parse charts/litellm/values.yaml directly (yaml.safe_load resolves
 # any anchor tree, so a dangling merge key fails the parse itself); the
@@ -23,78 +27,83 @@ import airouter_testlib as A
 
 VALUES = A.CHART_DIR / "values.yaml"
 
-# name -> (litellm_params, model_info) exactly as resolved at base
-# ee821601e. Small is the renamed Fast row; vision is the de-anchored
-# literal copy of the same swift-tp1 bytes.
+# name -> (litellm_params, model_info) as resolved at base ee821601e
+# plus the AD-441 follow-up reasoning_effort_levels. Small is the
+# renamed Fast row; vision is the de-anchored literal copy of the same
+# swift-tp1 bytes.
 BASE_PARAMS = {
     "Small": (
         {"model": "hosted_vllm/swift-qwen4-35b-tp1",
          "api_base": "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1",
          "api_key": "none", "timeout": 7200, "stream_timeout": 7200},
-        {"max_input_tokens": 1048576, "supports_reasoning": True},
+        {"max_input_tokens": 1048576, "supports_reasoning": True, "reasoning_effort_levels": ["none", "low", "high", "xhigh"]},
     ),
     "lane:flash-tp1-524k": (
         {"model": "hosted_vllm/qwen3.8-flash-next-tp1",
          "api_base": "http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1",
          "api_key": "none", "timeout": 7200, "stream_timeout": 7200},
-        {"max_input_tokens": 524288, "supports_reasoning": True},
+        {"max_input_tokens": 524288, "supports_reasoning": True, "reasoning_effort_levels": ["none", "low", "medium", "xhigh"]},
     ),
     "lane:flash-tp2-524k": (
         {"model": "hosted_vllm/qwen3.8-flash-next-tp2",
          "api_base": "http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1",
          "api_key": "none", "timeout": 7200, "stream_timeout": 7200},
-        {"max_input_tokens": 524288, "supports_reasoning": True},
+        {"max_input_tokens": 524288, "supports_reasoning": True, "reasoning_effort_levels": ["none", "low", "medium", "xhigh"]},
     ),
     "lane:swift-tp1-1m": (
         {"model": "hosted_vllm/swift-qwen4-35b-tp1",
          "api_base": "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1",
          "api_key": "none", "timeout": 7200, "stream_timeout": 7200},
-        {"max_input_tokens": 1048576, "supports_reasoning": True},
+        {"max_input_tokens": 1048576, "supports_reasoning": True, "reasoning_effort_levels": ["none", "low", "high", "xhigh"]},
     ),
     "lane:swift-tp2-1m": (
         {"model": "hosted_vllm/swift-qwen4-35b-tp2",
          "api_base": "http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1",
          "api_key": "none", "timeout": 7200, "stream_timeout": 7200},
-        {"max_input_tokens": 1048576, "supports_reasoning": True},
+        {"max_input_tokens": 1048576, "supports_reasoning": True, "reasoning_effort_levels": ["none", "low", "high", "xhigh"]},
     ),
     "lane:swift-flash-tp2-524k": (
         {"model": "hosted_vllm/swift-flash-tp2",
          "api_base": "http://gpu-radiance-swift-flash-tp2.default.svc.cluster.local:8000/v1",
          "api_key": "none", "timeout": 7200, "stream_timeout": 7200},
-        {"max_input_tokens": 524288, "supports_reasoning": True},
+        {"max_input_tokens": 524288, "supports_reasoning": True, "reasoning_effort_levels": ["none", "low", "medium", "xhigh"]},
     ),
     "lane:glimmer-q4-tp2-1m": (
         {"model": "hosted_vllm/muse-glimmer-30b-i4r",
          "api_base": "http://gpu-radiance-glimmer-q4-tp2.default.svc.cluster.local:8000/v1",
          "api_key": "none", "timeout": 7200, "stream_timeout": 7200},
-        {"max_input_tokens": 1048576, "supports_reasoning": True},
+        {"max_input_tokens": 1048576, "supports_reasoning": True, "reasoning_effort_levels": ["none", "low", "medium", "high", "xhigh"]},
     ),
     "lane:glimmer-q8-tp2-1m": (
         {"model": "hosted_vllm/muse-glimmer-30b-i8",
          "api_base": "http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1",
          "api_key": "none", "timeout": 7200, "stream_timeout": 7200},
-        {"max_input_tokens": 1048576, "supports_reasoning": True},
+        {"max_input_tokens": 1048576, "supports_reasoning": True, "reasoning_effort_levels": ["none", "low", "medium", "high", "xhigh"]},
     ),
     "vision": (
         {"model": "hosted_vllm/swift-qwen4-35b-tp1",
          "api_base": "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1",
          "api_key": "none", "timeout": 7200, "stream_timeout": 7200},
-        {"max_input_tokens": 1048576, "supports_reasoning": True},
+        {"max_input_tokens": 1048576, "supports_reasoning": True, "reasoning_effort_levels": ["none", "low", "high", "xhigh"]},
     ),
 }
 
-# (order, model, api_base, model_info.id, max_input_tokens) — chunk C01
-# task bytes, in group order.
+# (order, model, api_base, model_info.id, max_input_tokens,
+# reasoning_effort_levels) — chunk C01 task bytes, in group order, plus
+# the AD-441 follow-up level sets.
 MEDIUM_MEMBERS = [
     (1, "hosted_vllm/muse-glimmer-30b-i4r",
      "http://gpu-radiance-glimmer-q4-tp2.default.svc.cluster.local:8000/v1",
-     "medium-glimmer-q4-tp2", 1048576),
+     "medium-glimmer-q4-tp2", 1048576,
+     ["none", "low", "medium", "high", "xhigh"]),
     (2, "hosted_vllm/swift-flash-tp2",
      "http://gpu-radiance-swift-flash-tp2.default.svc.cluster.local:8000/v1",
-     "medium-swift-flash-tp2", 524288),
+     "medium-swift-flash-tp2", 524288,
+     ["none", "low", "medium", "xhigh"]),
     (3, "hosted_vllm/qwen3.8-flash-next-tp2",
      "http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1",
-     "medium-flash-tp2", 524288),
+     "medium-flash-tp2", 524288,
+     ["none", "low", "medium", "xhigh"]),
 ]
 
 LANE_NAMES = {
@@ -130,7 +139,7 @@ def _model_list_text():
 
 
 def test_census_is_18_rows_zero_routes():
-    """AC1: exactly 18 rows — Small ×1, Medium ×3, Heavy ×1, Experiment ×2,
+    """AC1: exactly 18 rows — Small ×1, Medium ×3, Large ×1, Experiment ×2,
     7 lane: rows, vision, 3 bare rows — and zero route:* rows; the 4 alias
     keys and 3 fallback entries stand."""
     names = [str(e.get("model_name")) for e in rows()]
@@ -140,7 +149,7 @@ def test_census_is_18_rows_zero_routes():
     counts = {n: names.count(n) for n in set(names)}
     assert counts["Small"] == 1, f"Small ×{counts['Small']}, want ×1"
     assert counts["Medium"] == 3, f"Medium ×{counts['Medium']}, want ×3"
-    assert counts["Heavy"] == 1, f"Heavy ×{counts['Heavy']}, want ×1"
+    assert counts["Large"] == 1, f"Large ×{counts['Large']}, want ×1"
     assert counts["Experiment"] == 2, f"Experiment ×{counts['Experiment']}, want ×2"
     assert {n for n in names if n.startswith("lane:")} == LANE_NAMES, \
         f"lane rows {sorted(n for n in names if n.startswith('lane:'))}, want the 7 lanes"
@@ -168,17 +177,18 @@ def test_medium_is_a_three_member_order_group():
     assert len(members) == 3, f"Medium has {len(members)} rows, want 3"
     assert [ (e.get("litellm_params") or {}).get("order") for e in members] == [1, 2, 3], \
         "Medium members are not in order 1/2/3 in list order"
-    for entry, (order, model, api_base, mid, window) in zip(members, MEDIUM_MEMBERS):
+    for entry, (order, model, api_base, mid, window, levels) in zip(members, MEDIUM_MEMBERS):
         p = entry.get("litellm_params") or {}
         assert p.get("order") == order and p.get("model") == model \
             and p.get("api_base") == api_base and p.get("api_key") == "none" \
             and p.get("timeout") == 7200 and p.get("stream_timeout") == 7200, \
             f"Medium order:{order} params drifted: {p}"
         assert "reasoning_effort" not in p, \
-            f"Medium order:{order} carries a reasoning_effort byte — lane defaults answer"
+            f"Medium order:{order} carries a reasoning_effort default — levels answer, not params"
         info = entry.get("model_info") or {}
         assert info.get("id") == mid and info.get("max_input_tokens") == window \
-            and info.get("supports_reasoning") is True, \
+            and info.get("supports_reasoning") is True \
+            and info.get("reasoning_effort_levels") == levels, \
             f"Medium order:{order} model_info drifted: {info}"
     # The group is unanchored: no anchor/merge/alias syntax may appear in
     # the authored Medium rows (the dynamic-change requirement, owner Q2).
@@ -186,22 +196,27 @@ def test_medium_is_a_three_member_order_group():
         "anchor or merge syntax survives in the model_list authoring"
 
 
-def test_heavy_and_experiment_placeholders():
-    """AC1: Heavy is the single openrouter placeholder with no window and
+def test_large_and_experiment_placeholders():
+    """AC1: Large is the single openrouter placeholder with no window and
     no effort byte; Experiment order:1 is the renamed bare glimmer-q8 row
     (no timeouts added, window kept), order:2 the openrouter placeholder
     with no window and no effort byte."""
-    heavy = by_name("Heavy")
-    assert len(heavy) == 1, f"Heavy has {len(heavy)} rows, want 1"
-    p = heavy[0].get("litellm_params") or {}
-    assert p.get("model") == "openrouter/qwen/qwen3.8-2.4t-a95b", f"Heavy model {p.get('model')!r}"
-    assert p.get("api_key") == "os.environ/OPENROUTER_API_KEY", f"Heavy api_key {p.get('api_key')!r}"
-    assert "reasoning_effort" not in p, "Heavy carries a reasoning_effort byte — unproven, carry none"
-    info = heavy[0].get("model_info") or {}
-    assert info.get("id") == "heavy-qwen3.8-2.4t-a95b", f"Heavy id {info.get('id')!r}"
-    assert info.get("supports_reasoning") is True, "Heavy supports_reasoning missing"
+    large = by_name("Large")
+    assert len(large) == 1, f"Large has {len(large)} rows, want 1"
+    p = large[0].get("litellm_params") or {}
+    assert p.get("model") == "openrouter/qwen/qwen3.8-2.4t-a95b", f"Large model {p.get('model')!r}"
+    assert p.get("api_key") == "os.environ/OPENROUTER_API_KEY", f"Large api_key {p.get('api_key')!r}"
+    assert "reasoning_effort" not in p, "Large carries a reasoning_effort default — levels answer, not params"
+    info = large[0].get("model_info") or {}
+    assert info.get("id") == "large-qwen3.8-2.4t-a95b", f"Large id {info.get('id')!r}"
+    assert info.get("supports_reasoning") is True, "Large supports_reasoning missing"
+    # UNPROVEN template-family inference, flagged beside the row (same
+    # honesty as the window flag below) — the level set ships, its
+    # provenance does not claim a probe.
+    assert info.get("reasoning_effort_levels") == ["none", "low", "medium", "xhigh"], \
+        f"Large reasoning_effort_levels drifted: {info.get('reasoning_effort_levels')!r}"
     assert "max_input_tokens" not in info, \
-        "Heavy ships max_input_tokens — Q-V2 omits the cloud window until a probe"
+        "Large ships max_input_tokens — Q-V2 omits the cloud window until a probe"
 
     exp = by_name("Experiment")
     assert len(exp) == 2, f"Experiment has {len(exp)} rows, want 2"
@@ -216,13 +231,16 @@ def test_heavy_and_experiment_placeholders():
     finfo = first.get("model_info") or {}
     assert finfo.get("id") == "experiment-glimmer-q8-tp2" \
         and finfo.get("max_input_tokens") == 1048576 \
-        and finfo.get("supports_reasoning") is True, f"Experiment order:1 model_info drifted: {finfo}"
+        and finfo.get("supports_reasoning") is True \
+        and finfo.get("reasoning_effort_levels") == ["none", "low", "medium", "high", "xhigh"], \
+        f"Experiment order:1 model_info drifted: {finfo}"
     sp = second.get("litellm_params") or {}
     assert sp.get("order") == 2 and sp.get("model") == "openrouter/qwen/qwen3.8-27b" \
         and sp.get("api_key") == "os.environ/OPENROUTER_API_KEY", f"Experiment order:2 drifted: {sp}"
-    assert "reasoning_effort" not in sp, "Experiment order:2 carries a reasoning_effort byte"
+    assert "reasoning_effort" not in sp, "Experiment order:2 carries a reasoning_effort default"
     sinfo = second.get("model_info") or {}
-    assert sinfo.get("id") == "experiment-qwen3.8-27b" and sinfo.get("supports_reasoning") is True, \
+    assert sinfo.get("id") == "experiment-qwen3.8-27b" and sinfo.get("supports_reasoning") is True \
+        and sinfo.get("reasoning_effort_levels") == ["none", "low", "medium", "xhigh"], \
         f"Experiment order:2 model_info drifted: {sinfo}"
     assert "max_input_tokens" not in sinfo, \
         "Experiment order:2 ships max_input_tokens — Q-V2 omits the cloud window until a probe"
@@ -233,6 +251,38 @@ def test_heavy_and_experiment_placeholders():
                         if ln.lstrip().startswith("#"))
     assert "OPENROUTER_API_KEY" in comments and "inert" in comments.lower(), \
         "no dated placeholder-semantics comment beside the cloud rows"
+    assert comments.count("UNPROVEN") >= 2, \
+        "both cloud members' reasoning_effort_levels must be flagged UNPROVEN beside their rows"
+
+
+def test_reasoning_effort_levels_census():
+    """AD-441 follow-up: all 15 reasoning rows declare exactly their
+    ruled levels (none first), bare rows declare none, and no row
+    carries a litellm_params.reasoning_effort default. Teeth: a
+    planted wrong level, a planted level on a bare row, and a planted
+    params default each redden the shared checker."""
+    import copy
+
+    assert not A.check_reasoning_effort_levels(cfg()), \
+        f"level census failed: {A.check_reasoning_effort_levels(cfg())}"
+    planted = copy.deepcopy(cfg())
+    for entry in A.model_list(planted):
+        if str(entry.get("model_name")) == "Small":
+            entry["model_info"]["reasoning_effort_levels"] = ["none", "low", "medium", "xhigh"]
+            break
+    assert any("Small" in e for e in A.check_reasoning_effort_levels(planted)), \
+        "teeth: a planted wrong level on Small escaped the checker"
+    planted2 = copy.deepcopy(cfg())
+    for entry in A.model_list(planted2):
+        if str(entry.get("model_name")) == "whisper-large-v3":
+            entry["model_info"] = {"reasoning_effort_levels": ["none", "low"]}
+            break
+    assert any("whisper" in e for e in A.check_reasoning_effort_levels(planted2)), \
+        "teeth: a planted level on a bare row escaped the checker"
+    planted3 = copy.deepcopy(cfg())
+    planted3["model_list"][0]["litellm_params"]["reasoning_effort"] = "xhigh"
+    assert A.check_reasoning_effort_levels(planted3), \
+        "teeth: a planted params default escaped the checker"
 
 
 def test_no_anchors_anywhere():
@@ -293,7 +343,7 @@ def test_rendered_tier_surface():
     names = [str(e.get("model_name")) for e in A.model_list(render)]
     assert len(names) == 18, f"render carries {len(names)} rows, want 18"
     assert not [n for n in names if n.startswith("route:")], "render carries route:* rows"
-    for name, want in (("Small", 1), ("Medium", 3), ("Heavy", 1), ("Experiment", 2)):
+    for name, want in (("Small", 1), ("Medium", 3), ("Large", 1), ("Experiment", 2)):
         assert names.count(name) == want, f"render {name} ×{names.count(name)}, want ×{want}"
     medium = [e for e in A.model_list(render) if str(e.get("model_name")) == "Medium"]
     assert [(e.get("litellm_params") or {}).get("order") for e in medium] == [1, 2, 3]
@@ -303,6 +353,8 @@ def test_rendered_tier_surface():
     assert [(e.get("litellm_params") or {}).get("order") for e in experiment] == [1, 2]
     assert {(e.get("model_info") or {}).get("id") for e in experiment} == {
         "experiment-glimmer-q8-tp2", "experiment-qwen3.8-27b"}
+    assert not A.check_reasoning_effort_levels(render), \
+        f"rendered level census failed: {A.check_reasoning_effort_levels(render)}"
     raw = A.render_raw()
     assert not re.search(r"(?m)^\s*<<:", raw), "render leaks a <<: merge key"
     assert not re.search(r"(?m)^\s*[^#\n]*&[A-Za-z_][A-Za-z0-9_-]*", raw), \

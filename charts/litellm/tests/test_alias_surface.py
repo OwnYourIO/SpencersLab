@@ -62,7 +62,7 @@ def _cfg():
 # The 77 route:* alias surface is retired with the rows (Q-V1); what
 # remains client-addressable through model_group_alias is the 4 raw
 # served-id trio renames, each targeting a lane row. The tier surface
-# itself (Small/Medium/Heavy/Experiment) is graded by
+# itself (Small/Medium/Large/Experiment) is graded by
 # test_ad441_tier_surface.py.
 
 
@@ -306,7 +306,7 @@ LANE_ROW_COUNT = 7   # [AD-437 C06, dated: 5 -> 7 — the two parked glimmer rel
 def check_radiance_only(cfg) -> list[str]:
     """D42a radiance-only truth, re-pinned by AD-441 C01: the router
     serves exactly the 18-row tier surface — 7 lane rows, Small ×1,
-    Medium ×3, Heavy ×1, Experiment ×2, vision, and the 3 sanctioned
+    Medium ×3, Large ×1, Experiment ×2, vision, and the 3 sanctioned
     bare rows (embedding/whisper/spellbreaker) — with ZERO route:*
     rows and no llama-swap-upstream rows beyond the sanctioned
     embedding/whisper identities. The census counts unique names as
@@ -327,7 +327,7 @@ def check_radiance_only(cfg) -> list[str]:
     routes = sorted(n for n in names if n.startswith("route:"))
     if routes:
         errs.append(f"route:* rows survive: {routes} — the 77 route rows are retired (AD-441)")
-    want_counts = {"Small": 1, "Medium": 3, "Heavy": 1, "Experiment": 2, "vision": 1,
+    want_counts = {"Small": 1, "Medium": 3, "Large": 1, "Experiment": 2, "vision": 1,
                    "qwen3-embedding-0.6b": 1, "whisper-large-v3": 1, "swift-spellbreaker-q6k": 1}
     for name, want in want_counts.items():
         if names.count(name) != want:
@@ -536,9 +536,11 @@ def test_ac5_reasoning_effort_placement():
 
 
 def check_no_effort_bytes(cfg) -> list[str]:
-    """AD-441 C01: no surviving row carries a reasoning_effort byte —
-    lane defaults answer (xhigh on every local family, RESEARCH §1-2)
-    and the cloud members carry none until probed (cf-259 precedent)."""
+    """AD-441 C01, re-pinned by the follow-up: no surviving row carries
+    a litellm_params.reasoning_effort byte. That key is a per-deployment
+    default and would mislead on failover; the follow-up declares
+    model_info.reasoning_effort_levels instead (checked separately
+    below), so a params byte is still forbidden on every row."""
     errs = []
     for e in A.model_list(cfg):
         if "reasoning_effort" in (e.get("litellm_params") or {}):
@@ -558,6 +560,31 @@ def test_ac5_no_reasoning_effort_bytes():
             break
     assert any("Medium" in e for e in check_no_effort_bytes(planted)), \
         "teeth: a planted reasoning_effort on a Medium member escaped"
+
+
+def test_ac5_reasoning_effort_levels_declared():
+    """AD-441 follow-up (D23 lifted for local members): the rendered
+    config declares reasoning_effort_levels on exactly the 15
+    reasoning rows and no params default anywhere. Teeth: a planted
+    wrong level and a planted level on a bare row redden the shared
+    checker."""
+    cfg = _cfg()
+    assert not A.check_reasoning_effort_levels(cfg), \
+        f"AC5 level failure: {A.check_reasoning_effort_levels(cfg)}"
+    planted = copy.deepcopy(cfg)
+    for e in A.model_list(planted):
+        if str(e.get("model_name")) == "vision":
+            e["model_info"]["reasoning_effort_levels"] = ["none", "low", "medium", "xhigh"]
+            break
+    assert any("vision" in err for err in A.check_reasoning_effort_levels(planted)), \
+        "teeth: a planted wrong level on vision escaped the checker"
+    planted2 = copy.deepcopy(cfg)
+    for e in A.model_list(planted2):
+        if str(e.get("model_name")) == "swift-spellbreaker-q6k":
+            e["model_info"] = {"reasoning_effort_levels": ["none"]}
+            break
+    assert any("spellbreaker" in err for err in A.check_reasoning_effort_levels(planted2)), \
+        "teeth: a planted level on a bare row escaped the checker"
 
 
 def test_ac6_metrics_block():

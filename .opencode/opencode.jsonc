@@ -259,36 +259,42 @@
       },
       "models": {
         // ===== AD-441 C03 tier-pick block (dated 2026-12-22) =================
-        // The four semantic tier picks replace the 77 cf-205 C10 route:*
+        // The four tier picks replace the 77 cf-205 C10 route:*
         // picks and the Fast/Smart pair, all removed with the agent-based
         // route:* rows (charts/litellm, 18-row tier surface). A pick
         // addresses the tier, not a backend lane: Small is the swift-tp1
         // row and Medium's order: 1 glimmer-q4 primary both serve
-        // 1048576 (Medium's failover members serve 524288), and Heavy /
+        // 1048576 (Medium's failover members serve 524288), and Large /
         // Experiment are placeholder rows
         // whose cloud members ship no max_input_tokens in the chart
         // (Q-V2) — the 1048576 limit.context on those two picks is a
         // placeholder assumption, inert until the owner wires the
-        // OpenRouter secret and probes the picks. The trio and
-        // owner-floor rows below are byte-untouched.
+        // OpenRouter secret and probes the picks. AD-441 follow-up
+        // (owner ruling 2026-12-22): picks carry bare names only;
+        // reasoning effort is declared solely in charts/litellm
+        // (model_info.reasoning_effort_levels) — no effort config is
+        // carried here, and no effort array is authored. The
+        // trio rows below are byte-untouched and the owner floor is
+        // now 3 rows (the record-only radiance-long-context pick is
+        // pruned).
         "Small": {
           "modelID": "Small",
-          "name": "Small (semantic tier)",
+          "name": "Small",
           "limit": { "context": 1048576 }
         },
         "Medium": {
           "modelID": "Medium",
-          "name": "Medium (semantic tier)",
+          "name": "Medium",
           "limit": { "context": 1048576 }
         },
-        "Heavy": {
-          "modelID": "Heavy",
-          "name": "Heavy (semantic tier)",
+        "Large": {
+          "modelID": "Large",
+          "name": "Large",
           "limit": { "context": 1048576 }
         },
         "Experiment": {
           "modelID": "Experiment",
-          "name": "Experiment (semantic tier)",
+          "name": "Experiment",
           "limit": { "context": 1048576 }
         },
         // [AD-437 C07 (owner card 2026-12-21, Q3 CASCADE ruling): the catalog
@@ -492,22 +498,6 @@
             "context": 8000,
             "output": 1024
           }
-        },
-        // [AD-437 C21 (owner batched answer (3), DECISIONS :62, dated
-        // 2026-12-22): this RECORD row re-pins WHOLE to the lane's final
-        // round-5 identity — both elements at once (release
-        // radiance-long-context -> flash-tp2, served id -> qwen3.8-flash-next-
-        // tp2). The C11 law stands unchanged: ingested verbatim per the owner
-        // floor, it resolves nothing and RECORDS only.]
-        // [AD-437 RQ9 (owner ruling 2026-12-22, DECISIONS :69, dated):
-        // SUPERSEDES the C21 rider above — release identities keep radiance,
-        // so this record row reverts WHOLE to the pre-C21 spelling
-        // radiance-long-context/qwen3.8-flash-next-radiance-long-context.
-        // The C20 served-id law is unaffected: the trio alias KEYS and rows
-        // keep their radiance-free spellings; only this record ROW returns.]
-        "radiance-long-context/qwen3.8-flash-next-radiance-long-context": {
-          "modelID": "radiance-long-context/qwen3.8-flash-next-radiance-long-context",
-          "name": "radiance-long-context/qwen3.8-flash-next-radiance-long-context"
         }
       }
     },

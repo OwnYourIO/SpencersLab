@@ -153,7 +153,7 @@ if not re.search(r"keep set is 0", text):
 live = [ln for ln in lines if re.match(r"^\|\s*`(route:[a-z0-9-]+)`\s*\|", ln)]
 if live:
     errs.append(f"live route: table rows survive the AD-441 removal: {live[:3]}… ({len(live)})")
-for pick in ("gpu-ai/Small", "gpu-ai/Medium", "gpu-ai/Heavy", "gpu-ai/Experiment"):
+for pick in ("gpu-ai/Small", "gpu-ai/Medium", "gpu-ai/Large", "gpu-ai/Experiment"):
     if pick not in text:
         errs.append(f"retirement record / tier surface does not name the replacement pick {pick}")
 if not (re.search(r"route:\*", text) and re.search(r"provision", text, re.I)):

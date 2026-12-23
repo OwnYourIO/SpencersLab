@@ -25,6 +25,8 @@ from pathlib import Path
 
 import yaml
 
+import airouter_testlib as A
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 VALUES = REPO_ROOT / "charts" / "litellm" / "values.yaml"
 GOLDEN = REPO_ROOT / "charts" / "litellm" / "tests" / "golden" / "config.yaml"
@@ -158,13 +160,13 @@ def test_ac4_census_is_the_18_row_tier_surface():
                   for e in model_list_rows()
                   if isinstance(e.get("model_info"), dict)
                   and "max_input_tokens" not in e["model_info"]}
-    assert windowless == {("Heavy", "heavy-qwen3.8-2.4t-a95b"),
+    assert windowless == {("Large", "large-qwen3.8-2.4t-a95b"),
                           ("Experiment", "experiment-qwen3.8-27b")}, \
         f"windowless rows {windowless} — only the two cloud members may omit the window"
     for e in model_list_rows():
         if not isinstance(e.get("model_info"), dict):
             continue  # bare rows carry no model_info block at all
-        if str(e.get("model_name")) in ("Heavy",) or (
+        if str(e.get("model_name")) in ("Large",) or (
                 str(e.get("model_name")) == "Experiment"
                 and e["model_info"].get("id") == "experiment-qwen3.8-27b"):
             continue
@@ -196,6 +198,8 @@ def test_ac5_ac7_experiment_row_glimmer_q8_window_filled():
     info = row.get("model_info") or {}
     assert info.get("id") == "experiment-glimmer-q8-tp2", f"Experiment id {info.get('id')!r}"
     assert info.get("max_input_tokens") == 1048576, f"Experiment row window {info.get('max_input_tokens')} != 1048576 (Q1-filled)"
+    assert info.get("reasoning_effort_levels") == ["none", "low", "medium", "high", "xhigh"], \
+        f"Experiment order:1 levels drifted: {info.get('reasoning_effort_levels')!r}"
     assert "muse-glimmer-30b-i8" not in model_names(), \
         "the bare muse-glimmer-30b-i8 row survives — renamed into Experiment"
 
@@ -212,15 +216,25 @@ def test_ac5_vision_row_is_a_literal_swift_tp1_row():
                            "api_base": SWIFT_TP1_HOST, "api_key": "none",
                            "timeout": 7200, "stream_timeout": 7200}, \
         f"Vision params drifted (de-anchored literal expected): {params(row)}"
-    assert row.get("model_info") == {"max_input_tokens": 1048576, "supports_reasoning": True}, \
+    assert row.get("model_info") == {
+        "max_input_tokens": 1048576, "supports_reasoning": True,
+        "reasoning_effort_levels": ["none", "low", "high", "xhigh"]}, \
         f"Vision model_info drifted: {row.get('model_info')}"
     # The tier rows ride the same leg but are not Vision: the exclusion
     # names the AD-441 tier surface, not the retired Fast/Smart pair.
     others = [e for e in model_list_rows()
               if params(e).get("api_base") == SWIFT_TP1_HOST
               and str(e.get("model_name")) not in ("vision", "lane:swift-tp1-1m",
-                                                  "Small", "Medium", "Heavy", "Experiment")]
+                                                  "Small", "Medium", "Large", "Experiment")]
     assert not others, f"unexpected swift-tp1 rows beyond vision/lane/tier surface: {others}"
+
+
+def test_ac5_reasoning_effort_levels_census():
+    """AD-441 follow-up (D23 lifted for local members): every reasoning
+    row in the parsed values declares exactly its ruled levels, the
+    bare rows declare none, and no row carries a params default."""
+    assert not A.check_reasoning_effort_levels(cfg()), \
+        f"level census failed: {A.check_reasoning_effort_levels(cfg())}"
 
 
 def test_ac2_old_served_ids_absent_from_litellm_surfaces():

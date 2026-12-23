@@ -51,7 +51,7 @@ RUNG_1M_HOLDERS = {
 }
 # Cloud members carry no window at all (Q-V2): their model_info has no
 # max_input_tokens key.
-WINDOWLESS = {("Heavy", "heavy-qwen3.8-2.4t-a95b"), ("Experiment", "experiment-qwen3.8-27b")}
+WINDOWLESS = {("Large", "large-qwen3.8-2.4t-a95b"), ("Experiment", "experiment-qwen3.8-27b")}
 TRIO_CTX = {
     "qwen3.8-flash-next-tp1": 262144,
     "qwen3.8-flash-next-tp2": RUNG_524K,
@@ -123,6 +123,14 @@ def test_c09_cloud_members_carry_no_window():
         "route:* rows survive — the 77-row rung law is retired with them"
 
 
+def test_c09_reasoning_effort_levels_census():
+    """AD-441 follow-up: the rung census's sibling — every reasoning
+    row declares exactly its ruled levels (none first), the bare rows
+    declare none, and no row carries a params default."""
+    assert not A.check_reasoning_effort_levels(vals()), \
+        f"level census failed: {A.check_reasoning_effort_levels(vals())}"
+
+
 def test_c09_no_mi_anchor_exists_anywhere():
     # Q-V3: every *mi-* anchor definition and ref dies with the route
     # rows. The scan reads the model_list authoring only (non-comment
@@ -160,7 +168,7 @@ def test_c09_no_route_picks_in_the_catalog():
     picks = sorted(k for k in models if k.startswith("route:"))
     assert not picks, f"{len(picks)} route:* picks survive in the catalog: {picks[:8]}…"
     # The tier picks replace them (C03) at the 1M client window.
-    for pick in ("Small", "Medium", "Heavy", "Experiment"):
+    for pick in ("Small", "Medium", "Large", "Experiment"):
         got = (models.get(pick) or {}).get("limit") or {}
         assert got.get("context") == RUNG_1M, \
             f"tier pick {pick}: limit.context {got.get('context')!r}, want {RUNG_1M}"
@@ -201,3 +209,5 @@ def test_c09_rendered_rung_census_agrees():
         "render carries route:* rows"
     fb = (cfg.get("router_settings") or {}).get("context_window_fallbacks") or {}
     assert len(fb) == 3, f"rendered fallback map is {len(fb)} entries, want 3"
+    assert not A.check_reasoning_effort_levels(cfg), \
+        f"rendered level census failed: {A.check_reasoning_effort_levels(cfg)}"

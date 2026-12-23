@@ -89,10 +89,12 @@ container images (`containers/`). **ArgoCD applies everything — never
   credential, server-side auth only),
   the two local-inference providers (cf-205 C15, 2026-12-14: transition card T1
   executed, the endpoint split is per-provider now). `gpu-ai` addresses the
-  LiteLLM alias front `ai-router.spencerslab.com` and carries the 77 `route:*`
-  picks plus the 12 served-id trio rows (the 4 surviving trios — the AD-437
-  drop/cascade census of 2026-12-21; the pre-card 70+33 figures are dated
-  history); the key's CLASS is ruled (D-P48):
+  LiteLLM alias front `ai-router.spencerslab.com` and carries the 4 tier
+  picks (`Small` / `Medium` / `Large` / `Experiment`) plus the 12 served-id
+  trio rows (the 4 surviving trios — the AD-437 drop/cascade census of
+  2026-12-21) and the 3 owner-floor rows — 19 rows in total; the 77
+  `route:*` picks were retired with AD-441 (2026-12-22); the key's CLASS
+  is ruled (D-P48):
   per-caller service-account virtual keys, never the master key as a workload
   credential — the mint is an owed owner leg. `gpu-llama` addresses
   `llama.spencerslab.com` — the **gpu**
@@ -106,8 +108,9 @@ container images (`containers/`). **ArgoCD applies everything — never
   keyless (D-P47), so that host keeps a live referent and a pick there is
   `gpu-llama/<id>`. Both catalogs churn with this repo's llama-swap and
   litellm work), permissions, skills paths and the default agent. The
-  Fast/Smart tiers are `gpu-ai/Fast` / `gpu-ai/Smart` (see pipeline-models);
-  the 77 `route:*` picks remain the role surface.
+  tier picks are `gpu-ai/Small` / `gpu-ai/Medium` / `gpu-ai/Large` /
+  `gpu-ai/Experiment` (see pipeline-models); no `route:*` role surface
+  remains.
   Merged over the machine-global config (project entries win; non-conflicting
   global settings are preserved), so this repo sees the regular fleet too.
 - `~/.config/opencode/opencode.json` — machine-local global OpenCode config,

@@ -5,9 +5,9 @@ LiteLLM front for the gpu cluster, served at `ai-router.spencerslab.com`
 
 ## Tier surface
 
-`Small`, `Medium`, `Heavy` and `Experiment` are client-addressable
+`Small`, `Medium`, `Large` and `Experiment` are client-addressable
 `model_list` groups. Call them directly as `gpu-ai/Small`,
-`gpu-ai/Medium`, `gpu-ai/Heavy` or `gpu-ai/Experiment`; callers never
+`gpu-ai/Medium`, `gpu-ai/Large` or `gpu-ai/Experiment`; callers never
 write served ids. The 77 agent-based `route:*` rows are removed (AD-441,
 dated 2026-12-22) and the tier picks replace them. Every surviving row
 is literal and unanchored — no YAML anchor or merge defines a backend,
@@ -30,8 +30,8 @@ so a future backend change is a plain row edit in Git.
     `gpu-radiance-flash-tp2`, `model_info.id: medium-flash-tp2`) —
     524288. The failover members rest at replicas 0; only glimmer-q4
     is up (q4 replicas 1, q8 replicas 0, AD-441 C02).
-- Heavy: placeholder — `openrouter/qwen/qwen3.8-2.4t-a95b`
-  (`model_info.id: heavy-qwen3.8-2.4t-a95b`), inert until the owner
+- Large: placeholder — `openrouter/qwen/qwen3.8-2.4t-a95b`
+  (`model_info.id: large-qwen3.8-2.4t-a95b`), inert until the owner
   wires the OpenRouter secret. It ships no `max_input_tokens` and no
   `reasoning_effort` byte; the window and effort word are added only
   after a probe.

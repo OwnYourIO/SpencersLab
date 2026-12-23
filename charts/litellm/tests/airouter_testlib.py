@@ -150,10 +150,10 @@ def is_ad401_bare_row(entry: dict) -> bool:
 # glimmer leg), the same carve-out pattern as the embedding/whisper rows; never
 # a class loosening.]
 # [AD-441 C01, dated 2026-12-22: the tier surface renames Fast/Smart to
-# Small/Medium and adds Heavy/Experiment (DECISIONS D15/D22/D23); the bare
+# Small/Medium and adds Large/Experiment (DECISIONS D15/D22/D23); the bare
 # muse-glimmer-30b-i8 row becomes the order: 1 member of the Experiment
 # group, so the Experiment identity keys on the group name now.]
-TIER_MODEL_NAMES = ("Small", "Medium", "Heavy", "Experiment")
+TIER_MODEL_NAMES = ("Small", "Medium", "Large", "Experiment")
 
 C05_VISION_MODEL_NAME = "vision"
 C05_EXPERIMENT_MODEL_NAME = "Experiment"
@@ -787,6 +787,66 @@ def uniqueness_violations(cfg: dict) -> dict[str, list[str]]:
             violations.setdefault(str(key), []).append(
                 "alias key shadows a model_name group")
     return violations
+
+
+# [AD-441 follow-up, dated 2026-12-22 (owner correction; research pinned
+# LiteLLM v1.114.2 + radiance v2.12.0): the D23 deferral lifts for local
+# members. Every reasoning row declares model_info.reasoning_effort_levels
+# (LiteLLM rounds an undeclared request level to the nearest declared
+# one, `none` first); the two OpenRouter cloud members carry a
+# template-family inference flagged UNPROVEN beside their rows. Keyed by
+# (model_name, model_info.id) — lane/Small/vision rows carry no id. Bare
+# non-reasoning rows (embedding/whisper/spellbreaker) carry no model_info
+# and declare no levels. litellm_params.reasoning_effort stays forbidden
+# on every row: that key is a per-deployment default, and a pick-level
+# default would mislead on failover.]
+REASONING_EFFORT_LEVELS: dict[tuple[str, str | None], tuple[str, ...]] = {
+    ("Small", None): ("none", "low", "high", "xhigh"),
+    ("Medium", "medium-glimmer-q4-tp2"): ("none", "low", "medium", "high", "xhigh"),
+    ("Medium", "medium-swift-flash-tp2"): ("none", "low", "medium", "xhigh"),
+    ("Medium", "medium-flash-tp2"): ("none", "low", "medium", "xhigh"),
+    ("Large", "large-qwen3.8-2.4t-a95b"): ("none", "low", "medium", "xhigh"),
+    ("lane:flash-tp1-524k", None): ("none", "low", "medium", "xhigh"),
+    ("lane:flash-tp2-524k", None): ("none", "low", "medium", "xhigh"),
+    ("lane:swift-tp1-1m", None): ("none", "low", "high", "xhigh"),
+    ("lane:swift-tp2-1m", None): ("none", "low", "high", "xhigh"),
+    ("lane:swift-flash-tp2-524k", None): ("none", "low", "medium", "xhigh"),
+    ("lane:glimmer-q4-tp2-1m", None): ("none", "low", "medium", "high", "xhigh"),
+    ("lane:glimmer-q8-tp2-1m", None): ("none", "low", "medium", "high", "xhigh"),
+    ("vision", None): ("none", "low", "high", "xhigh"),
+    ("Experiment", "experiment-glimmer-q8-tp2"): ("none", "low", "medium", "high", "xhigh"),
+    ("Experiment", "experiment-qwen3.8-27b"): ("none", "low", "medium", "xhigh"),
+}
+
+
+def check_reasoning_effort_levels(cfg: dict) -> list[str]:
+    """Every reasoning row declares exactly its ruled levels and no other
+    row declares any; no row carries a litellm_params.reasoning_effort
+    default. Pure over the parsed config so tests can plant falsifiers."""
+    errs: list[str] = []
+    seen: set[tuple[str, str | None]] = set()
+    for entry in model_list(cfg):
+        name = str(entry.get("model_name"))
+        info = entry.get("model_info")
+        if "reasoning_effort" in (entry.get("litellm_params") or {}):
+            errs.append(f"{name} carries a litellm_params.reasoning_effort default — "
+                        "per-deployment defaults mislead on failover, declare levels instead")
+        if not isinstance(info, dict):
+            continue  # bare non-reasoning rows carry no model_info at all
+        key = (name, info.get("id"))
+        want = REASONING_EFFORT_LEVELS.get(key)
+        if want is None:
+            errs.append(f"{name} (id={info.get('id')!r}) declares reasoning_effort_levels "
+                        f"but is not a reasoning row: {info.get('reasoning_effort_levels')!r}")
+            continue
+        seen.add(key)
+        got = tuple(info.get("reasoning_effort_levels") or ())
+        if got != want:
+            errs.append(f"{name} (id={info.get('id')!r}) reasoning_effort_levels is {got!r}, want {want!r}")
+    missing = set(REASONING_EFFORT_LEVELS) - seen
+    if missing:
+        errs.append(f"reasoning rows missing from the model_list: {sorted(missing, key=str)}")
+    return errs
 
 
 def walk_keys(obj, path="$"):
