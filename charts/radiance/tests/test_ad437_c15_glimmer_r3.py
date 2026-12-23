@@ -66,12 +66,21 @@ def block(lane: str) -> dict:
 
 
 def env_of(lane: str) -> dict[str, str]:
+    # [AD-437 C29, dated 2026-12-23: glimmer-q4-tp2 converted to the C27
+    # `models:` list — the primary entry now carries the env bytes.
+    # q8 stays single-entry and reads the container env list.]
+    entries = ((block(lane).get("app-template") or {}).get("models"))
+    if isinstance(entries, list) and entries:
+        return {k: str(v) for k, v in entries[0].items() if str(k).startswith("RADIANCE_")}
     rad = ((block(lane).get("app-template") or {}).get("controllers") or {}).get("radiance") or {}
     ctr = (rad.get("containers") or {}).get("radiance") or {}
     return {e.get("name"): str(e.get("value")) for e in ctr.get("env") or [] if e.get("name")}
 
 
 def fetch_of(lane: str) -> dict:
+    entries = ((block(lane).get("app-template") or {}).get("models"))
+    if isinstance(entries, list) and entries:
+        return entries[0].get("fetch") or {}
     return ((block(lane).get("app-template") or {}).get("radianceFetch") or {})
 
 
@@ -142,10 +151,24 @@ def test_c15_deliberate_absences_not_chart_widened():
     # redden on the documentation itself (the cf-161 D40 authored-absence lesson).
     for lane in OIDS:
         authored = set(env_of(lane)) | set(fetch_of(lane)) | set(block(lane).get("app-template") or {})
+        # [AD-437 C29, dated 2026-12-23: the fleet FORM makes glimmer-q4's
+        # seqs explicit at the FORM default "8" — that one key is now
+        # authored there by preservation, not chart-widening; q8 keeps
+        # the R2 absence.]
+        banned = ("RADIANCE_TP_WIRE", "RADIANCE_P2P", "tpWire", "p2p", "maxNumSeqs")
+        if lane != "radiance-glimmer-q4-tp2":
+            banned += ("RADIANCE_MAX_NUM_SEQS",)
         widened = sorted(k for k in authored
-                         if k in ("RADIANCE_TP_WIRE", "RADIANCE_P2P", "RADIANCE_MAX_NUM_SEQS",
-                                  "tpWire", "p2p", "maxNumSeqs") or k.startswith("RADIANCE_SAMPLER"))
+                         if k in banned or k.startswith("RADIANCE_SAMPLER"))
         assert not widened, f"{lane}: chart-widened keys {widened} — the measured shape runs on defaults (R2 Step 1)"
+        if lane == "radiance-glimmer-q4-tp2":
+            assert env_of(lane).get("RADIANCE_MAX_NUM_SEQS") == "8", (
+                f"{lane}: seqs {env_of(lane).get('RADIANCE_MAX_NUM_SEQS')!r}, want the explicit "
+                "FORM-default '8' the C29 conversion records")
+            entries = (block(lane).get("app-template") or {}).get("models") or []
+            assert entries and entries[0].get("pin") is True \
+                and entries[0].get("priority") == 100, \
+                f"{lane}: glimmer entry pin/priority drifted: {entries[:1]}"
         assert "RADIANCE_ROPE_SCALING" not in env_of(lane), \
             f"{lane}: a rope env appeared — the trained-window law lives in the env arm above"
 

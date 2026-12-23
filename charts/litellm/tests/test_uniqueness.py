@@ -1,9 +1,9 @@
 # AD-441 C01 uniqueness contract — exposed-name uniqueness, narrowed law
 # (chunks/C01.md Tests, DECISIONS D19/D27): every name the front lists on
 # /v1/models (model_name groups ∪ model_group_alias keys) resolves exactly
-# once, EXCEPT the sanctioned group duplicates — Medium ×3 and
-# Experiment ×2, each with distinct model_info.ids and the ruled order
-# set inside litellm_params. Two providers of one bare id silently
+# once, EXCEPT the sanctioned group duplicates — Medium ×3, Experiment ×2
+# and Speech ×2 (C31), each with distinct model_info.ids and the ruled
+# order set inside litellm_params. Two providers of one bare id silently
 # strand it — the config validates, the sync succeeds, and the breakage
 # surfaces only when a client asks for the name — so a fabricated
 # control that cannot fire is worse than none: every control below
@@ -54,15 +54,15 @@ def test_ac2_exposed_names_unique_under_the_narrowed_law():
     assert surface, "empty exposed surface — the config moved shape, this arm would pass vacuously"
     violations = A.uniqueness_violations(cfg)
     assert not violations, (
-        f"exposed names breaking the narrowed law: {violations} — Medium ×3 and "
-        "Experiment ×2 (distinct ids, ruled order sets) are the only sanctioned "
-        "duplicates; every other name resolves exactly once"
+        f"exposed names breaking the narrowed law: {violations} — Medium ×3, "
+        "Experiment ×2 and Speech ×2 (distinct ids, ruled order sets) are the "
+        "only sanctioned duplicates; every other name resolves exactly once"
     )
     # The raw counter still flags the sanctioned pairs by design — the
     # narrowed view above, not the counter, is the law.
-    assert set(A.duplicate_exposed(cfg)) == {"Medium", "Experiment"}, (
+    assert set(A.duplicate_exposed(cfg)) == {"Medium", "Experiment", "Speech"}, (
         f"raw duplicate counter flags {sorted(A.duplicate_exposed(cfg))}, want exactly the "
-        "sanctioned Medium/Experiment pairs")
+        "sanctioned Medium/Experiment/Speech pairs")
 
 
 def test_ac2_control_second_small_is_caught_alone():
@@ -93,6 +93,16 @@ def test_ac2_control_third_experiment_is_caught_alone():
     violations = A.uniqueness_violations(planted)
     assert list(violations) == ["Experiment"], \
         f"a third Experiment escaped (flagged {violations}) — the sanctioned count is exactly 2"
+
+
+def test_ac2_control_third_speech_is_caught_alone():
+    cfg = _cfg()
+    planted = copy.deepcopy(cfg)
+    twin = copy.deepcopy(_group_member(planted, "Speech", 2))
+    planted["model_list"].append(twin)
+    violations = A.uniqueness_violations(planted)
+    assert list(violations) == ["Speech"], \
+        f"a third Speech escaped (flagged {violations}) — the sanctioned count is exactly 2 (C31)"
 
 
 def test_ac2_control_medium_as_alias_key_is_caught_alone():

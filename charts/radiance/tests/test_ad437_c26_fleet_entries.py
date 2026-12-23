@@ -3,10 +3,12 @@
 #
 # Grades chunks/C26.md AC1/AC3 from the parsed services values and the
 # rendered fleet config: four entries in order (swift pin first, then
-# ASR/TTS/embed-4B flex), every entry TP1/bf16 with its ruled window and
-# seqs, all four lfsSha pins, the single 1-W7900 claim, and the rendered
-# fetch/serve FORMs carrying all four packs. The LiteLLM bare rows are
-# graded in charts/litellm/tests/test_ad437_c26_bare_rows.py.
+# ASR/breeze/embed-4B flex — [AD-437 C29/C30, dated 2026-12-23: ming
+# moved off this fleet to glimmer-q4-tp2 and breeze fills priority 80],
+# every entry TP1/bf16 with its ruled window and seqs, all four lfsSha
+# pins, the single 1-W7900 claim, and the rendered fetch/serve FORMs
+# carrying all four packs. The LiteLLM bare rows are graded in
+# charts/litellm/tests/test_ad437_c26_bare_rows.py.
 
 from __future__ import annotations
 
@@ -31,8 +33,8 @@ def test_c26_fleet_entries_are_four_in_order_with_the_required_five():
     assert entries is not None and len(entries) == 4, (
         f"{LANE} carries {entries!r}, want the four-entry fleet")
     assert [e["RADIANCE_SERVED_ID"] for e in entries] == [
-        R.SWIFT_SERVED_ID, "qwen3-asr-1.7b", "ming3-tts-0.5b", "qwen3-embedding-4b"], (
-        f"fleet order {[e.get('RADIANCE_SERVED_ID') for e in entries]}, want swift first, then ASR/TTS/embed-4B")
+        R.SWIFT_SERVED_ID, "qwen3-asr-1.7b", "breeze-tts-2", "qwen3-embedding-4b"], (
+        f"fleet order {[e.get('RADIANCE_SERVED_ID') for e in entries]}, want swift first, then ASR/breeze/embed-4B (C30)")
     assert entries[0].get("pin") is True and entries[0].get("priority") == 100 \
         and "flex" not in entries[0], f"swift entry knob drifted: {entries[0]}"
     for entry, want in zip(entries[1:], R.FLEET_FLEX_ENTRIES):
@@ -47,7 +49,8 @@ def test_c26_fleet_entries_are_four_in_order_with_the_required_five():
 
 def test_c26_flex_entries_carry_the_ruled_bytes():
     """AC1: the three flex entries carry their R6-grounded pack facts —
-    TP1, bf16, windows 4096/512/40960, seqs 8/4/32, lfsSha pins."""
+    TP1, bf16, windows 4096/2048/40960, seqs 8/8/32, lfsSha pins
+    (C30: breeze window 2048, seqs 8 directly per owner ruling OQ3)."""
     entries = R.fleet_entries(LANE)[1:]
     for entry, want in zip(entries, R.FLEET_FLEX_ENTRIES):
         assert entry["RADIANCE_MODEL_PATH"] == want["model_path"], (
@@ -116,3 +119,29 @@ def test_c26_single_w7900_claim_and_replicas():
         f"W7900 request {resources['requests']}, want exactly 1")
     assert resources["limits"]["amd.com/gpu-w7900"] == "1", (
         f"W7900 limit {resources['limits']}, want exactly 1 (kubelet rejects requests != limits)")
+
+
+def test_c30_breeze_is_the_priority_80_flex_entry_between_asr_and_embed():
+    """AD-437 C30 AC1: breeze-tts-2 sits third in the swift fleet —
+    flex 80, TP1, window 2048, seqs 8, bf16, nuvoid clone-pack oid
+    87aad170… — the receipt-probe shape, not a guaranteed load."""
+    entries = R.fleet_entries(LANE)
+    assert len(entries) == 4, f"{LANE} carries {len(entries)} entries, want 4"
+    breeze = entries[2]
+    assert breeze.get("RADIANCE_SERVED_ID") == "breeze-tts-2"
+    assert breeze.get("flex") is True and breeze.get("priority") == 80 \
+        and "pin" not in breeze, f"breeze knob drifted: {breeze}"
+    assert breeze.get("RADIANCE_MODEL_PATH") == "/models/radiance/breeze-tts2-bf16-clone.rad"
+    assert breeze.get("RADIANCE_TP") == "1"
+    assert breeze.get("RADIANCE_MAX_MODEL_LEN") == "2048"
+    assert breeze.get("RADIANCE_MAX_NUM_SEQS") == "8"
+    assert breeze.get("RADIANCE_KV_CACHE_DTYPE") == "bf16"
+    fetch = breeze.get("fetch") or {}
+    assert fetch.get("lfsSha") == \
+        "87aad17099a1acef241a7c2633109d918f01db879ad7de6b7d23a681860d1a75", \
+        f"breeze fetch oid drifted: {fetch!r}"
+    assert fetch.get("url") == \
+        "https://huggingface.co/nuvoid/radiance-breeze-tts2-bf16-clone/resolve/main/breeze-tts2-bf16-clone.rad"
+    assert fetch.get("marker") == "/models/radiance/.staged-$LFS_SHA"
+    # Ming is gone from this fleet — it lives on glimmer-q4-tp2 (C29).
+    assert "ming3-tts-0.5b" not in [e.get("RADIANCE_SERVED_ID") for e in entries]

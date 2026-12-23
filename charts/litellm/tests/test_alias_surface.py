@@ -309,19 +309,22 @@ LANE_ROW_COUNT = 7   # [AD-437 C06, dated: 5 -> 7 — the two parked glimmer rel
 
 
 def check_radiance_only(cfg) -> list[str]:
-    """D42a radiance-only truth, re-pinned by AD-441 C01 and AD-437 C26:
-    the router serves exactly the 21-row tier surface — the AD-441 18
-    (7 lane rows, Small ×1, Medium ×3, Large ×1, Experiment ×2,
-    vision, 3 sanctioned bare rows) plus the C26 3 fleet bare rows —
+    """D42a radiance-only truth, re-pinned by AD-441 C01 and AD-437
+    C26/C29/C30/C31: the router serves exactly the 26-row tier
+    surface — the AD-441 18 (7 lane rows, Small ×1, Medium ×3,
+    Large ×1, Experiment ×2, vision, 3 sanctioned bare rows) plus
+    the four fleet bare rows and the Voice/Speech/Embedding groups —
     with ZERO route:* rows and no llama-swap-upstream rows beyond the
     sanctioned embedding/whisper identities. The census counts unique
-    names as 18 (21 rows minus the two extra Medium members and the
-    one extra Experiment member) and rows as 21."""
+    names as 22 (26 rows minus the two extra Medium members, the
+    one extra Experiment member and the one extra Speech member)
+    and rows as 26."""
     errs = []
     ml = A.model_list(cfg)
     sanctioned = lambda e: (A.is_c04_embedding(e) or A.is_ad403_whisper(e)
                             or A.is_c05_vision_row(e) or A.is_c05_experiment_row(e)
-                            or A.is_c26_fleet_bare_row(e))
+                            or A.is_c26_fleet_bare_row(e)
+                            or A.is_c31_tier_group_row(e))
     if any(A.is_passthrough(e) and not sanctioned(e) for e in ml):
         errs.append(f"passthrough rows back: {sorted(str(e.get('model_name')) for e in ml if A.is_passthrough(e) and not sanctioned(e))} "
                     "— D42a RETIRED the gpu-llama-swap passthrough (router is radiance-only)")
@@ -335,13 +338,15 @@ def check_radiance_only(cfg) -> list[str]:
         errs.append(f"route:* rows survive: {routes} — the 77 route rows are retired (AD-441)")
     want_counts = {"Small": 1, "Medium": 3, "Large": 1, "Experiment": 2, "vision": 1,
                    "qwen3-embedding-0.6b": 1, "whisper-large-v3": 1, "swift-spellbreaker-q6k": 1,
-                   "qwen3-asr-1.7b": 1, "ming3-tts-0.5b": 1, "qwen3-embedding-4b": 1}
+                   "qwen3-asr-1.7b": 1, "ming3-tts-0.5b": 1, "qwen3-embedding-4b": 1,
+                   "breeze-tts-2": 1, "Voice": 1, "Speech": 2, "Embedding": 1}
     for name, want in want_counts.items():
         if names.count(name) != want:
-            errs.append(f"{name} ×{names.count(name)}, want ×{want} (AD-441+C26 21-row census)")
-    if len(ml) != 21 or len(set(names)) != 18:
+            errs.append(f"{name} ×{names.count(name)}, want ×{want} (AD-441+C26/C31 26-row census)")
+    if len(ml) != 26 or len(set(names)) != 22:
         errs.append(f"model_list is {len(ml)} rows / {len(set(names))} unique, want the "
-                    "21-row / 18-unique radiance-only census (7 lanes + 4 tiers + vision + 6 bare rows)")
+                    "26-row / 22-unique radiance-only census (7 lanes + 4 tiers + vision + "
+                    "7 bare rows + Voice/Speech/Embedding groups)")
     if len(lanes) != LANE_ROW_COUNT or len(set(lanes)) != LANE_ROW_COUNT:
         errs.append(f"lane rows are {sorted(set(lanes))} — want the {LANE_ROW_COUNT} lane groups")
     return errs

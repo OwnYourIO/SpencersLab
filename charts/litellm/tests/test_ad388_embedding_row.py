@@ -48,11 +48,13 @@ def test_embedding_row_present_and_shaped():
         "embedding row has not landed or its identity moved")
     unaccounted = [r for r in rows
                    if not A.is_c04_embedding(r) and not A.is_ad403_whisper(r)
-                   and not A.is_c26_fleet_bare_row(r)]
+                   and not A.is_c26_fleet_bare_row(r)
+                   and not A.is_c31_tier_group_row(r)]
     assert not unaccounted, (
         f"unaccounted openai/-prefixed rows: "
         f"{[r.get('model_name') for r in unaccounted]} — the sanctioned surface "
-        "is the embedding + AD-403 whisper + AD-437 C26 fleet bare identities, nothing else")
+        "is the embedding + AD-403 whisper + AD-437 C26 fleet bare + C31 "
+        "tier-group identities, nothing else")
     row = embeds[0]
     params = row["litellm_params"]
     served = str(params["model"]).removeprefix("openai/")

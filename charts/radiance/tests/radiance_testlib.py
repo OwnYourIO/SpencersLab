@@ -1700,7 +1700,10 @@ SWIFT_PEERS_EVIDENCE = (
 # [AD-437 C26, dated 2026-12-23: the three flex entries of the swift-tp1
 # fleet — pack facts R6-grounded against the HF tree API, TP1-only by the
 # plugins' hard declare() law, bf16 first-boot. Order is the authored list
-# order: ASR, TTS, embed-4B.]
+# order: ASR, TTS, embed-4B. [AD-437 C29/C30, dated 2026-12-23: ming moved
+# off this fleet to glimmer-q4-tp2 (gfx1100 kernel failure) and breeze
+# fills the priority-80 slot as a receipt probe — the second entry is
+# breeze-tts-2 now, ming's bytes live on the glimmer fleet instead.]
 FLEET_FLEX_ENTRIES = (
     {
         "served_id": "qwen3-asr-1.7b",
@@ -1711,11 +1714,11 @@ FLEET_FLEX_ENTRIES = (
         "priority": 90,
     },
     {
-        "served_id": "ming3-tts-0.5b",
-        "model_path": "/models/radiance/ming3-tts-bf16.rad",
-        "lfs_sha": "eb797fd5bb38fbea81bbeea82d5c8b6ac1c6f759b678fb8545a7b867fd55e807",
-        "url": "https://huggingface.co/gostar77/ming-3.0-tts-0.5b-bf16-radiance/resolve/main/ming3-tts-bf16.rad",
-        "max_model_len": "512", "max_num_seqs": "4", "kv_cache_dtype": "bf16",
+        "served_id": "breeze-tts-2",
+        "model_path": "/models/radiance/breeze-tts2-bf16-clone.rad",
+        "lfs_sha": "87aad17099a1acef241a7c2633109d918f01db879ad7de6b7d23a681860d1a75",
+        "url": "https://huggingface.co/nuvoid/radiance-breeze-tts2-bf16-clone/resolve/main/breeze-tts2-bf16-clone.rad",
+        "max_model_len": "2048", "max_num_seqs": "8", "kv_cache_dtype": "bf16",
         "priority": 80,
     },
     {

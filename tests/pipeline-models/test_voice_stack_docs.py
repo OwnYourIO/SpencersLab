@@ -31,6 +31,12 @@ def _voice_section(text: str) -> str:
     return rest if not nxt else rest[: len(m.group(0)) + nxt.start()]
 
 
+def _norm(text: str) -> str:
+    """Whitespace-normalized section text — the C32 review's grep set,
+    so needles match across the prose's line wraps."""
+    return re.sub(r"\s+", " ", text)
+
+
 @pytest.mark.parametrize("path", [SOURCE, TWIN], ids=["source", "twin"])
 def test_c28_voice_stack_section_names_the_three_served_ids(path):
     section = _voice_section(path.read_text())
@@ -78,3 +84,108 @@ def test_c28_source_and_twin_carry_the_same_voice_section():
     assert _voice_section(SOURCE.read_text()) == _voice_section(TWIN.read_text()), (
         "voice-stack section differs between .rulesync source and .opencode twin — "
         "regenerate with `rulesync generate`")
+
+
+# --- AD-437 C32 (R8 corrections, dated 2026-12-23) ---------------------------
+# The C28 needles above stay as the loose floor; these pin the R8 facts
+# the C32 rewrite actually states. Only legs the corrected section
+# satisfies are added — nothing here asserts a probe or receipt that
+# was not run.
+
+
+@pytest.mark.parametrize("path", [SOURCE, TWIN], ids=["source", "twin"])
+def test_c32_transcription_is_the_streaming_form(path):
+    section = _norm(_voice_section(path.read_text()))
+    assert '"Transcription" IS the streaming protocol' in section, (
+        f"{path.name}: transcription-is-streaming correction missing")
+    assert 'session.type: "transcription"' in section
+    assert "input_audio_buffer.append" in section
+    assert "PCM16" in section and "24 kHz" in section
+    assert "`delta` events" in section
+    assert "POST /v1/audio/transcriptions" in section, (
+        f"{path.name}: whole-file route must stay the separate POST route")
+
+
+@pytest.mark.parametrize("path", [SOURCE, TWIN], ids=["source", "twin"])
+def test_c32_litellm_forwarding_exists_but_defaults_to_gpt_realtime_whisper(path):
+    section = _norm(_voice_section(path.read_text()))
+    assert "1.114.2 and 1.115.0" in section, (
+        f"{path.name}: both-pins /v1/realtime forwarding fact missing")
+    assert "RealTimeStreaming" in section
+    assert "`intent=transcription` resolves to `gpt-realtime-whisper`" in section, (
+        f"{path.name}: gpt-realtime-whisper default missing")
+    assert "Pipecat sends no `?model=`" in section
+    assert "Direct stays the recommendation" in section
+    # The pass-through probe outcome is recorded, never assumed.
+    assert "Pass-through probe outcome: not-yet-run" in section
+    assert "_arealtime" in section
+
+
+@pytest.mark.parametrize("path", [SOURCE, TWIN], ids=["source", "twin"])
+def test_c32_client_is_openai_realtime_stt_service_direct(path):
+    section = _norm(_voice_section(path.read_text()))
+    assert "OpenAIRealtimeSTTService" in section, (
+        f"{path.name}: Pipecat STT client missing")
+    assert 'base_url="ws://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1/realtime"' in section
+    assert 'model="qwen3-asr-1.7b"' in section
+    assert "?intent=transcription" in section
+    assert "Not `OpenAIRealtimeLLM`" in section
+    # Both turn-detection shapes, decided neither.
+    assert "`turn_detection: null` / `False`" in section
+    assert '{"type": "server_vad"}' in section
+    assert "threshold 0.5 / 500 ms" in section
+    assert "input_audio_buffer.speech_started" in section
+    # The shipped section abbreviates the second event to `.speech_stopped`.
+    assert ".speech_stopped" in section
+
+
+@pytest.mark.parametrize("path", [SOURCE, TWIN], ids=["source", "twin"])
+def test_c32_boot_status_is_2026_12_23(path):
+    section = _norm(_voice_section(path.read_text()))
+    assert "Boot status (2026-12-23)" in section
+    assert "The fleet booted" in section
+    assert "29.44 GiB" in section and "4.76 GiB" in section and "4.80 GiB" in section
+    assert "39.00 GiB of 47.98 GiB" in section
+    assert "ASR loaded and batch-served" in section
+    assert "rejected on `session.type` with 1 session and 0 turns" in section
+
+
+@pytest.mark.parametrize("path", [SOURCE, TWIN], ids=["source", "twin"])
+def test_c32_ming_on_glimmer_and_breeze_is_a_receipt_probe(path):
+    section = _norm(_voice_section(path.read_text()))
+    assert "ming is a flex entry on `gpu-radiance-glimmer-q4-tp2`" in section
+    assert "Ming FAILED on gfx1100" in section and "145 device bands" in section
+    assert "relocated to glimmer-q4-tp2" in section
+    assert "breeze is authored on swift as a receipt probe" in section
+    assert "`conv1d` / `conv_t1d` bf16 refuse" in section
+    assert "load is still boot-print gated and unproven" in section
+
+
+@pytest.mark.parametrize("path", [SOURCE, TWIN], ids=["source", "twin"])
+def test_c32_tier_groups_beside_the_bare_rows(path):
+    section = _norm(_voice_section(path.read_text()))
+    assert "Voice` / `Speech` / `Embedding` groups" in section
+    assert "`Speech` is ming (`order: 1`) then breeze (`order: 2`)" in section
+    assert "breeze-tts-2" in section and "qwen3-embedding-4b" in section
+    assert "qwen3-embedding-0.6b" in section
+    assert "`gpu-llama-swap`" in section
+
+
+@pytest.mark.parametrize("path", [SOURCE, TWIN], ids=["source", "twin"])
+def test_c32_real_audio_rerun_shape_is_an_owner_leg(path):
+    section = _norm(_voice_section(path.read_text()))
+    assert "Real-audio receipt re-run (owner-run leg — no receipt yet)" in section
+    assert "`session.created`" in section and "`session.updated`" in section
+    assert "delta` events every ~0.5 s" in section
+    assert "radiance.input_audio_transcription.tentative" in section
+    assert "input_audio_buffer.committed" in section
+    assert "conversation.item.input_audio_transcription.completed" in section
+    assert '`error` with `param: "session.type"`' in section
+
+
+@pytest.mark.parametrize("path", [SOURCE, TWIN], ids=["source", "twin"])
+def test_c32_no_stale_c28_claims_survive(path):
+    section = _voice_section(path.read_text())
+    for stale in ("no transcription-form WS forwarding evidence",
+                 "fleet has not booted", "not yet boot-verified"):
+        assert stale not in section, f"{path.name}: stale C28 claim survives: {stale!r}"

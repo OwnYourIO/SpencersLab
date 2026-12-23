@@ -155,14 +155,17 @@ def is_ad401_bare_row(entry: dict) -> bool:
 # group, so the Experiment identity keys on the group name now.]
 TIER_MODEL_NAMES = ("Small", "Medium", "Large", "Experiment")
 
-# [AD-437 C26, dated 2026-12-23: the three fleet bare rows join the
+# [AD-437 C26, dated 2026-12-23: the fleet bare rows join the
 # openai/-prefixed surface by IDENTITY (name + wire id + the fleet host),
 # the same carve-out pattern as the embedding/whisper rows. Bare rows:
-# endpoint-driven dispatch, no model_info, no mode.]
+# endpoint-driven dispatch, no model_info, no mode. [AD-437 C29/C30,
+# dated 2026-12-23: ming repointed to glimmer-q4-tp2 (C29) and breeze
+# joined on swift-tp1 (C30) — four bare rows now.]
 C26_FLEET_BARE_ROWS = {
     "qwen3-asr-1.7b": "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1",
-    "ming3-tts-0.5b": "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1",
+    "ming3-tts-0.5b": "http://gpu-radiance-glimmer-q4-tp2.default.svc.cluster.local:8000/v1",
     "qwen3-embedding-4b": "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1",
+    "breeze-tts-2": "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1",
 }
 
 
@@ -173,6 +176,43 @@ def is_c26_fleet_bare_row(entry: dict) -> bool:
             and (entry.get("litellm_params") or {}).get("api_base") == host
             and (entry.get("litellm_params") or {}).get("api_key") == "none"
             and "model_info" not in entry)
+
+
+# [AD-437 C31, dated 2026-12-23: the Voice/Speech/Embedding tier groups
+# beside the bare rows — openai/ prefix, order inside litellm_params,
+# model_info carrying ONLY a distinct id. Keyed by (model_name,
+# model_info.id) -> (model, api_base, order); the exact param/info
+# sets are the shape, so a mode/timeout/window byte on any member
+# breaks the identity instead of being absorbed.]
+C31_TIER_GROUPS = {
+    ("Voice", "voice-qwen3-asr-1.7b"): (
+        "openai/qwen3-asr-1.7b",
+        "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1", 1),
+    ("Speech", "speech-ming3-tts-0.5b"): (
+        "openai/ming3-tts-0.5b",
+        "http://gpu-radiance-glimmer-q4-tp2.default.svc.cluster.local:8000/v1", 1),
+    ("Speech", "speech-breeze-tts-2"): (
+        "openai/breeze-tts-2",
+        "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1", 2),
+    ("Embedding", "embedding-qwen3-embedding-4b"): (
+        "openai/qwen3-embedding-4b",
+        "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1", 1),
+}
+
+
+def is_c31_tier_group_row(entry: dict) -> bool:
+    info = entry.get("model_info") or {}
+    want = C31_TIER_GROUPS.get((str(entry.get("model_name")), info.get("id")))
+    if want is None or set(info) != {"id"}:
+        return False
+    model, api_base, order = want
+    params = entry.get("litellm_params") or {}
+    return (set(params) == {"model", "api_base", "api_key", "order"}
+            and params.get("model") == model
+            and params.get("api_base") == api_base
+            and params.get("api_key") == "none"
+            and params.get("order") == order
+            and set(entry) == {"model_name", "litellm_params", "model_info"})
 
 C05_VISION_MODEL_NAME = "vision"
 C05_EXPERIMENT_MODEL_NAME = "Experiment"
@@ -784,10 +824,13 @@ def duplicate_exposed(cfg: dict) -> dict[str, list[str]]:
 # [AD-441 C01, dated 2026-12-22 (DECISIONS D19/D27, Q-V3/Q-V1): the exactly-once
 # law narrows to the sanctioned group duplicates only — Medium ×3 and
 # Experiment ×2 as model_name, with distinct model_info.ids and the ruled
-# order sets. duplicate_exposed above stays the raw counter (it still flags
-# the sanctioned pairs); this view is the law the shipped config must pass.]
-SANCTIONED_GROUP_COUNTS = {"Medium": 3, "Experiment": 2}
-SANCTIONED_GROUP_ORDERS = {"Medium": {1, 2, 3}, "Experiment": {1, 2}}
+# order sets. [AD-437 C31, dated 2026-12-23: Voice ×1, Speech ×2 {1,2} and
+# Embedding ×1 join the sanctioned set beside the bare rows.] duplicate_exposed
+# above stays the raw counter (it still flags the sanctioned pairs); this
+# view is the law the shipped config must pass.]
+SANCTIONED_GROUP_COUNTS = {"Medium": 3, "Experiment": 2, "Voice": 1, "Speech": 2, "Embedding": 1}
+SANCTIONED_GROUP_ORDERS = {"Medium": {1, 2, 3}, "Experiment": {1, 2},
+                           "Voice": {1}, "Speech": {1, 2}, "Embedding": {1}}
 
 
 def uniqueness_violations(cfg: dict) -> dict[str, list[str]]:
@@ -859,7 +902,11 @@ REASONING_EFFORT_LEVELS: dict[tuple[str, str | None], tuple[str, ...]] = {
 def check_reasoning_effort_levels(cfg: dict) -> list[str]:
     """Every reasoning row declares exactly its ruled levels and no other
     row declares any; no row carries a litellm_params.reasoning_effort
-    default. Pure over the parsed config so tests can plant falsifiers."""
+    default. Pure over the parsed config so tests can plant falsifiers.
+    A model_info block that declares no levels (the C31 id-only group
+    rows) is not a declaration — flagging it would grade absence as
+    presence, so the unruled-row arm fires only on an actual
+    reasoning_effort_levels key."""
     errs: list[str] = []
     seen: set[tuple[str, str | None]] = set()
     for entry in model_list(cfg):
@@ -870,6 +917,8 @@ def check_reasoning_effort_levels(cfg: dict) -> list[str]:
                         "per-deployment defaults mislead on failover, declare levels instead")
         if not isinstance(info, dict):
             continue  # bare non-reasoning rows carry no model_info at all
+        if "reasoning_effort_levels" not in info:
+            continue  # id-only model_info declares nothing to grade
         key = (name, info.get("id"))
         want = REASONING_EFFORT_LEVELS.get(key)
         if want is None:

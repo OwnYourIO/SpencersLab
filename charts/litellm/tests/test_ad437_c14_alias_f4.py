@@ -116,7 +116,8 @@ def params_of_lane_group(name: str) -> dict:
 # The five route-row legs below this header graded the 77 route:* rows,
 # the F4/RQ8 alias naming, the per-row effort/priority/rung snapshot and
 # the rung/backend seam comment. AD-441 retired the route rows entirely
-# (the AD-441 18 + C26 3 = 21-row surface), so those legs are RETIRED,
+# (the AD-441 18 + C26 3 = 21-row surface, since grown to 26 by
+# C29/C30/C31), so those legs are RETIRED,
 # not re-pinned: there is no route surface left to grade. The SNAPSHOT
 # table above stays as dated history. What survives grades the shipped
 # surface: the 4 trio alias keys, the uniqueness law, the 3-entry
@@ -133,9 +134,10 @@ def test_c14_route_rows_are_retired_everywhere():
     alias = (cfg().get("router_settings") or {}).get("model_group_alias") or {}
     assert not [k for k in alias if k.startswith("route:")], (
         f"route alias keys survive: {sorted(k for k in alias if k.startswith('route:'))}")
-    assert len(A.model_list(cfg())) == 21, (
-        f"model_list carries {len(A.model_list(cfg()))} rows, want the 21-row surface "
-        f"({len(rows)} unique names — Medium ×3 and Experiment ×2 collapse in the dict view)")
+    assert len(A.model_list(cfg())) == 26, (
+        f"model_list carries {len(A.model_list(cfg()))} rows, want the 26-row surface "
+        f"({len(rows)} unique names — Medium ×3, Experiment ×2 and Speech ×2 "
+        "collapse in the dict view)")
 
 
 def test_c14_alias_map_is_the_four_trio_keys():
@@ -185,14 +187,15 @@ _ok, _reason = A.deps_ready()
 
 @pytest.mark.skipif(not _ok, reason=_reason)
 def test_c14_rendered_census_plain_shape():
-    # [AD-441 rendered belt: 21-row surface, zero route/impl, alias map
-    # == 4 trio keys, fallback map still 3, no priority stamps.]
+    # [AD-441 rendered belt: 26-row surface (C29/C30/C31 re-pin), zero
+    # route/impl, alias map == 4 trio keys, fallback map still 3, no
+    # priority stamps.]
     render = A.rendered_config()
     alias = (render.get("router_settings") or {}).get("model_group_alias") or {}
     assert len(alias) == 4, f"rendered alias keys {len(alias)}, want the 4 trio renames (RQ8)"
     rows = [e for e in A.model_list(render)]
     names = {str(e.get("model_name")) for e in rows}
-    assert len(rows) == 21, f"render carries {len(rows)} rows, want the 21-row surface"
+    assert len(rows) == 26, f"render carries {len(rows)} rows, want the 26-row surface"
     assert not [n for n in names if re.match(r"^route[:_-]", n)], "render carries route:* groups"
     assert not [n for n in names if n.startswith(IMPL_PREFIX)], "impl class survives the render"
     assert len((render.get("router_settings") or {}).get("context_window_fallbacks") or {}) == 3, \

@@ -52,8 +52,22 @@ def doc():
 
 
 def lane_env(lane):
+    # [AD-437 C29, dated 2026-12-23: glimmer-q4-tp2 converted to the C27
+    # `models:` list — its serving bytes now live on the primary fleet
+    # entry, not the container env list. q8 stays single-entry.]
+    entries = (doc()[lane].get("app-template") or {}).get("models")
+    if isinstance(entries, list) and entries:
+        return {k: str(v) for k, v in entries[0].items() if str(k).startswith("RADIANCE_")}
     env = doc()[lane]["app-template"]["controllers"]["radiance"]["containers"]["radiance"]["env"]
     return {e["name"]: e["value"] for e in env}
+
+
+def lane_fetch(lane):
+    """The primary entry's fetch sub-map on a fleet lane, else radianceFetch."""
+    entries = (doc()[lane].get("app-template") or {}).get("models")
+    if isinstance(entries, list) and entries:
+        return entries[0].get("fetch") or {}
+    return doc()[lane]["app-template"]["radianceFetch"]
 
 
 def lane_block_text(lane):
@@ -94,7 +108,12 @@ def test_ac2_gpu_claim_r9700_only(lane):
         r = resources(lane)[map_name]
         assert r.get("amd.com/gpu-r9700") == "2", \
             f"{lane} {map_name} does not claim 2x r9700: {r}"
-    assert "w7900" not in lane_block_text(lane).lower(), \
+    # Comment lines document history (C29's rider names the W7900 fleet
+    # ming left); the ban grades authored bytes, so comments are dropped
+    # before the scan — the resource maps above are the claim itself.
+    authored = "\n".join(ln for ln in lane_block_text(lane).splitlines()
+                        if not ln.lstrip().startswith("#"))
+    assert "w7900" not in authored.lower(), \
         f"{lane} subtree names a W7900 claim — the RDNA3 wall forbids it"
 
 
@@ -113,9 +132,18 @@ def test_ac4_kv_dtype_and_served_id(lane):
     # used 15; C06's authored 0 diverged from the tested shape).]
     assert env["RADIANCE_NUM_SPECULATIVE_TOKENS"] == "15", \
         f"{lane} drafter {env['RADIANCE_NUM_SPECULATIVE_TOKENS']!r}, want 15 (RQ7, RESEARCH R2 [R11][R12])"
-    fetch = doc()[lane]["app-template"]["radianceFetch"]
+    fetch = lane_fetch(lane)
     assert want["pack"] in fetch.get("url", "") + fetch.get("marker", ""), \
-        f"{lane} radianceFetch does not ride the {want['pack']} pack"
+        f"{lane} fetch does not ride the {want['pack']} pack"
+    if lane == "radiance-glimmer-q4-tp2":
+        # [AD-437 C29, dated 2026-12-23: the fleet conversion preserves
+        # every env byte as an entry field and makes seqs explicit at
+        # the FORM default — pin 100, seqs "8", not a retune.]
+        entries = doc()[lane]["app-template"]["models"]
+        assert entries[0].get("pin") is True and entries[0].get("priority") == 100, \
+            f"{lane} glimmer entry pin/priority drifted: {entries[0]}"
+        assert entries[0].get("RADIANCE_MAX_NUM_SEQS") == "8", \
+            f"{lane} glimmer seqs {entries[0].get('RADIANCE_MAX_NUM_SEQS')!r}, want explicit '8'"
 
 
 @pytest.mark.parametrize("lane", sorted(LANES))
@@ -132,7 +160,7 @@ def test_ac3_window_filled_everywhere_placeholder_only_lfs(lane):
     # [AD-437 C15/C16, dated: R2 re-grounded both oids against the HF tree API
     # ([R11][R12], triple-confirmed with results.json model_sha256) and C15
     # filled them — the marked hole retires to the REAL 64-hex, never a guess.]
-    lfs = doc()[lane]["app-template"]["radianceFetch"].get("lfsSha", "")
+    lfs = lane_fetch(lane).get("lfsSha", "")
     EXPECT_OID = {
         "radiance-glimmer-q8-tp2": "1dcb04ba0680497be7d375e76ef7cd98fe1340496ced504318a0522866307c48",
         "radiance-glimmer-q4-tp2": "ab4b0d5df3a23d80851ef94325d73519c2d259b972a2940c7cf20bf5e6fb5a09",
@@ -216,3 +244,39 @@ def test_ac1_glimmer_hits_are_the_new_surfaces_only():
         except OSError:
             continue
     assert not strays, f"glimmer strings outside the sanctioned surfaces: {strays}"
+
+
+def test_c29_glimmer_q4_fleet_is_glimmer_pin_plus_ming_flex():
+    """AD-437 C29 AC2: glimmer-q4-tp2 is exactly two fleet entries —
+    glimmer first (pin 100, preserved bytes, seqs "8") then ming
+    (flex 80, TP1, window 512, seqs 4, bf16, gostar77 oid) — and the
+    single-entry remnants (modelPath/radianceFetch/container env) are gone."""
+    lane = "radiance-glimmer-q4-tp2"
+    app = doc()[lane]["app-template"]
+    assert "modelPath" not in app and "radianceFetch" not in app, (
+        f"{lane} still carries single-entry remnants: {sorted(app)}")
+    entries = app["models"]
+    assert [e.get("RADIANCE_SERVED_ID") for e in entries] == [
+        "muse-glimmer-30b-i4r", "ming3-tts-0.5b"], (
+        f"{lane} fleet order {[e.get('RADIANCE_SERVED_ID') for e in entries]}, want glimmer then ming")
+    glimmer, ming = entries
+    assert glimmer.get("pin") is True and glimmer.get("priority") == 100 \
+        and "flex" not in glimmer, f"glimmer entry knob drifted: {glimmer}"
+    assert glimmer.get("fetch", {}).get("lfsSha") == \
+        "ab4b0d5df3a23d80851ef94325d73519c2d259b972a2940c7cf20bf5e6fb5a09"
+    assert ming.get("flex") is True and ming.get("priority") == 80 \
+        and "pin" not in ming, f"ming entry knob drifted: {ming}"
+    assert ming.get("RADIANCE_TP") == "1" \
+        and ming.get("RADIANCE_MAX_MODEL_LEN") == "512" \
+        and ming.get("RADIANCE_MAX_NUM_SEQS") == "4" \
+        and ming.get("RADIANCE_KV_CACHE_DTYPE") == "bf16" \
+        and ming.get("RADIANCE_MODEL_PATH") == "/models/radiance/ming3-tts-bf16.rad", \
+        f"ming entry bytes drifted: {ming}"
+    assert ming.get("fetch", {}).get("lfsSha") == \
+        "eb797fd5bb38fbea81bbeea82d5c8b6ac1c6f759b678fb8545a7b867fd55e807", \
+        f"ming fetch oid drifted: {ming.get('fetch')!r}"
+    assert ming.get("fetch", {}).get("url") == \
+        "https://huggingface.co/gostar77/ming-3.0-tts-0.5b-bf16-radiance/resolve/main/ming3-tts-bf16.rad"
+    # The release claim stays TP2 even though ming is TP1 per entry.
+    assert resources(lane)["requests"].get("amd.com/gpu-r9700") == "2"
+    assert resources(lane)["limits"].get("amd.com/gpu-r9700") == "2"

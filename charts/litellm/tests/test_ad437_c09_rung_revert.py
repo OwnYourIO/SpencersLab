@@ -50,8 +50,12 @@ RUNG_1M_HOLDERS = {
     ("Experiment", "experiment-glimmer-q8-tp2"),
 }
 # Cloud members carry no window at all (Q-V2): their model_info has no
-# max_input_tokens key.
-WINDOWLESS = {("Large", "large-qwen3.8-2.4t-a95b"), ("Experiment", "experiment-qwen3.8-27b")}
+# max_input_tokens key. [AD-437 C31, dated 2026-12-23: the four
+# Voice/Speech/Embedding group rows are id-only model_info — windowless
+# by the same shape, audio rows take no chat window.]
+WINDOWLESS = {("Large", "large-qwen3.8-2.4t-a95b"), ("Experiment", "experiment-qwen3.8-27b"),
+              ("Voice", "voice-qwen3-asr-1.7b"), ("Speech", "speech-ming3-tts-0.5b"),
+              ("Speech", "speech-breeze-tts-2"), ("Embedding", "embedding-qwen3-embedding-4b")}
 TRIO_CTX = {
     "qwen3.8-flash-next-tp1": 262144,
     "qwen3.8-flash-next-tp2": RUNG_524K,
@@ -116,7 +120,8 @@ def test_c09_cloud_members_carry_no_window():
                   and "max_input_tokens" not in e["model_info"]}
     assert windowless == WINDOWLESS, (
         f"windowless rows: {sorted(windowless, key=str)}, want exactly the two "
-        "cloud members (Q-V2: no max_input_tokens ships until a probe)"
+        "cloud members (Q-V2: no max_input_tokens ships until a probe) and the "
+        "four id-only C31 group rows"
     )
     assert not [str(e.get("model_name")) for e in A.model_list(vals())
                 if str(e.get("model_name", "")).startswith("route:")], \

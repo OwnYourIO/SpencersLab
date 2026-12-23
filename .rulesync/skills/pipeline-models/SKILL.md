@@ -357,44 +357,111 @@ This table is the **owner's catalog** — the fleet's peers, their serving state
 
 Retired lanes stay named, never re-listed: the three `qwen3.8-27b-vllm` rows left both tables above with the cf-143 C01 disable of that lane (`charts/vllm` — the magiccodingman vllm-radiance FORK, a different engine from cf-143's radiance). The lane is dormant by the owner's Q3 ruling and its provider rows are commented, one edit from a re-enable, so they return to the tables only when the owner re-enables it.
 
-## Voice stack — the Radiance fleet on the W7900 (dated 2026-12-23, AD-437 C26/C28)
+## Voice stack — the Radiance fleet on the W7900 (dated 2026-12-23, AD-437 C29–C32)
 
-The three voice/embed models serve as one Radiance fleet in the
-`radiance-swift-tp1` release on the fleet host `gpu-radiance-swift-tp1`:
-swift is the pinned entry and the three below are flex entries. The
-served ids are `qwen3-asr-1.7b`, `ming3-tts-0.5b` and
-`qwen3-embedding-4b`.
+Final fleet shape: in the `radiance-swift-tp1` release on host
+`gpu-radiance-swift-tp1`, swift is the pinned entry and ASR, embed-4B
+and breeze are flex entries; ming is a flex entry on
+`gpu-radiance-glimmer-q4-tp2` (C29). Served ids: `qwen3-asr-1.7b`,
+`ming3-tts-0.5b`, `breeze-tts-2` and `qwen3-embedding-4b`. LiteLLM
+carries the `Voice` / `Speech` / `Embedding` groups (C31) beside the
+bare rows — `Speech` is ming (`order: 1`) then breeze (`order: 2`),
+so a `Speech` call gets ming first and breeze on failover.
 
-**Realtime goes direct to Radiance — bypass the LiteLLM proxy.**
-Pipecat's `/v1/realtime` (the OpenAI transcription form) goes directly
-to the Radiance host, not through LiteLLM: the pinned LiteLLM
-v1.114.2 tree routes chat/realtime types but shows no
-transcription-form WS forwarding evidence. The ASR bare LiteLLM row
-below serves batch only — never document it as a realtime path. The
-expected shape (RESEARCH R6 §1/E7, not yet boot-verified): the client
-sends `session.update` (`session.type: "transcription"`) plus
-`input_audio_buffer.append`/`commit`; the server emits
-`session.created`/`.updated`,
-`input_audio_buffer.committed`/`.speech_started`/`.speech_stopped`,
-`conversation.item.input_audio_transcription.delta`/`.completed`/`.failed`,
-plus the Radiance-only `radiance.input_audio_transcription.tentative`
-event. Audio is PCM16 mono at 24 kHz. The `/v1/realtime` verification
-is not yet run: the fleet has not booted, and the first-boot receipt
-is the owner-run prerequisite.
+**"Transcription" IS the streaming protocol.** Radiance's
+`/v1/realtime` with `session.type: "transcription"` is the live,
+chunked form: base64 or binary PCM16 mono (24 kHz default, resampled
+server-side to the model's 16 kHz) via `input_audio_buffer.append`,
+`delta` events while audio arrives, and a `completed` transcript per
+committed turn. Whole-file upload is the separate
+`POST /v1/audio/transcriptions` route. Never frame the two as
+"whole-file vs chunked": in this protocol the chunked form is called
+transcription.
+
+**Realtime goes direct to Radiance — bypass the LiteLLM proxy.** The
+client is Pipecat's `OpenAIRealtimeSTTService`
+(`services/openai/stt.py`), pointed directly at the Radiance host:
+`base_url="ws://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1/realtime"`,
+`model="qwen3-asr-1.7b"`. The client appends `?intent=transcription`
+to the URL; Radiance ignores it. Not `OpenAIRealtimeLLM` (the
+conversation form, which expects `response.*` events) and not the
+LiteLLM UI mic. Record both turn-detection shapes and decide neither:
+client commit — Pipecat's default, `turn_detection: null` / `False`,
+the client commits the buffer; or `server_vad` —
+`{"type": "server_vad"}`, Radiance pause detection (threshold 0.5 /
+500 ms silence defaults) that auto-commits, bracketed by
+`input_audio_buffer.speech_started` / `.speech_stopped`.
+
+LiteLLM DOES mount `/v1/realtime` (plus `/openai/v1/realtime`,
+`/realtime` and the translations paths) as a key-gated WS in both
+pins, 1.114.2 and 1.115.0, and its OpenAI handler forwards client
+frames verbatim to the row's `api_base` (`RealTimeStreaming` with no
+`provider_config`; only the nested/flat `transcription.model` is
+rewritten when `intent=transcription`). Direct stays the
+recommendation for the corrected reason: without `?model=`,
+`intent=transcription` resolves to `gpt-realtime-whisper`, and
+Pipecat sends no `?model=` (only `?intent=transcription`) — a proxy
+pass-through would miss the Radiance row. The UI's mic is a
+chat-realtime client sending `session.type: "realtime"` (modalities
+text+audio, a voice) — the exact rejected shape; its transcriptions
+page is file-only batch.
+
+**Pass-through probe outcome: not-yet-run.** Owner ruling OQ6 (C32)
+ruled one `?model=qwen3-asr-1.7b` WS through the ai-router front
+against the running fleet to settle whether the `_arealtime`
+pre-call gate admits the bare row. From this workspace the front was
+reachable but answered 401 / "No api key passed in" on
+`/health` and `/v1/models`, and no LiteLLM virtual key was present
+(`LITELLM_VIRTUAL_KEY` / `GPU_AI_API_KEY` unset) — the gate could not
+be reached, so no outcome is claimed. Owner command (one-off probe
+script kept outside the repo, not a permanent surface):
+
+```sh
+LITELLM_VIRTUAL_KEY=<virtual key> python3 /tmp/opencode/ad437-c32-realtime-probe.py
+```
+
+It connects to `wss://ai-router.spencerslab.com/v1/realtime?model=qwen3-asr-1.7b`,
+sends a GA `session.update` (`session.type: "transcription"`,
+`audio.input.format { type: "audio/pcm", rate: 24000 }`), appends
+PCM16 audio and commits. Admitted = frames forwarded and
+`delta` / `completed` observed; rejected = gate / 1008 / auth error.
+Direct stays recommended either way.
+
+**Boot status (2026-12-23).** The fleet booted: swift loaded and
+serving (29.44 GiB), embed-4B loaded (4.76 GiB) and ASR loaded and
+batch-served (4.80 GiB) — 39.00 GiB of 47.98 GiB resident. Realtime
+was rejected on `session.type` with 1 session and 0 turns: a present
+value other than `"transcription"` (unlogged — the beta
+`transcription_session.update` form skips the check, so the rejected
+client was GA-form with a wrong `type`). Ming FAILED on gfx1100
+(145 device bands) and is relocated to glimmer-q4-tp2 (gfx1201, C29);
+breeze is authored on swift as a receipt probe (C30, predicted
+`conv1d` / `conv_t1d` bf16 refuse — its load is still boot-print
+gated and unproven).
 
 **Batch goes through LiteLLM.** Call the ai-router front with the
-bare rows, all pointing at `gpu-radiance-swift-tp1`: batch
-transcriptions via `POST /v1/audio/transcriptions` and
-`qwen3-asr-1.7b`; speech via `POST /v1/audio/speech` and
-`ming3-tts-0.5b`; embeddings via `POST /v1/embeddings` and
-`qwen3-embedding-4b`. The pre-existing `qwen3-embedding-0.6b` row
-still points at `gpu-llama-swap` — it is not part of the Radiance
-fleet, and its 0.6B Radiance pack stays unshipped.
+groups or the bare rows: transcriptions via
+`POST /v1/audio/transcriptions` and `qwen3-asr-1.7b`; speech via
+`POST /v1/audio/speech` and `ming3-tts-0.5b` / `breeze-tts-2`;
+embeddings via `POST /v1/embeddings` and `qwen3-embedding-4b`. The
+pre-existing `qwen3-embedding-0.6b` row still points at
+`gpu-llama-swap` — it is not part of the Radiance fleet, and its
+0.6B Radiance pack stays unshipped. WS `/v1/audio/speech/stream`
+stays Radiance-direct: no LiteLLM forwarding evidence exists for it.
 
-**W7900 co-residency is boot-print gated, not claimed.** The C27 FORM
-extension landed, so the chart can render the multi-entry fleet file
-(swift pinned, voice/embed flex), and C26 authored the entries. No
-boot print exists yet for any of the three on the W7900, so
-co-residency stays gated on the first-boot receipts: the boot prints
-must price swift-tp1's resident footprint before flex co-residency
-is trusted.
+**Real-audio receipt re-run (owner-run leg — no receipt yet).** With
+the owner-side client swap to `OpenAIRealtimeSTTService`, expect in
+order: connect → `session.created` (`type: "transcription"`,
+`audio.input.format { type: "audio/pcm", rate: 24000 }`) → client
+`session.update` → `session.updated` → per append, `delta` events
+every ~0.5 s of new audio (settled text; nothing settles in the
+first 1.0 s) interleaved with
+`radiance.input_audio_transcription.tentative` (unsettled tail) →
+on commit, `input_audio_buffer.committed` then
+`conversation.item.input_audio_transcription.completed` with
+`transcript` + `usage`; with `server_vad`,
+`input_audio_buffer.speech_started` / `.speech_stopped` bracket each
+utterance and auto-commit. Failure readings: `failed` instead of
+`completed` = server-side turn error; zero `delta` / `completed`
+with a `session.updated` ack = the client never appended audio; an
+`error` with `param: "session.type"` = the chat form again.

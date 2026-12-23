@@ -289,3 +289,46 @@ Wave 17: C25. Wave 18: C27 (primary deploy chunk — FORM extension first). Wave
 - **OQ1** deploy shape — **W7900-only FORM extension**: the work isn't about the R9700; separate parked TP1 releases on the R9700 pair are DELETED as a path; C27 (FORM extension) is the primary deploy chunk, C26 builds the fleet entries in the swift-tp1 release's `models:` list (swift `pin: true`, voice/embed `flex: true`); boot prints price swift-tp1's footprint first.
 - **OQ2** realtime path — **direct-to-Radiance** (C28 verifies from the fleet boot receipt, documents it; unchanged).
 - **OQ3** embed size — **4B step-up**: `radiance-qwen3-embedding-4b-tp1`, `qwen3-embedding-4b`, 40960 window, 5.03 GiB (lfs oid e3f417c1…9e19); the 0.6B pack stays unshipped, the bare 0.6B row repoints only if the owner later wants the drop-in.
+
+---
+
+## ROUND 9 waves (2026-12-23, owner answers on R7/R8 — post-deploy investigation)
+
+The fleet booted 2026-12-23 (`STATE.json` `post_deploy_investigation`): swift loaded/serving (29.44 GiB), embed-4B loaded (4.76 GiB), ASR loaded and batch-served (4.80 GiB) — 39.00 GiB of 47.98 GiB resident. Ming FAILED on the W7900 (gfx1100: 145 device bands — `attn_paged` h64/gqa7, `attn_dense_rope` h64, `conv1d` bf16; libr4d gfx1201-only; per-model, 4 attempts). ASR realtime was rejected on `session.type` (1 session, 0 turns). Owner answers (DECISIONS :80/:81): ming moves to the glimmer-q4-tp2 release (R9700 pair, gfx1201 kernels); the swift pod tries breezeblue as a W7900 flex entry using the nuvoid clone pack (licence rider and unvetted provenance accepted); Voice/Speech/Embedding become LiteLLM tier groups beside bare rows (Speech order 1 ming, 2 breeze); the ASR client swap is owner-side (Pipecat `OpenAIRealtimeSTTService` direct to Radiance) with repo docs corrected per R8.
+
+## Round-9 goal
+
+Relocate ming off the W7900 and onto glimmer-q4-tp2 (converting that release to the C27 fleet FORM, preserving every glimmer env byte), author breeze on swift as a receipt probe (its AC is the render plus the boot-receipt adjudication — the conv1d/conv_t1d bf16 gap predicts a per-model refuse), mint the Voice/Speech/Embedding tier groups beside the bare rows (21 → 22 → 26 rows), and correct the C28 Voice stack docs per R8 (transcription IS streaming; LiteLLM WS forwarding facts; `gpt-realtime-whisper` default; `OpenAIRealtimeSTTService`). No server-side changes in this round; the real-audio receipt re-run is an owner leg.
+
+## Round-9 chunks
+| id  | title | size | wave | depends_on | why the dependency |
+|-----|-------|------|------|------------|--------------------|
+| C29 | ming relocation — off the swift fleet, flex entry on glimmer-q4-tp2 (glimmer single-entry → C27 `models:` list, bytes preserved) + ming bare-row repoint | M | 20 | [] | opens the round: every later chunk authors against the moved ming host |
+| C30 | breeze on swift — nuvoid clone-pack flex entry (priority 80, seqs 8 directly, receipt probe) + bare `breeze-tts-2` row | M | 21 | [C29] | fills the priority-80 slot C29 vacates in the same `models:` list (one-writer on the swift subtree) |
+| C31 | tier groups — Voice / Speech / Embedding beside the bare rows (+4 rows, 22 → 26) | S | 22 | [C29, C30] | groups point at the post-C29/C30 hosts and sit beside the bare rows C29/C30 own (single homes: C31 edits no bare row) |
+| C32 | ASR realtime docs + pass-through probe — correct the C28 Voice stack section per R8, run one `?model=qwen3-asr-1.7b` WS probe through the ai-router front, record the real-audio re-run shape as an owner leg | S | 22 | [C29, C30, C31] | docs must name the final hosts and groups; coord runs C31 before C32 (same wave, serial) |
+
+Wave 20: C29. Wave 21: C30. Wave 22: C31 then C32 (serial — C32 reads the final LiteLLM shape).
+
+## Round-9 commands
+- `export PATH=$HOME/.local/bin:$PATH`
+- C29: `helm lint charts/radiance charts/litellm` + `helm template` both; rendered swift fleet = 3 entries (swift pin 100, ASR flex 90, embed-4B flex 70, no ming); rendered glimmer-q4-tp2 fleet = 2 entries (glimmer pin 100 with all preserved env bytes, ming flex 80, TP1/512/4/bf16, fetch oids `ab4b0d5d…`/`eb797fd5…`); fetch.sh/serve.sh `sh -n` + `bash -n` clean; claim checks (swift 1×`amd.com/gpu-w7900`, glimmer 2×`amd.com/gpu-r9700`, request = limit); litellm render still 21 rows, ming row only host-changed.
+- C30: rendered swift fleet = 4 entries in priority order, breeze bytes exact (window `"2048"`, seqs `"8"` directly — owner ruling OQ3, 1.75 GiB KV, 4 lanes, bf16, TP1, fetch oid `87aad170…1a75`); litellm render 22 rows, breeze bare row shape = C26 bare rows; helm lint/template pass.
+- C31: rendered `model_list` = 26 rows (Voice×1, Speech×2, Embedding×1 + the four bare rows); group rows carry `order` inside `litellm_params` and `model_info.id` only (grep-zero `mode:`/`custom_llm_provider` in the new rows); helm lint/template pass.
+- C32: `rulesync generate` + `rulesync generate --check`; section grep set (streaming-transcription, `gpt-realtime-whisper`, `OpenAIRealtimeSTTService`, booted 2026-12-23, ming on glimmer-q4-tp2) and stale-claim grep-zeros ("no transcription-form WS forwarding evidence", "fleet has not booted", "not yet boot-verified"); pass-through probe — one WS to the ai-router front's `/v1/realtime?model=qwen3-asr-1.7b` (virtual key), GA `session.update` + PCM16 append/commit, outcome recorded (admitted / rejected / not-yet-run with prerequisite named), direct still recommended either way.
+- tests (test session, per-directory, F5 — dev never edits tests): `pytest charts/radiance/tests -q`, `pytest charts/litellm/tests -q`, `pytest tests/pipeline-models/test_voice_stack_docs.py -q`; `npx aislop ci --changes`.
+- owner legs (never agent): first-boot receipts for glimmer+ming co-residency and the breeze probe; the ASR client swap + real-audio re-run; the held C24 generator/removal re-anchor to 26 rows (owner-gated, deferred — not in any Round-9 chunk). The LiteLLM pass-through probe is a C32 leg (gated on the live fleet + a virtual key), not an owner leg.
+
+## Round-9 risks / assumptions
+- Glimmer-q4-tp2 is still single-entry at HEAD — C29's conversion is shape-only for glimmer (every env byte preserved as an entry field, seqs made explicit at the FORM default 8, `pin: true` priority 100). Any byte drift reddens the glimmer test legs by design; the test session re-pins them. The boot print adjudicates whether the pin/flex ledger co-resides a TP1 entry beside the TP2 primary.
+- Breeze on gfx1100 is a source-level prediction (R7 §3, row tables read at v2.12.0 and v2.13.0), not a boot receipt. The entry stays authored on a confirmed refuse (flex eviction is the designed shape); removal, R9700 fallback, or the upstream libr3d `conv1d_bf16`/`conv_t1d_bf16` port is the owner's call on the receipt.
+- The nuvoid clone pack is unvetted (0 downloads, converted with the 2.6.0 image) and research/non-commercial only (API hosting counts as commercial) — owner-accepted in DECISIONS :80, recorded on the entry.
+- LiteLLM pass-through for `/v1/realtime` is possible in principle (raw passthrough, both pins) but unproven live — the `_arealtime` pre-call gate was not traced in R8, and the `gpt-realtime-whisper` default plus Pipecat's missing `?model=` make direct strictly simpler. The owner ruled the probe runs (OQ6): C32 settles whether the gate admits the bare row; direct stays recommended either way.
+- Row counts: 21 now, 22 after C30, 26 after C31. Every census/golden pin that counts rows is test-session work; the held C24 generator (18→21 era) must be re-derived to 26 before any owner seed — deferred, owner-gated.
+
+## Round-9 open questions — CLOSED (batched round answered 2026-12-23; plan APPROVED)
+- **OQ1 (C29).** Glimmer conversion knobs: `pin: true` + priority 100, explicit `RADIANCE_MAX_NUM_SEQS: "8"` — **FIXED as planned**.
+- **OQ2 (C29).** Ming priority on glimmer: 80 (preserved from swift) — **FIXED as planned**.
+- **OQ3 (C30).** Breeze seqs: **8 directly** (4 lanes, 1.75 GiB KV) — **DEVIATES from the plan's 4-first-boot best guess**; C30 ships `RADIANCE_MAX_NUM_SEQS: "8"` and no seqs follow-up is owed. The 1.52 GiB slack (7.46 GiB vs 8.98 GiB free, R7 §4) is recorded, not claimed.
+- **OQ4 (C30).** Breeze entry stays authored on a confirmed refuse, decide on the receipt — **FIXED as planned**.
+- **OQ5/OQ6 (C32).** **Run the LiteLLM pass-through probe** — **DEVIATES from the no-probe best guess**: C32 gains a probe leg (one `?model=qwen3-asr-1.7b` WS through the ai-router front against the running fleet, settling whether the `_arealtime` pre-call gate admits a bare row; outcome recorded, expected direct still recommended). Turn detection: record both client-commit (`turn_detection: null` / `False`) and `server_vad` (`{"type": "server_vad"}`, threshold 0.5 / 500 ms silence defaults) shapes, decide neither.

@@ -1,17 +1,40 @@
 {
   "feature": "2026/2026-12-chore-gpu-model-fleet-cleanup",
   "plan_status": "approved",
+  "post_deploy_investigation": {
+    "session": "ses_d5c10d352ffezB4B4B0CPfJMia",
+    "pod": "gpu-radiance-swift-tp1-7459957cb7-6btk9 (radiance:2.12.0, gfx1100 W7900, 1 claim)",
+    "verdicts": {
+      "swift-qwen4-35b-tp1": "loaded/serving (29.44 GiB)",
+      "qwen3-embedding-4b": "loaded/works (4.76 GiB)",
+      "qwen3-asr-1.7b": "loaded; batch served; realtime UNPROVEN (1 session, 0 turns, rejected on session.type)",
+      "ming3-tts-0.5b": "FAILED — unsupported on gfx1100 (145 device bands: attn_paged h64/gqa7, attn_dense_rope h64, conv1d bf16; libr4d gfx1201-only; per-model, 4 attempts)"
+    },
+    "resident": "39.00 GiB of 47.98 GiB for the three loaded models",
+    "asr_realtime": "server accepts session.type == \"transcription\" or no type (realtime.cpp:500-503); client sent another present value (unlogged); beta transcription_session.update skips the check",
+    "host_floor_swap_hold": "not authored anywhere; upstream defaults (8192 / 0s) apply but print does not enumerate defaults — boot-print-law deferral stands"
+  },
   "deploy_watcher_round8": {
     "session": "ses_d5c3e8eb0ffeG4dQy2Uv5K6wbZ",
-    "verdict": "BLOCKED (push non-fast-forward)",
-    "head": "dae605a11",
-    "remote_tip": "71445c04e (pre-rebase history merged via #545; #545 closed/merged 2026-12-22, STATE prs entry stale)",
-    "detail": "HEAD ahead 50 / behind 87 vs remote tip; git merge denied for deploy agent; no PR/CI read exists for HEAD (unpushed); content not landed in main",
-    "options": [
-      "force-with-lease own ticket branch (AD-296 Q5 exception, needs owner re-authorization)",
-      "coord-side catch-up: rebase/merge origin/main into branch, then watcher pushes",
-      "new branch (e.g. -round8) pushed from dae605a11"
-    ]
+    "verdict": "verified-complete",
+    "head": "3bca4264d",
+    "branch": "ad-437-chore-gpu-model-fleet-cleanup-1-round8 (owner ruling: new branch; old branch untouched at 71445c04e)",
+    "pr": {
+      "number": 571,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/571",
+      "state": "open, mergeable true",
+      "head": "3bca4264d"
+    },
+    "ci": "green on head sha 3bca4264d (quality-gate + drift; c625d796f also 3/3 incl. containers)",
+    "catch_up": "coord merged origin/main into round8 branch (c625d796f, clean); test re-pin 3bca4264d (litellm 107/107, radiance 8 pre-existing reds)",
+    "detail": "initial watcher BLOCKED (push non-fast-forward vs pre-rebase tip); owner picked new-branch path; #545 was already merged/closed at 71445c04e (STATE prs entry stale)"
+  },
+  "final_review_round9": {
+    "verdict": "APPROVED",
+    "session": "ses_d5b7e99d6ffeVJnNltEoXAa1Ev",
+    "gate": "1 round (round-9 range c06a484c1..4cbeef9bf incl. test convergence; all five launch checks (a)-(e) verified independently)",
+    "head": "4cbeef9bf",
+    "note": "litellm 111/111, radiance 8 + llama-swap 3 pre-existing reds only, voice-stack needles 25/25; one minor: stale 'unpushed' wording for HELD 62a68c46b (ancestor of remote tip, effect neutralised — no removal at any tip)"
   },
   "final_review_round8": {
     "verdict": "APPROVED",
@@ -161,9 +184,34 @@
       "open_questions": [],
       "plan_status": "approved",
       "folded_at": "2026-12-22T21:12:35-07:00"
+    },
+    "round9": {
+      "opened": "2026-12-23, post-deploy investigation — fleet booted 2026-12-23 (swift 29.44 + embed-4B 4.76 + ASR 4.80 = 39.00 GiB of 47.98 GiB resident); ming3 FAILED on gfx1100 (145 device bands, 4 per-model attempts); ASR realtime rejected on session.type (1 session, 0 turns)",
+      "answers": "DECISIONS :80/:81 — nuvoid clone pack (licence rider + 0-download provenance accepted), W7900 flex entry now, ming flex entry on glimmer-q4-tp2, groups + bare rows, ASR client swap owner-side; batched round 2026-12-23: APPROVED, OQ1 pin:true/priority 100 + explicit seqs 8, OQ2 ming priority 80, OQ3 breeze seqs 8 directly (DEVIATES from 4-first-boot best guess), OQ4 stay authored on refuse, OQ5/OQ6 run the LiteLLM pass-through probe (DEVIATES from no-probe best guess) + record both turn-detection shapes",
+      "grounding": "RESEARCH R7 (breezeblue: packs, gfx1100 conv1d gap, claim math, naming, Speech group shape) + R8 (ASR realtime: transcription IS streaming, Pipecat STT direct, LiteLLM forwarding facts)",
+      "chunks": {
+        "C29": "ming relocation: swift entry removed; glimmer-q4-tp2 single-entry -> C27 models: list (glimmer pin 100 bytes preserved, ming flex 80); ming bare row repointed to glimmer-q4-tp2 host",
+        "C30": "breeze on swift: nuvoid clone-pack flex entry (breeze-tts-2, window 2048, seqs 8 directly per OQ3, bf16, TP1, priority 80) as receipt probe (conv1d/conv_t1d bf16 refuse predicted) + bare row",
+        "C31": "tier groups: Voice/Speech (ming 1, breeze 2)/Embedding beside bare rows (+4 rows, 22 -> 26)",
+        "C32": "ASR realtime docs per R8 + pass-through probe leg (one ?model=qwen3-asr-1.7b WS through the ai-router front, per OQ6; both turn-detection shapes recorded, per OQ5): Voice stack correction, boot status, OpenAIRealtimeSTTService, expected-event re-run shape as owner leg"
+      },
+      "chain": "C29 (wave 20) -> C30 (wave 21) -> C31 + C32 (wave 22, serial C31 then C32)",
+      "row_census": "21 -> 22 (C30) -> 26 (C31); census/golden re-pins are test-session work, held C24 generator/removal re-anchor to 26 stays owner-gated deferred",
+      "batched_answers": {
+        "OQ1": "pin:true + priority 100, explicit seqs 8 (as planned)",
+        "OQ2": "ming priority 80 (as planned)",
+        "OQ3": "breeze seqs 8 directly (DEVIATES from 4-first-boot best guess)",
+        "OQ4": "stay authored on refuse, decide on receipt (as planned)",
+        "OQ5": "record both client-commit and server_vad shapes (decide neither)",
+        "OQ6": "run the LiteLLM pass-through probe (DEVIATES from no-probe best guess); expected direct still recommended"
+      },
+      "open_questions": [],
+      "plan_status": "approved",
+      "plan_replanned_at": "2026-12-23T11:34:35-07:00",
+      "folded_at": "2026-12-23T11:42:27-07:00"
     }
   },
-  "updated_at": "2026-12-23T09:34:22-07:00",
+  "updated_at": "2026-12-23T11:42:27-07:00",
   "final_review": {
     "verdict": "APPROVED",
     "rounds": 2,
@@ -183,7 +231,7 @@
     "llama_swap": "3F/405P (identical to baseline, no regression)",
     "c28_needles": "9 red expected (C28 not landed)"
   },
-  "current_wave": 19,
+  "current_wave": 20,
   "closeout": {
     "card": "Review (moved 2026-12-21, summary comment gfzDdDErxJAb6bnnR)",
     "release": "done (registration retired)",
@@ -1312,6 +1360,204 @@
         }
       ],
       "scope": "realtime path verification + docs: Pipecat /v1/realtime direct-to-Radiance (fleet host); pass-through probe only if owner asks"
+    },
+    "C29": {
+      "status": "done",
+      "wave": 20,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d5bc6adabffeXw3EtUcuxMNUWz",
+      "review_session": "ses_d5bbea324ffeXzJGw8P36q0DPd",
+      "commits": [
+        "d7eba17f3"
+      ],
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C29",
+          "files_changed": [
+            "services/gpu/prod/values.yaml",
+            "charts/litellm/values.yaml"
+          ],
+          "commands_run": [
+            "helm lint/template charts/radiance + charts/litellm => pass",
+            "swift fleet = 3 entries (pin 100, ASR 90, embed-4B 70); glimmer-q4-tp2 = 2 entries (glimmer pin 100 all env bytes preserved, ming flex 80 TP1/512/4/bf16)",
+            "fetch.sh/serve.sh sh -n + bash -n clean; claims swift 1x W7900 / glimmer 2x R9700 request=limit",
+            "pytest radiance => 17F (8 pre-existing + 9 re-pin legs); litellm => 4F (host/golden re-pins); aislop 0/0"
+          ],
+          "deviations": "none",
+          "friction": "none",
+          "open_questions": "test-session re-pins: c06 glimmer ac2/ac3/ac4, c15 ×3, c26 fleet entries 4→3, c03 FLEET_FLEX_ENTRIES, litellm host map + golden"
+        },
+        {
+          "status": "DONE",
+          "chunk": "C29",
+          "role": "review-chunk",
+          "verdict": "APPROVED",
+          "session": "ses_d5bbea324ffeXzJGw8P36q0DPd",
+          "commands_run": [
+            "helm lint/template charts/radiance + charts/litellm => pass",
+            "independent fleet render checks (swift 3, glimmer 2, claims/replicas, sh -n/bash -n) => pass",
+            "litellm diff = one ming api_base repoint, 21 rows rendered",
+            "pytest radiance 17F / litellm 4F — all declared re-pin legs, not dev defects",
+            "aislop ci --changes => pass"
+          ],
+          "findings": "no blockers/majors; boot-receipt ramp order recorded (glimmer primary must still serve; ming co-residency unproven until first boot print)"
+        }
+      ],
+      "scope": "ming relocation: remove ming3-tts flex entry from radiance-swift-tp1 (fleet back to swift pin + ASR + embed-4B flex); convert radiance-glimmer-q4-tp2 from single-entry to C27 models: list (glimmer pin 100, all env bytes preserved, ming flex 80 TP1/512/4/bf16); repoint ming bare LiteLLM row to gpu-radiance-glimmer-q4-tp2 (single home for the repoint)"
+    },
+    "C30": {
+      "status": "done",
+      "wave": 21,
+      "depends_on": [
+        "C29"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d5bb59a4effeh1JjqDOyV3Hkff",
+      "review_session": "ses_d5baee126ffeB5Vl7MhsfzuATM",
+      "commits": [
+        "5ce9955ce"
+      ],
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C30",
+          "files_changed": [
+            "services/gpu/prod/values.yaml",
+            "charts/litellm/values.yaml"
+          ],
+          "commands_run": [
+            "helm lint/template charts/radiance + charts/litellm => pass",
+            "swift fleet = 4 entries (swift pin 100, ASR flex 90, breeze flex 80, embed-4B flex 70); breeze bytes exact (nuvoid clone, oid 87aad170…, window 2048, seqs 8, bf16, TP1)",
+            "fetch.sh/serve.sh sh -n + bash -n clean; single W7900 claim",
+            "litellm renders 22 rows (one new bare breeze-tts-2 row, no group rows)",
+            "pytest radiance => 17F identical to baseline; litellm => 12F (4 carried + 8 census/golden re-pins); aislop 0/0"
+          ],
+          "deviations": "none",
+          "friction": "none",
+          "open_questions": "AC4 boot-receipt adjudication owed on first deploy (predicted per-model conv1d/conv_t1d refuse on gfx1100; entry stays authored)"
+        },
+        {
+          "status": "DONE",
+          "chunk": "C30",
+          "role": "review-chunk",
+          "verdict": "APPROVED",
+          "session": "ses_d5baee126ffeB5Vl7MhsfzuATM",
+          "commands_run": [
+            "helm lint/template charts/radiance + charts/litellm => pass",
+            "independent fleet render + fetch/serve sh -n/bash -n => pass",
+            "pytest radiance 17F (identical set to baseline) / litellm 12F (4 carried + 8 census/golden)",
+            "aislop ci --changes => pass"
+          ],
+          "findings": "no blockers/majors; diff confined to the two in-scope files"
+        }
+      ],
+      "scope": "breeze on swift: nuvoid clone-pack flex entry in radiance-swift-tp1 (breeze-tts-2, window 2048, seqs 8 directly per OQ3, bf16, TP1, priority 80) as receipt probe (conv1d/conv_t1d bf16 refuse predicted on gfx1100; AC = render + boot-receipt adjudication, not guaranteed load) + bare breeze-tts-2 LiteLLM row (single home)"
+    },
+    "C31": {
+      "status": "done",
+      "wave": 22,
+      "depends_on": [
+        "C29",
+        "C30"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d5ba45906ffedco5BgkPDpEflX",
+      "review_session": "ses_d5ba10b45ffeM6IYDM6wQX5Yvk",
+      "commits": [
+        "fa7efd97c"
+      ],
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C31",
+          "files_changed": [
+            "charts/litellm/values.yaml"
+          ],
+          "commands_run": [
+            "helm lint/template charts/litellm => pass (26 rows)",
+            "census: Voice×1, Speech×2 (ming 1 glimmer-q4-tp2, breeze 2 swift), Embedding×1 + 4 bare rows; ids unique, id-only model_info, grep-zero mode/custom_llm_provider/max_input_tokens",
+            "pytest litellm => 26F (12 baseline + 14 census/golden/uniqueness re-pin class); aislop 0/0"
+          ],
+          "deviations": "none",
+          "friction": "none",
+          "open_questions": "test-session re-pins: SANCTIONED_GROUP_COUNTS Speech×2, check_reasoning_effort_levels id-only flag, WINDOWLESS pin +4, census/golden 22→26, group-shape legs"
+        },
+        {
+          "status": "DONE",
+          "chunk": "C31",
+          "role": "review-chunk",
+          "verdict": "APPROVED",
+          "session": "ses_d5ba10b45ffeM6IYDM6wQX5Yvk",
+          "commands_run": [
+            "helm lint/template charts/litellm => pass",
+            "rendered diff vs post-C30 = 4 rows + checksum only",
+            "pytest litellm 26F (independently provisioned baseline 12F) — all test-side re-pin class",
+            "aislop ci --changes => pass"
+          ],
+          "findings": "insertion-only diff, shape byte-exact; no blockers/majors"
+        }
+      ],
+      "scope": "tier groups: Voice (qwen3-asr-1.7b), Speech (ming order 1 + breeze order 2), Embedding (qwen3-embedding-4b) as LiteLLM model_list groups (openai/<id>, distinct model_info.id only, order inside litellm_params, no mode/custom_llm_provider) beside the bare rows; +4 rows (22 -> 26); census/golden re-pins are test-session work"
+    },
+    "C32": {
+      "status": "done",
+      "wave": 22,
+      "depends_on": [
+        "C29",
+        "C30",
+        "C31"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d5b9c6295ffewK9de4pdajWUDX",
+      "review_session": "ses_d5b97b3e5ffeEU7RLq26x1pPz7",
+      "commits": [
+        "a3c967c22"
+      ],
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C32",
+          "files_changed": [
+            ".rulesync/skills/pipeline-models/SKILL.md",
+            ".opencode/skills/pipeline-models/SKILL.md (rulesync twin)"
+          ],
+          "commands_run": [
+            "rulesync generate --check => pass",
+            "pytest tests/pipeline-models/test_voice_stack_docs.py -q => 9 passed",
+            "pytest charts/litellm/tests -q => 26F/81P (identical at base — pre-existing C30/C31 era debt)",
+            "probe => not-yet-run (front reachable, 401; no virtual key in workspace); owner command recorded in docs",
+            "aislop ci --changes => 0 errors / 0 warnings"
+          ],
+          "deviations": "none",
+          "friction": "git interpret-trailers --stdin unsupported (recovered via amend)",
+          "open_questions": "owner legs: run the pass-through probe with a virtual key; real-audio receipt re-run with OpenAIRealtimeSTTService"
+        },
+        {
+          "status": "DONE",
+          "chunk": "C32",
+          "role": "review-chunk",
+          "verdict": "APPROVED",
+          "session": "ses_d5b97b3e5ffeEU7RLq26x1pPz7",
+          "commands_run": [
+            "rulesync generate --check => pass",
+            "pytest tests/pipeline-models/test_voice_stack_docs.py -q => 9 passed",
+            "section grep set (a)-(e) + stale grep-zeros => pass",
+            "aislop ci --changes => pass"
+          ],
+          "findings": "docs-only diff, all ACs verified; probe honestly not-yet-run"
+        }
+      ],
+      "scope": "ASR realtime docs per R8 + pass-through probe leg (one ?model=qwen3-asr-1.7b WS through the ai-router front, per OQ6; both turn-detection shapes recorded, per OQ5): correct the C28 Voice stack section (transcription IS streaming; LiteLLM WS forwarding facts + gpt-realtime-whisper default; OpenAIRealtimeSTTService direct to Radiance; boot status booted 2026-12-23, ASR loaded + batch-served, realtime rejected on session.type 1 session / 0 turns); record the real-audio receipt re-run shape as the owner-run leg; no server-side changes"
     }
   },
   "blocked": [],
