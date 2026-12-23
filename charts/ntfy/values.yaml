@@ -154,7 +154,7 @@ app-template:
             # points at this build today and pinning is what keeps it here when
             # the next release moves it. RESEARCH Ask 4 named the same version
             # from the GitHub release list.
-            tag: v2.38.4
+            tag: v2.39.0
             pullPolicy: IfNotPresent
           # The image's ENTRYPOINT is `ntfy`, so args carry the subcommand.
           # `--config` is the documented flag and `/etc/ntfy/server.yml` is both
