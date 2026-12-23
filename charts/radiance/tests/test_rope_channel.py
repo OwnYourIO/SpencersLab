@@ -43,8 +43,12 @@ import yaml
 import radiance_testlib as R
 import receipt_gate as G
 
-SHIPPED_LANES = ("radiance", R.Q27_APP_NAME, R.FLASH_TP1_APP_NAME,
-                 R.Q27_TP2_APP_NAME, R.Q27_I4R_APP_NAME)
+# [AD-437 C01: the shipped-five rope census trims to the survivor that carries a
+# PRE_CHUNK_LEAVES pin — flash-tp1. The fn/q27/q27-tp2/q27-i4r drops are gone; the
+# other survivors (flash-tp2/swift-tp1/swift-tp2) join when their leaf pins are
+# authored — flash-tp2 is the depth lane that AUTHORS rope, so its pin is the
+# authored-branch case, not the absence case this census grades.]
+SHIPPED_LANES = (R.FLASH_TP1_APP_NAME,)
 
 ROPE_ENV = "RADIANCE_ROPE_SCALING"
 
@@ -195,7 +199,7 @@ def test_c01_rope_is_an_absent_flag_rule_not_a_leaf_path():
     at all, except a lane whose own values subtree authors the rope env
     (the C03-capture today: none — all six lanes then, the fresh radiance-i4r
     included, are the SHIPPED proof C03 owes; from C04 the sole authoring lane
-    is radiance-long-context and it is legitimately exempt [2026-12-05 D35:
+    is radiance-flash-tp2 and it is legitimately exempt [2026-12-05 D35:
     seven lanes now — six no-rope plus the depth lane's ruled rope, the count
     law unchanged])). A chart that
     hardcoded an empty leaf, or a FORM that shipped a rotary default to
@@ -397,7 +401,7 @@ def _expected_catalog_ctx(row_key: str) -> int:
     # trios at the owner's 1M-on-both window — BOTH members read 1048576 (the TP2
     # DIVERGES from the q435-tp2 family-figure posture above; here both legs of the
     # pair are ctx divergences). swift-qwen4-35b-radiance-tp2 CONTAINS the
-    # swift-qwen4-35b-radiance prefix, so the -tp2 arm is spelled FIRST (the q435
+    # swift-qwen4-35b-radiance-tp1 prefix, so the -tp2 arm is spelled FIRST (the q435
     # prefix-containment pattern above) — both arms return the same 1048576 here,
     # but the order keeps the arm correct if the pair's windows ever diverge.]
     if row_key.startswith(R.SWIFT_TP2_SERVED_ID):
@@ -409,7 +413,17 @@ def _expected_catalog_ctx(row_key: str) -> int:
 
 def test_c01_radiance_catalog_rows_carry_the_ruled_per_row_ctx():
     rows = R.catalog_rows()
-    fam = {k: v for k, v in rows.items() if "radiance" in k}
+    # [AD-437 C13 re-pin: the slashed compound owner-floor row
+    # (radiance-long-context/…, C11 verbatim ingest per DECISIONS REWORK) is a
+    # pick-surface entry with no trio lane and no limit block — the per-row ctx
+    # law grades trio rows by shape, so the compound form is excluded, not
+    # excused by a growing list.]
+    # AD-437 C20 (dated): trio keys are radiance-free served ids now, so the
+    # family is keyed by the surviving trio served ids, not the word.
+    trio_ids = {R.FLASH_TP1_SERVED_ID, R.LONGCTX_SERVED_ID,
+                R.SWIFT_SERVED_ID, R.SWIFT_TP2_SERVED_ID}
+    fam = {k: v for k, v in rows.items()
+           if k.split("-urgent")[0].split("-low")[0] in trio_ids and "/" not in k}
     assert fam, "no radiance rows in the catalog — the reader is broken"
     drift = {k: (v.get("limit") or {}).get("context")
              for k, v in fam.items()
@@ -425,9 +439,13 @@ def test_c01_planted_per_row_ctx_change_reddens():
     row's ctx against its authority must produce a drift entry (a check that
     cannot refuse a change is an inventory print)."""
     rows = dict(R.catalog_rows())
-    victim = next(k for k in sorted(rows) if k.startswith(R.SERVED_ID))
+    trio_ids = {R.FLASH_TP1_SERVED_ID, R.LONGCTX_SERVED_ID,
+                R.SWIFT_SERVED_ID, R.SWIFT_TP2_SERVED_ID}
+    victim = next(k for k in sorted(rows)
+                  if k.split("-urgent")[0].split("-low")[0] in trio_ids)
     rows[victim] = {**rows[victim], "limit": {**(rows[victim].get("limit") or {}),
                                               "context": _expected_catalog_ctx(victim) + 1}}
     drift = {k for k, v in rows.items()
-             if "radiance" in k and (v.get("limit") or {}).get("context") != _expected_catalog_ctx(k)}
+             if k.split("-urgent")[0].split("-low")[0] in trio_ids
+             and (v.get("limit") or {}).get("context") != _expected_catalog_ctx(k)}
     assert victim in drift, "a planted +1 ctx on a shipped radiance row passed the per-row check"

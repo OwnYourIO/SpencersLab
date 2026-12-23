@@ -118,6 +118,50 @@ The TP2 sibling is TERMINAL at 1M — no context-window-fallbacks hop — and
 claim-exclusive of every other 2/2 claimant. This table has no spec/env cell,
 so those truths live in each row's last column.]
 
+[AD-437 C01 (owner card 2026-12-21), dated — THE FLEET PRUNE. Eight releases
+are DROPPED (roster entry + lane subtree + claims): `radiance`,
+`radiance-q27`, `radiance-q27-tp2`, `radiance-q27-i4r`, `radiance-i4r`,
+`radiance-q435`, `radiance-q435-tp2`, `radiance-nemochonk-tp2`. Two are
+RENAMED under the modelname-tp law with the Q3 served-id cascade:
+`radiance-long-context` -> `radiance-flash-tp2` (served id
+`qwen3.8-flash-next-radiance-tp2`, window 524288 + yarn:2, replicas 0) and
+`radiance-swift` -> `radiance-swift-tp1` (served id
+`swift-qwen4-35b-radiance-tp1`, native window 1048576, replicas 1 — the
+fleet's single UP TP1, W7900 single-card alternation, MTP depth 3 authored,
+boot-print adjudicated). The rescale rests `radiance-flash-tp1` (1 -> 0)
+and `radiance-swift-tp2` (1 -> 0); `radiance-swift-flash-tp2` stays parked
+at 0 (pack PLACEHOLDER, AD-401 C05). The SURVIVING roster is FIVE lanes:
+`radiance-flash-tp1`, `radiance-flash-tp2`, `radiance-swift-tp1`,
+`radiance-swift-tp2`, `radiance-swift-flash-tp2`. Every row, bracket and
+steady-state cell above that names a dropped or pre-rename key is the era
+record of this prune's before-state; open-webui now rides the litellm
+front (gpu-litellm:4000), and the peers hops retire with the C04 prune.]
+
+[AD-437 C21 (owner batched answer 2026-12-22, DECISIONS :62, dated — THE
+RELEASE RENAME. Round 5 drops the radiance word from the RELEASE identities
+too: the five C01-renamed lanes are now `flash-tp1`, `flash-tp2`, `swift-tp1`,
+`swift-tp2`, `swift-flash-tp2` (roster keys + subtrees), their Service hosts
+`gpu-<key>` — `gpu-radiance-*` is gone — and the served ids lost the word with
+C20 (`qwen3.8-flash-next-tp1`/`-tp2`, `swift-qwen4-35b-tp1`/`-tp2`,
+`swift-flash-tp2`); the C01 cells above keep their spellings as the dated
+record. The appset name law alone would render a renamed release's Service as
+`gpu-<key>-radiance` (the chart name suffixes a release that no longer contains
+it — the clean-keyed glimmer pair shows it live); each renamed lane subtree
+therefore pins `app-template.global.fullnameOverride` to the exact host. The
+glimmer pair's keys were already radiance-free; the engine word stays (chart
+`radiance`, `/models/radiance/`, `RADIANCE_*` env names, `job=radiance`).]
+
+[AD-437 RQ9 (owner ruling 2026-12-22, DECISIONS :69, dated): REVERSES the
+C21 rider above — ArgoCD app names KEEP radiance. The five roster keys and
+their subtrees return to radiance-flash-tp1, radiance-flash-tp2,
+radiance-swift-tp1, radiance-swift-tp2 and radiance-swift-flash-tp2, the
+Service hosts to gpu-radiance-*, and the five fullnameOverride pins are
+deleted (the release contains the chart word, so the bare host renders
+unpinned). The C21b swift-flash fill STANDS under the restored key. The
+glimmer pair's C21b pins also go: unpinned, the fullname law renders
+gpu-glimmer-*-tp2-radiance and the litellm glimmer rows re-spell to those
+hosts. The C21 rider above stands as dated history of the reverted shape.]
+
 [radiance, radiance-q27, radiance-flash-tp1, radiance-q27-tp2] — four releases off
 the one `charts/radiance` chart, per the roster `chart:` override — relocated as-is
 with the fleet (cf-160 batched Q8: parked lanes move parked, fn moves live);

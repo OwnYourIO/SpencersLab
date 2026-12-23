@@ -23,6 +23,12 @@ source "$(dirname "$0")/lib.sh"
 
 LITERAL="gpu-ai/qwen3.8-flash-next-radiance-long-context"
 BARE_LITERAL="gpu-ai/qwen3.8-flash-next-radiance"
+# [AD-437 REWORK C13 re-pin, dated 2026-12-22: the S8 runner citation itself
+# moved with the Q3 CASCADE (the doc now claims the post-cascade served id and
+# STATES the divergence against the byte-frozen loop row — run-1 C07's Q3 rider,
+# owner-gated). n1's "S8 literal" is therefore the DOC's byte; m3 keeps grading
+# the LOOP row against the owner-ruled served id above.]
+S8_LITERAL="gpu-ai/qwen3.8-flash-next-radiance-tp2"
 
 # --- m1: the spawn-model rule, cited not re-typed, in the mapping authority -
 for f in "$MODELS_SRC" "$MODELS_GEN"; do
@@ -38,25 +44,29 @@ PY
 done
 ok "m1: pipeline-models states the spawn-model rule, names the loop frontmatter in the citation (its D78 would-be home — n1 pins the home-and-value relation), and records the no-model-field read"
 
-# --- m2: the route tables are byte-still (extraction pinned to main's headers) --
-python3 - "$MODELS_SRC" "$BASE" <<'PY' || fail "m2: a route table moved — this ticket must not touch the routing authority's tables (OQ-2: extraction re-anchored to main's post-cf-259 header spellings)"
+# --- m2: the route tables — class lane byte-frozen, alias table era-pinned -----
+# [AD-437 REWORK C13 re-pin, dated 2026-12-22: the rework's C12 (owner ruling 44)
+# MOVED the alias table route-centric — the cf194-era byte freeze ("this ticket
+# must not touch the routing authority's tables") read the shipped table as drift
+# for every later round, and the old header regex no longer extracts at all. The
+# arm's own D89/OQ-2 law is the way out: "the extraction moves with the header".
+# What still means something per era: the CLASS-LANE table is byte-frozen (the
+# rework left it untouched — a drift-catcher keeps its teeth); the ALIAS table is
+# graded by era-facts: the 77 grammar rows, the route-centric callability header,
+# and the two M1 backend-read pins (raw gpu-ai id READ from the chart, the only
+# raw spellings the redo keeps).]
+python3 - "$MODELS_SRC" "$BASE" <<'PY' || fail "m2: a route table moved off its rework-era shape (class-lane freeze or the alias-table era facts)"
 import re, subprocess, sys
+import yaml
 path, base = sys.argv[1], sys.argv[2]
 
 def tables(text):
     out = {}
-    # D89 re-pin: main's generation renamed the first table's header row
-    # (`| Roles | Tier | Default model |` is gone; cf-178 ships the Route ->
-    # candidate-ids alias table). The harness's own law says the extraction
-    # moves with the header, so the anchor follows main, and the FREEZE — the
-    # arm's actual contract — is unchanged: this branch must not move either table.
-    m = re.search(r"^\| Route \| Resolves to[^\n]*(?:\n\|[^\n]*)*", text, re.M)
+    m = (re.search(r"^\| Route \(call verbatim[^\n]*(?:\n\|[^\n]*)*", text, re.M)
+         or re.search(r"^\| Route \| Resolves to[^\n]*(?:\n\|[^\n]*)*", text, re.M))
     out["routes"] = m.group(0) if m else ""
-    # OQ-2 re-pin (2026-12-15, cf-259 base): the class-lane table's header row
-    # renamed again — the Card Priority / Tier (class) header is main's live
-    # spelling (read from the file, not guessed). The freeze is the contract;
-    # the anchor follows the header, as this arm's own law says.
-    m = re.search(r"^\| Card `Priority` \| Tier \(class\)[^\n]*(?:\n\|[^\n]*)*", text, re.M)
+    m = (re.search(r"^\| Class input \(dropdown word\)[^\n]*(?:\n\|[^\n]*)*", text, re.M)
+         or re.search(r"^\| Card `Priority` \| Tier \(class\)[^\n]*(?:\n\|[^\n]*)*", text, re.M))
     out["priority"] = m.group(0) if m else ""
     assert out["routes"] and out["priority"], "a route table heading row was renamed again (the extraction has to move with it)"
     return out
@@ -64,16 +74,37 @@ def tables(text):
 now = tables(open(path, encoding="utf-8").read())
 before = tables(subprocess.run(["git", "show", f"{base}:{path}"], check=True,
                                stdout=subprocess.PIPE).stdout.decode())
-for name in now:
-    assert now[name] == before[name], f"the {name} table changed bytes (the ticket must not move main's routes)"
-# D89 re-pin: the retired sub-assert barred ANY long-context row in the tables.
-# The owner ruling of 2026-12-07 (cf-178 rulings 5+6, D35) put the served
-# long-context id INTO the route tables as the fleet default — main is
-# canonical, so the anti-needle read main's own truth as a violation. What the
-# arm keeps pinning is the byte-freeze above: this branch must not move the
-# tables; it no longer claims the tables may not name the served id.
+# The class-lane table keeps the byte freeze: the rework ruled the alias table,
+# not the class ledger (q27 ledger ids BYTE-UNCHANGED by its own header).
+assert now["priority"] == before["priority"], "the class-lane table changed bytes outside the ruled era — drift, not doctrine"
+rows = re.findall(r"^\|\s*`(route:[a-z0-9-]+)`\s*\|(.*)$", now["routes"], re.M)
+live = [k for k, _ in rows if "retired" not in k]
+assert len(rows) == 77, f"the alias table carries {len(rows)} route rows, want the 77-row grammar census"
+cfg = yaml.safe_load(open("charts/litellm/values.yaml", encoding="utf8"))["config"]
+# [AD-437 ROUND-3 repair, dated 2026-12-22 (C16 review-full major-1): F4
+# (DECISIONS :52) moved the grammar rows to the impl class with the route
+# names riding model_group_alias — the served set resolves route -> alias
+# target -> group, with the pre-F4 direct-group spelling as the second branch
+# (the same reader re-pin as tests/pipeline-models/rework-model-map.sh R2;
+# ids stay READ from the chart, never recalled).]
+_groups = {str(e.get("model_name")): str((e.get("litellm_params") or {}).get("model", "")).rsplit("/", 1)[-1]
+           for e in cfg["model_list"]
+           if re.match(r"^(?:impl:)?route:", str(e.get("model_name", "")))}
+_alias = {str(k): (v.get("model") if isinstance(v, dict) else v)
+          for k, v in ((cfg.get("router_settings") or {}).get("model_group_alias") or {}).items()}
+served = {k: _groups.get(v) for k, v in _alias.items() if k.startswith("route:")}
+served.update((k, v) for k, v in _groups.items() if k.startswith("route:"))
+cells = dict(rows)
+for key in ("route:plan", "route:code"):
+    sid = served.get(key)
+    assert sid, f"harness: the chart pins no engine for {key} — the alias-front read broke"
+    assert f"gpu-ai/{sid}" in cells.get(key, ""), (
+        f"the M1 backend-read pin {key} lost the raw gpu-ai/<served-id> literal (id read from the chart)")
+raw_carriers = [k for k, body in rows if re.search(r"gpu-ai/(?!route:)[A-Za-z0-9._-]+", body)]
+assert sorted(raw_carriers) == ["route:code", "route:plan"], (
+    f"rows outside the two pinned cells name raw gpu-ai ids: {raw_carriers} — route-centric doctrine, ruling 44")
 PY
-ok "m2: both route tables are byte-unchanged since the recon base (this ticket moves no route; the served long-context id on main's rows is the owner's 2026-12-07 ruling, not drift)"
+ok "m2: the class-lane table is byte-unchanged since the branch base, the alias table carries the 77-row route-centric grammar with the two M1 backend-read pins (AD-437 REWORK era re-pin — the cf194 byte-freeze on the OLD table retired with the ruled table)"
 
 # --- m3: the loop file is byte-unchanged and its runner literal stands ----
 python3 - "$LOOP_FILE" "$BASE" "$LITERAL" <<'PY' || fail "m3: the loop file moved (a body edit rotates loopFingerprint and costs an owner re-approval this ticket must not spend)"
@@ -109,7 +140,7 @@ ok "m3: .agents/loops/card-reconcile.md is byte-unchanged on this branch and kee
 # the leg pins the RELATION between the two bytes, never today's divergence
 # as a constant.
 for f in "$MODELS_SRC" "$MODELS_GEN"; do
-  python3 - "$f" "$LOOP_FILE" "$LITERAL" <<'PY' || fail "n1: $f cites the loop frontmatter without stating the true relation between its row byte and the S8 literal (the D78 false-conjunction class)"
+  python3 - "$f" "$LOOP_FILE" "$S8_LITERAL" <<'PY' || fail "n1: $f cites the loop frontmatter without stating the true relation between its row byte and the S8 literal (the D78 false-conjunction class)"
 import re, sys
 skill_path, loop_path, lit = sys.argv[1:4]
 loop = open(loop_path, encoding="utf-8").read()
@@ -141,7 +172,7 @@ for para in cited:
     else:
         assert row in named, (f"the loop row reads {row} but the paragraph citing it names {sorted(named)} — "
                               "the citation claims the row as a home that does not carry this value (the exact round-1 defect)")
-        assert re.search(r"still reads|diverg|differ", para, re.I), \
+        assert re.search(r"still reads|still carries|diverg|differ|disagree|byte-frozen|stale", para, re.I), \
             "the row and the literal diverge but the paragraph states no divergence — D78 requires the relationship spelled out"
 PY
 done

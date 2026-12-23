@@ -6,7 +6,8 @@ domain: OVERRIDE_VIA_APPSET
 bitwardenIds: {}
 
 # Models PVC size. gpu rides the 300Gi default; gpu-ai overrides to 500Gi
-# (Qwen3.8-27B roster + MTP/mmproj auxiliaries + a converted cyber LoRA).
+# (its strata engine packs + artifacts; the override value is an owner disk
+# leg — AD-437's catalog prune moves no PVC byte).
 modelsPvcSize: 300Gi
 
 # llama-swap application configuration
@@ -59,77 +60,18 @@ config:
       --jinja
     threads: |
       -t 10
-    # --no-mmap was removed upstream; --load-mode none is the equivalent
-    # (read weights into RAM without mmap).
-    moe: |
-      -ngl 99 
-      -ot "\.ffn_.*_exps\.=CPU" 
-      --load-mode none
-    # Expert placement for the 30B vision-MoE quants on the 8GB gpu card
-    # (measured regime: Poor GPU Club runs Qwen3-30B-A3B Q4 on 8GB with
-    # n-cpu-moe ~28-34 at 20-34 t/s; all-experts-on-CPU is the slow floor).
-    # --n-cpu-moe N keeps experts of N layers on CPU, rest on GPU. These are
-    # conservative starting points — sweep N down (more experts on GPU) while
-    # load-time VRAM allows. BF16 has no expert headroom on 8GB, it keeps ${moe}.
-    moe-vl-q4: |
-      -ngl 99
-      --n-cpu-moe 38
-      --load-mode none
-    moe-vl-q8: |
-      -ngl 99
-      --n-cpu-moe 44
-      --load-mode none
-    flash-and-q8: |
-      --flash-attn on
-      --cache-type-k q8_0
-      --cache-type-v q8_0
-
-    ctx-256k: |
-      --ctx-size 262144
-      -b 2048 
-      -ub 2048
-    big-ub: |
-      -b 2048 
-      -ub 2048
+    # [AD-437 C07 (C04 residue): the moe/moe-vl-q4/moe-vl-q8/flash-and-q8/
+    # ctx-256k/big-ub/ctx-1m macros left with the pruned families — no
+    # surviving `use:` list references them (the keep-list rungs use
+    # [threads] only) and the renderer emits macros as ${name} references,
+    # so dead entries are dead data. server-cmd + threads stay: the helper
+    # template composes ${server-cmd} on every rung.]
 
 
-    # Trades throughput for fitting onto the 8GB card.
-    ctx-1m: |
-      -c 1010000 
-      --rope-scaling yarn --rope-scale 4 --yarn-orig-ctx 262144
-      -b 512 -ub 512
-
-
-  # Named per-workload filter blocks, referenced from models by `filters:`
-  # name; the renderer expands the reference into each model's `filters` map
-  # (llama-swap has no presets key). Replaces the old &vlWorkloadFilters
-  # YAML anchor.
-  #
-  # Per-workload aliases for a loaded VL model (no reload between workloads).
-  # llama-swap substitutes ${MODEL_ID} in setParamsByID keys and
-  # auto-registers each key as an alias (verified in upstream load.go), so
-  # this single block serves every Qwen3-VL Instruct model:
-  #   <model>:tags    -> Pictaria tag extraction. Forces thinking OFF
-  #                      (llama.cpp #20345: with enable_thinking=true the
-  #                      json_schema grammar is silently bypassed -> broken
-  #                      JSON) + low temp for classification. Pictaria sends
-  #                      response_format json_schema itself; llama-swap
-  #                      passes it through untouched.
-  #   <model>:caption -> Immich captioning. Free-text (no schema: constraints
-  #                      hurt description quality), thinking off, low temp +
-  #                      fixed seed for reproducible captions.
-  filterPresets:
-    vl-workload:
-      setParamsByID:
-        "${MODEL_ID}:tags":
-          chat_template_kwargs:
-            enable_thinking: false
-          temperature: 0.2
-        "${MODEL_ID}:caption":
-          chat_template_kwargs:
-            enable_thinking: false
-          temperature: 0.1
-          seed: 42
+  # [AD-437 C07 (C04 residue): the vl-workload filter preset left with the
+  # pruned qwen3-vl families — no surviving model references `filters:`, and
+  # the renderer's preset expansion (fail-fast on an unknown name) stays
+  # available for a future workload that needs it.]
 
   # Quant-tag cultures (CR5): ladder-key -> GGUF quant TAG maps. A rung
   # without a full hf: literal composes its ref as {repo|hfRepo}:
@@ -152,9 +94,9 @@ config:
   # Model catalog (CA2, plan REPLAN CR1/CR2). Models are authored by FAMILY
   # with their quant ladder under `quants:`; the rendered llama-swap ID is
   # derived as `<family>-<quant>` (a rung-level `id:` replaces the derived
-  # name - only home-3b-v3's base rung needs one, consumers pinned that ID
-  # before family authoring existed). Field merge layering is family < rung
-  # < raw config.models (deep merge; use/flags lists replace wholesale).
+  # name - swift-spellbreaker's q6k rung pins its served id). Field merge
+  # layering is family < rung < raw config.models (deep merge; use/flags
+  # lists replace wholesale).
   #
   # CR5 DERIVATION: ladders author what is DATA (tag/repo exceptions, sizes,
   # enablement, tuned regimes, prose caveats); the shared composition lives
@@ -207,332 +149,6 @@ config:
   # disabled messages, gpu-ai's MTP variants + rana raw cmd live there).
   # A duplicate derived ID fails the render (templates/_helpers-llama-swap.tpl).
   families:
-    # Qwen 3.8 27B (plain/official). Q4/Q6/Q8 from unsloth's dynamic
-    # imatrix builds (no plain K-quants published); the 16-bit entry comes
-    # from ggml-org since unsloth ships no F16/BF16 for this model.
-    # gpu-ai re-composes q4/q6/q8/bf16 with the ggml-org MTP draft via its
-    # config.models override layer; the -visual/-1m siblings ride the
-    # gpu-ai-only ${q38-common} macro (a service value), so they render
-    # live only where gpu-ai enables them and as echoes everywhere else.
-    qwen3.8-27b:
-      enabled: false
-      hfRepo: unsloth/Qwen3.8-27B-GGUF
-      tagCulture: unsloth-ud
-      dispName: Qwen 3.8 27B
-      descBase: Qwen 3.8 27B dense model
-      use: [threads, ctx-256k, flash-and-q8]
-      ttl: 0
-      quants:
-        q4:
-        q6:
-        q8:
-          tag: Q8_0
-        bf16:
-          repo: ggml-org/Qwen3.8-27B-GGUF
-          tag: BF16
-        # Vision sibling of gpu-ai's text-only caching q8 (Q8 split 2026-10-15:
-        # llama.cpp hard-disables cache_reuse in multimodal mode, so the two
-        # cannot be combined - full rationale in services/gpu-ai values).
-        q8-visual:
-          hf: "unsloth/Qwen3.8-27B-GGUF:Q8_0"
-          draft: "ggml-org/Qwen3.8-27B-GGUF:mtp-Qwen3.8-27B-Q8_0.gguf"
-          spec: {type: draft-mtp, draft_n_max: 2}
-          use: [q38-common]
-          flags: |
-            -c 262144
-          suffix: Visual
-          description: "Plain Qwen 3.8 27B, Q8_0; MTP draft, vision on (auto mmproj), 256k ctx; cache_reuse disabled by llama.cpp in multimodal mode"
-          ttl: 300
-        # 1M context variant (2026-10-13): ${ctx-1m} = YaRN x4 over the native
-        # 262144 ctx; --no-kv-offload parks the ~34GB 1M q8_0 KV in gpu-ai's
-        # 125GB RAM (the 8GiB gpu box could never run this). No MTP on the 1m
-        # variants: they trade speed for context, draft-mtp over CPU-resident
-        # KV is untested. (${ctx-1m}'s 512 batches would be clobbered by
-        # ${q38-common}'s -b/-ub, so q38-common is deliberately not reused.)
-        q8-1m:
-          hf: "unsloth/Qwen3.8-27B-GGUF:Q8_0"
-          use: [ctx-1m]
-          flags: |
-            --no-kv-offload
-            -ngl 999
-            --flash-attn on
-            --load-mode none
-            -np 1
-            --cache-type-k q8_0
-            --cache-type-v q8_0
-            --cache-reuse 1
-            --no-context-shift
-          suffix: 1M
-          description: "Plain Qwen 3.8 27B, Q8_0; 1M ctx (YaRN x4), KV in system RAM"
-          ttl: 300
-
-    qwen3.6-27b:
-      enabled: false
-      hfRepo: unsloth/Qwen3.6-27B-GGUF
-      tagCulture: standard
-      dispName: Qwen 3.6 27B
-      descBase: Qwen 3.6 27B general purpose model
-      ttl: 0
-      quants:
-        q6:
-          use: [threads, ctx-256k, flash-and-q8]
-        q8:
-          use: [threads, flash-and-q8, ctx-256k]
-
-    qwen3.6-35b-a3b:
-      enabled: false
-      hfRepo: unsloth/Qwen3.6-35B-A3B-GGUF
-      tagCulture: standard
-      dispName: Qwen 3.6 35B A3B
-      descBase: Qwen 3.6 35B with 3B active parameters (MoE)
-      use: [threads, ctx-256k, flash-and-q8]
-      ttl: 0
-      quants:
-        q6:
-          tag: UD-Q6_K
-        q8:
-          use: [threads, ctx-256k, moe, flash-and-q8]
-        1m:
-          tag: Q8_0
-          suffix: 1M
-          use: [threads, ctx-1m, moe, flash-and-q8]
-        bf16:
-          use: [threads, ctx-256k, moe, flash-and-q8]
-        # Vision-on sibling of gpu-ai's text-only caching q8 (chart cmd, no
-        # cache flags); gpu-ai enables it, gpu keeps the caching q8 only.
-        q8-visual:
-          hf: "unsloth/Qwen3.6-35B-A3B-GGUF:Q8_0"
-          use: [threads, ctx-256k, moe, flash-and-q8]
-          suffix: Visual
-          description: "Qwen 3.6 35B A3B (MoE), Q8_0; vision on (auto mmproj), experts on CPU, 256k ctx; cache_reuse disabled by llama.cpp in multimodal mode"
-
-    # Ornith 1.5 35B A3B (qwen35moe arch, 256 experts/top-8 - verified in
-    # the official GGUF header 2026-10-23; same family as the qwen3.6-35b-
-    # a3b entries above, so ${moe}'s expert-on-CPU regime carries over).
-    # Ladder = the operator-approved 7 rungs (DECISIONS 2026-10-22 "Plan
-    # approval"): official Q4_K_M/Q5_K_M/Q6_K/Q8_0/BF16 + bartowski
-    # Q3_K_XL/IQ2_XXS, one repo per rung so llama.cpp's hub-cache shares
-    # downloads. Sizes are total GGUF bytes re-summed from the live HF API
-    # at implementation.
-    # BF16 rides the chart so gpu can keep the ID routable via its
-    # `disabled` fail-fast override (same pattern as the qwen3.6 BF16/1M
-    # disables there).
-    ornith-1.5-35b-a3b:
-      enabled: false
-      hfRepo: ornith-ai/Ornith-1.5-35B-A3B-GGUF
-      tagCulture: standard
-      dispName: Ornith 1.5 35B A3B
-      descBase: Ornith 1.5 35B with 3B active parameters (MoE)
-      descTail: "; {size} weights, experts on CPU, 256k ctx"
-      use: [threads, moe, ctx-256k, flash-and-q8]
-      ttl: 0
-      capabilities: {in: [text, image], out: [text]}
-      quants:
-        iq2xxs:
-          repo: bartowski/Ornith-1.5-35B-A3B-GGUF
-          tag: IQ2_XXS
-          size: 9.6 GiB
-        q3:
-          repo: bartowski/Ornith-1.5-35B-A3B-GGUF
-          tag: Q3_K_XL
-          size: 16.6 GiB
-        q4:
-          size: 20.2 GiB
-        q5:
-          size: 23.6 GiB
-        q6:
-          size: 27.2 GiB
-        q8:
-          size: 35.2 GiB
-        bf16:
-          size: 66.2 GiB
-
-    # Ornith 1.5 122B (arch qwen35moe, 256 experts/top-8, ~92% of weights
-    # routed - expert-on-CPU offload is the serving regime). gpu-ai-only
-    # BY ENABLEMENT (catalog echo on gpu). 122B ships WITHOUT MTP: the
-    # unsloth repo has no mtp-* files and
-    # prithivMLmods/Ornith-1.5-122B-MTP-GGUF holds full-model builds,
-    # not a standalone draft to point -hfd at - recorded per the C04.md
-    # conditional.
-    ornith-1.5-122b:
-      enabled: false
-      hfRepo: unsloth/Ornith-1.5-122B-GGUF
-      tagCulture: unsloth-ud
-      dispName: Ornith 1.5 122B
-      descBase: Ornith 1.5 122B MoE (qwen35moe, 256 experts/top-8, ~92% routed)
-      descTail: "; {size} weights, experts on CPU, 256k ctx; SOLO; no MTP draft published (see the C04 family note)"
-      use: [threads, moe, ctx-256k, flash-and-q8]
-      ttl: 300
-      capabilities: {in: [text, image], out: [text]}
-      quants:
-        q3:
-          size: 55.7 GiB
-        q4:
-          size: 74.2 GiB
-        q5:
-          size: 88.1 GiB
-        q6:
-          size: 106.4 GiB
-          descTail: "; {size} weights, marginal against the ~125 GiB budget - SOLO only; no MTP draft published (see the C04 family note)"
-
-    # Home Assistant 3B v3 (HA intent pipeline). Family name is the
-    # historical ID; the CPU rung therefore needs the catalog's ONLY
-    # `id:` override (consumers - HA, MinusPod routing - pinned
-    # home-3b-v3 before family authoring existed).
-    home-3b-v3:
-      enabled: false
-      hfRepo: acon96/Home-3B-v3-GGUF
-      dispName: Home 3B v3
-      use: [threads]
-      ttl: 0
-      quants:
-        gpu:
-          tag: Q8_0
-          suffix: GPU
-          descBase: Home Assistant 3B v3 model on GPU
-          flags: |
-            -ngl 99
-            -c 8192
-        cpu:
-          tag: Q4_K_M
-          suffix: CPU
-          descBase: Home Assistant 3B v3 model on CPU
-          descTail: "; runs in parallel with GPU models"
-          id: home-3b-v3
-          flags: |
-            -ngl 0
-            -c 8192
-
-    # Qwen3-VL Instruct/Thinking families for Immich/Pictaria. mmproj
-    # auto-downloads from the -hf repo (hf:// in --mmproj is a literal
-    # path, not a hub ref). filters: vl-workload = the named filterPresets
-    # entry replacing the old &vlWorkloadFilters anchor (:tags/:caption
-    # per-workload aliases, auto-registered by llama-swap).
-    qwen3-vl-2b:
-      enabled: false
-      hfRepo: unsloth/Qwen3-VL-2B-Instruct-GGUF
-      tagCulture: standard
-      dispName: Qwen3 VL 2B Instruct
-      descBase: Vision-language model for Immich image analysis
-      descTail: "; faster processing for simpler descriptions"
-      use: [threads]
-      flags: |
-        -c 16384
-      ttl: 0
-      capabilities: {in: [text, image], out: [text]}
-      filters: vl-workload
-      quants:
-        q8:
-        q4:
-        bf16:
-
-    # See qwen3-vl-2b family note (mmproj autoload + vl-workload filters).
-    qwen3-vl-4b:
-      enabled: false
-      hfRepo: unsloth/Qwen3-VL-4B-Instruct-GGUF
-      tagCulture: standard
-      dispName: Qwen3 VL 4B Instruct
-      descBase: Vision-language model for Immich image analysis
-      use: [threads]
-      flags: |
-        -c 16384
-      ttl: 0
-      capabilities: {in: [text, image], out: [text]}
-      filters: vl-workload
-      quants:
-        # Back-compat alias for consumers configured before quant suffixes
-        # were added.
-        q4:
-          aliases: [qwen3-vl-4b]
-        q8:
-        bf16:
-
-    # See qwen3-vl-2b family note (mmproj autoload + vl-workload filters).
-    qwen3-vl-8b:
-      enabled: false
-      hfRepo: unsloth/Qwen3-VL-8B-Instruct-GGUF
-      tagCulture: standard
-      dispName: Qwen3 VL 8B Instruct
-      descBase: Vision-language model for Immich image analysis
-      use: [threads]
-      flags: |
-        -c 16384
-      ttl: 0
-      capabilities: {in: [text, image], out: [text]}
-      filters: vl-workload
-      quants:
-        q4:
-          aliases: [qwen3-vl-8b]
-        q8:
-        bf16:
-
-    # See qwen3-vl-2b family note (mmproj autoload + vl-workload filters).
-    # Per-quant expert placement: q4/q8 ride the 8GB-measured moe-vl
-    # macros, bf16 keeps ${moe} (gpu disables it via its override).
-    qwen3-vl-30b-a3b:
-      enabled: false
-      hfRepo: unsloth/Qwen3-VL-30B-A3B-Instruct-GGUF
-      tagCulture: standard
-      dispName: Qwen3 VL 30B A3B Instruct
-      descBase: Vision-language MoE model for Immich image analysis
-      descTail: ", CPU-offloaded experts"
-      flags: |
-        -c 16384
-      ttl: 0
-      capabilities: {in: [text, image], out: [text]}
-      filters: vl-workload
-      quants:
-        # Back-compat alias for consumers configured before quant suffixes
-        # were added.
-        q4:
-          use: [threads, moe-vl-q4, flash-and-q8, big-ub]
-          aliases: [qwen3-vl-30b-a3b]
-        q8:
-          use: [threads, moe-vl-q8, flash-and-q8, big-ub]
-        bf16:
-          use: [threads, moe, flash-and-q8]
-
-    # Qwen3-VL Thinking line: reasoning variants have NO vl-workload
-    # filters (Pictaria/Immich drive them via chat params, not the
-    # thinking-off setParamsByID aliases). mmproj auto-downloads.
-    qwen3-vl-4b-thinking:
-      enabled: false
-      hfRepo: unsloth/Qwen3-VL-4B-Thinking-GGUF
-      tagCulture: standard
-      dispName: Qwen3 VL 4B Thinking
-      descBase: Reasoning vision-language model for Immich image analysis
-      descTail: "; good balance of speed and accuracy"
-      use: [threads]
-      flags: |
-        -c 16384
-      ttl: 0
-      capabilities: {in: [text, image], out: [text]}
-      quants:
-        q8:
-        q4:
-        bf16:
-
-    # See qwen3-vl-4b-thinking family note. q4/q8 on the moe-vl placement
-    # macros, bf16 on ${moe}; mmproj auto-downloads.
-    qwen3-vl-30b-a3b-thinking:
-      enabled: false
-      hfRepo: unsloth/Qwen3-VL-30B-A3B-Thinking-GGUF
-      tagCulture: standard
-      dispName: Qwen3 VL 30B A3B Thinking
-      descBase: Reasoning vision-language MoE model for Immich image analysis
-      descTail: ", CPU-offloaded experts; higher accuracy for complex images"
-      flags: |
-        -c 16384
-      ttl: 0
-      capabilities: {in: [text, image], out: [text]}
-      quants:
-        q8:
-          use: [threads, moe-vl-q8, flash-and-q8, big-ub]
-        q4:
-          use: [threads, moe-vl-q4, flash-and-q8, big-ub]
-        bf16:
-          use: [threads, moe, flash-and-q8]
-
     # Audio transcription for MinusPod (media cluster) via whisper.cpp,
     # bundled in the unified image. Weights (~3.1GB) are fetched once from
     # HuggingFace into the models PVC on first load. Swaps 1:1 with the GPU
@@ -574,102 +190,6 @@ config:
           ttl: 0
           capabilities: {in: [audio], out: [text]}
 
-    # Qwen3.8-27B derivative line (gpu-ai daily drivers, 2026-10-18 plan
-    # gpu-ai-uncensored-qwen36-coder-next era): uncensored/abliterated
-    # builds around the same base model. They compose ${q38-*} macros that
-    # only exist in services/gpu-ai values, so gpu keeps these rungs
-    # default-disabled (catalog echoes - the echo path never resolves a
-    # macro, so an undefined-macro load error cannot leak to that box).
-    qwen38:
-      enabled: false
-      dispName: Qwen3.8 27B Uncensored
-      quants:
-        # Daily driver, MTP + embedded vision. aliases qwen3.8 /
-        # local/qwen3.8-27b are consumer-pinned (OpenWebUI/HA routing).
-        orca:
-          hf: "orcarouter/Qwen3.8-27B-Uncensored-GGUF:Q6_K"
-          spec: {type: draft-mtp, draft_n_max: 2}
-          use: [q38-common, q38-sampling, q38-think]
-          flags: |
-            -c 262144
-          description: "Qwen3.8 27B daily driver; draft-MTP speculative decoding, 256k ctx"
-          aliases: [qwen3.8, local/qwen3.8-27b]
-          capabilities: {in: [text, image], out: [text]}
-          ttl: 300
-        # Max quality / coding (embedded MTP).
-        ara:
-          hf: "cygnal/Qwen3.8-27B-heretic-ara-Q4_K_M-MTP-GGUF:Q6_K-MTP"
-          spec: {type: draft-mtp, draft_n_max: 3}
-          use: [q38-common, q38-sampling, q38-think]
-          flags: |
-            -c 262144
-          name: Qwen3.8 27B heretic-ara (Q6_K-MTP)
-          description: "Max-quality/coding build; draft-MTP n-max 3, 256k ctx"
-          capabilities: {in: [text, image], out: [text]}
-          ttl: 300
-        # Public mirror + borrowed official MTP draft. The RENDERED cmd is
-        # gpu-ai's raw-cmd escape hatch (multi-curl mmproj bootstrap must stay
-        # one physical line - SanitizeCommand rule, see the whisper family
-        # note); the fields below document the refs (precedence cmd >
-        # composition keeps them inert where the override renders).
-        rana:
-          hf: "mradermacher/Qwen3.8-27B-RANA-abliterated-GGUF:Q6_K"
-          draft: "ggml-org/Qwen3.8-27B-GGUF:mtp-Qwen3.8-27B-Q8_0.gguf"
-          spec: {type: draft-mtp, draft_n_max: 2, draft_p_min: 0.75}
-          use: [q38-common, q38-sampling, q38-think]
-          flags: |
-            -c 262144
-          name: "Qwen3.8 27B RANA abliterated (Q6_K, MTP)"
-          description: "mradermacher mirror; borrowed ggml-org official MTP draft (experimental), 256k ctx"
-          ttl: 300
-          capabilities: {in: [text, image], out: [text]}
-        # Text-only; official GGUF has no MTP -> no --spec-type.
-        humanlike:
-          hf: "LessThanThreeAI/Qwen3.8-27B-Humanlike-Chat-GGUF:Q6_K"
-          use: [q38-common, q38-sampling]
-          flags: |
-            -c 131072
-            --reasoning on
-            --reasoning-effort low
-          disp: Qwen3.8 27B Humanlike-Chat 2.0
-          description: "Text-only humanlike chat; low reasoning effort, 128k ctx"
-          ttl: 300
-        # Reference quality (~20.8Gi, ~4-6 tok/s). F16 ships as two shards
-        # (-00001-of-00002 / -00002-of-00002); the :F16 suffix matches both
-        # and llama.cpp downloads them together (same mechanism the chart's
-        # :BF16 models already use). ttl 180 - evicts fast.
-        orca-f16:
-          hf: "orcarouter/Qwen3.8-27B-Uncensored-GGUF:F16"
-          spec: {type: draft-mtp, draft_n_max: 2}
-          use: [q38-common, q38-sampling, q38-think]
-          flags: |
-            -c 262144
-          description: Reference F16 build; ttl 180 so it evicts fast
-          capabilities: {in: [text, image], out: [text]}
-          ttl: 180
-        # cf-86 C04 (2026-10-30): 0bserverx heretic-style abliteration of the
-        # 27B line - chosen by the measured ablation ranking (heretic-style
-        # stays ~0.019-0.035 KLD from the original where huihui-style sits at
-        # 0.204 with +8-10% perplexity, RESEARCH [S17][S18]). Distinct from
-        # ara above: ara is the heretic-ara Q6_K-MTP build; this is the
-        # 0bserverx uncensored rung in the Q4_K_M size class (~17 GB, dense
-        # weight class the main-set trio math already budgets). MTP head is
-        # EMBEDDED in the RVN-Q4_K_M-mtp.gguf single file (source gate live,
-        # 16,998,720,736 B, flat ladder, ungated) - no draft: sidecar unlike
-        # rana's borrowed ggml-org draft. mmproj ships flat beside the
-        # quants, so the sibling search resolves it: vision declared.
-        heretic:
-          hf: "0bserverx/Qwen3.8-27B-Heretic-Abliterated-Uncensored-GGUF:Q4_K_M-mtp"
-          spec: {type: draft-mtp, draft_n_max: 2}
-          use: [q38-common, q38-sampling, q38-think]
-          flags: |
-            -c 262144
-          disp: Qwen3.8 27B Heretic Uncensored
-          size: 15.8 GiB
-          descTail: "; {size} weights (embedded MTP), heretic-style uncensored abliteration in the Q4_K_M size class"
-          capabilities: {in: [text, image], out: [text]}
-          ttl: 300
-
     # Always-ready embedding sidecar (2026-10-16, gpu-ai): coexists with
     # the dense + MoE trio via the matrix main set there, so RAG
     # workloads never evict the chat models. Own llama-server in
@@ -693,215 +213,6 @@ config:
             --cache-ram 0
             -ngl 99
           ttl: 0
-
-    # Qwen3.6-35B-A3B uncensored variants (2026-10-18, STORM run c93fd3a):
-    # abliterations ALONGSIDE the chart's base qwen3.6-35b-a3b entries -
-    # they replace nothing. Both keep native MTP heads -> draft-mtp
-    # speculative decoding (n-max 2 per the RDNA4 measurement; expect only
-    # ~1.15-1.25x on fine-grained MoE - measure on first load). Placement:
-    # experts-on-CPU (Variant B, VRAM unpinned) via ${q36-common}. mmproj
-    # confirmed in both repos -> vision declared.
-    qwen36:
-      enabled: false
-      use: [q36-common, q36-sampling, q38-think]
-      spec: {'type': 'draft-mtp', 'draft_n_max': 2}
-      flags: |
-        -c 262144
-      ttl: 300
-      capabilities: {in: [text, image], out: [text]}
-      quants:
-        # Evidence pick: KL 0.0015, MMLU 83.71->83.39. q38-think reuse is
-        # intentional: the reasoning flags are generic (--reasoning
-        # on/--reasoning-preserve/--reasoning-effort medium).
-        heretic:
-          hf: "mradermacher/Qwen3.6-35B-A3B-uncensored-heretic-Native-MTP-Preserved-GGUF:Q4_K_M"
-          disp: Qwen3.6 35B A3B heretic
-          description: "llmfan46 heretic abliteration, native MTP preserved; mradermacher mirror; experts-on-CPU; 256k ctx"
-        # Stable-org fallback: HF PRO, 155 models.
-        huihui:
-          hf: "huihui-ai/Huihui-Qwen3.6-35B-A3B-abliterated-MTP-GGUF:Q4_K"
-          disp: Qwen3.6 35B A3B huihui abliterated
-          description: "huihui-ai classic abliteration, dedicated MTP GGUF; experts-on-CPU; 256k ctx"
-
-    # C04 big families (2026-10-23): Qwen 3.8 Flash Next - 180B-class MoE
-    # (arch qwen4exp, 512 experts/top-10). gpu-ai-only BY ENABLEMENT
-    # (DECISIONS 2026-10-22 + REPLAN CR2: everywhere else it is a catalog
-    # echo - no consumers on the gpu box and orcarouter is gated:auto with
-    # HF_TOKEN gpu-ai-side only).
-    # C03 regime fix (ticket 2026-10-debug-flash-next-vulkan-oom): the
-    # ladder left ${moe}'s placement regime. Under ${moe}'s --load-mode none
-    # the -ot-offloaded experts land as Vulkan_Host = GTT-pinned RAM; C01
-    # measured those tensors at 51.99 GiB (144 of 1224) against the node's
-    # 62.54 GiB GTT budget - the q3 load died mid-load_tensors with kernel
-    # amdgpu_vm_validate ENOMEM (EVIDENCE.md §1-3). The flags below re-cut
-    # the same -ngl 99/-ot leg with --load-mode mmap: identical placement,
-    # but file-backed CPU_Mapped pages - reclaimable, no GTT pin (the
-    # maintainers' own workaround, RESEARCH §4.3). ${moe} itself stays
-    # byte-frozen: the q35/q36/ornith/vl-30b rungs load fine pinned because
-    # their demand stays under that budget (DECISIONS 2026-10-26 blast
-    # radius). The leg is a literal, not a new macro: the golden-era parity
-    # contract pins the rendered macro map exactly (test_c02_2 - even a
-    # family-scoped addition fails it), and the roster contract accepts the
-    # emitted -ot token. C04 fallback knob: mmap -> dio in this one line.
-    # --fit off is behavioral: llama.cpp defaults fit ON and the catalog
-    # never injected --fit (C01 EVIDENCE.md §8.1); off skips the dry-loads
-    # that mis-account GTT-backed buffers (RESEARCH §4.2(c)).
-    # -ot regex effectiveness re-verified at name level by C01; shared
-    # experts (_shexp) stay GPU-resident as intended.
-    # MTP: re-added through C04 gate 2 (DECISIONS two-gate path) only after
-    # the no-MTP mmap regime loads proved journal-clean live and the sidecar
-    # passed C01's post-#28901 hc-layout check (EVIDENCE.md §5, §13.2-4).
-    # The draft-mtp runtime DeviceLost class (#27306) stays under watch at
-    # the gate-2 consented load; the long-prefill class measured clean
-    # without it (EVIDENCE.md §13.6).
-    qwen3.8-flash-next:
-      enabled: false
-      hfRepo: unsloth/Qwen3.8-Flash-Next-GGUF
-      tagCulture: unsloth-ud
-      dispName: Qwen 3.8 Flash Next
-      descBase: Qwen 3.8 Flash Next 180B-class MoE (512 experts/top-10)
-      use: [threads, ctx-256k, flash-and-q8, q38-sampling, q38-think]
-      draft: unsloth/Qwen3.8-Flash-Next-GGUF:mtp-Qwen3.8-Flash-Next-Q8_0
-      spec: {'type': 'draft-mtp', 'draft_n_max': 2}
-      flags: |
-        -ngl 99
-        -ot "\.ffn_.*_exps\.=CPU"
-        --load-mode mmap
-        --fit off
-      capabilities: {in: [text, image], out: [text]}
-      ttl: 300
-      quants:
-        q3:
-          size: 83.8 GiB
-          descTail: "; {size} weights, experts on CPU, 256k ctx; SOLO - largest resident this node has attempted (RESEARCH §4A regime test)"
-        q4:
-          size: 103.7 GiB
-          descTail: "; {size} weights, experts on CPU, 256k ctx; tight against the ~125 GiB node budget - SOLO only"
-        # Over the ~125 GiB gpu-ai node RAM budget outright (147.4 GiB).
-        # Declared ENABLED anyway per the operator's accepted OOM-churn
-        # decision 2026-10-22; intentionally NO matrix var (run-alone
-        # semantics) and never preloaded - a request for it evicts everything,
-        # and a failed load surfaces as an upstream error, not a co-residency
-        # surprise.
-        q5:
-          size: 147.4 GiB
-          descTail: "; {size} weights, experts on CPU; OVER the ~125 GiB node budget - enabled by accepted operator decision 2026-10-22, may OOM on load; run-alone (no matrix), never preloaded"
-        # Same over-budget treatment as q5 (157.5 GiB): enabled by accepted
-        # operator decision, NO matrix var, never preloaded.
-        q6:
-          size: 157.5 GiB
-          descTail: "; {size} weights, experts on CPU; OVER the ~125 GiB node budget - enabled by accepted operator decision 2026-10-22, may OOM on load; run-alone (no matrix), never preloaded"
-
-    # orcarouter Uncensored Flash Next (gated:auto repo - downloads need
-    # HF_TOKEN, which only gpu-ai injects). C03: rides the unsloth family's
-    # mmap regime (same literal placement leg + --fit off, see that block's
-    # header for why a literal). Gate-2 (C04) restored the rung-level spec
-    # per the two-gate path; the header is still not anonymously inspectable
-    # (401 GatedRepo, evidence in the C04 record), so on a load that reports
-    # no MTP tensors: probe embedded first (the proven qwen38-orca publisher
-    # convention), else wire the standalone sidecar
-    # draft: orcarouter/Qwen3.8-Flash-Next-Uncensored-GGUF:MTP-draft.gguf
-    # (file verified present live - NOTE the UPPERCASE name: llama.cpp's
-    # mtp- sidecar match is case-sensitive, TEST_SPEC 7(F)).
-    qwen3.8-flash-next-orca:
-      enabled: false
-      dispName: Qwen 3.8 Flash Next Uncensored
-      flags: |
-        -ngl 99
-        -ot "\.ffn_.*_exps\.=CPU"
-        --load-mode mmap
-        --fit off
-      quants:
-        q6:
-          hf: "orcarouter/Qwen3.8-Flash-Next-Uncensored-GGUF:Q6_K"
-          spec: {type: draft-mtp, draft_n_max: 2}
-          use: [threads, ctx-256k, flash-and-q8, q38-sampling, q38-think]
-          description: "orcarouter uncensored Flash Next (gated, HF_TOKEN), 156.1 GiB weights; experts on CPU (mmap placement), 256k ctx; over the ~125 GiB node budget like flash-next q6 - SOLO, never preloaded, may OOM; C04 gate-2 spec re-added, embedded-MTP expected per the qwen38-orca pattern (miss-path note above)"
-          capabilities: {in: [text, image], out: [text]}
-          ttl: 300
-
-    # heretic-style coding ablation of Flash Next (cf-86 C03): trohrbaugh's
-    # heretic-2 (custom Heretic fork) republished as static quants by
-    # spiritfather. Why this ablation and not another: the measured ranking
-    # (RESEARCH [S17][S18]) puts heretic-style ~0.019-0.035 KLD from the
-    # original where huihui-style sits at 0.204 with +8-10% perplexity, and a
-    # second orcarouter rung is already served as orca/ara. Ungated repo, so
-    # unlike the orca family the download path needs no HF_TOKEN; gpu-ai-only
-    # BY ENABLEMENT, everywhere else it is the catalog echo.
-    # Rides the same mmap regime as the unsloth/orca families - see the
-    # flash-next header for why the placement leg is a literal and not a
-    # macro. 130.8 GiB of trunk weights is over the ~125 GiB node budget like
-    # orca-q6, so SOLO in the matrix, never preloaded, may still OOM on load.
-    # MTP, two-gate shape (the orca family's miss-path note applies the same
-    # way): the pack ships the NextN head both as mtp/mtp-*-Q8_0.gguf and as a
-    # pre-grafted <QUANT>/MTP/ shard pair. Source-gate measurement, do not
-    # re-derive: llama.cpp find_best_model (common/download.cpp, mirrored by
-    # tests/hf_check.py) takes the FIRST case-insensitive "Q4_K_M[.-]" hit in
-    # the tree listing; the MTP pair sorts before the trunk, its basename
-    # carries uppercase "MTP-" which the case-sensitive sidecar filter does
-    # NOT skip, and the repo publishes only shards 1 and 6 of that 6-shard
-    # split (its README has users clone trunk shards 2..5 into the -MTP-
-    # pattern by hand). A load that dies on missing -MTP- shards is escaped by
-    # pinning a trunk shard with --hf-file in the models layer.
-    # The head also needs llama.cpp PR #27836, unmerged at the pinned image -
-    # a stock build ignores head tensors, so treat spec decode as expected-off
-    # until the image carries it.
-    # mmproj ships too (mmproj/), hence vision declared - but llama.cpp's
-    # sibling search only accepts a sidecar sharing the model file's directory,
-    # and here projector and quants live in different folders: image input
-    # needs the projector staged on-target, text is what the routing uses.
-    qwen3.8-flash-next-heretic:
-      enabled: false
-      dispName: Qwen 3.8 Flash Next Heretic
-      flags: |
-        -ngl 99
-        -ot "\.ffn_.*_exps\.=CPU"
-        --load-mode mmap
-        --fit off
-      quants:
-        q4:
-          hf: "spiritfather/Qwen3.8-Flash-Next-heretic-2-GGUF:Q4_K_M"
-          spec: {type: draft-mtp, draft_n_max: 2}
-          use: [threads, ctx-256k, flash-and-q8, q38-sampling, q38-think]
-          size: 130.8 GiB
-          descTail: "; {size} weights, experts on CPU (mmap placement), 256k ctx; heretic-style abliteration (KLD ~0.02-0.035 from the original against 0.204 huihui-style); over the ~125 GiB node budget like orca-q6 - SOLO, never preloaded, may OOM"
-          capabilities: {in: [text, image], out: [text]}
-          ttl: 300
-
-    # AD-401 C02 (R1 NemoChonk breakout, 2026-12-21): mistralai
-    # NemoChonk-Nano-95B-A7B-Preview — 95.2B/6.7B-active MoE, MXFP4 routed
-    # experts, native MTP head, vision, 1M trained ctx (R1). DISABLED
-    # PLACEHOLDER: the pinned unified-vulkan-284 engine base (e903ca76,
-    # 2026-12-16) predates ALL THREE NemoChonk llama.cpp PRs
-    # (#35028/#35052/#35206), so the arch fails to load at 284 (RESEARCH.md
-    # F2). Enablement is gated on the llama-swap >=285 merge (renovate PR
-    # #488, owner leg) AND the Q4 deferral ruling (GGUF secondary track,
-    # owner-unruled — DECISIONS Deferred). NO matrix var by design:
-    # run-alone-disabled (the over-budget class's no-var shape the vars-note
-    # above names), never preloaded. The Radiance track of the same model is
-    # the radiance-nemochonk-tp2 lane in services/gpu — enablement-ready at
-    # replicas 0 per the C05 owner directive (the flip rides the PR #484 /
-    # radiance >=2.11.0 merge — owner leg).
-    nemochonk-nano:
-      enabled: false
-      hfRepo: mrfakename/NemoChonk-Nano-95B-A7B-Preview-GGUF
-      dispName: NemoChonk Nano 95B
-      descBase: NemoChonk Nano 95B-A7B MoE (6.7B active, MTP, vision)
-      use: [threads]
-      # Placement regime is a boot-print fact, not settled by R1: the minimal
-      # literal leg keeps the disabled echo honest without claiming a regime
-      # this engine has never loaded (the v284 base cannot load the arch at
-      # all — RESEARCH.md F2).
-      flags: |
-        -ngl 99
-        --load-mode mmap
-      ttl: 300
-      capabilities: {in: [text, image], out: [text]}
-      quants:
-        mxfp4-moe:
-          tag: MXFP4_MOE
-          size: 53.4 GiB
-          descTail: "; {size} weights, MXFP4 routed experts; DISABLED placeholder — load needs llama-swap >=285 (PR #488 merge, owner leg; RESEARCH.md F2); run-alone, never preloaded"
 
     # AD-401 C03 (R2/R5 swift-spellbreaker breakout, 2026-12-21): ukisai
     # Swift-Qwen4-35B-A3B with the benthecarman spellbreaker attention-only
@@ -1000,103 +311,22 @@ config:
 
 
   # Concurrency matrix (replaces legacy groups routing).
-  # One GPU model at a time; homecpu (CPU) may run alongside any GPU model.
+  # AD-437 C04 (owner card 2026-12-21): pruned with the catalog to the
+  # keep-list — every pruned family's vars died with it.
   matrix:
     vars:
-      q38q4: qwen3.8-27b-q4
-      q38q6: qwen3.8-27b-q6
-      q38q8: qwen3.8-27b-q8
-      q38bf16: qwen3.8-27b-bf16
-      q27bq6: qwen3.6-27b-q6
-      q27bq8: qwen3.6-27b-q8
-      q35q6: qwen3.6-35b-a3b-q6
-      q35q8: qwen3.6-35b-a3b-q8
-      q35bf16: qwen3.6-35b-a3b-bf16
-      q35b1m: qwen3.6-35b-a3b-1m
-      homegpu: home-3b-v3-gpu
-      homecpu: home-3b-v3
-      vl2bq8: qwen3-vl-2b-q8
-      vl2bq4: qwen3-vl-2b-q4
-      vl2bbf: qwen3-vl-2b-bf16
-      vl4bq4: qwen3-vl-4b-q4
-      vl4bq8: qwen3-vl-4b-q8
-      vl4bbf: qwen3-vl-4b-bf16
-      vl8bq4: qwen3-vl-8b-q4
-      vl8bq8: qwen3-vl-8b-q8
-      vl8bbf: qwen3-vl-8b-bf16
-      vl30bq4: qwen3-vl-30b-a3b-q4
-      vl30bq8: qwen3-vl-30b-a3b-q8
-      vl30bbf: qwen3-vl-30b-a3b-bf16
-      v4tq8: qwen3-vl-4b-thinking-q8
-      v4tq4: qwen3-vl-4b-thinking-q4
-      v4tbf: qwen3-vl-4b-thinking-bf16
-      v30tq8: qwen3-vl-30b-a3b-thinking-q8
-      v30tq4: qwen3-vl-30b-a3b-thinking-q4
-      v30tbf: qwen3-vl-30b-a3b-thinking-bf16
-      ornqbf: ornith-1.5-35b-a3b-bf16
-      ornq8: ornith-1.5-35b-a3b-q8
-      ornq6: ornith-1.5-35b-a3b-q6
-      ornq5: ornith-1.5-35b-a3b-q5
-      ornq4: ornith-1.5-35b-a3b-q4
-      ornq3: ornith-1.5-35b-a3b-q3
-      orniq2: ornith-1.5-35b-a3b-iq2xxs
       wsp: whisper-large-v3
-      # Catalog rungs (CA2): one var per gpu-ai-local catalog rung so the
-      # chart set stays closed on EVERY render (echo IDs exist in all
-      # clusters - closure holds trivially). Names are the ones
-      # services/gpu-ai set expressions reference; on the gpu box these
-      # vars are unreferenced (the rungs echo), which v262 tolerates.
-      # flash-next q5/q6 get NO var at all on purpose, on any cluster:
-      # a model in no matrix set can only run alone and is never admitted
-      # under a co-residency promise (declared ENABLED per the operator's
-      # accepted OOM risk, DECISIONS 2026-10-22).
       emb06: qwen3-embedding-0.6b
-      q38orca: qwen38-orca
-      q38ara: qwen38-ara
-      q38rana: qwen38-rana
-      q38hum: qwen38-humanlike
-      q38f16: qwen38-orca-f16
-      # cf-86 C04: 0bserverx heretic Q4_K_M-MTP (~17 GB) - the dense class
-      # sits inside the one-dense-resident assumption the main-set trio math
-      # already budgets, so it joins the dense alternation below.
-      q38her: qwen38-heretic
-      # 1M context + visual variants (2026-10-13/15): the base q38q8/q35q8
-      # IDs are the text-only caching versions on gpu-ai (--no-mmproj +
-      # cache_reuse), these siblings keep the mmproj / 1M ctx.
-      q38q81m: qwen3.8-27b-q8-1m
-      q38q8v: qwen3.8-27b-q8-visual
-      q35q8v: qwen3.6-35b-a3b-q8-visual
-      # Uncensored MoE additions (2026-10-18): join gpu-ai's main MoE
-      # alternation.
-      q36her: qwen36-heretic
-      q36hui: qwen36-huihui
-      # C04 big families (2026-10-23) - all solo-set on gpu-ai.
-      fnq3: qwen3.8-flash-next-q3
-      fnq4: qwen3.8-flash-next-q4
-      fnorca: qwen3.8-flash-next-orca-q6
-      # cf-86 C03: heretic-2 Q4_K_M ablation, same solo weight class (130.8
-      # GiB trunk) as the other flash-next rungs - solo, never preloaded.
-      fnher: qwen3.8-flash-next-heretic-q4
-      o122q3: ornith-1.5-122b-q3
-      o122q4: ornith-1.5-122b-q4
-      o122q5: ornith-1.5-122b-q5
-      o122q6: ornith-1.5-122b-q6
-      # q38cyber: qwen38-cyber      # PHASE 2 (vars must not reference undefined models)
       # AD-401 C03: authored-for-enablement, stays commented — the rung must
       # not join any matrix surface while it is a disabled echo (artifact
       # owner-built + enablement ruling are owner legs; Q5).
       # ssbq6k: swift-spellbreaker-q6k
     sets:
-      # C04 (2026-10-23): the Ornith 35B ladder joins the MoE alternation on
-      # both clusters - one GPU model at a time still holds (gpu-ai narrows
-      # this set with its own main/solo definitions; here it is the chart
-      # default the gpu box rides). ornqbf is routable but fail-fast on gpu
-      # (services/gpu disabled override) - matrix membership of a disabled
-      # echo is the established pattern on that box.
-      # AD-388 C04 (2026-12-19): emb06 joins as a co-resident conjunct
-      # (the gpu-ai main-set precedent) — a setless rung would evict the
-      # resident chat model on every embedding request.
-      main: "(q38q4 | q38q6 | q38q8 | q38bf16 | q27bq6 | q27bq8 | q38her | q35q6 | q35q8 | q35bf16 | q35b1m | homegpu | vl2bq8 | vl2bq4 | vl2bbf | vl4bq4 | vl4bq8 | vl4bbf | vl8bq4 | vl8bq8 | vl8bbf | vl30bq4 | vl30bq8 | vl30bbf | v4tq8 | v4tq4 | v4tbf | v30tq8 | v30tq4 | v30tbf | orniq2 | ornq3 | ornq4 | ornq5 | ornq6 | ornq8 | ornqbf | wsp) & emb06 & homecpu"
+      # AD-437 C04: rebuilt for the keep-list — the whisper + embedding pair
+      # is the only co-residency left (AD-388's emb06 conjunct law survives:
+      # a setless rung would evict the resident model on every embedding
+      # request).
+      main: "(wsp) & emb06"
 
 app-template:
   global:
@@ -1233,10 +463,11 @@ app-template:
     # render: advancedMounts onto a DISABLED controller is app-template's
     # canonical hard error, and the reverse gap (controller ON, persistence
     # OFF) is guarded in templates/configmap-strata.yaml. Strata's public
-    # exposure happens THROUGH the gpu-ai llama-swap `peers:` route, never
-    # from here: the deliberate trio-rule deviation — no ingress.subdomains
-    # entry — is the operator's Q4 ruling (DECISIONS 2026-10-27; a host of
-    # its own would publish the pod the peers hop exists to keep private).
+    # exposure route — the gpu-ai llama-swap `peers:` hop — was retired by
+    # AD-437 C04 (Q11 hopper-only: the controller/data stay, both clusters'
+    # strata hops die); the deliberate trio-rule deviation — no
+    # ingress.subdomains entry — is the operator's Q4 ruling (DECISIONS
+    # 2026-10-27) and stands: nothing publishes this pod.
     strata:
       enabled: false
       type: deployment
@@ -1649,9 +880,10 @@ app-template:
 # default render of the whole container changes nothing (byte-parity gate).
 # The gpu-ai internal Strata engine pod (cf-77): one privileged pod whose
 # llama-swap supervisor (from the containers/strata image,
-# ghcr.io/ownyourio/strata) owns `strata serve` as a supervised child; public
-# exposure happens THROUGH the existing gpu-ai llama-swap `peers:` route,
-# never from here (Q4 internal-only ruling).
+# ghcr.io/ownyourio/strata) owns `strata serve` as a supervised child. Its
+# public exposure route (the gpu-ai llama-swap `peers:` hop) was retired by
+# AD-437 C04 (Q11 hopper-only); the Q4 internal-only ruling stands — no
+# ingress, no host of its own.
 # ---------------------------------------------------------------------------
 strata:
   # ROCr device index for the engine (PR #3636 hid the 8060S APU with 0).

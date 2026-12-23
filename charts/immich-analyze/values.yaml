@@ -10,17 +10,15 @@ app-template:
   # Override any of these from service values or custom-values via
   # `immich-analyze.app-template.config.<key>`.
   config:
-    # llama-swap model ID to use for image analysis.
-    modelName: qwen3-vl-4b-q4
-    # llama-swap base URL. Domain is hardcoded (not templated) because the
-    # appset only sets top-level `domain`, which the app-template subchart
-    # cannot see — `{{ .Values.domain }}` renders empty in production
-    # (same latent bug as searxng's SEARXNG_BASE_URL). Override here if the
-    # llama-swap ingress host changes.
-    # 2026-10-10: moved from the retired llama-cpp.<domain> (gpu internal
-    # hop) to the public llama.<domain> endpoint (proxy-local hub → gpu-ai);
-    # LAN clients pass the hub's ipAllowList without SSO.
-    aiHosts: "https://llama.spencerslab.com"
+    # litellm-front model ID to use for image analysis. [AD-437 C07 (owner
+    # card 2026-12-21, Q10): the Vision row — the litellm front's vision id,
+    # riding the Fast backend (lane:swift-tp1-1m); the pre-card qwen3-vl-4b-q4
+    # was a llama-swap-era vision id the front does not serve.]
+    modelName: vision
+    # [AD-437 C07: repointed onto the litellm front — the card's "repoint
+    # everything to litellm" supersedes the D42a direct-posture; the chart
+    # default is the live value (the home service block overrides nothing).]
+    aiHosts: "http://gpu-litellm.default.svc.cluster.local:4000/v1"
     # Number of concurrent AI requests.
     maxConcurrent: "2"
     # combined = process existing library then keep monitoring for new assets.

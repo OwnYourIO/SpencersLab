@@ -99,8 +99,10 @@ def test_t1_legacy_prometheus_io_flavor_absent():
     alloy chain does not read; shipping it beside the ruled pair is the
     double-wire class the exactly-two law blocks (plan Out-of-scope/T4 spirit)."""
     _docs, raw = R.render(service=False)
-    _docs_q, raw_q = R.render_q27()
-    for name, text in (("fn", raw), ("q27", raw_q)):
+    # [AD-437 C01 ruling (a): the q27 overlay render retargets to a surviving
+    # lane (flash-tp2) — fn/q27 retired with their drops.]
+    _docs_q, raw_q = R.render_lane(R.LONGCTX_APP_NAME)
+    for name, text in (("bare", raw), ("flash-tp2", raw_q)):
         assert "prometheus.io/" not in text, (
             f"cf-145 C01 AC1: a prometheus.io/* annotation reached the {name} render — "
             "the ruled path is k8s.grafana.com/* only (charts/vllm D8 precedent)"
@@ -108,34 +110,6 @@ def test_t1_legacy_prometheus_io_flavor_absent():
 
 
 # --- T2 (AC1): the q27 overlay inherits the same pair (unified coverage) ------
-
-
-@helm_skip
-def test_t2_q27_render_inherits_pair():
-    """One chart dir, releases deep-merge over the chart defaults and remove
-    nothing (D26/D56), so q27's pod carries the identical ruled subset AND the
-    same known-complete full-map pin as fn — the owner's unified-coverage
-    intent made checkable. job identity stays `radiance` for BOTH (same
-    app.kubernetes.io/name label fallback, R5b)."""
-    ann = _pod_annotations(R.render_q27())
-    assert {k: v for k, v in ann.items() if k.startswith("k8s.grafana.com/")} == PAIR, (
-        f"cf-145 C01 AC1: the q27 ruled k8s.grafana.com/* subset of {ann} is not the pair — "
-        "the pair must inherit through the overlay (if fn went green and this stayed "
-        "red, the overlay would be stripping defaultPodOptions — a scope bug)"
-    )
-    assert set(ann) == set(PAIR) | {CHECKSUM_KEY}, (
-        f"cf-145 C01 AC1: the q27 full pod annotation map {sorted(ann)} is not the known-complete set "
-        "(ruled pair ∪ checksum/configMaps)"
-    )
-    docs, _raw = R.render_q27()
-    labels = ((R.deployment(docs)["spec"]["template"].get("metadata") or {}).get("labels") or {})
-    assert labels.get("app.kubernetes.io/name") == "radiance", (
-        f"cf-145 C01 R5b: q27 pod label app.kubernetes.io/name is {labels.get('app.kubernetes.io/name')!r} "
-        "— the job-`radiance` fallback identity reads THIS label; a rename silently renames the Prometheus job"
-    )
-
-
-# --- T3 (AC1): gate-OFF keeps the keys with inert EMPTY values ----------------
 
 
 @helm_skip
@@ -175,8 +149,9 @@ def test_t4_no_banned_autodiscovery_annotations():
     """job/interval/path identity stays the GROUNDED fallback chain (R5b): the
     absence of k8s.grafana.com/job is what makes the Prometheus job `radiance`.
     Any addition beyond the pair needs a DECISIONS line (chunk Notes)."""
-    for name, ann in (("fn", _pod_annotations(R.render(service=False))),
-                      ("q27", _pod_annotations(R.render_q27()))):
+    # [AD-437 C01 ruling (a): the q27 render retargets to a surviving lane.]
+    for name, ann in (("bare", _pod_annotations(R.render(service=False))),
+                      ("flash-tp2", _pod_annotations(R.render_lane(R.LONGCTX_APP_NAME)))):
         banned = [k for k in ann if k in BANNED_ANNOTATION_KEYS]
         assert not banned, (
             f"cf-145 C01 AC4: {name} render carries {banned} — the D8/Q5 exactly-two law "
@@ -192,7 +167,8 @@ def test_t4_charts_radiance_renders_carry_no_monitor_objects():
     """The annotation path and a raw monitor object are mutually exclusive
     wiring routes (double-scrape risk): the radiance chart renders neither
     ServiceMonitor nor PodMonitor in any release shape."""
-    for name, (_docs, raw) in (("fn", R.render(service=False)), ("q27", R.render_q27())):
+    # [AD-437 C01 ruling (a): the q27 render retargets to a surviving lane.]
+    for name, (_docs, raw) in (("bare", R.render(service=False)), ("flash-tp2", R.render_lane(R.LONGCTX_APP_NAME))):
         for kind in ("ServiceMonitor", "PodMonitor"):
             assert not re.search(rf"kind:\s*{kind}\b", raw), (
                 f"cf-145 C01 AC4: a kind: {kind} appeared in the {name} charts/radiance render — "
@@ -244,10 +220,12 @@ LEDGER_STABLE_LINES = [
     "            #   amd64 IMAGE MANIFEST:",
     "            #   tag INDEX (manifest-list wrapper — what `radiance:",
 ]
+# [AD-437 C16, dated 2026-12-22: 2.12.0 is SINGLE-PLATFORM (RESEARCH R2 [R10])
+# — the trio moved to tag + manifest; there is NO full-form index line at this
+# tag and the guard refuses one (the pair shape died with the D58 era).]
 LEDGER_VALUE_LINES = (
     f'            tag: "{R.IMAGE_TAG}"',
     f"            #     {R.AMD64_IMAGE_MANIFEST}",
-    f"            #     {R.INDEX_DIGEST}",
 )
 
 
@@ -274,6 +252,17 @@ def test_t5_digest_ledger_region_byte_stable():
         "cf-145 C01 AC4 (preserve) / cf-161 C02: the digest-ledger/renovate region lost a "
         f"guarded byte-line: {missing} — locate with: git diff -- charts/radiance/values.yaml"
     )
+    if R.INDEX_DIGEST is not None:
+        assert f"            #     {R.INDEX_DIGEST}" in joined, "index digest line lost"
+    else:
+        # Digest lines ALONE on a comment (the ledger shape); prose-embedded
+        # digests (the curl applet premise pin) are a different class.
+        stray = [ln for ln in joined.splitlines()
+                 if re.match(r"^\s*#\s+sha256:[0-9a-f]{64}\s*$", ln)
+                 and R.AMD64_IMAGE_MANIFEST not in ln]
+        assert not stray, (
+            f"a second full-64-hex digest line rides the ledger at a SINGLE-PLATFORM tag: "
+            f"{[x.strip() for x in stray][:2]} — the pair form ended with the D58 era ([R10])")
     absent = [ln for ln in LEDGER_VALUE_LINES if ln not in joined]
     assert not absent, (
         "cf-161 C02: the pin trio is not fully retargeted in the ledger region — missing "

@@ -1,0 +1,165 @@
+{
+  "feature": "2026/2026-12-ad-438-bug-rallly-guest-session-bypass",
+  "plan_status": "complete",
+  "coord_session": "ses_d6475a668ffe9PsOfPuRdWBSmA",
+  "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+  "test_session": "ses_d644a10a0ffeDGwhP79G18Fadm",
+  "current_wave": 1,
+  "updated_at": "2026-12-21T20:52:00-07:00",
+  "kickoff": {
+    "slug": "ad-438-bug-rallly-guest-session-bypass",
+    "type": "bug",
+    "lane": "pr",
+    "worktree": "ad-438-bug-rallly-guest-session-bypass",
+    "branch": "ad-438-bug-rallly-guest-session-bypass",
+    "base_sha": "7d8fcd32c096e0e61807188b43a82374246b640f",
+    "origin_dir": "/home/coder/SpencersLab",
+    "local": false,
+    "models": {
+      "plan": "openrouter/qwen/qwen3.8-flash",
+      "code": "openrouter/qwen/qwen3.8-flash"
+    },
+    "models_directive": "OWNER DIRECTIVE 2026-12-21 — openrouter/qwen/qwen3.8-flash for EVERY role; every subagent launch names it explicitly",
+    "resolved_models": {
+      "route": "explicit hosted choice (overrides the dropdown/checklist blank-inherit)",
+      "plan": "openrouter/qwen/qwen3.8-flash",
+      "code": "openrouter/qwen/qwen3.8-flash",
+      "context": null
+    },
+    "session_model": {
+      "providerID": "openrouter",
+      "id": "qwen/qwen3.8-flash",
+      "variant": "default"
+    },
+    "priority": { "raw": null, "class": "default" },
+    "interactive": "Async",
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "claim": { "set_id": "91a25981-1dc2-4fbc-b386-4ce9d7e281d4", "pipelines": null },
+    "stages": ["Kickoff (done)", "Exploration (done)", "Agent Decides Research", "Planning", "Test Writing", "Chunk Development", "Chunk Review", "Final Review", "Deployment"],
+    "hitl_stops": ["Planning (plan-approval pause FIRES)", "Deployment"],
+    "hitl_note": "per owner ruling — card boxes NOT mutated, directive stands",
+    "board_context": "present-at-launch block absorbed (ids used, snapshot)",
+    "lean_stamps": {
+      "preload": { "at": 1797906330160, "tool": "preload_board", "cards": 316, "degraded": "non-lean build — with_checklists not advertised, fat ask per law" },
+      "card_details": { "at": 1797906442000, "tool": "get_card_details", "degraded": "comments block absent on deployed build -> spliced via list_comments, timestamps unavailable" }
+    }
+  },
+  "chunks": {
+    "exploration": {
+      "status": "done",
+      "handoffs": [
+        {
+          "at": "2026-12-21T19:45:06-07:00",
+          "from": "agent-board-coord kickoff brief (facts resolved from RESEARCH.md + EXPLORE.md; verbatim record)",
+          "facts": [
+            "1. Mechanism: bypass = priority-based router selection on the hub — polls-sso-ingress (crowdsec-only, priority 15) carries the ssoAllowedPaths set as pathType: Prefix routes beating the SSO-chained polls-ingress (priority 10); ONE list edit at services/proxy-local/prod/values.yaml:181-189 feeds both the public bypass router and the LAN PathPrefix() routes. (EXPLORE.md §1-3)",
+            "2. /api/storage/ gate: NEXT_PUBLIC_CDN_BASE_URL is NOT set anywhere in the repo (scout-verified) -> the ADD /api/storage/ stands.",
+            "3. Home-cluster rider: home cluster has NO polls-sso-ingress (only a LAN polls-ingress) and no ssoAllowedPaths copy in this repo's home files; proxy-remote has no twin list (edge geoblock covers the new paths, no repo-side exception needed). Riders become recorded no-ops in DECISIONS.md — scope is proxy-local + charts/rallly ONLY.",
+            "4. Image pin confirmed lukevella/rallly:4.18.0 — the research's source-verification matches the deployed pin.",
+            "5. TRUSTED_PROXIES is not currently set anywhere; charts/rallly env merge path grounded in EXPLORE.md; hub trusts 10.42.0.0/16 for forwardedHeaders/proxyProtocol (EXPLORE.md §5) — that CIDR is the best-guess value; the exact list is an owner call -> record as an Open question with options (recommended: 10.42.0.0/16), NOT a live ask.",
+            "6. No existing test touches ssoAllowedPaths; agent-test must author the validation. Run-shape precedents (EXPLORE.md §4): render+grep against tests/services/llama-cutover.sh and tests/ad-385-bug-rallly-smtp-pair/surface.sh shapes; remember helm lives at ~/.local/bin (PATH export or helm-guarded tests mass-skip).",
+            "7. Live end-to-end acceptance (cellular vote) is a post-merge owner/human step — plan it as a recorded acceptance item the PR + Deployment-stage report hand to the owner, not as an agent-runnable command."
+          ],
+          "still_open": [
+            "(a) include /api/og-image-poll? (recommend: yes — chat-link previews for guests; zero-auth GET render)",
+            "(b) include /api/event/ public ICS? (recommend per owner call; note it bypasses SSO for event export data only)",
+            "(c) TRUSTED_PROXIES exact value (fact 5)"
+          ]
+        }
+      ]
+    },
+    "plan": {
+      "status": "done",
+      "handoffs": [
+        {
+          "at": "2026-12-21T19:48:40-07:00",
+          "from": "agent-plan (ses_d64609211ffelA6CfH3P6Gl2PI, round 1)",
+          "result": "RESULT\nstatus: DONE\nchunk: plan\nfiles_changed: [plan of record, STATE.json, DECISIONS.md, FRICTION.md, QUESTIONS.md(template), chunks/C01.md, chunks/C02.md]\ncommands_run: [node JSON.parse STATE.json => pass, helm lint charts/rallly => pass, helm template rallly charts/rallly => pass, helm template proxy-local services/proxy-local/prod + polls-sso-ingress/polls-local-ingress awk slices => pass, grep census dead tRPC literal only at services/proxy-local/prod/values.yaml:188 => pass, git status single untracked plan tree => pass]\ndeviations: QUESTIONS.md copied bare (coord-only writes); no commits (coord bookkeeping); helm dependency update ran locally (gitignored tarballs) to prove renders\nfriction: none new (scout items landed)\nopen_questions: Q1 og-image-poll (best guess include) | Q2 /api/event/ (best guess include) | Q3 TRUSTED_PROXIES value (best guess 10.42.0.0/16 comma form)\nnext_suggested: one batched plan round, then approved -> agent-test (t1..t7 as then-shaped), C01->C02 dev"
+        },
+        {
+          "at": "2026-12-21T19:57:15-07:00",
+          "from": "agent-plan (same session, batched-round rework)",
+          "batched_answers": {
+            "plan_approval": "Approve — proceed",
+            "Q1_og_image_poll": "INCLUDE",
+            "Q2_event_ics": "INCLUDE",
+            "Q3_trusted_proxies": "Skip C02 env for now — set it later once the live one-login IP read proves what guests actually appear as"
+          },
+          "result": "RESULT\nstatus: DONE\nchunk: plan (rework)\nfiles_changed: [plan of record, chunks/C01.md, chunks/C02.md, DECISIONS.md, STATE.json]\ncommands_run: [full-folder consistency grep t-refs/best-guess/charts leaks => pass (3 stale refs fixed), STATE.json re-parse => pass, helm dependency build => fail-expected (pre-existing stale Chart.lock on main), update+restore+render+lock-count probe => pass (8 base Prefix paths, tree clean), git status/log no commits => pass]\ndeviations: touched STATE.json beyond plan_status (C02 descoped + handoff + stamp) — coord re-confirms; QUESTIONS.md Q3 left for coord re-status; C02 body kept as follow-up grounding brief with relics flagged\nfriction: pre-existing services/proxy-local/prod/Chart.lock stale vs Chart.yaml (external-dns 1.23.0 vs 1.24.0 at base 7d8fcd32) — helm dependency build fails fresh checkouts; plan Commands + C01 tests mandate update->git-restore->render (verified green); lock regeneration is owner/renovate territory, out of AD-438 scope\nopen_questions: none — answer ledger complete\nnext_suggested: coord sets approved, commits bookkeeping, launches agent-test against C01 five-leg suite (t2/t3/t4 expected-red, t6/t7 green-hold), then C01 dev; hand chunks/C02.md + stale-lock finding to the follow-up card run"
+        }
+      ]
+    },
+    "test": {
+      "status": "done",
+      "handoffs": [
+        {
+          "at": "2026-12-21T20:09:30-07:00",
+          "from": "agent-test (ses_d644a10a0ffeDGwhP79G18Fadm)",
+          "result": "RESULT\nstatus: DONE\nchunk: test-writing\nfiles_changed: [tests/ad-438-bug-rallly-guest-session-bypass/surface.sh, .agents/plans/2026/2026-12-ad-438-bug-rallly-guest-session-bypass/PR-body.md, .agents/plans/2026/2026-12-ad-438-bug-rallly-guest-session-bypass/PR-body.json]\ncommands_run: [bash surface.sh t2 => fail EXPECTED-RED (get-session entry missing at base), t3 => fail EXPECTED-RED (no verbatim - path: /api/better-auth/get-session Prefix route; crowdsec-only/priority-15/Exact-callback base arms pass), t4 => fail EXPECTED-RED (LAN twin misses PathPrefix get-session matcher), t6 => pass green-hold guard (AC5 scoped diff), t7 => pass green-hold guard (never-widen, AC2), full => fail at t2 (set -e design), t1 => exit 2 reserved-id refusal (guard works), simulated-final render (helm template -f values-override + full render-assert sweep) => fails 0 (green-satisfiability proven for every red render arm: 12 SSO Prefix routes, 13 LAN priority-150 routes, tRPC gone), git commit a6a591468 => pass, git push -u origin + ls-remote => sha verified, Route 2 POST /pulls => 201 + jq read-back (number 533, state open, merged false, head a6a591468305466c938d223c8a1b9e871ea9aa21, base main, url https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/533), readonly-forgejo get_pull_request_by_index 533 => agrees, list_workflow_runs head_sha => runs 3130+3131 both success, npx aislop scan tests dir => 0 findings, git status => only coord's STATE.json dirty, Chart.lock clean]\ndeviations: (1) t4 slices polls-local-sso-ingress, not chunk-literal polls-local-ingress (proxy-ingress-local.yaml:44-79; AC4 intent pinned). (2) t6 bases scoped diff on merge-base HEAD origin/main first (local main lags at 3d2cdb34 vs base 7d8fcd32). (3) PR-body files in the single test commit per launcher sanction. No implementation file touched; no t1/t5 minted.\nfriction: (a) commit text containing literal ' -f ' denied by git * -f * floor, reworded; (b) stale-worktree-main merge-base trap, origin/main-first + why-comment fixed; (c) umbrella fresh-checkout render needs update+immediate-restore (main's stale Chart.lock), verified lock stays clean\nopen_questions: none — all four QUESTIONS.md entries resolved upstream, rendered ticked in the PR's Open-questions block; stale-Chart.lock rides Friction\nnext_suggested: coord records PR #533 as FIRST entry of the PR LIST, launches agent-dev C01 (values edit must turn t2/t3/t4 green inside t6's sanctioned pair); review-chunk re-runs the suite as step one"
+        }
+      ]
+    },
+    "review-full": {
+      "status": "done",
+      "handoffs": [
+        {
+          "at": "2026-12-21T20:50:20-07:00",
+          "from": "agent-review (ses_d642d84edffejTqFdw9T0BOyxq, review-full)",
+          "result": "RESULT\nstatus: DONE\nchunk: review-full\nverdict: APPROVED (0 blockers/0 majors/0 minors/0 nits; goal + AC1-AC6 + card acceptance ledger satisfied or recorded owner-handoff)\ncommands_run: [full suite t2/t3/t4/t6/t7 => pass (5 checks), post-suite tree+lock clean => pass, helm template proxy-local => pass, awk-slice polls-sso-ingress => pass (12 verbatim Prefix = 7 KEEPs + 5 ADDs, crowdsec-only @15, Exact callback first, tRPC absent), awk-slice polls-local-sso-ingress => pass (12 PathPrefix @150, ClientIP guards, tRPC absent), catch-all slices => pass (@10 SSO-chain + @100 gated untouched), git diff 7d8fcd32..HEAD --stat => pass (expected composition), values.yaml diff => pass (one hunk, KEEPs byte-identical), tRPC census => pass (implementation zero), NEXT_PUBLIC_CDN_BASE_URL => pass (0), TRUSTED_PROXIES => pass (0, descope honored), ssoAllowedPaths census => pass (single carrier + 2 template consumers), npx aislop ci --changes => pass (0 errors/0 warnings), aislop dir scan suite => pass (0), t1 reserved-id refusal => pass, git log bodies => pass (AD-438 lead + Card: trailer on all 5 commits), rev-list origin/branch..HEAD => 3 unpushed (close-out, coord-owned)]\ndeviations: none (t4 read against the recorded correction; stale chunk-literal treated as sanctioned dated history)\nfriction: npx aislop scan takes directories not single files — ran the ci --changes form plus dir scan\nopen_questions: none\nnext_suggested: coord close-out: push the 3 unpushed commits, update PR #533 body from final state, verify CI at new head, step-10 agent-deploy watcher (PR-status + base-currency read-back), card to Review; cellular acceptance owner-side post-merge\ndeferred set confirmed documented: stale Chart.lock (owner/renovate), deploy-time realm-sentinel resolution, cellular-vote acceptance (owner), C02 + IP-fidelity read (follow-up card PM43v8gf9zz2tuMxz)"
+        }
+      ]
+    },
+    "step10-watch": {
+      "status": "done",
+      "handoffs": [
+        {
+          "at": "2026-12-21T21:02:30-07:00",
+          "from": "agent-deploy (ses_d6426d16fffeMZpFcmitIgQc7Y, step-10 watcher — carrier's FIRST fire)",
+          "result": "RESULT\nstatus: DONE\nchunk: step10-watch\nfiles_changed: []\ncommands_run: [local tip + ls-remote => pass (2069de0ed verified), list_workflow_runs head => pass (exactly 2 runs, both pull_request@533, both SUCCESS: 3134 quality-gate aislop.yaml, 3135 drift rulesync.yaml; no queued/running; no chart/container legs — correct for values-only diff), get_pull_request_by_index 533 => pass (open, merged false, mergeable TRUE, head 2069de0ed, base main@7d8fcd32, merge_base = kickoff base — NO catch-up trigger), resources_get Ingress default/polls-sso-ingress (proxy-local) => pass (deployed = pre-fix set: Exact callback + 8 Prefix incl dead tRPC, zero of the 5 ADDs), resources_list+get Application default/proxy-local => pass with FINDING (Healthy; sync Unknown — ComparisonError helm dependency build Chart.lock out of sync; opStarted 01:24:52Z predates PR creation 03:20:32Z — pre-existing), resources_get IngressRoute default/polls-local-sso-ingress => pass (LAN twin pre-fix, agrees)]\nverdict: CI verified GREEN at head 2069de0ed; PR open, merge human-owned\ndeviations: none (watch-only honored: zero pushes/merges/mutations)\nfriction: umbrella Application lives in namespace default not argocd (first read 404, resolved via all-ns list)\nopen_questions: coord→owner, non-blocking: the recorded stale-Chart.lock friction is now PROVEN LIVE — proxy-local umbrella app fails main-lane manifest generation; merging #533 will NOT reach the hub until the lock regenerates (owner/renovate leg). Sequencing lock-regen before/with the merge is the owner's call; cellular acceptance stays post-merge owner step.\nnext_suggested: coord records VERIFIED depth, notes the deploy-blocker on card + PR, moves card to Review, merge+sync stay human-owned"
+        }
+      ]
+    },
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d64380adaffesvqJpsy54FJ0qJ",
+      "handoffs": [
+        {
+          "at": "2026-12-21T20:24:10-07:00",
+          "from": "agent-dev (ses_d64380adaffesvqJpsy54FJ0qJ, round 1)",
+          "result": "RESULT\nstatus: DONE\nchunk: C01\nfiles_changed: [services/proxy-local/prod/values.yaml]\ncommands_run: [git status/log base check => pass, git grep tRPC census (1 hit = edited line) => pass, edit applied => pass, git diff (6+/1-, block-scoped) => pass, surface.sh t2 => pass, t3 => pass, t4 => pass, t6 => pass, t7 => pass, full default run => pass (5 checks), Chart.lock clean + only values.yaml dirty => pass, npx aislop scan --changes --json => pass (100, 0 findings), git commit 7b19dc500 => pass, post-commit surface.sh t6 t7 => pass (2 checks)]\ndeviations: none — five ADDs land in the deleted tRPC line's slot (order semantically inert, all KEEPs byte-for-byte); one sanctioned never-widen comment per chunk task 3; charts/rallly untouched; helm lint charts/rallly skipped per brief (no drift in reads; t6 scoped guard is the proof)\nfriction: none new (known items applied as written: PATH export; suite's update+restore kept the lock clean; matcher-token-free commit text)\nopen_questions: none — live cellular-vote acceptance stays the recorded post-merge owner step. Commit hash: 7b19dc500a84da8fe5f87e70f9864f32f06b8463\nnext_suggested: fresh review-chunk session for C01 (suite as step one; read the STATE test-handoff correction re polls-local-sso-ingress before chasing the dated chunk literal)"
+        },
+        {
+          "at": "2026-12-21T20:36:40-07:00",
+          "from": "agent-review (ses_d64333686ffe0vSSohkaXUIxS2, review-chunk round 1)",
+          "result": "RESULT\nstatus: DONE\nchunk: C01\nverdict: APPROVED (round 1, no blockers/majors/minors/nits)\nfiles_changed: [chunks/C01.md Review-notes append only — zero repo-file changes]\ncommands_run: [full suite t2/t3/t4/t6/t7 => pass (5 checks), git status/log base => pass, git show 7b19dc500 --stat => pass (single file 6+/1-), git diff a6a591468..7b19dc500 --stat => pass (values hunk + bookkeeping only), git diff 7d8fcd32..7b19dc500 -- values.yaml => pass (one hunk, KEEPs byte-identical), PATH-prefixed helm template proxy-local => pass (exit 0), awk slices polls-sso-ingress + polls-local-sso-ingress => pass (12 Prefix @15 crowdsec-only + Exact callback; 12 PathPrefix @150 + Path callback; tRPC absent both), grep census api/trpc/polls.participants.add services/** => pass (0), values.yaml 140-199 other subdomains untouched => pass, post-run lock clean => pass]\ndeviations: applied the recorded t4 correction; Review-notes append is the contract-owned reviewer surface; no charts/rallly lint (C02 descoped, no chart leg in Commands; t6 proves charts/** unmoved)\nfriction: /tmp/opencode refused for reviewer (expected); one-command env-assignment form used\nopen_questions: none\nnext_suggested: coord records C01 approved round-1 clean; review-full over 21afd24b7..HEAD respecting the C02-descope pointer; cellular acceptance stays owner handoff on PR/Deployment report\ndeferred (recorded, not findings): pre-existing OVERRIDE_VIA_CUSTOM_VALUES realm sentinel on the Exact callback (resolves at deploy via custom-values); stale Chart.lock (FRICTION open, owner/renovate); live cellular-vote acceptance (post-merge owner step)"
+        }
+      ]
+    },
+    "C02": {
+      "status": "descoped",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": [
+        {
+          "at": "2026-12-21T19:55:02-07:00",
+          "event": "owner-descope",
+          "quote": "Skip C02 env for now — set it later once the live one-login IP read proves what guests actually appear as",
+          "carrier": "follow-up board card (Inbox, parent AD-438) — TRUSTED_PROXIES env + RESEARCH O-1 IP-fidelity verification"
+        }
+      ]
+    }
+  },
+  "prs": [
+    { "number": 533, "branch": "ad-438-bug-rallly-guest-session-bypass", "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/533", "head_sha": "final close-out tip recorded on PR #533 body + card comment (git-side self-reference not meaningful)", "state": "open", "base": "main", "mergeable_at_closeout": true, "opened_by": "agent-test (run's FIRST PR)", "ci_at_open": "runs 3130+3131 success on head a6a591468", "final_suite": "t2/t3/t4/t6/t7 all GREEN at final head (review-chunk + review-full fresh re-runs 5/5)", "closeout": "body PATCH at close-out records final state + head sha; PR LIST complete, one PR for this run's branch", "ci_verified": "watcher read 2026-12-21T21:02: runs 3134 (aislop quality-gate) + 3135 (rulesync drift) SUCCESS at content head 2069de0ed; mergeable true; base current (merge_base = kickoff base)" }
+  ],
+  "blocked": [],
+  "deferred": []
+}

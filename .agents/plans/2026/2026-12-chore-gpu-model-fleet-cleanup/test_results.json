@@ -1,0 +1,193 @@
+{
+  "session": "agent-test (AD-437)",
+  "written_at": "2026-12-21",
+  "test_files": [
+    "charts/radiance/tests/test_ad437_c01_fleet.py",
+    "charts/radiance/tests/test_ad437_c06_glimmer.py",
+    "charts/llama-swap/tests/test_ad437_c04_catalog.py",
+    "charts/litellm/tests/test_ad437_c05_restructure.py",
+    "tests/services/ad-437-vllm-removal.sh",
+    "tests/services/ad-437-consumers.sh"
+  ],
+  "baseline_runs": {
+    "charts/radiance/tests (pre-existing, ex ad-437)": "19 failed / 482 passed \u2014 PRE-EXISTING baseline drift at main 2f82d01c4 (WORKFLOW path .github/ vs .github_old/, engine tag 2.9.0 pin, resting-lane/scrape arms); NOT caused by this ticket, dev/review triage",
+    "charts/litellm/tests (pre-existing, ex ad-437)": "80 passed \u2014 green baseline",
+    "charts/llama-swap/tests (pre-existing, ex ad-437)": "7 failed / 537 passed / 9 skipped \u2014 baseline drift; 2 of the 7 are in test_vllm_disable_contract.py (.github/ path drift) and die with the file C03 removes; 5 others (catalog c15 provider shape, strata pins/off-parity/tuning-runbook) are pre-existing",
+    "tests/services/ai-router-trio.sh": "FAIL c1 PRE-DRIFT host/service-pairs hash != recorded fingerprint \u2014 pre-existing at main (fingerprint predates a merged pair add); not caused by this ticket",
+    "helm dependency update": "litellm/llama-swap/radiance app-template 5.0.1 vendored (gitignored charts/**/charts), renders runnable"
+  },
+  "ad437_runs": {
+    "pytest ad-437 files": "37 failed / 7 passed at test-write time \u2014 ALL failures are the designed-red new-contract arms (implementation absent); the 7 passes are preservation arms (frozen-surface canary, commented-hop + strata survival, whisper row, glimmer grep)",
+    "bash ad-437-vllm-removal.sh": "FAIL AC1 (charts/vllm exists) \u2014 expected-red",
+    "bash ad-437-consumers.sh": "FAIL AC1 (dead served ids keyed) \u2014 expected-red"
+  },
+  "frozen_surfaces": {
+    "law": "owner-gated pinned surfaces are REPORT-expected-red, never edited (DECISIONS Q3 rider)",
+    "surfaces": [
+      ".agents/loops/card-reconcile.md",
+      ".agents/loops/pipeline-worker.md",
+      "tests/card-reconcile/surface.sh",
+      "tests/provider-loops/surface.sh",
+      "tests/pipeline-models/surface.sh (RUNNER pins 1266-1267,2116,2292)"
+    ],
+    "stale_old_literal_hits_reported": "see C01.md Test notes \u2014 the plan's frozen map plus the non-pinned cascade surfaces (noop-marker, cf140-drift, legacy-agent-routes, cf178-hop, cf178-model-routes, cf179-router-doctrine, agent-board-coord/agents-md) raised as an open question",
+    "swift_trio_pins": "tests/pipeline-models/surface.sh CF255_SWIFT_SIX + ladder/ctx/mirror legs \u2014 non-owner-gated, left for C07 dev (frozen-adjacent file; a partial test-session edit would desync the legs)"
+  },
+  "rework_round": {
+    "session": "agent-test (AD-437 REWORK, branch ad-437-chore-gpu-model-fleet-cleanup-1)",
+    "written_at": "2026-12-22",
+    "test_files": [
+      "charts/radiance/tests/test_ad437_c08_fetch_quoting.py",
+      "charts/litellm/tests/test_ad437_c09_rung_revert.py",
+      "charts/litellm/tests/test_ad437_c11_owner_floor.py",
+      "tests/pipeline-models/rework-model-map.sh"
+    ],
+    "runs": {
+      "pytest charts/radiance/tests/test_ad437_c08_fetch_quoting.py": "3 failed (designed-red: bash -n + sh -n on the placeholder lanes; unquoted assignments) / 3 passed (guard+43-line preservation, cross-lane FORM identity, placeholder-text presence)",
+      "pytest charts/litellm/tests -q": "12 failed / 90 passed \u2014 4 baseline-era (test_ad401_rows x3, test_ac1) + 8 designed-red new arms (c09 x6, c11 x2)",
+      "pytest charts/radiance/tests -q": "14 failed / 267 passed / 15 skipped \u2014 3 designed-red C08 arms + 11 PRE-EXISTING era-reds at this base (contract x2, renovate_ledger x2, resting_lanes x4, scrape_annotations x3 incl. test_c07_merge_law) \u2014 none caused by this round",
+      "bash tests/pipeline-models/rework-model-map.sh": "R1..R7 ALL designed-red (headline absent; 77 carriers; no dep-mgr map; roster gaps; no card-loading statement; no unless-passthrough; fallback map still 39 entries) \u2014 arms verified individually",
+      "bash tests/litellm-catalog/surface.sh": "PASS (untouched by this round; C13 re-freeze owed)",
+      "bash tests/pipeline-models/surface.sh": "PASS default set (untouched; C13 owns the M1/M8 re-pins)",
+      "helm lint charts/radiance + charts/litellm": "0 failed"
+    },
+    "c13_owed": [
+      "golden regen + test_fallback_chain/census + airouter_testlib re-pins on C09 landing",
+      "test_alias_surface + alias-census legs on C10 landing",
+      "M8 era ledger 93->97 + uniqueness-leg disposition on C11 landing",
+      "M1 prose needles on C12 landing; fold rework-model-map.sh needles into surface.sh or keep standalone",
+      "C08: any testlib byte-pin of the pre-quote FORM lines (none found this round)"
+    ]
+  },
+  "c13_round": {
+    "session": "agent-test (AD-437 REWORK C13 convergence)",
+    "written_at": "2026-12-22",
+    "re_pins": [
+      "charts/litellm/tests/golden/config.yaml RE-CAPTURED (36 rung diffs + fallback 39->3)",
+      "test_fallback_chain: grammar census + cf259 d7 re-pinned to the rung-revert doctrine (route rows entry-free, 3 lane sources)",
+      "test_alias_surface: check_rungs split law (lane rows engine-rung / route rows derived top rung), ac3 sim + alias plant, c07 role-tier fallback leg + _fabricated_alias rung stamp, trio-parity per-row route-centric legs + code-cell plant",
+      "test_catalog_family._family + test_rope_channel census: slash-compound owner-floor row excluded by shape (dated)",
+      "charts/llama-swap/tests/test_catalog_contract: union fixture DUAL_REGISTERED exception + test_c15_second_provider_shape era re-pin (gpu-ai 93, gpu-llama 4 keep-list, union 96, 77 routes, 4 trios/12 rows)",
+      "tests/litellm-catalog/surface.sh lib: ruled embedding exception in the union reader",
+      "tests/pipeline-models/surface.sh: M3 gpuModels exception, M8-A2 AD437R floor step (whole-file 97, added==floor, dupes exception), M9-B floor step, M9 fleet census shape exclusion, M8 ok/fail messages re-stated to the four-trio era",
+      "tests/pipeline-models/rework-model-map.sh R5: validation_at_fault repair (section finder on RAW, capitalized heading, collapse after)",
+      "tests/cf179-router-doctrine c3: route-centric re-pin (two pinned cells carry the chart-read raw ids; per-row census inverted; plant anchored on the pinned cells' prose position)",
+      "tests/cf194/c06-model-kickoff m2: era re-pin (class-lane byte freeze kept vs branch base, alias table era facts), n1 S8_LITERAL re-anchored to the cascade byte + divergence-vocab widened to the shipped wording",
+      "test_ad437_c08/c09/c11 headers re-stated LANDED (C13 carry-over item)"
+    ],
+    "final_classification": {
+      "charts/litellm": "4F = declared baseline (ad401 x3 + ac1) / 98P",
+      "charts/radiance": "11F = declared era baseline (contract x2, renovate x2, resting x4, scrape x3 incl. c07_merge_law) / 271P",
+      "charts/llama-swap": "2F = cf141 pair (supervisor pin + runbook shipped-state, report-never-repair) / 406P \u2014 test_c15_second_provider_shape CLEARED by this round",
+      "tests/pipeline-models surface.sh": "M1..M5 M7 + M8..M15 PASS (M6 live-tree red = the foreign agent-board.md edit ONLY; rulesync generate --check verified clean at the commit in a detached copy; runner-pairing leg M8-H green \u2014 frozen bytes unmutated)",
+      "tests/pipeline-models rework-model-map.sh": "R1..R7 ALL PASS",
+      "tests/litellm-catalog": "9 ok PASS",
+      "tests/cf179-router-doctrine": "5 ok PASS",
+      "tests/cf194/c06-model-kickoff": "14 checks PASS",
+      "tests/kickoff-branch": "m1-m3 m6 PASS; m4 PRE-EXISTING at commit (charts/wekan/rules grant on agent-variant-coord, main-side drift, out of this round's list); m5/m6-live-tree additionally trip the foreign edit",
+      "tests/card-reconcile": "PASS",
+      "tests/provider-loops": "t14 scope-belt red (branch diff vs 3d2cdb349 names release-lane-bumped charts/llama-swap/Chart.yaml outside cf-179's allowlist \u2014 stale era scope, owner-gated suite, report-never-edit)"
+    },
+    "owed_dev_side_reports": [
+      "charts/litellm/values.yaml:1249-1252 D2 comment still claims kubelet-sync/reloader rolls the pod for the volume-only CM \u2014 C10's evidence falsifies it; docs leg for a dev round (no test needle pins the sentence \u2014 verified)",
+      ".opencode/opencode.jsonc:270 ctx narration (C09 review N2) \u2014 dev-side comment, outside tests/**"
+    ]
+  },
+  "round3_test_write": {
+    "session": "agent-test (AD-437 ROUND 3, branch -1)",
+    "written_at": "2026-12-22",
+    "test_files": [
+      "charts/litellm/tests/test_ad437_c14_alias_f4.py",
+      "charts/radiance/tests/test_ad437_c15_glimmer_r3.py"
+    ],
+    "runs": {
+      "pytest charts/litellm/tests -q": "9F/101P = 4 declared baseline (ad401 x3 + ac1) + 5 designed-red C14 arms (impl rename, 81-key alias map, RQ3 backend split, seam comment, rendered belt); 3 C14 arms GREEN now as preservation guards (no-double-carry, 77-cell effort/priority/rung snapshot==shipped, fallback+lane untouched)",
+      "pytest charts/radiance/tests -q": "19F/275P/14sk = 11 declared era baseline + 8 designed-red C15 arms (fleet pin, digest ledger, oid fill, env recipe, q8-ramp, staging wording, placeholder census, rendered fetch.sh); 4 GREEN guards (identity-bytes, deliberate-absences, no-per-lane-image, cross-edit tripwire)",
+      "pytest charts/llama-swap/tests -q": "2F/406P \u2014 unchanged cf141 pair, no disturbance from the new files",
+      "npx aislop ci --changes": "clean"
+    },
+    "c16_owed_post_dev": [
+      "airouter_testlib.route_alias_entries + every ^route: model_list reader re-anchored to the alias front / impl class (scout \u00a75 F4-row, retarget-adjusted)",
+      "test_alias_surface ac1 present-census + LANE_ROW_COUNT/want_rows; test_ad437_c05_restructure census arms; test_tier_authoring anchor-merge proof; test_c09_keep_remove_add_ledger family; check_budgets/check_class_rungs readers",
+      "test_config_golden regen (impl rename + seam + alias block)",
+      "tests/litellm-catalog c2: alias->impl->rung resolution so parity STAYS graded (the F1 silent-skip hole must not half-land in F4)",
+      "tests/pipeline-models rework-model-map.sh R2 served-set (union of alias keys + impl groups); M1 backend-read expected green (plan/code are FAST rows, literals unchanged)",
+      "glimmer c06 by-design flips: replicas-0 arm :78 -> q8=1, SPEC-0 arm :104 -> 15, PLACEHOLDER-hole arms :119-124 -> real-64-hex==card oids",
+      "engine-pin era legs: test_renovate_ledger arms (2.12.0 fleet pin owner-ordered; renovate 2.x PR no-op/expected-red report class), test_d10/test_peers_stability fleet-tag pins if any, test_contract workflow-path era arms unchanged (report)"
+    ]
+  },
+  "round3_convergence_C16": {
+    "session": "agent-test (AD-437 ROUND 3 C16 convergence)",
+    "written_at": "2026-12-22",
+    "re_pins": [
+      "airouter_testlib: route_sep/route_alias_entries era-tolerant (alias->impl resolution), lane_top_rungs walks the resolved door, ROUTE_LEGS_CF205_C13 Smart leg re-anchored to the live flash-tp2 backend (RQ3, DECISIONS :53)",
+      "golden re-captured (impl rename + alias block; diff vs pre-C14 = the F4 surface)",
+      "test_alias_surface: d42a route-class, ac1 plant era-resolved, ac5/ac7/c02/c03/c04/c07/c08/c13/cf259-d1 arms era-tolerant (route_suffix_of door), c08 alias-keys law = trio-beside-77-grammar-keys, ledger arm re-anchored via the lib door (item C: NOT retired \u2014 graded through route_alias_entries, chain-source check name-class-proof)",
+      "test_fallback_chain: both checkers read the impl class (route names entry-free over both classes)",
+      "test_ad437_c05_restructure: census + vision-row arms name-class-proof",
+      "test_ad401_rows: placeholder-lane helper era re-pin (3->1, swift-flash alone)",
+      "test_ad437_c09_rung_revert: census legs accept the impl class",
+      "radiance testlib: IMAGE_TAG 2.12.0 + AMD64 manifest 49291661..460e8 + INDEX_DIGEST None (single-platform [R10]) + D58 pair into the ban set",
+      "test_renovate_ledger: both-digests arm re-cut for the single-platform era (fabricated full-64-hex index at this tag = RED; label law accepts the stated single-platform fact)",
+      "test_ad437_c06_glimmer: five by-design flips landed (q8 ramp/1, MTP 15, oids verbatim) + AC1 allow-list gains the cf269 file",
+      "test_ad437_c08_fetch_quoting: PLACEHOLDER_LANES = swift-flash alone (glimmer filled by C15); glimmer lanes stay in the graded render set",
+      "test_cf269_prefix_cache_tier: TIER_INVENTORY gains glimmer pair 4096 (R2 [R11][R12])",
+      "tests/litellm-catalog: c2 resolves route->alias->impl->rung (item B \u2014 the silent skip is now a GRADED red-on-disagreement), falsifier victims era-proofed (coord + any-1048576 twin)",
+      "tests/pipeline-models/surface.sh: M1 backend-read + chart_route_suffixes era-anchored; rework-model-map.sh R2 served-set resolves through the alias front",
+      "tests/cf178-model-routes: R2 route:code read alias-resolved; R8 tri-state logic fixed (the C13 patch's inverted elif branch)",
+      "gate.sh t14 + rulesync-surface.sh c8: services/monitoring/prod/values.yaml admitted (G6 tag-coupling; three-walker coherence with c7's cf-179 C06 admission, D40)"
+    ],
+    "final_classification": {
+      "charts/litellm": "4F/106P = declared baseline (ad401 x3 + ac1_lane) \u2014 ZERO round-3 residue",
+      "charts/radiance": "7F/287P/14sk = era baseline at HEAD: contract x2 + resting_lanes x4 (.github/workflows/radiance-render-tests.yaml retirement path) + scrape t4 (amd-metrics-exporter ServiceMonitor, foreign artifact). RECONCILED (review-full minor-1): this record read 9F and the freeze commit message 8F \u2014 the true count moved as the era work landed: the two test_renovate_ledger pins and test_scrape_annotations t5 cleared with the 2.12.0 single-platform ledger re-anchor (legitimate C16 D-list work), and c07_merge_law cleared on the charts/base dep state (F1 dependency build, not a repo change). 7F is the frozen baseline.",
+      "charts/llama-swap": "2F/406P cf141 pair (report)",
+      "tests/pipeline-models/surface.sh": "M1..M15 PASS on the live tree (M6 included \u2014 run before the generate side-effect cleanup; twin restored to committed state after \u2014 see deviations); generate --check verified in a detached copy",
+      "tests/pipeline-models/rework-model-map.sh": "R1..R7 PASS",
+      "tests/litellm-catalog": "10 ok PASS (c2 graded, both falsifiers fire)",
+      "tests/cf179-router-doctrine": "5 ok PASS",
+      "tests/cf194/c06-model-kickoff": "14 checks PASS",
+      "tests/kickoff-branch": "m4 pre-existing at commit (report)",
+      "tests/cf140-drift / legacy-agent-routes / cf178-hop / noop-marker": "PASS",
+      "tests/cf178-model-routes": "13 ok PASS (R8 reads live: shape-complete)",
+      "tests/services/radiance-relocation.sh": "8 ok PASS (charts/base deps vendored via dependency build \u2014 gitignored, F1)",
+      "tests/services/ai-router-trio.sh": "c1 PRE-DRIFT red = run-1 declared baseline (fingerprint predates merged pair adds) \u2014 report class",
+      "owner-gated": "card-reconcile PASS; provider-loops t14/t6 scope-belt reds (release-lane Chart.yaml bumps vs its stale allowlist) \u2014 report-never-edit",
+      "foreign-edit": ".rulesync/subagents/agent-board.md left untouched; c26 (rulesync-surface) live-tree red = that edit; twin restored after an M6 internal generate fold"
+    }
+  },
+  "round3_repair": {
+    "session": "agent-test (AD-437 ROUND 3 repair, review-full findings)",
+    "written_at": "2026-12-22",
+    "items": {
+      "major-1": "tests/cf194/c06-model-kickoff.sh m2 served-set reader re-pinned through the alias front (route->model_group_alias->impl group, pre-F4 direct fallback \u2014 the same re-pin as rework-model-map R2; empty-resolution now a named harness fault, never gpu-ai/None). Full battery re-run CHUNK_BASE=merge-base: m1 m2 m3 n1 m4 m5 m6 ALL PASS (7 arms + 7 documented suite-run skips). The sibling scripts stand as the review booked: c01 c02 c03 c07 pass; c04-boards-size/c05-agent-body/c08-create-defaults/c09-boards-prose/c10-liveness red IDENTICALLY at base and HEAD (boards-SKILL 204270B over the 200000 discipline line \u2014 the frozen boards surface, foreign era, report class).",
+      "minor-1": "radiance count records reconciled to the true 7F/287P/14sk (see final_classification)."
+    }
+  },
+  "round4_RQ8_repin": {
+    "session": "agent-test (AD-437 RQ8 simplify re-pin)",
+    "written_at": "2026-12-22",
+    "ruling": "RQ8 (DECISIONS :59): alias layer dropped \u2014 plain route:x groups; alias map == 4 trio keys; bytes/retarget/seam stand (d8ceb7e50)",
+    "re_pins": [
+      "golden/config.yaml re-captured to the plain-group render (77 rename lines + the 77 alias keys leave; clears test_config_golden + the ad388/ad403 survivor arms)",
+      "test_ad437_c14_alias_f4.py: the three F4-shape legs re-cut to RQ8 (plain-group census 77/zero-impl, trio-only alias map with the dangling law kept, rendered belt 77/4/77x1048576/fb3); the five era-tolerant legs (per-row SNAPSHOT, uniqueness, backend split, fallback+lane, seam) graded unchanged",
+      "test_alias_surface::test_c08_lane_rename_snapshot: alias-keys law back to trio-ONLY (the C16 '4+77' era sentence retired; a grammar key back on the map reddens as the \u00a72b double-carry class)",
+      "tests/litellm-catalog c2: the route->alias->impl walk retires to DIRECT-GROUP resolve per RQ8 \u2014 the alias target stays the second branch (era-tolerant door order flipped); the C16 law stands that an unresolvable pick is a GRADED red, and both falsifiers fire (launch B item's simplification note)"
+    ],
+    "supersedes": "round3_convergence_C16.final_classification's c2 'alias->impl->rung' leg description \u2014 superseded by the direct resolve per RQ8 (simplification, same grading power: plain names, 3-entry map, falsifiers live)",
+    "recheck_readers": {
+      "cf194 c06 m2": "PASS unmodified on the plain shape (its alias-union reader's direct-group branch carries the census; full battery 7 arms green)",
+      "rework-model-map R2": "PASS unmodified",
+      "pipeline-models M1 backend-read": "PASS unmodified (M1..M15 green on the live tree)"
+    },
+    "final_classification": {
+      "charts/litellm": "4F/106P = declared baseline (ad401 x3 + ac1_lane) \u2014 RQ8 residue zero",
+      "charts/radiance": "7F/287P/14sk = frozen era baseline (unchanged by RQ8)",
+      "charts/llama-swap": "2F/406P cf141 pair (unchanged)",
+      "tests/litellm-catalog": "10 ok PASS (c2 main + both falsifiers graded)",
+      "tests/pipeline-models surface.sh": "M1..M15 PASS (M6 live-tree = the foreign agent-board edit class only)",
+      "rework-model-map": "R1..R7 PASS",
+      "cf179 / cf178-model-routes / radiance-relocation / cf194-c06": "PASS",
+      "aislop ci --changes": "0/0"
+    }
+  }
+}

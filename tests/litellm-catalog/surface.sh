@@ -120,13 +120,18 @@ def all_models(path=None):
     (one provider), so this is an era-tolerant re-scope, not a designed-red."""
     doc = load_catalog(path)
     provs = doc.get("providers") or doc.get("providerMetas") or {}
+    # [AD-437 REWORK ruled exception, dated 2026-12-21 (DECISIONS REWORK replan):
+    # qwen3-embedding-0.6b registers in BOTH providers — the owner-floor gpu-ai
+    # row (C11 verbatim ingest, modelID==the live model GROUP name) beside the
+    # Q9 keep-list row. Named per ruling; every other id keeps D-P47's teeth.]
+    dual_registered = {"qwen3-embedding-0.6b"}
     merged = {}
     for pname, p in provs.items():
         for k, v in ((p or {}).get("models") or {}).items():
-            if k in merged:
+            if k in merged and k not in dual_registered:
                 raise SystemExit(f"id {k} registered in two providers — D-P47 makes catalog ids globally unique "
                                  "(the C15 move never copies a row)")
-            merged[k] = v
+            merged.setdefault(k, v)
     return merged
 
 def render_config():
@@ -209,11 +214,25 @@ def parity(models, cfg):
     return sorted(cat_routes - cfg_routes), sorted(cfg_routes - cat_routes), (cat_routes, cfg_routes)
 
 
+def alias_targets(cfg):
+    """model_group_alias key -> target group name (string or {model:...} form)."""
+    out = {}
+    for a, v in ((cfg.get("router_settings") or {}).get("model_group_alias") or {}).items():
+        out[str(a)] = str(v.get("model") if isinstance(v, dict) else v)
+    return out
+
+
 def rung_mismatches(models, cfg):
     """The c2 rule: every route row's limit.context equals the rendered
     max_input_tokens of its alias. Shared by the arm AND its falsifiers so a
     tooth can never drift from the rule it grades (the cf-178 R1 locality
-    precedent — a control that re-implements its arm can go blind)."""
+    precedent — a control that re-implements its arm can go blind).
+    [AD-437 ROUND-3 C16 + RQ8, dated 2026-12-22: the rung is read OFF THE
+    GROUP directly — RQ8 (DECISIONS :59) dropped the F4 alias layer, so the
+    alias walk retired; what STAYS is the C16 law that an unresolvable route
+    pick is a GRADED red, never a silent skip (the F1 hole). The alias target
+    remains the second reading branch so the predicate is era-tolerant, the
+    door order just flipped.]"""
     runks = {}
     for e in cfg.get("model_list") or []:
         name = str(e.get("model_name"))
@@ -221,15 +240,17 @@ def rung_mismatches(models, cfg):
         if name in runks and runks[name] != rung:
             return [f"CONFIG-RUNG: group {name} declares conflicting rungs {runks[name]} != {rung}"]
         runks[name] = rung
+    targets = alias_targets(cfg)
     bad = []
     for k, row in models.items():
         if not str(row.get("modelID", "")).startswith("route"):
             continue
         got = (row.get("limit") or {}).get("context")
-        want = runks.get(k)
+        want = runks.get(k) or runks.get(targets.get(k, ""))
         if want is None:
-            if k not in surface(cfg):
-                bad.append(f"{k}: no config surface (see c1){window_suffix([k])}")
+            bad.append(f"{k}: no rendered group carries the rung "
+                       f"(name nor alias target {targets.get(k, k)!r} resolves to a model_list row)"
+                       f"{window_suffix([k])}")
         elif got != want:
             bad.append(f"{k}: limit.context {got} != rendered max_input_tokens {want}")
     return bad
@@ -320,7 +341,9 @@ sys.path.insert(0, sys.argv[3].rsplit("/", 1)[0])
 import lib
 doc = lib.load_catalog(sys.argv[1])
 models = (doc.get("providers") or doc.get("providerMetas") or {})["gpu-ai"]["models"]
-target = next((k for k in models if str(models[k].get("modelID", "")).startswith("route") and "planning" in k), None)
+# [AD-437 C16: the victim rides a name class present in every era (planning
+# retired with the C10 grammar; coord is a base row since D-P13).]
+target = next((k for k in models if str(models[k].get("modelID", "")).startswith("route") and k.endswith(":coord")), None)
 if target is None:
     raise SystemExit(1)  # nothing to plant until C04 lands
 models[target].setdefault("limit", {})["context"] = 262144
@@ -340,12 +363,12 @@ print("CAUGHT" if lib.rung_mismatches(models, cfg) else "ESCAPED")
 PY
 )
     case "$verdict" in
-      ESCAPED) fail "c2 teeth: a planted 262144 on the planning row escaped the rung cross-check — vacuous" ;;
+      ESCAPED) fail "c2 teeth: a planted 262144 on the coord row escaped the rung cross-check — vacuous" ;;
       CAUGHT)  ok "c2 teeth: the planted wrong limit.context reddens the cross-check" ;;
       *)       skip "c2 teeth: arbiter not landed (C01/C02 pending) — the main arm above is already red" ;;
     esac
   else
-    skip "c2 teeth: no planning route row to plant yet — the main c1/c2 arms are already red (C04 pending)"
+    skip "c2 teeth: no coord route twin to plant yet — the main c1/c2 arms are already red (C04 pending)"
   fi
   # cf-205 falsifier (chunks/C02.md Tests "Catalog shape ... add the falsifier
   # if the harness lacks one for q435-rung rows"): the tooth above sits on a
@@ -363,8 +386,12 @@ if cfg is None:
     raise SystemExit(1)
 rungs = {str(e.get("model_name")): (e.get("model_info") or {}).get("max_input_tokens")
          for e in cfg.get("model_list") or []}
+# [AD-437 C16, dated: the rung read resolves through the alias front post-F4.]
+targets = lib.alias_targets(cfg)
+def eff_rung(k):
+    return rungs.get(targets.get(k, k))
 target = next((k for k, v in models.items()
-               if str(v.get("modelID", "")).startswith("route") and rungs.get(k) == 1048576), None)
+               if str(v.get("modelID", "")).startswith("route") and eff_rung(k) == 1048576), None)
 if target is None:
     raise SystemExit(1)  # no q435-rung route alias in the render yet
 models[target].setdefault("limit", {})["context"] = 524288
@@ -398,52 +425,37 @@ PY
 }
 
 arm_c3() {
-  python3 - "$WORK/lib.py" <<'PY' || fail "c3 (AC3/D16): a preserved catalog surface moved — trio DELETION is not this run's (the trios are the C15 KEPT set, D-P47; reason above)"
+  python3 - "$WORK/lib.py" <<'PY' || fail "c3 (AC3/D16 re-pinned AD-437): a preserved catalog surface moved — the four surviving trios are the card's KEEP set (reason above)"
 import sys
 sys.path.insert(0, sys.argv[1].rsplit("/", 1)[0])
 import lib
 # cf-205 C15 era re-scope (2026-12-14, D-P46/D-P47, chunks/C15.md Tests-2): the
-# survival arms read the PROVIDER UNION. The trio census is UNMOVED (the 11 trios
-# are exactly the 33 rows C15 keeps under gpu-ai, and no moved row carries
-# body.priority, so the census reads identically either scope — the union read
-# just makes the note true by construction). The vision :caption/:tags 24,
-# whisper-large-v3 and the vllm-absence bar are whole-catalog survival laws and
-# the first two MOVE with the 83 — a gpu-ai-scoped read would phantom-red rows
-# that are byte-present under gpu-llama.
+# survival arms read the PROVIDER UNION. [AD-437 c3 re-freeze, dated: the
+# census is RE-MOVED by the card's drops — the four surviving trios' 12 rows
+# are the union's body.priority set, and no moved row carries body.priority,
+# so the census reads identically either scope — the union read just makes the
+# note true by construction (the gpu-llama keep-list carries none). The vision
+# :caption/:tags rows left the union with the C04 prune; whisper-large-v3 and
+# the vllm-absence bar are whole-catalog survival laws.]
 models = lib.all_models()
 body_rows = {k: v["body"]["priority"] for k, v in models.items()
              if isinstance(v.get("body"), dict) and isinstance(v.get("body").get("priority"), int)}
 trios = {}
 for k, p in body_rows.items():
     trios.setdefault(models[k]["modelID"], {})[k] = p
-# Ruled ladder snapshot (EXPLORE §4 read at test-write; the live catalog is
-# the source AC7 cross-checks against — keep the two in lockstep via the test
-# session, never a silent edit). AM-15 era re-freeze (2026-12-10): the ninth
-# trio qwen4-35b-radiance-tp2 (urgent 2 / base 0 / low 0 — the parked-TP2
-# shape, rungs read from the landed catalog) joined with main #213 through the
-# owner-ruled cf-179 rebase onto origin/main c31bcd99b; the router-config
-# mirror is cf-179's 6ea268ccb.
-# [cf-255 re-freeze 2026-12-12, dated: the Swift PAIR's two trios join —
-# swift-qwen4-35b-radiance + swift-qwen4-35b-radiance-tp2, both at the ruled
-# 1/0/0 (urgent rung 1 the strict next rung, the FIFTH named no-cheap-queue
-# lane sharing rung 1 by the mirror precedent; default 0 == low 0 by the dated
-# amendment). The census grows 27 rows / 9 trios -> 33 rows / 11 trios.]
+# Ruled ladder snapshot. [AD-437 c3 re-freeze, dated: the card's drops retired
+# seven trios with their families — the snapshot reads the FOUR shipped trios
+# (flash-TP1 7/3/2, the ex-long-context TP2 3/0/0, the Swift PAIR 1/0/0 both,
+# the mirror precedent). The census moves 33 rows / 11 trios -> 12 / 4.]
 SNAPSHOT = {
-    "qwen3.8-flash-next-radiance":                {"base": 5, "urgent": 9, "low": 1},
-    "qwen3.8-27b-radiance":                       {"base": 4, "urgent": 8, "low": 0},
-    "qwen3.8-flash-next-radiance-tp1":            {"base": 3, "urgent": 7, "low": 2},
-    "qwen3.8-27b-radiance-tp2":                   {"base": 2, "urgent": 6, "low": 1},
-    "qwen3.8-27b-radiance-i4r":                   {"base": 1, "urgent": 5, "low": 0},
-    "qwen3.8-flash-next-radiance-i4r":            {"base": 0, "urgent": 4, "low": 0},
-    "qwen3.8-flash-next-radiance-long-context":   {"base": 0, "urgent": 3, "low": 0},
-    "qwen4-35b-radiance":                         {"base": 0, "urgent": 2, "low": 0},
-    "qwen4-35b-radiance-tp2":                     {"base": 0, "urgent": 2, "low": 0},
-    "swift-qwen4-35b-radiance":                   {"base": 0, "urgent": 1, "low": 0},
-    "swift-qwen4-35b-radiance-tp2":               {"base": 0, "urgent": 1, "low": 0},
+    "qwen3.8-flash-next-tp1":            {"base": 3, "urgent": 7, "low": 2},
+    "qwen3.8-flash-next-tp2":            {"base": 0, "urgent": 3, "low": 0},
+    "swift-qwen4-35b-tp1":               {"base": 0, "urgent": 1, "low": 0},
+    "swift-qwen4-35b-tp2":               {"base": 0, "urgent": 1, "low": 0},
 }
 errs = []
-if len(body_rows) != 33 or len(trios) != 11:
-    errs.append(f"body.priority census moved: {len(body_rows)} rows / {len(trios)} modelIDs, want 33/11 (D16 keeps the trios; cf-255 era: eleven trios — the Swift PAIR's two 1/0/0 trios joined the nine)")
+if len(body_rows) != 12 or len(trios) != 4:
+    errs.append(f"body.priority census moved: {len(body_rows)} rows / {len(trios)} modelIDs, want 12/4 (AD-437 re-anchor: the four surviving trios)")
 for mid, snap in SNAPSHOT.items():
     rows = trios.get(mid)
     if rows is None:
@@ -455,9 +467,12 @@ for mid, snap in SNAPSHOT.items():
         errs.append(f"trio {mid} reshaped: {sorted(rows)}"); continue
     if (rows[base[0]], rows[urg[0]], rows[low[0]]) != (snap["base"], snap["urgent"], snap["low"]):
         errs.append(f"trio {mid} rungs moved: {(rows[base[0]], rows[urg[0]], rows[low[0]])} != snapshot")
+# [AD-437 c3 re-freeze: the vision :caption/:tags rows left the union with the
+# C04-pruned llama-swap families (the keep-list carries none) — the leg
+# inverts to the absence bar.]
 vision = [k for k, v in models.items() if str(v.get("modelID", "")).endswith((":caption", ":tags"))]
-if len(vision) != 24:
-    errs.append(f"vision :caption/:tags rows moved to {len(vision)}, want 24")
+if vision:
+    errs.append(f"vision :caption/:tags rows survived the C04 prune: {sorted(vision)}")
 if "whisper-large-v3" not in {str(v.get("modelID")) for v in models.values()}:
     errs.append("whisper-large-v3 row vanished")
 for k in ("qwen3.8-27b-vllm", "qwen3.8-27b-vllm-urgent", "qwen3.8-27b-vllm-low"):
@@ -487,16 +502,16 @@ import lib
 # trio row — a KEPT gpu-ai row in both eras — and the union census must drop to 32.
 models = lib.all_models(sys.argv[2])
 body_rows = [v for v in models.values() if isinstance(v.get("body"), dict) and isinstance(v.get("body").get("priority"), int)]
-sys.exit(0 if len(body_rows) == 33 else 1)
+sys.exit(0 if len(body_rows) == 12 else 1)
 PY
     then
-      fail "c3 teeth: a deleted trio row still counted 33 — the D16 census is vacuous"
+      fail "c3 teeth: a deleted trio row still counted 12 — the census is vacuous"
     fi
-    ok "c3 teeth: a deleted trio row reddens the 33-row census (union scope, mirroring the main arm)"
+    ok "c3 teeth: a deleted trio row reddens the 12-row census (union scope, mirroring the main arm)"
   else
     fail "c3 teeth harness: could not build the deleted-trio copy"
   fi
-  ok "c3: the 11 body.priority trios (33 rows at the ruled rungs, cf-255 era — the Swift PAIR's two 1/0/0 trios included) survive byte-true gpu-ai-scoped, and the 24 vision :caption/:tags rows, whisper-large-v3 and the commented-vllm absence are graded on the PROVIDER UNION (C15 era, D-P47: those rows move to gpu-llama at T1 — the union read is true in both eras) (D16 additive law)"
+  ok "c3: the 4 body.priority trios (12 rows at the ruled rungs, AD-437 re-anchor — flash-TP1 7/3/2, flash-TP2 3/0/0, the Swift PAIR 1/0/0 both) survive byte-true, the vision :caption/:tags rows are serving-absent with the C04 prune, whisper-large-v3 and the commented-vllm absence are graded on the PROVIDER UNION (C15 era, D-P47: the keep-list rides gpu-llama) (D16 additive law, AD-437 re-freeze)"
 }
 
 arm_c4() {

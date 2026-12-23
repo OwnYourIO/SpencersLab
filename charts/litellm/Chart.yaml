@@ -1,9 +1,10 @@
 apiVersion: v2
 name: litellm
-version: 2026.12.21
+version: 2026.12.32
 appVersion: "1.114.0"
 dependencies:
-# The repo app-template idiom (charts/vllm/Chart.yaml note): the single dep
+# The repo app-template idiom (the verbatim law every app-template
+# chart's Chart.yaml shares): the single dep
 # bundles the common chart internally, so the workload renders from this
 # chart's app-template: values with no parent-side loader and no second dep.
 # Chart version is the brand-new-chart stamp (AGENTS.md); the build lane owns

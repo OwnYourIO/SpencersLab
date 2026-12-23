@@ -1,0 +1,183 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-21T19:27:22-07:00, from get_card_details via agent-board-coord (AD-438 run)
+# writer: agent-board-coord   role: claimed card of this run
+id: oZz4bsD6BxcfESdmg
+card_number: 438
+title: "Rallly guests 'cookies blocked': bypass /api/better-auth/get-session + guest asset paths on the polls hub route (drop dead tRPC bypass)"
+description: |
+  **Symptom (owner report):** external poll participants get a "cookies blocked" / endless sign-in bounce.
+
+  **Live evidence:** hub (proxy-local) traefik access logs, 21-22 Dec 2026: external IP 38.80.150.214 — invite page + static chunks load 200 (already bypassed), then `GET /api/better-auth/get-session` -> 307 -> Keycloak login form (200), re-firing every 3-7 s. Zero successful external logins in 32 h of sidecar/Keycloak event logs: these users never authenticate and never should have to (guest vote flow).
+
+  **Root cause:** the hub `polls` route chain (crowdsec -> redirect-on-status 403->307 SSO -> user-allowlist@file) is missing guest paths. Rallly v4.18.0 (verified at source commit 20338b57, research round 2026-12-21) bootstraps the guest session via `/api/better-auth/get-session` on every participant write + keep-alive; a non-JSON response collapses to i18n key `guestSessionUnavailableError` = "We couldn't start a session for you. Check that cookies are enabled and try again." — the reported symptom.
+
+  **Change — `services/proxy-local/prod/values.yaml` -> `proxy.subdomains.polls.ssoAllowedPaths`:**
+  - ADD `/api/better-auth/get-session` (the loop breaker)
+  - ADD `/api/asset-load` (Rallly's unauthenticated per-tab asset fetch — guests must reach it)
+  - ADD `/api/storage/` unless NEXT_PUBLIC_CDN_BASE_URL is set (avatar/image proxy)
+  - CONSIDER `/api/og-image-poll` (chat-link previews) and `/api/event/` (public ICS) — owner call
+  - DELETE `/api/trpc/polls.participants.add` — DEAD on v4.18.0 (router no longer exists; the vote flow moved to Next.js server actions POSTing to the already-bypassed /invite/ page)
+  - KEEP `/api/better-auth/sign-in/anonymous`, `/invite/`, static chunks/media, icons
+  - DO NOT widen to the `/api/better-auth/` prefix: live admin() plugin + sign-in/email + email-OTP ride there.
+
+  **Riders:** check the home-cluster `polls-sso-ingress` mirror and any proxy-remote edge twin carry the same set; set Rallly TRUSTED_PROXIES so app-level IP rate limits see real guest IPs.
+
+  **Acceptance:** open an invite link from an external network (phone on cellular) — vote end-to-end, zero 307s on /api/better-auth/* in the hub access log; existing LAN flows unchanged.
+
+  **Owner decisions embedded:** create-side HITL intent Planning + Deployment stops (dated 2026-12-21); no checklist ticks (creation law). Services: proxy-local (+home rider). Type intent: bug. Research: STORM round 2026-12-21 (Rallly v4.18.0 / better-auth v1.7.9 source-verified). Sibling: CODE_TO_TOKEN/allowlist-hardening card.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -41
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "Sessions": null
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Parallel sessions": null
+  "Provider": null
+  "Coord": null
+  "Variant": null
+sessions_stack: []
+current_session: null
+checklists:
+  - id: vDhcJh5j3rCESgsAN
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: JjdPDmN8KMLS2n5ww
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: 65hHqnvCsEguwA7CK
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: CFB46JARegi7zs6jY
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: aQJFrcHLRphpjkaBJ
+    title: "Human in the Loop"
+    items:
+      - title: "Planning"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+dependencies: []
+comments:
+  items:
+    - id: qbayo4QzQ4mwyjneY
+      comment: |
+        CLAIMED AD-438 — run started (board-coord, -pr lane).
+        Session: https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d6475a668ffe9PsOfPuRdWBSmA
+        Slug: ad-438-bug-rallly-guest-session-bypass — folder .agents/plans/2026/2026-12-ad-438-bug-rallly-guest-session-bypass/, worktree+branch ad-438-bug-rallly-guest-session-bypass
+        Models: openrouter/qwen/qwen3.8-flash for EVERY role (coord session + explore/plan/test/dev/review/deploy launches) — owner directive 2026-12-21, this launch.
+        Kickoff answers consumed: card checklists + dropdowns all blank → standard default loop (Kickoff, Exploration, Agent-Decides-Research, Planning, Test Writing, Chunk Development, Chunk Review, Final Review, Deployment). Human-in-the-loop stops per owner intent for this run: Planning + Deployment (card boxes deliberately NOT mutated). Interactive unset → Async. Provider: unlabeled → Local default, overridden by the explicit openrouter model directive above (a specific ask/answer routes otherwise). Parallel Sessions unset → ceiling 4 (read-only fan-out default); writer overlap stays 1.
+        Dependency gate: card carries no related-to lines → pass. Sibling AD-439 discarded to Cancelled by owner 2026-12-21 — scope here is the guest ssoAllowedPaths fix alone (per card + launch).
+        Research: STORM round of 2026-12-21 is research-verified and lands in the ticket folder as RESEARCH.md at kickoff (/tmp/opencode/rallly-sso-research/) — key facts folded into the card description; no further research round planned unless the plan names a gap.
+      author_id: "kmgkchZY7s6sC7AbP"
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 1
+  overflow: 0
+  timestamps: unavailable
+attachments: []

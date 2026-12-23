@@ -137,12 +137,34 @@ AD401_BARE_WIRE = f"hosted_vllm/{AD401_BARE_MODEL_NAME}"
 # The two breakout lanes' engines: outside the catalog trio table by design
 # (AD-401 registers no provider rows), so every snapshot/rung gate that reads
 # the trio table names these explicitly instead of widening a class.
-AD401_LANE_ENGINES = frozenset({"nemochonk-nano-radiance-tp2", "swift-flash-radiance-tp2"})
+AD401_LANE_ENGINES = frozenset({"nemochonk-nano-radiance-tp2", "swift-flash-tp2"})
 
 
 def is_ad401_bare_row(entry: dict) -> bool:
     return (str(entry.get("model_name")) == AD401_BARE_MODEL_NAME
             and str((entry.get("litellm_params") or {}).get("model", "")) == AD401_BARE_WIRE)
+
+
+# [AD-437 C05, dated: the two new non-lane rows join the D42a census by IDENTITY
+# (the chunk's row ids — vision rides the Fast backend, the Experiment row the
+# glimmer leg), the same carve-out pattern as the embedding/whisper rows; never
+# a class loosening.]
+# [AD-441 C01, dated 2026-12-22: the tier surface renames Fast/Smart to
+# Small/Medium and adds Large/Experiment (DECISIONS D15/D22/D23); the bare
+# muse-glimmer-30b-i8 row becomes the order: 1 member of the Experiment
+# group, so the Experiment identity keys on the group name now.]
+TIER_MODEL_NAMES = ("Small", "Medium", "Large", "Experiment")
+
+C05_VISION_MODEL_NAME = "vision"
+C05_EXPERIMENT_MODEL_NAME = "Experiment"
+
+
+def is_c05_vision_row(entry: dict) -> bool:
+    return str(entry.get("model_name")) == C05_VISION_MODEL_NAME
+
+
+def is_c05_experiment_row(entry: dict) -> bool:
+    return str(entry.get("model_name")) == C05_EXPERIMENT_MODEL_NAME
 
 # --- cf-205: the lane rename SNAPSHOT (owner rulings D-P34/D-P35; cf-255; D-P38..D-P41) --
 # FOUR ERAS live in this table's shape and the checker must read all of them:
@@ -165,40 +187,42 @@ def is_ad401_bare_row(entry: dict) -> bool:
 # addressing them. The chain's hop/terminal literals are DERIVED from this table, never
 # recalled (the C07-era derivation law).
 LANE_RENAME: dict[str, tuple[str, str, str]] = {
-    # C12-close name        -> (C13 three-slot name, engine wire id, api_base host)
-    "lane:flash":      ("lane:flash-tp2-262k",   "qwen3.8-flash-next-radiance",              "gpu-radiance"),
-    "lane:flash|tp1":  ("lane:flash-tp1-524k",   "qwen3.8-flash-next-radiance-tp1",          "gpu-radiance-flash-tp1"),
-    "lane:flash|i4r":  ("lane:flash-i4r-tp2-262k", "qwen3.8-flash-next-radiance-i4r",        "gpu-radiance-i4r"),
-    "lane:27b":        ("lane:27b-tp1-262k",     "qwen3.8-27b-radiance",                     "gpu-radiance-q27"),
-    "lane:27b|tp2":    ("lane:27b-tp2-262k",     "qwen3.8-27b-radiance-tp2",                 "gpu-radiance-q27-tp2"),
-    "lane:27b|i4r":    ("lane:27b-i4r-tp2-262k", "qwen3.8-27b-radiance-i4r",                 "gpu-radiance-q27-i4r"),
-    "lane:524k":       ("lane:flash-tp2-524k",   "qwen3.8-flash-next-radiance-long-context", "gpu-radiance-long-context"),
-    "lane:1m":         ("lane:35b-tp1-1m",       "qwen4-35b-radiance",                       "gpu-radiance-q435"),
-    "lane:tp2-262k":   ("lane:35b-tp2-1m",       "qwen4-35b-radiance-tp2",                   "gpu-radiance-q435-tp2"),
-    # cf-255 era: the Swift pair's dash names join as KEYS, their identity retired by the three-slot law:
-    "lane-swift":      ("lane:swift-tp1-1m",     "swift-qwen4-35b-radiance",                 "gpu-radiance-swift"),
-    "lane-swift-tp2":  ("lane:swift-tp2-1m",     "swift-qwen4-35b-radiance-tp2",             "gpu-radiance-swift-tp2"),
-    # AD-401 (2026-12-21): the two breakout lanes join the SNAPSHOT as their own
-    # dated wave — keys are their own-era three-slot names (never stale on
-    # arrival), values the ruled backends. Their engines are NOT in the catalog
-    # trio table (the breakouts register no provider rows — AD-401 ships no
-    # catalog surfaces), so the SNAPSHOT's engine column is trio_ids | 
-    # AD401_LANE_ENGINES by ruling, and their rung source is the LANE_RUNG_RULINGS
-    # overlay alone (the lanes' own declared rungs). C05 (owner directive, dated
-    # 2026-12-21): flash-swift -> swift-flash rename; BOTH lanes move to the
-    # 524288 rung (524k slot names, YaRN x2 over the 262144 trained ceiling).
-    "lane:nemo-tp2-524k":        ("lane:nemo-tp2-524k",        "nemochonk-nano-radiance-tp2", "gpu-radiance-nemochonk-tp2"),
-    "lane:swift-flash-tp2-524k": ("lane:swift-flash-tp2-524k", "swift-flash-radiance-tp2",    "gpu-radiance-swift-flash-tp2"),
+    # [AD-437 C07 convergence, dated 2026-12-21 (coord ruling): the SNAPSHOT is
+    # reshaped to the SHIPPED 7-lane reality — own-era keys (the AD-401/C05
+    # arrival pattern: a key is never stale on arrival), engine + host columns
+    # read from the shipped render. The thirteen C12-era keys move to the
+    # HISTORY tuple as literals (the ban list keeps every spelling); the engine
+    # column now equals the catalog's 4 surviving trios | NO_CATALOG_TRIO_ENGINES.]
+    "lane:flash-tp1-524k":       ("lane:flash-tp1-524k",       "qwen3.8-flash-next-tp1", "gpu-radiance-flash-tp1"),
+    "lane:flash-tp2-524k":       ("lane:flash-tp2-524k",       "qwen3.8-flash-next-tp2", "gpu-radiance-flash-tp2"),
+    "lane:swift-tp1-1m":         ("lane:swift-tp1-1m",         "swift-qwen4-35b-tp1",    "gpu-radiance-swift-tp1"),
+    "lane:swift-tp2-1m":         ("lane:swift-tp2-1m",         "swift-qwen4-35b-tp2",    "gpu-radiance-swift-tp2"),
+    "lane:swift-flash-tp2-524k": ("lane:swift-flash-tp2-524k", "swift-flash-tp2",        "gpu-radiance-swift-flash-tp2"),
+    "lane:glimmer-q4-tp2-1m":    ("lane:glimmer-q4-tp2-1m",    "muse-glimmer-30b-i4r",            "gpu-radiance-glimmer-q4-tp2"),
+    "lane:glimmer-q8-tp2-1m":    ("lane:glimmer-q8-tp2-1m",    "muse-glimmer-30b-i8",             "gpu-radiance-glimmer-q8-tp2"),
 }
 LANE_NAMES = {old: new for old, (new, _engine, _host) in LANE_RENAME.items()}
-# Every spelling the lane surface has ever carried, oldest era first. The rename and
-# chain arms ban all of them, so a half-swept row or a stale-era chain target reddens
-# two eras after its own rename instead of quietly surviving the next re-snap.
+# [AD-437 C07: the shipped lane engines that carry NO catalog trio row by
+# design — the AD-401 breakout (nemochonk dropped at C05; swift-flash survives)
+# plus the two C06 glimmer packs. The c08 engine-column check reads
+# trio_ids | this set.]
+NO_CATALOG_TRIO_ENGINES = frozenset(
+    {"swift-flash-tp2", "muse-glimmer-30b-i4r", "muse-glimmer-30b-i8"})
+# Every RETIRED spelling the lane surface has ever carried, oldest era first. The
+# rename and chain arms ban all of them, so a half-swept row or a stale-era chain
+# target reddens two eras after its own rename instead of quietly surviving the
+# next re-snap. [AD-437 C07: the ban list holds RETIRED spellings ONLY — the
+# reshape's keys ARE the current names, so *LANE_RENAME is deliberately gone;
+# the retired C12-era keys ride here as literals.]
 LANE_NAME_HISTORY: tuple[str, ...] = (
     "lane-flash-next", "lane-flash-next-tp1", "lane-flash-next-i4r",
     "lane-q27", "lane-q27-tp2", "lane-q27-i4r",
     "lane-long-context", "lane-q435", "lane-q435-tp2",
-    *LANE_RENAME,
+    "lane:flash", "lane:flash|tp1", "lane:flash|i4r",
+    "lane:27b", "lane:27b|tp2", "lane:27b|i4r",
+    "lane:524k", "lane:1m", "lane:tp2-262k",
+    "lane-swift", "lane-swift-tp2",
+    "lane:nemo-tp2-524k",
 )
 # The engine column is the era-invariant handle: a lane's wire id never moves across a
 # rename, its name always does, so every arm that needs a lane NAME asks by ENGINE.
@@ -224,10 +248,25 @@ def lane_name(engine: str) -> str:
 # ruling, NOT omission").
 ROUTE_LEGS_CF205_C13: dict[str, tuple[str, str, str, int]] = {
     # leg -> (pack, engine wire id, api_base host, rung)
-    "flash-tp1": ("long-context", "qwen3.8-flash-next-radiance-tp1",
-                  "gpu-radiance-flash-tp1", 524288),
-    "swift-tp2": ("q435", "swift-qwen4-35b-radiance-tp2",
-                  "gpu-radiance-swift-tp2", 1048576),
+    # [AD-437 C05, dated: the Fast/Smart tiers retargeted onto the swift legs.
+    # The leg KEYS are era labels — the C13 pack carriers — and stay; the
+    # BACKENDS beneath them moved (read from the shipped render). Fast leg
+    # (long-context pack, the 41 top-rung rows) now rides the swift-tp1 backend
+    # at the 1048576 rung; Smart leg (q435 pack, the 36 rows) rides the
+    # swift-flash-tp2 backend at 524288. The pack each leg carries is unchanged
+    # (the retarget moves backends, not row-to-pack grammar), so route_lane_v3,
+    # PACK_OF_LEG and the matrices keep their bytes.]
+    # [AD-437 ROUND-3 C16 re-pin, dated 2026-12-22 (DECISIONS :53, RQ3): the
+    # Smart leg's BACKEND retargeted again — off the parked swift-flash lane
+    # onto the LIVE lane:flash-tp2-524k (engine qwen3.8-flash-next-radiance-tp2
+    # @ gpu-radiance-flash-tp2, the lane's own served window 524288 — the rung
+    # column stays the backend lane's SERVE face; the grammar rows themselves
+    # render 1048576 per C09, and the owner-ordered rung/backend seam is stated
+    # in the chart's values comment). Fast leg unchanged.]
+    "flash-tp1": ("long-context", "swift-qwen4-35b-tp1",
+                  "gpu-radiance-swift-tp1", 1048576),
+    "glimmer-q8": ("q435", "muse-glimmer-30b-i8",
+                  "gpu-radiance-glimmer-q8-tp2", 1048576),
 }
 LEG_BY_HOST = {host: leg for leg, (_pack, _engine, host, _rung) in ROUTE_LEGS_CF205_C13.items()}
 LEG_BY_PACK = {pack: leg for leg, (pack, _engine, _host, _rung) in ROUTE_LEGS_CF205_C13.items()}
@@ -587,23 +626,43 @@ def model_list(cfg: dict) -> list[dict]:
 def route_sep(cfg: dict) -> str | None:
     """Separator used by the route alias surface (":" or "-"), DERIVED from
     the rendered config — the OQ-8 probe gate may flip the spelling and these
-    suites must follow the config, not the prose. None = no route surface."""
+    suites must follow the config, not the prose. None = no route surface.
+    [AD-437 ROUND-3 C16, dated: the F4 shape moved route names OFF model_list
+    (groups are the impl class, the names are alias keys), so the sep derives
+    from either side — the era-robust law is one separator across BOTH.]"""
     seps = {m.group(1) for e in model_list(cfg)
-            if (m := re.match(r"^route([:-])[a-z0-9-]+$", str(e.get("model_name", ""))))}
+            if (m := re.match(r"^(?:impl:)?route([:-])[a-z0-9-]+$", str(e.get("model_name", ""))))}
+    seps |= {m.group(1) for key in alias_map(cfg)
+             if (m := re.match(r"^route([:-])[a-z0-9-]+$", str(key)))}
     assert len(seps) <= 1, f"mixed route alias separators {seps} — half a sweep landed"
     return seps.pop() if seps else None
 
 
 def route_alias_entries(cfg: dict) -> dict[str, dict]:
-    """suffix -> model_list entry for every route alias."""
+    """suffix -> model_list entry for every route alias.
+    [AD-437 ROUND-3 C16, dated: two eras read identically through this door —
+    pre-F4 the name itself is the group; post-F4 (DECISIONS :52) the name is an
+    alias KEY and the graded entry is its target group. Resolving the alias is
+    what keeps every consuming arm GRADED, never silently vacuous: an empty
+    return would drop the census to zero rows and turn 16 arms into green
+    lies (the scout §5 / launch B warning).]"""
     sep = route_sep(cfg)
     if not sep:
         return {}
-    out = {}
+    out: dict[str, dict] = {}
+    by_name = {str(e.get("model_name")): e for e in model_list(cfg)}
     for e in model_list(cfg):
         m = re.match(rf"^route{re.escape(sep)}([a-z0-9-]+)$", str(e.get("model_name", "")))
         if m:
             out[m.group(1)] = e
+    for key, val in alias_map(cfg).items():
+        m = re.match(rf"^route{re.escape(sep)}([a-z0-9-]+)$", str(key))
+        if not m:
+            continue
+        target = str(val.get("model") if isinstance(val, dict) else val)
+        e = by_name.get(target)
+        if e is not None:
+            out.setdefault(m.group(1), e)
     return out
 
 
@@ -613,7 +672,9 @@ def lane_entries(cfg: dict) -> dict[str, dict]:
     out = {}
     for e in model_list(cfg):
         p = (e.get("litellm_params") or {})
-        if LANE_HOST_RE.match(str(p.get("api_base", ""))):
+        # The bare-id Experiment row now shares the glimmer-q8 host; it is not
+        # a lane deployment and carries no timeout bytes — lane rows only.
+        if is_lane_name(str(e.get("model_name", ""))) and LANE_HOST_RE.match(str(p.get("api_base", ""))):
             out[str(e.get("model_name"))] = e
     return out
 
@@ -683,6 +744,111 @@ def duplicate_exposed(cfg: dict) -> dict[str, list[str]]:
     return {k: v for k, v in exposed_surface(cfg).items() if len(v) > 1}
 
 
+# [AD-441 C01, dated 2026-12-22 (DECISIONS D19/D27, Q-V3/Q-V1): the exactly-once
+# law narrows to the sanctioned group duplicates only — Medium ×3 and
+# Experiment ×2 as model_name, with distinct model_info.ids and the ruled
+# order sets. duplicate_exposed above stays the raw counter (it still flags
+# the sanctioned pairs); this view is the law the shipped config must pass.]
+SANCTIONED_GROUP_COUNTS = {"Medium": 3, "Experiment": 2}
+SANCTIONED_GROUP_ORDERS = {"Medium": {1, 2, 3}, "Experiment": {1, 2}}
+
+
+def uniqueness_violations(cfg: dict) -> dict[str, list[str]]:
+    """Names that break the AD-441 uniqueness law, with why.
+
+    Every model_name outside the sanctioned groups must appear exactly
+    once; a sanctioned group must appear exactly its ruled number of
+    times, with distinct model_info.ids and the ruled order set inside
+    litellm_params. Any alias key that shadows a model_name — sanctioned
+    group or not — is a violation."""
+    violations: dict[str, list[str]] = {}
+    by_name: dict[str, list[dict]] = {}
+    for entry in model_list(cfg):
+        by_name.setdefault(str(entry.get("model_name")), []).append(entry)
+    for name, rows in by_name.items():
+        if name in SANCTIONED_GROUP_COUNTS:
+            if len(rows) != SANCTIONED_GROUP_COUNTS[name]:
+                violations.setdefault(name, []).append(
+                    f"sanctioned group carries {len(rows)} rows, want {SANCTIONED_GROUP_COUNTS[name]}")
+            ids = [(r.get("model_info") or {}).get("id") for r in rows]
+            if len(set(ids)) != len(ids) or any(not i for i in ids):
+                violations.setdefault(name, []).append(
+                    f"sanctioned group model_info.ids are not distinct/non-empty: {ids}")
+            orders = {(r.get("litellm_params") or {}).get("order") for r in rows}
+            if orders != SANCTIONED_GROUP_ORDERS[name]:
+                violations.setdefault(name, []).append(
+                    f"sanctioned group order set is {sorted(o for o in orders if isinstance(o, int))}, "
+                    f"want {sorted(SANCTIONED_GROUP_ORDERS[name])}")
+        elif len(rows) != 1:
+            violations.setdefault(name, []).append(
+                f"name carried {len(rows)} times, want exactly once")
+    for key in alias_map(cfg):
+        if str(key) in by_name:
+            violations.setdefault(str(key), []).append(
+                "alias key shadows a model_name group")
+    return violations
+
+
+# [AD-441 follow-up, dated 2026-12-22 (owner correction; research pinned
+# LiteLLM v1.114.2 + radiance v2.12.0): the D23 deferral lifts for local
+# members. Every reasoning row declares model_info.reasoning_effort_levels
+# (LiteLLM rounds an undeclared request level to the nearest declared
+# one, `none` first); the two OpenRouter cloud members carry a
+# template-family inference flagged UNPROVEN beside their rows. Keyed by
+# (model_name, model_info.id) — lane/Small/vision rows carry no id. Bare
+# non-reasoning rows (embedding/whisper/spellbreaker) carry no model_info
+# and declare no levels. litellm_params.reasoning_effort stays forbidden
+# on every row: that key is a per-deployment default, and a pick-level
+# default would mislead on failover.]
+REASONING_EFFORT_LEVELS: dict[tuple[str, str | None], tuple[str, ...]] = {
+    ("Small", None): ("none", "low", "high", "xhigh"),
+    ("Medium", "medium-glimmer-q4-tp2"): ("none", "low", "medium", "high", "xhigh"),
+    ("Medium", "medium-swift-flash-tp2"): ("none", "low", "medium", "xhigh"),
+    ("Medium", "medium-flash-tp2"): ("none", "low", "medium", "xhigh"),
+    ("Large", "large-qwen3.8-2.4t-a95b"): ("none", "low", "medium", "xhigh"),
+    ("lane:flash-tp1-524k", None): ("none", "low", "medium", "xhigh"),
+    ("lane:flash-tp2-524k", None): ("none", "low", "medium", "xhigh"),
+    ("lane:swift-tp1-1m", None): ("none", "low", "high", "xhigh"),
+    ("lane:swift-tp2-1m", None): ("none", "low", "high", "xhigh"),
+    ("lane:swift-flash-tp2-524k", None): ("none", "low", "medium", "xhigh"),
+    ("lane:glimmer-q4-tp2-1m", None): ("none", "low", "medium", "high", "xhigh"),
+    ("lane:glimmer-q8-tp2-1m", None): ("none", "low", "medium", "high", "xhigh"),
+    ("vision", None): ("none", "low", "high", "xhigh"),
+    ("Experiment", "experiment-glimmer-q8-tp2"): ("none", "low", "medium", "high", "xhigh"),
+    ("Experiment", "experiment-qwen3.8-27b"): ("none", "low", "medium", "xhigh"),
+}
+
+
+def check_reasoning_effort_levels(cfg: dict) -> list[str]:
+    """Every reasoning row declares exactly its ruled levels and no other
+    row declares any; no row carries a litellm_params.reasoning_effort
+    default. Pure over the parsed config so tests can plant falsifiers."""
+    errs: list[str] = []
+    seen: set[tuple[str, str | None]] = set()
+    for entry in model_list(cfg):
+        name = str(entry.get("model_name"))
+        info = entry.get("model_info")
+        if "reasoning_effort" in (entry.get("litellm_params") or {}):
+            errs.append(f"{name} carries a litellm_params.reasoning_effort default — "
+                        "per-deployment defaults mislead on failover, declare levels instead")
+        if not isinstance(info, dict):
+            continue  # bare non-reasoning rows carry no model_info at all
+        key = (name, info.get("id"))
+        want = REASONING_EFFORT_LEVELS.get(key)
+        if want is None:
+            errs.append(f"{name} (id={info.get('id')!r}) declares reasoning_effort_levels "
+                        f"but is not a reasoning row: {info.get('reasoning_effort_levels')!r}")
+            continue
+        seen.add(key)
+        got = tuple(info.get("reasoning_effort_levels") or ())
+        if got != want:
+            errs.append(f"{name} (id={info.get('id')!r}) reasoning_effort_levels is {got!r}, want {want!r}")
+    missing = set(REASONING_EFFORT_LEVELS) - seen
+    if missing:
+        errs.append(f"reasoning rows missing from the model_list: {sorted(missing, key=str)}")
+    return errs
+
+
 def walk_keys(obj, path="$"):
     """Yield (path, key, value) for every mapping key in a parsed tree."""
     if isinstance(obj, dict):
@@ -720,9 +886,15 @@ def normalize_fallbacks(rs: dict) -> dict[str, list[str]]:
     else:
         return {"__shape__": [f"context_window_fallbacks is {type(raw).__name__}"]}
     for k, v in pairs:
-        if not isinstance(v, list):
-            return {"__shape__": [f"targets for {k} are not a list"]}
-        out[str(k)] = [str(t) for t in v]
+        # [AD-437 C05, dated: the restructured contract's shape is the FLAT
+        # SCALAR MAP {source: terminal} — a scalar target wraps to the
+        # one-element list the checkers iterate; both list forms stay accepted.]
+        if isinstance(v, str):
+            out[str(k)] = [v]
+        elif isinstance(v, list):
+            out[str(k)] = [str(t) for t in v]
+        else:
+            return {"__shape__": [f"targets for {k} are {type(v).__name__}, not a list-or-scalar"]}
     return out
 
 
@@ -827,20 +999,19 @@ def lane_context_rungs() -> dict[str, int]:
 # drift. When a future era moves the trios, these values equal lane_context_rungs()
 # again and this overlay retires.]
 LANE_RUNG_RULINGS: dict[str, int] = {
-    "qwen3.8-flash-next-radiance-tp1": 524288,   # D-P41 yarn:2 524k
-    "qwen4-35b-radiance-tp2": 1048576,           # D-P39 native 1M
-    # AD-401 (2026-12-21): the two breakout lanes sit at their OWN declared
-    # rungs (nemochonk: R1 max-model-len 262144; flash-swift: the model's
-    # trained ceiling 262144, config.json read 2026-12-21). Their engines carry
-    # no catalog trio row (no provider registration), so the overlay IS their
-    # rung source — the checker grades want==got on these, the C12-era stale-
-    # 262144 tooth cannot bite at 262144 (scoped out in the ac3 teeth).
-    # C05 (owner directive, dated 2026-12-21): BOTH lanes move to the 524288
-    # rung (524k window over the trained ceiling, YaRN x2 fleet idiom) — the
-    # overlay follows the render, and the ac3 teeth scope now excludes both
-    # (a stale-524288 plant cannot redden a 524288-rung lane either).
-    "nemochonk-nano-radiance-tp2": 524288,
-    "swift-flash-radiance-tp2": 524288,
+    "qwen3.8-flash-next-tp1": 524288,   # D-P41 yarn:2 524k
+    # [AD-437 C07 convergence, dated: the qwen4-35b-radiance-tp2 (D-P39) and
+    # nemochonk-nano-radiance-tp2 (AD-401) entries retired with their lanes —
+    # neither engine renders any more. The two survivors keep their ruling:
+    # flash-tp1's raw trio stays 262144 by D-P43 while the serve face is 524288;
+    # swift-flash carries no catalog trio row at all, so the overlay IS its rung
+    # source (the AD-401 breakout pattern, C05's 524288 move).]
+    "swift-flash-tp2": 524288,
+    # ROUND 6 follow-up (dated 2026-12-22): Smart rides the glimmer-q8 lane,
+    # which serves 1048576 — the declared rung is real, no catalog trio row
+    # exists for the glimmer engines, so the overlay is their rung source.
+    "muse-glimmer-30b-i4r": 1048576,
+    "muse-glimmer-30b-i8": 1048576,
 }
 
 
@@ -848,7 +1019,7 @@ def lane_row_rungs() -> dict[str, int]:
     """engine -> the rung every row on that engine must render: the live catalog
     trio figure, overlaid by the owner-ruled serve rungs above. From cf-205 C13 the
     overlay is not lane-row-only — D-P42 moves 40 grammar rows onto
-    qwen3.8-flash-next-radiance-tp1, whose served 524288 is the yarn:2 ruling and
+    qwen3.8-flash-next-tp1, whose served 524288 is the yarn:2 ruling and
     whose raw trio stays at 262144 by D-P43 — so a route row resolves through the
     overlay too, and the rung it must render is the figure its family held before
     the move."""
@@ -867,26 +1038,21 @@ def catalog_route_rows() -> dict[str, dict]:
             if str(v.get("modelID", "")).startswith("route")}
 
 
-def lane_top_rungs() -> dict[str, int]:
-    """lane -> the lane's top engine rung, READ live as its catalog trio's
-    `-urgent` rung (cf-205 D-P3: the urgency tiers collapse onto exactly this
-    rung, so a tier value is never recalled — a ladder re-ruling moves the
-    catalog first and the tier arms follow or red on the disagreement).
-    [cf-205 C13: the keys are the PACK families, and the source stays each pack's
-    probed-lane trio after D-P40/D-P42 move the route rows' BACKENDS — both rulings
-    leave every extra_body.priority byte untouched, so the stamp a row carries is
-    still its family's ladder top, whatever leg it rides.]"""
-    trios = catalog_trio_table()
+def lane_top_rungs(cfg: dict) -> dict[str, int]:
+    """[AD-437 C07 convergence, dated 2026-12-21 (coord ruling: READ THE RENDER) —
+    the C07 catalog prune left the pack priorities nowhere in the catalog (the 4
+    surviving trios carry their own base/low/urgent rows only), so the RENDER is
+    the sole source: the top rung per pack is the max stamped extra_body.priority
+    across the pack's rendered route rows — route_lane_v3 maps suffix -> leg and
+    the leg's first column is the pack. Derived from the render, never recalled.]"""
     out: dict[str, int] = {}
-    for lane, model_id in (("long-context", "qwen3.8-flash-next-radiance-long-context"),
-                           ("q435", "qwen4-35b-radiance")):
-        rows = trios.get(model_id) or {}
-        urgent = f"{model_id}-urgent"
-        assert urgent in rows, (
-            f"catalog trio {model_id} carries no {urgent} row — the lane top rung cannot be "
-            "read live (tests/litellm-catalog c3 pins the nine trios; a trio move is a ladder "
-            "re-ruling, an owner act, and this suite's tier snapshots re-pin in the same breath)"
-        )
-        out[lane] = int(rows[urgent])
+    # [AD-437 ROUND-3 C16, dated: the census walks route_alias_entries — the
+    # era-robust door (pre-F4 groups, post-F4 alias-resolved impl groups); the
+    # raw model_list scan would read zero rows and silently empty the ladder.]
+    for suffix, e in route_alias_entries(cfg).items():
+        pack = ROUTE_LEGS_CF205_C13[route_lane_v3(suffix)][0]
+        pri = ((e.get("litellm_params") or {}).get("extra_body") or {}).get("priority")
+        if isinstance(pri, int):
+            out[pack] = max(out.get(pack, pri), pri)
     return out
 

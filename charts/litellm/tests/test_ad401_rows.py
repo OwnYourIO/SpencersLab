@@ -64,11 +64,31 @@ def _c02_lane() -> tuple[str, dict]:
 def _c04_lane() -> tuple[str, dict]:
     hits = [(k, b) for k, b in _gpu_lanes().items()
             if "PLACEHOLDER" in yaml.safe_dump(b.get("radianceFetch") or {}).upper()]
-    assert len(hits) == 1, (
-        f"C04: expected exactly 1 gpu lane carrying PLACEHOLDER fetch facts, found {len(hits)} — "
-        "the parked flash-swift lane has not landed (designed-red naming C04-dev)"
+    # [AD-437 C06 census convergence, coord ruling 2026-12-21: the placeholder
+    # census reads THREE legitimate holders — the C04 flash-swift breakout plus
+    # the two glimmer lfsShas C06 shipped per contract (count read from the
+    # values files, never invented). The callers need the C04 lane, so the
+    # helper returns the non-glimmer placeholder — the glimmer lanes are told
+    # apart by their own C06 lane names, read from the same values.]
+    # [AD-437 C16 re-pin, dated 2026-12-22: C15 filled the two glimmer lfsShas
+    # with the R2-card oids (DECISIONS :54/:55, RESEARCH R2 [R11][R12]) — the
+    # placeholder-lane census drops 3->1; the remaining hole is the swift-flash
+    # pack-builder leg (never a guessed digest).]
+    # [AD-437 C22 re-pin, dated 2026-12-22: the C21b swift-flash fill (wimmmm
+    # IQR-V4, the lane parked at replicas 0 by the owner's fill ruling) closed
+    # that last hole — the PLACEHOLDER census is ZERO and stays a GRADED arm:
+    # any lane re-authoring a placeholder fetch reddens here. The C04 lane is
+    # pinned by NAME now (the flash-swift breakout, roster key radiance-swift-
+    # flash-tp2 standing through the round-5 renames) since the census class
+    # it was discovered by no longer exists.]
+    assert not hits, (
+        f"C04-era census: PLACEHOLDER-fetch lanes survived the C21b fill: "
+        f"{[k for k, _ in hits]}"
     )
-    return hits[0]
+    lane = "radiance-swift-flash-tp2"
+    body = _gpu_lanes().get(lane)
+    assert body, f"the C04 breakout lane {lane!r} left the gpu values — the consumer contract's premise moved"
+    return lane, body
 
 
 def _wire_ids(cfg: dict) -> set[str]:
@@ -127,7 +147,11 @@ def test_c04_row_present():
 
 def test_ad401_wire_ids_collision_free():
     cfg = _render()
-    dups = A.duplicate_exposed(cfg)
+    # [AD-441 C01, dated: the uniqueness law narrows to the sanctioned
+    # Medium ×3 / Experiment ×2 duplicates — the raw duplicate counter
+    # flags those pairs by design, so this arm grades the narrowed
+    # violations view (airouter_testlib.uniqueness_violations).]
+    dups = A.uniqueness_violations(cfg)
     assert not dups, (
         f"C03 AC2: exposed-name collisions after the breakout rows land: {dups} — a bare "
         "name carried twice has no clean route (cf-178 D13); the served ids must not "

@@ -1,16 +1,24 @@
 # Radiance (cf-143): the StillDeadcode/radiance ENGINE chart on gpu-ai —
-# NOT the magiccodingman vllm-radiance fork (that is charts/vllm) and NOT
-# Strata. DECISIONS D1/D2/D3/D17/D18; the pod contract (Q7/Q9/Q10) lives in
-# values.yaml comments. Cluster-internal peer engine: no ingress, no secrets.
+# NOT Strata (Niko1221's engine, unrelated). DECISIONS D1/D2/D3/D17/D18; the
+# pod contract (Q7/Q9/Q10) lives in values.yaml comments. Cluster-internal peer
+# engine: no ingress, no secrets.
 apiVersion: v2
 name: radiance
-version: 2026.12.45
-appVersion: "2.9.0"
+version: 2026.12.54
+# [2026-12-22 AD-437 RQ6, dated owner directive (DECISIONS :55): the fleet
+# image pin moved 2.11.0 -> 2.12.0 and the G6 one-commit coupling law moves
+# appVersion with it, owner-ordered — never-hand-bump governs
+# agent-initiated moves only. The line sat at 2.9.0 two eras deep under the
+# riderless renovate bumps 2.10.1/2.11.0 (RESEARCH R2 [R17]/[R22] — the
+# drift predates the ruling). The values.yaml digest ledger is the image's
+# authority; this states the engine release the chart targets.]
+appVersion: "2.12.0"
 dependencies:
 # The repo app-template idiom: the single dep bundles the common chart
 # internally (which generates no k8s objects of its own), so the workload
 # renders from this chart's app-template: values with no parent-side
-# loader and no second dep (charts/vllm Chart.yaml comment, verbatim law).
+# loader and no second dep (the repo idiom's verbatim law, shared by every
+# app-template chart's Chart.yaml).
 - name: app-template
   version: 5.0.1
   repository: https://bjw-s-labs.github.io/helm-charts/

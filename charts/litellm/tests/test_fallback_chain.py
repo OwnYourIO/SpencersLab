@@ -23,6 +23,7 @@
 from __future__ import annotations
 
 import copy
+import re
 
 import pytest
 
@@ -40,6 +41,22 @@ def _cfg():
     if not ready:
         pytest.skip(why)
     return A.rendered_config()
+
+
+def _multi_member_names(cfg) -> set[str]:
+    """[AD-441 C01, dated: Medium ×3 and Experiment ×2 carry per-deployment
+    rungs, so rung_of_group (one rung per name) cannot grade them — the
+    chain sources are lane rows only, and the entry-required law below
+    skips multi-member groups instead of asserting a single rung.]"""
+    counts: dict[str, int] = {}
+    for name in A.group_names(cfg):
+        counts[name] = counts.get(name, 0) + 1
+    return {n for n, c in counts.items() if c > 1}
+
+
+def _safe_rung(cfg, name):
+    """rung_of_group, or None for multi-member groups (per-deployment rungs)."""
+    return None if name in _multi_member_names(cfg) else A.rung_of_group(cfg, name)
 
 
 def check_chain(cfg) -> list[str]:
@@ -100,12 +117,16 @@ def check_chain(cfg) -> list[str]:
             errs.append(f"chain source {src!r} declares no rung (pre-call checks cannot grade it, S14)")
         if src in passthrough:
             errs.append(f"passthrough group {src} sits in the chain — vision/audio shapes are not chat rungs (C02)")
+        # [AD-441 C01, dated: the route sources are gone with the 77 rows —
+        # the terminal/monotonicity laws grade every remaining source.
+        # Chain sources are lane rows (single-rung); a multi-member
+        # group never sources the chain, so rung is well-defined here.]
         if rung == LADDER[-1]:
             errs.append(f"terminal rung {LADDER[-1]} group {src} must not fall back (overflow errors are the ruled shape)")
         if not targets:
             errs.append(f"chain source {src} has an empty target list")
         for t in targets:
-            tr = A.rung_of_group(cfg, t)
+            tr = _safe_rung(cfg, t)
             if t not in groups:
                 errs.append(f"chain target {t!r} (of {src}) is no model_name group — exhausted chains error, silent miss (S14)")
             elif t in passthrough:
@@ -119,8 +140,13 @@ def check_chain(cfg) -> list[str]:
     # re-targeted by cf-205 C08/D-P34: every 262k group falls to the 524k lane,
     # every 524k group falls to the terminal 1M lane — the VALUES the C08 arm
     # grades, this law stays rung-shape only)
+    multi = _multi_member_names(cfg)
     for name in groups:
-        if name in passthrough:
+        # [AD-441 C01, dated: multi-member groups (Medium/Experiment) carry
+        # per-deployment rungs and are never chain sources; passthrough
+        # groups sit outside the chat rungs. The entry-required law grades
+        # the single-rung lane rows only.]
+        if name in passthrough or name in multi:
             continue
         rung = A.rung_of_group(cfg, name)
         if rung in (LADDER[0], LADDER[1]) and name not in chain:
@@ -202,20 +228,26 @@ def test_ac4_chain_shape():
 
 
 def test_ac4_falsifier_down_rung():
-    """Planted down-rung entry (524k -> 262k) must redden the checker."""
+    """Planted down-rung entry must redden the checker.
+    [AD-437 C05, dated: retargeted to the rungs the fleet still renders — the
+    262144 rung left with the dropped lanes, so the tooth plants the terminal
+    lane (1048576) down to a 524288 lane: the down-rung class unchanged.]"""
     cfg = _cfg()
     planted = copy.deepcopy(cfg)
     rs = planted.setdefault("router_settings", {})
     existing = A.normalize_fallbacks(rs)
     assert existing and "__shape__" not in existing, "teeth impossible while the chain is absent/broken — the main arm is already red (C02)"
     src = next(s for s in existing if A.rung_of_group(cfg, s) == 524288)
+    # Lane names only: multi-member groups (Medium/Experiment) have no
+    # single rung to plant against (AD-441).
     victim = next((g for g in A.group_names(planted)
-                   if A.rung_of_group(planted, g) == 262144 and g not in A.passthrough_entries(planted)), None)
-    assert victim, "no 262k chat group exists to plant against"
+                   if A.is_lane_name(g) and A.rung_of_group(planted, g) == 1048576
+                   and g not in A.passthrough_entries(planted)), None)
+    assert victim, "no terminal lane group exists to plant against"
     # rebuild in list-of-single-key-maps shape; REPLACE the source's entry (a
     # duplicate source is itself a shape error the checker refuses, not the
     # monotonicity finding this tooth proves)
-    rs["context_window_fallbacks"] = [{src: [victim]}] + [{k: v} for k, v in existing.items() if k != src]
+    rs["context_window_fallbacks"] = [{victim: [src]}] + [{k: v} for k, v in existing.items()]
     errs = check_chain(planted)
     assert any("non-monotonic" in e for e in errs), f"the planted down-rung entry escaped — vacuous chain checker: {errs}"
 
@@ -283,9 +315,13 @@ def test_ac4_falsifier_terminal_chain():
     rs = planted.setdefault("router_settings", {})
     existing = A.normalize_fallbacks(rs)
     assert existing and "__shape__" not in existing, "teeth impossible pre-C02 — main arm above is already red"
-    top = next((g for g in A.group_names(planted) if A.rung_of_group(planted, g) == LADDER[-1]), None)
+    # Lane names only: a multi-member group (Medium/Experiment) has no
+    # single rung to plant against (AD-441).
+    top = next((g for g in A.group_names(planted)
+                if A.is_lane_name(g) and A.rung_of_group(planted, g) == LADDER[-1]), None)
     assert top, "no terminal-rung group exists to plant against (C02)"
-    mid = next(g for g in A.group_names(planted) if A.rung_of_group(planted, g) == 524288)
+    mid = next(g for g in A.group_names(planted)
+               if A.is_lane_name(g) and A.rung_of_group(planted, g) == 524288)
     rs["context_window_fallbacks"] = [{k: v} for k, v in existing.items()] + [{top: [mid]}]
     errs = check_chain(planted)
     assert any("terminal" in e or "non-monotonic" in e for e in errs), f"the terminal-chain plant escaped: {errs}"
@@ -343,7 +379,7 @@ def test_router_settings_rest():
 # must not fall back" arm is the generic backstop; this is the pair-specific pin).]
 # Resolved ENGINE-KEYED through the LANE_RENAME SNAPSHOT: cf-205 C13 (D-P38/D-P39)
 # renames the pair into the three-slot grammar, its wire ids never move.
-SWIFT_TERMINAL_ENGINES = ("swift-qwen4-35b-radiance", "swift-qwen4-35b-radiance-tp2")
+SWIFT_TERMINAL_ENGINES = ("swift-qwen4-35b-tp1", "swift-qwen4-35b-tp2")
 SWIFT_TERMINAL_LANES = tuple(A.lane_name(eng) for eng in SWIFT_TERMINAL_ENGINES)
 
 
@@ -362,7 +398,11 @@ def test_c02_swift_pair_is_terminal_no_fallback_hop():
             f"cf-255 C02: {name} rung is {A.rung_of_group(cfg, name)!r}, want the 1048576 "
             "terminal rung (the owner's 1M-on-both ruling)")
     chain = A.normalize_fallbacks(cfg.get("router_settings") or {})
-    touched = {n for src, targets in chain.items() for n in (src, *targets)} & set(SWIFT_TERMINAL_LANES)
+    # [AD-437 C05, dated: the re-derived terminal (lane:swift-tp1-1m) is the
+    # chain's TARGET by design — the law grades that the terminal Swift lanes
+    # take no hop (appear as a SOURCE); being the sole target IS the terminal's
+    # ruled role, not a violation.]
+    touched = {src for src in chain if src in set(SWIFT_TERMINAL_LANES)}
     assert not touched, (
         f"cf-255 C02: terminal Swift lane(s) {sorted(touched)} sit in context_window_fallbacks — "
         "the 1048576 rung is terminal, overflow errors are the documented shape, no hop is ruled")
@@ -395,52 +435,57 @@ def check_chain_retarget(cfg) -> list[str]:
     chain = A.normalize_fallbacks(rs)
     if "__shape__" in chain:
         return [f"context_window_fallbacks shape: {chain['__shape__']}"]
-    hop524 = A.lane_name("qwen3.8-flash-next-radiance-long-context")
-    terminal = A.lane_name("qwen4-35b-radiance")
+    # [AD-437 C05, dated: the terminal is DERIVED from the render — the chain's
+    # single distinct target (the C05 re-derivation put it on lane:swift-tp1-1m;
+    # the old-era engine literals resolve through the cf-205 snapshot to
+    # RETIRED spellings and never recall again).]
+    # [AD-441 C01, dated: the route rows are gone; the rung-VALUE walk grades
+    # lane rows only — multi-member groups (Medium/Experiment) carry
+    # per-deployment rungs and never source the chain.]
+    targets = {t for ts in chain.values() for t in ts}
+    terminal = next(iter(sorted(targets))) if targets else None
     banned = set(A.LANE_NAME_HISTORY) | {"route:large-context"}
     passthrough = set(A.passthrough_entries(cfg))
-    for src, targets in sorted(chain.items()):
-        for t in targets:
+    for src, tgts in sorted(chain.items()):
+        for t in tgts:
             if t in banned:
                 errs.append(f"chain target {t!r} of {src} is a retired reference — C08 retargets every hop "
                             "onto the renamed lane rows (no target may name an old lane-* row or route:large-context)")
-    for e in A.model_list(cfg):
-        name = str(e.get("model_name"))
-        if name in passthrough:
+    for name in dict.fromkeys(str(e.get("model_name")) for e in A.model_list(cfg)):
+        if name in passthrough or not A.is_lane_name(name):
             continue
         rung = A.rung_of_group(cfg, name)
         if rung is None:
             continue
-        want = {LADDER[0]: [hop524], LADDER[1]: [terminal]}.get(rung)
+        want = [terminal] if rung == LADDER[1] else None
         got = chain.get(name)
         if want is None:
             if got is not None:
                 errs.append(f"terminal-rung group {name} carries chain entry {got!r} — the top rung errors, it does not hop")
         elif got != want:
-            errs.append(f"chain {name}({rung}) is {got!r}, want {want} — D-P34 retarget: 262k->({hop524}), "
-                        "524k->terminal, and the source name moves with the lane rename")
+            errs.append(f"chain {name}({rung}) is {got!r}, want {want} — the C05 re-derived terminal "
+                        "(every below-top lane row falls to it; no retired spelling)")
     return errs
 
 
 def _retargeted_chain_cfg(cfg: dict) -> dict:
-    """The simulated C08 end state over a copy: lane rows renamed per the SNAPSHOT,
-    the chain rebuilt by the RUNG LAW (262k->[the 524k hop], 524k->[the 1M terminal],
-    1M entries refused), route sources kept (C09 removes them). Both literals resolve
-    ENGINE-KEYED, so the rebuild follows the C13 three-slot names unchanged."""
+    """[AD-437 C05: the simulation rebuilds the RECONCILED shape — below-top
+    LANE rows carry the derived terminal target. The old-era lane-rename
+    simulation (snapshot renames + 262k hop literal) retired with the rungs
+    it renamed between.] [AD-441 C01: lane rows only — the route rows are
+    gone and multi-member groups never source the chain.]"""
     good = copy.deepcopy(cfg)
-    for e in A.model_list(good):
-        n = str(e.get("model_name"))
-        if n in A.LANE_NAMES:
-            e["model_name"] = A.LANE_NAMES[n]
+    chain = A.normalize_fallbacks(good["router_settings"])
+    targets = {t for ts in chain.values() for t in ts}
+    terminal = next(iter(sorted(targets)))
     rungs = {str(e.get("model_name")): (e.get("model_info") or {}).get("max_input_tokens")
              for e in A.model_list(good)}
-    hop524 = A.lane_name("qwen3.8-flash-next-radiance-long-context")
-    terminal = A.lane_name("qwen4-35b-radiance")
+    ptt = set(A.passthrough_entries(good))
     new_chain = []
     for src, rung in sorted(rungs.items()):
-        if src in A.passthrough_entries(good) or rung not in (LADDER[0], LADDER[1]):
+        if src in ptt or not A.is_lane_name(src) or rung != LADDER[1]:
             continue
-        new_chain.append({src: [hop524 if rung == LADDER[0] else terminal]})
+        new_chain.append({src: [terminal]})
     good.setdefault("router_settings", {})["context_window_fallbacks"] = new_chain
     return good
 
@@ -457,12 +502,20 @@ def test_c08_d15_chain_retarget():
     good = _retargeted_chain_cfg(cfg)
     assert not check_chain_retarget(good), \
         f"the retargeted chain cannot satisfy the pin — the checker is broken: {check_chain_retarget(good)}"
+    # [AD-437 C05, dated: the teeth literals DERIVE the terminal from the
+    # render (the old-era engine names resolve through the cf-205 snapshot to
+    # retired spellings). The 262k-source tooth retired with the rung — no
+    # 262144 lane survives the C01 drops; its banned-reference class is
+    # re-planted on a 524k lane source instead. The q435-TP2/D-P39 tooth
+    # retired with the lane itself (no surviving referent).]
+    _chain0 = A.normalize_fallbacks(good["router_settings"])
+    _terminal = next(iter(sorted({t for ts in _chain0.values() for t in ts})))
     # Falsifier (chunks/C08.md Tests): a stale route:large-context target in a
     # copy must redden the same checker.
     stale = copy.deepcopy(good)
     rs = stale["router_settings"]
     chain = A.normalize_fallbacks(rs)
-    src524 = next(s for s, ts in chain.items() if ts == [A.lane_name("qwen4-35b-radiance")])
+    src524 = next(s for s, ts in chain.items() if ts == [_terminal])
     rs["context_window_fallbacks"] = [{k: (["route:large-context"] if k == src524 else v)}
                                       for k, v in chain.items()]
     caught = check_chain_retarget(stale)
@@ -472,248 +525,93 @@ def test_c08_d15_chain_retarget():
     stale2 = copy.deepcopy(good)
     rs2 = stale2["router_settings"]
     chain2 = A.normalize_fallbacks(rs2)
-    src262 = next(s for s, ts in chain2.items() if ts == [A.lane_name("qwen3.8-flash-next-radiance-long-context")])
-    rs2["context_window_fallbacks"] = [{k: (["lane-q435"] if k == src262 else v)}
+    src524_2 = next(s for s, ts in chain2.items() if ts == [_terminal])
+    rs2["context_window_fallbacks"] = [{k: (["lane-q435"] if k == src524_2 else v)}
                                        for k, v in chain2.items()]
     assert any("lane-q435" in e for e in check_chain_retarget(stale2)), \
         "teeth: the planted unrenamed lane-q435 target escaped the banned-reference leg"
-    # Falsifier (chunks/C12.md Tests-3): an entry naming the q435-TP2 lane and pointing
-    # at the 1M terminal must redden in BOTH windows — pre-C12 the lane is a 262k source
-    # whose ruled target is the 524k hop (wrong-slot plant), and once the D-P39 reconfig
-    # lands the lane is ITSELF terminal, so the stale 262k-source entry shape is refused
-    # outright. Names resolve ENGINE-keyed through the SNAPSHOT: the lane's name moves
-    # with each era, its wire id never does (the derivation law).
-    q435tp2_name = next(new for (new, engine, _h) in A.LANE_RENAME.values()
-                        if engine == "qwen4-35b-radiance-tp2")
-    terminal_name = next(new for (new, engine, _h) in A.LANE_RENAME.values()
-                         if engine == "qwen4-35b-radiance")
-    stale3 = copy.deepcopy(good)
-    rs3 = stale3["router_settings"]
-    chain3 = A.normalize_fallbacks(rs3)
-    rows3 = [{k: ([terminal_name] if k == q435tp2_name else v)} for k, v in chain3.items()]
-    if q435tp2_name not in chain3:
-        rows3.append({q435tp2_name: [terminal_name]})
-    rs3["context_window_fallbacks"] = rows3
-    caught3 = check_chain_retarget(stale3)
-    assert any(q435tp2_name in e for e in caught3), \
-        f"teeth: the planted entry on {q435tp2_name} escaped the rung-VALUE retarget checker: {caught3}"
     assert not errs, (f"D15 chain-retarget failure — designed-red until the era's chain bytes land "
-                      f"(the C08 rung law, re-targeted by C13's three-slot names: chunks/C13.md AC1): {errs}")
+                      f"(the C05 reconciled rung law: chunks/C05.md retarget directive): {errs}")
 
 
-# --- C09: the route-grammar chain census (owner ruling D-P34, chunks/C09.md Tests) -------
+# --- AD-441 C01: the lane-only chain census -----------------------------------
 #
-# The C08 rung-VALUE arm above walks the RENDER and auto-follows the new rows;
-# this arm adds the GRAMMAR-side expectation: the set of below-terminal-rung route
-# sources DERIVED from the lib's V3 law (A.route_lane_v3 → the leg, the leg's rung —
-# 40 rows at C13: six flash-family bases + ten hards + twenty-four tier cells) must
-# each carry exactly one chain entry, the 30 rows on the terminal rung must carry
-# none, no retired key may source the chain, and the expected ENTRY TOTAL derives
-# from that arithmetic + the rendered lane rungs — never a recalled number
-# (chunks/C09.md Tests: "count literals derived, not recalled"). Cf-205 C13 moves
-# which BACKEND each family rides and no entry: both legs keep their family's rung
-# (D-P43), so this census is retarget-invariant and holds green across the wave.
+# The 77 route rows are gone, so the chain census is the lane census: the
+# chain carries exactly the three 524288-rung lane sources, each hopping
+# to the single terminal (lane:swift-tp1-1m), no route:* or tier source,
+# no hosted target. The expected source set derives from the render's
+# lane rungs, never a recalled number.
+
+LANE_524K_SOURCES = ("lane:flash-tp1-524k", "lane:flash-tp2-524k", "lane:swift-flash-tp2-524k")
 
 
-def check_chain_grammar_census(cfg) -> list[str]:
+def check_lane_chain_census(cfg) -> list[str]:
     errs: list[str] = []
     rs = cfg.get("router_settings") or {}
     chain = A.normalize_fallbacks(rs)
     if "__shape__" in chain:
         return [f"context_window_fallbacks shape: {chain['__shape__']}"]
-    sep = A.route_sep(cfg) or ":"
-    # Chain membership is a RUNG fact, not a name fact: the rows that hop are exactly
-    # the grammar rows whose C13 leg renders below the top rung (D-P43 keeps both legs
-    # on their family's rung, so the retargets move no entry). A.route_lane_v3 answers
-    # the leg, leg_parts its rung — the counts stay derived, never recalled.
-    top_rung = max(A.leg_parts(leg)[3] for leg in A.ROUTE_LEGS_CF205_C13)
-    below = {leg for leg, parts in A.ROUTE_LEGS_CF205_C13.items() if parts[3] < top_rung}
-    terminal_legs = {leg for leg, parts in A.ROUTE_LEGS_CF205_C13.items() if parts[3] == top_rung}
-    lc_want = {f"route{sep}{s}" for s in A.ROUTE_SUFFIXES if A.route_lane_v3(s) in below}
-    q435_rows = {f"route{sep}{s}" for s in A.ROUTE_SUFFIXES if A.route_lane_v3(s) in terminal_legs}
-    missing = sorted(k for k in lc_want if k not in chain)
-    if missing:
-        errs.append(f"524288-rung grammar rows with no chain entry: {missing} — designed-red naming "
-                    "C09 (chunks/C09.md Add: every new long-context row owes one entry)")
-    extra = sorted(k for k in chain if k in q435_rows)
-    if extra:
-        errs.append(f"terminal-rung grammar rows carrying chain entries: {extra} — the "
-                    f"{top_rung} rung errors, it does not hop (AC4 class)")
-    stale = sorted(k for k in chain if k.split(":", 1)[-1] in set(A.ROUTE_RETIRED_CF205_V3))
-    if stale:
-        errs.append(f"chain sources naming C09-retired rows: {stale} — the 16 rows leave the map too "
-                    "(chunks/C09.md AC2; designed-red naming C09 until the deletions land)")
-    # Expected total: the derived grammar count + every LANE row below the top
-    # rung (lane rungs read from the render — the lane census is C08's job).
-    lane_sources = sorted(str(e.get("model_name")) for e in A.model_list(cfg)
-                          if A.is_lane_name(e.get("model_name", ""))
-                          and A.rung_of_group(cfg, str(e.get("model_name"))) in LADDER[:2])
-    want_total = len(lc_want) + len(lane_sources)
-    if len(chain) != want_total:
-        errs.append(f"chain carries {len(chain)} entries, want {want_total} "
-                    f"(= {len(lc_want)} long-context grammar rows + {len(lane_sources)} lane sources "
-                    f"{lane_sources}; the 30 q435 grammar rows are terminal) — count derived from the "
-                    "V3 lane law and the rendered lane rungs, never recalled")
-    return errs
-
-
-def test_c09_chain_grammar_census():
-    """DESIGNED-RED until C09 lands the grammar rows + their 21 chain entries
-    (chunks/C09.md AC2): the source set == the grammar's long-context cells ∪
-    the below-terminal lane rows, zero q435 entries, zero retired sources, and
-    the entry count DERIVED (36 -> 48 across C09). Falsifiers, per the chunk's
-    Tests line: a stale `route:large-context` source and a dropped new-row
-    entry must both redden the same checker."""
-    cfg = _cfg()
-    errs = check_chain_grammar_census(cfg)
-    # Teeth on the SIMULATED end state (a copy rebuilt to the grammar shape):
-    # prove satisfiability, then break it two ways.
-    sim = copy.deepcopy(cfg)
-    rs = sim.setdefault("router_settings", {})
-    sep = A.route_sep(sim) or ":"
-    hop_legs = {leg for leg, parts in A.ROUTE_LEGS_CF205_C13.items()
-                if parts[3] < max(p[3] for p in A.ROUTE_LEGS_CF205_C13.values())}
-    want_sources = ({f"route{sep}{s}" for s in A.ROUTE_SUFFIXES if A.route_lane_v3(s) in hop_legs}
-                    | {str(e.get("model_name")) for e in A.model_list(sim)
-                       if A.is_lane_name(e.get("model_name", ""))
-                       and A.rung_of_group(sim, str(e.get("model_name"))) in LADDER[:2]})
-    rs["context_window_fallbacks"] = [
-        {src: ["route-placeholder-target"]} for src in sorted(want_sources)]
-    # the target side is the C08 arm's law; here only the SOURCE census grades,
-    # so neutral placeholder targets cannot perturb it — but the C08 banned leg
-    # would refuse them, which is the point of the placeholder.
-    census = check_chain_grammar_census(sim)
-    assert not census, f"the grammar census cannot be satisfied by the end-state shape: {census}"
-    stale = copy.deepcopy(sim)
-    chain = A.normalize_fallbacks(stale["router_settings"])
-    stale["router_settings"]["context_window_fallbacks"] = [{k: v} for k, v in chain.items()] + \
-        [{"route:large-context": [A.lane_name("qwen4-35b-radiance")]}]
-    caught = check_chain_grammar_census(stale)
-    assert any("route:large-context" in e for e in caught), \
-        f"teeth: a stale route:large-context chain source escaped: {caught}"
-    dropped = copy.deepcopy(sim)
-    ch = A.normalize_fallbacks(dropped["router_settings"])
-    victim = f"route{sep}plan"
-    assert victim in ch, "teeth harness: the new plan base is not in the simulated census"
-    dropped["router_settings"]["context_window_fallbacks"] = [
-        {k: v} for k, v in ch.items() if k != victim]
-    caught2 = check_chain_grammar_census(dropped)
-    assert any(victim in e for e in caught2), \
-        f"teeth: dropping the new plan base's chain entry escaped: {caught2}"
-    terminal = copy.deepcopy(sim)
-    ch2 = A.normalize_fallbacks(terminal["router_settings"])
-    terminal["router_settings"]["context_window_fallbacks"] = [{k: v} for k, v in ch2.items()] + \
-        [{"route:coord": [A.lane_name("qwen3.8-flash-next-radiance-long-context")]}]
-    caught3 = check_chain_grammar_census(terminal)
-    assert any("route:coord" in e for e in caught3), \
-        f"teeth: a chain entry planted on a terminal q435 grammar row escaped: {caught3}"
-    assert not errs, (f"C09 chain-grammar census failure — designed-red until the C09 chain entries "
-                      f"land (chunks/C09.md AC2, D-P34): {errs}")
-
-
-# --- cf-259 C03: the review-chunk chain consequence (D19 / rung-VALUE law) -----
-#
-# The -hard cell rides the 524288 rung, so the rung-VALUE law stamps exactly one
-# chain entry for it (47 -> 48) while the six q435 cells at 1048576 stay
-# entry-free. This is the existing rule followed, not a policy change — the arm
-# grades the consequence so nobody has to be surprised by it (chunks/C03.md
-# Tests d7). Designed red until the C03 dev lands the wave.
-
-def check_cf259_chain_isolation(cfg) -> list[str]:
-    errs: list[str] = []
-    rs = cfg.get("router_settings") or {}
-    chain = A.normalize_fallbacks(rs)
-    if "__shape__" in chain:
-        return [f"context_window_fallbacks shape: {chain['__shape__']}"]
-    sep = A.route_sep(cfg) or ":"
-    roles = set(A.ROUTE_ROLES_CF205_V3)
-    top_rung = max(A.leg_parts(leg)[3] for leg in A.ROUTE_LEGS_CF205_C13)
-    terminal_lane = A.lane_name("qwen4-35b-radiance")
-    rc_cells = {f"route{sep}review-chunk{v}" for v in A.ROUTE_VARIANTS_CF205_V3}
-    hard = f"route{sep}review-chunk-hard"
-    if "review-chunk" in roles:
-        hard_rung = A.leg_parts(A.route_lane_v3("review-chunk-hard"))[3]
-        if hard_rung < top_rung:
-            if hard not in chain:
-                errs.append(f"{hard} sits on the {hard_rung} rung and owes exactly one chain entry "
-                            "(the rung-VALUE law, D-P43 class)")
-            elif chain[hard] != [terminal_lane]:
-                errs.append(f"{hard} targets {chain[hard]}, want the terminal {terminal_lane} alone")
-        for cell in sorted(rc_cells - {hard}):
-            if cell in chain:
-                errs.append(f"{cell} rides the {top_rung} rung — the top rung errors, it does not hop "
-                            "(D-P43); the six q435 cells stay entry-free")
-    # No terminal-rung source and no hosted target anywhere in the map.
-    for src, targets in chain.items():
-        if A.rung_of_group(cfg, src) == top_rung:
-            errs.append(f"chain source {src} sits on the terminal {top_rung} rung — entry-free by law")
-        for t in targets:
+    if any(str(k).startswith("route:") for k in chain):
+        errs.append(f"route:* chain sources {sorted(k for k in chain if str(k).startswith('route:'))} — "
+                    "the 77 route rows are retired with AD-441; the chain sources are lane rows only")
+    tier_sources = sorted(k for k in chain if k in A.TIER_MODEL_NAMES)
+    if tier_sources:
+        errs.append(f"tier chain sources {tier_sources} — Medium/Experiment carry per-deployment "
+                    "rungs and never source the chain")
+    for src, tgts in chain.items():
+        for t in tgts:
             if "openrouter" in str(t).lower() or "hosted" in str(t).lower():
                 errs.append(f"chain target {t} of {src} names a hosted model — a hosted terminal "
                             "silently spends money on local overflow")
-    # The source census stays derived: every entry is a below-rung grammar row
-    # or a below-rung lane row, nothing else (a bogus source is the plant).
-    below = {leg for leg, parts in A.ROUTE_LEGS_CF205_C13.items() if parts[3] < top_rung}
-    want_sources = {f"route{sep}{s}" for s in A.ROUTE_SUFFIXES if A.route_lane_v3(s) in below}
-    want_sources |= {str(e.get("model_name")) for e in A.model_list(cfg)
-                     if A.is_lane_name(e.get("model_name", ""))
-                     and (A.rung_of_group(cfg, str(e.get("model_name"))) or 0) < top_rung}
-    bogus = sorted(set(chain) - want_sources)
-    if bogus:
-        errs.append(f"chain sources outside the derived census: {bogus} — designed-red naming the era "
-                    "that owes the rows, never drift")
+    want_sources = sorted(str(e.get("model_name")) for e in A.model_list(cfg)
+                          if A.is_lane_name(e.get("model_name", ""))
+                          and A.rung_of_group(cfg, str(e.get("model_name"))) == LADDER[1])
+    if sorted(chain) != want_sources:
+        errs.append(f"chain sources {sorted(chain)}, want exactly the 524288-rung lane rows "
+                    f"{want_sources} (derived from the render's lane rungs)")
+    for src in want_sources:
+        if chain.get(src) != [TERMINAL_LANE]:
+            errs.append(f"chain {src} is {chain.get(src)!r}, want [{TERMINAL_LANE!r}] — every "
+                        "524288-rung lane falls to the terminal")
     return errs
 
 
-def test_cf259_d7_review_chunk_chain_isolation():
-    """d7 [AC8]: chain isolation for the 11th base — exactly one new 524288-rung
-    source, no 1048576-rung source, zero hosted targets, and the -hard cell's
-    rung matches its chain presence. Controls: the bogus-source plant (pre-dev
-    era) and the dropped/-hard-entry plant (post-dev era) each redden."""
+TERMINAL_LANE = "lane:swift-tp1-1m"
+
+
+def test_c09_chain_grammar_census():
+    """AD-441 re-pin of the C09 census: the chain carries exactly the 3
+    lane 524288→terminal entries, no route:* or tier source, zero hosted
+    targets. Teeth: a stale route: source, a dropped lane entry and a
+    terminal-rung source each redden the same checker."""
     cfg = _cfg()
-    errs: list[str] = []
-    if "review-chunk" not in A.ROUTE_ROLES_CF205_V3:
-        errs.append("route:review-chunk is not in ROUTE_ROLES_CF205_V3 — the C03 dev has not landed "
-                    "the 11th base, so its chain consequence cannot be graded (chunks/C03.md AC8, "
-                    "designed red)")
-    errs += check_cf259_chain_isolation(cfg)
-    sep = A.route_sep(cfg) or ":"
-    has_rc = "review-chunk" in A.ROUTE_ROLES_CF205_V3
+    errs = check_lane_chain_census(cfg)
+    # Satisfiability: rebuild the end-state shape from the render and
+    # prove the checker goes green on it.
     sim = copy.deepcopy(cfg)
-    chain = A.normalize_fallbacks(sim["router_settings"])
-    if not has_rc:
-        # Pre-dev teeth: a planted review-chunk-hard entry is BOGUS until the
-        # tuple carries the base.
-        planted = copy.deepcopy(sim)
-        planted["router_settings"]["context_window_fallbacks"] = \
-            [{k: v} for k, v in chain.items()] + \
-            [{f"route{sep}review-chunk-hard": [A.lane_name("qwen4-35b-radiance")]}]
-        assert any("review-chunk-hard" in e for e in check_cf259_chain_isolation(planted)), \
-            "teeth: a bogus review-chunk-hard chain source escaped the derived-census leg"
-    else:
-        # Post-dev teeth: the -hard entry owes its presence — dropping it must
-        # redden the rung-match leg.
-        dropped = copy.deepcopy(sim)
-        dropped["router_settings"]["context_window_fallbacks"] = \
-            [{k: v} for k, v in chain.items() if k != f"route{sep}review-chunk-hard"]
-        assert any("review-chunk-hard" in e for e in check_cf259_chain_isolation(dropped)), \
-            "teeth: dropping the -hard cell's chain entry escaped the rung-match leg"
-    # Always-on teeth: a terminal-rung source and a hosted target must redden.
-    terminal_src = next((str(e.get("model_name")) for e in A.model_list(sim)
-                         if A.is_lane_name(str(e.get("model_name", "")))
-                         and A.rung_of_group(sim, str(e.get("model_name")))
-                         == max(A.leg_parts(leg)[3] for leg in A.ROUTE_LEGS_CF205_C13)), None)
-    assert terminal_src, "teeth harness: no terminal-rung lane row to plant on"
-    term_plant = copy.deepcopy(sim)
-    term_plant["router_settings"]["context_window_fallbacks"] = \
-        [{k: v} for k, v in chain.items()] + [{terminal_src: ["route-placeholder-target"]}]
-    assert any(terminal_src in e for e in check_cf259_chain_isolation(term_plant)), \
-        "teeth: a terminal-rung chain source escaped"
-    hosted_plant = copy.deepcopy(sim)
-    first_src = next(iter(chain))
-    hosted_plant["router_settings"]["context_window_fallbacks"] = \
-        [{k: (["openrouter/qwen/qwen4-max"] if k == first_src else v)} for k, v in chain.items()]
-    assert any("hosted" in e for e in check_cf259_chain_isolation(hosted_plant)), \
-        "teeth: a hosted chain target escaped"
-    assert not errs, (f"cf-259 d7 chain-isolation failure — designed-red until the C03 dev lands the "
-                      f"review-chunk rows + their one chain entry (chunks/C03.md AC8): {errs}")
+    want_sources = sorted(str(e.get("model_name")) for e in A.model_list(sim)
+                          if A.is_lane_name(e.get("model_name", ""))
+                          and A.rung_of_group(sim, str(e.get("model_name"))) == LADDER[1])
+    sim["router_settings"]["context_window_fallbacks"] = [
+        {src: [TERMINAL_LANE]} for src in want_sources]
+    assert not check_lane_chain_census(sim), \
+        f"the lane-only census cannot be satisfied by the end-state shape: {check_lane_chain_census(sim)}"
+    stale = copy.deepcopy(sim)
+    stale["router_settings"]["context_window_fallbacks"] = [
+        {k: v} for k, v in A.normalize_fallbacks(stale["router_settings"]).items()] + \
+        [{"route:large-context": [TERMINAL_LANE]}]
+    assert any("route:large-context" in e for e in check_lane_chain_census(stale)), \
+        "teeth: a stale route:large-context chain source escaped"
+    dropped = copy.deepcopy(sim)
+    dropped["router_settings"]["context_window_fallbacks"] = [
+        {k: v} for k, v in A.normalize_fallbacks(dropped["router_settings"]).items()
+        if k != "lane:flash-tp1-524k"]
+    assert any("lane:flash-tp1-524k" in e for e in check_lane_chain_census(dropped)), \
+        "teeth: dropping the lane:flash-tp1-524k chain entry escaped"
+    terminal = copy.deepcopy(sim)
+    terminal["router_settings"]["context_window_fallbacks"] = [
+        {k: v} for k, v in A.normalize_fallbacks(terminal["router_settings"]).items()] + \
+        [{"lane:swift-tp1-1m": ["lane:flash-tp1-524k"]}]
+    assert any("lane:swift-tp1-1m" in e for e in check_lane_chain_census(terminal)), \
+        "teeth: a chain entry planted on the terminal-rung lane escaped"
+    assert not errs, f"C09 chain census failure (AD-441 lane-only shape): {errs}"

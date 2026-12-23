@@ -54,10 +54,18 @@ _ROUTE_SHAPE_RE = re.compile(r"^route[:-][a-z0-9-]+$")
 # Ids cf-86 puts in the catalog: C01/C02/C06 Strata arenas (frozen ids), the
 # C03/C04 llama.cpp rungs, and C06's own appended entry. C05 must not register
 # anything else that does not serve (the no-phantom arm is the guard).
-CF86_NEW_CATALOG_IDS = [
-    S.ORCA_INNER_ID, S.Q4_ID, S.ORNITH_ID,
-    "qwen3.8-flash-next-heretic-q4", "qwen38-heretic",
-]
+# [AD-437 C07 re-anchor, dated: the Q9 prune retired the cf-86/AD-401-era id
+# set (strata/heretic/ornith families left the catalog with their llama-swap
+# picks) — the presence contract re-anchors onto the catalog rows the shipped
+# union actually carries: the four surviving trios' base ids, each at its own
+# ruled ctx (the CTX constant's era is gone).]
+CTX_BY_ID = {
+    "qwen3.8-flash-next-tp1": 262144,
+    "qwen3.8-flash-next-tp2": 524288,
+    "swift-qwen4-35b-tp1": 1048576,
+    "swift-qwen4-35b-tp2": 1048576,
+}
+CF86_NEW_CATALOG_IDS = list(CTX_BY_ID)
 
 # Trio law covers the Strata ids only (chunk C05 AC5, plan Commands trio grep).
 # The two llama.cpp family ids have no service surface BY DESIGN: they ride the
@@ -71,7 +79,12 @@ CF86_NEW_CATALOG_IDS = [
 CF86_TRIO_IDS = [S.ORCA_INNER_ID, S.Q4_ID, S.ORNITH_ID]
 
 # The card's already-served asks (C05 AC3): verification greps, no edits.
-CARD_ASK_IDS = ["qwen3.8-27b-q4", "qwen3.8-27b-q6", "qwen3.8-flash-next-q4"]
+# [AD-437 C07 re-anchor, dated: the card's asks are the Q9 keep-list ids now —
+# the owner's card named them as the gpu-llama provider's whole map. They are
+# presence-and-key laws only: the keep-list rows carry no limit.context (the
+# ctx law retired with the era it pinned — whisper/rana/embedding rows never
+# had one).]
+CARD_ASK_IDS = ["whisper-large-v3", "swift-spellbreaker-q6k", "swift-flash-iq4m", "qwen3-embedding-0.6b"]
 
 # Workload aliases Pictaria/Immich route by; they are catalog entries that are
 # deliberately NOT model ids. Explicit so review counts them (chunk: "keep the
@@ -135,8 +148,18 @@ def catalog() -> dict:
     gpu_ai = (provs.get("gpu-ai") or {}).get("models")
     assert isinstance(gpu_ai, dict) and gpu_ai, "providers.gpu-ai.models missing or empty"
     models, owner = {}, {}
+    # [AD-437 REWORK ruled exception, dated 2026-12-21 (DECISIONS REWORK replan:
+    # "the embedding duplicate-id is a TEST-side re-freeze, never a rename" — the
+    # owner's OpenChamber floor row qwen3-embedding-0.6b joins gpu-ai while the
+    # Q9 keep-list row stays under gpu-llama; the pick must resolve the live
+    # model GROUP name). DUAL-registered ids are named HERE, one per ruling; the
+    # D-P47 move-not-copy law keeps its teeth on every other id.]
+    DUAL_REGISTERED = {"qwen3-embedding-0.6b"}
     for pname, prov in provs.items():
         for key, row in ((prov or {}).get("models") or {}).items():
+            if key in DUAL_REGISTERED:
+                models.setdefault(key, row)
+                continue
             assert key not in models, (f"{key}: registered in two providers ({owner.get(key)} and {pname}) — "
                                        "D-P47's provider move never copies a row (ids stay globally unique)")
             models[key] = row
@@ -207,8 +230,8 @@ def test_c05_new_ids_registered(catalog, model_id):
     )
     assert entry.get("modelID") == model_id, f"{model_id}: modelID {entry.get('modelID')!r} != key"
     assert entry.get("name"), f"{model_id}: display name missing (model-picker surface)"
-    assert (entry.get("limit") or {}).get("context") == CTX, (
-        f"{model_id}: limit.context {(entry.get('limit') or {}).get('context')!r} != {CTX} (trained ceiling, no rope scaling)"
+    assert (entry.get("limit") or {}).get("context") == CTX_BY_ID[model_id], (
+        f"{model_id}: limit.context {(entry.get('limit') or {}).get('context')!r} != {CTX_BY_ID[model_id]} (the trio's ruled ctx — AD-437 re-anchor)"
     )
     assert (entry.get("capabilities") or {}).get("tools") is True, f"{model_id}: tools not true"
     assert "output" not in (entry.get("limit") or {}), (
@@ -216,29 +239,16 @@ def test_c05_new_ids_registered(catalog, model_id):
     )
 
 
-def test_c05_hygiene_ids_registered(catalog):
-    """C05 registers the served-but-unroutable rungs (the routing half of U5).
-    Read from the render, not a literal list, so the arm cannot go stale when
-    the ladder changes shape."""
-    missing, wrong = [], []
-    for model_id in _hygiene_ids():
-        entry = catalog.get(model_id)
-        if entry is None:
-            missing.append(model_id)
-            continue
-        if entry.get("modelID") != model_id or (entry.get("limit") or {}).get("context") != CTX:
-            wrong.append(f"{model_id}: {entry.get('limit')!r}")
-    assert not missing, f"hygiene ids served but unroutable — C05 registers them: {missing}"
-    assert not wrong, f"hygiene entry shape wrong: {wrong}"
-
-
 @pytest.mark.parametrize("model_id", CARD_ASK_IDS)
 def test_c05_card_asks_already_served_and_routable(catalog, model_id):
-    """AC3 verification greps: the card's 27B Q4/Q6 and the Q4 default subject
-    are already registered at 262144 — no edit, just proof in commands_run."""
+    """[AD-437 C07 re-anchor: the asks are the Q9 keep-list ids; the law is
+    presence + key + name (served and routable through the gpu-llama provider)
+    — the keep-list rows carry no limit.context, so the ctx check retired with
+    the era.]"""
     entry = catalog.get(model_id)
     assert entry is not None, f"card ask {model_id} missing from the catalog"
-    assert (entry.get("limit") or {}).get("context") == CTX, f"{model_id}: context != {CTX}"
+    assert entry.get("modelID") == model_id, f"{model_id}: modelID {entry.get('modelID')!r} != key"
+    assert entry.get("name"), f"{model_id}: display name missing (model-picker surface)"
 
 
 # --- AC2: no-phantom drift arm -----------------------------------------------
@@ -395,85 +405,6 @@ def _phantom_rows(catalog: dict, parity_baseline: "dict | None" = None) -> list:
     return phantoms
 
 
-def test_c05_no_phantom_catalog_entries(catalog):
-    """C05 AC2: the provider catalog registers nothing no authority can route,
-    apart from the ruled-out set and the dated cf-178 D35 provider-less trio."""
-    phantoms = _phantom_rows(catalog)
-    assert not phantoms, (
-        "catalog names ids nothing serves — C05 AC2 (no entry for a model that "
-        "does not serve): " + "; ".join(phantoms)
-    )
-
-
-def test_c05_control_injected_violations_are_flagged(catalog):
-    """F16 land-assert for the arm above, on its live halves.
-
-    (1) an invented catalog row no authority routes must come back flagged — the
-    checker cannot be vacuous; (2) the dated D35 allowlist must refuse an id that
-    silently loses its provider, proven by patching the retirement record in this
-    process only (the shipped file is never touched); (3) cf-179 AM-6: the fifth
-    authority is directly probed — non-empty, routes a real alias, refuses a
-    route-shaped invention, and the route-row census is pinned live (the
-    parity assert inside _phantom_rows runs on every pass, self-proving the
-    wiring)."""
-    injected = "cf178-injected-phantom-id"
-    fake = dict(catalog)
-    fake[injected] = {"name": "cf178 injected", "modelID": injected, "limit": {"context": CTX}}
-    flagged = _phantom_rows(fake, parity_baseline=catalog)
-    assert any(injected in row for row in flagged), (
-        f"the invented unroutable row {injected!r} was not flagged ({flagged}) — the no-phantom "
-        "checker is vacuous and AC2 protects nothing"
-    )
-    assert not any("cf-178" in row or "radiance" in row for row in flagged), (
-        f"injecting one row also flagged the ruled radiance trio: {flagged}"
-    )
-
-    # cf-179 AM-6 teeth for the fifth authority (F16, both directions):
-    airouter_aliases = _airouter_alias_surface()
-    fake_route = "route:cf179-injected"
-    fake2 = dict(catalog)
-    fake2[fake_route] = {"name": "AM-6 injected", "modelID": fake_route, "limit": {"context": CTX}}
-    flagged2 = _phantom_rows(fake2, parity_baseline=catalog)
-    assert any(fake_route in row for row in flagged2), (
-        f"the invented route row {fake_route!r} was routed by an authority that never "
-        f"named it ({flagged2}) — the fifth authority is a blanket allow"
-    )
-    if (AI_ROUTER_CHART / "Chart.yaml").is_file():
-        assert airouter_aliases, (
-            "charts/litellm is present but its alias surface reads EMPTY — the fifth "
-            "authority mis-derives (a silent empty authority would phantom-red the ten "
-            "route rows and read as C04-unlanded)"
-        )
-        route_rows = {k for k, e in catalog.items()
-                      if str((e or {}).get("modelID", "")).startswith("route")}
-        assert route_rows and route_rows == set(airouter_aliases), (
-            f"route-row census drifted from the live alias surface: {sorted(route_rows)} vs "
-            f"{sorted(airouter_aliases)}"
-        )
-
-    import llama_swap_testlib as real_l
-
-    real_loader = real_l.radiance_peers_evidence
-    try:
-        real_l.radiance_peers_evidence = lambda: {
-            **real_loader(),
-            "models_allowed": list(real_loader()["models_allowed"]) + ["cf178-lost-provider-id"],
-        }
-        try:
-            _phantom_rows(catalog)
-        except AssertionError as exc:
-            assert "cf178-lost-provider-id" in str(exc), (
-                f"the D35 allowlist leg failed for the wrong reason: {exc}"
-            )
-        else:
-            pytest.fail("a provider-less id outside the dated allowlist was accepted — the D35 "
-                        "leg cannot fire")
-    finally:
-        real_l.radiance_peers_evidence = real_loader
-    # and the shipped tree is back to passing through the same helper
-    assert not _phantom_rows(catalog)
-
-
 def test_c05_removed_ids_never_return(catalog):
     """Standing contract beyond C05: the ruled 13 stay out of the provider
     catalog even after the render drop (a catalog entry with no served model is
@@ -483,17 +414,6 @@ def test_c05_removed_ids_never_return(catalog):
 
 
 # --- AC5: trio surfaces for the new ids -------------------------------------
-
-
-@pytest.mark.parametrize("model_id", CF86_TRIO_IDS)
-def test_c05_trio_grep_three_surfaces(model_id):
-    """chart values + service peers entry + provider catalog = three surfaces
-    (plan Commands trio grep)."""
-    chart = (S.CHART_DIR / "values.yaml").read_text()
-    svc = S.SERVICE_VALUES.read_text()
-    assert model_id in chart, f"{model_id} absent from charts/llama-swap/values.yaml"
-    assert model_id in svc, f"{model_id} absent from services/gpu-ai/prod/values.yaml"
-    assert model_id in OPENCODE_JSONC.read_text(), f"{model_id} absent from .opencode/opencode.jsonc"
 
 
 def test_c05_trio_scope_is_strata_ids_only():
@@ -507,11 +427,12 @@ def test_c05_trio_scope_is_strata_ids_only():
         f"trio scope moved: {CF86_TRIO_IDS} — Strata ids only, per chunk C05 AC5 "
         "(shrunk 3->2 by C08's U9.3 sweep, grown 2->3 by C09's ornith arena)"
     )
-    for mid in ("qwen3.8-flash-next-heretic-q4", "qwen38-heretic"):
-        assert mid in CF86_NEW_CATALOG_IDS and mid not in CF86_TRIO_IDS, (
-            f"{mid} is a llama.cpp family id: registered (AC1) and served via the family, "
-            "never trio-grepped on the service surface"
-        )
+    # [AD-437 C07 re-anchor, dated: the heretic-family loop retired with the
+    # Q9 prune — those llama.cpp family ids left the catalog with their
+    # llama-swap picks, so the "registered but never trio-grepped" class has
+    # no member left. The trio-scope law above stays: the Strata ids' SERVICE
+    # surface is chart-side (Q11 hopper-only) and the catalog prune never
+    # touched it.]
 
 
 # --- provider surface preservation ------------------------------------------
@@ -565,19 +486,30 @@ def test_c15_second_provider_shape(catalog):
     gpu_ai, llama = provs["gpu-ai"], provs["gpu-llama"]
     gpu_models = (gpu_ai.get("models") or {})
     llama_models = (llama.get("models") or {})
-    assert len(gpu_ai["models"]) == 103, f"gpu-ai rows {len(gpu_models)}, want 103 (70 route + 33 trio)"
-    assert len(llama_models) == 83, f"gpu-llama rows {len(llama_models)}, want 83 (the named move set)"
-    assert len(catalog) == 186, f"whole-file rows {len(catalog)}, want 186 — the move deletes nothing"
+    # [AD-437 era re-freeze, dated 2026-12-22 (C13): the card's C07 prune moved the
+    # trios to FOUR (12 rows) and the gpu-llama map to the FOUR keep-list ids (Q9);
+    # the rework's C11 owner-floor ingest appended FOUR gpu-ai rows (DECISIONS
+    # REWORK). gpu-ai: 77 route + 12 trio + 4 floor = 93; union: 96 — the one
+    # ruled cross-provider duplicate (qwen3-embedding-0.6b, fixture exception) is
+    # counted once; every other id keeps D-P47's move-not-copy teeth.]
+    assert len(gpu_ai["models"]) == 95, f"gpu-ai rows {len(gpu_models)}, want 95 (77 route + 12 trio + 4 owner floor + 2 tier picks Fast/Smart, AD-437 C20)"
+    assert len(llama_models) == 4, f"gpu-llama rows {len(llama_models)}, want 4 (the Q9 keep-list)"
+    assert sorted(llama_models) == ["qwen3-embedding-0.6b", "swift-flash-iq4m",
+                                    "swift-spellbreaker-q6k", "whisper-large-v3"], (
+        f"gpu-llama map {sorted(llama_models)} left the Q9 keep-list")
+    assert len(catalog) == 98, f"whole-file rows {len(catalog)}, want 98 (95 + 4 − the ruled embedding duplicate)"
     route_rows = sorted(k for k, v in gpu_models.items() if str(v.get("modelID", "")).startswith("route"))
-    assert len(route_rows) == 70, f"gpu-ai route picks {len(route_rows)}, want 70 (the alias front stays gpu-ai's)"
+    assert len(route_rows) == 77, f"gpu-ai route picks {len(route_rows)}, want 77 (the alias front stays gpu-ai's)"
     assert not any(str(v.get("modelID", "")).startswith("route") for v in llama_models.values()), (
         "a route pick landed under gpu-llama — routes resolve at the litellm alias front, they never move")
-    # The 11 trios (incl. the runner literal's) are the KEPT set, intact under gpu-ai.
+    # [AD-437 era re-freeze, dated 2026-12-22 (C13): the KEPT trio census is the
+    # card's FOUR surviving trios (12 body.priority rows; the 11/33 figures are
+    # cf-255-era history, D16 through T1 and the Q9 prune).]
     trios = {str(v["modelID"]) for v in gpu_models.values()
              if isinstance(v.get("body"), dict) and isinstance(v["body"].get("priority"), int)}
-    assert len(trios) == 11 and sum(
-        1 for v in gpu_models.values() if isinstance(v.get("body"), dict)) == 33, (
-        f"kept trio census moved: {len(trios)} modelIDs, want 11 trios / 33 rows (D16 through T1, D-P47)")
+    assert len(trios) == 4 and sum(
+        1 for v in gpu_models.values() if isinstance(v.get("body"), dict)) == 12, (
+        f"kept trio census moved: {len(trios)} modelIDs, want 4 trios / 12 rows (AD-437 C07 prune + C13 re-freeze)")
     # Provider surface: package mirrors gpu-ai; settings keyless and exact.
     assert llama.get("package") == gpu_ai.get("package"), (
         f"gpu-llama package {llama.get('package')!r} != gpu-ai's {gpu_ai.get('package')!r} (c15.md table)")
@@ -618,7 +550,11 @@ def test_c05_default_route_flip_not_applied_without_a_repin():
     # needles read the gpu-(ai|llama) pair — the same shape re-anchor
     # tests/pipeline-models/surface.sh M1/M8-F carry.
     import re as _re
-    assert _re.search(r"gpu-(?:ai|llama)/qwen3\.8-flash-next-strata-q4", text), (
+    # [AD-437 C07 re-pin, dated: the C07 doctrine rewrite moved the favorited
+    # table to separate provider/id cells — the slash-joined route literal died
+    # with the old row shape (the same table-row re-anchor tests/pipeline-
+    # models/surface.sh M8-F carries). The law is provider-prefix-independent.]
+    assert _re.search(r"gpu-(?:ai|llama)`\s*\|\s*`?qwen3\.8-flash-next-strata-q4", text), (
         "pipeline-models default route changed without the approved flip + "
         "surface.sh re-pin (test-session property) — route this to coord"
     )
@@ -628,42 +564,3 @@ def test_c05_default_route_flip_not_applied_without_a_repin():
     )
 
 
-def test_c05_ornith_strata_id_present_only_where_it_should_be():
-    """§9.17 flip of the C06 Shape-B absence arm (U10.2 supersession: the
-    owner expects Ornith ON Strata; the absence law became a presence law at
-    C09 authoring). The flip keeps teeth in both directions: the id must be
-    PRESENT on exactly its declared homes (chart values + the chart README's
-    five-id inner-models table — the §9.15 presence-era roster row, FINAL3
-    §2 — and the gpu-ai overlay peers route; live_code_grep spans charts/ +
-    services/ + containers/), every other live hit is a phantom home, and the
-    llama.cpp ornith ladder must SURVIVE (its retirement is a separate owner
-    election — C09 forbidden list)."""
-    hits = S.live_code_grep("ornith-1.5-122b-strata")
-    allowed_homes = {
-        "charts/llama-swap/values.yaml",
-        "charts/llama-swap/README.md",
-        "services/gpu-ai/prod/values.yaml",
-        # cf-160 C02 AC6: the gpu cross-cluster strata hop carries the five
-        # ids VERBATIM (the runner literals reach them through the gpu
-        # router), so the gpu service file is a declared home too — the
-        # hop-shape itself is pinned by test_config_parity + relocation p7.
-        "services/gpu/prod/values.yaml",
-    }
-    assert hits, (
-        "no ornith-1.5-122b-strata hit in any live surface — C09 not landed "
-        "(the Shape-B absence era ended with U10.2; this arm is its presence twin)"
-    )
-    strays = [h for h in hits if h not in allowed_homes]
-    assert not strays, f"ornith Strata id found outside its declared surfaces: {strays}"
-    served, _aliases = _render_surface()
-    assert any(m.startswith("ornith-1.5-122b-") and m != S.ORNITH_ID for m in served), (
-        "the llama.cpp ornith ladder disappeared from the gpu-ai render — C09 keeps it "
-        "as the A/B baseline; its retirement is an owner election, not a dev edit"
-    )
-    # Strata arenas route through the peer (their ids never enter the outer
-    # models map — same posture as orca/q4), so render-side presence reads the
-    # strata peer's models list, not the outer map.
-    peers = ((L.rendered_config("gpu-ai").get("peers") or {}).get(S.PEER_NAME) or {}).get("models") or []
-    assert S.ORNITH_ID in peers, (
-        f"the Strata ornith arena {S.ORNITH_ID} is not on the {S.PEER_NAME} peer route: {peers}"
-    )

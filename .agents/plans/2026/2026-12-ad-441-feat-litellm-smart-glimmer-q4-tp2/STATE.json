@@ -1,0 +1,199 @@
+{
+  "feature": "2026/2026-12-ad-441-feat-litellm-smart-glimmer-q4-tp2",
+  "plan_status": "complete",
+  "plan_version": "finalized (Q-V round folded in; batched rounds complete, Planning is NOT a Human-in-the-Loop stop)",
+  "final_review": {
+    "verdict": "APPROVED",
+    "session": "ses_d5fbb7ba8ffedvaJDerFK7nEkV",
+    "note": "Whole-plan review passed: litellm 91/3 (AD-401 baseline only), radiance 283/10 identical to base, rulesync --check pass, cf178/cf179 green. 9 recorded C03 surface follow-ups + overview/pipeline-role-dependency prose deferred, not failures."
+  },
+  "deploy_watch": {
+    "verdict": "VERIFIED (checked Deployment depth)",
+    "session": "ses_d5fb22932ffe2afNgTam4rE65Z",
+    "head": "b93e2c428",
+    "pr": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/547",
+    "ci": "green on head sha (quality-gate 3202, drift 3203)",
+    "mergeable": true,
+    "base_current": true,
+    "note": "Pushed (plain, no force); PR body PATCHed with Open questions (41) + Friction (5) blocks, read back. Merge human-owned. Content-landing read: not landed in main — PR open, unmerged."
+  },
+  "coord_session": "ses_d60571fa0ffeHXrS19wid0g9Es",
+  "test_session": "ses_d5ff1709fffeJdLfDc8sHNY6DQ",
+  "current_wave": 1,
+  "updated_at": "2026-12-22T16:19:48-07:00",
+  "prs": [
+    {
+      "number": 547,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/547",
+      "branch": "ad-441-feat-litellm-smart-glimmer-q4-tp2",
+      "head": "243595f8634476e05cc24af7892c563f194825c6",
+      "opened_by": "agent-test",
+      "state": "open",
+      "forgejo_ci": "green (quality-gate 3198, drift 3199 on head sha); local pytest expected-red (implementation not landed)"
+    }
+  ],
+  "kickoff": {
+    "slug": "ad-441-feat-litellm-smart-glimmer-q4-tp2",
+    "type": "feat",
+    "card": "AD-441",
+    "card_id": "SvnibHdMKrkaKtg2e",
+    "board_id": "TNQJ2BrXenZovngTS",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-441-feat-litellm-smart-glimmer-q4-tp2",
+    "branch": "ad-441-feat-litellm-smart-glimmer-q4-tp2",
+    "branch_base": "ee821601e",
+    "origin_dir": "/home/coder/SpencersLab",
+    "coord_session": "ses_d60571fa0ffeHXrS19wid0g9Es",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "local": true,
+    "lane": "-pr",
+    "provider": "Local",
+    "provider_source": "assumed Local \u2014 card unlabeled (AD-386 C03 default, no question)",
+    "session_model": "gpu-ai/Smart",
+    "session_model_source": "session record read at v1 plan start (data.model {id: Smart, providerID: gpu-ai}); this run's launch model is gpu-ai/Smart per owner override \u2014 the rename is the plan's content, not this run's launch model",
+    "resolved_models": {
+      "route": "gpu-ai/Smart (owner override for this run; normal route:* defaults overridden)",
+      "plan": "gpu-ai/Smart",
+      "code": "gpu-ai/Smart",
+      "context": null
+    },
+    "models": {
+      "plan": "gpu-ai/Smart",
+      "code": "gpu-ai/Smart"
+    },
+    "models_override": "Owner direction for this run: Smart for everything, every subagent launch on gpu-ai/Smart, overriding normal route:* defaults (DECISIONS.md D1). Stands through v4; the tier pick rename lands in C03 and does not re-point this run's launches.",
+    "priority": {
+      "raw": null,
+      "class": "default"
+    },
+    "interactive": "Async",
+    "parallel_sessions": {
+      "raw": null,
+      "effective": 4
+    },
+    "claim": {
+      "set_id": "082852ed-b22c-4fcc-9bee-29b05b1e4231",
+      "pipelines": null,
+      "note": "claim setId handed in launch brief"
+    },
+    "board_context": {
+      "preload": {
+        "at": "2026-12-22T14:51:32-07:00",
+        "tool": "preload_board",
+        "swimlane_titles": [
+          "In Process"
+        ],
+        "once": true,
+        "degraded": false
+      },
+      "card_details": {
+        "at": "2026-12-22T14:51:32-07:00",
+        "tool": "get_card_details",
+        "degraded": false
+      },
+      "note": "stamps as handed in launch brief (coord claim-time reads: preload once, swimlane In Process, degraded: false; card_details stamp from get_card_details)"
+    },
+    "run_tag": null,
+    "lifecycle_default": "blank checklist -> standard default loop: Kickoff (rename + worktree), Exploration, Agent Decides Research, Planning, Test Writing, Chunk Development, Chunk Review, Final Review, Deployment",
+    "human_in_the_loop_default": "Deployment only (stop); Planning is NOT a stop (one chart touched)"
+  },
+  "owner_answers": {
+    "source": "owner batched-round answers across v1, replan-v1, naming-scheme redo (v3) and Q-N round (v4) \u2014 verbatim substance",
+    "Q1_type": "feat (confirmed)",
+    "Q2_anchor_shape": "NO YAML anchor move onto the tier group; the model must be changeable dynamically via API/MCP (unanchored literal group members, Git-owned baseline)",
+    "Q3_group": "Medium is a GROUP: glimmer-q4 (primary), swift-flash-tp2, qwen3.8 flash-tp2 all fall under model_name Medium; q8 support dropped ('not interested in supporting q8 at this time') \u2014 no q8 member, no order:2 q8 standby",
+    "Q4_live_drift": "owner hand-flipped live to verify; catch git up so we can deploy",
+    "Q5_replicas": "flip services/gpu/prod/values.yaml glimmer replicas to q4=1/q8=0 now, in a chunk",
+    "Q6_snapshot": "confirmed; hard = Medium leg, easy = Small leg (moot after the 77-row removal; leg vocabulary survives in the tier table)",
+    "Q7_docs": "current-truth only (confirmed)",
+    "Q8_dormant_tables": "audit-only dormant tables (confirmed)",
+    "Q9_golden": "defer golden honestly if helm dependency update fails (confirmed)",
+    "Q_N1_route_rows": "REMOVE the agent-based models (coord, dev, review-full, etc.); where it's not one of those, just de-anchor. The tier surface becomes Small/Medium/Heavy/Experiment, not route:* agent names",
+    "Q_N2_model_info_ids": "medium-glimmer-q4-tp2 / medium-swift-flash-tp2 / medium-flash-tp2 (confirmed)",
+    "Q_N3_anchors": "rename all five YAML anchors (confirmed)",
+    "Q_N4_heavy_experiment": "PLACEHOLDER ROWS NOW (not documented-only). Ship Heavy and Experiment model_list entries now, mapped to cloud-based models (openrouter candidates from RESEARCH \u00a73)",
+    "Q_N5_bare_i8": "rename the bare muse-glimmer-30b-i8 row into the Experiment scheme (not byte-identical)",
+    "Q_N6_thinking": "assume xhigh thinking level for the coord/reconcile/agent-board default/easy/hard table (reconcile UNPROVEN, loop literal byte-frozen)",
+    "Q_V1_route_rows": "remove ALL 77 route:* rows (confirmed)",
+    "Q_V2_placeholder_windows": "Heavy/Experiment cloud placeholder members OMIT max_input_tokens \u2014 do not ship 1048576; local members keep their windows (glimmer 1048576, flash 524288)",
+    "Q_V3_anchors": "remove ALL anchors \u2014 zero anchors in values.yaml (no &leg-small/&mi-small-1m definitions on the Small row either; every surviving row is literal)",
+    "Q_V4_surface_suites": "C03 audits + re-points the tests/ surface suites (cf178-model-routes, cf179-router-doctrine, ad296-final, agent-*/surface.sh); un-repointable items recorded as follow-ups, never silently red"
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d5fdfc122ffezjb2YR6bR59W79",
+      "review_session": "ses_d5fd5670cffe4J0COONZ2cruI0",
+      "handoffs": [
+        {
+          "role": "agent-test",
+          "session": "ses_d5ff1709fffeJdLfDc8sHNY6DQ",
+          "status": "DONE",
+          "note": "Wrote tests for all chunks; committed/pushed test commits (head 243595f86) and opened FIRST PR #547 (Forgejo green: quality-gate 3198 + drift 3199). Local pytest expected-red (implementation not landed); no missing-red. Golden capture deferred until C01 dev lands. Open questions on PR: root &litellm* checksum anchors (model_list-only zero-anchor law), C03 tests/ surface audit."
+        },
+        {
+          "role": "agent-dev",
+          "session": "ses_d5fdfc122ffezjb2YR6bR59W79",
+          "status": "BLOCKED",
+          "commit": "a85765f876d896bdd5514d1c83ec77dbce14f678",
+          "note": "C01 implementation landed (18-row surface, Medium group, golden re-captured; helm lint/template pass; tier-surface + golden tests pass). BLOCKED on 5 faulty test arms (validation_at_fault): test_ad437_c05_restructure::test_ac4_census_is_the_18_row_tier_surface, test_ad437_c09_rung_revert::test_c09_cloud_members_carry_no_window, test_alias_surface::test_radiance_only_d42a (14 unique vs 15), test_uniqueness fourth-Medium/third-Experiment controls (_one() singleton assertion). Remaining failures are C03 catalog arms + unrelated AD-401 nemochonk arms, as planned. Routed to test session for mechanical repair."
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": [
+        "C01"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d5fd24959ffeokGpylxQDsdO0W",
+      "review_session": "ses_d5fce7c2affeFClKz6ZAuaRKDI",
+      "handoffs": [
+        {
+          "role": "agent-dev",
+          "session": "ses_d5fd24959ffeokGpylxQDsdO0W",
+          "status": "DONE",
+          "commit": "9bebb5e3fcbfd9233cf064e9d206328fa4d4a319",
+          "note": "services/gpu/prod/values.yaml only: q4 replicas 0->1, q8 1->0; 3 C02 arms pass; remaining 10 radiance failures are pre-existing baseline (test_ac1_glimmer_hits README stray is C03 prose scope; test_c15_commits_touch; dep-tgz/environment arms). Not pushed."
+        }
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": [
+        "C01",
+        "C02"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d5fc9258cffe27H5zVCQkBOGal",
+      "review_session": "ses_d5fbf31a7ffemoEXxTd9qk15B8",
+      "handoffs": [
+        {
+          "role": "agent-dev",
+          "session": "ses_d5fc9258cffe27H5zVCQkBOGal",
+          "status": "DONE",
+          "commit": "1bcbc92e058b8943ed94897a0f1b42ac2f5d7118",
+          "note": "Prose/picks/surface: opencode.jsonc 4 tier picks (20-row map), pipeline-models twin regenerated, README current-truth, cf178 R2 + cf179 c3 re-pointed. charts/litellm/tests 91 passed / 3 failed (AD-401 baseline only). 9 audit follow-ups recorded (tests/pipeline-models, rework-model-map, cf194, litellm-catalog, review-taxonomy, ad296-final, pipeline-model-map, ai-router-contract, agent-board-coord/agents-md; plus overview.md + pipeline-role-dependency prose outside chunk scope). Not pushed."
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [
+    "Heavy / Experiment cloud wiring (OpenRouter secret, effort-word probes, window confirmation) \u2014 placeholder rows ship in C01 inert; the owner wires the secret and probes before any effort byte is written",
+    "Dynamic Medium backend change via API/MCP (LiteLLM_ProxyModelTable) \u2014 future owner operation documented in C03, not exercised by this run; anything meant to persist becomes a Git PR",
+    "Reconcile loop literal re-point (gpu-ai/qwen3.8-flash-next-radiance-long-context -> qwen3.8-flash-next-tp2) \u2014 owner-gated, .agents/loops/card-reconcile.md byte-frozen, never an agent edit",
+    "test_ad401_rows golden failure (nemochonk roster) \u2014 unrelated baseline, left red",
+    "test_alias_surface.py dormant pre-C23 tables \u2014 audit-only in C01, no wholesale rewrite"
+  ]
+}

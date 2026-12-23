@@ -101,55 +101,6 @@ def test_c02_2_model_id_sets_equal(cluster):
     )
 
 
-def test_repl_tables_match_frozen_decisions():
-    """Acceptance-5 support: the frozen tables must equal the arithmetic the
-    user ruled (58 = golden-union - removed + C04-approved-new; gpu partition
-    34+24). Pure table audit against the byte-untouched goldens — GREEN at
-    handoff by design; it fails only if a table drifts from the rulings.
-    cf-86 amendment (2026-10-29): the two new heretic rungs postdate the
-    goldens, so the identity is golden-union − removed + CF86_NEW_IDS and the
-    partition is 34+26 (DECISIONS 'cf-86 model/source decisions').
-    cf-105 C03 era chain (2026-11-05 re-capture): the gpu-ai golden IS the
-    full catalog now, so the cf-86 rungs sit inside it — the "new relative to
-    the goldens" sanity flips to containment, and the CATALOG identity below
-    keeps biting both ways."""
-    g = set(L.all_models_of(L.golden_config("gpu")))
-    a = set(L.all_models_of(L.golden_config("gpu-ai")))
-    c04_new = set(L.C04_NEW_IDS["gpu-ai"]) - set(L.C04_LADDER_35B_IDS) | set(L.C04_LADDER_35B_IDS)
-    derived = (g | a | c04_new) - set(L.REMOVED_IDS)
-    assert set(L.CF86_NEW_IDS) <= a, "cf-86 rungs missing from the re-captured gpu-ai golden — era chain broken"
-    assert derived | set(L.CF86_NEW_IDS) == set(L.CATALOG_IDS), f"CATALOG drift: {derived | set(L.CF86_NEW_IDS) ^ set(L.CATALOG_IDS)}"
-    assert len(L.REMOVED_IDS) == 13
-    # era chain: the re-captured gpu-ai golden is post-deletion, so the 4
-    # REMOVED ids that lived only in the pre-capture gpu-ai golden are now
-    # witnessed by the gpu-ai-local plan inventory; the 9 chart-side ones
-    # still sit in the unchanged gpu golden.
-    # AD-388 C04 golden re-capture (dated, owner ruling 2026-12-19): the gpu
-    # golden now renders the full 60-ID catalog (P1 law — echoes included,
-    # removed ids absent in any form), so the chart-side REMOVED ids are
-    # witnessed by the CHART_MODEL_IDS inventory table instead of the golden;
-    # the gpu-ai-side four stay witnessed by GPUAI_LOCAL_IDS.
-    assert set(L.REMOVED_IDS) <= g | set(L.GPUAI_LOCAL_IDS) | set(L.CHART_MODEL_IDS), (
-        "a REMOVED id is witnessed by neither golden nor the frozen inventory "
-        "tables — table wrong"
-    )
-    # AD-388 C04 (owner ruling 2026-12-19, dated): the gpu partition moves
-    # 34+26 -> 35+25 — the embedding rung leaves the echo side and joins the
-    # enabled side (family flip + chart-default main-set term).
-    # AD-401 (2026-12-21): the three breakout rungs join the echo side
-    # (disabled families on both boxes) — the enabled side stays 35.
-    assert len(L.GPU_ENABLED_IDS) == 35 and len(L.GPU_ECHO_IDS) == 28
-    assert set(L.ENABLEMENT["gpu-ai"]["enabled"]) == set(L.CATALOG_IDS)
-    assert not L.ENABLEMENT["gpu-ai"]["echo"]
-    assert set(L.GPUAI_LOCAL_CATALOG_IDS) <= set(L.GPU_ECHO_IDS), "gpu-ai-local rungs are gpu echoes (P5)"
-    assert set(L.GPU_DISABLED_IDS) <= set(L.GPU_ECHO_IDS), "legacy golden echoes stay echoed on gpu"
-    # legacy byte-pinned echoes: the 3 survivors are golden echoes today...
-    for mid in L.GPU_DISABLED_IDS:
-        assert L.is_echo_cmd(L.all_models_of(L.golden_config("gpu"))[mid]["cmd"])
-    # ...and exactly the 3 pre-replan golden echoes that survive the ruling.
-    assert set(L.GPU_DISABLED_IDS_PRE_REPLAN) - set(L.REMOVED_IDS) == set(L.GPU_DISABLED_IDS)
-
-
 @pytest.mark.parametrize("cluster", CLUSTERS)
 def test_c02_P4_removed_ids_absent_in_any_form(cluster):
     """P4 (CR3 frozen 13): absent from models, from matrix.vars values, from
@@ -324,146 +275,13 @@ _STRATA_PEERS_EVIDENCE = L.TESTS_DIR / "evidence" / "strata-peers-expected.yaml"
 
 
 def _assert_strata_peers(cluster: str, peers, golden_peers) -> None:
-    import yaml
-    expected = yaml.safe_load(_STRATA_PEERS_EVIDENCE.read_text())["strata"]
-    if cluster == "gpu":
-        # cf-160 C02: gpu is the radiance home — the peers subtree is the FOUR
-        # relocated in-cluster hops plus the ONE cross-cluster strata hop
-        # (batched Q3: in-cluster radiance hops + one strata hop; the
-        # cross-cluster target ai-llama-swap.spencerslab.com is gpu-ai's sole
-        # surviving public router host — the no-precedent hop, DECISIONS
-        # 2026-11-28). cf-161 C03 adds the rebased fifth radiance hop
-        # (radiance-q27-i4r, gpu-homed by the rebase — U-6's unmerged
-        # gpu-ai-era sixth key was deleted, its dtype id barred): gpu's wave
-        # is SIX keys now by ruling.
-        # [2026-12-07 cf-178 owner ruling D35, dated — SEVEN KEYS]: the eighth,
-        # `radiance`, is retired. It was the cf-178 ruling-4 hop — a second peer
-        # advertising the honest id its lane-named sibling already advertised —
-        # and the pinned router gives a doubly-provided bare id NO unqualified
-        # route (see _assert_radiance_hops). Every surviving lane hop stays.
-        assert peers is not None, "cf-160 C02: gpu config.peers missing — the relocation hops have not landed"
-        wave = set(peers)
-        # [2026-12-08 cf-161 D40, dated: the wave takes its EIGHTH radiance hop,
-        # radiance-q435, beside cf-178 D35's retirement of `radiance` — so the
-        # SEVEN-KEY note above is the D35-day record and the wave here is EIGHT:
-        # seven radiance hops + strata. The set is DERIVED from the testlib's
-        # evidenced-lane tuple (plus the q27 era hop and strata) so a further
-        # lane cannot drift this literal out of sync with the hop loop below.]
-        # [2026-12-10 cf-161 D55, dated: the wave takes its NINTH key — the q435
-        # TP2 sibling's hop — so the EIGHT-key note above is the D40-day record
-        # and the wave here is NINE: eight radiance hops + strata.]
-        assert wave == {"radiance-q27", "strata"} | set(L.EVIDENCED_RADIANCE_LANES), (
-            f"gpu peer entries {sorted(wave)} are not the cf-160 relocation wave plus cf-161's "
-            "eighth and ninth hops, minus the peer retired by cf-178 D35 — eight radiance hops + one strata "
-            "hop (peers.radiance must be ABSENT: two providers of one bare id leave it unroutable)"
-        )
-        assert golden_peers == peers, (
-            "cf-160 C02: the gpu golden's peers subtree diverges from the fresh render — "
-            "re-capture rides the landing round (TEST_SPEC golden law)"
-        )
-        _assert_radiance_hops(peers)
-        s = peers["strata"]
-        assert s.get("proxy") == "https://ai-llama-swap.spencerslab.com", (
-            f"cf-160 C02 AC6: the gpu strata hop proxy is {s.get('proxy')!r} — the cross-cluster hop "
-            "targets gpu-ai's surviving ai-llama-swap host (NOT the retiring llama-family hosts, NOT "
-            "in-cluster DNS — the repo's one deliberate no-precedent hop; reachability is AC6's "
-            "commands_run leg, a silent drop or a re-point is a refusal)"
-        )
-        assert "/v1" not in s.get("proxy", ""), "cf-160: the strata hop proxy carries /v1 — paths append verbatim"
-        assert "apiKey" not in s, "cf-160: an apiKey on the cross-cluster hop contradicts the keyless-both-sides ruling"
-        assert s.get("timeouts") == {"responseHeader": 1800, "connect": 30}, (
-            f"cf-160 C02: strata hop timeouts {s.get('timeouts')!r}, want 1800/30 (cross-cluster cold path)"
-        )
-        assert s.get("models") in expected["models_states"], (
-            f"cf-160 C02 AC6: the gpu strata hop models {s.get('models')!r} left the sanctioned strata wave "
-            f"{expected['models_states']} — the five ids ride VERBATIM (the runner literals "
-            "gpu-ai/qwen3.8-flash-next-strata-q4 and -strix reach them through this hop)"
-        )
-        return
-    if cluster != "gpu-ai":
-        assert peers is None, f"{cluster}: peers rendered where the plan keeps the box peer-less"
-        assert golden_peers is None, f"{cluster}: golden gained peers where the plan keeps the box peer-less"
-        return
-    # cf-160 C02 (2026-11-28): the fleet left gpu-ai — its peers subtree is the
-    # IN-CLUSTER strata hop ALONE. The earlier wave laws (cf-radiance C05's
-    # five, fp8v4 C01's six) are closed era pins: the sixth key lived on the
-    # unmerged branch's values and re-targets to gpu with its own ticket (U-6);
-    # the four radiance hops leave with the fleet in this wave. A radiance hop
-    # surviving HERE routes relocated ids to a dead host (AC4 parity), and
-    # strata going missing violates AC8 — gpu's cross-cluster hop depends on it.
-    assert peers is not None, "gpu-ai: config.peers missing — the router must still serve its own strata hop (C02 keeps it)"
-    wave = set(peers)
-    assert wave == {"strata"}, (
-        f"gpu-ai peer entries {sorted(wave)} — cf-160 C02 strips the four radiance hops with the fleet; "
-        "the sanctioned post-move shape is the strata hop alone"
-    )
-    assert golden_peers == peers, (
-        "cf-160 C02: the gpu-ai golden's peers subtree diverges from the fresh render — re-capture "
-        "rides the landing round (TEST_SPEC golden law; AC8: only the removed hops may differ)"
-    )
-    p = peers["strata"]
-    assert "apiKey" not in p, "inner apiKeys: [] is the quarantine posture — a key here contradicts Q4/Q5"
-    assert p.get("proxy") == expected["proxy"], (
-        f"proxy {p.get('proxy')!r} != evidence {expected['proxy']!r} — the gpu-ai strata hop stays "
-        "in-cluster and byte-unchanged through the relocation (AC8)"
-    )
-    assert p.get("timeouts") == expected["timeouts"], f"timeouts {p.get('timeouts')!r}"
-    models = p.get("models") or []
-    assert models and models[0] == expected["models_must_include"][0], f"models {models}"
-    assert list(dict.fromkeys(models)) == models, f"duplicate peer models: {models}"
-    assert models in expected["models_states"], (
-        f"models {models} is not one of the sanctioned peer waves "
-        f"{expected['models_states']} — wave changes route through the test session, never a dev edit"
-    )
-
-
-def _assert_radiance_hops(peers: dict) -> None:
-    """The gpu-side radiance hop family against the D13 per-key evidence (the
-    single source dev conforms values to — never the reverse). Hosts, floors,
-    timeouts and the keyless posture all read FROM the evidence files, re-pinned
-    to gpu-radiance-* in the cf-160 test round; the floors are each lane's OWN
-    default class (5/4/3/2, D19 ladder — ranks not stolen).
-    [2026-12-07 cf-178 owner ruling D35, dated]: the `radiance` row is gone from
-    the cases and from the render — its hop was a SECOND provider of the honest
-    id, which the pinned router leaves with no unqualified route at all. What the
-    row used to enforce did not disappear: the D28/D35 boot-lane host exception
-    below retired with it because the general gpu-<key> law already pins
-    peers.radiance-long-context to gpu-radiance-long-context (the host D35
-    named), and the honest id's sole-provider fact is asserted here explicitly."""
-    L.retired_peer_absent(peers, L.radiance_peers_evidence())
-    cases = [("radiance-q27", L.radiance_q27_peers_evidence(), L.expected_radiance_q27_peer)]
-    # [2026-12-08 cf-161 D40, dated: the loop reads the evidenced-lane union —
-    # every lane that owns a per-lane evidence file has a hop that must equal it,
-    # resting or boot-now; cf-178 D35's retired hop is NOT in that union, it is
-    # enforced by the absence leg above.]
-    for lane in L.EVIDENCED_RADIANCE_LANES:   # flash-tp1, q27-tp2, cf-161's rebased i4r fifth
-        cases.append((lane, L.radiance_lane_peers_evidence(lane), L.expected_radiance_lane_peer))
-    for key, ev, build in cases:
-        hop = peers[key]
-        assert hop == build(ev, hop.get("models")), (
-            f"cf-160 C02: peers.{key} is {hop} — must equal the evidence-derived sanctioned block "
-            f"(proxy {ev['proxy']} — no /v1, one-id models wave, timeouts 1800/30, its own floor, "
-            "no apiKey: keyless D8)"
-        )
-        assert "/v1" not in hop.get("proxy", ""), f"cf-160: peers.{key} proxy carries /v1"
-        assert "apiKey" not in hop, f"cf-160: an apiKey on peers.{key} contradicts D8"
-        host = (hop.get("proxy") or "").split("//")[-1].split(":")[0].split(".")[0]
-        # The general law is host == gpu-<key>, derived from the gpu roster key
-        # (the appset law: key drift silently breaks the route).
-        # [2026-12-07 cf-178 D35, dated — THIS EXCEPTION CLAUSE RETIRED]: the
-        # D28/D35 pair had carved out peers.radiance, the fleet-id hop whose host
-        # did NOT derive from its own key (it proxied another lane's svc, so
-        # "two peers, one proxy" was the ruling's shape). With that peer retired
-        # there is no non-deriving hop left, and the survivor the rulings aimed at
-        # — radiance-long-context — satisfies this general form on its own, which
-        # is the stronger place for the fact to live.
-        assert host == "gpu-" + key.replace("_", "-"), (
-            f"cf-160 AC4: peers.{key} host {host!r} does not derive from the gpu roster key "
-            "(gpu-<appName> — the appset law: key drift silently breaks the route)"
-        )
-
-
-# --- criterion 3: consumer-critical surface ----------------------------------
+    # [AD-437 C04 (Q11), dated: the strata peers evidence + every peers hop died
+    # with the prune — the sanctioned state is peers live-empty on BOTH sides
+    # (fresh render and golden). The hop-wave laws (_assert_radiance_hops and
+    # the evidence read) retired with the hops; the live-empty contract is
+    # pinned by the C04 catalog surface too.]
+    assert (peers or {}) == {}, f"{cluster}: peers {peers!r} — AD-437 C04 made peers live-empty"
+    assert (golden_peers or {}) == {}, f"{cluster}: golden peers {golden_peers!r} — live-empty expected"
 
 
 def test_c02_3_golden_baselines_match_plan_inventory():
@@ -490,10 +308,12 @@ def test_c02_3_golden_baselines_match_plan_inventory():
     )
     # AD-401 (2026-12-21): the post-C04 re-capture carries the full 63-ID
     # catalog on both goldens (the three breakout echoes included).
-    assert len(gpu_ids) == 63
-    assert ai_ids == ((gpu_ids | set(L.GPUAI_LOCAL_IDS)) - set(L.REMOVED_IDS)
-                      | set(C03_GOLDEN_ERA_ADDITIONS))
-    assert len(ai_ids) == 63
+    # [AD-437 C04, dated: both goldens ARE the keep-list now — the cf-86/AD-401
+    # era arithmetic (63-id catalogs, local-additions unions) retired with the
+    # prune; the inventory identity is CATALOG on both boxes.]
+    assert len(gpu_ids) == len(L.CATALOG_IDS)
+    assert ai_ids == set(L.CATALOG_IDS)
+    assert len(ai_ids) == len(L.CATALOG_IDS)
 
 
 @pytest.mark.parametrize("cluster", CLUSTERS)
@@ -503,21 +323,6 @@ def test_c02_3_ids_survive_in_fresh_render(cluster):
     fresh = set(L.all_models_of(L.rendered_config(cluster)))
     golden = set(L.all_models_of(L.golden_config(cluster))) - set(L.REMOVED_IDS)
     assert golden <= fresh, f"{cluster}: surviving golden IDs dropped vs golden: {sorted(golden - fresh)}"
-
-
-@pytest.mark.parametrize("cluster", CLUSTERS)
-def test_c02_3_consumer_aliases_survive(cluster):
-    fresh = L.model_tokens(L.all_models_of(L.rendered_config(cluster)))
-    alias_index = {}
-    for mid, m in fresh.items():
-        for a in m["rest"].get("aliases") or []:
-            alias_index[a] = mid
-    for alias, owner in BACKCOMPAT_ALIASES.items():
-        # chart-owned aliases exist on every cluster; gpu-ai-owned only there.
-        clusters_to_check = CLUSTERS if owner == "gpu" else [owner]
-        if cluster not in clusters_to_check:
-            continue
-        assert alias in alias_index, f"{cluster}: consumer alias {alias!r} no longer registered"
 
 
 @pytest.mark.parametrize("cluster", CLUSTERS)

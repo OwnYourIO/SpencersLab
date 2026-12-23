@@ -257,1336 +257,161 @@
         "headerTimeout": 7200000,
         "chunkTimeout": 7200000
       },
+      "discovery": { "format": "litellm" },
       "models": {
-        // ===== cf-205 C10 route-pick block (owner directive 5 of the
-        // 3rd reopen, D-P34, 2026-12-13) =====================================
-        // One catalog twin per ai-router LiteLLM route alias, in the owner's
-        // role order {coord, explore, research, plan, test, code, dev, review,
-        // deploy, debug} x variant order {base, [Low], [High], [Urgent],
-        // [Interactive], Hard, Easy} = 70 picks. Names are plain picker labels
-        // "<Role>" / "<Role> [Tier]" (bracketed urgency) / "<Role> Hard" /
-        // "<Role> Easy" (difficulty plain): the D-P29 picker law survives the
-        // bracketing, so a name carries no lane/model/effort/LiteLLM word. The
-        // lane is told by limit.context (524288 long-context / 1048576 q435),
-        // effort defaults by litellm_params/variants, rungs by extra_body.priority.
-        // Each twin mirrors its rendered alias byte-for-byte: modelID == key,
-        // limit.context == the alias's rendered max_input_tokens (the rung law,
-        // D5/D15), variants == the lane's client-side word set + off (the axes
-        // compose CLIENT-side, never in a stitched alias, D-P1). tests/litellm-
-        // catalog (c1/c2) and tests/pipeline-models (M8-A2/M9-B, the first era
-        // admitting the named 16 removals) are the parity and shape arbiters.
-        // PROVISIONED, NOT YET LAUNCHABLE: these ids resolve only once the gpu-ai
-        // endpoint reaches ai-router (transition card T1); until then the
-        // llama-swap /v1/models the baseURL points at does not list them, so a
-        // launch fails discovery and discovery-first skips/inherits (D16). The
-        // 110 raw llama-swap picks below stay byte-untouched this run (D-P35 Q3
-        // keep): every live launch path still rides raw ids until T1, so trio
-        // DELETION and the runner-literal pick are T1 scope, not this block's.
-        // [2026-12-14 cf-205 C15, owner directive of the same day: T1 EXECUTED
-        // (D-P46), so this block is LAUNCHABLE — the baseURL above is the alias
-        // front and a route pick resolves at discovery. The raw-pick sentence
-        // above is pre-T1 history: those picks left this map as the named 83 and
-        // live under gpu-llama (D-P47 keep-via-provider), they were not deleted.
-        // The 33 trio rows stay here and the runner literal keeps its served id;
-        // the loop row's move to its successor is an owner leg.]
-        "route:coord": {
-          "modelID": "route:coord",
-          "name": "Coord",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
+        // ===== AD-441 C03 tier-pick block (dated 2026-12-22) =================
+        // The four tier picks replace the 77 cf-205 C10 route:*
+        // picks and the Fast/Smart pair, all removed with the agent-based
+        // route:* rows (charts/litellm, 18-row tier surface). A pick
+        // addresses the tier, not a backend lane: Small is the swift-tp1
+        // row and Medium's order: 1 glimmer-q4 primary both serve
+        // 1048576 (Medium's failover members serve 524288), and Large /
+        // Experiment are placeholder rows
+        // whose cloud members ship no max_input_tokens in the chart
+        // (Q-V2) — the 1048576 limit.context on those two picks is a
+        // placeholder assumption, inert until the owner wires the
+        // OpenRouter secret and probes the picks. AD-441 follow-up
+        // (owner ruling 2026-12-22): picks carry bare names only;
+        // reasoning effort is declared solely in charts/litellm
+        // (model_info.reasoning_effort_levels) — no effort config is
+        // carried here, and no effort array is authored. The
+        // trio rows below are byte-untouched and the owner floor is
+        // now 3 rows (the record-only radiance-long-context pick is
+        // pruned).
+        "Small": {
+          "modelID": "Small",
+          "name": "Small",
           "limit": { "context": 1048576 }
         },
-        "route:coord-low": {
-          "modelID": "route:coord-low",
-          "name": "Coord [Low]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
+        "Medium": {
+          "modelID": "Medium",
+          "name": "Medium",
           "limit": { "context": 1048576 }
         },
-        "route:coord-high": {
-          "modelID": "route:coord-high",
-          "name": "Coord [High]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
+        "Large": {
+          "modelID": "Large",
+          "name": "Large",
           "limit": { "context": 1048576 }
         },
-        "route:coord-urgent": {
-          "modelID": "route:coord-urgent",
-          "name": "Coord [Urgent]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
+        "Experiment": {
+          "modelID": "Experiment",
+          "name": "Experiment",
           "limit": { "context": 1048576 }
         },
-        "route:coord-interactive": {
-          "modelID": "route:coord-interactive",
-          "name": "Coord [Interactive]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:coord-hard": {
-          "modelID": "route:coord-hard",
-          "name": "Coord Hard",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:coord-easy": {
-          "modelID": "route:coord-easy",
-          "name": "Coord Easy",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:explore": {
-          "modelID": "route:explore",
-          "name": "Explore",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:explore-low": {
-          "modelID": "route:explore-low",
-          "name": "Explore [Low]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:explore-high": {
-          "modelID": "route:explore-high",
-          "name": "Explore [High]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:explore-urgent": {
-          "modelID": "route:explore-urgent",
-          "name": "Explore [Urgent]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:explore-interactive": {
-          "modelID": "route:explore-interactive",
-          "name": "Explore [Interactive]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:explore-hard": {
-          "modelID": "route:explore-hard",
-          "name": "Explore Hard",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:explore-easy": {
-          "modelID": "route:explore-easy",
-          "name": "Explore Easy",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:research": {
-          "modelID": "route:research",
-          "name": "Research",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:research-low": {
-          "modelID": "route:research-low",
-          "name": "Research [Low]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:research-high": {
-          "modelID": "route:research-high",
-          "name": "Research [High]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:research-urgent": {
-          "modelID": "route:research-urgent",
-          "name": "Research [Urgent]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:research-interactive": {
-          "modelID": "route:research-interactive",
-          "name": "Research [Interactive]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:research-hard": {
-          "modelID": "route:research-hard",
-          "name": "Research Hard",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:research-easy": {
-          "modelID": "route:research-easy",
-          "name": "Research Easy",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:plan": {
-          "modelID": "route:plan",
-          "name": "Plan",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:plan-low": {
-          "modelID": "route:plan-low",
-          "name": "Plan [Low]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:plan-high": {
-          "modelID": "route:plan-high",
-          "name": "Plan [High]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:plan-urgent": {
-          "modelID": "route:plan-urgent",
-          "name": "Plan [Urgent]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:plan-interactive": {
-          "modelID": "route:plan-interactive",
-          "name": "Plan [Interactive]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:plan-hard": {
-          "modelID": "route:plan-hard",
-          "name": "Plan Hard",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:plan-easy": {
-          "modelID": "route:plan-easy",
-          "name": "Plan Easy",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:test": {
-          "modelID": "route:test",
-          "name": "Test",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:test-low": {
-          "modelID": "route:test-low",
-          "name": "Test [Low]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:test-high": {
-          "modelID": "route:test-high",
-          "name": "Test [High]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:test-urgent": {
-          "modelID": "route:test-urgent",
-          "name": "Test [Urgent]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:test-interactive": {
-          "modelID": "route:test-interactive",
-          "name": "Test [Interactive]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:test-hard": {
-          "modelID": "route:test-hard",
-          "name": "Test Hard",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:test-easy": {
-          "modelID": "route:test-easy",
-          "name": "Test Easy",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:code": {
-          "modelID": "route:code",
-          "name": "Code",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:code-low": {
-          "modelID": "route:code-low",
-          "name": "Code [Low]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:code-high": {
-          "modelID": "route:code-high",
-          "name": "Code [High]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:code-urgent": {
-          "modelID": "route:code-urgent",
-          "name": "Code [Urgent]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:code-interactive": {
-          "modelID": "route:code-interactive",
-          "name": "Code [Interactive]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:code-hard": {
-          "modelID": "route:code-hard",
-          "name": "Code Hard",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:code-easy": {
-          "modelID": "route:code-easy",
-          "name": "Code Easy",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:dev": {
-          "modelID": "route:dev",
-          "name": "Dev",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:dev-low": {
-          "modelID": "route:dev-low",
-          "name": "Dev [Low]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:dev-high": {
-          "modelID": "route:dev-high",
-          "name": "Dev [High]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:dev-urgent": {
-          "modelID": "route:dev-urgent",
-          "name": "Dev [Urgent]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:dev-interactive": {
-          "modelID": "route:dev-interactive",
-          "name": "Dev [Interactive]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:dev-hard": {
-          "modelID": "route:dev-hard",
-          "name": "Dev Hard",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:dev-easy": {
-          "modelID": "route:dev-easy",
-          "name": "Dev Easy",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:review-full": {
-          "modelID": "route:review-full",
-          "name": "Review-full",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:review-full-low": {
-          "modelID": "route:review-full-low",
-          "name": "Review-full [Low]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:review-full-high": {
-          "modelID": "route:review-full-high",
-          "name": "Review-full [High]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:review-full-urgent": {
-          "modelID": "route:review-full-urgent",
-          "name": "Review-full [Urgent]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:review-full-interactive": {
-          "modelID": "route:review-full-interactive",
-          "name": "Review-full [Interactive]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:review-full-hard": {
-          "modelID": "route:review-full-hard",
-          "name": "Review-full Hard",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:review-full-easy": {
-          "modelID": "route:review-full-easy",
-          "name": "Review-full Easy",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:deploy": {
-          "modelID": "route:deploy",
-          "name": "Deploy",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:deploy-low": {
-          "modelID": "route:deploy-low",
-          "name": "Deploy [Low]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:deploy-high": {
-          "modelID": "route:deploy-high",
-          "name": "Deploy [High]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:deploy-urgent": {
-          "modelID": "route:deploy-urgent",
-          "name": "Deploy [Urgent]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:deploy-interactive": {
-          "modelID": "route:deploy-interactive",
-          "name": "Deploy [Interactive]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:deploy-hard": {
-          "modelID": "route:deploy-hard",
-          "name": "Deploy Hard",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:deploy-easy": {
-          "modelID": "route:deploy-easy",
-          "name": "Deploy Easy",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:debug": {
-          "modelID": "route:debug",
-          "name": "Debug",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:debug-low": {
-          "modelID": "route:debug-low",
-          "name": "Debug [Low]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:debug-high": {
-          "modelID": "route:debug-high",
-          "name": "Debug [High]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:debug-urgent": {
-          "modelID": "route:debug-urgent",
-          "name": "Debug [Urgent]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:debug-interactive": {
-          "modelID": "route:debug-interactive",
-          "name": "Debug [Interactive]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:debug-hard": {
-          "modelID": "route:debug-hard",
-          "name": "Debug Hard",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:debug-easy": {
-          "modelID": "route:debug-easy",
-          "name": "Debug Easy",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        // cf-259 C03 (owner ruling Q12 / DECISIONS D18, dated 2026-12-14): the
-        // grammar's 11th base `review-chunk`. A new alias costs two committed
-        // layers, so these seven picks are the client half of the seven chart
-        // rows: the review-easy steer (the q435 word set on the Swift-TP2 leg at
-        // its 1048576 rung) on six cells, and -hard off that leg with the
-        // long-context word set at 524288, exactly like route:review-full-hard.
-        "route:review-chunk": {
-          "modelID": "route:review-chunk",
-          "name": "Review-chunk",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:review-chunk-low": {
-          "modelID": "route:review-chunk-low",
-          "name": "Review-chunk [Low]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:review-chunk-high": {
-          "modelID": "route:review-chunk-high",
-          "name": "Review-chunk [High]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:review-chunk-urgent": {
-          "modelID": "route:review-chunk-urgent",
-          "name": "Review-chunk [Urgent]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:review-chunk-interactive": {
-          "modelID": "route:review-chunk-interactive",
-          "name": "Review-chunk [Interactive]",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        "route:review-chunk-hard": {
-          "modelID": "route:review-chunk-hard",
-          "name": "Review-chunk Hard",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "medium", "body": { "reasoning_effort": "medium" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 524288 }
-        },
-        "route:review-chunk-easy": {
-          "modelID": "route:review-chunk-easy",
-          "name": "Review-chunk Easy",
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "off", "body": { "reasoning_effort": "off" } }
-          ],
-          "limit": { "context": 1048576 }
-        },
-        // cf-143 radiance class rows (owner Q4/D7 + Q2 + Q8): one wire model in
-        // three priority classes — modelID is shared and only body.priority
-        // differs, the shape the commented vllm trio at the foot of this map
-        // left behind. That lane is charts/vllm, the magiccodingman
-        // vllm-radiance FORK, a different engine. Radiance ranks HIGHER-WINS
-        // (RESEARCH RQ2): urgent 9 / default 5 / low 1, the OPPOSITE of its
-        // 1/5/9, so those numbers must never be ported here. The default-class
-        // floor is server-side in peers.radiance's filters.setParams
-        // "priority?" (services/gpu-ai/prod/values.yaml); rows carry their
-        // class value unconditionally — the set-if-undefined floor operator
-        // never rides a row. Context 262144 is what the pod serves
-        // (RADIANCE_MAX_MODEL_LEN in services/gpu/prod/values.yaml,
-        // composed into --max-model-len by charts/radiance/values.yaml),
-        // the trained ceiling. Image
-        // input is the Q8 ruling: the vision tower ships in the pack (RQ0), and
-        // the runbook's image-smoke leg retires the claim if it fails on target.
-        "qwen3.8-flash-next-radiance": {
-          "modelID": "qwen3.8-flash-next-radiance",
-          "name": "Qwen 3.8 Flash Next (Radiance, R9700) - default priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 5 }
-        },
-        "qwen3.8-flash-next-radiance-urgent": {
-          "modelID": "qwen3.8-flash-next-radiance",
-          "name": "Qwen 3.8 Flash Next (Radiance, R9700) - urgent",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 9 }
-        },
-        "qwen3.8-flash-next-radiance-low": {
-          "modelID": "qwen3.8-flash-next-radiance",
-          "name": "Qwen 3.8 Flash Next (Radiance, R9700) - low priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 1 }
-        },
-        // cf-143 C15 q27 class rows (D54/D56(5), the fn trio's shape cloned
-        // one family down): the pod-swap lane's wire model in three
-        // priority classes — shared modelID, only body.priority differs.
-        // The ranks 8/4/0 sit STRICTLY BELOW fn's 9/5/1 under the SAME
-        // higher-wins polarity (RESEARCH RQ2 — radiance ranks higher-wins
-        // since cf-143): the polarity is NOT inverted here and fn's ranks
-        // are NOT stolen (urgent 8 < 9, default 4 < 5, low 0 < 1). The
-        // default-class floor is server-side in peers.radiance-q27's
-        // filters.setParams "priority?" (services/gpu-ai/prod/values.yaml),
-        // 4 = q27's default class; rows carry their class value
-        // unconditionally, the set-if-undefined operator never rides a row.
-        // Context 262144 is q27's PER-SESSION ceiling (--max-model-len in
-        // the q27 subtree) — the pool's ~335-409K aggregate is a
-        // CONCURRENCY caveat, not a context number (§R19-Q1: dense q27
-        // cannot stream, attention context is VRAM-only at ~32 KiB/token
-        // fp8, so 8x200K is addressed worst-case, never funded).
-        // Pod-swap law, code sourced at D57: while q27 rests at replicas 0,
-        // the peers.radiance-q27 hop fails with a 502 peer proxy error (the
-        // Service has no endpoints; llama-swap neither health-checks nor
-        // hides peers) — loud, never silent. Routing here before the owner
-        // scales the pod up is the idle lane refusing, not an outage.
-        // MEASUREMENT-CONDITIONAL: nothing
-        // routes here by default and the pipeline runner-model literal
-        // does NOT move — these rows exist for the owner's opt-in, and the
-        // lane joins the runner pool only after a receipt on THIS box.
-        // Speed prose stays attributed (§R19-Q4 — this ticket has been
-        // charged twice for shipping a figure without its condition): 122
-        // is the model card's TP1 SINGLE-stream mixed-prompt mean (prose
-        // leg 77), 280 is the card's 4-stream TOTAL, 116 is Wilde's
-        // third-party n=4 at 64K on a Gen4 board; fn TP1 radiance has NO
-        // published speed. priority-0 semantics are UNVERIFIED (plan
-        // OQ-16): C16's smoke read confirms them; a correction re-pins via
-        // a DECISIONS line, never a silent retarget. Vision input is the
-        // Q8 pattern again: the tower ships in the .rad (§R19-S1), and
-        // C16's image-smoke leg retires the claim on failure.
-        "qwen3.8-27b-radiance": {
-          "modelID": "qwen3.8-27b-radiance",
-          "name": "Qwen 3.8 27B (Radiance, R9700 swap lane) - default priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 4 }
-        },
-        "qwen3.8-27b-radiance-urgent": {
-          "modelID": "qwen3.8-27b-radiance",
-          "name": "Qwen 3.8 27B (Radiance, R9700 swap lane) - urgent",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 8 }
-        },
-        "qwen3.8-27b-radiance-low": {
-          "modelID": "qwen3.8-27b-radiance",
-          "name": "Qwen 3.8 27B (Radiance, R9700 swap lane) - low priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 0 }
-        },
-        // cf-radiance C05 (D19 + the coordinator's follow-up ruling, resolved
-        // in tests/pipeline-models/TEST_SPEC.md §3): the tensor-parallel pair
-        // enters the catalog as two full trios beside the live lanes — four
-        // trios under ONE higher-wins polarity (urgent > default > low;
-        // RESEARCH RQ2), lane ladder fn 9/5/1 · q27 8/4/0 · flash-TP1 7/3/2 ·
-        // 27b-TP2 6/2/1. The new urgent/def columns sit strictly below both
-        // live lanes and stay cross-lane unique; the 27b-TP2 low 1 TIES fn's
-        // low 1 by accepted ruling — four engines, four separate queues, each
-        // peer's setParams "priority?" floor is per lane, so the tie never
-        // competes for a slot. No rung is negative: the catalog ships only
-        // non-negative priority (the live six span 0..9 with the CI smoke as
-        // the semantics receipt; a correction re-pins via a DECISIONS line,
-        // never a silent retarget). Shared modelID per trio, only
-        // body.priority differs — the fn/q27 shape cloned. The default-class
-        // floor is server-side in each lane's peers filters.setParams
-        // "priority?" (services/gpu-ai/prod/values.yaml): 3 for flash-TP1, 2
-        // for 27b-TP2, each lane's OWN default row, never a stolen rank; the
-        // set-if-undefined operator never rides a row. limit.context is the
-        // family figure: the trained 262,144 window the CLIENT budgets
-        // against. Served admission is the other number, the lane's own
-        // RADIANCE_MAX_MODEL_LEN 200000, which charts/radiance composes into
-        // --max-model-len. The pod refuses a request past it, so a client that
-        // fills the trained window meets a loud refusal: the cost the owner
-        // accepted for one family-wide figure, as the fn/q27 rows state.
-        // Re-pinned from 200000 to 262144 by owner ruling 2026-11-23 (C05
-        // authored these six at 200000).
-        // [2026-12-03 cf-161 D26 knob-truth — annotate, never rewrite: the
-        // sentences above naming RADIANCE_MAX_MODEL_LEN 200000 as what the
-        // pod serves, and the loud-refusal cost they accept, are RETIRED BY
-        // RECEIPT, not only by the re-pin. The live i4r boot prints
-        // "qwen4exp ... 262144 ctx" with --max-model-len 262144 scoped to
-        // the lane's models entry, and prompts of 204371 and 216484 tokens
-        // are served on it today (prefix-cache hits to 180224). No clamp
-        // exists in the engine: it serves max-model-len as authored, and
-        // past the trained positions it WARNS, never truncates — so at these
-        // rows' 262144 ceiling client budget and served admission are the
-        // same figure and the refusal class above never fires. The depth
-        // lane is the family's one divergence upward, not downward: its
-        // rope-scaling yarn:2 (YaRN x2 over the trained 262144) reaches
-        // 524288, and its rows carry that figure.]
-        // Nothing routes here by default and
-        // the runner-model literal
-        // does NOT move: both lanes rest at replicas 0 (git resting state,
-        // flipped only by an owner scale act), so while a lane rests its
+        // [AD-437 C07 (owner card 2026-12-21, Q3 CASCADE ruling): the catalog
+        // mirrors the litellm alias surface — the 8 dropped lanes' trios left
+        // with their alias keys, and the two renamed lanes' trio keys cascade
+        // to the Q3 targets under the repo's -tpN served-id law. The FOUR
+        // trios below are the whole raw-served-id surface the front answers;
+        // one wire model in three priority classes each — modelID shared, only
+        // body.priority differs, higher-wins polarity (urgent > default > low,
+        // RESEARCH RQ2), rows carry their class value unconditionally and the
+        // set-if-undefined floor operator never rides a row. The cf-143/C15/C05
+        // era ladder prose (fn 9/5/1 · q27 8/4/0 · 27b-TP2 6/2/1 and their
+        // floor/ctx commentary) is dated history of lanes this card dropped —
+        // the surviving trios' own laws ride below.]
+        // cf-radiance C05 (D19, resolved in tests/pipeline-models/TEST_SPEC.md
+        // §3): flash-TP1's trio — 7/3/2, the default-class floor server-side
+        // in the lane's peers filters.setParams "priority?"
+        // (services/gpu/prod/values.yaml): 3, the lane's OWN default row, never
+        // a stolen rank. limit.context is the family figure: the trained
+        // 262,144 window the CLIENT budgets against; [2026-12-03 cf-161 D26
+        // knob-truth: the served face moved to 524288 via the lane's yarn:2
+        // rope-scaling — the raw catalog trio stays the declared-era figure by
+        // D-P43, a follow-the-serve move would be its own dated era.] Nothing
+        // routes here by default: the lane rests at replicas 0 (git resting
+        // state, flipped only by an owner scale act), so while it rests its
         // peers hop fails with a 502 peer proxy error — the Service has no
         // endpoints and llama-swap neither health-checks nor hides peers —
-        // loud, never silent. These rows exist for the owner's opt-in only.
-        // The 27b-TP2 lane can NEVER co-boot with flash-TP1 (2+1 > 2 cards):
-        // the claim math lives in the lane subtrees, not here.
-        "qwen3.8-flash-next-radiance-tp1": {
-          "modelID": "qwen3.8-flash-next-radiance-tp1",
-          "name": "Qwen 3.8 Flash Next (Radiance TP1 lane, R9700) - default priority",
+        // loud, never silent. This row exists for the owner's opt-in only.
+        "qwen3.8-flash-next-tp1": {
+          "modelID": "qwen3.8-flash-next-tp1",
+          "name": "Qwen 3.8 Flash Next (TP1 lane, R9700) - default priority",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 262144 },
           "body": { "priority": 3 }
         },
-        "qwen3.8-flash-next-radiance-tp1-urgent": {
-          "modelID": "qwen3.8-flash-next-radiance-tp1",
-          "name": "Qwen 3.8 Flash Next (Radiance TP1 lane, R9700) - urgent",
+        "qwen3.8-flash-next-tp1-urgent": {
+          "modelID": "qwen3.8-flash-next-tp1",
+          "name": "Qwen 3.8 Flash Next (TP1 lane, R9700) - urgent",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 262144 },
           "body": { "priority": 7 }
         },
-        "qwen3.8-flash-next-radiance-tp1-low": {
-          "modelID": "qwen3.8-flash-next-radiance-tp1",
-          "name": "Qwen 3.8 Flash Next (Radiance TP1 lane, R9700) - low priority",
+        "qwen3.8-flash-next-tp1-low": {
+          "modelID": "qwen3.8-flash-next-tp1",
+          "name": "Qwen 3.8 Flash Next (TP1 lane, R9700) - low priority",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 262144 },
           "body": { "priority": 2 }
         },
-        "qwen3.8-27b-radiance-tp2": {
-          "modelID": "qwen3.8-27b-radiance-tp2",
-          "name": "Qwen 3.8 27B (Radiance TP2 lane, R9700) - default priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 2 }
-        },
-        "qwen3.8-27b-radiance-tp2-urgent": {
-          "modelID": "qwen3.8-27b-radiance-tp2",
-          "name": "Qwen 3.8 27B (Radiance TP2 lane, R9700) - urgent",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 6 }
-        },
-        "qwen3.8-27b-radiance-tp2-low": {
-          "modelID": "qwen3.8-27b-radiance-tp2",
-          "name": "Qwen 3.8 27B (Radiance TP2 lane, R9700) - low priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 1 }
-        },
-        // cf-161 C03 (owner Q4 ruling 2026-11-30: TWO TP2 versions coexist — the
-        // current-KV lane above keeps i8, this lane is the smaller-KV one): the
-        // fifth trio registers the rebased radiance-q27-i4r lane under the D-22
-        // ladder (2026-11-24, re-adopted for the rebased lane) — 5/1/0, strictly
-        // below 27b-TP2's 6/2/1 with the urgent and default columns cross-lane
-        // unique and the whole radiance urgent ladder staying 9/8/7/6/5. The low
-        // rung 0 ties q27's low 0 as the SECOND NAMED tie (five engines, five
-        // separate queues, each hop's setParams "priority?" floor is per lane, so
-        // a tie never competes for a slot — the four-queues law D19 recorded
-        // extends literally to five). The twelve existing rows never moved to
-        // make room: the ladder grows downward, ranks are never stolen.
-        // D47's ctx pair stays stated where the rows sit: the row carries the
-        // TRAINED window, 262144, because that is what a client budgets against;
-        // the served-admission figure the family commentary above still names,
-        // 200000, is the superseded pre-C02 number — every radiance lane now
-        // composes 262144 (D4/D14, boot print pending), so for this lane trained
-        // and served are equal and no truncation class exists at the row's
-        // ceiling. Nothing routes here by default: the lane rests at replicas 0,
-        // so while it rests its peers hop answers the loud 502 peer-proxy error,
-        // and as a TP2 shape it claims BOTH cards — at most one of the two TP2
-        // variants can be UP, which is claim math in the lane subtrees, not a
-        // rule that lives here. These rows exist for the owner's opt-in only, and
-        // before this id serves anything the i4r acceptance bar must be on record
-        // (the roster note publishes it: tool-calling A/B against the i8 sibling
-        // plus the printed-M capacity comparison; a miss is a one-line edit of the
-        // lane's kv input to the fallback i6r, never a re-rank or a new row).
-        "qwen3.8-27b-radiance-i4r": {
-          "modelID": "qwen3.8-27b-radiance-i4r",
-          "name": "Qwen 3.8 27B (Radiance TP2 smaller-KV lane, R9700) - default priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 1 }
-        },
-        "qwen3.8-27b-radiance-i4r-urgent": {
-          "modelID": "qwen3.8-27b-radiance-i4r",
-          "name": "Qwen 3.8 27B (Radiance TP2 smaller-KV lane, R9700) - urgent",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 5 }
-        },
-        "qwen3.8-27b-radiance-i4r-low": {
-          "modelID": "qwen3.8-27b-radiance-i4r",
-          "name": "Qwen 3.8 27B (Radiance TP2 smaller-KV lane, R9700) - low priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 0 }
-        },
-        // cf-161 C04 (DECISIONS D12/D18/D19, owner final round 2026-12-01): the
-        // SIXTH and SEVENTH trios register the two flash lanes — radiance-i4r
-        // (fn's KV sibling at the native window) and radiance-long-context
-        // (the YaRN-scaled depth lane) — under the ruled SWAP: i4r 4 / 0 / 0,
-        // long-context 3 / 0 / 0. i4r is the concurrency lane with the higher
-        // expected traffic, so it ranks above the depth specialist (the
-        // owner's word, D18). The urgent column grows downward as ever (the
-        // ladder reads 9/8/7/6/5/4/3, cross-lane unique, ranks never stolen);
-        // the two new trios carry default 0 == low 0, and that shape is a
-        // dated NAMED AMENDMENT naming BOTH lanes — the no-cheap-queue pair:
-        // both sit at the zero-low floor and default 1 is fn's rung, so one
-        // of them could not be rung-legal otherwise. The amendment is a named
-        // exception, not a law weakening: the five existing trios stay
-        // strictly decreasing within the lane, and a THIRD un-named
-        // default==low trio still reddens the ladder legs. ACCEPTED_LOW_TIES
-        // closes the zero-low set pairwise (D19): FIVE new named pairs over
-        // q27 / q27-i4r / radiance-i4r / radiance-long-context join the
-        // shipped q27↔q27-i4r tie — a pairwise tie law reddens on the one
-        // pair nobody enumerated. Floors: both peers hops carry their OWN
-        // default class, 0; the long-context byte lands 0 and the i4r hop's
-        // inert C03 1 flips to 0 in this same commit (floor, rows and prose
-        // move together — the floor is never a free knob). The ctx pair (D47)
-        // stays stated where these rows sit: the trained window is 262144,
-        // the superseded served-admission figure 200000. The i4r trio carries
-        // the family figure 262144 — trained and served equal, like its
-        // parent fn (D4/D14). The long-context trio is the family's FIRST ctx
-        // divergence: limit.context 524288 on all three rows — the served
-        // window reached by rope-scaling yarn:2 over the trained positions
-        // (G1 ruling; RESEARCH §2/§3, upstream-validated at exactly this
-        // factor). One family lane at 524288 among the seven trios, the other
-        // six stay at 262144; a client budgets against each row's own figure.
-        // Idle law as ever: both lanes rest at replicas 0, a resting lane's
-        // hop answers the loud 502 peer-proxy error, and these rows exist for
-        // the owner's opt-in only. Acceptance before an id routes anything:
-        // i4r carries the STRICT pair bar (printed M over fn's, plus the
-        // owner-run tool-calling A/B; a miss is the one-line i6r data edit,
-        // never a re-rank); long-context carries the NAMED accepted-
-        // M-shortfall (floor 4, ruling 2026-11-30) adjudicated by the receipt
-        // gate — never a silent pass, never a bar move.
-        "qwen3.8-flash-next-radiance-i4r": {
-          "modelID": "qwen3.8-flash-next-radiance-i4r",
-          "name": "Qwen 3.8 Flash Next (Radiance TP2 smaller-KV lane, R9700) - default priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 0 }
-        },
-        "qwen3.8-flash-next-radiance-i4r-urgent": {
-          "modelID": "qwen3.8-flash-next-radiance-i4r",
-          "name": "Qwen 3.8 Flash Next (Radiance TP2 smaller-KV lane, R9700) - urgent",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 4 }
-        },
-        "qwen3.8-flash-next-radiance-i4r-low": {
-          "modelID": "qwen3.8-flash-next-radiance-i4r",
-          "name": "Qwen 3.8 Flash Next (Radiance TP2 smaller-KV lane, R9700) - low priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 0 }
-        },
-        "qwen3.8-flash-next-radiance-long-context": {
-          "modelID": "qwen3.8-flash-next-radiance-long-context",
-          "name": "Qwen 3.8 Flash Next (Radiance TP2 long-context lane, R9700) - default priority",
+        // [AD-437 C07 (Q3 CASCADE): the depth lane's trio cascades with its
+        // rename — radiance-long-context -> radiance-flash-tp2, the served id
+        // moving to the Q3 target qwen3.8-flash-next-radiance-tp2 under the
+        // -tpN served-id law; the litellm alias key cascaded in the same
+        // ruling, so the trio key and the alias key stay one fact.]
+        // cf-161 C04 (DECISIONS D18, owner final round 2026-12-01): the depth
+        // lane's ruled 3/0/0 — the no-cheap-queue pair shape (default 0 == low
+        // 0), the dated NAMED AMENDMENT naming this lane: one of the pair could
+        // not be rung-legal otherwise (default 1 is fn's rung). The sibling
+        // i4r trio this comment once carried died with the card's drop. Floors:
+        // the lane's peers hop carries its OWN default class, 0. The ctx pair
+        // (D47) stays stated where the row sits: the trained window is 262144,
+        // the trio carries the FIRST family ctx divergence — limit.context
+        // 524288 on all three rows, the served window reached by rope-scaling
+        // yarn:2 over the trained positions (G1 ruling; upstream-validated at
+        // exactly this factor). A client budgets against the row's own figure.
+        // Idle law as ever: the lane rests at replicas 0, a resting lane's hop
+        // answers the loud 502 peer-proxy error, and this row exists for the
+        // owner's opt-in only. Acceptance before the id routes anything: the
+        // NAMED accepted-M-shortfall (floor 4, ruling 2026-11-30) adjudicated
+        // by the receipt gate — never a silent pass, never a bar move.
+        "qwen3.8-flash-next-tp2": {
+          "modelID": "qwen3.8-flash-next-tp2",
+          "name": "Qwen 3.8 Flash Next (TP2 depth lane, R9700) - default priority",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 524288 },
           "body": { "priority": 0 }
         },
-        "qwen3.8-flash-next-radiance-long-context-urgent": {
-          "modelID": "qwen3.8-flash-next-radiance-long-context",
-          "name": "Qwen 3.8 Flash Next (Radiance TP2 long-context lane, R9700) - urgent",
+        "qwen3.8-flash-next-tp2-urgent": {
+          "modelID": "qwen3.8-flash-next-tp2",
+          "name": "Qwen 3.8 Flash Next (TP2 depth lane, R9700) - urgent",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 524288 },
           "body": { "priority": 3 }
         },
-        "qwen3.8-flash-next-radiance-long-context-low": {
-          "modelID": "qwen3.8-flash-next-radiance-long-context",
-          "name": "Qwen 3.8 Flash Next (Radiance TP2 long-context lane, R9700) - low priority",
+        "qwen3.8-flash-next-tp2-low": {
+          "modelID": "qwen3.8-flash-next-tp2",
+          "name": "Qwen 3.8 Flash Next (TP2 depth lane, R9700) - low priority",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 524288 },
           "body": { "priority": 0 }
         },
-        // cf-161 D40 (DECISIONS D40, owner batched round 2026-12-08): the EIGHTH
-        // trio registers radiance-q435 — Qwen4-35B-A3B on the single-card W7900
-        // pool — under the ruled ladder option O1: urgent 2 / default 0 / low 0,
-        // peers floor 0. It is the THIRD lane carried by the dated NAMED
-        // no-cheap-queue amendment (D18's shape, widened by the owner's ruling):
-        // default 0 == low 0 is legal ONLY because the amendment names this lane.
-        // The rung arithmetic is why it must be named — the urgent ladder reads
-        // 9/8/7/6/5/4/3/2 (cross-lane unique, strictly decreasing, ranks never
-        // stolen) and the five unnamed lanes have consumed defaults 5/4/3/2/1, so
-        // an eighth STRICT trio needs a rung and a strictly lower rung below its
-        // urgent and none are free: it could only be made by moving a landed row,
-        // which the ruling declined. The zero-low set is five lanes, so
-        // the pairwise closure is C(5,2) plus the rung-1 fn-low ↔ q27-TP2-low
-        // pair, eleven named pairs over eight engines and eight separate queues.
-        // D47's ctx pair, stated where these rows sit: this trio carries
-        // limit.context 1048576 on all three rows — the window the model is
-        // TRAINED at and the window the lane serves (RADIANCE_MAX_MODEL_LEN
-        // 1048576 authored with NO rotary override), so the family figure 262144
-        // does not reach here and the served-admission figure the family
-        // commentary still names, 200000, is the superseded pre-C02 number: this
-        // lane's trained and served windows are one figure and no truncation
-        // class exists at the row's ceiling. A client budgets against each row's
-        // own number — the depth trio's 524288 and this trio's 1048576 are the
-        // family's two divergences, the other six trios stay at 262144.
-        // Idle law, with this lane's exception stated: it is one of TWO releases
-        // that BOOT at replicas 1 by owner ruling (radiance-long-context since
-        // D35, this lane since D40) and the first whose LANDING COMMIT carries
-        // 1, so its hop serves from the first sync rather than answering the
-        // loud 502 peer-proxy error
-        // its resting siblings do. The card it serves on is the same one-card
-        // W7900 that qwen3.8-27b-radiance claims, so those two lanes ALTERNATE:
-        // while this one serves, the q27 hop is endpointless, and every sync
-        // re-applies git over a hand-scale. The claim arithmetic lives in the lane
-        // subtrees, never here. The family's acceptance law rides this id too —
-        // the owner-run quality A/B before an id carries real traffic, published
-        // in the roster note — and the first boot's print is this lane's receipt
-        // for the window and the drafter its rows assume.
-        "qwen4-35b-radiance": {
-          "modelID": "qwen4-35b-radiance",
-          "name": "Qwen 4 35B A3B (Radiance TP1 lane, W7900) - default priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 1048576 },
-          "body": { "priority": 0 }
-        },
-        "qwen4-35b-radiance-urgent": {
-          "modelID": "qwen4-35b-radiance",
-          "name": "Qwen 4 35B A3B (Radiance TP1 lane, W7900) - urgent",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 1048576 },
-          "body": { "priority": 2 }
-        },
-        "qwen4-35b-radiance-low": {
-          "modelID": "qwen4-35b-radiance",
-          "name": "Qwen 4 35B A3B (Radiance TP1 lane, W7900) - low priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 1048576 },
-          "body": { "priority": 0 }
-        },
-        // cf-161 D55 (owner rulings 2026-12-09/10): the NINTH trio registers
-        // radiance-q435-tp2 — the same model at TP2 on the two-card R9700 pair, on
-        // the bf16-PLE pack — under 0 / 2 / 0 with peers floor 0. The rung arithmetic
-        // is a MIRROR ruling, not a derived one, and it is flagged as such: the
-        // urgent ladder reads 9/8/7/6/5/4/3/2 across the eight landed trios, so a
-        // strict next rung would be 1, and the wave ruled 2 instead — this lane's
-        // urgent TIES its TP1 sibling's, reading the two qwen4 rows as one model
-        // family sharing a rung rather than two competitors for it. The tie is safe
-        // for the same reason every floor tie here is: each lane queues on its own
-        // pod, so a shared digit never arbitrates between them. Re-ranking the pair
-        // (giving the pair lane 1, or moving either lane) is the owner's lever
-        // alone, and the M9 ladder authority re-pins whichever way it goes.
-        // Default 0 == low 0 makes this the FOURTH lane carried by the dated NAMED
-        // no-cheap-queue amendment (D18's shape, widened by the owner's ruling) —
-        // legal only because the amendment names the lane, and the zero-low set is
-        // now six lanes, so the pairwise closure the M9 arm reads grows with it.
-        // Context: limit.context 262144 on all three rows — this lane serves the
-        // FAMILY figure, not the TP1 trio's native 1048576: the pair geometry costs
-        // the window in per-rank KV and 262144 is the figure that funds drafting and
-        // 16 sessions at once. It is the seventh row-set at the family figure, the
-        // depth trio's 524288 and the q435 trio's 1048576 staying the two
-        // divergences. Idle law: this lane RESTS at replicas 0 by the D55 ruling, so
-        // its hop answers the loud 502 peer-proxy error until an owner scales it up,
-        // and the pair claim means a boot here requires the R9700 pair to be free —
-        // the claim arithmetic lives in the lane subtree, never here.
-        "qwen4-35b-radiance-tp2": {
-          "modelID": "qwen4-35b-radiance-tp2",
-          "name": "Qwen 4 35B A3B (Radiance TP2 lane, R9700) - default priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 0 }
-        },
-        "qwen4-35b-radiance-tp2-urgent": {
-          "modelID": "qwen4-35b-radiance-tp2",
-          "name": "Qwen 4 35B A3B (Radiance TP2 lane, R9700) - urgent",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 2 }
-        },
-        "qwen4-35b-radiance-tp2-low": {
-          "modelID": "qwen4-35b-radiance-tp2",
-          "name": "Qwen 4 35B A3B (Radiance TP2 lane, R9700) - low priority",
-          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
-          "limit": { "context": 262144 },
-          "body": { "priority": 0 }
-        },
+        // [AD-437 C07 (Q3 CASCADE): the Swift TP1 trio's keys cascade with the
+        // lane rename — radiance-swift -> radiance-swift-tp1, the served id
+        // moving to the Q3 target swift-qwen4-35b-radiance-tp1 under the -tpN
+        // served-id law; the litellm alias key cascaded in the same ruling.]
         // cf-255 C01 (owner batched-round answers 2026-12-12: "We actually need
         // 2 instances of the deployment tp2 for the R9700s and tp1 for the
         // w7900" + "Qwen4 35b is 1m kv, so switft would be too. Would like to
-        // keep that."): the TENTH and ELEVENTH trios register the STOCK Swift
-        // Qwen4-35B-A3B (ukisai finetune) IQ4R PAIR — swift-qwen4-35b-radiance
+        // keep that."): the Swift PAIR registers the STOCK Swift
+        // Qwen4-35B-A3B (ukisai finetune) IQ4R — swift-qwen4-35b-radiance-tp1
         // (TP1, single-card W7900) and swift-qwen4-35b-radiance-tp2 (TP2,
-        // two-card R9700) — under the ruled 1/0/0 on BOTH ids, the FIFTH lane
-        // named by the dated NAMED no-cheap-queue amendment (D18's shape,
-        // widened by the owner's ruling): default 0 == low 0 is legal ONLY
-        // because the amendment names the pair. The rung arithmetic is why it
-        // must be named — the urgent ladder reads 9/8/7/6/5/4/3/2 across the
-        // eight landed trios (q435 and q435-tp2 tie at 2 by the D55 mirror),
-        // so the strict next rung is 1, and the Swift PAIR shares rung 1 by the
-        // MIRROR precedent (one model family sharing a rung, like q435/q435-tp2
-        // sharing rung 2; per-pod queues make the tie operationally safe, and
-        // re-ranking the pair is the owner's lever alone). Each trio's peers
-        // hop carries its OWN default-class floor 0 (the D45/D-22 floor law;
-        // D18 parity: each row-set and its hop floor move together).
+        // two-card R9700) — under the ruled 1/0/0 on BOTH ids, the lane named
+        // by the dated NAMED no-cheap-queue amendment (D18's shape, widened by
+        // the owner's ruling): default 0 == low 0 is legal ONLY because the
+        // amendment names the pair. Each trio's peers hop carries its OWN
+        // default-class floor 0 (the D45/D-22 floor law; D18 parity: each
+        // row-set and its hop floor move together).
         // Context: limit.context 1048576 on all six rows — the owner's 1M-on-
         // both ruling, the window the model is TRAINED at and the window both
         // lanes serve (RADIANCE_MAX_MODEL_LEN 1048576 authored with NO rotary
-        // override), so the family figure 262144 does not reach here and the
-        // superseded served-admission figure the family commentary still names,
-        // 200000, is the pre-C02 number: these rows' trained and served windows
-        // are one figure and no truncation class exists at the row's ceiling.
-        // The TP2 sibling is TERMINAL at 1M — it takes no context-window-
-        // fallbacks hop (the litellm chunk's law, cf-255 C02). A client
-        // budgets against each row's own number — the depth trio's 524288, the
-        // q435 trio's 1048576 and these six rows are the family's ctx
+        // override), so the family figure 262144 does not reach here and these
+        // rows' trained and served windows are one figure and no truncation
+        // class exists at the row's ceiling. The TP2 sibling is TERMINAL at 1M
+        // — it takes no context-window-fallbacks hop (the litellm chunk's law,
+        // cf-255 C02). A client budgets against each row's own number — the
+        // depth trio's 524288 and these six rows are the family's ctx
         // divergences. Idle law as ever: BOTH lanes rest at replicas 0 (disk
         // deferred — boot + PVC expansion are post-review owner legs), so while
         // they rest their hops answer the loud 502 peer-proxy error, and these
@@ -1594,23 +419,23 @@
         // 2.9.0-built IQ4R (58.30 GiB BF16-PLE, native MTP block-40 head);
         // the lane subtrees and the peers hops carry the pack truth, never
         // these rows.
-        "swift-qwen4-35b-radiance": {
-          "modelID": "swift-qwen4-35b-radiance",
-          "name": "Swift Qwen4 35B A3B (Radiance TP1 lane, W7900) - default priority",
+        "swift-qwen4-35b-tp1": {
+          "modelID": "swift-qwen4-35b-tp1",
+          "name": "Swift Qwen4 35B A3B (TP1 lane, W7900) - default priority",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 1048576 },
           "body": { "priority": 0 }
         },
-        "swift-qwen4-35b-radiance-urgent": {
-          "modelID": "swift-qwen4-35b-radiance",
-          "name": "Swift Qwen4 35B A3B (Radiance TP1 lane, W7900) - urgent",
+        "swift-qwen4-35b-tp1-urgent": {
+          "modelID": "swift-qwen4-35b-tp1",
+          "name": "Swift Qwen4 35B A3B (TP1 lane, W7900) - urgent",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 1048576 },
           "body": { "priority": 1 }
         },
-        "swift-qwen4-35b-radiance-low": {
-          "modelID": "swift-qwen4-35b-radiance",
-          "name": "Swift Qwen4 35B A3B (Radiance TP1 lane, W7900) - low priority",
+        "swift-qwen4-35b-tp1-low": {
+          "modelID": "swift-qwen4-35b-tp1",
+          "name": "Swift Qwen4 35B A3B (TP1 lane, W7900) - low priority",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 1048576 },
           "body": { "priority": 0 }
@@ -1621,68 +446,71 @@
         // other 2/2 claimant on the two-card R9700 pool (the pair-exclusivity
         // law lives in the lane subtree, never here), and it is TERMINAL at
         // the 1048576 row ceiling — no context-window-fallbacks hop.
-        "swift-qwen4-35b-radiance-tp2": {
-          "modelID": "swift-qwen4-35b-radiance-tp2",
-          "name": "Swift Qwen4 35B A3B (Radiance TP2 lane, R9700) - default priority",
+        "swift-qwen4-35b-tp2": {
+          "modelID": "swift-qwen4-35b-tp2",
+          "name": "Swift Qwen4 35B A3B (TP2 lane, R9700) - default priority",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 1048576 },
           "body": { "priority": 0 }
         },
-        "swift-qwen4-35b-radiance-tp2-urgent": {
-          "modelID": "swift-qwen4-35b-radiance-tp2",
-          "name": "Swift Qwen4 35B A3B (Radiance TP2 lane, R9700) - urgent",
+        "swift-qwen4-35b-tp2-urgent": {
+          "modelID": "swift-qwen4-35b-tp2",
+          "name": "Swift Qwen4 35B A3B (TP2 lane, R9700) - urgent",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 1048576 },
           "body": { "priority": 1 }
         },
-        "swift-qwen4-35b-radiance-tp2-low": {
-          "modelID": "swift-qwen4-35b-radiance-tp2",
-          "name": "Swift Qwen4 35B A3B (Radiance TP2 lane, R9700) - low priority",
+        "swift-qwen4-35b-tp2-low": {
+          "modelID": "swift-qwen4-35b-tp2",
+          "name": "Swift Qwen4 35B A3B (TP2 lane, R9700) - low priority",
           "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
           "limit": { "context": 1048576 },
           "body": { "priority": 0 }
+        },
+        "lane:flash-tp1-524k": {
+          "modelID": "lane:flash-tp1-524k",
+          "name": "lane:flash-tp1-524k",
+          "limit": {
+            "context": 524288,
+            "output": 524288
+          }
+        },
+        "lane:swift-tp2-1m": {
+          "modelID": "lane:swift-tp2-1m",
+          "name": "lane:swift-tp2-1m",
+          "limit": {
+            "context": 1048576,
+            "output": 1048576
+          }
+        },
+        "qwen3-embedding-0.6b": {
+          "modelID": "qwen3-embedding-0.6b",
+          "name": "Qwen3 Embedding 0.6B",
+          "capabilities": {
+            "tools": false,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 8000,
+            "output": 1024
+          }
         }
-        // cf-143 C01 (owner Q3 ruling, DECISIONS D6): the three vllm rows are
-        // disabled commented-out — vllm here is charts/vllm, the
-        // magiccodingman/vllm-radiance FORK lane, NOT the cf-143 radiance
-        // engine. Strict JSON forbids the dangling comma after
-        // whisper-large-v3, so the row separator lives inside the comment
-        // below: re-enable is a pure uncomment (no other edit).
-        // [2026-12-14 cf-205 C15: the map's last live row is now the
-        // swift-qwen4-35b-radiance-tp2 trio — whisper-large-v3 moved to
-        // gpu-llama with the named 83. The separator rule above reads against
-        // that row and is unchanged by the move.]
-        // ,"qwen3.8-27b-vllm": {
-        //   "modelID": "qwen3.8-27b-vllm",
-        //   "name": "Qwen3.8 27B (vLLM, R9700) - default priority",
-        //   "capabilities": { "input": ["text"], "output": ["text"], "tools": true },
-        //   "limit": { "context": 262144 },
-        //   "body": { "priority": 5 }
-        // },
-        // "qwen3.8-27b-vllm-urgent": {
-        //   "modelID": "qwen3.8-27b-vllm",
-        //   "name": "Qwen3.8 27B (vLLM, R9700) - urgent",
-        //   "capabilities": { "input": ["text"], "output": ["text"], "tools": true },
-        //   "limit": { "context": 262144 },
-        //   "body": { "priority": 1 }
-        // },
-        // "qwen3.8-27b-vllm-low": {
-        //   "modelID": "qwen3.8-27b-vllm",
-        //   "name": "Qwen3.8 27B (vLLM, R9700) - low priority",
-        //   "capabilities": { "input": ["text"], "output": ["text"], "tools": true },
-        //   "limit": { "context": 262144 },
-        //   "body": { "priority": 9 }
-        // }
       }
     },
     // cf-205 C15 (2026-12-14, owner ruling D-P47 "Keep via second provider",
     // executed with transition card T1): the second provider. gpu-ai's baseURL
-    // is the LiteLLM alias front now, which routes the 70 route picks and the
-    // 11 served-id trios and nothing else — llama-swap's own ids are not names
-    // that front answers. They move here rather than leave the catalog: the
-    // workload `:caption`/`:tags` aliases, the Strata arenas and the llama.cpp
-    // quants keep their rows byte-for-byte (ids, names, limits, capabilities),
-    // so a client pick of this set is `gpu-llama/<id>`. NO apiKey: llama-swap is
+    // is the LiteLLM alias front now, which routes the 77 route picks and the
+    // 4 served-id trios and nothing else — llama-swap's own ids are not names
+    // that front answers. [AD-437 C07 (owner card 2026-12-21, Q9): this map
+    // mirrors the C04-pruned llama-swap catalog — the 83-pick era left with
+    // the pruned families, and the keep-list is EXACTLY the four ids the
+    // chart catalog still serves (whisper-large-v3, swift-spellbreaker-q6k,
+    // swift-flash-iq4m, qwen3-embedding-0.6b).] NO apiKey: llama-swap is
     // keyless (cf-179 D8 shipped the gpu-ai key as INERT against this very
     // front until T1), so the two providers carry different credential classes
     // by design, and llama.spencerslab.com keeps a live referent. The timeouts
@@ -1697,707 +525,33 @@
         "chunkTimeout": 7200000
       },
       "models": {
-        "home-3b-v3": {
-          "modelID": "home-3b-v3",
-          "name": "Home 3B v3 (Q4_K_M) - CPU",
-          "limit": {
-            "context": 8192
-          }
-        },
-        "home-3b-v3-gpu": {
-          "modelID": "home-3b-v3-gpu",
-          "name": "Home 3B v3 (Q8_0) - GPU",
-          "limit": {
-            "context": 8192
-          }
-        },
-        "local/qwen3.8-27b": {
-          "modelID": "local/qwen3.8-27b",
-          "name": "Qwen3.8 27B Uncensored (Orca Q6_K, MTP)",
-          "limit": {
-            "context": 262144
-          }
-        },
-        // Ornith 1.5 122B: 262144 trained ceiling (model card), no rope scaling.
-        // SOLO in the name: over the node's resident-RAM budget, so each rung
-        // evicts (or OOMs alongside) everything else it meets.
-        "ornith-1.5-122b-q3": {
-          "modelID": "ornith-1.5-122b-q3",
-          "name": "Ornith 1.5 122B (UD-Q3_K_XL) - SOLO",
-          "capabilities": {
-            "tools": true,
-            "input": ["text", "image"],
-            "output": ["text"]
-          },
-          "limit": {
-            "context": 262144
-          }
-        },
-        "ornith-1.5-122b-q4": {
-          "modelID": "ornith-1.5-122b-q4",
-          "name": "Ornith 1.5 122B (UD-Q4_K_XL) - SOLO",
-          "capabilities": {
-            "tools": true,
-            "input": ["text", "image"],
-            "output": ["text"]
-          },
-          "limit": {
-            "context": 262144
-          }
-        },
-        "ornith-1.5-122b-q5": {
-          "modelID": "ornith-1.5-122b-q5",
-          "name": "Ornith 1.5 122B (UD-Q5_K_XL) - SOLO",
-          "capabilities": {
-            "tools": true,
-            "input": ["text", "image"],
-            "output": ["text"]
-          },
-          "limit": {
-            "context": 262144
-          }
-        },
-        "ornith-1.5-122b-q6": {
-          "modelID": "ornith-1.5-122b-q6",
-          "name": "Ornith 1.5 122B (UD-Q6_K_XL) - SOLO",
-          "capabilities": {
-            "tools": true,
-            "input": ["text", "image"],
-            "output": ["text"]
-          },
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen3-vl-2b-bf16": {
-          "modelID": "qwen3-vl-2b-bf16",
-          "name": "Qwen3 VL 2B Instruct (BF16)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-2b-bf16:caption": {
-          "modelID": "qwen3-vl-2b-bf16:caption",
-          "name": "Qwen3 VL 2B Instruct (BF16)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-2b-bf16:tags": {
-          "modelID": "qwen3-vl-2b-bf16:tags",
-          "name": "Qwen3 VL 2B Instruct (BF16)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-2b-q4": {
-          "modelID": "qwen3-vl-2b-q4",
-          "name": "Qwen3 VL 2B Instruct (Q4_K_M)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-2b-q4:caption": {
-          "modelID": "qwen3-vl-2b-q4:caption",
-          "name": "Qwen3 VL 2B Instruct (Q4_K_M)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-2b-q4:tags": {
-          "modelID": "qwen3-vl-2b-q4:tags",
-          "name": "Qwen3 VL 2B Instruct (Q4_K_M)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-2b-q8": {
-          "modelID": "qwen3-vl-2b-q8",
-          "name": "Qwen3 VL 2B Instruct (Q8_0)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-2b-q8:caption": {
-          "modelID": "qwen3-vl-2b-q8:caption",
-          "name": "Qwen3 VL 2B Instruct (Q8_0)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-2b-q8:tags": {
-          "modelID": "qwen3-vl-2b-q8:tags",
-          "name": "Qwen3 VL 2B Instruct (Q8_0)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-30b-a3b": {
-          "modelID": "qwen3-vl-30b-a3b",
-          "name": "Qwen3 VL 30B A3B Instruct (Q4_K_M)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-30b-a3b-bf16": {
-          "modelID": "qwen3-vl-30b-a3b-bf16",
-          "name": "Qwen3 VL 30B A3B Instruct (BF16)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-30b-a3b-bf16:caption": {
-          "modelID": "qwen3-vl-30b-a3b-bf16:caption",
-          "name": "Qwen3 VL 30B A3B Instruct (BF16)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-30b-a3b-bf16:tags": {
-          "modelID": "qwen3-vl-30b-a3b-bf16:tags",
-          "name": "Qwen3 VL 30B A3B Instruct (BF16)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-30b-a3b-q4": {
-          "modelID": "qwen3-vl-30b-a3b-q4",
-          "name": "Qwen3 VL 30B A3B Instruct (Q4_K_M)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-30b-a3b-q4:caption": {
-          "modelID": "qwen3-vl-30b-a3b-q4:caption",
-          "name": "Qwen3 VL 30B A3B Instruct (Q4_K_M)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-30b-a3b-q4:tags": {
-          "modelID": "qwen3-vl-30b-a3b-q4:tags",
-          "name": "Qwen3 VL 30B A3B Instruct (Q4_K_M)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-30b-a3b-q8": {
-          "modelID": "qwen3-vl-30b-a3b-q8",
-          "name": "Qwen3 VL 30B A3B Instruct (Q8_0)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-30b-a3b-q8:caption": {
-          "modelID": "qwen3-vl-30b-a3b-q8:caption",
-          "name": "Qwen3 VL 30B A3B Instruct (Q8_0)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-30b-a3b-q8:tags": {
-          "modelID": "qwen3-vl-30b-a3b-q8:tags",
-          "name": "Qwen3 VL 30B A3B Instruct (Q8_0)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-30b-a3b-thinking-bf16": {
-          "modelID": "qwen3-vl-30b-a3b-thinking-bf16",
-          "name": "Qwen3 VL 30B A3B Thinking (BF16)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-30b-a3b-thinking-q4": {
-          "modelID": "qwen3-vl-30b-a3b-thinking-q4",
-          "name": "Qwen3 VL 30B A3B Thinking (Q4_K_M)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-30b-a3b-thinking-q8": {
-          "modelID": "qwen3-vl-30b-a3b-thinking-q8",
-          "name": "Qwen3 VL 30B A3B Thinking (Q8_0)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-4b": {
-          "modelID": "qwen3-vl-4b",
-          "name": "Qwen3 VL 4B Instruct (Q4_K_M)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-4b-bf16": {
-          "modelID": "qwen3-vl-4b-bf16",
-          "name": "Qwen3 VL 4B Instruct (BF16)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-4b-bf16:caption": {
-          "modelID": "qwen3-vl-4b-bf16:caption",
-          "name": "Qwen3 VL 4B Instruct (BF16)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-4b-bf16:tags": {
-          "modelID": "qwen3-vl-4b-bf16:tags",
-          "name": "Qwen3 VL 4B Instruct (BF16)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-4b-q4": {
-          "modelID": "qwen3-vl-4b-q4",
-          "name": "Qwen3 VL 4B Instruct (Q4_K_M)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-4b-q4:caption": {
-          "modelID": "qwen3-vl-4b-q4:caption",
-          "name": "Qwen3 VL 4B Instruct (Q4_K_M)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-4b-q4:tags": {
-          "modelID": "qwen3-vl-4b-q4:tags",
-          "name": "Qwen3 VL 4B Instruct (Q4_K_M)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-4b-q8": {
-          "modelID": "qwen3-vl-4b-q8",
-          "name": "Qwen3 VL 4B Instruct (Q8_0)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-4b-q8:caption": {
-          "modelID": "qwen3-vl-4b-q8:caption",
-          "name": "Qwen3 VL 4B Instruct (Q8_0)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-4b-q8:tags": {
-          "modelID": "qwen3-vl-4b-q8:tags",
-          "name": "Qwen3 VL 4B Instruct (Q8_0)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-4b-thinking-bf16": {
-          "modelID": "qwen3-vl-4b-thinking-bf16",
-          "name": "Qwen3 VL 4B Thinking (BF16)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-4b-thinking-q4": {
-          "modelID": "qwen3-vl-4b-thinking-q4",
-          "name": "Qwen3 VL 4B Thinking (Q4_K_M)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-4b-thinking-q8": {
-          "modelID": "qwen3-vl-4b-thinking-q8",
-          "name": "Qwen3 VL 4B Thinking (Q8_0)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-8b": {
-          "modelID": "qwen3-vl-8b",
-          "name": "Qwen3 VL 8B Instruct (Q4_K_M)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-8b-bf16": {
-          "modelID": "qwen3-vl-8b-bf16",
-          "name": "Qwen3 VL 8B Instruct (BF16)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-8b-bf16:caption": {
-          "modelID": "qwen3-vl-8b-bf16:caption",
-          "name": "Qwen3 VL 8B Instruct (BF16)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-8b-bf16:tags": {
-          "modelID": "qwen3-vl-8b-bf16:tags",
-          "name": "Qwen3 VL 8B Instruct (BF16)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-8b-q4": {
-          "modelID": "qwen3-vl-8b-q4",
-          "name": "Qwen3 VL 8B Instruct (Q4_K_M)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-8b-q4:caption": {
-          "modelID": "qwen3-vl-8b-q4:caption",
-          "name": "Qwen3 VL 8B Instruct (Q4_K_M)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-8b-q4:tags": {
-          "modelID": "qwen3-vl-8b-q4:tags",
-          "name": "Qwen3 VL 8B Instruct (Q4_K_M)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-8b-q8": {
-          "modelID": "qwen3-vl-8b-q8",
-          "name": "Qwen3 VL 8B Instruct (Q8_0)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-8b-q8:caption": {
-          "modelID": "qwen3-vl-8b-q8:caption",
-          "name": "Qwen3 VL 8B Instruct (Q8_0)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3-vl-8b-q8:tags": {
-          "modelID": "qwen3-vl-8b-q8:tags",
-          "name": "Qwen3 VL 8B Instruct (Q8_0)",
-          "limit": {
-            "context": 16384
-          }
-        },
-        "qwen3.6-27b-q6": {
-          "modelID": "qwen3.6-27b-q6",
-          "name": "Qwen 3.6 27B (Q6_K)",
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen3.6-27b-q8": {
-          "modelID": "qwen3.6-27b-q8",
-          "name": "Qwen 3.6 27B (Q8_0)",
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen3.6-35b-a3b-1m": {
-          "modelID": "qwen3.6-35b-a3b-1m",
-          "name": "Qwen 3.6 35B A3B (Q8_0) - 1M",
-          "limit": {
-            "context": 1010000
-          }
-        },
-        "qwen3.6-35b-a3b-bf16": {
-          "modelID": "qwen3.6-35b-a3b-bf16",
-          "name": "Qwen 3.6 35B A3B (BF16)",
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen3.6-35b-a3b-q6": {
-          "modelID": "qwen3.6-35b-a3b-q6",
-          "name": "Qwen 3.6 35B A3B (UD-Q6_K)",
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen3.6-35b-a3b-q8": {
-          "modelID": "qwen3.6-35b-a3b-q8",
-          "name": "Qwen 3.6 35B A3B (Q8_0)",
-          "capabilities": {
-            "tools": true,
-            "input": ["text"],
-            "output": ["text"]
-          },
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen3.6-35b-a3b-q8-visual": {
-          "modelID": "qwen3.6-35b-a3b-q8-visual",
-          "name": "Qwen 3.6 35B A3B (Q8_0) - Visual",
-          "capabilities": {
-            "tools": true,
-            "input": ["text", "image"],
-            "output": ["text"]
-          },
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen3.8": {
-          "modelID": "qwen3.8",
-          "name": "Qwen3.8 27B Uncensored (Orca Q6_K, MTP)",
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen3.8-27b-bf16": {
-          "modelID": "qwen3.8-27b-bf16",
-          "name": "Qwen 3.8 27B (BF16, MTP)",
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen3.8-27b-q4": {
-          "modelID": "qwen3.8-27b-q4",
-          "name": "Qwen 3.8 27B (UD-Q4_K_XL, MTP)",
-          "capabilities": {
-            "tools": true,
-            "input": ["text"],
-            "output": ["text"]
-          },
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen3.8-27b-q6": {
-          "modelID": "qwen3.8-27b-q6",
-          "name": "Qwen 3.8 27B (UD-Q6_K_XL, MTP)",
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen3.8-27b-q8": {
-          "modelID": "qwen3.8-27b-q8",
-          "name": "Qwen 3.8 27B (Q8_0, MTP)",
-          "capabilities": {
-            "tools": true,
-            "input": ["text"],
-            "output": ["text"]
-          },
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen3.8-27b-q8-visual": {
-          "modelID": "qwen3.8-27b-q8-visual",
-          "name": "Qwen 3.8 27B (Q8_0, MTP) - Visual",
-          "capabilities": {
-            "tools": true,
-            "input": ["text", "image"],
-            "output": ["text"]
-          },
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen3.8-27b-q8-1m": {
-          "modelID": "qwen3.8-27b-q8-1m",
-          "name": "Qwen 3.8 27B (Q8_0) - 1M",
-          "capabilities": {
-            "tools": true,
-            "input": ["text"],
-            "output": ["text"]
-          },
-          "limit": {
-            "context": 1010000
-          }
-        },
-        "qwen3.8-flash-next-heretic-q4": {
-          "modelID": "qwen3.8-flash-next-heretic-q4",
-          "name": "Qwen 3.8 Flash Next Heretic Uncensored (Q4_K_M, MTP) - SOLO",
-          "capabilities": {
-            "tools": true,
-            "input": ["text", "image"],
-            "output": ["text"]
-          },
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen3.8-flash-next-orca-q6": {
-          "modelID": "qwen3.8-flash-next-orca-q6",
-          "name": "Qwen 3.8 Flash Next Uncensored (Q6_K, MTP) - SOLO",
-          "capabilities": {
-            "tools": true,
-            "input": ["text", "image"],
-            "output": ["text"]
-          },
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen3.8-flash-next-q3": {
-          "modelID": "qwen3.8-flash-next-q3",
-          "name": "Qwen 3.8 Flash Next (UD-Q3_K_XL, MTP)",
-          "capabilities": {
-            "tools": true,
-            "input": ["text"],
-            "output": ["text"]
-          },
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen3.8-flash-next-q4": {
-          "modelID": "qwen3.8-flash-next-q4",
-          "name": "Qwen 3.8 Flash Next (UD-Q4_K_XL, MTP)",
-          "capabilities": {
-            "tools": true,
-            "input": ["text"],
-            "output": ["text"]
-          },
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen3.8-flash-next-strata": {
-          "modelID": "qwen3.8-flash-next-strata",
-          "name": "Qwen 3.8 Flash Next (Strata IQ3_S arena, R9700)",
-          "capabilities": {
-            "tools": true,
-            "input": ["text"],
-            "output": ["text"]
-          },
-          // Trained ceiling 262144; the engine refuses past it without rope
-          // scaling (documented experimental toggle in charts/llama-swap).
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen3.8-flash-next-strata-orca": {
-          "modelID": "qwen3.8-flash-next-strata-orca",
-          "name": "Qwen 3.8 Flash Next Uncensored (Strata IQ4_XS arena, R9700)",
-          "capabilities": {
-            "tools": true,
-            "input": ["text"],
-            "output": ["text"]
-          },
-          // Trained ceiling 262144; the engine refuses past it without rope
-          // scaling (documented experimental toggle in charts/llama-swap).
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen3.8-flash-next-strata-q4": {
-          "modelID": "qwen3.8-flash-next-strata-q4",
-          "name": "Qwen 3.8 Flash Next (Strata UD-Q4_K_XL arena, R9700)",
-          "capabilities": {
-            "tools": true,
-            "input": ["text"],
-            "output": ["text"]
-          },
-          // Trained ceiling 262144; the engine refuses past it without rope
-          // scaling (documented experimental toggle in charts/llama-swap).
-          // This rung trades ~10-30% decode speed for +5 pt Q8_0 top-token
-          // match, and its 8 GiB conversation cache parks ~2 256k-class
-          // conversations in RAM — deeper ones round-trip through engine
-          // session files (charts/llama-swap strata-q4 profile).
-          "limit": {
-            "context": 262144
-          }
-        },
-        "ornith-1.5-122b-strata-q4": {
-          "modelID": "ornith-1.5-122b-strata-q4",
-          "name": "Ornith 1.5 122B (Strata q36 UD-Q4_K_XL arena, R9700)",
-          "capabilities": {
-            "tools": true,
-            "input": ["text"],
-            "output": ["text"]
-          },
-          // Same 262144 trained ceiling as the llama.cpp ornith rungs; on this
-          // path the KV is fp32 (no quantized KV upstream yet), which is a
-          // cost note, not a context limit. Distinct from ornith-1.5-122b-q4:
-          // same weights, different engine — Strata's q36 path over the
-          // GGUF-direct trio (carried constants, charts/llama-swap
-          // strata-ornith-q4 profile), reached by its own route key.
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen38-ara": {
-          "modelID": "qwen38-ara",
-          "name": "Qwen3.8 27B heretic-ara (Q6_K-MTP)",
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen38-heretic": {
-          "modelID": "qwen38-heretic",
-          "name": "Qwen3.8 27B Heretic Uncensored (Q4_K_M-mtp, MTP)",
-          "capabilities": {
-            "tools": true,
-            "input": ["text", "image"],
-            "output": ["text"]
-          },
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen38-humanlike": {
-          "modelID": "qwen38-humanlike",
-          "name": "Qwen3.8 27B Humanlike-Chat 2.0 (Q6_K)",
-          "limit": {
-            "context": 131072
-          }
-        },
-        "qwen38-orca": {
-          "modelID": "qwen38-orca",
-          "name": "Qwen3.8 27B Uncensored (Orca Q6_K, MTP)",
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen38-orca-f16": {
-          "modelID": "qwen38-orca-f16",
-          "name": "Qwen3.8 27B Uncensored (Orca F16 reference, MTP)",
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen38-rana": {
-          "modelID": "qwen38-rana",
-          "name": "Qwen3.8 27B RANA abliterated (Q6_K, MTP)",
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen36-heretic": {
-          "modelID": "qwen36-heretic",
-          "name": "Qwen3.6 35B A3B heretic (Q4_K_M, MTP)",
-          "capabilities": {
-            "tools": true,
-            "input": ["text", "image"],
-            "output": ["text"]
-          },
-          "limit": {
-            "context": 262144
-          }
-        },
-        "qwen36-huihui": {
-          "modelID": "qwen36-huihui",
-          "name": "Qwen3.6 35B A3B huihui abliterated (Q4_K, MTP)",
-          "capabilities": {
-            "tools": true,
-            "input": ["text", "image"],
-            "output": ["text"]
-          },
-          "limit": {
-            "context": 262144
-          }
-        },
+        // [AD-437 C07 (Q9): the keep-list four — the chart catalog's surviving
+        // families (charts/llama-swap/values.yaml): whisper large-v3 rung,
+        // swift-spellbreaker q6k rung, swift-flash iq4m rung, qwen3-embedding
+        // 0.6b rung. Limits carry only what the chart grounds: the embedding
+        // rung's -c 8192 and swift-flash's 262,144 trained ceiling; the
+        // whisper row predates the prune and stays byte-for-byte.]
         "whisper-large-v3": {
           "modelID": "whisper-large-v3",
           "name": "Whisper Large v3"
+        },
+        "swift-spellbreaker-q6k": {
+          "modelID": "swift-spellbreaker-q6k",
+          "name": "Swift Spellbreaker Qwen4-35B-A3B (Q6_K)"
+        },
+        "swift-flash-iq4m": {
+          "modelID": "swift-flash-iq4m",
+          "name": "Swift1.5 Qwen3.8 Flash Next (IQ4_M)",
+          "limit": {
+            "context": 262144
+          }
+        },
+        "qwen3-embedding-0.6b": {
+          "modelID": "qwen3-embedding-0.6b",
+          "name": "Qwen3 Embedding 0.6B (Q8_0)",
+          "limit": {
+            "context": 8192
+          }
         }
       }
     }

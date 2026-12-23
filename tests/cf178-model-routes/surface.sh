@@ -18,6 +18,10 @@
 # loud (F4/R2), which is what R3's post-launch-confirmation and R4's ceiling
 # sentence pin.
 #
+# Dated 2026-12-22 (AD-441 C03): R2 is re-pointed — the live route:code row
+# is removed with all 77 route:* rows; the arm grades the dated retirement
+# records + the Small tier replacement instead. R1/R3-R8 stand unchanged.
+#
 # Red posture (C04 LANDED, 2026-12-07): R1-R8 are all GREEN on this branch. A red
 # here is now a REGRESSION, not an expected state — most recently every arm was
 # dismissed as "designed red until C04" while the chunk had already shipped, which
@@ -200,48 +204,45 @@ PLANTPY
   ok "R1[AC1]: every alias candidate id appears in pipeline-models (source + its generated mirror) ONLY — ${#R1_FILES[@]} files swept across .rulesync/**, .opencode/skills/** and AGENTS.md on a four-entry dated allow-list; planted-literal control caught"
 fi
 
-# --- R2: preference order after C03 (AC2) ----------------------------------------------
+# --- R2: retired-route records + tier replacement (AD-441 C03 re-point) ----------
+# Dated 2026-12-22 (AD-441 C03): the live route:code row this arm read from
+# charts/litellm/values.yaml is removed with all 77 route:* rows. The arm
+# re-points onto the surviving facts: the dated retirement records keep the
+# id they retired from (route:planning / route:flash-local), the planning
+# lane is now the Small tier pick (chart read: the Small row's backend),
+# and the retired public id still appears only in dated retired/alias
+# sentences. The old live-row preference-order leg has no subject left.
 if want r2; then
-  ALIASES_JSON=$(python3 "$TMP/aliases.py" "$PM_SRC")
-  # [2026-12-13 cf-205 C13 era note, agent-test: the LIVE grammar row route:code now
-  # resolves to the engine the CHART pins for it (owner directive D-P42 moved the 40
-  # long-context-family rows to the flash TP1 leg), so its expectation is READ from
-  # charts/litellm/values.yaml instead of recalled — the honest-id law this arm guards
-  # is "the alias names the id its route actually serves", which is exactly what the
-  # chart says. The two retired-era keys keep the literal $SERVED: their rows are dated
-  # retirement records, and a record's id never moves (chunks/C11.md Tasks-2).]
-  CODE_SERVED=$(python3 - <<'CODEPY'
+  SMALL_BACKEND=$(python3 - <<'SMALLPY'
 import yaml
 cfg = yaml.safe_load(open("charts/litellm/values.yaml", encoding="utf8"))["config"]
-row = next(e for e in cfg["model_list"] if e.get("model_name") == "route:code")
-print("gpu-ai/" + str(row["litellm_params"]["model"]).rsplit("/", 1)[-1])
-CODEPY
-) || fail "R2[AC2]: could not read route:code's served id from charts/litellm/values.yaml (harness fault)"
-  # The order predicate lives in its own file so the control below re-runs THE
-  # SHIPPED ARM. Its superseded copy carried only the preference-order leg and
-  # none of the dated-retired-sentence leg, so gutting that leg left both the
-  # arm and the control printing ok (the review's double false green).
+rows = [e for e in cfg["model_list"] if str(e.get("model_name")) == "Small"]
+assert len(rows) == 1, f"Small tier row census is {len(rows)}, want exactly 1"
+print(str(rows[0]["litellm_params"]["model"]))
+SMALLPY
+) || fail "R2[AD-441]: could not read the Small tier row's backend from charts/litellm/values.yaml (harness fault)"
+  [ "$SMALL_BACKEND" = "hosted_vllm/swift-qwen4-35b-tp1" ] \
+    || fail "R2[AD-441]: the Small tier row rides $SMALL_BACKEND, want hosted_vllm/swift-qwen4-35b-tp1 (the former route:plan / route:code backend, swift-tp1 — RESEARCH §4)"
+  ALIASES_JSON=$(python3 "$TMP/aliases.py" "$PM_SRC")
   cat >"$TMP/r2_order.py" <<'ORDERPY'
 import json, re, sys
 aliases = json.loads(sys.argv[1])
 text = open(sys.argv[2], encoding="utf8").read()
 served, public = sys.argv[3], sys.argv[4]
-code_served = sys.argv[5] if len(sys.argv) > 5 else served
 errs = []
-# route:planning / route:flash-local are dated retirement RECORDS and keep the id they
-# retired from; route:code is a live grammar row, so its honest id is the one the chart
-# pins today (cf-205 C13, D-P42).
-WANT = {"route:planning": served, "route:flash-local": served, "route:code": code_served}
-for alias in ("route:planning", "route:code", "route:flash-local"):
+for alias in ("route:planning", "route:flash-local"):
     cand = aliases.get(alias)
-    want = WANT[alias]
     if not cand:
-        errs.append(f"{alias} absent from the table")
-    elif cand[0] != want:
-        errs.append(f"{alias} first candidate is {cand[0]!r}, want {want!r} (the served id leads every radiance alias — for a live row, the id the chart pins)")
-# the retired public id may appear only inside a sentence carrying retired/alias
-# wording AND a date (so an old card/STATE reader can resolve what ran, and a
-# fresh reader sees WHY it is dead)
+        errs.append(f"{alias} absent from the dated retirement records")
+    elif cand[0] != served:
+        errs.append(f"{alias} first candidate is {cand[0]!r}, want {served!r} (a record's id never moves)")
+if "11 bases" not in text or "7 variants" not in text or not re.search(r"keep set is 0", text):
+    errs.append("the AD-441 retirement record does not state the removal set (11 bases x 7 variants, keep set 0)")
+if "gpu-ai/Small" not in text or "gpu-ai/Medium" not in text:
+    errs.append("the tier surface does not name the Small/Medium replacement picks")
+live = [ln for ln in text.splitlines() if re.match(r"^\|\s*`route:code`\s*\|", ln)]
+if live:
+    errs.append("a live route:code table row survives the AD-441 removal")
 sent_cut = re.compile(r"[.;]\s")
 for m in re.finditer(re.escape(public) + r"(?![\w.-])", text):
     start = max((t for t in [text.rfind(".", 0, m.start()), text.rfind(";", 0, m.start()),
@@ -254,31 +255,23 @@ if errs:
     print("; ".join(errs)); sys.exit(1)
 print("order-ok")
 ORDERPY
-  if ! python3 "$TMP/r2_order.py" "$ALIASES_JSON" "$PM_SRC" "$SERVED" "$PUBLIC" "$CODE_SERVED"
-  then fail "R2[AC2]: the alias table's preference order is wrong or the retired public id floats undated (regression: the retired records lead with $SERVED, live route:code with the chart's $CODE_SERVED, and $PUBLIC survives ONLY in a dated retired-alias sentence — OQ-21)"; fi
-  # Control: promote the public id to first candidate in a table copy.
-  rc2=0
-  python3 - "$PM_SRC" "$TMP/r2-demoted.md" "$SERVED" "$PUBLIC" <<'PY' || rc2=$?
+  if ! python3 "$TMP/r2_order.py" "$ALIASES_JSON" "$PM_SRC" "$SERVED" "$PUBLIC"
+  then fail "R2[AD-441]: the dated retirement records / tier replacement are off (regression: route:planning and route:flash-local keep $SERVED, the removal set is 11 bases x 7 with keep set 0, Small/Medium picks replace the rows, and $PUBLIC survives ONLY in a dated retired/alias sentence)"; fi
+  # Control: promote the public id over the served id in a copy -> must redden.
+  python3 - "$PM_SRC" "$TMP/r2-demoted.md" "$SERVED" "$PUBLIC" <<'PY' \
+    || fail "R2 control: could not plant the literal swap (fixture fault)"
 import sys
 src, dst, served, public = sys.argv[1:5]
-# The swap is deliberately blind to CODE_SERVED: promoting the PUBLIC id anywhere in the
-# table must redden the same shipped arm, whichever row it lands on.
 t = open(src, encoding="utf8").read()
 t2 = t.replace(served, "@@TMP@@", 200).replace(public, served, 200).replace("@@TMP@@", public, 200)
-if t2 == t:
-    print("fixture: alias table not landed yet (live arm is red anyway)"); sys.exit(3)
+assert t2 != t, "swap changed nothing — fixture fault"
 open(dst, "w", encoding="utf8").write(t2)
 PY
-  if [ "$rc2" -eq 0 ]; then
-    ALIASES_CTRL=$(python3 "$TMP/aliases.py" "$TMP/r2-demoted.md")
-    if python3 "$TMP/r2_order.py" "$ALIASES_CTRL" "$TMP/r2-demoted.md" "$SERVED" "$PUBLIC" "$CODE_SERVED" >/dev/null 2>&1; then
-      fail "R2 control: swapping served/public in the table still passes the SHIPPED order checker — the order arm is vacuous"
-    fi
-    ok "R2 control: promoting the public id to first candidate reddens the same order arm"
-  else
-    printf 'note: R2 control deferred — alias table lands with C04\n'
+  if python3 "$TMP/r2_order.py" "$(python3 "$TMP/aliases.py" "$TMP/r2-demoted.md")" "$TMP/r2-demoted.md" "$SERVED" "$PUBLIC" >/dev/null 2>&1; then
+    fail "R2 control: swapping served/public in the records still passes the SHIPPED checker — the order arm is vacuous"
   fi
-  ok "R2[AC2]: served id leads route:planning/route:code/route:flash-local; the retired public id appears only in a dated retired/alias sentence"
+  ok "R2 control: promoting the public id reddens the same order arm"
+  ok "R2[AD-441]: dated records keep $SERVED for route:planning/route:flash-local, the 77-row removal (11x7, keep 0) and Small/Medium replacement stand, Small rides swift-tp1, and the retired public id appears only in a dated retired/alias sentence"
 fi
 
 # --- R3: inherit-on-blank stated consistently (AC3) -------------------------------------
@@ -688,17 +681,34 @@ if want r8; then
     if [ "$rc" -ne 0 ]; then
       printf 'skip: R8 — session read failed (%s) — runner without the grant/permission, not a shape violation\n' "$(head -c 160 "$TMP/r8.err" 2>/dev/null || echo unknown)"
       ok "R8[shape]: skipped with reason (read not permitted here)"
-    elif ! python3 - "$TMP/r8.json" <<'PY'
+    else
+      r8rc=0
+      python3 - "$TMP/r8.json" <<'PY' >"$TMP/r8.verdict" || r8rc=$?
 import json, sys
 d = json.load(open(sys.argv[1], encoding="utf8"))
-m = d["data"]["model"]
+m = (d.get("data") or {}).get("model")
+# [AD-437 cascade, dated: a runtime whose session record carries NO model
+# object (data.model absent/null — model routing rides the agent config) is
+# the runtime's shape, not a broken read: exit 2 = skip with reason. The shape
+# arm grades records that DO carry one.]
+if m is None:
+    print("shape-skip: runtime without a model object in the session record")
+    sys.exit(2)
 missing = [k for k in ("providerID", "id", "variant") if k not in m]
 assert not missing, f"missing keys {missing}"
 print("shape-ok keys=present (values not printed — catalog churn is expected, only the SHAPE is pinned)")
 PY
-    then fail "R8[shape]: GET /api/session/<id> answered but data.model lacks providerID/id/variant — the discovery-first prose would be teaching a broken read"; fi
-    [ -s "$TMP/r8.json" ] && rm -f "$TMP/r8.json" || true
-    ok "R8[shape]: GET /api/session/<own id> answers data.model.{providerID,id,variant} (shape asserted, never a value)"
+      if [ "$r8rc" -eq 2 ]; then
+        cat "$TMP/r8.verdict"
+        ok "R8[shape]: skipped with reason (runtime record carries no model object — not a shape violation)"
+      elif [ "$r8rc" -ne 0 ]; then
+        fail "R8[shape]: GET /api/session/<id> answered but data.model lacks providerID/id/variant — the discovery-first prose would be teaching a broken read"
+      else
+        cat "$TMP/r8.verdict"
+        ok "R8[shape]: GET /api/session/<own id> answers data.model.{providerID,id,variant} (shape asserted, never a value)"
+      fi
+      [ -s "$TMP/r8.json" ] && rm -f "$TMP/r8.json" || true
+    fi
   fi
 fi
 

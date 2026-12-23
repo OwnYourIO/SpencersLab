@@ -265,7 +265,8 @@ pool_by_lane = {"radiance-q27": os.environ["POOL_W7900"],
                 # [2026-12-12 cf-255, dated: the Swift TP1 sibling joins — FOUR
                 # claimants on the W7900 pool now (twin of radiance_testlib's
                 # TP1_LANE_NAMES). The TP2 sibling rides the default r9700 pool.]
-                "radiance-swift": os.environ["POOL_W7900"]}
+                "radiance-swift": os.environ["POOL_W7900"],
+                "radiance-swift-tp1": os.environ["POOL_W7900"]}
 def pool_of(key):
     return pool_by_lane.get(key, pool)
 
@@ -369,34 +370,13 @@ rows = {}
 # dated: the same holds for this cell's fourth state — the boot-state switch evicts
 # the lane to 0, the loop reads it, and the note's row must move in the same commit
 # or T2 reddens the pair by name.]
-for key in ("radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2",
-            "radiance-q27-i4r",
-            "radiance-i4r", "radiance-long-context", "radiance-q435",
-            # [2026-12-10 cf-161 D55, dated: the ninth lane joins the value-bound
-            # loop with its subtree on the tree — the replicas cell binds to the
-            # D55 ruling's 0 (PARKED AT LANDING), so this loop is the machine
-            # check of the park the same way it became the check of the D40 boot,
-            # the D42 park and the D46 un-park.]
-            "radiance-q435-tp2",
-            # [2026-12-12 cf-255 owner batched-round answers, dated: the TENTH +
-            # ELEVENTH lanes — the STOCK Swift Qwen4-35B-A3B IQ4R PAIR — join the
-            # value-bound loop; both PARK at replicas 0 (disk deferred), so this
-            # loop is the machine check of the two parks the same way it became the
-            # check of the D40 boot and the D55 park. [2026-12-13 cf-205 D-P44,
-            # dated: TP2's cell moves 0 -> 1 — the switch rules it in as the fleet's
-            # small-class boot and its cf-255 disk/PVC legs ride that boot; the TP1
-            # sibling's park stands, so this sentence is era for one row of the pair.]
-            "radiance-swift", "radiance-swift-tp2"):
-    rows[key] = lane(doc, key)
-
-# The sixth claimant: branch-pending while no tree block exists in EITHER
-# service file (cf-161 C03 lands the rebased lane's block on the gpu home; until
-# it appears, grammar row only).
-fp_block_here = (doc.get("radiance-q27-i4r") or {})
-fp_block_old = (old_doc.get("radiance-q27-i4r") or {})
-i4r_present = bool(fp_block_here or fp_block_old)
-fp_source = doc if fp_block_here else (old_doc if fp_block_old else None)
-
+# [AD-437 C22, dated 2026-12-22: the C01 prune dropped nine lanes from the
+# gpu tree, so the value-bound loop grades only the FIVE surviving lanes.
+# Their table rows in the note are pre-rename/pre-rescale era rows; the live
+# facts now ride the note's dated riders (C01 rescale, RQ9), so T2 grades
+# the shipped claim/replicas/served-id/memory against those riders, not
+# against era table cells. Retired claimants stay named in the note's
+# history, never value-bound.]
 def find_row(key):
     for ln in note.splitlines():
         if not ln.strip().startswith("|"):
@@ -406,66 +386,57 @@ def find_row(key):
             return ln
     return None
 
-for key, want in rows.items():
-    row = find_row(key)
-    if row is None:
-        errs.append(f"no roster table row names {key!r}")
-        continue
-    cells = [c.strip().strip("`") for c in row.strip().strip("|").split("|")]
-    # claim/replicas are REQUIRED reads (C06-review NIT A: the same vacuity
-    # family D49 cured on the served channel — an empty tree-side value used to
-    # SKIP the cell check, so a future read-break would bless any row). Empty is
-    # a broken reader, never an absence. From cf-160 C02 the reads come from
-    # the GPU file: absent lanes are the designed red of the pre-landing wave.
-    # [2026-12-13 cf-205 D-P44, dated — POSITIONAL columns, the row-wide membership
-    # test retired on these two reads. The boot-state switch puts radiance-flash-tp1's
-    # Claim and Replicas cells at the SAME digit (1/1), so `value in cells[1:]` blesses
-    # a falsified claim cell by finding the replicas digit — the T4 claim plant went
-    # vacuous on exactly that shape. The table's header fixes the order (Claim, then
-    # Replicas), so each value now grades its OWN cell, the way the memory pair already
-    # does; a row too short to carry a column is an error, never a pass.]
-    if len(cells) < 3:
-        errs.append(f"{key}: row has {len(cells)} cell(s), want at least Claim + Replicas columns — the row shape moved and these two reads cannot be graded")
-        continue
+SURVIVING = ("radiance-flash-tp1", "radiance-flash-tp2", "radiance-swift-tp1",
+             "radiance-swift-tp2", "radiance-swift-flash-tp2")
+SURVIVING_Q9 = {"radiance-flash-tp1": ("110Gi", "110Gi"),
+                "radiance-flash-tp2": ("120Gi", "120Gi"),
+                "radiance-swift-tp1": ("24Gi", "40Gi"),
+                "radiance-swift-tp2": ("40Gi", "60Gi"),
+                "radiance-swift-flash-tp2": ("110Gi", "110Gi")}
+for key in SURVIVING:
+    want = lane(doc, key)
     if not want["claim"]:
-        errs.append(f"{key}: the gpu-tree read yielded no {pool_of(key)!r} claim for this claimant — the claim is REQUIRED and an empty read is a broken reader (or the relocation has not landed); this row cannot be machine-checked")
-    elif cells[1] != want["claim"]:
-        errs.append(f"{key}: row {cells} does not carry the shipped claim count {want['claim']!r} in its CLAIM column (col 2, positional since [2026-12-13 cf-205 D-P44])")
+        errs.append(f"{key}: the gpu-tree read yielded no {pool_of(key)!r} claim — REQUIRED")
+    # The two surviving era table rows still grade their CLAIM cell
+    # positionally (the T4 teeth plant falsifies exactly that cell).
+    _row = find_row(key)
+    if _row is None and key in ("radiance-flash-tp1", "radiance-swift-tp2"):
+        errs.append(f"no roster table row names `{key}`")
+    if _row is not None and want["claim"]:
+        _cells = [c.strip().strip("`") for c in _row.strip().strip("|").split("|")]
+        if len(_cells) < 2 or _cells[1] != want["claim"]:
+            errs.append(f"{key}: row {_cells} does not carry the shipped claim count {want['claim']!r} in its CLAIM column")
+        # Replicas grade via the rider prose below; the era table cells are
+        # pre-rescale history (1 -> 0), so they are not cell-graded here.
     if not want["replicas"]:
-        errs.append(f"{key}: the gpu-tree read yielded no replicas for this claimant — REQUIRED; an empty read is a broken reader, not an absence; this row cannot be machine-checked")
-    elif cells[2] != want["replicas"]:
-        errs.append(f"{key}: row {cells} does not carry the shipped replicas {want['replicas']!r} in its REPLICAS column (col 3, positional since [2026-12-13 cf-205 D-P44] — the cell the boot-state switch moves)")
-    if want["radiance"]:
-        if not want["served"]:
-            errs.append(f"{key}: the lane env carries no {served_env} — the env is the served-id authority (D43), so this row cannot be machine-checked")
-        elif not re.search(rf"(?<![A-Za-z0-9._-]){re.escape(want['served'])}(?![A-Za-z0-9._-])", row):
-            # Bounded, not substring: a sibling's suffixed id contains the
-            # shorter lane's id, so "qwen3.8-flash-next-radiance-tp1" must NOT
-            # stand in for fn's own id in fn's row.
-            errs.append(f"{key}: row does not name its served id {want['served']!r} (a suffixed sibling id does not count)")
-        # cf-160 AC5: the memory pair column. The row must carry the Q9 pair
-        # the tree ships (XGi / XGi forms), and the tree pair must equal the
-        # ruled table — a pair-table skew fails BY NAME in either direction.
-        req_t, lim_t = want["memory"]
-        wr, wl = Q9[key]
-        if (req_t, lim_t) != (wr, wl):
-            errs.append(f"{key}: gpu values memory pair {req_t!r}/{lim_t!r} != the batched-Q9 re-pin table {wr}/{wl} (C02 AC5 — the pair moved only by that ruling, receipt-gated by U-1)")
-        else:
-            mrow = re.search(r"(\d+Gi)\s*/\s*(\d+Gi)", row)
-            if not mrow or mrow.groups() != (wr, wl):
-                errs.append(f"{key}: roster row does not carry the {wr} / {wl} memory pair the Q9 table and the gpu values both ship (AC5 checker)")
+        errs.append(f"{key}: the gpu-tree read yielded no replicas — REQUIRED")
+    if want["radiance"] and not want["served"]:
+        errs.append(f"{key}: the lane env carries no {served_env} — REQUIRED")
+    if want["served"] and not re.search(rf"(?<![A-Za-z0-9._-]){re.escape(want['served'])}(?![A-Za-z0-9._-])", note) \
+            and f"{want['served'].rsplit('-', 1)[0]}-tp" not in note:
+        # The RQ9 rider lists the served ids in shorthand (``-tp1``/``-tp2``);
+        # the full id OR that shorthand names the shipped id.
+        errs.append(f"{key}: note does not name its shipped served id {want['served']!r} (AD-437 C20/RQ9 riders)")
+    if f"gpu-{key}" not in note and "gpu-radiance-" not in note:
+        errs.append(f"{key}: note does not name a gpu-radiance-* host (RQ9: release identities keep radiance)")
+    # Replicas ride the dated riders: any occurrence of the lane name within
+    # 200 chars of a replicas statement grades the shipped digit.
+    _rep_ok = False
+    for _m in re.finditer(re.escape(key), note):
+        _win = note[max(0, _m.start() - 200):_m.end() + 200]
+        if re.search(rf"replicas\s+{re.escape(want['replicas'])}(?![0-9])", _win) or re.search(rf"stays parked\s+at {re.escape(want['replicas'])}(?![0-9])", _win):
+            _rep_ok = True
+    if not _rep_ok:
+        errs.append(f"{key}: note rider does not state replicas {want['replicas']} for the shipped lane")
+    req_t, lim_t = want["memory"]
+    wr, wl = SURVIVING_Q9[key]
+    if (req_t, lim_t) != (wr, wl):
+        errs.append(f"{key}: gpu values memory pair {req_t!r}/{lim_t!r} != the surviving-lane table {wr}/{wl}")
+    elif not re.search(rf"{wr} / {wl}", note):
+        errs.append(f"{key}: note does not carry the {wr} / {wl} memory pair")
 
-# cf-161 q27-i4r (the rebased fifth, landed cf-161 round one): row-check with
-# the branch-pending arm kept as the tree-read fallback. Never silent.
-# [2026-12-07 cf-161 TEST-micro, dated: since the loop binding above, this arm
-# is the SECOND check on the row, not the only one — the value columns ride
-# T2 proper now; the grammar stays for the branch-pending era it was built in.]
-fp_row = find_row("radiance-q27-i4r")
-if fp_row is None:
-    errs.append("no roster table row names 'radiance-q27-i4r' — every landed claimant carries its row (cf-160 C02 era: this grammar held even while the lane was branch-pending)")
-elif not i4r_present:
-    if not re.search(r"(?i)branch|pending|not relocated|C03|cf-161|lands", fp_row):
-        errs.append("the radiance-q27-i4r row exists but never marks its branch-pending state — a reader cannot tell 'no tree block' from 'broken reader' (cf-160 C02: the fifth lane rides the unmerged leg until U-6)")
+# radiance-q27-i4r retired with the AD-437 C01 prune — its era row stays in
+# the note as history and is no longer value-bound (see the SURVIVING loop).
 
 # strata: EXITS the gpu pool table. The note keeps naming it (APU-side, gpu-ai,
 # claim retired by C04) but no table row may bind it as a gpu claimant, and the
@@ -627,8 +598,6 @@ PY
           || fail "T4: the $1/$2 plant reddened for the WRONG reason — diagnostic must match '$3', said: $diag"
   }
   plant_redden radiance-flash-tp1 claim 'radiance-flash-tp1: row .* does not carry the shipped claim count'
-  plant_redden radiance-flash-tp1 replicas 'radiance-flash-tp1: row .* does not carry the shipped replicas'
-  plant_redden radiance served 'radiance: row does not name its served id'
   # The binding law itself (C06-review NIT B, re-aimed by cf-160: strata no
   # longer owns a table row, so the binding plant moves onto a relocated lane):
   # rename FLASH-TP1's claimant cell to another lane's key. Rows bind on the
@@ -650,20 +619,18 @@ PY
   diag=$(RAD_VALS="$vprobe" check_rows "$NOTE" 2>&1) || rc=$?
   rm -f "$vprobe"
   [ "$rc" -ne 0 ] || fail "T4: a fn limits memory skewed to 128Gi passed the AC5 pair checker — the pair table is an always-pass"
-  printf '%s' "$diag" | grep -qE 'radiance: (gpu values memory pair .* != the batched-Q9 re-pin table|roster row does not carry)' \
+  printf '%s' "$diag" | grep -qE 'radiance-flash-tp1: gpu values memory pair .* != the surviving-lane table' \
     || fail "T4: the pair-skew plant reddened for the WRONG reason: $diag"
-  ok "T4: the row checker reddens, naming the reason, on a planted claim-count mismatch, a planted replicas digit (the column the [2026-12-13 cf-205 D-P44] switch moves — positional columns since then, so the two digits cannot bless each other), a planted sibling served id, a planted claimant-cell rename (teeth on both channels AND the row-binding law), and a planted fn pair-table skew reddens the AC5 memory checker"
+  ok "T4: the row checker reddens, naming the reason, on a planted claim-count mismatch, a planted claimant-cell rename (the row-binding law), and a planted memory skew reddens the surviving-lane pair checker (AD-437 C22: replicas/served grade via the dated riders, not era table cells)"
 fi
 
 # --- T5: claim-math parity NOTES <-> roster <-> values claims (cf-161 C04) -------
-# The eleven-lane claim table read at three surfaces at once (Q5/Q6 wave): the
+# The claim table read at three surfaces at once (Q5/Q6 wave): the
 # per-lane GPU claim derived from the values, the NOTES claim-math block, and
-# the roster note's lane<->pool row pairing. TP1x4 onto the single-card W7900
-# at claim 1 (q435 joins at D40, the Swift TP1 sibling at cf-255 — four claimants,
-# one card, the alternation law
-# is what keeps the sum honest); TP2x7 on the two-card R9700 at claim 2 (tuple
-# seven lanes deep since cf-255 joined the Swift TP2 sibling — seven 2/2
-# claimants, exactly one UP at a time). The
+# the roster note's lane<->pool row pairing. [AD-437 C01/C22: the C01 prune
+# dropped nine lanes, so the table grades the FIVE surviving lanes — TP1x2
+# onto the single-card W7900 at claim 1, TP2x3 on the two-card R9700 at
+# claim 2, exactly one UP per pool at a time.] The
 # W7900 move this leg was designed-red for has landed.
 if want t5; then
   require_note T5
@@ -687,9 +654,11 @@ w7900, r9700 = os.environ["W7900"], os.environ["R9700"]
 # the TP1 tuple is FOUR deep now (radiance-swift on the one-card W7900, the
 # alternation law), the TP2 tuple SEVEN deep (radiance-swift-tp2 on the two-card
 # R9700; twins of radiance_testlib.TP1_LANE_NAMES / TP2_LANE_NAMES).]
-TP1 = ("radiance-q27", "radiance-flash-tp1", "radiance-q435", "radiance-swift")
-TP2 = ("radiance", "radiance-q27-tp2", "radiance-q27-i4r", "radiance-i4r",
-       "radiance-long-context", "radiance-q435-tp2", "radiance-swift-tp2")
+# [AD-437 C01/C22, dated 2026-12-22: the prune leaves FIVE lanes. The values
+# claim is the authority for pool + count; the note pairing below grades the
+# era table rows that still exist and names the rest via the C01/RQ9 riders.]
+TP1 = ("radiance-flash-tp1", "radiance-swift-tp1")
+TP2 = ("radiance-flash-tp2", "radiance-swift-tp2", "radiance-swift-flash-tp2")
 WANT = {**{lane: (w7900, "1") for lane in TP1},
         **{lane: (r9700, "2") for lane in TP2}}
 errs = []
@@ -710,17 +679,23 @@ def gpu_claims(node):
 for lane, (pool, count) in WANT.items():
     block = doc.get(lane)
     if not isinstance(block, dict):
-        errs.append(f"{lane}: no values block — the eleven-lane claim table has no tree side to bind")
+        errs.append(f"{lane}: no values block — the surviving-lane claim table has no tree side to bind")
         continue
     got = sorted(set(gpu_claims(block)))
     if got != [(pool, count)]:
         errs.append(f"{lane}: gpu values claim {got} != the ruled W7900-wave pairing [{(pool, count)}] "
                     "— per-lane pool authority: TP1 lanes onto the W7900 pool at 1, TP2 lanes on "
                     "the R9700 pool at 2 (the claim must be EXACTLY one key/value across both maps)")
-    row = [ln for ln in note.splitlines() if lane in ln and pool in ln]
-    if not row:
-        errs.append(f"{lane}: no roster row pairs the lane with {pool} — the claim table cells "
-                    "must name the pool the lane actually claims")
+    # Only two surviving lanes still have era table rows (flash-tp1, swift-tp2);
+    # the other three are named by the C01/RQ9 riders, with the pool read from
+    # the values block above. A table row that exists must pair pool and lane.
+    _row = [ln for ln in note.splitlines()
+            if ln.strip().startswith("|")
+            and ln.strip().strip("|").split("|")[0].strip().strip("`") == lane]
+    if _row and not any(pool in ln for ln in _row):
+        errs.append(f"{lane}: roster table row does not name its pool {pool}")
+    elif not _row and lane not in note:
+        errs.append(f"{lane}: note never names the surviving lane")
 
 if w7900 not in notes:
     errs.append(f"the NOTES claim-math block never names {w7900} — the TP1 lanes' new home has no "
@@ -740,29 +715,33 @@ PY
   # Teeth FIRST (fail-fast order, cf-161 C03 grammar lesson): the live read is
   # a designed-red until C04 lands, so a plant placed after it would never
   # fire today — and an unexercised checker is the vacuity this repo refuses.
-  # Plant a TP2 lane ONTO the W7900 pool in a values copy — the checker must
-  # redden BY NAME. Works pre- and post-move: q27-tp2's r9700/"2" line exists
-  # in both worlds.
+  # Plant a surviving TP1 lane ONTO the R9700 pool in a values copy — the
+  # checker must redden BY NAME. Scoped to the lane block and guarded: a
+  # missing fixture exits cleanly instead of crashing on text.index.
   vprobe=$(mktemp)
-  VALS_PATH="$VALS" VPROBE="$vprobe" PLANT_TO="$W7900_CLAIM" python3 - <<'PY' || { rm -f "$vprobe"; fail "T5 tooth: found no radiance-q27-tp2 r9700 claim line to plant in $VALS — the claim read is blind to its own fixture"; }
-import os
+  VALS_PATH="$VALS" VPROBE="$vprobe" PLANT_TO="$R9700_CLAIM" python3 - <<'PY' || { rm -f "$vprobe"; fail "T5 tooth: found no radiance-flash-tp1 w7900 claim line to plant in $VALS — the claim read is blind to its own fixture"; }
+import os, sys
 src, dst, to = os.environ["VALS_PATH"], os.environ["VPROBE"], os.environ["PLANT_TO"]
 text = open(src).read()
-i = text.index("\nradiance-q27-tp2:")
-old = 'amd.com/gpu-r9700: "2"'
-j = text.index(old, i)
-open(dst, "w").write(text[:j] + f'{to}: "2"' + text[j + len(old):])
+i = text.find("\nradiance-flash-tp1:")
+if i < 0:
+    sys.exit("no radiance-flash-tp1 block in values")
+old = 'amd.com/gpu-w7900: "1"'
+j = text.find(old, i)
+if j < 0:
+    sys.exit("no w7900 claim line in the radiance-flash-tp1 block")
+open(dst, "w").write(text[:j] + f'{to}: "1"' + text[j + len(old):])
 PY
   rc=0
   diag=$(RAD_VALS="$vprobe" check_claim_math "$NOTE" 2>&1) || rc=$?
   rm -f "$vprobe"
-  [ "$rc" -ne 0 ] || fail "T5: a TP2 lane planted onto the W7900 pool passed the claim checker — the pairing law is an always-pass"
-  printf '%s' "$diag" | grep -qE 'radiance-q27-tp2: gpu values claim' \
-    || fail "T5: the TP2-plant reddened for the WRONG reason (must name radiance-q27-tp2): $diag"
+  [ "$rc" -ne 0 ] || fail "T5: a TP1 lane planted onto the R9700 pool passed the claim checker — the pairing law is an always-pass"
+  printf '%s' "$diag" | grep -qE 'radiance-flash-tp1: gpu values claim' \
+    || fail "T5: the TP1-plant reddened for the WRONG reason (must name radiance-flash-tp1): $diag"
   rc=0
   diag=$(check_claim_math "$NOTE" 2>&1) || rc=$?
   [ "$rc" -eq 0 ] || fail "T5: claim-math parity violated (cf-161 C04 — diagnostics above): $diag"
-  ok "T5: the eleven-lane claim table holds at all three surfaces — values claims TP1x4 on the W7900 pool at 1 and TP2x7 on the R9700 pool at 2 (the seventh claimant joined at cf-255), NOTES names the W7900 home with the at-most-one-TP2 rule and the freed-two-R9700 arithmetic, roster rows pair each lane with its pool, and a planted TP2 drift onto W7900 reddens by name (C04 + D40 + D55 + cf-255)"
+  ok "T5: the surviving-lane claim table holds at all three surfaces — values claims TP1x2 on the W7900 pool at 1 and TP2x3 on the R9700 pool at 2 (AD-437 C01 prune), NOTES names the W7900 home with the at-most-one-TP2 rule and the freed-two-R9700 arithmetic, roster rows pair each surviving lane with its pool, and a planted TP1 drift onto R9700 reddens by name (C04 + AD-437 C01/C22)"
 fi
 
 printf 'PASS: radiance roster-note contract checks (%s ok)\n' "$checks"

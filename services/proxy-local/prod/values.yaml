@@ -185,7 +185,12 @@ proxy:
         - '/favicon.ico'
         - '/apple-touch-icon.png'
         - '/apple-touch-icon-precomposed.png'
-        - '/api/trpc/polls.participants.add'
+        # Never widen to bare '/api/better-auth/' — admin(), credential and email-OTP routes live under it
+        - '/api/better-auth/get-session'
+        - '/api/asset-load'
+        - '/api/storage/'
+        - '/api/og-image-poll'
+        - '/api/event/'
         - '/api/better-auth/sign-in/anonymous'
       loginSubDomain: "login"
     sms:
