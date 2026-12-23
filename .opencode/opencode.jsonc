@@ -257,6 +257,7 @@
         "headerTimeout": 7200000,
         "chunkTimeout": 7200000
       },
+      "discovery": { "format": "litellm" },
       "models": {
         // ===== AD-441 C03 tier-pick block (dated 2026-12-22) =================
         // The four tier picks replace the 77 cf-205 C10 route:*

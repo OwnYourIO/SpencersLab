@@ -91,7 +91,16 @@ def test_c11_the_three_owner_floor_rows_are_ingested_verbatim():
 
 
 def test_c11_gpu_ai_map_totals_tier_trio_floor():
-    models = (providers().get("gpu-ai") or {}).get("models") or {}
+    gpu_ai = providers().get("gpu-ai") or {}
+    # AD-441 fourth round: OpenCode pulls reasoning-effort variants from the
+    # gateway's /v1/model/info, so discovery rides beside settings and the
+    # hand-authored models map below stays the authority on name/modelID/
+    # limit. Exact equality also bars a path/canonical override.
+    assert gpu_ai.get("discovery") == {"format": "litellm"}, (
+        f"gpu-ai discovery is {gpu_ai.get('discovery')!r}, want exactly "
+        "{'format': 'litellm'} — gateway discovery, no path or canonical"
+    )
+    models = gpu_ai.get("models") or {}
     assert len(models) == 19, (
         f"gpu-ai map is {len(models)} rows, want 19 = 4 tiers + 12 trio + 3 owner floor "
         "(AD-441: the 77 route picks and the Fast/Smart pair are gone; "
