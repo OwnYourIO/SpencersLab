@@ -70,18 +70,20 @@ def resources(lane):
 
 @pytest.mark.parametrize("lane", sorted(LANES))
 def test_ac2_roster_and_park_shape(lane):
-    """AC2: roster entry with the radiance chart override; parked at 0."""
+    """AC2: roster entry with the radiance chart override; replicas per
+    the AD-441 flip (q4 UP at 1, q8 parked at 0)."""
     entry = doc()["charts"][lane]
     assert entry.get("chart") == "radiance", f"{lane} roster lacks chart: radiance"
     assert entry.get("namespace") == "default", f"{lane} roster left the default namespace"
     assert entry.get("ServerSideApply") == "false", f"{lane} roster lost SSA-false"
     ctrl = doc()[lane]["app-template"]["controllers"]["radiance"]
-    # [AD-437 C15/C16, dated: the r9700 pool is PAIR-EXCLUSIVE and Q2 space
-    # landed (DECISIONS :54/:55) — q8 ramps to replicas 1, q4 stays parked at
-    # 0 until q8 receipts. The parked-pair arm becomes per-lane.]
-    want_replicas = 1 if lane == "radiance-glimmer-q8-tp2" else 0
+    # [AD-441 C02, dated 2026-12-22: the owner hand-flipped live to verify
+    # (q4 replicas 1, q8 replicas 0) and git catches up — q4 is the UP
+    # lane (Medium order: 1), q8 rests at 0. The r9700 pool stays
+    # pair-exclusive, so exactly one of the pair is at 1.]
+    want_replicas = 1 if lane == "radiance-glimmer-q4-tp2" else 0
     assert ctrl["replicas"] == want_replicas, (
-        f"{lane} replicas {ctrl['replicas']}, want {want_replicas} (AD-437 pair-exclusive ramp)")
+        f"{lane} replicas {ctrl['replicas']}, want {want_replicas} (AD-441 q4-up/q8-rest flip)")
 
 
 @pytest.mark.parametrize("lane", sorted(LANES))

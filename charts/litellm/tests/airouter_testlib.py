@@ -149,10 +149,14 @@ def is_ad401_bare_row(entry: dict) -> bool:
 # (the chunk's row ids — vision rides the Fast backend, the Experiment row the
 # glimmer leg), the same carve-out pattern as the embedding/whisper rows; never
 # a class loosening.]
-TIER_MODEL_NAMES = ("Fast", "Smart")  # AD-437 C19: the named tier groups holding the backend bytes
+# [AD-441 C01, dated 2026-12-22: the tier surface renames Fast/Smart to
+# Small/Medium and adds Heavy/Experiment (DECISIONS D15/D22/D23); the bare
+# muse-glimmer-30b-i8 row becomes the order: 1 member of the Experiment
+# group, so the Experiment identity keys on the group name now.]
+TIER_MODEL_NAMES = ("Small", "Medium", "Heavy", "Experiment")
 
 C05_VISION_MODEL_NAME = "vision"
-C05_EXPERIMENT_MODEL_NAME = "muse-glimmer-30b-i8"
+C05_EXPERIMENT_MODEL_NAME = "Experiment"
 
 
 def is_c05_vision_row(entry: dict) -> bool:
@@ -738,6 +742,51 @@ def exposed_surface(cfg: dict) -> dict[str, list[str]]:
 
 def duplicate_exposed(cfg: dict) -> dict[str, list[str]]:
     return {k: v for k, v in exposed_surface(cfg).items() if len(v) > 1}
+
+
+# [AD-441 C01, dated 2026-12-22 (DECISIONS D19/D27, Q-V3/Q-V1): the exactly-once
+# law narrows to the sanctioned group duplicates only — Medium ×3 and
+# Experiment ×2 as model_name, with distinct model_info.ids and the ruled
+# order sets. duplicate_exposed above stays the raw counter (it still flags
+# the sanctioned pairs); this view is the law the shipped config must pass.]
+SANCTIONED_GROUP_COUNTS = {"Medium": 3, "Experiment": 2}
+SANCTIONED_GROUP_ORDERS = {"Medium": {1, 2, 3}, "Experiment": {1, 2}}
+
+
+def uniqueness_violations(cfg: dict) -> dict[str, list[str]]:
+    """Names that break the AD-441 uniqueness law, with why.
+
+    Every model_name outside the sanctioned groups must appear exactly
+    once; a sanctioned group must appear exactly its ruled number of
+    times, with distinct model_info.ids and the ruled order set inside
+    litellm_params. Any alias key that shadows a model_name — sanctioned
+    group or not — is a violation."""
+    violations: dict[str, list[str]] = {}
+    by_name: dict[str, list[dict]] = {}
+    for entry in model_list(cfg):
+        by_name.setdefault(str(entry.get("model_name")), []).append(entry)
+    for name, rows in by_name.items():
+        if name in SANCTIONED_GROUP_COUNTS:
+            if len(rows) != SANCTIONED_GROUP_COUNTS[name]:
+                violations.setdefault(name, []).append(
+                    f"sanctioned group carries {len(rows)} rows, want {SANCTIONED_GROUP_COUNTS[name]}")
+            ids = [(r.get("model_info") or {}).get("id") for r in rows]
+            if len(set(ids)) != len(ids) or any(not i for i in ids):
+                violations.setdefault(name, []).append(
+                    f"sanctioned group model_info.ids are not distinct/non-empty: {ids}")
+            orders = {(r.get("litellm_params") or {}).get("order") for r in rows}
+            if orders != SANCTIONED_GROUP_ORDERS[name]:
+                violations.setdefault(name, []).append(
+                    f"sanctioned group order set is {sorted(o for o in orders if isinstance(o, int))}, "
+                    f"want {sorted(SANCTIONED_GROUP_ORDERS[name])}")
+        elif len(rows) != 1:
+            violations.setdefault(name, []).append(
+                f"name carried {len(rows)} times, want exactly once")
+    for key in alias_map(cfg):
+        if str(key) in by_name:
+            violations.setdefault(str(key), []).append(
+                "alias key shadows a model_name group")
+    return violations
 
 
 def walk_keys(obj, path="$"):

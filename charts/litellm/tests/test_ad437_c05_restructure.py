@@ -1,16 +1,21 @@
-# AD-437 C05 litellm-restructure contract (agent-test, 2026-12-21).
+# AD-437 C05 litellm-restructure contract, re-pinned by AD-441 C01
+# (agent-test, 2026-12-22).
 #
 # Grades charts/litellm/values.yaml against the post-card fleet: the 8
 # dropped lanes' surface gone, the 2 renames' api_base/model/alias keys
 # cascaded to the Q3 targets, the D15 chain terminal re-derived to
-# lane:swift-tp1-1m (Q4 CONFIRMED) with the 262144-rung collapse documented,
-# the tiers retargeted through tier-neutral anchors, and the Vision/Voice/
-# Experiment rows (Q10). DESIGNED-RED until C05 dev lands.
+# lane:swift-tp1-1m (Q4 CONFIRMED) with the 262144-rung collapse
+# documented, and the Vision/Experiment rows (Q10) — now, under
+# AD-441, on the tier surface: vision is a literal swift-tp1 row and
+# the Experiment row is the order: 1 member of the Experiment group
+# (the bare muse-glimmer-30b-i8 row renamed, DECISIONS D23). The
+# 77-row route census arm is retired with the rows; the census arm
+# below grades the 18-row tier surface instead.
 #
-# Parse-based pins: yaml.safe_load resolving the anchor tree IS the dangling-
-# merge-key pin (a broken anchor raises here, before any assertion runs), and
-# the rendered-census law (EXPLORE gotcha 5) is graded on the parsed surface,
-# never on the comment.
+# Parse-based pins: yaml.safe_load resolving the anchor tree IS the
+# dangling-merge-key pin (a broken anchor raises here, before any
+# assertion runs), and the rendered-census law is graded on the parsed
+# surface, never on the comment.
 
 from __future__ import annotations
 
@@ -18,7 +23,6 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-import pytest
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -42,8 +46,8 @@ NEW_ALIAS = {
 TERMINAL = "lane:swift-tp1-1m"
 SWIFT_TP1_HOST = "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1"
 FLASH_TP2_HOST = "http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1"
+GLIMMER_Q8_HOST = "http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1"
 PASSTHROUGH = "http://gpu-llama-swap.default.svc.cluster.local:8080/v1"
-ROUTE_COUNT = 77  # the rendered surface, not the "70 picks" comment
 
 
 @lru_cache(maxsize=1)
@@ -52,13 +56,19 @@ def cfg():
 
 
 @lru_cache(maxsize=1)
-def model_names():
-    return {e.get("model_name") for e in cfg()["model_list"]}
+def model_list_rows():
+    return cfg()["model_list"]
 
 
 @lru_cache(maxsize=1)
+def model_names():
+    return {e.get("model_name") for e in model_list_rows()}
+
+
 def rows_by_name():
-    return {e.get("model_name"): e for e in cfg()["model_list"]}
+    # List-based: Medium ×3 and Experiment ×2 collapse in a dict, so
+    # arms that need a single row use the lane/bare names only.
+    return {e.get("model_name"): e for e in model_list_rows()}
 
 
 def params(row):
@@ -132,18 +142,34 @@ def test_ac2_renamed_lane_rows_point_at_the_new_hosts():
     assert params(flash)["model"] == "hosted_vllm/qwen3.8-flash-next-tp2"
 
 
-def test_ac4_census_and_anchor_resolution():
-    """AC4: the route-row census is the RENDERED truth — 77 route rows, each
-    with a resolved model_info rung (a dangling merge key fails the parse
-    itself; this arm grades the count and the per-row rung)."""
-    names = model_names()
-    # [AD-437 C16, dated: F4 renamed the grammar rows to the impl class
-    # (DECISIONS :52) — the census counts the route NAME wherever it lives.]
-    routes = [n for n in names if re.match(r"^(?:impl:)?route", str(n))]
-    assert len(routes) == ROUTE_COUNT, f"route rows {len(routes)} != {ROUTE_COUNT}"
-    missing = [n for n in routes
-               if not (rows_by_name()[n].get("model_info") or {}).get("max_input_tokens")]
-    assert not missing, f"route rows without a resolved rung: {missing}"
+def test_ac4_census_is_the_18_row_tier_surface():
+    """AD-441 AC1: the census is the tier surface — 18 rows, zero route:*,
+    every row carrying a model_info block has a resolved rung except the
+    two cloud members (a dangling merge key fails the parse itself; this
+    arm grades the count and the rungs). The bare rows carry no
+    model_info block at all, so "windowless" below means a model_info
+    block present with max_input_tokens absent — the Q-V2 cloud shape,
+    not the bare-row shape."""
+    names = [str(e.get("model_name")) for e in model_list_rows()]
+    assert len(names) == 18, f"model_list has {len(names)} rows, want 18"
+    assert not [n for n in names if n.startswith("route:")], \
+        f"route:* rows survive: {[n for n in names if n.startswith('route:')]}"
+    windowless = {(str(e.get("model_name")), e["model_info"].get("id"))
+                  for e in model_list_rows()
+                  if isinstance(e.get("model_info"), dict)
+                  and "max_input_tokens" not in e["model_info"]}
+    assert windowless == {("Heavy", "heavy-qwen3.8-2.4t-a95b"),
+                          ("Experiment", "experiment-qwen3.8-27b")}, \
+        f"windowless rows {windowless} — only the two cloud members may omit the window"
+    for e in model_list_rows():
+        if not isinstance(e.get("model_info"), dict):
+            continue  # bare rows carry no model_info block at all
+        if str(e.get("model_name")) in ("Heavy",) or (
+                str(e.get("model_name")) == "Experiment"
+                and e["model_info"].get("id") == "experiment-qwen3.8-27b"):
+            continue
+        assert e["model_info"].get("max_input_tokens"), \
+            f"{e.get('model_name')} has no resolved rung"
 
 
 def test_ac5_voice_row_is_the_kept_whisper():
@@ -155,27 +181,46 @@ def test_ac5_voice_row_is_the_kept_whisper():
 
 
 def test_ac5_ac7_experiment_row_glimmer_q8_window_filled():
-    """AC5/AC7: the Experiment row rides the glimmer-q8-tp2 leg with the
-    Q1-filled window 1048576 — never a placeholder scalar."""
-    exp = [n for n, r in rows_by_name().items()
-           if "radiance-glimmer-q8-tp2" in str(params(r).get("api_base", ""))]
-    assert exp, "no Experiment row points at the glimmer-q8-tp2 leg"
-    rung = (rows_by_name()[exp[0]].get("model_info") or {}).get("max_input_tokens")
-    assert rung == 1048576, f"Experiment row window {rung} != 1048576 (Q1-filled)"
+    """AC5/AC7 (AD-441 D23): the Experiment order: 1 row — the renamed bare
+    glimmer-q8 row — rides the glimmer-q8-tp2 leg with the Q1-filled window
+    1048576, its no-timeouts shape kept, and the bare-id name is gone."""
+    exp = [e for e in model_list_rows()
+           if str(e.get("model_name")) == "Experiment"
+           and params(e).get("api_base") == GLIMMER_Q8_HOST]
+    assert len(exp) == 1, f"expected exactly one Experiment row on the glimmer-q8 leg, got {len(exp)}"
+    row = exp[0]
+    assert params(row).get("order") == 1, f"Experiment glimmer row order {params(row).get('order')!r}, want 1"
+    assert params(row).get("model") == "hosted_vllm/muse-glimmer-30b-i8"
+    assert "timeout" not in params(row) and "stream_timeout" not in params(row), \
+        "the renamed bare row gained timeouts — keep its original shape"
+    info = row.get("model_info") or {}
+    assert info.get("id") == "experiment-glimmer-q8-tp2", f"Experiment id {info.get('id')!r}"
+    assert info.get("max_input_tokens") == 1048576, f"Experiment row window {info.get('max_input_tokens')} != 1048576 (Q1-filled)"
+    assert "muse-glimmer-30b-i8" not in model_names(), \
+        "the bare muse-glimmer-30b-i8 row survives — renamed into Experiment"
 
 
-def test_ac5_vision_row_rides_the_fast_leg():
-    """AC5 (Q10): Vision is the genuinely NEW row on the Fast backend — a
-    non-lane/non-route row whose api_base is the swift-tp1 (Fast) leg host.
-    The row id is dev-adjudicated (C07 names it), so the pin is the backend
-    leg + the row class, never a guessed id."""
-    # [AD-437 C16, dated: the non-Vision exclusion names both route classes
-    # (pre-F4 route:x groups, F4 impl:route:x) beside the lane rows.]
-    vision = [n for n, r in rows_by_name().items()
-              if not str(n).startswith(("route", "impl:route", "lane:"))
-              and n not in ("Fast", "Smart")  # AD-437 C19: the Fast tier group rides the same leg
-              and params(r).get("api_base") == SWIFT_TP1_HOST]
-    assert len(vision) == 1, f"expected exactly one Vision row on the Fast leg, got {vision}"
+def test_ac5_vision_row_is_a_literal_swift_tp1_row():
+    """AC5 (Q10, AD-441): Vision is the literal swift-tp1 row — a non-lane
+    row whose api_base is the swift-tp1 (Small) leg host, with the 1M
+    window spelled out (no anchor merge)."""
+    vision = [e for e in model_list_rows()
+              if str(e.get("model_name")) == "vision"]
+    assert len(vision) == 1, f"expected exactly one Vision row, got {len(vision)}"
+    row = vision[0]
+    assert params(row) == {"model": "hosted_vllm/swift-qwen4-35b-tp1",
+                           "api_base": SWIFT_TP1_HOST, "api_key": "none",
+                           "timeout": 7200, "stream_timeout": 7200}, \
+        f"Vision params drifted (de-anchored literal expected): {params(row)}"
+    assert row.get("model_info") == {"max_input_tokens": 1048576, "supports_reasoning": True}, \
+        f"Vision model_info drifted: {row.get('model_info')}"
+    # The tier rows ride the same leg but are not Vision: the exclusion
+    # names the AD-441 tier surface, not the retired Fast/Smart pair.
+    others = [e for e in model_list_rows()
+              if params(e).get("api_base") == SWIFT_TP1_HOST
+              and str(e.get("model_name")) not in ("vision", "lane:swift-tp1-1m",
+                                                  "Small", "Medium", "Heavy", "Experiment")]
+    assert not others, f"unexpected swift-tp1 rows beyond vision/lane/tier surface: {others}"
 
 
 def test_ac2_old_served_ids_absent_from_litellm_surfaces():

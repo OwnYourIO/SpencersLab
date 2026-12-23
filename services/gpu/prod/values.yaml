@@ -3903,16 +3903,12 @@ radiance-glimmer-q4-tp2:
       marker: /models/radiance/.staged-$LFS_SHA
     controllers:
       radiance:
-        # PAIR RAMP — q4 SECOND (RQ5/RQ6 rulings 2026-12-22, RESEARCH R2
-        # [R18]): the r9700 pool is 2-unit and PAIR-EXCLUSIVE, so this lane
-        # holds replicas 0 in-tree while its q8 sibling boots first; the
-        # flip to 1 is a receipts-gated follow edit (q8 fetch-complete +
-        # boot receipts -> q8 down -> q4 up), never a both-at-1 sync — the
-        # second pod would only sit Pending. Until that edit lands, every
-        # sync re-applies this 0 over a hand-scale. The pair-comparison
-        # purpose (Q7) needs no boot to be authored: the litellm lane row +
-        # the Experiment row carry the wiring.
-        replicas: 0
+        # AD-441 (dated 2026-12-22): q4 is the UP lane — Medium order: 1
+        # on the 18-row tier surface, the primary the routes resolve to.
+        # The owner hand-flipped live to verify (q4 replicas 1, q8 0) and
+        # git now catches up. The r9700 pool stays pair-exclusive, so q8
+        # rests at 0; a both-at-1 sync would leave the second pod Pending.
+        replicas: 1
         containers:
           radiance:
             # The lane's serving SPECIFICS — the R2 MEASURED SET (RESEARCH
@@ -4049,17 +4045,13 @@ radiance-glimmer-q8-tp2:
       marker: /models/radiance/.staged-$LFS_SHA
     controllers:
       radiance:
-        # BOOTS FIRST in the pair ramp (RQ5 space word RECEIVED 2026-12-22,
-        # DECISIONS :54 — full ramp, no sync-hold): replicas 1 on merge. The
-        # staging gate above closed with the word; the fetch init stages the
-        # 34.04 GiB pack on first boot, and the boot receipts (fetch-complete
-        # log, I kv: pool line, drafter-at-15 line, /v1/models, 1-token
-        # probe) gate the q4 ramp leg — the r9700 pool is PAIR-EXCLUSIVE
-        # (RESEARCH R2 [R18]), both-at-1 would only leave the second pod
-        # Pending. The litellm Experiment row (C05) answers its connection
-        # failure until this lane serves (the parked-leg posture,
-        # D-P40/D-P42, ends at the boot).
-        replicas: 1
+        # AD-441 (dated 2026-12-22): q8 rests at 0. The owner dropped q8
+        # support for the Medium group (C01), and the owner hand-flipped
+        # live to verify (q4 replicas 1, q8 0) — git now catches up. The
+        # r9700 pool is pair-exclusive, so a future q8 boot is a deliberate
+        # flip, not a both-at-1 sync (the second pod would only sit
+        # Pending). The litellm Experiment row still routes to this host.
+        replicas: 0
         containers:
           radiance:
             # The lane's serving SPECIFICS — the R2 MEASURED SET (RESEARCH

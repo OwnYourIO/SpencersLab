@@ -1,0 +1,311 @@
+# AD-441 C01 tier-surface contract (agent-test, 2026-12-22).
+#
+# The 91-row surface (77 route:* + 14 non-route) becomes the 18-row tier
+# surface: Small ×1, Medium ×3, Heavy ×1, Experiment ×2, 7 lane: rows,
+# vision, and the 3 bare rows. Every surviving row is literal — zero
+# anchors in the model_list (Q-V3) — and the two cloud members omit
+# max_input_tokens (Q-V2) and carry no reasoning_effort byte.
+#
+# Reads parse charts/litellm/values.yaml directly (yaml.safe_load resolves
+# any anchor tree, so a dangling merge key fails the parse itself); the
+# render-gated arm rides the suite's helm gate and skips without deps.
+# The base-param tables below are the pre-AD-441 resolved bytes read off
+# base ee821601e — dev must keep Small/lane params byte-for-byte.
+
+from __future__ import annotations
+
+import re
+
+import pytest
+import yaml
+
+import airouter_testlib as A
+
+VALUES = A.CHART_DIR / "values.yaml"
+
+# name -> (litellm_params, model_info) exactly as resolved at base
+# ee821601e. Small is the renamed Fast row; vision is the de-anchored
+# literal copy of the same swift-tp1 bytes.
+BASE_PARAMS = {
+    "Small": (
+        {"model": "hosted_vllm/swift-qwen4-35b-tp1",
+         "api_base": "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1",
+         "api_key": "none", "timeout": 7200, "stream_timeout": 7200},
+        {"max_input_tokens": 1048576, "supports_reasoning": True},
+    ),
+    "lane:flash-tp1-524k": (
+        {"model": "hosted_vllm/qwen3.8-flash-next-tp1",
+         "api_base": "http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000/v1",
+         "api_key": "none", "timeout": 7200, "stream_timeout": 7200},
+        {"max_input_tokens": 524288, "supports_reasoning": True},
+    ),
+    "lane:flash-tp2-524k": (
+        {"model": "hosted_vllm/qwen3.8-flash-next-tp2",
+         "api_base": "http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1",
+         "api_key": "none", "timeout": 7200, "stream_timeout": 7200},
+        {"max_input_tokens": 524288, "supports_reasoning": True},
+    ),
+    "lane:swift-tp1-1m": (
+        {"model": "hosted_vllm/swift-qwen4-35b-tp1",
+         "api_base": "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1",
+         "api_key": "none", "timeout": 7200, "stream_timeout": 7200},
+        {"max_input_tokens": 1048576, "supports_reasoning": True},
+    ),
+    "lane:swift-tp2-1m": (
+        {"model": "hosted_vllm/swift-qwen4-35b-tp2",
+         "api_base": "http://gpu-radiance-swift-tp2.default.svc.cluster.local:8000/v1",
+         "api_key": "none", "timeout": 7200, "stream_timeout": 7200},
+        {"max_input_tokens": 1048576, "supports_reasoning": True},
+    ),
+    "lane:swift-flash-tp2-524k": (
+        {"model": "hosted_vllm/swift-flash-tp2",
+         "api_base": "http://gpu-radiance-swift-flash-tp2.default.svc.cluster.local:8000/v1",
+         "api_key": "none", "timeout": 7200, "stream_timeout": 7200},
+        {"max_input_tokens": 524288, "supports_reasoning": True},
+    ),
+    "lane:glimmer-q4-tp2-1m": (
+        {"model": "hosted_vllm/muse-glimmer-30b-i4r",
+         "api_base": "http://gpu-radiance-glimmer-q4-tp2.default.svc.cluster.local:8000/v1",
+         "api_key": "none", "timeout": 7200, "stream_timeout": 7200},
+        {"max_input_tokens": 1048576, "supports_reasoning": True},
+    ),
+    "lane:glimmer-q8-tp2-1m": (
+        {"model": "hosted_vllm/muse-glimmer-30b-i8",
+         "api_base": "http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1",
+         "api_key": "none", "timeout": 7200, "stream_timeout": 7200},
+        {"max_input_tokens": 1048576, "supports_reasoning": True},
+    ),
+    "vision": (
+        {"model": "hosted_vllm/swift-qwen4-35b-tp1",
+         "api_base": "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1",
+         "api_key": "none", "timeout": 7200, "stream_timeout": 7200},
+        {"max_input_tokens": 1048576, "supports_reasoning": True},
+    ),
+}
+
+# (order, model, api_base, model_info.id, max_input_tokens) — chunk C01
+# task bytes, in group order.
+MEDIUM_MEMBERS = [
+    (1, "hosted_vllm/muse-glimmer-30b-i4r",
+     "http://gpu-radiance-glimmer-q4-tp2.default.svc.cluster.local:8000/v1",
+     "medium-glimmer-q4-tp2", 1048576),
+    (2, "hosted_vllm/swift-flash-tp2",
+     "http://gpu-radiance-swift-flash-tp2.default.svc.cluster.local:8000/v1",
+     "medium-swift-flash-tp2", 524288),
+    (3, "hosted_vllm/qwen3.8-flash-next-tp2",
+     "http://gpu-radiance-flash-tp2.default.svc.cluster.local:8000/v1",
+     "medium-flash-tp2", 524288),
+]
+
+LANE_NAMES = {
+    "lane:flash-tp1-524k", "lane:flash-tp2-524k", "lane:swift-tp1-1m",
+    "lane:swift-tp2-1m", "lane:swift-flash-tp2-524k",
+    "lane:glimmer-q4-tp2-1m", "lane:glimmer-q8-tp2-1m",
+}
+
+
+def cfg():
+    return A.chart_values()["config"]
+
+
+def rows():
+    return A.model_list(cfg())
+
+
+def by_name(name):
+    return [e for e in rows() if str(e.get("model_name")) == name]
+
+
+def _model_list_text():
+    """The model_list block of values.yaml only (from its `model_list:` key
+    to the next top-level key), comment lines dropped — the anchor law
+    grades authored YAML, not dated history in comments. The root
+    &litellm* anchors outside this block feed the checksum source and are
+    out of this chunk's scope (only the five model_list anchors die)."""
+    lines = VALUES.read_text().splitlines()
+    start = next(i for i, ln in enumerate(lines) if ln.strip() == "model_list:")
+    end = next((i for i in range(start + 1, len(lines))
+                if re.match(r"^[A-Za-z][\w-]*:", lines[i])), len(lines))
+    return "\n".join(ln for ln in lines[start:end] if not ln.lstrip().startswith("#"))
+
+
+def test_census_is_18_rows_zero_routes():
+    """AC1: exactly 18 rows — Small ×1, Medium ×3, Heavy ×1, Experiment ×2,
+    7 lane: rows, vision, 3 bare rows — and zero route:* rows; the 4 alias
+    keys and 3 fallback entries stand."""
+    names = [str(e.get("model_name")) for e in rows()]
+    assert len(names) == 18, f"model_list has {len(names)} rows, want 18: {names}"
+    assert not [n for n in names if n.startswith("route:")], \
+        f"route:* rows survive: {[n for n in names if n.startswith('route:')]}"
+    counts = {n: names.count(n) for n in set(names)}
+    assert counts["Small"] == 1, f"Small ×{counts['Small']}, want ×1"
+    assert counts["Medium"] == 3, f"Medium ×{counts['Medium']}, want ×3"
+    assert counts["Heavy"] == 1, f"Heavy ×{counts['Heavy']}, want ×1"
+    assert counts["Experiment"] == 2, f"Experiment ×{counts['Experiment']}, want ×2"
+    assert {n for n in names if n.startswith("lane:")} == LANE_NAMES, \
+        f"lane rows {sorted(n for n in names if n.startswith('lane:'))}, want the 7 lanes"
+    for bare in ("qwen3-embedding-0.6b", "whisper-large-v3", "swift-spellbreaker-q6k"):
+        assert counts.get(bare) == 1, f"bare row {bare} ×{counts.get(bare)}, want ×1"
+    assert counts.get("vision") == 1, "vision row missing or duplicated"
+    rs = cfg().get("router_settings") or {}
+    assert len(rs.get("model_group_alias") or {}) == 4, \
+        f"model_group_alias has {len(rs.get('model_group_alias') or {})} keys, want 4"
+    assert len(rs.get("context_window_fallbacks") or {}) == 3, \
+        f"context_window_fallbacks has {len(rs.get('context_window_fallbacks') or {})} entries, want 3"
+    assert rs.get("routing_strategy") == "simple-shuffle", \
+        f"routing_strategy is {rs.get('routing_strategy')!r}, want simple-shuffle (unchanged)"
+    assert not any("weight" in (e.get("litellm_params") or {})
+                   or "rpm" in (e.get("litellm_params") or {})
+                   or "tpm" in (e.get("litellm_params") or {}) for e in rows()), \
+        "a weight/rpm/tpm policy appeared — order failover only (plan out of scope)"
+
+
+def test_medium_is_a_three_member_order_group():
+    """AC1: Medium members in order 1/2/3 with the exact bytes, distinct
+    model_info.ids and windows; order sits inside litellm_params; no
+    reasoning_effort byte on any member."""
+    members = by_name("Medium")
+    assert len(members) == 3, f"Medium has {len(members)} rows, want 3"
+    assert [ (e.get("litellm_params") or {}).get("order") for e in members] == [1, 2, 3], \
+        "Medium members are not in order 1/2/3 in list order"
+    for entry, (order, model, api_base, mid, window) in zip(members, MEDIUM_MEMBERS):
+        p = entry.get("litellm_params") or {}
+        assert p.get("order") == order and p.get("model") == model \
+            and p.get("api_base") == api_base and p.get("api_key") == "none" \
+            and p.get("timeout") == 7200 and p.get("stream_timeout") == 7200, \
+            f"Medium order:{order} params drifted: {p}"
+        assert "reasoning_effort" not in p, \
+            f"Medium order:{order} carries a reasoning_effort byte — lane defaults answer"
+        info = entry.get("model_info") or {}
+        assert info.get("id") == mid and info.get("max_input_tokens") == window \
+            and info.get("supports_reasoning") is True, \
+            f"Medium order:{order} model_info drifted: {info}"
+    # The group is unanchored: no anchor/merge/alias syntax may appear in
+    # the authored Medium rows (the dynamic-change requirement, owner Q2).
+    assert "&" not in _model_list_text() and "<<" not in _model_list_text(), \
+        "anchor or merge syntax survives in the model_list authoring"
+
+
+def test_heavy_and_experiment_placeholders():
+    """AC1: Heavy is the single openrouter placeholder with no window and
+    no effort byte; Experiment order:1 is the renamed bare glimmer-q8 row
+    (no timeouts added, window kept), order:2 the openrouter placeholder
+    with no window and no effort byte."""
+    heavy = by_name("Heavy")
+    assert len(heavy) == 1, f"Heavy has {len(heavy)} rows, want 1"
+    p = heavy[0].get("litellm_params") or {}
+    assert p.get("model") == "openrouter/qwen/qwen3.8-2.4t-a95b", f"Heavy model {p.get('model')!r}"
+    assert p.get("api_key") == "os.environ/OPENROUTER_API_KEY", f"Heavy api_key {p.get('api_key')!r}"
+    assert "reasoning_effort" not in p, "Heavy carries a reasoning_effort byte — unproven, carry none"
+    info = heavy[0].get("model_info") or {}
+    assert info.get("id") == "heavy-qwen3.8-2.4t-a95b", f"Heavy id {info.get('id')!r}"
+    assert info.get("supports_reasoning") is True, "Heavy supports_reasoning missing"
+    assert "max_input_tokens" not in info, \
+        "Heavy ships max_input_tokens — Q-V2 omits the cloud window until a probe"
+
+    exp = by_name("Experiment")
+    assert len(exp) == 2, f"Experiment has {len(exp)} rows, want 2"
+    first, second = exp
+    fp = first.get("litellm_params") or {}
+    assert fp.get("order") == 1 and fp.get("model") == "hosted_vllm/muse-glimmer-30b-i8" \
+        and fp.get("api_base") == "http://gpu-radiance-glimmer-q8-tp2.default.svc.cluster.local:8000/v1" \
+        and fp.get("api_key") == "none", f"Experiment order:1 drifted: {fp}"
+    assert "timeout" not in fp and "stream_timeout" not in fp, \
+        "Experiment order:1 gained timeouts — keep the original bare-row shape"
+    assert "reasoning_effort" not in fp, "Experiment order:1 carries a reasoning_effort byte"
+    finfo = first.get("model_info") or {}
+    assert finfo.get("id") == "experiment-glimmer-q8-tp2" \
+        and finfo.get("max_input_tokens") == 1048576 \
+        and finfo.get("supports_reasoning") is True, f"Experiment order:1 model_info drifted: {finfo}"
+    sp = second.get("litellm_params") or {}
+    assert sp.get("order") == 2 and sp.get("model") == "openrouter/qwen/qwen3.8-27b" \
+        and sp.get("api_key") == "os.environ/OPENROUTER_API_KEY", f"Experiment order:2 drifted: {sp}"
+    assert "reasoning_effort" not in sp, "Experiment order:2 carries a reasoning_effort byte"
+    sinfo = second.get("model_info") or {}
+    assert sinfo.get("id") == "experiment-qwen3.8-27b" and sinfo.get("supports_reasoning") is True, \
+        f"Experiment order:2 model_info drifted: {sinfo}"
+    assert "max_input_tokens" not in sinfo, \
+        "Experiment order:2 ships max_input_tokens — Q-V2 omits the cloud window until a probe"
+    assert not by_name("muse-glimmer-30b-i8"), \
+        "the bare muse-glimmer-30b-i8 row survives — renamed into Experiment"
+    # Placeholder semantics must be stated beside the rows (chunk tasks).
+    comments = "\n".join(ln for ln in VALUES.read_text().splitlines()
+                        if ln.lstrip().startswith("#"))
+    assert "OPENROUTER_API_KEY" in comments and "inert" in comments.lower(), \
+        "no dated placeholder-semantics comment beside the cloud rows"
+
+
+def test_no_anchors_anywhere():
+    """AC2: zero anchor definitions and zero merge keys in the model_list
+    authoring (all five AD-437 anchors die with the route rows), and no
+    Fast/Smart/leg-*/mi-* strings in live (non-comment) model_list bytes."""
+    text = _model_list_text()
+    assert not re.search(r"&[A-Za-z_][A-Za-z0-9_-]*", text), \
+        f"an anchor definition survives in the model_list authoring: {re.findall(r'&[A-Za-z_][A-Za-z0-9_-]*', text)}"
+    assert not re.search(r"(?m)^\s*<<:", text), "a <<: merge key survives in the model_list"
+    assert not re.search(r":\s*\*[A-Za-z_]", text), \
+        "an alias back-ref (*name) survives in the model_list"
+    for banned in ("Fast", "Smart", "leg-fast", "leg-smart", "mi-fast-1m", "mi-smart"):
+        assert not re.search(rf"\b{re.escape(banned)}\b", text), \
+            f"{banned!r} survives in live model_list bytes (dated comments may keep it)"
+
+
+def test_small_and_lane_rows_unchanged_params():
+    """AC2: Small and all 7 lane rows (and vision, de-anchored) resolve to
+    their base params byte-for-byte — the rename/de-anchor moves no bytes."""
+    for name, (want_params, want_info) in BASE_PARAMS.items():
+        got = by_name(name)
+        assert len(got) == 1, f"{name} ×{len(got)}, want exactly one row"
+        assert got[0].get("litellm_params") == want_params, \
+            f"{name} litellm_params drifted: {got[0].get('litellm_params')} != {want_params}"
+        assert got[0].get("model_info") == want_info, \
+            f"{name} model_info drifted: {got[0].get('model_info')} != {want_info}"
+
+
+def test_alias_and_fallback_maps_byte_identical_to_base():
+    """AC3: the 4 model_group_alias keys and 3 context_window_fallbacks
+    entries are the base maps, byte for byte."""
+    rs = cfg().get("router_settings") or {}
+    assert rs.get("model_group_alias") == {
+        "qwen3.8-flash-next-tp1": "lane:flash-tp1-524k",
+        "qwen3.8-flash-next-tp2": "lane:flash-tp2-524k",
+        "swift-qwen4-35b-tp1": "lane:swift-tp1-1m",
+        "swift-qwen4-35b-tp2": "lane:swift-tp2-1m",
+    }, f"model_group_alias drifted: {rs.get('model_group_alias')}"
+    assert rs.get("context_window_fallbacks") == {
+        "lane:swift-flash-tp2-524k": "lane:swift-tp1-1m",
+        "lane:flash-tp2-524k": "lane:swift-tp1-1m",
+        "lane:flash-tp1-524k": "lane:swift-tp1-1m",
+    }, f"context_window_fallbacks drifted: {rs.get('context_window_fallbacks')}"
+
+
+# --- rendered belt (suite gate): the proxy mounts what the file says -------
+
+_ok, _reason = A.deps_ready()
+
+
+@pytest.mark.skipif(not _ok, reason=_reason)
+def test_rendered_tier_surface():
+    """AC4: canonical render carries the 18-row tier surface, zero
+    route:* rows, distinct Medium/Experiment model_info.ids, and leaks
+    no anchor syntax."""
+    render = A.rendered_config()
+    names = [str(e.get("model_name")) for e in A.model_list(render)]
+    assert len(names) == 18, f"render carries {len(names)} rows, want 18"
+    assert not [n for n in names if n.startswith("route:")], "render carries route:* rows"
+    for name, want in (("Small", 1), ("Medium", 3), ("Heavy", 1), ("Experiment", 2)):
+        assert names.count(name) == want, f"render {name} ×{names.count(name)}, want ×{want}"
+    medium = [e for e in A.model_list(render) if str(e.get("model_name")) == "Medium"]
+    assert [(e.get("litellm_params") or {}).get("order") for e in medium] == [1, 2, 3]
+    assert {(e.get("model_info") or {}).get("id") for e in medium} == {
+        "medium-glimmer-q4-tp2", "medium-swift-flash-tp2", "medium-flash-tp2"}
+    experiment = [e for e in A.model_list(render) if str(e.get("model_name")) == "Experiment"]
+    assert [(e.get("litellm_params") or {}).get("order") for e in experiment] == [1, 2]
+    assert {(e.get("model_info") or {}).get("id") for e in experiment} == {
+        "experiment-glimmer-q8-tp2", "experiment-qwen3.8-27b"}
+    raw = A.render_raw()
+    assert not re.search(r"(?m)^\s*<<:", raw), "render leaks a <<: merge key"
+    assert not re.search(r"(?m)^\s*[^#\n]*&[A-Za-z_][A-Za-z0-9_-]*", raw), \
+        "render leaks anchor syntax"
+    assert not re.search(r"(?m)^\s*[^#\n]*:\s*\*[A-Za-z_]", raw), \
+        "render leaks an alias back-ref"

@@ -1,0 +1,184 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-22T16:19:48-07:00, from get_card_details via agent-board-coord
+# writer: agent-board-coord   role: claimed card of this run
+id: SvnibHdMKrkaKtg2e
+card_number: 441
+title: "LiteLLM: Smart -> glimmer-q4-tp2 (i4r), route:* via Smart/Fast groups, investigate multi-pod Smart group"
+description: |
+  LiteLLM (charts/litellm) — retarget Smart to glimmer-q4-tp2, and make every route:* row resolve through Smart or Fast (or a group representing one of them), so a future backend swap edits one definition site and flows to all routes.
+
+  ## Owner rulings (2026-12-22, this intake)
+  - Smart := glimmer-q4-tp2, served id muse-glimmer-30b-i4r (the 'trailing r' spelling). Owner wrote 'glimmer-q4-t42' once; live-verified host is gpu-radiance-glimmer-q4-tp2 — treat t42 as a typo for tp2 and do NOT invent a t42 release. If a distinct t42 release is intended, stop and ask.
+  - Leave q8 as is: lane:glimmer-q8-tp2-1m row and the bare muse-glimmer-30b-i8 experiment row stay byte-identical. Leave q6 as is (swift-spellbreaker-q6k / gpu-llama keep-list rows untouched).
+  - Every route:* row must point at Smart, Fast, or a group representing Smart/Fast — not at a directly duplicated backend copy that can drift from the tier.
+  - Investigate in THIS card (do not defer): a Smart group backed by multiple pods that can be scaled up/down. Decide whether that is the right shape, or whether the single-definition-site anchor fix below is sufficient.
+  - This run uses the Smart model for everything: coord spawn on gpu-ai/Smart, and every subagent launch on gpu-ai/Smart (override the normal route:* defaults; record the override in the brief/RESULT).
+
+  ## Live evidence (readonly-gpu-kubernetes, 2026-12-22)
+  - ConfigMap litellm-config/default, data.config.yaml: Smart currently = http://gpu-radiance-glimmer-q8-tp2...:8000/v1, hosted_vllm/muse-glimmer-30b-i8. The stale kubectl last-applied annotation on the same ConfigMap still shows Smart = glimmer-q4-tp2 / muse-glimmer-30b-i4r.
+  - Deployments (default): gpu-radiance-glimmer-q4-tp2 Ready 1/1 (pod Running, 14m); gpu-radiance-glimmer-q8-tp2 Ready 0/0 (replicas 0); gpu-radiance-swift-tp1 Ready 1/1. So Smart as shipped points at a resting q8 lane while the q4 lane is up.
+  - All 77 route:* rows in the live ConfigMap resolve to either swift-tp1 (Fast) or glimmer-q8-tp2 (Smart).
+
+  ## Repo evidence (charts/litellm/values.yaml, config.model_list)
+  - Fast row (line ~401) defines &leg-fast and &mi-fast-1m; the 41 Fast route rows merge <<: *leg-fast. Editing the Fast row therefore flows to its routes.
+  - Smart row (line ~416) is LITERAL q8 bytes and defines NO anchor. &leg-smart-live is instead defined on lane:glimmer-q8-tp2-1m (line ~613); the 36 Smart route rows merge <<: *leg-smart-live. Editing the Smart row alone therefore does NOT move the 36 Smart routes — they follow the lane row. This asymmetry is the bug to fix.
+  - lane:glimmer-q4-tp2-1m (line ~600) already carries the desired q4/i4r bytes literally.
+  - Stale comments in values.yaml (round-5/round-6 notes, pipeline-models Smart section) claim Smart rides glimmer-q8 — update them in the same change; do not leave a second truth.
+
+  ## Required work
+  1. Exploration/research first: (a) LiteLLM model-group semantics — multiple model_list entries sharing one model_name form a group; does routing_strategy: simple-shuffle spread across deployments, and what happens to per-row reasoning_effort / extra_body.priority if routes become group members instead of anchor-merged rows? (b) radiance scaling — can one release (e.g. glimmer-q4-tp2) run replicas > 1 behind its one Service, or does scaling need distinct releases/hosts? Check charts/radiance and services/gpu seat values. (c) Is there any existing precedent in this repo for a multi-deployment model group?
+  2. Retarget Smart: put &leg-smart-live (and the Smart model_info anchor if needed) ON the Smart row with q4-tp2 / muse-glimmer-30b-i4r bytes, so the 36 Smart route rows follow Smart. lane:glimmer-q8-tp2-1m keeps its own literal q8 params; lane:glimmer-q4-tp2-1m keeps its literal row. Fast: leave the &leg-fast definition on the Fast row as is.
+  3. Decide the group question from the research: if a multi-pod Smart/Fast group is viable and warranted, implement it (duplicate model_name entries / group rows, keeping per-row effort/priority bytes); if not, record why the single anchor definition site is the correct shape and do not add group rows. Either way every route:* row must end up resolving through Smart, Fast, or a Smart/Fast group — no independently duplicated backend copies.
+  4. Update the chart tests that pin the Smart leg (charts/litellm/tests/, esp. test_ad437_* and the golden) to the q4 leg, and update stale Smart=q8 comments. No version/tag bump by hand (CI mints).
+
+  ## Validation
+  - helm lint charts/litellm and helm template charts/litellm (PATH includes ~/.local/bin).
+  - pytest charts/litellm/tests (per-directory; golden parity must pass with the new leg).
+  - Rendered config.yaml read-back: Smart + all 36 Smart route rows = glimmer-q4-tp2 / muse-glimmer-30b-i4r; Fast + 41 Fast rows unchanged; lane:glimmer-q8-tp2-1m and muse-glimmer-30b-i8 unchanged; no anchor syntax leaks into the render.
+  - Deployment is via ArgoCD (gpu-litellm); the checksum/config pod annotation should roll the proxy on config change. Human in the Loop: Deployment (stop). Planning is NOT in the default (one chart touched).
+
+  ## Out of scope
+  - No kubectl apply / direct ConfigMap edit. No change to q8/q6 rows, llama-swap, or the 4 model_group_alias trio keys. No replica changes to radiance deployments unless the group research explicitly rules one in and the owner approves it at the Deployment stop.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: 1
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "Sessions": null
+  "Difficulty": null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  "Interactive": null
+  "Parallel sessions": null
+  "Provider": null
+  "Coord": null
+  "Variant": null
+sessions_stack: []
+current_session: null
+checklists:
+  - id: D7of7SiX8XwS2iXH4
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: Zh9kCMRuMrDSwrCky
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: hbfgAHjs4nKtDe4kF
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: vokMati5txZGYyLyn
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: 7Rndmxvs9Q2JGNW86
+    title: "Human in the Loop"
+    items:
+      - title: "Planning"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+dependencies: []
+comments:
+  items: []
+  total: 0
+  overflow: 0
+  timestamps: unavailable
+attachments: []

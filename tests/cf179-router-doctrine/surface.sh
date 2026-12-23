@@ -6,6 +6,10 @@
 # run's), and the loop files stay byte-unchanged (D17: the runner literal
 # moves only at the transition).
 #
+# Dated 2026-12-22 (AD-441 C03): c3 is re-pointed — the live 77-row alias
+# table is retired and the arm grades the dated AD-441 retirement record
+# (removal set + tier-pick replacement) in source and mirror instead.
+#
 # Designed-red until C05 lands (c1/c3-note arms). c2's needles exist TODAY and
 # must stay green through C05; c4 pins the loop files TODAY and they must stay
 # byte-identical through the whole run.
@@ -121,96 +125,59 @@ if want c2; then
   ok "c2[AC4-2]: the llama-swap-era loud-502 sentences stand verbatim in source and mirror (the amendment is scoped, not a replacement)"
 fi
 
-# --- c3: alias table route-centric + provision note (AC5, AD-437 REWORK re-pin) ----
+# --- c3: alias table retired with AD-441 (C03 re-point, dated 2026-12-22) ------
+# The live 77-row alias table graded here through AD-437 is removed with
+# AD-441: all 11 bases x 7 variants, keep set 0. This arm now grades the
+# dated AD-441 retirement record that replaces it — the removal set and
+# the tier-pick replacement, in source and mirror — plus the surviving
+# dated-history facts the old arm also held (the provision note and the
+# D17 route:runner retirement row). The old route-centric / backend-read
+# pin shape has no live subject left; re-pointing it onto the record is
+# the AD-441 disposition, not a weakening of a still-live law.
 if want c3; then
   cat >"$WORK/c3check.py" <<'PY'
 import sys, re
 path = sys.argv[1]
-lines = open(path, encoding="utf8").read().splitlines()
+text = open(path, encoding="utf8").read()
+lines = text.splitlines()
 errs = []
-rows = {}
-for ln in lines:
-    m = re.match(r"^\|\s*`(route:[a-z-]+)`\s*\|(.*)$", ln)
-    if m:
-        rows[m.group(1)] = m.group(2)
-planning_key = "route:plan" if "route:plan" in rows else "route:planning"  # D-P34 supersession, dated 2026-12-13
-need = (planning_key, "route:code", "route:coord", "route:coord-hard", "route:dev")
-missing = [r for r in need if r not in rows]
-if missing:
-    errs.append(f"alias table rows missing: {missing}")
-flipped = [r for r, rest in rows.items() if re.search(r"gpu-ai/route:", rest)]
-if flipped:
-    errs.append(f"alias rows resolving to a route: id ({flipped}) — the flip is the TRANSITION card's (T1), live targets stay raw served ids this run")
-# [AD-437 REWORK ruling 44 (DECISIONS REWORK, C12 redo): the per-row raw-served-id
-# census is RETIRED — the table's headline fact is route: callability, and the raw
-# spelling survives ONLY in the two backend-read pins (route:plan/route:code, the
-# M1 cells). The leg inverts: those two cells must carry a raw gpu-ai id, and a
-# route: row OUTSIDE them carrying one is the rejected resolves-to spelling.]
-pinned = {planning_key, "route:code"}
-raw_rows = {r for r, rest in rows.items() if re.search(r"gpu-ai/(?!route:)[A-Za-z0-9._-]+", rest)}
-if not pinned <= raw_rows:
-    errs.append(f"the backend-read pins lost their raw served ids: {sorted(pinned - raw_rows)} — M1 reads "
-                "gpu-ai/<served-id> from the plan/code cells; the two literal cells survive the redo")
-strays = sorted(raw_rows - pinned)
-if strays:
-    errs.append(f"rows outside the pinned cells still name raw gpu-ai ids: {strays[:4]}… ({len(strays)}) — "
-                "route-centric doctrine: callability is the headline, the raw spelling is the two pins only")
-note = "\n".join(lines)
-if not (re.search(r"route:\*", note) and re.search(r"provision", note, re.I)):
-    errs.append("no 'catalog now provisions route:* alias rows' dated note beside the table (C05 AC5) — the inertness window is the ordering hazard the prose must state")
-if not re.search(r"transition", note, re.I):
-    errs.append("the provision note does not name the transition as the flip point (D19-T1)")
-if "route:runner" in rows:
-    runner = rows["route:runner"]
-    if "2026-12-09" not in runner:
-        errs.append("the route:runner row carries no dated 2026-12-09 ruling about the loop runner moving to gpu-ai/route:runner AT TRANSITION (D17)")
-else:
-    # cf-205 C11 (D-P34, chunks/C11.md Tasks-2): the runner row moves to the dated
-    # retirement table. Both facts the live row carried must survive there: the D17
-    # effective-at-transition law (the loop row keeps the served literal until T1)
-    # and the recorded T1 successor recommendation `route:coord` (reconcile-High).
-    rec = next((ln for ln in lines
-                if re.match(r"^\|\s*`route:runner`\s*\(retired \d{4}-\d{2}-\d{2}", ln)), None)
-    if rec is None:
-        errs.append("route:runner is neither a live row nor a dated retirement row — the D17 record must survive the C11 rewrite")
-    elif "transition" not in rec.lower() or "`route:coord`" not in rec:
-        errs.append("the route:runner retirement row lost the D17 effective-at-transition law or the recorded route:coord T1-successor recommendation")
+if "## Alias table — retired with AD-441" not in text:
+    errs.append("no '## Alias table — retired with AD-441' heading — the retired table must be replaced by a dated AD-441 record")
+for base in ("coord", "explore", "research", "plan", "test", "code", "dev",
+             "review-full", "deploy", "debug", "review-chunk"):
+    if base not in text or "11 bases" not in text or "7 variants" not in text:
+        errs.append(f"retirement record does not name the removal set (11 bases x 7 variants, incl. {base})")
+        break
+if not re.search(r"keep set is 0", text):
+    errs.append("retirement record does not state the keep set is 0 route rows")
+live = [ln for ln in lines if re.match(r"^\|\s*`(route:[a-z0-9-]+)`\s*\|", ln)]
+if live:
+    errs.append(f"live route: table rows survive the AD-441 removal: {live[:3]}… ({len(live)})")
+for pick in ("gpu-ai/Small", "gpu-ai/Medium", "gpu-ai/Heavy", "gpu-ai/Experiment"):
+    if pick not in text:
+        errs.append(f"retirement record / tier surface does not name the replacement pick {pick}")
+if not (re.search(r"route:\*", text) and re.search(r"provision", text, re.I)):
+    errs.append("the dated provision note beside the (retired) table is missing — dated history must stand")
+rec = next((ln for ln in lines
+            if re.match(r"^\|\s*`route:runner`\s*\(retired \d{4}-\d{2}-\d{2}", ln)), None)
+if rec is None:
+    errs.append("route:runner is no longer a dated retirement row — the D17 record must survive the AD-441 rewrite")
+elif "transition" not in rec.lower() or "`route:coord`" not in rec:
+    errs.append("the route:runner retirement row lost the D17 effective-at-transition law or the recorded route:coord T1-successor recommendation")
 print(";".join(errs) if errs else "c3-ok")
 sys.exit(1 if errs else 0)
 PY
-  python3 "$WORK/c3check.py" "$SRC" || fail "c3[AC5] (C05 pending until green): the alias table or the provisioned-alias note is off the ruled shape (reason above)"
-  # Teeth: flip one LIVE row's target to a route: id in a copy -> the same checker reds.
-  # The victim is READ from the table (cf-205 C13 re-pin: D-P40/D-P42 move which raw id
-  # each row names, so no id literal may anchor this plant).
-  if python3 - "$SRC" "$WORK/c3-plant.md" <<'PY'
-import re, sys
-src, dst = sys.argv[1:3]
-text = open(src, encoding="utf8").read()
-# [AD-437 REWORK re-pin: the route-centric redo moved the raw id INSIDE the
-# pinned cells' prose (the cell no longer LEADS with it), so the plant matches a
-# route: row containing `gpu-ai/<raw id>` anywhere on the line and flips that id.
-# The victim stays read from the table — no id literal anchors it.]
-m = re.search(r"(?m)^\|\s*`route:[a-z0-9-]+`[^\n]*?`gpu-ai/(?P<id>[A-Za-z0-9._-]+)`", text)
-if m is None or m.group("id").startswith("route:"):
-    print("c3 teeth: no pinned alias row names a raw gpu-ai/ id to flip")
-    sys.exit(3)
-open(dst, "w").write(text[:m.start("id")] + "route:planning" + text[m.end("id"):])
-PY
-  then
-    if grep -q 'gpu-ai/route:planning' "$WORK/c3-plant.md"; then
-      if python3 "$WORK/c3check.py" "$WORK/c3-plant.md" >/dev/null 2>&1; then
-        fail "c3 teeth: a row flipped to gpu-ai/route:planning still passed — the served-id pin is vacuous"
-      fi
-      ok "c3 teeth: the flipped row reddens the same checker (that flip is T1's, not this run's)"
-    else
-      fail "c3 teeth harness: the plant produced no flipped row — the alias table shape moved, re-anchor via the test session"
-    fi
-  else
-    fail "c3 teeth harness: could not build a flipped-row plant (alias table shape moved — re-anchor via the test session)"
-  fi
-  ok "c3[AC5, era re-pinned AD-437 REWORK ruling 44]: the alias table is route-centric — the two backend-read pins (route:plan/route:code) keep the raw gpu-ai ids, no other row names one, the flipped-row plant still reddens (that flip is T1's), the provisioned route:* note names the transition, and the D17 runner law stands — on the live row pre-C11, on its dated retirement row (transition law + route:coord recommendation) after"
+  python3 "$WORK/c3check.py" "$SRC" || fail "c3[AD-441 C03]: the alias-table retirement record is off the ruled shape (reason above)"
+  [ -f "$MIRROR" ] && python3 "$WORK/c3check.py" "$MIRROR" >/dev/null 2>&1 \
+    || fail "c3[AD-441 C03]: $SRC carries the retirement record but the generated mirror $MIRROR does not — rulesync generate was not committed with the sources"
+  # Teeth: a plant resurrecting a live route: table row must redden.
+  cp "$SRC" "$WORK/c3-plant.md"
+  printf '| `route:coord` | resurrected live row | Smart leg |\n' >>"$WORK/c3-plant.md"
+  python3 "$WORK/c3check.py" "$WORK/c3-plant.md" >/dev/null 2>&1 \
+    && fail "c3 teeth: a resurrected live route: row still passed — the retirement arm is an always-pass"
+  ok "c3 teeth: a resurrected live route: row reddens the same checker"
+  ok "c3[AD-441 C03]: the 77-row alias table is retired by a dated record naming all 11 bases x 7 variants (keep set 0) and the four gpu-ai tier picks, in source and mirror; the dated provision note and the D17 route:runner retirement row stand"
 fi
-
 # --- c4: loop-file scheduler state immutable (AC3, D17; C10-repin scope) ----------
 if want c4; then
   got_r=$(sha256sum "$LOOPR" | cut -d' ' -f1)

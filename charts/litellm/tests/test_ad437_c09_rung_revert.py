@@ -1,26 +1,19 @@
-# AD-437 C09 rung-revert contract (agent-test, 2026-12-22).
+# AD-437 C09 rung-revert contract, re-pinned by AD-441 C01
+# (agent-test, 2026-12-22).
 #
 # The owner rejected the route-row 1M→524k conversion ("Those should all
-# remain 1m", DECISIONS REWORK) and the replan adjudicated the three-way
-# lockstep (plan "Rework risks"; DECISIONS-43): every route row's rendered
-# max_input_tokens returns to 1048576 via the EXISTING *mi-fast-1m anchor,
-# context_window_fallbacks collapses to the 3 lane sources, and the 36
-# opencode route twins move their limit.context in lockstep. The parked
-# swift-flash LANE keeps its 524288 served window at its own site (the
-# anchor definition — the boot-print law), and the 12 trio rows' ctx bytes
-# never move.
+# remain 1m") and the 77 route rows are gone with AD-441, so the rung
+# law now grades the surviving surface only: the 524288 rung belongs
+# exactly to the three 524k lane rows plus the two 524k Medium members,
+# the 1048576 rung to Small, the 1M lanes, vision, the glimmer lane
+# rows and the two 1M local tier members — and no *mi-* anchor exists
+# anywhere (Q-V3 zero anchors). The 3-entry fallback map and the 12
+# trio catalog ctx bytes never move.
 #
-# C09 LANDED (a6f43c63b, approved): every arm is green — the 36 route refs moved
-# to *mi-fast-1m, the fallback map collapsed to the 3 lane hops, and the 36
-# catalog twins flipped in lockstep; the parked-lane, anchor-definition and
-# trio-preservation guards held through the wave (they are the "must not touch"
-# half of the ruling and keep their teeth for future moves).
-#
-# Anchors: EXPLORE REWORK §1a/§1b line refs cite the 2026-12-21 scout read;
-# the values are parsed (yaml.safe_load resolves the anchor tree, so
-# model_info reads ARE the render byte for this surface). The one render-
-# gated leg rides the suite's existing helm gate (skip with a loud reason
-# when the gitignored dep tgz is absent — F1's known workaround).
+# Values are parsed (yaml.safe_load resolves any anchor tree, so a
+# dangling merge key raises before any assertion runs); the one
+# render-gated leg rides the suite's helm gate (skip with a loud
+# reason when the dep tgz is absent).
 
 from __future__ import annotations
 
@@ -31,20 +24,39 @@ import pytest
 
 import airouter_testlib as A
 
-FAST_RUNG = 1048576
-SMART_RUNG = 524288
+RUNG_1M = 1048576
+RUNG_524K = 524288
 TERMINAL = "lane:swift-tp1-1m"
 
-# EXPLORE §1a/§1b, read off the shipped shape: the three real 524288 LANE
-# rows (the only sanctioned rung members post-revert) and the trio ctx map
-# the revert must leave byte-untouched (the -tp2 trio's lane genuinely
-# renders 524288 — its own served window, not a route rung).
-SMART_LANE_ROWS = ["lane:flash-tp1-524k", "lane:flash-tp2-524k", "lane:swift-flash-tp2-524k"]
+# The rows carrying 524288 after AD-441: the three 524k lane rows and
+# the two 524k Medium members (swift-flash, flash), identified by
+# (model_name, model_info.id) — Medium appears three times, so a bare
+# name set cannot distinguish its members.
+RUNG_524K_HOLDERS = {
+    ("lane:flash-tp1-524k", None),
+    ("lane:flash-tp2-524k", None),
+    ("lane:swift-flash-tp2-524k", None),
+    ("Medium", "medium-swift-flash-tp2"),
+    ("Medium", "medium-flash-tp2"),
+}
+RUNG_1M_HOLDERS = {
+    ("Small", None),
+    ("lane:swift-tp1-1m", None),
+    ("lane:swift-tp2-1m", None),
+    ("lane:glimmer-q4-tp2-1m", None),
+    ("lane:glimmer-q8-tp2-1m", None),
+    ("vision", None),
+    ("Medium", "medium-glimmer-q4-tp2"),
+    ("Experiment", "experiment-glimmer-q8-tp2"),
+}
+# Cloud members carry no window at all (Q-V2): their model_info has no
+# max_input_tokens key.
+WINDOWLESS = {("Heavy", "heavy-qwen3.8-2.4t-a95b"), ("Experiment", "experiment-qwen3.8-27b")}
 TRIO_CTX = {
     "qwen3.8-flash-next-tp1": 262144,
-    "qwen3.8-flash-next-tp2": SMART_RUNG,
-    "swift-qwen4-35b-tp1": FAST_RUNG,
-    "swift-qwen4-35b-tp2": FAST_RUNG,
+    "qwen3.8-flash-next-tp2": RUNG_524K,
+    "swift-qwen4-35b-tp1": RUNG_1M,
+    "swift-qwen4-35b-tp2": RUNG_1M,
 }
 
 _vals = None
@@ -68,73 +80,90 @@ def catalog_providers() -> dict:
     return doc.get("providers") or doc.get("providerMetas") or {}
 
 
-# --- AC1: every route row renders the 1M rung ---------------------------------
+def _holder_key(entry):
+    info = entry.get("model_info") or {}
+    return (str(entry.get("model_name")), info.get("id"))
 
-def test_c09_all_77_route_rows_render_1m():
-    # [AD-437 C16, dated: F4 renamed the grammar rows to the impl class
-    # (DECISIONS :52) — the rung law rides the route name wherever it lives,
-    # so the census accepts both name classes (pre-F4 route:x, F4 impl:route:x).]
-    rows = {str(e.get("model_name")): e for e in A.model_list(vals())
-            if re.match(r"^(?:impl:)?route:", str(e.get("model_name", "")))}
-    assert len(rows) == 77, f"route-row census moved: {len(rows)} groups, want 77 (the grammar is 77 rows)"
-    off = {name: (e.get("model_info") or {}).get("max_input_tokens")
-           for name, e in rows.items()
-           if (e.get("model_info") or {}).get("max_input_tokens") != FAST_RUNG}
-    assert not off, (
-        f"route rows below the 1M rung: {off} — the owner's revert puts EVERY route row on "
-        f"*mi-fast-1m ({FAST_RUNG}); the rung-VALUE law then makes them fallback-map non-members"
+
+# --- AC1: the rung law on the tier surface ------------------------------------
+
+def test_c09_524k_rung_belongs_only_to_the_lane_rows_and_medium_members():
+    holders = {_holder_key(e) for e in A.model_list(vals())
+               if (e.get("model_info") or {}).get("max_input_tokens") == RUNG_524K}
+    assert holders == RUNG_524K_HOLDERS, (
+        f"rows rendering {RUNG_524K}: {sorted(holders, key=str)}, want exactly "
+        f"{sorted(RUNG_524K_HOLDERS, key=str)} — the 524k lane rows and the two "
+        "524k Medium members only"
     )
 
 
-def test_c09_524k_rung_belongs_only_to_the_three_lane_rows():
-    holders = sorted(str(e.get("model_name")) for e in A.model_list(vals())
-                     if (e.get("model_info") or {}).get("max_input_tokens") == SMART_RUNG)
-    assert holders == sorted(SMART_LANE_ROWS), (
-        f"rows rendering {SMART_RUNG}: {holders}, want exactly the 3 lane rows {sorted(SMART_LANE_ROWS)} — "
-        "the parked swift-flash lane's OWN window is the only 524288 truth left (route refs must all move)"
+def test_c09_1m_rung_belongs_only_to_the_1m_surface():
+    holders = {_holder_key(e) for e in A.model_list(vals())
+               if (e.get("model_info") or {}).get("max_input_tokens") == RUNG_1M}
+    assert holders == RUNG_1M_HOLDERS, (
+        f"rows rendering {RUNG_1M}: {sorted(holders, key=str)}, want exactly "
+        f"{sorted(RUNG_1M_HOLDERS, key=str)} — Small, the 1M lanes, vision and "
+        "the two local 1M tier members"
     )
 
 
-def test_c09_smart_anchor_definition_stays_at_the_lane_value():
-    # The revert reuses the existing anchors: &mi-smart-524k DEFINES 524288 on
-    # the swift-flash lane row and keeps it (a "revert" that rewrites the
-    # anchor value would flip the lane's served window — DECISIONS rework
-    # line: no new anchor, no lane-window edit).
-    text = (A.CHART_DIR / "values.yaml").read_text()
-    m = re.search(r"&mi-smart-524k\b[^\n]*\n\s*max_input_tokens:\s*(\d+)", text)
-    assert m, "&mi-smart-524k anchor definition not found — the values shape moved; re-anchor this file (test-session property)"
-    assert int(m.group(1)) == SMART_RUNG, f"anchor value moved to {m.group(1)} — the lane window must stay {SMART_RUNG}"
-    refs = re.findall(r"model_info:\s*\*mi-smart-524k", text)
-    assert not refs, (
-        f"{len(refs)} rows still ref *mi-smart-524k — the 36 route refs must move to *mi-fast-1m "
-        "(the lane row keeps its OWN model_info block, not the anchor ref)"
+def test_c09_cloud_members_carry_no_window():
+    # Windowless means a model_info block present with max_input_tokens
+    # absent — the bare rows carry no model_info block at all, so they
+    # are not windowless members of the Q-V2 law.
+    windowless = {_holder_key(e) for e in A.model_list(vals())
+                  if isinstance(e.get("model_info"), dict)
+                  and "max_input_tokens" not in e["model_info"]}
+    assert windowless == WINDOWLESS, (
+        f"windowless rows: {sorted(windowless, key=str)}, want exactly the two "
+        "cloud members (Q-V2: no max_input_tokens ships until a probe)"
     )
+    assert not [str(e.get("model_name")) for e in A.model_list(vals())
+                if str(e.get("model_name", "")).startswith("route:")], \
+        "route:* rows survive — the 77-row rung law is retired with them"
 
 
-# --- AC2: fallback map collapses to the 3 lane entries ------------------------
+def test_c09_no_mi_anchor_exists_anywhere():
+    # Q-V3: every *mi-* anchor definition and ref dies with the route
+    # rows. The scan reads the model_list authoring only (non-comment
+    # lines) — the root &litellm* checksum anchors are out of scope.
+    text = (A.CHART_DIR / "values.yaml").read_text().splitlines()
+    start = next(i for i, ln in enumerate(text) if ln.strip() == "model_list:")
+    end = next((i for i in range(start + 1, len(text))
+                if re.match(r"^[A-Za-z][\w-]*:", text[i])), len(text))
+    body = "\n".join(ln for ln in text[start:end] if not ln.lstrip().startswith("#"))
+    assert not re.search(r"&mi-[A-Za-z0-9_-]*", body), \
+        "an &mi-* anchor definition survives in the model_list authoring"
+    assert not re.search(r"\*mi-[A-Za-z0-9_-]*", body), \
+        "a *mi-* alias back-ref survives in the model_list authoring"
+    assert not re.search(r"&[A-Za-z_][A-Za-z0-9_-]*", body), \
+        "an anchor definition of any name survives in the model_list authoring"
+    assert not re.search(r"(?m)^\s*<<:", body), "a <<: merge key survives in the model_list"
+
+
+# --- AC2: fallback map stays the 3 lane hops ----------------------------------
 
 def test_c09_fallback_map_is_exactly_the_three_lane_hops():
     fb = (vals().get("router_settings") or {}).get("context_window_fallbacks") or {}
-    want = {lane: TERMINAL for lane in SMART_LANE_ROWS}
+    want = {"lane:flash-tp1-524k": TERMINAL, "lane:flash-tp2-524k": TERMINAL,
+            "lane:swift-flash-tp2-524k": TERMINAL}
     assert fb == want, (
-        f"context_window_fallbacks is {len(fb)} entries, want exactly the 3 lane sources → {TERMINAL}: "
-        f"diverged {sorted(set(fb.items()) ^ set(want.items()))[:8]} — with every route row on the 1M rung "
-        "the chain-VALUE law makes them non-members (DECISIONS-43: deleted, not retained-empty)"
+        f"context_window_fallbacks is {len(fb)} entries, want exactly the 3 lane "
+        f"sources → {TERMINAL}: diverged {sorted(set(fb.items()) ^ set(want.items()))[:8]}"
     )
 
 
-# --- AC3: the catalog twins move in lockstep, the trios never move ------------
+# --- AC3: the catalog picks — no route twins, trios never move -----------------
 
-def test_c09_route_twins_limit_context_is_1m():
+def test_c09_no_route_picks_in_the_catalog():
     models = (catalog_providers().get("gpu-ai") or {}).get("models") or {}
-    picks = {k: ((v.get("limit") or {}).get("context")) for k, v in models.items()
-             if k.startswith("route:")}
-    assert len(picks) == 77, f"route-pick census moved: {len(picks)}, want 77"
-    off = sorted(k for k, ctx in picks.items() if ctx != FAST_RUNG)
-    assert not off, (
-        f"{len(off)} route twins below 1M (census {off[:8]}…): the three-way lockstep law — the c2 parity "
-        "arm grades pick.ctx against the rendered group rung, so a half-flip is a c2 red in the other direction"
-    )
+    picks = sorted(k for k in models if k.startswith("route:"))
+    assert not picks, f"{len(picks)} route:* picks survive in the catalog: {picks[:8]}…"
+    # The tier picks replace them (C03) at the 1M client window.
+    for pick in ("Small", "Medium", "Heavy", "Experiment"):
+        got = (models.get(pick) or {}).get("limit") or {}
+        assert got.get("context") == RUNG_1M, \
+            f"tier pick {pick}: limit.context {got.get('context')!r}, want {RUNG_1M}"
 
 
 def test_c09_trio_ctx_bytes_untouched():
@@ -159,11 +188,16 @@ _ok, _reason = A.deps_ready()
 @pytest.mark.skipif(not _ok, reason=_reason)
 def test_c09_rendered_rung_census_agrees():
     cfg = A.rendered_config()
-    rows = [e for e in A.model_list(cfg)
-            if re.match(r"^(?:impl:)?route:", str(e.get("model_name", "")))]
-    assert len(rows) == 77, f"render carries {len(rows)} route rows, want 77"
-    off = [str(e.get("model_name")) for e in rows
-           if (e.get("model_info") or {}).get("max_input_tokens") != FAST_RUNG]
-    assert not off, f"rendered rungs below 1M: {off[:8]}"
+    holders_524k = {_holder_key(e) for e in A.model_list(cfg)
+                    if (e.get("model_info") or {}).get("max_input_tokens") == RUNG_524K}
+    assert holders_524k == RUNG_524K_HOLDERS, \
+        f"rendered 524k holders {sorted(holders_524k, key=str)}, want {sorted(RUNG_524K_HOLDERS, key=str)}"
+    holders_1m = {_holder_key(e) for e in A.model_list(cfg)
+                  if (e.get("model_info") or {}).get("max_input_tokens") == RUNG_1M}
+    assert holders_1m == RUNG_1M_HOLDERS, \
+        f"rendered 1M holders {sorted(holders_1m, key=str)}, want {sorted(RUNG_1M_HOLDERS, key=str)}"
+    assert not [str(e.get("model_name")) for e in A.model_list(cfg)
+                if str(e.get("model_name", "")).startswith("route:")], \
+        "render carries route:* rows"
     fb = (cfg.get("router_settings") or {}).get("context_window_fallbacks") or {}
     assert len(fb) == 3, f"rendered fallback map is {len(fb)} entries, want 3"

@@ -3,24 +3,43 @@
 LiteLLM front for the gpu cluster, served at `ai-router.spencerslab.com`
 (the `gpu-ai` provider).
 
-## Fast / Smart tiers
+## Tier surface
 
-`Fast` and `Smart` are client-addressable `model_list` groups. Call them
-directly as `gpu-ai/Fast` or `gpu-ai/Smart`; `route:*` names remain the
-role surface, and callers never write served ids.
+`Small`, `Medium`, `Heavy` and `Experiment` are client-addressable
+`model_list` groups. Call them directly as `gpu-ai/Small`,
+`gpu-ai/Medium`, `gpu-ai/Heavy` or `gpu-ai/Experiment`; callers never
+write served ids. The 77 agent-based `route:*` rows are removed (AD-441,
+dated 2026-12-22) and the tier picks replace them. Every surviving row
+is literal and unanchored — no YAML anchor or merge defines a backend,
+so a future backend change is a plain row edit in Git.
 
-Backend bytes live on the `Fast` row (`&leg-fast`) and on the
-`lane:glimmer-q8-tp2-1m` lane row (`&leg-smart-live`); the `Smart` row
-duplicates that anchor literally. The 77 `route:*` rows and the vision
-row merge those anchors, so a backend swap edits the defining row and
-flows to every route and to vision, with no runtime hop.
+- Small: `lane:swift-tp1-1m` (`hosted_vllm/swift-qwen4-35b-tp1` on
+  `gpu-radiance-swift-tp1`) — 1048576 served.
+- Medium: a three-member `order` failover group, unanchored and
+  Git-owned, so a future backend change can be made dynamically via
+  API/MCP (additive DB deployments of the same name; anything meant to
+  persist becomes a Git PR updating this baseline):
+  - `order: 1` glimmer-q4 (`muse-glimmer-30b-i4r` on
+    `gpu-radiance-glimmer-q4-tp2`, `model_info.id:
+    medium-glimmer-q4-tp2`) — 1048576 served, `xhigh` proven live by
+    the q4 boot print.
+  - `order: 2` swift-flash-tp2 (`swift-flash-tp2` on
+    `gpu-radiance-swift-flash-tp2`, `model_info.id:
+    medium-swift-flash-tp2`) — 524288.
+  - `order: 3` flash-tp2 (`qwen3.8-flash-next-tp2` on
+    `gpu-radiance-flash-tp2`, `model_info.id: medium-flash-tp2`) —
+    524288. The failover members rest at replicas 0; only glimmer-q4
+    is up (q4 replicas 1, q8 replicas 0, AD-441 C02).
+- Heavy: placeholder — `openrouter/qwen/qwen3.8-2.4t-a95b`
+  (`model_info.id: heavy-qwen3.8-2.4t-a95b`), inert until the owner
+  wires the OpenRouter secret. It ships no `max_input_tokens` and no
+  `reasoning_effort` byte; the window and effort word are added only
+  after a probe.
+- Experiment: `order: 1` the renamed bare glimmer-q8 row
+  (`hosted_vllm/muse-glimmer-30b-i8` on `gpu-radiance-glimmer-q8-tp2`,
+  `model_info.id: experiment-glimmer-q8-tp2`) — 1048576; `order: 2`
+  a cloud placeholder, `openrouter/qwen/qwen3.8-27b`
+  (`model_info.id: experiment-qwen3.8-27b`), inert without the
+  OpenRouter secret, likewise windowless and effort-free until probed.
 
-- Fast: `lane:swift-tp1-1m` — 1M served.
-- Smart: `lane:glimmer-q8-tp2-1m` (glimmer-q8, i8) — 1048576 served; the
-  declared 1M is real, so overlong Smart requests have the full window.
-  Dated 2026-12-22 (AD-437 round 6 follow-up): the former
-  `lane:flash-tp2-524k` seam — declared 1M, serving 524288, with
-  overlong Smart requests dying at the backend — is gone.
-
-Pick Fast for speed and full 1M context; pick Smart for depth. Heavy is
-deferred: when it lands it is a third tier row, not a rename.
+Pick Small for speed and full 1M context; pick Medium for depth.

@@ -159,18 +159,25 @@ def test_c15_no_per_lane_image_override():
             "the swift-tp2 2.10.0 precedent is NOT to be copied here)")
 
 
-# --- RQ5/ramp: pair-exclusive landing, q8 first, q4 gated on receipts ----------
+# --- RQ5/ramp: pair-exclusive landing — AD-441 flip (q4 up, q8 down) ----------
 
 def test_c15_ramp_pair_exclusive_in_tree():
+    # [AD-441 C02, dated 2026-12-22: the owner hand-flipped live to verify
+    # (q4 replicas 1, q8 replicas 0) and git catches up — q4 is the UP
+    # lane (Medium order: 1), q8 rests at 0. The r9700 pool stays
+    # pair-exclusive, so exactly one of the pair is at 1.]
     q8 = ((block("radiance-glimmer-q8-tp2").get("app-template") or {}).get("controllers") or {}).get("radiance") or {}
     q4 = ((block("radiance-glimmer-q4-tp2").get("app-template") or {}).get("controllers") or {}).get("radiance") or {}
-    assert q8.get("replicas") == 1, "q8 not at replicas 1 — space word RECEIVED (:54), full ramp, no sync-hold"
-    assert q4.get("replicas") == 0, (
-        "q4 at replicas 1 in-tree — the r9700 pool is PAIR-EXCLUSIVE (R2 [R18]): both-at-1 = second pod "
-        "Pending; the q4 flip is a receipts-gated follow edit, not this tree")
+    assert q4.get("replicas") == 1, (
+        "q4 not at replicas 1 — the AD-441 flip (owner hand-flip verified live) "
+        "catches git up to the UP lane")
+    assert q8.get("replicas") == 0, (
+        "q8 at replicas 1 in-tree — the r9700 pool is PAIR-EXCLUSIVE: both-at-1 = "
+        "second pod Pending; q8 rests at 0 after the AD-441 flip (q8 support "
+        "dropped from the Medium group)")
     t4 = subtree_text("radiance-glimmer-q4-tp2").lower()
-    assert re.search(r"2026-12-22", t4) and re.search(r"ramp|receipt", t4), (
-        "the q4 subtree carries no dated ramp-order comment (q8 receipts -> q8 down -> q4 up, R2 Step 2)")
+    assert re.search(r"2026-12-22", t4) and re.search(r"ad-441|q4.*up|up lane", t4), (
+        "the q4 subtree carries no dated AD-441 flip comment (q4 is the UP lane)")
 
 
 def test_c15_staging_wording_transitioned_not_erased():

@@ -11,8 +11,8 @@ metadata:
 
 Model routing is split by audience, and this file is where the two halves meet (the split cf-178 settled after a silent lane move made a hardcoded id unlaunchable fleet-wide — the owner ruling recorded at D35):
 
-- **Callers never hardcode an id.** A launcher names a ROUTE (`route:*` below) or names nothing and inherits. Only the owner, editing a client config, writes an id literal.
-- **This file is the only place the radiance/priority ids appear in pipeline prose** (AC1 — after the AD-437 C12 route-centric redo the alias table itself names ROUTES; the ids survive here only in the two backend-read cells, the dated retirement records, the lane-row law and the owner's favorited catalog). One deliberate exception carries other ids: the three `openrouter/qwen/…` kickoff **picker rows** in `pipeline-kickoff` (M2-pinned, explicit-choice only). Everything else speaks aliases; a radiance model move is then the front's config edit plus this file's prose, and prose can never drift again.
+- **Callers never hardcode an id.** A launcher names a tier pick (`gpu-ai/Small`, `gpu-ai/Medium`, `gpu-ai/Heavy`, `gpu-ai/Experiment`) or names nothing and inherits. Only the owner, editing a client config, writes an id literal. **Dated 2026-12-22 (AD-441 C03): the `route:*` alias surface is retired — the 77 agent-based rows are removed from `charts/litellm` and the client catalog; the retirement record below is the only live statement of that removal.**
+- **This file is the only place the radiance/priority ids appear in pipeline prose** (AC1 — the AD-437 C12 route-centric redo named ROUTES in the alias table; the AD-441 C03 retirement removes that table, so the ids survive here only in the dated retirement records, the lane-row law and the owner's favorited catalog). One deliberate exception carries other ids: the three `openrouter/qwen/…` kickoff **picker rows** in `pipeline-kickoff` (M2-pinned, explicit-choice only). Everything else speaks aliases; a radiance model move is then the front's config edit plus this file's prose, and prose can never drift again.
 - **How a route is addressed:** every client — OpenCode, the forge templates, the API — addresses the **bare id** against the provider (`gpu-ai/<bare id>`; a variant as `<id>[variant]`). The compound `<peer>/<model>` spelling is llama-swap's internal peer addressing and is **not** a client format; no pipeline caller anywhere uses it (the fact that made the D35 rename safe to the fleet).
 - **A model id is a property of a peer, not of the fleet.** Two peers may serve the same underlying pack under different ids; one peer's rename is invisible to another peer's ids. Never infer a sibling's id from a rename you observed elsewhere.
 
@@ -24,90 +24,44 @@ The table is the **77-row grammar**: the 70-row grid of 2026-12-13 (owner ruling
 
 **Dated backend note (2026-12-13, cf-205 C13, owner rulings D-P40 + D-P42):** 40 rows (the long-context-pack cells: the six long-context-family roles' base/tier cells + every `-hard` cell) resolve to `gpu-ai/qwen3.8-flash-next-radiance-tp1`, the reconfigured TP1 524k lane (D-P42 — same 524288 rung, the flash vocabulary carries, same pack family); 30 rows (the q435-pack cells: the four q435-family roles' base/tier cells + every `-easy` cell) resolve to `gpu-ai/swift-qwen4-35b-radiance-tp2` (D-P40 — same 1048576 rung, the TP2 leg over the TP1 leg by the owner's addendum). No grammar row stays on the q435 or the long-context TP2 served id: those backends keep their router lane rows and their chain roles with zero route consumers — per owner ruling, NOT omission (D-P42). LOUD: both legs are PARKED (replicas 0) — these routes answer the loud 502-class on the llama-swap path and the cooled 429/502-class on the router until the OWNER boots them (the D-P44 switch set is the owner's own leg; the alias surface is inert pre-T1 anyway — authoring truth per owner law). **Dated 2026-12-14 (cf-259 Q12 / DECISIONS D18): the eleventh base moves these two figures to 41 + 36 — six of `review-chunk`'s cells ride the Swift-TP2 leg on the card's review-easy steer and only its `-hard` cell joins the flash-TP1 leg.** **Dated 2026-12-21 (AD-437 C05, owner card): the TIER SWAP moves the backends beneath the same two legs — the Fast leg (the 41 top-rung rows, long-context pack) now rides `gpu-ai/swift-qwen4-35b-radiance-tp1` at the 1048576 rung, and the Smart leg (the 36 rows, q435 pack) rides `gpu-ai/swift-flash-radiance-tp2` at 524288; the chain terminal is `lane:swift-tp1-1m` (Q4 CONFIRMED). The pack words in the cells are the R1 vocabulary families the cells' effort words and rungs belong to — unchanged by the swap (the retarget moves backends, not row-to-pack grammar), and the then-resolves-to column was at that date the graded truth (read row-by-row from the render).** **Dated 2026-12-22 (AD-437 C12, owner REWORK ruling 44 + the C09 rung revert): backend truth as the front ships it — every route row again DECLARES the 1048576 window (the owner's "Those should all remain 1m" revert), the 41 Fast-grammar rows resolve on the swift-TP1 lane `lane:swift-tp1-1m` (UP at replicas 1 — this supersedes the LOUD-parked sentence above for that leg), and the 36 Smart-grammar rows on the parked `lane:swift-flash-tp2-524k` (the lane row itself still serves 524288 by its boot print — its boot stays an owner leg). The raw-id spellings in the dated sentences above stand as backend HISTORY; the table itself now lists routes (only the two backend-read cells keep a live id).** **Dated 2026-12-22 (AD-437 round 3, owner rulings RQ2 = F4 + RQ3 = retarget, DECISIONS :52/:53 — C14 shipped; the two-clause shape above is the pre-F4 record): the 77 `route:*` names are no longer `model_list` rows — they are `model_group_alias` keys onto 77 renamed `impl:route:*` groups carrying each row's `reasoning_effort` / `extra_body.priority` / 1048576 bytes (callers still say `route:*` verbatim — the call law is unchanged; row identity moved to the impl class). And the 36 Smart routes do NOT resolve on the parked `lane:swift-flash-tp2-524k` any more: they ride the owner-designated WORKING lane `lane:flash-tp2-524k` through its `&leg-smart-live` anchor, the parked-lane clause above standing as dated history; the 41 Fast groups stay on `lane:swift-tp1-1m`. The declared-vs-served seam (Smart groups declare 1048576 over a lane serving 524288) is the owner-ordered RQ2+RQ3+C09 shape — an overlong Smart request passes the router and dies at the backend, no hop (the 3-entry fallback map unmoved); boot prints plus the owner probes are the receipts. The fleet radiance engine pin is 2.12.0 by the owner directive of the same date (RQ6, DECISIONS :55).** **Dated 2026-12-22 (AD-437 RQ8, owner ruling DECISIONS :59 — the F4 alias clause above is same-day dated history): the 77 `route:*` names are back as `model_list` rows — plain `route:x` groups carrying each row's `reasoning_effort` / `extra_body.priority` / 1048576 bytes DIRECTLY — and `model_group_alias` holds only the 4 trio renames (raw served id → lane row), no route key among them. The call law is unchanged: callers still say `route:*` verbatim; the group itself is the routing row and readers grade it directly (c2 direct resolve). RQ3's retarget stands beside the revert: the 36 Smart groups ride `lane:flash-tp2-524k` through its `&leg-smart-live` anchor, the 41 Fast groups ride `lane:swift-tp1-1m`; the seam, the boot-print receipts and the 2.12.0 pin are unmoved.**
 
-| Route (call verbatim against `gpu-ai`) | Who uses it | Effort / lane word |
-|---|---|---|
-| `route:coord` | **the coordinator default** — D-P6's "coord defaults to High", kept by the D-P34 intake ruling | Smart leg (`lane:glimmer-q8-tp2-1m`), `high`, tier High rung 2 |
-| `route:coord-low` | the coord lineage at the Low tier | q435 pack on the Swift-TP2 leg, `high`, tier 5 rung 0 |
-| `route:coord-high` | the coord lineage at the High tier | q435 pack on the Swift-TP2 leg, `high`, tier 3 rung 2 |
-| `route:coord-urgent` | the coord lineage at the Urgent tier | q435 pack on the Swift-TP2 leg, `high`, tier 2 rung 2 |
-| `route:coord-interactive` | the coord lineage at the Interactive tier | q435 pack on the Swift-TP2 leg, `high`, tier 1 rung 2 |
-| `route:coord-hard` | the coord lineage at Hard | Smart leg (`lane:glimmer-q8-tp2-1m`), `xhigh`, tier High rung 3 — owner ruling 2026-12-11 (D-P10): the card's `flash medium` cell was a typo, the hard rung is `xhigh`; dated 2026-12-22 (AD-437 C23): `-hard` rides Smart, `-easy` rides Fast |
-| `route:coord-easy` | the coordinator's easy rung | Fast leg (`lane:swift-tp1-1m`), `high`, tier High rung 2 |
-| `route:explore` | the `agent-explore` scout | long-context pack on the flash-TP1 leg, `medium`, Normal |
-| `route:explore-low` | the explore scout at the Low tier | long-context pack on the flash-TP1 leg, `medium`, tier 5 rung 0 |
-| `route:explore-high` | the explore scout at the High tier | long-context pack on the flash-TP1 leg, `medium`, tier 3 rung 3 |
-| `route:explore-urgent` | the explore scout at the Urgent tier | long-context pack on the flash-TP1 leg, `medium`, tier 2 rung 3 |
-| `route:explore-interactive` | the explore scout at the Interactive tier | long-context pack on the flash-TP1 leg, `medium`, tier 1 rung 3 |
-| `route:explore-hard` | the explore scout at Hard | long-context pack on the flash-TP1 leg, `xhigh`, Normal |
-| `route:explore-easy` | the explore scout at Easy | q435 pack on the Swift-TP2 leg, `high`, Normal |
-| `route:research` | `agent-research`, the commissioned deep-research role (folded in as a base by D-P34) | long-context pack on the flash-TP1 leg, `medium`, Normal |
-| `route:research-low` | the research role at the Low tier | long-context pack on the flash-TP1 leg, `medium`, tier 5 rung 0 |
-| `route:research-high` | the research role at the High tier | long-context pack on the flash-TP1 leg, `medium`, tier 3 rung 3 |
-| `route:research-urgent` | the research role at the Urgent tier | long-context pack on the flash-TP1 leg, `medium`, tier 2 rung 3 |
-| `route:research-interactive` | the research role at the Interactive tier | long-context pack on the flash-TP1 leg, `medium`, tier 1 rung 3 |
-| `route:research-hard` | the research role at Hard | long-context pack on the flash-TP1 leg, `xhigh`, Normal |
-| `route:research-easy` | the research role at Easy | q435 pack on the Swift-TP2 leg, `high`, Normal |
-| `route:plan` | **the planning roles** — `agent-plan`, and `agent-review`'s FINAL whole-plan review (carries the retired planning row's bytes, D-P34). Dated 2026-12-14 (cf-259 Q12 / DECISIONS D18): the final review stays on this row — cf-259's new base is the per-chunk family, and a card's `Model: review-full` tier cell reaches this lane only as `route:plan-` plus that tier word | long-context pack on the flash-TP1 leg, `xhigh`, Normal — backend-read pin (the two raw-id cells the trio-parity arm reads off the render): `gpu-ai/swift-qwen4-35b-tp1` → fail loud |
-| `route:plan-low` | the planning lane at the Low tier | long-context pack on the flash-TP1 leg, `xhigh`, tier 5 rung 0 |
-| `route:plan-high` | the planning lane at the High tier | long-context pack on the flash-TP1 leg, `xhigh`, tier 3 rung 3 |
-| `route:plan-urgent` | the planning lane at the Urgent tier | long-context pack on the flash-TP1 leg, `xhigh`, tier 2 rung 3 |
-| `route:plan-interactive` | the planning lane at the Interactive tier | long-context pack on the flash-TP1 leg, `xhigh`, tier 1 rung 3 |
-| `route:plan-hard` | the planning lane at Hard | long-context pack on the flash-TP1 leg, `xhigh`, Normal — intentionally byte-identical to the base, D-P35 |
-| `route:plan-easy` | the planning lane at Easy | q435 pack on the Swift-TP2 leg, `high`, Normal |
-| `route:test` | **the test-writer default** — `agent-test` | q435 pack on the Swift-TP2 leg, `xhigh`, Normal |
-| `route:test-low` | the test lane at the Low tier | q435 pack on the Swift-TP2 leg, `xhigh`, tier 5 rung 0 |
-| `route:test-high` | the test lane at the High tier | q435 pack on the Swift-TP2 leg, `xhigh`, tier 3 rung 2 |
-| `route:test-urgent` | the test lane at the Urgent tier | q435 pack on the Swift-TP2 leg, `xhigh`, tier 2 rung 2 |
-| `route:test-interactive` | the test lane at the Interactive tier | q435 pack on the Swift-TP2 leg, `xhigh`, tier 1 rung 2 |
-| `route:test-hard` | the test lane at Hard | long-context pack on the flash-TP1 leg, `xhigh`, Normal |
-| `route:test-easy` | the test lane at Easy | q435 pack on the Swift-TP2 leg, `high`, Normal |
-| `route:code` | the standalone implementers `code`/`code-pr` (folded in as a base by D-P34, effort omitted so the lane default answers) | long-context pack on the flash-TP1 leg, lane-default effort `xhigh`, Normal — backend-read pin (shared with `route:plan` under D4/D16's "for everything" ruling: ONE lane behind both default-model rows): `gpu-ai/swift-qwen4-35b-tp1` → fail loud |
-| `route:code-low` | the code lane at the Low tier | long-context pack on the flash-TP1 leg, lane-default `xhigh`, tier 5 rung 0 |
-| `route:code-high` | the code lane at the High tier | long-context pack on the flash-TP1 leg, lane-default `xhigh`, tier 3 rung 3 |
-| `route:code-urgent` | the code lane at the Urgent tier | long-context pack on the flash-TP1 leg, lane-default `xhigh`, tier 2 rung 3 |
-| `route:code-interactive` | the code lane at the Interactive tier | long-context pack on the flash-TP1 leg, lane-default `xhigh`, tier 1 rung 3 |
-| `route:code-hard` | the code lane at Hard | long-context pack on the flash-TP1 leg, `xhigh`, Normal |
-| `route:code-easy` | the code lane at Easy | q435 pack on the Swift-TP2 leg, `high`, Normal |
-| `route:dev` | **the dev default** — `agent-dev`, the chunk implementer of every coord variant; `agent-dep-mgr` resolves on this row too (the Agent types → routes map below, owner REWORK ruling) | long-context pack on the flash-TP1 leg, lane-default effort `xhigh`, Normal |
-| `route:dev-low` | the dev lane at the Low tier | long-context pack on the flash-TP1 leg, lane-default `xhigh`, tier 5 rung 0 |
-| `route:dev-high` | the dev lane at the High tier | long-context pack on the flash-TP1 leg, lane-default `xhigh`, tier 3 rung 3 |
-| `route:dev-urgent` | the dev lane at the Urgent tier | long-context pack on the flash-TP1 leg, lane-default `xhigh`, tier 2 rung 3 |
-| `route:dev-interactive` | the dev lane at the Interactive tier | long-context pack on the flash-TP1 leg, lane-default `xhigh`, tier 1 rung 3 |
-| `route:dev-hard` | the dev lane at Hard | long-context pack on the flash-TP1 leg, `xhigh`, Normal |
-| `route:dev-easy` | the dev lane at Easy | q435 pack on the Swift-TP2 leg, `high`, Normal |
-| `route:review-full` | **the reviewer default** — `agent-review`'s generic whole-plan review row. Dated 2026-12-14 (cf-259 Q12 / DECISIONS D18): a board run's per-chunk review now rides the `review-chunk` family; this row keeps its generic meaning for every run that names it. Dated 2026-12-17 (AD-296 owner ruling Q11): renamed from the retired `review` base in place — see the dated retirement row below | long-context pack on the flash-TP1 leg, lane-default effort `xhigh`, Normal |
-| `route:review-full-low` | the whole-plan reviewer at the Low tier | long-context pack on the flash-TP1 leg, lane-default `xhigh`, tier 5 rung 0 |
-| `route:review-full-high` | the whole-plan reviewer at the High tier | long-context pack on the flash-TP1 leg, lane-default `xhigh`, tier 3 rung 3 |
-| `route:review-full-urgent` | the whole-plan reviewer at the Urgent tier | long-context pack on the flash-TP1 leg, lane-default `xhigh`, tier 2 rung 3 |
-| `route:review-full-interactive` | the whole-plan reviewer at the Interactive tier | long-context pack on the flash-TP1 leg, lane-default `xhigh`, tier 1 rung 3 |
-| `route:review-full-hard` | the whole-plan reviewer at Hard | long-context pack on the flash-TP1 leg, `xhigh`, Normal |
-| `route:review-full-easy` | the whole-plan reviewer at Easy | q435 pack on the Swift-TP2 leg, lane-default effort `high`, Normal |
-| `route:deploy` | **the deploy-fixer default** — `agent-deploy` (watcher and fixer legs alike). Dated 2026-12-22 (AD-437 C12, owner REWORK ruling): `agent-dep-mgr` no longer rides this row's CODE tier — the nightly renovate follow-up worker resolves on `route:dev` through the Agent types → routes map below (supersedes AD-296 C12 brief M's code-tier rider; no twelfth base is minted, the eleven-bases grammar stands) | q435 pack on the Swift-TP2 leg, `xhigh`, Normal |
-| `route:deploy-low` | the deploy lane at the Low tier | q435 pack on the Swift-TP2 leg, `xhigh`, tier 5 rung 0 |
-| `route:deploy-high` | the deploy lane at the High tier | q435 pack on the Swift-TP2 leg, `xhigh`, tier 3 rung 2 |
-| `route:deploy-urgent` | the deploy lane at the Urgent tier | q435 pack on the Swift-TP2 leg, `xhigh`, tier 2 rung 2 |
-| `route:deploy-interactive` | the deploy lane at the Interactive tier | q435 pack on the Swift-TP2 leg, `xhigh`, tier 1 rung 2 |
-| `route:deploy-hard` | the deploy lane at Hard | long-context pack on the flash-TP1 leg, `xhigh`, Normal |
-| `route:deploy-easy` | the deploy lane at Easy | q435 pack on the Swift-TP2 leg, `high`, Normal |
-| `route:debug` | **the debug default** — the `debug` role (`agent-dev` carries debugging as a MODE, not an agent — AD-296) | q435 pack on the Swift-TP2 leg, `xhigh`, Normal |
-| `route:debug-low` | the debug lane at the Low tier | q435 pack on the Swift-TP2 leg, `xhigh`, tier 5 rung 0 |
-| `route:debug-high` | the debug lane at the High tier | q435 pack on the Swift-TP2 leg, `xhigh`, tier 3 rung 2 |
-| `route:debug-urgent` | the debug lane at the Urgent tier | q435 pack on the Swift-TP2 leg, `xhigh`, tier 2 rung 2 |
-| `route:debug-interactive` | the debug lane at the Interactive tier | q435 pack on the Swift-TP2 leg, `xhigh`, tier 1 rung 2 |
-| `route:debug-hard` | the debug lane at Hard | long-context pack on the flash-TP1 leg, `xhigh`, Normal |
-| `route:debug-easy` | the debug lane at Easy | q435 pack on the Swift-TP2 leg, `high`, Normal |
-| `route:review-chunk` | **the per-chunk reviewer** — `agent-review` on a chunk diff; cf-259's eleventh base (owner ruling Q12 / DECISIONS D18, dated 2026-12-14) | q435 pack on the Swift-TP2 leg, lane-default effort `high`, Normal — provisioned on the review-easy model the card named |
-| `route:review-chunk-low` | the per-chunk reviewer at the Low tier | q435 pack on the Swift-TP2 leg, lane-default `high`, tier 5 rung 0 |
-| `route:review-chunk-high` | the per-chunk reviewer at the High tier | q435 pack on the Swift-TP2 leg, lane-default `high`, tier 3 rung 2 |
-| `route:review-chunk-urgent` | the per-chunk reviewer at the Urgent tier | q435 pack on the Swift-TP2 leg, lane-default `high`, tier 2 rung 2 |
-| `route:review-chunk-interactive` | the per-chunk reviewer at the Interactive tier | q435 pack on the Swift-TP2 leg, lane-default `high`, tier 1 rung 2 |
-| `route:review-chunk-hard` | the per-chunk reviewer at Hard | long-context pack on the flash-TP1 leg, `xhigh`, Normal — the one cell of the family off the q435 leg (dated 2026-12-22, AD-437 C12: after the C09 rung revert the D15 chain carries lane sources only, so NO route cell rides the chain any more — the pre-revert "the one cell the D15 chain carries" claim is dated history) |
-| `route:review-chunk-easy` | the cell the card's "use the review-easy model" words point at | q435 pack on the Swift-TP2 leg, lane-default effort `high`, Normal |
-| (hosted) | `openrouter/qwen/qwen3.8-2.4t-a95b` · `openrouter/qwen/qwen3.8-27b` · `openrouter/qwen/qwen3.8-flash` | explicit choice only — provider `openrouter`, never a fallback |
+## Alias table — retired with AD-441 (dated 2026-12-22, C03)
+
+**The 77-row `route:*` alias table is retired.** All 77 agent-based rows
+are removed from `charts/litellm` (`model_list` falls to the 18-row tier
+surface) and from `.opencode/opencode.jsonc` (the gpu-ai map falls from
+95 to 20 rows: 4 tier picks + 12 trio + 4 owner floor). The removal set
+is every one of the 11 bases × 7 variants — base plus `-low`, `-high`,
+`-urgent`, `-interactive`, `-hard`, `-easy` — for `coord`, `explore`,
+`research`, `plan`, `test`, `code`, `dev`, `review-full`, `deploy`,
+`debug` and `review-chunk`; the keep set is 0 route rows. Every base
+mapped to an agent role, so no route row survives as a role surface.
+The dated AD-437 history paragraphs above and below this record are
+untouched: they describe what the rows rode before the removal, not a
+live surface.
+
+The replacement is the tier surface, called directly against `gpu-ai`:
+
+| Tier pick | What it is |
+|---|---|
+| `gpu-ai/Small` | the `Small` row — `lane:swift-tp1-1m` (`swift-qwen4-35b-tp1`), 1048576 |
+| `gpu-ai/Medium` | the `Medium` three-member `order` failover group — `order: 1` glimmer-q4 (`muse-glimmer-30b-i4r`, 1048576), `order: 2` swift-flash-tp2 (524288), `order: 3` flash-tp2 (524288) |
+| `gpu-ai/Heavy` | placeholder — `openrouter/qwen/qwen3.8-2.4t-a95b`, inert until the owner wires the OpenRouter secret |
+| `gpu-ai/Experiment` | `order: 1` the renamed bare glimmer-q8 row (1048576) + `order: 2` the `openrouter/qwen/qwen3.8-27b` placeholder |
+
+Former coord cells, re-expressed in tiers (see the coord/reconcile/
+agent-board table in the tier section below): the `route:coord` base
+and `route:coord-hard` ride **Medium**; `route:coord-easy` rides
+**Small**. Former `route:plan` / `route:code` rendered on the swift-tp1
+backend (`gpu-ai/swift-qwen4-35b-tp1`) — the planning lane is **Small**;
+the pre-AD-441 prose calling those rows a long-context / flash-TP1 leg
+was stale against the render (RESEARCH §4), and no backend-read pin
+survives the removal.
+
+
 
 **Dated provision note (2026-12-09, cf-179 C04/D16/D19-T1):** the catalog now provisions `route:*` alias rows on the ai-router front (`charts/litellm` config; chart renamed 2026-12-10, cf-179 D33). They are provisioned, not live for clients: every row above keeps its raw served id as its resolution target because all consumers still ride llama-swap, and the alias ids become the targets when the owner's transition card T1 moves the gpu-ai endpoint to ai-router. Launching an alias before that fails discovery — an unconfirmed candidate is skipped with a note and the launch inherits, never a force. **Dated T1-flip rider (2026-12-14, cf-205 C15, owner ruling D-P46): T1 EXECUTED — the `gpu-ai` endpoint is the ai-router front now, so these alias rows are launchable and resolve at discovery. The resolves-to cells stay the raw served ids: the front's own alias table maps an alias to its lane, and a rewrite of these cells to `route:*` targets is a separate owner ruling (Q-E), not part of the flip.** **Dated 2026-12-22 (AD-437 C12, owner REWORK ruling 44): that Q-E rewrite is now RULED — the table reads route-centric and the raw-id spelling survives only in the two backend-read cells and the dated records. A called `route:*` resolves at the front: C10's chart leg (the checksum/config pod annotation) rolls the proxy whenever its config applies, so the mounted file and the loaded roster stay one fact; the wire-400 closure's remaining legs are the owner's roll-probe legs named on the AD-437 card.**
 
-**Resolution is front-side, never from memory.** The route IS the call; the front's config maps it to its lane. Where a surface still lists candidate ids — the two backend-read cells and the `(hosted)` row — preference order resolves through discovery, never from memory: walk the candidates and stop at the first one discovery confirms at the provider; an unconfirmed candidate is skipped with a note. `fail loud` means: report the failure, never launch a remembered or guessed id and never substitute a "similar" one (cf-181: two clients of one cataloged pair launched a different model each from memory, and an assumed `-long-context` suffix on an unconfirmed id).
+**Resolution is front-side, never from memory.** The pick IS the call; the front's config maps it to its lane. Where a surface still lists candidate ids — the `(hosted)` row — preference order resolves through discovery, never from memory: walk the candidates and stop at the first one discovery confirms at the provider; an unconfirmed candidate is skipped with a note. `fail loud` means: report the failure, never launch a remembered or guessed id and never substitute a "similar" one (cf-181: two clients of one cataloged pair launched a different model each from memory, and an assumed `-long-context` suffix on an unconfirmed id).
 
 Retired alias rows stay with dates — the 2026-12-13 rows are the D-P34 round of the third reopen (the 70-row grammar rewrite; chunks/C11.md):
 
@@ -135,20 +89,82 @@ Retired alias rows stay with dates — the 2026-12-13 rows are the D-P34 round o
 - The `gpu-moe` provider rows → retired 2026-11-28 (`llama-moe.spencerslab.com` went dark fleet-side with the batched-Q7 collapse; cf-160).
 - The `qwen3.8-27b-vllm` lane → retired 2026-11 (cf-143 C01 disable, owner Q3 ruling); its rows return only when the owner re-enables the lane.
 
-The fleet default has NO dedicated route alias: blank Model(s) means **inherit** — pass no `model` (launch rules below). No other role inherits `route:plan` implicitly; everything not inheriting names the route its function needs.
+The fleet default has NO dedicated alias: blank Model(s) means **inherit** — pass no `model` (launch rules below). **Dated 2026-12-22 (AD-441 C03): the `route:*` rows are retired; everything not inheriting names a tier pick (`gpu-ai/Small` / `Medium` / `Heavy` / `Experiment`) or inherits.**
 
-## Fast / Smart tier models — direct tier addressing (dated 2026-12-22, AD-437 round 5)
+## Tier models — direct tier addressing (dated 2026-12-22, AD-441 C03)
 
-Call a tier directly, against the `gpu-ai` provider, as `gpu-ai/Fast` or `gpu-ai/Smart`. The called law above stands: callers never hardcode a served id (line 14) and address the bare name against the provider (line 16) — a tier name is a `model_list` group on the ai-router front, not an id, and the `route:*` table above remains the role surface. Fast rides `lane:swift-tp1-1m` (UP at replicas 1, 1M served); Smart rides `lane:glimmer-q8-tp2-1m` (glimmer-q8, i8 — 1048576 served; the declared 1M is real). Pick Fast for speed and full 1M context; pick Smart for depth. A backend swap edits the Fast/Smart row once in `charts/litellm/values.yaml` and flows to all 77 routes plus the vision row. Heavy is deferred: when it lands it is a third tier row, not a rename. **Dated 2026-12-22 (AD-437 round 6 follow-up): Smart's former `lane:flash-tp2-524k` seam is GONE — that lane declared 1M but served 524288, so an overlong Smart request died at the backend with no hop; on glimmer-q8 overlong Smart requests have the full window, no hop needed.**
+Call a tier directly, against the `gpu-ai` provider, as `gpu-ai/Small`,
+`gpu-ai/Medium`, `gpu-ai/Heavy` or `gpu-ai/Experiment`. The called law
+above stands: callers never hardcode a served id and address the bare
+name against the provider — a tier name is a `model_list` group on the
+ai-router front, not an id. The 77 agent-based `route:*` rows are
+removed (see the alias-table retirement record above); the tier picks
+replace them, and every surviving row is literal and unanchored.
 
-## Agent types → routes — every roster role resolves (dated 2026-12-22, AD-437 C12, owner REWORK ruling)
+- Small: `lane:swift-tp1-1m` (swift-tp1, UP at replicas 1) — 1048576
+  served.
+- Medium: a three-member `order` failover group, unanchored and
+  Git-owned so a future backend change can be made dynamically via
+  API/MCP — `order: 1` glimmer-q4 (`muse-glimmer-30b-i4r`, 1048576,
+  `xhigh` proven live by the q4 boot print), `order: 2`
+  swift-flash-tp2 (524288), `order: 3` flash-tp2 (524288). Only
+  glimmer-q4 is up (q4 replicas 1, q8 replicas 0 after AD-441 C02);
+  the failover members rest at replicas 0.
+- Heavy: placeholder — `openrouter/qwen/qwen3.8-2.4t-a95b`, inert
+  until the owner wires the OpenRouter secret.
+- Experiment: `order: 1` the renamed bare glimmer-q8 row
+  (`muse-glimmer-30b-i8`, 1048576) + `order: 2` the
+  `openrouter/qwen/qwen3.8-27b` placeholder, likewise inert without
+  the secret.
+
+Pick Small for speed and full 1M context; pick Medium for depth.
+**Dated 2026-12-22 (AD-437 round 6 follow-up, history): Smart then
+rode glimmer-q8, whose former `lane:flash-tp2-524k` seam — declared
+1M, serving 524288, overlong requests dying at the backend — was
+gone. That seam and the Fast/Smart names are both retired now;
+Medium's primary is glimmer-q4, not q8.**
+
+### Heavy / Experiment placeholder semantics (dated 2026-12-22, AD-441 C03)
+
+Heavy and Experiment ship as placeholder rows, not documented-only
+intent. Heavy is one row, `openrouter/qwen/qwen3.8-2.4t-a95b`; the
+Experiment `order: 2` member is `openrouter/qwen/qwen3.8-27b`. Both
+cloud members carry `api_key: os.environ/OPENROUTER_API_KEY`, omit
+`max_input_tokens` (Q-V2: no window ships before a probe) and carry
+no `reasoning_effort` byte (the cf-259 precedent: none until the word
+set is probed — RESEARCH §3 records `variant xhigh` for both picks,
+unproven live). They are inert until the owner wires the OpenRouter
+secret. Down the road: wire the secret, probe effort words per pick,
+then confirm the placeholder windows — no chart shape change is
+needed. The local members keep their windows (glimmer 1048576).
+
+### Coord / reconcile / agent-board default-easy-hard table
+
+Thinking level `xhigh` is assumed (adjust later) — proven on glimmer
+and swift, template-grounded on flash. Source: RESEARCH §4,
+re-expressed in tiers after the route removal.
+
+| Role | Default | Easy | Hard | Thinking level |
+|---|---|---|---|---|
+| **coord** (coord family) | `Medium` (glimmer-q4 primary, `high`, priority 2 — former `route:coord`) | `Small` (swift-tp1, `high`, priority 2 — former `route:coord-easy`) | `Medium` (`xhigh`, priority 3 — former `route:coord-hard`) | `xhigh` (assumed; `high`/`xhigh` both proven on glimmer and swift) |
+| **agent-board** (planning lane) | `Small` (swift-tp1, `xhigh` — former `route:plan`) | `Small` (`high` — former `route:plan-easy`) | `Medium` (`xhigh` — former `route:plan-hard`) | `xhigh` (proven on both backends) |
+| **reconcile** (`agent-card-reconcile`, runner lane) | Loop frontmatter literal `gpu-ai/qwen3.8-flash-next-radiance-long-context` (`.agents/loops/card-reconcile.md:5`) — **retired served id** (lane renamed to `radiance-flash-tp2`, served id now `qwen3.8-flash-next-tp2`) | n/a (no easy/hard cells; the reconciler spawns on the runner's own lane) | n/a | **UNPROVEN** — the literal names a dead id, so no backend is addressed; if the owner re-points it, the flash family takes `xhigh` (template-grounded) — but the flash lanes rest at replicas 0, so it stays unproven until a boot print lands |
+
+Reconcile law (recorded, never acted on): `.agents/loops/card-reconcile.md`
+is byte-frozen for every agent run — a body edit rotates the approved
+`loopFingerprint`; the `model:` row moves only by a fresh owner ruling.
+The rename does not touch it.
+
+## Agent types → routes — every roster role resolves (dated 2026-12-22, AD-437 C12, owner REWORK ruling; **retired with AD-441 C03, dated 2026-12-22**)
+
+**Dated 2026-12-22 (AD-441 C03): the 77 `route:*` rows this map resolved are removed.** Launches now name tier picks (`gpu-ai/Small` / `Medium` / `Heavy` / `Experiment`); the coord and agent-board rows below are re-expressed in tiers, and the rest of this map is dated history of the retired grammar, kept so the pre-AD-441 addressing is auditable. The coord/reconcile/agent-board default-easy-hard table in the tier section above is the current-truth replacement.
 
 The eleven grammar bases carry ROLE names; an `agent-*` role in `.agents/agents/` whose name matches a base resolves there with no extra row — `agent-explore` → `route:explore`, `agent-research` → `route:research`, `agent-plan` → `route:plan`, `agent-test` → `route:test`, `agent-dev` → `route:dev`, `agent-review` → `route:review-chunk` on a chunk diff and `route:review-full` on the generic whole-plan run (its FINAL whole-plan review rides `route:plan`, the launch-rules law), `agent-deploy` → `route:deploy`. The roles with no same-name base resolve through the map below, which enumerates from the roster, not from memory — every pipeline agent answers from the ALIAS TABLE or from this map, and either way it answers with a route name, never an id:
 
 | Agent type (no same-name base row) | Launches on | Reading |
 |---|---|---|
-| `agent-board-coord` · `agent-variant-coord` · `agent-dep-coord` | `route:coord` | the coord family — the run's own brain rides the coordinator default; its tier cells are the `coord-*` rows. Dated 2026-12-22 (AD-437 C23): the coord base and `-hard` rows ride Smart, `-easy` rides Fast |
-| `agent-board` | `route:plan` | the board-intake assistant — card ops, board reads and light planning are planning-lane work |
+| `agent-board-coord` · `agent-variant-coord` · `agent-dep-coord` | `gpu-ai/Medium` | the coord family — the run's own brain rides the coordinator default. Dated 2026-12-22 (AD-437 C23): the coord base and `-hard` rows rode Smart, `-easy` rode Fast. **Dated 2026-12-22 (AD-441 C03): base and hard ride `Medium`, easy rides `Small` (tier section table)** |
+| `agent-board` | `gpu-ai/Small` | the board-intake assistant — card ops, board reads and light planning are planning-lane work. **Dated 2026-12-22 (AD-441 C03): former `route:plan` (planning lane, swift-tp1); hard rides `Medium`** |
 | `agent-dep-mgr` | `route:dev` | the owner's ruling names this row as the map's example: the nightly renovate follow-up worker launches on the dev lane (dated 2026-12-22, AD-437 rework — supersedes AD-296 C12 brief M's code-tier rider; the dev row above records the move, no twelfth base is minted) |
 | `agent-fuser` | `route:plan` | cross-run comparison whose deliverable is a fusion PLAN — planning-lane work |
 | `agent-card-reconcile` | the runner lane — not a route row | the scheduled reconciler runs on the loop frontmatter's byte-frozen `model:` literal (`.agents/loops/card-reconcile.md`, owner-gated: this line RECORDS the lane and never moves it); the retired `route:runner` row keeps the dated record, and the recorded T1-successor recommendation there is `route:coord`. The Spawned runs section owns the spawn-scoped law |
@@ -192,13 +208,13 @@ The router-internal lane rows of the ai-router front carry the three-slot law: e
 
 | Lane row | Names | Served window |
 |---|---|---|
-| `lane:flash-tp1-524k` | the flash pack on a single W7900, YaRN ×2 (D-P41) — zero route rows ride it since the AD-437 C05 tier swap (the Fast leg moved to the swift-TP1 backend); it keeps its chain-source role (524288 → terminal) | 524288 |
-| `lane:flash-tp2-524k` | the depth lane (ex radiance-long-context; AD-437 C07 rename + Q3 cascade — served id `qwen3.8-flash-next-tp2` — AD-437 RQ9 (owner ruling 2026-12-22, DECISIONS :69): the C21 release rename is reverted, so this lane's release is `radiance-flash-tp2` and host `gpu-radiance-flash-tp2` again; the grammar name and served id are untouched), YaRN ×2 over the trained 262144 — the chain's 262k-hop role successor: zero route rows ride it, chain-source role — **Dated 2026-12-22 (AD-437 RQ3 + RQ8, owner rulings DECISIONS :53/:59): the zero-consumers clause above is the C05-era dated history — the 36 Smart plain `route:x` groups ride this lane through its `&leg-smart-live` anchor (the groups carry their per-row effort/priority bytes directly, `model_group_alias` holds only the 4 trio renames, readers grade the group directly — c2 direct resolve); the chain-source role stands** | 524288 |
-| `lane:swift-tp1-1m` | the stock Swift pair, TP1 on a W7900 — the ONE lane the card rescales UP at replicas 1 (the single UP TP1 lane); the chain TERMINAL (AD-437 C05, Q4 CONFIRMED); the 41 Fast-pack route rows resolve on its backend | 1048576 |
+| `lane:flash-tp1-524k` | the flash pack on a single W7900, YaRN ×2 (D-P41) — zero route rows ride it since the AD-437 C05 tier swap (the Fast leg moved to the swift-TP1 backend); it keeps its chain-source role (524288 → terminal). **Dated 2026-12-22 (AD-441 C03): no route rows remain at all; this lane row is a chain source only** | 524288 |
+| `lane:flash-tp2-524k` | the depth lane (ex radiance-long-context; AD-437 C07 rename + Q3 cascade — served id `qwen3.8-flash-next-tp2` — AD-437 RQ9 (owner ruling 2026-12-22, DECISIONS :69): the C21 release rename is reverted, so this lane's release is `radiance-flash-tp2` and host `gpu-radiance-flash-tp2` again; the grammar name and served id are untouched), YaRN ×2 over the trained 262144 — the chain's 262k-hop role successor: zero route rows ride it, chain-source role — **Dated 2026-12-22 (AD-437 RQ3 + RQ8, owner rulings DECISIONS :53/:59): the zero-consumers clause above is the C05-era dated history — the 36 Smart plain `route:x` groups ride this lane through its `&leg-smart-live` anchor (the groups carry their per-row effort/priority bytes directly, `model_group_alias` holds only the 4 trio renames, readers grade the group directly — c2 direct resolve); the chain-source role stands**. **Dated 2026-12-22 (AD-441 C03): the route rows are removed; this lane row backs the `Medium` `order: 3` member** | 524288 |
+| `lane:swift-tp1-1m` | the stock Swift pair, TP1 on a W7900 — the ONE lane the card rescales UP at replicas 1 (the single UP TP1 lane); the chain TERMINAL (AD-437 C05, Q4 CONFIRMED); the 41 Fast-pack route rows resolve on its backend. **Dated 2026-12-22 (AD-441 C03): those route rows are removed; the `Small` tier row rides this backend** | 1048576 |
 | `lane:swift-tp2-1m` | the stock Swift pair, TP2 on the R9700 pair — parked; zero route rows ride it since the tier swap | 1048576 |
-| `lane:swift-flash-tp2-524k` | swift-flash breakout (AD-401 C04, 2026-12-21; C05 flash-swift→swift-flash rename+524k) — enablement-ready at replicas 0, pack facts PLACEHOLDER (owner/pack-builder leg), GGUF-direct fallback recorded. **Dated 2026-12-22 (AD-437 round 3, owner ruling RQ3, DECISIONS :53 — C14 shipped): NO route-class row rides this backend any more — the C05-era claim "the 36 Smart-pack route rows resolve on its backend" and its C09 rung parenthetical (rows DECLARE 1048576 while this lane serves 524288 by its boot print) stand as that era's record; the 36 Smart `impl:route:*` groups now merge `*leg-smart-live` on `lane:flash-tp2-524k`, and the `&leg-smart` anchor stays as this lane's own params.** **Dated 2026-12-22 (AD-437 RQ8, owner ruling DECISIONS :59): the merge class named above is the plain `route:x` groups — the `impl:route:*` renames and their 77 alias keys were dropped the same day, `model_group_alias` holds only the 4 trio renames, each group carries its per-row effort/priority bytes directly and readers grade the group directly (c2 direct resolve). The RQ3 retarget clause stands unchanged: no route row rides this backend** | 524288 |
-| `lane:glimmer-q4-tp2-1m` | Muse Glimmer 30B q4 lane (AD-437 C06, Q1: 1.5 community IQ4R pack) — parked at replicas 0 (Q2 staging gate), R9700-claim-only (the RDNA3 wall) | 1048576 |
-| `lane:glimmer-q8-tp2-1m` | Muse Glimmer 30B q8 lane (AD-437 C06; IQ8R pack — the KV-dtype comparison pair's i8 leg, purpose-only wording per Q7) — **Dated 2026-12-22 (AD-437 round 6): replicas 1, shipped since C15** | 1048576 |
+| `lane:swift-flash-tp2-524k` | swift-flash breakout (AD-401 C04, 2026-12-21; C05 flash-swift→swift-flash rename+524k) — enablement-ready at replicas 0, pack facts PLACEHOLDER (owner/pack-builder leg), GGUF-direct fallback recorded. **Dated 2026-12-22 (AD-437 round 3, owner ruling RQ3, DECISIONS :53 — C14 shipped): NO route-class row rides this backend any more — the C05-era claim "the 36 Smart-pack route rows resolve on its backend" and its C09 rung parenthetical (rows DECLARE 1048576 while this lane serves 524288 by its boot print) stand as that era's record; the 36 Smart `impl:route:*` groups now merge `*leg-smart-live` on `lane:flash-tp2-524k`, and the `&leg-smart` anchor stays as this lane's own params.** **Dated 2026-12-22 (AD-437 RQ8, owner ruling DECISIONS :59): the merge class named above is the plain `route:x` groups — the `impl:route:*` renames and their 77 alias keys were dropped the same day, `model_group_alias` holds only the 4 trio renames, each group carries its per-row effort/priority bytes directly and readers grade the group directly (c2 direct resolve). The RQ3 retarget clause stands unchanged: no route row rides this backend**. **Dated 2026-12-22 (AD-441 C03): this lane row backs the `Medium` `order: 2` member** | 524288 |
+| `lane:glimmer-q4-tp2-1m` | Muse Glimmer 30B q4 lane (AD-437 C06, Q1: 1.5 community IQ4R pack) — parked at replicas 0 (Q2 staging gate), R9700-claim-only (the RDNA3 wall). **Dated 2026-12-22 (AD-441 C02/C03): replicas 1 — the `Medium` `order: 1` primary; `xhigh` proven live by its boot print** | 1048576 |
+| `lane:glimmer-q8-tp2-1m` | Muse Glimmer 30B q8 lane (AD-437 C06; IQ8R pack — the KV-dtype comparison pair's i8 leg, purpose-only wording per Q7) — **Dated 2026-12-22 (AD-437 round 6): replicas 1, shipped since C15**. **Dated 2026-12-22 (AD-441 C02/C03): replicas 0; the q8 member is dropped from `Medium` — this lane row backs only the `Experiment` `order: 1` member** | 1048576 |
 
 **The D15 chain, terminal ruled (AD-437 C09 rung-revert re-derivation + C12 route-centric restatement, dated 2026-12-22):** context_window_fallbacks walks 524288 → `lane:swift-tp1-1m` terminal, and the map as shipped carries exactly 3 lane sources (`lane:swift-flash-tp2-524k`, `lane:flash-tp2-524k`, `lane:flash-tp1-524k` — the front comment's census of the same date): after the owner's rung revert every route row declares 1048576, so the chain-VALUE law (each source falls to the rung ABOVE its own) leaves NO route row a member — the 36 Smart-rung entries C05 had added go with the revert, not kept empty, since a 1M row falling to the 1M lane is the inert same-rung hop the rework ruling rejects and the top rung overflow errors instead of self-hopping. The 1048576 rung (all route rows, the terminal and the 1M lane rows) stays entry-free — the top rung errors, it does not hop (D-P39) — and the terminal is `lane:swift-tp1-1m` (Q4 CONFIRMED; the plan-era `lane:35b-tp1-1m` terminal died with the card's q435 drop; the D15 ladder's 262144 rung has no surviving source lane after the drops — a documented collapse, recorded in the litellm chain-law comment, not papered over). Chain targets name `model_list` entries: the lane rows are router-internal chain slots, **not the client's call surface** — callers address the `route:*` aliases (dated 2026-12-22, AD-437 C11 owner floor: `lane:flash-tp1-524k` and `lane:swift-tp2-1m` additionally ride the client catalog as owner-registered picks of two parked lanes — a record-only exception to this sentence; the route table lists no ids).
 
@@ -278,7 +294,7 @@ The named eleventh base is what the card's "may need to add review-chunk to lite
 | `Model: review-chunk` | `route:review-chunk` | cf-259's eleventh base |
 | `Model: review-full` | `route:plan` at the tier, `route:plan`-`<tier>` for the final review | the final review's launch law stays on the plan row (Q12); only its tier word moves. Cell renamed from the retired bare `review` spelling in place, dated 2026-12-17 (AD-296 owner ruling Q11) |
 | `Model: deploy` | `route:deploy` | the deploy fixer under a checked `Deployment` stage |
-| `Model: coord` | `route:coord` | the run's own brain, which is why its `Skip` value is a reported no-op (the `boards` Stage map owns that adjudication). Dated 2026-12-22 (AD-437 C23): the base resolves Smart via `route:coord`, the `-hard` cells ride Smart too, and `-easy` rides Fast |
+| `Model: coord` | `gpu-ai/Medium` | the run's own brain, which is why its `Skip` value is a reported no-op (the `boards` Stage map owns that adjudication). Dated 2026-12-22 (AD-437 C23): the base resolved Smart via `route:coord`, the `-hard` cells rode Smart too, and `-easy` rode Fast. **Dated 2026-12-22 (AD-441 C03): base and hard ride `Medium`, easy rides `Small`; the `route:*` rows are retired** |
 
 A cell's value COMPOSES the route NAME — the role's grammar base plus the word's suffix — the same way in every case (dated 2026-12-22, AD-437 C12 wording tightening per the owner's rework ruling; the composition fact, the mapping law itself unchanged): `Default` → the base row; `Medium` → the base row (per role family, every `Model` cell maps `Medium` to that role's BASE row); `Easy` → the base row's `-easy` cell; `Fast` → the base row's `-easy` cell for coord/explore/research/test/code/review-chunk/deploy and `Default` for plan and review-full (owner ruling Q2, AD-377 C02); `Hard` → its `-hard` cell; `Low` / `High` / `Urgent` / `Interactive` → the matching tier cell `route:<role>-low|-high|-urgent|-interactive`; `Skip` → routes nothing, because `Skip` is not a routing word at all (DECISIONS D4/D22). The ten-option list is DATA in `CUSTOM_FIELD_SPEC` (`Medium` appended 2026-12-17 and `Fast` appended 2026-12-19, AD-296 C04 / AD-377 C02 — never inserted: the minted option ids must not shift); this sentence is the resolution law, never a second option list.
 

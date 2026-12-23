@@ -147,7 +147,11 @@ def test_c04_row_present():
 
 def test_ad401_wire_ids_collision_free():
     cfg = _render()
-    dups = A.duplicate_exposed(cfg)
+    # [AD-441 C01, dated: the uniqueness law narrows to the sanctioned
+    # Medium ×3 / Experiment ×2 duplicates — the raw duplicate counter
+    # flags those pairs by design, so this arm grades the narrowed
+    # violations view (airouter_testlib.uniqueness_violations).]
+    dups = A.uniqueness_violations(cfg)
     assert not dups, (
         f"C03 AC2: exposed-name collisions after the breakout rows land: {dups} — a bare "
         "name carried twice has no clean route (cf-178 D13); the served ids must not "
