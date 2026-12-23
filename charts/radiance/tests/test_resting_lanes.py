@@ -151,7 +151,12 @@ def _block_env(name):
     """The lane block's authored env as {name: value} — the D43 block-side
     channel for profile values. The rendered-env twin (what the pod actually
     gets) is proven in the C03 suite; this reader is for authoring-shape
-    needles that must bind before the render exists."""
+    needles that must bind before the render exists.
+    [AD-437 C27/C26, dated: fleet lanes author the primary entry on the
+    `models:` list — read its RADIANCE_* fields as the env shape.]"""
+    entries = R.fleet_entries(name)
+    if entries:
+        return R.fleet_entry_env(entries[0])
     env = _container(name).get("env")
     assert isinstance(env, list) and env, (
         f"C05/D43: the {name} block carries no env list — env is the lane's whole serving-"
@@ -550,6 +555,19 @@ def test_c05_lane_composes_its_transcribed_profile(name):
     law). Designed-red twice over today: the rebased lane's block has not landed
     (C03; the four earlier blocks landed with cf-160 C02) and the 2.x FORM has
     not landed (C02)."""
+    if R.is_fleet_lane(name):
+        # [AD-437 C27/C26, dated: the fleet FORM is Helm-expanded, not
+        # env-fed — the primary entry's authored fields are the authority
+        # and every entry must render exactly its own bytes.]
+        rendered = R.lane_rendered_config(name)
+        res = R.fleet_config_check(name, rendered)
+        assert not res["missing"] and not res["extra"] and not res["dupes"], (
+            f"C05/D43 [{name}]: fleet render diverges from its authored entries "
+            f"(missing {res['missing']}, extra {sorted(res['extra'])}, dupes {res['dupes']})")
+        assert res["models_keys"] == [e["RADIANCE_SERVED_ID"] for e in R.fleet_entries(name)], (
+            f"C05/C03/R6 [{name}]: models entry keys {res['models_keys']}, want the "
+            f"authored fleet order {[e['RADIANCE_SERVED_ID'] for e in R.fleet_entries(name)]}")
+        return
     comp = R.lane_composition(name)
     want_env = R.expected_env(R.lane_profile(name), R.lane_env_passthrough(name))
     got_env = comp["env"]
@@ -652,13 +670,18 @@ def test_c05_lane_pack_is_the_named_pack_with_the_skip_law(name):
     # ledger carries (the planted-sha tooth proved the gap). modelPath/env/rendered-
     # model is the three-place fence the D43 leg owns; this is its fetch-side twin:
     # the parsed radianceFetch quad vs the lane's tuple, byte for byte.]
-    fetch = ((R.lane_block(name) or {}).get("app-template") or {}).get("radianceFetch") or {}
+    if R.is_fleet_lane(name):
+        # [AD-437 C27/C26, dated: the primary entry's fetch sub-map is the
+        # radianceFetch twin — same sha/url law, read off the entry.]
+        fetch = R.fleet_entries(name)[0].get("fetch") or {}
+    else:
+        fetch = ((R.lane_block(name) or {}).get("app-template") or {}).get("radianceFetch") or {}
     assert fetch.get("lfsSha") == sha, (
-        f"C05/D55: {name} authors radianceFetch.lfsSha {fetch.get('lfsSha')!r}, want the ledger "
+        f"C05/D55: {name} authors fetch.lfsSha {fetch.get('lfsSha')!r}, want the ledger "
         f"sha {sha!r} — the init gate verifies the pack against THIS byte, so a drifted one "
         "either re-fetches forever or blesses the wrong file")
     assert fetch.get("url") == f"https://huggingface.co/{repo}/resolve/main/{path.rsplit('/', 1)[1]}", (
-        f"C05/D55: {name} authors radianceFetch.url {fetch.get('url')!r}, want the tuple's "
+        f"C05/D55: {name} authors fetch.url {fetch.get('url')!r}, want the tuple's "
         f"repo+file route — modelPath, served env, ledger prose and fetch URL are ONE fact "
         "read four times (the D43 served-path law, fetch side)")
     assert re.search(r"(?i)marker|skip|already|same pack|one PVC|shared volume", region), (

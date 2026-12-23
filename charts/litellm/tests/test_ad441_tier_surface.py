@@ -139,11 +139,13 @@ def _model_list_text():
 
 
 def test_census_is_18_rows_zero_routes():
-    """AC1: exactly 18 rows — Small ×1, Medium ×3, Large ×1, Experiment ×2,
-    7 lane: rows, vision, 3 bare rows — and zero route:* rows; the 4 alias
-    keys and 3 fallback entries stand."""
+    """AC1: exactly 21 rows — the AD-441 18-row tier surface (Small ×1,
+    Medium ×3, Large ×1, Experiment ×2, 7 lane: rows, vision, 3 bare
+    rows) plus the AD-437 C26 3 fleet bare rows — and zero route:* rows;
+    the 4 alias keys and 3 fallback entries stand. [AD-437 C26, dated
+    2026-12-23: census re-pinned 18 -> 21 for the three fleet rows.]"""
     names = [str(e.get("model_name")) for e in rows()]
-    assert len(names) == 18, f"model_list has {len(names)} rows, want 18: {names}"
+    assert len(names) == 21, f"model_list has {len(names)} rows, want 21: {names}"
     assert not [n for n in names if n.startswith("route:")], \
         f"route:* rows survive: {[n for n in names if n.startswith('route:')]}"
     counts = {n: names.count(n) for n in set(names)}
@@ -153,7 +155,8 @@ def test_census_is_18_rows_zero_routes():
     assert counts["Experiment"] == 2, f"Experiment ×{counts['Experiment']}, want ×2"
     assert {n for n in names if n.startswith("lane:")} == LANE_NAMES, \
         f"lane rows {sorted(n for n in names if n.startswith('lane:'))}, want the 7 lanes"
-    for bare in ("qwen3-embedding-0.6b", "whisper-large-v3", "swift-spellbreaker-q6k"):
+    for bare in ("qwen3-embedding-0.6b", "whisper-large-v3", "swift-spellbreaker-q6k",
+                 "qwen3-asr-1.7b", "ming3-tts-0.5b", "qwen3-embedding-4b"):
         assert counts.get(bare) == 1, f"bare row {bare} ×{counts.get(bare)}, want ×1"
     assert counts.get("vision") == 1, "vision row missing or duplicated"
     rs = cfg().get("router_settings") or {}
@@ -336,12 +339,14 @@ _ok, _reason = A.deps_ready()
 
 @pytest.mark.skipif(not _ok, reason=_reason)
 def test_rendered_tier_surface():
-    """AC4: canonical render carries the 18-row tier surface, zero
-    route:* rows, distinct Medium/Experiment model_info.ids, and leaks
-    no anchor syntax."""
+    """AC4: canonical render carries the 21-row tier surface (the AD-441
+    18 plus the C26 3 fleet bare rows), zero route:* rows, distinct
+    Medium/Experiment model_info.ids, and leaks no anchor syntax."""
     render = A.rendered_config()
     names = [str(e.get("model_name")) for e in A.model_list(render)]
-    assert len(names) == 18, f"render carries {len(names)} rows, want 18"
+    assert len(names) == 21, f"render carries {len(names)} rows, want 21"
+    for bare in ("qwen3-asr-1.7b", "ming3-tts-0.5b", "qwen3-embedding-4b"):
+        assert names.count(bare) == 1, f"render {bare} ×{names.count(bare)}, want ×1"
     assert not [n for n in names if n.startswith("route:")], "render carries route:* rows"
     for name, want in (("Small", 1), ("Medium", 3), ("Large", 1), ("Experiment", 2)):
         assert names.count(name) == want, f"render {name} ×{names.count(name)}, want ×{want}"

@@ -111,15 +111,17 @@ def _render():
 # --- presence: one row per breakout surface, at its derived wire id ---------
 
 
-def test_c02_lane_row_present():
+def test_c02_nemochonk_lane_and_row_are_dropped():
+    """[AD-437 C01, dated: the NemoChonk lane is one of the eight dropped
+    releases — no gpu lane stages its pack and no litellm row carries its
+    wire id. The old presence leg graded a lane the card dropped; the
+    drop itself is now the graded fact.]"""
     cfg = _render()
-    served = _lane_served_id(_c02_lane()[1])
-    assert served, "C02: the NemoChonk lane authors no RADIANCE_SERVED_ID — lane shape drift"
-    rows = _rows_with_wire(cfg, f"hosted_vllm/{served}")
-    assert rows, (
-        f"C02: no litellm row carries hosted_vllm/{served} — the parked lane row has not "
-        "landed (grammar per the existing lane rows; inert until the lane boots)"
-    )
+    hits = [(k, b) for k, b in _gpu_lanes().items()
+            if str(b.get("modelPath", "")).endswith(C02_RAD_FILE)]
+    assert not hits, f"the dropped NemoChonk lane survived in services values: {[k for k, _ in hits]}"
+    assert not _rows_with_wire(cfg, "hosted_vllm/nemochonk-nano-radiance-tp2"), (
+        "a litellm row still carries the dropped NemoChonk wire id")
 
 
 def test_c03_row_present_at_ruled_served_id():
@@ -158,7 +160,6 @@ def test_ad401_wire_ids_collision_free():
         "collide with any existing surface"
     )
     served = {
-        _lane_served_id(_c02_lane()[1]),
         _lane_served_id(_c04_lane()[1]),
         "swift-spellbreaker-q6k",
     }
@@ -166,7 +167,8 @@ def test_ad401_wire_ids_collision_free():
     missing = sorted(s for s in served if s and s not in wires)
     assert not missing, (
         f"C03 AC2: breakout served ids {missing} serve no hosted_vllm row — a row per "
-        "served id is the consumer contract (C02/C04 lane rows, C03 pinned id)"
+        "served id is the consumer contract (C04 lane row, C03 pinned id; the "
+        "C02 NemoChonk lane dropped at AD-437 C01)"
     )
 
 
@@ -179,7 +181,6 @@ def test_golden_carries_ad401_rows():
     red until the post-landing re-capture carries them (coord routes the
     capture; the equality arm in test_config_golden.py is the generic backstop)."""
     served = {
-        _lane_served_id(_c02_lane()[1]),
         _lane_served_id(_c04_lane()[1]),
         "swift-spellbreaker-q6k",
     }

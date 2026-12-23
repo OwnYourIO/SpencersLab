@@ -1697,6 +1697,37 @@ SWIFT_PEERS_EVIDENCE = (
     REPO_ROOT / "charts" / "llama-swap" / "tests" / "evidence" / "radiance-swift-peers-expected.yaml"
 )
 
+# [AD-437 C26, dated 2026-12-23: the three flex entries of the swift-tp1
+# fleet — pack facts R6-grounded against the HF tree API, TP1-only by the
+# plugins' hard declare() law, bf16 first-boot. Order is the authored list
+# order: ASR, TTS, embed-4B.]
+FLEET_FLEX_ENTRIES = (
+    {
+        "served_id": "qwen3-asr-1.7b",
+        "model_path": "/models/radiance/qwen3-asr-1.7b-bf16.rad",
+        "lfs_sha": "97777c985c37ef888540580268fa1cfd9a54e17c239f2f4d73acd6a90856e179",
+        "url": "https://huggingface.co/nuvoid/radiance-qwen3-asr-1.7b-bf16/resolve/main/qwen3-asr-1.7b-bf16.rad",
+        "max_model_len": "4096", "max_num_seqs": "8", "kv_cache_dtype": "bf16",
+        "priority": 90,
+    },
+    {
+        "served_id": "ming3-tts-0.5b",
+        "model_path": "/models/radiance/ming3-tts-bf16.rad",
+        "lfs_sha": "eb797fd5bb38fbea81bbeea82d5c8b6ac1c6f759b678fb8545a7b867fd55e807",
+        "url": "https://huggingface.co/gostar77/ming-3.0-tts-0.5b-bf16-radiance/resolve/main/ming3-tts-bf16.rad",
+        "max_model_len": "512", "max_num_seqs": "4", "kv_cache_dtype": "bf16",
+        "priority": 80,
+    },
+    {
+        "served_id": "qwen3-embedding-4b",
+        "model_path": "/models/radiance/qwen3-embedding-4b-iq8r.rad",
+        "lfs_sha": "e3f417c14b52a2597d35f34a3f087212159b5e0e0bbf23a2e469ce6879bf9e19",
+        "url": "https://huggingface.co/nuvoid/radiance-qwen3-embedding-4b-iq8r/resolve/main/qwen3-embedding-4b-iq8r.rad",
+        "max_model_len": "40960", "max_num_seqs": "32", "kv_cache_dtype": "bf16",
+        "priority": 70,
+    },
+)
+
 
 def swift_profile() -> dict:
     """The tenth lane's ruled profile, DERIVED from fn's FULL_PROFILE by EXACTLY
@@ -2157,6 +2188,28 @@ def _env_entries(node):
             yield from _env_entries(item)
 
 
+def fleet_entries(name: str) -> list | None:
+    """The `app-template.models:` list of a fleet lane's parsed block, or None
+    for a single-entry lane. [AD-437 C27/C26, dated: the fleet FORM authors
+    serving specifics as list entries under their RADIANCE_* names instead of
+    the container env list, so every authoring read must ask both shapes.]"""
+    block = lane_block(name)
+    if not isinstance(block, dict):
+        return None
+    entries = ((block.get("app-template") or {}).get("models"))
+    return entries if isinstance(entries, list) and entries else None
+
+
+def is_fleet_lane(name: str) -> bool:
+    return fleet_entries(name) is not None
+
+
+def fleet_entry_env(entry: dict) -> dict:
+    """One fleet entry's RADIANCE_* fields as {name: value} — the same key
+    space the single-entry env list carries, read off the entry dict."""
+    return {k: v for k, v in entry.items() if str(k).startswith(ENV_PREFIX)}
+
+
 def lane_authored_env_names(name: str) -> set[str]:
     """The env token names this lane's parsed block ACTUALLY AUTHORS.
     [2026-12-08 cf-161 D40, dated: the reason this exists as a helper is the
@@ -2164,11 +2217,16 @@ def lane_authored_env_names(name: str) -> set[str]:
     no seqs, no placement), so a block-text substring read reports an absent env
     as authored. Authorship is an env entry in the parsed document; naming an
     absence in prose is not. Any "does this lane set X?" question goes through
-    here so the eighth lane's prose never fakes authorship again.]"""
+    here so the eighth lane's prose never fakes authorship again.]
+    [AD-437 C27, dated: fleet entries author the same RADIANCE_* names on the
+    `models:` list, so those names count as authored for a fleet lane too.]"""
     block = lane_block(name)
     if block is None:
         return set()
-    return {e.get("name") for e in _env_entries(block) if e.get("name")}
+    names = {e.get("name") for e in _env_entries(block) if e.get("name")}
+    for entry in fleet_entries(name) or []:
+        names.update(fleet_entry_env(entry))
+    return names
 
 
 def lane_region_text(name: str) -> str:
@@ -3088,6 +3146,71 @@ def profile_config_check(name: str, rendered: dict) -> dict:
             "models_keys": models_keys, "served": served, "leaves": leaves}
 
 
+def render_models_overlay(entries) -> tuple:
+    """Render the chart with ONLY an `app-template.models:` overlay (the C27
+    fixture shape): returns (returncode, stdout, stderr) so fail-loud legs
+    can assert the render itself refuses, never just a missing key."""
+    ok, reason = helm_ready()
+    assert ok, reason
+    with tempfile.TemporaryDirectory(prefix="radiance-fleet-fixture-") as tmp:
+        vals = Path(tmp) / "vals.yaml"
+        vals.write_text(yaml.safe_dump({"app-template": {"models": entries}}))
+        out = subprocess.run(
+            ["helm", "template", "gpu-radiance-fleet-fixture", str(CHART_DIR),
+             "-f", str(vals), "--set", "domain=spencerslab.com", "--set", "clusterName=gpu"],
+            capture_output=True, text=True, timeout=300,
+        )
+        return out.returncode, out.stdout, out.stderr
+
+
+def first_entry_cfg(cfg: dict) -> dict:
+    """A fleet config reduced to its first `models:` entry — the pair-fold and
+    single-entry laws compare the primary entry only; the flex entries are
+    C26 additions outside those laws."""
+    models = cfg.get("models") or {}
+    first = next(iter(models.values()), None)
+    return {"server": cfg.get("server"), "models": {next(iter(models)): first}} if first is not None else cfg
+
+
+def fleet_config_check(name: str, rendered: dict) -> dict:
+    """Per-entry set-equality over a fleet render: every entry's leaves must
+    match its authored entry exactly (required five + optional knobs + fleet
+    knobs), every entry key must be its RADIANCE_SERVED_ID, and the entry
+    order must be the authored list order. Returns the same verdict keys as
+    profile_config_check so callers read one shape."""
+    entries = fleet_entries(name)
+    assert entries, f"{name} is not a fleet lane — no models: list to check"
+    cfg = rendered["cfg"]
+    models = cfg.get("models") or {}
+    missing, extra, dupes = {}, {}, {}
+    for entry in entries:
+        served = entry.get("RADIANCE_SERVED_ID")
+        sub = models.get(served)
+        assert isinstance(sub, dict), f"fleet render has no models entry {served!r}"
+        want = {}
+        for key, value in entry.items():
+            if str(key).startswith(ENV_PREFIX):
+                flag = ENV_TO_FLAG.get(key)
+                if flag is not None and flag not in STRUCTURAL_FLAGS:
+                    want[YAML_KEY_BY_FLAG[flag]] = _norm(value)
+            elif key in ("pin", "park", "flex"):
+                if value is True:
+                    want[key] = "true"
+            elif key == "priority":
+                want["priority"] = _norm(value)
+        leaves, _ = config_walk({"models": {served: sub}})
+        got = {leaf: hits[0][1] for leaf, hits in leaves.items() if len(hits) == 1}
+        dupes.update({leaf: hits for leaf, hits in leaves.items() if len(hits) > 1})
+        for leaf, value in want.items():
+            if got.get(leaf) != value:
+                missing[f"{served}.{leaf}"] = value
+        for leaf in got:
+            if leaf not in want:
+                extra[f"{served}.{leaf}"] = got[leaf]
+    return {"missing": missing, "extra": extra, "dupes": dupes,
+            "models_keys": list(models), "served": entries[0].get("RADIANCE_SERVED_ID")}
+
+
 def config_leaf_paths(cfg) -> dict:
     """Flat {path: value} over the config with the models entry name folded to
     `<ID>` — the anti-duplication diff's normalized view (C03: the two TP2
@@ -3352,8 +3475,23 @@ def pair_fold_diff(base_lane: str, var_lane: str, var_env: dict | None = None) -
     generalized home of the tp2_variant_diff shape (that leg predates the flash
     pairs and keeps its own history). env_over plants on the VARIANT side only,
     the falsification teeth's temp-edit channel (never the tree)."""
-    base = config_leaf_paths(lane_rendered_config(base_lane)["cfg"])
-    var = config_leaf_paths(lane_rendered_config(var_lane, env_over=var_env)["cfg"])
+    base_cfg = lane_rendered_config(base_lane)["cfg"]
+    var_cfg = lane_rendered_config(var_lane, env_over=var_env)["cfg"]
+    # [AD-437 C27/C26, dated: a fleet lane's pair law compares its PRIMARY
+    # entry only — the flex entries ride the same release but are not part
+    # of the pair's authored-difference law.]
+    if is_fleet_lane(base_lane):
+        base_cfg = first_entry_cfg(base_cfg)
+    if is_fleet_lane(var_lane):
+        var_cfg = first_entry_cfg(var_cfg)
+    base = config_leaf_paths(base_cfg)
+    var = config_leaf_paths(var_cfg)
+    if is_fleet_lane(base_lane):
+        # [AD-437 C27, dated: pin/park/flex/priority are fleet FORM knobs
+        # carried only by the primary entry — not pair geometry. Drop them
+        # from the fold so the pair law grades the serving profile alone.]
+        base = {p: v for p, v in base.items()
+                if p.rsplit(".", 1)[-1] not in ("pin", "park", "flex", "priority")}
     only_base = {p: v for p, v in base.items() if p not in var}
     only_var = {p: v for p, v in var.items() if p not in base}
     value_deltas = {p: (base[p], var[p]) for p in base if p in var and base[p] != var[p]}

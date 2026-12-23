@@ -126,6 +126,17 @@ def test_c03_composed_argv_equals_the_ruled_profile(name):
     rad-yaml FORM and the authored envs; the i4r lane is red twice over (its
     block has not landed — the message names C03)."""
     rendered = R.lane_rendered_config(name)
+    if R.is_fleet_lane(name):
+        # [AD-437 C27/C26, dated: the fleet FORM is Helm-expanded — every
+        # entry must render exactly its authored bytes, in list order.]
+        res = R.fleet_config_check(name, rendered)
+        assert not res["missing"] and not res["extra"] and not res["dupes"], (
+            f"C03 AC1 [{name}]: fleet render diverges from its authored entries "
+            f"(missing {res['missing']}, extra {sorted(res['extra'])}, dupes {res['dupes']})")
+        assert res["models_keys"] == [e["RADIANCE_SERVED_ID"] for e in R.fleet_entries(name)], (
+            f"C03 AC1/R6 [{name}]: models entry keys {res['models_keys']}, want the "
+            f"authored fleet order {[e['RADIANCE_SERVED_ID'] for e in R.fleet_entries(name)]}")
+        return
     res = R.profile_config_check(name, rendered)
     assert not res["missing"], (
         f"C03 AC1 [{name}]: the rendered config diverges from the ruled profile\n"
@@ -155,6 +166,23 @@ def test_c03_composition_reads_env_not_the_carrier(name):
     rendered config; every other leaf stays equal. A FORM that restates values
     instead of rendering them cannot pass this leg no matter what its text
     looks like: the mutation is in the env, not the bytes."""
+    if R.is_fleet_lane(name):
+        # [AD-437 C27, dated: the fleet FORM takes no env channel — the
+        # container carries no RADIANCE_* env and the rendered entries
+        # come from the Helm-expanded `models:` list alone.]
+        comp = R.lane_composition(name)
+        assert not comp["env"], (
+            f"C03/D43 [{name}]: fleet container carries RADIANCE_* env {sorted(comp['env'])} — "
+            "fleet entries are Helm-expanded, an env channel would be a second source")
+        facts = R.compose_serve_argv(comp["script"][2], {})
+        assert facts["rc"] == 0 and facts["config"], (
+            f"C03/D43 [{name}]: fleet FORM died on an empty env (rc {facts['rc']}) — "
+            "it must compose from the expanded list alone")
+        first = R.fleet_entries(name)[0]
+        leaves, _ = R.config_walk(yaml.safe_load(facts["config"]))
+        assert any(v == str(first["RADIANCE_MODEL_PATH"]) for _, v in leaves.get("model", [])), (
+            f"C03/D43 [{name}]: fleet render lost the primary entry's pack path")
+        return
     base_render = R.lane_rendered_config(name)
     base_leaves, _ = R.config_walk(base_render["cfg"])
     comp = base_render["comp"]
@@ -206,7 +234,17 @@ def test_c03_form_flags_reach_every_lane_from_the_carrier(flag):
     )
     for name in sorted(R.COMPOSITION_LANES):
         comp = R.lane_composition(name)
-        after = R.compose_serve_argv(renamed, comp["env"])
+        if R.is_fleet_lane(name):
+            # [AD-437 C27, dated: the fleet FORM is a separate expansion —
+            # probe its own carrier bytes, not the single-entry FORM's.]
+            fleet_hit = R.serve_script_from_render(R.lane_docs(name))
+            assert fleet_hit is not None, f"C02/D43 [{name}]: no fleet serve FORM in the render"
+            renamed = fleet_hit[2].replace(f"{leaf}:", f"{leaf}-x:")
+            assert renamed != fleet_hit[2], (
+                f"C02/D43 [{name}]: fleet carrier bytes never render a `{leaf}:` key line")
+            after = R.compose_serve_argv(renamed, {})
+        else:
+            after = R.compose_serve_argv(renamed, comp["env"])
         assert after["config"] is not None, (
             f"C02/D43 [{name}]: renaming `{leaf}:` broke the FORM outright (rc {after['rc']}, "
             f"stderr {after['stderr'][:160]!r}) — the probe renames a key line, not the script's spine"
@@ -232,6 +270,20 @@ def test_c03_seqs_channel_env_moves_only_max_num_seqs(name):
     rendered config; every other key stays equal. The channel that lets a lane
     size its own seqs must survive the rad-yaml move with the same ${...:-8}
     spine — the receipt-gate M bar reads that fallback digit."""
+    if R.is_fleet_lane(name):
+        # [AD-437 C27, dated: seqs is an entry field, not an env channel —
+        # every entry renders its own authored seqs, and an entry that
+        # omits it renders the FORM's default 8 (fixture leg in the C27
+        # FORM suite).]
+        leaves, _ = R.config_walk(R.lane_rendered_config(name)["cfg"])
+        hits = leaves.get("max-num-seqs", [])
+        entries = R.fleet_entries(name)
+        assert len(hits) == len(entries) and all(
+            hit[1] == str(entry["RADIANCE_MAX_NUM_SEQS"])
+            for hit, entry in zip(hits, entries)), (
+            f"C03/D-16 [{name}]: fleet max-num-seqs {hits!r} do not match the "
+            f"authored entries {[e['RADIANCE_MAX_NUM_SEQS'] for e in entries]}")
+        return
     base_render = R.lane_rendered_config(name)
     base_leaves, _ = R.config_walk(base_render["cfg"])
     moved = R.lane_rendered_config(name, env_over={R.ENV_MAX_NUM_SEQS: "9"})
@@ -259,6 +311,13 @@ def test_c03_seqs_channel_fallback_is_the_shipped_byte_never_256(name):
     budget no print funded). The digit is UNTOUCHED by the owner's kv-only
     change; only the rationale re-stamps. Byte-identity guarantee: an env-less
     lane renders exactly what it renders today."""
+    if R.is_fleet_lane(name):
+        # [AD-437 C27, dated: the fleet FORM defaults an entry's seqs to
+        # 8 via `default 8` in the printf — proven against a fixture
+        # entry that omits seqs in the C27 FORM suite, not by an env drop.]
+        assert "max-num-seqs: {{ .RADIANCE_MAX_NUM_SEQS | default 8 }}" in R.chart_carrier_text(), (
+            f"C03/D-16 [{name}]: fleet FORM lost the shipped seqs default 8")
+        return
     comp = R.lane_composition(name)
     env = {k: v for k, v in comp["env"].items() if k != R.ENV_MAX_NUM_SEQS}
     facts = R.compose_serve_argv(comp["script"][2], env)
@@ -281,6 +340,17 @@ def test_c03_seqs_channel_composes_from_the_carrier_alone(name):
     config only from the one carrier byte, never a second source. The seqs
     channel kept its fallback class through cf-161; the DATA is per-lane, the
     key byte is one place."""
+    if R.is_fleet_lane(name):
+        # [AD-437 C27, dated: probe the fleet carrier's own bytes.]
+        hit = R.serve_script_from_render(R.lane_docs(name))
+        renamed = hit[2].replace("max-num-seqs:", "max-num-seqs-x:")
+        assert renamed != hit[2], "C02/D-16: fleet carrier never renders a max-num-seqs: key"
+        after = R.compose_serve_argv(renamed, {})
+        assert after["config"] is not None, f"C02/D-16 [{name}]: renaming max-num-seqs: broke the fleet FORM"
+        leaves, _ = R.config_walk(yaml.safe_load(after["config"]))
+        assert "max-num-seqs" not in leaves, (
+            f"C02/D-16 [{name}]: max-num-seqs still rendered after the key rename — a second config source")
+        return
     docs = R.lane_docs(R.LONGCTX_APP_NAME)
     hit = R.serve_script_from_render(docs)
     assert hit is not None, "C02/D-16: no serve FORM to rename — designed-red naming C02"
@@ -310,6 +380,19 @@ def test_c03_dtype_channel_env_moves_only_kv_cache_dtype(name):
     the crossed-wires class. The plant value is the ruled-by-no-lane sentinel
     (never a refused dtype — the FORM refusing its own input would mask the
     channel proof)."""
+    if R.is_fleet_lane(name):
+        # [AD-437 C27, dated: dtype is an entry field — every entry renders
+        # its own authored dtype, and a missing one fails the render
+        # (fail-loud leg in the C27 FORM suite).]
+        leaves, _ = R.config_walk(R.lane_rendered_config(name)["cfg"])
+        hits = leaves.get("kv-cache-dtype", [])
+        entries = R.fleet_entries(name)
+        assert len(hits) == len(entries) and all(
+            hit[1] == str(entry["RADIANCE_KV_CACHE_DTYPE"])
+            for hit, entry in zip(hits, entries)), (
+            f"C03/D-16 [{name}]: fleet kv-cache-dtype {hits!r} do not match the "
+            f"authored entries {[e['RADIANCE_KV_CACHE_DTYPE'] for e in entries]}")
+        return
     base_render = R.lane_rendered_config(name)
     base_leaves, _ = R.config_walk(base_render["cfg"])
     moved = R.lane_rendered_config(name, env_over={R.ENV_KV_CACHE_DTYPE: R.KV_SENTINEL})
@@ -338,6 +421,14 @@ def test_c03_dtype_channel_refuses_when_unset_never_falls_back(name):
     value that cannot boot AND re-create the silent-ride asymmetry the owner
     rejected). The primary trio lives in test_serve_args; this is the channel-
     mechanics twin across every composition lane."""
+    if R.is_fleet_lane(name):
+        # [AD-437 C27, dated: the fleet FORM's required law is Helm's
+        # `required` at render time — an entry missing kv fails the
+        # template, never the boot. Proven in the C27 FORM suite; here
+        # the carrier must carry the required law for every entry.]
+        assert 'required "AD-437 C27: models entry missing RADIANCE_KV_CACHE_DTYPE"' in R.chart_carrier_text(), (
+            f"cf-161 [{name}]: fleet FORM lost the required-kv render law")
+        return
     comp = R.lane_composition(name, env_over={R.ENV_KV_CACHE_DTYPE: None})
     facts = comp["facts"]
     assert facts["rc"] != 0, (
@@ -360,6 +451,16 @@ def test_c03_dtype_channel_composes_from_the_carrier_alone(name):
     """D-16 rename-token teeth (single FORM source, dtype; YAML key-line
     shape): renaming the `kv-cache-dtype:` key inside the carrier removes the
     key from every lane's rendered config — one byte, no second source."""
+    if R.is_fleet_lane(name):
+        hit = R.serve_script_from_render(R.lane_docs(name))
+        renamed = hit[2].replace("kv-cache-dtype:", "kv-cache-dtype-x:")
+        assert renamed != hit[2], "C02/D-16: fleet carrier never renders a kv-cache-dtype: key"
+        after = R.compose_serve_argv(renamed, {})
+        assert after["config"] is not None, f"C02/D-16 [{name}]: renaming kv-cache-dtype: broke the fleet FORM"
+        leaves, _ = R.config_walk(yaml.safe_load(after["config"]))
+        assert "kv-cache-dtype" not in leaves, (
+            f"C02/D-16 [{name}]: kv-cache-dtype still rendered after the key rename — a second config source")
+        return
     docs = R.lane_docs(R.LONGCTX_APP_NAME)
     hit = R.serve_script_from_render(docs)
     assert hit is not None, "C02/D-16: no serve FORM to rename — designed-red naming C02"
@@ -396,6 +497,16 @@ def test_c03_kv_dtype_is_not_a_request_body_channel(name):
     )
     leaves, _ = R.config_walk(rendered["cfg"])
     kv = leaves.get("kv-cache-dtype", [])
+    if R.is_fleet_lane(name):
+        # [AD-437 C27, dated: dtype arrives through the entry, never env —
+        # every entry's rendered dtype equals its authored dtype.]
+        entries = R.fleet_entries(name)
+        assert len(kv) == len(entries) and all(
+            hit[1] == str(entry["RADIANCE_KV_CACHE_DTYPE"])
+            for hit, entry in zip(kv, entries)), (
+            f"C03/D43 [{name}]: fleet kv-cache-dtype {kv!r} do not match the "
+            f"authored entries {[e['RADIANCE_KV_CACHE_DTYPE'] for e in entries]}")
+        return
     assert len(kv) == 1 and kv[0][1] == str(rendered["comp"]["env"][R.ENV_KV_CACHE_DTYPE]), (
         f"C03/D43 [{name}]: kv-cache-dtype {kv!r} did not arrive through the "
         f"{R.ENV_KV_CACHE_DTYPE} env ({rendered['comp']['env'].get(R.ENV_KV_CACHE_DTYPE)!r}) — "
@@ -493,6 +604,33 @@ def test_c03_rendered_env_is_the_single_sizing_authority(name):
     process env beside the flag vector, and the unmapped arm admits exactly the
     ENV_PASSTHROUGH names — a class the lane declares by ruling, not a free pass
     for unknown tokens (see test_c03_engine_process_env_is_env_only).]"""
+    if R.is_fleet_lane(name):
+        # [AD-437 C27/C26, dated: the fleet lane's authority is the entry
+        # list, not a container env — the container carries no RADIANCE_*
+        # env, and every entry's fields match the ruled profile for the
+        # primary entry and the fleet constants for the flex entries.]
+        comp = R.lane_composition(name)
+        assert not comp["env"], (
+            f"C03/D43 [{name}]: fleet container carries env {sorted(comp['env'])} — "
+            "the models: list is the single authority")
+        entries = R.fleet_entries(name)
+        want_primary = R.expected_env(R.lane_profile(name), R.lane_env_passthrough(name))
+        got_primary = R.fleet_entry_env(entries[0])
+        assert got_primary == want_primary, (
+            f"C03/D43 [{name}]: primary fleet entry diverges from the ruled profile "
+            f"(missing/incorrect { {k: v for k, v in want_primary.items() if got_primary.get(k) != v} }, "
+            f"extra { {k: v for k, v in got_primary.items() if k not in want_primary} })")
+        for entry, want in zip(entries[1:], R.FLEET_FLEX_ENTRIES):
+            assert entry.get("RADIANCE_SERVED_ID") == want["served_id"] \
+                and entry.get("RADIANCE_MODEL_PATH") == want["model_path"] \
+                and entry.get("RADIANCE_MAX_MODEL_LEN") == want["max_model_len"] \
+                and entry.get("RADIANCE_MAX_NUM_SEQS") == want["max_num_seqs"] \
+                and entry.get("RADIANCE_KV_CACHE_DTYPE") == want["kv_cache_dtype"] \
+                and entry.get("RADIANCE_TP") == "1" and entry.get("flex") is True \
+                and entry.get("priority") == want["priority"], (
+                f"C03/D43 [{name}]: flex entry {entry.get('RADIANCE_SERVED_ID')!r} diverges "
+                f"from the ruled fleet constants {want}")
+        return
     comp = R.lane_composition(name)
     want = R.expected_env(R.lane_profile(name), R.lane_env_passthrough(name))
     got = comp["env"]
@@ -538,6 +676,17 @@ def test_c03_tp_env_matches_the_gpu_claim(name):
     count — the recipe's tp degree and the cards the pod pins are ONE fact
     about the same hardware; split edits (tp 2 beside claim 1) Pend forever or
     overcommit a card."""
+    if R.is_fleet_lane(name):
+        # [AD-437 C27/C26, dated: every entry rides TP1 on the one W7900
+        # claim — the cross-channel law reads the entries, not env.]
+        spec = _rendered_deployment(name)["spec"]["template"]["spec"]
+        ctr = next(c for c in spec["containers"] if c.get("name") == R.SERVE_NAME)
+        claim = (ctr.get("resources") or {}).get("requests", {}).get(R.LANE_POOL_CLAIM[name])
+        assert str(claim) == "1", f"C03/D43 [{name}]: fleet pod claims {claim!r}, want the single W7900"
+        assert all(str(entry.get("RADIANCE_TP")) == "1" for entry in R.fleet_entries(name)), (
+            f"C03/D43 [{name}]: a fleet entry's RADIANCE_TP is not 1 — every entry "
+            "shares the pod's single card")
+        return
     comp = R.lane_composition(name)
     env = comp["env"]
     assert R.ENV_TP in env, f"C03/D43 [{name}]: no RADIANCE_TP to compare (see the env-authority leg)"

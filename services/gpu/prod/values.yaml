@@ -3254,37 +3254,93 @@ radiance-flash-tp2:
 # the receipt, a refusal class is reported never guessed.]
 radiance-swift-tp1:
   app-template:
-    # THE PACK — a file NO sibling lane shares: HF djeddyau/Swift-Qwen4-35B-
-    # A3B-Radiance-IQ4R, file swift-qwen4-iq4r-v4-bf16ple.rad, 62,602,891,264
-    # bytes (58.30 GiB), lfs sha256 f72cfdae26f5f1dca2c2d664078aa88905a00681ed
-    # 5e4f81d14fb542a94f2100 (confirmed by the repo's own SHA256SUMS; RESEARCH
-    # §Q2(B)), ungated. The owner's batched-round ruling made it PRIMARY: built
-    # with rad-convert from radiance 2.9.0 — the fleet pin (D39-A: the engine
-    # pin is ONE byte for all releases, so no per-release image override is
-    # authored; the pack matches the pin exactly, zero engine-version risk).
-    # The D43 pack truth holds as on every lane: modelPath, the env
-    # RADIANCE_MODEL_PATH below, and the config's model entry move together or
-    # not at all. Native MTP block-40 drafter, BF16 PLE table, trunk int8/5-bit
-    # trellis with routed experts on the IQ4R-V4 rung.
-    # A REAL FETCH, ONCE for the PAIR: no sibling marker covers this file, so
-    # the first boot of whichever lane comes up downloads 58.30 GiB and hashes
-    # it once, then the fetch FORM's marker-skip law holds. The TP2 sibling's
-    # radianceFetch is BYTE-IDENTICAL to this lane's (shared marker — the q435
-    # pair precedent), so its first boot fetches NOTHING. DISK FACE: the D55a-
-    # revert figure is 227.60 of the 300 GiB llama-swap claim written (72.40
-    # free); the pair's shared file lands the face at 285.90 — 14.10 GiB
-    # headroom — and the boot is gated on the owner's disk resolution (deferred
-    # leg; the lanes land parked, the fetch happens at boot on the cluster PVC).
-    modelPath: /models/radiance/swift-qwen4-iq4r-v4-bf16ple.rad
-    # The four DATA answers the chart's generic staging FORM substitutes (its
-    # configMaps.radiance-fetch carrier owns the mechanism, the lane owns these).
-    # A scalar left empty trips that FORM's loud guard at container start rather
-    # than fetching quietly, and MARKER interpolates $LFS_SHA at boot, so the
-    # .staged-<sha> name stays one fact written once.
-    radianceFetch:
-      lfsSha: f72cfdae26f5f1dca2c2d664078aa88905a00681ed5e4f81d14fb542a94f2100
-      url: https://huggingface.co/djeddyau/Swift-Qwen4-35B-A3B-Radiance-IQ4R/resolve/main/swift-qwen4-iq4r-v4-bf16ple.rad
-      marker: /models/radiance/.staged-$LFS_SHA
+    # [AD-437 C26 (2026-12-23), dated — W7900-only fleet build (owner OQ1):
+    # the voice/embed models ride this one 1-W7900 release as flex entries
+    # behind the pinned swift entry, not as separate R9700 TP1 releases.
+    # Embed is the 4B step-up (owner OQ3). Co-residency is not claimed here:
+    # the first boot print prices swift-tp1's resident footprint before any
+    # flex entry is trusted to co-reside.]
+    # The first entry is the swift pack, a file NO sibling lane shares: HF
+    # djeddyau/Swift-Qwen4-35B-A3B-Radiance-IQ4R, file
+    # swift-qwen4-iq4r-v4-bf16ple.rad, 62,602,891,264 bytes (58.30 GiB), lfs
+    # sha256 f72cfdae26f5f1dca2c2d664078aa88905a00681ed5e4f81d14fb542a94f2100
+    # (confirmed by the repo's own SHA256SUMS; RESEARCH §Q2(B)), ungated.
+    # Built with rad-convert from radiance 2.9.0 — the fleet pin (D39-A: the
+    # engine pin is ONE byte for all releases, so no per-release image
+    # override is authored; the pack matches the pin exactly). Native MTP
+    # block-40 drafter, BF16 PLE table, trunk int8/5-bit trellis with routed
+    # experts on the IQ4R-V4 rung. The TP2 sibling's fetch is BYTE-IDENTICAL
+    # (shared marker — the q435 pair precedent), so its first boot fetches
+    # NOTHING; the pair's shared file lands the disk face at 285.90 of 300 GiB.
+    # Each entry's fetch marker interpolates $LFS_SHA at boot, so the
+    # .staged-<sha> name stays one fact written once per pack.
+    models:
+      - RADIANCE_MODEL_PATH: /models/radiance/swift-qwen4-iq4r-v4-bf16ple.rad
+        RADIANCE_SERVED_ID: swift-qwen4-35b-tp1
+        RADIANCE_TP: "1"
+        RADIANCE_MAX_MODEL_LEN: "1048576"
+        RADIANCE_KV_CACHE_DTYPE: "i4r"
+        RADIANCE_MAX_NUM_SEQS: "12"
+        RADIANCE_NGRAM_PLACEMENT: disk
+        RADIANCE_PREFIX_CACHE_MIB: "16384"
+        RADIANCE_PREFIX_CACHE_TTL: "0"
+        RADIANCE_NUM_SPECULATIVE_TOKENS: "3"
+        RADIANCE_TEMPERATURE: "1.0"
+        RADIANCE_TOP_P: "0.95"
+        RADIANCE_TOP_K: "20"
+        RADIANCE_MIN_P: "0.0"
+        pin: true
+        priority: 100
+        fetch:
+          lfsSha: f72cfdae26f5f1dca2c2d664078aa88905a00681ed5e4f81d14fb542a94f2100
+          url: https://huggingface.co/djeddyau/Swift-Qwen4-35B-A3B-Radiance-IQ4R/resolve/main/swift-qwen4-iq4r-v4-bf16ple.rad
+          marker: /models/radiance/.staged-$LFS_SHA
+      # qwen3-asr: nuvoid's fleet example authors window 4096 / seqs 8;
+      # realtime turns are cut at the encoder's 30 s clip, so the trained
+      # 65536 window buys nothing here. bf16 is the first-boot dtype: the
+      # plugin's plain rad_kv_cache_dtype helper refuses i4r/i6r.
+      - RADIANCE_MODEL_PATH: /models/radiance/qwen3-asr-1.7b-bf16.rad
+        RADIANCE_SERVED_ID: qwen3-asr-1.7b
+        RADIANCE_TP: "1"
+        RADIANCE_MAX_MODEL_LEN: "4096"
+        RADIANCE_KV_CACHE_DTYPE: "bf16"
+        RADIANCE_MAX_NUM_SEQS: "8"
+        flex: true
+        priority: 90
+        fetch:
+          lfsSha: 97777c985c37ef888540580268fa1cfd9a54e17c239f2f4d73acd6a90856e179
+          url: https://huggingface.co/nuvoid/radiance-qwen3-asr-1.7b-bf16/resolve/main/qwen3-asr-1.7b-bf16.rad
+          marker: /models/radiance/.staged-$LFS_SHA
+      # ming3-tts: seqs 4 is gostar77's measured shape, on gfx1201 only —
+      # the W7900 h64 paged row is a first-boot receipt, not a prediction.
+      - RADIANCE_MODEL_PATH: /models/radiance/ming3-tts-bf16.rad
+        RADIANCE_SERVED_ID: ming3-tts-0.5b
+        RADIANCE_TP: "1"
+        RADIANCE_MAX_MODEL_LEN: "512"
+        RADIANCE_KV_CACHE_DTYPE: "bf16"
+        RADIANCE_MAX_NUM_SEQS: "4"
+        flex: true
+        priority: 80
+        fetch:
+          lfsSha: eb797fd5bb38fbea81bbeea82d5c8b6ac1c6f759b678fb8545a7b867fd55e807
+          url: https://huggingface.co/gostar77/ming-3.0-tts-0.5b-bf16-radiance/resolve/main/ming3-tts-bf16.rad
+          marker: /models/radiance/.staged-$LFS_SHA
+      # qwen3-embedding-4b: window is the trained 40960 — nuvoid's example
+      # authors 32768 for every size, which under-configures 4B. The plugin
+      # declares no KV group, but the fleet FORM requires a dtype; bf16
+      # satisfies it without changing what the plugin reads.
+      - RADIANCE_MODEL_PATH: /models/radiance/qwen3-embedding-4b-iq8r.rad
+        RADIANCE_SERVED_ID: qwen3-embedding-4b
+        RADIANCE_TP: "1"
+        RADIANCE_MAX_MODEL_LEN: "40960"
+        RADIANCE_KV_CACHE_DTYPE: "bf16"
+        RADIANCE_MAX_NUM_SEQS: "32"
+        flex: true
+        priority: 70
+        fetch:
+          lfsSha: e3f417c14b52a2597d35f34a3f087212159b5e0e0bbf23a2e469ce6879bf9e19
+          url: https://huggingface.co/nuvoid/radiance-qwen3-embedding-4b-iq8r/resolve/main/qwen3-embedding-4b-iq8r.rad
+          marker: /models/radiance/.staged-$LFS_SHA
     controllers:
       radiance:
         # THE OWNER-RULED BOOT STATE (cf-255, disk deferred): replicas 0 — the
@@ -3305,113 +3361,19 @@ radiance-swift-tp1:
         replicas: 1
         containers:
           radiance:
-            # The lane's serving SPECIFICS (D43 shape, like every sibling):
-            # FOURTEEN env entries — the five REQUIRED inputs the chart-owned
-            # serve FORM guards (pack path, served id, tp, context, KV dtype)
-            # and the nine OPTIONAL leaves this lane authors (seqs, ngram-
-            # placement, park tier, TTL, spec, then the four sampler channels).
-            # No engine process env is authored: the hc channel retired at the
-            # 2.9.0 pin fleet-wide. The suite drives THIS rendered env through
-            # the shipped FORM, so an extra entry is as red as a drifted value.
-            #
-            # ABSENCES stay contract, env-shaped — every entry class law, not a
-            # style: no RADIANCE_TP_WIRE (the wire is the TP2 tensor-split
-            # idiom; one card splits nothing); no RADIANCE_ROPE_SCALING (the
-            # owner's 1M-on-both ruling IS the native window — the model is
-            # trained that long, so there is no extension to author and no
-            # factor for a drafter to inherit); no RADIANCE_PLACEMENT and no
-            # RADIANCE_HOST_POOL_MIB (the q435 family keeps the routed experts
-            # inside the resident weights, and the BF16 PLE table is
-            # ngram-placement: disk, not a host-pool term — either byte here
-            # would be the inert-lever class the suite refuses); no
-            # RADIANCE_KV_RESIDENT (a streaming KV group switches the host
-            # prefix tier off, and the ruling is parking, not streaming — one
-            # decision per lane, never both); no RADIANCE_GPU_HEADROOM_MIB
-            # (co-residency etiquette, moot in a pod that has the card to
-            # itself); no RADIANCE_MAX_NUM_BATCHED_TOKENS and no
-            # RADIANCE_CHECKPOINT_INTERVAL (engine-default-and-receipt-decides);
-            # no RADIANCE_HC_WRITE_READ (retired at the 2.9.0 pin — the fleet-
-            # wide empty map).
-            env:
-              # The served path, the modelPath above and the config's model
-              # entry are one fact read three times (the D43 served-path law):
-              # they move together or not at all.
-              - name: RADIANCE_MODEL_PATH
-                value: /models/radiance/swift-qwen4-iq4r-v4-bf16ple.rad
-              # THE KV CLASS — i4r, the fleet ladder's rung (owner 2026-12-12:
-              # i4r on both pair members). The engine's rotated 4-bit cache —
-              # the legal KV set is bf16/i8/i6r/i4r/fp8 and the lane PASSES its
-              # dtype in, it never inherits one (owner 2026-11-30). The rows are
-              # source-proven on this card at this trunk geometry (the q435
-              # lane's D52 chain), and the pair shares the rotated 4-bit trunk
-              # class.
-              - name: RADIANCE_KV_CACHE_DTYPE
-                value: "i4r"
-              # The served id is this lane's own (the honest-id law — D7: the
-              # Swift finetune is a distinct model from the original-Qwen q435
-              # lane, so its served id is its own; peers and the catalog rows
-              # route by it, and on 2.x it IS the config's models: entry key).
-              # The one-hop-per-served-id law forces the -tp2 sibling's id too.
-              - name: RADIANCE_SERVED_ID
-                value: swift-qwen4-35b-tp1
-              # RADIANCE_TP "1" EQUALS this pod's claim pin (the cross-channel
-              # law the suite charges per lane): one W7900, claimed 1 of 1 in
-              # both resource maps below.
-              - name: RADIANCE_TP
-                value: "1"
-              # THE NATIVE 1M WINDOW, authored as DATA — the owner's 1M-on-both
-              # ruling. The model is trained at this length, so the figure is
-              # reached with no rotary override. The window is what prices this
-              # lane's device pool and its catalog row: a client budgets against
-              # the same number the lane serves.
-              - name: RADIANCE_MAX_MODEL_LEN
-                value: "1048576"
-              # MAX-NUM-SEQS 12 — THE SESSION COUNT, mirroring the q435 D54
-              # ruling (same finetune family, same i4r cache class). Authored,
-              # not composed: 12 differs from the FORM fallback 8, and under
-              # the ENV_DEFAULTED/D-20 law a value that differs from the
-              # fallback MUST carry the byte. The receipt bar follows the env to
-              # 12 by the D-16 per-lane law; the boot print adjudicates the
-              # 1M-window worst case.
-              - name: RADIANCE_MAX_NUM_SEQS
-                value: "12"
-              # THE N-GRAM (PLE) TABLE — disk. The BF16 PLE table streams
-              # through the bounded O_DIRECT row cache and never enters the
-              # pod's host RSS, so no host-RAM term for it sits in the band
-              # below (the q435 precedent); the pack author's "~40 GiB of host
-              # RAM" expectation is the boot-print-adjudicated band rider. A
-              # filesystem without direct I/O REFUSES the boot outright rather
-              # than falling back, which is the /models claim premise.
-              - name: RADIANCE_NGRAM_PLACEMENT
-                value: disk
-              # THE PARKING TIER, 16384 MiB — the family figure by ruling; it
-              # lands INSIDE the pod cgroup, so the pair below funds it.
-              - name: RADIANCE_PREFIX_CACHE_MIB
-                value: "16384"
-              # TTL 0, the fleet-wide retention era (D26): keep retained prefix
-              # entries and snapshots until the memory is wanted. RAM-neutral.
-              - name: RADIANCE_PREFIX_CACHE_TTL
-                value: "0"
-              # SPECULATION DEPTH 3 — DRAFTING ON (AD-437 Q6 owner ruling:
-              # sibling precedent — the swift-tp2 sibling authors 3; the pack
-              # carries a native MTP block-40 drafter). The boot print is the
-              # receipt for this depth: a refusal class is REPORTED, never
-              # guessed — depth 0 stays the safe fallback byte if the print
-              # refuses (ctx->max_spec > 0 gates the tap parse).
-              - name: RADIANCE_NUM_SPECULATIVE_TOKENS
-                value: "3"
-              # THE VENDOR SAMPLING SET (the D59 restored thinking-mode numbers,
-              # the q435 pair's bytes — same finetune family, same quantized-
-              # pack loop experiment already run; this pair does not re-run it):
-              # temp 1.0 / top-p 0.95 / top-k 20 / min-p 0.0.
-              - name: RADIANCE_TEMPERATURE
-                value: "1.0"
-              - name: RADIANCE_TOP_P
-                value: "0.95"
-              - name: RADIANCE_TOP_K
-                value: "20"
-              - name: RADIANCE_MIN_P
-                value: "0.0"
+            # The lane's serving specifics now live in the first `models:`
+            # entry above (C27 fleet FORM); this container carries only
+            # resources. The entry preserves the fourteen fields the env
+            # list formerly carried, and the absences below still bind it:
+            # no RADIANCE_TP_WIRE (one card splits nothing); no
+            # RADIANCE_ROPE_SCALING (the 1M window is native, no extension
+            # to author); no RADIANCE_PLACEMENT / RADIANCE_HOST_POOL_MIB
+            # (routed experts stay in resident weights, the BF16 PLE table
+            # is ngram-placement disk); no RADIANCE_KV_RESIDENT,
+            # RADIANCE_GPU_HEADROOM_MIB, RADIANCE_MAX_NUM_BATCHED_TOKENS,
+            # or RADIANCE_CHECKPOINT_INTERVAL (engine-default / receipt-
+            # decides); no RADIANCE_HC_WRITE_READ (retired at the 2.9.0
+            # pin).
             resources:
               # cpu 8 with 24 GiB requested and 40 GiB allowed, and the W7900
               # claim EQUAL at 1 in both maps (kubelet rejects requests !=
@@ -3434,7 +3396,7 @@ radiance-swift-tp1:
         # No initContainers here (D35): the staging init is chart mechanism — the
         # pinned curl image, the hash budget, the stage posture and the fetch
         # FORM it runs, identical bytes to every sibling's by construction, with
-        # this lane's pack facts under radianceFetch above.
+        # this release's pack facts in the `models:` entries above.
 
 # [2026-12-12 cf-255 owner batched-round answers, dated — G4 prose law, the
 # header states this lane's own authority figures so the prose guard can bind

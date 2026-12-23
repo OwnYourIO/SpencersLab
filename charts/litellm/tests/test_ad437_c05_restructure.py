@@ -145,7 +145,8 @@ def test_ac2_renamed_lane_rows_point_at_the_new_hosts():
 
 
 def test_ac4_census_is_the_18_row_tier_surface():
-    """AD-441 AC1: the census is the tier surface — 18 rows, zero route:*,
+    """AD-441 AC1: the census is the tier surface — 21 rows (the AD-441
+    18 plus the AD-437 C26 3 fleet bare rows), zero route:*,
     every row carrying a model_info block has a resolved rung except the
     two cloud members (a dangling merge key fails the parse itself; this
     arm grades the count and the rungs). The bare rows carry no
@@ -153,7 +154,7 @@ def test_ac4_census_is_the_18_row_tier_surface():
     block present with max_input_tokens absent — the Q-V2 cloud shape,
     not the bare-row shape."""
     names = [str(e.get("model_name")) for e in model_list_rows()]
-    assert len(names) == 18, f"model_list has {len(names)} rows, want 18"
+    assert len(names) == 21, f"model_list has {len(names)} rows, want 21"
     assert not [n for n in names if n.startswith("route:")], \
         f"route:* rows survive: {[n for n in names if n.startswith('route:')]}"
     windowless = {(str(e.get("model_name")), e["model_info"].get("id"))
@@ -225,7 +226,11 @@ def test_ac5_vision_row_is_a_literal_swift_tp1_row():
     others = [e for e in model_list_rows()
               if params(e).get("api_base") == SWIFT_TP1_HOST
               and str(e.get("model_name")) not in ("vision", "lane:swift-tp1-1m",
-                                                  "Small", "Medium", "Large", "Experiment")]
+                                                  "Small", "Medium", "Large", "Experiment",
+                                                  # [AD-437 C26, dated: the fleet bare
+                                                  # rows ride the same host by design]
+                                                  "qwen3-asr-1.7b", "ming3-tts-0.5b",
+                                                  "qwen3-embedding-4b")]
     assert not others, f"unexpected swift-tp1 rows beyond vision/lane/tier surface: {others}"
 
 

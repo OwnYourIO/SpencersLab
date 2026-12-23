@@ -1,6 +1,25 @@
 {
   "feature": "2026/2026-12-chore-gpu-model-fleet-cleanup",
   "plan_status": "approved",
+  "deploy_watcher_round8": {
+    "session": "ses_d5c3e8eb0ffeG4dQy2Uv5K6wbZ",
+    "verdict": "BLOCKED (push non-fast-forward)",
+    "head": "dae605a11",
+    "remote_tip": "71445c04e (pre-rebase history merged via #545; #545 closed/merged 2026-12-22, STATE prs entry stale)",
+    "detail": "HEAD ahead 50 / behind 87 vs remote tip; git merge denied for deploy agent; no PR/CI read exists for HEAD (unpushed); content not landed in main",
+    "options": [
+      "force-with-lease own ticket branch (AD-296 Q5 exception, needs owner re-authorization)",
+      "coord-side catch-up: rebase/merge origin/main into branch, then watcher pushes",
+      "new branch (e.g. -round8) pushed from dae605a11"
+    ]
+  },
+  "final_review_round8": {
+    "verdict": "APPROVED",
+    "session": "ses_d5c47dabdffejr3WZ8mWDPTuAO",
+    "gate": "1 round (round-8 work range ca9aa777a..fb3ed48bc + test convergence/host fix/golden; all five launch checks (a)-(e) verified independently)",
+    "head": "f2b282b98",
+    "note": "litellm 107/107 green; radiance 8 + llama-swap 3 pre-existing reds only; HELD removal 62a68c46b unpushed ancestor; owner-gated deferred legs only"
+  },
   "final_review_round6": {
     "verdict": "APPROVED",
     "session": "ses_d60f627b5ffeIPEeDl6F9nsj3I",
@@ -124,9 +143,27 @@
       },
       "plan_status": "approved",
       "folded_at": "2026-12-22T13:10:08-07:00"
+    },
+    "round8": {
+      "opened": "2026-12-22, owner instruction \u2014 additional models (qwen3-asr, ming3-tts, qwen3-embed) on the AD-441 tier surface; merge of origin/main aborted, conflicts are evidence",
+      "coordination_rule": "prefer AD-441 naming and approach; C24 generator/removal re-anchored to it, not the reverse",
+      "chunks": {
+        "C25": "AD-441 merge re-anchor",
+        "C27": "FORM multi-model fleet extension (primary)",
+        "C26": "fleet build (swift pin + voice/embed flex, embed 4B)",
+        "C28": "realtime path verification + docs"
+      },
+      "answers": {
+        "OQ1": "W7900-only FORM extension \u2014 parked TP1 releases on R9700 pair DELETED; swift pin + voice/embed flex in one W7900 release; C27 primary, C26 fleet-build",
+        "OQ2": "direct-to-Radiance (unchanged)",
+        "OQ3": "4B step-up \u2014 qwen3-embedding-4b, 40960 window, 5.03 GiB; 0.6B pack unshipped"
+      },
+      "open_questions": [],
+      "plan_status": "approved",
+      "folded_at": "2026-12-22T21:12:35-07:00"
     }
   },
-  "updated_at": "2026-12-22T13:10:08-07:00",
+  "updated_at": "2026-12-23T09:34:22-07:00",
   "final_review": {
     "verdict": "APPROVED",
     "rounds": 2,
@@ -134,8 +171,19 @@
     "note": "round 1 CHANGES_REQUESTED (cf179 c2 + relocation p7 validation_at_fault) resolved by d939cccfe + 1faca6793"
   },
   "coord_session": "ses_d664213fcffezeKvPPAnuk3Llr",
-  "test_session": "ses_d662fe569ffe5IU4YSmU8qQwTg",
-  "current_wave": 15,
+  "test_session": "ses_d5c767712ffe2Br1EooyR2f47v",
+  "round8_test_convergence": {
+    "session": "ses_d5c767712ffe2Br1EooyR2f47v",
+    "commits": [
+      "abd00eae7",
+      "d1b66bb95"
+    ],
+    "radiance": "31F/263P -> 8F/303P (all 8 pre-existing at baseline)",
+    "litellm": "22F/84P -> 5F/102P (5 legs grade one shipped host defect: 7 gpu-<lane> api_bases vs rendered gpu-radiance-<lane> Service — dev fix leg owed)",
+    "llama_swap": "3F/405P (identical to baseline, no regression)",
+    "c28_needles": "9 red expected (C28 not landed)"
+  },
+  "current_wave": 19,
   "closeout": {
     "card": "Review (moved 2026-12-21, summary comment gfzDdDErxJAb6bnnR)",
     "release": "done (registration retired)",
@@ -1056,20 +1104,214 @@
       "scope": "GLOBAL easy/hard flip (DECISIONS :72 corrected 604224be1): all 11 -hard rows -> *leg-smart-live, all 11 -easy rows -> *leg-fast (22 rows, census stays 41/36, equal-count swap); base + urgency untouched; SKILL.md coord prose (Agent-types :150, Model: coord :281) updated Smart for base + hard rows; base-only/46-31 readings void"
     },
     "C24": {
-      "status": "pending",
+      "status": "in_progress",
       "wave": 16,
       "depends_on": [
         "C23"
       ],
-      "dev_rounds": 0,
+      "dev_rounds": 1,
       "review_rounds": 0,
       "last_verdict": null,
-      "handoffs": [],
+      "dev_session": "ses_d60099640ffen1nSlWE7Tvu5jE",
+      "commits": [
+        "71445c04e",
+        "6138501bd (HELD \u2014 removal commit, unpushed until owner verifies)"
+      ],
+      "handoffs": [
+        {
+          "status": "DONE (generator + held removal)",
+          "chunk": "C24",
+          "files_changed": [
+            "scripts/litellm-db-migration/{generate_payloads.py, verify_model_info.py, RUNBOOK-2026-12-22.md}",
+            "charts/litellm/values.yaml (removal commit, held)"
+          ],
+          "commands_run": [
+            "generator => 91 payloads unique, params byte-equal to render, census + probe written",
+            "verify --phase post (synthesized census) => pass; duplicate-injected census => correctly FAIL rc=1",
+            "helm lint/template pre- and post-removal => pass; post-removal render has NO model_list key, alias=4, fallback=3, store_model_in_db=true",
+            "aislop 0/0"
+          ],
+          "deviations": "probe skipped per owner ruling (supersede branch assumed); probe payload still generated for record; no agent made /model/new or LiteLLM_ProxyModelTable access",
+          "friction": "none",
+          "open_questions": "Owner-run only: seed 91 payloads, verify --phase supersede-pre (hold if any name shows 2 deployments), push held removal commit (6138501bd), verify --phase post + route:coord call + PATCH proof; test session owes golden regen / census arms / model_list-absence pin (F5)"
+        }
+      ],
       "scope": "model_list -> DB via /model/new, ALL 91 groups keyed by model_name (tiers as ordinary rows); probe-gated supersede/duplicate branches; removal commit + checksum roll; owner-run calls only (master-key custody, no MCP wrapper); roster read is best-effort verify artifact, NOT a gate (config-owned assumption accepted, DECISIONS :72 corrected)",
       "gates": [
         "throwaway-group /model/new probe outcome recorded",
         "proxy_config_reload_interval_seconds confirmed (default 30s assumed, not set in values)"
       ]
+    },
+    "C25": {
+      "status": "done",
+      "wave": 17,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 0,
+      "last_verdict": "DONE (dev; review-full covers)",
+      "dev_session": "ses_d5ee4212affe0Tgsx6X0vVtY9A",
+      "commits": [
+        "ca9aa777a",
+        "62a68c46b (HELD removal commit, unpushed)"
+      ],
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C25",
+          "files_changed": [
+            "scripts/litellm-db-migration/ (generator + verify + RUNBOOK)",
+            "charts/litellm/values.yaml (held removal commit only)"
+          ],
+          "commands_run": [
+            "git merge-base --is-ancestor origin/main HEAD => pass",
+            "helm lint + helm template charts/litellm + charts/radiance => pass",
+            "generator => wrote 18 payloads, name-by-name byte-equal to merged render",
+            "pytest charts/litellm/tests -q => 16 failed / 90 passed (baseline 3 failed / 95 passed; 13 new reds -> C28/test session)",
+            "aislop ci --changes => RC 0"
+          ],
+          "deviations": "merge implemented as rebase (merge verb denied); AD-441 wins everywhere via ours-side resolution; C23 global flip moot (route rows gone)",
+          "friction": "none",
+          "open_questions": "C28 list: golden re-capture (18-row era); census arms re-pin to 18; retire C23-era route-row legs (c14_alias_f4, c05 rung/host, alias_surface ac1/ac3); fix ad441_tier_surface Medium/Small + c11 totals; investigate 3 pre-existing ad401_rows failures"
+        }
+      ],
+      "scope": "AD-441 merge re-anchor: merge origin/main (AD-441 wins), resolve conflicts, re-anchor C24 generator to 18 rows + re-derive held removal commit (HELD, never push)"
+    },
+    "C26": {
+      "status": "done",
+      "wave": 19,
+      "depends_on": [
+        "C27"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d5c8f92d6ffehM58ybcI3Sgxdh",
+      "review_session": "ses_d5c7f2641ffe9YX4MXqcBF9wci",
+      "commits": [
+        "331090742"
+      ],
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C26",
+          "files_changed": [
+            "services/gpu/prod/values.yaml",
+            "charts/litellm/values.yaml"
+          ],
+          "commands_run": [
+            "helm lint charts/litellm charts/radiance => pass",
+            "helm template radiance-swift-tp1 => 4 entries (swift pin:100, ASR/TTS/embed-4b flex 90/80/70, TP1, bf16, windows 1048576/4096/512/40960)",
+            "fetch.sh/serve.sh sh -n + bash -n => pass; all four lfsShas present",
+            "pytest charts/radiance/tests -q => 31F/263P/14S (23 new single-entry-form legs -> test session)",
+            "pytest charts/litellm/tests -q => 22F/84P (0 new IDs, 52 cleared; remaining census 18->21 / golden / route-era -> test session)",
+            "aislop ci --changes => 0 errors / 0 warnings"
+          ],
+          "deviations": "litellm model_list reinstated byte-identical (18 rows from held commit parent) + 3 new bare rows — held commits ca9aa777a/62a68c46b untouched ancestors, still unpushed; held removal must be re-derived atop 331090742 (21 rows) only after owner seeds 21 /model/new payloads (generator EXPECTED_COUNT 18->21 is a coord/test leg)",
+          "friction": "heredoc splice glued lines (repaired, byte-verified); detached-baseline tgzs missing (re-baselined); worktree-remove denied (F4)",
+          "open_questions": "test-session list: radiance 23 fleet-form re-pins + new fleet-entry legs; litellm census 18->21, golden re-capture, openai/-surface (ad388), route-era arms"
+        },
+        {
+          "status": "DONE",
+          "chunk": "C26",
+          "role": "review-chunk",
+          "verdict": "APPROVED",
+          "session": "ses_d5c7f2641ffe9YX4MXqcBF9wci",
+          "commands_run": [
+            "helm lint/template charts/litellm + charts/radiance => pass",
+            "fleet render => 4-entry pin/flex, sh -n/bash -n clean, stub serve.sh pass",
+            "pytest radiance => 31F/263P/14S (23 new, all single-entry-form legs); litellm => 22F/84P (0 new, 52 cleared)",
+            "git diff 62a68c46b^..331090742 charts/litellm/values.yaml => 28 insertions (note + 3 rows + comment only)",
+            "aislop ci --changes => pass"
+          ],
+          "findings": "No blockers/majors/validation_at_fault; dev's 22-new count measured as 23, same class"
+        }
+      ],
+      "scope": "fleet build: voice/embed FORM entries in swift-tp1 release models: list (swift pin, ASR/TTS/embed-4B flex, five required envs per entry) + LiteLLM bare rows (ASR/TTS new, embed-4B new, 0.6B row stays on gpu-llama-swap); W7900-only, boot prints gate co-residency"
+    },
+    "C27": {
+      "status": "done",
+      "wave": 18,
+      "depends_on": [
+        "C25"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 0,
+      "last_verdict": "DONE (dev; audit-verified by second Medium run, review-full covers)",
+      "dev_session": "ses_d5ca43dd7ffe6cZTxGaYzLG59u",
+      "commits": [
+        "f80243b00"
+      ],
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C27",
+          "files_changed": [
+            "charts/radiance/values.yaml"
+          ],
+          "commands_run": [
+            "helm lint charts/radiance => pass",
+            "helm template swift-tp1 pre/post => byte-identical (single-entry default)",
+            "fixture fleet render (4 entries) => pass; sh -n + bash -n fetch/serve clean; stub-radiance parse: 4 models, pin/flex/priority correct",
+            "missing-required/missing-fetch fixtures => render fails loudly",
+            "pytest charts/radiance/tests -q => 9 failed / 285 passed / 14 skipped (identical to pre-change baseline, 0 new reds)",
+            "aislop ci --changes => 0 errors / 0 warnings"
+          ],
+          "deviations": "host-floor-mib/scheduler.swap-hold NOT authored (no resolved-options boot print — boot-print law); radiance --check not run (binary unreachable, stub-execution structural check stands in)",
+          "friction": "radiance binary unreachable in workspace; detached-baseline worktree-remove denied (F4 class)",
+          "open_questions": "Test-session re-pins owed: profile_config_check single-entry law breaks by design on 4-entry render; lane env projections / fetch legs / resting-lane renders need fleet-aware re-pins; new FORM single/multi + pin/flex emission legs to be written test-side; host-floor-mib 8192 / swap-hold pending boot-print receipt"
+        }
+      ],
+      "entry_contract": "app-template.models: list in release subtree switches FORM to fleet mode; per entry required RADIANCE_MODEL_PATH/RADIANCE_SERVED_ID/RADIANCE_TP/RADIANCE_MAX_MODEL_LEN/RADIANCE_KV_CACHE_DTYPE + fetch.{lfsSha,url,marker}; pin/park/flex emitted only when set, priority any int; RADIANCE_MAX_NUM_SEQS defaults 8; absent models: => byte-identical single-model FORM; one amd.com/gpu-w7900 claim, Recreate unchanged",
+      "scope": "chart FORM multi-model fleet extension (one W7900 release, swift pin, voice/embed flex) \u2014 PRIMARY deploy chunk, launches first after C25"
+    },
+    "C28": {
+      "status": "done",
+      "wave": 19,
+      "depends_on": [
+        "C26"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d5c4c7b8fffeAgc6Aup3ICV2cS",
+      "review_session": "ses_d5c4a2964ffeaoOCIsRe9DPjj7",
+      "commits": [
+        "fb3ed48bc"
+      ],
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C28",
+          "files_changed": [
+            ".rulesync/skills/pipeline-models/SKILL.md",
+            ".opencode/skills/pipeline-models/SKILL.md (rulesync twin)"
+          ],
+          "commands_run": [
+            "rulesync generate --check => pass",
+            "pytest tests/pipeline-models/test_voice_stack_docs.py -q => 9 passed",
+            "pytest charts/litellm/tests -q => 107 passed",
+            "aislop ci --changes => 0 errors / 0 warnings"
+          ],
+          "deviations": "boot-receipt verification recorded NOT-YET-RUN (fleet not booted; no fabricated receipt); no pass-through probe (owner did not ask)",
+          "friction": "none",
+          "open_questions": "owner leg: first-boot of radiance-swift-tp1 fleet + /v1/realtime receipt observation"
+        },
+        {
+          "status": "DONE",
+          "chunk": "C28",
+          "role": "review-chunk",
+          "verdict": "APPROVED",
+          "session": "ses_d5c4a2964ffeaoOCIsRe9DPjj7",
+          "commands_run": [
+            "rulesync generate --check => pass",
+            "pytest tests/pipeline-models/test_voice_stack_docs.py -q => 9 passed",
+            "pytest charts/litellm/tests -q => 107 passed",
+            "aislop ci --changes => pass"
+          ],
+          "findings": "docs-only diff, section matches shipped C26 rows; nit only: batch-endpoints needle asserts qwen3-embedding-0.6b presence, not 4B pairing (test-session tightening, non-blocking)"
+        }
+      ],
+      "scope": "realtime path verification + docs: Pipecat /v1/realtime direct-to-Radiance (fleet host); pass-through probe only if owner asks"
     }
   },
   "blocked": [],

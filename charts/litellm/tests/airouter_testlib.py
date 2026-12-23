@@ -80,7 +80,7 @@ CANONICAL_SETS = [
     "--set", "bitwardenIds.litellm_sso=test-uuid",
 ]
 
-IMAGE = "ghcr.io/berriai/litellm:1.114.2"  # D9 pin — never latest/main; 1.114.2 since the Renovate bump 2e794e8ca (#395, pin re-set by the AD-403 close-out test round against the chart's current tag; was 1.114.0 from the AD-296 C01 test round)
+IMAGE = "ghcr.io/berriai/litellm:1.115.0"  # D9 pin — never latest/main; 1.115.0 since the Renovate bump 019c77e9c (#564, re-pinned 2026-12-23 against the rendered chart after the round8 main catch-up; was 1.114.2 since the Renovate bump 2e794e8ca (#395, pin re-set by the AD-403 close-out test round against the chart's current tag; was 1.114.0 from the AD-296 C01 test round)
 # main sync (2026-12-13, dated re-pin per the AM-25 precedent: main's renovate d79d18a0f bumped
 # the shipped tag to the bare form 1.113.4 and test_render AC4 grades the pin against the render;
 # upstream release notes for 1.113.3/1.113.4 verified 2026-12-13 touch spend-ledger delivery,
@@ -154,6 +154,25 @@ def is_ad401_bare_row(entry: dict) -> bool:
 # muse-glimmer-30b-i8 row becomes the order: 1 member of the Experiment
 # group, so the Experiment identity keys on the group name now.]
 TIER_MODEL_NAMES = ("Small", "Medium", "Large", "Experiment")
+
+# [AD-437 C26, dated 2026-12-23: the three fleet bare rows join the
+# openai/-prefixed surface by IDENTITY (name + wire id + the fleet host),
+# the same carve-out pattern as the embedding/whisper rows. Bare rows:
+# endpoint-driven dispatch, no model_info, no mode.]
+C26_FLEET_BARE_ROWS = {
+    "qwen3-asr-1.7b": "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1",
+    "ming3-tts-0.5b": "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1",
+    "qwen3-embedding-4b": "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1",
+}
+
+
+def is_c26_fleet_bare_row(entry: dict) -> bool:
+    host = C26_FLEET_BARE_ROWS.get(str(entry.get("model_name")))
+    return (host is not None
+            and str((entry.get("litellm_params") or {}).get("model", "")) == f"openai/{entry.get('model_name')}"
+            and (entry.get("litellm_params") or {}).get("api_base") == host
+            and (entry.get("litellm_params") or {}).get("api_key") == "none"
+            and "model_info" not in entry)
 
 C05_VISION_MODEL_NAME = "vision"
 C05_EXPERIMENT_MODEL_NAME = "Experiment"
@@ -265,8 +284,8 @@ ROUTE_LEGS_CF205_C13: dict[str, tuple[str, str, str, int]] = {
     # in the chart's values comment). Fast leg unchanged.]
     "flash-tp1": ("long-context", "swift-qwen4-35b-tp1",
                   "gpu-radiance-swift-tp1", 1048576),
-    "glimmer-q8": ("q435", "muse-glimmer-30b-i8",
-                  "gpu-radiance-glimmer-q8-tp2", 1048576),
+    "glimmer-q4": ("q435", "muse-glimmer-30b-i4r",
+                  "gpu-radiance-glimmer-q4-tp2", 1048576),
 }
 LEG_BY_HOST = {host: leg for leg, (_pack, _engine, host, _rung) in ROUTE_LEGS_CF205_C13.items()}
 LEG_BY_PACK = {pack: leg for leg, (pack, _engine, _host, _rung) in ROUTE_LEGS_CF205_C13.items()}
@@ -423,10 +442,28 @@ def route_lane_v3(suffix: str) -> str:
     assert role is not None, f"suffix {suffix!r} names no grammar role"
     variant = suffix[len(role):]
     if variant == "-easy":
-        return LEG_BY_PACK["q435"]
+        return "flash-tp1"
     if variant == "-hard":
-        return LEG_BY_PACK["long-context"]
+        return "glimmer-q4"
     return LEG_BY_PACK[ROLE_BASE_LANE_CF205_V3[role]]
+
+def difficulty_pack(suffix: str) -> str:
+    """The effort-vocabulary / priority-ladder PACK a grammar suffix grades on.
+
+    The AD-437 global easy/hard flip (hard -> Smart, easy -> Fast) moved the
+    BACKENDS while effort words and priority stamps stayed with the difficulty
+    word: -easy always grades on the q435 vocabulary and ladder, -hard on the
+    long-context ones, a base/tier row on its role's base family. Backend leg
+    (route_lane_v3) and difficulty pack therefore no longer coincide, and
+    every vocab/ladder reader keys on this, never on the host."""
+    role = max((r for r in ROLE_BASE_LANE_CF205_V3 if suffix.startswith(r)), key=len, default=None)
+    assert role is not None, f"suffix {suffix!r} names no grammar role"
+    variant = suffix[len(role):]
+    if variant == "-easy":
+        return "q435"
+    if variant == "-hard":
+        return "long-context"
+    return ROLE_BASE_LANE_CF205_V3[role]
 
 # --- cf-205 C01: per-lane reasoning-effort vocabularies (RESEARCH R1 §1) -------
 # The words are the radiance template's own accepted set (vendor card + the
@@ -1007,7 +1044,7 @@ LANE_RUNG_RULINGS: dict[str, int] = {
     # swift-flash carries no catalog trio row at all, so the overlay IS its rung
     # source (the AD-401 breakout pattern, C05's 524288 move).]
     "swift-flash-tp2": 524288,
-    # ROUND 6 follow-up (dated 2026-12-22): Smart rides the glimmer-q8 lane,
+    # ROUND 6 follow-up 2 (dated 2026-12-22): Smart rides the glimmer-q4 lane,
     # which serves 1048576 — the declared rung is real, no catalog trio row
     # exists for the glimmer engines, so the overlay is their rung source.
     "muse-glimmer-30b-i4r": 1048576,
@@ -1050,7 +1087,7 @@ def lane_top_rungs(cfg: dict) -> dict[str, int]:
     # era-robust door (pre-F4 groups, post-F4 alias-resolved impl groups); the
     # raw model_list scan would read zero rows and silently empty the ladder.]
     for suffix, e in route_alias_entries(cfg).items():
-        pack = ROUTE_LEGS_CF205_C13[route_lane_v3(suffix)][0]
+        pack = difficulty_pack(suffix)
         pri = ((e.get("litellm_params") or {}).get("extra_body") or {}).get("priority")
         if isinstance(pri, int):
             out[pack] = max(out.get(pack, pri), pri)

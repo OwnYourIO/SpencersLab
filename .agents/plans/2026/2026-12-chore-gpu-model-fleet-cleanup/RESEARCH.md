@@ -518,3 +518,312 @@ Date: 2026-12-22. STORM, single-session fallback (spawned research run, no subag
 - Weakest claim: B2's "duplicate, not migrate" for `/model/new` on an existing `model_name` — inferred from the refusal text ("Store model in DB via /model/new first") + docs' "config models cannot be edited or deleted"; no live probe was run (research is read-only). If `/model/new` actually upserts-by-name and supersedes the config row, the migration cost drops — verify with one probe on a throwaway group before ruling a migration chunk.
 - Blind spot: live `proxy_config_reload_interval_seconds` value on the gpu seat (not set in the litellm values read — default path 30s assumed); and whether the litellm DB currently holds any rows (first-boot convergence is recorded as done in the chart comments, but no live DB read was taken).
 - Adjacent: `charts/litellm/values.yaml` on this branch carries unresolved `<<<<<<< HEAD` / `=======` / `>>>>>>> origin/main` markers in at least the Smart row and the glimmer lane host lines — a merge-in-progress, not a research artifact; flagged in B6/C for the coord, no file was touched.
+
+## RESEARCH rework R5 — LiteLLM-native tier redirect (no YAML)
+
+Date: 2026-12-22. STORM, single-session fallback (spawned research run, no subagent fan-out). Perspectives: (1) pinned-source reader — LiteLLM `v1.114.2` tree at `/tmp/opencode/storm-runs/litellm-store-model-in-db-route-400-invalid-model-name-for/src/litellm-1.114.2/` (still present; every file:line below is that tag, not docs prose); (2) docs reader — current `docs.litellm.ai` load-balancing / model-management / API-configuration pages (used only where they agree with, or are corrected by, the pinned source); (3) repo reader — this worktree's `charts/litellm/values.yaml`, `charts/litellm/templates/configmap-litellm.yaml`, `charts/hivetools/`, plus R1/R4 above. Owner ask: can the Fast/Smart → backend-lane redirect move out of the YAML anchors (`&leg-fast` / `&leg-smart-live`, `<<:`-merged by the 77 `route:*` rows) into LiteLLM itself, and via an MCP server? Supersedes the C24 DB-migration plan only if a cleaner mechanism exists; does not supersede the C19 anchor shape if none does.
+
+Source ledger (all read 2026-12-22):
+
+| id | source |
+|---|---|
+| P1 | v1.114.2 `litellm/litellm_core_utils/routing_common_utils.py:198-219` — `resolve_model_group_alias`: single `Mapping.get(model)`, one entry, string or `{model, hidden}` item form; no recursion, no params |
+| P2 | v1.114.2 `litellm/types/router.py:1314-1317` — `RouterModelGroupAliasItem(TypedDict)`: exactly `model: str` + `hidden: bool` ("don't return on `.get_model_list`") |
+| P3 | v1.114.2 `litellm/proxy/auth/auth_checks.py:676-685` + `litellm/proxy/proxy_server.py:12786-12810` — router resolves an alias "exactly once"; a group that is itself an alias key would follow a second hop "the router never takes" |
+| P4 | v1.114.2 `litellm/proxy/auth/user_api_key_auth.py:422-466`, `litellm/proxy/common_request_processing.py:1338-1365` — per-key/team `router_settings.model_group_alias` (hierarchical, Key > Team) rewrites the request before auth; target authorized in its own right |
+| P5 | v1.114.2 `litellm/proxy/management_endpoints/model_management_endpoints.py:1924-1988` — `PATCH /model/{model_id}/update` (`patch_model`): refuses when `store_model_in_db` is off, 404s unknown ids, and 400s config-owned rows with "Cannot edit config-based model. Store model in DB via /model/new first."; `PatchModelRequest` (P6) + `clear_cache()` :4319-4375 reloads DB models only, preserving config models |
+| P6 | v1.114.2 `litellm/types/proxy/management_endpoints/model_management_endpoints.py:12-36` — `PatchModelRequest(updateDeployment)`: partial `litellm_params` overlay (`exclude_unset`), `litellm_params_to_remove` (required `model` key cannot be removed), plus `model_name` / `model_info` / `blocked` |
+| P7 | v1.114.2 `model_management_endpoints.py:3398-3600, 2381-2424` — `POST /model/new` (`add_new_model`) → `add_model_to_db` → Prisma `table.create(data=...)`: **create-only, no upsert-by-name**; a duplicate `model_info.id` is a PK collision, a fresh id beside a config row of the same `model_name` is a second deployment, not a takeover |
+| P8 | v1.114.2 `litellm/integrations/custom_logger.py:334-344, 471-485` — `async_pre_call_deployment_hook` (after a deployment is selected, too late to redirect a group) vs `async_pre_call_hook` (may return a modified request dict); callbacks load as local module imports via `litellm_settings.callbacks` (`proxy_server.py:5950-5958` DB-overlay loader; `_configured_db_callbacks` reads string entries only) |
+| P9 | v1.114.2 `litellm/types/router.py:174-176, 240-242` — `fallbacks` / `context_window_fallbacks` / `content_policy_fallbacks`: error-triggered only; `routing_groups` are config-declared unions of groups. No "redirect" / "model redirect" setting exists in `router_settings` (grep of the pinned tree: `model_group_alias` is the only name→name map) |
+| P10 | repo: `charts/litellm/templates/configmap-litellm.yaml:17-23` — when `database.enabled` is on, the template forces `general_settings.store_model_in_db: true` (the `false` at `charts/litellm/values.yaml:164` is the gate-off default only); `charts/litellm/values.yaml:169-171` — `litellm_settings.callbacks: [prometheus]` only; `charts/litellm/values.yaml:334+` — `router_settings.model_group_alias` holds only the 4 trio renames; `:405` `&leg-fast` on Fast, `:616` `&leg-smart-live` on a lane row, 77 route rows `<<:`-merge one leg and carry their own `reasoning_effort` / `extra_body.priority` / `model_info` (R4 B5) |
+| P11 | repo: `charts/hivetools/` + `services/gpu/prod/values.yaml` — zero `litellm` MCPServer entries; the `mcp_servers:` list in `charts/litellm/values.yaml:81-105` is LiteLLM's own gateway server list (playwright/renovate/searxng/boards/wuulf), not a management surface |
+| D1 | docs.litellm.ai/docs/proxy/load_balancing — `model_group_alias` shown on `/v1/models`, `/model/info`, `/model_group/info` by default; `hidden: true` excludes from all three; alias "can also point at a routing group" |
+| D2 | docs.litellm.ai/docs/proxy/model_management + /docs/proxy/configuration/api — DB model with the same `model_name` as a YAML model "adds a deployment alongside it. It does not replace the file's entry"; `PATCH /model/{model_id}/update` changes `litellm_params` or `model_info`, older `POST /model/update` is `litellm_params`-only; YAML-declared settings win over DB rows (v1.103.0+); DB-stored changes apply "no proxy restart" |
+| D3 | docs.litellm.ai/docs/router/learn/names — name kinds table: alias = one name → one group; resolution "swaps the alias for its target before it looks anything else up" |
+
+### TL;DR
+
+- **No runtime mechanism redirects the tier for all callers without the DB migration.** Every candidate either stays in YAML (global alias, fallbacks, routing groups), needs code shipped into the image (custom callback), or only redirects one caller (per-key/team alias). The only mechanism that moves the *group's backend* at runtime is `PATCH /model/{id}/update`, and it refuses every config-owned row — so C24 (migrate `model_list` → DB, then drop the YAML rows) is still the only route to a runtime tier redirect.
+- **Per-key/team `model_group_alias` is the one genuine no-YAML redirect that already works** — but it is per-caller, not global: it redirects that key's `Fast`/`Smart` calls only, needs the master key to edit the key row anyway, and drops the source name's own stamps.
+- **The stamp law is invariant across every candidate**: aliases and name-rewrites serve the *target group's* deployments; the 77 per-row `reasoning_effort`/`extra_body.priority`/`model_info` bytes live on the route deployments themselves and only survive if the route deployments are patched in place (PATCH, after migration) — never if routes collapse to aliases of one lane.
+- **MCP exposure does not exist** and would not help pre-migration: a wrapper would need the master key in a new ExternalSecret custody surface and could only call the same refusing PATCH. Build it only after C24, as a thin allowlisted front, never a generic proxy.
+
+### Verdict per candidate
+
+| # | candidate | verdict | what it actually does |
+|---|---|---|---|
+| (a) | global `router_settings.model_group_alias` | **works-with-limits** (YAML-only, one-hop, no params) | Renames one caller-facing name to one target group. Chain aliases do not resolve (P1/P3); `hidden` only affects listings (P2/D1). Editing it is a config-file edit — the map is file-declared and file-owned (D2), so there is no DB runtime edit for the global map. |
+| (a′) | per-key / per-team `router_settings.model_group_alias` | **works-with-limits** (runtime, per-caller only) | Key/team rows live in the DB; `POST /key/update` (or team update) rewrites `Fast`/`Smart` for that caller only (P4). Survives restarts; shows in listings only via the global map, not this one. Needs master key per caller; a redirect that must cover the whole fleet means touching every D-P48 service-account key. |
+| (b) | DB-stored models + `PATCH /model/{id}/update` | **works after C24; impossible today** | PATCH edits `litellm_params` (incl. `model` + `api_base`), `model_name`, `model_info`, `blocked` on a DB row and hot-reloads DB models only (P5/P6). Config-owned rows refuse with 400 (P5) — all 89 current groups are config-owned. PATCHing a lane or tier group does **not** re-resolve the 77 route rows: each route row is an independent deployment with its own `litellm_params` (P10), so a tier redirect = 36–41 PATCHes, one per route deployment, each preserving its own stamps. |
+| (c) | custom callback / proxy hook rewriting the model name | **works-with-limits, effectively code-deploy** | `async_pre_call_hook` can return a modified request dict and rewrite `model` before routing (P8); `async_pre_call_deployment_hook` runs *after* selection and cannot redirect a group. But the hook must be Python imported by `litellm_settings.callbacks` — the chart ships only `prometheus` (P10), so this is an image/chart code change + restart, not a config-free runtime redirect; and like an alias it serves the target group's deployments, killing per-route stamps if routes are collapsed. |
+| (d) | `router_settings` / `general_settings` redirect features | **impossible** | No redirect setting exists (P9). `fallbacks` fire only on error, `context_window_fallbacks` only on context-window errors, `routing_groups` are YAML-declared unions of existing groups, `default_deployment`/`default_fallbacks` are last-resort error paths (D3). None retargets a healthy tier call. |
+| (e) | `/model/new` upsert semantics for a redirect | **impossible as upsert; works as migration seed** | `create()` only (P7); same-name DB row coexists beside the config row (D2). So `/model/new` cannot "take over" a tier — but it is exactly the seed step C24 needs: create DB copies of all groups, verify, delete the YAML rows, roll. Thereafter PATCH (b) works. |
+
+### Does each candidate preserve the stamps, show, survive, break?
+
+- **(a) global alias**: stamps die for the aliased name — the target group's deployments serve, so `Fast → lane:x` drops Fast's own `model_info` and any per-deployment params; the 77 route groups are untouched (they baked their backend at YAML render via `<<:`, not via any runtime lookup — P10). Visible in `/model/info` + UI as an alias entry (D1); `hidden: true` removes it from all three listings (P2). Survives restarts (it is config). Breaks exactly the way YAML breaks: checksum roll needed, and if the target group is config-owned and evicted (R1 F3/F6), the alias dangles to a 400.
+- **(a′) per-key alias**: same stamp loss for that caller; other callers unaffected. Not visible as a model — it rewrites the body before auth (P4) — so `/model/info` shows nothing new; the key's `router_settings` JSON is the only record. Survives restarts (DB key row). Breaks if the caller key is re-minted without the `router_settings` byte (D-P48 mint path must carry it), or if the target group is not in that key's allowlist (403, P4).
+- **(b) PATCH (post-C24)**: **stamps preserved** — PATCH is a partial overlay; only supplied `litellm_params` keys change, everything else (incl. each route's `reasoning_effort`/`extra_body.priority`) survives (P6). Visible in `/model/info` as ordinary DB rows (badge: DB). Survives restarts (DB). Breaks on: reconcile eviction of DB rows (R1 S10/S12 class — DB rows are the keep-set, so this class is config-row-specific, but a failed-decrypt drop, R1 S13, still silently removes rows), and on multi-replica skew until the 30s `add_deployment` reconcile converges (R1 S3).
+- **(c) callback**: stamps die if the hook rewrites `route:x` → a lane (same as alias); preserved only if the hook rewrites to another *route group* that carries them — which is just renaming. Visible: nothing in `/model/info` (hook is invisible to the model registry). Survives restarts only if baked into the image. Breaks on every LiteLLM upgrade that changes hook signatures, and it is the only candidate that adds request-path latency / a failure mode to *every* call.
+- **(d)**: nothing to preserve — it does not redirect.
+
+### MCP exposure
+
+No MCP server in this fleet can call `/model/update`: `charts/hivetools` has zero litellm entries (P11), and the fleet's MCP servers are ToolHive CRDs (kubernetes, postgres, HA, …) plus LiteLLM's own `mcp_servers:` gateway list, which is *upstream* servers, not management. A new server is therefore required, and it must hold the **master key** — `/model/new|update|delete` are master-key/admin operations (D2, P5 auth) and the fleet's only custody of that key today is the litellm ExternalSecret (Bitwarden `litellm`). Minimal safe shape, only worth building **after C24**:
+
+- A small Python HTTP/MCP service (own container, own `charts/hivetools` MCPServer entry, OIDC as the other fleet servers), with the master key from a dedicated Bitwarden item → ExternalSecret → env, `reloader.stakater.com/auto: "true"`.
+- Tools, allowlisted, no generic proxy passthrough: `list_models` → `GET /model/info` (read-only); `update_model` → `PATCH /model/{id}/update` with a server-side allowlist of fields (`litellm_params.model`, `litellm_params.api_base`, `litellm_params.timeout`, `model_info`); reject `blocked`, `model_name` renames, credential fields, and any path other than `/model/{id}/update` / `/model/info`.
+- Cost vs config-edit + checksum-roll: one anchor edit + commit rolls the pod via `checksum/config` (R4 B3) at near-zero new surface. The wrapper is a new image, chart entry, secret custody decision, and privilege-tier ruling — to buy what PATCH already gives any master-key holder via `curl`. **Recommendation: do not build the MCP server for the redirect; if C24 lands, the wrapper is an optional convenience for operators, not a prerequisite.**
+
+### The "no YAML" bar — least-YAML shape that still works
+
+Removing the Fast/Smart *rows* from `model_list` while keeping the 77 route rows does **not** work as a redirect mechanism: the route rows' `<<: *leg-fast` / `*leg-smart-live` merges are resolved at Helm/YAML render time (P10), so the anchor definition must still exist somewhere in the rendered file — today on a lane row (C19 shape). Moving the anchor to a DB-only tier group is impossible: anchors are YAML, not runtime objects. What DB-only tier groups *would* buy is only direct `Fast`/`Smart` callers (2 groups); all 77 routes keep their baked backends until they too are DB rows. Therefore the least-YAML shape that actually redirects the tier is: **all 77 route groups + Fast/Smart as DB-stored deployments, with no `model_list` entries for them at all** — then no anchor, no merge, no YAML tier byte exists, and a redirect is 36–41 PATCHes. That is precisely C24, and it is the only such shape. (A partial variant — Fast/Smart DB-only, routes config-owned — leaves tier edits still needing YAML for every route, and is strictly worse than C19's one anchor edit.)
+
+### Recommended shape + exact calls (C24, then PATCH)
+
+Migration (one-time, owner-legged, master key):
+
+```bash
+# 1. Seed DB copies from the rendered config (generate from helm template output,
+#    one POST per group; keep model_info.id stable per group for idempotency checks)
+curl -s -X POST https://ai-router.spencerslab.com/model/new \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" -H 'Content-Type: application/json' \
+  -d '{"model_name": "route:coord", "litellm_params": {"model": "hosted_vllm/<backend>", "api_base": "http://gpu-radiance-<lane>.default.svc.cluster.local:8000/v1", "api_key": "none", "timeout": 7200, "stream_timeout": 7200, "reasoning_effort": "<per-row>", "extra_body": {"priority": "<per-row>"}}, "model_info": {"id": "<stable-id>", "max_input_tokens": 1048576, "supports_reasoning": true}}'
+# 2. Verify: GET /model/info — each group must show BOTH a config and a DB deployment.
+# 3. Delete the model_list rows for those groups in charts/litellm/values.yaml (anchors go with them),
+#    commit; ArgoCD rolls via checksum/config. Verify: /model/info shows DB-only rows, /v1/chat/completions
+#    for Fast, Smart and a sample of route:* answers.
+
+# Redirect a tier after migration (example: one route deployment; repeat per route in the tier):
+curl -s -X PATCH https://ai-router.spencerslab.com/model/<model_id>/update \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" -H 'Content-Type: application/json' \
+  -d '{"litellm_params": {"model": "hosted_vllm/<new-backend>", "api_base": "http://gpu-radiance-<new-lane>.default.svc.cluster.local:8000/v1"}}'
+# Partial overlay: reasoning_effort / extra_body.priority / model_info on that row are preserved (P6).
+# Other replicas converge via the periodic add_deployment reconcile (~30s, R1 S3); verify with /model/info per replica.
+```
+
+Single-caller redirect without C24 (already possible, per-key alias — use only when one caller, e.g. one D-P48 service key, must move):
+
+```bash
+curl -s -X POST https://ai-router.spencerslab.com/key/update \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" -H 'Content-Type: application/json' \
+  -d '{"key": "<token>", "router_settings": {"model_group_alias": {"Fast": "lane:<target-group>"}}}'
+# Target group must be in the key's allowlist or the call 403s (P4). This redirects ONLY this key.
+```
+
+### Contradictions and how to weigh them
+
+- **Docs vs pinned source on alias chaining**: D3's docs say resolution "swaps the alias for its target before it looks anything else up" (suggesting a chain could work); the pinned source resolves exactly once and explicitly guards against a second hop (P3). Pinned source wins — alias→alias does not resolve in v1.114.2.
+- **Docs vs source on `/model/new` upsert**: current docs (D2) now state plainly that a same-name DB row coexists and does not replace the file entry; older intuition (and R4's flagged weakest claim) was that it might upsert. The pinned `create()` (P7) + D2 agree: no upsert. R4's open question is closed by this round.
+- **"DB mode is on" vs "rows are config-owned"**: both true (P10) — `store_model_in_db: true` governs new DB writes and boot ingest; it does not convert existing `model_list` rows into DB rows. The flag alone unlocks nothing for the current 89 groups.
+
+### Implications for the plan
+
+1. **C24 stands as the only route to a runtime tier redirect.** Do not plan an alias/hook/fallback chunk to replace it; the C19 anchor shape remains the correct config-edit path until C24 is ruled and executed.
+2. **If the owner wants a no-YAML redirect for one caller only** (e.g. coord on Smart without touching the fleet), the per-key alias is the tool — but it must ride the D-P48 mint script's `router_settings` byte, or it is lost on re-mint.
+3. **Do not build the MCP wrapper before C24.** Post-C24 it is optional operator convenience with a dedicated secret-custody ruling; pre-C24 it can only call a refusing PATCH.
+4. **Any future "tier redirect" chunk must budget 36–41 individual PATCHes** (one per route deployment) — there is no tier-level PATCH, no anchor operation, and no re-resolution of route rows when a lane/tier group is patched.
+
+### Open questions
+
+1. Owner: rule C24 (migrate all 89 groups to DB, drop YAML rows) or keep config-edit + checksum-roll? This round re-confirms C24 is the only runtime-redirect path; the decision is cost/tolerance, not feasibility.
+2. Owner: is a per-key alias for any single caller (coord/Smart) wanted now, as a stopgap that does not touch the fleet?
+3. If C24 is ruled: who owns the master-key custody for the optional MCP wrapper, and does it get a dedicated Bitwarden item or share `litellm`?
+
+### Reliability notes (self-review)
+
+- Confidence: alias one-hop/no-params 10/10 (resolver + TypedDict + "exactly once" guard, all pinned); PATCH field set + config refusal 10/10 (handler read end-to-end); `/model/new` create-only 9/10 (Prisma `create()` read; a live duplicate-name probe would close the last point — research is read-only); per-key alias runtime 9/10 (hierarchical settings + pre-auth rewrite read; no live probe); callback feasibility 8/10 (hook signatures read; whether the proxy invokes `async_pre_call_hook` before router selection for every route type was not traced exhaustively); no-redirect-feature claim 9/10 (grep of pinned tree + types).
+- Weakest claim: that `async_pre_call_hook` rewrites apply before deployment selection on all LLM routes — the hook exists and returns a modified dict (P8), but a route-specific bypass (pass-through) was not exhaustively traced; the verdict is unaffected because the candidate needs code deployment regardless.
+- Blind spot: live `proxy_config_reload_interval_seconds` on the gpu seat (R4 blind spot stands) — the ~30s convergence figure is the pinned default path, not a live read.
+- Adjacent: `charts/litellm/values.yaml` on this branch carries an unresolved `<<<<<<< HEAD` / `>>>>>>> origin/main` merge conflict in the Smart/`&leg-smart-live` region (flagged in R4 B6/C); R5 verdicts do not depend on which side wins, but C24's seed generation must run on the resolved file.
+
+## RESEARCH rework R6 — qwen3-asr, ming3-tts, qwen3-embed: Radiance packs + deploy shape
+
+Date: 2026-12-22. STORM, single-session fallback (spawned research run, no subagent fan-out). Perspectives: (1) pack-ledger reader — HF models/tree/raw APIs for the three families and every author the handoff named; (2) engine-source reader — Codeberg `StillDeadcode/radiance` at tags `v2.12.0` (45bdf760b) and `v2.12.1` (60883f88), plugin sources, kernel-library listings, server routes, `docs/MULTIMODEL.md` / `docs/GUIDE.md` / `docs/ARCHITECTURES.md`; (3) repo reader — `origin/main` (AD-441 landed: 18-row tier surface, `Small`/`Medium`/`Large`/`Experiment`, no YAML anchors), `charts/radiance/values.yaml` FORM, `charts/litellm/values.yaml` bare rows, `services/gpu/prod/values.yaml` lane shapes; (4) LiteLLM pinned-source reader — `v1.114.2` tree + GitHub issue #41238. The handoff's Fast/Smart names are retired on main; nothing below is designed against them. The forward model is `gpu-ai/Medium`.
+
+Source ledger (all read 2026-12-22):
+
+| id | source |
+|---|---|
+| H1 | HF models API — `search=qwen3-asr`, `radiance qwen3-asr`, author-filtered `StillDeadcode` / `Danielkgr` / `nuvoid` / `gostar77` listings |
+| H2 | `nuvoid/radiance-qwen3-asr-1.7b-bf16` — HF tree API + raw `README.md` + `.rad.sha256` (created 2026-12-15, 0 downloads) |
+| H3 | `Qwen/Qwen3-ASR-1.7B` — HF tree API, raw `config.json`, `preprocessor_config.json` (Apache-2.0) |
+| H4 | `gostar77/ming-3.0-tts-0.5b-bf16-radiance` — HF tree API + raw `README.md`, `ming3-tts-bf16.recipe`, `config.json` (MIT, created 2026-12-09, 252 downloads) |
+| H5 | `inclusionAI/Ming-3.0-tts-0.5B` — HF tree API, raw `config.json` + `README.md` (MIT; `license: mit` on the pack and the base) |
+| H6 | `nuvoid/radiance-qwen3-embedding-{0.6b,4b,8b}-iq8r` — HF tree API + raw READMEs + `.rad.sha256` files (created 2026-12-16, 0 downloads each) |
+| H7 | `Qwen/Qwen3-Embedding-{0.6B,4B,8B}` — HF tree API + raw `config.json` (Apache-2.0) |
+| E1 | Codeberg `StillDeadcode/radiance` tags API — `v2.12.1` head (60883f88), then `v2.12.0` (45bdf760b), `v2.11.0`, `v2.10.1`, `v2.10.0`, `v2.9.0`, `v2.6.0` |
+| E2 | `arch/qwen3asr_bf16/qwen3asr_bf16.cpp` @ v2.12.0 (57,227 B) — declare, KV group, 30 s pass, TP posture |
+| E3 | `arch/ming3tts/ming3tts.cpp` @ v2.12.0 (119,477 B) — `world_size > 1` refusal, talker KV, voice/language tables, `voc-chunk` |
+| E4 | `arch/qwen3_embed/qwen3_embed.cpp` @ v2.12.0 (18,554 B) — `world_size > 1`/`rank` refusal, pooled prefill, no KV group, `ctx->max_ctx > meta->n_ctx_train` refusal |
+| E5 | `arch/common/rad_arch.h` @ v2.12.0 — `rad_kv_cache_dtype` (refuses i4r/i6r, passes bf16/i8/fp8) vs `rad_kv_cache_dtype_i4r` |
+| E6 | `docs/ARCHITECTURES.md` @ v2.12.0 — the only `/v1/realtime` row is `qwen3asr_bf16`; `ming3tts` → `/v1/audio/speech`; `qwen3_embed` → `/v1/embeddings`, `/v1/rerank` (0.6B/4B/8B) |
+| E7 | `core/server/realtime.cpp` @ v2.12.0 — OpenAI transcription-form WS protocol, session cap = `max_seqs`, 30 s turn cut |
+| E8 | `core/server/audio_gen.cpp` + `speech_stream.cpp` @ v2.12.0 — `POST /v1/audio/speech` (wav/pcm only, `speed` must be 1.0, SSE `speech.audio.delta`/`speech.audio.done`), WS `/v1/audio/speech/stream`, `GET /v1/audio/voices` (library only) |
+| E9 | `docs/MULTIMODEL.md` @ v2.12.0 — one process, `models:` entries with `tp`/`priority`/`pin`/`park`/`flex`, fixed-vs-flex card ledger |
+| E10 | Kernel-library listings @ v2.12.0 — `libr3d` (gfx11-generic): `r3d_attn_paged_h128` (gqa {1,2,4,8}, bf16/fp8 cache only); `libr4d` (gfx1201): h128 gqa1/2/3/4/6/7/8/16 + h64 dense rows; `Dockerfile` `GPU_TARGETS="gfx1201;gfx12-generic;gfx11-generic;gfx1150;gfx1151;gfx1152"`; GUIDE:468 — unresolved ops fall back to `libgeneric` |
+| R1 | repo: `origin/main` — `charts/litellm/values.yaml` (18-row tier surface, bare `qwen3-embedding-0.6b` / `whisper-large-v3` rows: `openai/<id>` + `api_base`, **no `model_info`**), `.opencode/opencode.jsonc` (gpu-ai 4 tier picks; gpu-llama keep-list of 4 incl. `qwen3-embedding-0.6b`), `charts/radiance/values.yaml` (pin `2.12.0`; FORM renders exactly one `models:` entry; 5 required `RADIANCE_*` envs; `Recreate` strategy), `services/gpu/prod/values.yaml` (`radiance-swift-tp1`: 58.30 GiB pack, `amd.com/gpu-w7900: "1"`, replicas 1, mem 24Gi/40Gi, `RADIANCE_PREFIX_CACHE_MIB 16384`) |
+| L1 | LiteLLM `v1.114.2` — `proxy/proxy_server.py` (`/v1/audio/speech` → `route_type="aspeech"`, `/v1/audio/transcriptions` → `"atranscription"`, `/embeddings` → `"aembedding"`), `main.py` `speech()`/`transcription()` (both `get_llm_provider` + OpenAI transport for `custom_llm_provider == "openai"`), `types/router.py` `ModelGroupInfo.mode` Literal (`chat`, `embedding`, `completion`, `image_generation`, `audio_transcription`, `rerank`, `moderations` — **no `audio_speech`) |
+| L2 | GitHub `BerriAI/litellm#41238` (closed) — separate `custom_llm_provider: openai` field is ignored on the audio routes ("LLM Provider NOT provided"); the working workaround is the prefix form `model: openai/<name>`; fix PR #36756 was closed unmerged |
+
+### TL;DR
+
+- **All three packs exist.** qwen3-asr: one pack, `nuvoid/radiance-qwen3-asr-1.7b-bf16` (4.38 GiB, bf16). ming3-tts: one pack, `gostar77/ming-3.0-tts-0.5b-bf16-radiance` (2.78 GiB, MIT, measured on R9700). qwen3-embed: **all three sizes**, `nuvoid/radiance-qwen3-embedding-{0.6b,4b,8b}-iq8r` (0.87 / 5.03 / 9.12 GiB). No StillDeadcode or Danielkgr pack exists for any of the three.
+- **All three arches are in the fleet pin 2.12.0** (and 2.12.1), all **TP1-only** by plugin law, all author `kv-cache-dtype: "bf16"` on first boot (i4r/i6r are refused by the plain `rad_kv_cache_dtype` helper; i8 passes but has no evidenced RDNA3 paged row). W7900 boots for all three are **first-boot receipts**, not evidenced — the only published boot is ming3 on gfx1201.
+- **qwen3-asr is the only streaming ASR Radiance serves** (`/v1/realtime`, OpenAI transcription form). Pipecat should target Radiance directly; no evidence the LiteLLM proxy forwards that WS surface.
+- **Fleet fit:** the three weights total 8.03 GiB (0.6B embed) or 12.19 GiB (4B embed) — arithmetically trivial against the 48 GiB W7900. But the chart FORM renders **one** `models:` entry per release and the W7900 pool is 1 card, so co-residency with swift-tp1 needs a chart FORM extension to a multi-model fleet file (`pin: true` on swift, `flex: true` on the voice/embed entries) — or separate TP1 releases on the R9700 pair. The engine supports the one-process shape; the chart does not yet.
+- **LiteLLM:** bare rows, `openai/<served-id>`, `api_base` at the Radiance host, **no `model_info`** — dispatch is endpoint-driven, and `mode: audio_speech` is not even a valid `ModelGroupInfo` mode in 1.114.2. Never use a separate `custom_llm_provider` field (#41238).
+
+### 1. qwen3-asr (Qwen3-ASR 1.7B)
+
+**Pack — EXISTS (one, community).** `nuvoid/radiance-qwen3-asr-1.7b-bf16` → `qwen3-asr-1.7b-bf16.rad`, **4,705,308,672 B (4.38 GiB)**, LFS oid **`97777c985c37ef888540580268fa1cfd9a54e17c239f2f4d73acd6a90856e179`** (tree API + repo `.sha256` file agree) [H2]. Converted 2026-12-09 with `rad-convert` from `stilldeadcode/radiance:2.6.0`, source `Qwen/Qwen3-ASR-1.7B-hf` @ `bcd2b5b7`, "converted as-is (no recipe)". Author-filtered HF sweeps: **no StillDeadcode and no Danielkgr ASR pack** [H1]. 0 downloads — unvetted provenance, same class as spizzerp's glimmer repo; the boot print + WER check is the receipt. Base model Apache-2.0 [H3].
+
+**Architecture / windows.** Thinker: 28 layers, hidden 2048, 16Q/8KV heads, head_dim 128, `max_position_embeddings` 65536 [H3]. Audio encoder: 24 layers, d_model 1024, 16 heads of 64, 128 mel bins, Whisper-style 30 s `chunk_length` [H3]. The plugin stages one pass per 30 s (`kPassSeconds = 30`, `kMerge = 8` frames/row) and cuts longer clips [E2]. nuvoid's fleet example authors `max-model-len: 4096`, `max-num-seqs: 8`, `tp: 1` [H2] — adopt 4096 as the lane window (realtime turns are ≤30 s; the trained 65536 buys nothing here).
+
+**Engine support at 2.12.0 — YES, TP1.** `arch/qwen3asr_bf16` ships in v2.12.0 and v2.12.1 [E1][E2]. The main declare declares one full-attention KV group via the plain `rad_kv_cache_dtype(ctx, RAD_BF16)` helper [E2] — i4r/i6r refused, bf16/i8/fp8 pass [E5]. The decoder's `rad_block_attn_q` path uses `attn_paged` at h128/gqa2, which `libr3d` serves on gfx11-generic at bf16 cache [E10]; the audio tower uses `attn_dense` h64. No gfx guard exists in the plugin source, so W7900 support is a kernel-row question, not a plugin question — **unproven until first boot** (the glimmer precedent: boot print adjudicates).
+
+**Streaming — VERIFIED, and it is the only one.** `docs/ARCHITECTURES.md` lists `/v1/realtime` for exactly one plugin: `qwen3asr_bf16` [E6]. The next ASR, `cohereasrv2_bf16`, is batch-only (`/v1/audio/transcriptions`, `/v1/chat/completions`) [E6]. `core/server/realtime.cpp` implements OpenAI's realtime **transcription** form over WS: client sends `session.update` (`session.type: "transcription"`) + `input_audio_buffer.append`/`commit`/`clear`; server sends `session.created`/`.updated`, `input_audio_buffer.committed`/`.speech_started`/`.speech_stopped`, `conversation.item.input_audio_transcription.delta`/`.completed`/`.failed`, plus a Radiance-only `radiance.input_audio_transcription.tentative` event [E7]. Audio is PCM16 mono, base64 or binary frames, 24 kHz default (resampled to the model). Sessions are capped at `max_num_seqs` (one thread + one pass at a time); a turn is cut at the encoder's 30 s clip length [E7]. Batch `POST /v1/audio/transcriptions` is multipart, `temperature` must be 0, no word timestamps [E7-adjacent speech.cpp read]. **LiteLLM gap:** the pinned proxy routes chat/realtime types but nothing in the 1.114.2 tree forwards a transcription-form `/v1/realtime` WS — Pipecat must hit the Radiance host directly (or a pass-through must be verified first). Open question, §6.
+
+**Claim math (TP1).** Weights 4.38 GiB. Decoder KV at bf16: 28 layers × 8 KV heads × 128 × 2 (K+V) × 2 B = **112 KiB/token**; at the 4096 window that is 448 MiB per full-length session — 8 seqs ≈ 3.5 GiB worst case, realistically far less (a 30 s pass is a few hundred tokens). Claim: **1 of `amd.com/gpu-w7900`** (or 1 of the r9700 pair). Fits trivially.
+
+**Naming.** Release key `radiance-qwen3-asr-tp1` (RQ9: release identities keep `radiance`) → host `gpu-radiance-qwen3-asr-tp1`. Served id (radiance-free, C20 law): **`qwen3-asr-1.7b`**. LiteLLM: bare row `qwen3-asr-1.7b`, `openai/qwen3-asr-1.7b` [L1].
+
+### 2. ming3-tts (Ming-3.0-TTS 0.5B bf16)
+
+**Pack — EXISTS (one, measured).** `gostar77/ming-3.0-tts-0.5b-bf16-radiance` → `ming3-tts-bf16.rad`, **2,982,453,248 B (2.78 GiB)**, LFS oid **`eb797fd5bb38fbea81bbeea82d5c8b6ac1c6f759b678fb8545a7b867fd55e807`** (tree API) [H4]. `config.json` declares RAD2 + the `ming3-tts-bf16.recipe` shipped in-repo [H4]. **MIT confirmed twice**: `license: mit` in the pack cardData and the base `inclusionAI/Ming-3.0-tts-0.5B` card (which ships a `LICENSE` file) [H4][H5]. No StillDeadcode/Danielkgr TTS pack [H1]. gostar77's benchmarks are on **Radeon AI PRO R9700 (`gfx1201`) only**: peak **3,286 MB at `max_seqs=4`**, plain TTS RTF 0.117 (~52 ms TTFA), clone RTF 0.122 (79 ms) [H4]. The handoff's "first-audio claims (U6)" are therefore **sourced, but RDNA4-only** — they do not transfer to gfx1100 without a boot.
+
+**Engine support at 2.12.0 — YES, TP1-only by hard law.** `arch/ming3tts` ships in v2.12.0 [E1][E3]. `declare()` refuses `ctx->world_size > 1` outright ("Ming-3.0-tts is served on one card (--tp 1)") [E3]. Talker KV (24 layers, 2 KV heads, head_dim 64) also uses the plain `rad_kv_cache_dtype` helper → bf16 first boot, i4r/i6r refused [E3][E5]. Talker geometry: 24 layers, 14 heads over 2 KV heads of 64, ff 4864; flow head + aggregator 8 blocks of 1024; AudioVAE decoder 24 layers of 896, window 65, 44.1 kHz mono, `kCap` 512 frames, `kMaxPrompt` 448, max 4 lanes [E3]. The h64 paged-attention rows exist in `libr4d` (gfx1201) but **no h64 paged row was found in `libr3d`** [E10] — the RDNA4 tag on the pack card is a kernel-coverage statement, and a W7900 boot is a first-boot receipt, not a prediction.
+
+**API shape.** `POST /v1/audio/speech`: `model`, `input`, `voice`, `instructions`, `language`, `references` (`[{"audio", "text"}]`), `response_format` **wav or pcm only** (no mp3/opus), `speed` must be exactly 1.0 [E8]. Streaming: `stream: true` → SSE `speech.audio.delta` (base64 PCM) + `speech.audio.done`; `stream_format: "audio"` → raw bytes; WS `/v1/audio/speech/stream` (vLLM-Omni form) also exists [E8]. Voices: the 14 OpenAI names (`alloy`, `ash`, `ballad`, `cedar`, `coral`, `default`, `echo`, `fable`, `marin`, `nova`, `onyx`, `sage`, `shimmer`, `verse`) all map to Ming's default voice; any built-in `ip` name (e.g. `US_Emma`, `UK_George`, `灵小柔`) passes through as an IP caption [E3]. `GET /v1/audio/voices` lists only `--voice-dir` library voices, never the built-ins [E8]. Languages: zh/en/ja/ko/de/fr/es/yue (+ names) [E3].
+
+**Claim math (TP1).** Measured peak 3,286 MB at `max_seqs=4` on R9700 [H4]; talker KV is 12 KiB/token (24×2×64×2×2 B) — negligible at the 448-token prompt cap. Claim: **1 card** — `amd.com/gpu-w7900` if the h64 rows fall back, `amd.com/gpu-r9700` proven today. Weights 2.78 GiB.
+
+**Naming.** Release key `radiance-ming3-tts-tp1` → host `gpu-radiance-ming3-tts-tp1`. Served id: **`ming3-tts-0.5b`**. LiteLLM bare row `ming3-tts-0.5b`, `openai/ming3-tts-0.5b` [L1].
+
+### 3. qwen3-embed (Qwen3-Embedding family)
+
+**Packs — EXIST for all three sizes (the handoff's U14 is answered).** `nuvoid/radiance-qwen3-embedding-{0.6b,4b,8b}-iq8r`, all RAD2, all converted 2026-12-16 with the stock `qwen3-retrieval-ffn-iq8r-rtn` recipe from `radiance:2.9.0`, all 0 downloads [H6]:
+
+| Pack | File | Bytes | LFS oid | Base |
+|---|---|---|---|---|
+| 0.6B IQ8R | `qwen3-embedding-0.6b-iq8r.rad` | 935,968,768 (892.61 MiB) | `2d090798a9a2a3fe42119272246d18000a7b3a0fb70ed21f2c87a0eba578135e` | `Qwen/Qwen3-Embedding-0.6B` |
+| 4B IQ8R | `qwen3-embedding-4b-iq8r.rad` | 5,400,674,304 (5.03 GiB) | `e3f417c14b52a2597d35f34a3f087212159b5e0e0bbf23a2e469ce6879bf9e19` | `Qwen/Qwen3-Embedding-4B` |
+| 8B IQ8R | `qwen3-embedding-8b-iq8r.rad` | 9,788,178,432 (9.12 GiB) | `4bfa9cd19f02494d6737d0202e0567c736be5f589f311f165b3249690f026b2b` | `Qwen/Qwen3-Embedding-8B` |
+
+Each repo's `.sha256` file agrees with its tree-API oid [H6]. IQ8R quantises only the FFN (`gate_up`/`ffn_down`); attention, token table, norms stay bf16; last-token pooling [H6]. Bases are Apache-2.0 [H7]. **No pack-builder leg is needed** — the fallback question is moot; the only gap is provenance (0 downloads, unvetted).
+
+**Engine support at 2.12.0 — YES, TP1-only, no KV.** `arch/qwen3_embed` ships in v2.12.0 [E1][E4]. `declare()` refuses `world_size > 1` or `rank != 0` [E4]; it declares a **pooled** graph (`rad_declare_pooled`) with **no KV group at all** — prefill-only, whole sequences, `attn_dense` h128 [E4]. It refuses `ctx->max_ctx > meta->n_ctx_train` [E4], so windows are trained-window law: **0.6B = 32768**, **4B/8B = 40960** [H7] (nuvoid's example authors 32768 for all three — an under-configuration for 4B/8B, flagged). The chart FORM still requires `RADIANCE_KV_CACHE_DTYPE`; author `"bf16"` — the plugin never reads it, the FORM emits it regardless.
+
+**Which size fits the 0.6B-class slot?** The 0.6B pack, unambiguously: same served id, same 32768 window, 892.61 MiB — a drop-in replacement for the llama-swap keep-list rung (`qwen3-embedding-0.6b`, `gpu-llama` pick, `limit.context: 8192` on the GGUF row — the Radiance row can serve the full 32768) [R1]. The 4B (5.03 GiB) and 8B (9.12 GiB) packs are quality step-ups, not slot fits: each is 5.8×/10.4× the 0.6B pack bytes, and the 8B is 9.12 GiB of weights before activation buffers. No KV cost at any size (pooled prefill); activation buffers are `T × E` bf16 rows (40960×4096 = 335 MiB per buffer at 8B, FFN chunked at the `ffn-chunk` default 8192) [E4].
+
+**Naming.** Release keys `radiance-qwen3-embedding-0.6b-tp1` (and `-4b-` / `-8b-` if stepped up) → hosts `gpu-radiance-qwen3-embedding-*-tp1`. Served ids: `qwen3-embedding-0.6b` / `qwen3-embedding-4b` / `qwen3-embedding-8b`. The existing LiteLLM bare row `qwen3-embedding-0.6b` (today `openai/qwen3-embedding-0.6b` → `gpu-llama-swap:8080`) is **repointed, not duplicated**: one `api_base` line moves it to the Radiance host [R1].
+
+### 4. Fleet fit — one process on the W7900 (D2)
+
+**The engine supports it; the chart does not yet.** `docs/MULTIMODEL.md`: one process behind one port, `models:` entries with `tp` / `priority` / `pin` / `park` / `flex`, a card ledger where fixed memory (weights + activations + min KV floor) is protected and flex memory (extra KV) shrinks before any resident model is evicted, so "multiple smaller models [can] share a card simultaneously" [E9]. `host-floor-mib` defaults to 8192 for a multi-model fleet, and `scheduler.swap-hold` is the pairing for fleets that switch models [E9][GUIDE]. The pinned-host-memory rule is process-wide: the amdgpu driver caps total pinned memory at roughly `RAM - RAM/64 - 1.5 GiB` [GUIDE], and the chart's `Recreate` strategy exists so a second pod never double-pins [R1]. One process, one pinned budget — exactly the handoff's D2.
+
+**But the chart FORM renders exactly one `models:` entry** (one `printf` spine, one `RADIANCE_SERVED_ID`) [R1]. Separate releases are claim-blocked on the W7900: the pool is `amd.com/gpu-w7900: "1"` and at most one TP1 lane is UP (the swift-tp1/flash-tp1 alternation law) [R1]. On the R9700 pair, TP2 lanes claim 2 of 2; a TP1 lane claiming 1 of 2 is pool-legal but no current lane does it, and the pair is treated as exclusive by convention. **So D2 needs a chart FORM extension** (multi-entry render, one release claiming 1 W7900, `pin: true` on swift-tp1, `flex: true` + lower priority on the voice/embed entries) — a chart chunk, not a values-only edit. Until then, the honest deploy shape is: voice/embed lanes as separate TP1 releases, parked (`replicas: 0`), ramped one at a time on the R9700 pair, or on the W7900 only when swift-tp1 is down.
+
+**VRAM arithmetic (48 GiB W7900).** Weights: ASR 4.38 + TTS 2.78 + embed 0.87 (0.6B) = **8.03 GiB** (12.19 GiB with the 4B embed instead). KV/activations: ASR ≤3.5 GiB worst case at 8 full-window seqs (realistically <1 GiB), TTS ~3.3 GiB measured peak total on R9700, embed pooled buffers only [H4][E4]. swift-tp1's pack is 58.30 GiB but streams via disk/host tiers (`ngram-placement: disk`, 16384 MiB prefix cache inside the pod, 24 GiB request / 40 GiB limit) [R1] — its card-resident footprint is a boot-print fact, not in any source read here. **Verdict: the voice/embed weights fit any reading of the budget; whether swift-tp1 leaves room is adjudicated by its boot print, and the fleet's flex ledger is the mechanism that makes co-residency safe once the FORM can express it.**
+
+### 5. Naming (recommended, matching current lane conventions)
+
+| Model | Release key (RQ9: keeps `radiance`) | Host | Served id (C20: radiance-free) | LiteLLM `model_name` | `litellm_params.model` |
+|---|---|---|---|---|---|
+| qwen3-asr | `radiance-qwen3-asr-tp1` | `gpu-radiance-qwen3-asr-tp1` | `qwen3-asr-1.7b` | `qwen3-asr-1.7b` (bare) | `openai/qwen3-asr-1.7b` |
+| ming3-tts | `radiance-ming3-tts-tp1` | `gpu-radiance-ming3-tts-tp1` | `ming3-tts-0.5b` | `ming3-tts-0.5b` (bare) | `openai/ming3-tts-0.5b` |
+| qwen3-embed | `radiance-qwen3-embedding-0.6b-tp1` | `gpu-radiance-qwen3-embedding-0.6b-tp1` | `qwen3-embedding-0.6b` | `qwen3-embedding-0.6b` (bare, existing row — repoint) | `openai/qwen3-embedding-0.6b` |
+
+Optional `lane:` rows (`lane:qwen3-asr-tp1-4096`, `lane:ming3-tts-tp1-512`, `lane:qwen3-embedding-0.6b-tp1-32768`) follow the `lane:<model>-<tp>-<window>` grammar if the dev leg wants debuggability, but the bare rows are the precedent for non-chat deployments (AD-388 C04, AD-403 C02) and are what consumers address [R1]. No `model_group_alias` entries (bare names are already client-addressable; a self-alias would shadow the group).
+
+### 6. LiteLLM entry shapes (1.114.2, verified)
+
+Dispatch is **endpoint-driven, not `model_info`-driven**: `/v1/audio/speech` → `route_type="aspeech"`, `/v1/audio/transcriptions` → `"atranscription"`, `/embeddings` → `"aembedding"` [L1]. `speech()`/`transcription()` resolve `openai/<id>` through `get_llm_provider` and take the OpenAI transport with `api_base` [L1]. Consequences:
+
+- **Use the prefix form, never a separate `custom_llm_provider` field.** #41238: the separate field is ignored on the audio routes ("LLM Provider NOT provided"); the prefix form is the issue's own confirmed workaround and the fix PR was closed unmerged [L2].
+- **No `model_info` needed.** The existing bare rows carry none and work [R1]. `mode: audio_transcription` is a valid `ModelGroupInfo` Literal; **`mode: audio_speech` is not in the Literal at all** [L1] — the handoff's §8.7 `mode:` bytes would be dropped on listing and buy nothing at dispatch. Omit `model_info` entirely.
+- **Anchor question: moot.** The AD-441 tier surface is anchor-free literal rows [R1]; these three rows ride as independent bare rows beside it, touching nothing (no `Small`/`Medium`/`Large`/`Experiment` byte moves). C24 (DB migration) stays held — config-edit only.
+- **`/v1/realtime` is not a LiteLLM route.** Pipecat's WS session goes to the Radiance host directly; the proxy's realtime types cover chat-style sessions, not the transcription form [L1][E7].
+
+### Deploy-shape sketch (for the planner)
+
+One release per model (parked, `replicas: 0`), `services/gpu/prod/values.yaml` subtrees on the existing FORM — the five required envs, `bf16` KV, TP1:
+
+```yaml
+radiance-qwen3-asr-tp1:
+  app-template:
+    modelPath: /models/radiance/qwen3-asr-1.7b-bf16.rad
+    radianceFetch:
+      lfsSha: 97777c985c37ef888540580268fa1cfd9a54e17c239f2f4d73acd6a90856e179
+      url: https://huggingface.co/nuvoid/radiance-qwen3-asr-1.7b-bf16/resolve/main/qwen3-asr-1.7b-bf16.rad
+      marker: /models/radiance/.staged-$LFS_SHA
+    controllers:
+      radiance:
+        replicas: 0
+        containers:
+          radiance:
+            env:
+              - { name: RADIANCE_MODEL_PATH, value: /models/radiance/qwen3-asr-1.7b-bf16.rad }
+              - { name: RADIANCE_KV_CACHE_DTYPE, value: "bf16" }
+              - { name: RADIANCE_SERVED_ID, value: qwen3-asr-1.7b }
+              - { name: RADIANCE_TP, value: "1" }
+              - { name: RADIANCE_MAX_MODEL_LEN, value: "4096" }
+              - { name: RADIANCE_MAX_NUM_SEQS, value: "8" }
+            resources:
+              requests: { amd.com/gpu-w7900: "1" }   # or amd.com/gpu-r9700: "1"
+              limits:   { amd.com/gpu-w7900: "1" }   # claim must be equal in both maps
+# ming3-tts: same shape — pack ming3-tts-bf16.rad, lfsSha eb797fd5…55e807,
+#   RADIANCE_SERVED_ID ming3-tts-0.5b, RADIANCE_MAX_MODEL_LEN "512",
+#   RADIANCE_MAX_NUM_SEQS "4" (gostar77's measured shape), RADIANCE_KV_CACHE_DTYPE "bf16".
+# qwen3-embedding-0.6b: pack qwen3-embedding-0.6b-iq8r.rad, lfsSha 2d090798…135e,
+#   RADIANCE_SERVED_ID qwen3-embedding-0.6b, RADIANCE_MAX_MODEL_LEN "32768",
+#   RADIANCE_MAX_NUM_SEQS "32", RADIANCE_KV_CACHE_DTYPE "bf16" (plugin ignores it).
+```
+
+Litellm (three bare rows, no `model_info`, no anchors):
+
+```yaml
+  - model_name: qwen3-asr-1.7b
+    litellm_params:
+      model: openai/qwen3-asr-1.7b
+      api_base: http://gpu-radiance-qwen3-asr-tp1.default.svc.cluster.local:8000/v1
+      api_key: none
+  - model_name: ming3-tts-0.5b
+    litellm_params:
+      model: openai/ming3-tts-0.5b
+      api_base: http://gpu-radiance-ming3-tts-tp1.default.svc.cluster.local:8000/v1
+      api_key: none
+  # qwen3-embedding-0.6b: EXISTING row — change only its api_base to
+  # http://gpu-radiance-qwen3-embedding-0.6b-tp1.default.svc.cluster.local:8000/v1
+```
+
+Sequence: (1) chart FORM extension for multi-model fleet **or** separate parked releases; (2) first-boot receipts on the R9700 pair (proven ground for ming3; ASR/embed are first boots anywhere in this fleet); (3) W7900 co-residency only after the boot print prices swift-tp1's resident footprint.
+
+### Contradictions and how to weigh them
+
+- **Handoff "ming3 first-audio claims (U6 unverified)"** vs gostar77's README: the ~52 ms TTFA / RTF figures are real and sourced — but measured on **gfx1201 only** [H4]. The claim is verified for R9700 and unverified for W7900; the RDNA4 tag on the pack card is the tell. Weigh: accept the numbers as an R9700 receipt, not a W7900 prediction.
+- **Handoff "qwen3-asr … the only streaming ASR Radiance serves"** vs `docs/ARCHITECTURES.md`: confirmed — exactly one `/v1/realtime` row in the whole table [E6]. No contradiction.
+- **Handoff §8.7 `mode: audio_speech` / `mode: audio_transcription`** vs pinned 1.114.2: `audio_transcription` is a valid mode, `audio_speech` is not in the Literal, and dispatch is endpoint-driven anyway [L1]. Weigh: drop `model_info` entirely; the handoff's shape is harmless but wrong in detail.
+- **nuvoid example `max-model-len: 32768` for 4B/8B embed** vs base `config.json` (`max_position_embeddings: 40960`) and the plugin's `n_ctx_train` refusal [E4][H7]: the example under-configures; the trained window governs.
+
+### Implications for the plan
+
+1. **No pack-builder leg for any of the three** — all packs exist with oids grounded against the HF tree API this round. Disk: 4.38 + 2.78 + 0.87 = 8.03 GiB (0.6B embed) is small against the PVC face; the 4B/8B step-ups are the only disk-heavy option.
+2. **All three lanes author `kv-cache-dtype: "bf16"`** and TP1. i8 is legal for ASR/TTS but has no evidenced RDNA3 paged row; i4r/i6r are refused by the helper for both [E5].
+3. **D2 co-residency is a chart chunk, not a values edit** — the FORM renders one `models:` entry. Either extend the FORM (multi-entry, `pin`/`flex`) or ship three parked TP1 releases and ramp sequentially on the R9700 pair.
+4. **LiteLLM rows are bare, prefix-form, model_info-free**, and the embed 0.6B row is repointed, not duplicated. Pipecat's `/v1/realtime` bypasses the proxy.
+
+### Open questions (for coord → owner)
+
+1. **W7900 or R9700 first?** ming3 is proven only on gfx1201; ASR/embed are unproven on either chip in this fleet. Ramp all three on the R9700 pair (proven ground, pair is claim-exclusive) and treat W7900 co-residency as the FORM-extension chunk — or boot ming3 on the W7900 first as the kernel test?
+2. **Embed size**: 0.6B drop-in (same id, 32768 window) or step up to 4B (5.03 GiB, 40960) as the voice-stack's default? The 8B (9.12 GiB) is a quality leg, not a slot fit.
+3. **Pipecat → Radiance direct** for `/v1/realtime` (WS bypasses LiteLLM), or is a LiteLLM pass-through for the transcription-form WS wanted? No evidence the proxy forwards it.
+4. **D2 FORM extension**: author the multi-model fleet render now (one W7900 release, swift pinned, voice/embed flex), or defer and ship three parked TP1 releases?
+
+### Reliability notes (self-review)
+
+- Confidence: pack existence/identity + oids 10/10 (HF tree API + repo `.sha256` files agree on all four packs); engine presence at 2.12.0 10/10 (plugin files read at tag); TP1-only laws 10/10 (refusals read verbatim in `declare()`); `/v1/realtime` uniqueness 9/10 (one row in the ARCHITECTURES table; a second streaming ASR could hide behind a different route name — none found); ming3 R9700 numbers 8/10 (single author, self-reported, no independent measurement); W7900 kernel coverage 5/10 (op-library listings only — no boot print exists for any of the three on gfx1100; the h128/gqa2 RDNA3 row is the strongest evidence, for the ASR decoder only).
+- Weakest claim: that ASR's `attn_dense` h64 audio-tower path resolves on gfx1100 via `libgeneric` fallback (GUIDE:468) — the fallback's existence is documented, its per-op coverage is not itemised. A W7900 ASR boot print is the only adjudicator.
+- Blind spot: swift-tp1's card-resident VRAM footprint (boot-print only, not in any file read here) — the co-residency verdict is therefore conditional on the flex ledger, not on a measured free-VRAM figure. Also: whether LiteLLM 1.114.2 forwards `/v1/realtime` WS at all was not traced exhaustively; the claim is "no evidence in the pinned tree", not a proof of absence.
+- Adjacent: `nuvoid` also ships `radiance-nomic-embed-text-v2-moe-bf16` and `radiance-nemotron-3.5-embed-1b-bf16` (2026-12-16) — embed alternatives exist if the Qwen3 family disappoints; not in scope.

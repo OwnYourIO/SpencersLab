@@ -246,3 +246,46 @@ Strict serial chain C23 → C24 (waves 15–16). C24 is gated, not just ordered:
 - **OQ1** global flip — **GLOBAL easy/hard flip FIXED**: every `-hard` row → `*leg-smart-live`, every `-easy` row → `*leg-fast` (all 22, all 11 roles; census **stays 41/36**, equal-count swap; base + urgency rows untouched). Base-only and the 46/31 move-back readings are both void.
 - **OQ2** pre-migration DB content — **config-owned assumption accepted; roster read is NOT a gate** (best-effort verify artifact only).
 - **OQ3** post-migration operating model — **scripted-PATCH accepted**; all 91 groups migrate (incl. tier rows); payload generator's render snapshot is the re-seed source of truth.
+
+---
+
+## ROUND 8 waves (2026-12-22, owner instruction — additional models, on the AD-441 tier surface)
+
+Owner ruling (DECISIONS :79): qwen3-asr, ming3-tts, qwen3-embed are the next unblocking work (voice-stack handoff: one Radiance fleet on the W7900, Pipecat realtime, Pi 5 satellites, Home Assistant brain). R6 research grounded all three packs (exist, TP1-only, bf16 first-boot, W7900 unproven for all three). The merge of `origin/main` (AD-441 tier surface — 18 literal rows: Small/Medium/Large/Experiment + 7 lane: + vision + 3 bare, zero anchors) was attempted and **ABORTED** — conflicts are real evidence; do not re-merge until this plan lands. Coordination rule: **prefer the AD-441 naming and approach**; the C24 generator/removal and any round-6/7 bytes colliding with the new tier surface get re-anchored to it, not the reverse. Rounds 1–7 stay done history; C24 stays HELD (owner: wait).
+
+## Round-8 goal
+
+Land the voice/embed fleet on the AD-441 tier surface as a **W7900-only** build: merge origin/main and re-anchor the C24 migration surface to the 18-row world (held, unpushed), extend the chart FORM to a multi-entry fleet file, then author the fleet build — swift `pin: true` plus voice/embed `flex: true` entries in the single `radiance-swift-tp1` release (embed = the 4B step-up) with LiteLLM bare rows — and document the direct-to-Radiance realtime path. All three packs exist with grounded oids; no pack-builder leg. Separate parked TP1 releases on the R9700 pair are DELETED as a path (owner OQ1 ruling).
+
+## Round-8 chunks
+| id  | title | size | wave | depends_on | why the dependency |
+|-----|-------|------|------|------------|--------------------|
+| C25 | AD-441 merge re-anchor — merge origin/main, resolve, re-anchor C24 generator to 18 rows + re-derive the held removal commit (still held) | M | 17 | [] | opens the round: every later chunk authors against the merged surface |
+| C27 | chart FORM multi-model fleet extension — one W7900 release, swift pinned, voice/embed flex | L | 18 | [C25] | primary deploy chunk (owner OQ1): launches first after C25; the fleet build authors against its entry contract |
+| C26 | fleet build — voice/embed entries in the swift-tp1 release's `models:` list (W7900-only, embed 4B step-up) + LiteLLM bare rows | M | 19 | [C27] | authors the entries against the C27 FORM extension; boot prints price swift-tp1's footprint first |
+| C28 | realtime path verification + docs — Pipecat /v1/realtime direct-to-Radiance | S | 19 | [C26] | needs the fleet entry boot receipt; independent of C27 |
+
+Wave 17: C25. Wave 18: C27 (primary deploy chunk — FORM extension first). Wave 19: C26 + C28 (C26 authors the fleet entries against the C27 contract; C28 verifies from the fleet boot receipt; independent of each other).
+
+## Round-8 commands
+- `export PATH=$HOME/.local/bin:$PATH`
+- merge: `git merge origin/main` → `git status` clean of conflict markers; `helm lint charts/litellm` + `helm template charts/litellm` → rendered `model_list` = 18 rows, literal; `grep -rn "route:" charts/litellm .opencode/opencode.jsonc` → 0 (retired with AD-441); gpu-ai catalog = 4 tier picks + 12 trio + 3 floor rows (19)
+- C24 re-anchor: generator emits exactly 18 payloads (params byte-equal to the merged render); held removal commit parent = merge result, diff = `model_list` removal + dated comment only; **never pushed** (verify `git log origin/<branch>..HEAD`)
+- C27: FORM single-entry byte-identity diff + multi-entry render (swift pin + 3 flex); `helm lint charts/radiance` + renders pass
+- C26: fleet `models:` render (4 entries: swift pin + ASR/TTS/embed-4B flex, correct served ids/bf16/TP1); fetch.sh `sh -n`/`bash -n`; `grep` fleet host/served ids; `helm lint charts/litellm charts/radiance`
+- C27 (if ruled): FORM single-entry byte-identity diff + multi-entry render (swift pin + 3 flex); boot receipt `I kv:`/resolved-options
+- docs: `rulesync generate` + `--check`; `npx aislop ci --changes`
+- owner legs (never agent): the `/model/new` probe + migration calls + DB-roster read + roll; first-boot receipts for all three lanes; W7900 co-residency pricing
+
+## Round-8 risks / assumptions
+- The aborted merge's conflicts are evidence, not noise — C25 resolves them under the AD-441-wins rule and records each hunk; a blind `git checkout --theirs` without the audit is a review reject.
+- C24's removal commit (6138501bd) deletes 993 lines of the 91-row surface — it is invalid against the merged tree and must be re-derived; pushing either copy before the owner verifies the DB roster leaves zero models live (the commit message says so).
+- W7900 kernel coverage is unproven for all three (ming3 proven gfx1201 only; ASR h128/gqa2 RDNA3 row is the strongest evidence; ASR `attn_dense` h64 fallback is the weakest claim) — every W7900 boot is a receipt, never a prediction.
+- The fleet FORM extension (C27) is the only route to W7900 co-residency; separate releases claim-block on the 1-card W7900 pool (swift-tp1 alternation law) and are claim-exclusive on the R9700 pair by convention.
+- The embed ships the 4B step-up (owner OQ3, 40960 trained window, 5.03 GiB); the 0.6B drop-in pack stays unshipped (the existing bare 0.6B row stays on `gpu-llama-swap`; repointing it is a one-line swap back if the owner later wants the drop-in); the 8B (9.12 GiB) is a quality leg, not a slot fit.
+- i4r/i6r are refused for all three plugins (plain `rad_kv_cache_dtype` helper) — bf16 first-boot everywhere; i8 is legal for ASR/TTS but unevidenced on RDNA3.
+
+## Round-8 open questions — CLOSED (batched round answered 2026-12-22; owner lines DECISIONS :72 corrected round-8 fold)
+- **OQ1** deploy shape — **W7900-only FORM extension**: the work isn't about the R9700; separate parked TP1 releases on the R9700 pair are DELETED as a path; C27 (FORM extension) is the primary deploy chunk, C26 builds the fleet entries in the swift-tp1 release's `models:` list (swift `pin: true`, voice/embed `flex: true`); boot prints price swift-tp1's footprint first.
+- **OQ2** realtime path — **direct-to-Radiance** (C28 verifies from the fleet boot receipt, documents it; unchanged).
+- **OQ3** embed size — **4B step-up**: `radiance-qwen3-embedding-4b-tp1`, `qwen3-embedding-4b`, 40960 window, 5.03 GiB (lfs oid e3f417c1…9e19); the 0.6B pack stays unshipped, the bare 0.6B row repoints only if the owner later wants the drop-in.

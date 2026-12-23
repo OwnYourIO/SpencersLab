@@ -89,6 +89,11 @@ def raw():
 
 
 def lane_env(lane):
+    # [AD-437 C27/C26, dated: fleet lanes author serving specifics on the
+    # first `models:` entry, not the container env list — read the entry.]
+    entries = doc()[lane]["app-template"].get("models")
+    if entries:
+        return {k: v for k, v in entries[0].items() if k.startswith("RADIANCE_")}
     env = doc()[lane]["app-template"]["controllers"]["radiance"]["containers"]["radiance"]["env"]
     return {e["name"]: e["value"] for e in env}
 

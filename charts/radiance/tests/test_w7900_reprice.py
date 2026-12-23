@@ -80,6 +80,19 @@ def test_c04_repointed_lanes_still_author_their_kv_input_as_given():
         leaves, _ = R.config_walk(R.lane_rendered_config(lane)["cfg"])
         hits = leaves.get("kv-cache-dtype", [])
         want = R.LANE_KV_AUTHORED[lane]
+        if R.is_fleet_lane(lane):
+            # [AD-437 C27/C26, dated: the primary entry keeps the C02-authored
+            # kv; the flex entries each carry their own bf16 dtype.]
+            entries = R.fleet_entries(lane)
+            assert hits and hits[0][1] == want, (
+                f"C04 kv-interaction note: {lane} primary entry renders kv-cache-dtype "
+                f"{hits[:1]!r}, want the C02-authored input {want!r}")
+            assert len(hits) == len(entries) and all(
+                hit[1] == str(entry["RADIANCE_KV_CACHE_DTYPE"])
+                for hit, entry in zip(hits, entries)), (
+                f"C04 kv-interaction note: {lane} fleet kv leaves {hits!r} do not match "
+                f"their authored entries — every entry's dtype is its own fact")
+            continue
         assert len(hits) == 1 and hits[0][1] == want, (
             f"C04 kv-interaction note: {lane} renders kv-cache-dtype {hits!r}, want the single "
             f"C02-authored input {want!r} — C04 reprices MEMORY for the W7900; the kv channel "

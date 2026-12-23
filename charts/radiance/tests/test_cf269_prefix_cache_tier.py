@@ -73,6 +73,11 @@ def test_cf269_services_values_tier_inventory():
         for entry in _env_entries(block):
             if entry.get("name") == ENV_TIER:
                 inventory.setdefault(lane, []).append(entry.get("value"))
+        # [AD-437 C27, dated: fleet lanes author the tier on the `models:`
+        # entries, not the env list — the primary entry carries it.]
+        entries = ((block or {}).get("app-template") or {}).get("models") if isinstance(block, dict) else None
+        if isinstance(entries, list) and entries and ENV_TIER in entries[0]:
+            inventory.setdefault(lane, []).append(entries[0][ENV_TIER])
     want = {lane: [value] for lane, value in TIER_INVENTORY.items()}
     assert inventory == want, (
         "cf-269 AC1: the services-values tier inventory is not the ruled map — "

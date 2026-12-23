@@ -371,6 +371,12 @@ config: &litellmConfig
       qwen3.8-flash-next-tp2: lane:flash-tp2-524k
       swift-qwen4-35b-tp1: lane:swift-tp1-1m
       swift-qwen4-35b-tp2: lane:swift-tp2-1m
+  # [AD-437 C26 (2026-12-23), dated — model_list reinstated on top of
+  # the held C25 removal (62a68c46b, unpushed, untouched): the 18
+  # AD-441 rows return byte-identical so the three new fleet rows can
+  # be authored against the same surface. The held removal must be
+  # re-derived on top of this commit — deleting all 21 rows — only
+  # after the owner seeds 21 /model/new payloads, never before.]
   model_list:
   # AD-441 (dated 2026-12-22): the 18-row tier surface — Small x1,
   # Medium x3 (order failover), Large x1, Experiment x2, the 7 lane:
@@ -676,6 +682,28 @@ config: &litellmConfig
     litellm_params:
       model: openai/qwen3-embedding-0.6b
       api_base: http://gpu-llama-swap.default.svc.cluster.local:8080/v1
+      api_key: none
+  # [AD-437 C26 (2026-12-23), dated — the three fleet entries on the
+  # radiance-swift-tp1 host: bare rows, endpoint-driven dispatch, no
+  # model_info (mode: audio_speech is not a valid ModelGroupInfo mode
+  # in 1.114.2 and a separate custom_llm_provider field is ignored on
+  # the audio routes — #41238; the openai/ prefix form is the working
+  # shape). The qwen3-embedding-0.6b row above stays on gpu-llama-swap;
+  # the 4B row below is a new group, not a repoint of it.]
+  - model_name: qwen3-asr-1.7b
+    litellm_params:
+      model: openai/qwen3-asr-1.7b
+      api_base: http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1
+      api_key: none
+  - model_name: ming3-tts-0.5b
+    litellm_params:
+      model: openai/ming3-tts-0.5b
+      api_base: http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1
+      api_key: none
+  - model_name: qwen3-embedding-4b
+    litellm_params:
+      model: openai/qwen3-embedding-4b
+      api_base: http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1
       api_key: none
   # AD-403 C02 (owner ruling Q5, 2026-12-20): MinusPod/AudioMuse transcription
   # through this front — the gpu llama-swap whisper rung (its whisper-server

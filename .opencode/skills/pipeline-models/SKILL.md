@@ -360,3 +360,45 @@ This table is the **owner's catalog** — the fleet's peers, their serving state
 **Dated amendment — loud-502, scoped to the ai-router path (owner AD-179 batched round, 2026-12-09, cf-179 D15; chain literals read through the three-slot finals 2026-12-13, cf-205 D-P38..D-P43):** the loud-502 law above is REVOKED for the ai-router path: behind the LiteLLM front, health-check routing cools and hides resting lanes and the `context_window_fallbacks` chain walks 262k providers to `lane:flash-tp2-524k` and 524k providers to the `lane:35b-tp1-1m` terminal (the lane law above), so an overflowing prompt or a resting lane is re-routed instead of failing loud (the owner-accepted cost: hidden capacity jumps, longer tails). The revocation is scoped to that path — the llama-swap path, still every client's path this run, keeps the loud behavior quoted above VERBATIM until its retirement: a scale-to-zero lane there still fails loud, never silent. **Dated 2026-12-14 (cf-205 C15, D-P46/D-P47): the llama-swap path is no longer every client's path — `gpu-ai` rides the front now — and it is not retired either: the `gpu-llama` provider addresses it directly, so this loud law stays verbatim for every pick that front answers.**
 
 Retired lanes stay named, never re-listed: the three `qwen3.8-27b-vllm` rows left both tables above with the cf-143 C01 disable of that lane (`charts/vllm` — the magiccodingman vllm-radiance FORK, a different engine from cf-143's radiance). The lane is dormant by the owner's Q3 ruling and its provider rows are commented, one edit from a re-enable, so they return to the tables only when the owner re-enables it.
+
+## Voice stack — the Radiance fleet on the W7900 (dated 2026-12-23, AD-437 C26/C28)
+
+The three voice/embed models serve as one Radiance fleet in the
+`radiance-swift-tp1` release on the fleet host `gpu-radiance-swift-tp1`:
+swift is the pinned entry and the three below are flex entries. The
+served ids are `qwen3-asr-1.7b`, `ming3-tts-0.5b` and
+`qwen3-embedding-4b`.
+
+**Realtime goes direct to Radiance — bypass the LiteLLM proxy.**
+Pipecat's `/v1/realtime` (the OpenAI transcription form) goes directly
+to the Radiance host, not through LiteLLM: the pinned LiteLLM
+v1.114.2 tree routes chat/realtime types but shows no
+transcription-form WS forwarding evidence. The ASR bare LiteLLM row
+below serves batch only — never document it as a realtime path. The
+expected shape (RESEARCH R6 §1/E7, not yet boot-verified): the client
+sends `session.update` (`session.type: "transcription"`) plus
+`input_audio_buffer.append`/`commit`; the server emits
+`session.created`/`.updated`,
+`input_audio_buffer.committed`/`.speech_started`/`.speech_stopped`,
+`conversation.item.input_audio_transcription.delta`/`.completed`/`.failed`,
+plus the Radiance-only `radiance.input_audio_transcription.tentative`
+event. Audio is PCM16 mono at 24 kHz. The `/v1/realtime` verification
+is not yet run: the fleet has not booted, and the first-boot receipt
+is the owner-run prerequisite.
+
+**Batch goes through LiteLLM.** Call the ai-router front with the
+bare rows, all pointing at `gpu-radiance-swift-tp1`: batch
+transcriptions via `POST /v1/audio/transcriptions` and
+`qwen3-asr-1.7b`; speech via `POST /v1/audio/speech` and
+`ming3-tts-0.5b`; embeddings via `POST /v1/embeddings` and
+`qwen3-embedding-4b`. The pre-existing `qwen3-embedding-0.6b` row
+still points at `gpu-llama-swap` — it is not part of the Radiance
+fleet, and its 0.6B Radiance pack stays unshipped.
+
+**W7900 co-residency is boot-print gated, not claimed.** The C27 FORM
+extension landed, so the chart can render the multi-entry fleet file
+(swift pinned, voice/embed flex), and C26 authored the entries. No
+boot print exists yet for any of the three on the W7900, so
+co-residency stays gated on the first-boot receipts: the boot prints
+must price swift-tp1's resident footprint before flex co-residency
+is trusted.

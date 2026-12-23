@@ -219,9 +219,15 @@ def test_c15_rendered_fetch_scripts_carry_real_shas_and_parse():
 # --- cross-edit guard: C15 commits stay out of C14's + opencode's files -------
 
 def test_c15_commits_touch_no_litellm_or_opencode():
-    log = subprocess.run(["git", "log", "--format=%H %s", "-n", "40", "HEAD"],
+    # [Round-8, dated 2026-12-23: the `-n 40` window dropped the C15
+    # commits once the branch caught up with main — the guard then
+    # graded nothing and reddened on an unlanded premise. Search the
+    # full ancestry for AD-437 C15 commits instead: the C15 word alone
+    # also matches unrelated tickets' C15 chunks, so the AD-437 scope
+    # is what keeps the graded set the round-3 one.]
+    log = subprocess.run(["git", "log", "--format=%H %s", "HEAD"],
                          capture_output=True, text=True, check=True).stdout.splitlines()
-    c15 = [ln.split()[0] for ln in log if re.search(r"\bC15\b", ln)]
+    c15 = [ln.split()[0] for ln in log if re.search(r"AD-437.*\bC15\b", ln)]
     assert c15, (
         "designed-red naming C15: no commit on this branch carries the C15 id — the cross-edit guard "
         "cannot grade an unlanded chunk")

@@ -467,6 +467,22 @@
           "limit": { "context": 1048576 },
           "body": { "priority": 0 }
         },
+        // [AD-437 C20 (owner batched answer DECISIONS :62 OQ2, dated 2026-12-22):
+        // the two semantic TIER groups as picks — Fast/Smart are routable
+        // model_list groups (litellm ROUND 5), so a pick addresses the tier, not
+        // a backend lane; limit.context mirrors the rung both tier rows render
+        // (max_input_tokens 1048576). The c11 census era moves 93→95; C22
+        // re-pins.]
+        "Fast": {
+          "modelID": "Fast",
+          "name": "Fast (semantic tier)",
+          "limit": { "context": 1048576 }
+        },
+        "Smart": {
+          "modelID": "Smart",
+          "name": "Smart (semantic tier)",
+          "limit": { "context": 1048576 }
+        },
         "lane:flash-tp1-524k": {
           "modelID": "lane:flash-tp1-524k",
           "name": "lane:flash-tp1-524k",

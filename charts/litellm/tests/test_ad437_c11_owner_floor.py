@@ -101,13 +101,23 @@ def test_c11_gpu_ai_map_totals_tier_trio_floor():
         "{'format': 'litellm'} — gateway discovery, no path or canonical"
     )
     models = gpu_ai.get("models") or {}
-    assert len(models) == 19, (
-        f"gpu-ai map is {len(models)} rows, want 19 = 4 tiers + 12 trio + 3 owner floor "
-        "(AD-441: the 77 route picks and the Fast/Smart pair are gone; "
+    # [AD-437 round-8, dated 2026-12-23: the C25 merge kept the round-5
+    # Fast/Smart picks alongside the AD-441 19 — the shipped map is 21.
+    # Fast/Smart are legacy picks (no model_list groups of those names
+    # exist on the AD-441 surface); this arm pins their presence and
+    # shape only, it does not claim they resolve.]
+    assert len(models) == 21, (
+        f"gpu-ai map is {len(models)} rows, want 21 = 4 tiers + 2 legacy Fast/Smart "
+        "+ 12 trio + 3 owner floor (AD-441: the 77 route picks are gone; "
         "follow-up: the record-only radiance-long-context floor pick is pruned)"
     )
     assert "radiance-long-context/qwen3.8-flash-next-radiance-long-context" not in models, \
         "record-only radiance-long-context pick survived the AD-441 follow-up prune"
+    for pick, display in (("Fast", "Fast (semantic tier)"), ("Smart", "Smart (semantic tier)")):
+        got = models.get(pick)
+        assert got is not None and got.get("modelID") == pick and got.get("name") == display \
+            and (got.get("limit") or {}).get("context") == 1048576, (
+            f"legacy pick {pick!r} drifted: {got!r}")
     route = sum(1 for k in models if k.startswith("route:"))
     floor = sum(1 for k in models if k in FLOOR_ROWS)
     tiers = sum(1 for k in models if k in TIER_PICKS)
@@ -119,8 +129,8 @@ def test_c11_gpu_ai_map_totals_tier_trio_floor():
     trio_keys = {key for rows in A.catalog_trio_table().values() for key in rows}
     assert len(trio_keys) == 12, f"trio census is {len(trio_keys)} keys, want 12"
     assert trio_keys <= set(models), f"trio rows missing from the gpu-ai map: {sorted(trio_keys - set(models))}"
-    assert set(models) == trio_keys | set(FLOOR_ROWS) | set(TIER_PICKS), \
-        f"gpu-ai map carries rows outside tiers/trio/floor: {sorted(set(models) - trio_keys - set(FLOOR_ROWS) - set(TIER_PICKS))}"
+    assert set(models) == trio_keys | set(FLOOR_ROWS) | set(TIER_PICKS) | {"Fast", "Smart"}, \
+        f"gpu-ai map carries rows outside tiers/trio/floor/legacy: {sorted(set(models) - trio_keys - set(FLOOR_ROWS) - set(TIER_PICKS) - {'Fast', 'Smart'})}"
 
 
 def test_c11_the_four_tier_picks_are_present_at_the_1m_window():

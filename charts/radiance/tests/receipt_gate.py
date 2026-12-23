@@ -595,6 +595,13 @@ def lane_max_num_seqs(lane: str, chart_text: str, services_doc) -> tuple[int | N
     block = services_doc.get(lane) if isinstance(services_doc, dict) else None
     raw = next((e.get("value") for e in _lane_env_entries(block)
                 if e.get("name") == _LANE_SEQS_ENV), None) if isinstance(block, dict) else None
+    if raw is None and isinstance(block, dict):
+        # [AD-437 C27/C26, dated: a fleet lane authors seqs on its models:
+        # entries, not the env list — the bar reads the PRIMARY (first)
+        # entry, the pinned chat lane whose pool the print prices.]
+        entries = ((block.get("app-template") or {}).get("models") or [])
+        if entries:
+            raw = entries[0].get(_LANE_SEQS_ENV)
     if raw is None:
         return fallback, None
     text = str(raw).strip()
@@ -620,7 +627,10 @@ def lane_authors_rope(lane: str, services_doc) -> bool:
     a RADIANCE_ROPE_SCALING env. Read from the same parsed services doc the
     M bar uses — never a site list, never a constant."""
     block = services_doc.get(lane) if isinstance(services_doc, dict) else None
-    return any(e.get("name") == _ROPE_ENV for e in _lane_env_entries(block))
+    if any(e.get("name") == _ROPE_ENV for e in _lane_env_entries(block)):
+        return True
+    entries = ((block.get("app-template") or {}).get("models") or []) if isinstance(block, dict) else []
+    return any(_ROPE_ENV in entry for entry in entries if isinstance(entry, dict))
 
 
 def gate(logs_dir: Path, values_path: Path | None = None,

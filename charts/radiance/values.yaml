@@ -142,6 +142,22 @@ app-template:
     url: ""
     marker: ""
 
+  # Multi-model fleet (AD-437 C27): a release may author `models:` here
+  # (app-template.models) instead of the single modelPath/radianceFetch/env
+  # shape. When present, the fetch and serve FORMs below expand one stage /
+  # one `models:` entry per list member, in list order; when absent, both
+  # FORMs render exactly the single-model bytes (the five required envs
+  # stay the single-entry path). Each entry carries the five required
+  # fields under their RADIANCE_* names (RADIANCE_MODEL_PATH,
+  # RADIANCE_SERVED_ID, RADIANCE_TP, RADIANCE_MAX_MODEL_LEN,
+  # RADIANCE_KV_CACHE_DTYPE), a `fetch:` sub-map (lfsSha/url/marker, the
+  # radianceFetch scalars), and the fleet knobs pin/park/flex/priority,
+  # emitted only when set (priority: any integer; pin/park/flex: `true`
+  # only). Optional RADIANCE_* knobs (seqs, prefix cache, sampler, rope,
+  # headroom, ...) ride the same entry under their env names and render
+  # only when present, mirroring the single-entry OPTIONAL class. The
+  # release still claims one card and keeps Recreate; co-residency is a
+  # boot-print receipt, never a render claim.
   configMaps:
     radiance-fetch:
       # The name follows the release (app-template derives it from the fullname),
@@ -156,6 +172,52 @@ app-template:
         # PARSE, before the `_z` guard (which only speaks for EMPTY scalars)
         # can run (AD-437 C08). Never strip the quotes.
         fetch.sh: |
+          {{- if .Values.models }}
+          #!/bin/sh
+          # radiance pack staging — multi-model fleet FORM (AD-437 C27).
+          # One stage per `models:` entry, in list order; the marker-skip is
+          # per pack, so a staged pack never blocks a missing sibling. The
+          # single-model FORM below is unchanged when `models:` is absent.
+          set -e
+          {{- range .Values.models }}
+          {{- $path := required "AD-437 C27: models entry missing RADIANCE_MODEL_PATH" .RADIANCE_MODEL_PATH }}
+          {{- $f := .fetch | default dict }}
+          {{- $_ := required "AD-437 C27: models entry fetch.lfsSha required" $f.lfsSha }}
+          {{- $_ := required "AD-437 C27: models entry fetch.url required" $f.url }}
+          {{- $_ := required "AD-437 C27: models entry fetch.marker required" $f.marker }}
+          PACK="{{ $path }}"
+          LFS_SHA="{{ $f.lfsSha }}"
+          URL="{{ $f.url }}"
+          MARKER="{{ $f.marker }}"
+          if [ -z "$PACK" ] || [ -z "$LFS_SHA" ] || [ -z "$URL" ] || [ -z "$MARKER" ]; then
+            echo "radiance staging: missing pack scalars for $PACK — models entry must author fetch lfsSha/url/marker"
+            exit 1
+          fi
+          mkdir -p "$(dirname "$PACK")"
+          if [ -f "$MARKER" ] && [ -f "$PACK" ]; then
+            echo "radiance staging: marker + pack present — skipping $PACK"
+          else
+            echo "radiance staging: fetch $PACK (curl-resume)"
+            # rc 33 = "the file is already completely retrieved" under
+            # --continue-at - : a pack that finished without ever having
+            # written its marker (a kill between bytes and touch) is DONE,
+            # not a failure — set -e would otherwise boot-loop on it.
+            rc=0
+            curl --fail --location --retry 5 --retry-delay 10 --continue-at - --output "$PACK" "$URL" || rc=$?
+            if [ "$rc" -ne 0 ] && [ "$rc" -ne 33 ]; then
+              echo "radiance staging: curl failed rc=$rc"
+              exit "$rc"
+            fi
+            actual=$(sha256sum "$PACK" | cut -d' ' -f1)
+            if [ "$actual" != "$LFS_SHA" ]; then
+              echo "radiance staging: sha256 MISMATCH expected=$LFS_SHA actual=$actual"
+              exit 1
+            fi
+            touch "$MARKER"
+            echo "radiance staging: complete $PACK"
+          fi
+          {{- end }}
+          {{- else }}
           #!/bin/sh
           # radiance pack staging — chart-owned FORM (D35). The assignments
           # below are the ONLY lane-specific bytes in this file; the sequence
@@ -199,6 +261,7 @@ app-template:
           fi
           touch "$MARKER"
           echo "radiance staging: complete"
+          {{- end }}
         # THE SERVE-COMPOSE FORM (C03 round 3, owner ruling D43): the same
         # carrier class on the serve side. The engine's argv is not lane data
         # except through env — the FORM owns the flag vocabulary and the
@@ -207,6 +270,96 @@ app-template:
         # why the per-block arrays went stale on the pool rename), and the
         # pod spec shows an invocation instead of a vector.
         serve.sh: |
+          {{- if .Values.models }}
+          #!/bin/sh
+          # radiance serve compose — multi-model fleet FORM (AD-437 C27).
+          # The fleet is chart-level `models:` data, Helm-expanded at render
+          # time into one `models:` entry per member, in list order. Entry
+          # fields use the RADIANCE_* names the single-model env carries;
+          # pin/park/flex/priority render only when set. The env-fed FORM
+          # below is unchanged when `models:` is absent.
+          cfg="${TMPDIR:-/tmp}/radiance.yaml"
+          {
+            printf 'server:\n  port: 8000\n  host: "::"\n'
+            printf 'models:\n'
+          {{- range .Values.models }}
+          {{- $path := required "AD-437 C27: models entry missing RADIANCE_MODEL_PATH" .RADIANCE_MODEL_PATH }}
+          {{- $id := required "AD-437 C27: models entry missing RADIANCE_SERVED_ID" .RADIANCE_SERVED_ID }}
+          {{- $tp := required "AD-437 C27: models entry missing RADIANCE_TP" .RADIANCE_TP }}
+          {{- $len := required "AD-437 C27: models entry missing RADIANCE_MAX_MODEL_LEN" .RADIANCE_MAX_MODEL_LEN }}
+          {{- $kv := required "AD-437 C27: models entry missing RADIANCE_KV_CACHE_DTYPE" .RADIANCE_KV_CACHE_DTYPE }}
+            printf '  {{ $id }}:\n'
+            printf '    model: "%s"\n' "{{ $path }}"
+            printf '    tp: %s\n' "{{ $tp }}"
+            printf '    max-model-len: %s\n' "{{ $len }}"
+            printf "    max-num-seqs: {{ .RADIANCE_MAX_NUM_SEQS | default 8 }}\n"
+            printf '    kv-cache-dtype: "%s"\n' "{{ $kv }}"
+          {{- if .pin }}
+            printf '    pin: true\n'
+          {{- end }}
+          {{- if .park }}
+            printf '    park: true\n'
+          {{- end }}
+          {{- if .flex }}
+            printf '    flex: true\n'
+          {{- end }}
+          {{- if hasKey . "priority" }}
+            printf '    priority: %s\n' "{{ .priority }}"
+          {{- end }}
+          {{- if hasKey . "RADIANCE_TP_WIRE" }}
+            printf '    tp-wire: %s\n' "{{ .RADIANCE_TP_WIRE }}"
+          {{- end }}
+          {{- if hasKey . "RADIANCE_HOST_POOL_MIB" }}
+            printf '    host-pool-mib: %s\n' "{{ .RADIANCE_HOST_POOL_MIB }}"
+          {{- end }}
+          {{- if hasKey . "RADIANCE_KV_RESIDENT" }}
+            printf '    kv-resident: %s\n' "{{ .RADIANCE_KV_RESIDENT }}"
+          {{- end }}
+          {{- if hasKey . "RADIANCE_PREFIX_CACHE_MIB" }}
+            printf '    prefix-cache-mib: %s\n' "{{ .RADIANCE_PREFIX_CACHE_MIB }}"
+          {{- end }}
+          {{- if hasKey . "RADIANCE_PREFIX_CACHE_TTL" }}
+            printf '    prefix-cache-ttl: %s\n' "{{ .RADIANCE_PREFIX_CACHE_TTL }}"
+          {{- end }}
+          {{- if hasKey . "RADIANCE_PLACEMENT" }}
+            printf '    placement: %s\n' "{{ .RADIANCE_PLACEMENT }}"
+          {{- end }}
+          {{- if hasKey . "RADIANCE_NGRAM_PLACEMENT" }}
+            printf '    ngram-placement: %s\n' "{{ .RADIANCE_NGRAM_PLACEMENT }}"
+          {{- end }}
+          {{- if hasKey . "RADIANCE_NUM_SPECULATIVE_TOKENS" }}
+            printf '    num-speculative-tokens: %s\n' "{{ .RADIANCE_NUM_SPECULATIVE_TOKENS }}"
+          {{- end }}
+          {{- if hasKey . "RADIANCE_MAX_NUM_BATCHED_TOKENS" }}
+            printf '    max-num-batched-tokens: %s\n' "{{ .RADIANCE_MAX_NUM_BATCHED_TOKENS }}"
+          {{- end }}
+          {{- if hasKey . "RADIANCE_CHECKPOINT_INTERVAL" }}
+            printf '    checkpoint-interval: %s\n' "{{ .RADIANCE_CHECKPOINT_INTERVAL }}"
+          {{- end }}
+          {{- if hasKey . "RADIANCE_TEMPERATURE" }}
+            printf '    temp: %s\n' "{{ .RADIANCE_TEMPERATURE }}"
+          {{- end }}
+          {{- if hasKey . "RADIANCE_TOP_P" }}
+            printf '    top-p: %s\n' "{{ .RADIANCE_TOP_P }}"
+          {{- end }}
+          {{- if hasKey . "RADIANCE_TOP_K" }}
+            printf '    top-k: %s\n' "{{ .RADIANCE_TOP_K }}"
+          {{- end }}
+          {{- if hasKey . "RADIANCE_MIN_P" }}
+            printf '    min-p: %s\n' "{{ .RADIANCE_MIN_P }}"
+          {{- end }}
+          {{- if hasKey . "RADIANCE_ROPE_SCALING" }}
+            printf '    rope-scaling: "%s"\n' "{{ .RADIANCE_ROPE_SCALING }}"
+          {{- end }}
+          {{- if hasKey . "RADIANCE_GPU_HEADROOM_MIB" }}
+            printf '    memory:\n'
+            printf '      gpu-headroom-mib: %s\n' "{{ .RADIANCE_GPU_HEADROOM_MIB }}"
+          {{- end }}
+          {{- end }}
+          } > "$cfg"
+          echo "radiance serve: rendered $cfg for fleet of {{ len .Values.models }} models — exec radiance --config $cfg"
+          exec radiance --config "$cfg"
+          {{- else }}
           #!/bin/sh
           # radiance serve compose — chart-owned FORM (D43; transport re-forged
           # by cf-161 C02 R1/R2). Every per-lane value arrives through
@@ -387,6 +540,7 @@ app-template:
 
           echo "radiance serve: rendered $cfg for model $RADIANCE_MODEL_PATH — exec radiance --config $cfg"
           exec radiance --config "$cfg"
+          {{- end }}
 
   # cf-145 D-8 (owner batched ruling: annotation autodiscovery over a raw
   # ServiceMonitor) — the D8 idiom: the gate for the
