@@ -33,7 +33,7 @@ ARG GO_VERSION=1.27.5
 # Deploy CLI. Its engines floor (>=22.13.0) is open-ended, so the node:26
 # base satisfies it — a node major bump needs no netlify-cli change.
 # renovate: datasource=npm depName=netlify-cli
-ARG NETLIFY_CLI_VERSION=27.31.0
+ARG NETLIFY_CLI_VERSION=27.33.0
 
 # Job-surface toolchain. dumb-init reaps zombies the same way the donor
 # image's entrypoint does; git and git-lfs land in one layer so the
