@@ -1,7 +1,7 @@
 apiVersion: v2
 name: ntfy
 description: Self-hosted ntfy — the notification leg of the Warpgate approval path
-version: 2026.12.2
+version: 2026.12.3
 appVersion: "2.38.4"
 dependencies:
 # The repo app-template idiom (skills/helm-chart-creation ANTI-HYBRID): one dep,
