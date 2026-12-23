@@ -14,7 +14,8 @@ spec:
   monitoring:
     enablePodMonitor: true
 
-  imageName: ghcr.io/tensorchord/cloudnative-vectorchord:16-0.3.0
+  # immich v4.0.1 enforces VectorChord >= 0.4 at startup (immich PR #34271); PG16-resident variant chosen over the PG19 -upgrade path.
+  imageName: ghcr.io/immich-app/postgres:16-vectorchord0.4.3-pgvector0.8.0-pgvectors0.3.0
 
   postgresql:
     parameters:
@@ -80,7 +81,7 @@ spec:
       ensure: present
     - name: vchord
       ensure: present
-      version: "0.3.0"
+      version: "0.4.3"
     - name: cube
       ensure: present
     - name: earthdistance
