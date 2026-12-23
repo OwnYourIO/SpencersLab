@@ -79,7 +79,7 @@ ARG FJ_VERSION=v0.7.0
 # OpenCode (the agent) and OpenChamber (its web UI) are the workspace's IDE
 # pair, which the baked startup contract runs.
 # renovate: datasource=npm depName=@opencode/cli
-ARG OPENCODE_VERSION=2.6.6
+ARG OPENCODE_VERSION=2.6.7
 # renovate: datasource=npm depName=@openchamber/web
 ARG OPENCHAMBER_VERSION=2.11.2
 
