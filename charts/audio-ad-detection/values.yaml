@@ -61,7 +61,7 @@ app-template:
             # build predates the snapclient argv fix, so the bump target is
             # the tag this run's fan mints — read it with
             # `bash scripts/forgejo-tag-state.sh latest containers/audio-ad-detection`.
-            tag: 26.12.2
+            tag: 26.12.3
           ports:
             - containerPort: 8080
               name: health
