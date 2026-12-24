@@ -292,7 +292,9 @@ try:
     vcts = {(v.get('metadata') or {}).get('name'): (v.get('spec') or {}) for v in (spec.get('volumeClaimTemplates') or [])}
     if set(vcts) != {'data', 'docker-data'}:
         bad(f'g2: volumeClaimTemplates named {sorted(vcts)}, expected exactly [data, docker-data]')
-    for name, size in (('data', '2Gi'), ('docker-data', '10Gi')):
+    # AD-485 C04: docker-data 10Gi -> 20Gi, paired with the builder.gc
+    # 10GB -> 15GB cap (dev-forgejo-runner.sh t22).
+    for name, size in (('data', '2Gi'), ('docker-data', '20Gi')):
         vspec = vcts[name]
         if (vspec.get('resources') or {}).get('requests', {}).get('storage') != size:
             bad(f'g2: VCT {name} requests {(vspec.get("resources") or {}).get("requests", {}).get("storage")!r}, expected {size}')
@@ -302,7 +304,23 @@ try:
         # default needs no per-cluster override.
         if vspec.get('storageClassName') != 'local-path':
             bad(f'g2: VCT {name} storageClassName is {vspec.get("storageClassName")!r}, expected local-path')
-    ok('g2: replicas 6 via the services slice (AD-402 owner ruling 2026-12-20/21 amends D57), VCTs data 2Gi + docker-data 10Gi, both RWO local-path (gpu default StorageClass) — the per-pod shape did not scale, the pod count did')
+    ok('g2: replicas 6 via the services slice (AD-402 owner ruling 2026-12-20/21 amends D57), VCTs data 2Gi + docker-data 20Gi (AD-485 C04), both RWO local-path (gpu default StorageClass) — the per-pod shape did not scale, the pod count did')
+
+    # AD-485 C03: the dind sidecar's CPU limit 2 -> 4 as insurance
+    # (batched-round Q3, 2026-12-24); request and memory stay put. The
+    # gpu release rides the chart default, so this pins the shared chart
+    # value on the deployed gpu render.
+    pod = ((spec.get('template') or {}).get('spec')) or {}
+    dind = next((c for c in pod.get('initContainers') or [] if (c or {}).get('name') == 'dind'), None)
+    if dind is None:
+        bad('g2: the gpu render has no dind initContainer')
+    dres = dind.get('resources') or {}
+    if (dres.get('requests') or {}).get('cpu') != '100m' or (dres.get('requests') or {}).get('memory') != '256Mi':
+        bad(f'g2: dind requests are {dres.get("requests")!r}, expected cpu 100m + memory 256Mi (AD-485 C03 leaves the request alone)')
+    # cpu renders as a YAML int (2/4), memory as a string — compare via str().
+    if str((dres.get('limits') or {}).get('cpu')) != '4' or (dres.get('limits') or {}).get('memory') != '4Gi':
+        bad(f'g2: dind limits are {dres.get("limits")!r}, expected cpu 4 + memory 4Gi (AD-485 C03 insurance raise; memory stays 4Gi)')
+    ok('g2: dind resources requests 100m/256Mi + limits 4/4Gi (AD-485 C03 insurance raise, request and memory unchanged)')
 
     es = next(d for d in docs if d.get('kind') == 'ExternalSecret')
     data = (((es.get('spec') or {}).get('target') or {}).get('template') or {}).get('data') or {}
@@ -748,12 +766,19 @@ fi
 # SIGKILL) as an exactly-once -/+ pair in templates/secret-runner.yaml,
 # plus the exact two-line maxUnavailable: 1 podDisruptionBudget block in
 # the chart values (voluntary-eviction floor, dossier thread 4 Leg B).
-# TENTH class (runner job-cap raise, owner 2026-12-09): the config-template
-# timeout swap (30m -> 45m — act_runner ends jobs at runner.timeout whatever
-# the workflow's timeout-minutes asks, so the cap sits level with the 45m
-# build-release file ceiling; at 30m runs 609/622 died at exactly 1800 s) as
-# an exactly-once -/+ pair in templates/secret-runner.yaml, the ninth-class
-# drain-swap shape.
+# TENTH class (runner job-cap raise, owner 2026-12-09, re-pinned by
+# AD-485 C01): the config-template timeout swap (45m -> 60m — act_runner
+# ends jobs at runner.timeout whatever the workflow's timeout-minutes asks,
+# so the cap sits level with the 60m build-release file ceiling; at 45m
+# the raised build lanes would still die at the runner bound) as an
+# exactly-once -/+ pair in templates/secret-runner.yaml, the ninth-class
+# drain-swap shape. ELEVENTH class (AD-485 C03): the dind CPU-limit swap
+# (cpu: 2 -> 4) under charts/forgejo-runner/values.yaml alone, exactly
+# once — the render pins t2/g2 carry the container-specific content law
+# (the byte-identical runner-container cpu: 2 line is not this class).
+# TWELFTH class (AD-485 C04): the storage pair under values.yaml alone —
+# docker-data size 10Gi -> 20Gi and builder_gc_keep_storage 10GB -> 15GB,
+# each exactly once; the render pins (t2/t22/g2) carry the content law.
 # A partial hunk, a second occurrence, foreign indent, or
 # the shape under any other top-level block stays red. The original hazards (a
 # shared-chart fork, a cross-instance or rolling ref, gpu-attributed wiring
@@ -1009,6 +1034,9 @@ try:
     # may be REMOVED only as the half of its -old/+new swap pair
     # (DEBUG_CM_OLD below), the tenth-class drain-swap precedent.
     GC_KEY = '    builder_gc_keep_storage: 10GB'
+    # The twelfth class (AD-485 C04) owns the GC cap swap 10GB -> 15GB;
+    # those two lines must not be read as C22 debug-switch removals here.
+    GC_NEW_15 = '    builder_gc_keep_storage: 15GB'
     DEBUG_VALUES = {'  dind:', '    debug: false', GC_KEY,
                     '    dind-config:', '      type: configMap',
                     '      name: "{{ .Release.Name }}-dind-config"',
@@ -1035,7 +1063,11 @@ try:
             cur = l[6:]
         elif l[:1] in '+-' and l[1:].strip():
             t = l[1:]
-            if t in DEBUG_VALUES or t in DEBUG_CM or t in DEBUG_GATE or t == DEBUG_CM_OLD:
+            if t == GC_KEY and l.startswith('+') and cur == 'charts/forgejo-runner/values.yaml':
+                dbg_vals.add(t)  # AD-402 add-side shape, exempted below as before
+            elif t in (GC_KEY, GC_NEW_15):
+                pass  # twelfth class (AD-485 C04) sanctions the 10GB -> 15GB swap below
+            elif t in DEBUG_VALUES or t in DEBUG_CM or t in DEBUG_GATE or t == DEBUG_CM_OLD:
                 if t == DEBUG_CM_OLD:
                     if l.startswith('-') and (cur or '').endswith('templates/configmap-dind-config.yaml'):
                         dbg_cm_old_rm.append(l)
@@ -1212,18 +1244,18 @@ try:
     if PDB_LINES.issubset(pdb_add):
         nonlab = [l for l in nonlab if not (l.startswith('+') and l[1:] in PDB_LINES)]
         ok('g7: ninth class (run524 dossier drain hygiene 2026-12-05) — the maxUnavailable: 1 podDisruptionBudget pair added as the exact two-line set under charts/forgejo-runner/values.yaml alone (voluntary-eviction floor; dossier thread 4 Leg B)')
-    # TENTH class (runner job-cap raise, owner ruling 2026-12-09): the
-    # config-template timeout swap 30m -> 45m. act_runner ends a job at
-    # runner.timeout whatever the workflow's timeout-minutes asks, so the
-    # cap must sit at or above the file-side 45m build-release ceiling (the
-    # 2026-12-08 #189/#190 ladder); at 30m it killed the long container
-    # builds at exactly 1800 s with the files asking for 45 (runs 609/622).
-    # Value-exact, file-scoped, its own removal half — the ninth-class
-    # drain-swap precedent: the 30m line may vanish only as one half of the
-    # exactly-once swap pair in templates/secret-runner.yaml; a reversed or
-    # half hunk and any stray copy elsewhere stay red by name.
-    TMO_OLD = '            timeout: 30m'
-    TMO_NEW = '            timeout: 45m'
+    # TENTH class (runner job-cap raise, owner ruling 2026-12-09, re-pinned
+    # by AD-485 C01): the config-template timeout swap 45m -> 60m.
+    # act_runner ends a job at runner.timeout whatever the workflow's
+    # timeout-minutes asks, so the cap must sit at or above the file-side
+    # 60m build-release ceiling; at 45m the raised build lanes would still
+    # die at the runner bound. Value-exact, file-scoped, its own removal
+    # half — the ninth-class drain-swap precedent: the 45m line may vanish
+    # only as one half of the exactly-once swap pair in
+    # templates/secret-runner.yaml; a reversed or half hunk and any stray
+    # copy elsewhere stay red by name.
+    TMO_OLD = '            timeout: 45m'
+    TMO_NEW = '            timeout: 60m'
     tmo_old, tmo_new, tmo_wrong, tmo_stray, cur = [], [], [], [], None
     for l in diff_text.splitlines():
         if l.startswith('+++ b/'):
@@ -1242,16 +1274,89 @@ try:
     if tmo_stray:
         bad(f'g7: timeout job-cap lines moved outside templates/secret-runner.yaml: {tmo_stray[:2]} — the tenth-class permission is the swap pair in the config template alone (the review-r1 compound-shape lesson)')
     if tmo_wrong:
-        bad(f'g7: timeout swap pair moved the wrong way ({tmo_wrong[:2]}) — the tenth class is exactly -30m/+45m; a revert is a fresh owner ruling with a suite amendment, not a silent hunk')
+        bad(f'g7: timeout swap pair moved the wrong way ({tmo_wrong[:2]}) — the tenth class is exactly -45m/+60m; a revert is a fresh owner ruling with a suite amendment, not a silent hunk')
     if len(tmo_old) != len(tmo_new):
-        bad(f'g7: timeout swap pair is half-present (removed 30m x{len(tmo_old)}, added 45m x{len(tmo_new)}) — the tenth class sanctions only the whole pair, exactly once each')
+        bad(f'g7: timeout swap pair is half-present (removed 45m x{len(tmo_old)}, added 60m x{len(tmo_new)}) — the tenth class sanctions only the whole pair, exactly once each')
     if tmo_old and tmo_new and len(tmo_old) == len(tmo_new) == 1:
         nonlab = [l for l in nonlab if not (l[:1] in '+-' and l[1:] in (TMO_OLD, TMO_NEW))]
-        ok('g7: tenth class (runner job-cap raise 2026-12-09) — the config-template timeout swap (30m -> 45m, level with the 45m build-release file ceiling) as the exact pair in templates/secret-runner.yaml alone')
+        ok('g7: tenth class (runner job-cap raise, re-pinned by AD-485 C01) — the config-template timeout swap (45m -> 60m, level with the 60m build-release file ceiling) as the exact pair in templates/secret-runner.yaml alone')
     elif tmo_old:
         bad(f'g7: timeout swap pair occurs {len(tmo_old)}x — the tenth class sanctions exactly one swap')
+    # ELEVENTH class (AD-485 C03): dind CPU limit 2 -> 4, values.yaml
+    # alone, exactly once. The byte-identical runner-container `cpu: 2`
+    # line makes a diff-only fence ambiguous between the two containers,
+    # so this class sanctions one exactly-once pair in values.yaml and
+    # the container-specific content law lives in the render pins
+    # (dev-forgejo-runner.sh t2 / gpu g2) — a second pair reddens here.
+    CPU_OLD = '              cpu: 2'
+    CPU_NEW = '              cpu: 4'
+    cpu_old, cpu_new, cpu_wrong, cpu_stray, cur = [], [], [], [], None
+    for l in diff_text.splitlines():
+        if l.startswith('+++ b/'):
+            cur = l[6:]
+        elif l[:1] in '+-' and l[1:] in (CPU_OLD, CPU_NEW):
+            if cur != 'charts/forgejo-runner/values.yaml':
+                cpu_stray.append(f'{cur}: {l[1:].strip()}')
+            elif l.startswith('-') and l[1:] == CPU_OLD:
+                cpu_old.append(cur)
+            elif l.startswith('+') and l[1:] == CPU_NEW:
+                cpu_new.append(cur)
+            else:
+                cpu_wrong.append(f'{cur}: {l[:1]} {l[1:].strip()}')
+    if cpu_stray:
+        bad(f'g7: dind CPU-limit lines moved outside charts/forgejo-runner/values.yaml: {cpu_stray[:2]} — the eleventh-class permission is the swap pair in the chart values alone')
+    if cpu_wrong:
+        bad(f'g7: dind CPU swap pair moved the wrong way ({cpu_wrong[:2]}) — the eleventh class is exactly -2/+4; a revert is a fresh owner ruling with a suite amendment')
+    if len(cpu_old) != len(cpu_new):
+        bad(f'g7: dind CPU swap pair is half-present (removed 2 x{len(cpu_old)}, added 4 x{len(cpu_new)}) — the eleventh class sanctions only the whole pair, exactly once each')
+    if cpu_old and cpu_new and len(cpu_old) == len(cpu_new) == 1:
+        nonlab = [l for l in nonlab if not (l[:1] in '+-' and l[1:] in (CPU_OLD, CPU_NEW))]
+        ok('g7: eleventh class (AD-485 C03) — the dind CPU-limit swap (2 -> 4, insurance; request and memory unchanged) as the exact pair in charts/forgejo-runner/values.yaml alone')
+    elif cpu_old:
+        bad(f'g7: dind CPU swap pair occurs {len(cpu_old)}x — the eleventh class sanctions exactly one swap')
+    # TWELFTH class (AD-485 C04): the storage pair, values.yaml alone.
+    # docker-data size 10Gi -> 20Gi and builder_gc_keep_storage 10GB ->
+    # 15GB, each exactly once; raising either alone is incoherent at the
+    # old 10Gi/10GB equality, so a half pair reddens by name here.
+    PVC_OLD, PVC_NEW = '            size: 10Gi', '            size: 20Gi'
+    GC_OLD, GC_NEW = '    builder_gc_keep_storage: 10GB', '    builder_gc_keep_storage: 15GB'
+    pvc_old, pvc_new, pvc_wrong, pvc_stray = [], [], [], []
+    gc_old, gc_new, gc_wrong, gc_stray = [], [], [], []
+    cur = None
+    for l in diff_text.splitlines():
+        if l.startswith('+++ b/'):
+            cur = l[6:]
+        elif l[:1] in '+-' and l[1:] in (PVC_OLD, PVC_NEW):
+            if cur != 'charts/forgejo-runner/values.yaml':
+                pvc_stray.append(f'{cur}: {l[1:].strip()}')
+            elif l.startswith('-') and l[1:] == PVC_OLD:
+                pvc_old.append(cur)
+            elif l.startswith('+') and l[1:] == PVC_NEW:
+                pvc_new.append(cur)
+            else:
+                pvc_wrong.append(f'{cur}: {l[:1]} {l[1:].strip()}')
+        elif l[:1] in '+-' and l[1:] in (GC_OLD, GC_NEW):
+            if cur != 'charts/forgejo-runner/values.yaml':
+                gc_stray.append(f'{cur}: {l[1:].strip()}')
+            elif l.startswith('-') and l[1:] == GC_OLD:
+                gc_old.append(cur)
+            elif l.startswith('+') and l[1:] == GC_NEW:
+                gc_new.append(cur)
+            else:
+                gc_wrong.append(f'{cur}: {l[:1]} {l[1:].strip()}')
+    if pvc_stray or gc_stray:
+        bad(f'g7: storage lines moved outside charts/forgejo-runner/values.yaml: {(pvc_stray + gc_stray)[:2]} — the twelfth-class permission is the storage pair in the chart values alone')
+    if pvc_wrong or gc_wrong:
+        bad(f'g7: storage pair moved the wrong way ({(pvc_wrong + gc_wrong)[:2]}) — the twelfth class is exactly -10Gi/+20Gi and -10GB/+15GB')
+    if len(pvc_old) != len(pvc_new) or len(gc_old) != len(gc_new):
+        bad(f'g7: storage pair is half-present (PVC removed 10Gi x{len(pvc_old)}, added 20Gi x{len(pvc_new)}; GC removed 10GB x{len(gc_old)}, added 15GB x{len(gc_new)}) — the twelfth class sanctions both whole pairs, exactly once each, together')
+    if pvc_old and pvc_new and gc_old and gc_new and len(pvc_old) == len(pvc_new) == len(gc_old) == len(gc_new) == 1:
+        nonlab = [l for l in nonlab if not (l[:1] in '+-' and l[1:] in (PVC_OLD, PVC_NEW, GC_OLD, GC_NEW))]
+        ok('g7: twelfth class (AD-485 C04) — the storage pair (docker-data 10Gi -> 20Gi, builder_gc 10GB -> 15GB) as the exact pairs in charts/forgejo-runner/values.yaml alone')
+    elif pvc_old or gc_old:
+        bad('g7: storage pair occurs more than once — the twelfth class sanctions exactly one PVC pair and one GC pair')
     if nonlab:
-        bad(f'g7: charts/forgejo-runner diff moves non-comment, non-label lines: {nonlab[:4]} — only the labels list, its comments, and the sanctioned line classes may change (cf-6 docker_host line, run-3 MTU pair, C22 debug-switch sets, docuum sidecar block, PVC retention pair, drain swap + PDB pair, timeout swap); the image pins, the gid-2375 stamp, the labels and the --mtu line stay byte-untouched (renovate law)')
+        bad(f'g7: charts/forgejo-runner diff moves non-comment, non-label lines: {nonlab[:4]} — only the labels list, its comments, and the sanctioned line classes may change (cf-6 docker_host line, run-3 MTU pair, C22 debug-switch sets, docuum sidecar block, PVC retention pair, drain swap + PDB pair, timeout swap, dind CPU swap, storage pair); the image pins, the gid-2375 stamp, the labels and the --mtu line stay byte-untouched (renovate law)')
     ok(f'g7: charts/forgejo-runner diff is a bounded edit set ({len(imgs)} docker:// lines at cap 8, infra-instance calendar refs in / superseded pins out, ubuntu-22.04 stable, {len(sanctioned)}/1 sanctioned docker_host line, nothing else moved)')
 
     # C16/D57 fifth class, gpu leg (AD-402 re-arm): the replicas swap pair is

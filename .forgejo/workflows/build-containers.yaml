@@ -109,10 +109,11 @@
 #
 # Runs. Without concurrency:, Forgejo cancels an in-flight run of the same
 # workflow on every new push or PR synchronize event; a cancelled matrix
-# would publish half a tag set, so runs queue instead. Each runner release
-# polls with 10 pods at capacity 1 each (owner ruling 2026-11-26, scale
-# via slice — D57), so matrix cells spread across pods while every job
-# still lands alone in one pod. A build-release cell gets 45 minutes. The
+# would publish half a tag set, so runs queue instead. The two runner
+# releases (gpu and dev) poll with 6 pods each — 12 pods in total
+# (AD-402) — at capacity 1 each (owner ruling 2026-11-26, scale via
+# slice — D57), so matrix cells spread across pods while every job
+# still lands alone in one pod. A build-release cell gets 60 minutes. The
 # owner fail-early ruling 2026-12-04 ("I'd rather it fail early and I can
 # raise it as needed") set 10; both raises since are that ruling's own
 # raise-as-needed leg, exercised the same day. Runs 607/608 died at 600 s
@@ -121,13 +122,13 @@
 # export), then a ghcr leg that had pushed 9 fresh blobs (2 to 11 min each
 # over the WAN uplink) with 3 layers still waiting when it was cut — and
 # the LAN forge leg had not started. Cold is the norm here: cells spread
-# across 10 pods and a cold rebuild mints fresh digests for nearly every
+# across 12 pods and a cold rebuild mints fresh digests for nearly every
 # layer (apt state drifts between builds), so blob reuse is not the norm
 # either. The build step answers that from the registry side: each cell
 # imports the inline layer cache of its own :main from the instance
 # registry (a LAN pull, not the WAN uplink), so unchanged instructions keep
 # their published digests even on a cold pod and a fan uploads only the
-# layers it changed. At 45 the observed worst (~30 min
+# layers it changed. At 60 the observed worst (~30 min
 # upload + the LAN leg + the mint) fits. Run 454's cold cells (13-25 min)
 # stayed inside 30; today's
 # coder-workspace does not — its image grew past that era. The per-object
@@ -139,8 +140,8 @@
 # ledger tag at the event sha — its name is legitimately gone from the new
 # set. That stale cell no-ops green with an announce (the rerun-credit law):
 # the credit exists, and the LOUD entry guard stays for the shape it guards,
-# a name still IN the fresh set whose ledger cannot answer. build-pr stays
-# at 30 — the PR lane is byte-frozen by owner ruling.
+# a name still IN the fresh set whose ledger cannot answer. build-pr gets
+# 60 minutes too.
 # workflow_dispatch shares the release arm: a dispatch from any branch
 # repoints latest and main on both registries and mints a calendar tag in
 # both, and that ledger mint is what moves the object's build state — a
@@ -175,7 +176,7 @@ on:
         type: string
   # C15/D56: the push arm died with owner directive 4 — main-sync.yaml
   # calls this workflow on its prod-main fan; path filtering lives in the
-  # per-object ledger detection instead. PR and dispatch lanes stay byte-frozen
+  # per-object ledger detection instead. PR and dispatch lanes stay unchanged
   # apart from the C07 select unification (the call default is empty = the
   # fan fire is today's detection, D27: main-sync forwards nothing).
   workflow_call:
@@ -353,7 +354,7 @@ jobs:
     # never materializes and the caller wrapper waits forever, so the event/set terms
     # live at step level below (the leg guard reports on every fire).
     if: vars.ROLE == null || contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')
-    timeout-minutes: 45
+    timeout-minutes: 60
     needs: detect-changes
     runs-on: ubuntu-26.04
     # The runner appends the matrix value to this name per cell, so a generic
@@ -547,11 +548,20 @@ jobs:
           inst_host=${FORGE_SERVER_URL#https://}
           inst_host=${inst_host%/}
           probe_base=$(jq -r --arg h "$inst_host" '([.[] | select(.base == $h + "/curatedforest")] | .[0] // .[0]).base' "$PUSH_CONTAINER_FLEET_FILE")
+          # The registry cache export rides every build whose instance
+          # base resolves, first fan included: it seeds the :buildcache
+          # ref the inline-only import cannot, and it costs nothing when
+          # the ref is new. The :main import stays probe-gated — a
+          # missing :main is a plain build, not a build error. No
+          # --push: the image stays local for the fleet push below.
           cache_flags=()
-          if [ -n "$probe_base" ] && [ "$probe_base" != "null" ] && docker manifest inspect "$probe_base/$CELL:main" >/dev/null 2>&1; then
-            cache_flags=(--cache-from "$probe_base/$CELL:main" --build-arg BUILDKIT_INLINE_CACHE=1)
+          if [ -n "$probe_base" ] && [ "$probe_base" != "null" ]; then
+            cache_flags+=(--cache-to type=registry,ref=$probe_base/$CELL:buildcache,mode=max)
+            if docker manifest inspect "$probe_base/$CELL:main" >/dev/null 2>&1; then
+              cache_flags+=(--cache-from "$probe_base/$CELL:main" --build-arg BUILDKIT_INLINE_CACHE=1)
+            fi
           fi
-          docker build "${cache_flags[@]}" "${build_args[@]}" "containers/${{ matrix.container }}"
+          docker buildx build "${cache_flags[@]}" "${build_args[@]}" "containers/${{ matrix.container }}"
           # The push is the fleet fan-out (owner rulings 2026-12-09/10): the
           # script walks the ENABLED destinations in fleet order
           # (alphabetical by name, the half-failure gap landing on the
@@ -596,7 +606,7 @@ jobs:
     # never materializes and the caller wrapper waits forever, so the event/set terms
     # live at step level below (the leg guard reports on every fire).
     if: vars.ROLE == null || contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')
-    timeout-minutes: 30
+    timeout-minutes: 60
     needs: detect-changes
     runs-on: ubuntu-26.04
     # The runner appends the matrix value to this name per cell, so a generic

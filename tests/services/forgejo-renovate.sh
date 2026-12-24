@@ -151,10 +151,13 @@ need(set(jobs) == {'renovate'}, f'jobs keys are {sorted(jobs)}, expected exactly
 job = jobs['renovate'] or {}
 need(job.get('if') == GUARD,
      f"jobs.renovate.if is {job.get('if')!r}, expected exactly {GUARD!r}")
-# The runner's configured ceiling (charts/forgejo-runner timeout: 45m) bounds
-# the job; a workflow-side timeout-minutes would restate it (C02 task).
+# The runner's configured ceiling (charts/forgejo-runner timeout: 60m,
+# AD-485 C01) bounds the job; a workflow-side timeout-minutes would restate
+# it (C02 task).
 need('timeout-minutes' not in job,
-     'jobs.renovate carries timeout-minutes — the lab runner already caps jobs at 45m')
+     'jobs.renovate carries timeout-minutes — the lab runner already caps jobs at 60m')
+need('60m' in raw and '45m' not in raw,
+     'the runner-ceiling rationale does not read 60m — AD-485 C01 raised the ceiling it inherits')
 need('forgejo.server_url' not in raw,
      'forgejo.server_url appears — instance detection is retired in favour of the ROLE gate')
 # AC2 caps the guard's textual reach: a comment or second job could read like

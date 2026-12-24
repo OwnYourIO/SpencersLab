@@ -15,8 +15,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
+# CPU-only torch wheel (the PyPI default ships CUDA libs), its own layer
+# above the requirements install so a requirements or bot.py edit never
+# re-runs it.
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+
 # Dependencies before code: a bot.py-only change must not re-run the
-# torch/transformers install below.
+# requirements install below; torch is pre-installed above.
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 

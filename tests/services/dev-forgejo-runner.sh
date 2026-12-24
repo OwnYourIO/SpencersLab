@@ -5,10 +5,10 @@
 # name, one ExternalSecret per release (bitwarden-login; uuid<-username,
 # token<-password), one server.connections.default entry in config.yaml
 # (6-label act set — since the cf-55 fix round five of them ride the baked
-# job image, timeout 45m, shutdown_timeout 240s — drain strictly under the
-# 300s grace), hardened runner
+# job image, timeout 60m (AD-485 C01), shutdown_timeout 240s — drain
+# strictly under the 300s grace), hardened runner
 # (13.3.0 pin, dumb-init daemon, drop ALL, no register, no registration
-# env), VCTs data 2Gi + docker-data 10Gi local-path, grace 300 + fsGroup
+# env), VCTs data 2Gi + docker-data 20Gi (AD-485 C04) local-path, grace 300 + fsGroup
 # 1000, no Ingress/LoadBalancer/cluster RBAC — deployed TWICE by the dev
 # ApplicationSet via the chart: alias (charts.forgejo-runner-dev +
 # charts.forgejo-runner-infra, both chart: forgejo-runner), per-app URLs in
@@ -349,7 +349,9 @@ try:
         vby = {(v.get('metadata') or {}).get('name'): (v.get('spec') or {}) for v in vcts}
         if set(vby) != {'data', 'docker-data'}:
             bad(f't2: {release} — volumeClaimTemplates named {sorted(vby)}, expected exactly [data, docker-data]')
-        for name, size in (('data', '2Gi'), ('docker-data', '10Gi')):
+        # AD-485 C04: docker-data 10Gi -> 20Gi, paired with the builder.gc
+        # 10GB -> 15GB cap (t22) — cap below PVC, headroom for images.
+        for name, size in (('data', '2Gi'), ('docker-data', '20Gi')):
             vspec = vby[name]
             if (vspec.get('resources') or {}).get('requests', {}).get('storage') != size:
                 bad(f't2: {release} — VCT {name} requests {(vspec.get("resources") or {}).get("requests", {}).get("storage")!r}, expected {size}')
@@ -357,7 +359,7 @@ try:
                 bad(f't2: {release} — VCT {name} accessModes are {vspec.get("accessModes")!r}, expected [ReadWriteOnce]')
             if vspec.get('storageClassName') != 'local-path':
                 bad(f't2: {release} — VCT {name} storageClassName is {vspec.get("storageClassName")!r}, expected local-path')
-        ok(f't2: {release} — replicas 1 with no slice override (chart default stays single per B1-as-amended, D57), VCTs exactly data (2Gi) + docker-data (10Gi), both RWO local-path')
+        ok(f't2: {release} — replicas 1 with no slice override (chart default stays single per B1-as-amended, D57), VCTs exactly data (2Gi) + docker-data (20Gi, AD-485 C04), both RWO local-path')
 
         pod = ((spec.get('template') or {}).get('spec')) or {}
         ics = pod.get('initContainers') or []
@@ -387,7 +389,18 @@ try:
         # this pin holds; the pair itself is g7's diff fence.
         if dind.get('args') != ['--mtu=1450']:
             bad(f't2: {release} — dind args is {dind.get("args")!r}, expected exactly ["--mtu=1450"] — the run -3 egress ruling lands the documented MTU mitigation on every dind daemon; args are dockerd-prefixed by the image entrypoint (verified: docker:29.9.3-dind declares no Cmd)')
-        ok(f't2: {release} — dind sidecar — docker:29.10.2-dind, restartPolicy Always, privileged, socket startup+liveness probes, args [--mtu=1450]')
+        # AD-485 C03: dind CPU limit 2 -> 4 as insurance (batched-round Q3,
+        # 2026-12-24); request and memory stay byte-identical. Nested RUN
+        # containers probably escape the dind cgroup (RESEARCH Q1), so this
+        # is insurance, not a claimed speedup — the pin holds the limit
+        # only, and reddens if the request or memory moves with it.
+        dres = dind.get('resources') or {}
+        if (dres.get('requests') or {}).get('cpu') != '100m' or (dres.get('requests') or {}).get('memory') != '256Mi':
+            bad(f't2: {release} — dind requests are {dres.get("requests")!r}, expected cpu 100m + memory 256Mi (AD-485 C03 leaves the request alone)')
+        # cpu renders as a YAML int (2/4), memory as a string — compare via str().
+        if str((dres.get('limits') or {}).get('cpu')) != '4' or (dres.get('limits') or {}).get('memory') != '4Gi':
+            bad(f't2: {release} — dind limits are {dres.get("limits")!r}, expected cpu 4 + memory 4Gi (AD-485 C03 insurance raise; memory stays 4Gi)')
+        ok(f't2: {release} — dind sidecar — docker:29.10.2-dind, restartPolicy Always, privileged, socket startup+liveness probes, args [--mtu=1450], resources requests 100m/256Mi + limits 4/4Gi (AD-485 C03)')
 
         cons = pod.get('containers') or []
         runner = next((c for c in cons if (c or {}).get('name') == 'runner'), None)
@@ -395,6 +408,12 @@ try:
             bad(f't2: {release} — no container named runner')
         if runner.get('image') != 'data.forgejo.org/forgejo/runner:13.3.0':
             bad(f't2: {release} — runner image is {runner.get("image")!r}, expected data.forgejo.org/forgejo/runner:13.3.0 (values.yaml renovate-tracked tag; the 13.2.0->13.3.0 re-pin of renovate 89a648b00 folded into AD-402 C01, same class as the dind re-pin)')
+        # The dind raise (AD-485 C03) is dind-only: the runner container's
+        # envelope stays 250m/512Mi requests, 2/4Gi limits.
+        rres = runner.get('resources') or {}
+        if (rres.get('requests') or {}).get('cpu') != '250m' or (rres.get('requests') or {}).get('memory') != '512Mi' \
+                or str((rres.get('limits') or {}).get('cpu')) != '2' or (rres.get('limits') or {}).get('memory') != '4Gi':
+            bad(f't2: {release} — runner resources are {rres!r}, expected requests 250m/512Mi + limits 2/4Gi (AD-485 C03 touches dind only)')
         rsc = runner.get('securityContext') or {}
         if (rsc.get('capabilities') or {}).get('drop') != ['ALL']:
             bad(f't2: {release} — runner securityContext.capabilities.drop is {(rsc.get("capabilities") or {}).get("drop")!r}, expected [ALL] (only the dind sidecar is deliberately privileged)')
@@ -532,11 +551,11 @@ try:
                 if set(conn.get('labels') or []) != ACT_LABELS:
                     bad(f't2: {release} — default.labels are {conn.get("labels")!r}, expected the baked 6-label chart default: five act-24.04-content-family labels on git.spencerslab.com/curatedforest/forgejo-runner (the fifth, ubuntu-26.04, a routing label per AD-226 C02) plus plain act-22.04 (cf-55 D39/D40; infra-instance re-pin cf-6-debug-forge-runner-docker-1, 2026-11-22)')
                 runner_cfg = (cfg or {}).get('runner') or {}
-                if runner_cfg.get('timeout') != '45m':
-                    bad(f't2: {release} — config runner.timeout is {runner_cfg.get("timeout")!r}, expected 45m (the act_runner job cap sits at the 45m build-release file ceiling — owner ruling 2026-12-09; a lower value silently kills long builds at its own bound)')
+                if runner_cfg.get('timeout') != '60m':
+                    bad(f't2: {release} — config runner.timeout is {runner_cfg.get("timeout")!r}, expected 60m (the act_runner job cap sits at the 60m build-release file ceiling — AD-485 C01, owner ruling 2026-12-23; a lower value silently kills long builds at its own bound)')
                 if runner_cfg.get('shutdown_timeout') != '240s':
                     bad(f't2: {release} — config runner.shutdown_timeout is {runner_cfg.get("shutdown_timeout")!r}, expected 240s (drain strictly under the 300s grace — run524 dossier thread 4 Leg A)')
-        ok(f't2: {release} — ExternalSecret — bitwarden-login, target {release!r}, uuid(username)+token(password) from this release\'s item, token + config.yaml with the baked 6-label set, timeout 45m, shutdown_timeout 240s, chart-default url')
+        ok(f't2: {release} — ExternalSecret — bitwarden-login, target {release!r}, uuid(username)+token(password) from this release\'s item, token + config.yaml with the baked 6-label set, timeout 60m (AD-485 C01), shutdown_timeout 240s, chart-default url')
 
         if 'OVERRIDE_' in raw:
             bad(f't2: {release} — the rendered output still carries an OVERRIDE_* sentinel after --set bitwardenIds.runner-token')
@@ -559,7 +578,10 @@ try:
     svcts = {(v.get('metadata') or {}).get('name'): (v.get('spec') or {}) for v in (sspec.get('volumeClaimTemplates') or [])}
     if set(svcts) != {'data', 'docker-data'}:
         bad(f't2: {rel_dev} slice render — volumeClaimTemplates named {sorted(svcts)}, expected [data, docker-data] (the per-pod shape is not what scaled)')
-    ok(f't2: {rel_dev} with the services slice — replicas 6 (AD-402 owner ruling 2026-12-20/21 amends D57), VCTs unchanged data + docker-data')
+    for name, size in (('data', '2Gi'), ('docker-data', '20Gi')):
+        if ((svcts[name].get('resources') or {}).get('requests') or {}).get('storage') != size:
+            bad(f't2: {rel_dev} slice render — VCT {name} requests storage is not {size} (AD-485 C04: docker-data 20Gi rides the chart default, slice or not)')
+    ok(f't2: {rel_dev} with the services slice — replicas 6 (AD-402 owner ruling 2026-12-20/21 amends D57), VCTs data (2Gi) + docker-data (20Gi, AD-485 C04)')
 
     seen, dupes = set(), set()
     for render_file in (render_dev, render_infra):
@@ -2087,7 +2109,7 @@ data = (((es[0].get('spec') or {}).get('target') or {}).get('template') or {}).g
 cfg = yaml.safe_load(data.get('config.yaml') or '')
 cap = ((cfg or {}).get('runner') or {}).get('capacity')
 if cap != 1:
-    print(f'FAIL: t19: the deployed render carries runner.capacity {cap!r}, expected 1 — the stay-1 is a DECISION (D57 stay-1, AD-402: six pods poll one registration; a capacity>1 route would fake parallelism inside one 2cpu/4Gi dind envelope), and secret-runner.yaml is not touched by the scale', file=sys.stderr)
+    print(f'FAIL: t19: the deployed render carries runner.capacity {cap!r}, expected 1 — the stay-1 is a DECISION (D57 stay-1, AD-402: six pods poll one registration; a capacity>1 route would fake parallelism inside one 4cpu/4Gi dind envelope, AD-485 C03), and secret-runner.yaml is not touched by the scale', file=sys.stderr)
     sys.exit(1)
 PY
   then
@@ -2237,12 +2259,12 @@ try:
     parsed = json.loads(dj_off)
 except Exception as ex:
     need(False, f'daemon.json does not parse as JSON: {dj_off!r} ({ex})')
-need(parsed == {'debug': False, 'builder': {'gc': {'enabled': True, 'defaultKeepStorage': '10GB'}}},
-     f'daemon.json is {parsed!r}, expected {{"debug": false, "builder": {{"gc": {{"enabled": true, "defaultKeepStorage": "10GB"}}}}}} — the C22 MINIMAL-by-law set AMENDED by the AD-402 owner ruling 2026-12-20/21: builder.gc joins daemon.json (the BuildKit cache cap that audit showed was ~90% of the dind store; enabled fixed true, cap from runner.dind.builder_gc_keep_storage); a key duplicating a dockerd flag is still refused at reload')
+need(parsed == {'debug': False, 'builder': {'gc': {'enabled': True, 'defaultKeepStorage': '15GB'}}},
+     f'daemon.json is {parsed!r}, expected {{"debug": false, "builder": {{"gc": {{"enabled": true, "defaultKeepStorage": "15GB"}}}}}} — the C22 MINIMAL-by-law set AMENDED by the AD-402 owner ruling 2026-12-20/21: builder.gc joins daemon.json (the BuildKit cache cap that audit showed was ~90% of the dind store; enabled fixed true, cap from runner.dind.builder_gc_keep_storage), and AD-485 C04 (batched-round Q6, 2026-12-24) raises the cap 10GB -> 15GB paired with the docker-data PVC 10Gi -> 20Gi (cap at 75% of the PVC); a key duplicating a dockerd flag is still refused at reload')
 cms_on = [d for d in on if d.get('kind') == 'ConfigMap']
 need(len(cms_on) == 1, 'the debug=true render changed the ConfigMap count')
 parsed_on = json.loads(((cms_on[0].get('data') or {}).get('daemon.json') or '').strip())
-need(parsed_on == {'debug': True, 'builder': {'gc': {'enabled': True, 'defaultKeepStorage': '10GB'}}}, f'the debug=true render carries daemon.json {parsed_on!r}, expected {{"debug": true, "builder": {{"gc": {{"enabled": true, "defaultKeepStorage": "10GB"}}}}}} (the builder.gc block is debug-independent — AD-402 owner ruling 2026-12-20/21)')
+need(parsed_on == {'debug': True, 'builder': {'gc': {'enabled': True, 'defaultKeepStorage': '15GB'}}}, f'the debug=true render carries daemon.json {parsed_on!r}, expected {{"debug": true, "builder": {{"gc": {{"enabled": true, "defaultKeepStorage": "15GB"}}}}}} (the builder.gc block is debug-independent — AD-402 owner ruling 2026-12-20/21; the 15GB cap is AD-485 C04)')
 
 sts_off = [d for d in off if d.get('kind') == 'StatefulSet']
 sts_on = [d for d in on if d.get('kind') == 'StatefulSet']
@@ -2272,12 +2294,12 @@ need(not [m for m in runner_mounts if (m or {}).get('name') == 'dind-config'],
 psc = (sts_off[0].get('spec') or {}).get('template', {}).get('spec', {}).get('securityContext') or {}
 need(psc.get('supplementalGroups') == [2375],
      f'pod supplementalGroups is {psc.get("supplementalGroups")!r}, expected [2375] — the gid-2375 socket-group grant is untouched law (C17 stamp)')
-print('  (t22: daemon.json {"debug": false, "builder": {"gc": {"enabled": true, "defaultKeepStorage": "10GB"}}} default, flips to true with the POD SPEC byte-identical; mount dind:/etc/docker non-subPath; ignore annotation present; args and gid-2375 unmoved)')
+print('  (t22: daemon.json {"debug": false, "builder": {"gc": {"enabled": true, "defaultKeepStorage": "15GB"}}} default, flips to true with the POD SPEC byte-identical; mount dind:/etc/docker non-subPath; ignore annotation present; args and gid-2375 unmoved)')
 PY
   then
     fail "t22: see the t22 detail above"
   fi
-  ok "t22: the C22 dind debug switch renders both ways — daemon.json is {\"debug\": false, \"builder\": {\"gc\": {\"enabled\": true, \"defaultKeepStorage\": \"10GB\"}}} by default (the builder.gc cap AMENDS the MINIMAL-by-law set per AD-402 owner ruling 2026-12-20/21) and flips to true with the pod spec byte-identical, mounted into dind at /etc/docker without subPath (kubelet propagation = the no-restart half), the ConfigMap release-named and reloader-ignored (auto-reload cannot roll the fleet), dind args and the gid-2375 grant untouched (cf-159 C22/D65)"
+  ok "t22: the C22 dind debug switch renders both ways — daemon.json is {\"debug\": false, \"builder\": {\"gc\": {\"enabled\": true, \"defaultKeepStorage\": \"15GB\"}}} by default (the builder.gc cap AMENDS the MINIMAL-by-law set per AD-402 owner ruling 2026-12-20/21; the 15GB cap is AD-485 C04, paired with the docker-data 20Gi PVC) and flips to true with the pod spec byte-identical, mounted into dind at /etc/docker without subPath (kubelet propagation = the no-restart half), the ConfigMap release-named and reloader-ignored (auto-reload cannot roll the fleet), dind args and the gid-2375 grant untouched (cf-159 C22/D65)"
 fi
 
 # A successful run is the only moment the /tmp workspace can go — a failed

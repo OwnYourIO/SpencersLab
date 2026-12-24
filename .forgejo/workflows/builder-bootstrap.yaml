@@ -58,7 +58,7 @@
 # overlooked. There is NO skip-if-exists mode: every successful publish
 # mints a fresh N, and a re-dispatch of unchanged content mints N+1 too
 # — gaps, never clobbers. Expect the first cold mint of the ~10GB-class
-# build image to run near the 30-minute runner ceiling; a timeout red is
+# build image to run near the 60-minute runner ceiling; a timeout red is
 # retry-safe under this law and each retry resumes warm.
 #
 # Renovate churn warning: the runs-on line below is the paradox guard.
@@ -208,7 +208,7 @@ jobs:
           # the daemon's layer store across jobs, which already warms the
           # classic-store build. This lane pulls its (large) base once onto
           # that volume and every later dispatch resumes warm, which is what
-          # keeps the 30-minute ceiling survivable on a cold mint.
+          # keeps the 60-minute ceiling survivable on a cold mint.
           docker build "${build_args[@]}" "containers/forgejo-runner"
           for tag in $forge_tags; do
             docker push "$tag"

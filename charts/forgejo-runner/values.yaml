@@ -131,12 +131,18 @@ runner:
   # 2026-12-20/21: builder.gc joins daemon.json — the BuildKit build-cache
   # cap the 2026-12-20 gpu audit showed was ~90% of the dind store.
   # enabled stays fixed true in the template (no toggle); the cap rides
-  # builder_gc_keep_storage. builder.gc is NOT in Docker's SIGHUP-reload
-  # subset (daemon/reload.go), so this ConfigMap edit alone does not apply
-  # it — a dockerd restart does (owner-run: kubectl delete pod per
-  # ordinal). A daemon.json key that duplicates a startup flag (--mtu
-  # rides the dind args below) still makes the daemon refuse the
-  # duplicated field at reload. Live flip of debug = change this key ->
+  # builder_gc_keep_storage. AD-485 Q6 (2026-12-24) raises the cap to
+  # 15GB together with the docker-data PVC below (10Gi -> 20Gi): a cap
+  # equal to the PVC lets the filesystem fill before GC ever acts, so
+  # the cap rides at 75% of the PVC, leaving headroom for images,
+  # containers and volumes. Insurance sizing, not a measured optimum —
+  # tune later from a docker system df read. builder.gc is NOT in
+  # Docker's SIGHUP-reload subset (daemon/reload.go), so this ConfigMap
+  # edit alone does not apply it — a dockerd restart does (owner-run:
+  # kubectl delete pod per ordinal). A daemon.json key that duplicates a
+  # startup flag (--mtu rides the dind args below) still makes the
+  # daemon refuse the duplicated field at reload. Live flip of debug =
+  # change this key ->
   # ArgoCD sync -> ConfigMap updates -> kubelet propagates into the
   # mounted pods (~1 min; the mount is non-subPath on purpose) -> owner
   # runs per pod:
@@ -148,7 +154,7 @@ runner:
   # costs a rollout; debug VALUE flips never do.
   dind:
     debug: false
-    builder_gc_keep_storage: 10GB
+    builder_gc_keep_storage: 15GB
   # Advertised runner labels, rendered verbatim into config.yaml's
   # server.connections.default.labels. The docker default is the baked
   # job-image set (cf-55 D39/D40), re-pointed to the instance registries
@@ -241,7 +247,7 @@ app-template:
           # needs the data root.
           - name: docker-data
             accessMode: ReadWriteOnce
-            size: 10Gi
+            size: 20Gi
             storageClass: local-path
             advancedMounts:
               dind:
@@ -303,12 +309,18 @@ app-template:
                     - test
                     - -S
                     - /var/run/docker.sock
+          # CPU limit 4 (AD-485 C03, batched-round Q3, 2026-12-24) is
+          # insurance, not a claimed build speedup: dockerd sets no
+          # cgroup-parent, so nested RUN containers probably escape the
+          # dind cgroup (RESEARCH.md Q1) and only dockerd/containerd and
+          # the in-daemon BuildKit library sit under this cap. The 100m
+          # request is a scheduling decision and stays alone.
           resources:
             requests:
               cpu: 100m
               memory: 256Mi
             limits:
-              cpu: 2
+              cpu: 4
               memory: 4Gi
         # Docuum (github.com/stepchowfun/docuum) reclaims the dind image
         # store — the fleet's dominant disk writer, a quota-free local-path

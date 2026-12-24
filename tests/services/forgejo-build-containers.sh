@@ -360,7 +360,7 @@ TMP=$(mktemp -d /tmp/opencode/forgejo-build-containers-test.XXXXXX) || { echo 'h
 trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
-group_t() { for i in 1 2 3 4 5 5b 6 7 8 9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 28 29; do WANT["t$i"]=1; done; }
+group_t() { for i in 1 2 3 4 5 5b 6 7 8 9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 28 29 30 31; do WANT["t$i"]=1; done; }
 group_d() { for i in 1 2 3 4 5 6 8 9 10 12 14 15 22 23 24 25; do WANT["d$i"]=1; done; }
 group_x() { for i in 1 2 3 4 5; do WANT["x$i"]=1; done; }
 group_r() { for i in 1 2 3 4 5; do WANT["r$i"]=1; done; }
@@ -380,8 +380,8 @@ else
       d7) printf 'FAIL: d7 is RETIRED at cf-159 C26 — the next-n verb died with the registry N-derivation (D66 ruling 3, C26-D5); the id stays retired, never renumbered. Ledger-era replacements: t20-t23.\n' >&2; exit 2 ;;
       d11|d13|d16|d17|d18|d19|d20|d21) printf 'FAIL: %s is RETIRED at cf-159 C27 — its subject died with the marker (the tip-only announce, the payload-range 128, base=marker, marker==sha, the marker-empty parity, the garbage-marker 128, the call marker arm, the no-marker tip-only); the id stays retired, never renumbered. Ledger-era replacements: t25-t27 and the re-aimed d-series.\n' "$lc" >&2; exit 2 ;;
       t17) printf 'FAIL: t17 is RETIRED at cf-159 C27 — the resolver exec battery died with its subject (the resolver step is deleted at the detect cutover); the id stays retired, never renumbered.\n' "$lc" >&2; exit 2 ;;
-      t5b|t2[0-9]|t1[0-9]|t[1-9]|d2[0-5]|d1[0-9]|d[1-9]|x[1-5]|r[1-5]|g1) WANT["$lc"]=1 ;;
-      *) printf 'FAIL: unknown check id %s (expected t1..t29 + t5b minus retired t17, d1..d25 minus retired d7/d11/d13/d16-d21, x1..x5, r1..r5, g1, or groups t d x r g c02)\n' "$a" >&2; exit 2 ;;
+      t5b|t3[0-9]|t2[0-9]|t1[0-9]|t[1-9]|d2[0-5]|d1[0-9]|d[1-9]|x[1-5]|r[1-5]|g1) WANT["$lc"]=1 ;;
+      *) printf 'FAIL: unknown check id %s (expected t1..t31 + t5b minus retired t17, d1..d25 minus retired d7/d11/d13/d16-d21, x1..x5, r1..r5, g1, or groups t d x r g c02)\n' "$a" >&2; exit 2 ;;
     esac
   done
 fi
@@ -733,16 +733,20 @@ uses = {s['uses'] for job in jobs.values() for s in (job or {}).get('steps', [])
 # ask the mirror to resolve.
 need(uses == {'actions/checkout@v7'}, f'uses set is {sorted(uses)}, expected exactly actions/checkout@v7')
 for s in ('type=gha', 'build-push-action', 'setup-buildx-action', 'metadata-action', 'login-action'):
-    need(raw.count(s) == 0, f'{s!r} occurs {raw.count(s)} time(s), expected zero (plain docker build/push only, D8)')
+    need(raw.count(s) == 0, f'{s!r} occurs {raw.count(s)} time(s), expected zero (no docker/* actions or gha-cache strings, D8)')
 runs = '\n'.join(str(st.get('run', '')) for job in jobs.values()
                  for st in (job or {}).get('steps', []) if isinstance(st, dict) and 'run' in st)
-need('docker build' in runs, 'no plain `docker build` in any run step')
+# AD-485 C04: the release lane builds with `docker buildx build` (registry
+# --cache-to); the PR lane stays plain `docker build -t`. Both spellings are
+# the same BuildKit builder — the pin is which lane wears which spelling.
+need('docker buildx build' in runs, 'no `docker buildx build` in any run step (AD-485 C04: the release lane)')
+need('docker build -t' in runs, 'no plain `docker build -t` in any run step (AD-485 C04: the PR lane stays plain)')
 need('docker push' in runs, 'no plain `docker push` in any run step')
 PY
   then
     return 1
   fi
-  ok "t6: uses is checkout@v7 only; no docker/* actions or gha-cache strings; plain docker build+push present [C01 AC8]"
+  ok "t6: uses is checkout@v7 only; no docker/* actions or gha-cache strings; release `docker buildx build` + PR plain `docker build -t` present [C01 AC8; AD-485 C04]"
 }
 
 leg_t7() {
@@ -3404,7 +3408,11 @@ def _code(s):
                      if not ln.strip().startswith('#'))
 
 
-build = [s for s in steps if re.search(r'docker build(?!x)', _code(s))]
+# AD-485 C04: the release build step is `docker buildx build` (registry
+# --cache-to); the plain-`docker build` spelling is the PR lane's, which
+# this leg does not stage. Match either spelling here — t31 pins which.
+# (`docker buildx version` in the diag probe is not a build invocation.)
+build = [s for s in steps if re.search(r'docker buildx? (build|")', _code(s))]
 need(len(build) == 1, f'{len(build)} build steps, expected one')
 gates = sum('left the changed set between attempts' in str(s.get('run') or '') for s in build + mint)
 need(gates == 2,
@@ -3951,13 +3959,25 @@ STUB
   # existence probe ran before the build. A missing :main must reach the
   # plain shape — the FIRST-FAN scenario below covers that answer.
   local buildline probe_at build_at
-  buildline=$(grep -m1 '^DOCKER build ' "$log" | sed 's/^DOCKER build //' || true)
+  # The stub logs `DOCKER <args>`, so a buildx invocation reads
+  # `DOCKER buildx build ...` — the prefix grep matches either spelling.
+  buildline=$(grep -m1 '^DOCKER build' "$log" | sed 's/^DOCKER //' || true)
+  grep -Fq 'buildx build' <<<"$buildline" \
+    || { printf 'FAIL: t22: the release build line is not `docker buildx build` — AD-485 C04 switched the release lane to buildx for the registry --cache-to (build: %s)\n' "$buildline" >&2; return 1; }
   grep -Fq -- '--cache-from forge.invalid/curatedforest/alpha:main' <<<"$buildline" \
     || { printf 'FAIL: t22: no --cache-from on the forge :main — the inline layer cache is the cold-pod answer, pulled from the instance registry over LAN, and must ride every build whose :main exists (build: %s)\n' "$buildline" >&2; return 1; }
   grep -Fq -- '--build-arg BUILDKIT_INLINE_CACHE=1' <<<"$buildline" \
     || { printf 'FAIL: t22: the build line exports no inline cache — a fan whose cache never lands leaves the next cold pod re-shipping every blob (build: %s)\n' "$buildline" >&2; return 1; }
+  # AD-485 C04: the registry cache export rides the same build line, pointed
+  # at the instance registry (forge.invalid in this fixture, LAN) — never
+  # ghcr — and carries no --push (the fleet script owns the publish).
+  grep -Fq -- '--cache-to type=registry,ref=forge.invalid/curatedforest/alpha:buildcache,mode=max' <<<"$buildline" \
+    || { printf 'FAIL: t22: the build line carries no instance-registry --cache-to type=registry,...,mode=max — AD-485 C04 registry cache export (build: %s)\n' "$buildline" >&2; return 1; }
+  case "$buildline" in
+    *ghcr*|*--push*) printf 'FAIL: t22: the build line names ghcr or --push — the registry cache is LAN-only and the fleet script owns the publish (build: %s)\n' "$buildline" >&2; return 1 ;;
+  esac
   probe_at=$(grep -n '^DOCKER manifest inspect forge.invalid/curatedforest/alpha:main' "$log" | head -1 | cut -d: -f1 || true)
-  build_at=$(grep -n '^DOCKER build ' "$log" | head -1 | cut -d: -f1 || true)
+  build_at=$(grep -n '^DOCKER build' "$log" | head -1 | cut -d: -f1 || true)
   [ -n "$probe_at" ] && [ -n "$build_at" ] && [ "$probe_at" -lt "$build_at" ] \
     || { printf 'FAIL: t22: the :main cache-source probe did not precede the build (probe=%s build=%s)\n' "${probe_at:-none}" "${build_at:-none}" >&2; return 1; }
   # FIRST-FAN: a cell whose instance-registry :main does not exist yet (the
@@ -4001,7 +4021,7 @@ STUB
     || { printf 'FAIL: t22: the cell published although alpha had NO nmap entry — a touched object without a resolved ledger N dies LOUD at the cell (chunk Notes-for-dev: the nmap entry for a touched object with an unreachable ledger dies at the cell, never silently at N=1)\n' >&2; return 1; }
   ! grep -q '^DOCKER push ' "$log" \
     || { printf 'FAIL: t22: pushes ran although alpha had NO nmap entry — the die-LOUD must precede any publish\n' >&2; return 1; }
-  ok "t22: executed belt+order on stub shims — belt walks finish before the first push, both sides walked (the ledger N advanced 20prev.5 -> pushed prev.6), the six pushes are the byte-frozen :yy.mm.N/:latest/:main trio per registry in alphabetical NAME order (acme before forge — the last-pushed name carries the gap), the calendar tag pairs the nmap entry (no second clock read), the build carries the inline-cache wiring behind a :main probe (probe-before-build, absent on the first fan, which still publishes the six-tag mirror), a failed build fails the step with zero pushes, and a cell without its nmap entry dies LOUD [C26-D2/D3; AC2; order law; 2026-12-10 enumeration-only]"
+  ok "t22: executed belt+order on stub shims — belt walks finish before the first push, both sides walked (the ledger N advanced 20prev.5 -> pushed prev.6), the six pushes are the byte-frozen :yy.mm.N/:latest/:main trio per registry in alphabetical NAME order (acme before forge — the last-pushed name carries the gap), the calendar tag pairs the nmap entry (no second clock read), the build is `docker buildx build` carrying the inline-cache wiring behind a :main probe (probe-before-build, absent on the first fan, which still publishes the six-tag mirror) plus the AD-485 C04 instance-registry --cache-to type=registry,...,mode=max export with no --push, a failed build fails the step with zero pushes, and a cell without its nmap entry dies LOUD [C26-D2/D3; AC2; order law; 2026-12-10 enumeration-only; AD-485 C04]"
 }
 
 # stage_c26_chain <job> <body-out> <env-out> <nmap> <changed> <cell> <server> <sha>
@@ -4349,14 +4369,15 @@ PYEOF
 # The file-local twin of forgejo-main-sync.sh's t25 cross-file sweep: it exists
 # so a containers-only regression names this file, and so the
 # BUILD_CONTAINERS_WF mutation override can bite the timeout shape. The
-# {10,45,30,10} job map — the owner fail-early ruling 2026-12-04 set
+# {10,60,60,10} job map — the owner fail-early ruling 2026-12-04 set
 # build-release at 10 and its raise-as-needed clause moved it to 30, then
 # to 45, on 2026-12-08: runs 607/608 died mid-upload at 600 s and run 609
 # spent the full 30 and died at 1800 s (the cold coder-workspace rebuild
 # is a ~30 min WAN upload; run 454's six kills at the old workflow-wide 30
 # stand as the lane's older evidence, and the per-object ledger re-covers
-# every early cancel) — while build-pr stays 30 under the PR-lane freeze — and
-# step-level 3 on exactly 3 diag + 2 leg guards —
+# every early cancel) — AD-485 (owner ruling 2026-12-23, batched round
+# 2026-12-24) raised both build lanes to 60, superseding the PR-lane
+# byte-frozen 30 — and step-level 3 on exactly 3 diag + 2 leg guards —
 # never on the two output-writing steps (#1715 drops a timeout-killed step's
 # GITHUB_OUTPUT writes). C18 removed the toggle steps this leg used to sweep
 # first; the grid itself stands (C17-A3).
@@ -4366,7 +4387,7 @@ leg_t19() {
 import re, sys, yaml
 
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
-TIME = {'detect-changes': 10, 'build-release': 45, 'build-pr': 30, 'lane-complete': 10}
+TIME = {'detect-changes': 10, 'build-release': 60, 'build-pr': 60, 'lane-complete': 10}
 NINE_LOCAL = {('detect-changes', 'diag'), ('build-release', 'diag'), ('build-release', 'leg guard'),
               ('build-pr', 'diag'), ('build-pr', 'leg guard')}
 OUT = {'resolve last-built marker', 'detect changed containers'}
@@ -4410,7 +4431,102 @@ PY
   then
     return 1
   fi
-  ok "t19: the timeout grid on this lane — job timeouts exactly {detect-changes 10, build-release 45, build-pr 30, lane-complete 10} (the C26 fold changes no job count; owner fail-early ruling 2026-12-04 set the release lane at 10, its raise-as-needed clause moved it to 30 then 45 on 2026-12-08 — runs 607/608 died mid-upload at 600 s, run 609 spent the full 30 and died at 1800 s, the cold coder-workspace rebuild being a ~30 min WAN upload — run 454's six mid-transfer kills at the old workflow-wide 30 stand as the lane's older evidence, the per-object ledger re-covers every early cancel — the PR lane staying at 30), step-level 3 lands on exactly the 3 diag + 2 leg-guard steps, and the C26 nmap-ledger and tag-mint steps wear no step bound (pattern-detected, C17-A3) [C17 AC4; C18 grid-only; C26 re-aim; 2026-12-08 raise legs]"
+  ok "t19: the timeout grid on this lane — job timeouts exactly {detect-changes 10, build-release 60, build-pr 60, lane-complete 10} (the C26 fold changes no job count; owner fail-early ruling 2026-12-04 set the release lane at 10, its raise-as-needed clause moved it to 30 then 45 on 2026-12-08 — runs 607/608 died mid-upload at 600 s, run 609 spent the full 30 and died at 1800 s, the cold coder-workspace rebuild being a ~30 min WAN upload — run 454's six mid-transfer kills at the old workflow-wide 30 stand as the lane's older evidence, the per-object ledger re-covers every early cancel — AD-485 raised both build lanes to 60, superseding the PR-lane byte-frozen 30), step-level 3 lands on exactly the 3 diag + 2 leg-guard steps, and the C26 nmap-ledger and tag-mint steps wear no step bound (pattern-detected, C17-A3) [C17 AC4; C18 grid-only; C26 re-aim; 2026-12-08 raise legs; AD-485 C01]"
+}
+
+# --- t30: no stale 45/30 ceiling survives AD-485 C01 (AC3 grep shape) -----------
+# Current-value statements only: historical run narrative (runs 607/608/609/622
+# dying at 600 s / 1800 s) may stay, every present-tense ceiling must read 60.
+# builder-bootstrap and renovate get prose only (Q2): no timeout-minutes is
+# added to either, and their stale 45m/30-minute wording is gone.
+leg_t30() {
+  if ! python3 - "$WF" charts/forgejo-runner/templates/secret-runner.yaml .forgejo/workflows/renovate.yaml .forgejo/workflows/builder-bootstrap.yaml <<'PY'
+import re, sys
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t30: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+bc, secret, renovate, bootstrap = (open(p).read() for p in sys.argv[1:5])
+
+for pat in (r'timeout-minutes:\s*(45|30)\b', r'gets 45 minutes', r'\bAt 45\b',
+            r'stays at 30', r'byte-frozen'):
+    need(not re.search(pat, bc), f'build-containers.yaml still carries the stale ceiling {pat!r} — AD-485 C01 reads 60 everywhere current')
+need(re.search(r'gets 60 minutes', bc) and re.search(r'\bAt 60\b', bc),
+     'build-containers.yaml header does not state the 60-minute current value')
+need(re.search(r'^\s*timeout: 60m\s*$', secret, re.M),
+     'secret-runner.yaml has no `timeout: 60m` line')
+need('60m' in secret, 'secret-runner.yaml comment does not name 60m as the highest job ceiling')
+for pat in (r'^\s*timeout: (45m|30m)\s*$',):
+    need(not re.search(pat, secret, re.M), f'secret-runner.yaml still carries the stale ceiling {pat!r}')
+need(re.search(r'^\s*shutdown_timeout: 240s\s*$', secret, re.M),
+     'secret-runner.yaml shutdown_timeout moved off 240s — the drain bound is independent of the job ceiling')
+for name, text in (('renovate.yaml', renovate), ('builder-bootstrap.yaml', bootstrap)):
+    need('timeout-minutes' not in text, f'{name} gained a timeout-minutes — the runner ceiling bounds it by design (Q2)')
+    need('45m' not in text and '30-minute' not in text,
+         f'{name} still carries stale 45m/30-minute ceiling wording')
+    need(re.search(r'60(-minute|m)\b', text), f'{name} does not state the 60-minute runner ceiling')
+PY
+  then
+    return 1
+  fi
+  ok "t30: no stale 45/30 ceiling remains — build-containers header and grid read 60, secret-runner timeout is 60m (shutdown_timeout 240s untouched), renovate/builder-bootstrap prose reads 60 with no timeout-minutes added [AD-485 C01 AC3]"
+}
+
+# --- t31: release lane is `docker buildx build` with the registry cache (C04) --
+# The release build step carries --cache-to type=registry,...,mode=max on an
+# instance-registry (LAN) ref and keeps the probe-gated :main --cache-from;
+# no --push anywhere in build-release (the fleet script publishes). build-pr
+# stays plain `docker build -t` with no cache flags at all.
+leg_t31() {
+  [ -f "$WF" ] || { printf 'FAIL: t31: %s does not exist\n' "$WF" >&2; return 1; }
+  if ! python3 - "$WF" <<'PY'
+import re, sys, yaml
+
+jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t31: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+def code(step):
+    return '\n'.join(ln for ln in str(step.get('run') or '').splitlines()
+                     if not ln.strip().startswith('#'))
+
+def steps_of(job):
+    return [s for s in (jobs.get(job) or {}).get('steps') or [] if isinstance(s, dict)]
+
+rel = steps_of('build-release')
+build_steps = [s for s in rel if 'docker buildx build' in code(s)]
+need(len(build_steps) == 1, f'{len(build_steps)} build-release steps run `docker buildx build`, expected exactly one (AD-485 C04)')
+rel_code = '\n'.join(code(s) for s in rel)
+need(not re.search(r'(?<!\S)docker build(?!x)', rel_code),
+     'build-release still runs a plain `docker build` — the release lane is buildx-only after AD-485 C04')
+need(re.search(r'--cache-to type=registry,ref=[^\s"\']*:buildcache,mode=max', rel_code),
+     'build-release carries no `--cache-to type=registry,ref=...:buildcache,mode=max`')
+cache_to_lines = [ln for ln in rel_code.splitlines() if '--cache-to' in ln]
+need(cache_to_lines and all('$' in ln and 'ghcr' not in ln for ln in cache_to_lines),
+     f'--cache-to ref must derive from the instance-registry variable ($probe_base/$inst_host), never a ghcr literal: {cache_to_lines}')
+need('--cache-from' in rel_code and ':main' in rel_code,
+     'build-release lost the probe-gated :main --cache-from inline import')
+need('docker manifest inspect' in rel_code,
+     'build-release lost the :main existence probe gating the --cache-from import')
+need('--push' not in rel_code,
+     'build-release carries --push — the image must stay local for container-push-fleet.sh')
+
+pr = steps_of('build-pr')
+pr_code = '\n'.join(code(s) for s in pr)
+need('docker build -t' in pr_code and 'docker buildx' not in pr_code,
+     'build-pr is not the plain `docker build -t` lane (AD-485 C04: PR cache flags stay out)')
+need('--cache-from' not in pr_code and '--cache-to' not in pr_code,
+     'build-pr gained cache flags — the registry cache is release-lane only')
+PY
+  then
+    return 1
+  fi
+  ok "t31: release lane is `docker buildx build` with instance-registry --cache-to type=registry,...,mode=max, probe-gated :main --cache-from retained, no --push; build-pr stays plain `docker build -t` with no cache flags [AD-485 C04]"
 }
 
 run_leg x4 leg_x4
@@ -4428,6 +4544,8 @@ run_leg t26 leg_t26
 run_leg t27 leg_t27
 run_leg t28 leg_t28
 run_leg t29 leg_t29
+run_leg t30 leg_t30
+run_leg t31 leg_t31
 
 if [ "$FAILED" -eq 0 ]; then
   printf 'PASS: forgejo-build-containers checks (%d ok)\n' "$checks"
