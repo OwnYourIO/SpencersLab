@@ -34,7 +34,7 @@ app-template:
             # CAUTION: MinusPod publishes edge releases as <ver>-cpu tags
             # several times a day — only merge Renovate bumps that match
             # upstream STABLE release notes.
-            tag: 2.105.7
+            tag: 2.105.8
           env:
             TZ: America/Denver
             # LLM + Whisper both ride the litellm front (AD-403 Q5,
