@@ -718,16 +718,25 @@ hivetools:
           value: "openai:Medium"
         - name: STRATEGIC_LLM
           value: "openai:Medium"
-        # AD-388 C04 (owner ruling 2026-12-19): retrieval embeddings ride the
-        # LiteLLM embedding row (bare served-id model_name — colon-free so the
-        # provider:model parse stays clean); the bake is dropped, HF_HOME stays
-        # absent.
+        # AD-388 C04 + AD-484 F01 (owner direction 2026-12-24): retrieval
+        # embeddings ride the LiteLLM `Embedding` group — the AD-437 C31
+        # routing surface (order 1 serving qwen3-embedding-4b on
+        # gpu-radiance-swift-tp1, model_info.id embedding-qwen3-embedding-4b);
+        # colon-free model_name keeps the provider:model parse clean, the bake
+        # is dropped, HF_HOME stays absent.
         - name: EMBEDDING
-          value: "openai:qwen3-embedding-0.6b"
+          value: "openai:Embedding"
         - name: RETRIEVER
           value: "searx"
         - name: SEARX_URL
           value: "http://dev-searxng.default.svc.cluster.local:8080"
+        # AD-484 owner ask: 15 results/query overrides the research keep-5
+        # lean (searx retriever truncates client-side); CURATE_SOURCES binds
+        # the curator to SMART_LLM above — 0.17.0 has no curator-only env.
+        - name: MAX_SEARCH_RESULTS_PER_QUERY
+          value: "15"
+        - name: CURATE_SOURCES
+          value: "true"
       secrets:
         # C01's key seat: charts/gpt-researcher's ExternalSecret target
         # (single-key) → the list-map form is legal (mcp-servers.md).

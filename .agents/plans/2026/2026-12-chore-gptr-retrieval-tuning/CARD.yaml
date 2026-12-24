@@ -1,0 +1,171 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-23T20:58:00-07:00, from get_card_details via ses_d59e3c4e3ffeiibaPwpCURHcCd
+# writer: ses_d59e3c4e3ffeiibaPwpCURHcCd   role: claimed card of this run
+id: yA9WjtJqfWKg4iPvs
+card_number: 484
+title: "gptr-mcp retrieval tuning: curate junk engines, 15 results/query, CURATE_SOURCES (+model research), embeddings audit"
+description: |
+  Owner ask 2026-12-24, four legs (research context: board-agent session's sourced findings, available on request):
+
+  ## 1. Identify and remove the junk-producing sources from config
+  The 2026-12-23 retest of deep_research ("current stable version of bjw-s app-template") returned junk sources alongside signal: github.com/Feh/nocache (C filesystem-caching lib), muse.ai (Meta product page), dictionary.cambridge.org (word hit on 'current'), jezebel.com (fanfic-trend article). Identify WHICH SearXNG engines produced these (a live curl against the in-cluster service with engine attribution settles it — the researcher could not; settings.yml is Bitwarden-carried per charts/searxng/values.yaml) and remove/disable those engines from the config. Upstream SearXNG moved dictionaries out of the general category in 2022 precisely because they poison common-word queries; check for weight: 100 dict/translate engines too.
+
+  ## 2. Increase results per query to 15
+  MAX_SEARCH_RESULTS_PER_QUERY=15 on the gptr-mcp entry (services/dev/prod/values.yaml). Note the research: gptr's searx retriever truncates client-side; 15 is the owner's explicit ask (overrides the research's "keep 5 or drop to 3" lean).
+
+  ## 3. CURATE_SOURCES=true — plus model-tier research
+  Add CURATE_SOURCES=true to the gptr-mcp env. BEFORE wiring it, research: can the curator leg specifically run on the SMALL tier? The owner is unsure which gptr components use which model endpoint (research finding so far: sub-query generation runs on STRATEGIC_LLM, FAST_LLM is image-generation-only, SMART_LLM is the fallback — the curator's model binding is unverified; check skills/curator.py in gpt-researcher 0.17.0). If the curator can be pinned to SMALL, do that; if not, report what it binds to and let the owner rule.
+
+  ## 4. Embeddings audit
+  Owner suspects embeddings are disabled in the current GPT Researcher setup and should be enabled, pointed at an Embedding model. The values entry ALREADY carries EMBEDDING=openai:qwen3-embedding-0.6b and a comment says the HF bake was dropped (AD-388 C04) with CONTEXT_FILTER=auto falling back to keyword/BM25 without a TypeSafe key. Verify what is actually active in the running pod, whether embeddings mode can be enabled now (the Dockerfile notes an embeddings degradation — do not enable until the llama-swap embedding route is confirmed live), and report/act per findings.
+
+  Sources: 2026-12-23 deep_research retest (research_id 48aef45a-2388-4f52-ac71-d0e50964d60a) + the sourced tuning research from the board-agent session.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -53
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  "Sessions": null
+  "Difficulty": "cf259a0"
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  "Interactive": "cf259k2"
+  "Parallel sessions": null
+  "Provider": null
+  "Coord": null
+  "Variant": null
+sessions_stack: []
+current_session: null
+checklists:
+  - id: fy2TTAAjYaioezGH9
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: kBrmzz8josZPmCgap
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CuratedForest.com"
+        finished: false
+  - id: BHpQMunCtdCPDAHvm
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: YQYrYpQLRx9gMw3CL
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Plan Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Plan Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: gwgeBCLRKx9H6zdYz
+    title: "Human in the Loop"
+    items:
+      - title: "Planning"
+        finished: false
+      - title: "Final Review"
+        finished: false
+      - title: "Deployment"
+        finished: false
+dependencies: []
+comments:
+  items:
+    - id: L82LRK9EQ7EF8qPuq
+      comment: "Claimed by pipeline run for [AD-484](https://wekan.spencerslab.com/b/TNQJ2BrXenZovngTS/ai-dev/yA9WjtJqfWKg4iPvs). Session: ses_d59e3c4e3ffeiibaPwpCURHcCd. Models: inherit (no Model(s) checks, no routing dropdowns; Provider: Local assumed per AD-386 C03 — pass no model). Checklist answers: all five checklists blank — blank defaults: 9-stage default loop; HITL = Deployment; Interactive=None; Difficulty=Default. Slug: ad-484-chore-gptr-retrieval-tuning. Plan folder: .agents/plans/2026/2026-12-chore-gptr-retrieval-tuning/. Sibling coordination: AD-483 (Review) carries an unpushed local branch ad-gptr-mcp-execution-timeout touching the same values.yaml gptr-mcp entry."
+      author_id: null
+      author_name: null
+      created_at: null
+      modified_at: null
+  total: 1
+  overflow: 0
+  timestamps: unavailable
+attachments: []

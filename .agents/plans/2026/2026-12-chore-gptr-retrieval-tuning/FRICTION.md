@@ -1,0 +1,13 @@
+# Friction
+
+Append-only. Never delete entries — re-status them: open → fixed (cause repaired) or ignored (accepted). Agents read this at run start so known workarounds are not rediscovered.
+
+Friction = anything an agent could not find or had no access to, crashes/tool/MCP failures, stale docs/plans, forced repeats or workarounds — each with the resolution actually used. Agents report via RESULT `friction:`; coord appends (its own items included).
+
+- YYYY-MM-DD · <role>(<chunk>) · <what happened + impact> · resolution: <what the agent did> · open
+- 2026-12-23 · research(legs 1/2/4) · Two parallel research rounds raced on the shared RESEARCH.md: the curator round created the file fresh ("did not exist") and the engine-attribution round's written sections (Ask-1/2/3) were lost from disk — plan ran against EXPLORE.md-only grounding for legs 1/2/4. · resolution: engine round continued via its sessionID to re-append its sections after the curator content; future parallel research rounds must be serialized when the shared file does not exist yet, or the first writer's file is pre-created by coord. · open
+- 2026-12-23 · coord(intake) · shell compound commands (`&&`, `;`) are denied by the coord's literal-prefix matcher; had to re-issue reads one per call. · resolution: one command per shell call. · open
+- 2026-12-23 · research(leg 1) · pinned SearXNG image tag 2026.10.9-f4822b3fc raw settings.yml fetch failed, so effective-roster claims rest on master + the repo template. · resolution: flagged for the /config live-curl confirmation leg in the plan. · open
+- 2026-12-23 · research(leg 3) · upstream gpt-researcher has no v0.17.0 git tag (PyPI 0.17.0 = git tag v3.8.0, commit 597a99e); GitHub code-search API needs auth (401). · resolution: behavior verified via PyPI upload date + last pre-upload curator commit e3016adf, stated in RESEARCH.md. · open
+- 2026-12-23 · test(C03) · tests/services/ad-388-c04-embedding.sh (the plan's C03 regression) is baseline-red on this base: t1 requires exactly one openai/-prefixed row, AD-437 C26 added 9 more (asr/tts/4B-embedding/breeze). · resolution: NOT gated on C03; repair belongs to a sibling/base-catch-up leg, recorded in STATE.json C01 handoffs. · open
+- 2026-12-24 · dev(F01) · the F01 launch brief assigned the two test-pin edits to agent-dev, whose frontmatter denies tests/** — both suites sat red on the old pins mid-state. · resolution: values edit landed in the dev session; the pin edits routed to the test session (its sessionID continuation) per the role boundary. Launch law: test-file edits always route to test_session, never to dev. · open

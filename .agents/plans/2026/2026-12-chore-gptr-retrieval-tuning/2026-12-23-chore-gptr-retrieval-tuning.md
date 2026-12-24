@@ -1,0 +1,51 @@
+# PLAN: AD-484 gptr-mcp retrieval tuning
+feature: 2026/2026-12-chore-gptr-retrieval-tuning
+card: `CARD.yaml` — BOARD RUNS ONLY (a non-board folder has no such file; nothing to read). The card this run holds; coordinator-written at kickoff, reconciler-refreshed on detected human changes; a snapshot, never a freeze. Board-run read order position 2: after `STATE.json`, before the chunk file. Schema + writer law: the wekan-mcp skill's CARD.yaml section — cite it, never restate it here.
+
+## Goal
+Tune the gptr-mcp retrieval path on dev so research queries stop returning junk and use the owner's settings: curate the SearXNG engines that produced the 2026-12-23 `deep_research` junk results, set `MAX_SEARCH_RESULTS_PER_QUERY=15` and `CURATE_SOURCES=true` on the `gptr-mcp` hivetools entry, and audit — without speculatively enabling — the already-wired embedding lane. All three legs are repo-side GitOps edits plus new `ad-484` tests; the only live-cluster work is the measurement/probe legs, which run from an owner/dev leg, never from an agent session.
+
+## Out of scope
+- Any change to `FAST_LLM` / `SMART_LLM` / `STRATEGIC_LLM` values, the tier roster, `EMBEDDING`, `RETRIEVER`, `SEARX_URL`, or `containers/gptr-mcp` (image, `gpt-researcher==0.17.0` pin, Dockerfile). The curator-model question is recorded as Q1, not acted on.
+- A curator-only env pin (`CURATOR_*` does not exist in 0.17.0 — RESEARCH.md leg 3 verdict: the curator binds to `SMART_LLM`), a container patch/fork of `curator.py`, and any `SMART_LLM_MODEL` deprecated override.
+- Enabling embeddings mode: no `CONTEXT_FILTER=embeddings`, no `VECTOR_STORE`, no new embedding seat. AD-401 ruled `CONTEXT_FILTER` stays AUTO; leg 4 is verify-and-report only.
+- `charts/gpt-researcher` (backend, keeps its baked MiniLM), `.opencode/opencode.jsonc` (the `dev-gptr-mcp` client row and its timeout object — the unmerged `ad-gptr-mcp-execution-timeout` branch owns that), and `tests/services/ad-388-gptr-mcp.sh` tier-alias/timeout areas (the unmerged `ad-483-chore-gptr-mcp-fix` branch owns the repin). New checks land in new `ad-484` test files.
+- Bitwarden: the SearXNG engine roster is repo-carried in `charts/searxng/templates/secret-searxng.yaml`; only `secret_key` comes from Bitwarden. No secret changes.
+- Hand-bumped chart/container versions. No docker daemon in agent sessions; container builds stay CI-primary and no container surface is touched.
+
+## Commands
+All helm runs need `PATH=$HOME/.local/bin:$PATH` first (helm is not on PATH otherwise). Charts are rendered from a `/tmp/opencode` copy after `helm dependency update` — never write `charts/**/charts` in the worktree (the `ad-388`/`dev-mcp-fleet` test pattern).
+
+- hivetools (gptr-mcp entry): `bash tests/services/ad-484-gptr-retrieval.sh` (C01 — fixture lift + render, pins `MAX_SEARCH_RESULTS_PER_QUERY`, `CURATE_SOURCES`, `SMART_LLM` unchanged, `EMBEDDING` shape, no `CONTEXT_FILTER`/`CURATOR_*`); `bash -n tests/services/ad-484-gptr-retrieval.sh`
+- searxng chart: `helm lint charts/searxng` and `helm template searxng charts/searxng --set bitwardenIds.searxng=test-uuid` (rendered `settings.yml` engine roster checked by C02's test); `bash tests/services/ad-484-searxng-engines.sh`; `bash -n tests/services/ad-484-searxng-engines.sh`; regression: `bash tests/services/dev-mcp-fleet.sh t2 t3`
+- embeddings audit (repo-side): `bash tests/services/ad-484-embeddings-audit.sh`; `bash -n tests/services/ad-484-embeddings-audit.sh`; regression: `bash tests/services/ad-388-c04-embedding.sh`
+- baseline, NOT a gate: `bash tests/services/ad-388-gptr-mcp.sh t1` is already red on this base (`t1` pins `openai:qwen3.8-flash-next-radiance-tp1` / `openai:swift-qwen4-35b-radiance-tp2`, values carry the non-radiance ids — AD-483 unmerged repin owns it). Record its state; do not fix it here.
+- live legs (owner/dev leg only, never agent sessions): C02 per-engine SearXNG attribution curls and C03 litellm `/v1/embeddings` + llama-swap pod probes, spelled out in the chunk files. No `kubectl apply`, no pod exec on any tier.
+
+## Chunks
+| id  | title | size | wave | depends_on | why the dependency |
+|-----|-------|------|------|------------|--------------------|
+| C01 | gptr-mcp retrieval env: `MAX_SEARCH_RESULTS_PER_QUERY=15` + `CURATE_SOURCES=true` | S | 1 | [] | none — values-only edit to one hivetools entry + new test |
+| C02 | SearXNG junk-engine curation: measure-then-disable | M | 1 | [] | none — separate chart/template + new test; the live-curl attribution leg is external, not a chunk dependency |
+| C03 | Embeddings audit: verify the live route, report, enable nothing | S | 1 | [] | none — read-only probes + repo-side guard test; its no-enable rule holds regardless of C01/C02 |
+
+## Wave order
+1. C01, C02, C03 (independent; run in id order). No chunk consumes another's output: C01 edits only the `gptr-mcp` env list, C02 only the SearXNG engine roster, C03 changes no values. The writer-overlap prohibition still applies — one session holds the tracked files at a time.
+
+## Risks / assumptions
+- Base is `main` `a65ae0bee` (branch `ad-484-chore-gptr-retrieval-tuning`). Two unmerged local branches touch the same surfaces — `ad-483-chore-gptr-mcp-fix` (tier-alias repin; `ad-388` t1 + tier rows) and `ad-gptr-mcp-execution-timeout` (`.opencode/opencode.jsonc` + `ad-388` t2 timeout). This run stays independent and edits neither surface; rebase/catch-up if a sibling lands first is the deploy carrier's job (Q6).
+- `RESEARCH.md` on disk covers only the curator leg (leg 3). Legs 1, 2 and 4 are grounded on `EXPLORE.md` + the card text + the launch brief, not on research findings; C02/C03 therefore carry their own measurement/probe legs instead of asserting attribution or liveness. Do not invent Ask-1/Ask-2 findings.
+- `MAX_SEARCH_RESULTS_PER_QUERY` / `CURATE_SOURCES` appear nowhere in the repo today (EXPLORE.md §1). C01 must verify both key names and the string forms (`"15"`, `"true"`) against `gpt-researcher==0.17.0` before adding them; a wrong key is silently ignored, so the test pins presence but the upstream check is the real gate.
+- SearXNG engine disable is only a render change until ArgoCD resyncs `dev-searxng`; the post-sync `deep_research` retest is an owner/dev leg. Agent sessions run no cluster probe.
+- The `ad-388` t1 baseline red (above) must not be mistaken for a regression introduced by C01.
+
+## Open questions
+One line per entry: every question planning raised and continued past rather than parked on, with the guess the plan was built on. The plan-approval round presents this list whole, in one batch; the answers come back the same way. `None` when the plan carries no open input.
+
+- **Q1 (owner ruling, curator model).** Should `SMART_LLM` be re-pointed to `openai:Small` so the curator runs on the SMALL tier, or stay on `openai:swift-qwen4-35b-tp2` with only `CURATE_SOURCES=true` added? — recommended/best-guess taken: stay on today's `SMART_LLM` (RESEARCH.md leg 3: no curator-only env exists; re-pointing moves every SMART consumer — subtopics, report generation, chat, multi-agent utils). — impact: re-pointing changes all SMART consumers, not just curation; staying keeps the curator on the TP2 lane (PARKED-lane 429/502 caveat, cf-205 C13).
+- **Q2 (owner/dev leg, engine disable set).** Disable only engines the per-engine live-curl attribution ties to the four junk results, or also the piracy/file-index category (`1337x`, `nyaa`, `annas archive`, `library genesis`, `btdigg`, `tokyotoshokan`, `openrepos`, `findfiles`) and image engines (`yandex images`, `imgur`, `giphy`, `privacywall images`) precautionarily? — recommended/best-guess taken: measure-then-disable — disable the 8 piracy/file-index engines as a category (off-topic for research retrieval, EXPLORE.md §2 junk-prone suspects) and any general-web engine only on attribution; leave image engines enabled unless attributed. — impact: over-disabling loses legitimate results; under-disabling leaves junk in place. Dict engines (`dictzone`, `lingva`, `mymemory translated`) are already `disabled: true` — no action.
+- **Q3 (upstream check, C01).** Does `gpt-researcher==0.17.0` accept `MAX_SEARCH_RESULTS_PER_QUERY` (and as what value type) in its `searx` retriever / `BaseConfig`, truncating client-side? — recommended/best-guess taken: yes, add as string `"15"` next to the other env entries (owner's explicit ask overrides the research keep-5 lean). — impact: a wrong name/type is silently ignored (no effect) or a parse error; C01 verifies against 0.17.0 sources before editing and returns `NEEDS_INFO` instead of guessing.
+- **Q4 (upstream check, C01).** Is `CURATE_SOURCES` parsed from the string `"true"` (vs `"True"`)? — recommended/best-guess taken: `"true"`, matching the RESEARCH.md gate (`cfg.curate_sources`, default `False`). — impact: a wrong form leaves the curator silently off.
+- **Q5 (live probe, embeddings).** Is the embedding route actually live — litellm `/v1/embeddings` for `qwen3-embedding-0.6b` and the llama-swap `emb06` seat? — recommended/best-guess taken: assume repo-side verified (AD-401 landed and verified the lane; `EMBEDDING` already wired) but prove it live in C03 and enable nothing either way. — impact: enabling embeddings mode on a dead route degrades research runs (Dockerfile header, HF bake dropped); the card forbids enabling until the route is confirmed live.
+- **Q6 (sibling branches).** If `ad-483` (tier repin) or the timeout branch lands first, does C01's `SMART_LLM` pin in the new test need re-pinning to the repinned alias (`openai:Medium`)? — recommended/best-guess taken: no — this run stays independent from `main`; dev touches neither branch's surfaces; the deploy carrier catches the branch up and re-pins the test expectation if a sibling lands first. — impact: a stale pin would fail the new test after a sibling merge, not a functional regression.
+- **Q7 (post-deploy smoke).** After ArgoCD resyncs `dev-searxng` and the new `gptr-mcp` env, should the owner/dev leg re-run `deep_research` on "current stable version of bjw-s app-template" and confirm the four junk sources are gone? — recommended/best-guess taken: yes, record the retest result in C02's review notes; render-green alone does not prove retrieval quality. — impact: without it, the chunk proves only that the template renders.

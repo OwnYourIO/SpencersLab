@@ -1,0 +1,146 @@
+{
+  "feature": "2026/2026-12-chore-gptr-retrieval-tuning",
+  "plan_status": "complete",
+  "coord_session": "ses_d59e3c4e3ffeiibaPwpCURHcCd",
+  "test_session": "ses_d59cfedf4ffeAptUakVrzBkSxT",
+  "current_wave": 1,
+  "updated_at": "2026-12-23T21:45:00-07:00",
+  "final_review": {
+    "verdict": "APPROVED",
+    "session": "ses_d59bdfcb7ffe8V63aJeHuZ1V99",
+    "at": "2026-12-23T21:35:00-07:00",
+    "range": "a65ae0bee..dcfe31358"
+  },
+  "deploy_8b": {
+    "session": "ses_d59bbd6e9ffe5wJvzqfaxPzrJQ",
+    "verdict": "healthy — no broken deployment; pre-change state running as expected (ArgoCD applies post-merge); no fixer loop, no re-review needed (no work folded back)",
+    "at": "2026-12-23T21:45:00-07:00"
+  },
+  "plan_handoff": {
+    "status": "DONE",
+    "chunk": "plan",
+    "files_changed": ["2026-12-23-chore-gptr-retrieval-tuning.md", "STATE.json", "DECISIONS.md", "FRICTION.md", "chunks/C01.md", "chunks/C02.md", "chunks/C03.md"],
+    "deviations": "FRICTION.md minted blank (coord appends); RESEARCH.md on disk covered only the curator leg at plan time — legs 1/2/4 grounded on EXPLORE.md (engine-round sections re-appended post-plan, FRICTION F1)",
+    "open_questions": "Q1-Q7 in the plan's Open questions section; QUESTIONS.md ledger; Interactive=None — recorded best guesses, no live ask",
+    "approved_at": "2026-12-23T21:02:00-07:00",
+    "approval_note": "no plan-approval pause: Planning not in the card's checked HITL set (blank default = Deployment only)"
+  },
+  "kickoff": {
+    "slug": "ad-484-chore-gptr-retrieval-tuning",
+    "type": "chore",
+    "card": "AD-484",
+    "cardNumber": 484,
+    "worktree": ".agents/worktrees/ad-484-chore-gptr-retrieval-tuning",
+    "branch": "ad-484-chore-gptr-retrieval-tuning",
+    "branch_base": "a65ae0bee",
+    "origin_dir": "/home/coder/SpencersLab",
+    "coord_session": "ses_d59e3c4e3ffeiibaPwpCURHcCd",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "local": true,
+    "models": {
+      "plan": "inherit",
+      "code": "inherit"
+    },
+    "interactive": "None",
+    "parallel_sessions": {
+      "raw": null,
+      "effective": 4
+    },
+    "priority": {
+      "raw": null,
+      "class": "default"
+    },
+    "session_model": null,
+    "resolved_models": {
+      "route": "inherited",
+      "plan": "inherit",
+      "code": "inherit",
+      "context": null
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (review-chunk round 1, ses_d59c74722ffe7uCWqW62hjpWx1; commit 276f225f7 + notes 9220294b7)",
+      "dev_session": "ses_d59c975cbffeeYb7c2kYoHaEau",
+      "handoffs": [
+        {
+          "agent": "agent-test",
+          "status": "DONE",
+          "handoff": "tests written for C01/C02/C03 in one session (test_session ses_d59cfedf4ffeAptUakVrzBkSxT); C01 t1 + C02 t1 are the expected-red carriers; baseline reds recorded, not gated: ad-388-gptr-mcp.sh t1 (tier-alias drift, AD-483 owns) and ad-388-c04-embedding.sh t1 (AD-437 C26 added openai/ rows — sibling/base-catch-up leg owns repair, NOT a C03 gate); deviations: C01 t1 pins EMBEDDING exact literal (stronger); green-by-design pins documented per file"
+        },
+        {
+          "agent": "agent-dev",
+          "status": "DONE",
+          "chunk": "C01",
+          "handoff": "MAX_SEARCH_RESULTS_PER_QUERY=\"15\" + CURATE_SOURCES=\"true\" appended to gptr-mcp env in services/dev/prod/values.yaml with WHY comment; upstream key/type verification at e3016adf (int(\"15\") ok, \"true\".lower() ok — Q3/Q4 guesses hold); ad-484-gptr-retrieval.sh green (t1+t2); baseline ad-388 t1 not gated; no commits per -local"
+        },
+        {
+          "agent": "agent-review",
+          "status": "DONE",
+          "chunk": "C01",
+          "handoff": "APPROVED — all five ACs pass; validations green first (ad-484-gptr-retrieval.sh t1+t2); baseline ad-388 t1 red recorded not gated; diff is values.yaml-only; sibling surfaces untouched; review notes appended to chunks/C01.md"
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (review-chunk round 1, ses_d59c37641ffe9Qw0oy7AJ9wT2Q; commit 2c89d5568)",
+      "dev_session": "ses_d59c52579ffeG8BgKB3fZDLKyg",
+      "handoffs": [
+        {
+          "agent": "agent-test",
+          "status": "DONE",
+          "handoff": "tests written for C01/C02/C03 in one session (test_session ses_d59cfedf4ffeAptUakVrzBkSxT); C01 t1 + C02 t1 are the expected-red carriers; baseline reds recorded, not gated: ad-388-gptr-mcp.sh t1 (tier-alias drift, AD-483 owns) and ad-388-c04-embedding.sh t1 (AD-437 C26 added openai/ rows — sibling/base-catch-up leg owns repair, NOT a C03 gate); deviations: C01 t1 pins EMBEDDING exact literal (stronger); green-by-design pins documented per file"
+        },
+        {
+          "agent": "agent-dev",
+          "status": "DONE",
+          "chunk": "C02",
+          "handoff": "8 piracy/file-index engines flipped disabled:true in charts/searxng/templates/secret-searxng.yaml + one WHY comment (category flip per Q2 best guess); ad-484-searxng-engines.sh green (4 checks incl t1 red-carrier); dev-mcp-fleet t2 t3 green; general-web attribution + Q7 retest remain owner/dev live legs; no commits per -local"
+        }
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (review-chunk round 1, ses_d59bfd84affedrdi5QufrOx9xp; no values edits — verify-and-report)",
+      "dev_session": "ses_d59c177d9ffetQT2FkeKcSs8zB",
+      "handoffs": [
+        {
+          "agent": "agent-test",
+          "status": "DONE",
+          "handoff": "tests written for C01/C02/C03 in one session (test_session ses_d59cfedf4ffeAptUakVrzBkSxT); C03 pins green-by-design (t1–t3); baseline reds recorded not gated"
+        },
+        {
+          "agent": "agent-dev",
+          "status": "DONE",
+          "chunk": "C03",
+          "handoff": "no edits (chunk is verify-and-report): ad-484-embeddings-audit.sh green (t1+t2+t3); AC2 repo-side join confirmed by reading (litellm embedding row, gptr EMBEDDING value, emb06 rung); ad-388-c04-embedding.sh baseline-red recorded not gated; two LIVE probes (litellm /v1/embeddings, emb06 pod state) recorded as pending owner legs with exact commands"
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [],
+  "followups": {
+    "F01": {
+      "title": "EMBEDDING re-point to the LiteLLM Embedding group",
+      "status": "done",
+      "direction": "owner in-session 2026-12-24: EMBEDDING should be the Embedding group (openai:Embedding, charts/litellm/values.yaml L743-750, serving qwen3-embedding-4b on gpu-radiance-swift-tp1), not the direct bare row openai:qwen3-embedding-0.6b",
+      "files": ["services/dev/prod/values.yaml", "tests/services/ad-484-gptr-retrieval.sh", "tests/services/ad-484-embeddings-audit.sh"],
+      "note": "C03's pending live-probe leg re-scopes to the Embedding group route; enablement stays a separate owner decision"
+    }
+  }
+}
