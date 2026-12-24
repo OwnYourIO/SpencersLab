@@ -91,11 +91,7 @@
       "dev-gptr-mcp": {
         "type": "remote",
         "url": "https://mcp.dev.scifi.farm/gptr-mcp/mcp",
-        "disabled": false,
-        "timeout": {
-          "catalog": 60000,
-          "execution": 60000
-        }
+        "disabled": false
       },
       // Actual Budget (wuulf) MCP, both tiers (cf-156) — project-scoped by
       // owner ruling: budget access exists only for this project's sessions,

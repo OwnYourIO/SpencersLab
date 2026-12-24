@@ -122,9 +122,9 @@ if spec.get("mcpPort") != 8000:
 for name, want in (
     ("MCP_TRANSPORT", "streamable-http"),
     ("OPENAI_BASE_URL", "https://ai-router.spencerslab.com/v1"),
-    ("FAST_LLM", "openai:qwen3.8-flash-next-radiance-tp1"),
-    ("SMART_LLM", "openai:swift-qwen4-35b-radiance-tp2"),
-    ("STRATEGIC_LLM", "openai:swift-qwen4-35b-radiance-tp2"),
+    ("FAST_LLM", "openai:Small"),
+    ("SMART_LLM", "openai:Medium"),
+    ("STRATEGIC_LLM", "openai:Medium"),
     ("RETRIEVER", "searx"),
     ("SEARX_URL", "http://dev-searxng.default.svc.cluster.local:8080"),
 ):
@@ -174,8 +174,8 @@ if want t2; then
     || fail "t2: $OC_CFG carries no dev-gptr-mcp entry"
   grep -q 'https://mcp.dev.scifi.farm/gptr-mcp/mcp' "$OC_CFG" \
     || fail "t2: dev-gptr-mcp does not point at https://mcp.dev.scifi.farm/gptr-mcp/mcp"
-  # Fleet remote-entry shape: type remote + the standard timeout pair on the
-  # same entry (dev-searxng is the shape reference; grep the entry's block).
+  # Fleet remote-entry shape: type remote + disabled:false, and NO timeout
+  # object — execution inherits OpenCode's 12 h default (grep the block).
   python3 - "$OC_CFG" <<'PY'
 import re, sys
 text = open(sys.argv[1]).read()
@@ -194,9 +194,11 @@ for i in range(start, len(text)):
             break
 else:
     sys.exit("FAIL: t2: dev-gptr-mcp block has unbalanced braces")
-for frag in ('"type": "remote"', '"disabled": false', '"catalog": 60000', '"execution": 60000'):
+for frag in ('"type": "remote"', '"disabled": false'):
     if frag not in block:
         sys.exit(f"FAIL: t2: dev-gptr-mcp entry lacks {frag} (fleet remote-entry shape)")
+if '"timeout"' in block:
+    sys.exit("FAIL: t2: dev-gptr-mcp must NOT pin a timeout object - execution inherits OpenCode's 12 h default so deep_research can outlive the 60 s fleet pair")
 print("ok: t2: dev-gptr-mcp carries the fleet's exact remote-entry shape (C03 AC3)")
 PY
   checks=$((checks + 1))

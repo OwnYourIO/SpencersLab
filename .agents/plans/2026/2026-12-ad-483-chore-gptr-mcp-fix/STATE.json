@@ -1,0 +1,106 @@
+{
+  "feature": "2026/2026-12-ad-483-chore-gptr-mcp-fix",
+  "plan_status": "complete",
+  "coord_session": "ses_d5a49f2b8ffe9i9Wloc7Mhgx8S",
+  "test_session": null,
+  "current_wave": 1,
+  "updated_at": "2026-12-23T18:50:06-0700",
+  "test_session": "ses_d5a424f66ffenl35aUK1bDoPQ8",
+  "prs": [
+    {
+      "n": 1,
+      "number": 576,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/576",
+      "head": "ad-483-chore-gptr-mcp-fix",
+      "opened_by": "agent-test",
+      "state": "open"
+    }
+  ],
+  "kickoff": {
+    "slug": "ad-483-chore-gptr-mcp-fix",
+    "card_number": 483,
+    "type": "chore",
+    "worktree": "ad-483-chore-gptr-mcp-fix",
+    "branch": "ad-483-chore-gptr-mcp-fix",
+    "base": "5e3bba7e9",
+    "base_note": "leg 1 (client timeout removal, .opencode/opencode.jsonc) is already committed as this branch base - reconciled not redone; this plan covers LEG 2 ONLY plus test alignment",
+    "board_context": "carried at launch (lean stamp)",
+    "difficulty": "easy",
+    "models": {
+      "plan": "inherited",
+      "code": "inherited"
+    },
+    "parallel_sessions": {
+      "raw": null,
+      "effective": 4
+    },
+    "interactive": "None",
+    "coord_dropdown": null,
+    "priority": {
+      "raw": null,
+      "class": "default"
+    },
+    "stages": "standard default 9-stage loop (all checklists blank; Kickoff done, Exploration done; coord ruled NO research round - leg 1 researched+live-verified, leg 2 grounded by EXPLORE.md)",
+    "hitl": "Deployment stop only (default; plan not LARGE - one values file + one test script)",
+    "session_model": null,
+    "resolved_models": {
+      "route": null,
+      "plan": null,
+      "code": null,
+      "context": null
+    },
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "claim": {
+      "set_id": "f5fb3c15-3c00-4dbe-914c-221a9419606f",
+      "pipelines": null,
+      "note": "registered before move; no race, no takeover"
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d5a3c0fadffeoFk1vhJvftLj7z",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "agent": "agent-test",
+          "session": "ses_d5a424f66ffenl35aUK1bDoPQ8",
+          "status": "DONE",
+          "files_changed": ["tests/services/ad-388-gptr-mcp.sh", "tests/services/ad-388-c04-embedding.sh"],
+          "commits": ["d8ea2d052", "f86b41757"],
+          "pr": {"number": 576, "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/576", "head": "f86b41757"},
+          "ci": ["run 3387 quality-gate => success", "run 3388 drift => success", "t1 t2 => expected-red (values repin not landed)", "c04-embedding => pass after mechanical repair", "yaml parse => pass"],
+          "deviations": "c04-embedding.sh repaired beyond C01 scope — baseline-red sibling guard (AD-437 drift: t1 counted all openai/ rows); mechanical test fault, fixed by served-id identification, own commit f86b41757, revertable if ruled out of scope",
+          "friction": ["c04 sibling guard red on baseline despite plan AC4 expecting green — diagnosed as test fault, repaired mechanically", "list_workflow_runs returned a text envelope, not JSON — read back via get_workflow_run/list_action_run_jobs instead"]
+        },
+        {
+          "agent": "agent-dev",
+          "session": "ses_d5a3c0fadffeoFk1vhJvftLj7z",
+          "status": "DONE",
+          "files_changed": ["services/dev/prod/values.yaml"],
+          "commit": "6bb635585",
+          "commands_run": ["t1 t2 baseline => fail (expected-red)", "t1 t2 post-change => pass", "c04-embedding => pass", "yaml parse => pass", "grep new pins => pass (707/709/711)", "grep old lane ids => pass (none)", "full smoke t1-t4 => pass"],
+          "deviations": "none — test-side tasks already landed by agent-test in d8ea2d052, per brief only the values repin + comment reword here",
+          "friction": "none"
+        },
+        {
+          "agent": "agent-review",
+          "session": "ses_d5a39eaffffel80N1pJdUxYV4D",
+          "duty": "review-chunk",
+          "status": "DONE",
+          "verdict": "APPROVED",
+          "commands_run": ["t1 t2 => pass", "c04-embedding => pass", "yaml parse => pass", "full smoke t1-t4 => pass", "grep new pins => pass", "grep old lane ids => pass (none)"],
+          "deviations": "none",
+          "friction": "none",
+          "notes": "pins exact, values diff clean, comment reword honest, trailers+subjects on all three commits, c04 repair preserves assertions (false-positive fix)"
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

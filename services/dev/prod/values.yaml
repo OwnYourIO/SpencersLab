@@ -700,16 +700,15 @@ hivetools:
           # entry's own URL); the compose-from-domain law (AD-388 Q6)
           # scopes to charts/gpt-researcher, never the fleet entry.
           value: "https://ai-router.spencerslab.com/v1"
-        # AD-382 tier anchors (charts/litellm): flash-TP1 = Fast, swift-TP2
-        # = Smart; STRATEGIC shares SMART's model per the card. PARKED-lane
-        # caveat (cf-205 C13): 429/502-class until the owner boots the
-        # lanes; tolerated (AD-388 Q5).
+        # AD-483 (owner ruling): ai-router tier aliases, not lane ids.
+        # STRATEGIC rides SMART's tier group instead of pinning a
+        # second model.
         - name: FAST_LLM
-          value: "openai:qwen3.8-flash-next-tp1"
+          value: "openai:Small"
         - name: SMART_LLM
-          value: "openai:swift-qwen4-35b-tp2"
+          value: "openai:Medium"
         - name: STRATEGIC_LLM
-          value: "openai:swift-qwen4-35b-tp2"
+          value: "openai:Medium"
         # AD-388 C04 (owner ruling 2026-12-19): retrieval embeddings ride the
         # LiteLLM embedding row (bare served-id model_name — colon-free so the
         # provider:model parse stays clean); the bake is dropped, HF_HOME stays

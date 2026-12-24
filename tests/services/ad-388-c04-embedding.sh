@@ -2,10 +2,10 @@
 # AD-388 C04 cross-surface contract (owner ruling 2026-12-19: gpu-box seat,
 # gptr-mcp only), from the chunk-less in-ticket scope the coord handed the
 # test session. AC trace:
-#   t1[C04-2]  charts/litellm config.model_list carries exactly one
-#              openai/-prefixed embedding row: served id == the ruled rung
-#              qwen3-embedding-0.6b, api_base at the gpu llama-swap front
-#              (…/v1, contains "llama"), a model_name for clients to address.
+#   t1[C04-2]  charts/litellm config.model_list carries exactly one row
+#              serving the ruled embedding rung qwen3-embedding-0.6b,
+#              api_base at the gpu llama-swap front (…/v1, contains
+#              "llama"), a model_name for clients to address.
 #   t2[C04-3]  the dev hivetools mcp.gptr-mcp entry's EMBEDDING env RETURNS
 #              as openai:<t1's model_name> (gpt-researcher parses
 #              provider:model; its openai provider honours the entry's
@@ -47,14 +47,16 @@ if want t1 t2; then
   LITELLM_VALUES="$LITELLM_VALUES" EMBED_ID="$EMBED_ID" python3 - <<'PY'
 import os, sys, yaml
 cfg = yaml.safe_load(open(os.environ["LITELLM_VALUES"]))
+want_id = os.environ["EMBED_ID"]
+# Identify the seat by served id, not by openai/ prefix: other openai/
+# rows (ASR/TTS/Embedding groups) now serve the same front legitimately.
 rows = [r for r in cfg["config"]["model_list"]
-        if str(r.get("litellm_params", {}).get("model", "")).startswith("openai/")]
+        if str(r.get("litellm_params", {}).get("model", "")) == f"openai/{want_id}"]
 if len(rows) != 1:
-    sys.exit(f"FAIL: t1: expected exactly one openai/-prefixed embedding row, got {len(rows)}")
+    sys.exit(f"FAIL: t1: expected exactly one row serving openai/{want_id}, got {len(rows)}")
 row = rows[0]
 params = row["litellm_params"]
 served = str(params["model"]).removeprefix("openai/")
-want_id = os.environ["EMBED_ID"]
 if served != want_id:
     sys.exit(f"FAIL: t1: embedding row serves {served!r}; the ruled seat is the {want_id} rung")
 name = row.get("model_name")
