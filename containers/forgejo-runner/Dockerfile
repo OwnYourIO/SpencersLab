@@ -87,7 +87,7 @@ ARG CR_VERSION=1.10.1
 # CI CLI must not predate the server it pushes to, and a stable release keeps
 # the pin auditable as a concrete version.
 # renovate: datasource=github-releases depName=coder/coder
-ARG CODER_VERSION=2.40.2
+ARG CODER_VERSION=2.40.4
 
 COPY --from=helmtool /usr/bin/helm /usr/local/bin/helm
 COPY --from=crtool /usr/local/bin/cr /usr/local/bin/cr
