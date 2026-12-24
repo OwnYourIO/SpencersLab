@@ -1,6 +1,6 @@
 apiVersion: v2
 name: wyoming-openai
-version: 2026.12.2
+version: 2026.12.3
 appVersion: "0.11.0"
 dependencies:
 - name: app-template
