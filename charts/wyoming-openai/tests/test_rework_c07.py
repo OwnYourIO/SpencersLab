@@ -8,8 +8,9 @@
 # either ExternalSecret shape that emits the keys — secretKey
 # directly, or a target.template mapping from a spec.data
 # secretKey — because both deliver STT_OPENAI_URL / TTS_OPENAI_URL
-# from the same bitwarden-fields `url` property; what they pin is
-# the source (store + property + item), not the plumbing. The
+# from the same Bitwarden item's URI field via the bitwarden-uri
+# store (jsonPath $.data.login.uris[0].uri, no remoteRef property);
+# what they pin is the source (store + item), not the plumbing. The
 # direct shape additionally needs mergePolicy: Merge (or a template
 # re-emit of both URL keys): ESO v2 defaults to Replace, which
 # drops fetched keys the template does not re-emit.
@@ -80,24 +81,38 @@ def _secret_key_ref(env_value):
 
 
 def _url_entries(doc: dict) -> list[dict]:
+    # The URI field, not a custom field: the bitwarden-uri store's
+    # jsonPath reads uris[0].uri and takes no remoteRef property.
     return [entry for entry in (doc.get("spec") or {}).get("data") or []
-            if ((entry.get("sourceRef") or {}).get("storeRef") or {}).get("name") == "bitwarden-fields"
-            and ((entry.get("remoteRef") or {}).get("property")) == "url"]
+            if ((entry.get("sourceRef") or {}).get("storeRef") or {}).get("name") == "bitwarden-uri"]
 
 
 def _assert_url_emissions(doc: dict, *, expression: bool, where: str) -> None:
-    """AC2: two bitwarden-fields `url` data entries, both reading
-    the chart's wyoming-openai bitwardenIds item, and the emitted
-    keys covering STT_OPENAI_URL and TTS_OPENAI_URL."""
+    """AC2: two bitwarden-uri data entries (the item's URI field, no
+    remoteRef property), both reading the chart's wyoming-openai
+    bitwardenIds item, and the emitted keys covering
+    STT_OPENAI_URL and TTS_OPENAI_URL."""
     entries = _url_entries(doc)
     assert len(entries) >= 2, (
-        f"C07 AC2: {where} has {len(entries)} bitwarden-fields/url data "
+        f"C07 AC2: {where} has {len(entries)} bitwarden-uri data "
         f"entries, want two (one per URL key)")
+    assert not any(
+        ((entry.get("sourceRef") or {}).get("storeRef") or {}).get("name") == "bitwarden-fields"
+        and ((entry.get("remoteRef") or {}).get("property")) == "url"
+        for entry in (doc.get("spec") or {}).get("data") or []), (
+            f"C07 AC2: {where} still reads a bitwarden-fields `url` "
+            "custom field — the URL belongs in the item's URI field "
+            "(bitwarden-uri, no property)")
     for entry in entries:
         store_ref = (entry.get("sourceRef") or {}).get("storeRef") or {}
-        assert store_ref.get("kind") in (None, "SecretStore"), (
-            f"C07 AC2: {where} url entry storeRef kind is {store_ref.get('kind')!r}")
+        assert store_ref.get("kind") == "SecretStore", (
+            f"C07 AC2: {where} url entry storeRef kind is {store_ref.get('kind')!r}, "
+            "want SecretStore")
         remote_ref = entry.get("remoteRef") or {}
+        assert "property" not in remote_ref, (
+            f"C07 AC2: {where} url entry remoteRef carries "
+            f"property={remote_ref.get('property')!r} — the bitwarden-uri "
+            "store reads uris[0].uri and takes no property")
         if expression:
             key = str(remote_ref.get("key", ""))
             assert "bitwardenIds" in key and "wyoming-openai" in key, (
@@ -131,7 +146,7 @@ def _assert_url_emissions(doc: dict, *, expression: bool, where: str) -> None:
             rendered = str(template_data[key])
             assert any(f".{secret_key}" in rendered for secret_key in url_secret_keys), (
                 f"C07 AC2: {where} template {key} is {rendered!r}, which "
-                f"does not draw from a bitwarden-fields/url secretKey "
+                f"does not draw from a bitwarden-uri secretKey "
                 f"{sorted(url_secret_keys)}")
     else:
         assert URL_KEYS <= url_secret_keys, (
@@ -187,9 +202,9 @@ def test_values_env_uses_secretkeyref_for_both_urls():
 # --- ExternalSecret shape (static template — red until C07 lands) ---------
 
 
-def test_secret_template_emits_urls_from_bitwarden_fields_url():
-    """C07 AC2: the ExternalSecret carries two bitwarden-fields
-    entries, property `url`, on the wyoming-openai item."""
+def test_secret_template_emits_urls_from_bitwarden_uri():
+    """C07 AC2: the ExternalSecret carries two bitwarden-uri
+    entries (no remoteRef property) on the wyoming-openai item."""
     _assert_url_emissions(_template_doc(), expression=True,
                           where="secret-wyoming-openai.yaml")
 
@@ -227,7 +242,7 @@ def test_helm_lint_passes():
 @helm_skip
 def test_render_externalsecret_and_env_use_secretkeyref():
     """C07 AC2-AC4: rendered ExternalSecret sources both URLs from
-    bitwarden-fields `url`; rendered container env references them
+    the bitwarden-uri store; rendered container env references them
     via valueFrom.secretKeyRef; no OVERRIDE_ sentinel leaks."""
     text, docs = _helm_template()
     assert "OVERRIDE_" not in text, "C07 AC4: OVERRIDE_ sentinel in render"

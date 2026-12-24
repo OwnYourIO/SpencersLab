@@ -153,9 +153,9 @@ def test_values_pin_upstream_image_0_11_0():
 
 def test_values_env_points_at_listen_speak_groups_via_ai_router():
     """C07 / C02 Q4: WYOMING_URI on 10300, STT/TTS URLs via
-    secretKeyRef onto the ExternalSecret (bitwarden-fields `url`
-    property — no plain ai-router URL literal in values.yaml), and
-    model lists naming the renamed Listen/Speak groups."""
+    secretKeyRef onto the ExternalSecret (bitwarden-uri store —
+    no plain ai-router URL literal in values.yaml), and model
+    lists naming the renamed Listen/Speak groups."""
     containers = _containers(_chart_values())
     assert len(containers) == 1
     raw_env = containers[0].get("env") or {}
