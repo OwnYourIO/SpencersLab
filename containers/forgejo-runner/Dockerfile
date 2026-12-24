@@ -65,7 +65,7 @@
 # the three moves the pin off what a pull of the tag gets.
 FROM docker.io/alpine/helm:3.22.2@sha256:2dba0a1e8a094be67eeb5e816998dcf21d7ca3b717382f85a14263824bcc2cca AS helmtool
 FROM ghcr.io/helm/chart-releaser:v1.10.1-amd64@sha256:f04f886affa5ba55b004788591b56f35bfd79abca9f85f0cb2f61c2f90bbe84c AS crtool
-FROM ghcr.io/coder/coder:v2.40.2@sha256:16a783a01a206a836e1fce306786b49f54c75b772aeb0fe98cc95853d033fdb5 AS codertool
+FROM ghcr.io/coder/coder:v2.40.4@sha256:bdd675af05931a02698ee47ece089b22b5d90a0d8738df2925e4d64c952be869 AS codertool
 
 FROM ghcr.io/catthehacker/ubuntu:act-24.04@sha256:7154a5197902e106c298da92907693aa61ca21b632dc4f824098782a64df0741
 
