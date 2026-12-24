@@ -152,6 +152,48 @@ def test_c27_seqs_defaults_to_8_when_entry_omits_it():
 
 
 @helm_skip
+def test_c27_fleet_headroom_is_flat_and_single_entry_keeps_top_level_memory():
+    """Headroom FORM fix (EXPLORE glimmer fleet render, 2026-12-23): a
+    fleet entry authoring RADIANCE_GPU_HEADROOM_MIB renders a flat
+    `gpu-headroom-mib` directly under `models.<id>` — the engine's
+    per-model allowance — never a nested `memory:` sub-block, which
+    the parser refuses (`models.<id>.memory is not a key`). The
+    assertions read the parsed radiance.yaml by path, not by leaf
+    name: a leaf-tolerant read would bless the nested shape again,
+    since `memory.gpu-headroom-mib` and `gpu-headroom-mib` share the
+    leaf. The single-entry FORM keeps its top-level `memory:` block
+    untouched."""
+    entries = [
+        _entry(RADIANCE_GPU_HEADROOM_MIB="256", pin=True, priority=100),
+        _entry(RADIANCE_SERVED_ID="fixture-b", RADIANCE_MODEL_PATH="/models/radiance/fixture-b.rad",
+               flex=True),
+    ]
+    cfg, _ = _composed_config(_rendered_docs(entries))
+    assert cfg["models"]["fixture-a"].get("gpu-headroom-mib") == 256, (
+        f"headroom entry rendered {cfg['models']['fixture-a']}, want flat gpu-headroom-mib: 256")
+    for served, entry in cfg["models"].items():
+        assert "memory" not in entry, (
+            f"models.{served} carries a nested memory: block — the engine rejects "
+            "models.<id>.memory; headroom is flat per model")
+    assert "memory" not in cfg, "fleet render grew a top-level memory: block"
+    assert "gpu-headroom-mib" not in cfg["models"]["fixture-b"], (
+        "headroom leaked onto the entry that did not author it — the flat key "
+        "is per-entry, not fleet-wide")
+
+    # Regression guard for the untouched arm: flash-tp1 (single-entry,
+    # env-fed) still emits its top-level memory: block, with no
+    # memory: key under its models entry.
+    rendered = R.lane_rendered_config(R.FLASH_TP1_APP_NAME)
+    single = rendered["cfg"]
+    assert single.get("memory") == {"gpu-headroom-mib": 96}, (
+        f"single-entry memory: block drifted: {single.get('memory')!r}")
+    assert "memory" not in next(iter(single["models"].values())), (
+        "single-entry models entry gained a nested memory: block")
+    assert R.config_leaf_paths(single)["memory.gpu-headroom-mib"] == "96", (
+        "single-entry headroom is no longer at the top-level memory: path")
+
+
+@helm_skip
 def test_c27_single_entry_lanes_stay_env_fed():
     """AC1: a release without `models:` keeps the env-fed single-entry FORM
     — the :? guards and env channels are present, and no fleet printf

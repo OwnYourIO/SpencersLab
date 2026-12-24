@@ -352,8 +352,7 @@ app-template:
             printf '    rope-scaling: "%s"\n' "{{ .RADIANCE_ROPE_SCALING }}"
           {{- end }}
           {{- if hasKey . "RADIANCE_GPU_HEADROOM_MIB" }}
-            printf '    memory:\n'
-            printf '      gpu-headroom-mib: %s\n' "{{ .RADIANCE_GPU_HEADROOM_MIB }}"
+            printf '    gpu-headroom-mib: %s\n' "{{ .RADIANCE_GPU_HEADROOM_MIB }}"
           {{- end }}
           {{- end }}
           } > "$cfg"

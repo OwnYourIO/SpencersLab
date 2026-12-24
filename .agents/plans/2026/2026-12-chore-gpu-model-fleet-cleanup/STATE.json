@@ -29,6 +29,18 @@
     "catch_up": "coord merged origin/main into round8 branch (c625d796f, clean); test re-pin 3bca4264d (litellm 107/107, radiance 8 pre-existing reds)",
     "detail": "initial watcher BLOCKED (push non-fast-forward vs pre-rebase tip); owner picked new-branch path; #545 was already merged/closed at 71445c04e (STATE prs entry stale)"
   },
+  "deploy_watcher_round9": {
+    "session": "ses_d5b75f4baffe48z1oTuZkayxKK",
+    "verdict": "verified-complete",
+    "head": "23c63fd7d (catch-up merge of origin/main atop 83a4217fd; CI green on both)",
+    "pr": {
+      "number": 573,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/573",
+      "state": "open, mergeable true",
+      "note": "#571 merged/closed by owner 2026-12-23T17:05:43Z (its body was PATCHed with the ROUND 9 section before the read caught the merge); #573 opened by create-or-update"
+    },
+    "ci": "quality-gate + drift green on 83a4217fd and on 23c63fd7d (readonly-forgejo reads)"
+  },
   "final_review_round9": {
     "verdict": "APPROVED",
     "session": "ses_d5b7e99d6ffeVJnNltEoXAa1Ev",

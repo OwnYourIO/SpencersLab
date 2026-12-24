@@ -391,3 +391,152 @@ deviations: none (prior EXPLORE.md sections untouched; appended only)
 friction: launch brief said C21b pins present today — RQ9 already deleted them; only dated rider comments remain (recorded in §A/B)
 open_questions: none (docs-gap checklist is for the dev/plan leg, not a decision)
 next_suggested: dev leg re-spells keys+hosts+test pins, adds Fast/Smart usage docs at the 3 locations in §C
+
+## EXPLORE — ming on glimmer-q4-tp2 (2026-12-23, post-C29 deploy check)
+
+Scout: agent-explore, branch `ad-437-chore-gpu-model-fleet-cleanup-1-round8` verified via `git branch --show-current` (not main), HEAD `37e81d019` (one bookkeeping commit past the pushed tip `23c63fd7d` — `git diff --stat` shows only `STATE.json` +12). Owner report: "ming is not coming in on glimmer-q4-tp2 ('you forgot to add the actual ming bits?')". Method: file reads at HEAD, `helm template` renders of the two fleet lanes from their `services/gpu/prod/values.yaml` blocks (the `radiance_testlib` lane-block recipe, with a stub `radiance` binary to materialize the rendered `radiance.yaml`), read-only git, read-only `readonly-gpu-kubernetes` + `readonly-forgejo` probes. Facts only — no fixes.
+
+### 1. Repo state at HEAD — the ming entry IS authored, complete, and fleet-shaped
+
+`services/gpu/prod/values.yaml:3841` — `radiance-glimmer-q4-tp2:` → `app-template:` (:3842) → `models:` (:3876): a **two-entry list under `app-template:`** (not top-level, not under a container). The subtree carries **no** `modelPath` / `radianceFetch` / container `env:` remnants — parsed `app-template` keys are exactly `['models', 'controllers']`, controllers carries only resources (claim `amd.com/gpu-r9700: "2"` request = limit, cpu 8, 40Gi/60Gi, replicas 1 at :3922).
+
+Entry 1 — glimmer (:3883–3898): `RADIANCE_MODEL_PATH: /models/radiance/Muse-Glimmer-1.5-30B-IQ4R.rad`, `RADIANCE_SERVED_ID: muse-glimmer-30b-i4r`, `RADIANCE_TP: "2"`, `RADIANCE_MAX_MODEL_LEN: "1048576"`, `RADIANCE_KV_CACHE_DTYPE: "i8"`, `RADIANCE_MAX_NUM_SEQS: "8"`, `RADIANCE_NUM_SPECULATIVE_TOKENS: "15"`, `RADIANCE_MAX_NUM_BATCHED_TOKENS: "2048"`, `RADIANCE_PREFIX_CACHE_MIB: "4096"`, `RADIANCE_GPU_HEADROOM_MIB: "256"`, `pin: true`, `priority: 100`, `fetch:` {`lfsSha: ab4b0d5df3a23d80851ef94325d73519c2d259b972a2940c7cf20bf5e6fb5a09`, Danielkgr IQ4R URL, `marker: /models/radiance/.staged-$LFS_SHA`} — every preserved C29 env byte plus explicit seqs "8".
+
+Entry 2 — ming (:3903–3914): `RADIANCE_MODEL_PATH: /models/radiance/ming3-tts-bf16.rad`, `RADIANCE_SERVED_ID: ming3-tts-0.5b`, `RADIANCE_TP: "1"`, `RADIANCE_MAX_MODEL_LEN: "512"`, `RADIANCE_KV_CACHE_DTYPE: "bf16"`, `RADIANCE_MAX_NUM_SEQS: "4"`, `flex: true`, `priority: 80`, `fetch:` {`lfsSha: eb797fd5bb38fbea81bbeea82d5c8b6ac1c6f759b678fb8545a7b867fd55e807`, `https://huggingface.co/gostar77/ming-3.0-tts-0.5b-bf16-radiance/resolve/main/ming3-tts-bf16.rad`, `marker: /models/radiance/.staged-$LFS_SHA`}.
+
+**C27 entry contract** (`charts/radiance/values.yaml:145–160`): each entry carries the **five required envs** (MODEL_PATH / SERVED_ID / TP / MAX_MODEL_LEN / KV_CACHE_DTYPE) + a `fetch:` sub-map (lfsSha/url/marker) + fleet knobs emitted only when set. Ming carries all five + complete fetch triple + `flex`/`priority` — **complete**. The FORM enforces this at render with `required` guards (`values.yaml:286–290` serve, `:183–187` fetch) — a missing field fails the render, it cannot silently drop.
+
+**Render proof** (`helm template` of the subtree, 2026-12-23): rc 0. Rendered `serve.sh` prints `fleet of 2 models`; materialized `radiance.yaml` has `models:` keys exactly `['muse-glimmer-30b-i4r', 'ming3-tts-0.5b']` — glimmer (tp 2, 1048576, i8, seqs 8, pin, priority 100, SPEC 15, batched 2048, prefix 4096, headroom 256) and ming (tp 1, 512, seqs 4, bf16, flex, priority 80). `fetch.sh` stages both PACKs (both LFS_SHAs above); `sh -n`/`bash -n` clean on both scripts. **Verdict Q1: YES — ming is authored and renders.**
+
+### 2. Merge state — C29 is merged; the local `origin/main` ref was stale, and the live pod predates both the commit and the merge
+
+- C29 commit `d7eba17f3` (2026-12-23 11:54:19 -0700 = 18:54:19Z; "C29 ming relocation — swift 4->3, glimmer-q4-tp2 fleet conversion, ming bare-row repoint", 2 files: `charts/litellm/values.yaml` + `services/gpu/prod/values.yaml`).
+- `git merge-base --is-ancestor d7eba17f3 origin/main` → **NOT ancestor** — BUT the local `origin/main` tip read `5d8f67968` (a pre-merge refetch state; the ref was stale, not the merge). Against the PR head `23c63fd7d`: **ancestor** (`C29_ANCESTOR_OF_PR_HEAD_23c63fd7d`), and `git branch -r --contains d7eba17f3` → only `origin/ad-437-chore-gpu-model-fleet-cleanup-1-round8`.
+- Forge read (`readonly-forgejo list_repo_pull_requests`, state=all): **PR #573 "AD-437 ROUND 9: ming→glimmer, breeze probe, Voice/Speech/Embedding groups, ASR docs (C29-C32)" — `state: closed`, `merged: true`, `merged_at: 2026-12-23T20:29:49Z`, head `23c63fd7d2c602ef779c06e49f6b492239479f4b`, base `main`.** (The launch brief's "unmerged?" was wrong by ~15 min: the scout ran at 20:44 UTC.)
+- `get_file_content` on forge `ref=main`, `services/gpu/prod/values.yaml` lines 3838–3930: `hasMing: true`, `hasModelsList: true`, `hasModelPath: false` — merged `main` carries the two-entry `models:` list with the ming entry (oid `eb797fd5…`, gostar77 URL). A stale local `origin/main` read showed the old single-entry shape (`modelPath`/`radianceFetch`/env list) — that read was pre-merge, not the current main.
+- **Timeline vs the live pod (Q3):** the running pod started 2026-12-23T00:40:38Z — ~18 h before the C29 commit and ~20 h before the merge. Any deploy from `main` before 20:29:49Z necessarily served the single-entry shape. **Verdict Q2: C29 merged in #573; the "single-entry on main" reading was a stale-ref artifact. The live deployment is pre-merge.**
+
+### 3. Live state — the pod is running the old single-entry shape; ming is not loaded
+
+Pod `gpu-radiance-glimmer-q4-tp2-c69795bdb-bdnnn` (ns `default`, node `gpu`), read 2026-12-23 via `readonly-gpu-kubernetes`:
+
+- Phase Running, Ready 1/1, **restarts 0**, created `2026-12-23T00:40:34Z`, container started `2026-12-23T00:40:38Z`, image `docker.io/stilldeadcode/radiance:2.12.0` (`@sha256:49291661…`), IP `10.42.0.60`. Deployment `gpu-radiance-glimmer-q4-tp2`: replicas 1/1/1 (available/ready/updated), generation 8 = observedGeneration 8.
+- **Container env = the 9-var single-entry set** (`RADIANCE_MODEL_PATH`, `RADIANCE_KV_CACHE_DTYPE`, `RADIANCE_SERVED_ID`, `RADIANCE_TP`, `RADIANCE_MAX_MODEL_LEN`, `RADIANCE_NUM_SPECULATIVE_TOKENS`, `RADIANCE_MAX_NUM_BATCHED_TOKENS`, `RADIANCE_PREFIX_CACHE_MIB`, `RADIANCE_GPU_HEADROOM_MIB`) — no fleet `models:` rendering, no ming. Command `sh /scripts/serve.sh` (the single-entry FORM).
+- Init container `radiance-fetch` log (one line): `radiance staging: marker + pack present — skipping` — the single glimmer pack only; ming was never staged.
+- **Boot print (head of `pods_log`, 6845 lines read back):**
+  - `radiance serve: rendered /tmp/radiance.yaml for model /models/radiance/Muse-Glimmer-1.5-30B-IQ4R.rad — exec radiance --config /tmp/radiance.yaml` — the single-entry line; the fleet FORM prints `for fleet of N models` (compare the HEAD render above).
+  - `I fleet: 1 model(s) on card(s) 0,1; 1 load now, the rest on demand`
+  - `I model muse-glimmer-30b-i4r: loading on card(s) 0,1` — the only loading line.
+  - Zero `ming` hits anywhere in the 6845-line log except the engine's own plugin-default line `I plugin options: ming3tts: voc-chunk=4 (default)` (a plugin catalogue default, not a load). All request traffic in the tail is `model=muse-glimmer-30b-i4r`.
+- **Verdict Q3: only glimmer loaded — 1 model. Ming is not on this pod because the pod was deployed from pre-C29 `main`.** ArgoCD's own Application state could not be read here (the gpu cluster has no `argocd` namespace — ArgoCD lives on another cluster), so whether a post-merge sync is pending is ungrounded; the pod's start time is the evidence either way.
+
+### 4. FORM switch — the list sits exactly where the FORM reads it
+
+The presence law is `{{- if .Values.models }}` in both FORMs (`charts/radiance/values.yaml:175` fetch.sh, `:273` serve.sh), and the comment at `:145–146` names the key `app-template.models`. The glimmer subtree authors `models:` at `app-template.models` (`services/gpu/prod/values.yaml:3842` → `:3876`) — **exactly the read site**; `radiance_testlib.fleet_entries()` (`charts/radiance/tests/radiance_testlib.py:2194–2203`) reads the same path (`block["app-template"]["models"]`). There is no top-level `models:` and no stray placement for the FORM to miss — the HEAD render in Q1 is the proof: 2 entries emitted.
+
+Cross-check — `radiance-swift-tp1` (`services/gpu/prod/values.yaml:3255`, `models:` at `:3277` under `app-template:`): renders **4 entries** — swift pin 100, qwen3-asr flex 90, breeze-tts-2 flex 80 (C30), qwen3-embedding-4b flex 70 — `fleet of 4 models`, both scripts `sh -n`/`bash -n` clean. Same placement law, same FORM, working. **Verdict Q4: YES — fleet mode triggers on this shape; the swift-tp1 control renders 4, glimmer-q4-tp2 renders 2.**
+
+### Verdict
+
+**Deployed-stale, not a defect, and not unmerged.** The ming bits are in the repo (HEAD and, since 2026-12-23T20:29:49Z, merged `main` via #573), the FORM switch is in the right place, and the render carries 2 models. The live pod was created at 00:40:38Z from pre-C29 `main` and still runs the single-entry shape (`fleet: 1 model(s)`, 9-var env, glimmer-only boot print, 0 restarts). What remains is the post-merge sync/roll: once ArgoCD applies the merged `main`, the pod template's ConfigMap checksum changes (fleet `models:`) and the pod re-creates with both packs staged and the 2-model boot print — the boot print then adjudicates ming co-residency beside the TP2 primary (C29's stated unproven leg). Nothing in the repo needs fixing for this report; if the pod is still single-entry after the merge sync has had a chance to land, that is a sync question, not a values question.
+
+## EXPLORE — glimmer fleet render: `models.<id>.memory is not a key` (2026-12-23)
+
+Scout: agent-explore, branch `ad-437-chore-gpu-model-fleet-cleanup-1-round8` verified via `git branch --show-current` (not main), HEAD `409ec2f4c`. Owner live report, new pod `gpu-radiance-glimmer-q4-tp2-6455fd6fd6-f6rbh` post-#573 sync: both packs staged, then `radiance E /tmp/radiance.yaml:16: models.muse-glimmer-30b-i4r.memory is not a key`. Method: file reads at HEAD; `helm template` + the `radiance_testlib` sandbox recipe (`serve_script_from_render` + `compose_serve_argv`, stub `radiance` dumping the rendered `radiance.yaml`) for the glimmer-q4-tp2, swift-tp1 and glimmer-q8-tp2 subtrees; upstream Radiance pinned at tag `v2.12.0` (`https://codeberg.org/StillDeadcode/radiance`, read via curl — the `webfetch` tool refused Codeberg — and a shallow clone at `/tmp/opencode/radiance-v2.12.0`, commit `45bdf760b`, plus `git show` at `v2.11.0`/`v2.9.0` for the version check). Facts only — no code/values edited, no commit.
+
+### 1. FORM emission — the fleet FORM nests `memory:` under the model; the single-entry FORM puts it at top level
+
+Fleet FORM, `charts/radiance/values.yaml:354–357` (inside the `{{- if .Values.models }}` serve.sh, one arm per entry):
+
+```yaml
+          {{- if hasKey . "RADIANCE_GPU_HEADROOM_MIB" }}
+            printf '    memory:\n'
+            printf '      gpu-headroom-mib: %s\n' "{{ .RADIANCE_GPU_HEADROOM_MIB }}"
+          {{- end }}
+```
+
+Single-entry FORM, `charts/radiance/values.yaml:508–511` (the reserve arm opens its own scope — comment at :504–507: "2.0 moved this key under the `memory:` block"; `mem_opts` is appended after the `kv-cache-dtype` printf at :538):
+
+```yaml
+          mem_opts=""
+          [ -n "${RADIANCE_GPU_HEADROOM_MIB:-}" ] && mem_opts="
+          memory:
+            gpu-headroom-mib: $RADIANCE_GPU_HEADROOM_MIB"
+```
+
+The two render differently by construction, not by value. Rendered `radiance.yaml` for `radiance-glimmer-q4-tp2` (verbatim, numbered; helm rc 0, compose rc 0, `for fleet of 2 models`):
+
+```
+ 1: server:
+ 2:   port: 8000
+ 3:   host: "::"
+ 4: models:
+ 5:   muse-glimmer-30b-i4r:
+ 6:     model: "/models/radiance/Muse-Glimmer-1.5-30B-IQ4R.rad"
+ 7:     tp: 2
+ 8:     max-model-len: 1048576
+ 9:     max-num-seqs: 8
+10:     kv-cache-dtype: "i8"
+11:     pin: true
+12:     priority: 100
+13:     prefix-cache-mib: 4096
+14:     num-speculative-tokens: 15
+15:     max-num-batched-tokens: 2048
+16:     memory:
+17:       gpu-headroom-mib: 256
+18:   ming3-tts-0.5b:
+19:     model: "/models/radiance/ming3-tts-bf16.rad"
+20:     tp: 1
+21:     max-model-len: 512
+22:     max-num-seqs: 4
+23:     kv-cache-dtype: "bf16"
+24:     flex: true
+25:     priority: 80
+```
+
+Line 16 is exactly the live error line, and the path is exactly the error path: `models.muse-glimmer-30b-i4r.memory`. The source of the value is the one headroom authoring in any fleet list: `services/gpu/prod/values.yaml:3892` (`RADIANCE_GPU_HEADROOM_MIB: "256"` on the glimmer entry, C29-preserved from the former single-entry env byte; C29 header at :3867–3875). Ming's entry (:3903–3914) authors no headroom.
+
+The single-entry twin, `radiance-glimmer-q8-tp2` (env `RADIANCE_GPU_HEADROOM_MIB: "256"` at `services/gpu/prod/values.yaml:4068–4069`, rendered the same way), puts the same 256 at column 0 — a top-level sibling of `models:`, not a child of the entry:
+
+```
+14: memory:
+15:   gpu-headroom-mib: 256
+```
+
+The single-entry path is therefore *not* the same key emitted differently by accident of the env-vs-list transport: the fleet arm copied the key name but changed its scope from top-level to per-model-nested.
+
+### 2. Engine schema (Radiance 2.12.0) — `memory:` is top-level only; a flat per-model `gpu-headroom-mib` is the other valid shape
+
+Docs at tag `v2.12.0`:
+
+- `docs/GUIDE.md` "Minimal Single-Model Config": `memory:` / `gpu-headroom-mib: 96` sits between `server:` and `models:`. The Key Reference puts `gpu-headroom-mib` (default 96) in the "`memory:` and `cards:`" table, and the "`models.<id>:` (per-model keys)" table contains **no `memory` and no `gpu-headroom-mib` row at all**.
+- `docs/MULTIMODEL.md` Configuration example: top-level `memory:` (`gpu-headroom-mib: 96`, `host-mib`, `disk-tier`, `queue-reserve: 8`) before `models:`; the `qwen-27b` entry lists `model`/`tp`/`priority`/`pin`/`park`/`flex`/`max-num-seqs`/`max-model-len` — no `memory:`.
+
+Parser source, `core/fleet/config.cpp` at `v2.12.0`:
+
+- `kTopKeys` (:80) = `{server, cards, memory, scheduler, defaults, models, groups, plugin-options}`; top-level `memory:` is dispatched to `read_memory` (:1029). `kMemoryFlagKeys` (:54) = `{gpu-headroom-mib, gpu-memory-mib, host-headroom-mib}` — the `memory:` level's flag keys.
+- Inside a model entry, `read_model_keys` (:594–631) accepts only `kModelFleetKeys` or a key in `flags_`; anything else falls through to `fail(it.node, it.path + " is not a key" …)` at :630. `memory` is in neither set, so a nested `memory:` is refused with exactly the live message (`models.<id>.memory is not a key`).
+- A **flat** per-model `gpu-headroom-mib` *is* accepted: `misplaced` (:343) explicitly allows the `kMemoryFlagKeys` at level `"model"` ("belongs under memory: or a model"), and `build_model` (:972–981) treats a model stating either half of the card pair as `own_card`, suppressing the top-level `memory:` pair for that model and passing its own value as the engine flag. Upstream test `a_model_divides_its_card_with_gpu_memory_mib` (`tests/fleet_config_test.cpp:270`, flat `gpu-memory-mib` under a model, top-level `memory: {gpu-headroom-mib: 160}` kept by the sibling) proves the same code path for the sibling half of the pair; `server_and_memory_keys_reach_every_model` (:99–108) proves the top-level shape.
+- `headroom-mib` / `gpu-headroom-mib` as a per-model **nested `memory:` sub-block** appears nowhere in the docs or parser: it is not a key at any level. `gpu-headroom-mib` is never an env var either — the env name is only this chart's transport channel into the FORM (`charts/radiance/values.yaml:156–158`).
+
+Swift comparison (why swift booted): `radiance-swift-tp1` authors **no** `RADIANCE_GPU_HEADROOM_MIB` anywhere — all four entries (:3278–3353) lack it, and the absence is a stated contract at :3384–3385 ("no … `RADIANCE_GPU_HEADROOM_MIB` … (engine-default / receipt-decides)"). Its rendered `radiance.yaml` (verbatim, 4 entries) therefore contains no `memory:` and no `gpu-headroom-mib` at all — the headroom arm never fired, so the defective arm was never exercised. The live swift verdicts in `STATE.json` (`post_deploy_investigation`: swift loaded/serving, embed loaded, ASR loaded) prove the fleet FORM's other arms only; they say nothing about the headroom arm. The only other headroom authors in the repo are single-entry env lanes (flash-tp1 `:2675` = 96, flash-tp2/long-context `:3054` = 96, glimmer-q8 `:4068` = 256), all on the correct top-level path, and none of those lanes was live on 2.12.0 in this report's evidence (the pre-C29 glimmer pod in the previous EXPLORE section, started 2026-12-23T00:40:38Z on 2.12.0 with the 9-var single-entry env including headroom, was Running/Ready with 0 restarts — the top-level shape booting live).
+
+Test blind spot: no fleet fixture ever exercised the arm (`test_ad437_c27_form.py` fixtures carry no `RADIANCE_GPU_HEADROOM_MIB`; `test_ad437_c26_fleet_entries.py` grades entries that author none), and `fleet_config_check` / `config_walk` (`radiance_testlib.py:3087–3109`, :3020–3023) match leaves by leaf name only — layout-tolerant by design — so a `memory.gpu-headroom-mib` leaf satisfies the `gpu-headroom-mib` expectation regardless of scope. The nested shape was green in every suite that ran it.
+
+### 3. Fix shape — (a) FORM defect; values are correct
+
+**(a) FORM defect.** The fleet arm at `charts/radiance/values.yaml:354–357` invents a per-model `memory:` sub-block the engine has never accepted. Not (b): the C29 values conversion preserved the measured 256 faithfully (`services/gpu/prod/values.yaml:3892`; the q8 twin still authors the same byte as env), and `RADIANCE_GPU_HEADROOM_MIB` is a legitimate fleet-entry knob under the FORM's own optional-knob law (:156–158). Not (c): the parser's `is not a key` branch, `kTopKeys` and `kMemoryFlagKeys` are byte-identical in structure at `v2.9.0` and `v2.11.0` (`git show …:core/fleet/config.cpp` — same :630/:590 refusal, same top-level-only `memory:`) as at `v2.12.0`; the fleet FORM is new (C27/C29, 2026-12-23) and was simply never booted before #573.
+
+Minimal fix, FORM only (`charts/radiance/values.yaml:354–357`): emit the flat per-model key at the same 4-space indent as every other per-model key, replacing the two `printf` lines with one:
+
+```yaml
+          {{- if hasKey . "RADIANCE_GPU_HEADROOM_MIB" }}
+            printf '    gpu-headroom-mib: %s\n' "{{ .RADIANCE_GPU_HEADROOM_MIB }}"
+          {{- end }}
+```
+
+This preserves per-entry semantics (glimmer gets 256, ming gets the engine default) and uses the parser's own per-model allowance. The alternative — hoisting a top-level `memory:` before `models:` — would apply 256 to *every* model in the fleet (ming included) and needs a dedup/conflict rule for two entries authoring different values; it is not minimal and not semantics-preserving. No values change: keep `:3892` `RADIANCE_GPU_HEADROOM_MIB: "256"`, keep the q8 env untouched.
+
+Affected surface: the FORM arm fires only for fleet entries authoring `RADIANCE_GPU_HEADROOM_MIB` — today exactly one entry in one release (glimmer-q4-tp2). Swift-tp1 and every other fleet entry are unaffected (no headroom authored); single-entry lanes are unaffected (separate FORM). The fix is fleet-wide in the template but behaviourally glimmer-only until another entry authors headroom.
+
+Suggested test leg (test session): a C27 fixture entry with `RADIANCE_GPU_HEADROOM_MIB` asserting the rendered config carries `gpu-headroom-mib` flat under `models.<id>` and that **no** `memory` key appears under any `models.<id>` entry — path-aware, not leaf-tolerant (a leaf-name assertion would pass the broken shape again).
