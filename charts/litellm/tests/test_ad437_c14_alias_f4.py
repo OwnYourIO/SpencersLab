@@ -136,7 +136,7 @@ def test_c14_route_rows_are_retired_everywhere():
         f"route alias keys survive: {sorted(k for k in alias if k.startswith('route:'))}")
     assert len(A.model_list(cfg())) == 26, (
         f"model_list carries {len(A.model_list(cfg()))} rows, want the 26-row surface "
-        f"({len(rows)} unique names — Medium ×3, Experiment ×2 and Speech ×2 "
+        f"({len(rows)} unique names — Medium ×3, Experiment ×2 and Speak ×2 "
         "collapse in the dict view)")
 
 

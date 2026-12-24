@@ -163,9 +163,14 @@ def test_c32_ming_on_glimmer_and_breeze_is_a_receipt_probe(path):
 
 @pytest.mark.parametrize("path", [SOURCE, TWIN], ids=["source", "twin"])
 def test_c32_tier_groups_beside_the_bare_rows(path):
+    # feat-voice-pipecat-ha C01 (2026-12-23): the group names renamed
+    # Voice->Listen and Speech->Speak; the prose must carry the new
+    # names in both the .rulesync source and the generated twin.
     section = _norm(_voice_section(path.read_text()))
-    assert "Voice` / `Speech` / `Embedding` groups" in section
-    assert "`Speech` is ming (`order: 1`) then breeze (`order: 2`)" in section
+    assert "Listen` / `Speak` / `Embedding` groups" in section
+    assert "`Speak` is ming (`order: 1`) then breeze (`order: 2`)" in section
+    assert "`Voice`" not in section and "`Speech`" not in section, (
+        f"{path.name}: pre-rename Voice/Speech group names survive in the voice-stack prose")
     assert "breeze-tts-2" in section and "qwen3-embedding-4b" in section
     assert "qwen3-embedding-0.6b" in section
     assert "`gpu-llama-swap`" in section

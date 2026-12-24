@@ -368,9 +368,9 @@ Final fleet shape: in the `radiance-swift-tp1` release on host
 and breeze are flex entries; ming is a flex entry on
 `gpu-radiance-glimmer-q4-tp2` (C29). Served ids: `qwen3-asr-1.7b`,
 `ming3-tts-0.5b`, `breeze-tts-2` and `qwen3-embedding-4b`. LiteLLM
-carries the `Voice` / `Speech` / `Embedding` groups (C31) beside the
-bare rows — `Speech` is ming (`order: 1`) then breeze (`order: 2`),
-so a `Speech` call gets ming first and breeze on failover.
+carries the `Listen` / `Speak` / `Embedding` groups (C31) beside the
+bare rows — `Speak` is ming (`order: 1`) then breeze (`order: 2`),
+so a `Speak` call gets ming first and breeze on failover.
 
 **"Transcription" IS the streaming protocol.** Radiance's
 `/v1/realtime` with `session.type: "transcription"` is the live,

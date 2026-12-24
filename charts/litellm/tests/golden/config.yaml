@@ -306,24 +306,24 @@ model_list:
     model: openai/qwen3-asr-1.7b
     order: 1
   model_info:
-    id: voice-qwen3-asr-1.7b
-  model_name: Voice
+    id: listen-qwen3-asr-1.7b
+  model_name: Listen
 - litellm_params:
     api_base: http://gpu-radiance-glimmer-q4-tp2.default.svc.cluster.local:8000/v1
     api_key: none
     model: openai/ming3-tts-0.5b
     order: 1
   model_info:
-    id: speech-ming3-tts-0.5b
-  model_name: Speech
+    id: speak-ming3-tts-0.5b
+  model_name: Speak
 - litellm_params:
     api_base: http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1
     api_key: none
     model: openai/breeze-tts-2
     order: 2
   model_info:
-    id: speech-breeze-tts-2
-  model_name: Speech
+    id: speak-breeze-tts-2
+  model_name: Speak
 - litellm_params:
     api_base: http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1
     api_key: none

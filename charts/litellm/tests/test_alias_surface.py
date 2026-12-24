@@ -313,11 +313,11 @@ def check_radiance_only(cfg) -> list[str]:
     C26/C29/C30/C31: the router serves exactly the 26-row tier
     surface — the AD-441 18 (7 lane rows, Small ×1, Medium ×3,
     Large ×1, Experiment ×2, vision, 3 sanctioned bare rows) plus
-    the four fleet bare rows and the Voice/Speech/Embedding groups —
+    the four fleet bare rows and the Listen/Speak/Embedding groups —
     with ZERO route:* rows and no llama-swap-upstream rows beyond the
     sanctioned embedding/whisper identities. The census counts unique
     names as 22 (26 rows minus the two extra Medium members, the
-    one extra Experiment member and the one extra Speech member)
+    one extra Experiment member and the one extra Speak member)
     and rows as 26."""
     errs = []
     ml = A.model_list(cfg)
@@ -339,14 +339,14 @@ def check_radiance_only(cfg) -> list[str]:
     want_counts = {"Small": 1, "Medium": 3, "Large": 1, "Experiment": 2, "vision": 1,
                    "qwen3-embedding-0.6b": 1, "whisper-large-v3": 1, "swift-spellbreaker-q6k": 1,
                    "qwen3-asr-1.7b": 1, "ming3-tts-0.5b": 1, "qwen3-embedding-4b": 1,
-                   "breeze-tts-2": 1, "Voice": 1, "Speech": 2, "Embedding": 1}
+                   "breeze-tts-2": 1, "Listen": 1, "Speak": 2, "Embedding": 1}
     for name, want in want_counts.items():
         if names.count(name) != want:
             errs.append(f"{name} ×{names.count(name)}, want ×{want} (AD-441+C26/C31 26-row census)")
     if len(ml) != 26 or len(set(names)) != 22:
         errs.append(f"model_list is {len(ml)} rows / {len(set(names))} unique, want the "
                     "26-row / 22-unique radiance-only census (7 lanes + 4 tiers + vision + "
-                    "7 bare rows + Voice/Speech/Embedding groups)")
+                    "7 bare rows + Listen/Speak/Embedding groups)")
     if len(lanes) != LANE_ROW_COUNT or len(set(lanes)) != LANE_ROW_COUNT:
         errs.append(f"lane rows are {sorted(set(lanes))} — want the {LANE_ROW_COUNT} lane groups")
     return errs

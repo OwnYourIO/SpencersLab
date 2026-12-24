@@ -51,11 +51,11 @@ RUNG_1M_HOLDERS = {
 }
 # Cloud members carry no window at all (Q-V2): their model_info has no
 # max_input_tokens key. [AD-437 C31, dated 2026-12-23: the four
-# Voice/Speech/Embedding group rows are id-only model_info — windowless
+# Listen/Speak/Embedding group rows are id-only model_info — windowless
 # by the same shape, audio rows take no chat window.]
 WINDOWLESS = {("Large", "large-qwen3.8-2.4t-a95b"), ("Experiment", "experiment-qwen3.8-27b"),
-              ("Voice", "voice-qwen3-asr-1.7b"), ("Speech", "speech-ming3-tts-0.5b"),
-              ("Speech", "speech-breeze-tts-2"), ("Embedding", "embedding-qwen3-embedding-4b")}
+              ("Listen", "listen-qwen3-asr-1.7b"), ("Speak", "speak-ming3-tts-0.5b"),
+              ("Speak", "speak-breeze-tts-2"), ("Embedding", "embedding-qwen3-embedding-4b")}
 TRIO_CTX = {
     "qwen3.8-flash-next-tp1": 262144,
     "qwen3.8-flash-next-tp2": RUNG_524K,

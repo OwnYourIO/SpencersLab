@@ -147,7 +147,7 @@ def test_ac2_renamed_lane_rows_point_at_the_new_hosts():
 def test_ac4_census_is_the_18_row_tier_surface():
     """AD-441 AC1: the census is the tier surface — 26 rows (the AD-441
     18 plus the AD-437 C26 3 fleet bare rows, breeze (C30) and the
-    Voice/Speech/Embedding groups (C31)), zero route:*,
+    Listen/Speak/Embedding groups (C31)), zero route:*,
     every row carrying a model_info block has a resolved rung except the
     two cloud members and the four id-only C31 group rows (a dangling
     merge key fails the parse itself; this arm grades the count and
@@ -165,9 +165,9 @@ def test_ac4_census_is_the_18_row_tier_surface():
                   and "max_input_tokens" not in e["model_info"]}
     assert windowless == {("Large", "large-qwen3.8-2.4t-a95b"),
                           ("Experiment", "experiment-qwen3.8-27b"),
-                          ("Voice", "voice-qwen3-asr-1.7b"),
-                          ("Speech", "speech-ming3-tts-0.5b"),
-                          ("Speech", "speech-breeze-tts-2"),
+                          ("Listen", "listen-qwen3-asr-1.7b"),
+                          ("Speak", "speak-ming3-tts-0.5b"),
+                          ("Speak", "speak-breeze-tts-2"),
                           ("Embedding", "embedding-qwen3-embedding-4b")}, \
         f"windowless rows {windowless} — only the two cloud members and the four C31 group rows may omit the window"
     for e in model_list_rows():
@@ -179,11 +179,11 @@ def test_ac4_census_is_the_18_row_tier_surface():
             f"{e.get('model_name')} has no resolved rung"
 
 
-def test_ac5_voice_row_is_the_kept_whisper():
-    """AC5 (Q10 verify-and-keep): the whisper-large-v3 Voice row is intact —
+def test_ac5_whisper_row_is_the_kept_bare_row():
+    """AC5 (Q10 verify-and-keep): the whisper-large-v3 bare row is intact —
     same name, same passthrough api_base (whisper survives the C04 prune)."""
     row = rows_by_name().get("whisper-large-v3")
-    assert row is not None, "whisper Voice row vanished (Q10 says verify-and-keep)"
+    assert row is not None, "whisper bare row vanished (Q10 says verify-and-keep)"
     assert params(row)["api_base"] == PASSTHROUGH
 
 
@@ -232,12 +232,12 @@ def test_ac5_vision_row_is_a_literal_swift_tp1_row():
               and str(e.get("model_name")) not in ("vision", "lane:swift-tp1-1m",
                                                   "Small", "Medium", "Large", "Experiment",
                                                   # [AD-437 C26/C30/C31, dated: the fleet
-                                                  # bare rows and the Voice/Speech/
+                                                  # bare rows and the Listen/Speak/
                                                   # Embedding groups ride the same
                                                   # host by design]
                                                   "qwen3-asr-1.7b", "ming3-tts-0.5b",
                                                   "qwen3-embedding-4b", "breeze-tts-2",
-                                                  "Voice", "Speech", "Embedding")]
+                                                  "Listen", "Speak", "Embedding")]
     assert not others, f"unexpected swift-tp1 rows beyond vision/lane/tier surface: {others}"
 
 

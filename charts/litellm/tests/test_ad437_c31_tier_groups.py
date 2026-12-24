@@ -1,6 +1,6 @@
 # AD-437 C31 tier groups (agent-test, 2026-12-23).
 #
-# Grades chunks/C31.md AC1/AC2: Voice ×1, Speech ×2 (ming order 1 on
+# Grades chunks/C31.md AC1/AC2: Listen ×1, Speak ×2 (ming order 1 on
 # glimmer-q4-tp2, breeze order 2 on swift-tp1) and Embedding ×1 beside
 # the four bare rows — openai/<served-id> prefix form, api_key none,
 # order inside litellm_params, model_info carrying only a distinct id
@@ -28,7 +28,7 @@ def _by_name(cfg, name):
 def test_c31_group_rows_have_the_shipped_shape():
     cfg = A.chart_values()["config"]
     groups = [e for e in _rows(cfg)
-              if str(e.get("model_name")) in ("Voice", "Speech", "Embedding")]
+              if str(e.get("model_name")) in ("Listen", "Speak", "Embedding")]
     assert len(groups) == 4, f"C31 groups carry {len(groups)} rows, want 4"
     for entry in groups:
         assert A.is_c31_tier_group_row(entry), (
@@ -45,16 +45,16 @@ def test_c31_group_rows_have_the_shipped_shape():
             f"{entry.get('model_name')} model_info must be id-only: {info}"
     ids = [(e.get("model_info") or {}).get("id") for e in groups]
     assert len(set(ids)) == 4 and all(ids), f"group ids not distinct/non-empty: {ids}"
-    # Speech failover order: ming first, breeze second.
-    speech = _by_name(cfg, "Speech")
-    assert [(e.get("litellm_params") or {}).get("order") for e in speech] == [1, 2]
-    assert speech[0]["litellm_params"]["model"] == "openai/ming3-tts-0.5b"
-    assert speech[0]["litellm_params"]["api_base"] == \
+    # Speak failover order: ming first, breeze second.
+    speak = _by_name(cfg, "Speak")
+    assert [(e.get("litellm_params") or {}).get("order") for e in speak] == [1, 2]
+    assert speak[0]["litellm_params"]["model"] == "openai/ming3-tts-0.5b"
+    assert speak[0]["litellm_params"]["api_base"] == \
         "http://gpu-radiance-glimmer-q4-tp2.default.svc.cluster.local:8000/v1"
-    assert speech[1]["litellm_params"]["model"] == "openai/breeze-tts-2"
-    assert speech[1]["litellm_params"]["api_base"] == \
+    assert speak[1]["litellm_params"]["model"] == "openai/breeze-tts-2"
+    assert speak[1]["litellm_params"]["api_base"] == \
         "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1"
-    assert _by_name(cfg, "Voice")[0]["litellm_params"]["model"] == "openai/qwen3-asr-1.7b"
+    assert _by_name(cfg, "Listen")[0]["litellm_params"]["model"] == "openai/qwen3-asr-1.7b"
     assert _by_name(cfg, "Embedding")[0]["litellm_params"]["model"] == "openai/qwen3-embedding-4b"
 
 
@@ -79,10 +79,10 @@ def test_c31_group_rows_render():
     cfg = A.rendered_config()
     names = [str(e.get("model_name")) for e in _rows(cfg)]
     assert len(names) == 26, f"render carries {len(names)} rows, want 26"
-    assert names.count("Voice") == 1 and names.count("Speech") == 2 \
+    assert names.count("Listen") == 1 and names.count("Speak") == 2 \
         and names.count("Embedding") == 1
     groups = [e for e in _rows(cfg)
-              if str(e.get("model_name")) in ("Voice", "Speech", "Embedding")]
+              if str(e.get("model_name")) in ("Listen", "Speak", "Embedding")]
     assert len(groups) == 4 and all(A.is_c31_tier_group_row(e) for e in groups), (
         f"rendered C31 groups drifted: {groups}")
     assert not A.uniqueness_violations(cfg), \

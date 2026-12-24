@@ -142,7 +142,7 @@ def test_census_is_18_rows_zero_routes():
     """AC1: exactly 26 rows — the AD-441 18-row tier surface (Small ×1,
     Medium ×3, Large ×1, Experiment ×2, 7 lane: rows, vision, 3 bare
     rows) plus the AD-437 C26 3 fleet bare rows, breeze (C30) and the
-    Voice/Speech/Embedding groups (C31) — and zero route:* rows; the
+    Listen/Speak/Embedding groups (C31) — and zero route:* rows; the
     4 alias keys and 3 fallback entries stand. [AD-437 C26/C29/C30/C31,
     dated 2026-12-23: census re-pinned 18 -> 21 -> 26.]"""
     names = [str(e.get("model_name")) for e in rows()]
@@ -160,9 +160,9 @@ def test_census_is_18_rows_zero_routes():
                  "qwen3-asr-1.7b", "ming3-tts-0.5b", "qwen3-embedding-4b", "breeze-tts-2"):
         assert counts.get(bare) == 1, f"bare row {bare} ×{counts.get(bare)}, want ×1"
     assert counts.get("vision") == 1, "vision row missing or duplicated"
-    assert counts.get("Voice") == 1 and counts.get("Speech") == 2 \
+    assert counts.get("Listen") == 1 and counts.get("Speak") == 2 \
         and counts.get("Embedding") == 1, \
-        f"C31 group counts drifted: Voice×{counts.get('Voice')} Speech×{counts.get('Speech')} Embedding×{counts.get('Embedding')}"
+        f"C31 group counts drifted: Listen×{counts.get('Listen')} Speak×{counts.get('Speak')} Embedding×{counts.get('Embedding')}"
     rs = cfg().get("router_settings") or {}
     assert len(rs.get("model_group_alias") or {}) == 4, \
         f"model_group_alias has {len(rs.get('model_group_alias') or {})} keys, want 4"
@@ -354,14 +354,14 @@ def test_rendered_tier_surface():
         assert names.count(bare) == 1, f"render {bare} ×{names.count(bare)}, want ×1"
     assert not [n for n in names if n.startswith("route:")], "render carries route:* rows"
     for name, want in (("Small", 1), ("Medium", 3), ("Large", 1), ("Experiment", 2),
-                       ("Voice", 1), ("Speech", 2), ("Embedding", 1)):
+                       ("Listen", 1), ("Speak", 2), ("Embedding", 1)):
         assert names.count(name) == want, f"render {name} ×{names.count(name)}, want ×{want}"
-    speech = [e for e in A.model_list(render) if str(e.get("model_name")) == "Speech"]
-    assert [(e.get("litellm_params") or {}).get("order") for e in speech] == [1, 2]
-    assert {(e.get("model_info") or {}).get("id") for e in speech} == {
-        "speech-ming3-tts-0.5b", "speech-breeze-tts-2"}
-    assert all(A.is_c31_tier_group_row(e) for e in speech), \
-        f"rendered Speech rows drift from the C31 shape: {speech}"
+    speak = [e for e in A.model_list(render) if str(e.get("model_name")) == "Speak"]
+    assert [(e.get("litellm_params") or {}).get("order") for e in speak] == [1, 2]
+    assert {(e.get("model_info") or {}).get("id") for e in speak} == {
+        "speak-ming3-tts-0.5b", "speak-breeze-tts-2"}
+    assert all(A.is_c31_tier_group_row(e) for e in speak), \
+        f"rendered Speak rows drift from the C31 shape: {speak}"
     medium = [e for e in A.model_list(render) if str(e.get("model_name")) == "Medium"]
     assert [(e.get("litellm_params") or {}).get("order") for e in medium] == [1, 2, 3]
     assert {(e.get("model_info") or {}).get("id") for e in medium} == {

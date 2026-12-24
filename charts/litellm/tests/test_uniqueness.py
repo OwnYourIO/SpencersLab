@@ -2,7 +2,7 @@
 # (chunks/C01.md Tests, DECISIONS D19/D27): every name the front lists on
 # /v1/models (model_name groups ∪ model_group_alias keys) resolves exactly
 # once, EXCEPT the sanctioned group duplicates — Medium ×3, Experiment ×2
-# and Speech ×2 (C31), each with distinct model_info.ids and the ruled
+# and Speak ×2 (C31), each with distinct model_info.ids and the ruled
 # order set inside litellm_params. Two providers of one bare id silently
 # strand it — the config validates, the sync succeeds, and the breakage
 # surfaces only when a client asks for the name — so a fabricated
@@ -55,14 +55,14 @@ def test_ac2_exposed_names_unique_under_the_narrowed_law():
     violations = A.uniqueness_violations(cfg)
     assert not violations, (
         f"exposed names breaking the narrowed law: {violations} — Medium ×3, "
-        "Experiment ×2 and Speech ×2 (distinct ids, ruled order sets) are the "
+        "Experiment ×2 and Speak ×2 (distinct ids, ruled order sets) are the "
         "only sanctioned duplicates; every other name resolves exactly once"
     )
     # The raw counter still flags the sanctioned pairs by design — the
     # narrowed view above, not the counter, is the law.
-    assert set(A.duplicate_exposed(cfg)) == {"Medium", "Experiment", "Speech"}, (
+    assert set(A.duplicate_exposed(cfg)) == {"Medium", "Experiment", "Speak"}, (
         f"raw duplicate counter flags {sorted(A.duplicate_exposed(cfg))}, want exactly the "
-        "sanctioned Medium/Experiment/Speech pairs")
+        "sanctioned Medium/Experiment/Speak pairs")
 
 
 def test_ac2_control_second_small_is_caught_alone():
@@ -98,11 +98,11 @@ def test_ac2_control_third_experiment_is_caught_alone():
 def test_ac2_control_third_speech_is_caught_alone():
     cfg = _cfg()
     planted = copy.deepcopy(cfg)
-    twin = copy.deepcopy(_group_member(planted, "Speech", 2))
+    twin = copy.deepcopy(_group_member(planted, "Speak", 2))
     planted["model_list"].append(twin)
     violations = A.uniqueness_violations(planted)
-    assert list(violations) == ["Speech"], \
-        f"a third Speech escaped (flagged {violations}) — the sanctioned count is exactly 2 (C31)"
+    assert list(violations) == ["Speak"], \
+        f"a third Speak escaped (flagged {violations}) — the sanctioned count is exactly 2 (C31)"
 
 
 def test_ac2_control_medium_as_alias_key_is_caught_alone():

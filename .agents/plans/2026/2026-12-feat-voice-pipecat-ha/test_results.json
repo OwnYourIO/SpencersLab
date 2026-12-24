@@ -1,0 +1,56 @@
+{
+  "ticket": "2026-12-feat-voice-pipecat-ha",
+  "test_session": "agent-test, commit-free run on main checkout (kickoff.worktree null, commits none) — no commits, no pushes",
+  "posture": "tests written for all chunks C01-C04 before any dev; implementation surfaces untouched (charts/litellm/values.yaml, .rulesync skill source, custom-values, charts/wyoming-openai, charts/pipecat, containers/pipecat, runbook all still unbuilt)",
+  "per_chunk": {
+    "C01": {
+      "files": [
+        "charts/litellm/tests/airouter_testlib.py (C31_TIER_GROUPS + SANCTIONED_* re-pinned Listen/Speak)",
+        "charts/litellm/tests/test_ad437_c31_tier_groups.py",
+        "charts/litellm/tests/test_uniqueness.py",
+        "charts/litellm/tests/test_alias_surface.py",
+        "charts/litellm/tests/test_ad441_tier_surface.py",
+        "charts/litellm/tests/test_ad437_c26_bare_rows.py",
+        "charts/litellm/tests/test_ad437_c09_rung_revert.py",
+        "charts/litellm/tests/test_ad437_c05_restructure.py",
+        "charts/litellm/tests/test_ad401_rows.py (+ test_ad437_c14_alias_f4.py message only)",
+        "charts/litellm/tests/golden/config.yaml (re-captured by test session: 6 renamed lines)",
+        "charts/litellm/tests/test_voice_pipecat_ha_c01.py (new: rename + golden)",
+        "tests/pipeline-models/test_voice_stack_docs.py (C32 tier-groups arm: Listen/Speak, both source+twin)",
+        "tests/voice-pipecat-ha/test_c01_ha_credential_fill.py (new: AC5 UUID on all three HA keys)"
+      ],
+      "result": "pytest charts/litellm/tests => 24 failed, 91 passed (all 24 rename-caused expected-red: old values.yaml vs re-pinned tests/golden); pytest tests/pipeline-models => 2 failed (tier-groups arm, source+twin), 23 passed; HA fill 1 failed + sentinel backstop passed"
+    },
+    "C02": {
+      "files": ["charts/wyoming-openai/tests/test_render.py (new)"],
+      "result": "pytest charts/wyoming-openai/tests => 8 failed, 3 skipped (helm arms skip until chart+deps exist; static/trio arms red on missing chart/wiring)"
+    },
+    "C03": {
+      "files": [
+        "containers/pipecat/tests/test_bot_contract.py (new: 1.19.0 AST/text contract)",
+        "containers/pipecat/tests/test_image_contract.py (new: Dockerfile/requirements + CI-deferred docker probe)",
+        "charts/pipecat/tests/test_render.py (new: chart + gpu trio + 3 fresh OWNER-MINT legs)"
+      ],
+      "result": "pytest containers/pipecat/tests => 15 failed, 1 skipped (docker build => no-daemon, CI-deferred); pytest charts/pipecat/tests => 7 failed, 3 skipped (helm arms)"
+    },
+    "C04": {
+      "files": ["tests/voice-pipecat-ha/test_ha_runbook_parity.py (new)"],
+      "result": "pytest tests/voice-pipecat-ha => 7 failed, 1 passed (HA chart sentinel backstop green; runbook + bot parity red until C04/C03 land)"
+    }
+  },
+  "commands": {
+    "helm lint charts/litellm": "pass",
+    "helm lint charts/wyoming-openai / charts/pipecat": "fail (charts absent — expected-red)",
+    "helm template charts/litellm": "pass (implementation untouched)",
+    "grep wyoming-openai services/dev/prod/values.yaml / pipecat services/gpu/prod/values.yaml": "fail, no match (expected-red)",
+    "grep -c f850f03a custom-values/dev/prod-values.yaml": "0 (expected-red, AC5 wants 3)",
+    "rulesync generate --check": "pass (skill source untouched; dev edits + regenerates)",
+    "docker build (containers/pipecat)": "no-daemon, CI-deferred"
+  },
+  "deviations": [
+    "C01 HA fill tests placed in tests/voice-pipecat-ha/ instead of charts/litellm/tests/ — hardcoding the handed UUID under charts/litellm trips test_render's no-hardcoded-UUID law (verified by running it).",
+    "Golden re-captured by hand-editing the 6 renamed lines (test-session act per C01 task 10), not by re-running the CAPTURE recipe against the pre-rename render — re-capture from the old render would have kept the old names and left the equality arm green on the wrong tree.",
+    "C02/C03 helm arms skip (not fail) when helm/app-template deps are absent, repo chart-test idiom; their static arms fail on a missing chart. C03 bot/Dockerfile arms fail (not skip) on missing files.",
+    "C03 chart tests key the three fresh Bitwarden items by concern (radiance / litellm-or-router / ha-or-voice) read from the chart, not by guessed key names the chunk never fixed; custom-values legs must carry the same names."
+  ]
+}

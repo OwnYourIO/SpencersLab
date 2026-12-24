@@ -1,0 +1,163 @@
+{
+  "feature": "2026/2026-12-feat-voice-pipecat-ha",
+  "plan_status": "approved",
+  "plan_approval": {
+    "basis": "owner batched round 2026-12-23 \u2014 all 8 open questions answered and confirmed (Q8 deviated from the plan's best guess: mint fresh items; Q6 stays an open placeholder inside the approved plan)",
+    "approved_at": "2026-12-23T14:52:20-07:00"
+  },
+  "coord_session": null,
+  "coord_session_reason": "no rename performed \u2014 no Session origin line in launch; leg-2 script not run",
+  "test_session": "ses_d5b1b916cffe4ThbilPyJxGPlm",
+  "current_wave": 2,
+  "updated_at": "2026-12-23T17:45:08-07:00",
+  "kickoff": {
+    "slug": "feat-voice-pipecat-ha",
+    "type": "feat",
+    "worktree": null,
+    "worktree_reason": "worktree-creation-skipped \u2014 shell denied to coord; run works uncommitted in place until the owner mints a worktree",
+    "branch": "main",
+    "branch_source": "launch-checkout (kickoff mint deferred \u2014 shell denied)",
+    "commits": "none",
+    "session_origin": "UNRESOLVED",
+    "session_model": null,
+    "models": {
+      "plan": "gpu-ai/Small",
+      "code": "inherit"
+    },
+    "resolved_models": {
+      "route": null,
+      "plan": "gpu-ai/Small",
+      "code": "inherit",
+      "context": null
+    },
+    "priority": {
+      "raw": null,
+      "class": "default"
+    },
+    "parallel_sessions": {
+      "raw": null,
+      "effective": 4
+    },
+    "interactive": "Async"
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d5b0c861effe1dW4A2aX9qIOU7",
+      "last_verdict": "APPROVED (review ses_d5b08cd79ffe2yrCSria1FzrAO; 115 litellm tests green, credential fill 3x)",
+      "handoffs": [
+        {
+          "session": "ses_d5b0c861effe1dW4A2aX9qIOU7",
+          "role": "agent-dev",
+          "status": "BLOCKED",
+          "files_changed": [
+            "charts/litellm/values.yaml",
+            ".rulesync/skills/pipeline-models/SKILL.md",
+            ".opencode/skills/pipeline-models/SKILL.md",
+            "custom-values/dev/prod-values.yaml"
+          ],
+          "note": "Rename + skill twin + HA credential fill landed; 1 litellm test red on faulty live-bytes regex (test_voice_pipecat_ha_c01.py). Routed to test session for mechanical repair."
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": [
+        "C01"
+      ],
+      "dev_rounds": 2,
+      "review_rounds": 2,
+      "dev_session": "ses_d5b05180dffeX189UzrUVkcsCo",
+      "last_verdict": "APPROVED (re-review ses_d5afbbe93ffe2iUBgjSveH4ZTq; 11 tests green; AC5 deploy smoke deferred to owner-mint)",
+      "handoffs": [
+        {
+          "session": "ses_d5b05180dffeX189UzrUVkcsCo",
+          "role": "agent-dev",
+          "status": "DONE",
+          "note": "wyoming-openai chart + dev wiring; STT_MODELS/TTS_MODELS fix round dropped inert aliases."
+        }
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": [
+        "C01"
+      ],
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "dev_session": "ses_d5af9d37bffeYF3azrpW0O9w9H",
+      "last_verdict": "APPROVED (review ses_d5aed2f9cffeMFv0DWLcpXxFeO; Settings conversion deferred to C04)",
+      "handoffs": [
+        {
+          "session": "ses_d5af9d37bffeYF3azrpW0O9w9H",
+          "role": "agent-dev",
+          "status": "DONE",
+          "note": "Pipecat container + chart + gpu wiring; bot.py Settings conversion owed in C04."
+        }
+      ]
+    },
+    "C04": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": [
+        "C01",
+        "C03"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "dev_session": "ses_d5ae9ecceffek64vSbjexvDOzR",
+      "last_verdict": "APPROVED (review ses_d5ae48e49ffeAEOFwc4ir8M7Jb; review-full ses_d5ae26172ffeilYY1SH6q6bLG5 APPROVED)",
+      "handoffs": [
+        {
+          "session": "ses_d5ae9ecceffek64vSbjexvDOzR",
+          "role": "agent-dev",
+          "status": "DONE",
+          "note": "HA runbook + upstream Settings conversion; test re-pin by test session."
+        }
+      ]
+    },
+    "C05": {
+      "status": "pending",
+      "wave": 2,
+      "depends_on": [],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": []
+    },
+    "C06": {
+      "status": "pending",
+      "wave": 2,
+      "depends_on": [],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": []
+    },
+    "C07": {
+      "status": "pending",
+      "wave": 2,
+      "depends_on": [],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": []
+    }
+  },
+  "blocked": [],
+  "deferred": [
+    "wy-satellite hardware legs \u2014 follow-up card (no upstream project by that name; wyoming-satellite archived)",
+    "NetworkPolicies \u2014 skipped per user override",
+    "Radiance fleet / LiteLLM model_list work \u2014 out of scope (working up to LiteLLM)"
+  ],
+  "plan_replan": {
+    "basis": "owner's four follow-up items (2026-12-23), grounded by explore scout ses_d5a842fc9ffeSGsWC6zcbAcInV \u2014 persisted in EXPLORE.md's rework section; C01-C04 stay done, rework adds C05-C07",
+    "replanned_at": "2026-12-23T17:45:08-07:00"
+  }
+}

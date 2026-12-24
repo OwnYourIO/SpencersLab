@@ -1,0 +1,88 @@
+bitwardenIds:
+  # Fresh per-consumer items (Q8: mint fresh, never reuse the gpu
+  # litellm/Radiance items). Each is a LOGIN item read as its password.
+  pipecat-litellm-key: OVERRIDE_VIA_CUSTOM_VALUES
+  pipecat-ha-voice-token: OVERRIDE_VIA_CUSTOM_VALUES
+
+domain: OVERRIDE_VIA_APPSET
+
+app-template:
+  global:
+    nameOverride: &chartName pipecat
+    # The bot never calls the K8s API; 5.0.1 would otherwise add an
+    # unprivileged default ServiceAccount object to every render.
+    createDefaultServiceAccount: false
+
+  defaultPodOptions:
+    # The image runs as uid 65532 (containers/pipecat/Dockerfile), so
+    # the pod-level posture pins that uid instead of a generic one.
+    securityContext:
+      runAsUser: 65532
+      runAsGroup: 65532
+      runAsNonRoot: true
+
+  controllers:
+    pipecat:
+      annotations:
+        reloader.stakater.com/auto: "true"
+      containers:
+        main:
+          image:
+            repository: git.spencerslab.com/curatedforest/pipecat
+            # Brand-new container: no calendar tag exists yet, so the
+            # rolling :main with pullPolicy Always is the only honest
+            # pin. Move to the first :yy.mm.N once the first build
+            # publishes, and drop Always with it.
+            tag: main
+            pullPolicy: Always
+          env:
+            TZ: Etc/UTC
+            TTS_VOICE: default
+          envFrom:
+            - secretRef:
+                name: pipecat-litellm
+            - secretRef:
+                name: pipecat-ha
+          ports:
+            - containerPort: &port 7860
+              name: http
+          probes:
+            liveness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /health
+                  port: *port
+            readiness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /health
+                  port: *port
+          resources:
+            # GPU-adjacent CPU tier: the ONNX VAD/Smart Turn inference
+            # plus torch in the local-smart-turn extra.
+            requests:
+              cpu: 200m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+
+  service:
+    pipecat:
+      controller: *chartName
+      ports:
+        http:
+          port: *port
+          protocol: TCP
+
+  # No persistence: the bot is stateless and the Silero/Smart Turn
+  # ONNX weights ship inside the image.

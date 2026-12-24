@@ -178,20 +178,23 @@ def is_c26_fleet_bare_row(entry: dict) -> bool:
             and "model_info" not in entry)
 
 
-# [AD-437 C31, dated 2026-12-23: the Voice/Speech/Embedding tier groups
+# [feat-voice-pipecat-ha C01, dated 2026-12-23: the group names and
+# model_info.ids were renamed Voice->Listen and Speech->Speak (Q1: BOTH);
+# the members, hosts and orders below are the pre-rename shape, unchanged.]
+# [AD-437 C31, dated 2026-12-23: the Listen/Speak/Embedding tier groups
 # beside the bare rows — openai/ prefix, order inside litellm_params,
 # model_info carrying ONLY a distinct id. Keyed by (model_name,
 # model_info.id) -> (model, api_base, order); the exact param/info
 # sets are the shape, so a mode/timeout/window byte on any member
 # breaks the identity instead of being absorbed.]
 C31_TIER_GROUPS = {
-    ("Voice", "voice-qwen3-asr-1.7b"): (
+    ("Listen", "listen-qwen3-asr-1.7b"): (
         "openai/qwen3-asr-1.7b",
         "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1", 1),
-    ("Speech", "speech-ming3-tts-0.5b"): (
+    ("Speak", "speak-ming3-tts-0.5b"): (
         "openai/ming3-tts-0.5b",
         "http://gpu-radiance-glimmer-q4-tp2.default.svc.cluster.local:8000/v1", 1),
-    ("Speech", "speech-breeze-tts-2"): (
+    ("Speak", "speak-breeze-tts-2"): (
         "openai/breeze-tts-2",
         "http://gpu-radiance-swift-tp1.default.svc.cluster.local:8000/v1", 2),
     ("Embedding", "embedding-qwen3-embedding-4b"): (
@@ -824,13 +827,13 @@ def duplicate_exposed(cfg: dict) -> dict[str, list[str]]:
 # [AD-441 C01, dated 2026-12-22 (DECISIONS D19/D27, Q-V3/Q-V1): the exactly-once
 # law narrows to the sanctioned group duplicates only — Medium ×3 and
 # Experiment ×2 as model_name, with distinct model_info.ids and the ruled
-# order sets. [AD-437 C31, dated 2026-12-23: Voice ×1, Speech ×2 {1,2} and
+# order sets. [AD-437 C31, dated 2026-12-23: Listen ×1, Speak ×2 {1,2} and
 # Embedding ×1 join the sanctioned set beside the bare rows.] duplicate_exposed
 # above stays the raw counter (it still flags the sanctioned pairs); this
 # view is the law the shipped config must pass.]
-SANCTIONED_GROUP_COUNTS = {"Medium": 3, "Experiment": 2, "Voice": 1, "Speech": 2, "Embedding": 1}
+SANCTIONED_GROUP_COUNTS = {"Medium": 3, "Experiment": 2, "Listen": 1, "Speak": 2, "Embedding": 1}
 SANCTIONED_GROUP_ORDERS = {"Medium": {1, 2, 3}, "Experiment": {1, 2},
-                           "Voice": {1}, "Speech": {1, 2}, "Embedding": {1}}
+                           "Listen": {1}, "Speak": {1, 2}, "Embedding": {1}}
 
 
 def uniqueness_violations(cfg: dict) -> dict[str, list[str]]:

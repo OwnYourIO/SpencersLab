@@ -65,6 +65,13 @@ charts:
   langflow:
     namespace: default
     ServerSideApply: "false"
+  # Pipecat voice bot (feat-voice-pipecat-ha C03): FastAPI WebSocket
+  # transport on 7860, STT direct to Radiance, LLM/TTS via ai-router.
+  # The three fresh Bitwarden items ride the pipecat: custom-values
+  # slice; the public host is voice.spencerslab.com (ingress below).
+  pipecat:
+    namespace: default
+    ServerSideApply: "false"
   docling:
     namespace: default
     ServerSideApply: "false"
@@ -558,6 +565,16 @@ ingress:
     langflow:
       serviceName: langflow
       service: gpu-langflow
+      port: 7860
+
+    # Pipecat voice bot (feat-voice-pipecat-ha C03, Q7): public
+    # voice.spencerslab.com on the bot's 7860 WebSocket port. The
+    # shared generic-ingress template carries the
+    # default-llama-timeouts ServerTransport (idleConnTimeout 3600s),
+    # which suits the streaming socket.
+    pipecat:
+      serviceName: voice
+      service: gpu-pipecat
       port: 7860
 
     n8n:

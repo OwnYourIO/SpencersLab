@@ -124,20 +124,25 @@ gpt-researcher:
     gpt-researcher-llm-key: 459f86be-79a5-491a-80d7-b526002b1aaa
 
 home-assistant:
-  # C10 owner delta (2026-11-01): dev's dedicated HA credentials. The owner
-  # confirmed the LOGIN item exists but its Bitwarden id has not been handed
-  # off, so all three keys land as OVERRIDE_VIA_CUSTOM_VALUES placeholder
-  # markers — the documented unfilled interim. The chart's ExternalSecrets
-  # force the username literals and read only the item password, so ONE id
-  # serves all three keys; grow's single-item shape (custom-values/grow
-  # assistant:) is reference only — grow ids are never copied agent-side
-  # without the owner's word. Until the owner pastes the id, dev's
-  # home-assistant ExternalSecrets fail to resolve (NotReady — visibly broken
-  # by design; one id fills all three).
+  # C10 owner delta (2026-11-01): dev's dedicated HA credentials.
+  # Owner-handed 2026-12-23 (feat-voice-pipecat-ha C01): the LOGIN item's
+  # Bitwarden id below. The chart's ExternalSecrets force the username
+  # literals and read only the item password, so ONE id serves all three
+  # keys; grow's single-item shape (custom-values/grow assistant:) is
+  # reference only — grow ids are never copied agent-side without the
+  # owner's word.
   bitwardenIds:
-    home-assistant-pg: OVERRIDE_VIA_CUSTOM_VALUES
-    mcp-pg-grow-assistant: OVERRIDE_VIA_CUSTOM_VALUES
-    mcp-pg-grow-assistant-sensors: OVERRIDE_VIA_CUSTOM_VALUES
+    home-assistant-pg: f850f03a-eeb6-4984-98e6-b529016195b8
+    mcp-pg-grow-assistant: f850f03a-eeb6-4984-98e6-b529016195b8
+    mcp-pg-grow-assistant-sensors: f850f03a-eeb6-4984-98e6-b529016195b8
+
+wyoming-openai:
+  # Fresh per-consumer ai-router virtual key (LOGIN item, password field)
+  # for wyoming-openai — mint a new item, never reuse the
+  # gpt-researcher-llm-key or litellm items. Handed 2026-12-23: the
+  # owner minted the item and handed its UUID below.
+  bitwardenIds:
+    wyoming-openai: 0fdcf06f-523e-4cbb-984f-b52a001960bd
 
 hivetools:
   bitwardenIds:

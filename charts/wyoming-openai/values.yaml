@@ -1,0 +1,94 @@
+bitwardenIds:
+  wyoming-openai: OVERRIDE_VIA_CUSTOM_VALUES
+
+domain: OVERRIDE_VIA_APPSET
+
+app-template:
+  global:
+    nameOverride: &chartName wyoming-openai
+    # The proxy never calls the K8s API; 5.0.1 would otherwise add an
+    # unprivileged default ServiceAccount object to every render.
+    createDefaultServiceAccount: false
+
+  defaultPodOptions:
+    # The upstream Dockerfile declares no USER, so runAsNonRoot alone would
+    # reject the pod: the numeric uid is what makes the non-root posture
+    # enforceable. The proxy writes nothing (no log file configured), so
+    # no fsGroup is needed.
+    securityContext:
+      runAsUser: 1000
+      runAsGroup: 1000
+      runAsNonRoot: true
+
+  controllers:
+    wyoming-openai:
+      annotations:
+        reloader.stakater.com/auto: "true"
+      containers:
+        main:
+          image:
+            repository: ghcr.io/roryeckel/wyoming_openai
+            tag: "0.11.0"
+          env:
+            TZ: Etc/UTC
+            WYOMING_URI: tcp://0.0.0.0:10300
+            # Upstream default; clients send this language.
+            WYOMING_LANGUAGES: en
+            # Q4: the renamed LiteLLM Listen/Speak groups through the
+            # ai-router front. Bare rows (qwen3-asr-1.7b / ming3-tts-0.5b)
+            # are the deploy-side smoke fallback only, never a values
+            # default — a failed smoke flips these, it does not ship here.
+            STT_OPENAI_URL:
+              valueFrom:
+                secretKeyRef:
+                  name: wyoming-openai
+                  key: STT_OPENAI_URL
+            STT_MODELS: Listen
+            TTS_OPENAI_URL:
+              valueFrom:
+                secretKeyRef:
+                  name: wyoming-openai
+                  key: TTS_OPENAI_URL
+            TTS_MODELS: Speak
+          envFrom:
+            - secretRef:
+                name: *chartName
+          ports:
+            - containerPort: &port 10300
+              name: wyoming
+          probes:
+            # Wyoming speaks TCP, not HTTP; a TCP probe is the only
+            # readiness signal the protocol offers (mosquitto shape).
+            liveness:
+              enabled: true
+              type: TCP
+              port: *port
+            readiness:
+              enabled: true
+              type: TCP
+              port: *port
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+
+  service:
+    wyoming-openai:
+      controller: *chartName
+      # ClusterIP only: Wyoming clients reach this in-cluster over TCP
+      # (dev-home-assistant, future satellites), so no HTTP exposure.
+      type: ClusterIP
+      ports:
+        wyoming:
+          port: *port
+          protocol: TCP
+
+  # No persistence: wyoming_openai is a stateless proxy; upstream state
+  # lives in LiteLLM, not in this pod.
