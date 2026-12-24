@@ -62,7 +62,7 @@ variable "kilo_cli_version" {
   type        = string
   description = "Pinned Kilo CLI version (npm @kilocode/cli)."
   # renovate: datasource=npm depName=@kilocode/cli
-  default = "7.11.2"
+  default = "7.11.3"
 }
 
 data "coder_parameter" "cpu" {
