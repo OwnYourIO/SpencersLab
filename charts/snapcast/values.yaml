@@ -13,13 +13,15 @@ app-template:
             limits:
               memory: 1024Mi
           image:
-              repository: ghcr.io/ownyourio/snapcast
-              # No pinned :v<run> tag exists yet, so track the rolling :main tag
-              # the docker-build workflow publishes (pinned-image rule's "no pinned
-              # version" exception). Pin to a :v<run> tag once a versioned build
-              # lands. pullPolicy Always because :main is mutable.
-              tag: main
-              pullPolicy: Always
+              repository: git.spencerslab.com/curatedforest/snapcast
+              # Fleet-registry calendar pin: registry form yy.mm.N of the
+              # containers/snapcast/2026.12.2 ledger tag (peel 108ca1f95,
+              # after the AD-133 0.35.0 roll d7b9fed92). The ledger mint
+              # runs only after every push succeeded, so the tag proves the
+              # 0.35.0 publish. No renovate rule covers curatedforest/* —
+              # bumps are a manual ledger read.
+              tag: 26.12.2
+              pullPolicy: IfNotPresent
           env:
             #LOG_LEVEL: debug
             TZ: Etc/UTC
@@ -35,7 +37,15 @@ app-template:
             # (digest matches :latest); plain tag, not -classic — AirPlay 2.
             tag: "5.8.2"
             pullPolicy: IfNotPresent
+          # Root only to consume the starter's dbus/Avahi sockets over the
+          # shared /run; ENABLE_AVAHI=0 suppresses a second daemon pair
+          # and is safe only because the starter writes the pid file
+          # run.sh waits for unconditionally.
+          env:
+            ENABLE_AVAHI: "0"
           securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
             allowPrivilegeEscalation: false
             capabilities:
               drop:
@@ -46,7 +56,39 @@ app-template:
               memory: 64Mi
             limits:
               memory: 256Mi
+      # The pod's only dbus/Avahi starter. initContainers precede
+      # regular containers, so the daemons are up before main's
+      # one-shot publish(); restartPolicy: Always keeps the
+      # foreground avahi-daemon alive for the pod's lifetime.
+      initContainers:
+        dbus-avahi:
+          image:
+            repository: docker.io/mikebrady/shairport-sync
+            tag: "5.8.2"
+            pullPolicy: IfNotPresent
+          restartPolicy: Always
+          command:
+            - sh
+            - -c
+            - "mkdir -p /run/dbus /run/avahi-daemon; dbus-uuidgen --ensure; dbus-daemon --system; exec avahi-daemon --no-chroot"
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
       pod:
+        # mDNS/AirPlay must reach the LAN, not just the pod IP, on the
+        # single dev node; the ClusterIP Services below remove the
+        # svclb binders that would otherwise collide with the binds.
+        hostNetwork: true
         securityContext:
           runAsUser: 1000
           runAsGroup: 1000
@@ -55,19 +97,19 @@ app-template:
           fsGroupChangePolicy: OnRootMismatch
 
   service:
+    # ClusterIP, not LoadBalancer: with hostNetwork the containers bind
+    # these ports on the host directly, so svclb binders for the same
+    # ports would collide. Ingress and in-cluster callers use Service
+    # DNS; LAN clients use the node IP.
     snapcast-http:
-      type: LoadBalancer
+      type: ClusterIP
       controller: snapcast
-      # https://metallb.universe.tf/usage/#local-traffic-policy
-      externalTrafficPolicy: Local
       ports:
         websocket:
           port: 1780
     snapcast:
-      type: LoadBalancer
+      type: ClusterIP
       controller: snapcast
-      # https://metallb.universe.tf/usage/#local-traffic-policy
-      externalTrafficPolicy: Local
       ports:
         stream:
           port: 1704
@@ -77,8 +119,7 @@ app-template:
           port: 4953
 
     roc-streaming:
-      type: LoadBalancer
-      externalTrafficPolicy: Local
+      type: ClusterIP
       controller: snapcast
       ports:
         roc-rtp:
@@ -117,6 +158,19 @@ app-template:
           };
 
   persistence:
+    # One /run shared by the starter and both consumers: dbus/Avahi
+    # sockets and pid files live only on this emptyDir, never on a
+    # container's private root filesystem.
+    run:
+      type: emptyDir
+      advancedMounts:
+        snapcast:
+          main:
+            - path: /run
+          shairport-sync:
+            - path: /run
+          dbus-avahi:
+            - path: /run
     tmp:
       enabled: true
       existingClaim: snapcast-tmp

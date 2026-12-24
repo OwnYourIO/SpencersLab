@@ -1,0 +1,123 @@
+{
+  "feature": "2026/2026-12-ad-403-chore-audio-stack-follow-ups-1",
+  "plan_status": "complete",
+  "coord_session": "ses_d69914eafffen9LrJWq7S5UyRg",
+  "test_session": "ses_d5988bf36ffeUPjnEVfunIW3A7",
+  "current_wave": 1,
+  "pr_list": [
+    {
+      "pr": 580,
+      "url": "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/580",
+      "head": "ad-403-chore-audio-stack-follow-ups-1",
+      "opened_by": "agent-test (ses_d5988bf36ffeUPjnEVfunIW3A7)",
+      "ci": "green at test-write (quality-gate #3456 + drift #3457 success on head 68a4eefe); 6 expected-red (C01/C02 arms), 3 preserved-green, 0 missing-red"
+    }
+  ],
+  "plan_handoff": {
+    "status": "DONE",
+    "verdicts": "6 expected-red, 3 preserved-green, 0 missing-red; CI green",
+    "session": "ses_d5988bf36ffeUPjnEVfunIW3A7"
+  },
+  "updated_at": "2026-12-23T21:58:52-07:00",
+  "kickoff": {
+    "slug": "ad-403-chore-audio-stack-follow-ups-1",
+    "worktree": "/home/coder/SpencersLab/.agents/worktrees/ad-403-chore-audio-stack-follow-ups-1",
+    "branch": "ad-403-chore-audio-stack-follow-ups-1",
+    "origin_dir": "/home/coder/SpencersLab",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "models": {
+      "plan": "inherit",
+      "code": "inherit"
+    },
+    "priority": { "raw": null, "class": "default" },
+    "claim": { "set_id": "095ae742-09a6-4b24-a4f4-0134acfb0f07", "pipelines": null },
+    "parallel_sessions": { "raw": null, "effective": 4 },
+    "interactive": "async",
+    "session_model": null,
+    "resolved_models": {
+      "route": "inherited",
+      "plan": null,
+      "code": null,
+      "context": null
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d59770970ffeZ7Da2N06QT45b2",
+      "commit": "b067bfc23885d4128f3c3a14c1c07c5306909a9b",
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C01",
+          "files_changed": ["charts/snapcast/values.yaml"],
+          "commands_run": ["ledger latest containers/snapcast 2026.12.2 (peel 108ca1f95, AD-133 0.35 roll d7b9fed92 ancestor) => pass", "registry read 26.12.2: SNAPCAST_VERSION=0.35.0, amd64 manifest => pass", "helm lint => pass", "helm template diff image-only (ghcr :main + Always -> git.spencerslab.com/curatedforest/snapcast:26.12.2 + IfNotPresent) => pass", "pytest C01 arm + 3 preserved arms => 4 passed (5 C02 arms designed-red) => pass", "aislop => pass"],
+          "deviations": "none — main image block only; full-suite pass deferred to C02 (5 C02 arms designed-red)",
+          "friction": "none",
+          "open_questions": "none",
+          "next_suggested": "review-chunk C01, then C02"
+        },
+        {
+          "status": "DONE",
+          "chunk": "C01",
+          "role": "review-chunk",
+          "verdict": "APPROVED",
+          "files_changed": [],
+          "commands_run": ["ledger + registry 0.35.0 proof => pass", "helm lint/template fleet pin => pass", "pytest 4 passed (5 C02 designed-red adjudicated expected) => pass", "aislop 100 => pass"],
+          "deviations": "none",
+          "friction": "none",
+          "open_questions": "none",
+          "next_suggested": "C02 dev"
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "dev_session": "ses_d59714d24ffe3LeUgkEbds0Tb8",
+      "commit": "35ba07e8d986dbd4b64c8babbc0b235c93c1a44b",
+      "handoffs": [
+        {
+          "status": "DONE",
+          "chunk": "C02",
+          "files_changed": ["charts/snapcast/values.yaml"],
+          "commands_run": ["port-collision sweep: 75 pods on node dev, only svclb snapcast binders overlap the socket set => pass", "helm lint => pass", "helm template: one dbus-avahi initContainer + main + sidecar on shared /run, hostNetwork true, 3 Services ClusterIP, one run emptyDir => pass", "pytest 9/9 => pass", "ledger re-check 26.12.2 => pass", "daemon-grep: exactly one starter, zero mdns-repeater => pass", "aislop => pass"],
+          "deviations": "removed externalTrafficPolicy: Local from the 3 Services (LB/NodePort-only, meaningless on ClusterIP); initContainer dedented to controller level after schema rejection",
+          "friction": "pods_list summary rows lack hostNetwork/hostPorts — per-pod resources_get sweep needed",
+          "open_questions": "none",
+          "next_suggested": "review-chunk C02, then final review"
+        },
+        {
+          "status": "DONE",
+          "chunk": "C02",
+          "role": "review-chunk",
+          "verdict": "APPROVED",
+          "files_changed": [],
+          "commands_run": ["ledger re-check => pass", "helm lint/template => pass (1 Deployment, dbus-avahi initContainer + main + sidecar, hostNetwork, 3 ClusterIP)", "pytest 9/9 => pass", "daemon-grep exactly one starter => pass", "aislop 100 => pass", "independent node-dev pod sweep => pass (only svclb snapcast binders overlap)"],
+          "deviations": "none",
+          "friction": "none",
+          "open_questions": "none",
+          "next_suggested": "review-full"
+        }
+      ]
+    }
+  },
+  "blocked": [],
+  "deferred": [],
+  "plan_reviews": [
+    {
+      "round": 1,
+      "verdict": "APPROVED",
+      "session": "ses_d596966baffeehzVfuU5UNyxSJ"
+    }
+  ]
+}

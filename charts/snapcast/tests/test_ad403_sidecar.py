@@ -3,6 +3,12 @@
 # container piping into the existing snapfifo); the card's item-2 ruling bans
 # any second mDNS daemon in-repo. Written before the dev edit: the sidecar and
 # trio arms are designed-red until C03 lands; never weaken them.
+#
+# AD-403 run 2 (C01/C02) adds, below, the 0.35.0 fleet pin and the
+# shared-/run single-starter pod shape. The run-1 arm that banned every
+# avahi mention is rewritten to allow exactly one starter: a second
+# dbus/Avahi daemon is still banned, and ENABLE_AVAHI=0 is only ever
+# paired with that starter, never alone (run.sh's pid wait hangs).
 
 from __future__ import annotations
 
@@ -19,7 +25,6 @@ REPO_ROOT = CHART_DIR.parent.parent
 DEV_VALUES = REPO_ROOT / "services" / "dev" / "prod" / "values.yaml"
 
 SNAPFIFO = "pipe:///tmp/snapfifo?name=default"
-MDNS_DAEMON_RE = re.compile(r"avahi|mdns-repeater")
 
 
 def _helm() -> str | None:
@@ -52,6 +57,77 @@ def _sidecar(dep: dict) -> dict:
     return others[0]
 
 
+def _pod_spec(dep: dict) -> dict:
+    return dep["spec"]["template"]["spec"]
+
+
+def _container_by_name(spec: dict, name: str) -> dict:
+    for ctr in spec.get("containers", []):
+        if ctr.get("name") == name:
+            return ctr
+    raise AssertionError(f"no regular container named {name!r} in the pod spec")
+
+
+def _env_map(ctr: dict) -> dict:
+    # app-template renders env as a name/value list; values are compared as
+    # text so a numeric 0 in values.yaml and "0" render identically here.
+    return {e.get("name"): str(e.get("value")) for e in ctr.get("env", [])}
+
+
+def _image_parts(ctr: dict) -> tuple[str, str]:
+    image = ctr.get("image", "")
+    repo, _, tag = image.rpartition(":")
+    assert repo and tag, f"container {ctr.get('name')!r} has no repo:tag image: {image!r}"
+    return repo, tag
+
+
+def _volume_for_mount(spec: dict, ctr: dict, mount_path: str) -> dict:
+    # Look the volume up by mountPath, never by volume name: the persistence
+    # id is a values choice, the /run mount is the contract.
+    mounts = [m for m in ctr.get("volumeMounts", []) if m.get("mountPath") == mount_path]
+    assert len(mounts) == 1, (
+        f"{ctr.get('name')} must mount {mount_path} exactly once, got {len(mounts)} mounts")
+    name = mounts[0].get("name")
+    volumes = [v for v in spec.get("volumes", []) if v.get("name") == name]
+    assert len(volumes) == 1, f"volume {name!r} for {mount_path} not found in pod spec"
+    return volumes[0]
+
+
+def _is_daemon_starter(ctr: dict) -> bool:
+    # A starter is identified by its name or by a command that launches a
+    # daemon, so a renamed or entrypoint-free second starter still counts.
+    if ctr.get("name") == "dbus-avahi":
+        return True
+    invocation = " ".join(
+        str(x) for x in list(ctr.get("command") or []) + list(ctr.get("args") or []))
+    return "dbus-daemon" in invocation or "avahi-daemon" in invocation
+
+
+def _starter_occurrences(spec: dict) -> list[dict]:
+    containers = list(spec.get("containers", [])) + list(spec.get("initContainers", []))
+    return [c for c in containers if _is_daemon_starter(c)]
+
+
+def _values_starter_occurrences() -> int:
+    # Count starters in the chart's own values, where a second daemon would
+    # be authored before it ever renders.
+    vals = yaml.safe_load((CHART_DIR / "values.yaml").read_text())
+    controller = (((vals.get("app-template") or {}).get("controllers") or {}).get("snapcast") or {})
+    count = 0
+    for section in ("containers", "initContainers"):
+        entries = controller.get(section) or {}
+        items = entries.items() if isinstance(entries, dict) else (
+            ((e.get("name"), e) for e in entries if isinstance(e, dict)))
+        for name, entry in items:
+            if not isinstance(entry, dict):
+                continue
+            command = entry.get("command") or []
+            invocation = command if isinstance(command, str) else " ".join(str(x) for x in command)
+            if name == "dbus-avahi" or "dbus-daemon" in invocation or "avahi-daemon" in invocation:
+                count += 1
+    return count
+
+
 @pytest.mark.skipif(not _helm(), reason="helm not on PATH")
 def test_sidecar_joins_the_snapserver_pod_with_drop_all_and_shared_tmp():
     # AC 1: both containers in one pod, the sidecar drops ALL capabilities and
@@ -82,10 +158,12 @@ def test_sidecar_image_is_resolved_not_a_placeholder():
 
 
 @pytest.mark.skipif(not _helm(), reason="helm not on PATH")
-def test_snapserver_pipe_source_unchanged_and_no_second_mdns_daemon():
-    # AC 1 (snapfifo source survives) + AC 3 (the no-second-daemon rule is
-    # checkable: nothing mDNS-shaped in the rendered manifests or the chunk's
-    # own files).
+def test_snapserver_pipe_source_unchanged_and_exactly_one_dbus_avahi_starter():
+    # C02 AC 3 (rewritten from the run-1 no-avahi arm): the snapfifo source
+    # survives, no [server] announce-off key is smuggled in, and the pod
+    # carries exactly one dbus/Avahi starter — the C02 initContainer — while
+    # mdns-repeater stays banned everywhere. The OPNsense os-mdns-repeater
+    # is the ONE repeater (card item 2).
     docs = _render()
     confs = [d for d in docs if d.get("kind") == "ConfigMap"
              and "snapserver.conf" in (d.get("data") or {})]
@@ -93,13 +171,30 @@ def test_snapserver_pipe_source_unchanged_and_no_second_mdns_daemon():
     conf = confs[0]["data"]["snapserver.conf"]
     assert SNAPFIFO in conf, (
         f"the ruled pipe source {SNAPFIFO!r} no longer renders (Q4 shape broken)")
+    assert "[server]" not in conf, (
+        "snapserver.conf gained a [server] section — 0.35.0 defaults "
+        "mdns_enabled=true and the starter makes it work; no announce-off key")
     out = "\n".join(yaml.safe_dump(d) for d in docs)
-    assert not MDNS_DAEMON_RE.search(out), (
-        "an avahi/mdns-repeater daemon appeared in the rendered manifests — "
-        "the OPNsense os-mdns-repeater is the ONE repeater (card item 2)")
+    assert "mdns-repeater" not in out, (
+        "an mdns-repeater appeared in the rendered manifests — the OPNsense "
+        "os-mdns-repeater is the ONE repeater (card item 2)")
+    starters = _starter_occurrences(_pod_spec(_deployment(docs)))
+    assert len(starters) == 1, (
+        f"expected exactly ONE dbus/Avahi starter in the pod, got {len(starters)}: "
+        f"{[s.get('name') for s in starters]}")
+    assert _values_starter_occurrences() == 1, (
+        "values.yaml must author exactly one dbus/Avahi starter (the "
+        "dbus-avahi initContainer) — zero means C02 has not landed, two "
+        "means a second daemon slipped in")
     for f in (CHART_DIR / "values.yaml", DEV_VALUES):
-        assert not MDNS_DAEMON_RE.search(f.read_text()), (
-            f"{f} names an avahi/mdns-repeater daemon — banned in-repo")
+        assert "mdns-repeater" not in f.read_text(), (
+            f"{f} names an mdns-repeater daemon — banned in-repo")
+    assert "dbus-daemon" not in DEV_VALUES.read_text(), (
+        "services/dev/prod/values.yaml must not start a dbus daemon — the "
+        "starter lives in the chart only")
+    assert "avahi-daemon" not in DEV_VALUES.read_text(), (
+        "services/dev/prod/values.yaml must not start an Avahi daemon — the "
+        "starter lives in the chart only")
 
 
 @pytest.mark.skipif(not _helm(), reason="helm not on PATH")
@@ -123,3 +218,178 @@ def test_dev_trio_entry_exists_without_sentinels():
     assert "OVERRIDE" not in blob, (
         "a new snapcast trio entry carries an OVERRIDE sentinel — snapcast "
         "has no secrets, none may appear")
+
+
+# --- AD-403 run 2: C01 image baseline -------------------------------------
+
+@pytest.mark.skipif(not _helm(), reason="helm not on PATH")
+def test_main_image_is_fleet_registry_calendar_pin():
+    # C01 AC 2: main is repointed off the stale ghcr :main (0.28.0) onto the
+    # fleet-registry calendar pin the containers/snapcast ledger proves.
+    # Designed-red until the repoint lands; never weaken to accept :main.
+    docs = _render()
+    main = _container_by_name(_pod_spec(_deployment(docs)), "main")
+    repo, tag = _image_parts(main)
+    assert repo == "git.spencerslab.com/curatedforest/snapcast", (
+        f"main image repository is {repo!r} — expected the fleet registry "
+        "git.spencerslab.com/curatedforest/snapcast, not ghcr.io/ownyourio")
+    assert repo.endswith("/curatedforest/snapcast"), (
+        f"main image repository {repo!r} is not a curatedforest snapcast pin")
+    assert re.fullmatch(r"26\.\d+\.\d+", tag), (
+        f"main image tag {tag!r} is not a yy.mm.N calendar pin "
+        "(the registry form of a containers/snapcast/2026.<M>.<N> ledger tag)")
+    assert main.get("imagePullPolicy") == "IfNotPresent", (
+        f"main imagePullPolicy is {main.get('imagePullPolicy')!r} — an "
+        "immutable calendar pin must not use Always (the mutable :main policy)")
+    out = "\n".join(yaml.safe_dump(d) for d in docs)
+    assert "ghcr.io/ownyourio/snapcast" not in out, (
+        "the stale ghcr.io/ownyourio/snapcast image still renders — C01 "
+        "repoint has not landed")
+    assert "ghcr.io/ownyourio/snapcast" not in (CHART_DIR / "values.yaml").read_text(), (
+        "charts/snapcast/values.yaml still names ghcr.io/ownyourio/snapcast — "
+        "the stale comment and pin must be replaced, not left behind")
+
+
+# --- AD-403 run 2: C02 pod shape ------------------------------------------
+
+@pytest.mark.skipif(not _helm(), reason="helm not on PATH")
+def test_sidecar_shares_run_emptyDir_as_root_consumer():
+    # C02 AC 2: the sidecar consumes the shared /run emptyDir as root, so
+    # dbus-daemon can drop to messagebus and Avahi to root/avahi — a
+    # writable /run alone, as uid 1000, cannot. ENABLE_AVAHI=0 pairs it
+    # with the starter instead of starting a second daemon pair.
+    dep = _deployment(_render())
+    spec = _pod_spec(dep)
+    sidecar = _sidecar(dep)
+    volume = _volume_for_mount(spec, sidecar, "/run")
+    assert "emptyDir" in volume, (
+        f"the /run volume for shairport-sync is {volume!r} — expected an "
+        "emptyDir shared with the starter and main")
+    assert "/tmp" in {m.get("mountPath") for m in sidecar.get("volumeMounts", [])}, (
+        "sidecar lost the shared /tmp mount — it cannot write the snapfifo")
+    sc = sidecar.get("securityContext", {})
+    assert sc.get("runAsUser") == 0, (
+        f"sidecar runAsUser is {sc.get('runAsUser')!r} — the root starter's "
+        "daemons need a root consumer, not the pod uid 1000")
+    assert sc.get("runAsNonRoot") is False, (
+        "sidecar must explicitly set runAsNonRoot: false under the pod-level "
+        "runAsNonRoot: true, or the kubelet refuses the root override")
+    assert sc.get("allowPrivilegeEscalation") is False, (
+        "sidecar must keep allowPrivilegeEscalation: false")
+    assert "ALL" in ((sc.get("capabilities") or {}).get("drop", [])), (
+        "sidecar lost capabilities.drop: [ALL] — root here is for the "
+        "daemon socket, not for extra capabilities")
+    assert sc.get("readOnlyRootFilesystem") in (None, False), (
+        "readOnlyRootFilesystem must stay off the sidecar — its entrypoint "
+        "and the shared /run need a writable root filesystem")
+    assert _env_map(sidecar).get("ENABLE_AVAHI") == "0", (
+        "sidecar must set ENABLE_AVAHI=0 paired with the dbus-avahi starter; "
+        "alone it hangs on run.sh's unconditional avahi pid wait")
+
+
+@pytest.mark.skipif(not _helm(), reason="helm not on PATH")
+def test_exactly_one_dbus_avahi_initcontainer_starter():
+    # C02 AC 3: exactly one starter, an initContainer so the daemons are up
+    # before main's one-shot publish(), sharing the /run emptyDir with
+    # main and the sidecar. A regular-container starter would race main.
+    spec = _pod_spec(_deployment(_render()))
+    init_containers = spec.get("initContainers", [])
+    assert len(init_containers) == 1, (
+        f"expected exactly one initContainer (dbus-avahi), got "
+        f"{[c.get('name') for c in init_containers]}")
+    starter = init_containers[0]
+    assert starter.get("name") == "dbus-avahi", (
+        f"initContainer is {starter.get('name')!r}, expected 'dbus-avahi'")
+    assert starter.get("restartPolicy") == "Always", (
+        "dbus-avahi must run as a sidecar initContainer (restartPolicy: "
+        "Always) so it stays foreground for the pod's lifetime")
+    assert starter.get("image") == "docker.io/mikebrady/shairport-sync:5.8.2", (
+        f"starter image is {starter.get('image')!r} — expected the "
+        "registry-verified shairport-sync 5.8.2 carrying both daemons")
+    sc = starter.get("securityContext", {})
+    assert sc.get("runAsUser") == 0, (
+        f"starter runAsUser is {sc.get('runAsUser')!r} — dbus/Avahi need a "
+        "root starter (messagebus and root/avahi ownership)")
+    assert sc.get("runAsNonRoot") is False, (
+        "starter must explicitly set runAsNonRoot: false under the pod-level "
+        "runAsNonRoot: true")
+    assert "ALL" in ((sc.get("capabilities") or {}).get("drop", [])), (
+        "starter lost capabilities.drop: [ALL]")
+    invocation = " ".join(
+        str(x) for x in list(starter.get("command") or []) + list(starter.get("args") or []))
+    assert "dbus-daemon" in invocation and "avahi-daemon" in invocation, (
+        f"starter command/args {invocation!r} must start both dbus-daemon "
+        "and avahi-daemon and stay foreground")
+    run_volumes = {
+        name: _volume_for_mount(spec, ctr, "/run")
+        for name, ctr in (
+            ("main", _container_by_name(spec, "main")),
+            ("shairport-sync", _container_by_name(spec, "shairport-sync")),
+            ("dbus-avahi", starter),
+        )
+    }
+    assert len({v.get("name") for v in run_volumes.values()}) == 1, (
+        f"main, shairport-sync and dbus-avahi must share one /run volume, "
+        f"got { {k: v.get('name') for k, v in run_volumes.items()} }")
+    assert "emptyDir" in next(iter(run_volumes.values())), (
+        "the shared /run volume must be an emptyDir, not a PVC or configMap")
+
+
+@pytest.mark.skipif(not _helm(), reason="helm not on PATH")
+def test_hostnetwork_and_clusterip_services_pod_context_unchanged():
+    # C02 AC 4: hostNetwork puts the pod's 0.0.0.0 binds on the host, so
+    # the three svclb LoadBalancer binders must go — all three Services
+    # render ClusterIP — while the pod-level uid/fsGroup context stays
+    # 1000, untouched by the container-level root overrides.
+    docs = _render()
+    spec = _pod_spec(_deployment(docs))
+    assert spec.get("hostNetwork") is True, (
+        f"pod hostNetwork is {spec.get('hostNetwork')!r} — mDNS/AirPlay "
+        "need the host network on the single node")
+    pod_sc = spec.get("securityContext", {})
+    assert pod_sc.get("runAsUser") == 1000 and pod_sc.get("runAsGroup") == 1000, (
+        f"pod-level runAsUser/runAsGroup changed: {pod_sc!r} — the root "
+        "overrides belong on the containers, not the pod")
+    assert pod_sc.get("runAsNonRoot") is True, (
+        f"pod-level runAsNonRoot changed: {pod_sc!r}")
+    assert pod_sc.get("fsGroup") == 1000, (
+        f"pod-level fsGroup changed: {pod_sc!r}")
+    services = [d for d in docs if d.get("kind") == "Service"]
+    by_id = {}
+    for svc in services:
+        name = (svc.get("metadata") or {}).get("name", "")
+        if name == "snapcast":
+            by_id["snapcast"] = svc
+        elif name.endswith("snapcast-http"):
+            by_id["snapcast-http"] = svc
+        elif name.endswith("roc-streaming"):
+            by_id["roc-streaming"] = svc
+    assert set(by_id) == {"snapcast", "snapcast-http", "roc-streaming"}, (
+        f"expected the three snapcast Services, got {[ (d.get('metadata') or {}).get('name') for d in services ]}")
+    for svc_id, svc in by_id.items():
+        assert (svc.get("spec") or {}).get("type") == "ClusterIP", (
+            f"Service {svc_id} renders as "
+            f"{(svc.get('spec') or {}).get('type')!r} — with hostNetwork the "
+            "svclb LoadBalancer binders collide with the pod's own binds")
+    assert "OVERRIDE" not in "\n".join(yaml.safe_dump(d) for d in docs), (
+        "an OVERRIDE_* sentinel leaked into the rendered manifests")
+    for ctr in list(spec.get("containers", [])) + list(spec.get("initContainers", [])):
+        for port in ctr.get("ports", []):
+            assert "hostPort" not in port, (
+                f"{ctr.get('name')} declares a hostPort — the apps bind "
+                "0.0.0.0 from their own config; no hostPorts are declared")
+
+
+@pytest.mark.skipif(not _helm(), reason="helm not on PATH")
+def test_enable_avahi_zero_is_paired_with_the_starter():
+    # Pairing invariant (Q5): ENABLE_AVAHI=0 on the sidecar is only ever
+    # paired with the starter — alone, run.sh hangs forever waiting for a
+    # pid file no daemon writes. Both halves must land together.
+    spec = _pod_spec(_deployment(_render()))
+    sidecar = _container_by_name(spec, "shairport-sync")
+    assert _env_map(sidecar).get("ENABLE_AVAHI") == "0", (
+        "sidecar must set ENABLE_AVAHI=0 as the starter's consumer")
+    init_containers = spec.get("initContainers", [])
+    assert len(init_containers) == 1 and init_containers[0].get("name") == "dbus-avahi", (
+        f"ENABLE_AVAHI=0 without the dbus-avahi initContainer hangs: "
+        f"initContainers are {[c.get('name') for c in init_containers]}")

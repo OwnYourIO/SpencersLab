@@ -1,0 +1,86 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-23T21:28:30-07:00, from get_card_details via agent-plan (run -1)
+# writer: agent-plan   role: claimed card of this run
+# DEGRADED READ: the deployed dev-boards build predates the cf-169 comments leg
+# and returned NO comments block, so the `comments` block below is NOT a read —
+# items/total are empty by degrade, not by the card having no comments. The
+# `sessions_stack`/`current_session` server fields were also empty in the read;
+# both are parsed here from the raw `Sessions` custom-field value. The
+# description is a digest of the live read (the full 200-URL spotDL list rides
+# the live card description; this run's work is the snapcast defect, grounded
+# from EXPLORE.md + run 1's frozen DECISIONS.md/chunks/C03.md). Attachments
+# were not read (single get_card_details call only).
+id: 8dxxQbZmKNYZx89Fr
+card_number: 403
+title: "Audio stack follow-ups: spotDL playlists, OPNsense mDNS reflector, snapcast/iPhone, litellm endpoints, failure investigations, SSO audit"
+description: |
+  Audio stack follow-ups (collected 2026-12-20, board-agent session).
+  This run (-1) is a post-merge defect re-pick of run 1, not the original
+  eight-item collection: the dev snapcast pod dev-snapcast-6cff6b75dc-98n4d
+  (1/2 ready, CrashLoopBackOff) — (1) the shairport-sync sidecar died on
+  `dbus-daemon[11]: Failed to start message bus: Failed to bind socket
+  "/run/dbus/system_bus_socket": Permission denied` then stream closed EOF;
+  (2) snapserver (reported 0.28.0) logged `[Error] (Avahi) Failed to create
+  client: Daemon not running`, so no _snapcast._tcp announcement. Grounded
+  in EXPLORE.md (image facts from registry tar listings, chart shapes,
+  the ENABLE_AVAHI=0 trap) and run 1's DECISIONS.md/chunks/C03.md.
+  The original items (spotDL 200-URL list, OPNsense mDNS repeater — owner
+  DECIDED, no repo work — AirPlay via shairport-sync into snapcast,
+  slskd/lidarr investigations, litellm/whisper repoint, LazyLibrarian token
+  ANSWERED, SSO audit ANSWERED, AcoustID/Bitwarden leg) shipped or were
+  decided in run 1; the full playlist list and item text live on the card.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: MoZHQz3C4dSW4Atya
+archived: false
+sort: -54
+parent_id: null
+label_ids: []
+labels: {}
+custom_fields:
+  Sessions: "[ad-403-chore-audio-stack-follow-ups](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d69914eafffen9LrJWq7S5UyRg)"
+  PRs: null
+  Difficulty: null
+  "Effort: coord": null
+  "Effort: explore": null
+  "Effort: research": null
+  "Effort: plan": null
+  "Effort: test": null
+  "Effort: code": null
+  "Effort: review-chunk": null
+  "Effort: review-full": null
+  "Effort: deploy": null
+  Interactive: null
+  "Parallel sessions": null
+  Provider: null
+  Coord: null
+  Variant: null
+sessions_stack:
+  - "[ad-403-chore-audio-stack-follow-ups](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_d69914eafffen9LrJWq7S5UyRg)"
+current_session: ad-403-chore-audio-stack-follow-ups
+checklists:
+  - id: mt2NpJe5xxzfR74ez
+    title: "Model(s)"
+    items: []
+  - id: rD42MBFphdXERMfRR
+    title: "Services"
+    items: []
+  - id: NofHssLZ5EqDyajFK
+    title: "Type"
+    items: []
+  - id: 7sjaks45dLqTygcGg
+    title: "Lifecycle"
+    items: []
+  - id: YHFAPiJ5WmPWFEj89
+    title: "Human in the Loop"
+    items: []
+dependencies: []
+comments:
+  items: []
+  total: 0
+  overflow: 0
+  timestamps: unavailable
+attachments: []
